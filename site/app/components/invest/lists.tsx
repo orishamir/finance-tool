@@ -64,7 +64,7 @@ export interface ListsProps {
  * A list's figure column named at its end; the items' column has no name, since the side's title above already says what they are. A catch
  * every row's figure carries is said once, by a caution "?" after the name (`catches`, `ListCatchMark`).
  */
-function Head({ figure, lead, catches = [] }: { figure: string; lead?: ReactNode; catches?: readonly Catch[] }) {
+export function Head({ figure, lead, catches = [] }: { figure: string; lead?: ReactNode; catches?: readonly Catch[] }) {
   // `lead`: a heading on the head's own row, at its start, level with the figure's name
   return (
     <span className={cx("col-span-full flex gap-3", lead ? "items-center justify-between" : "items-end justify-end")}>
@@ -83,7 +83,7 @@ function Head({ figure, lead, catches = [] }: { figure: string; lead?: ReactNode
 }
 
 /** A side's heading: its title with its colour and count. */
-function SideHead({ swatch, title, count }: { swatch: string; title: string; count: number }) {
+export function SideHead({ swatch, title, count }: { swatch: string; title: string; count: number }) {
   return (
     <h3 className="flex items-center gap-2 text-lg font-semibold">
       <span aria-hidden="true" className={cx("inline-block size-[0.6875rem] shrink-0 rounded-[3px]", swatch)} />
@@ -97,14 +97,41 @@ function SideHead({ swatch, title, count }: { swatch: string; title: string; cou
 const chosenWord = (chosen: boolean, tone: string) => <span className={cx("text-sm font-semibold whitespace-nowrap", tone)}>{c.shownPair(chosen).row}</span>;
 /** A row's figure: a word and the amount, the amount's cell as wide on every row, so the amounts stand in one column; a size down as a
  * typed plan's digits grow (`figureFit`). */
-const figureCell = (word: ReactNode, amount: ReactNode, v: number) => (
+export const figureCell = (word: ReactNode, amount: ReactNode, v: number) => (
   <span className="flex items-baseline justify-end gap-1.5 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
     {word && <span>{word}</span>}
     <span className={cx("min-w-[4.75rem] text-start text-sm text-foreground", figureFit(v))}>{amount}</span>
   </span>
 );
 /** A line under a row (what a deal still misses, a tap's way back), across the row. */
-const underRow = (node: ReactNode) => <span className="col-span-full pt-0.5 pb-1">{node}</span>;
+export const underRow = (node: ReactNode) => <span className="col-span-full pt-0.5 pb-1">{node}</span>;
+
+/** An account's name in a list: in the entered ink where it is the person's, bolder on the chosen row, and its mark beside it (`children`). */
+export function AccountName({ view, p, selected, children }: { view: InvestView; p: InvestView["providers"][number]; selected: boolean; children?: ReactNode }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      <span className={cx("min-w-0 text-sm", selected ? "font-semibold" : "font-medium", (p.id === view.yourBroker || p.custom) && "text-entered")}>{p.short}</span>
+      {children}
+    </span>
+  );
+}
+
+/** Beside a ranked account's name: the person's own deal's pencil that edits it; a house's file icon that opens its terms, where its latest
+ *  price list fills a deal (`startsDeal`), what its price leaves out among them (D106). */
+export function AccountMark({ bundle, p }: { bundle: IndicesBundle; p: InvestView["providers"][number] }) {
+  if (p.custom) return <DealEditMark id={p.id} />;
+  return bundle.snapshots.some((s) => s.id === p.id && startsDeal(s)) ? <TermsMark id={p.id} house={p.short} /> : null;
+}
+
+/** Why no account prices a fund, in a few words that open the full reason: its reason's (`whyCode`), else the general words. */
+export function FundWhyWord({ f }: { f: FundWay }) {
+  const word = f.reason ? (c.lists.funds.whyCode[f.reason.code] ?? c.lists.funds.why.other) : c.lists.funds.why.other;
+  return (
+    <Term id={[]} name={word} parts={[{ text: f.reason ? reasonText(f.reason, optionClass[f.option]) : c.funds.cannot }]}>
+      {word}
+    </Term>
+  );
+}
 
 /**
  * "חזרה ל…" under a row: the pick goes back, and the line with its button goes with it; the focus goes to the list's chosen row, the pick
@@ -173,8 +200,6 @@ export function PairLists(props: ListsProps) {
   const shortOf = (id: string) => providerName(view, id)?.short ?? id;
 
   // ---------------------------------------------------------------- the accounts
-  // a house's terms are a deal filled from its latest price list: only where one fills (`startsDeal`)
-  const hasTerms = (id: string) => bundle.snapshots.some((s) => s.id === id && startsDeal(s));
   const pricedHouses = providers.filter((p) => stretches.get(p.id)).sort((a, b) => stretches.get(b.id)!.best - stretches.get(a.id)!.best || a.short.localeCompare(b.short, "he"));
   const noWay = (p: (typeof providers)[number]) => {
     const at = fund.byHouse[p.id];
@@ -186,17 +211,6 @@ export function PairLists(props: ListsProps) {
   const unpricedHouses = providers
     .filter((p) => !stretches.get(p.id))
     .sort((a, b) => Number(!pricesAny(a.id)) - Number(!pricesAny(b.id)) || Number(!!noWay(a)) - Number(!!noWay(b)) || a.short.localeCompare(b.short, "he"));
-  const nameOf = (p: (typeof providers)[number], selected: boolean) => (
-    <span className={cx("min-w-0 text-sm", selected ? "font-semibold" : "font-medium", (p.id === view.yourBroker || p.custom) && "text-entered")}>{p.short}</span>
-  );
-  // beside a ranked house's name, where it has a price list, the file icon that opens its terms, what its price leaves out among them
-  // (D106); beside the person's own deal, the pencil that edits it
-  const nameWithMark = (p: (typeof providers)[number], selected: boolean) => (
-    <span className="flex min-w-0 items-center gap-1">
-      {nameOf(p, selected)}
-      {p.custom ? <DealEditMark id={p.id} /> : hasTerms(p.id) && <TermsMark id={p.id} house={p.short} />}
-    </span>
-  );
   const movedHere = (half: "fund" | "house") =>
     moved?.back && moved.half === half
       ? underRow(
@@ -216,7 +230,9 @@ export function PairLists(props: ListsProps) {
         onSelect: () => pickHalf(view, pick, { house: p.id }, onPick),
         cells: (
           <>
-            {nameWithMark(p, selected)}
+            <AccountName view={view} p={p} selected={selected}>
+              <AccountMark bundle={bundle} p={p} />
+            </AccountName>
             {selected ? chosenWord(chosen, "text-chart-by-account") : figureCell(c.lists.accounts.upTo, priced(best) && <Num animate value={best.value} />, s.best)}
             <StretchBar scale={scale} best={s.best} worst={s.worst} className="h-6 max-xl:h-8" />
             {selected && movedHere("fund")}
@@ -248,10 +264,9 @@ export function PairLists(props: ListsProps) {
         onSelect: waitingId && waits ? () => dealApi?.open({ dealId: waitingId, fee: waits.fee }) : none ? () => undefined : () => pickHalf(view, pick, { house: p.id }, onPick),
         cells: (
           <>
-            <span className="flex min-w-0 items-center gap-1">
-              {nameOf(p, false)}
+            <AccountName view={view} p={p} selected={false}>
               {p.custom && <DealEditMark id={p.id} complete missing={waits} />}
-            </span>
+            </AccountName>
             {waits ? (
               <span aria-hidden="true" />
             ) : (
@@ -423,14 +438,7 @@ export function PairLists(props: ListsProps) {
   // fund's own reason where no account prices it, else the account's, as an account's row says it)
   const greyWord = (f: FundWay) => {
     const at = f.byHouse[pick.house];
-    if (!at && f.reason) {
-      const word = c.lists.funds.whyCode[f.reason.code] ?? c.lists.funds.why.other;
-      return (
-        <Term id={[]} name={word} parts={[{ text: reasonText(f.reason, optionClass[f.option]) }]}>
-          {word}
-        </Term>
-      );
-    }
+    if (!at && f.reason) return <FundWhyWord f={f} />;
     const told = whyNoFundAt(bundle, pick.house, [f]);
     const code = at && "reason" in at ? at.reason.code : undefined;
     const word = told.state === "other" && code ? (c.lists.funds.whyCode[code] ?? c.lists.funds.why.other) : c.lists.funds.why[told.state];

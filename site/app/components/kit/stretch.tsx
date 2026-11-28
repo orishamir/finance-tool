@@ -5,7 +5,7 @@
 // the band opens onto the end list as a faint one in the end's colour, with one thin straight line from each end row's spot on the ruler to
 // that row, the chosen row's solid, each in its row's tone (a fund's, or a hedged fund's); the chosen pair is one point on the band, the chosen fund's; a line runs straight down from the foot of what stands above (the receipt's total) and wraps the ruler's top. Everything it
 // draws is placed from the rows' measured positions, again on every change and resize, so rows of any height join where they stand.
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
 import { placeOn, ticksOf, type Scale } from "../../lib/stretch";
 import { cx } from "./cx";
 
@@ -92,16 +92,48 @@ function rowsOf(root: HTMLElement, list: string, box: DOMRect, ruler: DOMRect): 
   return out;
 }
 
-export interface StretchChartProps {
-  /** The start side's heading, list and what stands under the list (the accounts); `end*` the same for the other side (the funds). */
+/** Two lists side by side: each side's heading, list and what stands under the list; `end*` the same for the other side. */
+export interface TwoListsSides {
+  /** The start side (the accounts). */
   startHead: ReactNode;
   startList: ReactNode;
   startFoot?: ReactNode;
+  /** The end side (the funds). */
   endHead: ReactNode;
   endList: ReactNode;
   endFoot?: ReactNode;
   /** Under both sides. */
   note?: ReactNode;
+}
+
+/**
+ * Two lists side by side with a column between them, as wide whether or not anything stands in it (`between`: `StretchChart`'s ruler),
+ * so the lists keep one width with a ruler and without one. The heading, the list and the foot of each side stand on shared rows, so
+ * both lists start on one line; each side's foot stands right under its own list, so a short list's foot never waits below the other
+ * side's longer list. `children` stand over the whole frame (`StretchChart`'s drawing, placed absolutely).
+ */
+export function TwoLists({ ref, between, children, ...p }: TwoListsSides & { between?: ReactNode; children?: ReactNode; ref?: Ref<HTMLDivElement> }) {
+  return (
+    <div ref={ref} className="relative grid grid-cols-[minmax(0,1fr)_min(17.75rem,28%)_minmax(0,1fr)] grid-rows-[auto_auto_auto_auto] items-start gap-y-3">
+      <div className="col-start-1 row-start-1 min-w-0 self-end">{p.startHead}</div>
+      <div className="col-start-3 row-start-1 min-w-0 self-end">{p.endHead}</div>
+      {/* each side's foot in one cell with its list, over the rows of the middle and the foots */}
+      <div className="col-start-1 row-start-2 row-span-2 flex min-w-0 flex-col gap-3">
+        {p.startList}
+        {p.startFoot}
+      </div>
+      {between && <div className="col-start-2 row-start-2 min-w-0">{between}</div>}
+      <div className="col-start-3 row-start-2 row-span-2 flex min-w-0 flex-col gap-3">
+        {p.endList}
+        {p.endFoot}
+      </div>
+      {p.note && <div className="col-span-3 row-start-4 pt-3">{p.note}</div>}
+      {children}
+    </div>
+  );
+}
+
+export interface StretchChartProps extends TwoListsSides {
   /** The lists' `data-anchor` names (`PickList` `anchor`), by which their rows are found. */
   startAnchor: string;
   endAnchor: string;
@@ -126,8 +158,8 @@ export interface StretchChartProps {
 }
 
 /**
- * Two lists with a ruler between them. The lists are the caller's `PickList`s with `anchor`s; the heading, the list and the foot of each
- * side stand on three shared rows, so both lists start on one line, which is where the ruler's scale starts too. The ruler's height is
+ * Two lists with a ruler between them (`TwoLists`). The lists are the caller's `PickList`s with `anchor`s; both start on one line, which
+ * is where the ruler's scale starts too. The ruler's height is
  * fixed (34rem of scale); a list may run past it. The drawing is hidden from screen readers: the lists say every figure it places.
  */
 export function StretchChart(p: StretchChartProps) {
@@ -178,24 +210,20 @@ export function StretchChart(p: StretchChartProps) {
   }, [measure, p.watch]);
 
   return (
-    <div ref={box} className="relative grid grid-cols-[minmax(0,1fr)_min(17.75rem,28%)_minmax(0,1fr)] grid-rows-[auto_auto_auto_auto] items-start gap-y-3">
-      <div className="col-start-1 row-start-1 min-w-0 self-end">{p.startHead}</div>
-      <div className="col-start-3 row-start-1 min-w-0 self-end">{p.endHead}</div>
-      {/* each side's foot right under its own list, in one cell over the rows of the ruler and the foots, so a short list's foot never
-          waits below the other side's longer list or the ruler */}
-      <div className="col-start-1 row-start-2 row-span-2 flex min-w-0 flex-col gap-3">
-        {p.startList}
-        {p.startFoot}
-      </div>
-      {/* the ruler's room: its box reaches a row's half above the lists' first row, and its scale starts at that row's middle */}
-      <div ref={ruler} aria-hidden="true" className="col-start-2 row-start-2 mx-auto -mt-4 h-[calc(34rem+2rem)] w-[5.25rem]" />
-      <div className="col-start-3 row-start-2 row-span-2 flex min-w-0 flex-col gap-3">
-        {p.endList}
-        {p.endFoot}
-      </div>
-      {p.note && <div className="col-span-3 row-start-4 pt-3">{p.note}</div>}
+    <TwoLists
+      ref={box}
+      startHead={p.startHead}
+      startList={p.startList}
+      startFoot={p.startFoot}
+      endHead={p.endHead}
+      endList={p.endList}
+      endFoot={p.endFoot}
+      note={p.note}
+      // the ruler's room: its box reaches a row's half above the lists' first row, and its scale starts at that row's middle
+      between={<div ref={ruler} aria-hidden="true" className="mx-auto -mt-4 h-[calc(34rem+2rem)] w-[5.25rem]" />}
+    >
       {geo && <Drawing geo={geo} {...p} />}
-    </div>
+    </TwoLists>
   );
 }
 
