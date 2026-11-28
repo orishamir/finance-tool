@@ -1,6 +1,6 @@
 {
   "id": "ETF-126",
-  "title": "S&P Dow Jones Indices' net return indices deduct the maximum withholding rate of each company's country, with no treaty reduction: 30% on a US company's dividend",
+  "title": "S&P Dow Jones Indices' net return indices deduct the maximum withholding rate of each company's country, with no treaty reduction: 30% on a US company's dividend (the method's reading)",
   "title_he": "מדדי הנטו של S&P מנכים את השיעור המלא של מדינת החברה, בלי אמנה",
   "text_he": "גרסת הנטו של מדדי S&P משקיעה מחדש כל דיבידנד רגיל אחרי ניכוי מס בשיעור הגבוה ביותר שמדינת החברה גובה ממשקיע מוסדי זר, בלי הקלה של אמנת מס. על דיבידנד של חברה אמריקנית זה {ETF-126:us}, השיעור שארצות הברית גובה מזר, לפי קריאת האתר. קרן שמשלמת פחות מזה מקדימה את מדד הנטו בהפרש.",
   "figure_names_he": {
@@ -30,13 +30,13 @@
       "effective_from": null,
       "effective_to": null,
       "tax_year": null,
-      "update_rule": "fixed in law",
+      "update_rule": "fixed in document",
       "rule_ids": [
         "ETF-126",
         "TXF-53"
       ],
       "state": "sourced",
-      "notes": "S&P's net-index withholding for a US company, the deduction τ of method F-133: S&P applies the maximum rate with no treaty reduction (ETF-126), and the US maximum on a foreign person is TXF-53's 30%. The figure is TXF-53's applied through S&P's statement, the method's reading; S&P's methodology prints no rate."
+      "notes": "S&P's net-index withholding for a US company, the deduction τ of method F-133: S&P applies the maximum rate with no treaty reduction (ETF-126), and the US maximum on a foreign person is TXF-53's 30%. The figure is TXF-53's applied through S&P's statement, the method's reading; S&P's methodology prints no rate (ETF OQ24)."
     }
   },
   "scope": "institution",

@@ -575,8 +575,9 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // Bloomberg's own rules for its dated indices (ETF OQ49) and what regulators say of a defined-term fund's last year (ETF OQ50)
     // and the iBoxx rules, read in the founder's Chrome, answered and deleted ETF OQ44 (ETF-123)
     // and Bloomberg's dated-index rules, found in the founder's Chrome, answered and deleted ETF OQ49 (ETF-125)
-    // and S&P's net withholding rates, read in the founder's Chrome, answered and deleted ETF OQ24 and TXF OQ31 (ETF-126)
-    expect(items.length).toBe(465);
+    // and S&P's net withholding rule, read in the founder's Chrome, deleted TXF OQ31 and narrowed ETF OQ24 to S&P's US rate, which its
+    // methodology does not print (ETF-126)
+    expect(items.length).toBe(466);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);
