@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord, type ValueObject } from "@finance-tool/schema";
+import { countryTaxLeftOut } from "@finance-tool/engine";
 import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, NAME_MAX, registeredOf, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, type BuyAt, type CustomFund, type EntryError, type EntryTerm, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxLabel, fundLabels, optionLabels, type DividendTaxLabelId, type Label } from "../../lib/labels";
 import { asksYield, INDEX_REGIONS, type IndexFacts, type IndexRegion } from "../../lib/index-region";
@@ -214,6 +215,8 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered));
   // counted is done; counted at two ends is a range, the cautious end said under it; part or none is left out
   if (tax) out.push(item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax]));
+  // a tax the fund's country charges the fund itself, whose rate the rule base lacks, is not counted (its label says so too)
+  if (rec && countryTaxLeftOut(rec.domicile).includes("fund-tax")) out.push(item("fundTax", "left-out", w.fundTax));
   return out;
 }
 
@@ -223,7 +226,7 @@ const DIVIDEND_TAX_STATE = { counted: "done", range: "range", part: "left-out", 
 /** What a price without the items left out leaves out, in the checklist's order, for the status's words. */
 function withoutOf(needs: readonly NeedItem[], tax: DividendTaxLabelId | null): string[] {
   const w = c.needs.without;
-  const word = { gap: w.gap, spread: w.spread, dividendTax: tax && DIVIDEND_TAX_COUNTS[tax] === "part" ? w.dividendTaxPart : w.dividendTax } as Record<string, string>;
+  const word = { gap: w.gap, spread: w.spread, fundTax: w.fundTax, dividendTax: tax && DIVIDEND_TAX_COUNTS[tax] === "part" ? w.dividendTaxPart : w.dividendTax } as Record<string, string>;
   return needs.flatMap((x) => {
     const said = x.state === "left-out" ? word[x.id] : undefined;
     return said ? [said] : [];
@@ -235,7 +238,6 @@ function countryNeed(d: FundDraft, gaps: readonly string[], tax: DividendTaxLabe
   const w = c.needs;
   if (gaps.includes("tase-country-unknown")) return { state: "missing", note: w.taseCountry };
   if (gaps.includes("domicile-unknown")) return { state: "missing" };
-  if (gaps.includes("distribution-tax-unknown")) return { state: "missing", note: w.distributionTax };
   if (d.country !== "unsure") return { state: "done" };
   if (tax === "tax-fund-dividend-domicile") return { state: "stand-in", note: w.standIn.countryTax };
   return anyExchange ? { state: "stand-in", note: w.standIn.countryExchange } : null;

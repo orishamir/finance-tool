@@ -578,10 +578,9 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): Fun
  * Why a fund the person typed has no price, every reason, from what they said of it, in the order the page names the first (its row says
  * one); none: nothing they left out stops it. The page and the panel's checklist both read it.
  */
-export type CustomFundGap = "fee-unknown" | "tase-country-unknown" | "payout-unknown" | "need-yield" | "domicile-unknown" | "distribution-tax-unknown" | "no-hedge-entered";
+export type CustomFundGap = "fee-unknown" | "tase-country-unknown" | "payout-unknown" | "need-yield" | "domicile-unknown" | "no-hedge-entered";
 export function customFundGaps(rec: FundRecord): CustomFundGap[] {
   const out: CustomFundGap[] = [];
-  const known = distributionTaxKnown(rec.domicile);
   // a fee left empty is not known (D56): a foreign fund has its one yearly charge, an Israeli one its three fees
   const fees = rec.domicile === "IL" ? [rec.fees.fixed_management, rec.fees.variable_management, rec.fees.trustee] : [rec.fees.fixed_management];
   if (fees.some((v) => !v)) out.push("fee-unknown");
@@ -590,10 +589,9 @@ export function customFundGaps(rec: FundRecord): CustomFundGap[] {
   if (rec.distribution_policy === null) out.push("payout-unknown");
   if (rec.hedged === true) out.push("no-hedge-entered");
   if (rec.distribution_policy === "distributing") {
-    // the tax on a distribution is known by the fund's country (F-20, the engine's `distributionTaxKnown`); a country whose tax the rule
-    // base does not say says so (G-44), and a country not named or not said has no price
-    if (known === undefined && !out.includes("tase-country-unknown")) out.push("domicile-unknown");
-    if (known === false) out.push("distribution-tax-unknown");
+    // the tax on a distribution is known by the fund's country (F-20, the engine's `distributionTaxKnown`): a country not named or not
+    // said has no price
+    if (!distributionTaxKnown(rec.domicile) && !out.includes("tase-country-unknown")) out.push("domicile-unknown");
     if (!rec.distribution) out.push("need-yield");
   }
   return out;

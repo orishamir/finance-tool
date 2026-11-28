@@ -3,7 +3,7 @@
 // a sourced fact or an open rule; it never praises. A label shows on every row it is true of, even when every row has it
 // ; its colour is its family's (the kit's LabelChip).
 import type { FundRecord } from "@finance-tool/schema";
-import { coversIndex, dividendsOf, fundCountryOf, hasTwoEnds, insideTaxCaseOf, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type GapList, type InsideTax, type InsideTaxCase, type NotCounted, type TaxIndexStatement } from "@finance-tool/engine";
+import { countryTaxLeftOut, coversIndex, dividendsOf, fundCountryOf, hasTwoEnds, insideTaxCaseOf, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type CountryTaxLeftOut, type GapList, type InsideTax, type InsideTaxCase, type NotCounted, type TaxIndexStatement } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
@@ -66,6 +66,8 @@ type LabelId =
   | "tax-fund-dividend-il-fund"
   | "tax-fund-dividend-domicile"
   | "tax-distribution"
+  | "tax-fund-own"
+  | "tax-exit-country"
   | "tax-on-sale-ruling"
   | "tax-index-currency"
   | "tax-index-cpi"
@@ -124,6 +126,8 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend-il-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-57", "TXF-53", "TXF-16"] },
   "tax-fund-dividend-domicile": { icon: "badgePercent", tone: "open", rules: ["TXF-53", "TXF-16"] },
   "tax-distribution": { icon: "percent", tone: "neutral", rules: ["TXF-08", "TXS-10"] },
+  "tax-fund-own": { icon: "building", tone: "open", rules: ["TXF-62"] },
+  "tax-exit-country": { icon: "coins", tone: "open", rules: ["TXF-62"] },
   "tax-on-sale-ruling": { icon: "gavel", tone: "neutral", rules: ["TXF-11"] },
   "pays-accumulating": { icon: "piggy", tone: "neutral", rules: ["MF-49"] },
   "pays-distributing": { icon: "handCoins", tone: "neutral", rules: ["MF-49"] },
@@ -206,6 +210,8 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "tax-fund-dividend-il-fund": "tax",
   "tax-fund-dividend-domicile": "tax",
   "tax-distribution": "tax",
+  "tax-fund-own": "tax",
+  "tax-exit-country": "tax",
   "tax-on-sale-ruling": "tax",
   "pays-accumulating": "payout",
   "pays-distributing": "payout",
@@ -286,6 +292,8 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, l
   const dividendTax = dividendTaxLabel(rec, index, list);
   if (dividendTax) out.push(label(dividendTax));
   if (rec.distribution_policy === "distributing") out.push(label("tax-distribution"));
+  // what the fund's country takes that the run does not count, by the engine's own table (`countryTaxLeftOut`, TXF-62)
+  for (const left of countryTaxLeftOut(rec.domicile)) out.push(label(COUNTRY_TAX_LABEL[left]));
   // a Tel Aviv line taxed only at sale on the ruling its own annex reports (TXF-11), by the engine's own test (`saleOnlyRulingOf`); any
   // other accumulating foreign fund, the same units bought abroad among them, is run on the site's reading of the rule, which its figures'
   // sheets say and no chip does (D120)
@@ -300,6 +308,9 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, l
   if (rec.domicile === "US" && rec.distribution_policy === "distributing") out.push(label("ask-w8"));
   return out;
 }
+
+/** The label of each thing a fund's country takes that the run does not count (method F-20). */
+const COUNTRY_TAX_LABEL = { "fund-tax": "tax-fund-own", exit: "tax-exit-country" } as const satisfies Record<CountryTaxLeftOut, RuleLabelId>;
 
 /** The labels of the tax inside a fund on its shares' dividends: counted, or each reason it is not. */
 export type DividendTaxLabelId = Extract<RuleLabelId, `tax-fund-dividend${string}`>;

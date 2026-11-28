@@ -434,6 +434,18 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(s.without).not.toContain(copy.customEntries.needs.without.dividendTax);
   });
 
+  it("a Luxembourg fund, which pays out or not, is priced without the tax on the fund itself, and the status names it; an Irish one has no such item (TXF-62)", () => {
+    const w = copy.customEntries.needs;
+    for (const more of [{}, { payout: "distributing" as const, yield: 1.2, perYear: 4 as const }]) {
+      const lu = stateOf(draftOf("europe-usd", "LU", { tracking: "physical", ...more }));
+      expect(lu.needs.find((x) => x.id === "fundTax")).toMatchObject({ state: "left-out", note: w.fundTax });
+      expect(lu.needs.find((x) => x.id === "country")?.state).toBe("done");
+      expect(lu.status).toBe("left-out");
+      expect(lu.without).toContain(w.without.fundTax);
+      expect(stateOf(draftOf("europe-usd", "IE", { tracking: "physical", ...more })).needs.find((x) => x.id === "fundTax")).toBeUndefined();
+    }
+  });
+
   it("abroad, not sure where: the place says what stands in for the currency and the exchange", () => {
     expect(itemOf(draftOf("abroad", "IE", { tracking: "swap" }), "place")).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.standIn.place(true) });
     expect(itemOf(draftOf("abroad", "US", { tracking: "swap" }), "place")).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.standIn.place(false) });

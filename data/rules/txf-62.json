@@ -1,0 +1,55 @@
+{
+  "id": "TXF-62",
+  "title": "Luxembourg deducts no tax from a Luxembourg fund's distributions to a non-resident, and does not tax them",
+  "title_he": "לוקסמבורג לא מנכה מס מחלוקה של קרן מלוקסמבורג למי שאינו תושב, ולא ממסה את החלוקה",
+  "text_he": "חוק קרנות ההשקעה של לוקסמבורג קובע שחלוקה של קרן נעשית בלי ניכוי מס במקור, ושמי שאינו תושב לוקסמבורג לא חייב עליה במס. לכן תושב ישראל מקבל את החלוקה של קרן מלוקסמבורג בלי מס לוקסמבורג, וישראל ממסה אותה בלי מס זר לזכות מולו. הקרן עצמה משלמת מס מנוי (taxe d'abonnement), שהוא עלות של הקרן. החוק מדבר על חלוקה, ולא על פדיון של יחידות או על מכירה שלהן.",
+  "strength": "primary",
+  "dimensions": [
+    "foreign-withholding-domicile",
+    "distribution-policy",
+    "tax-during"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-11-28",
+  "il_finance_file": "tax-securities-foreign.md",
+  "checked": "2026-11-28",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=114",
+      "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
+      "publisher": "cssf.lu",
+      "kind": "other",
+      "strength": "primary",
+      "locator": "p.114, Art. 172",
+      "page": 114,
+      "checked": "2026-11-28",
+      "qualifier": "(foreign law, the regulator's consolidated text; library 66df0d3a6e84f352)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=114",
+      "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
+      "publisher": "cssf.lu",
+      "kind": "other",
+      "strength": "primary",
+      "locator": "p.114, Art. 173(2)",
+      "page": 114,
+      "checked": "2026-11-28",
+      "qualifier": "(foreign law, the regulator's consolidated text; library 66df0d3a6e84f352)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_UCI.pdf#page=112",
+      "title": "Law of 17 December 2010 relating to undertakings for collective investment, CSSF consolidated English text",
+      "publisher": "cssf.lu",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.112, Art. 173(2)",
+      "page": 112,
+      "quote": "The amounts distributed by such undertakings shall not be subject to withholdings and are not taxable if received by non-residents",
+      "checked": "2026-11-28",
+      "qualifier": "(library 2242f2880cf89c55)"
+    }
+  ]
+}

@@ -4286,7 +4286,6 @@ export const invest = {
         "payout-unknown": "לא ידוע אם צוברת",
         "fee-unknown": "חסרים דמי ניהול",
         "domicile-unknown": "חסרה מדינת הרישום",
-        "distribution-tax-unknown": "מס לוקסמבורג על החלוקה לא ידוע",
         "tase-country-unknown": "חסרה מדינת הרישום",
         "sold-fund-by-fund": "לא ברור אם נקנית",
         "no-agreement-found": "לא ברור אם נקנית",
@@ -4603,11 +4602,13 @@ export const invest = {
     /** The checklist beside the form: every item the calculation reads, and what each state leaves. */
     needs: {
       title: "מה החישוב צריך",
-      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע", fee: "דמי ניהול", payout: "מה עושה עם הדיבידנדים", yield: "תשואת החלוקה", country: "איפה הקרן רשומה", hedge: "מה הקרן עושה עם שער המטבע", gap: "הפער של הקרן מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס דיבידנד בתוך הקרן" },
+      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע", fee: "דמי ניהול", payout: "מה עושה עם הדיבידנדים", yield: "תשואת החלוקה", country: "איפה הקרן רשומה", hedge: "מה הקרן עושה עם שער המטבע", gap: "הפער של הקרן מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס דיבידנד בתוך הקרן", fundTax: "מס על הקרן עצמה" },
       /** Under the gap and the spread, which the panel does not ask: the run counts neither. */
       notEntered: "לא הוזן, ולכן לא נכלל בחישוב.",
       /** What a price leaves out, as the status names it. */
-      without: { gap: "הפער מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס הדיבידנד שבקרן", dividendTaxPart: "חלק ממס הדיבידנד שבקרן" },
+      without: { gap: "הפער מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס הדיבידנד שבקרן", dividendTaxPart: "חלק ממס הדיבידנד שבקרן", fundTax: "מס המנוי שהקרן משלמת" },
+      /** Under the tax on the fund itself, where its country has one whose rate the rule base lacks (TXF-62). */
+      fundTax: "קרן מלוקסמבורג משלמת מס מנוי, והאתר לא מצא בכללים שקרא את שיעור המס.",
       /** Under the dividend tax, by its label (labels.ts `dividendTaxLabel`): what is not counted. */
       dividendTax: {
         "tax-fund-dividend-left-out": "לאתר אין את תשואת הדיבידנד של המדד.",
@@ -4630,8 +4631,6 @@ export const invest = {
         countryTax: "החישוב בלי מס הדיבידנד שבתוך הקרן.",
         countryExchange: "החישוב בבורסה שמשאירה לכם פחות.",
       },
-      /** Under the country where it is Luxembourg and the fund pays out: Luxembourg's tax on a distribution is not in the rule base (G-44). */
-      distributionTax: "האתר לא מצא בכללים שקרא כמה מס לוקסמבורג מנכה מחלוקה של קרן. קרן צוברת מלוקסמבורג מחושבת.",
       /** Under the country in Tel Aviv, not said. */
       taseCountry: "בבורסה בתל אביב המדינה קובעת אם זו קרן ישראלית או קרן חוץ.",
       /** Under the hedge when the fund is hedged: the field that would give it is not asked yet. */
@@ -5238,7 +5237,6 @@ export const invest = {
     /** A fund the person typed with a fee left empty (D56). */
     feeUnknown: "אי אפשר לחשב: חלק מדמי הניהול של הקרן לא הוזנו. השלימו אותם בעריכה.",
     domicileUnknown: "אי אפשר לחשב: הקרן מחלקת, והמס שמנוכה בחו״ל מכל חלוקה תלוי במדינה שבה היא רשומה. האתר יודע אותו לאירלנד ולארצות הברית בלבד.",
-    distributionTaxUnknown: "אי אפשר לחשב: הקרן מחלקת, והאתר לא מצא בכללים שקרא כמה מס לוקסמבורג מנכה מחלוקה של קרן לתושב ישראל. קרן צוברת מלוקסמבורג כן מחושבת.",
     /** A fund the person buys in Tel Aviv, its country not said: an Israeli ETF and a foreign fund are worked out apart (F-04). */
     taseCountryUnknown: "אי אפשר לחשב: לא בחרתם באיזו מדינה הקרן רשומה, ולכן לא ידוע אם היא קרן ישראלית או קרן חוץ, והחישוב שונה לכל אחת. אפשר לבחור את המדינה בעריכת הקרן.",
     /** A house that sells this kind of fund only under distribution agreements (BRK-38), and a fund with no number a report can name. */
@@ -5326,6 +5324,8 @@ export const invest = {
     /** A foreign fund of another country, or of a country not known, that may hold the shares. */
     "tax-fund-dividend-domicile": { text: "מס דיבידנד בקרן: לא נכלל", explain: "אם הקרן מחזיקה מניות, מהדיבידנדים שלהן עשוי להיות מנוכה מס, בשיעור שתלוי במדינה של כל חברה ובמדינה שבה הקרן רשומה. המס הזה הוא עלות של הקרן, ולא מזוכה בישראל: זו קריאה של האתר. האתר לא כולל אותו בחישוב: יש לו שיעורים רק לקרן שרשומה באירלנד, בלוקסמבורג, בארה״ב או בישראל, והקרן הזו רשומה במדינה אחרת, או שלא ידוע איפה היא רשומה. לכן העלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
     "tax-distribution": { text: "מס על כל חלוקה", explain: "קרן שמחלקת משלמת לכם דיבידנד, וממנו משלמים מס בכל חלוקה, לפני המכירה." },
+    "tax-fund-own": { text: "מס על הקרן: לא נכלל", explain: "קרן מלוקסמבורג משלמת מס מנוי (taxe d'abonnement), וזו עלות של הקרן עצמה. האתר לא מצא בכללים שקרא את שיעור המס, ולכן הוא לא נכלל בחישוב." },
+    "tax-exit-country": { text: "מס לוקסמבורג במכירה: לא ידוע", explain: "לוקסמבורג לא מנכה מס מחלוקה של קרן למי שאינו תושב לוקסמבורג, אבל החוק מדבר רק על חלוקה. האתר לא מצא בכללים שקרא מה לוקסמבורג גובה בפדיון של יחידות או במכירה שלהן, והחישוב לא כולל מס כזה." },
     "pays-accumulating": { text: "צוברת", explain: "הקרן לא מחלקת תשלומים: הכנסות כמו דיבידנד וריבית מושקעות בה מחדש." },
     "pays-distributing": { text: "מחלקת דיבידנד", explain: "הקרן מחלקת תשלומים לבעלי היחידות, פעם בשנה או יותר, לפי שיקול דעת המנהל." },
     "tax-on-sale-ruling": { text: "אין מס בצבירה", explain: "הקרן מדווחת בנספח לתשקיף הישראלי שלה שקיבלה החלטת מיסוי מרשות המסים: יחיד משלם מס רק כשהוא מוכר יחידות או כשהקרן מחלקת רווחים, ולא על מה שהקרן צוברת. ההחלטה עצמה לא פורסמה, ולכן המקור הוא מסמך הקרן. האתר מחשב את הקרן לפי ההחלטה הזאת." },

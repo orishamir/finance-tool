@@ -799,7 +799,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
           break;
         case "none":
           // the country deducts nothing from the distribution (an Irish ETF's: units in a recognised clearing system, or a non-resident
-          // declaration, TXF-28, G-05 closed), so the foreign withholding stays 0
+          // declaration, TXF-28, G-05 closed; a Luxembourg fund's to a non-resident, TXF-62), so the foreign withholding stays 0
           during.cite(withheld.rule);
           break;
         default:

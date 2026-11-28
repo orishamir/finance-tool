@@ -30,25 +30,40 @@ export type ForeignFundCountry = Exclude<FundCountry, "israel">;
  */
 export type DistributionWithholding = { kind: "none"; rule: string } | { kind: "us" };
 
-/** F-20, by the fund's country: its withholding on a distribution, or null where the rule base does not say it (G-44). */
-export const DISTRIBUTION_WITHHOLDING: Record<ForeignFundCountry, DistributionWithholding | null> = {
+/** F-20, by the fund's country: its withholding on a distribution. */
+export const DISTRIBUTION_WITHHOLDING: Record<ForeignFundCountry, DistributionWithholding> = {
   ireland: { kind: "none", rule: "TXF-28" },
-  luxembourg: null,
+  luxembourg: { kind: "none", rule: "TXF-62" },
   us: { kind: "us" },
 };
 
 /** A record's domicile as the run's `Fund.domicile`: a foreign country whose withholding on a distribution F-20 reads. */
 export function distributionCountryOf(domicile: string): ForeignFundCountry | undefined {
   const c = fundCountryOf(domicile);
-  return c && c !== "israel" && DISTRIBUTION_WITHHOLDING[c] ? c : undefined;
+  return c === "israel" ? undefined : c;
 }
 
 /**
  * Whether F-20 knows the tax on a distribution by a fund of this domicile: an Israeli fund's is Israel's own (TXS-10), a foreign fund's
- * is its country's row; undefined for a country the rule base has no rules for, or one not known.
+ * its country's row; not for a country the rule base has no rules for, or one not known.
  */
-export function distributionTaxKnown(domicile: string): boolean | undefined {
+export const distributionTaxKnown = (domicile: string): boolean => fundCountryOf(domicile) !== undefined;
+
+/**
+ * What a fund's country takes that the run does not count, each said by the fund's labels: a tax on the fund itself whose rate the rule
+ * base does not hold (Luxembourg's subscription tax, TXF-62), and a redemption or sale of units, which the rule on the country's tax on
+ * distributions does not reach and no rule read covers (TXF-62).
+ */
+export type CountryTaxLeftOut = "fund-tax" | "exit";
+export const COUNTRY_TAX_LEFT_OUT: Record<FundCountry, readonly CountryTaxLeftOut[]> = {
+  ireland: [],
+  luxembourg: ["fund-tax", "exit"],
+  us: [],
+  israel: [],
+};
+
+/** What the country of a fund of this domicile takes that the run does not count (`COUNTRY_TAX_LEFT_OUT`); none for a country without rules. */
+export function countryTaxLeftOut(domicile: string): readonly CountryTaxLeftOut[] {
   const c = fundCountryOf(domicile);
-  if (!c) return undefined;
-  return c === "israel" || DISTRIBUTION_WITHHOLDING[c] !== null;
+  return c ? COUNTRY_TAX_LEFT_OUT[c] : [];
 }

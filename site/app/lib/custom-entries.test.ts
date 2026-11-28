@@ -355,7 +355,7 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     expect(ids(fundFromDraft({ ...abroadDraft, country: "IE" }, "custom-fund-ie-silent", "index-sp500", t))).not.toContain("tax-fund-dividend");
   });
 
-  it("a Luxembourg fund, abroad or in Tel Aviv: accumulating, priced with one figure of the tax inside it (TXF-55's US cell is the domestic rate); distributing, listed with no price and the reason that Luxembourg's tax on its payout is not known (G-44)", () => {
+  it("a Luxembourg fund, abroad or in Tel Aviv: accumulating, priced with one figure of the tax inside it (TXF-55's US cell is the domestic rate); distributing, priced as its Irish twin, since neither country deducts from the distribution (TXF-62, TXF-28)", () => {
     const usYield = must(sp.exposure?.us_dividends?.yield.value, "the S&P 500's dividend yield");
     const usRate = must(ruleFigure(must(bundle.rules.find((r) => r.id === "TXF-53"), "TXF-53"), "us", t)?.value, "TXF-53's US rate");
     for (const place of [{ buyAt: "europe-usd", country: "LU" }, { buyAt: "tase", country: "LU" }] as const) {
@@ -365,11 +365,28 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
       const tax = must((acc.best?.value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[invest.pair.fundInputs.insideTax], "the tax inside the fund");
       expect(tax.value).toBeCloseTo(((usRate as number) / 100) * (usYield as number), 3);
       expect(tax.doubt).toBeUndefined();
-      const dist = priceOf(fundFromDraft({ ...draft, payout: "distributing", yield: 1.2, perYear: 4 }, `custom-fund-lu-dist-${place.buyAt}`, "index-sp500", t));
-      expect(dist.reason, place.buyAt).toEqual({ code: "distribution-tax-unknown" });
-      expect(Object.values(dist.byHouse).some((w) => "valueN" in w)).toBe(false);
+      // the Irish twin differs only in its country: its inside tax runs at two ends, ranked at the cautious one, TXF-53's US rate, which
+      // is the Luxembourg fund's one figure (F-107), and Ireland deducts nothing from the distribution either (TXF-28)
+      const paying = { ...draft, payout: "distributing" as const, yield: 1.2, perYear: 4 as const };
+      const lu = priceOf(fundFromDraft(paying, `custom-fund-lu-dist-${place.buyAt}`, "index-sp500", t));
+      const ie = priceOf(fundFromDraft({ ...paying, country: "IE" }, `custom-fund-ie-dist-${place.buyAt}`, "index-sp500", t));
+      expect(lu.reason, place.buyAt).toBeUndefined();
+      expect(must(lu.best, "the Luxembourg fund's best house").valueN).toBeGreaterThan(0);
+      const priced = (w: (typeof lu)["byHouse"]) => Object.fromEntries(Object.entries(w).flatMap(([id, x]) => ("valueN" in x ? [[id, x.valueN]] : [])));
+      expect(Object.keys(priced(lu.byHouse)).length, place.buyAt).toBeGreaterThan(0);
+      expect(priced(lu.byHouse), place.buyAt).toEqual(priced(ie.byHouse));
     }
-    expect(reasonText({ code: "distribution-tax-unknown" }, "foreign_etf")).toBe(invest.reasons.distributionTaxUnknown);
+  });
+
+  it("a Luxembourg fund says that its subscription tax is not counted and that Luxembourg's tax on a sale is not known; an Irish one says neither (TXF-62)", () => {
+    for (const payout of ["accumulating", "distributing"] as const) {
+      const paying = payout === "distributing" ? { yield: 1.2, perYear: 4 as const } : {};
+      const lu = ids(fundFromDraft({ ...abroadDraft, country: "LU", payout, ...paying }, `custom-fund-lu-${payout}`, "index-sp500", t));
+      expect(lu, payout).toEqual(expect.arrayContaining(["tax-fund-own", "tax-exit-country"]));
+      const ie = ids(fundFromDraft({ ...abroadDraft, country: "IE", payout, ...paying }, `custom-fund-ie-${payout}`, "index-sp500", t));
+      expect(ie, payout).not.toContain("tax-fund-own");
+      expect(ie, payout).not.toContain("tax-exit-country");
+    }
   });
 
   it("an Irish fund holding the S&P 500's shares, typed, runs at its cautious end, and the figure's \"?\" says both ends a year and why (F-107)", () => {
