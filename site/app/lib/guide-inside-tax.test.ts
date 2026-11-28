@@ -92,7 +92,8 @@ describe("the tax inside a fund on the guides (A-11, F-107, F-133)", () => {
     expect(feeLabels.fundReportGap).toBe(investCopy.pair.fundInputs.beyond(years));
     expect(providerOf(rec)).toBe("S&P Dow Jones Indices");
     expect(shown.about).toContain("S&P Dow Jones Indices");
-    expect(need((shown.computed_from?.inputs as Record<string, SiteValue>)[investCopy.pair.fundInputs.netDeduction], "D").about).toContain("S&P Dow Jones Indices");
+    const inputs = (shown.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
+    expect(need(inputs[investCopy.pair.fundInputs.netDeduction], "D").about).toContain("S&P Dow Jones Indices");
     // the table's generic word for a published 12-month gap is not the row's
     expect(feeValues.fundTracking).toBeUndefined();
   });
