@@ -92,12 +92,15 @@ export default function GuideIndex() {
     <PageShell current="guide" data={{ rules: {}, terms: {}, dimensions: {}, today: data.today }}>
       <div className="flex flex-col gap-section">
         <PageHead title={copy.title} lede={copy.lede} />
-        {guideList.map((g) => (
-          <GroupBlock key={g.id} group={g} indices={data.indices} />
-        ))}
-        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <GuideCard href={site.notCovered.href} name={copy.last.title} line={copy.last.line} quiet />
-        </ul>
+        {/* the groups are one list, so they sit closer to each other (32 px) than the page's sections do */}
+        <div className="flex flex-col gap-8">
+          {guideList.map((g) => (
+            <GroupBlock key={g.id} group={g} indices={data.indices} />
+          ))}
+          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <GuideCard href={site.notCovered.href} name={copy.last.title} line={copy.last.line} quiet />
+          </ul>
+        </div>
       </div>
     </PageShell>
   );
