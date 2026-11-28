@@ -15,7 +15,7 @@ import { EditorsContext, type Editors } from "../components/invest/editors";
 import { invest, numbers } from "../copy";
 import { LabelSheetHost } from "../components/kit";
 import { ProvenanceProvider } from "../components/provenance";
-import { fundDraftOf, fundErrors, fundFromDraft, validCustomBrokers, validCustomFunds, withCustomEntries, type BuyAt, type CustomBroker, type CustomFund, type CountryAnswer, type FundDraft } from "./custom-entries";
+import { fundDraftOf, fundErrors, fundFromDraft, fundTerms, validCustomBrokers, validCustomFunds, withCustomEntries, type BuyAt, type CustomBroker, type CustomFund, type CountryAnswer, type FundDraft } from "./custom-entries";
 import { feesData } from "./fees.server";
 import { fxRunInput } from "./fx";
 import { dealProviderId, withDeals } from "./deal-account/bundle";
@@ -478,7 +478,8 @@ describe("a typed row that cannot be priced is still where its terms are changed
   });
   it("a typed fund that is priced has the pencil on its row too, with no line of its terms, and the collected rows carry none", () => {
     expect(row(fund.id)).toContain(`aria-label="${invest.customEntries.editFund}"`);
-    expect(row(fund.id)).not.toContain(invest.customEntries.edit + "<");
+    // no line of what was typed under its name: none of its figures' words
+    for (const term of fundTerms(fund).shown) expect(row(fund.id), term.word).not.toContain(term.word);
     const collected = view.providers.find((p) => !p.custom)!;
     expect(row(collected.id)).not.toContain(invest.customEntries.editFund);
   });

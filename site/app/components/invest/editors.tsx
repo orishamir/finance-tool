@@ -99,17 +99,3 @@ export function Actions({ entry, name, writable, saveIn = "here", onSave, again,
     </div>
   );
 }
-
-
-/** The quiet "edit" button of an entry's row. */
-export function EditButton({ editing }: { editing: Editing }) {
-  const e = useEditors();
-  if (!e) return null;
-  return (
-    <Button variant="quiet" className="text-sm" onClick={() => e.edit(editing)}>
-      {c.edit}
-    </Button>
-  );
-}
-
-

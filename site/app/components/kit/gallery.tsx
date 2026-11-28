@@ -22,7 +22,7 @@ import { MonthPicker } from "./month-picker";
 import { AbroadNote, type AbroadPlace } from "./abroad-note";
 import { BinIcon } from "./remove-button";
 import { Sheet } from "../Sheet";
-import { ActionMenu, ConfirmAsk, DropBin, EditInPlace, Grip, KnobButton, SpanKnob, DropZone, RemoveButton, AskValues, AddSlot, CaseGrid, CaseGroup, ChangeDivider, WhenRule, CaseRow, CaseSlot, CaseTable, ConditionBand, EveryCaseParts, FeePalette, OpenCase, SharedLine, type CaseWord, FeeBlock, SlimFee, KindDot, PartChip, PartEdit, type PartKind, type PartMark, ReadForBand, Toolbox, type ToolGroup, RangeMenu, Switch, OnOffSwitch, ThingMenu, TickMenu, TrackMenu, ValueMenuSheet, FormulaBlock, ClampedText, HoldTallest, useSwapGlide, AskField, DidYouKnow, FilterChip, LongestCase, YearLabels, tickFade, useFadingTicks, useFlip, useGlidingNumbers, useGlidingSeries, valueOn, useChartPick, pickDim, AxisLabels, yearTicksIn, Button, Callout, EmptyState, Card, ChartLegend, CostStack, FeeFigure, FeeWordsNote, FundFeesHead, FundFeesPhoneHelp, PanelHead, TabCards, PickList, FixedTable, EmptyFigure, PairBars, YearBars, CompanyLinks, ChartReadout, ChartTable, ChipList, ChoiceChips, ChoicePair, ChooseRow, OpenRow, GoRow, GoLink, TextLink, PageHead, SearchField, aboveZeroCheck, ageCheck, amountCheck, nonNegativeCheck, percentCheck, yearsCheck, SideNav, SidePage, SharedFacts, FigureLines, CompareTable, TableCols, PHONE_GONE, LabelIcon, LabelRow, LabelSheetHost, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, RowArrow, PageTabs, TabStrip, GroupHead, ListRow, RowGroup, RowList, InlineSelect, SortHead, SortNote, ExposureCell, FeeNum, HelpMark, SourcedTag, ShareNum, TrackFeeLines, TrackLabels, type SortState, Disclosure, FoldGroup, PhoneFold, GainBars, GapNote, DotLine, DoubtNote, PrintedQuotes, PrintedText, InputSlot, KeyValue, KeyValueList, LaneLabel, LinkButton, Marker, MarkerMark, NoteList, ProseList, CheckField, FieldGroup, TextField, NumberField, PercentField, KnobStrip, ChangeChart, MenuPicker, ShareBar, ReceiptPaper, ReceiptLine, ReceiptRule, ReceiptStub, ReceiptTicket, TicketPart, PartFacts, StretchBar, StretchChart, StairsChart, StairsTable, StairsSteps, DiffRow, DiffHead, DiffFigure, GreyLine, LeftOutFold, LeftOutLine, ReadOnly, RangeField, Section, SegmentedControl, SelectField, Sentence, PickCard, SourceLine, Stat, StatRow, StatTile, StepTag, Swatch, Tag, ValueBar, Tpl, cx, useWidth, keepTitleWhole, ClaimList, DocLink, TariffDate, When, gershayim, GroupPriceFold, GroupPriceRows, AmountRange, AnchorSpread, PeriodBars, MeterBar, FigureField, MonthField, Step, StepStrip, NeedBar, NeedList, AddLine, ShareChart, ShareStack, AmountLanes, RangeFields, PeriodTrack, PERIOD_WIDE, TypedPlain, type CostPart, type GroupEntry, ProductPhoneFold, HouseAverageLine, HouseAverageTerm, type Landing, DateSpanText } from "./index";
+import { ActionMenu, ConfirmAsk, DropBin, EditInPlace, Grip, KnobButton, SpanKnob, DropZone, RemoveButton, AskValues, AddSlot, CaseGrid, CaseGroup, ChangeDivider, WhenRule, CaseRow, CaseSlot, CaseTable, ConditionBand, EveryCaseParts, FeePalette, OpenCase, SharedLine, type CaseWord, FeeBlock, SlimFee, KindDot, PartChip, PartEdit, type PartKind, type PartMark, ReadForBand, Toolbox, type ToolGroup, RangeMenu, Switch, OnOffSwitch, ThingMenu, TickMenu, TrackMenu, ValueMenuSheet, FormulaBlock, HoldTallest, useSwapGlide, AskField, DidYouKnow, FilterChip, LongestCase, YearLabels, tickFade, useFadingTicks, useFlip, useGlidingNumbers, useGlidingSeries, valueOn, useChartPick, pickDim, AxisLabels, yearTicksIn, Button, Callout, EmptyState, Card, ChartLegend, CostStack, FeeFigure, FeeWordsNote, FundFeesHead, FundFeesPhoneHelp, PanelHead, TabCards, PickList, FixedTable, EmptyFigure, PairBars, YearBars, CompanyLinks, ChartReadout, ChartTable, ChipList, ChoiceChips, ChoicePair, ChooseRow, OpenRow, GoRow, GoLink, TextLink, PageHead, SearchField, aboveZeroCheck, ageCheck, amountCheck, nonNegativeCheck, percentCheck, yearsCheck, SideNav, SidePage, SharedFacts, FigureLines, CompareTable, TableCols, PHONE_GONE, LabelIcon, LabelRow, LabelSheetHost, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, RowArrow, PageTabs, TabStrip, GroupHead, ListRow, RowGroup, RowList, InlineSelect, SortHead, SortNote, ExposureCell, FeeNum, HelpMark, SourcedTag, ShareNum, TrackFeeLines, TrackLabels, type SortState, Disclosure, FoldGroup, PhoneFold, GainBars, GapNote, DotLine, DoubtNote, PrintedQuotes, PrintedText, InputSlot, KeyValue, KeyValueList, LaneLabel, LinkButton, Marker, MarkerMark, NoteList, ProseList, CheckField, FieldGroup, TextField, NumberField, PercentField, KnobStrip, ChangeChart, MenuPicker, ShareBar, ReceiptPaper, ReceiptLine, ReceiptRule, ReceiptStub, ReceiptTicket, TicketPart, PartFacts, StretchBar, StretchChart, StackedLists, TwoLists, StairsChart, StairsTable, StairsSteps, DiffRow, DiffHead, DiffFigure, GreyLine, LeftOutFold, LeftOutLine, ReadOnly, RangeField, Section, SegmentedControl, SelectField, Sentence, PickCard, SourceLine, Stat, StatRow, StatTile, StepTag, Swatch, Tag, ValueBar, Tpl, cx, useWidth, keepTitleWhole, ClaimList, DocLink, TariffDate, When, gershayim, GroupPriceRows, AmountRange, AnchorSpread, PeriodBars, MeterBar, FigureField, MonthField, Step, StepStrip, NeedBar, NeedList, AddLine, ShareChart, ShareStack, AmountLanes, RangeFields, PeriodTrack, PERIOD_WIDE, TypedPlain, type CostPart, type GroupEntry, ProductPhoneFold, HouseAverageLine, HouseAverageTerm, type Landing, DateSpanText } from "./index";
 import type { AdvertisingEntry } from "@finance-tool/schema";
 import { linearScale, steppedScale } from "./slider-scale";
 import { RegionMap, regionSwatch, regionTones, regionWash, type RegionArea, type RegionGuide, type RegionPoint } from "./region-map";
@@ -954,9 +954,6 @@ function Words({ today }: { today: string }) {
           <State label='gershayim: an abbreviation stored with a plain double quote (אג"ח, מק"מ) is drawn with the Hebrew gershayim, as a glossary card, the search and the not-covered list show it (copy 10.4)'><p>{gershayim('אג"ח · מק"מ · חש"ב')}</p></State>
         </Grid>
       </Demo>
-      <Demo name="ClampedText" use={g.uses.ClampedText}>
-        <ClampedDemo />
-      </Demo>
       <Demo name="AlsoChanged" use={g.uses.AlsoChanged}>
         <Grid>
           <State label="in a line of a row (the account list)"><div className="text-xs"><AlsoChanged what={investWords.pair.movedFund} back={investWords.pair.moveBackTo("פסגות")} onBack={() => undefined} /></div></State>
@@ -1177,19 +1174,6 @@ function Words({ today }: { today: string }) {
         </State>
       </Demo>
     </>
-  );
-}
-
-function ClampedDemo() {
-  const [open, setOpen] = useState(false);
-  return (
-    <State label="a long reason on a grey row: two lines, the rest at a tap">
-      <div className="w-64 text-xs">
-        <ClampedText open={open} onOpenChange={setOpen} more={investWords.pair.reasonMore} less={investWords.pair.reasonLess}>
-          {investWords.pair.notPossibleAny} {investWords.pair.notPossibleAny} {investWords.pair.notPossibleAny}
-        </ClampedText>
-      </div>
-    </State>
   );
 }
 
@@ -1749,7 +1733,7 @@ function sampleGroups(): GroupEntry[] {
     who_source: source,
     ends_printed: false,
     ends_he: x.ends,
-    // a value, as a binding document's price carries (an entry with none is advertising, whose ages the closed line does not read)
+    // a value, as a binding document's price carries (an entry with none is advertising)
     prices: [{ fee: fund ? "trade_israel" : "custody_israel", price_he: w.price, value: { rate_pct: 0.05, per: fund ? "trade" : "quarter" }, holdings_he: fund ? w.holdingsFunds : w.holdings, names_fund: fund, source }],
     who_short_he: x.whoShort,
     cheaper_he: cheaper,
@@ -1829,6 +1813,29 @@ function StretchDemo() {
       />
     </div>
   );
+}
+
+/** The same two sides with nothing between them (an index with no fund to place on a ruler): the lists as wide as beside the ruler. */
+function TwoListsDemo({ stacked = false }: { stacked?: boolean }) {
+  const p = g.sample.products;
+  const w = g.sample.stretch;
+  // nothing to choose without a fund: the line look's rows, read only
+  const accountRows = (["a", "b", "c"] as const).map((k, i) => ({
+    key: k,
+    cells: (
+      <>
+        <span className="text-sm font-medium">{p[k]}</span>
+        <span className="text-sm tabular-nums">{fmt.nisWhole(4_210 + 1_380 * i)}</span>
+      </>
+    ),
+  }));
+  const sides = {
+    startHead: <p className="text-sm font-semibold">{w.accounts}</p>,
+    startList: <PickList look="read" label={w.accounts} columns="minmax(0,1fr) auto" rows={accountRows} />,
+    endHead: <p className="text-sm font-semibold">{w.funds}</p>,
+    endList: <p className="text-sm text-muted-foreground">{w.none}</p>,
+  };
+  return stacked ? <StackedLists {...sides} /> : <TwoLists {...sides} />;
 }
 
 /** The receipt as a ticket across a wide column: the account's part, the middle that adds up to the total, the fund's part. */
@@ -2001,10 +2008,7 @@ function Lists({ today, statements }: { today: string; statements: readonly TaxI
           </Card>
         </State>
       </Demo>
-      <Demo name="GroupPriceFold, GroupPriceRows" use={g.uses.GroupPrices}>
-        <State label="under a house's row: closed by default; a tap opens one sub-row per price, two groups with the same price on one sub-row, and the link to the house's page" wide>
-          <GroupPriceFold entries={sampleGroups()} house={g.sample.groups.house} href="/kit" />
-        </State>
+      <Demo name="GroupPriceRows" use={g.uses.GroupPrices}>
         <State label={'on the house\'s own page: the same rows, each group\'s name under its short words, a line of where the words stand, and with headHelp what "names no fund" means as the "?" beside "מה זול יותר" instead of a note under the rows'} wide>
           <GroupPriceRows entries={sampleGroups()} sources headHelp />
         </State>
@@ -2573,11 +2577,19 @@ function Lists({ today, statements }: { today: string; statements: readonly TaxI
           />
         </State>
       </Demo>
-      <Demo name="StretchChart, StretchBar, PickList (line)" use={g.uses.Stretch}>
+      <Demo name="StretchChart, TwoLists, StackedLists, StretchBar, PickList (line, read)" use={g.uses.Stretch}>
         <State label="two lists of one-line rows either side of a ruler: the chosen account's row opens onto its stretch, a band on the ruler; the band opens onto the funds, a line from each fund's spot to its row; the chosen pair a point joined straight up to the total above. A pick in either list moves them; it stands only from 1280 px, and the gallery shows it only there" wide>
           <div className="max-xl:hidden">
             <StretchDemo />
           </div>
+        </State>
+        <State label="TwoLists: the same two sides with nothing between them, each list as wide as beside the ruler, the rows read only (an index with no fund to place on it, where nothing is chosen)" wide>
+          <div className="max-xl:hidden">
+            <TwoListsDemo />
+          </div>
+        </State>
+        <State label="StackedLists: the same two sides one under the other, below 1280 px">
+          <TwoListsDemo stacked />
         </State>
         <State label="the small ruler beside a row: an account's stretch on the list's one scale, and a fund's spot in it">
           <div className="flex items-center gap-4">

@@ -14,7 +14,7 @@ import { PlanCard, planHeading } from "../components/invest/plan-card";
 import { PairReceipt, PairStub } from "../components/invest/receipt";
 import { pickOfHeadline, allFunds, type Moved, type Pick } from "../components/invest/pair";
 import { PairLists, listName } from "../components/invest/lists";
-import { NoFundAccountColumn, NoFundCall, NoFundColumn } from "../components/invest/no-fund";
+import { NoFundCall, NoFundLists } from "../components/invest/no-fund";
 import { LabelSheetHost } from "../components/kit";
 import { BeforeDeciding } from "../components/invest/before";
 import { CustomEntriesHost } from "../components/invest/custom-entries";
@@ -312,8 +312,6 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
     navigate(`${pathname}?${q.toString()}`, { replace: true, preventScrollReset: true });
   };
   const movedNow = moved && pick && moved.at.house === pick.house && moved.at.fund === pick.fund ? moved : null;
-  // an index with no fund to price (a custom one): the account the person picked in the list, else the one that charges least
-  const [genericHouse, setGenericHouse] = useState<string | null>(null);
 
   // another index replaces what lies below the title, and on a phone it may move it (D62): it dims on the tap and fades in where it lands
   const swap = useSwapGlide<HTMLDivElement>(index?.id ?? customId ?? "", pageIndex?.id ?? customId ?? "");
@@ -351,13 +349,6 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
     )
   );
   const fund = pick && view ? allFunds(view).find((f) => f.rec.id === pick.fund) : undefined;
-  // the two lists side by side where the page's column has the room (a container query)
-  const lists = "grid gap-5 items-start @min-[57rem]:grid-cols-[minmax(0,5fr)_2.5rem_minmax(0,7fr)]";
-  const join = (
-    <span aria-hidden="true" className="hidden @min-[57rem]:grid place-items-center size-9 mt-10 rounded-full border border-input bg-popover text-xl text-muted-foreground justify-self-center">
-      +
-    </span>
-  );
 
   // what the deal's popup prices on: the page's bundle without the person's deals, the pair, and how the account list ranks
   const dealTyped = run?.asked.typed ?? null;
@@ -395,11 +386,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
                   // the same two lists as every index, the receipt set aside until a fund is added
                   <>
                     <NoFundCall view={view} />
-                    <div className={lists}>
-                      <NoFundAccountColumn view={view} bundle={bundle} years={plan.years} monthly={plan.monthly} chosen={genericHouse} onPick={setGenericHouse} />
-                      {join}
-                      <NoFundColumn view={view} mayaHref={wb.links.maya?.href ?? null} />
-                    </div>
+                    <NoFundLists view={view} bundle={bundle} years={plan.years} monthly={plan.monthly} mayaHref={wb.links.maya?.href ?? null} beside={wide} />
                   </>
                 )}
               </div>

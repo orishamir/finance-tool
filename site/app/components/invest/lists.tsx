@@ -22,21 +22,21 @@ import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
 import { fmt } from "../../lib/format";
 import { shortFundName } from "../../lib/fund-name";
-import { dollarBound, hasKinds, kindOf, pairValueFigure, tieShareOf, type FundWay, type InvestView, type WayPrice } from "../../lib/invest";
+import { dollarBound, hasKinds, kindOf, pairValueFigure, tieShareOf, type FundWay, type InvestView, type Reason, type WayPrice } from "../../lib/invest";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { priced, scaleOf, stretchOf, type Scale, type Stretch } from "../../lib/stretch";
 import { differenceOf, type SiteValue } from "../../lib/value";
-import { CatchesSaid, ListCatchMark, Num, Term, useSharedCatches, type Catch } from "../provenance";
-import { AlsoChanged, Button, Disclosure, HelpMark, MixedName, PickList, StretchBar, StretchChart, Tag, cx, figureFit, type FoldOrder, type PickRow, type StretchSpot, type StretchTone } from "../kit";
+import { CatchesSaid, ListCatchMark, Num, Term, useSharedCatches, type Catch, type SheetPart } from "../provenance";
+import { AlsoChanged, Button, Disclosure, HelpMark, MixedName, PickList, StackedLists, StretchBar, StretchChart, Tag, cx, figureFit, type FoldOrder, type ListedRow, type PickRow, type StretchSpot, type StretchTone } from "../kit";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
-import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts } from "./deal-account";
+import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts, type DealTarget, type DeletedDeal } from "./deal-account";
 import { dealIdOf, isDealProviderId } from "../../lib/deal-account/bundle";
 import { feeNameOf } from "../../lib/fee-deal/part-words";
 import { optionClass, reasonText } from "./parts";
 import { providerName } from "./sections";
 import { pillName } from "./title";
 import { ANCHOR, verdictOf } from "./receipt";
-import { allFunds, inTieSet, labelsOf, pairVerdict, pickHalf, tieFundCount, tieFunds, bestFor, whyNoFundAt, noPriceLine, NoFundWords, type Moved, type OnPick, type Pick } from "./pair";
+import { allFunds, inTieSet, labelsOf, pairVerdict, pickHalf, tieFundCount, tieFunds, bestFor, whyNoFundAt, noPriceLine, NoFundWords, type Moved, type OnPick, type Pick, type WhyNone } from "./pair";
 
 /** A fund's name in the lists: without the index's own name where the fund's name holds it (lib/fund-name); the receipt has it whole. */
 export const listName = (view: InvestView, name: string) => shortFundName(name, [pillName(view.index.name), ...(view.index.exposure?.names.he ?? []), ...(view.index.exposure?.names.en ?? []), ...(view.index.custom ? [view.index.custom.name] : [])]);
@@ -64,7 +64,7 @@ export interface ListsProps {
  * A list's figure column named at its end; the items' column has no name, since the side's title above already says what they are. A catch
  * every row's figure carries is said once, by a caution "?" after the name (`catches`, `ListCatchMark`).
  */
-function Head({ figure, lead, catches = [] }: { figure: string; lead?: ReactNode; catches?: readonly Catch[] }) {
+export function Head({ figure, lead, catches = [] }: { figure: string; lead?: ReactNode; catches?: readonly Catch[] }) {
   // `lead`: a heading on the head's own row, at its start, level with the figure's name
   return (
     <span className={cx("col-span-full flex gap-3", lead ? "items-center justify-between" : "items-end justify-end")}>
@@ -83,7 +83,7 @@ function Head({ figure, lead, catches = [] }: { figure: string; lead?: ReactNode
 }
 
 /** A side's heading: its title with its colour and count. */
-function SideHead({ swatch, title, count }: { swatch: string; title: string; count: number }) {
+export function SideHead({ swatch, title, count }: { swatch: string; title: string; count: number }) {
   return (
     <h3 className="flex items-center gap-2 text-lg font-semibold">
       <span aria-hidden="true" className={cx("inline-block size-[0.6875rem] shrink-0 rounded-[3px]", swatch)} />
@@ -97,7 +97,7 @@ function SideHead({ swatch, title, count }: { swatch: string; title: string; cou
 const chosenWord = (chosen: boolean, tone: string) => <span className={cx("text-sm font-semibold whitespace-nowrap", tone)}>{c.shownPair(chosen).row}</span>;
 /** A row's figure: a word and the amount, the amount's cell as wide on every row, so the amounts stand in one column; a size down as a
  * typed plan's digits grow (`figureFit`). */
-const figureCell = (word: ReactNode, amount: ReactNode, v: number) => (
+export const figureCell = (word: ReactNode, amount: ReactNode, v: number) => (
   <span className="flex items-baseline justify-end gap-1.5 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
     {word && <span>{word}</span>}
     <span className={cx("min-w-[4.75rem] text-start text-sm text-foreground", figureFit(v))}>{amount}</span>
@@ -105,6 +105,117 @@ const figureCell = (word: ReactNode, amount: ReactNode, v: number) => (
 );
 /** A line under a row (what a deal still misses, a tap's way back), across the row. */
 const underRow = (node: ReactNode) => <span className="col-span-full pt-0.5 pb-1">{node}</span>;
+
+/** An account's name in a list: in the entered ink where it is the person's, bolder on the chosen row, and its mark beside it (`children`). */
+export function AccountName({ view, p, selected, children }: { view: InvestView; p: InvestView["providers"][number]; selected: boolean; children?: ReactNode }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      <span className={cx("min-w-0 text-sm", selected ? "font-semibold" : "font-medium", (p.id === view.yourBroker || p.custom) && "text-entered")}>{p.short}</span>
+      {children}
+    </span>
+  );
+}
+
+/** Beside a ranked account's name: the person's own deal's pencil that edits it; a house's file icon that opens its terms, where its latest
+ *  price list fills a deal (`startsDeal`), what its price leaves out among them (D106). */
+export function AccountMark({ bundle, p }: { bundle: IndicesBundle; p: InvestView["providers"][number] }) {
+  if (p.custom) return <DealEditMark id={p.id} />;
+  return bundle.snapshots.some((s) => s.id === p.id && startsDeal(s)) ? <TermsMark id={p.id} house={p.short} /> : null;
+}
+
+/** Why no account prices a fund: a few words, its reason's (`whyCode`) else the general ones, and the full reason they open, else that it cannot be priced. */
+export function fundWhy(f: { reason?: FundWay["reason"]; option: FundWay["option"] }): { word: string; parts: SheetPart[] } {
+  const word = f.reason ? (c.lists.funds.whyCode[f.reason.code] ?? c.lists.funds.why.other) : c.lists.funds.why.other;
+  return { word, parts: [{ text: f.reason ? reasonText(f.reason, optionClass[f.option]) : c.funds.cannot }] };
+}
+
+/** `fundWhy`'s words, which open the full reason. */
+export function FundWhyWord({ f }: { f: FundWay }) {
+  const { word, parts } = fundWhy(f);
+  return (
+    <Term id={[]} name={word} parts={parts}>
+      {word}
+    </Term>
+  );
+}
+
+/**
+ * The accounts the list prices no fund at, in its order: one that prices a fund of another kind first, then by why as the row's words say
+ * it ("not possible there", `notSold`, after the rest), then by name.
+ */
+export function unpricedOrder<T>(houses: readonly T[], of: (h: T) => { pricesAny: boolean; notSold: boolean; short: string }): T[] {
+  return [...houses].sort((x, y) => {
+    const a = of(x), b = of(y);
+    return Number(!a.pricesAny) - Number(!b.pricesAny) || Number(a.notSold) - Number(b.notSold) || a.short.localeCompare(b.short, "he");
+  });
+}
+
+/**
+ * The row of an account the list ranks no fund at: muted, why in the pair page's words, which open the rule the record names or the
+ * record's own reasons with their documents (D104, D105), the words in the reason's own order, so they never differ from the card they
+ * open. The person's deal waiting for a price (D1, `reason`'s "deal-unpriced") names the fee it waits for under it, in a dashed card, in
+ * place of a reason to tap, and a tap on it, as on its "להשלים", opens the deal on that fee. `pick`: what a tap on any other row does;
+ * null where nothing can be chosen with it. `tail`: the list's further columns, empty on this row.
+ */
+export function unpricedAccountRow({ view, p, told, reason, pick, openDeal, tail }: {
+  view: InvestView;
+  p: InvestView["providers"][number];
+  told: WhyNone;
+  reason: Reason | null | undefined;
+  pick: (() => void) | null;
+  openDeal: ((t: DealTarget) => void) | undefined;
+  tail?: ReactNode;
+}): PickRow {
+  const waits = isDealProviderId(p.id) && reason?.code === "deal-unpriced" ? reason.missing : null;
+  const waitingId = waits ? dealIdOf(p.id) : null;
+  return {
+    key: p.id,
+    selected: false,
+    muted: true,
+    ...(waits ? { dashed: true } : {}),
+    ...(!pick && !waitingId ? { disabled: true } : {}),
+    onSelect: waitingId && waits ? () => openDeal?.({ dealId: waitingId, fee: waits.fee }) : (pick ?? (() => undefined)),
+    cells: (
+      <>
+        <AccountName view={view} p={p} selected={false}>
+          {p.custom && <DealEditMark id={p.id} complete missing={waits} />}
+        </AccountName>
+        {waits ? (
+          <span aria-hidden="true" />
+        ) : (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            <NoFundWords told={told} name={c.pair.noPriceAt.other(p.short)}>
+              {c.pair.noFund[told.state]}
+            </NoFundWords>
+          </span>
+        )}
+        {tail}
+        {waitingId && waits && underRow(<DealMissing id={p.id} missing={waits} />)}
+      </>
+    ),
+  };
+}
+
+/** A deal just deleted from the popup is said where its row stood: over the row now at its place, or after the `ranked` rows. */
+export function withDeletedLine<R extends ListedRow>(rows: readonly R[], deleted: DeletedDeal | null | undefined, ranked: number): (R | PickRow)[] {
+  const out: (R | PickRow)[] = [...rows];
+  if (!deleted) return out;
+  const at = Math.min(deleted.at ?? ranked, out.length);
+  const line = <DeletedLine name={deleted.name} />;
+  if (at < out.length) out[at] = { ...out[at]!, heading: line };
+  else out.push({ key: "deleted-deal", selected: false, disabled: true, onSelect: () => undefined, cells: <span className="col-span-full">{line}</span> });
+  return out;
+}
+
+/** Under the account list: the accounts typed before deals that are not in it, with why, and the way to enter terms of one's own. */
+export function AccountsFoot() {
+  return (
+    <div className="flex flex-col gap-3">
+      <NotMovedLines />
+      <AddDealButton />
+    </div>
+  );
+}
 
 /**
  * "חזרה ל…" under a row: the pick goes back, and the line with its button goes with it; the focus goes to the list's chosen row, the pick
@@ -173,29 +284,15 @@ export function PairLists(props: ListsProps) {
   const shortOf = (id: string) => providerName(view, id)?.short ?? id;
 
   // ---------------------------------------------------------------- the accounts
-  // a house's terms are a deal filled from its latest price list: only where one fills (`startsDeal`)
-  const hasTerms = (id: string) => bundle.snapshots.some((s) => s.id === id && startsDeal(s));
   const pricedHouses = providers.filter((p) => stretches.get(p.id)).sort((a, b) => stretches.get(b.id)!.best - stretches.get(a.id)!.best || a.short.localeCompare(b.short, "he"));
-  const noWay = (p: (typeof providers)[number]) => {
-    const at = fund.byHouse[p.id];
-    return at && "availability" in at && at.availability ? at.availability : null;
-  };
   const pricesAny = (id: string) => funds.some((f) => priced(f.byHouse[id]));
-  // after the ranked accounts: one that prices only the other kind, then one that prices no fund on the index ("no data" first and "not
-  // possible there" last), each with why
-  const unpricedHouses = providers
-    .filter((p) => !stretches.get(p.id))
-    .sort((a, b) => Number(!pricesAny(a.id)) - Number(!pricesAny(b.id)) || Number(!!noWay(a)) - Number(!!noWay(b)) || a.short.localeCompare(b.short, "he"));
-  const nameOf = (p: (typeof providers)[number], selected: boolean) => (
-    <span className={cx("min-w-0 text-sm", selected ? "font-semibold" : "font-medium", (p.id === view.yourBroker || p.custom) && "text-entered")}>{p.short}</span>
-  );
-  // beside a ranked house's name, where it has a price list, the file icon that opens its terms, what its price leaves out among them
-  // (D106); beside the person's own deal, the pencil that edits it
-  const nameWithMark = (p: (typeof providers)[number], selected: boolean) => (
-    <span className="flex min-w-0 items-center gap-1">
-      {nameOf(p, selected)}
-      {p.custom ? <DealEditMark id={p.id} /> : hasTerms(p.id) && <TermsMark id={p.id} house={p.short} />}
-    </span>
+  // why a house prices no fund the list ranks: a house with no price for any fund on the index says it over every kind of fund on the index,
+  // not only the chosen fund's kind ("instead of the ? just have the label be clickable for information and source", 2026-11-12)
+  const toldAt = (p: (typeof providers)[number]) => (!pricesAny(p.id) && !p.custom ? whyNoFundAt(bundle, p.id, funds) : null) ?? whyNoFundAt(bundle, p.id, [fund]);
+  // after the ranked accounts: one that prices only the other kind, then one that prices no fund on the index, each with why
+  const unpricedHouses = unpricedOrder(
+    providers.filter((p) => !stretches.get(p.id)).map((p) => ({ p, told: toldAt(p) })),
+    ({ p, told }) => ({ pricesAny: pricesAny(p.id), notSold: told.state === "notSold", short: p.short }),
   );
   const movedHere = (half: "fund" | "house") =>
     moved?.back && moved.half === half
@@ -216,7 +313,9 @@ export function PairLists(props: ListsProps) {
         onSelect: () => pickHalf(view, pick, { house: p.id }, onPick),
         cells: (
           <>
-            {nameWithMark(p, selected)}
+            <AccountName view={view} p={p} selected={selected}>
+              <AccountMark bundle={bundle} p={p} />
+            </AccountName>
             {selected ? chosenWord(chosen, "text-chart-by-account") : figureCell(c.lists.accounts.upTo, priced(best) && <Num animate value={best.value} />, s.best)}
             <StretchBar scale={scale} best={s.best} worst={s.worst} className="h-6 max-xl:h-8" />
             {selected && movedHere("fund")}
@@ -224,49 +323,12 @@ export function PairLists(props: ListsProps) {
         ),
       };
     }),
-    ...unpricedHouses.map((p): PickRow => {
+    ...unpricedHouses.map(({ p, told }): PickRow => {
       // a house with no price for any fund on the index has nothing to show as a pair: its row stays, with the reason, and is never chosen;
       // one that prices only the other kind is picked with a fund it prices
       const none = !pricesAny(p.id);
-      // its row says why over every kind of fund on the index, not only the chosen fund's kind
-      const whole = none && !p.custom ? whyNoFundAt(bundle, p.id, funds) : null;
-      // the words that say it are what opens why: the rule the record names for it, or the record's own reasons, each with its document
-      // ("instead of the ? just have the label be clickable for information and source", 2026-11-12)
-      const told = whole ?? whyNoFundAt(bundle, p.id, [fund]);
-      // the person's deal waiting for a price (D1): its row names the fee it waits for, in a dashed card, in place of a reason to tap, and a
-      // tap on it, as on its "להשלים", opens the deal on that fee
       const at = fund.byHouse[p.id];
-      const reason = at && "reason" in at ? at.reason : undefined;
-      const waits = isDealProviderId(p.id) && reason?.code === "deal-unpriced" ? reason.missing : null;
-      const waitingId = waits ? dealIdOf(p.id) : null;
-      return {
-        key: p.id,
-        selected: false,
-        muted: true,
-        ...(waits ? { dashed: true } : {}),
-        ...(none && !waitingId ? { disabled: true } : {}),
-        onSelect: waitingId && waits ? () => dealApi?.open({ dealId: waitingId, fee: waits.fee }) : none ? () => undefined : () => pickHalf(view, pick, { house: p.id }, onPick),
-        cells: (
-          <>
-            <span className="flex min-w-0 items-center gap-1">
-              {nameOf(p, false)}
-              {p.custom && <DealEditMark id={p.id} complete missing={waits} />}
-            </span>
-            {waits ? (
-              <span aria-hidden="true" />
-            ) : (
-              <span className="text-xs text-muted-foreground whitespace-nowrap">
-                <NoFundWords told={told} name={c.pair.noPriceAt.other(p.short)}>
-                  {/* the words follow the reason's own order (a doubt in the record first), so they never differ from the card they open */}
-                  {c.pair.noFund[told.state]}
-                </NoFundWords>
-              </span>
-            )}
-            <span aria-hidden="true" className="w-[9px]" />
-            {waitingId && waits && underRow(<DealMissing id={p.id} missing={waits} />)}
-          </>
-        ),
-      };
+      return unpricedAccountRow({ view, p, told, reason: at && "reason" in at ? at.reason : undefined, pick: none ? null : () => pickHalf(view, pick, { house: p.id }, onPick), openDeal: dealApi?.open, tail: <span aria-hidden="true" className="w-[9px]" /> });
     }),
   ];
   // the figure each ranked account's row shows (the chosen one shows a word): a catch all of them carry is said once, in the list's head
@@ -277,14 +339,6 @@ export function PairLists(props: ListsProps) {
       return priced(best) ? best.value : null;
     }),
   );
-  // a deal just deleted from the popup is said where its row stood (G): over the row now at its place, or after the ranked rows
-  const deleted = dealApi?.deleted;
-  if (deleted) {
-    const at = Math.min(deleted.at ?? pricedHouses.length, accountRows.length);
-    const line = <DeletedLine name={deleted.name} />;
-    if (at < accountRows.length) accountRows[at] = { ...accountRows[at]!, heading: line };
-    else accountRows.push({ key: "deleted-deal", selected: false, disabled: true, onSelect: () => undefined, cells: <span className="col-span-full">{line}</span> });
-  }
 
   // ---------------------------------------------------------------- the funds
   // before any pick, the page's own fund inside a tie of the cheapest pairs (F-80, P-01) is one of the tied, and every tied fund says so
@@ -423,14 +477,7 @@ export function PairLists(props: ListsProps) {
   // fund's own reason where no account prices it, else the account's, as an account's row says it)
   const greyWord = (f: FundWay) => {
     const at = f.byHouse[pick.house];
-    if (!at && f.reason) {
-      const word = c.lists.funds.whyCode[f.reason.code] ?? c.lists.funds.why.other;
-      return (
-        <Term id={[]} name={word} parts={[{ text: reasonText(f.reason, optionClass[f.option]) }]}>
-          {word}
-        </Term>
-      );
-    }
+    if (!at && f.reason) return <FundWhyWord f={f} />;
     const told = whyNoFundAt(bundle, pick.house, [f]);
     const code = at && "reason" in at ? at.reason.code : undefined;
     const word = told.state === "other" && code ? (c.lists.funds.whyCode[code] ?? c.lists.funds.why.other) : c.lists.funds.why[told.state];
@@ -522,15 +569,9 @@ export function PairLists(props: ListsProps) {
           anchor={ANCHOR.accounts}
           columns={columnsAcc}
           head={<Head figure={c.lists.colLeft} catches={accountCatches} />}
-          rows={accountRows}
+          rows={withDeletedLine(accountRows, dealApi?.deleted, pricedHouses.length)}
         />
       </CatchesSaid>
-    </div>
-  );
-  const accountsFoot = (
-    <div className="flex flex-col gap-3">
-      <NotMovedLines />
-      <AddDealButton />
     </div>
   );
   const fundsList = (
@@ -551,7 +592,7 @@ export function PairLists(props: ListsProps) {
   const fundsFoot = (
     <div className="flex flex-col gap-3">
       {abroadLine}
-      <AddEntryButton />
+      <AddEntryButton none={funds.length === 0} />
     </div>
   );
   // what moves the rows: the picks, the plan the lists are sorted on, the index, the lists' sizes and the fold under the funds
@@ -562,7 +603,7 @@ export function PairLists(props: ListsProps) {
       <StretchChart
         startHead={accountsHead}
         startList={accountsList}
-        startFoot={accountsFoot}
+        startFoot={<AccountsFoot />}
         endHead={fundsHead}
         endList={fundsList}
         endFoot={fundsFoot}
@@ -581,23 +622,18 @@ export function PairLists(props: ListsProps) {
         watch={watch}
       />
     );
-  // the shell's "back to the top" steps aside while the lists pass under it (`data-keep-clear`): it covered their rows and figures, and the
-  // receipt's stub is the way back up from here
+  // the receipt's stub is the way back up from the stacked lists
   return (
-    <div className="flex flex-col gap-8" data-keep-clear>
-      <ListsHead view={view} bundle={bundle} livePlan={livePlan} pick={pick} chosen={chosen} />
-      <section className="flex flex-col gap-3">
-        {accountsHead}
-        {accountsList}
-        {accountsFoot}
-      </section>
-      <section className="flex flex-col gap-3">
-        {fundsHead}
-        {fundsList}
-        {fundsFoot}
-      </section>
-      {note}
-    </div>
+    <StackedLists
+      top={<ListsHead view={view} bundle={bundle} livePlan={livePlan} pick={pick} chosen={chosen} />}
+      startHead={accountsHead}
+      startList={accountsList}
+      startFoot={<AccountsFoot />}
+      endHead={fundsHead}
+      endList={fundsList}
+      endFoot={fundsFoot}
+      note={note}
+    />
   );
 }
 

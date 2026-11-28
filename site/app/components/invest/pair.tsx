@@ -1,26 +1,23 @@
 // The index page's pair (spec 8dd1f013:research/specs/2026-10-27-invest-improvements 3.8 to 3.10): an account and a fund, and what the
 // page says of them. Here: the pair's verdict and ties (the pair set beside the chosen one, which the receipt and the fees panel read),
 // how a pick moves the other half, and the pieces the lists (lists.tsx), the receipt's parts (receipt.tsx) and the custom index's lists
-// (no-fund.tsx) share: a house's groups (the custom index's lists only), standing-order and phone-only prices, the notes on prices abroad,
-// and a fund's gap from its index.
+// (no-fund.tsx) share: why an account prices no fund, standing-order and phone-only prices, the notes on prices abroad, and a fund's gap
+// from its index.
 import { mayaFundHref } from "../../lib/sources";
 import { type ReactNode } from "react";
 import { isTie, type GapList } from "@finance-tool/engine";
-import { currencyWord, groupPrices, invest as c } from "../../copy";
+import { currencyWord, invest as c } from "../../copy";
 import { isShekel } from "@finance-tool/schema";
 import { isCustomFund, type FundKind } from "../../lib/custom-entries";
 import { doubtAt, doubtOf, entryRules, tieShareOf, paybackMayLower, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, type AsideLine as AsideLineRecord, type Availability, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
-import { brokeragePagePath } from "../../lib/site-paths";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
-import { brokerLabels, fundLabels, label, optionLabels, type Label } from "../../lib/labels";
+import { fundLabels, label, optionLabels, type Label } from "../../lib/labels";
 import { computed, differenceOf, ownBy, type SiteValue } from "../../lib/value";
 import { fmt } from "../../lib/format";
 import { Num, Ruled, Term, type SheetPart } from "../provenance";
-import { ClampedText, gershayim, DocLink, LabelRow, Tag, Tpl, GroupPriceFold, fill } from "../kit";
+import { fill } from "../kit";
 import { optionClass, reasonText } from "./parts";
 import { providerName } from "./sections";
-import { DealFromHouseButton } from "./deal-account";
-import { StateTag } from "../provenance";
 import { sourceHref, withoutCodes, type CitedPlace } from "../../lib/sources";
 import { priced } from "../../lib/stretch";
 
@@ -357,64 +354,10 @@ export function totalNoteOf(view: InvestView, bundle: IndicesBundle, fund: strin
   return sayings.length === 0 ? null : sayings.map((x) => (x.endsWith(".") ? x : `${x}.`)).join(" ");
 }
 
-// ---------------------------------------------------------------- the account column
-
-/** The bars' scale: the costs of the main group, so one or two far larger accounts do not flatten the rest (they get a break mark). */
-export function barScale(costs: number[]): number {
-  if (costs.length === 0) return 0;
-  const sorted = [...costs].sort((a, b) => a - b);
-  const median = sorted[Math.floor(sorted.length / 2)]!;
-  const inGroup = sorted.filter((x) => x <= 2.5 * Math.max(median, 1));
-  return Math.max(...inGroup);
-}
-
-/**
- * A house's group prices, on its row and never in its figure (D43): one closed line that opens, at the person's own
- * tap, to a sub-row per price. The line belongs to the house, so a re-sort or a new input never changes the row's height.
- */
-export function GroupLine({ id, house, snapshots, open, onOpen }: { id: string; house: string; snapshots: IndicesBundle["snapshots"]; open: boolean; onOpen: (id: string, open: boolean) => void }) {
-  const g = snapshots.find((s) => s.id === id)?.groups;
-  if (!g || g.state !== "prices") return null;
-  return <GroupPriceFold className="col-start-2 col-end-[-1]" entries={g.entries} house={house} href={brokeragePagePath(id)} open={open} onOpenChange={(o) => onOpen(id, o)} />;
-}
-
-/**
- * A standing-order price the house's price list prints and the row's figure leaves out (D41, D56), under the house's row: the "not counted"
- * tag a group price carries, the printed price, and the record's reason with its source. Two lines of it, the rest at the person's tap, as
- * a grey row's reason; `open` is kept by the list, whose held height starts over with it.
- */
-export function AsideLine({ lines, company, open, onOpen }: { lines: readonly AsideLineRecord[]; /** The house's name in its record, for the price's source. */ company: string; open: boolean; onOpen: (open: boolean) => void }) {
-  const words = asideWords(lines, company);
-  if (!words) return null;
-  return (
-    <span className="col-start-2 col-end-[-1] text-xs leading-snug text-muted-foreground">
-      <ClampedText open={open} onOpenChange={onOpen} more={c.pair.reasonMore} less={c.pair.reasonLess}>
-        <Tag className="me-1.5">{groupPrices.notCounted}</Tag>
-        {words}
-      </ClampedText>
-    </span>
-  );
-}
+// ---------------------------------------------------------------- the accounts' prices left out
 
 /** A left-out price's minimum as its price list prints it, in shekels or dollars; null where it prints none in either. */
 const asideAmount = (v: NonNullable<AsideLineRecord["min"]>) => (typeof v.value !== "number" ? null : v.unit === "nis_per_trade" || v.unit === "nis" ? fmt.nis(v.value) : v.unit === "usd_per_trade" || v.unit === "usd" ? fmt.usd(v.value) : null);
-
-/** The words of a price left out of the figure (D41, D56): the printed price, the record's reason, and its source; null with none to say. */
-function asideWords(lines: readonly AsideLineRecord[], company: string): ReactNode {
-  const l = lines[0];
-  if (!l) return null;
-  const min = l.min && asideAmount(l.min);
-  const rate = typeof l.rate.value === "number" ? <Num value={ownBy({ ...l.rate } as SiteValue, company)} display={fmt.pct(l.rate.value)} /> : null;
-  if (!rate) return null;
-  return (
-    <>
-      {min ? <Tpl t={c.pair.asideLine} vars={{ rate, min: <Num value={ownBy({ ...l.min! } as SiteValue, company)} display={min} /> }} /> : <Tpl t={c.pair.asideLineNoMin} vars={{ rate }} />} {l.not_ranked.reason_he}{" "}
-      <DocLink look="inline" source={l.not_ranked.source}>
-        {c.pair.notPossibleSource}
-      </DocLink>
-    </>
-  );
-}
 
 /**
  * The same prices left out of the figure as sentences of a sheet (`Term`'s `parts`), for words that open them: for each, the printed price
@@ -441,36 +384,6 @@ export function asideParts(lines: readonly AsideLineRecord[]): SheetPart[] {
     add({ text: l.not_ranked.reason_he, doc: doc(l.not_ranked.source) });
   }
   return out;
-}
-
-/** What the account card says of its house, under its name: what it charges, its labels and its price list. */
-export function HouseLine({ house, snapshot, charge }: { house: NonNullable<ReturnType<typeof providerName>>; snapshot: IndicesBundle["snapshots"][number] | undefined; charge: ReactNode }) {
-  // the house's account on your own terms opens from here, a 44 px target that takes no more height than the words beside it
-  return (
-    <span className="flex flex-wrap items-center content-start gap-x-4 gap-y-1 text-sm">
-      {/* on a phone the charge has its own line, so a longer figure does not push the words beside it to another line */}
-      {charge && <span className="text-muted-foreground whitespace-nowrap max-md:basis-full">{charge}</span>}
-      <LabelRow labels={brokerLabels(house, false)} />
-      {house.custom ? (
-        <StateTag state="entered" />
-      ) : (
-        snapshot && (
-          <>
-            <span className="whitespace-nowrap">
-              {/* its 44 px target takes no more height than the words beside it, as the own-price button's */}
-              <DocLink source={snapshot.tariff} className="-my-2.5">
-                {gershayim(c.pair.tariff)}
-              </DocLink>
-              <span className="text-muted-foreground"> · {c.pair.collectedOn(`\u2066${fmt.date(snapshot.snapshot)}\u2069`)}</span>
-            </span>
-            <DealFromHouseButton houseId={house.id} className="-mx-2 -my-2.5">
-              {c.pair.ownPrice}
-            </DealFromHouseButton>
-          </>
-        )
-      )}
-    </span>
-  );
 }
 
 /** The largest amount the unseen longest case of a line holds: it stands in for a figure the sliders can change, and is never shown. */

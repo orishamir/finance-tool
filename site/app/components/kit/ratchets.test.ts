@@ -225,14 +225,13 @@ patterns["a muted quotes box drawn by hand"] = {
 };
 // One word per empty state (design-system, "One word per empty state"): a figure's place with no number says the word of its state, never a
 // dash, which reads the same for every state. Left: a missing amount band of a bank's table, a company's managed money, a price line with
-// no place in its documents and a bound its kind cannot have, a stair's waiting share, a house with no fund of the kind, the house's
+// no place in its documents and a bound its kind cannot have, a stair's waiting share, the house's
 // difference tile, and a product's fee range on a company's overview.
 const DASH_FOR_EMPTY: Record<string, number> = {
     "components/company/bank-views.tsx": 1,
     "components/company/overview.tsx": 1,
     "components/decoder/institutions/brokerage-card.tsx": 2,
     "components/invest/deal-account.tsx": 1,
-    "components/invest/no-fund.tsx": 2,
     "components/invest/stairs.tsx": 2,
     "routes/company.tsx": 1,
 };
