@@ -50,7 +50,8 @@ function GuideCard({ href, name, line, quiet }: { href: string; name: string; li
 function PlannedCard({ name, line }: { name: string; line: string }) {
   return (
     <li>
-      <Card pad="snug" className={cx("h-full flex flex-col gap-1 text-muted-foreground", inList)}>
+      {/* greyed: a dashed edge and faded ink, so it reads as a place kept for a guide, not a guide (D123) */}
+      <Card pad="snug" className={cx("h-full flex flex-col gap-1 text-muted-foreground opacity-60 border-dashed", inList)}>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-semibold md:text-lg">{gershayim(name)}</span>
           <Tag>{copy.planned}</Tag>
