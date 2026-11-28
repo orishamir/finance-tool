@@ -565,7 +565,7 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // for annuity balances actuarially (PEN OQ34), a "not found" moved out of PEN-66 in the popup sweep
     // 455 with the IRS guidance being considered on a US fund that avoids paying out (TXF OQ28);
     // 2026-11-28 four more from the fund-level dividend tax pass: treaty claims of foreign funds beyond the US–Ireland case (TXF OQ29),
-    // an Israeli fund's treaty claims outside the US (TXF OQ30), S&P's net withholding rates (TXF OQ31) and what a swap deducts (TXF OQ32);
+    // an Israeli fund's treaty claims outside the US (TXF OQ30), S&P's net withholding rates and what a swap deducts (TXF OQ32);
     // later that day three more from the foreign bond ETF tax pass: withholding on a sale after a Tel Aviv delisting (TXF OQ33), the index
     // currency of a hedged class or another trading line bought abroad (TXF OQ34), and a non-Irish fund's own withholding (TXF OQ35)
     // and six from the foreign bond ETF domain pass: the iBoxx rules (ETF OQ44), iShares' undefined fact-sheet figures (ETF OQ45),
@@ -575,7 +575,8 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // Bloomberg's own rules for its dated indices (ETF OQ49) and what regulators say of a defined-term fund's last year (ETF OQ50)
     // and the iBoxx rules, read in the founder's Chrome, answered and deleted ETF OQ44 (ETF-123)
     // and Bloomberg's dated-index rules, found in the founder's Chrome, answered and deleted ETF OQ49 (ETF-125)
-    expect(items.length).toBe(467);
+    // and S&P's net withholding rates, read in the founder's Chrome, answered and deleted ETF OQ24 and TXF OQ31 (ETF-126)
+    expect(items.length).toBe(465);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);
