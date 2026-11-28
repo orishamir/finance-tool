@@ -67,7 +67,6 @@ type LabelId =
   | "tax-fund-dividend-domicile"
   | "tax-distribution"
   | "tax-fund-own"
-  | "tax-exit-country"
   | "tax-on-sale-ruling"
   | "tax-index-currency"
   | "tax-index-cpi"
@@ -127,7 +126,6 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend-domicile": { icon: "badgePercent", tone: "open", rules: ["TXF-53", "TXF-16"] },
   "tax-distribution": { icon: "percent", tone: "neutral", rules: ["TXF-08", "TXS-10"] },
   "tax-fund-own": { icon: "building", tone: "open", rules: ["TXF-62"] },
-  "tax-exit-country": { icon: "coins", tone: "open", rules: ["TXF-62"] },
   "tax-on-sale-ruling": { icon: "gavel", tone: "neutral", rules: ["TXF-11"] },
   "pays-accumulating": { icon: "piggy", tone: "neutral", rules: ["MF-49"] },
   "pays-distributing": { icon: "handCoins", tone: "neutral", rules: ["MF-49"] },
@@ -211,7 +209,6 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "tax-fund-dividend-domicile": "tax",
   "tax-distribution": "tax",
   "tax-fund-own": "tax",
-  "tax-exit-country": "tax",
   "tax-on-sale-ruling": "tax",
   "pays-accumulating": "payout",
   "pays-distributing": "payout",
@@ -310,7 +307,7 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, l
 }
 
 /** The label of each thing a fund's country takes that the run does not count (method F-20). */
-const COUNTRY_TAX_LABEL = { "fund-tax": "tax-fund-own", exit: "tax-exit-country" } as const satisfies Record<CountryTaxLeftOut, RuleLabelId>;
+const COUNTRY_TAX_LABEL = { "fund-tax": "tax-fund-own" } as const satisfies Record<CountryTaxLeftOut, RuleLabelId>;
 
 /** The labels of the tax inside a fund on its shares' dividends: counted, or each reason it is not. */
 export type DividendTaxLabelId = Extract<RuleLabelId, `tax-fund-dividend${string}`>;

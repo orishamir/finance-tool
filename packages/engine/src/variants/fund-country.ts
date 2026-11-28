@@ -51,13 +51,12 @@ export const distributionTaxKnown = (domicile: string): boolean => fundCountryOf
 
 /**
  * What a fund's country takes that the run does not count, each said by the fund's labels: a tax on the fund itself whose rate the rule
- * base does not hold (Luxembourg's subscription tax, TXF-62), and a redemption or sale of units, which the rule on the country's tax on
- * distributions does not reach and no rule read covers (TXF-62).
+ * base does not hold (Luxembourg's subscription tax, TXF-62).
  */
-export type CountryTaxLeftOut = "fund-tax" | "exit";
+export type CountryTaxLeftOut = "fund-tax";
 export const COUNTRY_TAX_LEFT_OUT: Record<FundCountry, readonly CountryTaxLeftOut[]> = {
   ireland: [],
-  luxembourg: ["fund-tax", "exit"],
+  luxembourg: ["fund-tax"],
   us: [],
   israel: [],
 };

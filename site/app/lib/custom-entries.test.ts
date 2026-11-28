@@ -378,14 +378,13 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     }
   });
 
-  it("a Luxembourg fund says that its subscription tax is not counted and that Luxembourg's tax on a sale is not known; an Irish one says neither (TXF-62)", () => {
+  it("a Luxembourg fund says that its subscription tax is not counted, and an Irish one does not (TXF-62)", () => {
     for (const payout of ["accumulating", "distributing"] as const) {
       const paying = payout === "distributing" ? { yield: 1.2, perYear: 4 as const } : {};
       const lu = ids(fundFromDraft({ ...abroadDraft, country: "LU", payout, ...paying }, `custom-fund-lu-${payout}`, "index-sp500", t));
-      expect(lu, payout).toEqual(expect.arrayContaining(["tax-fund-own", "tax-exit-country"]));
+      expect(lu, payout).toContain("tax-fund-own");
       const ie = ids(fundFromDraft({ ...abroadDraft, country: "IE", payout, ...paying }, `custom-fund-ie-${payout}`, "index-sp500", t));
       expect(ie, payout).not.toContain("tax-fund-own");
-      expect(ie, payout).not.toContain("tax-exit-country");
     }
   });
 
