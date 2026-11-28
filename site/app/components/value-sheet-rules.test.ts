@@ -7,12 +7,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { RuleRecord } from "@finance-tool/schema";
-import { numbers, provenance } from "../copy";
+import { numbers, provenance, r4catalogue } from "../copy";
+import { taxWord } from "../lib/deposit-kind";
 import { loadRules } from "../lib/data.server";
 import { fmt } from "../lib/format";
 import { ruleTitle } from "../lib/rule-title";
-import type { SiteValue } from "../lib/value";
-import { ProvenanceProvider, type ProvenanceData } from "./provenance";
+import { ruleFigure, type SiteValue } from "../lib/value";
+import { ProvenanceProvider, valueItem, type ProvenanceData } from "./provenance";
 import { RuleDetail, ValueSheet } from "./provenance-sheets";
 
 const today = "2026-11-26";
@@ -36,6 +37,11 @@ const words = (html: string) =>
     .replace(/\s+/g, " ");
 const sheet = (value: SiteValue, more: { shown?: readonly string[]; display?: string } = {}) => words(wrap(createElement(ValueSheet, { value, exact: false, data, headId: "h", descId: "d", ...more })));
 const count = (text: string, part: string) => text.split(part).length - 1;
+/** A value the test needs, or a failure that names it. */
+function must<T>(v: T | undefined | null, what: string): T {
+  if (v === undefined || v === null) throw new Error(`missing: ${what}`);
+  return v;
+}
 
 const sourced = (value: number | null, more: Partial<SiteValue> = {}): SiteValue => ({
   value,
@@ -84,6 +90,85 @@ describe("a missing figure's sheet", () => {
     const out = sheet(sourced(null, { source: { url: "https://example.org/file", title: "קובץ הרשות", publisher: "x", strength: "primary" } }), { display: "לא דווח" });
     expect(count(out, provenance.sourced.noValue)).toBe(1);
     expect(out).toContain("קובץ הרשות");
+  });
+
+  it("a sourced one says the reason its record gives for the gap, once, in place of 'not found in the source'", () => {
+    for (const why of ["too-young", "not-reported", "not-collected", "not-applicable", "unknown"] as const) {
+      const out = sheet(sourced(null, { empty_because: why }), { display: "לא דווח" });
+      const reason = provenance.sourced.emptyBecause[why];
+      if (reason === null) throw new Error(`no words for ${why}`);
+      expect(count(out, reason)).toBe(1);
+      expect(out).not.toContain(provenance.sourced.noValue);
+    }
+  });
+
+  it("an English note's open questions are its chips, and a Hebrew note stands alone", () => {
+    const out = sheet(sourced(null, { empty_because: "unknown", notes: "Not published; see TXI OQ19." }), { display: "לא דווח" });
+    expect(out).toContain(provenance.idRef.questionChip);
+    expect(out).not.toContain("Not published");
+    expect(sheet(sourced(null, { notes: "Not published; see TXI OQ19.", notes_he: "החברה הפסיקה לפרסם את הנתון." }), { display: "לא דווח" })).not.toContain(provenance.idRef.questionChip);
+  });
+
+  it("a note in Hebrew is its reason, before the reason its record gives", () => {
+    const out = sheet(sourced(null, { empty_because: "unknown", notes_he: "החברה הפסיקה לפרסם את הנתון." }), { display: "לא דווח" });
+    expect(count(out, "החברה הפסיקה לפרסם את הנתון.")).toBe(1);
+    expect(out).not.toContain(provenance.sourced.emptyBecause.unknown);
+  });
+});
+
+describe("a figure's note", () => {
+  it("shows the Hebrew note, and of an English one only the open questions it names, each as its chip", () => {
+    expect(sheet(sourced(5, { notes: "Taken from the March file.", notes_he: "נלקח מהקובץ של מרץ." }))).toContain("נלקח מהקובץ של מרץ.");
+    const english = sheet(sourced(5, { notes: "Rate as of March; see TXI OQ19 for the cap." }));
+    expect(english).not.toContain("Rate as of March");
+    expect(english).toContain(provenance.idRef.questionChip);
+  });
+});
+
+describe("a figure's head, as the figure was tapped", () => {
+  it("is the words a number was shown in, with no unit word after them, and the figure's name under it", () => {
+    const span = sourced(2, { unit: "years" });
+    const item = valueItem(span, "שנתיים", false, [], "תקופת הפיקדון");
+    if (item.kind !== "value") throw new Error("a figure opens a value's sheet");
+    const out = sheet(item.value, item.display === undefined ? {} : { display: item.display });
+    expect(out).toContain("שנתיים");
+    expect(out).not.toContain(provenance.unit.years);
+    expect(out).toContain("תקופת הפיקדון");
+  });
+});
+
+describe("a figure's way out", () => {
+  it("leads to where its one rule is listed, at that rule; a figure of several rules to all of them", () => {
+    const html = wrap(createElement(ValueSheet, { value: sourced(15, { rule_ids: ["TXI-03"] }), exact: false, data, headId: "h", descId: "d" })).split("<dialog")[0] ?? "";
+    expect(html).toContain('href="/rules#TXI-03"');
+    const many = wrap(createElement(ValueSheet, { value: sourced(0.71, { rule_ids: ["CAT-36", "CAT-37"] }), exact: false, data, headId: "h", descId: "d" })).split("<dialog")[0] ?? "";
+    expect(many).toContain('href="/rules"');
+  });
+});
+
+describe("a deposit's tax bucket", () => {
+  it("heads its sheet with the bucket's name alone, and opens the rule that holds its rate", () => {
+    const bucket = sourced(null, { value: "unlinked_15", unit: "text", rule_ids: ["TXI-03"] });
+    const out = sheet(bucket, { display: must(taxWord("unlinked_15"), "the unlinked bucket's word") });
+    expect(out).toContain(r4catalogue.tax.unlinked);
+    expect(out).not.toMatch(/בעמוד המדריך/);
+    expect(out).toContain(title("TXI-03"));
+  });
+});
+
+describe("a stale figure", () => {
+  it("says how often it is updated only where its record says, and the day it was last read either way", () => {
+    const past = { ...record("TXI-03"), recheck_date: "2026-01-01", checked: "2025-06-01" };
+    const key = Object.keys(past.figures ?? {})[0];
+    if (!key) throw new Error("TXI-03 has a figure");
+    const fixed = ruleFigure(past, key, today);
+    if (!fixed?.stale) throw new Error("a figure of a rule past its re-check date is stale");
+    const said = sheet({ ...fixed, update_rule: "fixed in law", stale: { since: "2025-06-01" } });
+    expect(said).toContain(provenance.stale.before);
+    expect(said).not.toContain(provenance.stale.middle);
+    expect(sheet({ ...fixed, stale: { since: "2025-06-01", cadence: "yearly" } })).toContain(`${provenance.stale.middle} ${provenance.stale.cadence.yearly}`);
+    expect(ruleFigure({ ...past, figures: { [key]: { ...(past.figures?.[key] as object), update_rule: "fixed in law" } } } as RuleRecord, key, today)?.stale?.cadence).toBeUndefined();
+    expect(ruleFigure({ ...past, figures: { [key]: { ...(past.figures?.[key] as object), update_rule: "cpi-linked 1 jan" } } } as RuleRecord, key, today)?.stale?.cadence).toBe("yearly");
   });
 });
 

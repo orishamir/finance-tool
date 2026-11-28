@@ -1,7 +1,7 @@
 // Every Hebrew string the site shows, from docs/copy.md.
 // Figures never appear here: a `{…}` place in copy.md is filled by a Num on the page.
 import { countPhrase } from "./lib/count";
-import type { FeeCap } from "@finance-tool/schema";
+import type { EmptyBecause, FeeCap, SourceStanding } from "@finance-tool/schema";
 import type { ChangeKind, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
 import type { FeeKindId } from "./lib/fee-deal/core";
 
@@ -140,10 +140,21 @@ export const numbers = {
 
 export const strength = {
   primary: { label: "מקור ראשי", line: "הנתון נלקח מנוסח החוק, מהתקנות או מהגוף שמפרסם אותו." },
-  institution: { label: "לפי החברה", line: "הנתון נלקח ממסמך של בנק או של חברה מנהלת, לא מהחוק או מהרשות." },
+  institution: { label: "לפי החברה", line: "הנתון נלקח ממסמך של החברה, לא מהחוק או מהרשות." },
   secondary: { label: "מקור משני", line: "הנתון נלקח מכתבה או מאתר מידע, לא מהמקור עצמו." },
   open: { label: "שאלה פתוחה", line: "עוד לא נמצא מקור שעונה על זה, ולכן האתר לא מחשב את זה." },
   entered: { label: "הזנתם", line: "הזנתם את הערך הזה." },
+} as const;
+
+/**
+ * One word for each state of a figure that has no number, the same in every cell, row and sheet head: a figure not collected yet, one its
+ * source did not report, and one there is none of (a rule says so, or the product has none). Each says what is missing, never a value
+ * beside it (wording.md, missing data).
+ */
+export const emptyWords = {
+  notCollected: "עוד לא נאסף",
+  notReported: "עוד לא דווח",
+  none: "אין",
 } as const;
 
 export const buttons = {
@@ -446,10 +457,24 @@ export const provenance = {
     englishTitle: "שם המקור באנגלית",
     localFile: "קובץ נתונים של האתר",
     noValue: "הנתון הזה לא נמצא במקור, ולכן האתר לא מציג מספר.",
-    notYetInForce: "עד אז הנתון הזה עוד לא חל. האתר מציג אותו כפי שפורסם.",
+    /**
+     * Why a figure has no number, by the reason its record gives (`empty_because`, data-schema 1), said once in its sheet; null where the
+     * sheet says it otherwise: a figure a rule says there is none of has that rule's chip.
+     */
+    emptyBecause: {
+      "too-young": "המסלול או המוצר קיים פחות זמן מהתקופה שהנתון מכסה, ולכן אין לו עוד נתון עליה.",
+      "none-by-rule": null,
+      "not-reported": "הנתון הזה לא דווח במקור.",
+      "not-collected": "הנתון הזה עוד לא נאסף.",
+      "not-applicable": "אין נתון כזה במוצר הזה מטבעו.",
+      unknown: "הנתון הזה חסר במקור, ולא ידוע למה.",
+    } satisfies Record<EmptyBecause, string | null>,
+    notYetInForce: "עד אז הנתון הזה עוד לא חל. הוא מוצג כפי שפורסם.",
   },
   /** A glossary card's other names; each is drawn with its gershayim (copy 10.4). */
   termAlso: "נקרא גם:",
+  /** A term the page holds no explanation of: its card has only the term's name. */
+  termNotHere: "העמוד הזה לא כולל את ההסבר של המונח הזה.",
   computed: {
     /** In a calculated figure's catch sheet, over the inputs its weak strength comes from, by their strength. */
     weakInputs: { institution: "בין הערכים שנכנסו לחישוב, אלה לפי מסמך של החברה:", secondary: "בין הערכים שנכנסו לחישוב, אלה ממקור משני:" },
@@ -480,8 +505,7 @@ export const provenance = {
   // one chip for every id (IdRef) and the open-question sheet
   idRef: { parameter: "פרמטר", question: "שאלה פתוחה", questionChip: "פרטים" }, // questionChip: an open question's chip says a word, not its code
   questionSheet: {
-    what: "זו שאלה פתוחה בבסיס החוקים: משהו שעוד לא נמצא לו מקור ברור, בחוק או אצל הרשות.",
-    onSite: "כל עוד היא פתוחה, האתר לא מציג תשובה כאילו היא ודאית: הוא לא מחשב את מה שתלוי בה, מציג אותו עם הערה, או מחשב לפי קריאה שלו ואומר זאת בגיליון.",
+    what: "עוד לא נמצא לזה מקור ברור, בחוק או אצל הרשות.",
     status: "מצב",
     blocks: "מה היא עוצרת",
     // the status line, from data/open-questions.json (an answered question is deleted from the rule base)
@@ -523,7 +547,10 @@ export const rule = {
   all: "לכל החוקים והכללים",
   open: { title: "שאלה פתוחה:", unknown: "מה עוד לא ידוע", waiting: "מה מחכה לתשובה", last: "בינתיים האתר לא מחשב את זה." },
   dimensions: "נוגע ל",
-  noText: "הנוסח במילים פשוטות עוד לא נכתב. הכותרת מופיעה כפי שהיא במאגר החוקים והכללים.",
+  /** A code whose record the page holds neither in full nor by its head: its card has only the code. */
+  noText: "העמוד הזה לא כולל את הפרטים של הכלל הזה.",
+  /** A record whose plain-words text is not written yet: its card heads with the rule base's own title. */
+  noPlainText: "הנוסח במילים פשוטות עוד לא נכתב. הכותרת מופיעה כפי שהיא במאגר החוקים והכללים.",
   // the "מקור" row of a rule with no link yet
   sourceMissing: "הקישור למקור עוד לא צורף.",
   /** A card whose rule the page does not ship, when its fetch failed (components/provenance-sheets.tsx, `CardOnWay`), and its retry. */
@@ -756,7 +783,7 @@ export const company = {
     currency: "מט״ח",
     about: "החלק מנכסי המסלול שחשוף לשוק המניות בסוף",
     aboutCurrency: "החלק מנכסי המסלול שחשוף למטבע חוץ בסוף",
-    missing: "לא דווח",
+    missing: emptyWords.notReported,
     noAssets: "אין נכסים",
     /** The sheet's note on a share above 100% only: the circular's exposure counts what is held plus exposure through derivatives on it, and that the dataset's field is that exposure is the site's reading of its name (CAT-44). */
     above100: "חוזר של רשות שוק ההון מגדיר את החשיפה כך שהיא כוללת גם חשיפה דרך נגזרים על אותו נכס, ולכן היא יכולה לעבור את 100% מנכסי המסלול. האתר מסיק משם השדה שהנתון כאן הוא החשיפה הזו.",
@@ -791,7 +818,7 @@ export const track = {
   /** A child-savings fee is what members past National Insurance's age paid, spread over the whole track (CS OQ9); the label's caution
    * "?" says the rest (`trackBrowser.childFee`). */
   feeOver21: "על כל המסלול",
-  feeNotReported: "עוד לא דווח",
+  feeNotReported: emptyWords.notReported,
   /** An empty deposit-fee average that PF-06 explains: the product has no deposit fee. */
   feeNone: "אין",
   sameNameElsewhere: "יש מסלול נוסף באותו שם.",
@@ -1159,7 +1186,7 @@ export const flags: Record<string, string> = {
   "TXF-OQ30": "המס על הדיבידנדים בתוך הקרן חושב לפי השיעור המופחת שמדינת החברה נותנת לתושב ישראל. לא סגור אם המדינה מקבלת את הבקשה של קרן ישראלית לשיעור הזה. אם לא, המס יכול להיות גבוה יותר.",
   "TXF-OQ7": "המס האמריקני על הדיבידנדים בתוך הקרן חושב לפי השיעור שהאמנה בין ארצות הברית לאירלנד קובעת לקרן אירית. הקרן מקבלת את השיעור הזה רק אם היא עומדת בתנאי האמנה. האתר עוד לא בדק אם הקרן הזו עומדת בהם. אם לא, המס הזה יכול להיות גבוה יותר, ויישאר לכם פחות.",
   // F-04, method §13: a fund the site does not know, run under both readings of TXS OQ26 (TXS-14), beside a figure both readings give
-  "TXS-OQ26": "לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע העיקרי שלה או מול מדד המחירים לצרכן. כמטבע העיקרי האתר לוקח את המטבע שהמדד מחושב בו. בתוכנית הזו שתי הדרכים נותנות אותו מס רווחי הון.",
+  "TXS-OQ26": "לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע העיקרי שלה או מול מדד המחירים לצרכן. כמטבע העיקרי החישוב לוקח את המטבע שהמדד מחושב בו. בתוכנית הזו שתי הדרכים נותנות אותו מס רווחי הון.",
   // F-04, method §13: a TASE foreign fund whose annex states no index and whose documents the site did not read, run under both readings of
   // TXF OQ10 (TXF-04), beside a figure both give
   "TXF-OQ10": "לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן. בתוכנית הזו שתי הדרכים נותנות אותו מס רווחי הון.",
@@ -1167,7 +1194,7 @@ export const flags: Record<string, string> = {
   // F-119: an s.120ב amount read for a year after its freeze; TXG OQ16 (the rounding, the CPI readings, the unrounded 2024 amount) keeps it from being exact
   // the person's income stays as entered (A-12, A-13), and the figures linked to the average wage stay at 2026's (method G-36); a fall of the CPI is TXG OQ17,
   // run under each of its readings (method §13)
-  "G-36": "מ־2028 החישוב מעלה כל שנה את מדרגות המס, את הסף של המס הנוסף ואת הסכומים שהחוק הקפיא עד 2027 בהטבות על ההפקדות. הוא מעלה אותם לפי האינפלציה שבחישוב. ההכנסה שלכם נשארת בחישוב כפי שהזנתם, ולכן עם השנים חלק גדול יותר ממנה נופל במדרגות הנמוכות. סכומים שצמודים לשכר הממוצע נשארים כמו ב־2026, כי האתר לא מניח איך השכר הממוצע ישתנה. לא ידוע איך רשות המסים תעגל את הסכומים ולפי אילו מדדים, ולכן הסכומים המדויקים יכולים להיות שונים במעט. גם לא ידוע אם הסכומים יורדים כשהמדד יורד. באינפלציה שלילית החישוב נעשה בכל אחת מהאפשרויות, ואם התוצאות שונות, אין חישוב לשנים שאחרי 2027.",
+  "G-36": "מ־2028 החישוב מעלה כל שנה את מדרגות המס, את הסף של המס הנוסף ואת הסכומים שהחוק הקפיא עד 2027 בהטבות על ההפקדות. הוא מעלה אותם לפי האינפלציה שבחישוב. ההכנסה שלכם נשארת בחישוב כפי שהזנתם, ולכן עם השנים חלק גדול יותר ממנה נופל במדרגות הנמוכות. סכומים שצמודים לשכר הממוצע נשארים כמו ב־2026, כי אין בחישוב הנחה על השינוי בשכר הממוצע. לא ידוע איך רשות המסים תעגל את הסכומים ולפי אילו מדדים, ולכן הסכומים המדויקים יכולים להיות שונים במעט. גם לא ידוע אם הסכומים יורדים כשהמדד יורד. באינפלציה שלילית החישוב נעשה בכל אחת מהאפשרויות, ואם התוצאות שונות, אין חישוב לשנים שאחרי 2027.",
   // an open reading every reading of which gave the same run (method §13, `acrossReadings`): F-119 at a falling CPI (TXG OQ17)
   "TXG-OQ17": "הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה. המדד יורד בחישוב הזה. החוק לא אומר מה ירידה כזו עושה מ־2028 למדרגות המס ולסכומים שהוקפאו עד 2027: אם הם יורדים, נשארים כמו שהיו, או שהירידה מתקזזת מעלייה מאוחרת יותר. החישוב נעשה בכל אחת מהדרכים, ובכולן יצא אותו סכום.",
   // the same for F-120 at a falling CPI: KGL-03's yearly ceiling (KGL OQ15)
@@ -1188,12 +1215,12 @@ export const flags: Record<string, string> = {
   "CS-18": "דמי הניהול אחרי גיל עשרים ואחת חושבו לפי התקרה שבתקנות, ולכן הם ״עד״: בקופה שלכם השיעור יכול להיות נמוך יותר.", // the child-savings fee after 21 runs on CS-18's cap unless the person enters a rate (F-54)
   "TXK-06": "בחישוב הזה לא מגישים דוח שנתי או בקשת החזר מס, ולכן המס הוא מה שהחברה המנהלת מנכה במקור: {TXK-26:withholding_on_gains} מהרווח הריאלי. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם על הרווח. מי שמגיש דוח או בקשת החזר יכול לקבל חלק מהמס בחזרה.", // F-44 applies the brackets (F-42); the flag marks only a run with the refund not claimed (A-14 off). The manager withholds 25% of the gains (TXK-26, Tax Authority file 856), so the flat rate is what is withheld, not an upper bound
   "TXK-26": "בחישוב הזה מגישים דוח שנתי או בקשת החזר מס. החברה המנהלת מנכה במקור {TXK-26:withholding_on_gains} מהרווח הריאלי. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם. על חלק הרווח שהמדרגה שלו נמוכה מזה, מקבלים את ההפרש בחזרה אחרי הדוח. המספר כאן הוא המס אחרי ההחזר.", // the kupat gemel lehashkaa exit from 60 settles against the manager's withholding (TXK-26), not G-21 (a bank's or TASE member's withholding). That withholding is 25% of the gains (Tax Authority file 856), the maximum rate of TXK-06, so no part is above it
-  "BANK-35": "מ{BANK-35:account_fee_up_to_2_actions.from} הסכום כאן יכול להיות גבוה מדי. צו של נגיד בנק ישראל קובע אז תקרה לדמי הניהול של חשבון עו״ש לפי מספר הפעולות בחודש. בחשבון עם עד שתי פעולות בחודש, התקרה נמוכה ממה שנספר כאן בחודש על ״חשבון עובר ושב בבנק״. תיקון לכללי העמלות מפרט אילו שירותים נספרים כפעולה. האתר לא מצא בכללים שקרא אם קנייה חודשית של ניירות ערך, או ההעברה שמשלמת עליה, היא אחת מהן. לכן האתר לא מחיל את התקרה.", // D64: F-102 keeps the prices for the whole plan; the indices page flags the first month from the cap's start charged above the cap for 0 to 2 actions, the fee page a year of holding in a period that reaches it, where the deal's current accounts together are above it; a cap with no start reads "מהיום" (`provenance.fromNoDate`)
+  "BANK-35": "מ{BANK-35:account_fee_up_to_2_actions.from} הסכום כאן יכול להיות גבוה מדי. צו של נגיד בנק ישראל קובע אז תקרה לדמי הניהול של חשבון עו״ש לפי מספר הפעולות בחודש. בחשבון עם עד שתי פעולות בחודש, התקרה נמוכה ממה שנספר כאן בחודש על ״חשבון עובר ושב בבנק״. תיקון לכללי העמלות מפרט אילו שירותים נספרים כפעולה. האתר לא מצא בכללים שקרא אם קנייה חודשית של ניירות ערך, או ההעברה שמשלמת עליה, היא אחת מהן. לכן החישוב לא מחיל את התקרה.", // D64: F-102 keeps the prices for the whole plan; the indices page flags the first month from the cap's start charged above the cap for 0 to 2 actions, the fee page a year of holding in a period that reaches it, where the deal's current accounts together are above it; a cap with no start reads "מהיום" (`provenance.fromNoDate`)
   "G-32": "על כל דיבידנד נגבה סכום בשביל הגוף ששומר את ניירות הערך בחו״ל. החישוב לא הפחית את הסכום הזה מהרווח במכירה. החוק מפחית מהרווח את דמי המשמרת של שנת המכירה. עוד לא ברור אם גם הסכום הזה נחשב דמי משמרת. אם כן, המס כאן מעט גבוה מדי.", // D67: F-103 stays out of the sale gain; the engine flags a charge in the exit tax year (method G-32)
   // F-49 (method G-03): the pension's exit is an annuity, whose part above the minimum annuity may be commuted (PEN-28, TXA-20); its value needs each fund's conversion factors (PEN OQ7) and its exemption needs them (TXP-14 to TXP-17)
   "G-03": "זה הסכום בקופה לפני הקצבה. בפועל מקבלים קצבה חודשית. את החלק שלה שמעל סכום הקצבה המזערי אפשר גם להוון לסכום חד־פעמי. האתר עוד לא מחשב את הקצבה: היא תלויה במקדמי ההמרה של כל קרן, והם עוד לא נאספו. גם הפטור ממס על הקצבה תלוי בהם.",
   // PEN OQ7: the funds' conversion and insurance tables are not collected as data
-  "PEN-OQ7": "טבלאות מקדמי ההמרה ועלות הביטוח של קרנות הפנסיה עוד לא נאספו, ולכן האתר לא מחשב קצבה ולא משווה את עלות הביטוח בין הקרנות.",
+  "PEN-OQ7": "טבלאות מקדמי ההמרה ועלות הביטוח של קרנות הפנסיה עוד לא נאספו, ולכן אין כאן חישוב של קצבה ולא השוואה של עלות הביטוח בין הקרנות.",
   // A-17 entered, the tables not collected (method G-12)
   "G-12": "עלות הביטוח בקרן הפנסיה היא האחוז שהזנתם, כי טבלאות הביטוח של הקרנות עוד לא נאספו.",
   // F-32 leaves out TXP-07's extra credit and TXP-08's enlarged deduction (method G-13); flagged for a self-employed person and from 50
@@ -1213,13 +1240,13 @@ export const flags: Record<string, string> = {
   "G-39": "החישוב לא הפחית את עמלות הקנייה והפדיון של המק״ם מדמי הניכיון שחויבו במס בפדיון. האתר עוד לא מצא במקורות אם עמלה מקטינה את דמי הניכיון החייבים במס.",
   // F-120 at a falling CPI: a figure linked to the CPI every 1 January, of a rule no open reading covers, has no reading (method G-38); the
   // timeline's band shows this beside the rule the run stopped on (CS-03 on the child savings guides)
-  "G-38": "הסכום של הכלל הזה מתעדכן בכל 1 בינואר לפי עליית המדד. האתר לא מצא במקורות מה קורה לו כשהמדד יורד, ואין לו הנחה משלו. לכן כשהאינפלציה בחישוב שלילית, האתר לא מחשב את השנים שאחרי השנה הראשונה.",
+  "G-38": "הסכום של הכלל הזה מתעדכן בכל 1 בינואר לפי עליית המדד. האתר לא מצא במקורות מה קורה לו כשהמדד יורד, ואין לו הנחה משלו. לכן כשהאינפלציה בחישוב שלילית, אין חישוב לשנים שאחרי השנה הראשונה.",
   // F-21, F-22, F-24, F-25, F-26 at a rate below zero: the rule base holds no rule for the tax on interest below zero (method G-41);
   // the timeline's band shows this beside the rule that would tax the interest, for a negative rate kept on the device or imported
   "G-41": "האתר לא מצא בכללים שקרא איך ממוסה ריבית מתחת לאפס, ולכן הוא לא מחשב אותה. אפשר להזין ריבית מ־0% ומעלה.",
   // F-22 for a savings plan whose terms are not read as paying out at the plan's end: the run locks each monthly deposit on its own, the
   // method's convention (method G-42, BANK OQ12); the sheet of a figure that rests on it says so
-  "G-42": "המספר מניח שכל הפקדה חודשית נעולה לבדה, לתקופת התוכנית מהיום שהופקדה. זו הנחה של האתר, לא כלל: כל בנק קובע את זה בתנאי התוכניות שלו, ובחלק מהתוכניות שהאתר קרא את התנאים שלהן זה אחרת.",
+  "G-42": "המספר מניח שכל הפקדה חודשית נעולה לבדה, לתקופת התוכנית מהיום שהופקדה. זו הנחה של האתר, לא כלל: כל בנק קובע את זה בתנאי התוכניות שלו, ובתנאים של חלק מהתוכניות זה אחרת.",
   // F-20: a distribution at a foreign broker is not withheld in Israel; its advance is due by 30 April after the tax year (TXF-21), and the run charges it in the month
   "TXF-21": "בבית השקעות בחו״ל לא מנכים בישראל את המס על דיבידנד או ריבית שהקרן מחלקת. משלמים אותו בעצמכם במקדמה, עד 30 באפריל של השנה שאחרי. החישוב מחשיב אותו כאילו שולם כבר בחודש החלוקה.",
   // F-09: a sale at a foreign broker is not withheld in Israel; the gain is reported with an advance by 31 July and 31 January, and a return is due (TXF-22); the run charges it in the month of the sale
@@ -1239,7 +1266,7 @@ export const flags: Record<string, string> = {
   // compare and the indices page: the foreign funds traded abroad (G-29), a fee on distributions (F-18)
   "G-29": "לקרנות זרות הנסחרות בחו״ל אין רשימה מלאה: האתר משווה את אלה שאסף אחת־אחת, והשאר הן שורה אחת.",
   "F-18": "העמלה על חלוקת רווחים עוד לא מחושבת, ולכן התוצאה חלקית.",
-  "TXP-11": "הפקדת המעסיק לפיצויים עוברת את תקרת הפיצויים, שנבדקת כל חודש. החלק שמעל התקרה הוא הכנסת עבודה כבר במועד ההפקדה. האתר עוד לא מחשב את המס עליו.", // the monthly test is circular 4/2019 s.2.1.1 (TXP-11); the engine flag had been the open question
+  "TXP-11": "הפקדת המעסיק לפיצויים עוברת את תקרת הפיצויים, שחלה על כל חודש בנפרד. החלק שמעל התקרה הוא הכנסת עבודה כבר במועד ההפקדה. החישוב עוד לא כולל את המס עליו.", // the monthly test is circular 4/2019 s.2.1.1 (TXP-11); the engine flag had been the open question
 };
 
 /** Labels of the values a computation reads, shown in the number sheet (copy.md 3.8 "ערכים שנכנסו לחישוב"). */
@@ -1308,7 +1335,6 @@ export const computedInputs = {
   paidIn: "סך ההפקדות",
   realGain: "רווח ריאלי",
   taxRate: "שיעור המס",
-  taxAtExit: "מס במשיכה",
   /** The timeline's tax as an input of what is left: the whole of it, along the way and at the exit, as the figure it opens is named. */
   taxTotal: "כל המס",
   fees: "דמי ניהול",
@@ -1483,7 +1509,8 @@ export const guideBlocks = {
     // a deposit's example reads the bank's deposit terms and no tariff
     whoseDeposit: "התנאים בדוגמה הם של",
     whoseManager: "דמי הניהול בדוגמה הם של",
-    // a money-market fund's example: the fund's own fees are its manager's, and the trade and custody lines are the bank route's (MF-26, BRK-17)
+    // a money-market fund's example: the fund's own fees are its manager's, and the trade and custody lines are the bank route's: no trade
+    // fee under a distribution agreement (MF-26, and MF-71 for what that leaves a bank to charge), no custody fee (BRK-17's ban)
     whoseFund: "דמי הניהול של הקרן בדוגמה הם של",
     bankRoute: "הדוגמה מניחה שהקרן נקנית דרך בנק שיש לו הסכם הפצה איתה. בנק כזה לא גובה עליה עמלת קנייה ומכירה ודמי ניהול פיקדון.",
     // a fee of the fund the record could not collect: the run counts it as 0
@@ -1697,8 +1724,8 @@ export const trackBrowser = {
   depositOnce: "דמי ניהול מהפקדה, בכל המסלולים:",
   /** A company page's link to the product's tracks at every company: "קרן השתלמות בכל החברות". */
   inAll: (name: string) => `${name} בכל החברות`,
-  yield: { phone: "תשואה שנתית ממוצעת", years3: "3 שנים", years5: "5 שנים", young: "אין", missing: "לא דווח", emptyNote: { before: "השדה ריק בנתוני הרשות: לא פורסמה למסלול תשואה שנתית ממוצעת ל־", after: " שנים." }, selfManaged: "בניהול אישי: כל חוסך מחליט במה להשקיע", selfManagedShort: "כל חוסך מחליט במה להשקיע" },
-  assets: { million: "מיליון ₪", missing: "לא דווח", emptyNote: "השדה ריק בנתוני הרשות: לא פורסם כמה כסף מנוהל במסלול.", phone: "כסף מנוהל" },
+  yield: { phone: "תשואה שנתית ממוצעת", years3: "3 שנים", years5: "5 שנים", young: emptyWords.none, missing: emptyWords.notReported, emptyNote: { before: "השדה ריק בנתוני הרשות: לא פורסמה למסלול תשואה שנתית ממוצעת ל־", after: " שנים." }, selfManaged: "בניהול אישי: כל חוסך מחליט במה להשקיע", selfManagedShort: "כל חוסך מחליט במה להשקיע" },
+  assets: { million: "מיליון ₪", missing: emptyWords.notReported, emptyNote: "השדה ריק בנתוני הרשות: לא פורסם כמה כסף מנוהל במסלול.", phone: "כסף מנוהל" },
   /** The sheets' headers of the two group figures (F-99, F-100), and of the whole list's fee range on the count line. */
   about: { assets: "הכסף שהחברה מנהלת במוצר, בכל המסלולים יחד", feeLow: "הנמוך מדמי הניהול מהחיסכון שדווחו למסלולים בקבוצה", feeHigh: "הגבוה מדמי הניהול מהחיסכון שדווחו למסלולים בקבוצה" },
   noResult: { before: "אין מסלולים שמתאימים לחיפוש ״", after: "״." },
@@ -3109,7 +3136,8 @@ export const r4catalogue = {
   term: { months: "חודשים", none: "ללא תקופה", day: "יום אחד", twoDays: "יומיים", days: "ימים", year: "שנה", twoYears: "שנתיים", years: "שנים" },
   rateType: { fixed: "ריבית קבועה", variable: "ריבית משתנה:", prime: "פריים", less: "פחות", more: "ועוד" },
   linkage: { none: "לא צמוד", cpi: "צמוד למדד", fx: "צמוד למט״ח" },
-  tax: { unlinked: "ריבית לא צמודה. השיעור בעמוד המדריך.", linked: "ריבית צמודה. השיעור בעמוד המדריך." },
+  /** A deposit's tax bucket, by its kind of interest; the rate is its rule's figure, which the sheet's rule opens. */
+  tax: { unlinked: "ריבית לא צמודה", linked: "ריבית צמודה" },
   /** A deposit's amounts on every page (lib/deposit-kind.ts `amountRangeForm`): "מ־1,000 ₪", "1,000 עד 50,000 ₪", "עד 50,000 ₪", "ללא מינימום". */
   amount: { from: "מ־", fromWord: "מ", fromDay: "מיום", to: "עד", noMin: "ללא מינימום", above: "מעל", notIncluded: "(לא כולל)" },
   breakWord: { not_allowed: "אין אפשרות שבירה", with_penalty: "שבירה בקנס", none: "שבירה בלי קנס" },
@@ -3130,7 +3158,7 @@ export const r4catalogue = {
   kindLabels: {
     "deposit-campaign": { text: "מבצע", explain: "בטבלת הריביות של הבנק הפיקדון הזה מסומן כמבצע. מה צריך כדי לקבל את הריבית שלו כתוב בתנאי הבנק." },
     "deposit-new-customers": { text: "רק למצטרפים חדשים", explain: "הבנק מציע את הפיקדון רק למי שמצטרף אליו עד תאריך מסוים, והבנק מפרסם את התאריך. מי שכבר לקוח של הבנק לא יכול לפתוח אותו." },
-    "deposit-closed-system": { text: "בלי חשבון בבנק הזה", explain: "פיקדון במערכת סגורה: פותחים אותו בלי חשבון עו״ש בבנק הזה. הכסף מגיע רק מחשבון שלכם בבנק אחר וחוזר רק אליו." },
+    "deposit-closed-system": { text: "בלי עו״ש בבנק הזה", explain: "פיקדון במערכת סגורה: פותחים בבנק הזה חשבון שמחזיק רק את הפיקדונות, בלי חשבון עו״ש. הכסף מגיע רק מחשבון שלכם בבנק אחר וחוזר רק אליו." },
     "deposit-interest-during-term": { text: "ריבית במהלך התקופה", explain: "הבנק משלם את הריבית במהלך התקופה, לא רק בסופה. כל כמה זמן, כתוב בתנאי הבנק." },
     "deposit-best-of": { text: "בחירה בסוף התקופה", explain: "בסוף התקופה הבנק משלם את הטוב מבין כמה דרכים לחשב את הרווח. אילו דרכים, ומה קורה ביציאה לפני הזמן, כתוב בתנאי הבנק." },
   },
@@ -3373,6 +3401,19 @@ export const sourceBlock = {
   more: { one: "עוד מקור אחד", two: "עוד שני מקורות", many: "עוד {n} מקורות" },
   /** The word after "נבדק {date} ·" when the source is weaker than the law. */
   weak: { institution: "לפי החברה", secondary: "מקור משני" } as Record<string, string>,
+  /** A place cited in a document that has no locator of its own: its page, or the passage its quoted words open at. */
+  page: "עמוד {n}",
+  passage: "המקום במסמך",
+  /** The word after "נבדק {date} ·" for a source that is not the binding text in force (its `standing`, data-schema 3.1). */
+  standing: {
+    draft: "טיוטה, לא בתוקף",
+    bill: "הצעת חוק",
+    superseded: "נוסח שכבר לא בתוקף",
+    "consolidated-not-binding": "נוסח משולב, לא הנוסח המחייב",
+    translation: "תרגום",
+    "foreign-view": "מקור מחו״ל",
+    "does-not-answer": "לא קובע את הכלל בעצמו",
+  } satisfies Record<SourceStanding, string>,
   /** The one-line citation the copy button writes: "{claim} — {publisher}, {document}, {locator}. {url} (נבדק {date})" */
   citation: { checked: "נבדק", copied: "הועתק" }, // was "ההפניה הועתקה."; the box's own label turns into it
   /** The lede sentence of the rules pages' legend: where a text comes from and what a date is. */
@@ -3411,8 +3452,9 @@ export const scopeWords = {
     /** A company's term whose tag above already names the companies whose documents say it. */
     institutionTagged: "בחברות אחרות זה יכול להיות אחרת.",
     notTheirs: "המקורות כאן הם לא מסמכים של {names}.",
-    unsettledSeen: "נמצא במסמכים של {names}. אולי כך בכל החברות. האתר לא מצא לזה מקור רשמי.",
-    unsettled: "אולי כך בכל החברות. האתר לא מצא לזה מקור רשמי.",
+    /** Under the tag "לא הוכח שחל על כולם", which says it may hold everywhere: the companies whose documents say it, and that no official source was found. */
+    unsettledSeen: "נמצא במסמכים של {names}. האתר לא מצא לזה מקור רשמי.",
+    unsettled: "האתר לא מצא לזה מקור רשמי.",
   },
   /** The card's foot: where the company's terms are listed, one link per company. */
   allAt: "לכל מה שהאתר מצא אצל {name}",
@@ -3420,7 +3462,8 @@ export const scopeWords = {
   /** A record the rule base keeps that is not a rule (a list, a count, a site's terms, a company's tariff): its card's tag and, when it cites a company's document, its line. */
   notRule: {
     tag: "לא נכלל ככלל",
-    lineOwn: "נמצא במסמכים של {names}. האתר לא מציג את זה ככלל, ושומר אותו עם המקור בין מה שלא נכלל ככלל.",
+    /** The tag and the card's foot say it is not a rule and where it is kept: the line names only whose documents it was found in. */
+    lineOwn: "נמצא במסמכים של {names}.",
   },
   /** The card's foot of a general rule on a page about one product. */
   rulesOf: "לכל החוקים והכללים של {product}",
@@ -3434,7 +3477,7 @@ export const scopeWords = {
   noPage: {
     title: "מה כתוב במסמכים של חברות שאין להן עמוד כאן",
     // what no company's section lists: the records the rule base keeps that are not rules
-    none: { title: "לא נכלל ככלל: פרסומים, ספירות ונתונים", line: "מה שהאתר שומר עם המקור אבל לא מציג ככלל: רשימות וספירות, נתונים, תנאי שימוש של אתרים, תעריפונים של חברות, ומקומות שבהם האתר חיפש כלל ולא מצא.", fold: "הרשימה המלאה" },
+    none: { title: "לא נכלל ככלל: פרסומים, ספירות ונתונים", line: "מה שהאתר שומר עם המקור, אבל לא מציג ככלל.", fold: "הרשימה המלאה" },
   },
   /** The rules page: company terms are not listed there. */
   rulesLine: { before: "כאן רק חוקים וכללים שלא תלויים בחברה מסוימת. מה שכתוב רק במסמכים של חברה מסוימת מופיע בעמוד של אותה חברה.", link: "לרשימת החברות" },
@@ -3451,6 +3494,8 @@ export const ruleCardMore = {
   /** A general rule's pointers to companies' terms: named examples, never a derivation. */
   examples: "לדוגמה:",
   stable: "לא משתנה מעצמו",
+  /** Before the edge of a bracket table's top bracket, which has none of its own: "מעל 721,560 ₪". */
+  above: "מעל",
   usesLead: "משפיע על",
   usesEngine: "החישובים באתר",
   usesNone: "רקע בלבד: לא נכנס לחישוב ולא מוצג בעמוד אחר.",
@@ -4056,7 +4101,8 @@ export const searchMore = {
   groups: { rule: "חוקים וכללים", companyRule: "אצל חברות מסוימות" /* D30: a company's own terms, each row naming the company */, parameter: "פרמטרים", document: "מסמכים" },
   parameterLine: "פרמטר של האתר",
   documentLine: "מסמך",
-  figureLine: "מספר מתוך המאגר",
+  /** A figure that matched a search, where its rule's record gives it no name: the row says the figure has none yet. */
+  figureLine: "מספר מתוך הכלל",
   maybe: "אולי התכוונתם:",
   empty: {
     questionTitle: "אין תשובה על זה בניסוח הזה",
@@ -4988,15 +5034,15 @@ export const invest = {
         grossApart && kind ? "״לא מושווה״ ליד קרן על מדד ברוטו: המדד סופר את הדיבידנדים לפני המס על דיבידנדים, ופער מולו לא דומה לפער של שאר הקרנות ברשימה." : null,
         // "אין שנה מלאה" stood in the list with no word about it
         noYear > 0 ? "״אין שנה מלאה״: בדוח השנתי של הקרן עוד אין שנה קלנדרית מלאה להשוות למדד." : null,
-        notCollected > 0 ? "״עוד לא נאסף״: האתר עוד לא קרא את התשואות של הקרן ושל המדד שלה." : null,
+        notCollected > 0 ? `״${emptyWords.notCollected}״: האתר עוד לא קרא את התשואות של הקרן ושל המדד שלה.` : null,
         typed > 0 ? "״לא נבדק״: לקרן שהזנתם האתר לא קורא דוח שנתי, ולכן הוא לא יודע את הפער שלה מהמדד." : null,
       ]
         .filter(Boolean)
         .join(" "),
-    notCollected: "לא נאסף",
-    noSuchFee: "אין",
-    /** What "אין" and "לא נאסף" say: `lines` states ETF-14 and MF-20 and `foreign` ETF-71, after the prefix ו (D116); a "?" sheet joins them all. */
-    feeWordsNote: { before: "״אין״ ליד דמי ניהול משתנים או שכר נאמן: אלה שורות של קרן נאמנות ישראלית,", lines: "שקובעים התקנות והסכם הקרן", mid: ", ", prefix: "ו", foreign: "החוק הישראלי לקרנות לא חל על קרן זרה", after: ". ״לא נאסף״: לקרן יש שורה כזאת, והאתר עוד לא אסף את המספר שלה." },
+    notCollected: emptyWords.notCollected,
+    noSuchFee: emptyWords.none,
+    /** What "אין" and "עוד לא נאסף" say: `lines` states ETF-14 and MF-20 and `foreign` ETF-71, after the prefix ו (D116); a "?" sheet joins them all. */
+    feeWordsNote: { before: "״אין״ ליד דמי ניהול משתנים או שכר נאמן: אלה שורות של קרן נאמנות ישראלית,", lines: "שקובעים התקנות והסכם הקרן", mid: ", ", prefix: "ו", foreign: "החוק הישראלי לקרנות לא חל על קרן זרה", after: `. ״${emptyWords.notCollected}״: לקרן יש שורה כזאת, והאתר עוד לא אסף את המספר שלה.` },
     /** After "אין": "אין נאמן" alone could read as a fund with no custodian, which is not what the site knows. */
     noTrusteeWord: "שכר נאמן",
     /** A fee lowered for a stated period (F-121), after its rate: "0.0085% במבצע עד 31.12.2026". */
@@ -5032,7 +5078,7 @@ export const invest = {
      */
     gapYears: (n: number, year?: number) => (n === 1 && year ? gapUnit(1, year) : `${gapUnit(n)} · ${n === 2 ? "שנתיים" : `${n} שנים`}`),
     gapNone: "אין שנה מלאה",
-    gapNotCollected: "עוד לא נאסף",
+    gapNotCollected: emptyWords.notCollected,
     /** a fund the person typed: the site reads no report of it, so its gap is not something still to collect (D105) */
     gapTyped: "לא נבדק",
     /** F-92 (d): years not compared: an index of unstated kind, or a gross one beside a net one or off TA-35, TA-90 and TA-125 or on a fund that is not exempt */

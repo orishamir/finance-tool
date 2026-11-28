@@ -1,30 +1,31 @@
 // What the provenance sheet shows (design-system 3.2, design-spec 1.3 and 3): a figure's source, a calculated figure's catches, a rule's
 // card, a term's card, an open question, a statement math proves, and the cards the rules page lays out. A script apart from the figures and chips
 // (provenance.tsx `loadSheets`), fetched while the page hydrates (entry.client.tsx), so a page shows itself without waiting for it.
-import { useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { documentsPath, rulesPath } from "../lib/site-paths";
 import { Link, useLocation } from "react-router";
 import { assertNever, type RuleRecord } from "@finance-tool/schema";
 import type { FundStatement } from "@finance-tool/engine";
-import { system, buttons, computedInputs, flags as flagCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
+import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
-import { ownFigures, spanWords } from "../lib/rule-row";
-import { fillSlot, missingSlot, wordUnits, type SlotSource } from "../lib/figure-slots";
+import { spanWords } from "../lib/rule-row";
+import { figureRows, fillSlot, missingSlot, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
 import { fmt } from "../lib/format";
 import { headText } from "../lib/working";
-import { hasHebrew, hostOf, isHebrewTitle, mostlyHebrew, sourceLabel } from "../lib/source-label";
-import { citationText, mayHaveChanged, moreSourcesLabel, pickSources, publicUrl, sourceHref, sourceLabel2, sourceParts, type CitedPlace, type RuleSource, type SourcedRule } from "../lib/sources";
+import { hasHebrew, mostlyHebrew } from "../lib/source-label";
+import { citationFor, documentKey, moreSourcesLabel, pageOfUrl, pickSources, publicUrl, sourceChange, sourceHref, sourceView, type CitedPlace, type RuleSource, type SourcedRule, type SourcePlace, type SourceView } from "../lib/sources";
 import { useInputs } from "../lib/inputs";
 import { isOpenValue, isParameter, isWeak, ownBy, recheckStale, sheetReading, strengthOf, type SiteValue, type Staleness } from "../lib/value";
 import { parseAnswer } from "../lib/answer-slots";
 import type { RuleCardFile } from "../lib/rule-card-file";
 import { IconAlert, IconCheck, IconClock, IconCopy, IconExternal, IconReset } from "./icons";
 import { Button, Callout, cx, Disclosure, LinkButton, Tag } from "./ui";
-import { Card, CompanyLinks, DocLink, GroupHead, PrintedText, StatRow, When, gershayim, keepTitleWhole } from "./kit";
+import { Card, CompanyLinks, DocLink, GroupHead, PrintedText, StatRow, TextLink, When, gershayim, keepTitleWhole } from "./kit";
 import { companyLinksOf, generalOnly, isGeneral, isNotRule, isOwnSourceOf, joinNames, listedCompanies, noCompanyAnchor, ownDocCompanies, sameCompanies, scopeCompanies, tagCompanies, pageScope, pageView, sourceCompany, sourcesForPage, type OwnDocs } from "../lib/scope";
-import type { SheetPart } from "./provenance";
-import { CloseCtx, DataCtx, IdRef, IdText, InsideSheetCtx, Num, ReadingTag, RuleRef, RuleTitleList, RuleTitleRow, StateTag, StrengthLabel, TitleRow, TodayCtx, headOf, idKind, openQuestionOf, questionOf, ruleOf, scopeTag, startsAfter, textDir, useOpen, type Item, type ProvenanceData, type Catch } from "./provenance";
+import type { FigureKey, SheetPart } from "./provenance";
+import { CloseCtx, DataCtx, IdRef, pageCompaniesOf, IdText, InsideSheetCtx, Num, ReadingTag, RuleRef, RuleTitleList, RuleTitleRow, StateTag, StrengthLabel, TitleRow, TodayCtx, headOf, idKind, openQuestionOf, questionOf, ruleOf, scopeTag, startsAfter, textDir, useOpen, type Item, type ProvenanceData, type Catch } from "./provenance";
 import { proofOf } from "../content/proofs";
+import { companyEntryHref } from "../lib/company-page";
 
 /** What words that state several rules (`Ruled`) open: each rule by its title (`RuleTitleRow`), a company's term named; a row opens the card, with the sheet's back arrow to the list. */
 function RulesListSheet({ ids, name, headId }: { ids: readonly string[]; name?: string; headId: string }) {
@@ -64,10 +65,10 @@ function Iso({ children, ltr }: { children: ReactNode; ltr?: boolean }) {
  */
 type OwnSource = boolean | ((source: RuleSource) => boolean);
 
-/** A source's names on its link line, each once (`sourceParts`): the publisher, a dot, the document's title; either may be left out. */
-function SourceNames({ parts, hebrewTitle }: { parts: ReturnType<typeof sourceParts>; hebrewTitle: boolean }) {
-  const pub = parts.publisher && <Iso ltr={!hasHebrew(parts.publisher)}>{gershayim(parts.publisher)}</Iso>;
-  const title = parts.title && <Iso ltr={parts.title.host || !hebrewTitle}>{keepTitleWhole(parts.title.text)}</Iso>;
+/** A document's names on its head link, each once (`SourceView`): the publisher, a dot, the document's title; either may be left out. */
+function DocumentNames({ view }: { view: Pick<SourceView, "publisher" | "title" | "hebrew"> }) {
+  const pub = view.publisher && <Iso ltr={!hasHebrew(view.publisher)}>{gershayim(view.publisher)}</Iso>;
+  const title = view.title && <Iso ltr={view.title.host || !view.hebrew}>{keepTitleWhole(view.title.text)}</Iso>;
   return (
     <>
       {pub}
@@ -77,47 +78,85 @@ function SourceNames({ parts, hebrewTitle }: { parts: ReturnType<typeof sourcePa
   );
 }
 
+/** The words of a place's own link: its own title and its locator; else its page, or the passage its quote opens at; nothing for a place that is the document itself. */
+function placeWords(place: SourcePlace, view: SourceView): string | null {
+  const named = [place.title, place.locator].filter((x): x is string => !!x).join(", ");
+  if (named) return named;
+  if (view.places.length === 1 || place.href === view.href) return null;
+  return place.source.page ? sourceCopy.page.replace("{n}", String(place.source.page)) : sourceCopy.passage;
+}
+
 /**
- * One source: the link line, the quoted words, then when it was read and how strong it is (synthesis 3.3). `strengthSaid`: the sheet
- * states the strength itself (a figure's strength callout over its one source), so the line leaves its word out.
+ * One document of a source list (`sourceView`, the one shape every source drawing reads): its names as the head link, then each place
+ * cited in it on a line of its own: its own link (`placeWords`), its quoted words, and the words that qualify it: a weak strength, what the
+ * source is where it is not the binding text in force, and that it may have changed. The day it was read stands once under the document,
+ * or on each place when they were read on different days. `strengthSaid`: the sheet states the strength itself (a figure's strength
+ * callout over its one source), so the lines leave its word out. `boxed`: a document of the rules page's detail, framed, with its citation
+ * copied by a button.
  */
-function OneSource({ source, rule, today, english, own, strengthSaid }: { source: RuleSource; rule?: Pick<SourcedRule, "likely_to_change" | "recheck_date">; today: string; english?: boolean; own?: OwnSource; strengthSaid?: boolean }) {
-  // a data file names its company in English: the publishers table gives the Hebrew name by the source's host
-  const publishersHe = useContext(DataCtx)?.publishersHe;
-  const host = hostOf(source.url);
-  const he = source.publisher_he ?? (host ? publishersHe?.[host] : undefined);
-  const n = sourceLabel2(he ? { ...source, publisher_he: he } : source);
-  const parts = sourceParts(he ? { ...source, publisher_he: he } : source);
-  // D31: a company's own document on its own term is shown with a neutral source line, no "לפי החברה"; `own` lifts only that label,
-  // never "מקור משני"
-  const isOwn = typeof own === "function" ? own(source) : !!own;
-  const weak = !strengthSaid && source.strength !== "primary" && !(isOwn && source.strength === "institution") ? sourceCopy.weak[source.strength] : null;
-  const changed = mayHaveChanged(rule ?? { likely_to_change: "no" }, source, today);
+function DocumentSource({ view, rules, today, english, own, strengthSaid, boxed, citation }: { view: SourceView; /** The loaded rules the source serves, whose re-check dates say whether it may have changed. */ rules: readonly Pick<SourcedRule, "recheck_date">[]; today: string; english?: boolean; own?: OwnSource; strengthSaid?: boolean; boxed?: boolean; /** The lines the copy button writes, one per place (`boxed`). */ citation?: string }) {
+  const oneDay = view.checked.length === 1;
+  const single = view.places.length === 1;
+  const dateLine = (date: string) => (
+    <>
+      {sourceCopy.checked} <Iso ltr>{fmt.date(date)}</Iso>
+    </>
+  );
+  const places = view.places.map((place, i) => {
+    const s = place.source;
+    // D31: a company's own document on its own term carries no "לפי החברה"; `own` lifts only that word, never "מקור משני"
+    const isOwn = typeof own === "function" ? own(s) : !!own;
+    const weak = !strengthSaid && s.strength !== "primary" && !(isOwn && s.strength === "institution") ? sourceCopy.weak[s.strength] : null;
+    const standing = s.standing;
+    const changed = sourceChange(rules, s, today) === "may-have-changed";
+    const words = [weak, standing ? sourceCopy.standing[standing] : null, changed ? sourceCopy.mayHaveChanged : null].filter((x): x is string => !!x);
+    const link = placeWords(place, view);
+    if (!link && !place.quote && words.length === 0 && oneDay) return null;
+    return (
+      <li key={`${i}:${place.href}`} className={cx("flex flex-col gap-0.5", !single && "border-s-2 border-border ps-2.5")}>
+        {link && (
+          <a href={place.href} target="_blank" rel="noopener noreferrer" className="text-link text-sm hover:underline w-fit [overflow-wrap:anywhere]">
+            <Iso>{keepTitleWhole(link)}</Iso>
+          </a>
+        )}
+        {place.quote && <p className={cx("text-sm text-muted-foreground", !boxed && "line-clamp-3")}>״{place.quote}״</p>}
+        {(!oneDay || words.length > 0) && (
+          <p className={cx("text-xs", changed ? "text-caution-foreground" : "text-muted-foreground")}>
+            {!oneDay && dateLine(place.checked)}
+            {words.map((w, k) => (
+              <span key={w}>
+                {k > 0 || !oneDay ? " · " : ""}
+                {w}
+              </span>
+            ))}
+          </p>
+        )}
+      </li>
+    );
+  });
+  const shown = places.filter(Boolean);
+  const first = view.places[0];
   return (
-    <div className="flex flex-col gap-1">
-      <a href={sourceHref(source)} target="_blank" rel="noopener noreferrer" className="text-link inline-flex max-w-full items-start gap-1 hover:underline">
+    <div className={cx("flex flex-col gap-1.5", boxed && "rounded-md border border-border p-3")}>
+      <a href={single ? first.href : view.href} target="_blank" rel="noopener noreferrer" className={cx("text-link inline-flex max-w-full items-start gap-1 hover:underline", boxed && "font-medium")}>
         <span className="min-w-0 [overflow-wrap:anywhere]">
-          <SourceNames parts={parts} hebrewTitle={isHebrewTitle(n.title)} />
-          {n.locator && (
-            <>
-              , <Iso>{n.locator}</Iso>
-            </>
-          )}
+          <DocumentNames view={view} />
         </span>
-        {n.pdf && <span className="shrink-0 mt-1 text-xs leading-none rounded-sm border border-border px-1 py-0.5 text-muted-foreground">{sourceCopy.pdfTag}</span>}
+        {view.pdf && <span className="shrink-0 mt-1 text-xs leading-none rounded-sm border border-border px-1 py-0.5 text-muted-foreground font-normal">{sourceCopy.pdfTag}</span>}
         <IconExternal size={16} className="shrink-0 mt-1" />
       </a>
-      {source.quote && <p className="text-sm text-muted-foreground line-clamp-3">״{source.quote}״</p>}
-      <p className={cx("text-xs", changed ? "text-caution-foreground" : "text-muted-foreground")}>
-        {sourceCopy.checked} <Iso ltr>{fmt.date(source.checked)}</Iso>
-        {weak && ` · ${weak}`}
-        {changed && ` · ${sourceCopy.mayHaveChanged}`}
-      </p>
-      {english && !isHebrewTitle(n.title) && (
+      {shown.length > 0 && <ul className="flex flex-col gap-1.5">{shown}</ul>}
+      {(oneDay || citation) && (
+        <div className="flex items-center gap-3">
+          {oneDay && <p className="text-xs text-muted-foreground">{dateLine(view.checked[0] ?? first.checked)}</p>}
+          {citation && <CopyCitation text={citation} />}
+        </div>
+      )}
+      {english && !view.hebrew && (
         <details className="text-xs text-muted-foreground">
           <summary className="cursor-pointer">{copy.sourced.englishTitle}</summary>
           <bdi dir="ltr" className="[overflow-wrap:anywhere]">
-            {source.title}
+            {first.source.title}
           </bdi>
         </details>
       )}
@@ -126,25 +165,24 @@ function OneSource({ source, rule, today, english, own, strengthSaid }: { source
 }
 
 /**
- * The source block (synthesis 3.3): the first source in full; further ones behind "עוד מקור אחד" in the sheet and all
- * shown when `inline` (the rules pages). `english` keeps the English title in a collapsed line when the shown name is a host.
+ * The source block (synthesis 3.3): its documents (`sourceView`), the first in full; further ones behind "עוד מקור אחד" in the sheet and all
+ * shown when `inline` (the rules pages). `english` keeps the English title in a collapsed line when the shown name is not Hebrew.
  */
-export function SourceBlock({ source, rule, today, inline, english, own, strengthSaid }: { source: RuleSource | readonly RuleSource[]; rule?: Pick<SourcedRule, "likely_to_change" | "recheck_date">; today: string; inline?: boolean; english?: boolean; own?: OwnSource; strengthSaid?: boolean }) {
+export function SourceBlock({ source, rules = [], today, inline, english, own, strengthSaid }: { source: RuleSource | readonly RuleSource[]; /** The loaded rules the sources serve (`DocumentSource`). */ rules?: readonly Pick<SourcedRule, "recheck_date">[]; today: string; inline?: boolean; english?: boolean; own?: OwnSource; strengthSaid?: boolean }) {
+  const publishersHe = useContext(DataCtx)?.publishersHe;
   const list = Array.isArray(source) ? (source as readonly RuleSource[]) : [source as RuleSource];
-  const [first, ...rest] = list;
+  const [first, ...rest] = sourceView(list, publishersHe);
   if (!first) return null;
-  // no "לקריאה נוחה" copy after an official source any more: pickSources leaves copies out when there is one
-  // one page may be cited twice, for two quotes (IRA-29): the place in the list keeps the keys apart
-  const more = rest.map((s, i) => <OneSource key={`${i}:${s.url}${s.locator ?? ""}`} source={s} rule={rule} today={today} english={english} own={own} strengthSaid={strengthSaid} />);
+  const draw = (v: SourceView) => <DocumentSource key={v.key} view={v} rules={rules} today={today} english={english} own={own} strengthSaid={strengthSaid} />;
   return (
     <div className="flex flex-col gap-3">
-      <OneSource source={first} rule={rule} today={today} english={english} own={own} strengthSaid={strengthSaid} />
+      {draw(first)}
       {rest.length > 0 &&
         (inline ? (
-          more
+          rest.map(draw)
         ) : (
           <Disclosure label={<span className="text-sm">{moreSourcesLabel(rest.length)}</span>}>
-            <div className="flex flex-col gap-3 pt-1">{more}</div>
+            <div className="flex flex-col gap-3 pt-1">{rest.map(draw)}</div>
           </Disclosure>
         ))}
     </div>
@@ -251,8 +289,8 @@ export function SheetContent({ item, data: page, headId, descId }: { item: Item;
   return (
     <DataCtx.Provider value={data}>
     <InsideSheetCtx.Provider value={true}>
-      {item.kind === "value" && <ValueSheet value={item.value} exact={!!item.exact} display={item.display} shown={item.shown} data={data} headId={headId} descId={descId} />}
-      {item.kind === "rule" && <RuleCard id={item.id} data={data} headId={headId} />}
+      {item.kind === "value" && <ValueSheet value={item.value} exact={!!item.exact} display={item.display} shown={item.shown} figure={item.figure} data={data} headId={headId} descId={descId} />}
+      {item.kind === "rule" && <RuleCard id={item.id} data={data} headId={headId} figure={item.figure} />}
       {item.kind === "rules" && <RulesListSheet ids={item.ids} name={item.name} headId={headId} />}
       {item.kind === "term" && <TermCard id={item.id} data={data} headId={headId} />}
       {item.kind === "terms" && <TermsSheet ids={item.ids} name={item.name} lead={item.lead} rules={item.rules} parts={item.parts} data={data} headId={headId} />}
@@ -326,14 +364,36 @@ function ProofsListSheet({ ids, headId }: { ids: readonly string[]; headId: stri
 }
 
 
+const notCoveredPath = "/not-covered";
+
 /**
- * An open question's sheet: its title, status and what it blocks from data/open-questions.json, then what an open question means on
- * the site. An answered question is deleted from the rule base once its answer is in a rule, so no sheet is closed.
+ * The line of what the site does meanwhile, which opens with its own "בינתיים". Where it points to the "not covered" page by its title, the
+ * title is a link to that page, and on that page the line is left out, since it only says the topic is there.
+ */
+function meanwhileLine(text: string | undefined, onNotCovered: boolean): ReactNode {
+  if (!text) return null;
+  const named = `״${notCoveredCopy.title}״`;
+  const at = text.indexOf(named);
+  if (at < 0) return text;
+  if (onNotCovered) return null;
+  return (
+    <>
+      {text.slice(0, at)}
+      <TextLink to={notCoveredPath}>{named}</TextLink>
+      {text.slice(at + named.length)}
+    </>
+  );
+}
+
+/**
+ * An open question's sheet: its title, status, what it blocks and what the site does meanwhile, from data/open-questions.json, then what
+ * an open question is. An answered question is deleted from the rule base once its answer is in a rule, so no sheet is closed.
  */
 function QuestionSheet({ id, data, headId }: { id: string; data: ProvenanceData; headId: string }) {
   const q = questionOf(data, id);
   const status = q?.status_he ?? (q?.status ? copy.questionSheet.statuses[q.status] : undefined);
   const blocks = q?.blocks_he;
+  const meanwhile = meanwhileLine(q?.meanwhile_he, pageOfHref(useLocation().pathname) === notCoveredPath);
   return (
     <div className="flex flex-col gap-3">
       <h2 id={headId} className="text-lg font-semibold">
@@ -345,8 +405,8 @@ function QuestionSheet({ id, data, headId }: { id: string; data: ProvenanceData;
           {blocks && <Row label={copy.questionSheet.blocks}>{blocks}</Row>}
         </dl>
       )}
+      {meanwhile && <p className="text-sm">{meanwhile}</p>}
       <p className="text-sm">{copy.questionSheet.what}</p>
-      <p className="text-sm text-muted-foreground">{copy.questionSheet.onSite}</p>
     </div>
   );
 }
@@ -360,27 +420,31 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   );
 }
 
-/** A source: its Hebrew title, or the link's host with the English title in a collapsed line. */
+/**
+ * A source named by its link and title alone (a glossary term's, a figure's file of the site): its document's names as every source drawing
+ * names them (`sourceView`), with the English title in a collapsed line when the shown name is not Hebrew; a file of the site is named so.
+ */
 function SourceLink({ url, title }: { url: string; title: string }) {
-  const external = /^https?:/.test(publicUrl(url));
-  const label = sourceLabel({ url, title }, copy.sourced.localFile);
-  const text = label.host ? <bdi dir="ltr">{label.text}</bdi> : label.text;
-  const link = !external ? (
-    <span className="[overflow-wrap:anywhere]">{text}</span>
-  ) : (
-    <a href={sourceHref({ url })} target="_blank" rel="noopener noreferrer" className="text-link inline-flex max-w-full items-start gap-1 hover:underline">
-      <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
+  const publishersHe = useContext(DataCtx)?.publishersHe;
+  if (!/^https?:/.test(publicUrl(url))) return <span className="[overflow-wrap:anywhere]">{copy.sourced.localFile}</span>;
+  const [view] = sourceView([{ url, title, publisher: "", strength: "primary", checked: "" }], publishersHe);
+  if (!view) return null;
+  const link = (
+    <a href={view.href} target="_blank" rel="noopener noreferrer" className="text-link inline-flex max-w-full items-start gap-1 hover:underline">
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        <DocumentNames view={view} />
+      </span>
       <IconExternal size={16} className="shrink-0 mt-1" />
     </a>
   );
-  if (!label.english) return link;
+  if (view.hebrew) return link;
   return (
     <span className="flex flex-col gap-1">
       {link}
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">{copy.sourced.englishTitle}</summary>
         <bdi dir="ltr" className="[overflow-wrap:anywhere]">
-          {label.english}
+          {title}
         </bdi>
       </details>
     </span>
@@ -426,39 +490,59 @@ function unitWordOf(unit: string): string | null {
 }
 
 /**
- * The sourced figure's one source block: the figure's own source and date, with the Hebrew names and the locator of the same link in its
- * rule record when there is one. `strengthSaid`: the sheet's strength callout already names the source's strength.
+ * The sourced figure's one source block: the figure's own source, place and date. Of its rules it borrows the document's names (the Hebrew
+ * publisher and title, the document's kind), and a place only from its own rule, when that rule cites the document at one place and the
+ * figure names none or the same page; the figure's own names come first. Whether it may have changed reads the soonest re-check date of the rules behind it. `strengthSaid`: the sheet's
+ * strength callout already names the source's strength.
  */
 function FigureSource({ value, data, strengthSaid }: { value: SiteValue; data: ProvenanceData; strengthSaid: boolean }) {
   if (value.state !== "sourced") return null;
-  const ids = value.rule_ids ?? [];
   const strengthOk = (st: string): st is RuleSource["strength"] => st === "primary" || st === "institution" || st === "secondary";
-  let known: RuleSource | undefined;
-  let owner: SourcedRule | undefined;
-  for (const id of ids) {
-    const r = data.rules[id];
-    if (!r) continue;
-    owner ??= asSourced(r);
-    known ??= pickSources(asSourced(r)).find((x) => x.url === value.source.url);
-  }
-  // the figure's own place in the document (its PDF page, the words its web page opens at, the words it quotes) before the rule's; a
-  // data file's source object may carry them beside the schema's four fields (a price list's quoted line)
-  const at = value.source as CitedPlace & { quote?: string };
-  // a figure whose source names itself in Hebrew (a page abroad: its publisher, its kind, the paragraph of a law) keeps those names
-  const named = value.source as Partial<Pick<RuleSource, "publisher_he" | "title_he" | "kind" | "locator_he">>;
-  const own = { ...(named.publisher_he ? { publisher_he: named.publisher_he } : {}), ...(named.title_he ? { title_he: named.title_he } : {}), ...(named.kind ? { kind: named.kind } : {}), ...(named.locator_he ? { locator_he: named.locator_he } : {}) };
+  // the figure's own place in the document (its PDF page, the words its web page opens at, the words it quotes) and its own Hebrew names
+  // (a page abroad: its publisher, its kind, the paragraph of a law); a data file's source object may carry them beside the schema's four
+  // fields (a price list's quoted line)
+  const at = value.source as CitedPlace & { quote?: string } & Partial<Pick<RuleSource, "publisher_he" | "title_he" | "kind" | "locator_he">>;
+  const quote = value.quote ?? at.quote;
+  const loaded = (value.rule_ids ?? []).flatMap((id) => {
+    const r = ruleOf(data, id);
+    return r ? [asSourced(r)] : [];
+  });
+  // the figure's own page: the one it names, or the one its address opens at (`#page=12`)
+  const ownPage = at.page ?? pageOfUrl(value.source.url);
+  const inDocument = (r: SourcedRule) => [...new Map(pickSources(r).filter((x) => documentKey(x.url) === documentKey(value.source.url)).map((x) => [`${x.page ?? ""}|${x.quote ?? ""}|${x.locator_he ?? ""}`, x])).values()];
+  // a place is borrowed only from the figure's own rule, never from several rules together: when that rule cites the figure's document at
+  // one place and the figure names no place of its own, or the page it names is that place's (TXH-02's cap: the booklet's page and row);
+  // any other figure takes only the document's names
+  const ownRule = (value.rule_ids ?? []).length === 1 ? loaded[0] : undefined;
+  const ownPlaces = ownRule ? inDocument(ownRule) : [];
+  const place = ownPlaces.length === 1 ? ownPlaces[0] : undefined;
+  const whole = place && !at.fragment && (!quote || quote === place.quote) && (ownPage === undefined || ownPage === place.page) ? place : undefined;
+  const places = loaded.flatMap(inDocument);
+  const oneTitle = new Set(places.map((x) => x.title_he ?? x.title)).size === 1;
+  const known = whole ?? places.find((x) => (x.page ?? null) === (ownPage ?? null) && (x.quote ?? null) === (quote ?? null)) ?? (oneTitle ? places[0] : undefined);
+  const publisherHe = at.publisher_he ?? known?.publisher_he;
+  const titleHe = at.title_he ?? known?.title_he;
+  const kind = at.kind ?? known?.kind;
+  const locatorHe = at.locator_he ?? whole?.locator_he;
+  const shownQuote = quote ?? whole?.quote;
+  const page = ownPage ?? whole?.page;
   const source: RuleSource = {
-    ...(known ?? { title: value.source.title, publisher: value.source.publisher, ...own }),
-    ...(value.quote ?? at.quote ? { quote: value.quote ?? at.quote } : {}),
+    title: value.source.title,
+    publisher: value.source.publisher,
+    ...(publisherHe ? { publisher_he: publisherHe } : {}),
+    ...(titleHe ? { title_he: titleHe } : {}),
+    ...(kind ? { kind } : {}),
+    ...(locatorHe ? { locator_he: locatorHe } : {}),
+    ...(shownQuote ? { quote: shownQuote } : {}),
     url: value.source.url,
-    ...(at.page ? { page: at.page } : {}),
+    ...(page ? { page } : {}),
     ...(at.fragment ? { fragment: at.fragment } : {}),
     strength: strengthOk(value.source.strength) ? value.source.strength : (known?.strength ?? "secondary"),
     checked: value.checked,
   };
   // a figure's source can be a file of the site, not a web address: the old plain label stays for it
   if (!/^https?:/.test(publicUrl(source.url))) return <SourceLink url={source.url} title={source.title} />;
-  return <SourceBlock source={source} rule={owner} today={data.today} english own={!!value.own} strengthSaid={strengthSaid} />;
+  return <SourceBlock source={source} rules={loaded} today={data.today} english own={!!value.own} strengthSaid={strengthSaid} />;
 }
 
 /**
@@ -483,6 +567,9 @@ export function ParameterWhy({ value }: { value: SiteValue }) {
   );
 }
 
+/** A slot's figure by its key in the record's `figures`: "rate@2027" and "rate.from" are both the figure "rate". */
+const figureKeyOf = (slot: string): string => slot.replace(/\.from$/, "").split("@")[0] ?? slot;
+
 /** A sentence with {ID:figure} slots (the questions' answers, the "הידעת?" facts, the flags' words, a rule's text): each slot is that rule's figure, with its unit in words where the number carries none; "{ID:figure.from}" is the month it takes effect. */
 export function SlottedText({ text, source }: { text: string; source: SlotSource }) {
   return (
@@ -498,7 +585,7 @@ export function SlottedText({ text, source }: { text: string; source: SlotSource
           case "figure":
             return (
               <span key={k} className="whitespace-nowrap">
-                <Num value={{ ...fill.value, notes: "" }} />
+                <Num value={{ ...fill.value, notes: "" }} figure={{ rule: p.id, key: figureKeyOf(p.figure) }} />
                 {fill.unitWord && <> {fill.unitWord}</>}
               </span>
             );
@@ -511,26 +598,36 @@ export function SlottedText({ text, source }: { text: string; source: SlotSource
 }
 
 
+/** A figure's note as its sheet shows it: the Hebrew one (`notes_he`), else its working note where that is written in Hebrew. */
+const hebrewNote = (value: SiteValue): string | null => value.notes_he ?? (mostlyHebrew(value.notes) ? (value.notes ?? null) : null);
+
 /**
- * Why a figure has no number, said once in its sheet, or null where nothing is said: its note in Hebrew; else, for a sourced figure, that
- * the source does not hold it. An open value's reason is its blocked callout, and an empty value a rule explains ("אין", PF-06) has that
- * rule's chip: "not found in the source" would be untrue of either.
+ * Why a figure has no number, said once in its sheet, or null where nothing is said: its note in Hebrew; else, for a sourced figure, the
+ * reason its record gives (`empty_because`), or that the source does not hold it. An open value's reason is its blocked callout, and an
+ * empty value a rule explains ("אין", PF-06) has that rule's chip: "not found in the source" would be untrue of either.
  */
 function missingReason(value: SiteValue, display: string | undefined, blocked: boolean): string | null {
-  if (value.value === null && mostlyHebrew(value.notes)) return value.notes ?? null;
-  if (value.value !== null || blocked || value.state !== "sourced") return null;
+  if (value.value !== null) return null;
+  const note = hebrewNote(value);
+  if (note) return note;
+  if (blocked || value.state !== "sourced") return null;
+  if (value.empty_because) return copy.sourced.emptyBecause[value.empty_because];
   return display && value.rule_ids?.length ? null : copy.sourced.noValue;
 }
+
+/** The open questions an English working note names (`TX2 OQ6`): the only part of it a sheet shows, each as its chip. */
+const questionsIn = (notes: string | undefined): string[] => [...new Set([...(notes ?? "").matchAll(/\b([A-Z][A-Z0-9]*)[ -]OQ(\d+)\b/g)].map((m) => `${m[1]} OQ${m[2]}`))];
 
 /**
  * A figure's head in its sheet: the figure as its line shows it, with its unit's word, then what else stands beside it (a state tag), and
  * its `about` line under it. `ink`: the figure in its state's ink (a sourced or entered figure's sheet), or plain (a catch's sheet).
  */
 function FigureHead({ value, text, ink, headId, descId, children }: { value: SiteValue; text: string; ink: boolean; headId: string; descId: string; children?: ReactNode }) {
-  // a long word (a deposit's tax: "ריבית לא צמודה. השיעור בעמוד המדריך.") wraps in a smaller size; kept on one line it ran past a phone's edge
+  // a long word (a fund's full name) wraps in a smaller size; kept on one line it ran past a phone's edge
   const longHead = text.length > 24;
   // the row's own words where they differ from the unit's (a one-year gap: "ב־2025"), so the head says what the row says (copy 10.4)
-  const unitWord = typeof value.value === "number" ? (value.unitText ?? unitWordOf(value.unit)) : null;
+  // a number shown in words ("שנתיים") says its unit in them
+  const unitWord = typeof value.value === "number" && !hasHebrew(text) ? (value.unitText ?? unitWordOf(value.unit)) : null;
   return (
     <header className="flex flex-col gap-1">
       <div className="flex items-center gap-2 flex-wrap">
@@ -589,13 +686,13 @@ function StrengthNote({ strength, question = null }: { strength: "institution" |
   );
 }
 
-/** What a stale figure's source last said, and how often it should. */
+/** What a stale figure's source last said, and how often it should where its record says. */
 function StaleLine({ stale }: { stale: Staleness }) {
   return (
     <p className="text-sm text-caution-foreground flex items-start gap-2">
       <IconClock size={16} className="text-caution shrink-0 mt-1" />
       <span>
-        <When iso={stale.since} lead={`${copy.stale.before} `} />. {copy.stale.middle} {copy.stale.cadence[stale.cadence]}.
+        <When iso={stale.since} lead={`${copy.stale.before} `} />.{stale.cadence && ` ${copy.stale.middle} ${copy.stale.cadence[stale.cadence]}.`}
       </span>
     </p>
   );
@@ -629,6 +726,16 @@ function AllRulesLink({ value, data }: { value?: SiteValue; data: ProvenanceData
   ) : (
     <LinkButton to="/rules">{buttons.allRules}</LinkButton>
   );
+}
+
+/**
+ * A sourced or entered figure's way out: where its one rule is listed (`CardFoot`: the rules page at the rule, or the company's entry); a
+ * figure of several rules, or of none, to the rules of the page's product, or all rules.
+ */
+function FigureFoot({ value, data }: { value: SiteValue; data: ProvenanceData }) {
+  const ids = value.rule_ids ?? [];
+  const only = ids.length === 1 && !value.foreign ? headOf(data, ids[0]!) : undefined;
+  return only ? <CardFoot rule={only} data={data} /> : <AllRulesLink value={value} data={data} />;
 }
 
 /**
@@ -814,7 +921,7 @@ function WeakInputs({ strength, inputs }: { strength: "institution" | "secondary
  * The sheet behind a sourced or entered figure (exported for the render tests). `shown`: the rules the place it was opened from already
  * opens, whose chips it leaves out, as it leaves out the doubt's rules, which the doubt's callout opens.
  */
-export function ValueSheet({ value, exact, display, shown = [], data, headId, descId }: { value: SiteValue; exact: boolean; display?: string; shown?: readonly string[]; data: ProvenanceData; headId: string; descId: string }) {
+export function ValueSheet({ value, exact, display, shown = [], figure, data, headId, descId }: { value: SiteValue; exact: boolean; display?: string; shown?: readonly string[]; /** The rule figure it is: that rule's chip opens its card at the figure's row. */ figure?: FigureKey; data: ProvenanceData; headId: string; descId: string }) {
   const strength = strengthOf(value);
   const param = isParameter(value);
   const today = useContext(TodayCtx);
@@ -832,12 +939,21 @@ export function ValueSheet({ value, exact, display, shown = [], data, headId, de
   const chipRow = chips.length > 0 && (
     <Row label={chips.length === 1 ? copy.sourced.rule : copy.sourced.rules}>
       <span className="flex flex-wrap gap-2">
-        {chips.map((id) => <RuleRef key={id} id={id} />)}
+        {chips.map((id) => <RuleRef key={id} id={id} {...(figure?.rule === id ? { figure: figure.key } : {})} />)}
       </span>
     </Row>
   );
   const missing = value.value === null;
   const reason = missingReason(value, display, blocked);
+  // of an English working note only the open questions it names, each as its chip; a Hebrew note is shown whole instead
+  const questions = hebrewNote(value) ? [] : questionsIn(value.notes);
+  const questionRow = questions.length > 0 && (
+    <Row label={copy.idRef.question}>
+      <span className="flex flex-wrap gap-2">
+        {questions.map((q) => <IdRef key={q} id={q} />)}
+      </span>
+    </Row>
+  );
   return (
     <div className="flex flex-col gap-3.5">
       <FigureHead value={value} text={text} ink headId={headId} descId={descId}>
@@ -862,7 +978,12 @@ export function ValueSheet({ value, exact, display, shown = [], data, headId, de
       {missing && value.state === "sourced" && !blocked && !param && (
         <>
           <FigureSource value={value} data={data} strengthSaid={strengthSaid} />
-          {chipRow && <dl className="sheet-dl">{chipRow}</dl>}
+          {(chipRow || questionRow) && (
+            <dl className="sheet-dl">
+              {chipRow}
+              {questionRow}
+            </dl>
+          )}
         </>
       )}
 
@@ -898,7 +1019,11 @@ export function ValueSheet({ value, exact, display, shown = [], data, headId, de
             </>
           )}
           {chipRow}
-          {mostlyHebrew(value.notes) && <Row label=""><span className="text-sm text-muted-foreground"><IdText text={value.notes ?? ""} /></span></Row>}
+          {hebrewNote(value) ? (
+            <Row label=""><span className="text-sm text-muted-foreground"><IdText text={hebrewNote(value) ?? ""} /></span></Row>
+          ) : (
+            questionRow
+          )}
         </dl>
         </>
       )}
@@ -928,7 +1053,7 @@ export function ValueSheet({ value, exact, display, shown = [], data, headId, de
       {weakOrOpen && <StrengthNote strength={weakOrOpen} question={blocked ? openQuestionOf(value) : null} />}
       {value.stale && <StaleLine stale={value.stale} />}
 
-      <AllRulesLink value={value} data={data} />
+      <FigureFoot value={value} data={data} />
     </div>
   );
 }
@@ -940,16 +1065,32 @@ function figureLabel(rule: RuleRecord, name: string, className = "text-xs"): Rea
   return rule.figure_names_he?.[name] ? <span className={className}>{rule.figure_names_he[name]}</span> : <bdi dir="ltr" className={className}>{name}</bdi>;
 }
 
-/** A rule figure's head line in its sheet: its Hebrew name, with the tax year of a figure by year; nothing where the record names it in English only. */
-function aboutOf(rule: RuleRecord, name: string, year?: string | null): { about?: string } {
-  const he = rule.figure_names_he?.[name];
-  return he ? { about: year ? `${he} ${year}` : he } : {};
-}
-
 const unitSuffix = (unit: string, className = "text-sm text-muted-foreground") => (suffixUnits.has(unit) ? <span className={className}> {unitWordOf(unit)}</span> : null);
 
-/** "לשנת המס 2026 · קבוע בחוק": the tax year the figure is for (when its label does not say) and how it is updated. */
-function FigureNote({ v, labelYear, className = "block text-xs text-muted-foreground font-normal" }: { v: { tax_year?: number | null; update_rule: string }; labelYear: string | null; className?: string }) {
+/** The words of a figure's update rule ("קבוע בחוק", "מוקפא בשנים 2025–2027"), the years of a frozen figure isolated; null for a rule with no words. */
+function updateWord(updateRule: string): ReactNode | null {
+  const frozen = /^frozen (\d{4})-(\d{4})$/.exec(updateRule);
+  const word = frozen ? updateRules.frozen : (updateRules as Record<string, string>)[updateRule];
+  if (!word) return null;
+  const [before, after] = word.split("{years}");
+  return (
+    <>
+      {before}
+      {frozen && (
+        <bdi dir="ltr">
+          {frozen[1]}–{frozen[2]}
+        </bdi>
+      )}
+      {after}
+    </>
+  );
+}
+
+/**
+ * "לשנת המס 2026 · קבוע בחוק · בתוקף עד 31.12.2026": the tax year the figure is for (when its label does not say), how it is updated (unless
+ * `updated` is false: a row above said it already) and its last day in force (unless it is the label's calendar year).
+ */
+function FigureNote({ v, labelYear, updated = true, className = "block text-xs text-muted-foreground font-normal" }: { v: { tax_year?: number | null; update_rule: string; effective_to?: string | null }; labelYear: string | null; updated?: boolean; className?: string }) {
   const bits: ReactNode[] = [];
   if (v.tax_year && String(v.tax_year) !== labelYear)
     bits.push(
@@ -957,74 +1098,81 @@ function FigureNote({ v, labelYear, className = "block text-xs text-muted-foregr
         {ruleCardMore.forTaxYear} <bdi dir="ltr">{v.tax_year}</bdi>
       </span>,
     );
-  const frozen = /^frozen (\d{4})-(\d{4})$/.exec(v.update_rule);
-  const word = frozen ? updateRules.frozen : (updateRules as Record<string, string>)[v.update_rule];
-  if (word) {
-    const [before, after] = word.split("{years}");
-    bits.push(
-      <span key="u">
-        {before}
-        {frozen && (
-          <bdi dir="ltr">
-            {frozen[1]}–{frozen[2]}
-          </bdi>
-        )}
-        {after}
-      </span>,
-    );
-  }
+  const word = updated ? updateWord(v.update_rule) : null;
+  if (word) bits.push(<span key="u">{word}</span>);
+  if (v.effective_to && !(labelYear && v.effective_to === `${labelYear}-12-31`)) bits.push(<When key="t" iso={v.effective_to} lead={`${copy.sourced.to} `} />);
   if (bits.length === 0) return null;
   return <span className={className}>{bits.flatMap((b, i) => (i ? [" · ", b] : [b]))}</span>;
 }
 
-/** The rule's "המספרים" block: every figure of the record, by tax year and by bracket, each a Num. */
-function RuleFigures({ rule, id, pageValue = (v) => v, head }: { rule: RuleRecord; id: string; pageValue?: (v: SiteValue) => SiteValue; /** In place of the plain muted "המספרים". */ head?: ReactNode }) {
-  const figures = Object.entries(rule.figures ?? {});
-  if (figures.length === 0) return null;
+/** Whether a rule's figures say how they are updated (`FigureNote`), which "לא משתנה מעצמו" would only say less well. */
+const figuresSayUpdate = (rule: RuleRecord, today: string): boolean => figureRows(rule, today).some((r) => updateWord(r.value.update_rule) !== null);
+
+/**
+ * The rule's "המספרים" block: every figure of the record (`figureRows`), by tax year and by bracket, each a Num; a figure's update rule is
+ * said once, on its first row. `marked`: the figure the card was opened from (a figure's sheet), whose rows are marked and scrolled into
+ * view.
+ */
+function RuleFigures({ rule, today, pageValue = (v) => v, head, marked }: { rule: RuleRecord; today: string; pageValue?: (v: SiteValue) => SiteValue; /** In place of the plain muted "המספרים". */ head?: ReactNode; marked?: string }) {
+  const rows = figureRows(rule, today);
+  const markedRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    markedRow.current?.scrollIntoView({ block: "nearest" });
+  }, [marked]);
+  if (rows.length === 0) return null;
+  // the figure the card was opened from: its first row holds the scroll, and every row of it is marked
+  const firstMarked = rows.find((r) => r.key === marked)?.id;
+  const mark = (row: FigureRow) => {
+    if (row.key !== marked) return {};
+    return { ...(row.id === firstMarked ? { ref: markedRow } : {}), "data-marked": "", className: "readout-row rounded-sm bg-secondary" };
+  };
+  const said = new Set<string>();
   return (
     <div className="flex flex-col gap-1.5">
       {head ?? <span className="text-sm text-muted-foreground">{ruleCopy.figures}</span>}
       <dl className="readout">
-        {figures.flatMap(([name, f]) => {
-          // a bracket's edges and its rates are updated each by its own rule (TXG-02: the edges frozen in 2025–2027, the rates fixed in
-          // law): the first row says each under its own figure, the edge's under the edge and the rate's under the rate
-          if (Array.isArray(f))
-            return f.map((b, i) => {
-              const edge = i === 0 && b.up_to.value !== null;
-              return (
-                <div key={`${name}-${i}`} className="readout-row">
-                  <dt>
-                    {figureLabel(rule, name)} {b.up_to.value === null ? "" : "≤"} {b.up_to.value !== null && <Num value={pageValue({ ...b.up_to, rule_ids: b.up_to.rule_ids ?? [id], ...aboutOf(rule, name) })} />}
-                    {i === 0 && <FigureNote v={edge ? b.up_to : b.rate} labelYear={null} />}
-                  </dt>
-                  <dd>
-                    <Num value={pageValue({ ...b.rate, rule_ids: b.rate.rule_ids ?? [id], ...aboutOf(rule, name) })} />
-                    {unitSuffix(b.rate.unit)}
-                    {edge && b.rate.update_rule !== b.up_to.update_rule && <FigureNote v={{ update_rule: b.rate.update_rule }} labelYear={null} />}
-                  </dd>
-                </div>
-              );
-            });
-          const byYear = "by_tax_year" in f ? Object.entries(f.by_tax_year) : [[null, f] as const];
-          return byYear.map(([year, v]) => (
-            <div key={`${name}-${year ?? ""}`} className="readout-row">
+        {rows.map((row) => {
+          const v = row.value;
+          const firstOfFigure = !said.has(row.key);
+          said.add(row.key);
+          if (row.bound || row.firstBracket) {
+            // a bracket's edges and its rates are updated each by its own rule (TXG-02: the edges frozen in 2025–2027, the rates fixed in
+            // law): the first row says each under its own figure, the edge's under the edge and the rate's under the rate
+            const edge = row.firstBracket && row.bound?.kind === "up-to" ? row.bound.value : null;
+            return (
+              <div key={row.id} className="readout-row" {...mark(row)}>
+                <dt>
+                  {figureLabel(rule, row.key)} {row.bound && (row.bound.kind === "up-to" ? "≤" : ruleCardMore.above)} {row.bound && <Num value={pageValue(row.bound.value)} />}
+                  {row.firstBracket && <FigureNote v={edge ?? v} labelYear={null} />}
+                </dt>
+                <dd>
+                  <Num value={pageValue(v)} />
+                  {unitSuffix(v.unit)}
+                  {edge && v.update_rule !== edge.update_rule && <FigureNote v={{ update_rule: v.update_rule }} labelYear={null} />}
+                </dd>
+              </div>
+            );
+          }
+          const span = spanWords(v.value, v.unit);
+          return (
+            <div key={row.id} className="readout-row" {...mark(row)}>
               <dt>
-                {figureLabel(rule, name)}
-                {year && (
+                {figureLabel(rule, row.key)}
+                {row.year && (
                   <>
                     {" "}
-                    <bdi dir="ltr">{year}</bdi>
+                    <bdi dir="ltr">{row.year}</bdi>
                   </>
                 )}
-                <FigureNote v={v} labelYear={year} />
+                <FigureNote v={v} labelYear={row.year} updated={firstOfFigure} />
               </dt>
               <dd>
                 {/* one or two years or months in words ("שנה"), never "1 שנים" */}
-                <Num value={pageValue({ ...v, rule_ids: v.rule_ids ?? [id], ...aboutOf(rule, name, year) })} {...(spanWords(v.value, v.unit) ? { display: spanWords(v.value, v.unit)! } : {})} />
-                {spanWords(v.value, v.unit) ? null : unitSuffix(v.unit)}
+                <Num value={pageValue(v)} {...(span ? { display: span } : {})} />
+                {span ? null : unitSuffix(v.unit)}
               </dd>
             </div>
-          ));
+          );
         })}
       </dl>
     </div>
@@ -1055,8 +1203,9 @@ function NoRecordCard({ id, headId }: { id: string; headId?: string }) {
  * comes. While the body is on its way it holds nothing to act on, so the heading takes the focus a new view in the sheet gives
  * (`data-autofocus`), and keeps it as the body comes.
  */
-function RuleCardHead({ id, rule, title, data, headId, waiting }: { id: string; rule: Pick<RuleRecord, "id" | "strength" | "scope" | "scope_institutions">; title: ReactNode; data: ProvenanceData; headId: string | undefined; waiting?: boolean }) {
+function RuleCardHead({ id, rule, title, titleText, data, headId, waiting }: { id: string; rule: Pick<RuleRecord, "id" | "strength" | "scope" | "scope_institutions">; title: ReactNode; /** The title's words, which may name the tag's companies already. */ titleText: string; data: ProvenanceData; headId: string | undefined; waiting?: boolean }) {
   const open = rule.strength === "open";
+  const page = pageCompaniesOf(data);
   return (
     <header className="flex flex-col gap-1.5">
       <h2 id={headId} tabIndex={-1} data-autofocus={waiting || undefined} className="text-lg font-semibold leading-snug outline-none">
@@ -1067,7 +1216,7 @@ function RuleCardHead({ id, rule, title, data, headId, waiting }: { id: string; 
       </h2>
       {/* who it applies to (D30): a neutral label, never a warning; the strength tag stays only for an open or second-hand source, or a general rule read from a company's document */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <Tag tone="neutral" wrap>{scopeTag(rule, data.ownDocs, { company: data.company })}</Tag>
+        {!titleSays(titleText, tagCompanies(rule, data.ownDocs, { company: page }), rule) && <Tag tone="neutral" wrap>{scopeTag(rule, data.ownDocs, { company: page })}</Tag>}
         {/* a record the rule base keeps that is not a rule says so, general or not: its foot leads to "לא נכלל ככלל" on /companies */}
         {isNotRule(id) && <Tag tone="neutral">{scopeWords.notRule.tag}</Tag>}
         {/* an open record's heading already says it is an open question */}
@@ -1075,6 +1224,15 @@ function RuleCardHead({ id, rule, title, data, headId, waiting }: { id: string; 
       </div>
     </header>
   );
+}
+
+/**
+ * Whether a title opens with the companies its scope tag names ("הראל: …" under "של הראל"), so the tag would only say them again. Never for a
+ * general or unsettled record, whose tag names no company, nor for a tag that names none in full ("לאומי ועוד 3").
+ */
+function titleSays(title: string, tagged: readonly { name_he: string }[], rule: Pick<RuleRecord, "scope">): boolean {
+  if (rule.scope === "general" || rule.scope === "unsettled" || tagged.length === 0) return false;
+  return title.startsWith(joinNames(tagged.map((c) => c.name_he)));
 }
 
 /**
@@ -1098,14 +1256,14 @@ function CardOnWay({ id, fetched }: { id: string; fetched: CardFetch | undefined
   );
 }
 
-export function RuleCard({ id, data, headId, inline }: { id: string; data: ProvenanceData; headId?: string; inline?: boolean }) {
+export function RuleCard({ id, data, headId, inline, figure }: { id: string; data: ProvenanceData; headId?: string; inline?: boolean; /** The figure the card was opened from (`Item` "rule"): its row is marked. */ figure?: string }) {
   const record = ruleOf(data, id);
   // a rule the page ships only the head of: its card comes from its own file, fetched as it opens; once the file is in, the sheet's data
   // holds the record (`withFetched`)
   const head = record ? undefined : data.heads?.[id];
   const fetched = useCardFile(head ? id : null);
   // on a company's page only that company's part of the record (D30): its name, its own documents, the law and the regulator, its figures
-  const page = data.pageCompanies ?? (data.company ? [data.company] : []);
+  const page = pageCompaniesOf(data);
   if (!record) {
     if (!head) return <NoRecordCard id={id} headId={headId} />;
     // the heading the card will have, from the rule's head, with the title its chip shows and the page's companies its record will name
@@ -1113,7 +1271,7 @@ export function RuleCard({ id, data, headId, inline }: { id: string; data: Prove
     const title = head.title.english ? <bdi dir="ltr">{head.title.text}</bdi> : head.title.text;
     return (
       <div data-code-ok data-opens-scope data-opens={id} className={cx("flex-1 flex flex-col gap-3", head.strength === "open" && "rule-open")}>
-        <RuleCardHead id={id} rule={pageScope(head, page)} title={title} data={data} headId={headId} waiting />
+        <RuleCardHead id={id} rule={pageScope(head, page)} title={title} titleText={head.title.text} data={data} headId={headId} waiting />
         <CardOnWay id={id} fetched={fetched} />
       </div>
     );
@@ -1124,6 +1282,7 @@ export function RuleCard({ id, data, headId, inline }: { id: string; data: Prove
   const open = rule.strength === "open";
   const sourced = asSourced(rule);
   const sources = page.length ? sourcesForPage(rule, pickSources(sourced), page, data.companies) : pickSources(sourced);
+  const firstView = sourceView(sources, data.publishersHe)[0];
   /** A company's figure on its own term, on its own page, is its own (D31): no "לפי החברה". */
   const pageValue = (v: SiteValue): SiteValue => {
     const c = page.length && v.source.strength === "institution" ? sourceCompany(rule, v.source, data.companies) : null;
@@ -1134,7 +1293,7 @@ export function RuleCard({ id, data, headId, inline }: { id: string; data: Prove
     // the rule's own card: the one place outside the rules page where its code stands, in the heading "id · title" (D25)
     // a figure of the card opens no chip of the card's own rule (`opensAround`)
     <div data-code-ok data-opens-scope data-opens={id} className={cx("flex-1 flex flex-col gap-3", open && "rule-open")}>
-      <RuleCardHead id={id} rule={rule} title={<ShownRuleTitle rule={rule} slots={slots} />} data={data} headId={headId} />
+      <RuleCardHead id={id} rule={rule} title={<ShownRuleTitle rule={rule} slots={slots} />} titleText={ruleTitle(rule, slots).text} data={data} headId={headId} />
       {open ? (
         <Callout tone="blocked">
           <span className="block">
@@ -1154,19 +1313,22 @@ export function RuleCard({ id, data, headId, inline }: { id: string; data: Prove
           <SlottedText text={rule.text_he} source={slots} />
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">{ruleCopy.noText}</p>
+        <p className="text-sm text-muted-foreground">{ruleCopy.noPlainText}</p>
       )}
       {/* the text's sources right under it, then who it applies to and the rules it points to */}
       {sources.length > 0 ? (
         // a company's term read from that company's own document is its own context (D31): the source line carries no "לפי החברה"
-        <SourceBlock source={sources} rule={sourced} today={data.today} inline={inline} own={rule.scope === "institution" ? (s) => isOwnSourceOf(rule, s, data.ownDocs, data.companies) : false} />
+        <section className="flex flex-col gap-1.5" aria-label={rulesDetail.sourcesHead}>
+          <span className="text-sm text-muted-foreground">{rulesDetail.sourcesHead}</span>
+          <SourceBlock source={sources} rules={[sourced]} today={data.today} inline={inline} own={rule.scope === "institution" ? (s) => isOwnSourceOf(rule, s, data.ownDocs, data.companies) : false} />
+        </section>
       ) : (
         // rule records without a source link are shown as such, not hidden
         <p className="text-sm text-muted-foreground">{ruleCopy.sourceMissing}</p>
       )}
-      {!isGeneral(rule) && <p className="text-sm text-muted-foreground">{scopeLine(rule, data.ownDocs, tagCompanies(rule, data.ownDocs, { company: data.company }))}</p>}
+      {!isGeneral(rule) && <p className="text-sm text-muted-foreground">{scopeLine(rule, data.ownDocs, tagCompanies(rule, data.ownDocs, { company: page }))}</p>}
       <RulePointers rule={rule} />
-      <RuleFigures rule={rule} id={id} pageValue={pageValue} />
+      <RuleFigures rule={rule} today={data.today} pageValue={pageValue} marked={figure} />
       <dl className="sheet-dl">
         {/* each source line says the day the site read it; the record's own date stands only on a card with no source */}
         {sources.length === 0 && (
@@ -1204,11 +1366,12 @@ export function RuleCard({ id, data, headId, inline }: { id: string; data: Prove
           </Row>
         )}
       </dl>
-      {rule.likely_to_change === "no" && !rule.recheck_date && <p className="text-xs text-muted-foreground">{ruleCardMore.stable}</p>}
+      {rule.likely_to_change === "no" && !rule.recheck_date && !figuresSayUpdate(rule, data.today) && <p className="text-xs text-muted-foreground">{ruleCardMore.stable}</p>}
       {uses && uses.pages.length === 0 && !uses.engine && <p className="text-xs text-muted-foreground">{ruleCardMore.usesNone}</p>}
       {/* the card's foot: pushed to the bottom, so cards side by side have it at one height */}
       <div className="mt-auto flex flex-col gap-3 pt-1">
-        {sources[0] && <CitationBox text={citationText(sourced, sources[0], sources[0].checked, slots)} />}
+        {/* a title from the data writes its abbreviations with a straight quote; the line shown and copied writes the gershayim (copy 10.4) */}
+        {firstView && <CitationBox text={gershayim(citationFor(sourced, firstView, slots))} />}
         {!inline && <CardFoot rule={rule} data={data} />}
       </div>
     </div>
@@ -1219,18 +1382,20 @@ export function RuleCard({ id, data, headId, inline }: { id: string; data: Prove
 
 /**
  * "ראו גם:" and the rules the record's Source line points to (`derived_from`: the general rule a company's term sits under, a rule read
- * the same way), each beside the record's own sources, so the words claim no derivation; "לדוגמה:" and a general rule's named examples
- * at companies.
+ * the same way), each beside the record's own sources, so the words claim no derivation, with the open questions it points to
+ * (`see_also`); "לדוגמה:" and a general rule's named examples at companies.
  */
 function RulePointers({ rule }: { rule: RuleRecord }) {
   const derived = asSourced(rule).derived_from ?? [];
+  const questions = (rule.see_also ?? []).flatMap((x) => (x.kind === "question" ? [x.id] : []));
   const examples = rule.examples ?? [];
   return (
     <>
-      {derived.length > 0 && (
+      {(derived.length > 0 || questions.length > 0) && (
         <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>{ruleCardMore.seeAlso}</span>
           {derived.map((d) => <RuleRef key={d} id={d} />)}
+          {questions.map((q) => <IdRef key={q} id={q} titled />)}
         </p>
       )}
       {examples.length > 0 && (
@@ -1264,80 +1429,16 @@ function CopyCitation({ text }: { text: string }) {
   );
 }
 
-/** A rule's sources by document: one block per address (its names, its PDF tag), each cited place in it on its own line with its quoted words, then when it was read and the document's copy button. */
+/** A rule's sources by document (`sourceView`): one framed block per document, each place cited in it on its own line, and the document's copy button. */
 function SourcesByDocument({ sources, rule, slots }: { sources: readonly RuleSource[]; rule: SourcedRule; /** The page's records and its day: a citation's title read from the text fills its slots. */ slots: SlotSource }) {
-  const today = slots.today;
   const publishersHe = useContext(DataCtx)?.publishersHe;
-  const docs: RuleSource[][] = [];
-  const at = new Map<string, number>();
-  for (const s of sources) {
-    const key = publicUrl(s.url).split("#")[0]!;
-    if (!at.has(key)) {
-      at.set(key, docs.length);
-      docs.push([]);
-    }
-    docs[at.get(key)!]!.push(s);
-  }
   const w = rulesDetail;
   return (
     <section className="flex flex-col gap-3" aria-label={w.sourcesHead}>
       <GroupHead>{w.sourcesHead}</GroupHead>
-      {docs.map((list) => {
-        const first = list[0]!;
-        const host = hostOf(first.url);
-        const he = first.publisher_he ?? (host ? publishersHe?.[host] : undefined);
-        const named = he ? { ...first, publisher_he: he } : first;
-        const parts = sourceParts(named);
-        const n = sourceLabel2(named);
-        const dates = [...new Set(list.map((s) => s.checked))];
-        return (
-          <div key={first.url} className="flex flex-col gap-1.5 rounded-md border border-border p-3">
-            <a href={sourceHref(list.length === 1 ? first : { url: first.url })} target="_blank" rel="noopener noreferrer" className="text-link inline-flex max-w-full items-start gap-1 hover:underline font-medium">
-              <span className="min-w-0 [overflow-wrap:anywhere]">
-                <SourceNames parts={parts} hebrewTitle={isHebrewTitle(n.title)} />
-              </span>
-              {n.pdf && <span className="shrink-0 mt-1 text-xs leading-none rounded-sm border border-border px-1 py-0.5 text-muted-foreground font-normal">{sourceCopy.pdfTag}</span>}
-              <IconExternal size={16} className="shrink-0 mt-1" />
-            </a>
-            <ul className="flex flex-col gap-1.5">
-              {list.map((s, i) => {
-                const loc = sourceLabel2(s).locator;
-                const weak = s.strength !== "primary" ? sourceCopy.weak[s.strength] : null;
-                const changed = mayHaveChanged(rule, s, today);
-                return (
-                  <li key={`${i}:${s.locator ?? ""}`} className="flex flex-col gap-0.5 border-s-2 border-border ps-2.5">
-                    {loc && (
-                      <a href={sourceHref(s)} target="_blank" rel="noopener noreferrer" className="text-link text-sm hover:underline w-fit [overflow-wrap:anywhere]">
-                        <Iso>{loc}</Iso>
-                      </a>
-                    )}
-                    {s.quote && <p className="text-sm text-muted-foreground">״{s.quote}״</p>}
-                    {(weak || changed || dates.length > 1) && (
-                      <p className={cx("text-xs", changed ? "text-caution-foreground" : "text-muted-foreground")}>
-                        {dates.length > 1 && (
-                          <>
-                            {sourceCopy.checked} <Iso ltr>{fmt.date(s.checked)}</Iso>
-                          </>
-                        )}
-                        {weak && `${dates.length > 1 ? " · " : ""}${weak}`}
-                        {changed && `${dates.length > 1 || weak ? " · " : ""}${sourceCopy.mayHaveChanged}`}
-                      </p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="flex items-center gap-3">
-              {dates.length === 1 && (
-                <p className="text-xs text-muted-foreground">
-                  {sourceCopy.checked} <Iso ltr>{fmt.date(dates[0]!)}</Iso>
-                </p>
-              )}
-              <CopyCitation text={list.map((s) => citationText(rule, s, s.checked, slots)).join("\n")} />
-            </div>
-          </div>
-        );
-      })}
+      {sourceView(sources, publishersHe).map((view) => (
+        <DocumentSource key={view.key} view={view} rules={[rule]} today={slots.today} boxed citation={gershayim(view.places.map((place) => citationFor(rule, view, slots, place)).join("\n"))} />
+      ))}
     </section>
   );
 }
@@ -1370,7 +1471,7 @@ export function RuleDetail({ id, data, products, headId, after }: { id: string; 
             <Tag key={p} tone="neutral">{gershayim(p)}</Tag>
           ))}
           {/* who it applies to: shown only when it is not every case (D30) */}
-          {!isGeneral(rule) && <Tag tone="neutral" wrap>{scopeTag(rule, data.ownDocs)}</Tag>}
+          {!isGeneral(rule) && !titleSays(ruleTitle(rule, data).text, tagCompanies(rule, data.ownDocs), rule) && <Tag tone="neutral" wrap>{scopeTag(rule, data.ownDocs)}</Tag>}
           {isNotRule(id) && <Tag tone="neutral">{scopeWords.notRule.tag}</Tag>}
           {/* an open record's heading already says it is an open question */}
           {(rule.strength === "secondary" || (rule.strength === "institution" && rule.scope === "general")) && <StrengthLabel strength={rule.strength} />}
@@ -1390,11 +1491,11 @@ export function RuleDetail({ id, data, products, headId, after }: { id: string; 
           <SlottedText text={rule.text_he} source={data} />
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">{ruleCopy.noText}</p>
+        <p className="text-sm text-muted-foreground">{ruleCopy.noPlainText}</p>
       )}
       {!isGeneral(rule) && <p className="text-sm text-muted-foreground">{scopeLine(rule, data.ownDocs, tagCompanies(rule, data.ownDocs))}</p>}
       <RulePointers rule={rule} />
-      <RuleFigures rule={rule} id={id} head={<GroupHead>{ruleCopy.figures}</GroupHead>} />
+      <RuleFigures rule={rule} today={data.today} head={<GroupHead>{ruleCopy.figures}</GroupHead>} />
       {sources.length > 0 ? <SourcesByDocument sources={sources} rule={sourced} slots={data} /> : <p className="text-sm text-muted-foreground">{ruleCopy.sourceMissing}</p>}
       {(dims.length > 0 || uses || sources.length === 0 || rule.recheck_date) && (
       <dl className="sheet-dl border-t border-border pt-3">
@@ -1434,7 +1535,7 @@ export function RuleDetail({ id, data, products, headId, after }: { id: string; 
                 <span className={recheckStale(rule, data.today) ? "text-caution-foreground" : "text-muted-foreground"}>
                   · <When iso={rule.recheck_date} lead={`${ruleCopy.recheck} `} />
                 </span>
-              ) : rule.likely_to_change === "no" ? (
+              ) : rule.likely_to_change === "no" && !figuresSayUpdate(rule, data.today) ? (
                 <span className="text-muted-foreground">· {ruleCardMore.stable}</span>
               ) : null}
             </span>
@@ -1451,7 +1552,7 @@ export function RuleDetail({ id, data, products, headId, after }: { id: string; 
         )}
       </dl>
       )}
-      {sources.length > 0 && !rule.recheck_date && rule.likely_to_change === "no" && <p className="text-xs text-muted-foreground">{ruleCardMore.stable}</p>}
+      {sources.length > 0 && !rule.recheck_date && rule.likely_to_change === "no" && !figuresSayUpdate(rule, data.today) && <p className="text-xs text-muted-foreground">{ruleCardMore.stable}</p>}
       {after}
     </article>
   );
@@ -1465,10 +1566,11 @@ export function RuleDetail({ id, data, products, headId, after }: { id: string; 
 export function TopMatch({ id, data, label, lead, onOpen }: { id: string; data: ProvenanceData; label: string; lead: string; onOpen: () => void }) {
   const rule = ruleOf(data, id);
   if (!rule) return null;
-  const figures = ownFigures(rule, Number(data.today.slice(0, 4))).slice(0, 2);
-  const sources = pickSources(asSourced(rule));
-  const first = sources[0];
-  const parts = first ? sourceParts(first) : null;
+  // its own numbers, one per figure (this year's of a figure set by year), no bracket table: its numbers need their bounds
+  const figures = figureRows(rule, data.today, Number(data.today.slice(0, 4)))
+    .filter((r) => !r.bound && !r.firstBracket && typeof r.value.value === "number")
+    .slice(0, 2);
+  const first = sourceView(pickSources(asSourced(rule)), data.publishersHe)[0];
   return (
     <Card edge="accent" pad="tight" className="flex flex-col gap-3" data-opens-scope data-opens={id}>
       <span className="text-xs-flow font-medium text-primary">{label}</span>
@@ -1477,13 +1579,15 @@ export function TopMatch({ id, data, label, lead, onOpen }: { id: string; data: 
           <ShownRuleTitle rule={rule} slots={data} />
         </button>
       </h3>
-      {figures.length > 0 ? (
+      {/* its first sentence, then its own numbers beside it */}
+      {lead && <p className="text-base">{lead}</p>}
+      {figures.length > 0 && (
         <StatRow cols={2}>
-          {figures.map(({ key, value }) => (
-            <div key={key} className="flex flex-col gap-0.5 min-w-0">
+          {figures.map(({ id: rowId, key, value }) => (
+            <div key={rowId} className="flex flex-col gap-0.5 min-w-0">
               <dd className="order-1 flex items-baseline gap-1.5">
                 <span className="figure">
-                  <Num value={{ ...value, rule_ids: value.rule_ids ?? [id], ...aboutOf(rule, key) }} size="figure" />
+                  <Num value={value} size="figure" />
                 </span>
                 {unitSuffix(value.unit, "text-lg text-muted-foreground")}
               </dd>
@@ -1492,15 +1596,26 @@ export function TopMatch({ id, data, label, lead, onOpen }: { id: string; data: 
             </div>
           ))}
         </StatRow>
-      ) : (
-        lead && <p className="text-base">{lead}</p>
       )}
-      {first && parts && (
-        <p className="text-xs-flow text-muted-foreground">
-          <SourceNames parts={parts} hebrewTitle={isHebrewTitle(sourceLabel2(first).title)} /> · {sourceCopy.checked} <Iso ltr>{fmt.date(first.checked)}</Iso>
-        </p>
-      )}
+      {first && <TopSource view={first} rule={asSourced(rule)} today={data.today} />}
     </Card>
+  );
+}
+
+/**
+ * The search's closest match's first document (`sourceView`), in one line: its names, when it was read, and the words that qualify its
+ * first place: what the source is where it is not the binding text in force, and that it may have changed.
+ */
+function TopSource({ view, rule, today }: { view: SourceView; rule: Pick<SourcedRule, "recheck_date">; today: string }) {
+  const place = view.places[0];
+  const standing = place.source.standing;
+  const changed = sourceChange([rule], place.source, today) === "may-have-changed";
+  return (
+    <p className={cx("text-xs-flow", changed ? "text-caution-foreground" : "text-muted-foreground")}>
+      <DocumentNames view={view} /> · {sourceCopy.checked} <Iso ltr>{fmt.date(place.checked)}</Iso>
+      {standing && ` · ${sourceCopy.standing[standing]}`}
+      {changed && ` · ${sourceCopy.mayHaveChanged}`}
+    </p>
   );
 }
 
@@ -1527,20 +1642,25 @@ function scopeLine(rule: RuleRecord, ownDocs: OwnDocs | undefined, tagged: reado
 /** An address without its fragment and its trailing slash: the page it opens. */
 const pageOfHref = (href: string): string => (href.split("#")[0] ?? "").replace(/(.)\/$/, "$1");
 
-/** The card's foot: where the record is listed. A link to the page the card is open on is left out, and two links to one place are one. */
-function CardFoot({ rule, data }: { rule: RuleRecord; data: ProvenanceData }) {
+/**
+ * The card's foot: where the record is listed. A not-rule, general or not, is listed with what is not a rule; a general rule on the rules
+ * page. A link to the page the card is open on is left out, and two links to one place are one.
+ */
+function CardFoot({ rule, data }: { rule: Pick<RuleRecord, "id" | "scope" | "scope_institutions">; data: ProvenanceData }) {
   const close = useContext(CloseCtx);
   const here = pageOfHref(useLocation().pathname);
   const elsewhere = (href: string) => pageOfHref(href) !== here;
+  const noCompany = documentsPath({ hash: noCompanyAnchor });
+  if (isNotRule(rule.id)) return elsewhere(noCompany) ? <LinkButton to={noCompany} onClick={close}>{scopeWords.allNoCompany}</LinkButton> : null;
   if (isGeneral(rule)) {
     const to = data.rulesOf ? `${data.rulesOf.href}#${rule.id}` : rulesPath({ hash: rule.id });
     if (!elsewhere(to)) return null;
     return data.rulesOf ? <LinkButton to={to} onClick={close}>{scopeWords.rulesOf.replace("{product}", data.rulesOf.name)}</LinkButton> : <LinkButton to={to} onClick={close}>{ruleCopy.all}</LinkButton>;
   }
-  const listed = companyLinksOf(listedCompanies(rule, data.ownDocs), data.companies).map((c) => ({ name: c.name, href: c.hasPage ? `${c.href}#${rule.id}` : c.href }));
+  const listed = companyLinksOf(listedCompanies(rule, data.ownDocs), data.companies).map((c) => ({ name: c.name, href: companyEntryHref(c, rule.id) }));
   const links = listed.filter((l, i) => elsewhere(l.href) && listed.findIndex((x) => x.href === l.href) === i);
   if (listed.length > 0 && links.length === 0) return null;
-  if (links.length === 0) return elsewhere(documentsPath({ hash: noCompanyAnchor })) ? <LinkButton to={documentsPath({ hash: noCompanyAnchor })} onClick={close}>{scopeWords.allNoCompany}</LinkButton> : null;
+  if (links.length === 0) return elsewhere(noCompany) ? <LinkButton to={noCompany} onClick={close}>{scopeWords.allNoCompany}</LinkButton> : null;
   if (links.length === 1) return <LinkButton to={links[0]!.href} onClick={close}>{scopeWords.allAt.replace("{name}", links[0]!.name)}</LinkButton>;
   return (
     <span onClick={close}>
@@ -1584,8 +1704,16 @@ function CitationBox({ text }: { text: string }) {
 
 export function TermCard({ id, data, headId, sub }: { id: string; data: ProvenanceData; headId?: string; /** One of several on a sheet (`TermsSheet`): a smaller heading under the sheet's own. */ sub?: boolean }) {
   const term = data.terms[id];
-  if (!term) return <p id={headId}>{id}</p>;
   const Heading = sub ? "h3" : "h2";
+  if (!term)
+    return (
+      <div className="flex flex-col gap-3">
+        <Heading id={headId} className={sub ? "text-base font-semibold" : "text-lg font-semibold"}>
+          {gershayim(id.split("@")[0] ?? id)}
+        </Heading>
+        <p className="text-sm text-muted-foreground">{copy.termNotHere}</p>
+      </div>
+    );
   return (
     <div className="flex flex-col gap-3">
       <Heading id={headId} className={sub ? "text-base font-semibold" : "text-lg font-semibold"}>

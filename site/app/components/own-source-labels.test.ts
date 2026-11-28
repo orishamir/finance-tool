@@ -6,13 +6,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { updateRule, type RuleRecord } from "@finance-tool/schema";
-import { scopeWords, sourceBlock, updateRules } from "../copy";
+import { rulesDetail, scopeWords, sourceBlock, updateRules } from "../copy";
+import type { SiteValue } from "../lib/value";
 import { ProvenanceProvider } from "./provenance";
-import { RuleCard, SourceBlock } from "./provenance-sheets";
+import { RuleCard, SourceBlock, ValueSheet } from "./provenance-sheets";
 
 const src = (strength: "primary" | "institution" | "secondary", url: string) => ({ url, title: `מסמך ${strength}`, publisher: "x", strength, checked: "2026-10-25" });
 const sources = [src("institution", "https://example.org/own.pdf"), src("secondary", "https://example.org/press")];
-const render = (el: ReturnType<typeof createElement>, data = { rules: {}, terms: {}, dimensions: {}, today: "2026-10-26" }) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: el })));
+const render = (el: ReturnType<typeof createElement>, data: object = { rules: {}, terms: {}, dimensions: {}, today: "2026-10-26" }) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: el } as never)));
 const weak = sourceBlock.weak;
 
 describe("the source lines of a company's own term", () => {
@@ -117,5 +118,113 @@ describe("a span of years on a rule card", () => {
     const html = render(createElement(RuleCard, { id: "ETF-38", data, inline: true }), data).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(html).not.toMatch(/\b1 שנים/);
     expect(html).toMatch(/שנה/);
+  });
+});
+
+describe("one drawing for every source (sourceView)", () => {
+  const today = "2026-11-28";
+  const words = (html: string) => (html.split("<dialog")[0] ?? "").replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const law = { url: "https://example.org/law.pdf", title: "The law", title_he: "חוק לבדיקה", publisher: "x", kind: "law", strength: "primary" as const, checked: today };
+  it("names a document once for all its places, each place on its own line, and gives a quoted page with no locator its own link", () => {
+    const html = render(createElement(SourceBlock, { source: [{ ...law, page: 3, locator_he: "סעיף 1" }, { ...law, page: 7, quote: "המילים שבעמוד" }], today, inline: true }));
+    expect(words(html).split("חוק לבדיקה").length - 1).toBe(1);
+    expect(html).toContain(">סעיף 1<");
+    expect(html).toContain(sourceBlock.page.replace("{n}", "7"));
+    expect(html).toContain('href="https://example.org/law.pdf#page=7"');
+  });
+  it("writes a place's own title with the gershayim, as a document's title is written", () => {
+    const html = render(createElement(SourceBlock, { source: [law, { ...law, page: 9, title_he: 'תקנות לבדיקה, התשע"ב-2012' }], today, inline: true }));
+    expect(words(html)).toContain("התשע״ב-2012");
+    expect(words(html)).not.toContain('התשע"ב');
+  });
+  it("prints the word of a source that is not the binding text in force", () => {
+    // a record's source carries its standing (the schema's `standing`), which the sources layer's own shape does not name
+    const html = render(createElement(SourceBlock, { source: [{ ...law, standing: "draft" } as typeof law], today, inline: true }));
+    expect(html).toContain(sourceBlock.standing.draft);
+    expect(render(createElement(SourceBlock, { source: [law], today, inline: true }))).not.toContain(sourceBlock.standing.draft);
+  });
+  it("never names a shared portal's keeper as the publisher of a document on it", () => {
+    const notice = { url: "https://www.gov.il/he/pages/notice", title: "Notice", title_he: "הודעה לבדיקה", publisher: "gov.il", strength: "primary" as const, checked: today };
+    const data = { rules: {}, terms: {}, dimensions: {}, today, publishersHe: { "gov.il": "אתר הממשלה" } };
+    const html = render(createElement(SourceBlock, { source: [notice], today, inline: true }), data);
+    expect(html).toContain("הודעה לבדיקה");
+    expect(html).not.toContain("אתר הממשלה");
+  });
+  it("a rule card heads its sources", () => {
+    const root = new URL("../../../", import.meta.url);
+    const txa30 = JSON.parse(readFileSync(new URL("data/rules/txa-30.json", root), "utf8")) as RuleRecord;
+    const data = { rules: { "TXA-30": txa30 }, terms: {}, dimensions: {}, today };
+    expect(words(render(createElement(RuleCard, { id: "TXA-30", data, inline: true }), data))).toContain(rulesDetail.sourcesHead);
+  });
+  it("a rule card's citation writes a title's abbreviation with the gershayim", () => {
+    const root = new URL("../../../", import.meta.url);
+    const txa30 = JSON.parse(readFileSync(new URL("data/rules/txa-30.json", root), "utf8")) as RuleRecord;
+    const quoted = { ...txa30, sources: [{ ...law, title_he: 'תקנות לבדיקה, התשע"ב-2012' }] } as unknown as RuleRecord;
+    const data = { rules: { "TXA-30": quoted }, terms: {}, dimensions: {}, today };
+    const shown = words(render(createElement(RuleCard, { id: "TXA-30", data, inline: true }), data)).replace(/&quot;/g, '"');
+    expect(shown).toContain("התשע״ב-2012");
+    expect(shown).not.toContain('התשע"ב');
+  });
+});
+
+describe("a sourced figure's source", () => {
+  const today = "2026-11-28";
+  const rule = {
+    id: "TXA-30",
+    title: "x",
+    title_he: "כלל לבדיקה",
+    scope: "general",
+    strength: "primary",
+    dimensions: [],
+    checked: today,
+    sources: [{ url: "https://example.org/law.pdf", title: "The law", title_he: "חוק לבדיקה", publisher: "x", kind: "law", strength: "primary", page: 5, locator_he: "סעיף 9", checked: today }],
+  } as unknown as RuleRecord;
+  const data = { rules: { "TXA-30": rule }, terms: {}, dimensions: {}, today };
+  const value = (page?: number, extra: Partial<SiteValue> = {}, hash = ""): SiteValue => ({
+    value: 3,
+    unit: "pct",
+    source: { url: `https://example.org/law.pdf${hash}`, title: "law.pdf", publisher: "x", strength: "primary", ...(page ? { page } : {}) } as SiteValue["source"],
+    checked: today,
+    effective_from: null,
+    effective_to: null,
+    update_rule: "fixed in law",
+    state: "sourced",
+    rule_ids: ["TXA-30"],
+    ...extra,
+  });
+  const sheet = (v: SiteValue) => render(createElement(ValueSheet, { value: v, exact: false, data, headId: "h", descId: "d" }), data);
+  it("a figure on the page of its rule's one place takes the place; on another page it takes the names and never the place", () => {
+    const same = sheet(value(5));
+    expect(same).toContain("חוק לבדיקה");
+    expect(same).toContain("סעיף 9");
+    const other = sheet(value(8));
+    expect(other).toContain("חוק לבדיקה");
+    expect(other).not.toContain("סעיף 9");
+  });
+  it("the page its address opens at is its page", () => {
+    expect(sheet(value(undefined, {}, "#page=5"))).toContain("סעיף 9");
+    const other = sheet(value(undefined, {}, "#page=8"));
+    expect(other).toContain("חוק לבדיקה");
+    expect(other).not.toContain("סעיף 9");
+  });
+  it("a place is borrowed from the figure's own rule alone, never from the places of several rules", () => {
+    const elsewhere = { ...rule, id: "TXA-31", sources: [{ ...(rule.sources ?? [])[0], url: "https://example.org/other.pdf", locator_he: "סעיף 77" }] } as unknown as RuleRecord;
+    const both = { ...data, rules: { ...data.rules, "TXA-31": elsewhere } };
+    const own = render(createElement(ValueSheet, { value: value(), exact: false, data: both, headId: "h", descId: "d" }), both);
+    expect(own).toContain("סעיף 9");
+    const pooled = render(createElement(ValueSheet, { value: value(undefined, { rule_ids: ["TXA-30", "TXA-31"] }), exact: false, data: both, headId: "h", descId: "d" }), both);
+    expect(pooled).toContain("חוק לבדיקה");
+    expect(pooled).not.toContain("סעיף 9");
+  });
+  it("a figure that names no place takes the rule's place when the rule cites its document at one place, and only its names at several", () => {
+    const one = sheet(value());
+    expect(one).toContain("חוק לבדיקה");
+    expect(one).toContain("סעיף 9");
+    const second = { url: "https://example.org/law.pdf", title: "The law", title_he: "חוק לבדיקה", publisher: "x", kind: "law", strength: "primary", page: 6, locator_he: "סעיף 10", checked: today };
+    const two = { ...data, rules: { "TXA-30": { ...rule, sources: [...(rule.sources ?? []), second] } as unknown as RuleRecord } };
+    const several = render(createElement(ValueSheet, { value: value(), exact: false, data: two, headId: "h", descId: "d" }), two);
+    expect(several).toContain("חוק לבדיקה");
+    expect(several).not.toContain("סעיף 9");
+    expect(several).not.toContain("סעיף 10");
   });
 });
