@@ -1,6 +1,6 @@
 // A fund's country as the rule base knows it: the rows of F-107's table (the tax a fund bears on what it receives from its index), what
 // F-20 reads of the tax that country takes from the fund's distribution to an Israeli resident, and what it taxes the fund itself on. A
-// page that asks whether a fund of a country can be priced, or what its price leaves out, asks this, so it asks what the run reads.
+// page that asks whether a fund of a country can be priced, or what its yearly fee holds, asks this, so it asks what the run reads.
 import { assertNever } from "@finance-tool/schema";
 
 /** The fund countries the rule base has rules for: F-107's table has a row for each (TXF-54 to TXF-57). */
@@ -74,36 +74,36 @@ export function distributionTaxKnown(domicile: string): boolean {
 /** A tax a fund's country charges the fund itself, by its name: the site's words for it are looked up by this name. */
 export type CountryTaxName = "subscription-tax";
 
-/** A tax on the fund itself that the run does not count, and the rule that says what it is. */
-export interface CountryTaxLeftOut {
+/** A tax a fund's country charges the fund itself, and the rule that says what it is and where the run counts it. */
+export interface CountryTax {
   tax: CountryTaxName;
   rule: string;
 }
 
 /**
- * What a fund's country taxes the fund itself on, as the run reads it: nothing, by the rule that says so; taxes the run does not count,
- * each by its rule and each said by the fund's labels; or `not-read`, where no rule read says what the country taxes a fund on, and the
- * run counts no such tax.
+ * What a fund's country taxes the fund itself on, as the run reads it: nothing, by the rule that says so; taxes the fund pays out of its
+ * assets that its published cost already holds (`in-fee`), so the run counts them in the fund's yearly fee and not again; or `not-read`,
+ * where no rule read says what the country taxes a fund on, and the run counts no such tax.
  */
-export type CountryFundTax = { kind: "none"; rule: string } | { kind: "left-out"; taxes: readonly CountryTaxLeftOut[] } | { kind: "not-read" };
+export type CountryFundTax = { kind: "none"; rule: string } | { kind: "in-fee"; taxes: readonly CountryTax[] } | { kind: "not-read" };
 
-export const COUNTRY_TAX_LEFT_OUT: Record<FundCountry, CountryFundTax> = {
+export const COUNTRY_FUND_TAX: Record<FundCountry, CountryFundTax> = {
   ireland: { kind: "none", rule: "TXF-66" },
-  // the subscription tax: due where no exemption applies, and an exchange-traded class is usually exempt, but whether a given fund is
-  // exempt is on a list not published (TXF-65), so the run does not count it
-  luxembourg: { kind: "left-out", taxes: [{ tax: "subscription-tax", rule: "TXF-65" }] },
+  // the subscription tax, where the fund pays it, is a payment from its assets that the EU cost methods count in its TER or ongoing charges,
+  // the fee the run charges (TXF-65, the method's reading)
+  luxembourg: { kind: "in-fee", taxes: [{ tax: "subscription-tax", rule: "TXF-65" }] },
   us: { kind: "not-read" },
   israel: { kind: "not-read" },
 };
 
-/** What a fund's country takes from the fund itself that the run does not count. */
-export function taxesLeftOutBy(country: FundCountry): readonly CountryTaxLeftOut[] {
-  const row = COUNTRY_TAX_LEFT_OUT[country];
-  return row.kind === "left-out" ? row.taxes : [];
+/** The taxes a fund's country charges the fund itself that the fund's yearly fee already holds. */
+export function taxesInFeeOf(country: FundCountry): readonly CountryTax[] {
+  const row = COUNTRY_FUND_TAX[country];
+  return row.kind === "in-fee" ? row.taxes : [];
 }
 
-/** What the country of a fund of this domicile takes from the fund itself that the run does not count; none for a country without rules. */
-export function countryTaxLeftOut(domicile: string): readonly CountryTaxLeftOut[] {
+/** The taxes the country of a fund of this domicile charges the fund itself that its yearly fee already holds; none for a country without rules. */
+export function countryTaxesInFee(domicile: string): readonly CountryTax[] {
   const c = fundCountryOf(domicile);
-  return c ? taxesLeftOutBy(c) : [];
+  return c ? taxesInFeeOf(c) : [];
 }

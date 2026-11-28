@@ -6,14 +6,13 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord, type ValueObject } from "@finance-tool/schema";
-import { countryTaxLeftOut } from "@finance-tool/engine";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, NAME_MAX, registeredOf, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, type BuyAt, type CustomFund, type EntryError, type EntryTerm, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, NAME_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, type BuyAt, type CustomFund, type EntryError, type EntryTerm, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxLabel, fundLabels, optionLabels, type DividendTaxLabelId, type Label } from "../../lib/labels";
 import { asksYield, INDEX_REGIONS, type IndexFacts, type IndexRegion } from "../../lib/index-region";
 import { addedIndexAs, optionOfFund, optionsOf, typedGapList, type CustomIndex, type IndexRef } from "../../lib/invest";
 import { isoToday } from "../../lib/state";
 import { entered } from "../../lib/value";
-import { Num, StateTag } from "../provenance";
+import { Num, Ruled, StateTag } from "../provenance";
 import { Sheet } from "../Sheet";
 import { Actions, EditButton, useDraft, isInvalid, EditorsContext, useEditors, type Editing, type Editors, type PanelWorld } from "./editors";
 import { aboveZeroCheck, Button, ChoiceChips, Disclosure, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
@@ -196,7 +195,7 @@ const asksHedge = (index: IndexRef) => !index.israeli;
 function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef): Need[] {
   const w = c.needs;
   const gaps = rec ? customFundGaps(rec) : [];
-  const item = (id: keyof typeof w.items, state: NeedState, note?: string, without?: string, short?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}), ...(short ? { short } : {}) });
+  const item = (id: keyof typeof w.items, state: NeedState, note?: string, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
   const tax = rec ? dividendTaxLabel(rec, seen, typedGapList(rec, seen)) : null;
   // no exchange named: the fund is priced on the exchange that leaves the least (F-65)
   const anyExchange = rec?.exchange === "unknown";
@@ -215,23 +214,37 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered, w.without.spread));
   // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
   // end said under it; part or none is left out
-  if (tax) out.push(item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax, c.statusShort.dividendTax));
-  // each tax the fund's country charges the fund itself that the run does not count, by its name (its label says so too)
-  for (const left of rec ? countryTaxLeftOut(rec.domicile) : []) {
-    const t = root.countryTaxes[left.tax];
-    out.push({ id: left.tax, text: t.need, state: "left-out", note: t.note, without: t.without, short: t.short });
-  }
+  if (tax) out.push(item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax));
   return out;
+}
+
+/**
+ * Under a foreign fund's yearly fee: where its figure is printed, then, for a country that charges the fund itself a tax that figure already
+ * holds, a sentence saying so, opening the tax's rule (F-20, `taxesInFeeAt`).
+ */
+function FeeHint({ country }: { country: CountryAnswer }) {
+  return (
+    <>
+      {c.feeHint}
+      {taxesInFeeAt(country).map((t) => {
+        const w = c.feeHolds[t.tax];
+        return (
+          <span key={t.tax}>
+            {" "}
+            {w.before} <Ruled id={t.rule}>{w.stated}</Ruled>
+            {w.after}
+          </span>
+        );
+      })}
+    </>
+  );
 }
 
 /** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */
 const DIVIDEND_TAX_STATE = { counted: "done", reading: "stand-in", range: "range", part: "left-out", "not-counted": "left-out" } as const satisfies Record<(typeof DIVIDEND_TAX_COUNTS)[DividendTaxLabelId], NeedState>;
 
-/**
- * A checklist item, with the words the status names it by where a price leaves it out (`without`), and, for an item a phone's bar names
- * on its own, its short status (`short`).
- */
-type Need = NeedItem & { without?: string; short?: string };
+/** A checklist item, with the words the status names it by where a price leaves it out (`without`). */
+type Need = NeedItem & { without?: string };
 
 /** What a price without the items left out leaves out, in the checklist's order, for the status's words. */
 const withoutOf = (needs: readonly Need[]): string[] => needs.flatMap((x) => (x.state === "left-out" && x.without ? [x.without] : []));
@@ -271,9 +284,7 @@ export function statusWords(status: PanelStatus, without: readonly string[], nee
     case "missing":
       return { full: c.status.missing, short: c.statusShort.missing };
     case "left-out":
-      // the bar names the first item left out that has words of its own there (the dividend tax, a tax of the fund's country), else what
-      // was not entered
-      return { full: c.status.leftOut(c.listWords([...without])), short: needs.find((x) => x.state === "left-out" && x.short)?.short ?? c.statusShort.notEntered };
+      return { full: c.status.leftOut(c.listWords([...without])), short: needs.some((x) => x.id === "dividendTax" && x.state === "left-out") ? c.statusShort.dividendTax : c.statusShort.notEntered };
     default:
       return assertNever(status);
   }
@@ -379,7 +390,7 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, facts, set
   const priceUnit = draftPriceUnit(draft, currencyOfIndex);
   const setPlace = (buyAt: BuyAt, country: CountryAnswer) => setMany(draftWithPlace(draft, { buyAt, country }, currencyOfIndex));
   // no "0" in an empty field: an empty fee is not known, not a fee of zero
-  const percent = (k: "fixed" | "variable" | "trustee", label: string, hint?: string) => <NumberField label={label} unit="pct_per_year" value={draft[k]} isEntered={draft[k] !== null} validate={pctCheck} onCommit={(n) => set(k, n)} onReset={() => set(k, null)} hint={hint} optional />;
+  const percent = (k: "fixed" | "variable" | "trustee", label: string, hint?: ReactNode) => <NumberField label={label} unit="pct_per_year" value={draft[k]} isEntered={draft[k] !== null} validate={pctCheck} onCommit={(n) => set(k, n)} onReset={() => set(k, null)} hint={hint} optional />;
   const choices = countryChoicesAt(draft.buyAt);
   const onlyIsrael = index.israeli || !asksCountry(draft.buyAt);
   const countryIds = COUNTRIES.filter((x) => choices.open.includes(x) || choices.closed.includes(x));
@@ -421,7 +432,7 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, facts, set
             <TextField label={w.fundName} value={draft.name} onChange={(v) => set("name", v)} maxLength={NAME_MAX} dir="auto" error={errors.includes("name-empty") ? c.errors["name-empty"] : errors.includes("name-taken") ? c.errors["name-taken"] : null} />
             <TextField label={w.number} value={draft.number} onChange={(v) => set("number", v)} maxLength={20} dir="ltr" />
             {registered === "abroad" ? (
-              percent("fixed", w.yearly, c.feeHint)
+              percent("fixed", w.yearly, <FeeHint country={draft.country} />)
             ) : registered === "not-known" ? (
               percent("fixed", w.fee)
             ) : (

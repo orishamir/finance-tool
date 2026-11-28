@@ -4,9 +4,9 @@
 // typed account is read back only to move it into a deal (the move, method §10.4; lib/deal-account/move.ts).
 //
 // state.ts reads this file on every page, so it takes invest.ts and providers.ts for their types only; of the engine it runs only the
-// fund-country table F-20 reads (`distributionTaxKnown`).
+// fund-country table F-20 reads (`distributionTaxKnown`, `countryTaxesInFee`).
 import { fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject } from "@finance-tool/schema";
-import { distributionTaxKnown, type AddedDividends, type ProviderInput } from "@finance-tool/engine";
+import { countryTaxesInFee, distributionTaxKnown, type AddedDividends, type CountryTax, type ProviderInput } from "@finance-tool/engine";
 import { invest as copy } from "../copy";
 import type { CustomIndex, OptionId } from "./invest";
 import { dividendsOfTyped } from "./index-region";
@@ -163,6 +163,9 @@ export const countryChoicesAt = (at: BuyAt | null): CountryChoices => (at ? BUY_
 const OTHER_COUNTRY = "other";
 const COUNTRY_NOT_SAID = "unknown";
 const DOMICILE_OF = { IL: "IL", IE: "IE", LU: "LU", US: "US", other: OTHER_COUNTRY, unsure: COUNTRY_NOT_SAID } as const satisfies Record<CountryAnswer, string>;
+
+/** The taxes the country answered charges the fund itself that the yearly fee the panel asks for already holds (F-20, `countryTaxesInFee`). */
+export const taxesInFeeAt = (country: CountryAnswer): readonly CountryTax[] => countryTaxesInFee(DOMICILE_OF[country]);
 
 /**
  * The kind of fund the two answers make; an answer that leaves Israel as the only country is Israeli whatever the second says, and "not
