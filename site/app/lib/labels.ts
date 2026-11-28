@@ -318,15 +318,16 @@ const countryTaxesLeftOut = (): CountryTaxLeftOut[] => [...new Map(Object.values
 export type DividendTaxLabelId = Extract<RuleLabelId, `tax-fund-dividend${string}`>;
 
 /**
- * How much of the tax inside the fund each label says the run counts (method F-107, F-133): all the method reaches (`counted`), at the
- * cautious end of two (`range`), only part of it (`part`), or none (`not-counted`). The panel's checklist reads it.
+ * How much of the tax inside the fund each label says the run counts (method F-107, F-133): all the method reaches (`counted`), all of it
+ * on the site's reading of what the fund measures itself against (`reading`), at the cautious end of two (`range`), only part of it
+ * (`part`), or none (`not-counted`). The panel's checklist reads it.
  */
 export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend": "counted",
   "tax-fund-dividend-years": "counted",
   "tax-fund-dividend-gap": "counted",
   "tax-fund-dividend-net": "counted",
-  "tax-fund-dividend-net-reading": "counted",
+  "tax-fund-dividend-net-reading": "reading",
   "tax-fund-dividend-range": "range",
   "tax-fund-dividend-part": "part",
   "tax-fund-dividend-left-out": "not-counted",
@@ -339,7 +340,7 @@ export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend-us-fund": "not-counted",
   "tax-fund-dividend-il-fund": "not-counted",
   "tax-fund-dividend-domicile": "not-counted",
-} as const satisfies Record<DividendTaxLabelId, "counted" | "range" | "part" | "not-counted">;
+} as const satisfies Record<DividendTaxLabelId, "counted" | "reading" | "range" | "part" | "not-counted">;
 
 /** On an index the person added whose dividends give no part, by what they said of it (`typedDividendTax`). */
 const TYPED_NO_PART = { counted: "tax-fund-dividend-need-yield", "need-yield": "tax-fund-dividend-need-yield", israel: "tax-fund-dividend-israel", "other-place": "tax-fund-dividend-place" } as const satisfies Record<TypedDividendTax, DividendTaxLabelId>;

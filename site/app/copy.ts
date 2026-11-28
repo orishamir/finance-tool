@@ -4664,7 +4664,7 @@ export const invest = {
         "tax-fund-dividend-israel": "אין כלל לשיעור המס שישראל מנכה מדיבידנד לקרן זרה.",
         "tax-fund-dividend-place": "לא ידוע באיזו מדינה החברות במדד.",
         "tax-fund-dividend-range": "החישוב לפי הקצה שמשאיר לכם פחות.",
-        "tax-fund-dividend-net-reading": "לפי גרסת הנטו של המדד, בקריאה של האתר.",
+        "tax-fund-dividend-net-reading": "החישוב לפי גרסת הנטו של המדד, בקריאה של האתר.",
         "tax-fund-dividend-tracking": "לא ידוע אם הקרן מחזיקה את המניות.",
         "tax-fund-dividend-us-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לארה״ב, אם הקרן מחזיקה כאלה.",
         "tax-fund-dividend-il-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לישראל, אם הקרן מחזיקה כאלה.",

@@ -213,7 +213,8 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   // hedged fund's cost is mostly its gap, so without one it has no price (F-92 (c))
   out.push(d.hedged === true ? item("gap", "missing", w.gap) : item("gap", "left-out", w.notEntered, w.without.gap));
   if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered, w.without.spread));
-  // counted is done; counted at two ends is a range, the cautious end said under it; part or none is left out
+  // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
+  // end said under it; part or none is left out
   if (tax) out.push(item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax, c.statusShort.dividendTax));
   // each tax the fund's country charges the fund itself that the run does not count, by its name (its label says so too)
   for (const left of rec ? countryTaxLeftOut(rec.domicile) : []) {
@@ -224,7 +225,7 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
 }
 
 /** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */
-const DIVIDEND_TAX_STATE = { counted: "done", range: "range", part: "left-out", "not-counted": "left-out" } as const satisfies Record<(typeof DIVIDEND_TAX_COUNTS)[DividendTaxLabelId], NeedState>;
+const DIVIDEND_TAX_STATE = { counted: "done", reading: "stand-in", range: "range", part: "left-out", "not-counted": "left-out" } as const satisfies Record<(typeof DIVIDEND_TAX_COUNTS)[DividendTaxLabelId], NeedState>;
 
 /**
  * A checklist item, with the words the status names it by where a price leaves it out (`without`), and, for an item a phone's bar names

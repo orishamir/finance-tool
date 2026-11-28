@@ -14,7 +14,7 @@ import { invest as copy, numbers } from "../copy";
 import { panelStateOf, statusWords } from "../components/invest/custom-entries";
 import { allFunds, labelsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
 import { PairLists } from "../components/invest/lists";
-import { LabelSheetHost } from "../components/kit";
+import { LabelSheetHost, NeedList } from "../components/kit";
 import { ProvenanceProvider } from "../components/provenance";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -396,6 +396,18 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(itemOf(draftOf("europe-usd", "IE", { tracking: "swap" }), "dividendTax")).toMatchObject({ state: "range", note: w["tax-fund-dividend-range"] });
     // a range is counted: the price leaves nothing of it out
     expect(stateOf(draftOf("europe-usd", "IE")).without).not.toContain(copy.customEntries.needs.without.dividendTax);
+  });
+
+  it("an Irish fund on a swap on MSCI World is counted on the site's reading of its net index, and its item says so under it (F-133 (a))", () => {
+    const world = must(indexById(bundle, "index-msci-world"), "MSCI World");
+    const s = stateOf(draftOf("europe-usd", "IE", { tracking: "swap" }), world);
+    const item = must(s.needs.find((x) => x.id === "dividendTax"), "the dividend tax item");
+    expect(item).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.dividendTax["tax-fund-dividend-net-reading"] });
+    // a state whose note shows: the list says the note under every item that is not done
+    const html = renderToString(createElement(NeedList, { items: [item] }));
+    expect(html).toContain(copy.customEntries.needs.dividendTax["tax-fund-dividend-net-reading"]);
+    // the reading counts the tax: the price leaves none of it out
+    expect(s.without).not.toContain(copy.customEntries.needs.without.dividendTax);
   });
 
   it("a US fund that keeps its income, and an Irish one holding MSCI World's shares, are priced without what is not counted", () => {
