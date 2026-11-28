@@ -3,9 +3,10 @@
 // (F-65), so no second calculation exists; `withCustomEntries` adds the funds to one copy of the bundle, which only the index page uses. A
 // typed account is read back only to move it into a deal (the move, method §10.4; lib/deal-account/move.ts).
 //
-// No runtime import of invest.ts or the engine: state.ts reads this file on every page.
+// state.ts reads this file on every page, so it takes invest.ts and providers.ts for their types only; of the engine it runs only the
+// fund-country table F-20 reads (`distributionTaxKnown`).
 import { fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject } from "@finance-tool/schema";
-import type { AddedDividends, ProviderInput } from "@finance-tool/engine";
+import { distributionTaxKnown, type AddedDividends, type ProviderInput } from "@finance-tool/engine";
 import { invest as copy } from "../copy";
 import type { CustomIndex, OptionId } from "./invest";
 import { dividendsOfTyped } from "./index-region";
@@ -162,13 +163,6 @@ export const countryChoicesAt = (at: BuyAt | null): CountryChoices => (at ? BUY_
 const OTHER_COUNTRY = "other";
 const COUNTRY_NOT_SAID = "unknown";
 const DOMICILE_OF = { IL: "IL", IE: "IE", LU: "LU", US: "US", other: OTHER_COUNTRY, unsure: COUNTRY_NOT_SAID } as const satisfies Record<CountryAnswer, string>;
-
-/**
- * F-20, by the country a typed fund is registered in, of those the panel names: whether the site knows the tax on its distribution to an
- * Israeli resident. Luxembourg's is not in the rule base (G-44), so a distributing Luxembourg fund has no price.
- */
-const DISTRIBUTION_TAX_KNOWN: ReadonlyMap<string, boolean> = new Map(Object.entries({ IL: true, IE: true, LU: false, US: true } as const satisfies Record<Exclude<CountryAnswer, "other" | "unsure">, boolean>));
-const distributionTaxKnown = (domicile: string): boolean | undefined => DISTRIBUTION_TAX_KNOWN.get(domicile);
 
 /**
  * The kind of fund the two answers make; an answer that leaves Israel as the only country is Israeli whatever the second says, and "not
@@ -585,10 +579,9 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): Fun
  * Why a fund the person typed has no price, every reason, from what they said of it, in the order the page names the first (its row says
  * one); none: nothing they left out stops it. The page and the panel's checklist both read it.
  */
-export type CustomFundGap = "fee-unknown" | "tase-country-unknown" | "payout-unknown" | "need-yield" | "domicile-unknown" | "distribution-tax-unknown" | "no-hedge-entered";
+export type CustomFundGap = "fee-unknown" | "tase-country-unknown" | "payout-unknown" | "need-yield" | "domicile-unknown" | "no-hedge-entered";
 export function customFundGaps(rec: FundRecord): CustomFundGap[] {
   const out: CustomFundGap[] = [];
-  const known = distributionTaxKnown(rec.domicile);
   // a fee left empty is not known (D56): a foreign fund has its one yearly charge, an Israeli one its three fees
   const fees = rec.domicile === "IL" ? [rec.fees.fixed_management, rec.fees.variable_management, rec.fees.trustee] : [rec.fees.fixed_management];
   if (fees.some((v) => !v)) out.push("fee-unknown");
@@ -597,10 +590,9 @@ export function customFundGaps(rec: FundRecord): CustomFundGap[] {
   if (rec.distribution_policy === null) out.push("payout-unknown");
   if (rec.hedged === true) out.push("no-hedge-entered");
   if (rec.distribution_policy === "distributing") {
-    // the foreign tax withheld on a distribution is known for a fund registered in a country the panel names but Luxembourg (F-20,
-    // `DISTRIBUTION_TAX_KNOWN`); Luxembourg's, not in the rule base, says so (G-44), and a country not named or not said has no price
-    if (known === undefined && !out.includes("tase-country-unknown")) out.push("domicile-unknown");
-    if (known === false) out.push("distribution-tax-unknown");
+    // the tax on a distribution is known by the fund's country (F-20, the engine's `distributionTaxKnown`): a country not named or not
+    // said has no price
+    if (!distributionTaxKnown(rec.domicile) && !out.includes("tase-country-unknown")) out.push("domicile-unknown");
     if (!rec.distribution) out.push("need-yield");
   }
   return out;

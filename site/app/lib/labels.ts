@@ -3,7 +3,7 @@
 // a sourced fact or an open rule; it never praises. A label shows on every row it is true of, even when every row has it
 // ; its colour is its family's (the kit's LabelChip).
 import type { FundRecord } from "@finance-tool/schema";
-import { coversIndex, dividendsOf, partsScope, fundCountryOf, hasTwoEnds, insideTaxCaseOf, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type GapList, type InsideTax, type InsideTaxCase, type NotCounted, type TaxIndexStatement } from "@finance-tool/engine";
+import { COUNTRY_TAX_LEFT_OUT, countryTaxLeftOut, coversIndex, dividendsOf, partsScope, fundCountryOf, hasTwoEnds, insideTaxCaseOf, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type CountryTaxLeftOut, type GapList, type InsideTax, type InsideTaxCase, type NotCounted, type TaxIndexStatement } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
@@ -66,6 +66,7 @@ type LabelId =
   | "tax-fund-dividend-il-fund"
   | "tax-fund-dividend-domicile"
   | "tax-distribution"
+  | "tax-fund-own"
   | "tax-on-sale-ruling"
   | "tax-index-currency"
   | "tax-index-cpi"
@@ -80,8 +81,10 @@ type LabelId =
 
 /** A label made only from a fund's own statement about its units (product D84, `statementLabel`), never from an id. */
 type StatementLabelId = "tax-index-currency" | "tax-index-cpi";
+/** A label made from a tax the fund's country charges the fund itself and the run does not count (`countryTaxLabel`), resting on that tax's rule. */
+type CountryTaxLabelId = "tax-fund-own";
 /** A label made from its id (`label`), resting on rules. */
-export type RuleLabelId = Exclude<LabelId, StatementLabelId>;
+export type RuleLabelId = Exclude<LabelId, StatementLabelId | CountryTaxLabelId>;
 
 /**
  * What of its index a counted case's parts are, for a label that speaks of the net index (the engine's `partsScope`, a region's countries
@@ -312,6 +315,8 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, l
   const dividendTax = dividendTaxChip(rec, index, list);
   if (dividendTax) out.push(dividendTax);
   if (rec.distribution_policy === "distributing") out.push(label("tax-distribution"));
+  // what the fund's country takes from the fund itself that the run does not count, by the engine's own table (`countryTaxLeftOut`)
+  for (const left of countryTaxLeftOut(rec.domicile)) out.push(countryTaxLabel(left));
   // a Tel Aviv line taxed only at sale on the ruling its own annex reports (TXF-11), by the engine's own test (`saleOnlyRulingOf`); any
   // other accumulating foreign fund, the same units bought abroad among them, is run on the site's reading of the rule, which its figures'
   // sheets say and no chip does (D120)
@@ -327,19 +332,28 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, l
   return out;
 }
 
+/** The label of a tax a fund's country charges the fund itself that the run does not count (method F-20): its words by the tax's name, its rule the row's. */
+function countryTaxLabel(left: CountryTaxLeftOut): RuleLabel {
+  return { id: "tax-fund-own", ...c.countryTaxes[left.tax].label, icon: "building", tone: "open", family: "tax", rests: { rules: [left.rule] } };
+}
+
+/** Every tax a fund's country charges the fund itself that the run does not count, each once (`COUNTRY_TAX_LEFT_OUT`). */
+const countryTaxesLeftOut = (): CountryTaxLeftOut[] => [...new Map(Object.values(COUNTRY_TAX_LEFT_OUT).flatMap((row) => (row.kind === "left-out" ? row.taxes : [])).map((t) => [t.tax, t])).values()];
+
 /** The labels of the tax inside a fund on its shares' dividends: counted, or each reason it is not. */
 export type DividendTaxLabelId = Extract<RuleLabelId, `tax-fund-dividend${string}`>;
 
 /**
- * How much of the tax inside the fund each label says the run counts (method F-107, F-133): all the method reaches (`counted`), at the
- * cautious end of two (`range`), only part of it (`part`), or none (`not-counted`). The panel's checklist reads it.
+ * How much of the tax inside the fund each label says the run counts (method F-107, F-133): all the method reaches (`counted`), all of it
+ * on the site's reading of what the fund measures itself against (`reading`), at the cautious end of two (`range`), only part of it
+ * (`part`), or none (`not-counted`). The panel's checklist reads it.
  */
 export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend": "counted",
   "tax-fund-dividend-years": "counted",
   "tax-fund-dividend-gap": "counted",
   "tax-fund-dividend-net": "counted",
-  "tax-fund-dividend-net-reading": "counted",
+  "tax-fund-dividend-net-reading": "reading",
   "tax-fund-dividend-range": "range",
   "tax-fund-dividend-part": "part",
   "tax-fund-dividend-left-out": "not-counted",
@@ -352,7 +366,7 @@ export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend-us-fund": "not-counted",
   "tax-fund-dividend-il-fund": "not-counted",
   "tax-fund-dividend-domicile": "not-counted",
-} as const satisfies Record<DividendTaxLabelId, "counted" | "range" | "part" | "not-counted">;
+} as const satisfies Record<DividendTaxLabelId, "counted" | "reading" | "range" | "part" | "not-counted">;
 
 /** On an index the person added whose dividends give no part, by what they said of it (`typedDividendTax`). */
 const TYPED_NO_PART = { counted: "tax-fund-dividend-need-yield", "need-yield": "tax-fund-dividend-need-yield", israel: "tax-fund-dividend-israel", "other-place": "tax-fund-dividend-place" } as const satisfies Record<TypedDividendTax, DividendTaxLabelId>;
@@ -496,11 +510,11 @@ export function brokerLabels(p: ProviderInfo, unavailable: boolean): RuleLabel[]
 const withDoc = (l: RuleLabel, doc: { href: string; title: string }): RuleLabel => ({ ...l, rests: { ...l.rests, doc } });
 
 /**
- * Every label the page can show, for the kit's gallery: each one made from its id, then one for each
- * statement given, which a fund's own document makes (`statementExamples`).
+ * Every label the page can show, for the kit's gallery: each one made from its id, one for each tax a fund's country charges the fund
+ * itself that the run does not count, then one for each statement given, which a fund's own document makes (`statementExamples`).
  */
 export function allLabels(statements: readonly TaxIndexStatement[]): Label[] {
-  return [...(Object.keys(labelDefs) as RuleLabelId[]).map((id) => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : label(id))), ...statements.map(statementLabel)];
+  return [...(Object.keys(labelDefs) as RuleLabelId[]).map((id) => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : label(id))), ...countryTaxesLeftOut().map(countryTaxLabel), ...statements.map(statementLabel)];
 }
 
 /** One statement for each label the records' statements make, the first record's: real ones, with their documents, to show the labels by. */

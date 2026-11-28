@@ -188,8 +188,6 @@ export type Reason =
   | { code: "payout-unknown" }
   | { code: "fee-unknown" }
   | { code: "domicile-unknown" }
-  /** A distributing fund registered in a country whose tax on its distribution to an Israeli resident is not in the rule base (G-44: Luxembourg). */
-  | { code: "distribution-tax-unknown" }
   /** A fund the person buys in Tel Aviv whose country they did not say: an Israeli ETF or a foreign fund, which are worked out apart. */
   | { code: "tase-country-unknown" }
   /** The house sells this kind of fund fund by fund (its distribution agreements, BRK-38), and the run names no fund a report can name: the generic fund of the kind, or a fund the person typed. */

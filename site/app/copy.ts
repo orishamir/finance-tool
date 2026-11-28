@@ -2,7 +2,7 @@
 // Figures never appear here: a `{…}` place in copy.md is filled by a Num on the page.
 import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, SourceStanding } from "@finance-tool/schema";
-import type { ChangeKind, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
+import type { ChangeKind, CountryTaxName, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
 import type { FeeKindId } from "./lib/fee-deal/core";
 
 /**
@@ -234,25 +234,44 @@ export const search = {
 
 export const guideIndex = {
   title: "מדריך",
-  lede: "כל סוג של חיסכון והשקעה שהאתר מכסה. לכל אחד אותו מבנה, כדי שיהיה קל להשוות.",
-  group1: { title: "איפה הכסף מוחזק", line: "המוצר עצמו: חשבון בבנק, קופה או חשבון ניירות ערך" },
-  group2: { title: "במה הכסף מושקע", line: "מה שבתוך המוצר: מזומן, מק״מ, קרן כספית, אג״ח, מניות דרך מדד" },
-  // D6: the money-market funds are one entry under "במה הכסף מושקע", each kind with its page
-  fundKindsLine: "לפי סוג",
-  fundKinds: { "money-market-fund-daily": "יומית", "money-market-fund-renewable": "מתחדשת" } as Record<string, string>,
+  lede: "הסבר פשוט לכל סוג של חיסכון והשקעה שהאתר מכסה.",
+  /** The list's groups (D123), by what the reader wants to do; their order and entries are in lib/guide-list.ts. */
+  groups: {
+    soon: "כסף שצריך בקרוב",
+    salary: "חיסכון מהמשכורת",
+    own: "חיסכון שפותחים לבד",
+    market: "להשקיע בשוק ההון",
+    ideas: "מושגים שכדאי להבין קודם",
+    indices: "מדדים מוכרים",
+  },
+  /** Each entry's name and its one line. A line says only what the rule base and the glossary hold. */
+  entries: {
+    "current-account": { name: "חשבון עובר ושב", line: "מה קורה לכסף שנשאר בחשבון הבנק" },
+    deposit: { name: "פיקדון ותוכנית חיסכון", line: "כסף שמפקידים בבנק לתקופה, ומקבלים עליו ריבית" },
+    "money-market-fund": { name: "קרן כספית", line: "קרן שמשקיעה בנכסים קצרים עם סיכון נמוך, כמו מק״מ ופיקדונות" },
+    makam: { name: "מק״מ", line: "הלוואה קצרה למדינה, עד שנה" },
+    "keren-hishtalmut": { name: "קרן השתלמות", line: "חיסכון מהמשכורת שאחרי 6 שנים אפשר למשוך בלי מס הכנסה" },
+    pension: { name: "קרן פנסיה", line: "חיסכון לקצבה חודשית בפרישה, עם ביטוח למקרה מוות או נכות" },
+    "provident-for-annuity": { name: "קופת גמל לקצבה", line: "חיסכון לפרישה, בלי הביטוח שבקרן פנסיה" },
+    "kupat-gemel-lehashkaa": { name: "קופת גמל להשקעה", line: "חיסכון שמפקידים אליו בעצמכם, ואפשר למשוך ממנו מתי שרוצים" },
+    "child-savings": { name: "חיסכון לכל ילד", line: "הכסף שהביטוח הלאומי מפקיד כל חודש לילד שמקבלים עליו קצבת ילדים" },
+    "brokerage-account": { name: "חשבון ניירות ערך", line: "החשבון שבו קונים ומוכרים מניות, איגרות חוב וקרנות" },
+    funds: { name: "קרנות נאמנות וקרנות סל", line: "דרך להחזיק סל שלם של ניירות ערך בקנייה אחת" },
+    "bond-fund": { name: "קרן אג״ח", line: "קרן שמחזיקה הרבה איגרות חוב: כזו שלא נגמרת, וכזו שנגמרת בתאריך קבוע" },
+    share: { name: "מניה", line: "חלק בבעלות על חברה, ולמה המחיר שלו זז" },
+    bond: { name: "איגרת חוב", line: "הלוואה למדינה או לחברה שאפשר למכור, ולמה המחיר שלה זז עם הריבית" },
+    index: { name: "מדד", line: "מספר שמודד את השינוי בשווי של קבוצת מניות או של איגרות חוב" },
+    "investment-track": { name: "מסלול השקעה", line: "במה הכסף בקופה מושקע, ובמה המסלולים שונים זה מזה בסיכון" },
+  },
+  /** Beside an entry whose guide is not written yet. */
+  planned: "עוד לא נכתב",
   last: { title: "מה האתר עוד לא מכסה", line: "מוצרים שהאתר מכיר אבל עוד לא מסביר עד הסוף" },
-  // the purpose groups and the plain subtitles
-  purposeGroups: { short: "כסף שוטף וקצר", "tax-benefit": "חיסכון עם הטבת מס", retirement: "פרישה", children: "לילדים", "self-directed": "לבחירה עצמית", other: "עוד" } as Record<string, string>,
-  /** Products whose official name must be decoded: the card also shows the plain name the product's own record carries (names.he[1]). */
-  plainSubtitleFor: ["pension-comprehensive", "pension-general", "provident-for-annuity", "child-savings-provident"],
-  alsoCalled: "בשפה פשוטה:",
 } as const;
 
 // A guide of its own, no product id; the prose is in content/guide/limited-bond-fund.tsx
 export const limitedBondFund = {
   title: "קרן אג״ח שתקופת קיומה מוגבלת",
   lede: "קרן נאמנות שמחזיקה איגרות חוב שנגמרות בערך באותה שנה, ומתפרקת במועד שנקבע מראש. יש שקוראים לה קרן בולט, ויש שקוראים לה קרן אג״ח לפדיון.",
-  indexLine: "קרן אג״ח שנגמרת במועד שנקבע מראש, ויש שקוראים לה קרן בולט",
   searchNames: ["קרן אג״ח שתקופת קיומה מוגבלת", "קרן בולט", "קרנות בולט", "אג״ח בולט", "אג״ח לפדיון"],
   sections: [
     { id: "what", title: "מה זה" },
@@ -268,7 +287,6 @@ export const limitedBondFund = {
 export const mutualFunds = {
   title: "קרנות נאמנות",
   lede: "קרן סל, קרן מחקה פתוחה וקרן כספית הן כולן קרנות נאמנות לפי אותו חוק: מנהל קרן משקיע את הכסף, ונאמן מחזיק את הנכסים בשביל בעלי היחידות.",
-  indexLine: "מה זו קרן נאמנות, מה ההבדל בין קרן סל לקרן מחקה פתוחה, וכמה זה עולה",
   searchNames: ["קרנות נאמנות", "קרן נאמנות", "קרן סל", "קרנות סל", "קרן מחקה", "קרנות מחקות", "קרן מחקה פתוחה", "קרן פתוחה", "קרן סגורה", "ETF"],
   sections: [
     { id: "what", title: "מה זה" },
@@ -1252,6 +1270,7 @@ export const flags: Record<string, string> = {
   // F-09: a sale at a foreign broker is not withheld in Israel; the gain is reported with an advance by 31 July and 31 January, and a return is due (TXF-22); the run charges it in the month of the sale
   "TXF-22": "בבית השקעות בחו״ל לא מנכים בישראל מס רווחי הון במכירה. מדווחים על הרווח ומשלמים מקדמה בעצמכם: עד 31 ביולי על מכירות של ינואר עד יוני, ועד 31 בינואר על מכירות של יולי עד דצמבר. חייבים גם להגיש דוח שנתי. החישוב מחשיב את המס כאילו שולם כבר בחודש המכירה.",
   // F-107: US-situs holdings above TXF-27's filing threshold; for a fund organised as a trust, US situs is TXF-27's reading with its gaps stated; Israel has no estate tax treaty with the United States
+  "TXF-65": "קרן מלוקסמבורג שאין לה פטור משלמת מס מנוי שנתי על הנכסים שלה, בשיעור כללי של {TXF-65:general_rate}, ובחלק מהמקרים בשיעור נמוך יותר. סוג יחידות של קרן סל שנסחר בבורסה בדרך כלל פטור ממנו. לא ידוע אם לקרן הזו יש פטור, ולכן החישוב לא כולל את המס הזה.",
   "TXF-27": "ההחזקה בקרן אמריקנית עוברת כאן סף. מעל הסף הזה, עיזבון של מי שלא אזרח ארצות הברית ולא תושב בה חייב בדיווח לרשויות המס האמריקניות, ועשוי לשלם מס עיזבון. בקרן שהתאגדה כנאמנות (trust) ולא כחברה, זו קריאה של האתר שיש בה פערים: לא נמצא טקסט שקובע שקרן כזו נחשבת חברה אמריקנית לעניין מס העיזבון. לישראל אין אמנה עם ארצות הברית על מס עיזבון. החישוב לא כולל את המס הזה.",
   // F-44: a kupat gemel lehashkaa balance already held whose gain is not known; the annual report states no tax a withdrawal would bear (PF-36)
   "PF-36": "המס במשיכה לא חושב: בכסף שכבר נמצא בקופה צריך לדעת כמה ממנו הוא רווח, והאתר לא יודע את זה. גם הדוח השנתי של הקופה לא מראה את המס שיחול במשיכה.",
@@ -4336,7 +4355,6 @@ export const invest = {
         "payout-unknown": "לא ידוע אם צוברת",
         "fee-unknown": "חסרים דמי ניהול",
         "domicile-unknown": "חסרה מדינת הרישום",
-        "distribution-tax-unknown": "מס לוקסמבורג על החלוקה לא ידוע",
         "tase-country-unknown": "חסרה מדינת הרישום",
         "sold-fund-by-fund": "לא ברור אם נקנית",
         "no-agreement-found": "לא ברור אם נקנית",
@@ -4667,8 +4685,8 @@ export const invest = {
         "tax-fund-dividend-need-yield": "חסרה תשואת הדיבידנד של המדד. אפשר להזין אותה בפרטים הנוספים.",
         "tax-fund-dividend-israel": "אין כלל לשיעור המס שישראל מנכה מדיבידנד לקרן זרה.",
         "tax-fund-dividend-place": "לא ידוע באיזו מדינה החברות במדד.",
-        "tax-fund-dividend-range": "נכלל כטווח: החישוב לפי הקצה שמשאיר לכם פחות.",
-        "tax-fund-dividend-net-reading": "לפי גרסת הנטו של המדד, בקריאה של האתר.",
+        "tax-fund-dividend-range": "החישוב לפי הקצה שמשאיר לכם פחות.",
+        "tax-fund-dividend-net-reading": "החישוב לפי גרסת הנטו של המדד, בקריאה של האתר.",
         "tax-fund-dividend-tracking": "לא ידוע אם הקרן מחזיקה את המניות.",
         "tax-fund-dividend-us-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לארה״ב, אם הקרן מחזיקה כאלה.",
         "tax-fund-dividend-il-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לישראל, אם הקרן מחזיקה כאלה.",
@@ -4680,8 +4698,6 @@ export const invest = {
         countryTax: "החישוב בלי מס הדיבידנד שבתוך הקרן.",
         countryExchange: "החישוב בבורסה שמשאירה לכם פחות.",
       },
-      /** Under the country where it is Luxembourg and the fund pays out: Luxembourg's tax on a distribution is not in the rule base (G-44). */
-      distributionTax: "האתר לא מצא בכללים שקרא כמה מס לוקסמבורג מנכה מחלוקה של קרן. קרן צוברת מלוקסמבורג מחושבת.",
       /** Under the country in Tel Aviv, not said. */
       taseCountry: "בבורסה בתל אביב המדינה קובעת אם זו קרן ישראלית או קרן חוץ.",
       /** Under the hedge when the fund is hedged: the field that would give it is not asked yet. */
@@ -4689,7 +4705,7 @@ export const invest = {
     },
     /** The status over the buttons, and its short form in a phone's bar. */
     status: { leftOut: (what: string) => `אפשר לחשב את הקרן, בלי ${what}.`, missing: "הקרן תופיע בלי מחיר עד שיושלם מה שחסר." },
-    /** In a phone's bar: the dividend tax where it is left out, else that what was not entered is. */
+    /** In a phone's bar: the dividend tax where it is left out (a tax of the fund's country has its own, `countryTaxes`), else that what was not entered is. */
     statusShort: { dividendTax: "אפשר לחשב · בלי מס הדיבידנד שבקרן", notEntered: "אפשר לחשב · בלי מה שלא הוזן", missing: "תופיע בלי מחיר" },
     /** A fee of a typed fund left empty, where its figure would stand. */
     notTyped: "לא הוזן",
@@ -5298,7 +5314,6 @@ export const invest = {
     /** A fund the person typed with a fee left empty (D56). */
     feeUnknown: "אי אפשר לחשב: חלק מדמי הניהול של הקרן לא הוזנו. השלימו אותם בעריכה.",
     domicileUnknown: "אי אפשר לחשב: הקרן מחלקת, והמס שמנוכה בחו״ל מכל חלוקה תלוי במדינה שבה היא רשומה. האתר יודע אותו לאירלנד ולארצות הברית בלבד.",
-    distributionTaxUnknown: "אי אפשר לחשב: הקרן מחלקת, והאתר לא מצא בכללים שקרא כמה מס לוקסמבורג מנכה מחלוקה של קרן לתושב ישראל. קרן צוברת מלוקסמבורג כן מחושבת.",
     /** A fund the person buys in Tel Aviv, its country not said: an Israeli ETF and a foreign fund are worked out apart (F-04). */
     taseCountryUnknown: "אי אפשר לחשב: לא בחרתם באיזו מדינה הקרן רשומה, ולכן לא ידוע אם היא קרן ישראלית או קרן חוץ, והחישוב שונה לכל אחת. אפשר לבחור את המדינה בעריכת הקרן.",
     /** A house that sells this kind of fund only under distribution agreements (BRK-38), and a fund with no number a report can name. */
@@ -5326,6 +5341,23 @@ export const invest = {
 
   labelFamilies: { held: "איפה הקרן מוחזקת", trade: "איך היא נסחרת", follow: "איך היא עוקבת אחרי המדד", currency: "מטבע", payout: "חלוקה", tax: "מס", asks: "מה היא דורשת מכם, וסיכון", availability: "זמינות" },
   labelsSheet: { rules: "מקורות", doc: "מסמך הקרן", close: "סגירה", forPlan: "" },
+  /**
+   * A tax a fund's country charges the fund itself that the run does not count, by its name (the engine's `COUNTRY_TAX_LEFT_OUT`): the
+   * fund's label (lib/labels.ts `countryTaxLabel`), and in the add-fund checklist its item, the note under it and the words the status
+   * names it by, in full and in a phone's bar.
+   */
+  countryTaxes: {
+    "subscription-tax": {
+      label: {
+        text: "מס המנוי של הקרן: לא נכלל",
+        explain: "קרן מלוקסמבורג שאין לה פטור משלמת מס מנוי שנתי על הנכסים שלה, עד השיעור הכללי שבחוק, וזו עלות של הקרן עצמה. סוג יחידות של קרן סל שנסחר בבורסה בדרך כלל פטור ממנו. לא ידוע אם לקרן הזו יש פטור, ולכן החישוב לא כולל את המס הזה.",
+      },
+      need: "מס המנוי של הקרן",
+      note: "קרן שאין לה פטור משלמת אותו, וסוג יחידות של קרן סל שנסחר בבורסה בדרך כלל פטור ממנו.",
+      without: "מס המנוי של הקרן",
+      short: "אפשר לחשב · בלי מס המנוי של הקרן",
+    },
+  } satisfies Record<CountryTaxName, { label: { text: string; explain: string }; need: string; note: string; without: string; short: string }>,
   /** A label made from a fund's own statement (D84, lib/labels.ts `statementLabel`): its words, from the statement, by the term it states. */
   statementLabels: {
     /** F-04: the tax index the fund's annex states under its ruling, the fund's statement and not a rule. */
@@ -5532,7 +5564,7 @@ export const kit = {
   /** Said with a step's check (kit Step), so a done step is not told by its colour alone. */
   stepDone: "הושלם",
   /** A checklist's item, by its state (kit NeedList), so a state is never its mark alone. */
-  needStates: { done: "יש", missing: "חסר", "left-out": "לא נכלל", "stand-in": "לא ידוע" },
+  needStates: { done: "יש", range: "נכלל כטווח", missing: "חסר", "left-out": "לא נכלל", "stand-in": "לא ידוע" },
   /**
    * A price list's date line (kit TariffDate): what the document prints, never only that something is missing (copy.md 3,
    * "Say what the source gives"). `checked` follows a line whose document prints no usable date, where the page shows no other day: the day the site collected the
@@ -5923,6 +5955,8 @@ export const kit = {
       sentenceLink: "הסבר",
       option: ["א", "ב", "ג"],
       chip: ["אפשרות ראשונה", "אפשרות שנייה", "אפשרות שלישית", "אפשרות רביעית"],
+      /** NeedList's item counted as a range. */
+      needRange: "פריט שנכלל בשני קצוות",
       field: "סכום לדוגמה",
       longTag: "של קרן לדוגמה בעלת שם ארוך מאוד, ועוד קרן לדוגמה עם שם ארוך",
       knobStep: "עוד צעד:",

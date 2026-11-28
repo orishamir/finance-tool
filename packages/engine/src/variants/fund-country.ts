@@ -1,0 +1,109 @@
+// A fund's country as the rule base knows it: the rows of F-107's table (the tax a fund bears on what it receives from its index), what
+// F-20 reads of the tax that country takes from the fund's distribution to an Israeli resident, and what it taxes the fund itself on. A
+// page that asks whether a fund of a country can be priced, or what its price leaves out, asks this, so it asks what the run reads.
+import { assertNever } from "@finance-tool/schema";
+
+/** The fund countries the rule base has rules for: F-107's table has a row for each (TXF-54 to TXF-57). */
+export type FundCountry = "ireland" | "luxembourg" | "us" | "israel";
+
+/** A fund record's domicile as its country; undefined for a country the rule base has no rules for, or one not known (TXF-53). */
+export function fundCountryOf(domicile: string): FundCountry | undefined {
+  switch (domicile) {
+    case "IE":
+      return "ireland";
+    case "LU":
+      return "luxembourg";
+    case "US":
+      return "us";
+    case "IL":
+      return "israel";
+    default:
+      return undefined;
+  }
+}
+
+/** A foreign fund's country: what `Fund.domicile` holds (F-20). */
+export type ForeignFundCountry = Exclude<FundCountry, "israel">;
+
+/** A figure the run reads from a rule. */
+export interface RuleFigure {
+  rule: string;
+  figure: string;
+}
+
+/**
+ * F-20: what a foreign fund's country deducts from the fund's distribution to an Israeli resident. Nothing, by the rule that says so; or a
+ * dividend's withholding under the treaty (`treaty`), whose rate depends on a form the payer holds: one rate with it (`withForm`), another
+ * without it (`withoutForm`), whose rule also says what happens without the form.
+ */
+export type DistributionWithholding = { kind: "none"; rule: string } | { kind: "treaty-dividend-by-form"; treaty: string; withForm: RuleFigure; withoutForm: RuleFigure };
+
+/** F-20, by the fund's country: its withholding on a distribution. */
+export const DISTRIBUTION_WITHHOLDING: Record<ForeignFundCountry, DistributionWithholding> = {
+  ireland: { kind: "none", rule: "TXF-28" },
+  luxembourg: { kind: "none", rule: "TXF-62" },
+  // a US fund is a US corporation for the treaty, so the tax withheld on its distribution is a dividend's (TXF-41), at the treaty's rate
+  // with a W-8BEN (TXF-12) and TXF-13's without one
+  us: { kind: "treaty-dividend-by-form", treaty: "TXF-41", withForm: { rule: "TXF-12", figure: "us_withholding" }, withoutForm: { rule: "TXF-13", figure: "us_withholding_without_form" } },
+};
+
+/** A record's domicile as the run's `Fund.domicile`: a foreign country whose withholding on a distribution F-20 reads. */
+export function distributionCountryOf(domicile: string): ForeignFundCountry | undefined {
+  const c = fundCountryOf(domicile);
+  return c === "israel" ? undefined : c;
+}
+
+/**
+ * Whether F-20 knows the tax on a distribution by a fund of this domicile: an Israeli fund's is Israel's own (TXS-10), a foreign fund's
+ * what its country's row in `DISTRIBUTION_WITHHOLDING` says; not for a country the rule base has no rules for, or one not known.
+ */
+export function distributionTaxKnown(domicile: string): boolean {
+  const c = fundCountryOf(domicile);
+  if (c === undefined) return false;
+  if (c === "israel") return true;
+  const row = DISTRIBUTION_WITHHOLDING[c];
+  switch (row.kind) {
+    case "none":
+    case "treaty-dividend-by-form":
+      return true;
+    default:
+      return assertNever(row);
+  }
+}
+
+/** A tax a fund's country charges the fund itself, by its name: the site's words for it are looked up by this name. */
+export type CountryTaxName = "subscription-tax";
+
+/** A tax on the fund itself that the run does not count, and the rule that says what it is. */
+export interface CountryTaxLeftOut {
+  tax: CountryTaxName;
+  rule: string;
+}
+
+/**
+ * What a fund's country taxes the fund itself on, as the run reads it: nothing, by the rule that says so; taxes the run does not count,
+ * each by its rule and each said by the fund's labels; or `not-read`, where no rule read says what the country taxes a fund on, and the
+ * run counts no such tax.
+ */
+export type CountryFundTax = { kind: "none"; rule: string } | { kind: "left-out"; taxes: readonly CountryTaxLeftOut[] } | { kind: "not-read" };
+
+export const COUNTRY_TAX_LEFT_OUT: Record<FundCountry, CountryFundTax> = {
+  ireland: { kind: "none", rule: "TXF-66" },
+  // the subscription tax: due where no exemption applies, and an exchange-traded class is usually exempt, but whether a given fund is
+  // exempt is on a list not published (TXF-65), so the run does not count it
+  luxembourg: { kind: "left-out", taxes: [{ tax: "subscription-tax", rule: "TXF-65" }] },
+  us: { kind: "not-read" },
+  israel: { kind: "not-read" },
+};
+
+/** What a fund's country takes from the fund itself that the run does not count. */
+export function taxesLeftOutBy(country: FundCountry): readonly CountryTaxLeftOut[] {
+  const row = COUNTRY_TAX_LEFT_OUT[country];
+  return row.kind === "left-out" ? row.taxes : [];
+}
+
+/** What the country of a fund of this domicile takes from the fund itself that the run does not count; none for a country without rules. */
+export function countryTaxLeftOut(domicile: string): readonly CountryTaxLeftOut[] {
+  const c = fundCountryOf(domicile);
+  return c ? taxesLeftOutBy(c) : [];
+}

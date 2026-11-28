@@ -217,11 +217,10 @@
       "locator": "p.24",
       "locator_he": "עמוד 24",
       "quote": "the maximum rate applicable to non-resident institutional investors who do not benefit from double taxation treaties",
-      "checked": "2026-11-28",
-      "qualifier": "(library b35729c385ab20b0)"
+      "checked": "2026-11-28"
     },
     {
-      "url": "https://www.msci.com/index/methodology/latest/IndexCalc#page=24",
+      "url": "https://www.msci.com/index/methodology/latest/IndexCalc#page=31",
       "title": "MSCI Index Calculation Methodology, November 2026",
       "publisher": "MSCI",
       "publisher_he": "MSCI",
@@ -229,22 +228,20 @@
       "strength": "institution",
       "locator": "p.31",
       "locator_he": "עמוד 31",
-      "checked": "2026-11-28",
-      "qualifier": "(library b35729c385ab20b0)"
+      "checked": "2026-11-28"
     },
     {
-      "url": "https://www.msci.com/index/methodology/latest/IndexCalc#page=24",
+      "url": "https://www.msci.com/index/methodology/latest/IndexCalc#page=47",
       "title": "MSCI Index Calculation Methodology, November 2026",
       "publisher": "MSCI",
       "publisher_he": "MSCI",
       "kind": "other",
       "strength": "institution",
       "locator": "p.47, appendix VI",
-      "checked": "2026-11-28",
-      "qualifier": "(library b35729c385ab20b0)"
+      "checked": "2026-11-28"
     },
     {
-      "url": "https://www.msci.com/index/methodology/latest/IndexCalc#page=24",
+      "url": "https://www.msci.com/index/methodology/latest/IndexCalc#page=48",
       "title": "MSCI Index Calculation Methodology, November 2026",
       "publisher": "MSCI",
       "publisher_he": "MSCI",

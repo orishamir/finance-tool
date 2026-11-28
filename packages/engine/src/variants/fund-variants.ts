@@ -6,6 +6,7 @@ import { comparedYears, shortfallBeyondFees, trackingBeyondFees, variableForward
 import type { Fund } from "../ledgers/securities.ts";
 import { RecordInputError } from "../resolver.ts";
 import type { ForeignInvestmentFundStatement, TaxIndexStatement } from "../result.ts";
+import { distributionCountryOf } from "./fund-country.ts";
 import { collectedParts, insideTaxOf, type CollectedDividends, type IndexDividends, type InsideTaxCase } from "./inside-tax.ts";
 
 function fraction(vo: ValueObject | null | undefined, unit: ValueObject["unit"], what: string): number | undefined {
@@ -146,7 +147,7 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   // A-08: half of the published median bid-ask spread.
   if (spread !== undefined) fund.halfSpread = spread / 2;
   if (dist) fund.distribution = dist;
-  const domicile = rec.domicile === "US" ? "us" : rec.domicile === "IE" ? "ireland" : undefined;
+  const domicile = distributionCountryOf(rec.domicile);
   if (domicile) fund.domicile = domicile;
   // F-20, D85: the form the fund's own document names, which settles whether its distribution is a dividend
   if (rec.legal_structure) fund.legalStructure = rec.legal_structure.form;

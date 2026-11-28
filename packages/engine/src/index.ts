@@ -6,6 +6,7 @@ export * from "./formulas/track-groups.ts";
 export * from "./formulas/fund-gap.ts";
 export * from "./formulas/inside-tax.ts";
 export * from "./variants/inside-tax.ts";
+export * from "./variants/fund-country.ts";
 export * from "./formulas/distribution-yield.ts";
 export * from "./formulas/study-story.ts";
 export * from "./formulas/step-effect.ts";

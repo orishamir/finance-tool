@@ -1,10 +1,11 @@
 // Funds and ETFs held as securities: the F-08 month step and the F-09 exit, with F-10 drag, F-12 to F-14
 // and F-17 costs, F-20 distributions, F-23 money-market funds and F-40 to F-43 exit tax. Also the
 // brokerage account inside an IRA hishtalmut (F-51).
-import { isShekel, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
+import { assertNever, isShekel, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
 import { buyWithCash, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
 import { gapFromNet } from "../formulas/inside-tax.ts";
 import { insideTaxEnds, type InsideTax } from "../variants/inside-tax.ts";
+import { DISTRIBUTION_WITHHOLDING, taxesLeftOutBy, type ForeignFundCountry } from "../variants/fund-country.ts";
 import { distributionTax } from "../formulas/holding-tax.ts";
 import { annualToMonthly, closesTaxYear, contributions, cpiPath, fxPath, monthOfDate, taxYearOf, type Goal } from "../formulas/time.ts";
 import { promotedDrag } from "../formulas/fund-promotion.ts";
@@ -62,8 +63,8 @@ export interface Fund {
    * fund's distribution is not settled as a dividend by its form: whether it is interest or a dividend is open (`foreignDistributionRate`).
    */
   exposureKind?: ExposureRecord["kind"];
-  /** Domicile of a foreign-domiciled fund: decides the foreign withholding on distributions (F-20). */
-  domicile?: "us" | "ireland";
+  /** Domicile of a foreign-domiciled fund: decides the foreign withholding on distributions (F-20, `DISTRIBUTION_WITHHOLDING`). */
+  domicile?: ForeignFundCountry;
   /**
    * W-8BEN on file with the US payer (TXF-12, TXF-13, A-31): absent, the run takes it as given, the treaty's 25% (product D121); `false`,
    * an entry that it was not, gives TXF-13's 30%, of which 25% is credited and 5% lost (F-20).
@@ -581,6 +582,12 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   const inside = insideTaxDrag(d, fund, book.on("fees", "fund"), ctx);
   formulas.push(...inside.formulas);
   for (const f of inside.flags) tally.flag(f);
+  // F-20: a tax the fund's country charges the fund itself that the run does not count (Luxembourg's subscription tax, TXF-65) is read,
+  // changing nothing, and flagged, so every figure of the fund says it is not counted
+  for (const left of fund.domicile ? taxesLeftOutBy(fund.domicile) : []) {
+    book.on("fees", "fund").peek.cite(left.rule);
+    tally.flag(left.rule);
+  }
   const withheld = inside.withheld;
   const tracking = inside.tracking;
   const delta = (d.management ?? 0) + (d.variable ?? 0) + (d.trustee ?? 0) + tracking + withheld;
@@ -780,24 +787,30 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       // the foreign tax credit and its cap are looked at here and taken after the run where they changed the tax
       during.peek.cite("TXF-17");
       during.peek.cite("TXF-18");
-      if (fund.domicile === "us") {
-        // a US fund is a US corporation for the treaty, so the tax withheld on its distribution is a dividend's, credited as one (TXF-41)
-        during.cite("TXF-41");
-        // D121: the form is taken as given unless the person said it was not; what happens without it, and that it lapses, is TXF-13's
-        if (fund.w8ben === false) foreignWithholding = during.rate("TXF-13", "us_withholding_without_form");
-        else {
-          foreignWithholding = during.rate("TXF-12", "us_withholding");
-          during.peek.cite("TXF-13");
-        }
-      } else if (fund.domicile === "ireland") {
-        // An Irish ETF's distribution reaches an Israeli resident without Irish tax: units in a recognised clearing
-        // system, or a non-resident declaration (TXF-28; G-05 closed), so the foreign withholding stays 0.
-        during.cite("TXF-28");
-      } else {
-        // F-20 knows the foreign withholding of a US and an Irish fund only; the callers stop a distributing fund of any other
-        // domicile before the run (the indices page's `fundRun` and `customFundGap`, the guides' `buildFund`), so reaching here is a
-        // caller's error.
-        throw new Error("F-20: a distributing foreign fund needs its domicile (us or ireland) for the foreign withholding");
+      // F-20 knows the foreign withholding of a fund of a country with a row in `DISTRIBUTION_WITHHOLDING`; the callers stop a distributing
+      // fund of any other domicile before the run (the indices page's `fundRun` and `customFundGaps`, the guides' `buildFund`), so reaching
+      // here without one is a caller's error
+      const withheld = fund.domicile ? DISTRIBUTION_WITHHOLDING[fund.domicile] : null;
+      if (!withheld) throw new Error("F-20: a distributing foreign fund needs a domicile whose withholding F-20 reads (DISTRIBUTION_WITHHOLDING)");
+      switch (withheld.kind) {
+        case "treaty-dividend-by-form":
+          // the tax withheld on the distribution is a dividend's under the treaty, credited as one (a US fund's: TXF-41)
+          during.cite(withheld.treaty);
+          // D121: the form is taken as given unless the person said it was not; what happens without it, and that it lapses, is the
+          // without-form rule's (TXF-13)
+          if (fund.w8ben === false) foreignWithholding = during.rate(withheld.withoutForm.rule, withheld.withoutForm.figure);
+          else {
+            foreignWithholding = during.rate(withheld.withForm.rule, withheld.withForm.figure);
+            during.peek.cite(withheld.withoutForm.rule);
+          }
+          break;
+        case "none":
+          // the country deducts nothing from the distribution (an Irish ETF's: units in a recognised clearing system, or a non-resident
+          // declaration, TXF-28, G-05 closed; a Luxembourg fund's to a non-resident, TXF-62), so the foreign withholding stays 0
+          during.cite(withheld.rule);
+          break;
+        default:
+          assertNever(withheld);
       }
       // A distribution at a foreign broker is not withheld in Israel: its advance is due by 30 April of the next year (TXF-21).
       if (atForeignBroker) tally.flag("TXF-21");

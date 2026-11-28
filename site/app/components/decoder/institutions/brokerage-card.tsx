@@ -8,7 +8,7 @@
 import { CircleDashed } from "lucide-react";
 import { Suspense, use, useId, useMemo, useState, type ReactNode } from "react";
 import type { AdvertisingEntry, FeesSnapshot } from "@finance-tool/schema";
-import { groupPrices as groupWords, invest as investCopy, r4catalogue as copy, guideBlocks } from "../../../copy";
+import { groupPrices as groupWords, invest as investCopy, provenance as provenanceCopy, r4catalogue as copy, guideBlocks } from "../../../copy";
 
 import { housePath, ownAccountPath } from "../../../lib/site-paths";
 import { IconAlert } from "../../icons";
@@ -79,10 +79,12 @@ function Bound({ l, side }: { l: TariffLineRow; side: "min" | "max" }) {
   return <span className="text-sm text-muted-foreground">{bounded(l) ? copy.card.noBound[side] : "—"}</span>;
 }
 
-/** The open questions a line's price rests on (data-schema §3.6), each by its title, opening its card: a quiet line under the line's prices. */
+/** The open questions a line's price rests on (data-schema §3.6), each by its title, opening its card: a quiet line under the line's prices,
+ *  led by the words that say what its chips are, in the table and on a phone alike. */
 function QuestionsLine({ ids }: { ids: readonly string[] }) {
   return (
-    <span className="flex flex-wrap gap-2 text-sm">
+    <span className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="text-muted-foreground">{provenanceCopy.idRef.question}:</span>
       {ids.map((q) => (
         <IdRef key={q} id={q} titled />
       ))}

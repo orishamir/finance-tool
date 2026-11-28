@@ -6,8 +6,11 @@ import { IconAlert, IconCheck, IconChevronUp, IconInfo, IconMinus } from "../ico
 import { Button } from "./button";
 import { cx } from "./cx";
 
-/** Done; missing, so there is no result; left out, so the result stands without it; or not known, so something stands in for it. */
-export type NeedState = "done" | "missing" | "left-out" | "stand-in";
+/**
+ * Done; counted as a range, so the result stands at one of two ends; missing, so there is no result; left out, so the result stands
+ * without it; or not known, so something stands in for it.
+ */
+export type NeedState = "done" | "range" | "missing" | "left-out" | "stand-in";
 
 export interface NeedItem {
   id: string;
@@ -19,6 +22,7 @@ export interface NeedItem {
 
 const MARK: Record<NeedState, { icon: ReactNode; tone: string }> = {
   done: { icon: <IconCheck size={14} />, tone: "text-primary" },
+  range: { icon: <IconCheck size={14} />, tone: "text-caution-foreground" },
   missing: { icon: <IconAlert size={14} />, tone: "text-destructive" },
   "left-out": { icon: <IconMinus size={14} />, tone: "text-caution-foreground" },
   "stand-in": { icon: <IconInfo size={14} />, tone: "text-caution-foreground" },

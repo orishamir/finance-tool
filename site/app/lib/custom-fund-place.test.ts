@@ -11,10 +11,10 @@ import type { CustomIndex } from "./invest";
 import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, refOfCustom, typedGapList, type FundWay, type IndexRef, type WayPrice } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, label, labelDefs } from "./labels";
 import { invest as copy, numbers } from "../copy";
-import { panelStateOf } from "../components/invest/custom-entries";
+import { panelStateOf, statusWords } from "../components/invest/custom-entries";
 import { allFunds, labelsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
 import { PairLists } from "../components/invest/lists";
-import { LabelSheetHost } from "../components/kit";
+import { LabelSheetHost, NeedList } from "../components/kit";
 import { ProvenanceProvider } from "../components/provenance";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -390,10 +390,24 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(s.needs.find((x) => x.id === "country")).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.standIn.countryTax });
   });
 
-  it("an Irish fund whose way of following the S&P 500 is not said is priced at the cautious end, and one on a swap at the net index's deduction (F-107, F-133 (a))", () => {
+  it("an Irish fund whose way of following the S&P 500 is not said is counted as a range at the cautious end, and one on a swap on the site's reading of the net index's deduction (F-107, F-133 (a))", () => {
     const w = copy.customEntries.needs.dividendTax;
-    expect(itemOf(draftOf("europe-usd", "IE"), "dividendTax")).toMatchObject({ state: "done", note: w["tax-fund-dividend-range"] });
-    expect(itemOf(draftOf("europe-usd", "IE", { tracking: "swap" }), "dividendTax")).toMatchObject({ state: "done", note: w["tax-fund-dividend-net-reading"] });
+    expect(itemOf(draftOf("europe-usd", "IE"), "dividendTax")).toMatchObject({ state: "range", note: w["tax-fund-dividend-range"] });
+    expect(itemOf(draftOf("europe-usd", "IE", { tracking: "swap" }), "dividendTax")).toMatchObject({ state: "stand-in", note: w["tax-fund-dividend-net-reading"] });
+    // a range is counted: the price leaves nothing of it out
+    expect(stateOf(draftOf("europe-usd", "IE")).without).not.toContain(copy.customEntries.needs.without.dividendTax);
+  });
+
+  it("an Irish fund on a swap on MSCI World is counted on the site's reading of its net index, and its item says so under it (F-133 (a))", () => {
+    const world = must(indexById(bundle, "index-msci-world"), "MSCI World");
+    const s = stateOf(draftOf("europe-usd", "IE", { tracking: "swap" }), world);
+    const item = must(s.needs.find((x) => x.id === "dividendTax"), "the dividend tax item");
+    expect(item).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.dividendTax["tax-fund-dividend-net-reading"] });
+    // a state whose note shows: the list says the note under every item that is not done
+    const html = renderToString(createElement(NeedList, { items: [item] }));
+    expect(html).toContain(copy.customEntries.needs.dividendTax["tax-fund-dividend-net-reading"]);
+    // the reading counts the tax: the price leaves none of it out
+    expect(s.without).not.toContain(copy.customEntries.needs.without.dividendTax);
   });
 
   it("a US fund that keeps its income, and an Irish one holding MSCI World's shares, are priced without what is not counted", () => {
@@ -430,6 +444,20 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     const s = stateOf(draftOf("europe-usd", "IE", { tracking: "physical" }), must(indexById(bundle, "index-msci-world"), "MSCI World"));
     expect(s.without).toContain(copy.customEntries.needs.without.dividendTaxPart);
     expect(s.without).not.toContain(copy.customEntries.needs.without.dividendTax);
+  });
+
+  it("a Luxembourg fund, which pays out or not, is priced without its subscription tax, and the status names it, in full and in a phone's bar; an Irish one has no such item (TXF-65)", () => {
+    const w = copy.countryTaxes["subscription-tax"];
+    for (const more of [{}, { payout: "distributing" as const, yield: 1.2, perYear: 4 as const }]) {
+      const lu = stateOf(draftOf("europe-usd", "LU", { tracking: "physical", ...more }));
+      expect(lu.needs.find((x) => x.id === "subscription-tax")).toMatchObject({ text: w.need, state: "left-out", note: w.note });
+      expect(lu.needs.find((x) => x.id === "country")?.state).toBe("done");
+      expect(lu.status).toBe("left-out");
+      expect(lu.without).toContain(w.without);
+      // a phone's bar names it, where it would say only that what was not entered is left out
+      expect(statusWords(lu.status, lu.without, lu.needs).short).toBe(w.short);
+      expect(stateOf(draftOf("europe-usd", "IE", { tracking: "physical", ...more })).needs.find((x) => x.id === "subscription-tax")).toBeUndefined();
+    }
   });
 
   it("abroad, not sure where: the place says what stands in for the currency and the exchange", () => {

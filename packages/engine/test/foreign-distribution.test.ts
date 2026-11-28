@@ -1,6 +1,7 @@
 // F-20, product D85: a foreign fund's distribution is taxed on the site's reading that it is a dividend, whatever the fund's legal form
 // (TXF open question 19): 25% in Israel (TXF-08), the foreign tax withheld from it credited up to that (TXF-17, TXF-18). The rates are
-// the rule base's: TXF-08's 25%, TXF-12's 25% for a US fund with a W-8BEN, TXF-13's 30% without one, Ireland's nothing (TXF-28).
+// the rule base's: TXF-08's 25%, TXF-12's 25% for a US fund with a W-8BEN, TXF-13's 30% without one, Ireland's nothing (TXF-28),
+// Luxembourg's nothing (TXF-62), whose subscription tax on the fund the run does not count and flags (TXF-65).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fundRecord, legalStructures } from "@finance-tool/schema";
@@ -15,6 +16,7 @@ const CASES: { name: string; fund: Partial<Fund>; w: number }[] = [
   { name: "a US fund with a W-8BEN", fund: { domicile: "us", w8ben: true }, w: 0.25 },
   { name: "a US fund without one", fund: { domicile: "us", w8ben: false }, w: 0.3 },
   { name: "an Irish fund", fund: { domicile: "ireland" }, w: 0 },
+  { name: "a Luxembourg fund", fund: { domicile: "luxembourg" }, w: 0 },
 ];
 
 /** No cost anywhere, so a month's value before its distribution is the accumulating run's balance in that month. */
@@ -65,6 +67,33 @@ describe("a foreign fund's distribution, taxed on the site's reading that it is 
       });
     }
   }
+
+  it("a Luxembourg fund's distribution cites TXF-62 and is taxed as its Irish twin's, which cites TXF-28", () => {
+    for (const kind of ["foreign-fund", "tase-foreign-fund"] as const) {
+      const twin = (domicile: "ireland" | "luxembourg"): Fund => ({ kind, drag: {}, domicile, distribution: { yield: yearly, perYear }, ...(kind === "tase-foreign-fund" ? { recordCurrency: "USD" } : {}) });
+      const lu = runSecurities(input(twin("luxembourg"), 60), ctx);
+      const ie = runSecurities(input(twin("ireland"), 60), ctx);
+      expect(lu.rules.map((u) => u.id), kind).toContain("TXF-62");
+      expect(lu.rules.map((u) => u.id), kind).not.toContain("TXF-28");
+      expect(lu.detail, kind).toEqual(ie.detail);
+      expect(lu.series, kind).toEqual(ie.series);
+    }
+  });
+
+  it("a Luxembourg fund's run, paying out or not, reads and flags the subscription tax it does not count (TXF-65); an Irish fund's does neither", () => {
+    for (const kind of ["foreign-fund", "tase-foreign-fund"] as const) {
+      for (const distribution of [undefined, { yield: yearly, perYear }]) {
+        const fund = (domicile: "ireland" | "luxembourg"): Fund => ({ kind, drag: {}, domicile, ...(distribution ? { distribution } : {}), ...(kind === "tase-foreign-fund" ? { recordCurrency: "USD" } : {}) });
+        const lu = runSecurities(input(fund("luxembourg"), 60), ctx);
+        const ie = runSecurities(input(fund("ireland"), 60), ctx);
+        const what = `${kind}, ${distribution ? "distributing" : "accumulating"}`;
+        expect(codes(lu), what).toContain("TXF-65");
+        expect(lu.rules.map((u) => u.id), what).toContain("TXF-65");
+        expect(codes(ie), what).not.toContain("TXF-65");
+        expect(ie.rules.map((u) => u.id), what).not.toContain("TXF-65");
+      }
+    }
+  });
 
   it("a fund the person typed carries the same label: the reading is the run's, not a check on where the fund came from", () => {
     const typed: Fund = { kind: "tase-foreign-fund", drag: {}, domicile: "us", w8ben: true, recordCurrency: "USD", notKnown: "documents", distribution: { yield: yearly, perYear } };

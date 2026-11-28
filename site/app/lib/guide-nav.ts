@@ -1,4 +1,4 @@
-// Pure helpers of the guide pages: how /guide groups its product pages and which section of /rules a guide's
+// Pure helpers of the guide pages: the order of the product guides and which section of /rules a guide's
 // "all the rules of X" link lands on. No I/O, so both are unit-tested.
 
 import { guide as guideCopy } from "../copy";
@@ -9,21 +9,14 @@ export const sectionTitle = (wrapperId: string, sectionId: string): string =>
   guideCopy.sectionTitles[wrapperId]?.[sectionId] ?? guideCopy.sections.find((x) => x.id === sectionId)!.title;
 
 /**
- * The guide list by purpose, everyday to advanced inside each group. The ids are the wrapper ids; the group
- * titles are in copy (`guideIndex.purposeGroups`). A wrapper this table does not name still shows, in a last group, so a new
- * product never disappears from the list.
+ * The product guides, everyday to advanced: the order the search opens a term that belongs to several products in. It is not the guide
+ * list's (lib/guide-list.ts), which names only some of these guides and leaves the rest to the guides they belong to.
  */
-export const guideLayout: { id: string; ids: readonly string[] }[] = [
-  { id: "short", ids: ["current-account", "bank-deposit", "savings-plan"] },
-  { id: "tax-benefit", ids: ["keren-hishtalmut", "kupat-gemel-lehashkaa"] },
-  { id: "retirement", ids: ["pension-comprehensive", "pension-general", "provident-for-annuity"] },
-  { id: "children", ids: ["child-savings-provident", "child-savings-bank"] },
-  { id: "self-directed", ids: ["brokerage-account", "ira-hishtalmut", "ira-provident"] },
-];
+const productGuideOrder: readonly string[] = ["current-account", "bank-deposit", "savings-plan", "keren-hishtalmut", "kupat-gemel-lehashkaa", "pension-comprehensive", "pension-general", "provident-for-annuity", "child-savings-provident", "child-savings-bank", "brokerage-account", "ira-hishtalmut", "ira-provident"];
 
 /**
- * D6: a security is what the money is invested in, not where it is held, so the guide lists it under
- * "במה הכסף מושקע". An exposure that one security held directly *is* (makam, a government bond) has no page of its own:
+ * D6: a security is what the money is invested in, not where it is held. An exposure that one security held directly *is* (makam, a
+ * government bond) has no page of its own:
  * the security's page is its page. Returns that security's id, or null when the exposure keeps its own page.
  */
 export function exposureFoldedInto(holderIds: readonly string[], products: readonly { id: string; held_as?: string }[]): string | null {
@@ -73,33 +66,19 @@ const providentFamily = ["kupat-gemel-lehashkaa", "keren-hishtalmut", "pension-c
 const annuityFamily = ["pension-comprehensive", "pension-general", "provident-for-annuity", "ira-provident"];
 export const withdrawalRules = (guideId: string): string[] => [...(providentFamily.includes(guideId) ? ["PF-46"] : []), ...(annuityFamily.includes(guideId) ? ["PF-45", "TXP-18"] : [])];
 
-export interface GuideGroup {
-  id: string;
-  ids: string[];
-}
-
-/** Puts the wrapper ids into the layout's groups and order; ids the layout does not know go last in group "other"; empty groups are dropped. */
-export function groupGuides(wrapperIds: readonly string[], layout: { id: string; ids: readonly string[] }[] = guideLayout): GuideGroup[] {
-  const present = new Set(wrapperIds);
-  const known = new Set(layout.flatMap((g) => g.ids));
-  const groups: GuideGroup[] = layout.map((g) => ({ id: g.id, ids: g.ids.filter((id) => present.has(id)) }));
-  groups.push({ id: "other", ids: wrapperIds.filter((id) => !known.has(id)) });
-  return groups.filter((g) => g.ids.length > 0);
-}
-
-/** Some product ids in the guide's own order (`guideLayout`); ids the layout does not know keep their order after them. */
-export function inGuideOrder(ids: readonly string[], layout: { id: string; ids: readonly string[] }[] = guideLayout): string[] {
-  const order = layout.flatMap((g) => g.ids);
+/** Some product ids in the guides' order (`productGuideOrder`); ids it does not know keep their order after them. */
+export function inGuideOrder(ids: readonly string[]): string[] {
+  const order = productGuideOrder;
   const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
   return [...ids].sort((a, b) => rank(a) - rank(b));
 }
 
 /**
- * The first of some product ids in the guide's own order (`inGuideOrder`). The search opens a term that belongs to several products on
+ * The first of some product ids in the guides' order (`inGuideOrder`). The search opens a term that belongs to several products on
  * this one's page, so the page behind the card is the guide's first of them and not the first by the letters of an internal id.
  */
-export function firstInGuideOrder(ids: readonly string[], layout: { id: string; ids: readonly string[] }[] = guideLayout): string | undefined {
-  return inGuideOrder(ids, layout)[0];
+export function firstInGuideOrder(ids: readonly string[]): string | undefined {
+  return inGuideOrder(ids)[0];
 }
 
 /** The il-finance files that hold rules shared by many products or by tax in general, not one product's own rules. */

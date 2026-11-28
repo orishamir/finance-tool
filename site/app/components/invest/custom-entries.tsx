@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord, type ValueObject } from "@finance-tool/schema";
+import { countryTaxLeftOut } from "@finance-tool/engine";
 import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, NAME_MAX, registeredOf, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, type BuyAt, type CustomFund, type EntryError, type EntryTerm, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxLabel, fundLabels, optionLabels, type DividendTaxLabelId, type Label } from "../../lib/labels";
 import { asksYield, INDEX_REGIONS, type IndexFacts, type IndexRegion } from "../../lib/index-region";
@@ -192,14 +193,14 @@ const asksHedge = (index: IndexRef) => !index.israeli;
  * says too. A question answered "not sure" is never done: where the fund is still priced it says what stands in, and where the answer
  * changes nothing the item is left out.
  */
-function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef): NeedItem[] {
+function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef): Need[] {
   const w = c.needs;
   const gaps = rec ? customFundGaps(rec) : [];
-  const item = (id: keyof typeof w.items, state: NeedState, note?: string): NeedItem => ({ id, text: w.items[id], state, ...(note ? { note } : {}) });
+  const item = (id: keyof typeof w.items, state: NeedState, note?: string, without?: string, short?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}), ...(short ? { short } : {}) });
   const tax = rec ? dividendTaxLabel(rec, seen, typedGapList(rec, seen)) : null;
   // no exchange named: the fund is priced on the exchange that leaves the least (F-65)
   const anyExchange = rec?.exchange === "unknown";
-  const out: NeedItem[] = [!d.buyAt ? item("place", "missing") : boughtInSaid(d.buyAt) ? item("place", "done") : item("place", "stand-in", w.standIn.place(anyExchange))];
+  const out: Need[] = [!d.buyAt ? item("place", "missing") : boughtInSaid(d.buyAt) ? item("place", "done") : item("place", "stand-in", w.standIn.place(anyExchange))];
   out.push(item("fee", (rec ? gaps.includes("fee-unknown") : d.fixed === null) ? "missing" : "done"));
   out.push(item("payout", d.payout ? "done" : "missing"));
   if (d.payout === "distributing") out.push(item("yield", gaps.includes("need-yield") ? "missing" : "done"));
@@ -210,29 +211,36 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   if (asksHedge(index)) out.push(item("hedge", d.hedged === null ? "missing" : "done"));
   // the gap to the index (A-07) and the spread on each trade (A-08) are not asked: zero in the run, so not counted, never done (D56); a
   // hedged fund's cost is mostly its gap, so without one it has no price (F-92 (c))
-  out.push(d.hedged === true ? item("gap", "missing", w.gap) : item("gap", "left-out", w.notEntered));
-  if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered));
-  // counted, also at two ends (the cautious one, said under the item), is done; part or none is left out
-  if (tax) out.push(item("dividendTax", DIVIDEND_TAX_COUNTS[tax] === "counted" || DIVIDEND_TAX_COUNTS[tax] === "range" ? "done" : "left-out", w.dividendTax[tax]));
+  out.push(d.hedged === true ? item("gap", "missing", w.gap) : item("gap", "left-out", w.notEntered, w.without.gap));
+  if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered, w.without.spread));
+  // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
+  // end said under it; part or none is left out
+  if (tax) out.push(item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax, c.statusShort.dividendTax));
+  // each tax the fund's country charges the fund itself that the run does not count, by its name (its label says so too)
+  for (const left of rec ? countryTaxLeftOut(rec.domicile) : []) {
+    const t = root.countryTaxes[left.tax];
+    out.push({ id: left.tax, text: t.need, state: "left-out", note: t.note, without: t.without, short: t.short });
+  }
   return out;
 }
 
+/** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */
+const DIVIDEND_TAX_STATE = { counted: "done", reading: "stand-in", range: "range", part: "left-out", "not-counted": "left-out" } as const satisfies Record<(typeof DIVIDEND_TAX_COUNTS)[DividendTaxLabelId], NeedState>;
+
+/**
+ * A checklist item, with the words the status names it by where a price leaves it out (`without`), and, for an item a phone's bar names
+ * on its own, its short status (`short`).
+ */
+type Need = NeedItem & { without?: string; short?: string };
+
 /** What a price without the items left out leaves out, in the checklist's order, for the status's words. */
-function withoutOf(needs: readonly NeedItem[], tax: DividendTaxLabelId | null): string[] {
-  const w = c.needs.without;
-  const word = { gap: w.gap, spread: w.spread, dividendTax: tax && DIVIDEND_TAX_COUNTS[tax] === "part" ? w.dividendTaxPart : w.dividendTax } as Record<string, string>;
-  return needs.flatMap((x) => {
-    const said = x.state === "left-out" ? word[x.id] : undefined;
-    return said ? [said] : [];
-  });
-}
+const withoutOf = (needs: readonly Need[]): string[] => needs.flatMap((x) => (x.state === "left-out" && x.without ? [x.without] : []));
 
 /** The country item: missing where the fund has no price without it; "not sure" with what stands in, or none where it changes nothing. */
 function countryNeed(d: FundDraft, gaps: readonly string[], tax: DividendTaxLabelId | null, anyExchange: boolean): { state: NeedState; note?: string } | null {
   const w = c.needs;
   if (gaps.includes("tase-country-unknown")) return { state: "missing", note: w.taseCountry };
   if (gaps.includes("domicile-unknown")) return { state: "missing" };
-  if (gaps.includes("distribution-tax-unknown")) return { state: "missing", note: w.distributionTax };
   if (d.country !== "unsure") return { state: "done" };
   if (tax === "tax-fund-dividend-domicile") return { state: "stand-in", note: w.standIn.countryTax };
   return anyExchange ? { state: "stand-in", note: w.standIn.countryExchange } : null;
@@ -242,11 +250,11 @@ function countryNeed(d: FundDraft, gaps: readonly string[], tax: DividendTaxLabe
  * What the panel shows beside the questions, from the draft as it stands, read off the index as the fund would see it and the record it
  * would save: the fund's row's labels, the checklist and where the calculation stands.
  */
-export function panelStateOf(draft: FundDraft, index: IndexRef, facts: FactsDraft, today: string): { labels: Label[]; needs: NeedItem[]; status: PanelStatus; without: string[] } {
+export function panelStateOf(draft: FundDraft, index: IndexRef, facts: FactsDraft, today: string): { labels: Label[]; needs: Need[]; status: PanelStatus; without: string[] } {
   const seen = seenBy(draft, index, facts, today);
   const rec = draftRecord(draft, index, today);
   const needs = needsOf(draft, rec, index, seen);
-  const without = withoutOf(needs, rec ? dividendTaxLabel(rec, seen, typedGapList(rec, seen)) : null);
+  const without = withoutOf(needs);
   return { labels: rowLabels(draft, rec, seen), needs, status: statusOf(needs), without };
 }
 
@@ -258,12 +266,14 @@ type PanelStatus = "left-out" | "missing";
 const statusOf = (needs: readonly NeedItem[]): PanelStatus => (needs.some((x) => x.state === "missing") ? "missing" : "left-out");
 
 /** The status in words, in full beside the checklist and short in a phone's bar: what a price leaves out, by name. */
-function statusWords(status: PanelStatus, without: readonly string[], needs: readonly NeedItem[]): { full: string; short: string } {
+export function statusWords(status: PanelStatus, without: readonly string[], needs: readonly Need[]): { full: string; short: string } {
   switch (status) {
     case "missing":
       return { full: c.status.missing, short: c.statusShort.missing };
     case "left-out":
-      return { full: c.status.leftOut(c.listWords([...without])), short: needs.some((x) => x.id === "dividendTax" && x.state === "left-out") ? c.statusShort.dividendTax : c.statusShort.notEntered };
+      // the bar names the first item left out that has words of its own there (the dividend tax, a tax of the fund's country), else what
+      // was not entered
+      return { full: c.status.leftOut(c.listWords([...without])), short: needs.find((x) => x.state === "left-out" && x.short)?.short ?? c.statusShort.notEntered };
     default:
       return assertNever(status);
   }

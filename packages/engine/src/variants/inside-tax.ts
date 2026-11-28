@@ -4,25 +4,7 @@
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { heldDividendTax, netDeduction, type RatedPart } from "../formulas/inside-tax.ts";
 import type { InsideTaxEndsLabel, InsideTaxParts } from "../result.ts";
-
-/** The fund countries F-107's table has a row for (TXF-54 to TXF-57). */
-export type FundCountry = "ireland" | "luxembourg" | "us" | "israel";
-
-/** A fund record's domicile as F-107's row; undefined for a country the table has none for, or one not known (TXF-53). */
-export function fundCountryOf(domicile: string): FundCountry | undefined {
-  switch (domicile) {
-    case "IE":
-      return "ireland";
-    case "LU":
-      return "luxembourg";
-    case "US":
-      return "us";
-    case "IL":
-      return "israel";
-    default:
-      return undefined;
-  }
-}
+import { fundCountryOf, type FundCountry } from "./fund-country.ts";
 
 /** The company countries whose own rates the rule base has read (TXF-53), each a figure name of the rules in F-107's table. */
 export type CompanyCountry = "us" | "uk" | "ch" | "fr" | "de" | "nl" | "jp" | "ca";

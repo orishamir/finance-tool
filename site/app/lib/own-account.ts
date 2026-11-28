@@ -5,7 +5,8 @@
 // (F-101: a sequence of tariffs). A typed account kept from before the deal took its place keeps its group in this shape until it moves
 // into a deal (the move, method §10.4).
 //
-// No runtime import of the engine, invest.ts or the copy files: state.ts reads custom-entries.ts, which reads this, on every page.
+// state.ts reads custom-entries.ts, which reads this, on every page, so it imports nothing of invest.ts or the copy files; of the engine
+// it runs only the two pure tariff helpers it builds with (`conversionWithRate`, `withSumsIn`).
 import { conversionWithRate, withSumsIn, type Commission, type CommissionSum, type Custody, type EnteredTariff, type LayeredRun, type LayeredUnusable, type SecuritiesTariff } from "@finance-tool/engine";
 import type { FeesSnapshot, GroupEntry, GroupPrice, GroupPriceValue, ValueObject } from "@finance-tool/schema";
 import type { CustomBroker } from "./custom-entries";
