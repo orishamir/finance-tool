@@ -1101,22 +1101,30 @@ function partInputs(exposure: ReturnType<typeof exposureOf>, t: InsideTax): Reco
 }
 
 /**
- * A-11 where the fund's run counts it by F-107 or F-133 (`fundOf` puts the case in the drag), with the rates and the index's yield and share
- * it multiplies. At two ends it is the cautious end, with a doubt that says both and why (method F-107, "One reading, or two ends"); a case
- * with nothing of the fund's own (its years carry it, F-133 (b)) has no line here.
+ * A-11 where the fund's run counts it by F-107 or F-133 (`fundOf` puts the case in the drag): the fund's inside tax, with the rates and the
+ * index's yield and share it multiplies.
  */
 function insideTaxInput(ctx: Ctx, r: RunReads, rec: FundRecord): Record<string, SiteValue> {
-  const d = r.spec?.fund.drag;
-  const t = d?.insideTax;
-  // the record's own figure is its fee line's (F-107 (a)); a case whose years carry it all has nothing of the fund's own here
-  if (!t || t.basis.kind === "none" || t.basis.kind === "own") return {};
-  const reads = ruleRates(ctx.bundle);
+  const t = r.spec?.fund.drag?.insideTax;
+  const v = t ? insideTaxFigure(ctx.bundle, exposureOf(ctx, rec), t, r.spec?.fund.notKnown) : null;
+  return v ? { [copy.pair.fundInputs.insideTax]: v } : {};
+}
+
+/**
+ * A-11 as a figure, for a case the run counts by F-107 or F-133, with the rates and the index's yield and share it multiplies: the index
+ * page's sheets list it, and a guide's terms block shows it. At two ends it is the cautious end, with a doubt that says both and why (method
+ * F-107, "One reading, or two ends"), `notKnown` being what the run says the site does not know of the fund. Null where it is 0 or the case
+ * has nothing of the fund's own: its years carry it all (`none`, F-133 (b)), or the record's own figure is its fee line's (`own`, F-107 (a)).
+ */
+export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, exposure: ReturnType<typeof exposureOf>, t: InsideTax, notKnown: Spec["fund"]["notKnown"]): SiteValue | null {
+  if (t.basis.kind === "none" || t.basis.kind === "own") return null;
+  const reads = ruleRates(bundle);
   const ends = insideTaxEnds(t, reads.rate);
   for (const id of ends.cites) reads.cite(id);
-  if (ends.high === 0) return {};
+  if (ends.high === 0) return null;
   const w = copy.pair.fundInputs;
   const two = ends.low !== ends.high;
-  const parts = partInputs(exposureOf(ctx, rec), t);
+  const parts = partInputs(exposure, t);
   const formula = ends.formulas.includes("F-107") ? "F-107" : "F-133";
   // one rate on one part: `w = ρ × y × s` (or `D = τ × y × s`), each input its symbol; an index of US companies alone has no share among the
   // inputs (its 1 is the method's)
@@ -1125,19 +1133,16 @@ function insideTaxInput(ctx: Ctx, r: RunReads, rec: FundRecord): Record<string, 
   const sym = formula === "F-107" ? String.raw`\rho_p` : String.raw`\tau_p`;
   const working = single ? ({ kind: "formula", entry: formula, line: 0, symbols: { [rateName]: sym, ...Object.fromEntries(Object.keys(parts).map((k) => [k, k === w.usWeight ? "s_p" : "y_p"])) } } as const) : undefined;
   // the cautious label the run gives the two ends (method F-107), with what the run says the site does not know of the fund
-  const notKnown = r.spec?.fund.notKnown;
   const doubt = { labels: two && ends.open && notKnown ? [{ code: "cautious" as const, ruleId: ends.open.rule, notKnown, ends: { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts } }] : [] };
   const value = (two ? ends.high : ends.low) * 100;
-  return {
-    [w.insideTax]: computed(Math.round(value * 1000) / 1000, "pct_per_year", formula, { ...reads.read, ...parts }, { today: ctx.bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about: w.insideTaxAbout, ...(working ? { working } : {}) }),
-  };
+  return computed(Math.round(value * 1000) / 1000, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about: w.insideTaxAbout, ...(working ? { working } : {}) });
 }
 
 /**
  * F-133 (b): A-07 from a collected fund's years against a net index whose deduction is known, raised by that deduction less the fund's own
  * counted tax, with the two as figures of their own; null where the fund's case has no such years. The run charges the same (`fundOf`).
  */
-function raisedGap(bundle: IndicesBundle, rec: FundRecord, list: GapList, years: readonly NonNullable<FundRecord["tracking_record"]>["years"][number][]): { value: number; inputs: Record<string, SiteValue>; rules: { id: string; strength: Strength }[] } | null {
+function raisedGap(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">, rec: FundRecord, list: GapList, years: readonly NonNullable<FundRecord["tracking_record"]>["years"][number][]): { value: number; inputs: Record<string, SiteValue>; rules: { id: string; strength: Strength }[] } | null {
   const exposure = bundle.exposures.find((e) => e.id === rec.exposure_id);
   const c = insideTaxCaseOf(rec, { dividends: dividendsOf(exposure), list, typed: false, published: false });
   if (c.kind !== "counted" || !c.tax.years) return null;
@@ -1190,37 +1195,51 @@ function fundInputs(bundle: IndicesBundle, rec: FundRecord, list: GapList): Reco
   // A-10: the yield the run pays out at, as the record holds it from the fund's own documents (`recordDistribution`)
   const payout = rec.distribution_policy === "distributing" ? own(rec.distribution?.yield) : null;
   if (payout) out[w.payout] = payout;
+  const gap = reportGapFigure(bundle, rec, list);
+  if (gap) out[gap.label] = gap.value;
+  return out;
+}
+
+/**
+ * A-07 from a fund's reports as a figure, under its label (the years it rests on): F-92 (b)'s shortfall beyond the fees charged, or F-133
+ * (b)'s, raised by the net index's deduction less the fund's own counted tax, with the years' own figures from the report among its inputs.
+ * Null where the reports give none (a published 12-month figure, or no years F-92 (d) compares). The index page's sheets list it, and a
+ * guide's terms block shows it.
+ */
+export function reportGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">, rec: FundRecord, list: GapList): { label: string; value: SiteValue } | null {
+  const today = bundle.today;
+  const w = copy.pair.fundInputs;
+  const own = (v: unknown) => (v && typeof (v as SiteValue).value === "number" ? ownBy(v as SiteValue, rec.manager) : null);
   const a07 = a07FromReports(rec, list);
   const years = comparedYears(rec.tracking_record, list);
   const t = rec.tracking_record;
-  if (a07 !== null && years && t) {
-    // the years' own figures, each from the report at its page: the fund's return, its index's, and the fees it charged that year
-    const inputs: Record<string, SiteValue> = {};
-    for (const y of years) {
-      inputs[copy.kinds.gapInputFund(y.year)] = reportFigure(rec, y.fund_pct, t.page);
-      inputs[copy.kinds.gapInputBenchmark(t.benchmark.name, y.year)] = reportFigure(rec, y.tracking_pct, t.page);
-      const c = y.fees_charged;
-      if (c) {
-        inputs[w.chargedFixed(y.year)] = reportFigure(rec, c.fixed, t.fees_page);
-        inputs[w.chargedVariable(y.year)] = reportFigure(rec, c.variable, t.fees_page);
-        inputs[w.chargedTrustee(y.year)] = reportFigure(rec, c.trustee, t.fees_page);
-      }
+  if (a07 === null || !years || !t) return null;
+  // the years' own figures, each from the report at its page: the fund's return, its index's, and the fees it charged that year
+  const inputs: Record<string, SiteValue> = {};
+  for (const y of years) {
+    inputs[copy.kinds.gapInputFund(y.year)] = reportFigure(rec, y.fund_pct, t.page);
+    inputs[copy.kinds.gapInputBenchmark(t.benchmark.name, y.year)] = reportFigure(rec, y.tracking_pct, t.page);
+    const c = y.fees_charged;
+    if (c) {
+      inputs[w.chargedFixed(y.year)] = reportFigure(rec, c.fixed, t.fees_page);
+      inputs[w.chargedVariable(y.year)] = reportFigure(rec, c.variable, t.fees_page);
+      inputs[w.chargedTrustee(y.year)] = reportFigure(rec, c.trustee, t.fees_page);
     }
-    // F-92 (b): a year whose report prints no fees charged (a foreign fund's factsheet) is measured against today's listed fees (`feesInYear`)
-    if (years.some((y) => !y.fees_charged)) {
-      const listed: [string, unknown][] = [[w.listedFixed, rec.fees.fixed_management], [w.listedVariable, rec.fees.variable_management], [w.listedTrustee, rec.fees.trustee]];
-      for (const [name, v] of listed) {
-        const fee = own(v);
-        if (fee) inputs[name] = fee;
-      }
-    }
-    const ys = years.map((y) => y.year);
-    const raised = raisedGap(bundle, rec, list, years);
-    out[w.beyond(ys)] = raised
-      ? computed(Math.round(raised.value * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today, rules: raised.rules, about: w.beyondNetAbout(ys) })
-      : computed(Math.round(a07 * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, about: w.beyondAbout(ys) });
   }
-  return out;
+  // F-92 (b): a year whose report prints no fees charged (a foreign fund's factsheet) is measured against today's listed fees (`feesInYear`)
+  if (years.some((y) => !y.fees_charged)) {
+    const listed: [string, unknown][] = [[w.listedFixed, rec.fees.fixed_management], [w.listedVariable, rec.fees.variable_management], [w.listedTrustee, rec.fees.trustee]];
+    for (const [name, v] of listed) {
+      const fee = own(v);
+      if (fee) inputs[name] = fee;
+    }
+  }
+  const ys = years.map((y) => y.year);
+  const raised = raisedGap(bundle, rec, list, years);
+  const value = raised
+    ? computed(Math.round(raised.value * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today, rules: raised.rules, about: w.beyondNetAbout(ys) })
+    : computed(Math.round(a07 * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, about: w.beyondAbout(ys) });
+  return { label: w.beyond(ys), value };
 }
 
 /**
