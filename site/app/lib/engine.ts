@@ -32,6 +32,8 @@ export interface Bundle {
   terms: InstrumentTerms;
   /** The list-fee lines the terms came from, so the page can show where each rate is from. */
   feeValues: Record<string, SiteValue>;
+  /** A line's own label, by its key in `feeValues`, where the terms table's word for the key does not say which figure it is (`InstrumentResult`). */
+  feeLabels?: Record<string, string>;
   rules: RuleRecord[];
   runDate: string;
   /**

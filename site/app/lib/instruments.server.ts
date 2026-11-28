@@ -131,7 +131,8 @@ export interface InstrumentSources {
   today: string;
 }
 
-export type InstrumentResult = { terms: InstrumentTerms; feeValues: Record<string, SiteValue> } | { missing: string[] };
+/** `feeLabels`: a figure's own label, by its key in `feeValues`, where the terms table's word for the key does not say which figure it is. */
+export type InstrumentResult = { terms: InstrumentTerms; feeValues: Record<string, SiteValue>; feeLabels: Record<string, string> } | { missing: string[] };
 
 const pct = (v: ValueObject) => (v.value as number) / 100;
 const isNum = (v: ValueObject | null | undefined): v is ValueObject => !!v && typeof v.value === "number" && Number.isFinite(v.value);
@@ -150,6 +151,7 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
   if (!spec) return { missing: [`P-05 instruments has no entry for ${wrapperId}`] };
   const missing: string[] = [];
   const feeValues: Record<string, SiteValue> = {};
+  const feeLabels: Record<string, string> = {};
   const terms: InstrumentTerms = {};
 
   if (family === "deposit") {
@@ -196,7 +198,7 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
       }
     }
   } else if (family === "securities") {
-    const fund = buildFund(wrapperId, spec, src, missing, feeValues);
+    const fund = buildFund(wrapperId, spec, src, missing, feeValues, feeLabels);
     if (fund) terms.fund = fund;
     // F-04: the path of a principal currency is A-03's, at its default of 0 (method §2), since the guides take no A-03 of the person
     if (fund?.principalCurrency !== undefined) terms.currency = { principalFxChange: 0 };
@@ -243,7 +245,7 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
     }
   }
 
-  return missing.length > 0 ? { missing } : { terms, feeValues };
+  return missing.length > 0 ? { missing } : { terms, feeValues, feeLabels };
 }
 
 /**
@@ -322,7 +324,7 @@ function listLines(snap: FeesSnapshot, wrapperId: string, base: FeeLine["base"])
   return own.length > 0 ? own : lines;
 }
 
-function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSources, missing: string[], feeValues: Record<string, SiteValue>) {
+function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSources, missing: string[], feeValues: Record<string, SiteValue>, feeLabels: Record<string, string>) {
   if (!spec.fund) {
     missing.push(`${wrapperId}: P-05 instruments names no fund`);
     return null;
@@ -426,8 +428,12 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
       const read = { rules: Object.values(src.rules), exposures: loadExposures(), today: src.today };
       const tax = insideTaxFigure(read, exposureRec, inside, fund.notKnown);
       if (tax) feeValues.fundInsideTax = tax;
+      // the A-07 from the fund's reports under its own label, which names the years it rests on, as the indices page's sheets list it
       const gap = inside.years ? reportGapFigure(read, rec, list) : null;
-      if (gap) feeValues.fundTracking = gap.value;
+      if (gap) {
+        feeValues.fundReportGap = gap.value;
+        feeLabels.fundReportGap = gap.label;
+      }
       // what the case computes is not a fee the record left uncollected
       const computedHere = gap ? ["fund_level_withholding_drag", "tracking_difference_12m"] : ["fund_level_withholding_drag"];
       notCollected.splice(0, notCollected.length, ...notCollected.filter((f) => !computedHere.includes(f)));

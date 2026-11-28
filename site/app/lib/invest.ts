@@ -18,6 +18,7 @@ import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ru
 import { computed, ownBy, ruleFigure, sumOf, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
+import { joinNames, scopeCompanies } from "./scope";
 
 // ---------------------------------------------------------------- the options
 
@@ -1111,6 +1112,16 @@ function insideTaxInput(ctx: Ctx, r: RunReads, rec: FundRecord): Record<string, 
 }
 
 /**
+ * The index provider whose own rule gives a net index's deduction (F-133, the exposure's `net_deduction_rule`), for the sentence of a
+ * figure resting on it: an institution's rule is shown only in a sentence that names it (D30). Null for a general rule.
+ */
+function netRuleProvider(bundle: Pick<IndicesBundle, "rules">, netRule: string): string | null {
+  const rule = bundle.rules.find((x) => x.id === netRule);
+  if (!rule) throw new Error(`F-133: no rule ${netRule}`);
+  return rule.scope === "general" ? null : joinNames(scopeCompanies(rule).map((c) => c.name_he));
+}
+
+/**
  * A-11 as a figure, for a case the run counts by F-107 or F-133, with the rates and the index's yield and share it multiplies: the index
  * page's sheets list it, and a guide's terms block shows it. At two ends it is the cautious end, with a doubt that says both and why (method
  * F-107, "One reading, or two ends"), `notKnown` being what the run says the site does not know of the fund. Null where it is 0 or the case
@@ -1135,14 +1146,15 @@ export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, 
   // the cautious label the run gives the two ends (method F-107), with what the run says the site does not know of the fund
   const doubt = { labels: two && ends.open && notKnown ? [{ code: "cautious" as const, ruleId: ends.open.rule, notKnown, ends: { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts } }] : [] };
   const value = (two ? ends.high : ends.low) * 100;
-  return computed(Math.round(value * 1000) / 1000, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about: w.insideTaxAbout, ...(working ? { working } : {}) });
+  const about = formula === "F-133" && t.netRule ? w.insideTaxNetAbout(netRuleProvider(bundle, t.netRule)) : w.insideTaxAbout;
+  return computed(Math.round(value * 1000) / 1000, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about, ...(working ? { working } : {}) });
 }
 
 /**
  * F-133 (b): A-07 from a collected fund's years against a net index whose deduction is known, raised by that deduction less the fund's own
  * counted tax, with the two as figures of their own; null where the fund's case has no such years. The run charges the same (`fundOf`).
  */
-function raisedGap(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">, rec: FundRecord, list: GapList, years: readonly NonNullable<FundRecord["tracking_record"]>["years"][number][]): { value: number; inputs: Record<string, SiteValue>; rules: { id: string; strength: Strength }[] } | null {
+function raisedGap(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">, rec: FundRecord, list: GapList, years: readonly NonNullable<FundRecord["tracking_record"]>["years"][number][]): { value: number; inputs: Record<string, SiteValue>; rules: { id: string; strength: Strength }[]; provider: string | null } | null {
   const exposure = bundle.exposures.find((e) => e.id === rec.exposure_id);
   const c = insideTaxCaseOf(rec, { dividends: dividendsOf(exposure), list, typed: false, published: false });
   if (c.kind !== "counted" || !c.tax.years) return null;
@@ -1160,14 +1172,15 @@ function raisedGap(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">,
   for (const id of ownEnds.cites) own.cite(id);
   const counted = ownEnds.low;
   const parts = partInputs(exposure, c.tax);
+  const provider = netRuleProvider(bundle, netRule);
   const inputs: Record<string, SiteValue> = {
-    [w.netDeduction]: computed(Math.round(deduction * 100 * 1e6) / 1e6, "pct_per_year", "F-133", { ...net.read, ...parts }, { today: bundle.today, rules: net.rules, about: w.netDeductionAbout }),
+    [w.netDeduction]: computed(Math.round(deduction * 100 * 1e6) / 1e6, "pct_per_year", "F-133", { ...net.read, ...parts }, { today: bundle.today, rules: net.rules, about: w.netDeductionAbout(provider) }),
   };
   // the record's own figure stands as w where it holds one (F-107 (a)); else F-107 (b)'s, where it counts any
   const ownFigure = rec.fees.fund_level_withholding_drag;
   if (c.tax.basis.kind === "own" && ownFigure) inputs[w.insideTax] = ownFigure as SiteValue;
   else if (counted > 0) inputs[w.insideTax] = computed(Math.round(counted * 100 * 1e6) / 1e6, "pct_per_year", "F-107", { ...own.read, ...parts }, { today: bundle.today, rules: own.rules, about: w.insideTaxAbout });
-  return { value: gapFromNet(s, deduction, counted), inputs, rules: [...net.rules, ...own.rules] };
+  return { value: gapFromNet(s, deduction, counted), inputs, rules: [...net.rules, ...own.rules], provider };
 }
 
 /** A figure of a fund's annual report (a year's return, its index's, a fee it charged), from the report at its page: the fund's own document (D31). */
@@ -1237,7 +1250,7 @@ export function reportGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules
   const ys = years.map((y) => y.year);
   const raised = raisedGap(bundle, rec, list, years);
   const value = raised
-    ? computed(Math.round(raised.value * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today, rules: raised.rules, about: w.beyondNetAbout(ys) })
+    ? computed(Math.round(raised.value * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today, rules: raised.rules, about: w.beyondNetAbout(ys, raised.provider) })
     : computed(Math.round(a07 * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, about: w.beyondAbout(ys) });
   return { label: w.beyond(ys), value };
 }

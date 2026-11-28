@@ -1585,6 +1585,8 @@ export const guideBlocks = {
       fundVariablePromotion: "דמי ניהול משתנים של הקרן במבצע, עד סוף המבצע",
       fundTrusteePromotion: "שכר הנאמן של הקרן במבצע, עד סוף המבצע",
       fundTracking: "הפרש העקיבה של הקרן",
+      // A-07 from the fund's reports (F-92 (b), F-133 (b)): the row shows the figure's own label, naming its years (`feeLabels`)
+      fundReportGap: "פיגור הקרן מעבר לדמי הניהול ולשכר הנאמן",
       fundWithholding: "מס זר שנגבה בתוך הקרן",
       // A-11 by F-107 or F-133, the figure the indices page lists as the fund's inside tax (`invest.pair.fundInputs.insideTax`)
       fundInsideTax: "מס על הדיבידנדים בתוך הקרן",
@@ -4866,6 +4868,11 @@ export const invest = {
       /** A-11 by F-107 or F-133: the tax on what the fund receives from its index, and the rates, yield and share it multiplies. */
       insideTax: "הקרן: מס על הדיבידנדים בתוך הקרן, בשנה",
       insideTaxAbout: "המס שמנוכה מהדיבידנדים של המניות במדד בתוך הקרן, באחוזים מהקרן בשנה",
+      /**
+       * The same at the net index's deduction (F-133 (a)), naming the index provider whose own rule sets it (D30: an institution's rule is
+       * shown only in a sentence that names it); null where the rule is general.
+       */
+      insideTaxNetAbout: (provider: string | null) => `המס שמנוכה מהדיבידנדים של המניות במדד בתוך הקרן, כמו שגרסת הנטו של המדד מנכה${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהקרן בשנה`,
       /** A rule's rate, by the rule card's own name for it. */
       rate: (name: string) => `שיעור: ${name}`,
       usYield: "תשואת הדיבידנד של המניות האמריקניות במדד",
@@ -4873,7 +4880,7 @@ export const invest = {
       indexYield: "תשואת הדיבידנד של המדד",
       /** F-133: what the net index deducts on the parts the site holds, which F-133 (b) adds to the fund's shortfall. */
       netDeduction: "המדד: מה שגרסת הנטו מנכה מהדיבידנדים, בשנה",
-      netDeductionAbout: "מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות האמריקניות בו, באחוזים מהמדד בשנה",
+      netDeductionAbout: (provider: string | null) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות האמריקניות בו${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה`,
       /** F-92 (b): a year whose report prints no fees charged is measured against the fees listed today. */
       listedFixed: "דמי ניהול קבועים שהקרן גובה היום",
       listedVariable: "דמי ניהול משתנים שהקרן גובה היום",
@@ -4883,11 +4890,16 @@ export const invest = {
         years.length === 1
           ? `הפיגור של הקרן אחרי המדד ב־${years[0]}, מעבר לדמי הניהול ולשכר הנאמן שגבתה. הקדמה על המדד נספרת כאפס`
           : "ממוצע הפיגור של הקרן אחרי המדד, מעבר לדמי הניהול ולשכר הנאמן שגבתה בכל שנה. שנים שבהן הקרן הקדימה את המדד נכנסות לממוצע, וממוצע של הקדמה נספר כאפס",
-      /** F-133 (b): the shortfall against a net index, raised by what that index deducts less the fund's own counted tax. */
-      beyondNetAbout: (years: number[]) =>
-        years.length === 1
-          ? `הפיגור של הקרן אחרי גרסת הנטו של המדד ב־${years[0]}, מעבר לדמי הניהול ולשכר הנאמן שגבתה, ועוד מה שגרסת הנטו מנכה מהדיבידנדים פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`
-          : "ממוצע הפיגור של הקרן אחרי גרסת הנטו של המדד, מעבר לדמי הניהול ולשכר הנאמן שגבתה בכל שנה, ועוד מה שגרסת הנטו מנכה מהדיבידנדים פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס",
+      /**
+       * F-133 (b): the shortfall against a net index, raised by what that index deducts less the fund's own counted tax, naming the index
+       * provider whose own rule sets the deduction (D30); null where the rule is general.
+       */
+      beyondNetAbout: (years: number[], provider: string | null) => {
+        const by = provider ? ` לפי הכללים של ${provider}` : "";
+        return years.length === 1
+          ? `הפיגור של הקרן אחרי גרסת הנטו של המדד ב־${years[0]}, מעבר לדמי הניהול ולשכר הנאמן שגבתה, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`
+          : `ממוצע הפיגור של הקרן אחרי גרסת הנטו של המדד, מעבר לדמי הניהול ולשכר הנאמן שגבתה בכל שנה, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`;
+      },
       chargedFixed: (year: number) => `דמי ניהול קבועים שנגבו ב־${year}`,
       chargedVariable: (year: number) => `דמי ניהול משתנים שנגבו ב־${year}`,
       chargedTrustee: (year: number) => `שכר נאמן שנגבה ב־${year}`,

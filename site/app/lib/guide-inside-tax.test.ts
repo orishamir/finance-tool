@@ -40,11 +40,20 @@ function workedDeduction(rec: FundRecord): number {
 }
 
 /** F-133 (b) worked from the record: its shortfall beyond the fees charged against the net index, and that index's deduction on its US part. */
-function workedGap(rec: FundRecord, w: number): { s: number; D: number; a07: number } {
+function workedGap(rec: FundRecord, w: number): { s: number; D: number; a07: number; years: number[] } {
   const D = workedDeduction(rec);
   const list = gapListOf(rec, { id: rec.exposure_id }, funds.filter((f) => f.exposure_id === rec.exposure_id));
-  const s = need(shortfallBeyondFees(need(comparedYears(rec.tracking_record, list), `${rec.id}'s years`), sumFees(rec)), `${rec.id}'s shortfall`);
-  return { s, D, a07: gapFromNet(s, D, w) };
+  const years = need(comparedYears(rec.tracking_record, list), `${rec.id}'s years`);
+  const s = need(shortfallBeyondFees(years, sumFees(rec)), `${rec.id}'s shortfall`);
+  return { s, D, a07: gapFromNet(s, D, w), years: years.map((y) => y.year) };
+}
+
+/** The index provider its net rule's record names (D30: a figure resting on an institution's rule names it): S&P Dow Jones Indices, MSCI. */
+function providerOf(rec: FundRecord): string {
+  const exposure = need(loadExposures().find((e) => e.id === rec.exposure_id), `${rec.id}'s index`);
+  const rule = need(rules[need(dividendsOf(exposure).netRule, `${exposure.id}'s net rule`)], "the net rule's record");
+  expect(rule.scope).toBe("institution");
+  return need(rule.scope_institutions?.[0]?.name_he, "the net rule's institution");
 }
 
 const fund = (id: string) => need(funds.find((f) => f.id === id), `fund ${id}`);
@@ -53,28 +62,39 @@ describe("the tax inside a fund on the guides (A-11, F-107, F-133)", () => {
   it("charges a swap fund with years against a net index F-133 (b)'s A-07, and shows it with the net index's deduction among its inputs", () => {
     // MTF's MSCI World swap fund: years against MSCI's net index, w = 0
     const rec = fund("5122569");
-    const { terms, feeValues, last } = guideRun(rec);
-    const { D, a07 } = workedGap(rec, 0);
+    const { D, a07, years } = workedGap(rec, 0);
+    const { terms, feeValues, feeLabels, last } = guideRun(rec);
     expect(terms.fund?.drag?.insideTax?.basis).toEqual({ kind: "none" });
     expect(last.detail.trackingGap).toBeCloseTo(a07, 12);
     expect(last.detail.insideTax).toBe(0);
-    const shown = need(feeValues.fundTracking, "the terms block's A-07");
+    const shown = need(feeValues.fundReportGap, "the terms block's A-07");
     expect(shown.computed_from?.formula).toBe("F-133");
     expect(Number(shown.value)).toBeCloseTo(a07 * 100, 3);
+    // its row is under the figure's own label, with the years it rests on, and its sentences name MSCI, whose rule sets D (TXF-59, D30)
+    expect(feeLabels.fundReportGap).toBe(investCopy.pair.fundInputs.beyond(years));
+    expect(shown.about).toBe(investCopy.pair.fundInputs.beyondNetAbout(years, providerOf(rec)));
     const inputs = (shown.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
-    expect(Number(inputs[investCopy.pair.fundInputs.netDeduction]?.value)).toBeCloseTo(D * 100, 6);
+    const deduction = need(inputs[investCopy.pair.fundInputs.netDeduction], "the net index's deduction");
+    expect(Number(deduction.value)).toBeCloseTo(D * 100, 6);
+    expect(deduction.about).toContain(providerOf(rec));
     // a swap fund's years carry what it bore: no inside tax of its own is shown
     expect(feeValues.fundInsideTax).toBeUndefined();
   });
 
-  it("charges the guides' own fund (P-05's S&P 500 swap fund) F-133 (b)'s A-07 against S&P's net index, and shows it", () => {
+  it("charges the guides' own fund (P-05's S&P 500 swap fund) F-133 (b)'s A-07 against S&P's net index, and shows it in sentences that name S&P Dow Jones Indices (ETF-126, D30)", () => {
     const rec = fund(need(p05.instruments?.[BRK]?.fund, "P-05's fund for the brokerage account"));
-    const { feeValues, last } = guideRun(rec);
-    const { a07 } = workedGap(rec, 0);
+    const { feeValues, feeLabels, last } = guideRun(rec);
+    const { a07, years } = workedGap(rec, 0);
     expect(last.detail.trackingGap).toBeCloseTo(a07, 12);
-    const shown = need(feeValues.fundTracking, "the terms block's A-07");
+    const shown = need(feeValues.fundReportGap, "the terms block's A-07");
     expect(shown.computed_from?.formula).toBe("F-133");
     expect(Number(shown.value)).toBeCloseTo(a07 * 100, 3);
+    expect(feeLabels.fundReportGap).toBe(investCopy.pair.fundInputs.beyond(years));
+    expect(providerOf(rec)).toBe("S&P Dow Jones Indices");
+    expect(shown.about).toContain("S&P Dow Jones Indices");
+    expect(need((shown.computed_from?.inputs as Record<string, SiteValue>)[investCopy.pair.fundInputs.netDeduction], "D").about).toContain("S&P Dow Jones Indices");
+    // the table's generic word for a published 12-month gap is not the row's
+    expect(feeValues.fundTracking).toBeUndefined();
   });
 
   it("raises the A-07 of a fund that fell short of the net index by D (Harel's 5127527, w = 0): the run charges s + D, and the terms block shows it", () => {
@@ -83,7 +103,7 @@ describe("the tax inside a fund on the guides (A-11, F-107, F-133)", () => {
     const { s, D } = workedGap(rec, 0);
     expect(s).toBeGreaterThan(0);
     expect(last.detail.trackingGap).toBeCloseTo(s + D, 12);
-    expect(Number(need(feeValues.fundTracking, "the terms block's A-07").value)).toBeCloseTo((s + D) * 100, 2);
+    expect(Number(need(feeValues.fundReportGap, "the terms block's A-07").value)).toBeCloseTo((s + D) * 100, 2);
   });
 
   it("charges a swap fund with no years the net index's deduction as its inside tax, shown as the indices page shows it", () => {
@@ -95,6 +115,6 @@ describe("the tax inside a fund on the guides (A-11, F-107, F-133)", () => {
     const shown = need(feeValues.fundInsideTax, "the terms block's inside tax");
     expect(shown.computed_from?.formula).toBe("F-133");
     expect(Number(shown.value)).toBeCloseTo(D * 100, 3);
-    expect(shown.about).toBe(investCopy.pair.fundInputs.insideTaxAbout);
+    expect(shown.about).toBe(investCopy.pair.fundInputs.insideTaxNetAbout(providerOf(rec)));
   });
 });

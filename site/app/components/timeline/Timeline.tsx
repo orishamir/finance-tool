@@ -453,7 +453,7 @@ export function custodyPeriodWord(bundle: Pick<Bundle, "terms">, key: string, v:
 }
 
 function termLabel(bundle: Bundle, key: string, label: string): string {
-  return key === "term" && bundle.terms.deposit ? guideBlocks.terms.depositTerm : label;
+  return bundle.feeLabels?.[key] ?? (key === "term" && bundle.terms.deposit ? guideBlocks.terms.depositTerm : label);
 }
 
 function labelOf(key: P05Input): string {
