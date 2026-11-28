@@ -79,16 +79,17 @@ export function CustomEntriesHost({ index, funds, writable, onSaveFund, onSaveIn
  * The button that adds a fund: the kit's `add` under a list, or with `primary` the one thing a page with no fund asks for (a custom index).
  * Outside the host (a test of a list alone) it is not drawn.
  */
-export function AddEntryButton({ primary = false }: { primary?: boolean }) {
+export function AddEntryButton({ primary = false, first = false }: { primary?: boolean; /** The index has no fund yet: not "another". */ first?: boolean }) {
   const e = useEditors();
   if (!e) return null;
+  const word = first ? c.addFirstFund : c.addFund;
   return primary ? (
     <Button variant="primary" className="self-start" onClick={e.addFund}>
-      + {c.addFund}
+      + {word}
     </Button>
   ) : (
     <Button variant="add" onClick={e.addFund}>
-      {c.addFund}
+      {word}
     </Button>
   );
 }

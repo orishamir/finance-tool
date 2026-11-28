@@ -27,7 +27,7 @@ export function NoFundCall({ view }: { view: InvestView }) {
       <h3 className="font-semibold">{n.callTitle}</h3>
       <p className="text-sm text-muted-foreground max-w-measure">{n.callBody(view.index.name)}</p>
       <div className="pt-1">
-        <AddEntryButton primary />
+        <AddEntryButton primary first />
       </div>
     </Card>
   );
@@ -189,7 +189,7 @@ export function NoFundLists({ view, bundle, years, chosen, onPick, mayaHref, bes
     ) : null,
     endFoot: (
       <div className="flex flex-col gap-3">
-        <AddEntryButton />
+        <AddEntryButton first />
         <FundsWhere view={view} mayaHref={mayaHref} />
       </div>
     ),

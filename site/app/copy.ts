@@ -4587,6 +4587,8 @@ export const invest = {
   /** A fund the person types (D44). */
   customEntries: {
     addFund: "להוסיף קרן אחרת",
+    /** The same, on an index with no fund yet. */
+    addFirstFund: "להוסיף קרן",
     /** The pencil beside a typed fund's name, in the lists: its spoken name. */
     editFund: "לערוך את הקרן",
     fundTitle: (index: string) => `קרן על ${index}`,
