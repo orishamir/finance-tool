@@ -1,0 +1,226 @@
+{
+  "id": "TXF-65",
+  "title": "Luxembourg's subscription tax on a Luxembourg fund: 0.05% a year of net assets unless reduced or exempt; an ETF class is exempt",
+  "title_he": "מס המנוי של לוקסמבורג על קרן מלוקסמבורג: שיעור שנתי מהנכסים נטו, אלא אם הוא מופחת או שיש פטור; סוג יחידות של קרן סל פטור ממנו",
+  "text_he": "קרן לפי חוק קרנות ההשקעה של לוקסמבורג משנת 2010 חייבת שם רק במס המנוי השנתי (taxe d'abonnement), חוץ מאגרות רישום וממע״מ, והיא משלמת אותו מהנכסים שלה, על הנכסים נטו בסוף כל רבעון. השיעור הכללי הוא {TXF-65:general_rate}, ושיעור נמוך יותר חל על קרן כספית, על סוג יחידות למשקיעים מוסדיים ועל החלק שמושקע בפעילות בת־קיימא לפי הטקסונומיה של האיחוד האירופי. החוק פוטר בין השאר קרן שיחידותיה נסחרות בבורסה ומטרתה היחידה לשחזר מדד, ומ־1 בינואר 2025 גם קרן UCITS שיחידותיה נסחרות כל היום עם עושה שוק ששומר שהמחיר לא יתרחק מהשווי הנקי של הנכסים, ורשימת הזכאים לפטור היא של הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF). לכן סוג יחידות של קרן סל שברשימה לא משלם מס מנוי, וסוג יחידות שאין לו פטור משלם אותו מתוך המחיר שלו: עלות של הקרן, שלא מזוכה בישראל.",
+  "figure_names_he": {
+    "general_rate": "השיעור הכללי של מס המנוי בלוקסמבורג"
+  },
+  "strength": "primary",
+  "dimensions": [
+    "foreign-withholding-domicile",
+    "tax-during"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-11-28",
+  "il_finance_file": "tax-securities-foreign.md",
+  "checked": "2026-11-28",
+  "figures": {
+    "general_rate": {
+      "value": 0.05,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=114",
+        "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
+        "publisher": "CSSF (Luxembourg financial regulator)",
+        "strength": "primary",
+        "locator": "p.114, Art. 174(1)",
+        "quote": "Le taux de la taxe d’abonnement annuelle due par les organismes visés par la présente loi est de 0,05%"
+      },
+      "checked": "2026-11-28",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in law",
+      "rule_ids": [
+        "TXF-65"
+      ],
+      "state": "sourced",
+      "notes": "The general rate, a year, of the fund's net assets valued at the last day of each quarter (Arts. 174(1), 176(1)); 0.01% for money market funds and institutional classes, lower rates on the taxonomy-aligned part, and none for the exemptions of Art. 175, as consolidated to Mém. A 2026, N° 227. The run does not count it (method F-20, G-44)."
+    }
+  },
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=114",
+      "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.114, Art. 173(1)",
+      "page": 114,
+      "checked": "2026-11-28",
+      "qualifier": "(foreign law, the regulator's consolidated text; library 66df0d3a6e84f352)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=114",
+      "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.114, Art. 174(1)",
+      "page": 114,
+      "checked": "2026-11-28",
+      "qualifier": "(foreign law, the regulator's consolidated text; library 66df0d3a6e84f352)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=115",
+      "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.115, Art. 174(2) and 174(3)",
+      "page": 115,
+      "checked": "2026-11-28",
+      "qualifier": "(foreign law, the regulator's consolidated text; library 66df0d3a6e84f352)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=116",
+      "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.116, Art. 174(4) and 175",
+      "page": 116,
+      "checked": "2026-11-28",
+      "qualifier": "(foreign law, the regulator's consolidated text; library 66df0d3a6e84f352)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=117",
+      "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.117, Art. 175",
+      "page": 117,
+      "checked": "2026-11-28",
+      "qualifier": "(foreign law, the regulator's consolidated text; library 66df0d3a6e84f352)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=117",
+      "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.117, Art. 176",
+      "page": 117,
+      "checked": "2026-11-28",
+      "qualifier": "(foreign law, the regulator's consolidated text; library 66df0d3a6e84f352)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=118",
+      "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.118, Art. 177",
+      "page": 118,
+      "checked": "2026-11-28",
+      "qualifier": "(foreign law, the regulator's consolidated text; library 66df0d3a6e84f352)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_UCI.pdf#page=112",
+      "title": "Law of 17 December 2010 relating to undertakings for collective investment, CSSF consolidated English text",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.112, Art. 173(1)",
+      "page": 112,
+      "quote": "there is no other tax payable by UCIs located or established in Luxembourg within the meaning of this Law, apart from the subscription tax",
+      "checked": "2026-11-28",
+      "qualifier": "(library 2242f2880cf89c55)"
+    },
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_UCI.pdf#page=114",
+      "title": "Law of 17 December 2010 relating to undertakings for collective investment, CSSF consolidated English text",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.114, Art. 175",
+      "page": 114,
+      "quote": "whose exclusive object is to replicate the performance of one or more indices",
+      "checked": "2026-11-28",
+      "qualifier": "(library 2242f2880cf89c55)"
+    },
+    {
+      "url": "https://www.cssf.lu/wp-content/uploads/L_171210_UCI.pdf#page=115",
+      "title": "Law of 17 December 2010 relating to undertakings for collective investment, CSSF consolidated English text",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.115, Art. 176",
+      "page": 115,
+      "checked": "2026-11-28",
+      "qualifier": "(library 2242f2880cf89c55)"
+    },
+    {
+      "url": "https://data.legilux.public.lu/file/eli-etat-leg-memorial-2010-239-fr-pdf.pdf#page=49",
+      "title": "Mémorial A n° 239 du 24 décembre 2010, Loi du 17 décembre 2010 concernant les organismes de placement collectif",
+      "publisher": "Journal officiel du Grand-Duché de Luxembourg (Legilux)",
+      "publisher_he": "העיתון הרשמי של לוקסמבורג (Legilux)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.49 (gazette p.3975), Art. 173",
+      "page": 49,
+      "checked": "2026-11-28",
+      "qualifier": "(as enacted; library 15d6efb55b583dde)"
+    },
+    {
+      "url": "https://data.legilux.public.lu/filestore/eli/etat/leg/loi/2024/12/20/a589/jo/fr/pdfa/eli-etat-leg-loi-2024-12-20-a589-jo-fr-pdfa.pdf#page=9",
+      "title": "Mémorial A n° 589 du 24 décembre 2024, Loi du 20 décembre 2024 portant modification de la loi modifiée du 17 décembre 2010 concernant les organismes de placement collectif",
+      "publisher": "Journal officiel du Grand-Duché de Luxembourg (Legilux)",
+      "publisher_he": "העיתון הרשמי של לוקסמבורג (Legilux)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.9, Art. 19; p.10, Art. 21",
+      "page": 9,
+      "checked": "2026-11-28",
+      "qualifier": "(library 2ae0e2890c4b8267)"
+    },
+    {
+      "url": "https://pfi.public.lu/dam-assets/pdf/circulaires/taxe-dabonnement/circulaire-n-824-etf.pdf#page=1",
+      "title": "Circulaire N° 824 du 30 décembre 2024, Loi modifiée du 17 décembre 2010 concernant les organismes de placement collectif – Art. 175 et 176",
+      "publisher": "Administration de l'enregistrement, des domaines et de la TVA (Luxembourg)",
+      "publisher_he": "רשות הרישום, הנכסים והמע״מ של לוקסמבורג",
+      "kind": "circular",
+      "strength": "primary",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "checked": "2026-11-28",
+      "qualifier": "(the Administration de l'enregistrement, des domaines et de la TVA, which collects the tax; library 6577043c4b6d928b)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://pfi.public.lu/dam-assets/pdf/circulaires/taxe-dabonnement/circulaire-n-824-etf.pdf#page=3",
+      "title": "Circulaire N° 824 du 30 décembre 2024, Loi modifiée du 17 décembre 2010 concernant les organismes de placement collectif – Art. 175 et 176",
+      "publisher": "Administration de l'enregistrement, des domaines et de la TVA (Luxembourg)",
+      "publisher_he": "רשות הרישום, הנכסים והמע״מ של לוקסמבורג",
+      "kind": "circular",
+      "strength": "primary",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "checked": "2026-11-28",
+      "qualifier": "(the Administration de l'enregistrement, des domaines et de la TVA, which collects the tax; library 6577043c4b6d928b)",
+      "standing": "foreign-view"
+    }
+  ]
+}

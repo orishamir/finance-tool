@@ -26,6 +26,8 @@
   "maya.tase.co.il": { "publisher": "Maya (TASE filings)", "publisher_he": "מאיה (מערכת ההודעות של הבורסה)", "kind": "dataset" },
   "mayafiles.tase.co.il": { "publisher": "Maya (TASE filings)", "publisher_he": "מאיה (מערכת ההודעות של הבורסה)", "kind": "institution_doc" },
   "cssf.lu": { "publisher": "CSSF (Luxembourg financial regulator)", "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)", "kind": "law" },
+  "data.legilux.public.lu": { "publisher": "Journal officiel du Grand-Duché de Luxembourg (Legilux)", "publisher_he": "העיתון הרשמי של לוקסמבורג (Legilux)", "kind": "law" },
+  "pfi.public.lu": { "publisher": "Administration de l'enregistrement, des domaines et de la TVA (Luxembourg)", "publisher_he": "רשות הרישום, הנכסים והמע״מ של לוקסמבורג", "kind": "circular" },
   "impotsdirects.public.lu": { "publisher": "Administration des contributions directes (Luxembourg)", "publisher_he": "רשות המסים הישירים של לוקסמבורג", "kind": "official_pdf" },
   "irs.gov": { "publisher": "IRS", "publisher_he": "רשות המס האמריקאית (IRS)", "kind": "official_pdf" },
   "uscode.house.gov": { "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)", "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)", "kind": "law" },

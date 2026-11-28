@@ -2,7 +2,7 @@
   "id": "TXF-62",
   "title": "Luxembourg deducts no tax from a Luxembourg fund's distributions to a non-resident, and does not tax them",
   "title_he": "לוקסמבורג לא מנכה מס מחלוקה של קרן מלוקסמבורג למי שאינו תושב, ולא ממסה את החלוקה",
-  "text_he": "חוק קרנות ההשקעה של לוקסמבורג קובע שחלוקה של קרן נעשית בלי ניכוי מס במקור, ושמי שאינו תושב לוקסמבורג לא חייב עליה במס. לכן תושב ישראל מקבל את החלוקה של קרן מלוקסמבורג בלי מס לוקסמבורג, וישראל ממסה אותה בלי מס זר לזכות מולו. הקרן עצמה משלמת מס מנוי (taxe d'abonnement), שהוא עלות של הקרן. החוק מדבר על חלוקה, ולא על פדיון של יחידות או על מכירה שלהן.",
+  "text_he": "חוק קרנות ההשקעה של לוקסמבורג קובע שחלוקה של קרן נעשית בלי ניכוי מס במקור, ושמי שאינו תושב לוקסמבורג לא חייב עליה במס. הכלל חל על הקרנות לפי החוק משנת 2010, ובהן קרן UCITS וסוג יחידות של קרן סל שלה, ועל הקרנות לפי החוק משנת 2002, ולא על קרן השקעות מתמחה (SIF) או על קרן השקעות אלטרנטיבית שמורה (RAIF). לכן תושב ישראל מקבל את החלוקה בלי מס לוקסמבורג, וישראל ממסה אותה בלי מס זר לזכות מולו: חלוקה של קרן מניות כדיבידנד מקרן זרה, וחלוקה של קרן אג״ח לפי הכלל עליה. חוץ מאגרות רישום וממע״מ, הקרן עצמה חייבת בלוקסמבורג רק במס המנוי, אם אין לה פטור ממנו, ומכירה או פדיון של יחידות לא חייבים שם במס.",
   "strength": "primary",
   "dimensions": [
     "foreign-withholding-domicile",
@@ -18,8 +18,9 @@
     {
       "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=114",
       "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
-      "publisher": "cssf.lu",
-      "kind": "other",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
       "strength": "primary",
       "locator": "p.114, Art. 172",
       "page": 114,
@@ -30,8 +31,9 @@
     {
       "url": "https://www.cssf.lu/wp-content/uploads/L_171210_OPC.pdf#page=114",
       "title": "Loi du 17 décembre 2010 concernant les organismes de placement collectif, texte consolidé par la CSSF",
-      "publisher": "cssf.lu",
-      "kind": "other",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
+      "kind": "law",
       "strength": "primary",
       "locator": "p.114, Art. 173(2)",
       "page": 114,
@@ -42,7 +44,8 @@
     {
       "url": "https://www.cssf.lu/wp-content/uploads/L_171210_UCI.pdf#page=112",
       "title": "Law of 17 December 2010 relating to undertakings for collective investment, CSSF consolidated English text",
-      "publisher": "cssf.lu",
+      "publisher": "CSSF (Luxembourg financial regulator)",
+      "publisher_he": "הרשות לפיקוח על המגזר הפיננסי של לוקסמבורג (CSSF)",
       "kind": "law",
       "strength": "primary",
       "locator": "p.112, Art. 173(2)",
