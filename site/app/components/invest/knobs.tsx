@@ -55,7 +55,8 @@ const valueOf = (entered: EnteredPlan, id: Id) => {
 
 /**
  * The "?" by the age and the income: when each changes the tax on the gain (F-42 from TXG-04's age, F-43 above TXG-09's threshold, never above
- * TXS-09's rate), then what they do in the plan the page prices (`taxUse`, the pick's `profileUsed`). In the caution role where they changed it.
+ * TXS-09's rate), then what they do in the plan the page prices (`taxUse`, the pick's `profileUsed`). In the caution role only where what
+ * they do is a catch, the surtax the income adds; a sale at the age that lowers the tax is not one.
  */
 function TaxHelp({ rules, today, taxUse }: { rules: readonly RuleRecord[]; today: string; taxUse: TaxUse | null }) {
   const t = k.tax;
@@ -70,9 +71,11 @@ function TaxHelp({ rules, today, taxUse }: { rules: readonly RuleRecord[]; today
   // a rule the bundle lacks leaves the "?" out rather than say a figure from memory
   if (age === null || rate === null || threshold === null) return null;
   const used = taxUse?.used ?? [];
-  const here = !taxUse ? "" : used.includes("age") && taxUse.saleAge !== null ? t.sixty(taxUse.saleAge, fmt.pct(rate)) : used.includes("income") ? t.surtax : t.none;
+  const lower = taxUse && used.includes("age") && taxUse.saleAge !== null ? taxUse.saleAge : null;
+  const surtax = lower === null && used.includes("income");
+  const here = !taxUse ? "" : lower !== null ? t.sixty(lower, fmt.pct(rate)) : surtax ? t.surtax : t.none;
   const text = [t.help(String(age), fmt.pct(rate), fmt.nisWhole(threshold)), here].filter(Boolean).join(" ");
-  return <HelpMark about={t.about} text={text} rules={["TXG-04", "TXG-09"]} {...(used.length > 0 ? { tone: "caution" as const } : {})} className="ms-1" />;
+  return <HelpMark about={t.about} text={text} rules={["TXG-04", "TXG-09"]} {...(surtax ? { tone: "caution" as const } : {})} className="ms-1" />;
 }
 
 /** What the person's age and income did in the plan the page prices: which of them its tax rested on, and the age at the sale. */

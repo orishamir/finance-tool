@@ -5,12 +5,12 @@
 import { useMemo, type ReactNode } from "react";
 import { companyPath } from "../../lib/site-paths";
 import { Link } from "react-router";
-import { company as companyCopy, track as trackCopy, trackBrowser as t } from "../../copy";
+import { company as companyCopy, emptyWords, track as trackCopy, trackBrowser as t } from "../../copy";
 import { fmt } from "../../lib/format";
 import { HELP_TERMS, assetsText, feeMarkTerms, missingYield, showsKindChip, showsShortName, tracksPhrase, type GroupBy, type ProductView, type SortId, type SortState as Sort, type TbGroup, type TbTrack, ascending } from "../../lib/track-browser";
 import type { SiteValue } from "../../lib/value";
 import { Num, useProvenanceData } from "../provenance";
-import { ExposureCell, FeeNum, gershayim, GoLink, HelpMark, MixedName, ProductFigures, ProductPhoneFold, ProductPhoneRow, ProductTable, RowArrow, ShareNum, SortHead, SortNote, Tag, TrackFeeLines, TextLink, TrackFundId, TrackLabels, cx, type ProductColumn, type ProductGroup } from "../kit";
+import { ExposureCell, FeeNum, gershayim, GoLink, HeldMark, HelpMark, MixedName, ProductFigures, ProductPhoneFold, ProductPhoneRow, ProductTable, RowArrow, ShareNum, SortHead, SortNote, Tag, TrackFeeLines, TextLink, TrackFundId, TrackLabels, cx, type ProductColumn, type ProductGroup } from "../kit";
 
 /** A product's legal fee caps on a company's page (its record's `fee_caps`), and the age from which they bind its member where they bind
  *  only from one (lib/company-page.ts `CAPS_FROM_AGE`). */
@@ -158,7 +158,7 @@ function NameCell({ x, by, view, notes }: { x: TbTrack; by: GroupBy; view: Produ
 }
 
 /** A company page's shorter table: the track's short name (the link to it), its labels, and its kind as a quiet line under it; a
- *  self-managed track says so there, its yields being "—". */
+ *  self-managed track says so there, its yields being "אין". */
 function CompactName({ x, notes }: { x: TbTrack; notes: RowNotes }) {
   const sub = [showsKindChip(x) ? gershayim(x.sub) : null, x.selfManaged ? t.yield.selfManagedShort : null].filter(Boolean).join(" · ");
   return (
@@ -263,7 +263,7 @@ function PhoneRow({ x, by, view, notes }: { x: TbTrack; by: GroupBy; view: Produ
  *  row of the group. `fold`: the page holds which groups are open (the track browser's companies, folded but the first); without it every
  *  group starts open. `foldRows`: on a phone a row is one line that opens in place (a long list under the companies).
  *  On a company's page: `fixed`, its one product, with no heading; `defaults`, its tracks a new member joins; `foot`, lines under the key. */
-export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, period, limit = Infinity, fixed, defaults, foot, compact, caps, childAge, fold, foldRows }: { view: ProductView; groups: TbGroup[]; by: GroupBy; sort: Sort; /** The columns whose head sorts here (lib/track-browser sortableIn); the others are plain words. */ sortable: ReadonlySet<SortId>; onSort: (id: SortId) => void; feeYear: string | null; period: string; limit?: number; fixed?: boolean; defaults?: readonly number[]; foot?: ReactNode; /** A company page's shorter table: one figure a cell, no rings, a "?" only on the fee heads, no row arrow, the name the link; a deposit fee column only where the tracks differ in it. */ compact?: "with-deposit" | "no-deposit"; /** A company page's shorter table: the product's legal caps (its record's `fee_caps`), each the caption over the fee head it limits. */ caps?: ProductCaps | null; /** On a child-savings list: CS-18's age until which National Insurance pays the fee, for the fee head's caution "?" (CS OQ9). */ childAge?: SiteValue | null; fold?: { isOpen: (key: string) => boolean; toggle: (key: string) => void }; foldRows?: boolean }) {
+export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, period, limit = Infinity, fixed, defaults, foot, compact, caps, childAge, fold, foldRows }: { view: ProductView; groups: TbGroup[]; by: GroupBy; sort: Sort; /** The columns whose head sorts here (lib/track-browser sortableIn); the others are plain words. */ sortable: ReadonlySet<SortId>; onSort: (id: SortId) => void; feeYear: string | null; period: string; limit?: number; fixed?: boolean; defaults?: readonly number[]; foot?: ReactNode; /** A company page's shorter table: one figure a cell, no rings, a "?" only on the fee, exposure and past yield heads, no row arrow, the name the link; a deposit fee column only where the tracks differ in it. */ compact?: "with-deposit" | "no-deposit"; /** A company page's shorter table: the product's legal caps (its record's `fee_caps`), each the caption over the fee head it limits. */ caps?: ProductCaps | null; /** On a child-savings list: CS-18's age until which National Insurance pays the fee, for the fee head's caution "?" (CS OQ9). */ childAge?: SiteValue | null; fold?: { isOpen: (key: string) => boolean; toggle: (key: string) => void }; foldRows?: boolean }) {
   const state = (...ids: SortId[]) => (ids.includes(sort.id) ? (ascending(sort) ? ("ascending" as const) : ("descending" as const)) : ("none" as const));
   const head = (id: SortId, label: string, alsoHolds?: string[], note?: string, raised?: boolean) =>
     sortable.has(id) ? (
@@ -326,7 +326,7 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
   // A dense table (8 px between columns, 12 at its outer edges), each fixed column as wide as its longest real content over every company's
   // tracks, measured with that padding: the fund's number with its link mark (5.35), the fee head with its arrow and "?" in two lines in every
   // sort state (10.3; its cap caption wraps under that where it names an age), the deposit fee's cap caption ("התקרה בתקנות: 4%", 7.9), a share
-  // above 100% with the caution "?" its caveat gives it ("123% ?", 4.3, wider than the sorted head "מניות ▼" and than "מט״ח"), where the words a
+  // above 100% with the caution "?" its caveat gives it ("123% ?", 4.3, wider than the sorted head "מניות ▼" and than "מט״ח ?"), where the words a
   // share takes without a figure ("אין נכסים", "עוד לא דווח") take two lines, a
   // yield's figure ("33.05%", 4.9 each, the head over both with its "?" fitting over that), the money ("110.79 מיליארד ₪", 9.6, at the table's end). The
   // name keeps the least width where the longest name of the companies with the most tracks still takes two lines ("אשראי ואג״ח עם מניות (עד
@@ -337,7 +337,8 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
     { id: "fee", head: feeHead("fee", short.fee, "savings"), width: 10.3, sort: state("fee"), ...(caps?.balance ? { band: "cap-savings", bandHead: capHead(caps.balance) } : {}) },
     ...(compact === "with-deposit" ? [{ id: "dep", head: feeHead("dep", short.deposit, "deposit"), width: 7.9, sort: state("dep"), ...(caps?.deposit ? { band: "cap-deposit", bandHead: capHead(caps.deposit) } : {}) }] : []),
     { id: "stocks", head: head("stock", short.stocks), width: 4.3, wrap: true, sort: state("stock"), ...dated },
-    { id: "currency", head: short.currency, width: 4.3, wrap: true, ...dated },
+    // the "?" the full table's exposure head has, after the second of its two heads, as the full table's fee "?" follows its second head
+    { id: "currency", head: <HeldMark words={short.currency} mark={<HelpMark term={HELP_TERMS.exposure} about={t.help.exposure} />} />, width: 4.3, wrap: true, ...dated },
     // one head over the two past yields, what it is with its "?", and each column's years under it
     { id: "y3", head: t.yield.years3, over: pastOver, width: 4.9, ...dated },
     { id: "y5", head: t.yield.years5, over: pastOver, width: 4.9, ...dated },
@@ -416,10 +417,11 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
               <TrackFundId fundId={x.id} dataset={x.dataset} />,
               <span className="font-semibold"><FeeNum value={x.fee} size="cell" /></span>,
               ...(compact === "with-deposit" ? [<FeeNum value={x.deposit} size="cell" />] : []),
-              x.exposure?.stock ? <ShareNum value={x.exposure.stock} size="cell" wrap /> : <span className={mutedWord}>—</span>,
-              x.exposure?.currency ? <ShareNum value={x.exposure.currency} size="cell" wrap /> : <span className={mutedWord}>—</span>,
-              x.selfManaged ? <span className={mutedWord}>—</span> : <YieldFigure value={x.y3} track={x} years={3} size="cell" />,
-              x.selfManaged ? <span className={mutedWord}>—</span> : <YieldFigure value={x.y5} track={x} years={5} size="cell" />,
+              // an exposure the track did not report says so as the full table does; a self-managed track has no yield of its own
+              x.exposure?.stock ? <ShareNum value={x.exposure.stock} size="cell" wrap /> : <span className={mutedWord}>{t.assets.missing}</span>,
+              x.exposure?.currency ? <ShareNum value={x.exposure.currency} size="cell" wrap /> : <span className={mutedWord}>{t.assets.missing}</span>,
+              x.selfManaged ? <span className={mutedWord}>{emptyWords.none}</span> : <YieldFigure value={x.y3} track={x} years={3} size="cell" />,
+              x.selfManaged ? <span className={mutedWord}>{emptyWords.none}</span> : <YieldFigure value={x.y5} track={x} years={5} size="cell" />,
               <AssetsFigure value={x.assets} />,
             ] : [
               <NameCell x={x} by={by} view={view} notes={notes} />,
