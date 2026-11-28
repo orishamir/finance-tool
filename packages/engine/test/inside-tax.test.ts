@@ -372,7 +372,7 @@ describe("the run", () => {
       expect(t.basis, rec.id).toEqual({ kind: "held", fund: "ireland", ends: "accepted" });
       expect(gapFromNet(t.years.shortfall, must(ends.deduction, `${rec.id}'s D`), ends.low), rec.id).toBe(0);
       // F-92's unraised A-07 is not charged beside it, and the run charges the floor (G-33: what the floor misses is costs up to the lead)
-      expect(drag.tracking, rec.id).toBeUndefined();
+      expect(drag?.tracking, rec.id).toBeUndefined();
       expect(runOf(rec, { list, kind: "foreign-fund" }).detail.trackingGap, rec.id).toBe(0);
       checked.push(rec.id);
     }
