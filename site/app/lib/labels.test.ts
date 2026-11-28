@@ -20,8 +20,8 @@ const yearsOf = (f: FundRecord, _i: IndexRef): "net" | "gross" | "unstated" | nu
   return years && years.length > 0 ? (f.tracking_record?.benchmark.dividends ?? null) : null;
 };
 const netYears = (f: FundRecord, i: IndexRef) => yearsOf(f, i) === "net" && !!i.exposure?.net_deduction_rule;
-/** The label of a fund counted through those years: on an index of US companies alone (its record gives the US part no weight) nothing the net index deducts is outside the part counted. */
-const yearsLabel = (i: IndexRef) => (i.exposure?.us_dividends && !i.exposure.us_dividends.weight ? "tax-fund-dividend-years-whole" : "tax-fund-dividend-years");
+/** What of its index the run counts on a collected index: the whole where its record gives the US part no weight (an index of US companies alone), else a part. */
+const scopeOf = (i: IndexRef): "whole" | "part" => (i.exposure?.us_dividends && !i.exposure.us_dividends.weight ? "whole" : "part");
 
 describe("label icons (2026-11-05 sweep)", () => {
   // labels that say the same thing of a different case share an icon; any other two never do
@@ -30,7 +30,7 @@ describe("label icons (2026-11-05 sweep)", () => {
     ["hedged", "hedged-many"],
     ["held-tase-foreign", "held-tase-unknown"],
     ["tax-index-currency", "tax-index-cpi"],
-    ["tax-fund-dividend", "tax-fund-dividend-left-out", "tax-fund-dividend-part", "tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-need-yield", "tax-fund-dividend-israel", "tax-fund-dividend-place", "tax-fund-dividend-years", "tax-fund-dividend-years-whole", "tax-fund-dividend-gap", "tax-fund-dividend-net", "tax-fund-dividend-net-whole", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-reading-whole", "tax-fund-dividend-range", "tax-fund-dividend-tracking", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-domicile"],
+    ["tax-fund-dividend", "tax-fund-dividend-left-out", "tax-fund-dividend-part", "tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-need-yield", "tax-fund-dividend-israel", "tax-fund-dividend-place", "tax-fund-dividend-years", "tax-fund-dividend-gap", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-range", "tax-fund-dividend-tracking", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-domicile"],
   ];
   const kin = (a: string, b: string) => same.some((g) => g.includes(a) && g.includes(b));
 
@@ -61,7 +61,7 @@ describe("the tax inside an Irish fund that holds its index's shares (TXF-16, F-
     const noNet = { ...index, exposure: noRule };
     expect(ids(rec, noNet)).toContain("tax-fund-dividend");
     expect(ids(rec, noNet)).not.toContain("tax-fund-dividend-left-out");
-    expect(ids(rec, index)).toContain("tax-fund-dividend-years-whole");
+    expect(ids(rec, index)).toContain("tax-fund-dividend-years");
     const { us_dividends: _none, ...bare } = exposure;
     const noYield = { ...index, exposure: bare };
     expect(ids(rec, noYield)).toContain("tax-fund-dividend-left-out");
@@ -70,7 +70,7 @@ describe("the tax inside an Irish fund that holds its index's shares (TXF-16, F-
     const swap = { ...rec, replication: { ...replication, method: "swap" as const } };
     expect(ids(swap, noYield).filter((id) => id.startsWith("tax-fund-dividend"))).toEqual(["tax-fund-dividend-swap"]);
     expect(ids(swap, noNet).filter((id) => id.startsWith("tax-fund-dividend"))).toEqual(["tax-fund-dividend-swap"]);
-    expect(ids(swap, index).filter((id) => id.startsWith("tax-fund-dividend"))).toEqual(["tax-fund-dividend-years-whole"]);
+    expect(ids(swap, index).filter((id) => id.startsWith("tax-fund-dividend"))).toEqual(["tax-fund-dividend-years"]);
   });
 
   it("every fund on the records carries the label its own run agrees with", () => {
@@ -80,7 +80,7 @@ describe("the tax inside an Irish fund that holds its index's shares (TXF-16, F-
         const own = typeof f.fees.fund_level_withholding_drag?.value === "number" || typeof f.fees.tracking_difference_12m?.value === "number";
         // F-107 counts the US part of the index (its US share, MSCI's country weight where the record gives one); the rest is not counted,
         // unless the fund's years against a net index whose deduction is known carry it (F-133 (b))
-        const expected = own ? "tax-fund-dividend" : netYears(f, i) ? yearsLabel(i) : !i.exposure?.us_dividends ? "tax-fund-dividend-left-out" : i.exposure.us_dividends.weight ? "tax-fund-dividend-part" : "tax-fund-dividend";
+        const expected = own ? "tax-fund-dividend" : netYears(f, i) ? "tax-fund-dividend-years" : !i.exposure?.us_dividends ? "tax-fund-dividend-left-out" : i.exposure.us_dividends.weight ? "tax-fund-dividend-part" : "tax-fund-dividend";
         expect(`${f.id} ${ids(f, i).filter((id) => id.startsWith("tax-fund-dividend")).join()}`).toBe(`${f.id} ${expected}`);
       }
     }
@@ -97,7 +97,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
   };
   const taxOf = (f: FundRecord) => dividendTaxLabel(f, indexOf(f), listOf(f));
   /** F-133 (b) first: a fund with years against a net index whose deduction is known is counted through them, whatever else it is. */
-  const orYears = (f: FundRecord, label: string | null) => (netYears(f, indexOf(f)) ? yearsLabel(indexOf(f)) : label);
+  const orYears = (f: FundRecord, label: string | null) => (netYears(f, indexOf(f)) ? "tax-fund-dividend-years" : label);
   const funds = (pick: (f: FundRecord) => boolean) => {
     const out = bundle.funds.filter(pick);
     if (out.length === 0) throw new Error("no fund on the records is of this case");
@@ -112,7 +112,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
 
   it("a fund on a swap or futures, Israeli or Irish, with no figure of its own: counted through its years against a net index (F-133 (b)), at the net index's deduction where its documents measure it against one (F-133 (a)), and otherwise not counted, citing what a swap pays (TXS-41, TXF-58), stating no rate", () => {
     // every swap fund on an index with a net version whose deduction is known measures against that net index (F-107, TXF-58)
-    const swapLabel = (f: FundRecord) => (f.replication?.method === "swap" && indexOf(f).exposure?.net_deduction_rule ? (yearsLabel(indexOf(f)) === "tax-fund-dividend-years-whole" ? "tax-fund-dividend-net-whole" : "tax-fund-dividend-net") : "tax-fund-dividend-swap");
+    const swapLabel = (f: FundRecord) => (f.replication?.method === "swap" && indexOf(f).exposure?.net_deduction_rule ? "tax-fund-dividend-net" : "tax-fund-dividend-swap");
     for (const f of funds((x) => x.replication?.method === "swap" || x.replication?.method === "futures")) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${orYears(f, swapLabel(f))}`);
     // a mixed fund (swaps and futures, or the shares and synthetic options) is not counted for the same reason, Israeli or Irish
     for (const f of funds((x) => x.replication?.method === "mixed")) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${yearsOf(f, indexOf(f)) === "gross" ? "tax-fund-dividend-gap" : orYears(f, "tax-fund-dividend-swap")}`);
@@ -120,8 +120,8 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
     expect(copy.labels["tax-fund-dividend-swap"].explain).not.toMatch(/\d+(\.\d+)?%/);
   });
 
-  it("a label that speaks of the fund's net index rests on that index's own rule for what its net version deducts (F-133), and names no provider", () => {
-    const seen: string[] = [];
+  it("a label that speaks of the fund's net index rests on that index's own rule for what its net version deducts (F-133), says what of the index is counted, and names no provider", () => {
+    const seen = new Set<string>();
     for (const f of bundle.funds) {
       const i = indices.find((x) => x.id === f.exposure_id);
       const id = i ? dividendTaxLabel(f, i, listOf(f)) : null;
@@ -129,10 +129,39 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
       const shown = fundLabels(f, i, "abroad", listOf(f)).find((x) => x.id === id);
       if (!shown) throw new Error(`${f.id} shows its ${id} label`);
       expect(labelRules(shown), f.id).toContain(i.exposure?.net_deduction_rule);
-      seen.push(id);
+      // on the S&P 500, of US companies alone, nothing the net index deducts is outside what is counted; on MSCI World and ACWI it is
+      const words = copy.labels[id].explain as Record<"whole" | "part", string>;
+      expect(shown.explain, f.id).toBe(words[scopeOf(i)]);
+      seen.add(`${id} ${scopeOf(i)}`);
     }
-    expect(seen.length).toBeGreaterThan(0);
-    for (const id of Object.keys(labelDefs) as (keyof typeof labelDefs)[]) if (labelDefs[id].ofNetIndex) expect(copy.labels[id].explain, id).not.toMatch(/MSCI|S&P (?!500)/);
+    expect([...seen].some((x) => x.endsWith(" whole")) && [...seen].some((x) => x.endsWith(" part"))).toBe(true);
+    for (const id of ["tax-fund-dividend-years", "tax-fund-dividend-net", "tax-fund-dividend-net-reading"] as const) {
+      const words = copy.labels[id].explain as Record<"whole" | "part", string>;
+      for (const w of Object.values(words)) expect(w, id).not.toMatch(/MSCI|S&P (?!500)/);
+      expect(words.whole, id).not.toContain("מחוץ לארה״ב");
+      expect(words.part, id).toContain("מחוץ לארה״ב");
+    }
+    expect(Object.keys(labelDefs).filter((id) => labelDefs[id as keyof typeof labelDefs].ofNetIndex).sort()).toEqual(["tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-years"]);
+  });
+
+  it("a label that speaks of the net index is chosen only where the fund's index names a rule for its net deduction (F-133, `net_deduction_rule`)", () => {
+    let netCases = 0;
+    for (const f of bundle.funds) {
+      const i = indices.find((x) => x.id === f.exposure_id);
+      if (!i?.exposure) continue;
+      // the same fund on its index with the rule taken out: whatever it is, no label of the net index
+      const { net_deduction_rule: rule, ...noRule } = i.exposure;
+      const without = dividendTaxLabel(f, { ...i, exposure: noRule }, listOf(f));
+      expect(`${f.id} ${without && labelDefs[without].ofNetIndex ? without : "no net label"}`).toBe(`${f.id} no net label`);
+      const id = dividendTaxLabel(f, i, listOf(f));
+      if (id && labelDefs[id].ofNetIndex) {
+        expect(rule, f.id).toBeDefined();
+        netCases++;
+      }
+    }
+    expect(netCases).toBeGreaterThan(0);
+    // the words are made only with the index's rule: a label of the net index has no words of its own without one
+    expect(() => label("tax-fund-dividend-years")).toThrow(/net index/);
   });
 
   it("a US fund that pays out its income bears none on an index of US companies, and may on one with companies elsewhere (TXF-56)", () => {

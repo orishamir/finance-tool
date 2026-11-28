@@ -3,7 +3,7 @@
 // a sourced fact or an open rule; it never praises. A label shows on every row it is true of, even when every row has it
 // ; its colour is its family's (the kit's LabelChip).
 import type { FundRecord } from "@finance-tool/schema";
-import { coversIndex, dividendsOf, fundCountryOf, hasTwoEnds, insideTaxCaseOf, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type GapList, type InsideTax, type InsideTaxCase, type NotCounted, type TaxIndexStatement } from "@finance-tool/engine";
+import { coversIndex, dividendsOf, partsScope, fundCountryOf, hasTwoEnds, insideTaxCaseOf, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type GapList, type InsideTax, type InsideTaxCase, type NotCounted, type TaxIndexStatement } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
@@ -57,12 +57,9 @@ type LabelId =
   | "tax-fund-dividend-israel"
   | "tax-fund-dividend-place"
   | "tax-fund-dividend-years"
-  | "tax-fund-dividend-years-whole"
   | "tax-fund-dividend-gap"
   | "tax-fund-dividend-net"
-  | "tax-fund-dividend-net-whole"
   | "tax-fund-dividend-net-reading"
-  | "tax-fund-dividend-net-reading-whole"
   | "tax-fund-dividend-range"
   | "tax-fund-dividend-tracking"
   | "tax-fund-dividend-us-fund"
@@ -87,10 +84,17 @@ type StatementLabelId = "tax-index-currency" | "tax-index-cpi";
 export type RuleLabelId = Exclude<LabelId, StatementLabelId>;
 
 /**
- * `ofNetIndex`: the label speaks of the fund's net index, so it rests on that index's own rule for what its net version deducts (F-133,
- * the exposure's `net_deduction_rule`, which the fund's case names) beside its `rules`.
+ * What of its index a counted case's parts are, for a label that speaks of the net index (the engine's `partsScope`, a region's countries
+ * being all of an added index): all of it, or a part, outside which what the net index deducts is not counted.
  */
-type LabelDef = { icon: IconDef; tone: LabelTone; rules: string[]; ofNetIndex?: true };
+type LabelScope = "whole" | "part";
+
+/**
+ * `ofNetIndex`: the label speaks of the fund's net index, so it is chosen only for a case that reads that index's own rule for what its
+ * net version deducts (F-133, the exposure's `net_deduction_rule`), and rests on that rule beside its `rules`. Its words, and its tone where
+ * it gives one per scope, are by what of the index the case's parts are (`LabelScope`).
+ */
+type LabelDef = { icon: IconDef; rules: string[] } & ({ tone: LabelTone; ofNetIndex?: never } | { tone: LabelTone | Record<LabelScope, LabelTone>; ofNetIndex: true });
 
 /** Structure only: the words are in copy.ts. */
 export const labelDefs: Record<RuleLabelId, LabelDef> = {
@@ -116,13 +120,11 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend": { icon: "badgePercent", tone: "neutral", rules: ["TXF-16", "TXF-53"] },
   "tax-fund-dividend-left-out": { icon: "badgePercent", tone: "open", rules: ["TXF-16"] },
   "tax-fund-dividend-part": { icon: "badgePercent", tone: "open", rules: ["TXF-16", "TXF-54", "TXF-53"] },
-  "tax-fund-dividend-years": { icon: "badgePercent", tone: "open", rules: ["TXF-60", "TXF-16"], ofNetIndex: true },
-  "tax-fund-dividend-years-whole": { icon: "badgePercent", tone: "neutral", rules: ["TXF-60", "TXF-16"], ofNetIndex: true },
+  // on part of the index, what the net index deducts outside it is not counted against the years (F-133 (b)); on the whole, nothing is left out
+  "tax-fund-dividend-years": { icon: "badgePercent", tone: { part: "open", whole: "neutral" }, rules: ["TXF-60", "TXF-16"], ofNetIndex: true },
   "tax-fund-dividend-gap": { icon: "badgePercent", tone: "neutral", rules: ["ETF-44", "TXF-57"] },
   "tax-fund-dividend-net": { icon: "badgePercent", tone: "neutral", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
-  "tax-fund-dividend-net-whole": { icon: "badgePercent", tone: "neutral", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
   "tax-fund-dividend-net-reading": { icon: "badgePercent", tone: "caution", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
-  "tax-fund-dividend-net-reading-whole": { icon: "badgePercent", tone: "caution", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
   "tax-fund-dividend-range": { icon: "badgePercent", tone: "caution", rules: ["TXF-53", "TXF-54", "TXF-57"] },
   "tax-fund-dividend-swap": { icon: "badgePercent", tone: "open", rules: ["TXS-41", "TXF-58"] },
   "tax-fund-dividend-us-keeps": { icon: "badgePercent", tone: "open", rules: ["TXF-50", "TXF-56"] },
@@ -207,12 +209,9 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "tax-fund-dividend-israel": "tax",
   "tax-fund-dividend-place": "tax",
   "tax-fund-dividend-years": "tax",
-  "tax-fund-dividend-years-whole": "tax",
   "tax-fund-dividend-gap": "tax",
   "tax-fund-dividend-net": "tax",
-  "tax-fund-dividend-net-whole": "tax",
   "tax-fund-dividend-net-reading": "tax",
-  "tax-fund-dividend-net-reading-whole": "tax",
   "tax-fund-dividend-range": "tax",
   "tax-fund-dividend-tracking": "tax",
   "tax-fund-dividend-us-fund": "tax",
@@ -230,12 +229,26 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   unavailable: "availability",
 };
 
-/** A label resting on rules, from its id; `arg` is the currency a currency label names ("חשיפה לדולר"). */
+/** A label resting on rules, from its id; `arg` is the currency a currency label names ("חשיפה לדולר"). A label of the net index: `netIndexLabel`. */
 export function label(id: RuleLabelId, arg?: string): RuleLabel {
   const def = labelDefs[id];
+  if (def.ofNetIndex) throw new Error(`label ${id} speaks of the net index: it is made with its scope and the index's net rule (netIndexLabel)`);
   const words = c.labels[id] as { text: string | ((ccy: string) => string); explain: string | ((ccy: string) => string) };
   const say = (w: string | ((ccy: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD")) : w);
   return { id, text: say(words.text), explain: say(words.explain), icon: def.icon === "sign" ? signOf(arg ?? "USD") : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: def.rules } };
+}
+
+/**
+ * A label that speaks of the fund's net index (`ofNetIndex`): its words and tone for what of the index the case's parts are, resting on
+ * the index's own rule for its net deduction (F-133) before its own rules. `netRule` null only for the kit's gallery, which shows the label
+ * with no index.
+ */
+function netIndexLabel(id: RuleLabelId, scope: LabelScope, netRule: string | null): RuleLabel {
+  const def = labelDefs[id];
+  if (!def.ofNetIndex) throw new Error(`label ${id} does not speak of the net index`);
+  const words = c.labels[id] as { text: string; explain: Record<LabelScope, string> };
+  const tone = typeof def.tone === "string" ? def.tone : def.tone[scope];
+  return { id, text: words.text, explain: words.explain[scope], icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone, family: familyOf[id], rests: { rules: netRule ? [netRule, ...def.rules] : def.rules } };
 }
 
 /**
@@ -324,12 +337,9 @@ export type DividendTaxLabelId = Extract<RuleLabelId, `tax-fund-dividend${string
 export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend": "counted",
   "tax-fund-dividend-years": "counted",
-  "tax-fund-dividend-years-whole": "counted",
   "tax-fund-dividend-gap": "counted",
   "tax-fund-dividend-net": "counted",
-  "tax-fund-dividend-net-whole": "counted",
   "tax-fund-dividend-net-reading": "counted",
-  "tax-fund-dividend-net-reading-whole": "counted",
   "tax-fund-dividend-range": "range",
   "tax-fund-dividend-part": "part",
   "tax-fund-dividend-left-out": "not-counted",
@@ -368,23 +378,32 @@ function dividendTaxCaseOf(rec: FundRecord, index: IndexRef, list: GapList): Ins
  * checklist says the same from the same label.
  */
 export function dividendTaxLabel(rec: FundRecord, index: IndexRef, list: GapList): DividendTaxLabelId | null {
-  return labelOfCase(dividendTaxCaseOf(rec, index, list), rec, index);
+  return labelOfCase(dividendTaxCaseOf(rec, index, list), rec, index)?.id ?? null;
 }
 
 /**
- * `dividendTaxLabel` as the row shows it: a label that speaks of the fund's net index (`ofNetIndex`) rests on that index's own rule for
- * what its net version deducts, the one its case reads (F-133), beside its own rules.
+ * `dividendTaxLabel` as the row shows it: a label that speaks of the fund's net index (`ofNetIndex`) says it for what of the index the
+ * case's parts are, and rests on that index's own rule for what its net version deducts, the one its case reads (F-133).
  */
 function dividendTaxChip(rec: FundRecord, index: IndexRef, list: GapList): RuleLabel | null {
-  const c = dividendTaxCaseOf(rec, index, list);
-  const id = labelOfCase(c, rec, index);
-  if (!id) return null;
-  const l = label(id);
-  const netRule = labelDefs[id].ofNetIndex && c.kind === "counted" ? c.tax.netRule : undefined;
-  return netRule ? { ...l, rests: { ...l.rests, rules: [netRule, ...labelDefs[id].rules] } } : l;
+  const l = labelOfCase(dividendTaxCaseOf(rec, index, list), rec, index);
+  if (!l) return null;
+  return l.net ? netIndexLabel(l.id, l.net.scope, l.net.rule) : label(l.id);
 }
 
-function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef): DividendTaxLabelId | null {
+/**
+ * A case's label, and for one that speaks of the net index, the rule its case reads for that index's deduction and what of the index its
+ * parts are. A label of the net index on a case that reads no net rule is a broken invariant: its words would speak of a deduction the
+ * site has no rule for.
+ */
+function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef): { id: DividendTaxLabelId; net?: { rule: string; scope: LabelScope } } | null {
+  const id = labelIdOfCase(c, rec, index);
+  if (!id || !labelDefs[id].ofNetIndex) return id ? { id } : null;
+  if (c.kind !== "counted" || !c.tax.netRule) throw new Error(`label ${id} speaks of the net index, and the fund ${rec.id}'s case reads no net deduction rule for ${index.id}`);
+  return { id, net: { rule: c.tax.netRule, scope: partsScope(c.tax) === "part" ? "part" : "whole" } };
+}
+
+function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef): DividendTaxLabelId | null {
   switch (c.kind) {
     // only an Irish fund's figure of its own speaks of a tax the run counts; any other fund counted so has nothing left out to say
     case "own-figure":
@@ -402,22 +421,20 @@ function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef): Divide
 
 /**
  * A counted case's label, the first that applies: through its years against a net index (F-133 (b)), whose deduction outside the parts
- * F-107 holds is not counted against them, which the label says where those parts leave some of the index out; a held fund whose parts
- * leave some of its index out, which says what is not counted while the figure's "?" says its two ends; at two ends; a swap fund at its
- * net index's deduction, its own statement or the site's reading (F-133 (a)), which says what the net index deducts outside those parts
- * where they leave some of it out; a held fund on its whole index. A US fund on an index of US companies alone leaves nothing out
+ * F-107 holds is not counted against them, which its words say where those parts leave some of the index out (`LabelScope`); a held fund
+ * whose parts leave some of its index out, which says what is not counted while the figure's "?" says its two ends; at two ends; a swap
+ * fund at its net index's deduction, its own statement or the site's reading (F-133 (a)), whose words likewise say what the net index
+ * deducts outside those parts where they leave some of it out; a held fund on its whole index. A US fund on an index of US companies alone leaves nothing out
  * (TXF-56), nor does a typed synthetic fund, or one whose way is not said, on an index whose yield was typed as nothing.
  */
 function countedLabel(t: InsideTax): DividendTaxLabelId | null {
-  const whole = coversIndex(t);
-  if (t.years) return whole ? "tax-fund-dividend-years-whole" : "tax-fund-dividend-years";
+  if (t.years) return "tax-fund-dividend-years";
   const b = t.basis;
   if (b.kind === "held" && !coversIndex(t)) return b.fund === "us" ? "tax-fund-dividend-us-fund" : "tax-fund-dividend-part";
   if (hasTwoEnds(t)) return "tax-fund-dividend-range";
   switch (b.kind) {
     case "net":
-      if (b.statement === "fund") return whole ? "tax-fund-dividend-net-whole" : "tax-fund-dividend-net";
-      return whole ? "tax-fund-dividend-net-reading-whole" : "tax-fund-dividend-net-reading";
+      return b.statement === "fund" ? "tax-fund-dividend-net" : "tax-fund-dividend-net-reading";
     case "held":
       return b.fund === "us" ? null : "tax-fund-dividend";
     case "futures-net":
@@ -483,7 +500,7 @@ const withDoc = (l: RuleLabel, doc: { href: string; title: string }): RuleLabel 
  * statement given, which a fund's own document makes (`statementExamples`).
  */
 export function allLabels(statements: readonly TaxIndexStatement[]): Label[] {
-  return [...(Object.keys(labelDefs) as RuleLabelId[]).map((id) => label(id)), ...statements.map(statementLabel)];
+  return [...(Object.keys(labelDefs) as RuleLabelId[]).map((id) => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : label(id))), ...statements.map(statementLabel)];
 }
 
 /** One statement for each label the records' statements make, the first record's: real ones, with their documents, to show the labels by. */
