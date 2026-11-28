@@ -428,6 +428,9 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
       if (tax) feeValues.fundInsideTax = tax;
       const gap = inside.years ? reportGapFigure(read, rec, list) : null;
       if (gap) feeValues.fundTracking = gap.value;
+      // what the case computes is not a fee the record left uncollected
+      const computedHere = gap ? ["fund_level_withholding_drag", "tracking_difference_12m"] : ["fund_level_withholding_drag"];
+      notCollected.splice(0, notCollected.length, ...notCollected.filter((f) => !computedHere.includes(f)));
     }
     // F-92 (b): the variable fee counted forward as the invest page's engine counts it (fundOf), the mean charged in the years at
     // today's rate where the reports give A-07, so the comparison prices a fund's way at the value the invest page gives it
