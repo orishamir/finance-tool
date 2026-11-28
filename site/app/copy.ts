@@ -3312,15 +3312,6 @@ export const andList = (items: string[]): string => {
 
 /** Group prices (D43): the line under a house's row and its sub-rows, on the indices page and on the house's page (kit/group-prices.tsx). */
 export const groupPrices = {
-  /** the row's figure uses the price list's price, not the lower one under it */
-  notCounted: "לא בחישוב",
-  /** "מחיר אחר לצעירים, לסטודנטים וללקוחות פפר": each group after "ל" */
-  line: (who: string[]) => `מחיר אחר ${andList(who.map((w) => `ל${w}`))}`,
-  kinds: { young: "צעירים", soldier: "חיילים", released: "חיילים משוחררים", student: "סטודנטים", salary: "מעבירי משכורת" } as Record<string, string>,
-  /** The young on the closed line, with the ages their groups print: "צעירים בגילאי 14 עד 21.5" */
-  youngAges: (from: string | null, to: string | null, topVaries?: boolean) =>
-    from && to ? `צעירים בגילאי ${from} עד ${to}` : from && topVaries ? `צעירים מגיל ${from} (עד גיל שונה בכל קבוצה)` : from ? `צעירים מגיל ${from}` : to ? `צעירים עד גיל ${to}` : "צעירים",
-  // "מגיל 14" alone read as no upper age to two young readers, where one group prints its top age and another none
   colWho: "מי",
   colCheaper: "מה זול יותר",
   colEnds: "עד מתי",
@@ -3328,7 +3319,6 @@ export const groupPrices = {
   fundsOnly: (fees: string[]) => `המסמך מזכיר קרנות רק לגבי ${andList(fees)}`,
   fees: { trade: "קנייה ומכירה", custody: "דמי הניהול", trade_israel: "קנייה ומכירה בארץ", trade_abroad: "קנייה ומכירה בחוץ לארץ", custody_israel: "דמי הניהול בארץ", custody_abroad: "דמי הניהול בחוץ לארץ" } as Record<string, string>,
   noFundNote: "כשהמסמך לא מזכיר קרנות, לא ידוע אם המחיר חל גם על קרן מחקה או על קרן סל.",
-  toPage: (house: string) => `לעמוד של ${house}, עם המקורות`,
   sources: "איפה זה כתוב:",
   atPage: (n: number) => `עמוד ${n}`,
   atRows: (rows: number[]) => (rows.length === 1 ? `שורה ${rows[0]}` : `שורות ${rows.slice(0, -1).join(", ")} ו־${rows[rows.length - 1]}`),
@@ -4458,12 +4448,7 @@ export const invest = {
   noFund: {
     callTitle: "כמה נשאר בסוף תלוי בקרן",
     callBody: (index: string) => `האתר לא אסף קרנות על ${index}. הוסיפו את הקרן שאתם שוקלים, והעמוד יחשב כמה נשאר בכל חשבון. עד אז, הרשימה מסדרת את החשבונות לפי מה שהם גובים.`,
-    accountsCond: "מסודרים לפי מה שכל חשבון גובה, בסוג הקרן שהכי זול לקנות בו",
-    accountsHint: "בחרו חשבון כדי לראות את התעריפון שלו",
-    fundTitle: "עוד לא נבחרה קרן",
-    fundWhy: "בלי קרן שנבחרה, האתר לא מנחש דמי ניהול.",
-    none: "אין עדיין קרנות ברשימה.",
-    unpriced: "הקרנות שהוספתם, בלי מחיר:",
+    /** Under the funds' side, before the link to Maya and the request that the site collect funds on the index. */
     mayaLead: "את דמי הניהול של קרן אפשר למצוא במאיה, מערכת ההודעות של הבורסה.",
   },
 
@@ -4602,10 +4587,8 @@ export const invest = {
   /** A fund the person types (D44). */
   customEntries: {
     addFund: "להוסיף קרן אחרת",
-    edit: "עריכה",
     /** The pencil beside a typed fund's name, in the lists: its spoken name. */
     editFund: "לערוך את הקרן",
-    unknownLine: (list: string) => `לא הזנתם, ולכן לא ידוע: ${list}.`,
     fundTitle: (index: string) => `קרן על ${index}`,
     fundEdit: (name: string) => `הפרטים של ״${name}״`,
     fundSub: "הקרן נשמרת רק במכשיר הזה ומחושבת כמו כל קרן מהסוג שלה. מה שלא תדעו אפשר להשאיר, והאתר יגיד מה זה משנה.",
@@ -4855,16 +4838,9 @@ export const invest = {
     moreIfCheapest: "יותר אם עוברים לזוג הזול",
     who: { account: "החשבון:", fund: "הקרן:", state: "המדינה:" },
     lines: { trade: "עמלות קנייה ומכירה", custody: "דמי משמרת", fixed: "דמי ניהול חשבון", fx: "המרת מטבע", other: "עמלות אחרות", account: "חשבון עובר ושב בבנק" } as Record<string, string>,
-    /** The legend's item for the account's own fee and a bank's current account (D64), which share its colour ("דמי ניהול חשבון" alone read as either). */
-    legendAccount: "דמי ניהול חשבון ניירות ערך וחשבון עובר ושב בבנק",
-    /** The same item where no bar shown counts a current account (an investment house): a legend names only what is drawn. */
-    legendSecurities: "דמי ניהול חשבון ניירות ערך",
     lineAbout: (line: string) => `מה החשבון גובה: ${line}`,
     /** Where a part of a cost bar's price comes from, said in the box that opens on pointing at it or tapping it. */
-    sourceList: (house: string) => `מהתעריפון של ${house}`,
-    sourceEntered: "מה שהזנתם",
     sourceFund: "מהעלויות של הקרן עצמה",
-    sourceComputed: "חישוב של האתר",
     /** F-91's fund part: the management, variable and trustee fees, A-07, the spread and the tax inside the fund (A-11). */
     fundLine: "עלות הקרן",
     fundAbout: "העלויות של הקרן עצמה, כולל מס דיבידנד בתוך הקרן",
@@ -4924,20 +4900,8 @@ export const invest = {
     unitPriceMissing: "מחיר יחידה של הקרן לא נאסף, אז החישוב קונה בכל סכום, גם חלק מיחידה.",
     /** The same, on a fund the person typed: they left its unit price empty (F-109). */
     unitPriceNotTyped: "לא הזנתם מחיר יחידה, אז החישוב קונה בכל סכום, גם חלק מיחידה.",
-    accountSlot: "חשבון ניירות ערך",
-    fundSlot: "קרן",
-    accounts: "כל החשבונות",
-    funds: (index: string) => `כל הקרנות על ${index}`,
-    colAccount: "חשבון",
+    /** The head of the account list's figure on an index with no fund: what the account charges over the plan for the cheapest kind of fund at it. */
     colCharges: (years: number) => `מה החשבון גובה ${inYears(years)}`,
-    colChargesShort: "מה החשבון גובה",
-    tariff: "התעריפון",
-    /** Beside the price list's link: when the site saved its copy. */
-    collectedOn: (date: string) => `נאסף ב־${date}`,
-    /** Over the account list: the days the price lists were saved, oldest and newest. */
-    collectedSpan: (from: string, to: string) => (from === to ? `התעריפונים נאספו ב־${from}.` : `התעריפונים נאספו בין ${from} ל־${to}.`),
-    /** On a house's line on an index with no fund, beside its price list: opens a new deal filled from the house's list. */
-    ownPrice: "להזין מחיר שקיבלתם",
     colLeft: "נשאר",
     colNumber: "מספר נייר",
     colFees: "דמי ניהול",
@@ -4946,7 +4910,6 @@ export const invest = {
      *  each tied fund. How many are tied is the receipt's head ("אחד משני הזוגות הזולים ביותר"). */
     tiedWord: "שקולה",
     cheapestTag: "★ הזול",
-    whichPrice: "המחיר בכל שורה הוא של לקוח רגיל, והדירוג לפיו. מחיר לקבוצות כתוב בשורה של הבנק או בית ההשקעות ולא נכנס לחישוב.",
     standingTag: "מחיר להוראת קבע",
     /**
      * a house that sells this kind of fund only by phone, in its own words (an availability entry's `phone_only`): a tag beside
@@ -4955,24 +4918,11 @@ export const invest = {
     phoneTag: "בטלפון בלבד",
     phoneAbout: (house: string) => `איך קונים את הקרן ${inName(house)}`,
     phoneLead: (quote: string) => `לפי החברה, את הקרן הזאת קונים אצלה רק בטלפון, דרך חדר המסחר: ״${quote}״.`,
-    /** The houses counted are the Israeli ones: the count leaves out the accounts abroad (Interactive, `foreign`), which the list beside the
-     *  note holds ("3 מתוך 15" beside a list of 17 accounts). */
-    standingNote: (n: number, total: number) =>
-      `קנייה חודשית מחושבת כהוראת קבע: ${n === 1 ? `אחד מתוך ${total} הבנקים ובתי ההשקעות בישראל שברשימה מפרסם` : `${n} מתוך ${total} הבנקים ובתי ההשקעות בישראל שברשימה מפרסמים`} לה מחיר נמוך יותר, והוא שנכלל בחישוב. סכום חד־פעמי ומכירה מחושבים במחיר הרגיל.`,
-    /** In the standing-order note's place when the plan has no monthly deposit. */
-    noMonthly: "בלי הפקדה חודשית אין קנייה בהוראת קבע, ולכן כל החשבונות מחושבים במחיר הרגיל.",
-    /**
-     * D41, D56: banks whose price lists print a standing-order price their own documents do not show the reader can use for the page's
-     * funds; each row says its bank's reason (`asideLine`). Counted over the Israeli houses, as `standingNote`.
-     */
-    asideNote: (n: number, total: number) =>
-      `קנייה חודשית מחושבת במחיר הרגיל. ${n === 1 ? `אחד מתוך ${total} הבנקים ובתי ההשקעות בישראל שברשימה מפרסם` : `${n} מתוך ${total} הבנקים ובתי ההשקעות בישראל שברשימה מפרסמים`} מחיר אחר לקנייה בהוראת קבע. המסמכים שלהם לא מראים שאפשר לקנות בה את הקרנות שבעמוד, ולכן המחיר הזה לא נכנס לחישוב.`,
-    /** Under a bank's row, after the "not counted" tag: the standing-order price its price list prints, then the record's reason. */
+    /** D41, D56: a standing-order price a bank's price list prints and the figure leaves out, as a house's terms say it (`asideParts`), then the record's reason. */
     asideLine: "מחיר אחר לקנייה בהוראת קבע: {rate}, מינימום {min}.",
     asideLineNoMin: "מחיר אחר לקנייה בהוראת קבע: {rate}.",
     /** In the sheet the note's words open, the minimum as its own sentence when its source is another place than the rate's. */
     asideMin: "מינימום {min}.",
-    broken: "⫽ הפס נחתך: הסכום ארוך מהשטח",
     /** An account's row where it prices no fund on the index, by why, in `whyNoFundAt`'s order: its record leaves it in doubt, its price
      *  list is not collected, its documents say no kind of fund on the index is sold there, or the engine gave no price. The words
      *  themselves open why: the rule the record names, or each kind's reason with its document (D104, D105). */
@@ -4985,10 +4935,6 @@ export const invest = {
       notSold: (house: string) => `לא נקנית ${inName(house)}`,
       other: (house: string) => `אין מחיר ${inName(house)}`,
     },
-    notPossibleSource: "המקור",
-    /** A grey row's long reason shows two lines; the rest opens at a tap (on a phone the reasons kept about 450 px of blank under the list). */
-    reasonMore: "ההסבר המלא",
-    reasonLess: "הסבר מקוצר",
     /** A house whose own documents say this kind of fund cannot be bought there (said only in a link's title before). */
     notPossibleAny: "לפי המסמכים של החברה, אי אפשר לקנות שם קרן על המדד הזה.",
     notPossibleWhy: (kind: string) => `לפי המסמכים של החברה, אי אפשר לקנות שם ${kind}.`,
@@ -5617,7 +5563,6 @@ export const kit = {
       RuleTitleRow: "שורה ברשימה של חוקים וכללים, כשהשורה היא החוק עצמו: הכותרת היא הקישור, והיא פותחת את הכרטיס. בלי מזהה: הוא נשאר בכרטיס. כל השורה כפתור אחד, 44 פיקסלים לפחות. RuleTitleList היא רשימה של שורות כאלה, מתחת לטקסט שהמילים שלו לא יכולות לפתוח את החוקים (ההסבר שסימן שאלה פותח, כרטיס של מונח במילון): שורה לכל חוק, בלי שבב ובלי מספר. גר ב־provenance.tsx, לא ב־kit.",
       Ruled: "המילים במשפט שאומרות את מה שחוק או כלל קובע הן הקישור אליו, כמו שמספר הוא הקישור למקור שלו: קו אפור דק ורציף, הקו של מספר ממקור. לחיצה פותחת את הכרטיס, וכמה חוקים פותחים רשימה של השמות. מסמנים את הצירוף הקצר ביותר שאומר את החוק, פעם אחת בכל בלוק. מספר שבא מהחוק לא צריך מילים מסומנות, כי הוא כבר פותח אותו. מונח במילון מקבל קו אפור מנוקד, ושניהם נצבעים בטורקיז רק מתחת לעכבר, במעבר במקלדת וכשהכרטיס פתוח. גר ב־provenance.tsx, לא ב־kit.",
       MixedName: "שם של קרן או חברה בתוך שורה בעברית. שם שיש בו עברית נפרש מימין לשמאל גם כשהוא מתחיל באותיות לטיניות; שם בלי עברית שומר על הכיוון שלו. שם בשורה משלו שעלולה להיחתך (NameLine) נחתך בסוף השם לפי סדר הקריאה, כך שתחילתו, שם המותג, תמיד נראית.",
-      ClampedText: "טקסט ארוך בשורה של רשימה ששורותיה שומרות על הגובה: שתי השורות הראשונות, והשאר נפתח בלחיצה ונסגר בלחיצה. הקישור מופיע רק כשהטקסט נחתך.",
       AlsoChanged: "בחירה ששינתה גם משהו אחר: המשפט נאמר בשורה שנלחצה, ולידו הדרך חזרה למה שהיה לפני הלחיצה. הקישור בגודל מגע מלא ולא מגדיל את השורה.",
       StrengthLabel: "כמה חזק המקור של נתון או של כלל: מקור משני או לפי החברה בתווית זהירות, שאלה פתוחה עם מנעול. נתון שנשען על קריאה של האתר בטקסט רשמי מקבל ReadingTag, לעולם לא \"מקור משני\". תווית אחת לשלב או לשורה, רק כשיש ספק. גר ב־provenance.tsx, לא ב־kit.",
       IdRef: "שבב לכל מזהה שיש לאתר: חוק, נוסחה, פרמטר או שאלה פתוחה. השבב אומר מילים, לא את המזהה: חוק בשמו, כשהשבב מצביע על החוק עצמו (החוקים של מספר בכרטיס שלו, החוק שהחישוב נעצר בו), נוסחה ופרמטר בשמם. המזהה נשאר בכרטיס שהשבב פותח. גר ב־provenance.tsx, לא ב־kit.",
@@ -5726,7 +5671,7 @@ export const kit = {
       YearZoom: "איך גרף עם ציר שנים מגיב לעכבר ולאצבע: הצבעה על שנה מציגה את הערכים שלה, ולחיצה או הקשה נועלת אותה. במחשב, גרירה מקרבת לטווח של שנים. בטלפון אין קירוב, כדי לא להפריע לגלילה.",
       YearBars: "ערך לכל שנה כעמודה מאפס, השנים משמאל לימין והמספר בקצה כל עמודה. גוון ניטרלי אחד: זו סדרה אחת.",
       LabelChip: "מה המוצר הוא או עושה, במילה או שתיים ואייקון: איך הקרן עוקבת אחרי המדד, אם היא מחלקת, המטבע. הקשה פותחת דף אחד לעמוד (LabelSheetHost) עם ההסבר והחוקים. סוג הוא תווית, לא עמודה. LabelRow: שורה של תוויות.",
-      GroupPrices: "מחירים לקבוצות לצד דירוג, אף פעם לא בתוכו: שורה סגורה מתחת לשורה של בית ההשקעות אומרת למי יש מחיר אחר, ונפתחת בהקשה לשורה לכל מחיר בשלוש עמודות: מי, מה זול יותר, עד מתי. קבוצות עם אותו מחיר הן שורה אחת. בעמוד של בית ההשקעות אותן שורות, עם המקום שבו כל אחת כתובה.",
+      GroupPrices: "מחירים לקבוצות לצד דירוג, אף פעם לא בתוכו: שורה לכל מחיר בשלוש עמודות: מי, מה זול יותר, עד מתי. קבוצות עם אותו מחיר הן שורה אחת. בעמוד של בית ההשקעות, עם המקום שבו כל אחת כתובה.",
       DocLink: "קישור החוצה למסמך שבו כתובים מילה או מספר: עמוד בתעריפון, תקנון של מבצע, הדף שבו נראה פרסום. נפתח בלשונית חדשה ומסתיים בחץ החוצה.",
       DateSpanText: "התאריך ליד מספרים מכמה רשומות: הישן והחדש ביניהם, ותאריך אחד כשכולן מאותו יום. כך רשימה שנקראה בכמה ימים לא נראית כאילו נקראה כולה ביום האחרון.",
       When: "תאריך בתוך טקסט: יום משמאל לימין, וחודש שמסמך מדפיס לבד במילים, בלי יום שהאתר המציא. המילים שלפניו נשארות איתו בשורה, ו״מ־״ או ״ב־״ לפני שם של חודש נכתבים צמודים: ״מנובמבר 2025״.",
@@ -5879,7 +5824,7 @@ export const kit = {
       /** FormulaBlock's working states: the tracks a made-up company's assets in a product add up. */
       working: { tracks: ["מסלול כללי לדוגמה", "מסלול מניות לדוגמה", "מסלול אג״ח לדוגמה", "מסלול עוקב מדד לדוגמה", "מסלול שקלי לדוגמה", "מסלול לבני 50 עד 60 לדוגמה"] },
       receipt: { title: "קבלה לדוגמה", stubNames: "חשבון לדוגמה + קרן לדוגמה", paid: "הפקדתם", added: "צמיחה לדוגמה", tax: "מס רווחי הון לדוגמה", account: "החשבון: חשבון לדוגמה", accountLine: "עמלה לדוגמה", rate: "0.1% מכל פעולה (דוגמה)", fund: "הקרן: קרן לדוגמה", fundFee: "דמי ניהול לדוגמה", factTag: "תווית לדוגמה", factLink: "מסמך לדוגמה", factLine: "מנהל הקרן: חברה לדוגמה", inflation: "אינפלציה לדוגמה", left: "נשאר לכם", catch: "בהתחשב באינפלציה, אם הדולר לא זז מול השקל.", bar: "מה ירד בדרך, לדוגמה", underOne: "פחות מ־⁦1%⁩" },
-      stretch: { accounts: "חשבונות לדוגמה", funds: "קרנות לדוגמה", upTo: "עד", less: "פחות", chosen: "נבחר", years: "10 שנים לדוגמה" },
+      stretch: { accounts: "חשבונות לדוגמה", funds: "קרנות לדוגמה", upTo: "עד", less: "פחות", chosen: "נבחר", years: "10 שנים לדוגמה", none: "עוד אין קרן" },
       tile: { account: "החשבון", fund: "הקרן", name: "בית השקעות לדוגמה" },
       cost: { trade: "קנייה ומכירה", custody: "דמי משמרת", fixed: "דמי ניהול חשבון", fund: "דמי ניהול הקרן", tax: "מס רווחי הון", remainder: "תוספת משילוב עמלות החשבון", remainderAbout: "החלק הזה לא שייך לעמלה אחת: גם בלי אחת מעמלות החשבון הוא עדיין היה נגבה. שאר עמלות החשבון היו גובות אותו מהכסף שאותה עמלה כבר לא הייתה לוקחת, ומהצמיחה של הכסף הזה.", fromComputed: "חישוב של האתר", fromList: "מהתעריפון של בית השקעות לדוגמה", fromGroup: "מהמסמך של קבוצה לדוגמה", fromYours: "מה שהזנתם", states: { list: "התעריפון", group: "קבוצה", yours: "שלכם" } as Record<string, string>, stateLabel: "מחירים לדוגמה" },
       periods: ["יום", "שבוע", "חודש", "3 חודשים", "6 חודשים", "שנה", "שנתיים", "3 שנים"],
@@ -5891,7 +5836,6 @@ export const kit = {
       periodNote: "בנק לדוגמה",
       periodGap: "רק משתנה",
       groups: {
-        house: "בית השקעות לדוגמה",
         doc: "מסמך לדוגמה",
         quote: "המילים במסמך, לדוגמה",
         holdings: "ניירות ערך לדוגמה",

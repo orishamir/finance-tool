@@ -874,17 +874,3 @@ export function DeletedLine({ name }: { name: string }) {
     </Card>
   );
 }
-
-/**
- * A new deal from a house's latest list, on the person's terms: a text action in a line, standing where its line puts it (`className`).
- * Not a kit piece: the kit's `Button`, wired to this page's popup.
- */
-export function DealFromHouseButton({ houseId, children, className }: { houseId: string; children: ReactNode; className?: string }) {
-  const api = useDealAccounts();
-  if (!api) return null;
-  return (
-    <Button variant="quiet" className={cx("text-sm", className)} onClick={() => api.open({ house: houseId })}>
-      {children}
-    </Button>
-  );
-}

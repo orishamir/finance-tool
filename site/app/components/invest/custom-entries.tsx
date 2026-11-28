@@ -7,15 +7,14 @@ import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord, type ValueObject } from "@finance-tool/schema";
 import { countryTaxLeftOut } from "@finance-tool/engine";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, NAME_MAX, registeredOf, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, type BuyAt, type CustomFund, type EntryError, type EntryTerm, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, NAME_MAX, registeredOf, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxLabel, fundLabels, optionLabels, type DividendTaxLabelId, type Label } from "../../lib/labels";
 import { asksYield, INDEX_REGIONS, type IndexFacts, type IndexRegion } from "../../lib/index-region";
 import { addedIndexAs, optionOfFund, optionsOf, typedGapList, type CustomIndex, type IndexRef } from "../../lib/invest";
 import { isoToday } from "../../lib/state";
 import { entered } from "../../lib/value";
-import { Num, StateTag } from "../provenance";
 import { Sheet } from "../Sheet";
-import { Actions, EditButton, useDraft, isInvalid, EditorsContext, useEditors, type Editing, type Editors, type PanelWorld } from "./editors";
+import { Actions, useDraft, isInvalid, EditorsContext, useEditors, type Editing, type Editors, type PanelWorld } from "./editors";
 import { aboveZeroCheck, Button, ChoiceChips, Disclosure, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
 
 const c = root.customEntries;
@@ -94,29 +93,6 @@ export function AddEntryButton({ primary = false }: { primary?: boolean }) {
   );
 }
 
-/** What is left empty is not known, never zero (D56). The entered tag stands before what was typed, and only when something was. */
-export function Terms({ terms, editing }: { terms: { shown: EntryTerm[]; empty: string[] }; editing: Editing }) {
-  return (
-    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-snug text-muted-foreground">
-      {terms.shown.length > 0 && <StateTag state="entered" />}
-      {terms.shown.map((t) => (
-        <span key={t.id}>
-          {t.word}:
-          {t.figures.map((x, i) => (
-            <span key={i} className="ms-1">
-              {x.before}
-              {x.before ? " " : null}
-              <Num value={x.value} />
-            </span>
-          ))}
-        </span>
-      ))}
-      {terms.empty.length > 0 && <span>{c.unknownLine(c.listWords(terms.empty))}</span>}
-      <EditButton editing={editing} />
-    </span>
-  );
-}
-
 /**
  * Beside a typed fund's name in the lists: the pencil that opens its panel, as a deal's (`DealEditMark`). With the name's
  * entered ink it says the fund is the person's own; what was typed is in the panel and in the sheets of the figures it prices. Outside the
@@ -130,13 +106,6 @@ export function FundEditMark({ id }: { id: string }) {
       <Pencil size={14} aria-hidden />
     </Button>
   );
-}
-
-/** A fund's row's line: that it was entered, every figure typed in the entered state, what was left empty, and the way to change it. */
-export function FundTerms({ id }: { id: string }) {
-  const e = useEditors();
-  const f = e?.funds.find((x) => x.id === id);
-  return f ? <Terms terms={fundTerms(f)} editing={{ kind: "fund", id }} /> : null;
 }
 
 // ---------------------------------------------------------------- the panel

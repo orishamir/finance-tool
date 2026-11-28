@@ -13,7 +13,7 @@ import { brokerLabels, fundLabels, optionLabels } from "../../lib/labels";
 import type { SiteValue } from "../../lib/value";
 import { Fees } from "./funds";
 import { reasonText } from "./parts";
-import { NoFundAccountColumn, NoFundCall, NoFundColumn } from "./no-fund";
+import { NoFundCall, NoFundLists } from "./no-fund";
 import { TitleRow } from "./title";
 import { allFunds, GapCell, gapKindOf, gapNoteOf, gapStateOf, gapValue, pickOfHeadline, whyNoFundAt, whyNoKindAt } from "./pair";
 import { PlanCard } from "./plan-card";
@@ -85,9 +85,12 @@ describe("the index page's sections render", () => {
   });
   it("a custom index: the same two lists, the accounts by what they charge, and the request to add a fund (founder, 2026-11-04)", () => {
     const v = buildInvest({ bundle, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t }), plan });
-    const out = html(createElement("div", null, createElement(NoFundCall, { view: v }), createElement(NoFundAccountColumn, { view: v, bundle, years: 20, chosen: null, onPick: () => undefined }), createElement(NoFundColumn, { view: v, mayaHref: "https://maya.tase.co.il" })));
+    const out = html(createElement("div", null, createElement(NoFundCall, { view: v }), createElement(NoFundLists, { view: v, bundle, years: 20, chosen: null, onPick: () => undefined, mayaHref: "https://maya.tase.co.il", beside: false })));
     expect(out).toContain(invest.noFund.callTitle);
-    expect(out).toContain(invest.noFund.fundTitle);
+    // the two sides every index has, the funds' side with no fund in it
+    expect(out).toContain(invest.lists.accounts.title);
+    expect(out).toContain(invest.lists.funds.title);
+    expect(out).toContain(invest.pair.colCharges(20));
     expect(out).toContain(invest.funds.request);
     // every house keeps a row, and the priced ones stand in the order of what they charge
     for (const h of v.houses) expect(out).toContain(h.provider.short);
@@ -103,7 +106,7 @@ describe("the index page's sections render", () => {
     const no = ii.availability!.find((a) => a.available === false)!;
     const planted = { ...bundle, snapshots: bundle.snapshots.map((s) => (s === ii ? { ...s, availability: [...s.availability!, { ...no, applies_to: ["foreign_securities"] }] } : s)) } as typeof bundle;
     const v = buildInvest({ bundle: planted, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t }), plan });
-    const out = html(createElement(NoFundAccountColumn, { view: v, bundle: planted, years: 20, chosen: null, onPick: () => undefined }));
+    const out = html(createElement(NoFundLists, { view: v, bundle: planted, years: 20, chosen: null, onPick: () => undefined, mayaHref: null, beside: false }));
     const missing = v.houses.filter((h) => !h.generic);
     expect(missing.map((h) => h.provider.id)).toEqual(["one-zero", "interactive-israel"]);
     const from = out.indexOf('data-pick-key="interactive-israel"');
@@ -112,7 +115,7 @@ describe("the index page's sections render", () => {
     expect(row).toMatch(new RegExp(`class="(?:term|ruled)"[^>]*>${invest.pair.noFund.notSold}<`));
     expect(row).not.toContain("<a ");
     expect(shown(row)).not.toContain("אין נתון");
-    expect(shown(row)).not.toContain(invest.pair.notPossibleSource);
+    expect(shown(row)).not.toContain("המקור");
     // its words open the company's rule and the Tax Authority's on whom it exempts
     const told = whyNoKindAt(planted, "interactive-israel", v.options.filter((o) => o.exists && o.id === "abroad").map((o) => ({ option: o.id, at: o.cells.find((x) => x.providerId === "interactive-israel") })));
     expect(told.state).toBe("notSold");
@@ -249,12 +252,6 @@ describe("a bank's standing-order price the figure leaves out is said first in i
     // an account with no other price says nothing of one
     const psagot = termsLeftOut(bundle.snapshots.find((s) => s.id === "psagot"), tracking.byHouse.psagot);
     expect((psagot?.changes ?? []).some((ch) => ch.head === invest.lists.otherPriceWords)).toBe(false);
-  });
-  it("a custom index's account list says the same, and under its head that monthly purchases are priced on the regular line", () => {
-    const v = buildInvest({ bundle, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t }), plan });
-    const list = html(createElement(NoFundAccountColumn, { view: v, bundle, years: 20, chosen: null, onPick: () => undefined }));
-    expect(list).toContain(invest.pair.asideNote(3, v.providers.filter((p) => !p.foreign && !p.custom).length));
-    for (const id of ["leumi", "massad", "fibi"]) expect(list, id).toContain(bundle.snapshots.find((s) => s.id === id)!.lines.find((l) => l.not_ranked)!.not_ranked!.reason_he.replace(/"/g, "&quot;"));
   });
 });
 

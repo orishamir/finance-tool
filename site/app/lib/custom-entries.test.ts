@@ -470,7 +470,7 @@ describe("a typed row that cannot be priced is still where its terms are changed
   });
   it("a typed fund that is priced has the pencil on its row too, with no line of its terms, and the collected rows carry none", () => {
     expect(row(fund.id)).toContain(`aria-label="${invest.customEntries.editFund}"`);
-    expect(row(fund.id)).not.toContain(invest.customEntries.edit + "<");
+    expect(row(fund.id)).not.toContain("עריכה<");
     const collected = view.providers.find((p) => !p.custom)!;
     expect(row(collected.id)).not.toContain(invest.customEntries.editFund);
   });

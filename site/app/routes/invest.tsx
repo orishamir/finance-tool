@@ -14,7 +14,7 @@ import { PlanCard, planHeading } from "../components/invest/plan-card";
 import { PairReceipt, PairStub } from "../components/invest/receipt";
 import { pickOfHeadline, allFunds, type Moved, type Pick } from "../components/invest/pair";
 import { PairLists, listName } from "../components/invest/lists";
-import { NoFundAccountColumn, NoFundCall, NoFundColumn } from "../components/invest/no-fund";
+import { NoFundCall, NoFundLists } from "../components/invest/no-fund";
 import { LabelSheetHost } from "../components/kit";
 import { BeforeDeciding } from "../components/invest/before";
 import { CustomEntriesHost } from "../components/invest/custom-entries";
@@ -351,13 +351,6 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
     )
   );
   const fund = pick && view ? allFunds(view).find((f) => f.rec.id === pick.fund) : undefined;
-  // the two lists side by side where the page's column has the room (a container query)
-  const lists = "grid gap-5 items-start @min-[57rem]:grid-cols-[minmax(0,5fr)_2.5rem_minmax(0,7fr)]";
-  const join = (
-    <span aria-hidden="true" className="hidden @min-[57rem]:grid place-items-center size-9 mt-10 rounded-full border border-input bg-popover text-xl text-muted-foreground justify-self-center">
-      +
-    </span>
-  );
 
   // what the deal's popup prices on: the page's bundle without the person's deals, the pair, and how the account list ranks
   const dealTyped = run?.asked.typed ?? null;
@@ -395,11 +388,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
                   // the same two lists as every index, the receipt set aside until a fund is added
                   <>
                     <NoFundCall view={view} />
-                    <div className={lists}>
-                      <NoFundAccountColumn view={view} bundle={bundle} years={plan.years} monthly={plan.monthly} chosen={genericHouse} onPick={setGenericHouse} />
-                      {join}
-                      <NoFundColumn view={view} mayaHref={wb.links.maya?.href ?? null} />
-                    </div>
+                    <NoFundLists view={view} bundle={bundle} years={plan.years} chosen={genericHouse} onPick={setGenericHouse} mayaHref={wb.links.maya?.href ?? null} beside={wide} />
                   </>
                 )}
               </div>

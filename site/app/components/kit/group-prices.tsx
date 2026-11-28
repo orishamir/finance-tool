@@ -1,18 +1,14 @@
-// Group prices (D43): who pays less than the ordinary customer, stated beside a ranking and never in it. Under a
-// house's row one closed line names who gets another price and opens to one sub-row per price, in three columns: who, what is cheaper,
-// until when. Entries whose short words for what is cheaper are the same are one sub-row (the data check makes entries with the same
-// prices share those words). On a house's own page the same rows also say where each one's words stand.
+// Group prices (D43): who pays less than the ordinary customer, stated beside a ranking and never in it. One sub-row per price, in three
+// columns: who, what is cheaper, until when. Entries whose short words for what is cheaper are the same are one sub-row (the data check
+// makes entries with the same prices share those words). On a house's own page the same rows also say where each one's words stand.
 import type { FeesSnapshot } from "@finance-tool/schema";
-import { Fragment, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Fragment } from "react";
 import { groupPrices as copy } from "../../copy";
 import { cx } from "./cx";
-import { Disclosure } from "./disclosure";
 import { HelpMark } from "./help-mark";
 import { isPdfUrl, sourceHref, type CitedPlace } from "../../lib/sources";
 import { DocLink } from "./doc-link";
 import { TableCols } from "./table-cols";
-import { Tag } from "./tag";
 import { MixedName } from "./name";
 
 type Groups = NonNullable<FeesSnapshot["groups"]>;
@@ -53,47 +49,6 @@ export function groupBlocks(entries: readonly GroupEntry[]): GroupBlock[] {
     const fees = FEES.filter((f) => b.entries.some((e) => e.prices.some((x) => x.fee === f)));
     const named = fees.filter((f) => b.entries.some((e) => e.prices.some((x) => x.fee === f && x.names_fund)));
     b.funds = named.length === fees.length ? "all" : named;
-  }
-  return out;
-}
-
-/**
- * The ages the priced young entries' short words print ("בגילאי 14 עד 21.5", "מגיל 14 עד 21", "מגיל 14", "עד גיל 25"): the youngest and the
- * oldest over them. An entry that is not priced (no price carries a value: the bank's advertising, D56, or a binding price not modelled) is not read. A bound one entry
- * leaves out is left out of the line too, so the line never tells someone in a group that the price is not theirs (Leumi's 18+ runs to 21
- * or the end of army service, whichever is later, which its short words do not try to say); null where an entry prints no age at all. The
- * data check holds every number of `who_short_he` to the entry's long words, so these are the documents' ages ("none
- * of them says what age counts as young").
- */
-export function youngAges(entries: readonly GroupEntry[]): { from: string | null; to: string | null; /** Some groups print a top age and others none: the line says the top age differs by group (re-check F2: "מגיל 14" read as no upper age). */ topVaries?: true } | null {
-  const young = entries.filter((e) => e.kind === "young" && e.prices.some((p) => p.value != null));
-  if (young.length === 0) return null;
-  const num = "(\\d+(?:\\.\\d+)?)";
-  let from: number | null = null, to: number | null = null, fromOpen = false, toOpen = false, someTop = false;
-  for (const e of young) {
-    const w = e.who_short_he ?? "";
-    const span = w.match(new RegExp(`(?:בגילאי|מגיל) ${num} עד (?:גיל )?${num}`));
-    const lo = span?.[1] ?? w.match(new RegExp(`מגיל ${num}`))?.[1];
-    const hi = span?.[2] ?? w.match(new RegExp(`עד גיל ${num}`))?.[1];
-    if (lo === undefined && hi === undefined) return null;
-    if (lo === undefined) fromOpen = true;
-    else from = from === null ? Number(lo) : Math.min(from, Number(lo));
-    if (hi === undefined) toOpen = true;
-    else {
-      to = to === null ? Number(hi) : Math.max(to, Number(hi));
-      someTop = true;
-    }
-  }
-  return { from: fromOpen || from === null ? null : String(from), to: toOpen || to === null ? null : String(to), ...(toOpen && someTop ? { topVaries: true as const } : {}) };
-}
-
-/** The closed line's words: each kind once (the young with their ages), and an other entry by its own short words, in the record's order. */
-export function groupLineWho(entries: readonly GroupEntry[]): string[] {
-  const out: string[] = [];
-  const ages = youngAges(entries);
-  for (const e of entries) {
-    const w = e.kind === "other" ? (e.who_short_he ?? e.name_he) : e.kind === "young" && ages ? copy.youngAges(ages.from, ages.to, ages.topVaries) : (copy.kinds[e.kind] ?? e.name_he);
-    if (!out.includes(w)) out.push(w);
   }
   return out;
 }
@@ -145,7 +100,7 @@ function SourceLinks({ entries }: { entries: readonly GroupEntry[] }) {
  * The sub-rows as a table with three heads. A sub-row of several groups gives each group its own line of who and until when, beside
  * one "what is cheaper" (one "until when" too when they all end alike). `sources`: a line under each sub-row with where its words stand
  * (a house's own page). What "names no fund" means, when a sub-row carries it, is a note under the rows, or with `headHelp` a "?" beside
- * "מה זול יותר", whose cells it explains (a house's own page; the indices page's fold keeps the note).
+ * "מה זול יותר", whose cells it explains (a house's own page).
  */
 export function GroupPriceRows({ entries, sources, className, headHelp }: { entries: readonly GroupEntry[]; sources?: boolean; className?: string; /** What "names no fund" means as a "?" beside the head of the cells that say it, instead of a note under the rows. */ headHelp?: boolean }) {
   const blocks = groupBlocks(entries);
@@ -210,41 +165,5 @@ export function GroupPriceRows({ entries, sources, className, headHelp }: { entr
       </table>
       {marked && !headHelp && <p className="text-xs text-muted-foreground max-w-measure">{copy.noFundNote}</p>}
     </div>
-  );
-}
-
-/**
- * The closed line under a house's row on a comparison: a "not in the figure" tag and who gets another price; it opens, at the person's
- * own tap, to the sub-rows and a link to the house's page, where the sources stand. Nothing in it is a figure of the ranking.
- */
-export function GroupPriceFold({ entries, house, href, open, onOpenChange, className }: { entries: readonly GroupEntry[]; /** The house's short name, for the link. */ house: string; /** The house's page, where the sources stand. */ href: string; open?: boolean; onOpenChange?: (open: boolean) => void; className?: string }) {
-  if (entries.length === 0) return null;
-  return (
-    <Disclosure
-      className={cx("text-xs", className)}
-      open={open}
-      onOpenChange={onOpenChange}
-      summaryClassName="py-1.5 text-muted-foreground"
-      labelClassName="leading-snug"
-      label={
-        <>
-          <Tag className="me-1.5">{copy.notCounted}</Tag>
-          {copy.line(groupLineWho(entries))}
-        </>
-      }
-    >
-      <div className="flex flex-col gap-2 pb-2">
-        <GroupPriceRows entries={entries} />
-        <GroupPageLink house={house} href={href} />
-      </div>
-    </Disclosure>
-  );
-}
-
-function GroupPageLink({ house, href }: { house: string; href: string }): ReactNode {
-  return (
-    <Link to={href} className="text-link hover:underline inline-flex items-center min-h-target self-start text-sm">
-      {copy.toPage(house)}
-    </Link>
   );
 }

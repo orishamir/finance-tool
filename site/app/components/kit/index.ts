@@ -59,14 +59,13 @@ export { ExposureCell, FeeNum, GemelNetLink, ShareNum, TrackFeeLines, TrackFundI
 export { CatchMark, HeldMark, HelpMark } from "./help-mark";
 export { SourcedTag } from "./sourced-tag";
 export { HouseAverageLine, HouseAverageTerm } from "./house-average";
-export { GroupPriceFold, GroupPriceRows, groupBlocks, groupLineWho, type GroupBlock, type GroupEntry } from "./group-prices";
+export { GroupPriceRows, groupBlocks, type GroupBlock, type GroupEntry } from "./group-prices";
 export { ClaimCheck, ClaimList } from "./claim-check";
 export { DocLink } from "./doc-link";
 export { TariffDate } from "./tariff-date";
 export { DateSpanText, When } from "./when";
 export { MixedName, NameLine, gershayim, keepIndexWhole, keepTitleWhole } from "./name";
 export { AlsoChanged } from "./also-changed";
-export { ClampedText } from "./clamped-text";
 export { TabStrip, panelId, tabId, tabKeys, type StripTab } from "./tab-strip";
 export { PanelHead, TabCards, type TabCard } from "./tab-cards";
 export { ChooseRow, GoRow, GroupHead, ListRow, OpenRow, RowGroup, RowList } from "./list-row";
