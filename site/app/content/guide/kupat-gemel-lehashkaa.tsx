@@ -58,6 +58,8 @@ export const content: GuideContent = {
   ),
   omitSwitchInTax: true,
   companiesOpen: true,
+  // the record's transfer route, and the self-directed provident fund, which leaves the guide list (D123) and is reached from here
+  relatedIds: ["provident-for-annuity", "ira-provident"],
   termIds: ["מסלול השקעה", "מסלול ברירת מחדל", "הרווח הריאלי", "תקופת ההנחה", "משיכה", "חברה מנהלת", "קופת גמל לקצבה", "קצבה", "עמית", "מקדם המרה", "רשות שוק ההון ביטוח וחיסכון", "העברת כספים בין מסלולי השקעה", "קופת גמל", "תשואה", "אינפלציה", "שכר נאמן", "דמי ניהול", "חשבון ניירות ערך", "דמי ניהול מהפקדה", "דוח שנתי", "החזר מס", "רשות המסים"],
   afterTax: ({ figure }) => {
     const age = figure("PEN-26", "early_retirement_age");

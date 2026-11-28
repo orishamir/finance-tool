@@ -234,25 +234,44 @@ export const search = {
 
 export const guideIndex = {
   title: "מדריך",
-  lede: "כל סוג של חיסכון והשקעה שהאתר מכסה. לכל אחד אותו מבנה, כדי שיהיה קל להשוות.",
-  group1: { title: "איפה הכסף מוחזק", line: "המוצר עצמו: חשבון בבנק, קופה או חשבון ניירות ערך" },
-  group2: { title: "במה הכסף מושקע", line: "מה שבתוך המוצר: מזומן, מק״מ, קרן כספית, אג״ח, מניות דרך מדד" },
-  // D6: the money-market funds are one entry under "במה הכסף מושקע", each kind with its page
-  fundKindsLine: "לפי סוג",
-  fundKinds: { "money-market-fund-daily": "יומית", "money-market-fund-renewable": "מתחדשת" } as Record<string, string>,
+  lede: "הסבר פשוט לכל סוג של חיסכון והשקעה שהאתר מכסה.",
+  /** The list's groups (D123), by what the reader wants to do; their order and entries are in lib/guide-list.ts. */
+  groups: {
+    soon: "כסף שצריך בקרוב",
+    salary: "חיסכון מהמשכורת",
+    own: "חיסכון שפותחים לבד",
+    market: "להשקיע בשוק ההון",
+    ideas: "מושגים שכדאי להבין קודם",
+    indices: "מדדים מוכרים",
+  },
+  /** Each entry's name and its one line. A line says only what the rule base and the glossary hold. */
+  entries: {
+    "current-account": { name: "חשבון עובר ושב", line: "מה קורה לכסף שנשאר בחשבון הבנק" },
+    deposit: { name: "פיקדון ותוכנית חיסכון", line: "כסף שמפקידים בבנק לתקופה, ומקבלים עליו ריבית" },
+    "money-market-fund": { name: "קרן כספית", line: "קרן שמשקיעה בנכסים קצרים עם סיכון נמוך, כמו מק״מ ופיקדונות" },
+    makam: { name: "מק״מ", line: "הלוואה קצרה למדינה, עד שנה" },
+    "keren-hishtalmut": { name: "קרן השתלמות", line: "חיסכון מהמשכורת שאחרי 6 שנים אפשר למשוך בלי מס הכנסה" },
+    pension: { name: "קרן פנסיה", line: "חיסכון לקצבה חודשית בפרישה, עם ביטוח למקרה מוות או נכות" },
+    "provident-for-annuity": { name: "קופת גמל לקצבה", line: "חיסכון לפרישה, בלי הביטוח שבקרן פנסיה" },
+    "kupat-gemel-lehashkaa": { name: "קופת גמל להשקעה", line: "חיסכון שמפקידים אליו בעצמכם, ואפשר למשוך ממנו מתי שרוצים" },
+    "child-savings": { name: "חיסכון לכל ילד", line: "הכסף שהביטוח הלאומי מפקיד כל חודש לילד שמקבלים עליו קצבת ילדים" },
+    "brokerage-account": { name: "חשבון ניירות ערך", line: "החשבון שבו קונים ומוכרים מניות, איגרות חוב וקרנות" },
+    funds: { name: "קרנות נאמנות וקרנות סל", line: "דרך להחזיק סל שלם של ניירות ערך בקנייה אחת" },
+    "bond-fund": { name: "קרן אג״ח", line: "קרן שמחזיקה הרבה איגרות חוב: כזו שלא נגמרת, וכזו שנגמרת בתאריך קבוע" },
+    share: { name: "מניה", line: "חלק בבעלות על חברה, ולמה המחיר שלו זז" },
+    bond: { name: "איגרת חוב", line: "הלוואה למדינה או לחברה שאפשר למכור, ולמה המחיר שלה זז עם הריבית" },
+    index: { name: "מדד", line: "מספר שמודד את השינוי בשווי של קבוצת מניות או של איגרות חוב" },
+    "investment-track": { name: "מסלול השקעה", line: "במה הכסף בקופה מושקע, ובמה המסלולים שונים זה מזה בסיכון" },
+  },
+  /** Beside an entry whose guide is not written yet. */
+  planned: "עוד לא נכתב",
   last: { title: "מה האתר עוד לא מכסה", line: "מוצרים שהאתר מכיר אבל עוד לא מסביר עד הסוף" },
-  // the purpose groups and the plain subtitles
-  purposeGroups: { short: "כסף שוטף וקצר", "tax-benefit": "חיסכון עם הטבת מס", retirement: "פרישה", children: "לילדים", "self-directed": "לבחירה עצמית", other: "עוד" } as Record<string, string>,
-  /** Products whose official name must be decoded: the card also shows the plain name the product's own record carries (names.he[1]). */
-  plainSubtitleFor: ["pension-comprehensive", "pension-general", "provident-for-annuity", "child-savings-provident"],
-  alsoCalled: "בשפה פשוטה:",
 } as const;
 
 // A guide of its own, no product id; the prose is in content/guide/limited-bond-fund.tsx
 export const limitedBondFund = {
   title: "קרן אג״ח שתקופת קיומה מוגבלת",
   lede: "קרן נאמנות שמחזיקה איגרות חוב שנגמרות בערך באותה שנה, ומתפרקת במועד שנקבע מראש. יש שקוראים לה קרן בולט, ויש שקוראים לה קרן אג״ח לפדיון.",
-  indexLine: "קרן אג״ח שנגמרת במועד שנקבע מראש, ויש שקוראים לה קרן בולט",
   searchNames: ["קרן אג״ח שתקופת קיומה מוגבלת", "קרן בולט", "קרנות בולט", "אג״ח בולט", "אג״ח לפדיון"],
   sections: [
     { id: "what", title: "מה זה" },
@@ -268,7 +287,6 @@ export const limitedBondFund = {
 export const mutualFunds = {
   title: "קרנות נאמנות",
   lede: "קרן סל, קרן מחקה פתוחה וקרן כספית הן כולן קרנות נאמנות לפי אותו חוק: מנהל קרן משקיע את הכסף, ונאמן מחזיק את הנכסים בשביל בעלי היחידות.",
-  indexLine: "מה זו קרן נאמנות, מה ההבדל בין קרן סל לקרן מחקה פתוחה, וכמה זה עולה",
   searchNames: ["קרנות נאמנות", "קרן נאמנות", "קרן סל", "קרנות סל", "קרן מחקה", "קרנות מחקות", "קרן מחקה פתוחה", "קרן פתוחה", "קרן סגורה", "ETF"],
   sections: [
     { id: "what", title: "מה זה" },

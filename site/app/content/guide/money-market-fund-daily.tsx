@@ -78,6 +78,8 @@ export const content: GuideContent = {
       </p>
     </>
   ),
+  // the renewable kind leaves the guide list (D123) and is reached from here
+  relatedIds: ["money-market-fund-renewable"],
   termIds: [
     "קרן נאמנות",
     'מק"מ',

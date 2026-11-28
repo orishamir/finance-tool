@@ -63,6 +63,8 @@ export const content: GuideContent = {
       <Ruled id={["TXK-22", "TXK-04"]}>בלי מס הכנסה, לפי קריאה של האתר</Ruled>, בכל עת: מסלול אחר, או קופה אחרת מהרשימה. <Ruled id="CS-11">לא לבנק</Ruled>. אחרי גיל הפדיון <Ruled id="CS-16">אפשר לעבור לכל קופת גמל להשקעה</Ruled>.
     </>
   ),
+  // the bank kind leaves the guide list (D123) and is reached from here
+  relatedIds: ["child-savings-bank"],
   termIds: ["חיסכון לכל ילד", "סכום החיסכון הבסיסי", "סכום החיסכון הנוסף", "מענק", "מסלול השקעה", "מסלול ברירת מחדל", "חוסכים המעדיפים סיכון מוגבר", "חברה מנהלת", "משיכה", "גיל הפדיון", "קצבה", "דמי ניהול", "מס רווחי הון", "הבטחת קרן", "רשות שוק ההון ביטוח וחיסכון", "קופת גמל להשקעה", "קופת גמל", "משיכה חלקית"],
   afterTax: ({ figure }) => {
     const niiRate = figure("TXK-20", "nii_circular_rate");
