@@ -223,6 +223,24 @@ patterns["a muted quotes box drawn by hand"] = {
   count: (s) => classStrings(s).filter((c) => { const t = c.split(/\s+/); return t.includes("bg-muted") && t.includes("rounded-md") && t.includes("p-3"); }).length,
   allowed: HAND_QUOTES_BOX,
 };
+// One word per empty state (design-system, "One word per empty state"): a figure's place with no number says the word of its state, never a
+// dash, which reads the same for every state. Left: a missing amount band of a bank's table, a company's managed money, a price line with
+// no place in its documents and a bound its kind cannot have, a stair's waiting share, a house with no fund of the kind, the house's
+// difference tile, and a product's fee range on a company's overview.
+const DASH_FOR_EMPTY: Record<string, number> = {
+    "components/company/bank-views.tsx": 1,
+    "components/company/overview.tsx": 1,
+    "components/decoder/institutions/brokerage-card.tsx": 2,
+    "components/invest/deal-account.tsx": 1,
+    "components/invest/no-fund.tsx": 2,
+    "components/invest/stairs.tsx": 2,
+    "routes/company.tsx": 1,
+};
+patterns["a dash in a figure's place"] = {
+  kit: "the word of its state, emptyWords in copy.ts (\"עוד לא נאסף\", \"עוד לא דווח\", \"אין\")",
+  count: (s) => (s.match(/>\s*—\s*<|["'`]—["'`]/g) ?? []).length,
+  allowed: DASH_FOR_EMPTY,
+};
 const scriptPatterns: Record<string, { kit: string; count: (s: string) => number; allowed: Record<string, number> }> = {
   "a media query asked by hand": {
     kit: "useMedia(query, serverValue) with MQ.md, MQ.lg or MQ.xl (lib/hooks.ts); a reduced-motion check is left to its caller",
@@ -245,6 +263,7 @@ describe("the duplicated text pieces' scans", () => {
     expect(n("a label and value row drawn by hand", '<div className="flex md:grid md:grid-cols-[14rem_1fr]"><dt>a</dt><dd>b</dd></div> <dl className="flex flex-col"><dt>c</dt></dl> <KeyValueList plain items={x} />')).toBe(1);
     expect(n("a muted quotes box drawn by hand", '<p className="text-sm bg-muted rounded-md p-3">a</p> <span className="bg-muted/50 rounded-md p-3">b</span> <PrintedQuotes quotes={q} />')).toBe(1);
     expect(n("chip", '<button className="inline-flex min-h-target rounded-[10px] bg-secondary px-3.5 text-sm">a</button> <Link className="a-chip" to="/">b</Link> <span className="rounded-[10px] border border-input">c</span> <ChoiceChips ids={x} />')).toBe(2);
+    expect(n("a dash in a figure's place", '<span className="text-muted-foreground">—</span> {x ? <Num value={x} /> : "—"} {`${a} — ${b}`} <span>{emptyWords.none}</span>')).toBe(2);
     expect(n("a media query asked by hand", 'window.matchMedia("(min-width: 64rem)"); matchMedia("(prefers-reduced-motion: reduce)"); useMedia(MQ.lg)')).toBe(1);
   });
 });
