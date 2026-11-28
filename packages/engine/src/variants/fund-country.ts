@@ -89,15 +89,21 @@ export type CountryFundTax = { kind: "none"; rule: string } | { kind: "left-out"
 
 export const COUNTRY_TAX_LEFT_OUT: Record<FundCountry, CountryFundTax> = {
   ireland: { kind: "none", rule: "TXF-66" },
-  // the subscription tax, whose rate the rule base does not hold
-  luxembourg: { kind: "left-out", taxes: [{ tax: "subscription-tax", rule: "TXF-62" }] },
+  // the subscription tax: due where no exemption applies, and an exchange-traded class is usually exempt, but whether a given fund is
+  // exempt is on a list not published (TXF-65), so the run does not count it
+  luxembourg: { kind: "left-out", taxes: [{ tax: "subscription-tax", rule: "TXF-65" }] },
   us: { kind: "not-read" },
   israel: { kind: "not-read" },
 };
 
+/** What a fund's country takes from the fund itself that the run does not count. */
+export function taxesLeftOutBy(country: FundCountry): readonly CountryTaxLeftOut[] {
+  const row = COUNTRY_TAX_LEFT_OUT[country];
+  return row.kind === "left-out" ? row.taxes : [];
+}
+
 /** What the country of a fund of this domicile takes from the fund itself that the run does not count; none for a country without rules. */
 export function countryTaxLeftOut(domicile: string): readonly CountryTaxLeftOut[] {
   const c = fundCountryOf(domicile);
-  const row = c ? COUNTRY_TAX_LEFT_OUT[c] : null;
-  return row?.kind === "left-out" ? row.taxes : [];
+  return c ? taxesLeftOutBy(c) : [];
 }

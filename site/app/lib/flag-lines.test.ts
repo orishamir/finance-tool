@@ -37,6 +37,12 @@ describe("each line says what its rule says", () => {
     expect(flags["TXF-22"]).not.toContain("30 באפריל");
   });
 
+  it("TXF-65: Luxembourg's subscription tax is not counted, at its general rate where no exemption applies, read from the rule", () => {
+    expect(flags["TXF-65"]).toContain("{TXF-65:general_rate}");
+    expect(flags["TXF-65"]).toContain("פטור");
+    expect(flags["TXF-65"]).toContain("לא כולל");
+  });
+
   it("G-03 names commuting the part above the minimum annuity (PEN-28)", () => {
     expect(flags["G-03"]).toContain("סכום הקצבה המזערי");
     expect(flags["G-03"]).toContain("להוון");

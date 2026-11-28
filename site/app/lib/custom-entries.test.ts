@@ -378,13 +378,17 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     }
   });
 
-  it("a Luxembourg fund says that its subscription tax is not counted, and an Irish one does not (TXF-62)", () => {
+  it("a Luxembourg fund says that its subscription tax is not counted, on its label resting on TXF-65 and on its figure's flag; an Irish one says neither", () => {
     for (const payout of ["accumulating", "distributing"] as const) {
       const paying = payout === "distributing" ? { yield: 1.2, perYear: 4 as const } : {};
-      const lu = ids(fundFromDraft({ ...abroadDraft, country: "LU", payout, ...paying }, `custom-fund-lu-${payout}`, "index-sp500", t));
-      expect(lu, payout).toContain("tax-fund-own");
-      const ie = ids(fundFromDraft({ ...abroadDraft, country: "IE", payout, ...paying }, `custom-fund-ie-${payout}`, "index-sp500", t));
-      expect(ie, payout).not.toContain("tax-fund-own");
+      const luFund = fundFromDraft({ ...abroadDraft, country: "LU", tracking: "physical", payout, ...paying }, `custom-fund-lu-${payout}`, "index-sp500", t);
+      const luRec = must(withCustomEntries(bundle, [luFund]).funds.at(-1), "the Luxembourg fund's record");
+      const own = fundLabels(luRec, sp, optionOfFund(luRec, sp.exposure ?? undefined), gapListFor(bundle, luRec)).find((l) => l.id === "tax-fund-own");
+      expect(own, payout).toMatchObject({ text: invest.countryTaxes["subscription-tax"].label.text, rests: { rules: ["TXF-65"] } });
+      expect(must(priceOf(luFund).best, "the Luxembourg fund's best house").value.flags, payout).toContain("TXF-65");
+      const ieFund = fundFromDraft({ ...abroadDraft, country: "IE", tracking: "physical", payout, ...paying }, `custom-fund-ie-${payout}`, "index-sp500", t);
+      expect(ids(ieFund), payout).not.toContain("tax-fund-own");
+      expect(must(priceOf(ieFund).best, "the Irish fund's best house").value.flags ?? [], payout).not.toContain("TXF-65");
     }
   });
 

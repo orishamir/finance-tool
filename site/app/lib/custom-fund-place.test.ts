@@ -11,7 +11,7 @@ import type { CustomIndex } from "./invest";
 import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, refOfCustom, typedGapList, type FundWay, type IndexRef, type WayPrice } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, label, labelDefs } from "./labels";
 import { invest as copy, numbers } from "../copy";
-import { panelStateOf } from "../components/invest/custom-entries";
+import { panelStateOf, statusWords } from "../components/invest/custom-entries";
 import { allFunds, labelsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
 import { PairLists } from "../components/invest/lists";
 import { LabelSheetHost } from "../components/kit";
@@ -434,7 +434,7 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(s.without).not.toContain(copy.customEntries.needs.without.dividendTax);
   });
 
-  it("a Luxembourg fund, which pays out or not, is priced without the tax on the fund itself, and the status names it; an Irish one has no such item (TXF-62)", () => {
+  it("a Luxembourg fund, which pays out or not, is priced without its subscription tax, and the status names it, in full and in a phone's bar; an Irish one has no such item (TXF-65)", () => {
     const w = copy.countryTaxes["subscription-tax"];
     for (const more of [{}, { payout: "distributing" as const, yield: 1.2, perYear: 4 as const }]) {
       const lu = stateOf(draftOf("europe-usd", "LU", { tracking: "physical", ...more }));
@@ -442,6 +442,8 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
       expect(lu.needs.find((x) => x.id === "country")?.state).toBe("done");
       expect(lu.status).toBe("left-out");
       expect(lu.without).toContain(w.without);
+      // a phone's bar names it, where it would say only that what was not entered is left out
+      expect(statusWords(lu.status, lu.without, lu.needs).short).toBe(w.short);
       expect(stateOf(draftOf("europe-usd", "IE", { tracking: "physical", ...more })).needs.find((x) => x.id === "subscription-tax")).toBeUndefined();
     }
   });
