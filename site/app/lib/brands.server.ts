@@ -119,6 +119,8 @@ export interface BrandFundGroup {
 }
 
 const indexWordAtStart = new RegExp(`^${brandsCopy.funds.indexWord}\\s+`);
+/** An index's name without the word "מדד" it starts with, for a place whose heading already says it is an index. */
+export const withoutIndexWord = (name: string): string => name.replace(indexWordAtStart, "");
 
 export function brandFunds(brand: Brand): BrandFundGroup[] {
   if (brand.fundManagers.length === 0) return [];
@@ -144,7 +146,7 @@ function fundRow(rec: FundRecord, exposure: ExposureRecord | null, list: GapList
   const index = exposure && exposure.id.startsWith("index-") ? exposure : null;
   // the column's head carries the word "index", so the cell holds the index's name without it
   const follows: BrandFundRow["follows"] = index
-    ? { kind: "index", name: (index.names.he[0] ?? index.id).replace(indexWordAtStart, ""), href: exposurePath(index.id) }
+    ? { kind: "index", name: withoutIndexWord(index.names.he[0] ?? index.id), href: exposurePath(index.id) }
     : kind === "money-market"
       ? rec.legal_form.includes("מתחדשת")
         ? { kind: "money-market", name: brandsCopy.funds.moneyMarketKinds.renewable, href: "/guide/money-market-fund-renewable" }
