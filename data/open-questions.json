@@ -518,7 +518,10 @@
   },
   {
     "id": "ETF OQ24",
-    "status": "open"
+    "status": "narrowed",
+    "answered_by": [
+      "TXF-53"
+    ]
   },
   {
     "id": "ETF OQ25",
@@ -2116,7 +2119,10 @@
   },
   {
     "id": "TXF OQ31",
-    "status": "open"
+    "status": "narrowed",
+    "answered_by": [
+      "TXF-53"
+    ]
   },
   {
     "id": "TXF OQ32",

@@ -1,0 +1,79 @@
+{
+  "id": "ETF-126",
+  "title": "S&P Dow Jones Indices' net return indices deduct the maximum withholding rate of each company's country, with no treaty reduction: 30% on a US company's dividend",
+  "title_he": "מדדי הנטו של S&P מנכים את השיעור המלא של מדינת החברה, בלי אמנה",
+  "text_he": "גרסת הנטו של מדדי S&P משקיעה מחדש כל דיבידנד רגיל אחרי ניכוי מס בשיעור הגבוה ביותר שמדינת החברה גובה ממשקיע מוסדי זר, בלי הקלה של אמנת מס. על דיבידנד של חברה אמריקנית זה {ETF-126:us}, השיעור שארצות הברית גובה מזר, לפי קריאת האתר. קרן שמשלמת פחות מזה מקדימה את מדד הנטו בהפרש.",
+  "figure_names_he": {
+    "us": "ניכוי מדד הנטו של S&P על דיבידנד אמריקני"
+  },
+  "strength": "institution",
+  "dimensions": [
+    "foreign-withholding-domicile"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-11-28",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-28",
+  "figures": {
+    "us": {
+      "value": 30,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.irs.gov/publications/p515",
+        "title": "IRS, Publication 515 (2026), Withholding of Tax on Nonresident Aliens and Foreign Entities",
+        "publisher": "US Internal Revenue Service",
+        "strength": "primary",
+        "locator": "Withholding of Tax",
+        "quote": "Most types of U.S. source income received by a foreign person are subject to U.S. tax of 30%"
+      },
+      "checked": "2026-11-28",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in law",
+      "rule_ids": [
+        "ETF-126",
+        "TXF-53"
+      ],
+      "state": "sourced",
+      "notes": "S&P's net-index withholding for a US company, the deduction τ of method F-133: S&P applies the maximum rate with no treaty reduction (ETF-126), and the US maximum on a foreign person is TXF-53's 30%. The figure is TXF-53's applied through S&P's statement, the method's reading; S&P's methodology prints no rate."
+    }
+  },
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "sp-dji",
+      "name_he": "S&P Dow Jones Indices"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.irs.gov/publications/p515#:~:text=Most%20types%20of%20U.S.%20source%20income%20received%20by%20a%20foreign%20person%20are%20subject%20to%20U.S.%20tax%20of%2030%25",
+      "title": "Publication 515 (2026), Withholding of Tax on Nonresident Aliens and Foreign Entities",
+      "publisher": "IRS",
+      "publisher_he": "רשות המס האמריקאית (IRS)",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "quote": "Most types of U.S. source income received by a foreign person are subject to U.S. tax of 30%",
+      "checked": "2026-11-06",
+      "qualifier": "(library 60f3b61756cf9e9c)"
+    },
+    {
+      "url": "https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-equity-indices-policies-practices.pdf#page=25",
+      "title": "S&P Dow Jones Indices, \"Equity Indices Policies & Practices Methodology\", August 2026",
+      "publisher": "S&P Dow Jones Indices",
+      "publisher_he": "S&P Dow Jones Indices",
+      "kind": "other",
+      "strength": "institution",
+      "locator": "file p.25",
+      "locator_he": "עמוד הקובץ 25",
+      "page": 25,
+      "quote": "S&P DJI applies the maximum withholding tax rates, without any tax treaty reductions",
+      "checked": "2026-11-28",
+      "note": "(index provider's own document; read in the founder's Chrome; spglobal.com answers 403 to scripts; no copy in the library)"
+    }
+  ],
+  "derived_from": [
+    "TXF-53"
+  ]
+}
