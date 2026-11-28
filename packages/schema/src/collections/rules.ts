@@ -3,6 +3,7 @@ import { z } from "zod";
 import { citedPlace, isoDate, source, textFragment, valueObject } from "../value.ts";
 import { ruleScope, scopeInstitution } from "../scope.ts";
 import { openQuestionId } from "./open-questions.ts";
+import { sourceKind } from "./sources.ts";
 
 /** A rule figure: its source names its place in the document (`citedPlace`), so the source's title names the document alone. */
 const figureValue = valueObject.safeExtend({ source: source.extend(citedPlace) });
@@ -52,7 +53,7 @@ export const ruleSource = z.object({
   /** English, from data/sources/publishers.json by host (fallback: the host). */
   publisher: z.string().min(1),
   publisher_he: z.string().min(1).optional(),
-  kind: z.enum(["law", "regulation", "circular", "regulator_page", "official_pdf", "exchange_rules", "institution_doc", "article", "dataset", "form", "other"]),
+  kind: sourceKind,
   strength: sourceStrength,
   /** Raw, as written: "s. 3(ה4)(3)", "reg. 2(א)(7)", "pp. 27–30". */
   locator: z.string().optional(),
