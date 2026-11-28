@@ -462,6 +462,9 @@ export const QUALIFIER_STANDING: readonly { match: RegExp; standing: SourceStand
   { match: /\bdraft\b/, standing: "draft" },
   { match: /^\((?:superseded|historical|history)\b|\bits rates are historical\b|^\(contrary, before Amendment \d+\)$|^\(text before the \d{4} amendments\b/, standing: "superseded" },
   { match: /\bforeign (?:regulator|central bank|law|tax authority|statutory body)\b|^\(EU law\)$/, standing: "foreign-view" },
+  // a foreign tax authority's own texts named by the body: Luxembourg's direct-tax administration's synthesised treaty text, and the
+  // office that collects its subscription tax
+  { match: /^\(the tax administration's synthesised text\b|^\(the Administration de l'enregistrement, des domaines et de la TVA\b/, standing: "foreign-view" },
   {
     match:
       /^\(library\b|^\((?:read|recorded only|fetched again)\b|^\((?:gazette )?page image\)$|^\(gov\.il copy\)$|^\(the gov\.il copy\b|^\(court ruling, read in Chrome\b/,
@@ -545,8 +548,8 @@ export function shareDocumentStanding(sources: ExtractedSource[]): void {
 
 // ---------------------------------------------------------------- ditto titles
 
-/** A title that is only a place in a document ("s.2", "file p.15", "pp.94-96"). */
-const BARE_PLACE = /^(?:file\s+)?(?:pp?|ss?|regs?)\.\s*[\dא-ת(][^,]*$/i;
+/** A title that is only a place in a document ("s.2", "file p.15", "pp.94-96"), or a page with a named part of it ("p.47, appendix VI"). */
+const BARE_PLACE = /^(?:file\s+)?(?:pp?|ss?|regs?)\.\s*[\dא-ת(][^,]*(?:,\s*(?:appendix|annex|schedule|table|chapter|part|footnote|note)\s+[^,]+)*$/i;
 /** A title that points back to the link before it, after an optional place: "same rules, …", "s.62, same gazette", "אותן תקנות". */
 const DITTO = /^((?:(?:file\s+)?(?:pp?|ss?|regs?)\.\s*[^,]*,\s*)?)((?:the\s+)?same\s+[^,]+|ibid\.?|(?:אותו|אותה|אותם|אותן)\s+[^,]+|[^,\s]+\s+(?:האלה|האלו))(.*)$/i;
 
