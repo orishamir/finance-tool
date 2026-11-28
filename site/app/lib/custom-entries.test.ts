@@ -390,8 +390,8 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     const swapped = priceOf(fundFromDraft({ ...abroadDraft, payout: "accumulating", country: "IE", tracking: "swap" }, "custom-fund-swapped", "index-sp500", t));
     const tax = (held.best!.value.computed_from!.inputs as Record<string, SiteValue>)[words.insideTax];
     expect(tax?.computed_from?.formula).toBe("F-107");
-    // the swap fund, whose swap's deduction on the S&P 500 is not known, runs at 0 to the US's own 30% (TXF-53), the same cautious end as
-    // the fund that holds the shares: it is never ranked better for saying less (F-107)
+    // the swap fund, read as paying S&P's net index, is charged its deduction D = 30% × y (F-133 (a), ETF-126 on the site's reading), the
+    // cautious end of the fund that holds the shares (the US's own 30%, TXF-53): it is never ranked better for saying less (F-107)
     const swappedBest = must(swapped.best, "the swap fund's best house");
     const swapTax = (must(swappedBest.value.computed_from, "its working").inputs as Record<string, SiteValue>)[words.insideTax];
     expect(swapTax?.value).toBe(tax?.value);
