@@ -23,7 +23,7 @@ import { useHydrated } from "../lib/hooks";
 
 // ---------------------------------------------------------------- context
 
-export type Item = { kind: "value"; value: SiteValue; /** The figure was shown with two decimals (a table cell, or near a threshold): the sheet shows the same digits. */ exact?: boolean; /** The word a value that is not a number was shown as ("אין", "עוד לא דווח", "לא צמוד"): the sheet heads with the same word. */ display?: string; /** The rules the place the figure was opened from already opens (`opensAround`): its sheet leaves their chips out. */ shown?: readonly string[]; /** The rule figure it is (`FigureKey`): that rule's card, opened from its sheet, marks the figure's row. */ figure?: FigureKey } | { kind: "rule"; id: string; /** The figure of the rule the card was opened from (a figure's sheet): its row is marked and scrolled to. */ figure?: string } | { kind: "rules"; ids: readonly string[]; /** What the list backs: the fact it closes, under the sheet's title. */ name?: string } | { kind: "term"; id: string } | { kind: "terms"; ids: readonly string[]; /** What the terms make up (a column's head): the sheet's title. */ name: string; /** One line under the title, before the terms; with no terms, the sheet's whole text (a "?" with a text of its own). */ lead?: string; /** After the line: the chip of the rules it rests on (a "?" with a sentence of its own and its rules). */ rules?: readonly string[]; /** After the lead: sentences of the sheet's own, each with what it is about and the document it rests on (why an account sells no fund on an index, a sentence and a source for each kind of fund). */ parts?: readonly SheetPart[] } | { kind: "catch"; value: SiteValue; /** What its "?" says, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; /** As a value's: the figure was shown with two decimals. */ exact?: boolean; /** As a value's: the word a value that is not a number was shown as. */ display?: string } | { kind: "list-catch"; /** What the figures are (a column's head): the sheet's title. */ name: string; scope: "column" | "list"; /** The catches every figure there carries (`sharedCatches`). */ catches: readonly Catch[] } | { kind: "obliged"; value: SiteValue; /** Its catches, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; exact?: boolean; display?: string } | { kind: "question"; id: string } | { kind: "proof"; id: string } | { kind: "proofs"; ids: readonly string[] };
+export type Item = { kind: "value"; value: SiteValue; /** The figure was shown with two decimals (a table cell, or near a threshold): the sheet shows the same digits. */ exact?: boolean; /** The word a value that is not a number was shown as ("אין", "עוד לא דווח", "לא צמוד"): the sheet heads with the same word. */ display?: string; /** The rules the place the figure was opened from already opens (`opensAround`): its sheet leaves their chips out. */ shown?: readonly string[]; /** The rule figure it is (`FigureKey`): that rule's card, opened from its sheet, marks the figure's row. */ figure?: FigureKey } | { kind: "rule"; id: string; /** The figure of the rule the card was opened from (a figure's sheet): its row is marked and scrolled to. */ figure?: string } | { kind: "rules"; ids: readonly string[]; /** What the list backs: the fact it closes, under the sheet's title. */ name?: string } | { kind: "term"; id: string } | { kind: "terms"; ids: readonly string[]; /** What the terms make up (a column's head): the sheet's title. */ name: string; /** One line under the title, before the terms; with no terms, the sheet's whole text (a "?" with a text of its own). */ lead?: string; /** After the line: the chip of the rules it rests on (a "?" with a sentence of its own and its rules). */ rules?: readonly string[]; /** After the lead: sentences of the sheet's own, each with what it is about and the document it rests on (why an account sells no fund on an index, a sentence and a source for each kind of fund). */ parts?: readonly SheetPart[] } | { kind: "catch"; value: SiteValue; /** What its "?" says, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; /** As a value's: the figure was shown with two decimals. */ exact?: boolean; /** As a value's: the word a value that is not a number was shown as. */ display?: string } | { kind: "list-catch"; /** What the figures are (a column's head): the sheet's title. */ name: string; scope: "column" | "list"; /** The catches two or more figures there carry (`repeatedCatches`). */ catches: readonly Catch[]; /** For each catch, the names of the figures that carry it, or null where every figure there does. */ of: readonly (readonly string[] | null)[] } | { kind: "obliged"; value: SiteValue; /** Its catches, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; exact?: boolean; display?: string } | { kind: "question"; id: string } | { kind: "proof"; id: string } | { kind: "proofs"; ids: readonly string[] };
 
 /** A figure of a rule record, by the rule and the figure's key in its `figures`: the row its card marks when opened from the figure. */
 export interface FigureKey {
@@ -464,15 +464,47 @@ function catchParts(catches: readonly Catch[], keep: (part: string) => boolean):
 }
 
 /**
- * The catches every one of several figures carries (each figure's `catchesOf`), to say once for them all: a list, a table's column or a set
- * of rows (`CatchesSaid`, `ListCatchMark`). None for fewer than two figures, whose own "?" says as much.
+ * The catches two or more of several figures carry (each figure's `catchesOf`), to say once for them all, by one caution "?" at the head of
+ * their view, list or column (`ListCatchMark`), and to leave out of each figure's own "?" (`CatchesSaid`); a catch only one figure carries
+ * stays on that figure. A part may hold for some of the figures and not all, so each catch keeps the figures that carry it (`of`, their
+ * places in `each`), or null where every figure does; the parts the same figures carry go together, those more figures carry first.
  */
-export function sharedCatches(each: readonly (readonly Catch[])[]): Catch[] {
-  const [first, ...rest] = each;
-  if (!first || rest.length === 0) return [];
-  const sets = rest.map((cs) => new Set(cs.flatMap(partsOf)));
-  return catchParts(first, (part) => sets.every((set) => set.has(part)));
+export function repeatedCatches(each: readonly (readonly Catch[])[]): { catches: Catch[]; of: (number[] | null)[] } {
+  const carriers = new Map<string, number[]>();
+  each.forEach((cs, i) => {
+    for (const part of new Set(cs.flatMap(partsOf))) carriers.set(part, [...(carriers.get(part) ?? []), i]);
+  });
+  // each set of figures that carries a part, by its first figure: the parts of a set are read from that figure's own catches
+  const groups = new Map<string, { who: number[]; first: number; from: readonly Catch[] }>();
+  for (const who of carriers.values()) {
+    const [first, second] = who;
+    const from = first === undefined ? undefined : each[first];
+    if (second !== undefined && from) groups.set(who.join(" "), { who, first, from });
+  }
+  const ordered = [...groups.entries()].sort(([, x], [, y]) => y.who.length - x.who.length || x.first - y.first);
+  const catches: Catch[] = [];
+  const of: (number[] | null)[] = [];
+  for (const [key, { who, from }] of ordered)
+    for (const c of catchParts(from, (part) => carriers.get(part)?.join(" ") === key)) {
+      catches.push(c);
+      of.push(who.length === each.length ? null : who);
+    }
+  return { catches, of };
 }
+
+/** A figure of a view, a list or a column (`useViewCatches`): its value, or its value with its size and the words that name it there. */
+export type ViewFigure = SiteValue | null | undefined | false | { value: SiteValue | null | undefined | false; figure?: boolean; name?: string };
+
+/**
+ * What several figures say once (`repeatedCatches`): the catches, and for each the figures that carry it, by their names there (a row's
+ * name, else the figure as written), or null where every figure there does.
+ */
+export interface ViewCatches {
+  catches: readonly Catch[];
+  of: readonly (readonly string[] | null)[];
+}
+
+export const NO_VIEW_CATCHES: ViewCatches = { catches: [], of: [] };
 
 /**
  * The figures inside leave out of their own "?" the catches said once around them, in the head of their column or above their list
@@ -482,6 +514,11 @@ export function CatchesSaid({ catches, children }: { catches: readonly Catch[]; 
   const outer = useContext(CatchesSaidCtx);
   const said = useMemo(() => (catches.length === 0 ? outer : new Set([...outer, ...catches.flatMap(partsOf)])), [outer, catches]);
   return <CatchesSaidCtx.Provider value={said}>{children}</CatchesSaidCtx.Provider>;
+}
+
+/** A place inside a `CatchesSaid` of `catches`, for a figure whose catches are counted before it is drawn there (the room a "?" takes). */
+export function saidAround(place: CatchPlace, catches: readonly Catch[]): CatchPlace {
+  return catches.length === 0 ? place : { ...place, said: new Set([...(place.said ?? []), ...catches.flatMap(partsOf)]) };
 }
 
 /** What decides a figure's catches beyond the figure: the page's date, its size, the notices around it that already say a catch, and how the page shows a figure (`onPage`). */
@@ -510,55 +547,68 @@ export function useCatchPlace(): (figure: boolean) => CatchPlace {
 }
 
 /**
- * The catches several figures share where they stand (`sharedCatches` over each one's `catchesOf`): for a list to say once, in its column's
- * head or above it (`ListCatchMark`), and to leave out of each figure's own "?" (`CatchesSaid`). Only calculated figures count; a list of
- * fewer than two has none to share.
+ * The catches two or more figures of one view, list or column carry where they stand (`repeatedCatches` over each one's `catchesOf`): for it
+ * to say once (`ListCatchMark`) and to leave out of each figure's own "?" (`CatchesSaid`). Only calculated figures count, each once however
+ * many times the view shows it; `figure`: every one of them is at figure size; `around`: the catches a view around them says already, which
+ * they leave out (`CatchesSaid` of a view that holds this one).
  */
-export function useSharedCatches(): (values: readonly (SiteValue | null | undefined | false)[], figure?: boolean) => Catch[] {
+export function useViewCatches(): (figures: readonly ViewFigure[], figure?: boolean, around?: readonly Catch[]) => ViewCatches {
   const placeAt = useCatchPlace();
-  return (values, figure = false) => {
-    const place = placeAt(figure);
-    return sharedCatches(values.filter((v): v is SiteValue => !!v && v.state === "computed").map((v) => catchesOf(place.onPage(v), place)));
+  return (figures, figure = false, around = []) => {
+    const seen = new Set<SiteValue>();
+    const each: { v: SiteValue; figure: boolean; name: string }[] = [];
+    for (const f of figures) {
+      const entry = !f ? null : "state" in f ? { value: f } : f;
+      const v = entry?.value;
+      if (!entry || !v || v.state !== "computed" || seen.has(v)) continue;
+      seen.add(v);
+      each.push({ v, figure: figure || !!entry.figure, name: entry.name ?? formatValue(v.value, v.unit, "computed", isParameter(v)) });
+    }
+    const { catches, of } = repeatedCatches(
+      each.map(({ v, figure: big }) => {
+        const place = saidAround(placeAt(big), around);
+        return catchesOf(place.onPage(v), place);
+      }),
+    );
+    // two figures written the same (a headline and its readout) are named once
+    return { catches, of: of.map((who) => who && [...new Set(who.flatMap((i) => each[i]?.name ?? []))]) };
   };
 }
 
 /**
  * The catches a figure carries (`Catch`), in the order its sheet says them, less those said once around it (`CatchPlace.said`). A plain
- * difference or sum (`SiteValue.plain`) is its inputs and nothing else: it carries only a catch none of its inputs carries, since each input
- * shows its own where it stands (`sheetFlags`, `sheetReadings`, and the same for its doubt, weakness, open rule and staleness).
+ * difference, sum or ratio of figures on the page (`SiteValue.plain`: `differenceOf`, `sumOf`, `ratioOf`) carries none: it is arithmetic on
+ * figures the reader sees, so each of its catches is an input's, said where that input stands or once for the view around them.
  */
 export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
+  if (v.plain) return [];
   const inputs = Object.entries((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).map(([k, x]) => [k, place.onPage(x)] as const);
-  const carried = (has: (x: SiteValue) => boolean) => !!v.plain && inputs.some(([, x]) => has(x));
   const out: Catch[] = [];
   const from = place.aheadSaid ? null : startsAfter(v, place.today);
   if (from) out.push({ kind: "ahead", from });
-  if (v.doubt && !(v.plain && v.doubtFrom?.length)) out.push({ kind: "doubt", doubt: v.doubt, rules: v.doubtRules ?? [], ...(v.doubtFrom ? { from: v.doubtFrom } : {}) });
+  if (v.doubt) out.push({ kind: "doubt", doubt: v.doubt, rules: v.doubtRules ?? [], ...(v.doubtFrom ? { from: v.doubtFrom } : {}) });
   if (v.caveat) out.push({ kind: "caveat", text: v.caveat });
   const strength = strengthOf(v);
-  if (isWeak(v) && (strength === "secondary" || (strength === "institution" && place.figure)) && !carried(isWeak)) out.push({ kind: "weak", strength, inputs: inputs.filter(([, x]) => isWeak(x)) });
-  if ((strength === "open" || isOpenValue(v)) && !carried((x) => strengthOf(x) === "open")) out.push({ kind: "open" });
-  if (v.stale && !place.staleSaid && !carried((x) => !!x.stale)) out.push({ kind: "stale", stale: v.stale });
+  if (isWeak(v) && (strength === "secondary" || (strength === "institution" && place.figure))) out.push({ kind: "weak", strength, inputs: inputs.filter(([, x]) => isWeak(x)) });
+  if (strength === "open" || isOpenValue(v)) out.push({ kind: "open" });
+  if (v.stale && !place.staleSaid) out.push({ kind: "stale", stale: v.stale });
   const flags = sheetFlags(v);
   if (flags.length > 0) out.push({ kind: "flags", codes: flags });
   const rules = [...new Set(sheetReadings(v).map((l) => l.ruleId))];
   if (rules.length > 0) out.push({ kind: "reading", rules });
-  // a plain difference or sum leaves out a statement one of its inputs carries: that input's own "?" names it
-  const carriedStatement = (st: FundStatement) => !!v.plain && inputs.some(([, x]) => (x.statements ?? []).some((y) => statementKey(y) === statementKey(st)));
-  const statements = (v.statements ?? []).filter((st) => !carriedStatement(st));
-  if (statements.length > 0) out.push({ kind: "statements", statements });
+  if (v.statements?.length) out.push({ kind: "statements", statements: v.statements });
   const said = place.said;
   return said && said.size > 0 ? catchParts(out, (part) => !said.has(part)) : out;
 }
 
 /**
- * The caution "?" that says once the catches every figure of a list carries (`useSharedCatches`): in the head of their column, as a column's
- * shared mark stands in its head (D60), or after the words above a list that has no head. It opens their sheet, under `name`, what the
- * figures are; nothing where they share none. The figures inside its `CatchesSaid` leave them out of their own "?".
+ * The caution "?" that says once the catches several figures carry (`useViewCatches`): in the head of their column, as a column's shared
+ * mark stands in its head (D60), or after the words that head a view or a list. It opens their sheet, under `name`, what the figures are,
+ * each catch with the figures it holds for; nothing where they share none. The figures inside its `CatchesSaid` leave them out of their own "?".
  */
-export function ListCatchMark({ catches, name, scope, className }: { catches: readonly Catch[]; name: string; /** Where the figures stand: a table's column, or a list or a set of lines. */ scope: "column" | "list"; className?: string }) {
-  if (catches.length === 0) return null;
-  return <CatchMark about={name} item={{ kind: "list-catch", name, scope, catches }} className={className} />;
+export function ListCatchMark({ said, name, scope, className }: { said: ViewCatches; name: string; /** Where the figures stand: a table's column, or a view, a list or a set of lines. */ scope: "column" | "list"; className?: string }) {
+  if (said.catches.length === 0) return null;
+  return <CatchMark about={name} item={{ kind: "list-catch", name, scope, catches: said.catches, of: said.of }} className={className} />;
 }
 
 /**

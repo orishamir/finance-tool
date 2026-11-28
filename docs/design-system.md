@@ -404,15 +404,19 @@ Called for by the standing rule "every number traces to a source", D3, D7, D10, 
   a variable rate taken as it stands today, or a fund report that prints only the positive variable fees; a field of its own, never `notes`,
   which also holds English working notes and a source's attribution, and never carried to a figure worked out from it); a secondary source,
   or at figure size a company's document out of its own context (in a line or a cell each such input says its own source); an open rule;
-  staleness a notice around it does not already say (`StaleSaid`); an engine flag; the site's own reading of a rule. A plain difference or
-  sum (`SiteValue.plain`) carries only a catch none of its inputs carries: each input shows its own where it stands. A figure's definition
-  (what it is, how it is counted) is no catch: it waits for the step-by-step explanation of a page's main result.
-- **A catch every figure of a list carries is said once** (`useSharedCatches`, `CatchesSaid`, `ListCatchMark`). Where every calculated
-  figure of a table's column, a list's figure column or a set of lines carries the same catch, one caution "?" says it: in the column's head,
-  as a column's shared mark stands in its head (D60), or after the words above a set of lines that has no head (the receipt's title, the
-  account's charges). The figures inside leave it out of their own "?", and one left with no catch has none. A flag and a rule read are each
-  shared alone, so a flag some rows carry stays on those rows. A list of one shares nothing. The kit's `ChartTable` does it for a column given
-  its `figures`; a list builds its figures' catches with `useSharedCatches` and wraps its rows in `CatchesSaid`. No sheet inherits it.
+  staleness a notice around it does not already say (`StaleSaid`); an engine flag; the site's own reading of a rule. A plain difference,
+  sum or multiple of figures in sight (`SiteValue.plain`: `differenceOf`, `sumOf`, `ratioOf`) carries none: it is arithmetic the reader can
+  see, and its catches are its inputs', said where they stand. A figure's definition (what it is, how it is counted) is no catch: it waits
+  for the step-by-step explanation of a page's main result.
+- **A catch two or more figures of one view carry is said once** (`useViewCatches`, `CatchesSaid`, `ListCatchMark`). Where two or more
+  calculated figures of a view (a guide's visual: its cards, its chart and the lines under it), a table's column, a list's figure column or
+  a set of lines carry the same catch, one caution "?" says it: after the view's title (a guide visual's question, `SigView`), in the
+  column's head, as a column's shared mark stands in its head (D60), or after the words above a set of lines (the receipt's title, the
+  account's charges). Its sheet says each catch under the figures it holds for, by their names there (a row's account, a line's name) or as
+  they are written, or that it holds for all of them. The figures inside leave it out of their own "?", and one left with no catch has none.
+  A flag and a rule read are each a catch of their own, so a flag only one figure carries stays on it. One figure shares nothing. The kit's
+  `ChartTable` does it for a column given its `figures`; a view or a list builds its figures' catches with `useViewCatches`, each figure once,
+  and wraps them in `CatchesSaid`. No sheet inherits it.
 - **A figure whose source's terms require a line beside it** (`SiteValue.obligation`, the ECB's attribution of its exchange rates) is not
   plain, whatever its state: it draws as a sourced figure does, the solid grey line, with a sourced figure's clock or caution icon for a
   catch, and opens its sheet (below). This follows from `obligation` alone.
@@ -883,7 +887,7 @@ in the kit fits is added to the kit.
   terms are the bank's.
 - `HelpMark`: a "?" beside a head or a label, only where its card says what the label leaves out; `tone="caution"` where what it opens
   holds a catch about the figure, `note` ("!") where it opens a fact added to the figure rather than the label's meaning.
-- `CatchMark`: the caution "?" after a computed figure that carries a catch, drawn by `Num` only (3.2); it opens the figure's catch sheet. The same mark says once what every figure of a list carries (`ListCatchMark`, 3.2), in a column's head or after the words above the list.
+- `CatchMark`: the caution "?" after a computed figure that carries a catch, drawn by `Num` only (3.2); it opens the figure's catch sheet. The same mark says once what two or more figures of a view, a list or a column carry (`ListCatchMark`, 3.2), after the view's title, in a column's head or after the words above the list.
 - `MixedName`: every fund, house or manager name, and every document title or other text from the data, inside Hebrew text (`DocLink`
   draws a title with it); a plain `<bdi>` takes its direction from the first letter and is right only for a name known to be Latin or a
   number (a ratchet, and the layout check's `direction` check on the built pages).

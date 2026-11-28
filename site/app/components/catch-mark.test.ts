@@ -1,17 +1,17 @@
 // A calculated figure is plain text that opens nothing; only a catch it carries shows, as a caution "?" after it, and that "?" opens a
-// sheet that says the catch and nothing else (docs/design-system.md 3.2). A plain difference or sum carries only a catch none of its
-// inputs carries. A catch every figure of a list carries is said once, in its head; a figure's own caveat is a catch; a figure whose source's
-// terms require a line beside it keeps a way to its source, which says that line.
+// sheet that says the catch and nothing else (docs/design-system.md 3.2). A plain difference, sum or multiple of figures in sight carries
+// none. A catch two or more figures of a view, a list or a column carry is said once, at its head; a figure's own caveat is a catch; a
+// figure whose source's terms require a line beside it keeps a way to its source, which says that line.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { flags, help, numbers, provenance, strength } from "../copy";
-import { computed, differenceOf, sumOf, type SiteValue } from "../lib/value";
+import { computed, differenceOf, ratioOf, sumOf, type SiteValue } from "../lib/value";
 import { nisPer, type FxSnapshot } from "../lib/fx";
 import { interestOn, type DbOffer } from "../lib/deposit-browser";
 import { depositBrowser } from "../copy";
-import { CatchesSaid, ListCatchMark, Num, ProvenanceProvider, catchesOf, sharedCatches, type CatchPlace } from "./provenance";
+import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, ProvenanceProvider, catchesOf, repeatedCatches, type CatchPlace } from "./provenance";
 import { CatchSheet, SheetContent } from "./provenance-sheets";
 import { ChartTable } from "./kit";
 import type { TaxIndexStatement } from "@finance-tool/engine";
@@ -60,14 +60,16 @@ describe("a calculated figure's catches", () => {
     expect(kinds(v)).toEqual(["stale"]);
     expect(kinds(v, { staleSaid: true })).toEqual([]);
   });
-  it("on a plain difference or sum, only what none of its inputs carries", () => {
+  it("are none on a plain difference, sum or multiple of figures in sight: their catches are their inputs', said where those stand", () => {
     const flagged = computed(5, "nis", "F-08", { a: sourced(5) }, { today, flags: ["G-14"] });
     const stale = sourced(2, { stale: { since: "2026-01-01", cadence: "monthly" } });
     const doubted = computed(3, "nis", "F-08", {}, { today, labels: [{ code: "cautious", ruleId: "TXF-04", notKnown: "documents" }] });
     expect(kinds(differenceOf(["א", flagged], ["ב", stale], "F-08", { today }), { figure: true })).toEqual([]);
     expect(kinds(sumOf({ א: doubted, ב: company(1) }, "F-08", { today }), { figure: true })).toEqual([]);
-    // a flag of its own, which no input carries, stays
-    expect(kinds(differenceOf(["א", flagged], ["ב", stale], "F-08", { today, flags: ["G-15"] }))).toEqual(["flags"]);
+    expect(kinds(ratioOf(["א", flagged], ["ב", doubted], "F-08", { today }), { figure: true })).toEqual([]);
+    expect(kinds(differenceOf(["א", flagged], ["ב", stale], "F-08", { today, flags: ["G-15"] }))).toEqual([]);
+    // the same figure worked out by a formula of its own keeps its catches
+    expect(kinds(computed(5 / 3, "count", "F-08", { א: flagged, ב: sourced(3) }, { today }))).toEqual(["flags"]);
   });
 });
 
@@ -122,16 +124,20 @@ describe("a figure's caveat", () => {
   });
 });
 
-describe("a catch every figure of a list carries", () => {
+describe("a catch two or more figures of a view, a list or a column carry", () => {
+  const flagSays = (code: string) => flags[code] ?? code;
   const flagged = (...codes: string[]) => computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: codes });
-  it("is what each of them carries, a flag at a time; nothing for a list of one", () => {
-    const each = [flagged("G-14", "G-23"), flagged("G-14"), flagged("G-23", "G-14")].map((v) => catchesOf(v, place));
-    expect(sharedCatches(each)).toEqual([{ kind: "flags", codes: ["G-14"] }]);
-    expect(sharedCatches(each.slice(0, 1))).toEqual([]);
-    expect(sharedCatches([catchesOf(flagged("G-14"), place), []])).toEqual([]);
+  it("is what two or more of them carry, a flag at a time, with the figures that carry it, or none named where all do; nothing for one figure", () => {
+    const each = [flagged("G-14", "G-23"), flagged("G-14"), flagged("G-23", "G-14"), flagged("G-27")].map((v) => catchesOf(v, place));
+    expect(repeatedCatches(each)).toEqual({ catches: [{ kind: "flags", codes: ["G-14"] }, { kind: "flags", codes: ["G-23"] }], of: [[0, 1, 2], [0, 2]] });
+    const both = repeatedCatches(each.slice(0, 3));
+    expect(both.catches).toEqual([{ kind: "flags", codes: ["G-14"] }, { kind: "flags", codes: ["G-23"] }]);
+    expect(both.of).toEqual([null, [0, 2]]);
+    expect(repeatedCatches(each.slice(0, 1))).toEqual({ catches: [], of: [] });
+    expect(repeatedCatches([catchesOf(flagged("G-14"), place), []])).toEqual({ catches: [], of: [] });
   });
   it("leaves each figure's own \"?\": one with no other catch has none, one with another keeps it alone", () => {
-    const said = sharedCatches([flagged("G-14"), flagged("G-14", "G-23")].map((v) => catchesOf(v, place)));
+    const { catches: said } = repeatedCatches([flagged("G-14"), flagged("G-14", "G-23")].map((v) => catchesOf(v, place)));
     const html = wrap(createElement(CatchesSaid, { catches: said }, createElement(Num, { key: "a", value: flagged("G-14") }), createElement(Num, { key: "b", value: flagged("G-14", "G-23") })));
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(html).toContain('data-catch="flags"');
@@ -144,16 +150,24 @@ describe("a catch every figure of a list carries", () => {
     expect(head.match(/data-catch-list/g)).toHaveLength(1);
     expect(body.match(/data-catch=/g)).toHaveLength(1);
   });
-  it("is said once by a caution \"?\" whose sheet names what the figures are, that it holds for each, and the catch", () => {
-    const said = sharedCatches([flagged("G-14"), flagged("G-14")].map((v) => catchesOf(v, place)));
-    const mark = wrap(createElement(ListCatchMark, { catches: said, name: "דמי ניהול", scope: "column" }));
+  it("is said once by a caution \"?\" whose sheet names what the figures are, which of them each catch holds for, and the catch", () => {
+    const said = { catches: [{ kind: "flags" as const, codes: ["G-14"] }, { kind: "flags" as const, codes: ["G-23"] }], of: [null, ["פסגות", "מסד"]] };
+    const mark = wrap(createElement(ListCatchMark, { said, name: "דמי ניהול", scope: "column" }));
     expect(mark).toContain("data-catch-list");
     expect(mark).toContain(`aria-label="${help.catchLabel.replace("{about}", "דמי ניהול")}"`);
-    expect(wrap(createElement(ListCatchMark, { catches: [], name: "דמי ניהול", scope: "column" }))).toBe("");
-    const sheet = words(wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "דמי ניהול", scope: "column", catches: said }, data, headId: "h", descId: "d" })));
+    expect(wrap(createElement(ListCatchMark, { said: NO_VIEW_CATCHES, name: "דמי ניהול", scope: "column" }))).toBe("");
+    const sheet = words(wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "דמי ניהול", scope: "column", ...said }, data, headId: "h", descId: "d" })));
     expect(sheet).toContain("דמי ניהול");
-    expect(sheet).toContain(provenance.computed.listCatch.column);
-    expect(sheet).toContain(flags["G-14"]);
+    // the flags in one callout, each with the figures it holds for: all of them, or the two it names
+    const html = wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "דמי ניהול", scope: "column", ...said }, data, headId: "h", descId: "d" }));
+    expect(html.match(/role="note"/g)).toHaveLength(1);
+    expect(sheet.indexOf(flagSays("G-14"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatch.column));
+    expect(sheet.indexOf(flagSays("G-23"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatchOf("פסגות ומסד")));
+    expect(sheet.indexOf(provenance.computed.listCatch.column)).toBeLessThan(sheet.indexOf(flagSays("G-23")));
+    // where every catch holds for all of them, one line under the title says so
+    const whole = words(wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "דמי ניהול", scope: "column", catches: said.catches, of: [null, null] }, data, headId: "h", descId: "d" })));
+    expect(whole.split(provenance.computed.listCatch.column)).toHaveLength(2);
+    expect(whole.indexOf(provenance.computed.listCatch.column)).toBeLessThan(whole.indexOf(flagSays("G-14")));
   });
 });
 

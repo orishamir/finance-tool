@@ -63,8 +63,8 @@ export interface SiteValue extends ValueObject {
   /** The run month each flag first applies from, by its code, where the engine found one (`Flag.month`): a flag with none applies throughout. */
   flagMonths?: Record<string, number>;
   /**
-   * A plain difference or sum of figures on the page (`differenceOf`, `sumOf`): it adds no rule of its own, so its sheet names none; each of
-   * its inputs opens its own rules, statements and warnings from its row.
+   * A plain difference, sum or multiple of figures on the page (`differenceOf`, `sumOf`, `ratioOf`): it adds no rule of its own, so its sheet
+   * names none, and it carries no catch (provenance `catchesOf`); each of its inputs opens its own rules, statements and warnings from its row.
    */
   plain?: boolean;
   /**
@@ -412,7 +412,7 @@ export type PlainOptions = Omit<ComputedOptions, "rules" | "statements"> & { uni
  * A plain difference or sum: no rule and no statement of its own, even one an input carries on a reading, since each of its lines is that
  * input's own figure. Its labels, staleness and flags stay, and where its own options give it no
  * doubt, every input's doubt is its doubt (each one's words once, the rules of each, and which inputs carry it, `doubtFrom`), since it rests
- * on them alone; its catches leave out whatever an input carries (provenance `catchesOf`).
+ * on them alone; it carries no catch of its own (provenance `catchesOf`).
  */
 function plain(v: SiteValue, inputs: Record<string, SiteValue>): SiteValue {
   const { rulesUsed: _rules, statements: _statements, ...rest } = v;
@@ -491,6 +491,18 @@ export function sumOf(parts: Record<string, SiteValue>, formula: string, options
   const unit = options.unit ?? list[0]?.unit ?? "nis";
   const shown = options.working ?? (value !== null && addsUp(list.map((p) => [1, p] as const), value, unit) ? ({ kind: "sum", parts: Object.keys(parts) } as const) : undefined);
   return plain(computed(value, unit, formula, parts, { ...options, ...(shown ? { working: shown } : {}) }), parts);
+}
+
+/**
+ * A figure that is one figure on the page divided by another (a multiple, "פי 0.9 ממה שהופקד"): the same as `differenceOf`, for a ratio
+ * of the two as they are, in the unit `count` unless the options name another. Null when either is not a number or the second is zero.
+ */
+export function ratioOf(a: readonly [name: string, value: SiteValue], b: readonly [name: string, value: SiteValue], formula: string, options: PlainOptions): SiteValue {
+  const [an, av] = a;
+  const [bn, bv] = b;
+  const n = typeof av.value === "number" && typeof bv.value === "number" && bv.value !== 0 ? av.value / bv.value : null;
+  const value = n === null ? null : (options.round ?? ((x: number) => x))(n);
+  return plain(computed(value, options.unit ?? "count", formula, { [an]: av, [bn]: bv }, options), { [an]: av, [bn]: bv });
 }
 
 /**

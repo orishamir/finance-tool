@@ -510,8 +510,10 @@ export const provenance = {
     } satisfies { [T in FundStatement["term"]]: (st: Extract<FundStatement, { term: T }>) => string },
     /** A stated tax index's annex, linked at its page; a document naming the fund a foreign-investment fund is linked by its own title, which names the page. */
     statementDoc: (title: string, page: number) => `${title}, עמוד ${page}`,
-    /** Under the title of the sheet a list's caution "?" opens: the catches it says hold for every calculated figure there. */
+    /** In the sheet a list's or a view's caution "?" opens, over the catches every calculated figure there carries. */
     listCatch: { column: "נכון לכל המספרים שהאתר חישב בעמודה הזו.", list: "נכון לכל המספרים שהאתר חישב כאן." } as Record<"column" | "list", string>,
+    /** The same, over the catches only some of them carry: those figures, by their names there or as they are written. */
+    listCatchOf: (names: string) => `חל על ${names}.`,
     /** In the sheet of a calculated figure whose sources' terms require a line beside it (the ECB's rates): over its sources, and the date of the figures it was calculated from. */
     obliged: { sources: "מחושב מהנתונים של", dated: "הנתונים מיום" },
   },
@@ -3649,6 +3651,8 @@ export const documents = {
  */
 export const guideSignature = {
   indexTitle: "מה מייחד",
+  /** What the caution "?" after a visual's question says things about, its spoken name and its sheet's title: the figures the visual calculated. */
+  viewFigures: "המספרים בחישוב הזה",
   titleBefore: "מה מייחד", // without "את" ("מה מייחד קרן כספית מתחדשת")
   pages: {
     "current-account": { name: "חשבון עובר ושב", question: "כמה עולה להשאיר כסף בעו״ש?", alt: "קרן כספית יומית", altId: "money-market-fund-daily", altLine: "אותו כסף, בקרן שנפדית בכל יום מסחר. כך נראה ההפרש." },
