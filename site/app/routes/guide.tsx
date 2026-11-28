@@ -1,6 +1,6 @@
-// Screen 1: the product guide page (design-spec 2).
+// Screen 1: a guide page (design-spec 2): a beginner guide where the guide's content is of that shape (D122), else the product guide's sections.
 import { Fragment, type ReactNode } from "react";
-import { guidePath, rulesPath, trackBrowserPath } from "../lib/site-paths";
+import { dealPagePath, guidePath, rulesPath, trackBrowserPath } from "../lib/site-paths";
 import { useLoaderData } from "react-router";
 import type { Route } from "./+types/guide";
 import { formulaNames, guideBlocks as blocks, guide as copy, guideIndex, pagePreview, scopeWords } from "../copy";
@@ -20,14 +20,15 @@ import { trackProductIds } from "../lib/track-browser";
 import { omitsSection, sectionTitle, withdrawalRules } from "../lib/guide-nav";
 import { useInputs } from "../lib/inputs";
 import { exitRateLines, exitStepMark, type ExitRate } from "../lib/exit-step";
-import { guideContent } from "../content/guide";
+import { abroadWords, beginnerContent, guideContent, productContent } from "../content/guide";
+import { BeginnerGuide, type BeginnerGuideData } from "../components/guide/beginner-guide";
 import { GuideAbroad } from "../components/guide/abroad";
 import { abroadView } from "../lib/abroad";
 import { feeYear, ruleFigure, type SiteValue } from "../lib/value";
 import { generalOnly, isGeneral } from "../lib/scope";
 import { productOffered } from "../lib/fee-deal/offers/offer";
 
-const providentIds = ["kupat-gemel-lehashkaa", "keren-hishtalmut", "pension-comprehensive", "pension-general", "provident-for-annuity", "child-savings-provident", "ira-provident", "ira-hishtalmut"];
+const providentIds = ["kupat-gemel-lehashkaa", "pension-comprehensive", "pension-general", "provident-for-annuity", "child-savings-provident", "ira-provident", "ira-hishtalmut"];
 const isProvidentFamily = (id: string) => providentIds.includes(id);
 
 export async function loader({ params }: Route.LoaderArgs) {
@@ -35,19 +36,26 @@ export async function loader({ params }: Route.LoaderArgs) {
   const content = guideContent[params.id];
   const data = buildGuidePage(params.id, content ? [...content.termIds] : [], content?.relatedIds);
   if (!data) throw new Response("Not found", { status: 404 });
-  // the pinned facts of this wrapper (P-09 guide_blocks); their rules join the page's provenance data
   const { loadAbroad, loadPinnedRules, loadProducts, loadRules, pointedWithFlagSlots } = await import("../lib/data.server");
-  const worthIds = loadPinnedRules().guide_blocks?.[params.id] ?? [];
   const allRules = loadRules();
+  // the fee page takes a deal of every product its picker offers: one whose record lists a fee base the page can price (method §10.6)
+  const feePage = loadProducts().some((p) => p.id === params.id && p.fee_bases_allowed.length > 0 && productOffered({ id: p.id, bases: p.fee_bases_allowed, regulator: String(p.regulator.value) }));
+  // the note on other countries (D114), where the guide has a record and words for it
+  const abroadRecord = abroadWords(params.id) ? loadAbroad(params.id) : null;
+  const abroad = abroadRecord ? abroadView(abroadRecord) : null;
+  if (content?.kind === "beginner") {
+    // a beginner guide draws its words, its chart and its cards (D122): the product's record, its timeline and its tables stay on the server
+    const deeper: BeginnerGuideData["deeper"] = { companies: "/companies", rules: rulesPath({ product: params.id }), ...(trackProductIds.includes(params.id) ? { tracks: trackBrowserPath(params.id) } : {}), ...(feePage ? { fees: dealPagePath({ wrapper: params.id }) } : {}) };
+    const beginner: BeginnerGuideData = { id: params.id, name: data.name, lede: data.lede, signature: data.signature, reportedFee: data.feeRange ? { low: data.feeRange.low, high: data.feeRange.high } : null, deeper, related: data.related, abroad, today: data.today };
+    return { kind: "beginner" as const, ...beginner, rules: data.rules, ...pointedWithFlagSlots(data.rules, allRules), termsById: data.termsById, dimensionNames: data.dimensionNames };
+  }
+  // the pinned facts of this wrapper (P-09 guide_blocks); their rules join the page's provenance data
+  const worthIds = loadPinnedRules().guide_blocks?.[params.id] ?? [];
   const rules = { ...data.rules };
   for (const id of [...worthIds, ...withdrawalRules(params.id)]) if (!rules[id] && allRules[id]) rules[id] = allRules[id]!;
   // the records the cards point at, the pinned facts' too, and those the run flags' words read travel beside the page's own rules (only
   // chips, cards and the flags read them)
-  // the fee page takes a deal of every product its picker offers: one whose record lists a fee base the page can price (method §10.6)
-  const feePage = loadProducts().some((p) => p.id === params.id && p.fee_bases_allowed.length > 0 && productOffered({ id: p.id, bases: p.fee_bases_allowed, regulator: String(p.regulator.value) }));
-  // the note on other countries (D114), where the guide has a record and words for it
-  const abroadRecord = content?.abroad ? loadAbroad(params.id) : null;
-  return { ...data, rules, ...pointedWithFlagSlots(rules, allRules), worthIds, feePage, abroad: abroadRecord ? abroadView(abroadRecord) : null };
+  return { kind: "product" as const, ...data, rules, ...pointedWithFlagSlots(rules, allRules), worthIds, feePage, abroad };
 }
 
 export function meta({ loaderData: data, location }: Route.MetaArgs) {
@@ -55,10 +63,23 @@ export function meta({ loaderData: data, location }: Route.MetaArgs) {
   return pageMeta({ title: name, description: data?.lede ?? pagePreview.guide(name), location });
 }
 
+type LoaderData = Awaited<ReturnType<typeof loader>>;
+
+/** The page by the kind of content its guide has: a beginner guide (D122), or the product guide's sections. */
 export default function GuidePage() {
   const data = useLoaderData<typeof loader>();
+  if (data.kind === "beginner") {
+    const content = beginnerContent(data.id);
+    if (!content) throw new Error(`guide ${data.id}: the loader built a beginner page, but its content is not of the beginner shape`);
+    const provenance = { rules: data.rules, pointed: data.pointed, heads: data.heads, terms: data.termsById, dimensions: data.dimensionNames, today: data.today, rulesOf: { name: data.name, href: rulesPath({ product: data.id }) } };
+    return <BeginnerGuide content={content} data={data} provenance={provenance} />;
+  }
+  return <ProductGuide data={data} />;
+}
+
+function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }> }) {
   const { record, rules, today } = data;
-  const content = guideContent[record.id];
+  const content = productContent(record.id);
   const current = useCurrentSection(copy.sections.map((s) => s.id));
   const { state: inputsState } = useInputs();
   const title = (id: string) => sectionTitle(record.id, id);
@@ -172,7 +193,7 @@ export default function GuidePage() {
   const companyTerms = (): RuleRowItem[] =>
     Object.entries(record.company_terms ?? {})
       .filter(([dim, ids]) => ids.length > 0 && !content?.omitCompanyTerms?.includes(dim) && !(!omitted("cost") && fees.some((f) => feeDimension[f.id] === dim)))
-      .map(([dim, ids]) => ({ id: dim, label: copy.companyTermTitles[record.id]?.[dim] ?? data.dimensionNames[dim] ?? feeCopy[Object.keys(feeDimension).find((b) => feeDimension[b] === dim) ?? ""]?.name ?? dim, value: <VariesByCompany ids={ids} lead={scopeWords.variesExamples} size="xs" /> }));
+      .map(([dim, ids]) => ({ id: dim, label: data.dimensionNames[dim] ?? feeCopy[Object.keys(feeDimension).find((b) => feeDimension[b] === dim) ?? ""]?.name ?? dim, value: <VariesByCompany ids={ids} lead={scopeWords.variesExamples} size="xs" /> }));
 
   // F-105: on a provident guide with several managers' lists collected, each fee says how many write only the cap (under the cap), and the
   // note under the table says once, for both fees, the lowest rates the others write, what kind they are and how long a discount lasts
@@ -348,9 +369,9 @@ export default function GuidePage() {
   // the exit rules a figure in the step opens from its sheet; the headline's words state the rest
   const exitShown = new Set([...(exitFigure?.rule_ids ?? []), ...rateLines.flatMap((r) => r.value.rule_ids ?? [])]);
   const exitRest = record.tax_at_exit.rule_ids.filter((id) => !exitShown.has(id));
-  // the study fund's deposit row depends on employment: an employee's own deposit has no deduction (TXH-04) and the
-  // employer's within the limits is not income at deposit (TXH-01, TXH-03); the self-employed deduct up to a ceiling (TXH-05).
-  // A self-directed study fund is taxed as a study fund (TXK-17), so its page has the same row.
+  // a self-directed study fund is taxed as a study fund (TXK-17), so its deposit row depends on employment: an employee's own deposit has no
+  // deduction (TXH-04) and the employer's within the limits is not income at deposit (TXH-01, TXH-03); the self-employed deduct up to a
+  // ceiling (TXH-05)
   const hd = copy.hishtalmutDeposit;
   const deductionPct = figure("TXH-05", "deduction_pct");
   const deductionCeiling = figure("TXH-05", "income_ceiling");
@@ -378,7 +399,7 @@ export default function GuidePage() {
       ),
     };
   };
-  const byEmployment = (record.id === "keren-hishtalmut" || record.id === "ira-hishtalmut") && record.deposit_side_tax.formula === "F-33" && ["TXH-04", "TXH-01", "TXH-03", "TXH-05"].every((r) => rules[r]);
+  const byEmployment = record.id === "ira-hishtalmut" && record.deposit_side_tax.formula === "F-33" && ["TXH-04", "TXH-01", "TXH-03", "TXH-05"].every((r) => rules[r]);
   const steps: TaxStep[] = [
     byEmployment ? hishtalmutDeposit(inputsState.employment) : plainStep("deposit", copy.taxSteps.deposit, record.deposit_side_tax),
     // the list above already says moving between tracks is not taxed (F-27's line), so a page that asks does not repeat it here

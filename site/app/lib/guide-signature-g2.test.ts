@@ -4,7 +4,7 @@ import { createElement, Fragment } from "react";
 import { describe, expect, it } from "vitest";
 import { html } from "../components/invest/render-fixtures";
 import { keepIndexWhole } from "../components/kit/name";
-import { guideContent } from "../content/guide";
+import { beginnerContent, productContent } from "../content/guide";
 import { calendarMonthOf, ruleBook, runInputs, runPlanned, taxYearOf } from "@finance-tool/engine";
 import { buildGuidePage } from "./guide.server";
 import { fact } from "./guide-signature";
@@ -27,7 +27,8 @@ describe("the pages have their visuals", () => {
   it("registers each page with its copy", () => {
     for (const id of ["keren-hishtalmut", "pension-comprehensive", "pension-general", "provident-for-annuity"]) {
       expect(signatureRegistry[id], id).toBeDefined();
-      expect(copy.pages[id], id).toBeDefined();
+      // a product guide's visual has the frame's words; a beginner guide's (D122) has its own headings
+      expect(copy.pages[id] ?? beginnerContent(id)?.titles, id).toBeDefined();
       expect(page(id).signature, id).not.toBeNull();
     }
   });
@@ -387,7 +388,7 @@ describe("the securities account's guide names the example's fund from its recor
     if (!name) throw new Error(`P-05's fund ${p05Fund} has a record with a Hebrew name`);
     const data = page("brokerage-account");
     expect(data.exampleFund).toBe(name);
-    const use = guideContent["brokerage-account"]?.use;
+    const use = productContent("brokerage-account")?.use;
     if (!use) throw new Error("the securities account's guide has a use section");
     const out = html(createElement(Fragment, null, use({ figure: () => null, exampleFund: data.exampleFund })));
     // a Hebrew name laid out right to left whatever letter it starts with, its index's name kept with its number (MixedName)

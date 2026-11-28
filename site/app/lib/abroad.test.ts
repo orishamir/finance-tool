@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { ProvenanceProvider } from "../components/provenance";
 import { abroadPlaces } from "../components/guide/abroad";
 import { AbroadNote } from "../components/kit";
-import { guideContent } from "../content/guide";
+import { abroadWords } from "../content/guide";
 import { ValueSheet } from "../components/provenance-sheets";
 import { provenance as provenanceCopy } from "../copy";
 import { abroadView } from "./abroad";
@@ -24,7 +24,7 @@ describe("the note on other countries", () => {
   for (const id of ids) {
     const record = loadAbroad(id)!;
     const view = abroadView(record);
-    const words = guideContent[id]!.abroad!;
+    const words = abroadWords(id)!;
 
     it(`${id}: the guide has words for every country the record found, and they name only facts the record holds`, () => {
       const places = abroadPlaces(view, words, cp);
@@ -59,7 +59,7 @@ describe("the note on other countries", () => {
         expect(who!.quote?.length).toBeGreaterThan(7);
       }
     }
-    const kupat = abroadPlaces(abroadView(loadAbroad("kupat-gemel-lehashkaa")!), guideContent["kupat-gemel-lehashkaa"]!.abroad!, cp)!;
+    const kupat = abroadPlaces(abroadView(loadAbroad("kupat-gemel-lehashkaa")!), abroadWords("kupat-gemel-lehashkaa")!, cp)!;
     // the comparison with the page's own product carries its rules in the words that state them (D116)
     expect(kupat.filter((p) => html(createElement("p", null, p.body)).includes('class="ruled"')).map((p) => p.id)).toEqual(["gb", "us"]);
   });
@@ -77,12 +77,12 @@ describe("the note on other countries", () => {
   });
 
   it("writes a figure the law prints with decimals as it prints them, and an amount in its own currency", () => {
-    const keren = abroadPlaces(abroadView(loadAbroad("keren-hishtalmut")!), guideContent["keren-hishtalmut"]!.abroad!, cp)!;
-    const out = html(createElement(AbroadNote, { places: keren, start: "fr", heads: guideContent["keren-hishtalmut"]!.abroad!.heads }));
+    const keren = abroadPlaces(abroadView(loadAbroad("keren-hishtalmut")!), abroadWords("keren-hishtalmut")!, cp)!;
+    const out = html(createElement(AbroadNote, { places: keren, start: "fr", heads: abroadWords("keren-hishtalmut")!.heads }));
     expect(out).toContain("3,844.80");
     expect(out).toContain("אירו");
-    const kupat = abroadPlaces(abroadView(loadAbroad("kupat-gemel-lehashkaa")!), guideContent["kupat-gemel-lehashkaa"]!.abroad!, cp)!;
-    const out2 = html(createElement(AbroadNote, { places: kupat, start: "gb", heads: guideContent["kupat-gemel-lehashkaa"]!.abroad!.heads }));
+    const kupat = abroadPlaces(abroadView(loadAbroad("kupat-gemel-lehashkaa")!), abroadWords("kupat-gemel-lehashkaa")!, cp)!;
+    const out2 = html(createElement(AbroadNote, { places: kupat, start: "gb", heads: abroadWords("kupat-gemel-lehashkaa")!.heads }));
     for (const w of ["20,000", "ליש״ט", "7,500", "150,000", "40,000", "200,000", "59½"]) expect(out2, w).toContain(w);
     expect(out2).not.toMatch(/₪/);
   });

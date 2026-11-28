@@ -11,7 +11,7 @@ import { ProvenanceProvider } from "../provenance";
 import { WorthKnowing, worthRows } from "../guide/worth-knowing";
 import { accountWorthRow } from "./current-account";
 import { typedShareLimits } from "./keren-hishtalmut";
-import { SignatureFrame, signatureRegistry } from "./index";
+import { SignatureCard, SignatureFrame, signatureRegistry } from "./index";
 import { fact } from "../../lib/guide-signature";
 import { studyYears, waitFigures } from "../../lib/guide-signature-g2";
 import { p05Number } from "../../lib/engine";
@@ -24,7 +24,7 @@ describe("signature visuals render", () => {
   for (const id of Object.keys(signatureRegistry)) {
     it(id, () => {
       const p = buildGuidePage(id)!;
-      const html = renderToString(inProviders(p, createElement(SignatureFrame, { id, data: p.signature!, today: p.today, timeline: null })));
+      const html = renderToString(inProviders(p, createElement(SignatureCard, { id, data: p.signature!, today: p.today })));
       expect(html.length).toBeGreaterThan(500);
       expect(html).toContain("num");
     });
@@ -137,7 +137,7 @@ describe("the pension visuals", () => {
 describe("study fund page", () => {
   const p = buildGuidePage("keren-hishtalmut")!;
   const d = p.signature!;
-  const html = renderToString(inProviders(p, createElement(SignatureFrame, { id: "keren-hishtalmut", data: d, today: p.today, timeline: null })));
+  const html = renderToString(inProviders(p, createElement(SignatureCard, { id: "keren-hishtalmut", data: d, today: p.today })));
   // the sentences' words, without the caution "?" a calculated figure with a catch carries after it
   const text = html.replace(/<button[^>]*data-catch[^>]*>[\s\S]*?<\/button>/g, "").replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ");
 
@@ -200,7 +200,7 @@ describe("each figure of a visual lists only the rules that changed it (method Â
       shown.length = 0;
       const p = build(id);
       if (!p?.signature) throw new Error(`${id}: no guide page with a signature`);
-      const page = createElement(frame.SignatureFrame, { id, data: p.signature, today: p.today, timeline: null });
+      const page = createElement(frame.SignatureCard, { id, data: p.signature, today: p.today });
       // the provider's children come as createElement's own argument, so its props are given without them
       const provProps = { data: { rules: p.rules, terms: {}, dimensions: {}, today: p.today } } as ComponentProps<typeof prov.ProvenanceProvider>;
       renderToString(createElement(MemoryRouter, null, createElement(Inputs, null, createElement(prov.ProvenanceProvider, provProps, page))));

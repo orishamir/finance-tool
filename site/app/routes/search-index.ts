@@ -42,9 +42,12 @@ export async function loader() {
   const { inGuideOrder, sectionTitle, topicSection } = await import("../lib/guide-nav");
   const { sectionTopicWords } = await import("../lib/search-aliases");
   const proseSections: Record<string, readonly { id: string; title: string }[]> = { "limited-bond-fund": limitedBondFund.sections, "mutual-funds": mutualFunds.sections };
+  // a beginner guide (D122) has no section per topic: its detail is on the pages it links to
+  const { beginnerContent } = await import("../content/guide");
   for (const [href, title] of titles) {
     if (!href.startsWith("/guide/")) continue;
     const id = href.slice("/guide/".length);
+    if (beginnerContent(id)) continue;
     // one row for one section, with every topic that leads to it ("מי מציע, ובכמה" answers both who offers it and what it costs)
     const topics = new Map<string, string[]>();
     for (const { topic } of sectionTopicWords) {

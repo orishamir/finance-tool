@@ -16,6 +16,33 @@ export function GoLink({ to, children, className }: { to: string; children: Reac
   );
 }
 
+/** A page of the site that a card sends the reader to: its name and one line of what it holds. */
+export interface LinkCardItem {
+  id: string;
+  to: string;
+  title: ReactNode;
+  line: ReactNode;
+}
+
+/**
+ * Pages of the site that go deeper than the page the cards end (a guide's tracks, companies, fees and rules), each a card whose whole
+ * surface is the link: side by side as the box allows, one under the other on a phone. The card lights under a computer's pointer.
+ */
+export function LinkCards({ items, className }: { items: readonly LinkCardItem[]; className?: string }) {
+  return (
+    <ul className={cx("grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]", className)}>
+      {items.map((it) => (
+        <li key={it.id} className="flex min-w-0">
+          <Link to={it.to} prefetch="intent" className="flex flex-1 min-w-0 flex-col gap-1 rounded-lg border border-border bg-card px-4.5 py-3.5 transition-colors duration-(--duration-fast) hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-ring">
+            <span className="font-semibold">{it.title}</span>
+            <span className="text-sm text-muted-foreground">{it.line}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * `inline`: words in running text, at the text's size and on its lines (no tap area of its own: it would cover the lines above and below).
  * `line`: a link on a line of its own, or among controls: a 44 px target as wide as its words, its words and an icon centred in it, on the

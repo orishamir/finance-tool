@@ -68,6 +68,29 @@ export function ProseList({ items, className }: { items: ReactNode[]; className?
   );
 }
 
+/** One of the few facts a beginner guide holds: its first sentence, which says the fact, and one or two plain ones under it. */
+export interface KeyFact {
+  id: string;
+  lead: ReactNode;
+  body: ReactNode;
+}
+
+/**
+ * The few facts that matter most about a guide's subject (D122), each its bold first sentence and the plain ones after it, between
+ * hairlines: side by side where the box has room for two of about 19 rem, one under the other where it has not.
+ */
+export function FactList({ items, className }: { items: readonly KeyFact[]; className?: string }) {
+  return (
+    <ul className={cx("grid gap-x-8 gap-y-3 grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]", className)}>
+      {items.map((f) => (
+        <li key={f.id} className="min-w-0 border-t border-border pt-3 text-muted-foreground">
+          <span className="block font-semibold text-foreground">{f.lead}</span> {f.body}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The notes under a visual, one point each: what a figure leaves out, where a rate comes from. Never one long sentence. */
 export function NoteList({ items, className }: { items: ReactNode[]; className?: string }) {
   return (
