@@ -769,7 +769,7 @@ describe("what each figure's sheet lists", () => {
     const swapTax = need(inputs(need(swap?.best, "the swap fund's best pair").value)[words.pair.fundInputs.insideTax], "the swap fund's inside tax");
     expect(swapTax.computed_from?.formula).toBe("F-133");
     const tau = need(need(bundle.rules.find((r) => r.id === "ETF-126"), "ETF-126").figures?.us as { value: number } | undefined, "ETF-126's US rate");
-    expect(swapTax.value).toBeCloseTo((tau.value / 100) * (of[words.pair.fundInputs.usYield]!.value as number), 3);
+    expect(swapTax.value).toBeCloseTo((tau.value / 100) * (need(of[words.pair.fundInputs.usYield], "the US yield").value as number), 3);
     expect(inputs(israeli.best!.value)[words.pair.fundInputs.insideTax]).toBeUndefined();
   });
 
