@@ -4,7 +4,7 @@
 // state. Pure: no storage; the bundle is fetched once.
 import type { DealsInBundle } from "./deal-account/bundle";
 import type { Missing } from "./deal-account/plan";
-import { dividendsOf, fundOf, recordDistribution, type AddedDividends, type GapList, type RunContext } from "@finance-tool/engine";
+import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, type AddedDividends, type GapList, type RunContext } from "@finance-tool/engine";
 import { isoCurrency, isShekel, isTaseForeignLine, type ExposureRecord, type FeesSnapshot, type FundListFile, type FundRecord, type ParameterRecord, type RuleRecord } from "@finance-tool/schema";
 import { nisPerNumber, type FxHistory, type FxSnapshot } from "./fx";
 import { withoutLtd } from "./company-name";
@@ -318,7 +318,7 @@ export function fundRun(
   const entered = assumptions.distributions?.[rec.id];
   const dist = recordDistribution(rec) ?? (entered ? { yield: entered.yield / 100, perYear: entered.perYear } : undefined);
   if (rec.distribution_policy === "distributing" && !dist) return { kind: "need-yield" };
-  if (rec.distribution_policy === "distributing" && !israeli && rec.domicile !== "US" && rec.domicile !== "IE") return { kind: "fund-type" };
+  if (rec.distribution_policy === "distributing" && !distributionTaxKnown(rec.domicile)) return { kind: "fund-type" };
   const built = fundOf(rec, kind, {
     distribution: rec.distribution_policy === "distributing" ? dist : undefined,
     w8ben: assumptions.w8ben,

@@ -5,7 +5,7 @@
 //
 // No runtime import of invest.ts or the engine: state.ts reads this file on every page.
 import { fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject } from "@finance-tool/schema";
-import type { AddedDividends, ProviderInput } from "@finance-tool/engine";
+import { distributionTaxKnown, type AddedDividends, type ProviderInput } from "@finance-tool/engine";
 import { invest as copy } from "../copy";
 import type { CustomIndex, OptionId } from "./invest";
 import { dividendsOfTyped } from "./index-region";
@@ -162,13 +162,6 @@ export const countryChoicesAt = (at: BuyAt | null): CountryChoices => (at ? BUY_
 const OTHER_COUNTRY = "other";
 const COUNTRY_NOT_SAID = "unknown";
 const DOMICILE_OF = { IL: "IL", IE: "IE", LU: "LU", US: "US", other: OTHER_COUNTRY, unsure: COUNTRY_NOT_SAID } as const satisfies Record<CountryAnswer, string>;
-
-/**
- * F-20, by the country a typed fund is registered in, of those the panel names: whether the site knows the tax on its distribution to an
- * Israeli resident. Luxembourg's is not in the rule base (G-44), so a distributing Luxembourg fund has no price.
- */
-const DISTRIBUTION_TAX_KNOWN: ReadonlyMap<string, boolean> = new Map(Object.entries({ IL: true, IE: true, LU: false, US: true } as const satisfies Record<Exclude<CountryAnswer, "other" | "unsure">, boolean>));
-const distributionTaxKnown = (domicile: string): boolean | undefined => DISTRIBUTION_TAX_KNOWN.get(domicile);
 
 /**
  * The kind of fund the two answers make; an answer that leaves Israel as the only country is Israeli whatever the second says, and "not
@@ -597,8 +590,8 @@ export function customFundGaps(rec: FundRecord): CustomFundGap[] {
   if (rec.distribution_policy === null) out.push("payout-unknown");
   if (rec.hedged === true) out.push("no-hedge-entered");
   if (rec.distribution_policy === "distributing") {
-    // the foreign tax withheld on a distribution is known for a fund registered in a country the panel names but Luxembourg (F-20,
-    // `DISTRIBUTION_TAX_KNOWN`); Luxembourg's, not in the rule base, says so (G-44), and a country not named or not said has no price
+    // the tax on a distribution is known by the fund's country (F-20, the engine's `distributionTaxKnown`); a country whose tax the rule
+    // base does not say says so (G-44), and a country not named or not said has no price
     if (known === undefined && !out.includes("tase-country-unknown")) out.push("domicile-unknown");
     if (known === false) out.push("distribution-tax-unknown");
     if (!rec.distribution) out.push("need-yield");

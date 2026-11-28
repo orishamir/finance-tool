@@ -365,7 +365,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     if (built.statedIndex) fund.statedIndex = built.statedIndex;
     if (built.recordCurrency) fund.recordCurrency = built.recordCurrency;
     if (built.domicile) fund.domicile = built.domicile;
-    else if (kind === "foreign-fund" || fund.distribution) missing.push(`${wrapperId}: fund "${rec.id}" is domiciled in ${rec.domicile}; the ledger knows US and Ireland`);
+    else if (kind === "foreign-fund" || fund.distribution) missing.push(`${wrapperId}: fund "${rec.id}" is domiciled in ${rec.domicile}, whose withholding on a distribution F-20 does not read`);
     if (built.legalStructure) fund.legalStructure = built.legalStructure;
     if (built.exposureKind) fund.exposureKind = built.exposureKind;
   }
