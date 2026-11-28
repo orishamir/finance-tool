@@ -193,14 +193,14 @@ const asksHedge = (index: IndexRef) => !index.israeli;
  * says too. A question answered "not sure" is never done: where the fund is still priced it says what stands in, and where the answer
  * changes nothing the item is left out.
  */
-function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef): NeedItem[] {
+function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef): Need[] {
   const w = c.needs;
   const gaps = rec ? customFundGaps(rec) : [];
-  const item = (id: keyof typeof w.items, state: NeedState, note?: string): NeedItem => ({ id, text: w.items[id], state, ...(note ? { note } : {}) });
+  const item = (id: keyof typeof w.items, state: NeedState, note?: string, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
   const tax = rec ? dividendTaxLabel(rec, seen, typedGapList(rec, seen)) : null;
   // no exchange named: the fund is priced on the exchange that leaves the least (F-65)
   const anyExchange = rec?.exchange === "unknown";
-  const out: NeedItem[] = [!d.buyAt ? item("place", "missing") : boughtInSaid(d.buyAt) ? item("place", "done") : item("place", "stand-in", w.standIn.place(anyExchange))];
+  const out: Need[] = [!d.buyAt ? item("place", "missing") : boughtInSaid(d.buyAt) ? item("place", "done") : item("place", "stand-in", w.standIn.place(anyExchange))];
   out.push(item("fee", (rec ? gaps.includes("fee-unknown") : d.fixed === null) ? "missing" : "done"));
   out.push(item("payout", d.payout ? "done" : "missing"));
   if (d.payout === "distributing") out.push(item("yield", gaps.includes("need-yield") ? "missing" : "done"));
@@ -211,27 +211,26 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   if (asksHedge(index)) out.push(item("hedge", d.hedged === null ? "missing" : "done"));
   // the gap to the index (A-07) and the spread on each trade (A-08) are not asked: zero in the run, so not counted, never done (D56); a
   // hedged fund's cost is mostly its gap, so without one it has no price (F-92 (c))
-  out.push(d.hedged === true ? item("gap", "missing", w.gap) : item("gap", "left-out", w.notEntered));
-  if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered));
+  out.push(d.hedged === true ? item("gap", "missing", w.gap) : item("gap", "left-out", w.notEntered, w.without.gap));
+  if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered, w.without.spread));
   // counted is done; counted at two ends is a range, the cautious end said under it; part or none is left out
-  if (tax) out.push(item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax]));
-  // a tax the fund's country charges the fund itself, whose rate the rule base lacks, is not counted (its label says so too)
-  if (rec && countryTaxLeftOut(rec.domicile).includes("fund-tax")) out.push(item("fundTax", "left-out", w.fundTax));
+  if (tax) out.push(item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax));
+  // each tax the fund's country charges the fund itself that the run does not count, by its name (its label says so too)
+  for (const left of rec ? countryTaxLeftOut(rec.domicile) : []) {
+    const t = root.countryTaxes[left.tax];
+    out.push({ id: left.tax, text: t.need, state: "left-out", note: t.note, without: t.without });
+  }
   return out;
 }
 
 /** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */
 const DIVIDEND_TAX_STATE = { counted: "done", range: "range", part: "left-out", "not-counted": "left-out" } as const satisfies Record<(typeof DIVIDEND_TAX_COUNTS)[DividendTaxLabelId], NeedState>;
 
+/** A checklist item, with the words the status names it by where a price leaves it out (`without`). */
+type Need = NeedItem & { without?: string };
+
 /** What a price without the items left out leaves out, in the checklist's order, for the status's words. */
-function withoutOf(needs: readonly NeedItem[], tax: DividendTaxLabelId | null): string[] {
-  const w = c.needs.without;
-  const word = { gap: w.gap, spread: w.spread, fundTax: w.fundTax, dividendTax: tax && DIVIDEND_TAX_COUNTS[tax] === "part" ? w.dividendTaxPart : w.dividendTax } as Record<string, string>;
-  return needs.flatMap((x) => {
-    const said = x.state === "left-out" ? word[x.id] : undefined;
-    return said ? [said] : [];
-  });
-}
+const withoutOf = (needs: readonly Need[]): string[] => needs.flatMap((x) => (x.state === "left-out" && x.without ? [x.without] : []));
 
 /** The country item: missing where the fund has no price without it; "not sure" with what stands in, or none where it changes nothing. */
 function countryNeed(d: FundDraft, gaps: readonly string[], tax: DividendTaxLabelId | null, anyExchange: boolean): { state: NeedState; note?: string } | null {
@@ -251,7 +250,7 @@ export function panelStateOf(draft: FundDraft, index: IndexRef, facts: FactsDraf
   const seen = seenBy(draft, index, facts, today);
   const rec = draftRecord(draft, index, today);
   const needs = needsOf(draft, rec, index, seen);
-  const without = withoutOf(needs, rec ? dividendTaxLabel(rec, seen, typedGapList(rec, seen)) : null);
+  const without = withoutOf(needs);
   return { labels: rowLabels(draft, rec, seen), needs, status: statusOf(needs), without };
 }
 

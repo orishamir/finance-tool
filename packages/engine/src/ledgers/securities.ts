@@ -787,14 +787,15 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       const withheld = fund.domicile ? DISTRIBUTION_WITHHOLDING[fund.domicile] : null;
       if (!withheld) throw new Error("F-20: a distributing foreign fund needs a domicile whose withholding F-20 reads (DISTRIBUTION_WITHHOLDING)");
       switch (withheld.kind) {
-        case "us":
-          // a US fund is a US corporation for the treaty, so the tax withheld on its distribution is a dividend's, credited as one (TXF-41)
-          during.cite("TXF-41");
-          // D121: the form is taken as given unless the person said it was not; what happens without it, and that it lapses, is TXF-13's
-          if (fund.w8ben === false) foreignWithholding = during.rate("TXF-13", "us_withholding_without_form");
+        case "treaty-dividend-by-form":
+          // the tax withheld on the distribution is a dividend's under the treaty, credited as one (a US fund's: TXF-41)
+          during.cite(withheld.treaty);
+          // D121: the form is taken as given unless the person said it was not; what happens without it, and that it lapses, is the
+          // without-form rule's (TXF-13)
+          if (fund.w8ben === false) foreignWithholding = during.rate(withheld.withoutForm.rule, withheld.withoutForm.figure);
           else {
-            foreignWithholding = during.rate("TXF-12", "us_withholding");
-            during.peek.cite("TXF-13");
+            foreignWithholding = during.rate(withheld.withForm.rule, withheld.withForm.figure);
+            during.peek.cite(withheld.withoutForm.rule);
           }
           break;
         case "none":

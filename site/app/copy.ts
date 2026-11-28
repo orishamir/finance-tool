@@ -2,7 +2,7 @@
 // Figures never appear here: a `{…}` place in copy.md is filled by a Num on the page.
 import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, SourceStanding } from "@finance-tool/schema";
-import type { ChangeKind, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
+import type { ChangeKind, CountryTaxName, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
 import type { FeeKindId } from "./lib/fee-deal/core";
 
 /**
@@ -4648,13 +4648,11 @@ export const invest = {
     /** The checklist beside the form: every item the calculation reads, and what each state leaves. */
     needs: {
       title: "מה החישוב צריך",
-      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע", fee: "דמי ניהול", payout: "מה עושה עם הדיבידנדים", yield: "תשואת החלוקה", country: "איפה הקרן רשומה", hedge: "מה הקרן עושה עם שער המטבע", gap: "הפער של הקרן מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס דיבידנד בתוך הקרן", fundTax: "מס על הקרן עצמה" },
+      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע", fee: "דמי ניהול", payout: "מה עושה עם הדיבידנדים", yield: "תשואת החלוקה", country: "איפה הקרן רשומה", hedge: "מה הקרן עושה עם שער המטבע", gap: "הפער של הקרן מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס דיבידנד בתוך הקרן" },
       /** Under the gap and the spread, which the panel does not ask: the run counts neither. */
       notEntered: "לא הוזן, ולכן לא נכלל בחישוב.",
       /** What a price leaves out, as the status names it. */
-      without: { gap: "הפער מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס הדיבידנד שבקרן", dividendTaxPart: "חלק ממס הדיבידנד שבקרן", fundTax: "מס המנוי שהקרן משלמת" },
-      /** Under the tax on the fund itself, where its country has one whose rate the rule base lacks (TXF-62). */
-      fundTax: "קרן מלוקסמבורג משלמת מס מנוי, והאתר לא מצא בכללים שקרא את שיעור המס.",
+      without: { gap: "הפער מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס הדיבידנד שבקרן", dividendTaxPart: "חלק ממס הדיבידנד שבקרן" },
       /** Under the dividend tax, by its label (labels.ts `dividendTaxLabel`): what is not counted. */
       dividendTax: {
         "tax-fund-dividend-left-out": "לאתר אין את תשואת הדיבידנד של המדד.",
@@ -5310,6 +5308,19 @@ export const invest = {
 
   labelFamilies: { held: "איפה הקרן מוחזקת", trade: "איך היא נסחרת", follow: "איך היא עוקבת אחרי המדד", currency: "מטבע", payout: "חלוקה", tax: "מס", asks: "מה היא דורשת מכם, וסיכון", availability: "זמינות" },
   labelsSheet: { rules: "מקורות", doc: "מסמך הקרן", close: "סגירה", forPlan: "" },
+  /**
+   * A tax a fund's country charges the fund itself that the run does not count, by its name (the engine's `COUNTRY_TAX_LEFT_OUT`): the
+   * fund's label (lib/labels.ts `countryTaxLabel`), and in the add-fund checklist its item, the note under it and the words the status
+   * names it by.
+   */
+  countryTaxes: {
+    "subscription-tax": {
+      label: { text: "מס על הקרן: לא נכלל", explain: "קרן מלוקסמבורג משלמת מס מנוי (taxe d'abonnement), וזו עלות של הקרן עצמה. האתר לא מצא בכללים שקרא את שיעור המס, ולכן הוא לא נכלל בחישוב." },
+      need: "מס על הקרן עצמה",
+      note: "קרן מלוקסמבורג משלמת מס מנוי, והאתר לא מצא בכללים שקרא את שיעור המס.",
+      without: "מס המנוי שהקרן משלמת",
+    },
+  } satisfies Record<CountryTaxName, { label: { text: string; explain: string }; need: string; note: string; without: string }>,
   /** A label made from a fund's own statement (D84, lib/labels.ts `statementLabel`): its words, from the statement, by the term it states. */
   statementLabels: {
     /** F-04: the tax index the fund's annex states under its ruling, the fund's statement and not a rule. */
@@ -5370,7 +5381,6 @@ export const invest = {
     /** A foreign fund of another country, or of a country not known, that may hold the shares. */
     "tax-fund-dividend-domicile": { text: "מס דיבידנד בקרן: לא נכלל", explain: "אם הקרן מחזיקה מניות, מהדיבידנדים שלהן עשוי להיות מנוכה מס, בשיעור שתלוי במדינה של כל חברה ובמדינה שבה הקרן רשומה. המס הזה הוא עלות של הקרן, ולא מזוכה בישראל: זו קריאה של האתר. האתר לא כולל אותו בחישוב: יש לו שיעורים רק לקרן שרשומה באירלנד, בלוקסמבורג, בארה״ב או בישראל, והקרן הזו רשומה במדינה אחרת, או שלא ידוע איפה היא רשומה. לכן העלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
     "tax-distribution": { text: "מס על כל חלוקה", explain: "קרן שמחלקת משלמת לכם דיבידנד, וממנו משלמים מס בכל חלוקה, לפני המכירה." },
-    "tax-fund-own": { text: "מס על הקרן: לא נכלל", explain: "קרן מלוקסמבורג משלמת מס מנוי (taxe d'abonnement), וזו עלות של הקרן עצמה. האתר לא מצא בכללים שקרא את שיעור המס, ולכן הוא לא נכלל בחישוב." },
     "pays-accumulating": { text: "צוברת", explain: "הקרן לא מחלקת תשלומים: הכנסות כמו דיבידנד וריבית מושקעות בה מחדש." },
     "pays-distributing": { text: "מחלקת דיבידנד", explain: "הקרן מחלקת תשלומים לבעלי היחידות, פעם בשנה או יותר, לפי שיקול דעת המנהל." },
     "tax-on-sale-ruling": { text: "אין מס בצבירה", explain: "הקרן מדווחת בנספח לתשקיף הישראלי שלה שקיבלה החלטת מיסוי מרשות המסים: יחיד משלם מס רק כשהוא מוכר יחידות או כשהקרן מחלקת רווחים, ולא על מה שהקרן צוברת. ההחלטה עצמה לא פורסמה, ולכן המקור הוא מסמך הקרן. האתר מחשב את הקרן לפי ההחלטה הזאת." },
