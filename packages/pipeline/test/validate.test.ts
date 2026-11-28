@@ -577,7 +577,9 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // and Bloomberg's dated-index rules, found in the founder's Chrome, answered and deleted ETF OQ49 (ETF-125)
     // and S&P's net withholding rule, read in the founder's Chrome, deleted TXF OQ31 and narrowed ETF OQ24 to S&P's US rate, which its
     // methodology does not print (ETF-126)
-    expect(items.length).toBe(466);
+    // 2026-11-29 two more from the study fund guide's research records: the published version of Jordà et al.'s figures (ETF OQ51)
+    // and the Dimson, Marsh and Staunton yearbook by market, Israel included (ETF OQ52) (MKT-02, MKT-03)
+    expect(items.length).toBe(468);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);
