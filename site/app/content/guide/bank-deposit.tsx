@@ -66,6 +66,8 @@ export const content: GuideContent = {
       </>
     );
   },
+  // the savings plan leaves the guide list (D123) and is reached from here
+  relatedIds: ["savings-plan"],
   termIds: [
     "ריבית קבועה",
     "ריבית משתנה",

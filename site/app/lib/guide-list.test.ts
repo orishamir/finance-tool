@@ -1,0 +1,64 @@
+// The guide list (D123) and the pages it leaves out: a page is on the site with links to it (guidelines/project.md), so every guide and
+// exposure page the build pre-renders is reached from /guide, or from a guide page /guide reaches, through the links those pages' data
+// draw ("כדאי להכיר גם", the securities a wrapper holds, the exposures it can hold, the accounts a security is held in).
+import { describe, expect, it } from "vitest";
+import { brands, guideIndex } from "../copy";
+import { guideList } from "./guide-list";
+import { prerenderPaths } from "./paths.server";
+import { guidePath } from "./site-paths";
+import { loadProducts } from "./data.server";
+import { loadExposures } from "./instruments.server";
+import { loader as listLoader } from "../routes/guide-index";
+import { loader as guideLoader } from "../routes/guide";
+
+const entries = guideList.flatMap((g) => (g.kind === "cards" ? g.entries : []));
+const paths = new Set(prerenderPaths());
+
+describe("the guide list", () => {
+  it("names each entry once, and each group once", () => {
+    expect(new Set(entries.map((e) => e.key)).size).toBe(entries.length);
+    expect(new Set(guideList.map((g) => g.id)).size).toBe(guideList.length);
+  });
+
+  it("leads every live entry to a page the build pre-renders", () => {
+    for (const e of entries) if (e.page !== null) expect(paths.has(e.page), `${e.key} → ${e.page}`).toBe(true);
+  });
+
+  it("gives every entry, written or not, a name and a line", () => {
+    for (const e of entries) {
+      expect(guideIndex.entries[e.key].name.length).toBeGreaterThan(0);
+      expect(guideIndex.entries[e.key].line.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("shows every equity index the records hold as a chip to its own page, named without the word the heading says", async () => {
+    const { indices } = await listLoader();
+    expect(indices.map((i) => i.id).sort()).toEqual(loadExposures().filter((e) => e.kind === "equity_index").map((e) => e.id).sort());
+    for (const i of indices) {
+      expect(paths.has(i.href), i.href).toBe(true);
+      expect(i.label.startsWith(brands.funds.indexWord), i.label).toBe(false);
+    }
+  });
+});
+
+describe("every guide and exposure page is reached from /guide", () => {
+  it("through the list, then the links of each guide page it reaches", async () => {
+    const products = new Set<string>(loadProducts().map((p) => p.id));
+    const { indices } = await listLoader();
+    const reached = new Set<string>([...entries.flatMap((e) => (e.page === null ? [] : [e.page])), ...indices.map((i) => i.href)]);
+    const queue = [...reached];
+    for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+      const id = path.replace(/^\/guide\//, "");
+      if (path === id || !products.has(id)) continue;
+      const d = await guideLoader({ params: { id } } as never);
+      const out = [...d.related.map((x) => x.href), ...d.securities.map((x) => x.href), ...d.exposures.map((x) => x.href), ...(d.heldIn?.accounts.map((a) => guidePath(a.id)) ?? [])];
+      for (const to of out)
+        if (!reached.has(to)) {
+          reached.add(to);
+          queue.push(to);
+        }
+    }
+    const unreached = [...paths].filter((p) => /^\/(guide|exposure)\//.test(p) && !reached.has(p));
+    expect(unreached).toEqual([]);
+  });
+});

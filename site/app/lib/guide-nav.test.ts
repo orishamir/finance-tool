@@ -1,32 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exposureFoldedInto, firstInGuideOrder, groupGuides, guideLayout, rulesAnchor, omitsSection } from "./guide-nav";
-
-const allIds = guideLayout.flatMap((g) => g.ids);
-
-describe("groupGuides (audit A44)", () => {
-  it("puts every product in exactly one group", () => {
-    const groups = groupGuides(allIds);
-    const flat = groups.flatMap((g) => g.ids);
-    expect([...flat].sort()).toEqual([...allIds].sort());
-    expect(new Set(flat).size).toBe(flat.length);
-  });
-  it("keeps the layout's group order and the everyday-to-advanced order inside a group", () => {
-    const groups = groupGuides([...allIds].reverse());
-    expect(groups.map((g) => g.id)).toEqual(["short", "tax-benefit", "retirement", "children", "self-directed"]);
-    expect(groups[0]!.ids[0]).toBe("current-account");
-    expect(groups[1]!.ids).toEqual(["keren-hishtalmut", "kupat-gemel-lehashkaa"]);
-  });
-  it("drops a group none of whose products exist, and puts an unknown product last", () => {
-    const groups = groupGuides(["bank-deposit", "brand-new-product"]);
-    expect(groups).toEqual([
-      { id: "short", ids: ["bank-deposit"] },
-      { id: "other", ids: ["brand-new-product"] },
-    ]);
-  });
-  it("starts the list with the everyday account, not the alphabetical first id", () => {
-    expect(groupGuides(["bank-deposit", "current-account", "brokerage-account"])[0]!.ids).toEqual(["current-account", "bank-deposit"]);
-  });
-});
+import { exposureFoldedInto, firstInGuideOrder, rulesAnchor, omitsSection } from "./guide-nav";
 
 describe("rulesAnchor (audit A27)", () => {
   const r = (id: string, il_finance_file: string) => ({ id, il_finance_file });
