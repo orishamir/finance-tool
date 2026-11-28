@@ -58,7 +58,8 @@ describe("every guide and exposure page is reached from /guide", () => {
       const id = path.replace(/^\/guide\//, "");
       if (path === id || !products.has(id)) continue;
       const d = await guideLoader({ params: { id } } as never);
-      const out = [...d.related.map((x) => x.href), ...d.securities.map((x) => x.href), ...d.exposures.map((x) => x.href), ...(d.heldIn?.accounts.map((a) => guidePath(a.id)) ?? [])];
+      // a beginner guide (D122) links only its related guides; a product guide also its securities, exposures and accounts
+      const out = d.kind === "beginner" ? d.related.map((x) => x.href) : [...d.related.map((x) => x.href), ...d.securities.map((x) => x.href), ...d.exposures.map((x) => x.href), ...(d.heldIn?.accounts.map((a) => guidePath(a.id)) ?? [])];
       for (const to of out)
         if (!reached.has(to)) {
           reached.add(to);

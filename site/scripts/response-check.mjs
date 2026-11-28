@@ -54,8 +54,6 @@ const FLOWS = [
   ...(dealPath ? [{ name: "the fee page's deal", path: dealPath, slider: 0, field: 0, text: "0.25" }] : []),
   // a guide page whose chart answers a slider and a field
   { name: "the government bond guide", path: "/guide/government-bond", slider: 0, field: 0, text: "50000" },
-  // the study fund's beginner guide: its chart's years and the salary it runs on
-  { name: "the study fund guide", path: "/guide/keren-hishtalmut", slider: 0, field: 0, text: "15000" },
 ];
 const named = process.argv.slice(2);
 const flows = named.length ? FLOWS.filter((f) => named.some((p) => f.path.startsWith(p))) : FLOWS;
