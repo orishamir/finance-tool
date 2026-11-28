@@ -905,7 +905,7 @@ in the kit fits is added to the kit.
 - `LeftOutLine`, `LeftOutFold`: what a house's documents hold and its price leaves out (D106): a line under a price whose words open it
   in a sheet, and, inside that view, one folded line that opens in place, so the catch is in
   sight without taking the room the terms need.
-- `GroupPriceFold`, `GroupPriceRows`: group prices (D43), stated beside a ranking and never in it.
+- `GroupPriceRows`: group prices (D43), stated beside a ranking and never in it.
 - `ClaimCheck`, `ClaimList`: a claim of a house's advertising set against its binding documents (D56, D57); never a figure of a ranking.
 - `FormulaBlock`, `Tex`: a formula in math type, its line with its values put in, or the lines of a difference or a sum: kept, with its
   gallery entry, for the step-by-step explanation of a page's main result; no sheet shows one today. Math always runs left to right, and a
@@ -1093,6 +1093,7 @@ in the kit fits is added to the kit.
 - `PairBars`: two bars a year from zero.
 - `YearBars`: a value a year as a bar from zero.
 - `StretchChart`, `StretchBar`: a ruler between two lists, decoration only; the lists and their words carry everything it shows.
+- `TwoLists`: two lists side by side, the column between them as wide with a ruler in it or without one, so the lists keep one width.
 - `ChartLegend`, `ChartReadout`, `ChartTable`: the three parts around every chart.
 - `AxisLabels`, `niceYearTicks`, `yearTicksIn`: the axis parts the SVG charts share (section 12, "Axes and labels").
 - `useGlidingSeries` and the rest: how a chart moves when its numbers change; a chart has no animation loop of its own (guard 9). A
