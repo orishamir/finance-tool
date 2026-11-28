@@ -57,9 +57,12 @@ type LabelId =
   | "tax-fund-dividend-israel"
   | "tax-fund-dividend-place"
   | "tax-fund-dividend-years"
+  | "tax-fund-dividend-years-whole"
   | "tax-fund-dividend-gap"
   | "tax-fund-dividend-net"
+  | "tax-fund-dividend-net-whole"
   | "tax-fund-dividend-net-reading"
+  | "tax-fund-dividend-net-reading-whole"
   | "tax-fund-dividend-range"
   | "tax-fund-dividend-tracking"
   | "tax-fund-dividend-us-fund"
@@ -83,7 +86,11 @@ type StatementLabelId = "tax-index-currency" | "tax-index-cpi";
 /** A label made from its id (`label`), resting on rules. */
 export type RuleLabelId = Exclude<LabelId, StatementLabelId>;
 
-type LabelDef = { icon: IconDef; tone: LabelTone; rules: string[] };
+/**
+ * `ofNetIndex`: the label speaks of the fund's net index, so it rests on that index's own rule for what its net version deducts (F-133,
+ * the exposure's `net_deduction_rule`, which the fund's case names) beside its `rules`.
+ */
+type LabelDef = { icon: IconDef; tone: LabelTone; rules: string[]; ofNetIndex?: true };
 
 /** Structure only: the words are in copy.ts. */
 export const labelDefs: Record<RuleLabelId, LabelDef> = {
@@ -109,10 +116,13 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend": { icon: "badgePercent", tone: "neutral", rules: ["TXF-16", "TXF-53"] },
   "tax-fund-dividend-left-out": { icon: "badgePercent", tone: "open", rules: ["TXF-16"] },
   "tax-fund-dividend-part": { icon: "badgePercent", tone: "open", rules: ["TXF-16", "TXF-54", "TXF-53"] },
-  "tax-fund-dividend-years": { icon: "badgePercent", tone: "open", rules: ["TXF-59", "TXF-60", "TXF-16"] },
+  "tax-fund-dividend-years": { icon: "badgePercent", tone: "open", rules: ["TXF-60", "TXF-16"], ofNetIndex: true },
+  "tax-fund-dividend-years-whole": { icon: "badgePercent", tone: "neutral", rules: ["TXF-60", "TXF-16"], ofNetIndex: true },
   "tax-fund-dividend-gap": { icon: "badgePercent", tone: "neutral", rules: ["ETF-44", "TXF-57"] },
-  "tax-fund-dividend-net": { icon: "badgePercent", tone: "neutral", rules: ["TXF-59", "ETF-65", "TXF-58", "TXS-41"] },
-  "tax-fund-dividend-net-reading": { icon: "badgePercent", tone: "caution", rules: ["TXF-59", "ETF-65", "TXF-58", "TXS-41"] },
+  "tax-fund-dividend-net": { icon: "badgePercent", tone: "neutral", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
+  "tax-fund-dividend-net-whole": { icon: "badgePercent", tone: "neutral", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
+  "tax-fund-dividend-net-reading": { icon: "badgePercent", tone: "caution", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
+  "tax-fund-dividend-net-reading-whole": { icon: "badgePercent", tone: "caution", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
   "tax-fund-dividend-range": { icon: "badgePercent", tone: "caution", rules: ["TXF-53", "TXF-54", "TXF-57"] },
   "tax-fund-dividend-swap": { icon: "badgePercent", tone: "open", rules: ["TXS-41", "TXF-58"] },
   "tax-fund-dividend-us-keeps": { icon: "badgePercent", tone: "open", rules: ["TXF-50", "TXF-56"] },
@@ -197,9 +207,12 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "tax-fund-dividend-israel": "tax",
   "tax-fund-dividend-place": "tax",
   "tax-fund-dividend-years": "tax",
+  "tax-fund-dividend-years-whole": "tax",
   "tax-fund-dividend-gap": "tax",
   "tax-fund-dividend-net": "tax",
+  "tax-fund-dividend-net-whole": "tax",
   "tax-fund-dividend-net-reading": "tax",
+  "tax-fund-dividend-net-reading-whole": "tax",
   "tax-fund-dividend-range": "tax",
   "tax-fund-dividend-tracking": "tax",
   "tax-fund-dividend-us-fund": "tax",
@@ -283,8 +296,8 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, l
     if (status?.value === null) out.push(label("tax-currency-unknown"));
     else if (rec.hedged !== true) out.push(label("tax-currency"));
   }
-  const dividendTax = dividendTaxLabel(rec, index, list);
-  if (dividendTax) out.push(label(dividendTax));
+  const dividendTax = dividendTaxChip(rec, index, list);
+  if (dividendTax) out.push(dividendTax);
   if (rec.distribution_policy === "distributing") out.push(label("tax-distribution"));
   // a Tel Aviv line taxed only at sale on the ruling its own annex reports (TXF-11), by the engine's own test (`saleOnlyRulingOf`); any
   // other accumulating foreign fund, the same units bought abroad among them, is run on the site's reading of the rule, which its figures'
@@ -311,9 +324,12 @@ export type DividendTaxLabelId = Extract<RuleLabelId, `tax-fund-dividend${string
 export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend": "counted",
   "tax-fund-dividend-years": "counted",
+  "tax-fund-dividend-years-whole": "counted",
   "tax-fund-dividend-gap": "counted",
   "tax-fund-dividend-net": "counted",
+  "tax-fund-dividend-net-whole": "counted",
   "tax-fund-dividend-net-reading": "counted",
+  "tax-fund-dividend-net-reading-whole": "counted",
   "tax-fund-dividend-range": "range",
   "tax-fund-dividend-part": "part",
   "tax-fund-dividend-left-out": "not-counted",
@@ -352,7 +368,23 @@ function dividendTaxCaseOf(rec: FundRecord, index: IndexRef, list: GapList): Ins
  * checklist says the same from the same label.
  */
 export function dividendTaxLabel(rec: FundRecord, index: IndexRef, list: GapList): DividendTaxLabelId | null {
+  return labelOfCase(dividendTaxCaseOf(rec, index, list), rec, index);
+}
+
+/**
+ * `dividendTaxLabel` as the row shows it: a label that speaks of the fund's net index (`ofNetIndex`) rests on that index's own rule for
+ * what its net version deducts, the one its case reads (F-133), beside its own rules.
+ */
+function dividendTaxChip(rec: FundRecord, index: IndexRef, list: GapList): RuleLabel | null {
   const c = dividendTaxCaseOf(rec, index, list);
+  const id = labelOfCase(c, rec, index);
+  if (!id) return null;
+  const l = label(id);
+  const netRule = labelDefs[id].ofNetIndex && c.kind === "counted" ? c.tax.netRule : undefined;
+  return netRule ? { ...l, rests: { ...l.rests, rules: [netRule, ...labelDefs[id].rules] } } : l;
+}
+
+function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef): DividendTaxLabelId | null {
   switch (c.kind) {
     // only an Irish fund's figure of its own speaks of a tax the run counts; any other fund counted so has nothing left out to say
     case "own-figure":
@@ -369,20 +401,23 @@ export function dividendTaxLabel(rec: FundRecord, index: IndexRef, list: GapList
 }
 
 /**
- * A counted case's label, the first that applies: through its years against a net index, whose deduction outside the parts F-107 holds
- * is not counted against them (F-133 (b)); a held fund whose parts leave some of its index out, which says what is not counted while the
- * figure's "?" says its two ends; at two ends; a swap fund at its net index's deduction, its own statement or the site's reading
- * (F-133 (a)); a held fund on its whole index. A US fund on an index of US companies alone leaves nothing out (TXF-56), nor does a typed
- * synthetic fund, or one whose way is not said, on an index whose yield was typed as nothing.
+ * A counted case's label, the first that applies: through its years against a net index (F-133 (b)), whose deduction outside the parts
+ * F-107 holds is not counted against them, which the label says where those parts leave some of the index out; a held fund whose parts
+ * leave some of its index out, which says what is not counted while the figure's "?" says its two ends; at two ends; a swap fund at its
+ * net index's deduction, its own statement or the site's reading (F-133 (a)), which says what the net index deducts outside those parts
+ * where they leave some of it out; a held fund on its whole index. A US fund on an index of US companies alone leaves nothing out
+ * (TXF-56), nor does a typed synthetic fund, or one whose way is not said, on an index whose yield was typed as nothing.
  */
 function countedLabel(t: InsideTax): DividendTaxLabelId | null {
-  if (t.years) return "tax-fund-dividend-years";
+  const whole = coversIndex(t);
+  if (t.years) return whole ? "tax-fund-dividend-years-whole" : "tax-fund-dividend-years";
   const b = t.basis;
   if (b.kind === "held" && !coversIndex(t)) return b.fund === "us" ? "tax-fund-dividend-us-fund" : "tax-fund-dividend-part";
   if (hasTwoEnds(t)) return "tax-fund-dividend-range";
   switch (b.kind) {
     case "net":
-      return b.statement === "fund" ? "tax-fund-dividend-net" : "tax-fund-dividend-net-reading";
+      if (b.statement === "fund") return whole ? "tax-fund-dividend-net-whole" : "tax-fund-dividend-net";
+      return whole ? "tax-fund-dividend-net-reading-whole" : "tax-fund-dividend-net-reading";
     case "held":
       return b.fund === "us" ? null : "tax-fund-dividend";
     case "futures-net":

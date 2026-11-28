@@ -28,7 +28,7 @@ describe("label icons (2026-11-05 sweep)", () => {
     ["hedged", "hedged-many"],
     ["held-tase-foreign", "held-tase-unknown"],
     ["tax-index-currency", "tax-index-cpi"],
-    ["tax-fund-dividend", "tax-fund-dividend-left-out", "tax-fund-dividend-part", "tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-need-yield", "tax-fund-dividend-israel", "tax-fund-dividend-place", "tax-fund-dividend-years", "tax-fund-dividend-gap", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-range", "tax-fund-dividend-tracking", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-domicile"],
+    ["tax-fund-dividend", "tax-fund-dividend-left-out", "tax-fund-dividend-part", "tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-need-yield", "tax-fund-dividend-israel", "tax-fund-dividend-place", "tax-fund-dividend-years", "tax-fund-dividend-years-whole", "tax-fund-dividend-gap", "tax-fund-dividend-net", "tax-fund-dividend-net-whole", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-reading-whole", "tax-fund-dividend-range", "tax-fund-dividend-tracking", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-domicile"],
   ];
   const kin = (a: string, b: string) => same.some((g) => g.includes(a) && g.includes(b));
 
@@ -111,6 +111,21 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
     for (const f of funds((x) => x.replication?.method === "mixed")) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${yearsOf(f, indexOf(f)) === "gross" ? "tax-fund-dividend-gap" : orYears(f, "tax-fund-dividend-swap")}`);
     expect(labelDefs["tax-fund-dividend-swap"].rules).toEqual(["TXS-41", "TXF-58"]);
     expect(copy.labels["tax-fund-dividend-swap"].explain).not.toMatch(/\d+(\.\d+)?%/);
+  });
+
+  it("a label that speaks of the fund's net index rests on that index's own rule for what its net version deducts (F-133), and names no provider", () => {
+    const seen: string[] = [];
+    for (const f of bundle.funds) {
+      const i = indices.find((x) => x.id === f.exposure_id);
+      const id = i ? dividendTaxLabel(f, i, listOf(f)) : null;
+      if (!i || !id || !labelDefs[id].ofNetIndex) continue;
+      const shown = fundLabels(f, i, "abroad", listOf(f)).find((x) => x.id === id);
+      if (!shown) throw new Error(`${f.id} shows its ${id} label`);
+      expect(labelRules(shown), f.id).toContain(i.exposure?.net_deduction_rule);
+      seen.push(id);
+    }
+    expect(seen.length).toBeGreaterThan(0);
+    for (const id of Object.keys(labelDefs) as (keyof typeof labelDefs)[]) if (labelDefs[id].ofNetIndex) expect(copy.labels[id].explain, id).not.toMatch(/MSCI|S&P (?!500)/);
   });
 
   it("a US fund that pays out its income bears none on an index of US companies, and may on one with companies elsewhere (TXF-56)", () => {
