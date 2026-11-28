@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
-import { countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking } from "./custom-entries";
+import { countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, recordOfFund, taxesInFeeAt, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking } from "./custom-entries";
 import type { CustomIndex } from "./invest";
 import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, refOfCustom, typedGapList, type FundWay, type IndexRef, type WayPrice } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, label, labelDefs } from "./labels";
@@ -446,18 +446,19 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(s.without).not.toContain(copy.customEntries.needs.without.dividendTax);
   });
 
-  it("a Luxembourg fund, which pays out or not, is priced without its subscription tax, and the status names it, in full and in a phone's bar; an Irish one has no such item (TXF-65)", () => {
-    const w = copy.countryTaxes["subscription-tax"];
+  it("a Luxembourg fund, which pays out or not, has the checklist of its Irish twin and no item, status or phone bar of its subscription tax, which its yearly fee holds; the fee's hint says so, resting on TXF-65", () => {
     for (const more of [{}, { payout: "distributing" as const, yield: 1.2, perYear: 4 as const }]) {
       const lu = stateOf(draftOf("europe-usd", "LU", { tracking: "physical", ...more }));
-      expect(lu.needs.find((x) => x.id === "subscription-tax")).toMatchObject({ text: w.need, state: "left-out", note: w.note });
+      const ie = stateOf(draftOf("europe-usd", "IE", { tracking: "physical", ...more }));
+      expect(lu.needs.map((x) => x.id)).toEqual(ie.needs.map((x) => x.id));
       expect(lu.needs.find((x) => x.id === "country")?.state).toBe("done");
       expect(lu.status).toBe("left-out");
-      expect(lu.without).toContain(w.without);
-      // a phone's bar names it, where it would say only that what was not entered is left out
-      expect(statusWords(lu.status, lu.without, lu.needs).short).toBe(w.short);
-      expect(stateOf(draftOf("europe-usd", "IE", { tracking: "physical", ...more })).needs.find((x) => x.id === "subscription-tax")).toBeUndefined();
+      // what is left out is only what was not entered: the gap to the index and the spread
+      expect(lu.without).toEqual([copy.customEntries.needs.without.gap, copy.customEntries.needs.without.spread]);
+      expect(statusWords(lu.status, lu.without, lu.needs).short).toBe(copy.customEntries.statusShort.notEntered);
     }
+    expect(taxesInFeeAt("LU")).toEqual([{ tax: "subscription-tax", rule: "TXF-65" }]);
+    for (const other of ["IE", "US", "IL", "other", "unsure"] as const) expect(taxesInFeeAt(other), other).toEqual([]);
   });
 
   it("abroad, not sure where: the place says what stands in for the currency and the exchange", () => {

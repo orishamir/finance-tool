@@ -5,7 +5,7 @@ import { assertNever, isShekel, type ExposureRecord, type LegalStructure } from 
 import { buyWithCash, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
 import { gapFromNet } from "../formulas/inside-tax.ts";
 import { insideTaxEnds, type InsideTax } from "../variants/inside-tax.ts";
-import { DISTRIBUTION_WITHHOLDING, taxesLeftOutBy, type ForeignFundCountry } from "../variants/fund-country.ts";
+import { DISTRIBUTION_WITHHOLDING, taxesInFeeOf, type ForeignFundCountry } from "../variants/fund-country.ts";
 import { distributionTax } from "../formulas/holding-tax.ts";
 import { annualToMonthly, closesTaxYear, contributions, cpiPath, fxPath, monthOfDate, taxYearOf, type Goal } from "../formulas/time.ts";
 import { promotedDrag } from "../formulas/fund-promotion.ts";
@@ -582,12 +582,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   const inside = insideTaxDrag(d, fund, book.on("fees", "fund"), ctx);
   formulas.push(...inside.formulas);
   for (const f of inside.flags) tally.flag(f);
-  // F-20: a tax the fund's country charges the fund itself that the run does not count (Luxembourg's subscription tax, TXF-65) is read,
-  // changing nothing, and flagged, so every figure of the fund says it is not counted
-  for (const left of fund.domicile ? taxesLeftOutBy(fund.domicile) : []) {
-    book.on("fees", "fund").peek.cite(left.rule);
-    tally.flag(left.rule);
-  }
+  // F-20: a tax the fund's country charges the fund itself that its yearly fee already holds (Luxembourg's subscription tax, TXF-65) is
+  // read on the fund's fee line, changing nothing: the run counts it in the fee, not again
+  for (const t of fund.domicile ? taxesInFeeOf(fund.domicile) : []) book.on("fees", "fund").peek.cite(t.rule);
   const withheld = inside.withheld;
   const tracking = inside.tracking;
   const delta = (d.management ?? 0) + (d.variable ?? 0) + (d.trustee ?? 0) + tracking + withheld;

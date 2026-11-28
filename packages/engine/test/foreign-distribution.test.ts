@@ -1,7 +1,7 @@
 // F-20, product D85: a foreign fund's distribution is taxed on the site's reading that it is a dividend, whatever the fund's legal form
 // (TXF open question 19): 25% in Israel (TXF-08), the foreign tax withheld from it credited up to that (TXF-17, TXF-18). The rates are
 // the rule base's: TXF-08's 25%, TXF-12's 25% for a US fund with a W-8BEN, TXF-13's 30% without one, Ireland's nothing (TXF-28),
-// Luxembourg's nothing (TXF-62), whose subscription tax on the fund the run does not count and flags (TXF-65).
+// Luxembourg's nothing (TXF-62), whose subscription tax on the fund its yearly fee already holds (TXF-65).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fundRecord, legalStructures } from "@finance-tool/schema";
@@ -80,16 +80,17 @@ describe("a foreign fund's distribution, taxed on the site's reading that it is 
     }
   });
 
-  it("a Luxembourg fund's run, paying out or not, reads and flags the subscription tax it does not count (TXF-65); an Irish fund's does neither", () => {
+  it("a Luxembourg fund's run, paying out or not, reads the subscription tax on its fee line as changing nothing and flags nothing for it, so it runs as its Irish twin (TXF-65)", () => {
     for (const kind of ["foreign-fund", "tase-foreign-fund"] as const) {
       for (const distribution of [undefined, { yield: yearly, perYear }]) {
-        const fund = (domicile: "ireland" | "luxembourg"): Fund => ({ kind, drag: {}, domicile, ...(distribution ? { distribution } : {}), ...(kind === "tase-foreign-fund" ? { recordCurrency: "USD" } : {}) });
+        const fund = (domicile: "ireland" | "luxembourg"): Fund => ({ kind, drag: { management: 0.002 }, domicile, ...(distribution ? { distribution } : {}), ...(kind === "tase-foreign-fund" ? { recordCurrency: "USD" } : {}) });
         const lu = runSecurities(input(fund("luxembourg"), 60), ctx);
         const ie = runSecurities(input(fund("ireland"), 60), ctx);
         const what = `${kind}, ${distribution ? "distributing" : "accumulating"}`;
-        expect(codes(lu), what).toContain("TXF-65");
-        expect(lu.rules.map((u) => u.id), what).toContain("TXF-65");
-        expect(codes(ie), what).not.toContain("TXF-65");
+        // the tax is inside the fund's yearly fee (its TER or ongoing charges), so the rule is read on that line and changes nothing
+        expect(lu.rules.find((u) => u.id === "TXF-65")?.uses, what).toEqual([{ part: "fees", line: "fund", changed: false, figures: [] }]);
+        expect(codes(lu), what).not.toContain("TXF-65");
+        expect(lu.series, what).toEqual(ie.series);
         expect(ie.rules.map((u) => u.id), what).not.toContain("TXF-65");
       }
     }

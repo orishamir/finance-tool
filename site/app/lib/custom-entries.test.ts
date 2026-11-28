@@ -7,6 +7,7 @@ import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import { calendarMonthOf } from "@finance-tool/engine";
+import type { FundRecord } from "@finance-tool/schema";
 import { allFunds, pickOfHeadline } from "../components/invest/pair";
 import { reasonText } from "../components/invest/parts";
 import { PairLists } from "../components/invest/lists";
@@ -378,17 +379,24 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     }
   });
 
-  it("a Luxembourg fund says that its subscription tax is not counted, on its label resting on TXF-65 and on its figure's flag; an Irish one says neither", () => {
+  it("a Luxembourg fund, collected or typed, paying out or not, has no label resting on its subscription tax and no figure flagging it: its yearly fee already holds it (TXF-65)", () => {
+    const rulesOf = (rec: FundRecord) => fundLabels(rec, sp, optionOfFund(rec, sp.exposure ?? undefined), gapListFor(bundle, rec)).flatMap((l) => ("rules" in l.rests ? l.rests.rules : []));
+    // every house the fund is priced at, each with its figure's flags
+    const pricedAt = (f: ReturnType<typeof allFunds>[number]) => Object.values(f.byHouse).flatMap((x) => ("valueN" in x ? [x.value.flags ?? []] : []));
+    const collectedIe = must(bundle.funds.find((f) => f.id === "ie00b5bmr087"), "a collected Irish fund on the S&P 500");
     for (const payout of ["accumulating", "distributing"] as const) {
       const paying = payout === "distributing" ? { yield: 1.2, perYear: 4 as const } : {};
-      const luFund = fundFromDraft({ ...abroadDraft, country: "LU", tracking: "physical", payout, ...paying }, `custom-fund-lu-${payout}`, "index-sp500", t);
-      const luRec = must(withCustomEntries(bundle, [luFund]).funds.at(-1), "the Luxembourg fund's record");
-      const own = fundLabels(luRec, sp, optionOfFund(luRec, sp.exposure ?? undefined), gapListFor(bundle, luRec)).find((l) => l.id === "tax-fund-own");
-      expect(own, payout).toMatchObject({ text: invest.countryTaxes["subscription-tax"].label.text, rests: { rules: ["TXF-65"] } });
-      expect(must(priceOf(luFund).best, "the Luxembourg fund's best house").value.flags, payout).toContain("TXF-65");
-      const ieFund = fundFromDraft({ ...abroadDraft, country: "IE", tracking: "physical", payout, ...paying }, `custom-fund-ie-${payout}`, "index-sp500", t);
-      expect(ids(ieFund), payout).not.toContain("tax-fund-own");
-      expect(must(priceOf(ieFund).best, "the Irish fund's best house").value.flags ?? [], payout).not.toContain("TXF-65");
+      const typed = fundFromDraft({ ...abroadDraft, country: "LU", tracking: "physical", payout, ...paying }, `custom-fund-lu-${payout}`, "index-sp500", t);
+      const typedRec = must(withCustomEntries(bundle, [typed]).funds.at(-1), "the typed Luxembourg fund's record");
+      // a collected fund registered in Luxembourg: no fund in data/ is, so one is made from an Irish one, paying out as the typed one does
+      const collectedRec: FundRecord = { ...collectedIe, id: `lu-collected-${payout}`, domicile: "LU", distribution_policy: payout, ...(typedRec.distribution ? { distribution: typedRec.distribution } : {}) };
+      const collected = must(allFunds(buildInvest({ bundle: { ...bundle, funds: [...bundle.funds, collectedRec] }, index: sp, plan })).find((x) => x.rec.id === collectedRec.id), "the collected Luxembourg fund");
+      for (const [what, rec, fund] of [["typed", typedRec, priceOf(typed)], ["collected", collectedRec, collected]] as const) {
+        expect(fund.reason, `${what}, ${payout}`).toBeUndefined();
+        expect(rulesOf(rec), `${what}, ${payout}`).not.toContain("TXF-65");
+        expect(pricedAt(fund).length, `${what}, ${payout}: priced at some house`).toBeGreaterThan(0);
+        for (const flags of pricedAt(fund)) expect(flags, `${what}, ${payout}`).not.toContain("TXF-65");
+      }
     }
   });
 

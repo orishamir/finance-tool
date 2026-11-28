@@ -1272,7 +1272,6 @@ export const flags: Record<string, string> = {
   // F-09: a sale at a foreign broker is not withheld in Israel; the gain is reported with an advance by 31 July and 31 January, and a return is due (TXF-22); the run charges it in the month of the sale
   "TXF-22": "בבית השקעות בחו״ל לא מנכים בישראל מס רווחי הון במכירה. מדווחים על הרווח ומשלמים מקדמה בעצמכם: עד 31 ביולי על מכירות של ינואר עד יוני, ועד 31 בינואר על מכירות של יולי עד דצמבר. חייבים גם להגיש דוח שנתי. החישוב מחשיב את המס כאילו שולם כבר בחודש המכירה.",
   // F-107: US-situs holdings above TXF-27's filing threshold; for a fund organised as a trust, US situs is TXF-27's reading with its gaps stated; Israel has no estate tax treaty with the United States
-  "TXF-65": "קרן מלוקסמבורג שאין לה פטור משלמת מס מנוי שנתי על הנכסים שלה, בשיעור כללי של {TXF-65:general_rate}, ובחלק מהמקרים בשיעור נמוך יותר. סוג יחידות של קרן סל שנסחר בבורסה בדרך כלל פטור ממנו. לא ידוע אם לקרן הזו יש פטור, ולכן החישוב לא כולל את המס הזה.",
   "TXF-27": "ההחזקה בקרן אמריקנית עוברת כאן סף. מעל הסף הזה, עיזבון של מי שלא אזרח ארצות הברית ולא תושב בה חייב בדיווח לרשויות המס האמריקניות, ועשוי לשלם מס עיזבון. בקרן שהתאגדה כנאמנות (trust) ולא כחברה, זו קריאה של האתר שיש בה פערים: לא נמצא טקסט שקובע שקרן כזו נחשבת חברה אמריקנית לעניין מס העיזבון. לישראל אין אמנה עם ארצות הברית על מס עיזבון. החישוב לא כולל את המס הזה.",
   // F-44: a kupat gemel lehashkaa balance already held whose gain is not known; the annual report states no tax a withdrawal would bear (PF-36)
   "PF-36": "המס במשיכה לא חושב: בכסף שכבר נמצא בקופה צריך לדעת כמה ממנו הוא רווח, והאתר לא יודע את זה. גם הדוח השנתי של הקופה לא מראה את המס שיחול במשיכה.",
@@ -4639,6 +4638,14 @@ export const invest = {
     },
     /** Under the yearly fee of a foreign fund: where its figure is printed. */
     feeHint: "איפה מוצאים: בדף הקרן באתר המנהל, בשורה \u2068TER\u2069.",
+    /**
+     * After that hint, for a country that charges the fund itself a tax its yearly fee already holds (the engine's `COUNTRY_FUND_TAX`), by
+     * the tax's name: the sentence that says so, its stated words opening the tax's rule (the subscription tax's is TXF-65's, the method's
+     * reading there).
+     */
+    feeHolds: {
+      "subscription-tax": { before: "לפי קריאה של האתר,", stated: "ה־\u2068TER\u2069 של קרן מלוקסמבורג כולל את מס המנוי שהיא משלמת שם", after: ", אם היא משלמת אותו." },
+    } satisfies Record<CountryTaxName, { before: string; stated: string; after: string }>,
     /** Under the unit price: what it changes in the calculation (F-109). */
     unitPriceHint: "עם מחיר, החישוב קונה יחידות שלמות.",
     ask: {
@@ -4709,7 +4716,7 @@ export const invest = {
     },
     /** The status over the buttons, and its short form in a phone's bar. */
     status: { leftOut: (what: string) => `אפשר לחשב את הקרן, בלי ${what}.`, missing: "הקרן תופיע בלי מחיר עד שיושלם מה שחסר." },
-    /** In a phone's bar: the dividend tax where it is left out (a tax of the fund's country has its own, `countryTaxes`), else that what was not entered is. */
+    /** In a phone's bar: the dividend tax where it is left out, else that what was not entered is. */
     statusShort: { dividendTax: "אפשר לחשב · בלי מס הדיבידנד שבקרן", notEntered: "אפשר לחשב · בלי מה שלא הוזן", missing: "תופיע בלי מחיר" },
     /** A fee of a typed fund left empty, where its figure would stand. */
     notTyped: "לא הוזן",
@@ -5345,23 +5352,6 @@ export const invest = {
 
   labelFamilies: { held: "איפה הקרן מוחזקת", trade: "איך היא נסחרת", follow: "איך היא עוקבת אחרי המדד", currency: "מטבע", payout: "חלוקה", tax: "מס", asks: "מה היא דורשת מכם, וסיכון", availability: "זמינות" },
   labelsSheet: { rules: "מקורות", doc: "מסמך הקרן", close: "סגירה", forPlan: "" },
-  /**
-   * A tax a fund's country charges the fund itself that the run does not count, by its name (the engine's `COUNTRY_TAX_LEFT_OUT`): the
-   * fund's label (lib/labels.ts `countryTaxLabel`), and in the add-fund checklist its item, the note under it and the words the status
-   * names it by, in full and in a phone's bar.
-   */
-  countryTaxes: {
-    "subscription-tax": {
-      label: {
-        text: "מס המנוי של הקרן: לא נכלל",
-        explain: "קרן מלוקסמבורג שאין לה פטור משלמת מס מנוי שנתי על הנכסים שלה, עד השיעור הכללי שבחוק, וזו עלות של הקרן עצמה. סוג יחידות של קרן סל שנסחר בבורסה בדרך כלל פטור ממנו. לא ידוע אם לקרן הזו יש פטור, ולכן החישוב לא כולל את המס הזה.",
-      },
-      need: "מס המנוי של הקרן",
-      note: "קרן שאין לה פטור משלמת אותו, וסוג יחידות של קרן סל שנסחר בבורסה בדרך כלל פטור ממנו.",
-      without: "מס המנוי של הקרן",
-      short: "אפשר לחשב · בלי מס המנוי של הקרן",
-    },
-  } satisfies Record<CountryTaxName, { label: { text: string; explain: string }; need: string; note: string; without: string; short: string }>,
   /** A label made from a fund's own statement (D84, lib/labels.ts `statementLabel`): its words, from the statement, by the term it states. */
   statementLabels: {
     /** F-04: the tax index the fund's annex states under its ruling, the fund's statement and not a rule. */
