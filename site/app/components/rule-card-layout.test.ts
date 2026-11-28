@@ -6,11 +6,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { RuleRecord } from "@finance-tool/schema";
-import { ruleCardMore, rule as ruleCopy, scopeWords, sourceBlock, strength } from "../copy";
+import { provenance, ruleCardMore, rule as ruleCopy, scopeWords, sourceBlock, strength, updateRules } from "../copy";
 import { fmt } from "../lib/format";
-import { joinNames, ownDocCompanies } from "../lib/scope";
-import { ProvenanceProvider, catchesOf, type ProvenanceData } from "./provenance";
-import { RuleCard, RuleDetail, TermCard, ValueSheet } from "./provenance-sheets";
+import { figureRows } from "../lib/figure-slots";
+import { ruleTitle } from "../lib/rule-title";
+import { isNotRule, joinNames, ownDocCompanies } from "../lib/scope";
+import { ProvenanceProvider, RuleRef, RuleTitleRow, catchesOf, type ProvenanceData } from "./provenance";
+import { RuleCard, RuleDetail, TermCard, TopMatch, ValueSheet } from "./provenance-sheets";
 import type { SiteValue } from "../lib/value";
 
 const root = new URL("../../../", import.meta.url);
@@ -103,6 +105,143 @@ describe("the companies of a company's term", () => {
     const detail = words(createElement(RuleDetail, { id, data, products: [] }), data);
     expect(detail).toContain(scopeWords.line.institutionTagged);
     expect(detail).not.toContain(named(data, id));
+  });
+});
+
+describe("a company's term on a brand's page", () => {
+  it("is named by the brand's company it shows, not by the brand's first registry id", async () => {
+    const { loadRules } = await import("../lib/data.server");
+    const { companyLinks, ownDocuments } = await import("../lib/institutions.server");
+    const rules = loadRules();
+    const ownDocs = ownDocuments(rules);
+    // a term two or more companies' own documents say: a brand of the first company's id and the second's names only the second
+    const r = must(
+      Object.values(rules).find((x) => x.scope === "institution" && ownDocCompanies(x, ownDocs).length >= 2),
+      "a company's term two companies' documents say",
+    );
+    const [, second] = ownDocCompanies(r, ownDocs);
+    const brand = ["000000000", must(second, "its second company").id];
+    const data = dataOf(rules, { ownDocs, companies: companyLinks(), company: brand[0], pageCompanies: brand });
+    // the chip, and the row of a list of rules with the companies under its title
+    for (const el of [createElement(RuleRef, { id: r.id }), createElement(RuleTitleRow, { id: r.id })]) {
+      const text = words(el, data);
+      expect(text).toContain(must(second, "its second company").name_he);
+      expect(text).not.toContain("ועוד");
+    }
+  });
+});
+
+describe("a general record that is not a rule", () => {
+  it("is listed with what is not a rule, and its card's foot leads there, not to the rules", async () => {
+    const { loadRules } = await import("../lib/data.server");
+    const { companyLinks, noPageCompanyTerms, ownDocuments } = await import("../lib/institutions.server");
+    const rules = loadRules();
+    const ownDocs = ownDocuments(rules);
+    const r = must(Object.values(rules).find((x) => x.scope === "general" && isNotRule(x.id)), "a general not-rule");
+    expect(noPageCompanyTerms(rules, ownDocs).none).toContain(r.id);
+    const data = dataOf(rules, { ownDocs, companies: companyLinks() });
+    const text = words(createElement(RuleCard, { id: r.id, data }), data);
+    expect(text).toContain(scopeWords.allNoCompany);
+    expect(text).not.toContain(ruleCopy.all);
+  });
+});
+
+describe("a company's term whose title names its company", () => {
+  it("carries no tag that says the company again", async () => {
+    const { loadRules } = await import("../lib/data.server");
+    const { companyLinks, ownDocuments } = await import("../lib/institutions.server");
+    const rules = loadRules();
+    const ownDocs = ownDocuments(rules);
+    const data = dataOf(rules, { ownDocs, companies: companyLinks() });
+    const r = must(
+      Object.values(rules).find((x) => {
+        const named = ownDocCompanies(x, ownDocs);
+        return x.scope === "institution" && named.length === 1 && ruleTitle(x, data).text.startsWith(must(named[0], "its company").name_he);
+      }),
+      "a company's term whose title opens with its company",
+    );
+    const name = must(ownDocCompanies(r, ownDocs)[0], "its company").name_he;
+    const tag = scopeWords.tag.institution.replace("{names}", name);
+    // the card's heading: its title, then the tags under it
+    for (const el of [createElement(RuleCard, { id: r.id, data, inline: true }), createElement(RuleDetail, { id: r.id, data, products: [] })]) {
+      const head = must(/<h2[\s\S]*?<\/header>/.exec(renderToStaticMarkup(createElement(MemoryRouter, null, el))), "the card's heading")[0].replace(/<[^>]+>/g, " ");
+      expect(head).not.toContain(tag);
+    }
+  });
+});
+
+describe("the open questions a record points to", () => {
+  it("stand as chips after \"ראו גם\", beside the rules it points to", async () => {
+    const { loadRules } = await import("../lib/data.server");
+    const rules = loadRules();
+    const r = must(Object.values(rules).find((x) => (x.see_also ?? []).some((y) => y.kind === "question")), "a record that points to an open question");
+    const q = must((r.see_also ?? []).find((y) => y.kind === "question"), "its question").id;
+    const data = dataOf({ [r.id]: r }, { openQuestions: { [q]: { status: "open", title_he: "שאלה שהכלל מפנה אליה" } } });
+    const text = words(createElement(RuleCard, { id: r.id, data, inline: true }), data);
+    expect(text).toContain(ruleCardMore.seeAlso);
+    expect(text).toContain("שאלה שהכלל מפנה אליה");
+  });
+});
+
+describe("a rule's figures", () => {
+  const card = (r: RuleRecord) => {
+    const data = dataOf({ [r.id]: r });
+    return words(createElement(RuleCard, { id: r.id, data, inline: true }), data);
+  };
+  it("write the top bracket's bound as above the edge before it", () => {
+    const r = record("TXG-02");
+    const brackets = must(Object.values(r.figures ?? {}).find(Array.isArray), "TXG-02's brackets") as { up_to: { value: number | null } }[];
+    const edge = must(brackets.at(-2)?.up_to.value, "the edge before the top bracket");
+    expect(card(r)).toContain(`${ruleCardMore.above} ${fmt.nis(edge)}`);
+  });
+  it("leave out a figure the record keeps for another rule (TXH-09 keeps TXH-10's)", () => {
+    const r = record("TXH-09");
+    const other = must(r.figure_names_he?.lock_years_retirement_or_study, "the name of TXH-10's figure");
+    const own = must(r.figure_names_he?.lock_years, "the name of TXH-09's own figure");
+    expect(card(r)).toContain(own);
+    expect(card(r)).not.toContain(other);
+  });
+  it("say a figure's update rule once, and no 'does not change by itself' beside it", () => {
+    const r = structuredClone(record("TXI-03"));
+    r.likely_to_change = "no";
+    delete r.recheck_date;
+    const v = must(r.figures?.rate, "TXI-03's rate") as Record<string, unknown>;
+    r.figures = { rate: { by_tax_year: { "2025": { ...v, tax_year: 2025, update_rule: "fixed in law" }, "2026": { ...v, tax_year: 2026, update_rule: "fixed in law" } } } } as unknown as RuleRecord["figures"];
+    const text = card(r);
+    expect(count(text, updateRules["fixed in law"])).toBe(1);
+    expect(text).not.toContain(ruleCardMore.stable);
+  });
+});
+
+describe("the search's closest match", () => {
+  it("keeps its first sentence beside its numbers", () => {
+    const r = record("TXI-03");
+    const data = dataOf({ [r.id]: r });
+    const text = words(createElement(TopMatch, { id: r.id, data, label: "התאמה", lead: "המשפט הראשון של הכלל.", onOpen: () => undefined }), data);
+    expect(text).toContain("המשפט הראשון של הכלל.");
+    expect(text).toContain(must(r.figure_names_he?.rate, "TXI-03's rate's name"));
+  });
+});
+
+describe("a rule card opened from one of its figures", () => {
+  it("marks that figure's rows, and only them", () => {
+    const r = record("TXA-30");
+    const keys = Object.keys(r.figures ?? {});
+    const key = must(keys[0], "TXA-30's first figure");
+    const data = dataOf({ [r.id]: r });
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(RuleCard, { id: r.id, data, inline: true, figure: key }))));
+    expect(html).toContain("data-marked");
+    // each figure marks its own rows and no other: the count of marks is the count of that figure's rows, fewer than all the rule's rows
+    const rows = figureRows(r, data.today);
+    expect(keys.length).toBeGreaterThan(1);
+    for (const k of keys) {
+      const opened = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(RuleCard, { id: r.id, data, inline: true, figure: k }))));
+      const own = rows.filter((row) => row.key === k).length;
+      expect(own).toBeLessThan(rows.length);
+      expect(opened.match(/data-marked/g) ?? []).toHaveLength(own);
+    }
+    const plain = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(RuleCard, { id: r.id, data, inline: true }))));
+    expect(plain).not.toContain("data-marked");
   });
 });
 
@@ -242,5 +381,21 @@ describe("a calculated figure's catches", () => {
     for (const figure of [false, true]) expect(catchesOf(diff, { today: "2026-11-26", figure, staleSaid: false, aheadSaid: false, onPage: (v) => v })).toEqual([]);
     const data = dataOf({});
     expect(words(createElement(ValueSheet, { value: fee("institution"), exact: false, data, headId: "h", descId: "d" }), data)).toContain(strength.institution.line);
+  });
+});
+
+describe("a term the page holds no explanation of", () => {
+  it("heads its card with the term and says the page does not include its explanation", () => {
+    const data = dataOf({});
+    const text = words(createElement(TermCard, { id: "מונח שאין בעמוד", data }), data);
+    expect(text).toContain("מונח שאין בעמוד");
+    expect(text).toContain(provenance.termNotHere);
+  });
+  it("heads a product's own card of a term with the term alone, without the product after the @", () => {
+    const data = dataOf({});
+    const text = words(createElement(TermCard, { id: "דמי ניהול@mutual-fund", data }), data);
+    expect(text).toContain("דמי ניהול");
+    expect(text).not.toContain("@");
+    expect(text).not.toContain("mutual-fund");
   });
 });
