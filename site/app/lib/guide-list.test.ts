@@ -3,7 +3,7 @@
 // draw ("כדאי להכיר גם", the securities a wrapper holds, the exposures it can hold, the accounts a security is held in).
 import { describe, expect, it } from "vitest";
 import { brands, guideIndex } from "../copy";
-import { guideList } from "./guide-list";
+import { guideList, indexChipOrder } from "./guide-list";
 import { prerenderPaths } from "./paths.server";
 import { guidePath } from "./site-paths";
 import { loadProducts } from "./data.server";
@@ -38,6 +38,13 @@ describe("the guide list", () => {
       expect(paths.has(i.href), i.href).toBe(true);
       expect(i.label.startsWith(brands.funds.indexWord), i.label).toBe(false);
     }
+  });
+
+  it("shows the indices it names in its own order, each one the records hold", async () => {
+    const { indices } = await listLoader();
+    const ids = new Set(loadExposures().map((e) => e.id));
+    for (const id of indexChipOrder) expect(ids.has(id), id).toBe(true);
+    expect(indices.slice(0, indexChipOrder.length).map((i) => i.id)).toEqual([...indexChipOrder]);
   });
 });
 

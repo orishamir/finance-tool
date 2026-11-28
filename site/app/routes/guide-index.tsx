@@ -5,7 +5,7 @@ import { guideIndex as copy, site } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
 import { exposurePath } from "../lib/site-paths";
 import { assertNever } from "@finance-tool/schema";
-import { guideList, type GuideEntry, type GuideGroup } from "../lib/guide-list";
+import { guideList, inIndexChipOrder, type GuideEntry, type GuideGroup } from "../lib/guide-list";
 import { PageShell } from "../components/shell";
 import { Card, ChipList, cx, gershayim, keepIndexWhole, PageHead, RowArrow, RowList, Section, Tag } from "../components/kit";
 
@@ -14,9 +14,7 @@ export async function loader() {
   const { loadExposures } = await import("../lib/instruments.server");
   const { withoutIndexWord } = await import("../lib/brands.server");
   // the heading says they are indices, so a chip holds the index's name without the word
-  const indices = loadExposures()
-    .filter((e) => e.kind === "equity_index")
-    .map((e) => ({ id: e.id, label: withoutIndexWord(e.names.he[0] ?? e.id), href: exposurePath(e.id) }));
+  const indices = inIndexChipOrder(loadExposures().filter((e) => e.kind === "equity_index")).map((e) => ({ id: e.id, label: withoutIndexWord(e.names.he[0] ?? e.id), href: exposurePath(e.id) }));
   return { indices, today: today() };
 }
 
