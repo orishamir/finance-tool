@@ -5918,6 +5918,8 @@ export const kit = {
       sentenceLink: "הסבר",
       option: ["א", "ב", "ג"],
       chip: ["אפשרות ראשונה", "אפשרות שנייה", "אפשרות שלישית", "אפשרות רביעית"],
+      /** NeedList's item counted as a range. */
+      needRange: "פריט שנכלל בשני קצוות",
       field: "סכום לדוגמה",
       longTag: "של קרן לדוגמה בעלת שם ארוך מאוד, ועוד קרן לדוגמה עם שם ארוך",
       knobStep: "עוד צעד:",

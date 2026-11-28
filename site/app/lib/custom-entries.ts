@@ -3,7 +3,8 @@
 // (F-65), so no second calculation exists; `withCustomEntries` adds the funds to one copy of the bundle, which only the index page uses. A
 // typed account is read back only to move it into a deal (the move, method §10.4; lib/deal-account/move.ts).
 //
-// No runtime import of invest.ts or the engine: state.ts reads this file on every page.
+// state.ts reads this file on every page, so it takes invest.ts and providers.ts for their types only; of the engine it runs only the
+// fund-country table F-20 reads (`distributionTaxKnown`).
 import { fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject } from "@finance-tool/schema";
 import { distributionTaxKnown, type AddedDividends, type ProviderInput } from "@finance-tool/engine";
 import { invest as copy } from "../copy";
