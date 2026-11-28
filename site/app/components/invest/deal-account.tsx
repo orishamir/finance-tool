@@ -19,7 +19,7 @@ import { Pencil } from "lucide-react";
 import { IconFile, IconPencil } from "../icons";
 import { feeDeal, invest as root } from "../../copy";
 import { fmt } from "../../lib/format";
-import { asideLines, dealOnFunds, dealRunOf, pairCosts, type DealOnPlan, type FundWay, type IndexRef, type InvestView } from "../../lib/invest";
+import { asideLines, dealOnFunds, dealRunOf, pairCosts, type BrokerCell, type DealOnPlan, type FundWay, type IndexRef, type InvestView } from "../../lib/invest";
 import { accountLinesOf, receiptAmounts } from "../../lib/receipt";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import { termsHouse, type FeesData } from "../../lib/fee-page-data";
@@ -51,7 +51,6 @@ import { Sheet } from "../Sheet";
 import { allFunds, asideParts, repick, type Pick } from "./pair";
 import { providerName } from "./sections";
 import { leftOutOf, withAside, type LeftOutView } from "../../lib/left-out";
-import { priced } from "../../lib/stretch";
 import type { FeesSnapshot } from "@finance-tool/schema";
 import { MQ, useMedia } from "../../lib/hooks";
 import { pickItems, useDealEditor, type DealEditor } from "../fee-deal/editor";
@@ -368,12 +367,24 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; de
   return { head, average, at, run, tiles, house, fund, own, where, leftNum, placeNum, diffNum, planLine };
 }
 
+/** The price a house's figure in the account list stands on: a fund's at the house, or the cheapest kind of fund's (`HouseRow.generic`). */
+type ShownPrice = FundWay["byHouse"][string] | BrokerCell | null | undefined;
+
+/**
+ * The price the account list's figure for `house` stands on: with the pair's fund `fund`, that fund's at the house; on an index with no
+ * fund, the cheapest kind of fund's at it, which that list ranks the house by.
+ */
+function shownPriceAt(view: InvestView, fund: FundWay | undefined, house: string): ShownPrice {
+  return fund ? fund.byHouse[house] : view.houses.find((h) => h.provider.id === house)?.generic;
+}
+
 /**
  * What a house's documents hold and its price leaves out (D106), as its terms say it: first a standing order's price its price list prints
- * and the figure for fund `at` leaves out (D41, D56), with the record's reason and their documents; then the record's own things.
+ * and the figure priced on `at` leaves out (D41, D56), with the record's reason and their documents; then the record's own things.
  */
-export function termsLeftOut(snap: FeesSnapshot | undefined, at: FundWay["byHouse"][string] | undefined): LeftOutView | null {
-  return withAside(leftOutOf(snap), root.lists.otherPriceWords, priced(at) ? asideParts(asideLines(snap, at.aside)) : []);
+export function termsLeftOut(snap: FeesSnapshot | undefined, at: ShownPrice): LeftOutView | null {
+  const aside = at && "aside" in at ? (at.aside ?? []) : [];
+  return withAside(leftOutOf(snap), root.lists.otherPriceWords, asideParts(asideLines(snap, aside)));
 }
 
 /**
@@ -390,7 +401,7 @@ export function TermsPopup({ data, today, first, world, house, headId, onOwn }: 
   const p = world.plan;
   const short = providerName(world.view, house)?.short ?? house;
   const snap = world.bundle.snapshots.find((s) => s.id === house);
-  const left = termsLeftOut(snap, fund?.byHouse[house]);
+  const left = termsLeftOut(snap, shownPriceAt(world.view, fund, house));
   const template = data.houses.find((h) => h.id === house);
   return (
     <div className="flex flex-col gap-4">

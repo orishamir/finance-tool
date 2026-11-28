@@ -964,7 +964,8 @@ in the kit fits is added to the kit.
   cannot hold those).
 - `ChipList`: a list of things the person can choose among, add to, rename or delete.
 - `PickList`: a list to choose one row from. A row that cannot be priced stays, muted, never filtered out; every count on a page counts
-  what its words name, the same way in every place.
+  what its words name, the same way in every place. Its `read` look is the same rows where nothing can be chosen, since no choice would
+  change anything the page shows.
 - `Step`, `StepStrip`: the steps of a page that builds something in order; once made and seldom changed, they fold into one `StepStrip`
   line.
 - `NeedList`, `NeedBar`: what a calculation needs while a form fills it, each item done, counted as a range of two ends, missing, left out or not known with what that leaves or what stands in; on a

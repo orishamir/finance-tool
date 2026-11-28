@@ -312,8 +312,6 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
     navigate(`${pathname}?${q.toString()}`, { replace: true, preventScrollReset: true });
   };
   const movedNow = moved && pick && moved.at.house === pick.house && moved.at.fund === pick.fund ? moved : null;
-  // an index with no fund to price (a custom one): the account the person picked in the list, else the one that charges least
-  const [genericHouse, setGenericHouse] = useState<string | null>(null);
 
   // another index replaces what lies below the title, and on a phone it may move it (D62): it dims on the tap and fades in where it lands
   const swap = useSwapGlide<HTMLDivElement>(index?.id ?? customId ?? "", pageIndex?.id ?? customId ?? "");
@@ -388,7 +386,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
                   // the same two lists as every index, the receipt set aside until a fund is added
                   <>
                     <NoFundCall view={view} />
-                    <NoFundLists view={view} bundle={bundle} years={plan.years} chosen={genericHouse} onPick={setGenericHouse} mayaHref={wb.links.maya?.href ?? null} beside={wide} />
+                    <NoFundLists view={view} bundle={bundle} years={plan.years} monthly={plan.monthly} mayaHref={wb.links.maya?.href ?? null} beside={wide} />
                   </>
                 )}
               </div>

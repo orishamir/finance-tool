@@ -1819,21 +1819,19 @@ function StretchDemo() {
 function TwoListsDemo({ stacked = false }: { stacked?: boolean }) {
   const p = g.sample.products;
   const w = g.sample.stretch;
-  const [a, setA] = useState("a");
+  // nothing to choose without a fund: the line look's rows, read only
   const accountRows = (["a", "b", "c"] as const).map((k, i) => ({
     key: k,
-    selected: k === a,
-    onSelect: () => setA(k),
     cells: (
       <>
         <span className="text-sm font-medium">{p[k]}</span>
-        <span className="text-sm tabular-nums">{`${(4_210 + 1_380 * i).toLocaleString("en-US")} ₪`}</span>
+        <span className="text-sm tabular-nums">{fmt.nisWhole(4_210 + 1_380 * i)}</span>
       </>
     ),
   }));
   const sides = {
     startHead: <p className="text-sm font-semibold">{w.accounts}</p>,
-    startList: <PickList look="line" tone="account" label={w.accounts} columns="minmax(0,1fr) auto" rows={accountRows} />,
+    startList: <PickList look="read" label={w.accounts} columns="minmax(0,1fr) auto" rows={accountRows} />,
     endHead: <p className="text-sm font-semibold">{w.funds}</p>,
     endList: <p className="text-sm text-muted-foreground">{w.none}</p>,
   };
@@ -2579,13 +2577,13 @@ function Lists({ today, statements }: { today: string; statements: readonly TaxI
           />
         </State>
       </Demo>
-      <Demo name="StretchChart, TwoLists, StackedLists, StretchBar, PickList (line)" use={g.uses.Stretch}>
+      <Demo name="StretchChart, TwoLists, StackedLists, StretchBar, PickList (line, read)" use={g.uses.Stretch}>
         <State label="two lists of one-line rows either side of a ruler: the chosen account's row opens onto its stretch, a band on the ruler; the band opens onto the funds, a line from each fund's spot to its row; the chosen pair a point joined straight up to the total above. A pick in either list moves them; it stands only from 1280 px, and the gallery shows it only there" wide>
           <div className="max-xl:hidden">
             <StretchDemo />
           </div>
         </State>
-        <State label="TwoLists: the same two sides with nothing between them, each list as wide as beside the ruler (an index with no fund to place on it)" wide>
+        <State label="TwoLists: the same two sides with nothing between them, each list as wide as beside the ruler, the rows read only (an index with no fund to place on it, where nothing is chosen)" wide>
           <div className="max-xl:hidden">
             <TwoListsDemo />
           </div>

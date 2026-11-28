@@ -1,16 +1,19 @@
 // An index with no fund the page can price (a custom index): the receipt set aside, one request to add the fund in its place, and under it
-// the two lists every index has (lists.tsx), with no ruler between them: without a fund nothing has a place on it. The accounts stand by
-// what each charges over the plan for the cheapest kind of fund at it (F-91 on F-63), the ones that price no kind after them with why;
-// the funds' side holds only the funds typed that cannot be priced, with why, then where to find a fund's fees. Once a fund is priced
-// the page is the pair page.
+// the two lists every index has (lists.tsx), with no ruler between them: without a fund nothing has a place on it. Nothing is chosen in
+// either list, since without a fund no choice changes anything the page shows. The accounts stand by what each charges over the plan for
+// the cheapest kind of fund at it (F-91 on F-63), each row saying which kind that is (once, in the list's head, where it is the same on
+// every row), a standing order's price where the figure is priced on one and a purchase sold only by phone, as the receipt's account part
+// says them on an index with a fund; the ones that price no kind stand after them with why. What a house's price leaves out, a standing
+// order's price first, is in its terms, which the file icon beside its name opens (D106). The funds' side holds only the funds typed
+// that cannot be priced, with why, then where to find a fund's fees. Once a fund is priced the page is the pair page.
 import { useState } from "react";
 import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
-import { GROUP_OPTIONS, type BrokerCell, type HouseRow, type InvestView, type OptionId } from "../../lib/invest";
+import { GROUP_OPTIONS, phoneOnlyValue, type BrokerCell, type FundWay, type HouseRow, type InvestView, type OptionId } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { IconCopy } from "../icons";
 import { CatchesSaid, Num, useSharedCatches } from "../provenance";
-import { Button, Card, DocLink, MixedName, PickList, StackedLists, TwoLists, cx, type PickRow } from "../kit";
+import { Button, Card, DocLink, MixedName, PickList, SourcedTag, StackedLists, Tag, TwoLists, cx, type ListedRow } from "../kit";
 import { whyNoKindAt, type WhyNone } from "./pair";
 import { AccountMark, AccountName, AccountsFoot, FundWhyWord, Head, SideHead, figureCell, listName, unpricedAccountRow, unpricedOrder, withDeletedLine } from "./lists";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
@@ -19,6 +22,9 @@ import { ANCHOR } from "./receipt";
 
 const n = c.noFund;
 
+/** The funds the person typed on the index, which no account prices (a hedged one, D44). */
+const typedOn = (view: InvestView): FundWay[] => view.options.filter((o) => o.exists).flatMap((o) => o.funds);
+
 /** The one thing the page asks for while it has no fund: the fund, so it can say what is left. */
 export function NoFundCall({ view }: { view: InvestView }) {
   return (
@@ -26,22 +32,18 @@ export function NoFundCall({ view }: { view: InvestView }) {
       <h3 className="font-semibold">{n.callTitle}</h3>
       <p className="text-sm text-muted-foreground max-w-measure">{n.callBody(view.index.name)}</p>
       <div className="pt-1">
-        <AddEntryButton primary first />
+        <AddEntryButton primary none={typedOn(view).length === 0} />
       </div>
     </Card>
   );
 }
 
-/** A house the page prices on the index: what its account charges for the cheapest kind of fund at it. */
-type PricedHouse = HouseRow & { generic: BrokerCell & { costN: number } };
-const isPriced = (h: HouseRow): h is PricedHouse => h.generic?.costN !== undefined;
+/** A house the page prices on the index: what its account charges for the cheapest kind of fund at it, and which kind that is. */
+type PricedHouse = HouseRow & { generic: BrokerCell & { costN: number; option: OptionId } };
+const isPriced = (h: HouseRow): h is PricedHouse => h.generic?.costN !== undefined && h.generic.option !== undefined;
 
-/** The accounts in the list's order: priced ones by what the account charges, then the ones it cannot price, those not sold there last. */
-function ordered(view: InvestView) {
-  const ok = view.houses.filter(isPriced).sort((a, b) => a.generic.costN - b.generic.costN || a.provider.short.localeCompare(b.provider.short, "he"));
-  const missing = unpricedOrder(view.houses.filter((h) => !isPriced(h)), (h) => ({ pricesAny: false, notSold: !!h.unavailable, short: h.provider.short }));
-  return { ok, missing };
-}
+/** The priced accounts in the list's order: by what the account charges, then by name. */
+const pricedOrder = (view: InvestView): PricedHouse[] => view.houses.filter(isPriced).sort((a, b) => a.generic.costN - b.generic.costN || a.provider.short.localeCompare(b.provider.short, "he"));
 
 /**
  * Why a house prices no kind of fund, over every kind its row stands for (its group's, all of them for the person's own account), in the
@@ -54,60 +56,80 @@ function whyNone(view: InvestView, bundle: IndicesBundle, h: HouseRow): WhyNone 
   return whyNoKindAt(bundle, h.provider.id, (mine.length > 0 ? mine : exist).map((o) => ({ option: o.id, at: o.cells.find((x) => x.providerId === h.provider.id) })));
 }
 
-export function NoFundLists({ view, bundle, years, chosen, onPick, mayaHref, beside }: {
+/**
+ * Beside a priced account's name: the kind of fund its figure is for (`kind`, null where the list's head says it once), "מחיר להוראת קבע"
+ * where the plan's monthly purchases are priced on the house's standing-order line (F-12, D41), and "בטלפון בלבד" where the house sells
+ * that kind only by phone, which opens its words.
+ */
+function KindWords({ kind, standing, phone }: { kind: OptionId | null; standing: boolean; phone: ReturnType<typeof phoneOnlyValue> }) {
+  if (!kind && !standing && !phone) return null;
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+      {kind && <span className="text-xs text-muted-foreground whitespace-nowrap">{c.typeTags[kind]}</span>}
+      {standing && <Tag>{c.pair.standingTag}</Tag>}
+      {phone && <SourcedTag value={phone}>{c.pair.phoneTag}</SourcedTag>}
+    </span>
+  );
+}
+
+export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: {
   view: InvestView;
   bundle: IndicesBundle;
   years: number;
-  /** The account the person picked; else the one that charges least is the chosen row. */
-  chosen: string | null;
-  onPick: (id: string) => void;
+  /** The plan's monthly deposit: at 0 nothing is bought on a standing order. */
+  monthly: number;
   mayaHref: string | null;
   /** From 1280 px: the two lists beside each other, as wide as beside the ruler of an index with a fund. */
   beside: boolean;
 }) {
   const dealApi = useDealAccounts();
   const shared = useSharedCatches();
-  const { ok, missing } = ordered(view);
-  const houseId = chosen && ok.some((h) => h.provider.id === chosen) ? chosen : (ok[0]?.provider.id ?? null);
+  const ok = pricedOrder(view);
+  // then the ones that price no kind of fund, in the pair page's order
+  const missing = unpricedOrder(
+    view.houses.filter((h) => !isPriced(h)).map((h) => ({ h, told: whyNone(view, bundle, h) })),
+    ({ h, told }) => ({ pricesAny: false, notSold: told.state === "notSold", short: h.provider.short }),
+  );
+  const snapOf = (id: string) => bundle.snapshots.find((s) => s.id === id);
+  // a kind every priced account's figure is for is said once, in the list's head
+  const kinds = [...new Set(ok.map((h) => h.generic.option))];
+  const oneKind = kinds.length === 1 ? kinds[0]! : null;
 
   // ---------------------------------------------------------------- the accounts
-  const accountRows: PickRow[] = [
-    ...ok.map((h): PickRow => {
-      const selected = h.provider.id === houseId;
+  const accountRows: ListedRow[] = [
+    ...ok.map((h): ListedRow => {
+      const g = h.generic;
       return {
         key: h.provider.id,
-        selected,
-        onSelect: () => onPick(h.provider.id),
         cells: (
           <>
-            <AccountName view={view} p={h.provider} selected={selected}>
-              <AccountMark bundle={bundle} p={h.provider} />
-            </AccountName>
-            {/* no receipt holds the chosen account's charge: its row keeps its figure */}
-            {figureCell(null, h.generic.cost && <Num animate value={h.generic.cost} />, h.generic.costN)}
+            {/* the name keeps its line, and the words beside it go under it where the row has no room for them */}
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <AccountName view={view} p={h.provider} selected={false}>
+                <AccountMark bundle={bundle} p={h.provider} />
+              </AccountName>
+              <KindWords kind={oneKind ? null : g.option} standing={!!g.standing && monthly > 0} phone={phoneOnlyValue(snapOf(h.provider.id), g.option, g.venue, h.provider.short)} />
+            </span>
+            {figureCell(null, g.cost && <Num animate value={g.cost} />, g.costN)}
           </>
         ),
       };
     }),
-    // nothing is chosen with an account that prices no kind of fund
-    ...missing.map((h) => unpricedAccountRow({ view, p: h.provider, told: whyNone(view, bundle, h), reason: h.reason, pick: null, openDeal: dealApi?.open })),
+    ...missing.map(({ h, told }) => unpricedAccountRow({ view, p: h.provider, told, reason: h.reason, pick: null, openDeal: dealApi?.open })),
   ];
   // a catch every account's charge carries is said once, in the list's head
   const accountCatches = shared(ok.map((h) => h.generic.cost ?? null));
 
   // ---------------------------------------------------------------- the funds
-  // a fund the person typed that prices nowhere (a hedged one, D44) keeps its row, with why
-  const typed = view.options.filter((o) => o.exists).flatMap((o) => o.funds);
-  const fundRows: PickRow[] = typed.map((f) => {
+  // a fund the person typed that prices nowhere keeps its row, with why
+  const typed = typedOn(view);
+  const fundRows: ListedRow[] = typed.map((f) => {
     const mine = isCustomFund(f.rec);
     return {
       key: f.rec.id,
       countAs: f.rec.identifiers?.isin ?? f.rec.id,
       keep: true,
-      selected: false,
       muted: true,
-      disabled: true,
-      onSelect: () => undefined,
       cells: (
         <>
           <span className="flex min-w-0 items-center gap-1">
@@ -131,7 +153,14 @@ export function NoFundLists({ view, bundle, years, chosen, onPick, mayaHref, bes
     startList: (
       <div>
         <CatchesSaid catches={accountCatches}>
-          <PickList look="line" tone="account" label={c.pair.listLabelAccounts} anchor={ANCHOR.accounts} columns={columns} head={<Head figure={c.pair.colCharges(years)} catches={accountCatches} />} rows={withDeletedLine(accountRows, dealApi?.deleted, ok.length)} />
+          <PickList
+            look="read"
+            label={c.pair.listLabelAccounts}
+            anchor={ANCHOR.accounts}
+            columns={columns}
+            head={<Head figure={c.pair.colCharges(years)} catches={accountCatches} {...(oneKind ? { lead: <span>{c.typeTags[oneKind]}</span> } : {})} />}
+            rows={withDeletedLine(accountRows, dealApi?.deleted, ok.length)}
+          />
         </CatchesSaid>
       </div>
     ),
@@ -139,12 +168,12 @@ export function NoFundLists({ view, bundle, years, chosen, onPick, mayaHref, bes
     endHead: <SideHead swatch="bg-chart-by-fund" title={c.lists.funds.title} count={typed.length} />,
     endList: fundRows.length > 0 ? (
       <div>
-        <PickList look="line" tone="fund" label={c.pair.listLabelFunds} anchor={ANCHOR.funds} columns={columns} rows={fundRows} />
+        <PickList look="read" label={c.pair.listLabelFunds} anchor={ANCHOR.funds} columns={columns} rows={fundRows} />
       </div>
     ) : null,
     endFoot: (
       <div className="flex flex-col gap-3">
-        <AddEntryButton first />
+        <AddEntryButton none={typed.length === 0} />
         <FundsWhere view={view} mayaHref={mayaHref} />
       </div>
     ),
