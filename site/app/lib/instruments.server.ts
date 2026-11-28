@@ -5,7 +5,7 @@
 import { paysAtPlanEnd } from "./plan-end";
 import { computedInputs, invest as investCopy } from "../copy";
 import { exposurePath, guidePath } from "./site-paths";
-import { dividendsOf, fundOf, gapListOf, insideTaxCaseOf, interestCalcOf, variableForwardYears, memberKindOf, recordDistribution, saleOnlyRulingOf, REDEMPTION_BAND, STANDING_ORDER_BAND, type InstrumentTerms } from "@finance-tool/engine";
+import { dividendsOf, fundOf, gapListOf, interestCalcOf, variableForwardYears, memberKindOf, recordDistribution, saleOnlyRulingOf, REDEMPTION_BAND, STANDING_ORDER_BAND, type InstrumentTerms } from "@finance-tool/engine";
 import { feeAbsent, instrumentClassOf } from "./providers";
 import {
   catalogEntry,
@@ -26,6 +26,7 @@ import {
 import { loadSecurities, readDirFiles } from "./data.server";
 import { latestOf } from "./providers.server";
 import { exposureFoldedInto } from "./guide-nav";
+import { insideTaxFigure, reportGapFigure } from "./invest";
 import { fundPromotions } from "./fund-promotions";
 import { cmaFeeValue, computed, depositFeeNoneByRule, ownBy, ruleFigure, type SiteValue } from "./value";
 
@@ -412,13 +413,22 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     take("trustee", "trustee", "fundTrustee");
     take("tracking_difference_12m", "tracking", "fundTracking");
     take("fund_level_withholding_drag", "foreignWithholding", "fundWithholding");
-    // A-11 by F-107 and F-133 is read where the exposure is (fundOf, the indices page): a fund the method counts it for is not run here
-    // at A-11 = 0, nor at F-92's A-07 where F-133 (b) raises it
-    const exposureId = (rec as { exposure_id?: string }).exposure_id;
-    const list = exposureId ? gapListOf(rec, { id: exposureId }, src.funds.filter((f) => (f as { exposure_id?: string }).exposure_id === exposureId)) : undefined;
-    const dividends = dividendsOf(loadExposures().find((e) => e.id === exposureId));
-    if (insideTaxCaseOf(rec, { dividends, list, typed: false, published: drag.tracking !== undefined }).kind === "counted")
-      missing.push(`${wrapperId}: fund "${rec.id}" bears a tax inside it the method counts; the guides do not compute F-107 or F-133 (A-11)`);
+    // A-11 by F-107 and F-133, the case read where the exposure is, as the indices page reads it (`fundOf`): the run charges it from the
+    // rules, with F-133 (b)'s A-07 from the fund's years against a net index in place of the record's; the terms block shows the inside
+    // tax and that A-07 as the indices page's sheets do (`insideTaxFigure`, `reportGapFigure`)
+    const exposureRec = loadExposures().find((e) => e.id === rec.exposure_id);
+    const list = gapListOf(rec, exposureRec, src.funds.filter((f) => f.exposure_id === rec.exposure_id));
+    const inside = fundOf(rec, kind, { dividends: dividendsOf(exposureRec), list }).fund.drag?.insideTax;
+    if (inside) {
+      drag.insideTax = inside;
+      // the record's own figure, where it holds one, is the case's own basis (F-107 (a)), not a withholding charged beside it
+      delete drag.foreignWithholding;
+      const read = { rules: Object.values(src.rules), exposures: loadExposures(), today: src.today };
+      const tax = insideTaxFigure(read, exposureRec, inside, fund.notKnown);
+      if (tax) feeValues.fundInsideTax = tax;
+      const gap = inside.years ? reportGapFigure(read, rec, list) : null;
+      if (gap) feeValues.fundTracking = gap.value;
+    }
     // F-92 (b): the variable fee counted forward as the invest page's engine counts it (fundOf), the mean charged in the years at
     // today's rate where the reports give A-07, so the comparison prices a fund's way at the value the invest page gives it
     const exposure = (rec as { exposure_id?: string }).exposure_id;

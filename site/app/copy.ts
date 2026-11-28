@@ -1586,6 +1586,8 @@ export const guideBlocks = {
       fundTrusteePromotion: "שכר הנאמן של הקרן במבצע, עד סוף המבצע",
       fundTracking: "הפרש העקיבה של הקרן",
       fundWithholding: "מס זר שנגבה בתוך הקרן",
+      // A-11 by F-107 or F-133, the figure the indices page lists as the fund's inside tax (`invest.pair.fundInputs.insideTax`)
+      fundInsideTax: "מס על הדיבידנדים בתוך הקרן",
       fundHalfSpread: "חצי ממרווח הקנייה והמכירה",
       // the regulator's own words for the figure in members' reports (CAT-37, which the value's sheet cites)
       regBalance: "ממוצע דמי הניהול מחיסכון שנגבו בפועל בשנת {year} (לא תעריפון)",
