@@ -2,7 +2,7 @@
 // the old illustrative timeline folded below) and the registry from wrapper id to its visual. A wrapper not in the registry has no
 // block and keeps its timeline open where it was (bank deposit, money-market fund with a renewable term, investment provident fund,
 // brokerage account, child savings, IRA study fund, IRA provident). A beginner guide (D122) shows its visual alone, as its one chart
-// (`SignatureCard`), with no frame and no timeline.
+// (`SignatureCard`), with no alternative and no timeline.
 // Builder G2 adds its visuals to `signatureRegistry` (and its data builders to `builders` in lib/guide-signature.server.ts).
 import type { ComponentType, ReactNode } from "react";
 import { guidePath } from "../../lib/site-paths";

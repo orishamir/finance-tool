@@ -4,7 +4,7 @@ import { createElement, Fragment } from "react";
 import { describe, expect, it } from "vitest";
 import { html } from "../components/invest/render-fixtures";
 import { keepIndexWhole } from "../components/kit/name";
-import { beginnerContent, productContent } from "../content/guide";
+import { productContent } from "../content/guide";
 import { calendarMonthOf, ruleBook, runInputs, runPlanned, taxYearOf } from "@finance-tool/engine";
 import { buildGuidePage } from "./guide.server";
 import { fact } from "./guide-signature";
@@ -27,8 +27,7 @@ describe("the pages have their visuals", () => {
   it("registers each page with its copy", () => {
     for (const id of ["keren-hishtalmut", "pension-comprehensive", "pension-general", "provident-for-annuity"]) {
       expect(signatureRegistry[id], id).toBeDefined();
-      // a product guide's visual has the frame's words; a beginner guide's (D122) has its own headings
-      expect(copy.pages[id] ?? beginnerContent(id)?.titles, id).toBeDefined();
+      expect(copy.pages[id], id).toBeDefined();
       expect(page(id).signature, id).not.toBeNull();
     }
   });
