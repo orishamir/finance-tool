@@ -25,7 +25,6 @@ import { isCustomFund } from "../../lib/custom-entries";
 import { allFunds, GapCell, gapNoteOf, gapStateOf, labelsOf, mayaHrefOf, pairVerdict, phoneOf, totalNoteOf, whole, type Pick } from "./pair";
 import { OptionTag } from "./parts";
 import { brokerLabels } from "../../lib/labels";
-import { partName } from "./cost-lines";
 import { providerName } from "./sections";
 import { fundFeeItems } from "./funds";
 import { TermsMark, useDealAccounts } from "./deal-account";
@@ -296,7 +295,8 @@ function accountLineName(l: AccountLine): string {
     case "deal":
       return l.name;
     case "list":
-      return partName(l.line) ?? "";
+      // a fee type the page has no name of its own for (a bank's current account has one) is "other"
+      return c.pair.lines[l.line] ?? c.pair.lines.other ?? "";
     case "remainder":
       return c.pair.remainder;
     default:

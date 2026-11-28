@@ -241,19 +241,10 @@ export interface BrokerCell {
   standing?: boolean;
   /** The house's standing-order lines for this purchase that the ranked price leaves out (`not_ranked`, D41, D56): shown beside the row. */
   aside?: string[];
-  /** The option the cell prices (a custom index's account list names the kind of fund each house's cost is for). */
+  /** The option the cell prices. */
   option?: OptionId;
   reason?: Reason;
   availability?: Availability;
-}
-
-/** What the account list of an index with no fund to price shows of a house's cheapest priced cell (`HouseRow.split`). */
-export interface CostSplit {
-  /** The cell's `cost` in whole shekels; the place that shows it adds its `about` (an account's header). */
-  whole: SiteValue;
-  /** The cost split by fee line, before tax (F-91 on F-61), and the remainder no single line explains: a run per line. */
-  lines: { line: FeeLine; cost: number }[];
-  interaction: number;
 }
 
 export interface WayPrice {
@@ -360,11 +351,6 @@ export interface HouseRow {
   reason: Reason | null;
   /** An index with no fund record: the house's cheapest broker cost over the group's options. */
   generic: BrokerCell | null;
-  /**
-   * What the account list shows of `generic`: worked out only on a view with no pair to show (`pairless`), the one view whose account list
-   * shows it, since its split takes a run per fee line; null on every other view.
-   */
-  split: CostSplit | null;
   /** The house prints a standing-order line for a kind of fund here: by house, so the row keeps its label when the best fund changes. */
   standing: boolean;
   /** The standing-order lines the ranked price leaves out at this house for any kind of fund here (`not_ranked`, D41): by house, as `standing`. */
@@ -1284,8 +1270,8 @@ const costFlags = (row: ComparedProvider) => row.run.flags.filter((f) => COST_FL
 const leftFlags = (row: ComparedProvider) => [...row.run.flags.filter((f) => !COST_FLAGS.includes(f.code)), ...tariffQuestions(row)];
 
 /** An option's generic fund at a house (F-91 on F-63): the account's cost before tax, `whole` in whole shekels. */
-function costValue(ctx: Ctx, row: ComparedProvider, spec: Spec, about: string | undefined, whole = false): SiteValue {
-  return computed(whole ? Math.round(row.horizonCostBeforeTax) : row.horizonCostBeforeTax, "nis", "F-91", inputsOfRun(ctx, { house: row.id, spec, row, tax: "before", profileUsed: row.run.profileUsed }), { today: ctx.bundle.today, rules: rulesOf(row, accountParts(paysOut(spec))), flags: [...row.flags, ...costFlags(row)], about });
+function costValue(ctx: Ctx, row: ComparedProvider, spec: Spec, about: string | undefined): SiteValue {
+  return computed(row.horizonCostBeforeTax, "nis", "F-91", inputsOfRun(ctx, { house: row.id, spec, row, tax: "before", profileUsed: row.run.profileUsed }), { today: ctx.bundle.today, rules: rulesOf(row, accountParts(paysOut(spec))), flags: [...row.flags, ...costFlags(row)], about });
 }
 
 /** What is left with one account and one fund (F-65's real value), as every list and the stairs show it, with what its run reads. */
@@ -1479,7 +1465,6 @@ function computeOption(ctx: Ctx, index: IndexRef, option: OptionId): OptionView 
         standing: p.standing,
         aside: p.aside,
       };
-      cellRuns.set(cell, { row, spec });
       return cell;
     }
     return { providerId: s.id, kind: p.reason.code === "no-applicable-line" ? "no-line" : "not-comparable", reason: p.reason };
@@ -1519,22 +1504,7 @@ function headlineOf(options: OptionView[]): Way | null {
 /** Fund first by value left, then the ones with no price. */
 const entryOrder = (a: HouseEntry, b: HouseEntry) => Number(!a.price) - Number(!b.price) || (b.price?.valueN ?? 0) - (a.price?.valueN ?? 0);
 
-/** The run behind each priced cell, for the house rows that show its split (`splitOf`): a cell holds only what it shows. */
-const cellRuns = new WeakMap<BrokerCell, { row: ComparedProvider; spec: Spec }>();
-
-/** A house's cheapest cell's cost in whole shekels and its split by fee line, which takes a run per line. */
-function splitOf(ctx: Ctx, cell: BrokerCell): CostSplit {
-  const run = cellRuns.get(cell);
-  if (!run) throw new Error(`splitOf: the priced cell of ${cell.providerId} has no run`);
-  const lines = run.row.byType.map((x) => ({ line: x.line, cost: x.costBeforeTax }));
-  return { whole: costValue(ctx, run.row, run.spec, undefined, true), lines, interaction: run.row.horizonCostBeforeTax - lines.reduce((t, l) => t + l.cost, 0) };
-}
-
-/** A view with no pair to show: no option has a way that leaves something (`bestWay`), so the page shows the account list of an index with no fund to price. */
-const pairlessOf = (options: OptionView[]): boolean => !options.some((o) => o.bestWay);
-
 function housesOf(ctx: Ctx, options: OptionView[], providers: ProviderInfo[]): HouseRow[] {
-  const pairless = pairlessOf(options);
   const rows = providers.map((provider): HouseRow => {
     // a broker the person typed is in the group of what it sells; selling both, all of it counts (D44)
     const entered = ctx.snaps.find((s) => s.id === provider.id);
@@ -1548,12 +1518,11 @@ function housesOf(ctx: Ctx, options: OptionView[], providers: ProviderInfo[]): H
     // no fund record at all: the broker cost of the group's options, the cheapest
     const cells = opts.flatMap((o) => o.cells.filter((c) => c.providerId === provider.id));
     const generic = cells.filter((c) => c.kind === "cost").sort((a, b) => a.costN! - b.costN!)[0] ?? null;
-    const split = generic && pairless ? splitOf(ctx, generic) : null;
     const na = cells.find((c) => c.kind === "unavailable");
     const reason = best || generic ? null : (entries.find((e) => e.reason)?.reason ?? cells.find((c) => c.reason)?.reason ?? null);
     const standing = cells.some((c) => c.standing) || entries.some((e) => e.price?.standing);
     const aside = [...new Set([...cells.flatMap((c) => c.aside ?? []), ...entries.flatMap((e) => e.price?.aside ?? [])])];
-    return { provider, group, entries, best, unavailable: !best && !generic ? (na?.availability ?? null) : null, reason, generic, split, standing, aside };
+    return { provider, group, entries, best, unavailable: !best && !generic ? (na?.availability ?? null) : null, reason, generic, standing, aside };
   });
   const priced = (r: HouseRow) => r.best ?? r.generic;
   const cost = (r: HouseRow) => (r.best ? -r.best.price!.valueN : r.generic ? r.generic.costN! : Infinity);

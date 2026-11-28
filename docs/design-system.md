@@ -909,7 +909,7 @@ in the kit fits is added to the kit.
 - `LeftOutLine`, `LeftOutFold`: what a house's documents hold and its price leaves out (D106): a line under a price whose words open it
   in a sheet, and, inside that view, one folded line that opens in place, so the catch is in
   sight without taking the room the terms need.
-- `GroupPriceFold`, `GroupPriceRows`: group prices (D43), stated beside a ranking and never in it.
+- `GroupPriceRows`: group prices (D43), stated beside a ranking and never in it.
 - `ClaimCheck`, `ClaimList`: a claim of a house's advertising set against its binding documents (D56, D57); never a figure of a ranking.
 - `FormulaBlock`, `Tex`: a formula in math type, its line with its values put in, or the lines of a difference or a sum: kept, with its
   gallery entry, for the step-by-step explanation of a page's main result; no sheet shows one today. Math always runs left to right, and a
@@ -968,7 +968,8 @@ in the kit fits is added to the kit.
   cannot hold those).
 - `ChipList`: a list of things the person can choose among, add to, rename or delete.
 - `PickList`: a list to choose one row from. A row that cannot be priced stays, muted, never filtered out; every count on a page counts
-  what its words name, the same way in every place.
+  what its words name, the same way in every place. Its `read` look is the same rows where nothing can be chosen, since no choice would
+  change anything the page shows.
 - `Step`, `StepStrip`: the steps of a page that builds something in order; once made and seldom changed, they fold into one `StepStrip`
   line.
 - `NeedList`, `NeedBar`: what a calculation needs while a form fills it, each item done, counted as a range of two ends, missing, left out or not known with what that leaves or what stands in; on a
@@ -1097,6 +1098,8 @@ in the kit fits is added to the kit.
 - `PairBars`: two bars a year from zero.
 - `YearBars`: a value a year as a bar from zero.
 - `StretchChart`, `StretchBar`: a ruler between two lists, decoration only; the lists and their words carry everything it shows.
+- `TwoLists`: two lists side by side, the column between them as wide with a ruler in it or without one, so the lists keep one width.
+- `StackedLists`: the same two sides one under the other, where the width holds no two lists side by side.
 - `ChartLegend`, `ChartReadout`, `ChartTable`: the three parts around every chart.
 - `AxisLabels`, `niceYearTicks`, `yearTicksIn`: the axis parts the SVG charts share (section 12, "Axes and labels").
 - `useGlidingSeries` and the rest: how a chart moves when its numbers change; a chart has no animation loop of its own (guard 9). A

@@ -37,8 +37,9 @@ describe("the index page says each catch once in a view", () => {
     const f = await import("./render-fixtures");
     const { PairReceipt } = await import("./receipt");
     const { PairLists } = await import("./lists");
+    const { NoFundLists } = await import("./no-fund");
     const { pickOfHeadline } = await import("./pair");
-    const { buildInvest, indexById } = await import("../../lib/invest");
+    const { buildInvest, indexById, knownIndices, refOfCustom } = await import("../../lib/invest");
     const draw = (el: ReactElement) => {
       marks.length = 0;
       f.html(f.inHost(el));
@@ -55,6 +56,13 @@ describe("the index page says each catch once in a view", () => {
       drawn[`${id} ticket`] = draw(createElement(PairReceipt, { ...at, layout: "ticket" }));
       drawn[`${id} lists`] = draw(createElement(PairLists, { ...at, livePlan: f.plan, today: f.t, onPick: () => undefined, moved: null }));
     }
+    // an index with no fund: a typed one, and each collected index that has none
+    const noFund = [refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: f.t }), ...knownIndices(f.bundle).filter((i) => !buildInvest({ bundle: f.bundle, index: i, plan: f.plan }).options.some((o) => o.exists && o.funds.length > 0))];
+    for (const index of noFund) {
+      const view = buildInvest({ bundle: f.bundle, index, plan: f.plan });
+      for (const beside of [false, true]) drawn[`no fund ${index.id} ${beside ? "beside" : "stacked"}`] = draw(createElement(NoFundLists, { view, bundle: f.bundle, years: f.plan.years, monthly: f.plan.monthly, mayaHref: null, beside }));
+    }
+    if (process.env.CATCH_DUMP) (await import("node:fs")).writeFileSync(process.env.CATCH_DUMP, JSON.stringify(drawn, null, 1));
     vi.doUnmock("../kit/help-mark");
     vi.resetModules();
   }, 120_000);
@@ -65,6 +73,14 @@ describe("the index page says each catch once in a view", () => {
         const said = (drawn[`${id} ${v}`] ?? []).flatMap((m) => m.parts);
         expect(said.filter((part, i) => said.indexOf(part) !== i)).toEqual([]);
       });
+  it("an index with no fund: its lists say no part of a catch twice", () => {
+    const views = Object.keys(drawn).filter((k) => k.startsWith("no fund "));
+    expect(views.length).toBeGreaterThan(0);
+    for (const k of views) {
+      const said = (drawn[k] ?? []).flatMap((m) => m.parts);
+      expect(said.filter((part, i) => said.indexOf(part) !== i), k).toEqual([]);
+    }
+  });
   it("the accounts' list says its rows' shared catches by one mark in its head, not one on each row", () => {
     for (const id of INDICES) {
       const marks = drawn[`${id} lists`] ?? [];

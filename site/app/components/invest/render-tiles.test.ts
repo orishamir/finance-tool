@@ -6,7 +6,6 @@ import { buildInvest, indexById, tieShareOf, hasKinds, kindOf } from "../../lib/
 import { entered } from "../../lib/value";
 import type { WorkbenchInputs } from "../../lib/providers";
 import { allFunds, crowned, pairVerdict, pickOfHeadline, tieCount, tieFunds, tieSet } from "./pair";
-import { Terms } from "./custom-entries";
 import { bundle, t, plan, shown, fundRow, html, lists, DollarFor } from "./render-fixtures";
 import { PairReceipt } from "./receipt";
 
@@ -173,14 +172,6 @@ describe("the tie set of F-80 in the fees panel and the lists", () => {
     expect(shown(two)).toEqual(shown(first));
     // no row is marked as one the fold never shows
     expect(lists(sp, tied, base, head)).not.toContain("data-cannot");
-  });
-});
-
-describe("a typed entry's line", () => {
-  it("with nothing typed, the line says what is not known, with no entered tag before its own negation", () => {
-    const out = shown(html(createElement(Terms, { terms: { shown: [], empty: [invest.customEntries.fields.trustee] }, editing: { kind: "fund", id: "x" } })));
-    expect(out).toContain(invest.customEntries.unknownLine(invest.customEntries.fields.trustee));
-    expect(out.replace(invest.customEntries.unknownLine(invest.customEntries.fields.trustee), "")).not.toContain("הזנתם");
   });
 });
 

@@ -1,21 +1,19 @@
-// A list to choose one row from (the index page's two lists beside the ruler, and a custom index's account list): every row is a radio,
-// the chosen one marked; the rows' cells are the caller's, on a grid the caller names, and a head row can name the columns.
+// A list to choose one row from (the index page's two lists beside the ruler): every row is a radio, the chosen one marked; or the same
+// one-line rows with nothing to choose (`read`: the lists of an index with no fund). The rows' cells are the caller's, on a grid the caller
+// names, and a head row can name the columns.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { MQ } from "../../lib/hooks";
 import { useFlip } from "./chart-glide";
 import { cx } from "./cx";
 import { foldShown, heldFoldHeight, type FoldOrder } from "./pick-list-hold";
 
-export interface PickRow {
+/** A row of a list, chosen from or not. */
+export interface ListedRow {
   key: string;
-  selected: boolean;
-  onSelect: () => void;
   /** The row's cells, laid out on the list's `columns`. */
   cells: ReactNode;
   /** A row that cannot be chosen as it is is still a row, muted (it is never left out). */
   muted?: boolean;
-  /** A row nothing can choose (a fund no account prices): shown, but no button; a tap and a key do nothing, and it says so. */
-  disabled?: boolean;
   /** A group's heading, shown above this row (the index page's two kinds of fund); not a row, never chosen. */
   heading?: ReactNode;
   /** Never folded on a phone (the person's own row, D44). */
@@ -25,6 +23,18 @@ export interface PickRow {
   /** What the fold's button counts the row as, when two rows are one thing (the same fund in Tel Aviv and abroad): rows with one value count once. */
   countAs?: string;
 }
+
+/** A row of a list to choose from. */
+export interface PickRow extends ListedRow {
+  selected: boolean;
+  onSelect: () => void;
+  /** A row nothing can choose (a fund no account prices): shown, but no button; a tap and a key do nothing, and it says so. */
+  disabled?: boolean;
+}
+
+/** `read`: the line look's rows with nothing to choose; no row is a radio, chosen or lit on hover, and a control inside a row still acts. */
+type Choice = { look?: "tinted" | "line"; rows: PickRow[] } | { look: "read"; rows: ListedRow[] };
+const unchosen = (r: ListedRow): PickRow => ({ ...r, selected: false, disabled: true, onSelect: () => undefined });
 
 /**
  * `columns`: the grid template after the radio (for example `"minmax(0,1fr) auto"`); `phoneColumns` the template below `md`, where
@@ -69,12 +79,16 @@ interface Hold { key: string; top: number; until: number }
 const holdOf = (key: string, el: HTMLElement): Hold => ({ key, top: el.getBoundingClientRect().top, until: performance.now() + HOLD_MS });
 
 /**
- * `look`: `tinted` (the chosen row tinted, with a bar at its start) or `line` (one-line rows of a list set beside a ruler,
+ * `look`: `tinted` (the chosen row tinted, with a bar at its start), `line` (one-line rows of a list set beside a ruler,
  * `StretchChart`: no radio, rows 32 px apart with a fine pointer and at least 44 px on touch and below 1280 px, the chosen row tinted and
- * outlined in `tone`'s colour, its cells saying in words that it is the chosen one, a group's heading a quiet line of the caller's own).
+ * outlined in `tone`'s colour, its cells saying in words that it is the chosen one, a group's heading a quiet line of the caller's own), or
+ * `read` (the same rows, `ListedRow`s, with nothing to choose).
  * `anchor`: the name the list's rows are found by (`data-anchor`, `StretchChart`'s anchors).
  */
-export function PickList({ label, columns, phoneColumns, head, rows, phoneLimit, more, orders, look = "tinted", tone = "primary", anchor: anchorName }: { anchor?: string; label: string; columns: string; phoneColumns?: string; head?: ReactNode; rows: PickRow[]; phoneLimit?: number; more?: (hidden: number) => string; orders?: FoldOrder[]; look?: "tinted" | "line"; /** `line`: the chosen row's colour, the role of what the list chooses (`account`, `fund`). */ tone?: "primary" | "account" | "fund" }) {
+export function PickList({ label, columns, phoneColumns, head, phoneLimit, more, orders, tone = "primary", anchor: anchorName, ...choice }: { anchor?: string; label: string; columns: string; phoneColumns?: string; head?: ReactNode; phoneLimit?: number; more?: (hidden: number) => string; orders?: FoldOrder[]; /** `line`: the chosen row's colour, the role of what the list chooses (`account`, `fund`). */ tone?: "primary" | "account" | "fund" } & Choice) {
+  const look = choice.look ?? "tinted";
+  const read = choice.look === "read";
+  const rows: PickRow[] = choice.look === "read" ? choice.rows.map(unchosen) : choice.rows;
   const [open, setOpen] = useState(false);
   // a pick re-prices what is above the list: keep the tapped row where it
   // was on the screen, wherever the list now puts it
@@ -117,7 +131,7 @@ export function PickList({ label, columns, phoneColumns, head, rows, phoneLimit,
     r.onSelect();
   };
   const grid = { "--pick-cols": columns, "--pick-cols-phone": phoneColumns ?? columns } as CSSProperties;
-  const line = look === "line";
+  const line = look !== "tinted";
   const cellsClass = cx("grid gap-x-3 items-center", line ? "gap-y-0.5" : "gap-y-1");
   const rowClass = cx(
     "text-start focus-visible:outline-2 focus-visible:outline-ring",
@@ -167,7 +181,7 @@ export function PickList({ label, columns, phoneColumns, head, rows, phoneLimit,
     return () => window.removeEventListener("resize", fit);
   });
   return (
-    <div ref={root} role="radiogroup" aria-label={label} data-anchor={anchorName} className="relative flex flex-col [overflow-anchor:none]">
+    <div ref={root} {...(read ? {} : { role: "radiogroup", "aria-label": label })} data-anchor={anchorName} className="relative flex flex-col [overflow-anchor:none]">
       {head && (
         // a line list's head holds "?" marks over rows with no rule between: 12 px under it leave a mark its whole 44 px over the first row
         <div className={cx("grid gap-x-3 items-end text-xs text-muted-foreground", line ? "px-2.5 pb-3" : "px-4 pb-1.5 border-b border-border", gridClass)} style={grid}>
@@ -180,18 +194,16 @@ export function PickList({ label, columns, phoneColumns, head, rows, phoneLimit,
         <Fragment key={r.key}>
         {r.heading && <div className={cx(line ? "px-2.5 pt-3 pb-1 text-xs" : "px-4 py-2 bg-popover border-b border-border text-sm font-semibold", folded(i) && "max-md:hidden")}>{r.heading}</div>}
         <div
-          role="radio"
-          aria-checked={r.selected}
-          {...(r.disabled ? { "aria-disabled": true } : {})}
+          {...(read ? {} : { role: "radio", "aria-checked": r.selected, tabIndex: r.selected ? 0 : -1, ...(r.disabled ? { "aria-disabled": true } : {}) })}
           data-pick-key={r.key}
           data-flip={r.key}
           {...(folded(i) ? { "data-folded": "" } : {})}
           {...(r.keep ? { "data-keep": "" } : {})}
-          tabIndex={r.selected ? 0 : -1}
           onClick={(e) => {
-            if (!inControl(e.target, e.currentTarget)) choose(r, e.currentTarget);
+            if (!read && !inControl(e.target, e.currentTarget)) choose(r, e.currentTarget);
           }}
           onKeyDown={(e) => {
+            if (read) return;
             if ((e.key === " " || e.key === "Enter") && e.target === e.currentTarget) {
               e.preventDefault();
               choose(r, e.currentTarget);
