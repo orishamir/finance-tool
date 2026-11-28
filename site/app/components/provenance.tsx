@@ -479,7 +479,7 @@ export function repeatedCatches(each: readonly (readonly Catch[])[]): { catches:
   for (const who of carriers.values()) {
     const [first, second] = who;
     const from = first === undefined ? undefined : each[first];
-    if (second !== undefined && from) groups.set(who.join(" "), { who, first, from });
+    if (first !== undefined && second !== undefined && from) groups.set(who.join(" "), { who, first, from });
   }
   const ordered = [...groups.entries()].sort(([, x], [, y]) => y.who.length - x.who.length || x.first - y.first);
   const catches: Catch[] = [];
