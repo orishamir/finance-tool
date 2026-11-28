@@ -67,6 +67,25 @@ describe("the tax inside a fund on the guides (A-11, F-107, F-133)", () => {
     expect(feeValues.fundInsideTax).toBeUndefined();
   });
 
+  it("charges the guides' own fund (P-05's S&P 500 swap fund) F-133 (b)'s A-07 against S&P's net index, and shows it", () => {
+    const rec = fund(need(p05.instruments?.[BRK]?.fund, "P-05's fund for the brokerage account"));
+    const { feeValues, last } = guideRun(rec);
+    const { a07 } = workedGap(rec, 0);
+    expect(last.detail.trackingGap).toBeCloseTo(a07, 12);
+    const shown = need(feeValues.fundTracking, "the terms block's A-07");
+    expect(shown.computed_from?.formula).toBe("F-133");
+    expect(Number(shown.value)).toBeCloseTo(a07 * 100, 3);
+  });
+
+  it("raises the A-07 of a fund that fell short of the net index by D (Harel's 5127527, w = 0): the run charges s + D, and the terms block shows it", () => {
+    const rec = fund("5127527");
+    const { feeValues, last } = guideRun(rec);
+    const { s, D } = workedGap(rec, 0);
+    expect(s).toBeGreaterThan(0);
+    expect(last.detail.trackingGap).toBeCloseTo(s + D, 12);
+    expect(Number(need(feeValues.fundTracking, "the terms block's A-07").value)).toBeCloseTo((s + D) * 100, 2);
+  });
+
   it("charges a swap fund with no years the net index's deduction as its inside tax, shown as the indices page shows it", () => {
     // MTF's MSCI World swap fund whose report names MSCI's net index its tracking asset and prints no full year (F-133 (a))
     const rec = fund("5140165");

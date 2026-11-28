@@ -155,7 +155,7 @@ export const INSIDE_TAX_FLAGS: readonly string[] = [
  * - `net`: a swap fund with no years, read as paying the net index, bears its deduction (F-133 (a)): the fund's own statement where its
  *   own document names the net index as its tracking asset, else the site's reading;
  * - `futures-net`: a typed futures fund on a collected index, 0 to the net index's deduction;
- * - `synthetic-domestic`: a typed swap or futures fund on an index whose net deduction is not known (one the person added, the S&P 500),
+ * - `synthetic-domestic`: a typed swap or futures fund on an index whose net deduction is not known (one the person added),
  *   0 to the highest domestic rate over each part's countries;
  * - `way-not-known`: a typed fund whose way of following was not said, the widest of `held` and its swap reading (`net`, or the highest
  *   domestic rate, `domestic`);
@@ -182,9 +182,9 @@ export interface InsideTax {
 
 /**
  * Why a fund's inside tax is not counted, each said by its own label: a US fund that keeps its income (TXF-50); a swap, futures or mixed
- * fund the method has no deduction for (a collected one on the S&P 500, the NASDAQ-100, mixed or collected futures with no years, an
- * index with no part whose yield the site holds); a collected fund whose way of following is not recorded; an index with no part whose
- * yield the site holds; a fund of a country F-107 has no row for.
+ * fund the method has no deduction for (a collected one on an index whose net deduction is not known, mixed or collected futures with no
+ * years, an index with no part whose yield the site holds); a collected fund whose way of following is not recorded; an index with no part
+ * whose yield the site holds; a fund of a country F-107 has no row for.
  */
 export type NotCounted = "us-keeps" | "synthetic" | "some-shares" | "no-parts" | "domicile";
 
@@ -242,7 +242,7 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
     case "mixed":
       return country ? notCounted("synthetic") : notCounted("domicile");
     // what a swap or futures deduct is the index's, whatever the fund's country (TXS-41, F-133 (a)); where the index's net deduction is not
-    // known (an added index, the S&P 500), a typed fund runs at 0 to the highest domestic rate, and a collected one is not counted
+    // known (an added index), a typed fund runs at 0 to the highest domestic rate, and a collected one is not counted
     case "swap":
     case "futures": {
       if (parts.length === 0) return notCounted("synthetic");

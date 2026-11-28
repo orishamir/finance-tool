@@ -117,5 +117,6 @@
       "notes": "S&P's indicated dividend yield of the S&P 500, 'P/E (Projected) and Dividend Yield are as of October 30, 2026' (factsheet p.3). The host refuses scripts: read in the founder's Chrome with pdf.js, library 3bd1b1244035678d. No weight: the index is of US companies ('the best single gauge of large-cap U.S. equities', p.1)."
     }
   },
+  "net_deduction_rule": "ETF-126",
   "checked": "2026-10-24"
 }

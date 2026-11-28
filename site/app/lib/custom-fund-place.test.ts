@@ -282,11 +282,11 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
   const labelOn = (f: CustomFund, index = ref(SP)) => dividendTaxLabel(must(withCustomEntries(bundle, [f]).funds.at(-1), "the record"), index);
   const tracked = (buyAt: BuyAt, country: CountryAnswer, tracking: FundTracking | null, indexId = SP) => fundAt(buyAt, country, { tracking }, indexId, `custom-fund-${buyAt}-${country}-${tracking ?? "unsaid"}`.toLowerCase());
 
-  it("an Irish fund whose way of following the S&P 500 is not said, or that follows it on a swap, runs at two ends and is ranked no better than one that holds the shares (F-107)", () => {
+  it("an Irish fund whose way of following the S&P 500 is not said runs at two ends, one on a swap at the net index's deduction on the site's reading (F-133 (a)), and neither is ranked better than one that holds the shares (F-107)", () => {
     const unsaid = tracked("europe-usd", "IE", null);
     const swap = tracked("europe-usd", "IE", "swap");
     expect(labelOn(unsaid)).toBe("tax-fund-dividend-range");
-    expect(labelOn(swap)).toBe("tax-fund-dividend-range");
+    expect(labelOn(swap)).toBe("tax-fund-dividend-net-reading-whole");
     const b = withCustomEntries(bundle, [unsaid, swap]);
     const sp = ref(SP);
     const values = (f: CustomFund) => priced(must(fundWayAt({ bundle: b, index: sp, plan, fundId: f.id }), f.id)).map(([h, at]) => [h, at.valueN]);
@@ -296,7 +296,7 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
 
   it("a fund bought abroad whose country is not said, holding the shares or maybe: not counted", () => {
     for (const tracking of ["physical", null] as const) expect(labelOn(tracked("abroad", "unsure", tracking))).toBe("tax-fund-dividend-domicile");
-    // what a futures fund's price deducts is the index's, whatever its country: 0 to the highest domestic rate on the S&P 500 (F-107)
+    // what a futures fund's price deducts is the index's, whatever its country: 0 to the S&P 500's net deduction (F-107, F-133)
     expect(labelOn(tracked("abroad", "unsure", "futures"))).toBe("tax-fund-dividend-range");
   });
 
@@ -340,10 +340,10 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
     expect(d.synthetic("0%", "0.3%", "whole")).toContain("מבין המדינות שהאתר קרא");
   });
 
-  it("an Israeli fund on the S&P 500 runs at two ends whether it holds the shares, follows on a swap or does not say (F-107); on an index of Israeli companies, which may hold foreign shares (ETF-44), it is not counted (TXF-57)", () => {
+  it("an Israeli fund on the S&P 500 runs at two ends where it holds the shares or does not say, and on a swap at the net index's deduction on the site's reading (F-107, F-133 (a)); on an index of Israeli companies, which may hold foreign shares (ETF-44), it is not counted (TXF-57)", () => {
     expect(labelOn(tracked("tase", "IL", null))).toBe("tax-fund-dividend-range");
     expect(labelOn(tracked("manager", "IL", "physical"))).toBe("tax-fund-dividend-range");
-    expect(labelOn(tracked("tase", "IL", "swap"))).toBe("tax-fund-dividend-range");
+    expect(labelOn(tracked("tase", "IL", "swap"))).toBe("tax-fund-dividend-net-reading-whole");
     expect(labelOn(tracked("manager", "IL", "physical", "index-ta35"), ref("index-ta35"))).toBe("tax-fund-dividend-il-fund");
   });
 
@@ -390,10 +390,10 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(s.needs.find((x) => x.id === "country")).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.standIn.countryTax });
   });
 
-  it("an Irish fund whose way of following the S&P 500 is not said is priced at the cautious end, and so is one on a swap (F-107)", () => {
+  it("an Irish fund whose way of following the S&P 500 is not said is priced at the cautious end, and one on a swap at the net index's deduction (F-107, F-133 (a))", () => {
     const w = copy.customEntries.needs.dividendTax;
     expect(itemOf(draftOf("europe-usd", "IE"), "dividendTax")).toMatchObject({ state: "done", note: w["tax-fund-dividend-range"] });
-    expect(itemOf(draftOf("europe-usd", "IE", { tracking: "swap" }), "dividendTax")).toMatchObject({ state: "done", note: w["tax-fund-dividend-range"] });
+    expect(itemOf(draftOf("europe-usd", "IE", { tracking: "swap" }), "dividendTax")).toMatchObject({ state: "done", note: w["tax-fund-dividend-net-reading-whole"] });
   });
 
   it("a US fund that keeps its income, and an Irish one holding MSCI World's shares, are priced without what is not counted", () => {

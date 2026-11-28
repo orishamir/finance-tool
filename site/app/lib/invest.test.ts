@@ -747,7 +747,7 @@ describe("what each figure's sheet lists", () => {
     expect(inputs(israeli.best!.value)[words.pair.fundInputs.payout]).toBeUndefined();
   });
 
-  it("an Irish fund that holds the US shares lists the US tax on their dividends (F-107, A-11); a swap fund and an Israeli fund list none", () => {
+  it("an Irish fund that holds the US shares lists the US tax on their dividends (F-107, A-11); a swap fund with no years the net index's deduction (F-133 (a)); an Israeli fund none", () => {
     const tax = inputs(irish.best!.value)[words.pair.fundInputs.insideTax]!;
     expect(tax.computed_from!.formula).toBe("F-107");
     // whether the fund obtains the treaty rate is open (TXF OQ7): the figure and the value it costs both say so
@@ -765,7 +765,11 @@ describe("what each figure's sheet lists", () => {
     const swapView = buildInvest({ bundle: { ...bundle, funds: [...bundle.funds, asSwap] }, index: sp, plan: plan({ currentAccounts: true }) });
     const swap = swapView.options.flatMap((o) => o.funds).find((f) => f.rec.id === "ie-swap-case");
     expect(swap?.best).toBeDefined();
-    expect(inputs(need(swap?.best, "the swap fund's best pair").value)[words.pair.fundInputs.insideTax]).toBeUndefined();
+    // its record says nothing of its benchmark and holds no years against the net index: it bears S&P's deduction on the site's reading (ETF-126)
+    const swapTax = need(inputs(need(swap?.best, "the swap fund's best pair").value)[words.pair.fundInputs.insideTax], "the swap fund's inside tax");
+    expect(swapTax.computed_from?.formula).toBe("F-133");
+    const tau = need(need(bundle.rules.find((r) => r.id === "ETF-126"), "ETF-126").figures?.us as { value: number } | undefined, "ETF-126's US rate");
+    expect(swapTax.value).toBeCloseTo((tau.value / 100) * (of[words.pair.fundInputs.usYield]!.value as number), 3);
     expect(inputs(israeli.best!.value)[words.pair.fundInputs.insideTax]).toBeUndefined();
   });
 
