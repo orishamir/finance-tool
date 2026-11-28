@@ -9,11 +9,11 @@ import { guideSignature as copy } from "../../copy";
 import { fact, ladderRows, slowerPayNoMore, speedOrder, type LadderRow, type Speed } from "../../lib/guide-signature";
 import { Num, Ruled, Term } from "../provenance";
 import { ChartLegend, CompareTable, NoteList, Sentence, StepTag, Swatch, Tag, TextLink, ValueBar } from "../kit";
-import { CommonRateLine, type VisualProps } from "./kit";
+import { CommonRateLine, SigView, type VisualProps } from "./kit";
 
 const icons: Record<Speed, React.ReactNode> = { "any-time": <Zap aria-hidden="true" />, "trading-day": <CalendarCheck aria-hidden="true" />, "fixed-dates": <CalendarDays aria-hidden="true" />, "at-maturity": <Lock aria-hidden="true" /> };
 
-export function MoneyMarketDailyVisual({ data }: VisualProps) {
+export function MoneyMarketDailyVisual({ data, question }: VisualProps) {
   const rows = ladderRows(data);
   // the rate column's scale: the next whole percent above the highest rate, the same in every row
   const scale = Math.max(1, Math.ceil(Math.max(...rows.map((r) => Number(r.rate.value) || 0)) + 1e-9));
@@ -22,6 +22,7 @@ export function MoneyMarketDailyVisual({ data }: VisualProps) {
   const deposit = rows.find((r) => r.range);
   const current = rows.find((r) => r.banks);
   return (
+    <SigView question={question} figures={[]}>
     <div className="flex flex-col gap-4">
       {slowerPayNoMore(rows, data.id) && <Sentence measure>
           {copy.ladder.take.before} <Term id="חשבון עובר ושב">{copy.ladder.take.term}</Term>
@@ -117,6 +118,7 @@ export function MoneyMarketDailyVisual({ data }: VisualProps) {
         ]}
       />
     </div>
+    </SigView>
   );
 }
 

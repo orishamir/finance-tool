@@ -14,20 +14,25 @@ import { fact } from "../../lib/guide-signature";
 import { pensionModel } from "../../lib/guide-signature-g2";
 import { p05Number, p05Value, type Bundle } from "../../lib/engine";
 import { useInputs } from "../../lib/inputs";
-import { asField, computed, type SiteValue } from "../../lib/value";
+import { asField, computed, differenceOf, type SiteValue } from "../../lib/value";
 import { amountCheck, Callout, DotLine, NumberField, PercentField, Sentence, Stat, StatRow, MixedName } from "../kit";
 import { IdRef, Num, Ruled, Term } from "../provenance";
-import { figure, Gap, inputSite, SigYearsField, termInputs, useSigInputs, yearsRange, typed, type VisualProps } from "./kit";
+import { figure, Gap, inputSite, SigView, SigYearsField, termInputs, useSigInputs, yearsRange, typed, type VisualProps } from "./kit";
 import { mergedRules } from "@finance-tool/engine";
 import { rulesOfRun, withoutSalaryTax } from "../../lib/run-rules";
 
 export function PensionVisual(props: VisualProps) {
   const bundle = props.data.bundles[props.data.id];
-  if (!bundle) return <Gap id="bundle" from="g2" />;
+  if (!bundle)
+    return (
+      <SigView question={props.question}>
+        <Gap id="bundle" from="g2" />
+      </SigView>
+    );
   return <Inner {...props} bundle={bundle} />;
 }
 
-function Inner({ data, today, bundle }: VisualProps & { bundle: Bundle }) {
+function Inner({ data, today, question, bundle }: VisualProps & { bundle: Bundle }) {
   const id = data.id;
   const inputs = useSigInputs(bundle);
   const { state } = useInputs();
@@ -48,15 +53,22 @@ function Inner({ data, today, bundle }: VisualProps & { bundle: Bundle }) {
 
   if (employment === "self-employed") {
     return (
-      <div className="flex flex-col gap-3">
-        <Callout tone="info">
-          {copy.pension.selfEmployed.before} <Ruled id={["TXP-05", "TXP-06", "TXP-02", "TXP-04"]}>{copy.pension.selfEmployed.stated}</Ruled>
-          {copy.pension.selfEmployed.after}
-        </Callout>
-      </div>
+      <SigView question={question}>
+        <div className="flex flex-col gap-3">
+          <Callout tone="info">
+            {copy.pension.selfEmployed.before} <Ruled id={["TXP-05", "TXP-06", "TXP-02", "TXP-04"]}>{copy.pension.selfEmployed.stated}</Ruled>
+            {copy.pension.selfEmployed.after}
+          </Callout>
+        </div>
+      </SigView>
     );
   }
-  if (!model) return <Gap id="bundle" from="g2" />;
+  if (!model)
+    return (
+      <SigView question={question}>
+        <Gap id="bundle" from="g2" />
+      </SigView>
+    );
 
   // ---- value objects
   // the salary field's default, like what the reader types in it, is a plain number
@@ -104,13 +116,16 @@ function Inner({ data, today, bundle }: VisualProps & { bundle: Bundle }) {
   // the relief carries its open readings: the credit capped at the year's tax (TXP OQ20) and that tax, and any deduction, at the brackets
   // without credit points (G-23)
   const reliefFigure = (value: number, about: string) => computed(value, "nis", model.relief.formula, reliefIn, { today, about, rules: reliefRules, flags: model.relief.flags, labels: model.relief.labels });
+  const you = m(model.you, copy.pension.about.you, youIn);
+  const relief = reliefFigure(model.relief.monthly, copy.pension.about.relief);
   const v = {
-    you: m(model.you, copy.pension.about.you, youIn),
+    you,
     employer: m(model.employer, copy.pension.about.employer, employerIn),
     severance: m(model.severance, copy.pension.about.severance, severanceIn),
     total: m(model.total, copy.pension.about.total, base),
-    relief: reliefFigure(model.relief.monthly, copy.pension.about.relief),
-    net: reliefFigure(model.netYou, copy.pension.about.net),
+    relief,
+    // the person's deposit less the relief, both in sight: plain arithmetic, whose catches are the relief's
+    net: differenceOf([copy.pension.about.you, you], [copy.pension.about.relief, relief], model.relief.formula, { today, about: copy.pension.about.net }),
     depositFee: depositFee ? figure((Number(depositFee.value) / 100) * model.total, "nis", "F-11", { ...base, [copy.pension.inputNames.depositFee]: depositFee }, today, copy.pension.about.depositFee) : null,
     insurance: model.insuranceMonthly !== null && insuranceIn ? figure(model.insuranceMonthly, "nis", "F-53", { ...base, [copy.pension.insuranceAbout]: insuranceIn }, today, copy.pension.about.insurance) : null,
     // the balance carries its runs' flags and labels, each flag with its line (copy.ts `flags`)
@@ -125,6 +140,7 @@ function Inner({ data, today, bundle }: VisualProps & { bundle: Bundle }) {
   ];
 
   return (
+    <SigView question={question} figures={[v.total, ...parts.map((p) => p.value), v.relief, v.toGeneral, v.net, v.insurance, v.depositFee, v.balance]}>
     <div className="flex flex-col gap-5">
       <p className="max-w-measure">
         {copy.pension.lead.before} <Ruled prefix={copy.pension.lead.prefix} id="PEN-67">{copy.pension.lead.stated}</Ruled>
@@ -295,5 +311,6 @@ function Inner({ data, today, bundle }: VisualProps & { bundle: Bundle }) {
         )}
       </div>
     </div>
+    </SigView>
   );
 }

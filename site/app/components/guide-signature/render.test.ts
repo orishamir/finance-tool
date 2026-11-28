@@ -239,3 +239,77 @@ describe("each figure of a visual lists only the rules that changed it (method Â
     for (const f of head) expect(f.ids.filter((r) => r.startsWith("TX")), f.about).toEqual([]);
   });
 });
+
+describe("a view says each catch once (design.md, Number states)", () => {
+  // every caution "?" a visual draws where the reader sees it (not in the unseen copies that only hold a block's height), with the parts of
+  // the catches it opens: the visuals are loaded afresh with a CatchMark that records them, as the figures' test above does with Num
+  type Mark = { about: string; kind: string; parts: string[] };
+  const partsOf = (c: Record<string, unknown>): string[] => {
+    if (c.kind === "flags") return (c.codes as string[]).map((code) => `flag ${code}`);
+    if (c.kind === "reading") return (c.rules as string[]).map((r) => `reading ${r}`);
+    if (c.kind === "statements") return (c.statements as { term: string; source: { url: string } }[]).map((st) => `statement ${st.term} ${st.source.url}`);
+    if (c.kind === "weak") return [`weak ${(c.inputs as [string][]).map(([k]) => k).join(" ")}`];
+    return [`${c.kind as string} ${JSON.stringify(c)}`];
+  };
+  let all: Record<string, Mark[]> = {};
+  const marksOf = (id: string) => {
+    const marks = all[id];
+    if (!marks) throw new Error(`no visual drawn for ${id}`);
+    return marks;
+  };
+  beforeAll(async () => {
+    const marks: Mark[] = [];
+    vi.resetModules();
+    vi.doMock("../kit/help-mark", async (importOriginal) => {
+      const real = await importOriginal<typeof import("../kit/help-mark")>();
+      const { useUnseen } = await import("../kit/longest-case");
+      const CatchMark: typeof real.CatchMark = (props) => {
+        const item = props.item as { kind: string; catches?: Record<string, unknown>[] };
+        if (!useUnseen()) marks.push({ about: props.about, kind: item.kind, parts: (item.catches ?? []).flatMap(partsOf) });
+        return real.CatchMark(props);
+      };
+      return { ...real, CatchMark };
+    });
+    const prov = await import("../provenance");
+    const frame = await import("./index");
+    const { InputsProvider: Inputs } = await import("../../lib/inputs");
+    const { buildGuidePage: build } = await import("../../lib/guide.server");
+    all = Object.fromEntries(
+      Object.keys(frame.signatureRegistry).map((id) => {
+        marks.length = 0;
+        const p = build(id);
+        if (!p?.signature) throw new Error(`${id}: no guide page with a signature`);
+        const page = createElement(frame.SignatureFrame, { id, data: p.signature, today: p.today, timeline: null });
+        const provProps = { data: { rules: p.rules, terms: {}, dimensions: {}, today: p.today } } as ComponentProps<typeof prov.ProvenanceProvider>;
+        renderToString(createElement(MemoryRouter, null, createElement(Inputs, null, createElement(prov.ProvenanceProvider, provProps, page))));
+        return [id, [...marks]];
+      }),
+    );
+    vi.doUnmock("../kit/help-mark");
+    vi.resetModules();
+  }, 60_000);
+
+  it("no part of a catch is said by two caution marks of one view", () => {
+    for (const id of Object.keys(all)) {
+      const said = marksOf(id).flatMap((m) => m.parts);
+      expect(said.filter((part, i) => said.indexOf(part) !== i), id).toEqual([]);
+    }
+  });
+  it("the study fund's view says its figures' shared flags by one mark at its head, and none of its figures carries one of its own", () => {
+    const marks = marksOf("keren-hishtalmut");
+    expect(marks.map((m) => m.kind)).toEqual(["list-catch"]);
+    expect(marks[0]?.parts).toEqual(expect.arrayContaining(["flag G-14", "flag G-23", "flag G-27", "flag G-36"]));
+  });
+  it("a catch only one figure carries stays on it: the provident fund's balance keeps its own flags, and says the relief's flags it shares with it only at the head", () => {
+    const marks = marksOf("provident-for-annuity");
+    const head = marks.find((m) => m.kind === "list-catch");
+    const balance = marks.find((m) => m.about === sigCopy.pension.about.balance);
+    expect(head?.parts).toEqual(["flag G-23", "flag TXP-OQ20"]);
+    expect(balance?.parts).toEqual(expect.arrayContaining(["flag G-03", "flag PEN-OQ7"]));
+    expect(balance?.parts).not.toContain("flag G-23");
+  });
+  it("a multiple and a difference of figures in sight draw no caution mark: the study fund's multiple, the pension's deposit after the relief", () => {
+    expect(marksOf("keren-hishtalmut").map((m) => m.about)).not.toContain(sigCopy.hishtalmut.story.about.times);
+    for (const id of ["pension-comprehensive", "pension-general", "provident-for-annuity"]) expect(marksOf(id).map((m) => m.about), id).not.toContain(sigCopy.pension.about.net);
+  });
+});
