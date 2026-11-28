@@ -5,7 +5,7 @@
 import { useMemo, type ReactNode } from "react";
 import { companyPath } from "../../lib/site-paths";
 import { Link } from "react-router";
-import { company as companyCopy, track as trackCopy, trackBrowser as t } from "../../copy";
+import { company as companyCopy, emptyWords, track as trackCopy, trackBrowser as t } from "../../copy";
 import { fmt } from "../../lib/format";
 import { HELP_TERMS, assetsText, feeMarkTerms, missingYield, showsKindChip, showsShortName, tracksPhrase, type GroupBy, type ProductView, type SortId, type SortState as Sort, type TbGroup, type TbTrack, ascending } from "../../lib/track-browser";
 import type { SiteValue } from "../../lib/value";
@@ -158,7 +158,7 @@ function NameCell({ x, by, view, notes }: { x: TbTrack; by: GroupBy; view: Produ
 }
 
 /** A company page's shorter table: the track's short name (the link to it), its labels, and its kind as a quiet line under it; a
- *  self-managed track says so there, its yields being "—". */
+ *  self-managed track says so there, its yields being "אין". */
 function CompactName({ x, notes }: { x: TbTrack; notes: RowNotes }) {
   const sub = [showsKindChip(x) ? gershayim(x.sub) : null, x.selfManaged ? t.yield.selfManagedShort : null].filter(Boolean).join(" · ");
   return (
@@ -417,10 +417,11 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
               <TrackFundId fundId={x.id} dataset={x.dataset} />,
               <span className="font-semibold"><FeeNum value={x.fee} size="cell" /></span>,
               ...(compact === "with-deposit" ? [<FeeNum value={x.deposit} size="cell" />] : []),
-              x.exposure?.stock ? <ShareNum value={x.exposure.stock} size="cell" wrap /> : <span className={mutedWord}>—</span>,
-              x.exposure?.currency ? <ShareNum value={x.exposure.currency} size="cell" wrap /> : <span className={mutedWord}>—</span>,
-              x.selfManaged ? <span className={mutedWord}>—</span> : <YieldFigure value={x.y3} track={x} years={3} size="cell" />,
-              x.selfManaged ? <span className={mutedWord}>—</span> : <YieldFigure value={x.y5} track={x} years={5} size="cell" />,
+              // an exposure the track did not report says so as the full table does; a self-managed track has no yield of its own
+              x.exposure?.stock ? <ShareNum value={x.exposure.stock} size="cell" wrap /> : <span className={mutedWord}>{t.assets.missing}</span>,
+              x.exposure?.currency ? <ShareNum value={x.exposure.currency} size="cell" wrap /> : <span className={mutedWord}>{t.assets.missing}</span>,
+              x.selfManaged ? <span className={mutedWord}>{emptyWords.none}</span> : <YieldFigure value={x.y3} track={x} years={3} size="cell" />,
+              x.selfManaged ? <span className={mutedWord}>{emptyWords.none}</span> : <YieldFigure value={x.y5} track={x} years={5} size="cell" />,
               <AssetsFigure value={x.assets} />,
             ] : [
               <NameCell x={x} by={by} view={view} notes={notes} />,
