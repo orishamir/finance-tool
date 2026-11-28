@@ -22,21 +22,21 @@ import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
 import { fmt } from "../../lib/format";
 import { shortFundName } from "../../lib/fund-name";
-import { dollarBound, hasKinds, kindOf, pairValueFigure, tieShareOf, type FundWay, type InvestView, type WayPrice } from "../../lib/invest";
+import { dollarBound, hasKinds, kindOf, pairValueFigure, tieShareOf, type FundWay, type InvestView, type Reason, type WayPrice } from "../../lib/invest";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { priced, scaleOf, stretchOf, type Scale, type Stretch } from "../../lib/stretch";
 import { differenceOf, type SiteValue } from "../../lib/value";
 import { CatchesSaid, ListCatchMark, Num, Term, useSharedCatches, type Catch } from "../provenance";
-import { AlsoChanged, Button, Disclosure, HelpMark, MixedName, PickList, StretchBar, StretchChart, Tag, cx, figureFit, type FoldOrder, type PickRow, type StretchSpot, type StretchTone } from "../kit";
+import { AlsoChanged, Button, Disclosure, HelpMark, MixedName, PickList, StackedLists, StretchBar, StretchChart, Tag, cx, figureFit, type FoldOrder, type PickRow, type StretchSpot, type StretchTone } from "../kit";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
-import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts } from "./deal-account";
+import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts, type DealTarget, type DeletedDeal } from "./deal-account";
 import { dealIdOf, isDealProviderId } from "../../lib/deal-account/bundle";
 import { feeNameOf } from "../../lib/fee-deal/part-words";
 import { optionClass, reasonText } from "./parts";
 import { providerName } from "./sections";
 import { pillName } from "./title";
 import { ANCHOR, verdictOf } from "./receipt";
-import { allFunds, inTieSet, labelsOf, pairVerdict, pickHalf, tieFundCount, tieFunds, bestFor, whyNoFundAt, noPriceLine, NoFundWords, type Moved, type OnPick, type Pick } from "./pair";
+import { allFunds, inTieSet, labelsOf, pairVerdict, pickHalf, tieFundCount, tieFunds, bestFor, whyNoFundAt, noPriceLine, NoFundWords, type Moved, type OnPick, type Pick, type WhyNone } from "./pair";
 
 /** A fund's name in the lists: without the index's own name where the fund's name holds it (lib/fund-name); the receipt has it whole. */
 export const listName = (view: InvestView, name: string) => shortFundName(name, [pillName(view.index.name), ...(view.index.exposure?.names.he ?? []), ...(view.index.exposure?.names.en ?? []), ...(view.index.custom ? [view.index.custom.name] : [])]);
@@ -134,6 +134,84 @@ export function FundWhyWord({ f }: { f: FundWay }) {
 }
 
 /**
+ * The accounts the list prices no fund at, in its order: one that prices a fund of another kind first, then by why ("no data" before
+ * "not possible there", `notSold`), then by name.
+ */
+export function unpricedOrder<T>(houses: readonly T[], of: (h: T) => { pricesAny: boolean; notSold: boolean; short: string }): T[] {
+  return [...houses].sort((x, y) => {
+    const a = of(x), b = of(y);
+    return Number(!a.pricesAny) - Number(!b.pricesAny) || Number(a.notSold) - Number(b.notSold) || a.short.localeCompare(b.short, "he");
+  });
+}
+
+/**
+ * The row of an account the list ranks no fund at: muted, why in the pair page's words, which open the rule the record names or the
+ * record's own reasons with their documents (D104, D105), the words in the reason's own order, so they never differ from the card they
+ * open. The person's deal waiting for a price (D1, `reason`'s "deal-unpriced") names the fee it waits for under it, in a dashed card, in
+ * place of a reason to tap, and a tap on it, as on its "להשלים", opens the deal on that fee. `pick`: what a tap on any other row does;
+ * null where nothing can be chosen with it. `tail`: the list's further columns, empty on this row.
+ */
+export function unpricedAccountRow({ view, p, told, reason, pick, openDeal, tail }: {
+  view: InvestView;
+  p: InvestView["providers"][number];
+  told: WhyNone;
+  reason: Reason | null | undefined;
+  pick: (() => void) | null;
+  openDeal: ((t: DealTarget) => void) | undefined;
+  tail?: ReactNode;
+}): PickRow {
+  const waits = isDealProviderId(p.id) && reason?.code === "deal-unpriced" ? reason.missing : null;
+  const waitingId = waits ? dealIdOf(p.id) : null;
+  return {
+    key: p.id,
+    selected: false,
+    muted: true,
+    ...(waits ? { dashed: true } : {}),
+    ...(!pick && !waitingId ? { disabled: true } : {}),
+    onSelect: waitingId && waits ? () => openDeal?.({ dealId: waitingId, fee: waits.fee }) : (pick ?? (() => undefined)),
+    cells: (
+      <>
+        <AccountName view={view} p={p} selected={false}>
+          {p.custom && <DealEditMark id={p.id} complete missing={waits} />}
+        </AccountName>
+        {waits ? (
+          <span aria-hidden="true" />
+        ) : (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            <NoFundWords told={told} name={c.pair.noPriceAt.other(p.short)}>
+              {c.pair.noFund[told.state]}
+            </NoFundWords>
+          </span>
+        )}
+        {tail}
+        {waitingId && waits && underRow(<DealMissing id={p.id} missing={waits} />)}
+      </>
+    ),
+  };
+}
+
+/** A deal just deleted from the popup is said where its row stood: over the row now at its place, or after the `ranked` rows. */
+export function withDeletedLine(rows: readonly PickRow[], deleted: DeletedDeal | null | undefined, ranked: number): PickRow[] {
+  const out = [...rows];
+  if (!deleted) return out;
+  const at = Math.min(deleted.at ?? ranked, out.length);
+  const line = <DeletedLine name={deleted.name} />;
+  if (at < out.length) out[at] = { ...out[at]!, heading: line };
+  else out.push({ key: "deleted-deal", selected: false, disabled: true, onSelect: () => undefined, cells: <span className="col-span-full">{line}</span> });
+  return out;
+}
+
+/** Under the account list: the accounts typed before deals that are not in it, with why, and the way to enter terms of one's own. */
+export function AccountsFoot() {
+  return (
+    <div className="flex flex-col gap-3">
+      <NotMovedLines />
+      <AddDealButton />
+    </div>
+  );
+}
+
+/**
  * "חזרה ל…" under a row: the pick goes back, and the line with its button goes with it; the focus goes to the list's chosen row, the pick
  * put back, once the page has drawn it (two frames: the address changes, then the list), unless something else has taken it meanwhile.
  */
@@ -208,9 +286,7 @@ export function PairLists(props: ListsProps) {
   const pricesAny = (id: string) => funds.some((f) => priced(f.byHouse[id]));
   // after the ranked accounts: one that prices only the other kind, then one that prices no fund on the index ("no data" first and "not
   // possible there" last), each with why
-  const unpricedHouses = providers
-    .filter((p) => !stretches.get(p.id))
-    .sort((a, b) => Number(!pricesAny(a.id)) - Number(!pricesAny(b.id)) || Number(!!noWay(a)) - Number(!!noWay(b)) || a.short.localeCompare(b.short, "he"));
+  const unpricedHouses = unpricedOrder(providers.filter((p) => !stretches.get(p.id)), (p) => ({ pricesAny: pricesAny(p.id), notSold: !!noWay(p), short: p.short }));
   const movedHere = (half: "fund" | "house") =>
     moved?.back && moved.half === half
       ? underRow(
@@ -245,43 +321,10 @@ export function PairLists(props: ListsProps) {
       // one that prices only the other kind is picked with a fund it prices
       const none = !pricesAny(p.id);
       // its row says why over every kind of fund on the index, not only the chosen fund's kind
-      const whole = none && !p.custom ? whyNoFundAt(bundle, p.id, funds) : null;
-      // the words that say it are what opens why: the rule the record names for it, or the record's own reasons, each with its document
       // ("instead of the ? just have the label be clickable for information and source", 2026-11-12)
-      const told = whole ?? whyNoFundAt(bundle, p.id, [fund]);
-      // the person's deal waiting for a price (D1): its row names the fee it waits for, in a dashed card, in place of a reason to tap, and a
-      // tap on it, as on its "להשלים", opens the deal on that fee
+      const told = (none && !p.custom ? whyNoFundAt(bundle, p.id, funds) : null) ?? whyNoFundAt(bundle, p.id, [fund]);
       const at = fund.byHouse[p.id];
-      const reason = at && "reason" in at ? at.reason : undefined;
-      const waits = isDealProviderId(p.id) && reason?.code === "deal-unpriced" ? reason.missing : null;
-      const waitingId = waits ? dealIdOf(p.id) : null;
-      return {
-        key: p.id,
-        selected: false,
-        muted: true,
-        ...(waits ? { dashed: true } : {}),
-        ...(none && !waitingId ? { disabled: true } : {}),
-        onSelect: waitingId && waits ? () => dealApi?.open({ dealId: waitingId, fee: waits.fee }) : none ? () => undefined : () => pickHalf(view, pick, { house: p.id }, onPick),
-        cells: (
-          <>
-            <AccountName view={view} p={p} selected={false}>
-              {p.custom && <DealEditMark id={p.id} complete missing={waits} />}
-            </AccountName>
-            {waits ? (
-              <span aria-hidden="true" />
-            ) : (
-              <span className="text-xs text-muted-foreground whitespace-nowrap">
-                <NoFundWords told={told} name={c.pair.noPriceAt.other(p.short)}>
-                  {/* the words follow the reason's own order (a doubt in the record first), so they never differ from the card they open */}
-                  {c.pair.noFund[told.state]}
-                </NoFundWords>
-              </span>
-            )}
-            <span aria-hidden="true" className="w-[9px]" />
-            {waitingId && waits && underRow(<DealMissing id={p.id} missing={waits} />)}
-          </>
-        ),
-      };
+      return unpricedAccountRow({ view, p, told, reason: at && "reason" in at ? at.reason : undefined, pick: none ? null : () => pickHalf(view, pick, { house: p.id }, onPick), openDeal: dealApi?.open, tail: <span aria-hidden="true" className="w-[9px]" /> });
     }),
   ];
   // the figure each ranked account's row shows (the chosen one shows a word): a catch all of them carry is said once, in the list's head
@@ -292,14 +335,6 @@ export function PairLists(props: ListsProps) {
       return priced(best) ? best.value : null;
     }),
   );
-  // a deal just deleted from the popup is said where its row stood (G): over the row now at its place, or after the ranked rows
-  const deleted = dealApi?.deleted;
-  if (deleted) {
-    const at = Math.min(deleted.at ?? pricedHouses.length, accountRows.length);
-    const line = <DeletedLine name={deleted.name} />;
-    if (at < accountRows.length) accountRows[at] = { ...accountRows[at]!, heading: line };
-    else accountRows.push({ key: "deleted-deal", selected: false, disabled: true, onSelect: () => undefined, cells: <span className="col-span-full">{line}</span> });
-  }
 
   // ---------------------------------------------------------------- the funds
   // before any pick, the page's own fund inside a tie of the cheapest pairs (F-80, P-01) is one of the tied, and every tied fund says so
@@ -530,15 +565,9 @@ export function PairLists(props: ListsProps) {
           anchor={ANCHOR.accounts}
           columns={columnsAcc}
           head={<Head figure={c.lists.colLeft} catches={accountCatches} />}
-          rows={accountRows}
+          rows={withDeletedLine(accountRows, dealApi?.deleted, pricedHouses.length)}
         />
       </CatchesSaid>
-    </div>
-  );
-  const accountsFoot = (
-    <div className="flex flex-col gap-3">
-      <NotMovedLines />
-      <AddDealButton />
     </div>
   );
   const fundsList = (
@@ -570,7 +599,7 @@ export function PairLists(props: ListsProps) {
       <StretchChart
         startHead={accountsHead}
         startList={accountsList}
-        startFoot={accountsFoot}
+        startFoot={<AccountsFoot />}
         endHead={fundsHead}
         endList={fundsList}
         endFoot={fundsFoot}
@@ -589,23 +618,18 @@ export function PairLists(props: ListsProps) {
         watch={watch}
       />
     );
-  // the shell's "back to the top" steps aside while the lists pass under it (`data-keep-clear`): it covered their rows and figures, and the
-  // receipt's stub is the way back up from here
+  // the receipt's stub is the way back up from the stacked lists
   return (
-    <div className="flex flex-col gap-8" data-keep-clear>
-      <ListsHead view={view} bundle={bundle} livePlan={livePlan} pick={pick} chosen={chosen} />
-      <section className="flex flex-col gap-3">
-        {accountsHead}
-        {accountsList}
-        {accountsFoot}
-      </section>
-      <section className="flex flex-col gap-3">
-        {fundsHead}
-        {fundsList}
-        {fundsFoot}
-      </section>
-      {note}
-    </div>
+    <StackedLists
+      top={<ListsHead view={view} bundle={bundle} livePlan={livePlan} pick={pick} chosen={chosen} />}
+      startHead={accountsHead}
+      startList={accountsList}
+      startFoot={<AccountsFoot />}
+      endHead={fundsHead}
+      endList={fundsList}
+      endFoot={fundsFoot}
+      note={note}
+    />
   );
 }
 

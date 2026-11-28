@@ -133,6 +133,30 @@ export function TwoLists({ ref, between, children, ...p }: TwoListsSides & { bet
   );
 }
 
+/**
+ * The same two sides one under the other, where the width holds no two lists side by side: each side's heading, list and foot together,
+ * the start side first; `top` above both, `note` under both. The shell's "back to the top" steps aside while they pass under it
+ * (`data-keep-clear`): it covered their rows and figures.
+ */
+export function StackedLists({ top, ...p }: TwoListsSides & { top?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-8" data-keep-clear>
+      {top}
+      <section className="flex flex-col gap-3">
+        {p.startHead}
+        {p.startList}
+        {p.startFoot}
+      </section>
+      <section className="flex flex-col gap-3">
+        {p.endHead}
+        {p.endList}
+        {p.endFoot}
+      </section>
+      {p.note}
+    </div>
+  );
+}
+
 export interface StretchChartProps extends TwoListsSides {
   /** The lists' `data-anchor` names (`PickList` `anchor`), by which their rows are found. */
   startAnchor: string;

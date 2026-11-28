@@ -6,16 +6,15 @@
 import { useState } from "react";
 import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
-import { dealIdOf, isDealProviderId } from "../../lib/deal-account/bundle";
 import { GROUP_OPTIONS, type BrokerCell, type HouseRow, type InvestView, type OptionId } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { IconCopy } from "../icons";
 import { CatchesSaid, Num, useSharedCatches } from "../provenance";
-import { Button, Card, DocLink, MixedName, PickList, TwoLists, cx, type PickRow } from "../kit";
-import { NoFundWords, whyNoKindAt, type WhyNone } from "./pair";
-import { AccountMark, AccountName, FundWhyWord, Head, SideHead, figureCell, listName, underRow } from "./lists";
+import { Button, Card, DocLink, MixedName, PickList, StackedLists, TwoLists, cx, type PickRow } from "../kit";
+import { whyNoKindAt, type WhyNone } from "./pair";
+import { AccountMark, AccountName, AccountsFoot, FundWhyWord, Head, SideHead, figureCell, listName, unpricedAccountRow, unpricedOrder, withDeletedLine } from "./lists";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
-import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, useDealAccounts } from "./deal-account";
+import { useDealAccounts } from "./deal-account";
 import { ANCHOR } from "./receipt";
 
 const n = c.noFund;
@@ -40,7 +39,7 @@ const isPriced = (h: HouseRow): h is PricedHouse => h.generic?.costN !== undefin
 /** The accounts in the list's order: priced ones by what the account charges, then the ones it cannot price, those not sold there last. */
 function ordered(view: InvestView) {
   const ok = view.houses.filter(isPriced).sort((a, b) => a.generic.costN - b.generic.costN || a.provider.short.localeCompare(b.provider.short, "he"));
-  const missing = view.houses.filter((h) => !isPriced(h)).sort((a, b) => Number(!!a.unavailable) - Number(!!b.unavailable) || a.provider.short.localeCompare(b.provider.short, "he"));
+  const missing = unpricedOrder(view.houses.filter((h) => !isPriced(h)), (h) => ({ pricesAny: false, notSold: !!h.unavailable, short: h.provider.short }));
   return { ok, missing };
 }
 
@@ -90,48 +89,9 @@ export function NoFundLists({ view, bundle, years, chosen, onPick, mayaHref, bes
         ),
       };
     }),
-    ...missing.map((h): PickRow => {
-      const p = h.provider;
-      // the person's deal waiting for a price (D1): its row names the fee it waits for, in a dashed card, and a tap on it opens the deal on
-      // that fee; any other row is shown and never chosen
-      const waits = isDealProviderId(p.id) && h.reason?.code === "deal-unpriced" ? h.reason.missing : null;
-      const waitingId = waits ? dealIdOf(p.id) : null;
-      const told = whyNone(view, bundle, h);
-      return {
-        key: p.id,
-        selected: false,
-        muted: true,
-        ...(waits ? { dashed: true } : {}),
-        ...(waitingId ? {} : { disabled: true }),
-        onSelect: waitingId && waits ? () => dealApi?.open({ dealId: waitingId, fee: waits.fee }) : () => undefined,
-        cells: (
-          <>
-            <AccountName view={view} p={p} selected={false}>
-              {p.custom && <DealEditMark id={p.id} complete missing={waits} />}
-            </AccountName>
-            {waits ? (
-              <span aria-hidden="true" />
-            ) : (
-              <span className="text-xs text-muted-foreground whitespace-nowrap">
-                <NoFundWords told={told} name={c.pair.noPriceAt.other(p.short)}>
-                  {c.pair.noFund[told.state]}
-                </NoFundWords>
-              </span>
-            )}
-            {waitingId && waits && underRow(<DealMissing id={p.id} missing={waits} />)}
-          </>
-        ),
-      };
-    }),
+    // nothing is chosen with an account that prices no kind of fund
+    ...missing.map((h) => unpricedAccountRow({ view, p: h.provider, told: whyNone(view, bundle, h), reason: h.reason, pick: null, openDeal: dealApi?.open })),
   ];
-  // a deal just deleted from the popup is said where its row stood: over the row now at its place, or after the priced rows
-  const deleted = dealApi?.deleted;
-  if (deleted) {
-    const at = Math.min(deleted.at ?? ok.length, accountRows.length);
-    const line = <DeletedLine name={deleted.name} />;
-    if (at < accountRows.length) accountRows[at] = { ...accountRows[at]!, heading: line };
-    else accountRows.push({ key: "deleted-deal", selected: false, disabled: true, onSelect: () => undefined, cells: <span className="col-span-full">{line}</span> });
-  }
   // a catch every account's charge carries is said once, in the list's head
   const accountCatches = shared(ok.map((h) => h.generic.cost ?? null));
 
@@ -171,16 +131,11 @@ export function NoFundLists({ view, bundle, years, chosen, onPick, mayaHref, bes
     startList: (
       <div>
         <CatchesSaid catches={accountCatches}>
-          <PickList look="line" tone="account" label={c.pair.listLabelAccounts} anchor={ANCHOR.accounts} columns={columns} head={<Head figure={c.pair.colCharges(years)} catches={accountCatches} />} rows={accountRows} />
+          <PickList look="line" tone="account" label={c.pair.listLabelAccounts} anchor={ANCHOR.accounts} columns={columns} head={<Head figure={c.pair.colCharges(years)} catches={accountCatches} />} rows={withDeletedLine(accountRows, dealApi?.deleted, ok.length)} />
         </CatchesSaid>
       </div>
     ),
-    startFoot: (
-      <div className="flex flex-col gap-3">
-        <NotMovedLines />
-        <AddDealButton />
-      </div>
-    ),
+    startFoot: <AccountsFoot />,
     endHead: <SideHead swatch="bg-chart-by-fund" title={c.lists.funds.title} count={typed.length} />,
     endList: fundRows.length > 0 ? (
       <div>
@@ -194,22 +149,7 @@ export function NoFundLists({ view, bundle, years, chosen, onPick, mayaHref, bes
       </div>
     ),
   };
-  if (beside) return <TwoLists {...sides} />;
-  // the shell's "back to the top" steps aside while the lists pass under it (`data-keep-clear`), as over every index's lists
-  return (
-    <div className="flex flex-col gap-8" data-keep-clear>
-      <section className="flex flex-col gap-3">
-        {sides.startHead}
-        {sides.startList}
-        {sides.startFoot}
-      </section>
-      <section className="flex flex-col gap-3">
-        {sides.endHead}
-        {sides.endList}
-        {sides.endFoot}
-      </section>
-    </div>
-  );
+  return beside ? <TwoLists {...sides} /> : <StackedLists {...sides} />;
 }
 
 /** Under the funds' side: where a fund's fees are found, and the request that the site collect funds on the index. */

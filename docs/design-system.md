@@ -1094,6 +1094,7 @@ in the kit fits is added to the kit.
 - `YearBars`: a value a year as a bar from zero.
 - `StretchChart`, `StretchBar`: a ruler between two lists, decoration only; the lists and their words carry everything it shows.
 - `TwoLists`: two lists side by side, the column between them as wide with a ruler in it or without one, so the lists keep one width.
+- `StackedLists`: the same two sides one under the other, where the width holds no two lists side by side.
 - `ChartLegend`, `ChartReadout`, `ChartTable`: the three parts around every chart.
 - `AxisLabels`, `niceYearTicks`, `yearTicksIn`: the axis parts the SVG charts share (section 12, "Axes and labels").
 - `useGlidingSeries` and the rest: how a chart moves when its numbers change; a chart has no animation loop of its own (guard 9). A
