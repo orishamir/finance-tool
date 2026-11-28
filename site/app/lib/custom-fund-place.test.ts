@@ -390,10 +390,12 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(s.needs.find((x) => x.id === "country")).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.standIn.countryTax });
   });
 
-  it("an Irish fund whose way of following the S&P 500 is not said is priced at the cautious end, and so is one on a swap (F-107)", () => {
+  it("an Irish fund whose way of following the S&P 500 is not said is counted as a range at the cautious end, and so is one on a swap (F-107)", () => {
     const w = copy.customEntries.needs.dividendTax;
-    expect(itemOf(draftOf("europe-usd", "IE"), "dividendTax")).toMatchObject({ state: "done", note: w["tax-fund-dividend-range"] });
-    expect(itemOf(draftOf("europe-usd", "IE", { tracking: "swap" }), "dividendTax")).toMatchObject({ state: "done", note: w["tax-fund-dividend-range"] });
+    expect(itemOf(draftOf("europe-usd", "IE"), "dividendTax")).toMatchObject({ state: "range", note: w["tax-fund-dividend-range"] });
+    expect(itemOf(draftOf("europe-usd", "IE", { tracking: "swap" }), "dividendTax")).toMatchObject({ state: "range", note: w["tax-fund-dividend-range"] });
+    // a range is counted: the price leaves nothing of it out
+    expect(stateOf(draftOf("europe-usd", "IE")).without).not.toContain(copy.customEntries.needs.without.dividendTax);
   });
 
   it("a US fund that keeps its income, and an Irish one holding MSCI World's shares, are priced without what is not counted", () => {

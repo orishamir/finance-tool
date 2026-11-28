@@ -212,10 +212,13 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   // hedged fund's cost is mostly its gap, so without one it has no price (F-92 (c))
   out.push(d.hedged === true ? item("gap", "missing", w.gap) : item("gap", "left-out", w.notEntered));
   if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered));
-  // counted, also at two ends (the cautious one, said under the item), is done; part or none is left out
-  if (tax) out.push(item("dividendTax", DIVIDEND_TAX_COUNTS[tax] === "counted" || DIVIDEND_TAX_COUNTS[tax] === "range" ? "done" : "left-out", w.dividendTax[tax]));
+  // counted is done; counted at two ends is a range, the cautious end said under it; part or none is left out
+  if (tax) out.push(item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax]));
   return out;
 }
+
+/** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */
+const DIVIDEND_TAX_STATE = { counted: "done", range: "range", part: "left-out", "not-counted": "left-out" } as const satisfies Record<(typeof DIVIDEND_TAX_COUNTS)[DividendTaxLabelId], NeedState>;
 
 /** What a price without the items left out leaves out, in the checklist's order, for the status's words. */
 function withoutOf(needs: readonly NeedItem[], tax: DividendTaxLabelId | null): string[] {

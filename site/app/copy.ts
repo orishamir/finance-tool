@@ -4617,7 +4617,7 @@ export const invest = {
         "tax-fund-dividend-need-yield": "חסרה תשואת הדיבידנד של המדד. אפשר להזין אותה בפרטים הנוספים.",
         "tax-fund-dividend-israel": "אין כלל לשיעור המס שישראל מנכה מדיבידנד לקרן זרה.",
         "tax-fund-dividend-place": "לא ידוע באיזו מדינה החברות במדד.",
-        "tax-fund-dividend-range": "נכלל כטווח: החישוב לפי הקצה שמשאיר לכם פחות.",
+        "tax-fund-dividend-range": "החישוב לפי הקצה שמשאיר לכם פחות.",
         "tax-fund-dividend-net-reading": "לפי גרסת הנטו של המדד, בקריאה של האתר.",
         "tax-fund-dividend-tracking": "לא ידוע אם הקרן מחזיקה את המניות.",
         "tax-fund-dividend-us-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לארה״ב, אם הקרן מחזיקה כאלה.",
@@ -5467,7 +5467,7 @@ export const kit = {
   /** Said with a step's check (kit Step), so a done step is not told by its colour alone. */
   stepDone: "הושלם",
   /** A checklist's item, by its state (kit NeedList), so a state is never its mark alone. */
-  needStates: { done: "יש", missing: "חסר", "left-out": "לא נכלל", "stand-in": "לא ידוע" },
+  needStates: { done: "יש", range: "נכלל כטווח", missing: "חסר", "left-out": "לא נכלל", "stand-in": "לא ידוע" },
   /**
    * A price list's date line (kit TariffDate): what the document prints, never only that something is missing (copy.md 3,
    * "Say what the source gives"). `checked` follows a line whose document prints no usable date, where the page shows no other day: the day the site collected the
