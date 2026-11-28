@@ -9,7 +9,8 @@
 // mark beside a heading would read as part of it. Its words carry it, so it is not a bare mark the layout check keeps beside its words
 // (`.help-mark`).
 // `tone="caution"` draws the mark in the caution role: what it opens holds a catch about the figures under it (what a child-savings fee
-// figure is not), where the label stays as it is; the colour is said again by the sheet's own words.
+// figure is not), where the label stays as it is; the colour is said again by the sheet's own words, and its spoken name is a catch's, as
+// `CatchMark`'s is.
 // `note` draws "!" instead of "?": what it opens is not what the label means but a fact added to the figure (what a total rests on).
 // `CatchMark` is the same caution "?" after a calculated figure that carries a catch (provenance `catchesOf`): it opens the catch's sheet.
 import type { ReactNode } from "react";
@@ -42,7 +43,7 @@ export function HelpMark({ term, about, lead, text, rules, words, tone, note, cl
   return (
     <button
       type="button"
-      aria-label={(note ? copy.noteLabel : copy.markLabel).replace("{about}", about)}
+      aria-label={(note ? copy.noteLabel : tone === "caution" ? copy.catchLabel : copy.markLabel).replace("{about}", about)}
       onClick={(e) => open(typeof term === "string" ? { kind: "term", id: term } : { kind: "terms", ids: term ?? [], name: about, lead: term ? lead : text, ...(rules?.length ? { rules } : {}) }, e.currentTarget)}
       className={cx(
         words ? "tap-area inline-flex items-center gap-1.5 shrink-0 rounded-md text-sm text-link hover:underline" : markLook(tone),
