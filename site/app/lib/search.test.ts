@@ -450,7 +450,7 @@ describe("a term's row opens a page that ships it (a ratchet)", () => {
     "term:chshbvn-nyyrvt-ark", "term:chshbvn-rdvm", "term:chvskym-hmadypym-sykvn-bynvny", "term:chvskym-hmadypym-sykvn-mvat",
     "term:chyskvn-lkl-yld-bbnk", "term:chytvm-rpvay", "term:dmy-bytvch-lavmy", "term:dmy-nyhvl-mchyskvn", "term:dmy-nykyvn-e",
     "term:dvch-shnty-mpvrt", "term:dyn-vchshbvn-rbavny-lamyt", "term:dyn-vchshbvn-shnty-lamyt", "term:gml-lhshkah", "term:gvp-mvsdy",
-    "term:gyl-hpryshh", "term:gyl-hpryshh-hmvkdmt", "term:gyl-pryshh", "term:gyl-pryshh-mvkdmt", "term:habrt-kspym-byn-kvpvt-gml-c",
+    "term:gyl-hpryshh-hmvkdmt", "term:gyl-pryshh", "term:gyl-pryshh-mvkdmt", "term:habrt-kspym-byn-kvpvt-gml-c",
     "term:habrt-kspym-byn-kvpvt-gml-d", "term:habrt-kspym-byn-mslvly-hshkah-d", "term:habrt-nyhvl", "term:hbytvch-hlavmy",
     "term:hknsh-chyybt", "term:hknsh-chyybt-mmkvr-hvny", "term:hknsh-kvbat", "term:hknsh-mbvtcht", "term:hknsh-mrybyt",
     "term:hknsh-mygyah-ayshyt", "term:hknsh-shaynh-mabvdh", "term:hknsh-shaynh-mygyah-ayshyt", "term:hlvvavt-lamytym",
