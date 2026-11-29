@@ -30,7 +30,7 @@ describe("label icons (2026-11-05 sweep)", () => {
     ["hedged", "hedged-many"],
     ["held-tase-foreign", "held-tase-unknown"],
     ["tax-index-currency", "tax-index-cpi"],
-    ["tax-fund-dividend", "tax-fund-dividend-left-out", "tax-fund-dividend-part", "tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-need-yield", "tax-fund-dividend-need-countries", "tax-fund-dividend-need-index", "tax-fund-dividend-read", "tax-fund-dividend-unread", "tax-fund-dividend-israel", "tax-fund-dividend-years", "tax-fund-dividend-gap", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-range", "tax-fund-dividend-tracking", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-domicile"],
+    ["tax-fund-dividend", "tax-fund-dividend-left-out", "tax-fund-dividend-part", "tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-need-yield", "tax-fund-dividend-israel", "tax-fund-dividend-place", "tax-fund-dividend-years", "tax-fund-dividend-gap", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-range", "tax-fund-dividend-tracking", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-domicile"],
   ];
   const kin = (a: string, b: string) => same.some((g) => g.includes(a) && g.includes(b));
 
@@ -194,7 +194,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
   });
 
   it("each sentence that a tax is withheld where the countries are not known says it may be, never that it is", () => {
-    for (const id of ["tax-fund-dividend-part", "tax-fund-dividend-israel", "tax-fund-dividend-unread", "tax-fund-dividend-tracking", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-domicile"] as const) {
+    for (const id of ["tax-fund-dividend-part", "tax-fund-dividend-israel", "tax-fund-dividend-place", "tax-fund-dividend-tracking", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-domicile"] as const) {
       expect(copy.labels[id].explain).toContain("עשוי להיות מנוכה");
       expect(copy.labels[id].explain.replaceAll("עשוי להיות מנוכה", "")).not.toContain("מנוכה");
     }
