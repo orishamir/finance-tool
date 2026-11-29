@@ -1,0 +1,118 @@
+{
+  "id": "KGL-07",
+  "title": "How money goes in: the payment methods, the tracks, and no set time or minimum",
+  "title_he": "איך מפקידים לקופה",
+  "text_he": "לפי התקנון התקני של רשות שוק ההון, החברה המנהלת רשאית לקבל הפקדות רק בכרטיס אשראי, בהעברה בנקאית, בהרשאה לחיוב חשבון (הוראת קבע) או בצ׳ק לטובת הקופה בלבד, ועמית רשאי להפקיד לכל אחד ממסלולי ההשקעה של הקופה. האתר לא מצא כלל שקובע מתי, כל כמה זמן או מאיזה סכום מפקידים: המגבלה היחידה על הסכום היא התקרה השנתית. לכן, לפי קריאה של האתר, אפשר להפקיד מתי שרוצים: סכום אחד, הוראת קבע, או גם וגם. כל חברה קובעת באילו מהדרכים האלה היא מקבלת הפקדות.",
+  "strength": "primary",
+  "dimensions": [
+    "minimum",
+    "transfer-switch-process"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-01-01",
+  "il_finance_file": "kupat-gemel-lehashkaa.md",
+  "checked": "2026-11-29",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/regulation-2829/he/regulation_hm_takanongemel.pdf#page=5",
+      "title": "תקנון תקני לקופת גמל להשקעה (רשות שוק ההון, נשלח לחברות המנהלות במכתב 2016-19364 מ־29.9.2016)",
+      "title_he": "תקנון תקני לקופת גמל להשקעה (רשות שוק ההון, ביטוח וחיסכון, 29.9.2016)",
+      "publisher": "Capital Market Authority",
+      "publisher_he": "רשות שוק ההון, ביטוח וחיסכון",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.5, s.9",
+      "locator_he": "עמוד 5, סעיף 9",
+      "page": 5,
+      "quote": "חברה מנהלת רשאית לקבל תשלומים באמצעות אחד מאלה בלבד",
+      "checked": "2026-11-29"
+    },
+    {
+      "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/regulation-2829/he/regulation_hm_takanongemel.pdf#page=5",
+      "title": "תקנון תקני לקופת גמל להשקעה (רשות שוק ההון, נשלח לחברות המנהלות במכתב 2016-19364 מ־29.9.2016)",
+      "title_he": "תקנון תקני לקופת גמל להשקעה (רשות שוק ההון, ביטוח וחיסכון, 29.9.2016)",
+      "publisher": "Capital Market Authority",
+      "publisher_he": "רשות שוק ההון, ביטוח וחיסכון",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.5, s.10",
+      "locator_he": "עמוד 5, סעיף 10",
+      "page": 5,
+      "quote": "עמית רשאי להפקיד כספים או להעביר כספים לכל אחד ממסלולי ההשקעה המפורטים בנספח א'",
+      "checked": "2026-11-29"
+    },
+    {
+      "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/regulation-2829/he/regulation_hm_takanongemel.pdf#page=10",
+      "title": "תקנון תקני לקופת גמל להשקעה (רשות שוק ההון, נשלח לחברות המנהלות במכתב 2016-19364 מ־29.9.2016)",
+      "title_he": "תקנון תקני לקופת גמל להשקעה (רשות שוק ההון, ביטוח וחיסכון, 29.9.2016)",
+      "publisher": "Capital Market Authority",
+      "publisher_he": "רשות שוק ההון, ביטוח וחיסכון",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.10, s.32.2",
+      "locator_he": "עמוד 10, סעיף 32.2",
+      "page": 10,
+      "quote": "לעמיתים שלא הפקידו או העבירו כספים לקופה במהלך הרבעון הרלוונטי",
+      "checked": "2026-11-29"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F7407%2Fheb#page=5",
+      "title": "תקנות הפיקוח על שירותים פיננסיים (קופות גמל) (תשלומים לקופת גמל), התשע\"ד-2014, קובץ התקנות 7407",
+      "title_he": "תקנות הפיקוח על שירותים פיננסיים (קופות גמל) (תשלומים לקופת גמל), התשע\"ד-2014, קובץ התקנות 7407",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.5 (gazette p.1615), reg. 2(א)",
+      "locator_he": "עמוד הקובץ 5 (עמוד הרשומות 1615), תקנה 2(א)",
+      "page": 5,
+      "quote": "קופת גמל רשאית לקבל תשלומים באמצעות אחד מאלה בלבד",
+      "checked": "2026-11-29"
+    },
+    {
+      "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/regulation-legislation-2026/he/Regulation-2026-9-2-the-manner-of-depositing-payments-to-the-provident-fund-draft-PDF.pdf#page=4",
+      "title": "חוזר גופים מוסדיים 2026-9-2, אופן הפקדת תשלומים לקופת גמל - עדכון (רשות שוק ההון, 26.3.2026)",
+      "title_he": "חוזר גופים מוסדיים 2026-9-2: אופן הפקדת תשלומים לקופת גמל - עדכון",
+      "publisher": "Capital Market Authority",
+      "publisher_he": "רשות שוק ההון, ביטוח וחיסכון",
+      "kind": "circular",
+      "strength": "primary",
+      "locator": "p.4, s.2(א)",
+      "locator_he": "עמוד 4, סעיף 2(א)",
+      "page": 4,
+      "quote": "חברה מנהלת רשאית לקבל תשלומים עבור קופת גמל שבניהולה, באמצעות אחד מאלה בלבד",
+      "checked": "2026-11-29"
+    },
+    {
+      "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/regulation-legislation-2026/he/Regulation-2026-9-2-the-manner-of-depositing-payments-to-the-provident-fund-draft-PDF.pdf#page=3",
+      "title": "חוזר גופים מוסדיים 2026-9-2, אופן הפקדת תשלומים לקופת גמל - עדכון (רשות שוק ההון, 26.3.2026)",
+      "title_he": "חוזר גופים מוסדיים 2026-9-2: אופן הפקדת תשלומים לקופת גמל - עדכון",
+      "publisher": "Capital Market Authority",
+      "publisher_he": "רשות שוק ההון, ביטוח וחיסכון",
+      "kind": "circular",
+      "strength": "primary",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "quote": "על ידי מעסיק לחברה מנהלת",
+      "checked": "2026-11-29"
+    }
+  ],
+  "derived_from": [
+    "KGL-02"
+  ],
+  "examples": [
+    "KGL-34"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "KGL OQ7"
+    },
+    {
+      "kind": "question",
+      "id": "KGL OQ16"
+    }
+  ]
+}

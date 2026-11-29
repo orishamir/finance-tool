@@ -580,7 +580,8 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // methodology does not print (ETF-126)
     // 2026-11-29 two more from the study fund guide's research records: the published version of Jordà et al.'s figures (ETF OQ51)
     // and the Dimson, Marsh and Staunton yearbook by market, Israel included (ETF OQ52) (MKT-02, MKT-03)
-    expect(items.length).toBe(468);
+    // 2026-11-29 one more from the investment provident fund guide: which payment methods apply to a self-paying member (KGL OQ16, KGL-07)
+    expect(items.length).toBe(469);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);
