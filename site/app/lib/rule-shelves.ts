@@ -149,6 +149,9 @@ export const fileProducts: Record<string, string[]> = {
   "keren-hishtalmut.md": ["keren-hishtalmut"],
   // the study fund's tax rules sit in a file of their own in the rule base, and belong under its chip with the file of the product itself
   "tax-hishtalmut.md": ["keren-hishtalmut"],
+  // so do the investment provident fund's, which its guide leaves to the rules page (D122); the file's child-savings and self-directed
+  // rules come under its chip too, beside their own products' records
+  "tax-gemel-lehashkaa-ira-child.md": ["kupat-gemel-lehashkaa"],
   "pension-and-gemel-lekitzba.md": ["pension-comprehensive", "pension-general", "provident-for-annuity"],
   "brokerage-account.md": ["brokerage-account"],
   "government-bonds-and-makam.md": ["government-bond", "makam"],
