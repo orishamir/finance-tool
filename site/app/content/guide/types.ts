@@ -122,7 +122,6 @@ interface IdeaDeeperCard {
  * (`ideaGuide.pages`); its chart is its own (components/guide/idea-guide.tsx).
  */
 export interface IdeaGuideContent {
-  kind: "idea";
   /** The explanation, as paragraphs. The words that state a rule carry it (`Ruled`, D116); every figure is a `Num`. */
   explain: (p: IdeaContentProps) => ReactNode;
   /** The facts under "מה חשוב לדעת", in order. */
