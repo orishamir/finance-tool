@@ -11,6 +11,7 @@ describe("F-134 what a part adds to a weighted index's change", () => {
     expect(pointsAsChange(10, 100)).toBeCloseTo(10, 12);
     expect(pointsAsChange(10, 1000)).toBeCloseTo(1, 12);
     expect(pointsAsChange(10, 0)).toBeNull();
+    expect(pointsAsChange(10, -100)).toBeNull();
   });
 
   it("adds the drawing's shares to a rise of 0.6%, 6 points from 1,000, to 1,006", () => {
