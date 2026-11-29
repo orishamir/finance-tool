@@ -1,5 +1,5 @@
-// An idea guide's page (lib/idea-guides.ts): one route for every idea guide, each at its own address (routes.ts gives each its own route
-// id); the guide is the one whose address the request is for.
+// An idea guide's page (lib/idea-guides.ts): one route file for every idea guide, each at its own address (routes.ts gives each its own
+// route id); the guide is the one whose route pattern matched.
 import { useLoaderData } from "react-router";
 import type { Route } from "./+types/guide-idea";
 import { ideaGuide as copy } from "../copy";
@@ -9,17 +9,17 @@ import { ideaGuideIds, type IdeaGuideId } from "../lib/idea-guides";
 import { ideaContent } from "../content/guide/ideas";
 import { IdeaGuide } from "../components/guide/idea-guide";
 
-/** The idea guide an address is for: its last part. A route of this file answers only its guides' addresses (routes.ts). */
-function ideaOf(url: string): IdeaGuideId {
-  const last = new URL(url).pathname.replace(/\/+$/, "").split("/").pop() ?? "";
+/** The idea guide a route pattern is for (`guide/<id>`, routes.ts): its last part. */
+function ideaOf(pattern: string): IdeaGuideId {
+  const last = pattern.replace(/\/+$/, "").split("/").pop() ?? "";
   const id = ideaGuideIds.find((x) => x === last);
   if (!id) throw new Response("Not found", { status: 404 });
   return id;
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
+export async function loader({ pattern }: Route.LoaderArgs) {
   const { ideaGuideData } = await import("../lib/idea-guide.server");
-  return ideaGuideData(ideaOf(request.url));
+  return ideaGuideData(ideaOf(pattern));
 }
 
 export function meta({ loaderData: data, location }: Route.MetaArgs) {
