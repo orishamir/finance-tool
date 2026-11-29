@@ -28,7 +28,6 @@ export const signatureRegistry: Record<string, ComponentType<VisualProps>> = {
   "government-bond": GovernmentBondVisual,
   "keren-hishtalmut": KerenHishtalmutVisual,
   "pension-comprehensive": PensionVisual,
-  "pension-general": PensionVisual,
   "provident-for-annuity": PensionVisual,
 };
 

@@ -282,8 +282,6 @@ export function buildPension(c: SignatureCtx): SignatureData {
     ["earlyAge", "PEN-26", "early_retirement_age"],
     ["retirementAge", "PEN-26", "retirement_age_men"],
     ["exemptAge", "TXK-09", "age"],
-    // the general fund receives only the deposit above the comprehensive fund's ceiling (PEN-10): its page says the ceiling
-    ...(c.id === "pension-general" ? ([["comprehensiveCeiling", "PEN-08", "monthly_deposit_ceiling"]] as [string, string, string][]) : []),
   ]);
   d.facts.returnPct = p05Value(c.p05, "A-01");
   d.facts.inflationPct = p05Value(c.p05, "A-02");
@@ -293,5 +291,5 @@ export function buildPension(c: SignatureCtx): SignatureData {
   if (c.id !== "provident-for-annuity") d.gaps.push("insuranceTables");
   // the line under the visual: pension saving is required of the salaried (PEN-01) and the self-employed (PEN-07), and the salaried choose a
   // comprehensive fund or a provident fund for annuity with cover (PEN-05); the lead above it opens the severance deposits (PEN-67)
-  return withRules(d, "PEN-01", "PEN-05", "PEN-67", "PEN-07", "PEN-03", "PEN-04", "PEN-26", "TXP-01", "TXP-02", "TXP-03", "TXP-04", "TXP-05", "TXP-06", "TXP-10", "PEN-15", ...(c.id === "provident-for-annuity" ? ["PEN-35"] : c.id === "pension-general" ? ["PEN-08", "PEN-10"] : ["PEN-08"]));
+  return withRules(d, "PEN-01", "PEN-05", "PEN-67", "PEN-07", "PEN-03", "PEN-04", "PEN-26", "TXP-01", "TXP-02", "TXP-03", "TXP-04", "TXP-05", "TXP-06", "TXP-10", "PEN-15", ...(c.id === "provident-for-annuity" ? ["PEN-35"] : ["PEN-08"]));
 }

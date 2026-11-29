@@ -106,13 +106,6 @@ describe("the pension visuals", () => {
     const html = renderToString(inProviders(p, createElement(SignatureFrame, { id, data: p.signature!, today: p.today, timeline: null })));
     return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ");
   };
-  it("says on the general fund's page that none of the minimum deposit reaches it, with the comprehensive fund's ceiling, and shows no balance", () => {
-    const text = textOf("pension-general");
-    expect(text).toContain("לקרן הכללית לא מגיע מההפקדה הזו כלום");
-    expect(text).toContain("5,645.29");
-    expect(text).not.toContain("מה שנצבר בקרן אחרי");
-    expect(text).not.toContain("דמי הביטוח בקרן הפנסיה");
-  });
   it("says what the balance assumes: the net outlay flat in shekels, so the gross deposit can grow from 2028, and no insurance until it is entered", () => {
     const text = textOf("provident-for-annuity");
     expect(text).toContain("מה שיוצא מהכיס שלכם, אחרי הזיכוי, באותו סכום בשקלים בכל השנים");
@@ -122,7 +115,7 @@ describe("the pension visuals", () => {
     expect(text).not.toContain("בלי דמי ביטוח");
   });
   it("names the two payroll routes (TXP-34), says whether the Director's notice exists today is open (TXP OQ6), and says the credit is otherwise computed in the annual return (TXP-02)", () => {
-    for (const id of ["pension-comprehensive", "pension-general", "provident-for-annuity"]) {
+    for (const id of ["pension-comprehensive", "provident-for-annuity"]) {
       const text = textOf(id);
       expect(text, id).toContain("רק בשתי דרכים");
       expect(text, id).toContain("רשות המסים הורתה לו לבקשתכם");
@@ -227,7 +220,7 @@ describe("each figure of a visual lists only the rules that changed it (method �
   });
   it("a pension deposit names only the minimum rates and the average wage", () => {
     const deposits: string[] = [sigCopy.pension.about.you, sigCopy.pension.about.employer, sigCopy.pension.about.severance, sigCopy.pension.about.total];
-    for (const id of ["pension-comprehensive", "pension-general", "provident-for-annuity"]) {
+    for (const id of ["pension-comprehensive", "provident-for-annuity"]) {
       const fs = all.find((x) => x.id === id)?.figures.filter((f) => deposits.includes(f.about)) ?? [];
       expect(fs.length, id).toBeGreaterThan(0);
       for (const f of fs) expect(f.ids.filter((r) => r !== "PEN-03" && r !== "PEN-04"), `${id}: ${f.about}`).toEqual([]);
@@ -310,6 +303,6 @@ describe("a view says each catch once (design.md, Number states)", () => {
   });
   it("a multiple and a difference of figures in sight draw no caution mark: the study fund's multiple, the pension's deposit after the relief", () => {
     expect(marksOf("keren-hishtalmut").map((m) => m.about)).not.toContain(sigCopy.hishtalmut.story.about.times);
-    for (const id of ["pension-comprehensive", "pension-general", "provident-for-annuity"]) expect(marksOf(id).map((m) => m.about), id).not.toContain(sigCopy.pension.about.net);
+    for (const id of ["pension-comprehensive", "provident-for-annuity"]) expect(marksOf(id).map((m) => m.about), id).not.toContain(sigCopy.pension.about.net);
   });
 });

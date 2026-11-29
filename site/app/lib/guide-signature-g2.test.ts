@@ -25,7 +25,7 @@ const entered = (amount_now: number, monthly_deposit: number) => ({ amount_now, 
 
 describe("the pages have their visuals", () => {
   it("registers each page with its copy", () => {
-    for (const id of ["keren-hishtalmut", "pension-comprehensive", "pension-general", "provident-for-annuity"]) {
+    for (const id of ["keren-hishtalmut", "pension-comprehensive", "provident-for-annuity"]) {
       expect(signatureRegistry[id], id).toBeDefined();
       expect(copy.pages[id], id).toBeDefined();
       expect(page(id).signature, id).not.toBeNull();
@@ -198,24 +198,24 @@ describe("the guides' securities-account range and the indices page", () => {
 });
 
 describe("pensions", () => {
-  const general = page("pension-general").signature!;
+  const comp = page("pension-comprehensive").signature!;
   it("splits the deposit at the legal minimum rates on the insured wage (PEN-03, PEN-04)", () => {
-    const m = pensionModel(general, "pension-general", { salary: 12000, years: 10, insurancePct: null })!;
+    const m = pensionModel(comp, "pension-comprehensive", { salary: 12000, years: 10, insurancePct: null })!;
     expect(m.wage).toBe(12000);
     expect(m.you).toBeCloseTo(720, 9);
     expect(m.employer).toBeCloseTo(780, 9);
     expect(m.severance).toBeCloseTo(720, 9);
     expect(m.total).toBeCloseTo(2220, 9);
-    const high = pensionModel(general, "pension-general", { salary: 30000, years: 10, insurancePct: null })!;
-    expect(high.wage).toBe(Number(fact(general, "avgWage")!.value));
+    const high = pensionModel(comp, "pension-comprehensive", { salary: 30000, years: 10, insurancePct: null })!;
+    expect(high.wage).toBe(Number(fact(comp, "avgWage")!.value));
     expect(high.you).toBeCloseTo(0.06 * high.wage, 9);
   });
   it("returns the credit on the person's own part, by F-31 below the beneficiary threshold and F-32 above it (TXP-01 to TXP-04)", () => {
-    const low = pensionModel(general, "pension-general", { salary: 8000, years: 10, insurancePct: null })!;
+    const low = pensionModel(comp, "pension-comprehensive", { salary: 8000, years: 10, insurancePct: null })!;
     expect(low.relief.beneficiary).toBe(false);
     expect(low.relief.formula).toBe("F-31");
     expect(low.relief.monthly).toBeCloseTo(0.35 * low.you, 9); // under the credited cap: 35% of what was paid
-    const mid = pensionModel(general, "pension-general", { salary: 12000, years: 10, insurancePct: null })!;
+    const mid = pensionModel(comp, "pension-comprehensive", { salary: 12000, years: 10, insurancePct: null })!;
     expect(mid.relief.beneficiary).toBe(true); // 26,640 a year of deposits reach the 26,436 threshold
     expect(mid.relief.formula).toBe("F-32");
     expect(mid.relief.monthly).toBeCloseTo((0.35 * 0.07 * 116400) / 12, 6); // credited up to 7% of the eligible income (TXP-02)
@@ -223,7 +223,7 @@ describe("pensions", () => {
   });
   it("caps the credit at the year's tax, a tax without credit points, and carries the flags that say so (TXP-01, TXP OQ20, G-23)", () => {
     // the deposit is 6% of the salary, so 35% of it stays far below the 10% first band: the cap does not bind, the flags stand
-    const m = pensionModel(general, "pension-general", { salary: 4000, years: 10, insurancePct: null })!;
+    const m = pensionModel(comp, "pension-comprehensive", { salary: 4000, years: 10, insurancePct: null })!;
     expect(m.relief.monthly).toBeCloseTo(0.35 * m.you, 9);
     expect(m.relief.flags).toEqual(["G-23", "TXP-OQ20"]);
   });
@@ -261,7 +261,6 @@ describe("pensions", () => {
     expect(balance.flags.map((f) => f.code)).toEqual(expect.arrayContaining(["G-36", "TXP-OQ20", "G-23"]));
     // each as the run records it, a code with the month it applies from where the run gives one, so the figure can keep that month
     for (const f of balance.flags) expect(typeof f, String(f.code)).toBe("object");
-    expect(m.general).toBeNull();
   });
   it("gives the same balance at every salary from the average wage up, since the deposits are the same and nothing is above TXP-10's limit", () => {
     const annuity = page("provident-for-annuity").signature!;
@@ -280,40 +279,14 @@ describe("pensions", () => {
     const a = pensionModel(annuity, "provident-for-annuity", { salary: 12000, years: 10, insurancePct: 0.5 })!;
     expect(a.insuranceMonthly).toBeNull();
     expect(a.balance!.real).toBeGreaterThan(0);
-    const comp = page("pension-comprehensive").signature!;
     const c = pensionModel(comp, "pension-comprehensive", { salary: 12000, years: 10, insurancePct: null })!;
     expect(c.balance).toBeNull();
     expect(c.balanceGap).toBe("no-fees");
     expect(c.you).toBeCloseTo(720, 9); // the deposit split needs no track
     expect(comp.gaps).toContain("pensionTrack");
-    expect(general.gaps).toContain("annuityFactors");
+    expect(comp.gaps).toContain("annuityFactors");
     // the insurance is F-53 on the whole deposit, in a pension fund
     expect(pensionModel(comp, "pension-comprehensive", { salary: 12000, years: 10, insurancePct: 0.3 })!.insuranceMonthly).toBeCloseTo(0.003 * c.total, 9);
-  });
-  it("sends the general fund only the deposit above the comprehensive fund's ceiling, which the minimum rates never reach (PEN-10, PEN-08)", () => {
-    const ceiling = Number(fact(general, "comprehensiveCeiling")!.value);
-    expect(ceiling).toBeCloseTo(5645.29, 2);
-    for (const salary of [4000, 12000, 30000, 60000]) {
-      const m = pensionModel(general, "pension-general", { salary, years: 10, insurancePct: 0.5 })!;
-      expect(m.total).toBeLessThan(ceiling);
-      expect(m.general).toEqual({ ceiling, toGeneral: 0 });
-      expect(m.balance).toBeNull();
-      expect(m.balanceGap).toBe("below-ceiling");
-      expect(m.insuranceMonthly).toBeNull();
-      expect(m.rules).toContain("PEN-08");
-    }
-    expect(general.ruleIds).toEqual(expect.arrayContaining(["PEN-08", "PEN-10"]));
-  });
-  it("gives no general-fund balance for an excess, since the rule base does not divide it between the parts", () => {
-    const b = general.bundles["pension-general"]!;
-    // a ceiling under the deposit, as a change in the ceiling or the rates would bring
-    const lower = b.rules.map((r) => (r.id === "PEN-08" ? { ...r, figures: { ...r.figures, monthly_deposit_ceiling: { ...(r.figures?.monthly_deposit_ceiling as object), value: 2000 } } } : r)) as typeof b.rules;
-    const d = { ...general, bundles: { ...general.bundles, "pension-general": { ...b, rules: lower } } };
-    const m = pensionModel(d, "pension-general", { salary: 12000, years: 10, insurancePct: null })!;
-    expect(m.general!.ceiling).toBe(2000);
-    expect(m.general!.toGeneral).toBeCloseTo(m.total - 2000, 9);
-    expect(m.balance).toBeNull();
-    expect(m.balanceGap).toBe("general-split");
   });
 });
 

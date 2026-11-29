@@ -3658,7 +3658,6 @@ export const guideSignature = {
     "keren-hishtalmut": { name: "קרן השתלמות", question: "כמה כסף נשאר לכם, ומתי?", alt: "", altId: "", altLine: "" },
     "government-bond": { name: "אג״ח ממשלתית", question: "מה קורה למחיר כשהריבית זזה?", alt: "מק״מ", altId: "makam", altLine: "הלוואה קצרה לממשלה: כשהריבית זזה, מחיר המק״מ כמעט לא זז." },
     "pension-comprehensive": { name: "קרן חדשה מקיפה", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לבחור קרן מקיפה או קופת גמל לקצבה עם כיסוי למקרה מוות או נכות. ההבדלים ביניהן כתובים בעמוד." },
-    "pension-general": { name: "קרן חדשה כללית", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לבחור קרן מקיפה או קופת גמל לקצבה עם כיסוי למקרה מוות או נכות. ההבדלים ביניהן כתובים בעמוד." },
     "provident-for-annuity": { name: "תגמולים ואישית לפיצויים", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לקיים כאן את החובה במקום קרן מקיפה, אם יש לו כיסוי למקרה מוות או נכות, באותה קופה או במקום אחר." },
   } as Record<string, { name: string; question: string; alt: string; altId: string; altLine: string }>,
   altBefore: "הכי קרוב לזה, באותה החזקה:",
@@ -4044,13 +4043,6 @@ export const guideSignature = {
       when: { before: "המעסיק", stated: "מוריד אותו מהמס שהוא מנכה מהמשכורת רק בשתי דרכים", after: ": רשות המסים הורתה לו לבקשתכם, או שמנהל רשות המסים הודיע למעסיקים שעליהם לתת אותו." },
       notice: "אם יש היום הודעה כזו על הפקדות לפנסיה, האתר לא מצא בכללים שקרא: שאלה פתוחה",
       otherwise: { before: "בלי אחת מהשתיים,", stated: "הזיכוי מחושב בדוח השנתי, לפי הטופס השנתי מהמעסיק" },
-    },
-    // the general fund's page: only the deposit above the comprehensive fund's ceiling reaches it (PEN-10, PEN-08; method F-67)
-    general: {
-      // `moves`: the words that state PEN-10, the deposit above the ceiling going to the general fund
-      below: { before: "לקרן הכללית לא מגיע מההפקדה הזו כלום: כולה נכנסת לקרן המקיפה, כי היא מתחת ל", term: "תקרת ההפקדה", middle: "שלה,", after: "בחודש.", moves: "לקרן הכללית עובר מה שמופקד מעל התקרה", end: ", ובשיעורי המינימום זה לא קורה בשום משכורת." },
-      split: { before: "מעל התקרה של הקרן המקיפה,", middle: "בחודש,", moves: "עוברים לקרן הכללית", after: "בחודש. הכללים שנאספו לא אומרים איך העודף מתחלק בין ההפקדה שלכם להפקדות המעסיק, ולכן אין כאן חישוב של מה שנצבר בה." },
-      toGeneral: "מה שמופקד בחודש מעל התקרה של הקרן המקיפה, ועובר לקרן הכללית",
     },
     // what the balance assumes, beside the return and inflation (method F-67, "What the visual assumes")
     // the run holds the net outlay fixed in shekels; from 2028 the credit's caps grow (F-119), so the same outlay can buy a larger gross deposit

@@ -209,5 +209,4 @@ builders["government-bond"] = (c) => {
 
 builders["keren-hishtalmut"] = buildStudyFund;
 builders["pension-comprehensive"] = buildPension;
-builders["pension-general"] = buildPension;
 builders["provident-for-annuity"] = buildPension;

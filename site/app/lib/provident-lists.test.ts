@@ -107,6 +107,5 @@ describe("the guide page", () => {
   });
   it("shows no range on a guide with one list or none", () => {
     expect(buildGuidePage("keren-hishtalmut")!.listRange).toBeNull();
-    expect(buildGuidePage("pension-general")!.listRange).toBeNull();
   });
 });
