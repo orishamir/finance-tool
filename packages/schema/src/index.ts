@@ -1,5 +1,6 @@
 export * from "./value.ts";
 export * from "./scope.ts";
+export * from "./idea-guides.ts";
 export * from "./collections/rules.ts";
 export * from "./collections/parameters.ts";
 export * from "./collections/cma.ts";

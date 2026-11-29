@@ -34,7 +34,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dimensionId, termWhere, wrapperId, productIds, termRecord, dimensionRecord } from "@finance-tool/schema";
+import { dimensionId, ideaGuideIds, termWhere, wrapperId, productIds, termRecord, dimensionRecord } from "@finance-tool/schema";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const TODAY = "2026-10-23";
@@ -180,8 +180,8 @@ const PAGE_WRAPPERS: Record<string, string[]> = {
   "pension-and-gemel-lekitzba": ["pension-comprehensive", "pension-general", "provident-for-annuity"],
   "government-bonds-and-makam": ["makam", "government-bond"],
 };
-/** The guides with no product record behind them that a term may belong to (site/app/lib/idea-guides.ts names the same ids). */
-const OWN_GUIDES: ReadonlySet<string> = new Set(["market-index"]);
+/** The guides with no product record behind them that a term may belong to (the idea guides, by their ids in the schema). */
+const OWN_GUIDES: ReadonlySet<string> = new Set(ideaGuideIds);
 const PAGE_EXPOSURES: Record<string, string[]> = {
   "index-sp500": ["index-sp500"],
   "index-ta125": ["index-ta125"],

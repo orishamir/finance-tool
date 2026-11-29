@@ -122,7 +122,7 @@ export async function loader() {
   // a product's guide and an idea guide each ship their terms; an idea guide a term names comes after the products' guides
   const shipping: ShippedTerms = { ...guideContent, ...ideaContent };
   for (const { record: term } of readDirFiles("data/terms", termRecord)) {
-    const ownGuides = [...inGuideOrder(wrappers.map((w) => w.id).filter((id) => term.wrapper_ids.some((w) => w === id))), ...(term.guide_ids ?? []).filter(isIdeaGuideId)];
+    const ownGuides = [...inGuideOrder(wrappers.map((w) => w.id).filter((id) => term.wrapper_ids.some((w) => w === id))), ...(term.guide_ids ?? [])];
     const ownExposures = (term.exposure_ids ?? []).filter((id) => exposures.some((e) => e.id === id));
     const marked = termPage(term.he, ownGuides, ownExposures, shipping, exposureContent);
     const guide = marked ? marked.guide : ownGuides[0];
