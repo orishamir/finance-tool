@@ -316,7 +316,9 @@ export function buildGuidePage(id: string, extraTermIds: string[] = [], relatedI
     .filter((to, i, a) => to !== id && a.indexOf(to) === i)
     .map((to) => wrappers.find((w) => w.id === to))
     .filter((w): w is ProductRecord => !!w)
-    .map((w) => ({ href: guidePath(w.id), label: w.names.he[0]! }));
+    .map((w) => ({ href: guidePath(w.id), label: w.names.he[0]! }))
+    // two products whose guides are one (guideFolds, D123) give one chip, to that guide, not two
+    .filter((r, i, a) => r.href !== guidePath(id) && a.findIndex((x) => x.href === r.href) === i);
   // the record's rules for where it is held speak of every wrapper it names, so the sentence that opens them names them all
   const accounts = isSecurity(record) ? record.held_in.wrapper_ids.map((wid) => wrappers.find((w) => w.id === wid)).filter((w): w is ProductRecord => !!w).map((w) => ({ id: w.id, name: w.names.he[0]! })) : [];
   const heldIn = accounts.length > 0 ? { accounts, ruleIds: isSecurity(record) ? record.held_in.rule_ids : [] } : null;

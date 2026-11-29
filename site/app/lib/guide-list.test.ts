@@ -70,3 +70,13 @@ describe("every guide and exposure page is reached from /guide", () => {
     expect(unreached).toEqual([]);
   });
 });
+
+describe("a guide's related chips", () => {
+  it("give two products whose guides are one (guideFolds, D123) one chip, and never the page itself", async () => {
+    const d = await guideLoader({ params: { id: "provident-for-annuity" } } as never);
+    const hrefs = d.related.map((x) => x.href);
+    expect(hrefs).toContain(guidePath("pension-comprehensive"));
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    expect(hrefs).not.toContain(guidePath("provident-for-annuity"));
+  });
+});
