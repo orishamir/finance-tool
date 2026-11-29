@@ -54,6 +54,8 @@ type LabelId =
   | "tax-fund-dividend-swap"
   | "tax-fund-dividend-us-keeps"
   | "tax-fund-dividend-need-yield"
+  | "tax-fund-dividend-need-place"
+  | "tax-fund-dividend-need-index"
   | "tax-fund-dividend-israel"
   | "tax-fund-dividend-place"
   | "tax-fund-dividend-years"
@@ -128,7 +130,10 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend-range": { icon: "badgePercent", tone: "caution", rules: ["TXF-53", "TXF-54", "TXF-57"] },
   "tax-fund-dividend-swap": { icon: "badgePercent", tone: "open", rules: ["TXS-41", "TXF-58"] },
   "tax-fund-dividend-us-keeps": { icon: "badgePercent", tone: "open", rules: ["TXF-50", "TXF-56"] },
-  "tax-fund-dividend-need-yield": { icon: "badgePercent", tone: "open", rules: ["TXF-16"] },
+  // what an added index lacks, the person can give in its form: caution, not open
+  "tax-fund-dividend-need-yield": { icon: "badgePercent", tone: "caution", rules: ["TXF-16"] },
+  "tax-fund-dividend-need-place": { icon: "badgePercent", tone: "caution", rules: ["TXF-16", "TXF-53"] },
+  "tax-fund-dividend-need-index": { icon: "badgePercent", tone: "caution", rules: ["TXF-16", "TXF-53"] },
   "tax-fund-dividend-israel": { icon: "badgePercent", tone: "open", rules: ["TXF-53", "TXF-57"] },
   "tax-fund-dividend-place": { icon: "badgePercent", tone: "open", rules: ["TXF-53"] },
   "tax-fund-dividend-tracking": { icon: "badgePercent", tone: "open", rules: ["TXF-54", "TXF-53", "TXF-16"] },
@@ -206,6 +211,8 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "tax-fund-dividend-swap": "tax",
   "tax-fund-dividend-us-keeps": "tax",
   "tax-fund-dividend-need-yield": "tax",
+  "tax-fund-dividend-need-place": "tax",
+  "tax-fund-dividend-need-index": "tax",
   "tax-fund-dividend-israel": "tax",
   "tax-fund-dividend-place": "tax",
   "tax-fund-dividend-years": "tax",
@@ -333,7 +340,7 @@ export type DividendTaxLabelId = Extract<RuleLabelId, `tax-fund-dividend${string
 /**
  * How much of the tax inside the fund each label says the run counts (method F-107, F-133): all the method reaches (`counted`), all of it
  * on the site's reading of what the fund measures itself against (`reading`), at the cautious end of two (`range`), only part of it
- * (`part`), or none (`not-counted`). The panel's checklist reads it.
+ * (`part`), none until the person gives what its index lacks (`fill`), or none (`not-counted`). The panel's checklist reads it.
  */
 export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend": "counted",
@@ -346,17 +353,36 @@ export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend-left-out": "not-counted",
   "tax-fund-dividend-swap": "not-counted",
   "tax-fund-dividend-us-keeps": "not-counted",
-  "tax-fund-dividend-need-yield": "not-counted",
+  "tax-fund-dividend-need-yield": "fill",
+  "tax-fund-dividend-need-place": "fill",
+  "tax-fund-dividend-need-index": "fill",
   "tax-fund-dividend-israel": "not-counted",
   "tax-fund-dividend-place": "not-counted",
   "tax-fund-dividend-tracking": "not-counted",
   "tax-fund-dividend-us-fund": "not-counted",
   "tax-fund-dividend-il-fund": "not-counted",
   "tax-fund-dividend-domicile": "not-counted",
-} as const satisfies Record<DividendTaxLabelId, "counted" | "reading" | "range" | "part" | "not-counted">;
+} as const satisfies Record<DividendTaxLabelId, "counted" | "reading" | "range" | "part" | "fill" | "not-counted">;
 
-/** On an index the person added whose dividends give no part, by what they said of it (`typedDividendTax`). */
-const TYPED_NO_PART = { counted: "tax-fund-dividend-need-yield", "need-yield": "tax-fund-dividend-need-yield", israel: "tax-fund-dividend-israel", "other-place": "tax-fund-dividend-place" } as const satisfies Record<TypedDividendTax, DividendTaxLabelId>;
+/**
+ * On an index the person added whose dividends give no part, by what they said of it (`typedDividendTax`): what it lacks, or that no rule
+ * reaches its place. One with its place and yield always gives a part (`counted` cannot meet a case with none).
+ */
+const TYPED_NO_PART = {
+  counted: "tax-fund-dividend-need-yield",
+  "need-yield": "tax-fund-dividend-need-yield",
+  "need-place": "tax-fund-dividend-need-place",
+  "need-both": "tax-fund-dividend-need-index",
+  israel: "tax-fund-dividend-israel",
+  "other-place": "tax-fund-dividend-place",
+} as const satisfies Record<TypedDividendTax, DividendTaxLabelId>;
+
+/** What an added index lacks that the person can give in its form, as the label of the tax inside a fund on it says it; null where it lacks nothing. */
+function typedNeed(index: IndexRef): DividendTaxLabelId | null {
+  if (!index.custom) return null;
+  const t = typedDividendTax(index.custom);
+  return t === "need-yield" || t === "need-place" || t === "need-both" ? TYPED_NO_PART[t] : null;
+}
 
 /**
  * The case of the tax inside a fund on its index (method A-11, F-107, F-133), as the run reads it (`insideTaxCaseOf`): the index's
@@ -437,7 +463,7 @@ function countedLabel(t: InsideTax): DividendTaxLabelId | null {
     case "net":
       return b.statement === "fund" ? "tax-fund-dividend-net" : "tax-fund-dividend-net-reading";
     case "held":
-      return b.fund === "us" ? null : "tax-fund-dividend";
+      return b.fund === "us" && t.parts.every((p) => p.countries.every((c) => c === "us")) ? null : "tax-fund-dividend";
     case "futures-net":
     case "synthetic-domestic":
     case "way-not-known":
@@ -456,15 +482,18 @@ function notCountedLabel(why: NotCounted, rec: FundRecord, index: IndexRef): Div
   switch (why) {
     case "us-keeps":
       return "tax-fund-dividend-us-keeps";
-    // on an index the person added in a region with a rule, what is missing is its yield, as for a fund that holds the shares
+    // on an index the person added that lacks its yield or its place, what is missing is that, as for a fund that holds the shares
     case "synthetic":
-      return index.custom && typedDividendTax(index.custom) === "need-yield" ? "tax-fund-dividend-need-yield" : "tax-fund-dividend-swap";
+      return typedNeed(index) ?? "tax-fund-dividend-swap";
     case "domicile":
       return "tax-fund-dividend-domicile";
     case "some-shares":
     case "no-parts":
+      // a US fund on an index of US companies alone bears nothing however it follows it (TXF-56), whatever else the index lacks
+      if (country === "us" && onlyUsCompanies(index)) return null;
+      if (typedNeed(index)) return typedNeed(index);
       if (country === "israel") return "tax-fund-dividend-il-fund";
-      if (country === "us") return onlyUsCompanies(index) ? null : "tax-fund-dividend-us-fund";
+      if (country === "us") return "tax-fund-dividend-us-fund";
       if (why === "some-shares") return "tax-fund-dividend-tracking";
       return index.custom ? TYPED_NO_PART[typedDividendTax(index.custom)] : "tax-fund-dividend-left-out";
     default:

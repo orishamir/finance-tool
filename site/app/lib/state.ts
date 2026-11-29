@@ -13,7 +13,7 @@ import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { valueObject, type ValueObject, type WrapperId } from "@finance-tool/schema";
 import type { CustomIndex } from "./invest";
-import { isIndexRegion } from "./index-region";
+import { isIndexRegion, isOneCountry } from "./index-region";
 import { validCustomBrokers, validCustomFunds, type CustomBroker, type CustomFund } from "./custom-entries";
 import { todayLocal } from "./today";
 import { askToKeepStorage } from "./keep-storage";
@@ -264,16 +264,18 @@ export function checkState(s: unknown): string | null {
 }
 
 /**
- * The custom indices of a document that pass the shape check; a bad entry is left out, never a reason to refuse the file. A region or a
- * yield that does not parse reads as not said, and the index is kept.
+ * The custom indices of a document that pass the shape check; a bad entry is left out, never a reason to refuse the file. A region that
+ * is not an answer, "one country" without one of the countries the form offers, or a yield that does not parse reads as not said, and the
+ * index is kept.
  */
 export function validCustomIndices(list: unknown[]): CustomIndex[] {
   const out: CustomIndex[] = [];
   for (const c of list) {
     if (!isObj(c) || typeof c.id !== "string" || !c.id || typeof c.name !== "string" || !c.name.trim() || out.some((x) => x.id === c.id)) continue;
-    const region = isIndexRegion(c.region) ? c.region : null;
+    const country = isOneCountry(c.country) ? c.country : null;
+    const region = isIndexRegion(c.region) && (c.region !== "country" || country) ? c.region : null;
     const dividendYield = enteredPercent(c.dividendYield);
-    out.push({ id: c.id, name: c.name, ...(typeof c.currency === "string" && c.currency ? { currency: c.currency } : {}), ...(region ? { region } : {}), ...(dividendYield ? { dividendYield } : {}), added: typeof c.added === "string" ? c.added : "" });
+    out.push({ id: c.id, name: c.name, ...(typeof c.currency === "string" && c.currency ? { currency: c.currency } : {}), ...(region ? { region } : {}), ...(region === "country" && country ? { country } : {}), ...(dividendYield ? { dividendYield } : {}), added: typeof c.added === "string" ? c.added : "" });
   }
   return out;
 }

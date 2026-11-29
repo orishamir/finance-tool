@@ -7,16 +7,15 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, NAME_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, unreadShare, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, NAME_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxLabel, fundLabels, optionLabels, type DividendTaxLabelId, type Label } from "../../lib/labels";
-import { indexLacks } from "../../lib/index-facts";
+import { indexLacks } from "../../lib/index-region";
 import { addedIndexAs, optionOfFund, optionsOf, typedGapList, type CustomIndex, type IndexRef } from "../../lib/invest";
-import { fmt } from "../../lib/format";
 import { isoToday } from "../../lib/state";
 import { Ruled } from "../provenance";
 import { Sheet } from "../Sheet";
 import { Actions, useDraft, isInvalid, EditorsContext, useEditors, type Editing, type Editors, type PanelWorld } from "./editors";
-import { IndexPanel, indexHolds, unreadWhere, type IndexFormData } from "./index-form";
+import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
 import { aboveZeroCheck, Button, ChoiceChips, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
 
 const c = root.customEntries;
@@ -186,9 +185,8 @@ const asksHedge = (index: IndexRef) => !index.israeli;
 /**
  * What the calculation needs, each item with its state, from the record the draft saves (`customFundGaps`, the reasons the page gives a
  * fund no price) and from the label of the tax inside the fund (`dividendTaxLabel`): what that label says is not counted, the checklist
- * says too, and what an added index lacks is to fill, in its form. On an added index whose tax is counted, its share in countries not read
- * is an item of its own. A question answered "not sure" is never done: where the fund is still priced it says what stands in, and where the
- * answer changes nothing the item is left out.
+ * says too, and what an added index lacks is to fill, in its form. A question answered "not sure" is never done: where the fund is still
+ * priced it says what stands in, and where the answer changes nothing the item is left out.
  */
 function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef): Need[] {
   const w = c.needs;
@@ -213,10 +211,6 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
   // end said under it; part or none is left out
   if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}) });
-  // on an added index with its yield and countries, the share in countries not read, wherever the tax is counted on the rest
-  const unread = index.custom && indexLacks(index.custom) === null ? unreadShare(index.custom) : null;
-  const counted = tax === null || (DIVIDEND_TAX_COUNTS[tax] !== "not-counted" && DIVIDEND_TAX_COUNTS[tax] !== "fill");
-  if (rec && unread && unread.share > 0 && counted) out.push(item("unread", "left-out", w.unread(fmt.share(unread.share), unreadWhere(unread)), w.without.dividendTaxPart));
   return out;
 }
 
@@ -240,6 +234,11 @@ function FeeHint({ country }: { country: CountryAnswer }) {
       })}
     </>
   );
+}
+
+/** The checklist with the way to the index's form on each item to fill, which is filled there. */
+export function withIndexWay(needs: readonly Need[], onEditIndex: () => void): Need[] {
+  return needs.map((x) => (x.state === "fill" ? { ...x, action: <Button variant="quiet" size="sm" onClick={onEditIndex}>{c.needs.fillIndex}</Button> } : x));
 }
 
 /** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */
@@ -300,8 +299,7 @@ function FundPanel({ headId, index, fund, start, others, writable, onSave, onCan
   const currencyOfIndex = index.exposure?.currency ?? null;
   const state = panelStateOf(draft, index, today);
   const { labels, status, without } = state;
-  // an item to fill leads to the index's form, where it is filled
-  const needs = state.needs.map((x) => (x.state === "fill" ? { ...x, action: <Button variant="quiet" size="sm" onClick={onEditIndex}>{c.needs.fillIndex}</Button> } : x));
+  const needs = withIndexWay(state.needs, onEditIndex);
   const words = statusWords(status, without, needs);
   const save = (again: boolean) => {
     const d = now.current;
@@ -358,8 +356,8 @@ function FundPanel({ headId, index, fund, start, others, writable, onSave, onCan
 }
 
 /**
- * At the top of a fund's panel on an index the person added: the index, what it holds in short, what it lacks for the tax inside the fund,
- * in the caution role since the person can give it, and the way to its form.
+ * At the top of a fund's panel on an index the person added: the index, where its companies are, what it lacks for the tax inside the
+ * fund, in the caution role since the person can give it, and the way to its form.
  */
 function IndexLine({ index, onEdit }: { index: CustomIndex; onEdit: () => void }) {
   const w = c.indexLine;
@@ -370,7 +368,7 @@ function IndexLine({ index, onEdit }: { index: CustomIndex; onEdit: () => void }
       <span className="font-semibold min-w-0 text-entered">
         <MixedName>{index.name}</MixedName>
       </span>
-      <span className="min-w-0">{indexHolds(index) ?? w.noCountries}</span>
+      {indexPlace(index) && <span className="min-w-0">{indexPlace(index)}</span>}
       {lacks && (
         <span className="min-w-0 text-caution-foreground">
           <span aria-hidden="true">· </span>

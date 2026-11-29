@@ -1,72 +1,56 @@
-// The form of an index the person adds or edits (D44, method F-107): its name, its dividend yield and the share of each country in it, as
-// the index's factsheet gives them. Beside them, what the tax inside a fund on it comes to by the fund's country, worked out as it is typed
-// (`addedIndexReach`), and what is not counted. The same panel as a fund's: a dialog on a computer, a sheet on a phone, whose foot holds the
-// save and opens that list. "מדינות אחרות" is what the shares leave of 100%, computed, never typed.
-import { Fragment, useRef, useState } from "react";
-import { INSIDE_TAX_ROWS, isCompanyCountry, type FundCountry } from "@finance-tool/engine";
+// The form of an index the person adds or edits (D44, method F-107): its name, where its companies are (a region, one country whose rates
+// the site has read, Israel, or another place) and its dividend yield, as the index's factsheet gives it. Beside them, what the tax inside
+// a fund on it comes to by the fund's country, worked out as it is typed (`addedIndexReach`), and what is not counted. The same panel as a
+// fund's: a dialog on a computer, a sheet on a phone, whose foot holds the save and opens that list.
+import { useRef, useState } from "react";
 import { assertNever, type ValueObject } from "@finance-tool/schema";
 import { invest as root } from "../../copy";
-import { countryErrors, INDEX_COUNTRIES, indexLacks, isIndexCountry, otherShare, rowsKept, type CountryError, type CountryRow, type CountryShare, type IndexCountry, type IndexFacts } from "../../lib/index-facts";
-import { NAME_MAX, typedDividendTax, unreadShare } from "../../lib/custom-entries";
-import { addedIndexReach, customIdOf, matchKnownIndex, type CustomIndex } from "../../lib/invest";
+import { asksYield, INDEX_REGIONS, indexLacks, ONE_COUNTRIES, typedDividendTax, type IndexFacts, type IndexRegion, type OneCountry } from "../../lib/index-region";
+import { NAME_MAX } from "../../lib/custom-entries";
+import { addedIndexReach, customIdOf, matchKnownIndex, type AddedReach, type CustomIndex } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { fmt } from "../../lib/format";
 import { todayLocal } from "../../lib/today";
 import { entered } from "../../lib/value";
 import { isInvalid } from "./editors";
-import { aboveZeroCheck, Button, HeldMark, HelpMark, InlineSelect, NeedBar, NeedList, NumberField, RemoveButton, Step, TextField, percentCheck, type NeedItem } from "../kit";
+import { Button, ChoiceChips, HelpMark, NeedBar, NeedList, NumberField, Step, TextField, percentCheck, type NeedItem } from "../kit";
 
 const c = root.indexForm;
-const names = root.indexCountries;
 
 /** What the form reads of the page's data: the known indices a typed name may be, and the rules its preview reads the tax rates from. */
 export type IndexFormData = Pick<IndicesBundle, "exposures" | "rules" | "today">;
 
-/** A row of the country table as it is typed, with a key that stays with it as rows come and go. */
-type Row = CountryRow & { key: number };
-
 const pctCheck = percentCheck();
-/** A country's share: above 0, at most 100. */
-const shareCheck = (n: number) => aboveZeroCheck(n) ?? pctCheck(n);
 
-/** Where the share of an index not read is, in words: each country typed and not read, then its other countries ("בשוודיה ובמדינות אחרות"). */
-export function unreadWhere(u: { countries: readonly IndexCountry[]; others: boolean }): string {
-  return root.customEntries.listWords([...u.countries.map((x) => c.reach.inCountry(names[x])), ...(u.others ? [c.reach.inOthers] : [])]);
-}
-
-/** What an added index holds, in short: its biggest two countries and how many more; null where it has none. */
-export function indexHolds(facts: IndexFacts): string | null {
-  const countries = [...(facts.countries ?? [])].sort((a, b) => Number(b.share.value) - Number(a.share.value));
-  if (countries.length === 0) return null;
-  return root.customEntries.indexLine.holds(
-    countries.slice(0, 2).map((x) => names[x.country]),
-    Math.max(0, countries.length - 2),
-  );
+/** Where an added index's companies are, in short, for the line atop a fund's panel; null where it is not said. */
+export function indexPlace(facts: IndexFacts): string | null {
+  const w = root.customEntries.indexLine;
+  if (facts.region === undefined) return null;
+  if (facts.region === "country") return facts.country ? w.inCountry(c.countries[facts.country]) : null;
+  return w.places[facts.region];
 }
 
 /**
- * The facts the form would save: the yield and each country's share as typed, a value unchanged keeping the date it was typed on; rows
- * with no country or no share left out, and the table left out while its shares exceed 100%.
+ * The facts the form would save: the place and the yield as given, a yield unchanged keeping the date it was typed on; "one country" only
+ * with its country, and the yield only where the place has a rule it feeds (`asksYield`).
  */
-function factsOf(saved: IndexFacts | null, yieldPct: number | null, rows: readonly CountryRow[], today: string): IndexFacts {
+function factsOf(saved: IndexFacts | null, draft: Pick<IndexDraft, "region" | "country" | "yieldPct">, today: string): IndexFacts {
+  const { region, country, yieldPct } = draft;
   const keptYield = saved?.dividendYield && saved.dividendYield.value === yieldPct ? saved.dividendYield : null;
-  const dividendYield: ValueObject | null = yieldPct === null ? null : (keptYield ?? entered(yieldPct, "pct_per_year", today, root.customEntries.fields.indexYield));
-  const valid = countryErrors(rows).length === 0;
-  const countries: CountryShare[] = valid
-    ? rowsKept(rows).map((r) => {
-        const was = saved?.countries?.find((x) => x.country === r.country && x.share.value === r.share);
-        return { country: r.country, share: was?.share ?? entered(r.share, "pct", today, root.customEntries.fields.countryShare(names[r.country])) };
-      })
-    : [];
-  return { ...(countries.length ? { countries } : {}), ...(dividendYield ? { dividendYield } : {}) };
+  const dividendYield: ValueObject | null = yieldPct === null || !asksYield(region ?? undefined) ? null : (keptYield ?? entered(yieldPct, "pct_per_year", today, root.customEntries.fields.indexYield));
+  const place = region === "country" ? (country ? { region, country } : {}) : region ? { region } : {};
+  return { ...place, ...(dividendYield ? { dividendYield } : {}) };
 }
 
-/** The countries whose cell holds a fund's claim open for any of these fund countries (F-107's table), among those the index holds. */
-function openCountries(funds: readonly FundCountry[], facts: IndexFacts): string[] {
-  return (facts.countries ?? []).flatMap(({ country }) => {
-    if (!isCompanyCountry(country)) return [];
-    return funds.some((f) => INSIDE_TAX_ROWS[f].cells[country].question !== undefined) ? [names[country]] : [];
-  });
+/** A fund-country group's line in the reach: one figure, or two ends with why (a region's mix, or one country's open claim). */
+function heldItem(g: AddedReach): NeedItem {
+  const w = c.reach;
+  const id = `held-${g.funds.join("-")}`;
+  const text = w.held(g.funds.map((x) => w.places[x]));
+  const pct = (x: number) => fmt.pctNonZero(x * 100);
+  if (g.low === g.high) return { id, text: `${text}: ${w.figure(pct(g.low))}`, state: "done" };
+  const note = g.one ? w.claim(pct(g.low), pct(g.high), c.countries[g.least.country]) : w.mix(pct(g.low), pct(g.high), { country: c.countries[g.least.country], rate: g.least.rate > 0 ? fmt.pctPrinted(g.least.rate * 100) : null }, { country: c.countries[g.most.country], rate: fmt.pctPrinted(g.most.rate * 100) });
+  return { id, text, state: "range", note };
 }
 
 /** Where the tax inside the index's funds stands, in full and short. */
@@ -74,71 +58,55 @@ type Standing = keyof typeof c.status;
 
 /**
  * What a fund on the index can be counted for, as the form stands (method F-107): what the index still lacks, to fill here; the tax inside a
- * fund by its country, at two ends or one; the share in countries not read; and a US fund that keeps its income, never counted (TXF-50).
+ * fund by its country, at two ends or one; where no rule reaches its place, why; and a US fund that keeps its income, never counted (TXF-50).
  */
 export function reachOf(data: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): { items: NeedItem[]; standing: Standing } {
   const w = c.reach;
   const items: NeedItem[] = [];
   const lacks = indexLacks(facts);
+  if (lacks === "place" || lacks === "both") items.push({ id: "need-place", text: w.needPlace, state: "fill", note: w.needNote });
   if (lacks === "yield" || lacks === "both") items.push({ id: "need-yield", text: w.needYield, state: "fill", note: w.needNote });
-  if (lacks === "countries" || lacks === "both") items.push({ id: "need-countries", text: w.needCountries, state: "fill", note: w.needNote });
-  const groups = addedIndexReach(data, facts) ?? [];
-  for (const g of groups) {
-    const held = w.held(g.countries.map((x) => w.places[x]));
-    const two = g.low !== g.high;
-    items.push(
-      two
-        ? { id: `held-${g.countries.join("-")}`, text: held, state: "range", note: w.range(fmt.pctNonZero(g.low * 100), fmt.pctNonZero(g.high * 100), openCountries(g.countries, facts)) }
-        : { id: `held-${g.countries.join("-")}`, text: `${held}: ${w.figure(fmt.pctNonZero(g.low * 100))}`, state: "done" },
-    );
-  }
-  const u = lacks === null ? unreadShare(facts) : null;
-  if (u && u.share > 0) items.push({ id: "unread", text: w.unread(fmt.share(u.share)), state: "left-out", note: w.unreadNote(unreadWhere(u)) });
-  items.push({ id: "us-keeps", text: w.usKeeps, state: "left-out", note: w.usKeepsNote });
   const t = typedDividendTax(facts);
-  const partly = !!u && u.share > 0;
-  const standing: Standing =
-    lacks !== null ? "missing" : t === "israel" || t === "unread" || groups.length === 0 ? "unread" : groups.some((g) => g.low !== g.high) ? (partly ? "rangeUnread" : "range") : partly ? "countedUnread" : "counted";
+  if (t === "israel" || t === "other-place") items.push({ id: "none", text: w.none, state: "left-out", note: w.noneWhy[t === "israel" ? "israel" : "other"] });
+  const groups = addedIndexReach(data, facts) ?? [];
+  items.push(...groups.map(heldItem));
+  if (t !== "israel" && t !== "other-place") items.push({ id: "us-keeps", text: w.usKeeps, state: "left-out", note: w.usKeepsNote });
+  const standing: Standing = lacks !== null ? "missing" : groups.length === 0 ? "notCounted" : groups.some((g) => g.low !== g.high) ? "range" : "counted";
   return { items, standing };
 }
 
-/** The rows a saved index opens with: its countries as saved, else one empty row, so the table shows. */
-const rowsOf = (facts: IndexFacts | null): Row[] => {
-  const saved = facts?.countries ?? [];
-  return saved.length ? saved.map((x, key) => ({ key, country: x.country, share: typeof x.share.value === "number" ? x.share.value : null })) : [{ key: 0, country: null, share: null }];
-};
-
-type FormError = "name-empty" | "name-taken" | CountryError;
+type FormError = "name-empty" | "name-taken" | "no-country";
 
 /** The form as typed. */
 export interface IndexDraft {
   name: string;
+  region: IndexRegion | null;
+  country: OneCountry | null;
   yieldPct: number | null;
-  rows: readonly CountryRow[];
 }
 
 /** The known index a new index's typed name is, with or without a leading "מדד"; null on an edit, or a name the site does not know. */
-function knownOf(draft: IndexDraft, saved: CustomIndex | null, data: Pick<IndicesBundle, "exposures"> | null) {
-  const typed = draft.name.trim();
+function knownOf(name: string, saved: CustomIndex | null, data: Pick<IndicesBundle, "exposures"> | null) {
+  const typed = name.trim();
   if (saved || !data || !typed) return null;
   return matchKnownIndex(data, typed) ?? matchKnownIndex(data, `${root.title.indexWord} ${typed}`);
 }
 
 /**
- * What a save of the form does: on a new index whose name the site knows, go to that index's page; with a name missing or taken, or the
- * country table wrong, say so; else the index to save. An edit keeps the index's id (it is in the address) and the day it was added.
+ * What a save of the form does: on a new index whose name the site knows, go to that index's page; with a name missing or taken, or "one
+ * country" with none chosen, say so; else the index to save. An edit keeps the index's id (it is in the address) and the day it was added.
  */
 export type IndexSave = { kind: "known"; id: string } | { kind: "wrong"; errors: FormError[] } | { kind: "save"; index: CustomIndex };
 export function indexSaveOf(draft: IndexDraft, saved: CustomIndex | null, customs: readonly CustomIndex[], data: Pick<IndicesBundle, "exposures"> | null, today: string): IndexSave {
-  const known = knownOf(draft, saved, data);
+  const known = knownOf(draft.name, saved, data);
   if (known) return { kind: "known", id: known.id };
   const typed = draft.name.trim();
   // another index the person added already stands at the id this name makes
   const taken = !!typed && customs.some((x) => x.id === customIdOf(typed) && x.id !== saved?.id);
-  const errors: FormError[] = [...(typed ? [] : ["name-empty" as const]), ...(taken ? ["name-taken" as const] : []), ...countryErrors(draft.rows)];
+  const errors: FormError[] = [...(typed ? [] : ["name-empty" as const]), ...(taken ? ["name-taken" as const] : []), ...(draft.region === "country" && !draft.country ? ["no-country" as const] : [])];
   if (errors.length > 0) return { kind: "wrong", errors };
   const base: CustomIndex = saved ? { id: saved.id, name: typed, added: saved.added, ...(saved.currency ? { currency: saved.currency } : {}) } : { id: customIdOf(typed), name: typed, added: today };
-  return { kind: "save", index: { ...base, ...factsOf(saved, draft.yieldPct, draft.rows, today) } };
+  return { kind: "save", index: { ...base, ...factsOf(saved, draft, today) } };
 }
 
 /**
@@ -160,24 +128,20 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
 }) {
   const [today] = useState(todayLocal);
   const [name, setName] = useState(index?.name ?? "");
+  const [region, setRegion] = useState<IndexRegion | null>(index?.region ?? null);
+  const [country, setCountry] = useState<OneCountry | null>(index?.country ?? null);
   const [yieldPct, setYieldPct] = useState<number | null>(typeof index?.dividendYield?.value === "number" ? index.dividendYield.value : null);
-  const [rows, setRows] = useState<Row[]>(() => rowsOf(index));
-  const nextKey = useRef(rows.length);
   const [errors, setErrors] = useState<FormError[]>([]);
   const form = useRef<HTMLDivElement>(null);
 
-  const facts = factsOf(index, yieldPct, rows, today);
+  const draft: IndexDraft = { name, region, country, yieldPct };
+  const facts = factsOf(index, draft, today);
   const reach = data ? reachOf(data, facts) : null;
-  const tableErrors = countryErrors(rows);
-  const known = knownOf({ name, yieldPct, rows }, index, data);
-  const other = otherShare(facts.countries ?? []);
-
-  const setRow = (key: number, patch: Partial<CountryRow>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-  const addRow = () => setRows((rs) => [...rs, { key: nextKey.current++, country: null, share: null }]);
-  const removeRow = (key: number) => setRows((rs) => (rs.length > 1 ? rs.filter((r) => r.key !== key) : [{ key: nextKey.current++, country: null, share: null }]));
+  const known = knownOf(name, index, data);
+  const yieldAsked = asksYield(region ?? undefined);
 
   const save = (addFund: boolean) => {
-    const r = indexSaveOf({ name, yieldPct, rows }, index, customs, data, today);
+    const r = indexSaveOf(draft, index, customs, data, today);
     switch (r.kind) {
       case "known":
         return onKnown?.(r.id);
@@ -221,7 +185,6 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
       </Button>
     </div>
   );
-  const errorText = (e: FormError) => <p className="text-xs text-destructive">{c.errors[e]}</p>;
 
   return (
     <div ref={form} className="@container/fund flex flex-col gap-5">
@@ -244,49 +207,23 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
               </p>
             )}
           </Step>
-          <Step n={2} done={yieldPct !== null} title={c.steps.yield} value={c.stepNotes.yield}>
-            <div className="max-w-xs">
-              <NumberField label={c.yield} mark={<HelpMark about={c.yieldWhere.about} text={c.yieldWhere.text} />} unit="pct_per_year" value={yieldPct} isEntered={yieldPct !== null} validate={pctCheck} onCommit={setYieldPct} onReset={() => setYieldPct(null)} optional />
-            </div>
-          </Step>
-          <Step n={3} done={!!facts.countries?.length} title={<HeldMark words={c.steps.countries} mark={<HelpMark about={c.countriesWhere.about} text={c.countriesWhere.text} />} />} value={c.stepNotes.countries}>
-            <div className="@container">
-              <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 @md:grid-cols-[minmax(0,14rem)_auto_minmax(0,1fr)_auto]">
-                {rows.map((r) => {
-                  const chosen = new Set(rows.filter((x) => x.key !== r.key && x.country !== null).map((x) => x.country));
-                  const options = INDEX_COUNTRIES.filter((x) => !chosen.has(x)).map((x) => ({ id: x, name: names[x] }));
-                  const countryName = r.country ? names[r.country] : c.country;
-                  const unread = r.country !== null && !isCompanyCountry(r.country);
-                  return (
-                    <Fragment key={r.key}>
-                      <span className="min-w-0">
-                        <InlineSelect label={c.country} all={c.countryPick} options={options} value={r.country} onChange={(v) => setRow(r.key, { country: isIndexCountry(v) ? v : null })} chip />
-                      </span>
-                      <NumberField label={c.share(countryName)} unit="pct" value={r.share} isEntered={r.share !== null} validate={shareCheck} onCommit={(n) => setRow(r.key, { share: n })} onReset={() => setRow(r.key, { share: null })} optional compact fit />
-                      <span className="hidden @md:block text-xs text-caution-foreground min-w-0">{unread ? c.notResearched : null}</span>
-                      <span className="flex items-center gap-1">
-                        {unread && <span className="@md:hidden text-xs text-caution-foreground">{c.notResearched}</span>}
-                        <RemoveButton label={c.removeCountry(countryName)} onRemove={() => removeRow(r.key)} tabIndex={0} />
-                      </span>
-                    </Fragment>
-                  );
-                })}
-                <span className="text-sm text-muted-foreground min-w-0">{c.others}</span>
-                <span className="text-sm text-muted-foreground tabular-nums text-end pe-3">
-                  <bdi dir="ltr">{fmt.share(other)}</bdi>
-                </span>
-                <span className="text-xs text-muted-foreground">{other > 0 ? c.notResearchedMany : null}</span>
+          <Step n={2} done={region !== null && (region !== "country" || country !== null)} title={c.steps.place} value={c.stepNotes.place}>
+            <ChoiceChips ids={INDEX_REGIONS} labels={c.regionNames} value={region} onChange={(r) => { setRegion(r); setErrors([]); }} ariaLabel={c.steps.place} look={{ other: "unsure" }} wrap />
+            {region === "country" && (
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-muted-foreground">{c.oneCountry}</p>
+                <ChoiceChips ids={ONE_COUNTRIES} labels={c.countries} value={country} onChange={(x) => { setCountry(x); setErrors([]); }} ariaLabel={c.oneCountry} wrap />
+                {errors.includes("no-country") && <p className="text-xs text-destructive">{c.errors["no-country"]}</p>}
               </div>
-            </div>
-            {tableErrors.map((e) => (
-              <span key={e}>{errorText(e)}</span>
-            ))}
-            <span className="self-start">
-              <Button variant="add" onClick={addRow}>
-                {c.addCountry}
-              </Button>
-            </span>
+            )}
           </Step>
+          {yieldAsked && (
+            <Step n={3} done={yieldPct !== null} title={c.steps.yield} value={c.stepNotes.yield}>
+              <div className="max-w-xs">
+                <NumberField label={c.yield} mark={<HelpMark about={c.yieldWhere.about} text={c.yieldWhere.text} />} unit="pct_per_year" value={yieldPct} isEntered={yieldPct !== null} validate={pctCheck} onCommit={setYieldPct} onReset={() => setYieldPct(null)} optional />
+              </div>
+            </Step>
+          )}
           <div className="@4xl/fund:hidden">{actions("bar")}</div>
         </div>
         <aside className="hidden @4xl/fund:flex flex-col gap-5 self-start sticky top-0 min-w-0">

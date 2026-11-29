@@ -1,6 +1,6 @@
 // A fund the person types (D44): where they buy it and where it is registered make its kind, exchange and currency (F-65); a fund bought in
-// euros runs in euros (F-84, F-109); and what they say of an index they added, its dividend yield and countries, feeds F-107 and says what
-// is not counted. The expected answers are the panel's table as the method states it, the ECB's own rate (data/series/ecb-fx.json), TXF-16's
+// euros runs in euros (F-84, F-109); and what they say of an index they added, where its companies are and its dividend yield, feeds F-107
+// and says what is not counted. The expected answers are the panel's table as the method states it, the ECB's own rate (data/series/ecb-fx.json), TXF-16's
 // rate from the rule base and F-107's formula; none is copied from what the code printed.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,7 +11,7 @@ import type { CustomIndex } from "./invest";
 import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, refOfCustom, typedGapList, type FundWay, type IndexRef, type WayPrice } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, label, labelDefs } from "./labels";
 import { invest as copy, numbers } from "../copy";
-import { panelStateOf, statusWords } from "../components/invest/custom-entries";
+import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
 import { allFunds, labelsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
 import { PairLists } from "../components/invest/lists";
 import { LabelSheetHost, NeedList } from "../components/kit";
@@ -23,7 +23,6 @@ import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
 import { validCustomIndices } from "./state";
 import { entered, ruleFigure, type SiteValue } from "./value";
-import type { CountryShare, IndexCountry } from "./index-facts";
 
 const bundle = buildIndicesBundle();
 /** The labels as the page reads them for a typed fund, whose years no list compares (`typedGapList`). */
@@ -196,20 +195,8 @@ describe("what the person says of an index they added feeds F-107, and the label
   const words = copy.pair.fundInputs;
   const yieldTyped = entered(1.5, "pct_per_year", t, copy.customEntries.fields.indexYield);
 
-  /** The two ends a figure's cautious label carries (method F-107, "One reading, or two ends"). */
-  const endsOf = (v: SiteValue) => {
-    for (const l of v.labels ?? []) if ("code" in l && l.code === "cautious" && l.ends) return l.ends;
-    throw new Error("no cautious label with two ends");
-  };
-  /** An index's countries as typed, each share entered, percent. */
-  const shares = (xs: [IndexCountry, number][]): CountryShare[] => xs.map(([country, v]) => ({ country, share: entered(v, "pct", t) }));
-  const usOnly = shares([["us", 100]]);
-  /** MSCI Europe as its factsheet gives it (F-107, "On an index the person added"): yield 3.1%, five countries read, 25% elsewhere. */
-  const europe = shares([["uk", 22], ["fr", 17], ["ch", 15], ["de", 14], ["nl", 7]]);
-  const europeYield = entered(3.1, "pct_per_year", t, copy.customEntries.fields.indexYield);
-
   it("US companies with the yield typed: F-107 is counted at two ends, the run on the cautious one, w = ρ × y_US at TXF-53's domestic rate with the yield as entered", () => {
-    const r = run({ id: "custom-us", name: "US", added: t, countries: usOnly, dividendYield: yieldTyped });
+    const r = run({ id: "custom-us", name: "US", added: t, region: "us", dividendYield: yieldTyped });
     expect(r.label).toBe("tax-fund-dividend-range");
     const tax = must(r.inputs[words.insideTax], "F-107's figure");
     expect(tax.computed_from?.formula).toBe("F-107");
@@ -219,78 +206,105 @@ describe("what the person says of an index they added feeds F-107, and the label
     expect(tax.value).toBeCloseTo(((rho.value as number) / 100) * 0.015 * 100, 3);
   });
 
-  it("an index with its countries typed: an Irish fund holding MSCI Europe's shares runs at 0.167% to 0.442% a year, ranked at the cautious end, its label a range and not red, the 25% elsewhere not counted and said", () => {
-    const r = run({ id: "custom-europe", name: "MSCI Europe", added: t, countries: europe, dividendYield: europeYield });
-    expect(r.label).toBe("tax-fund-dividend-range");
-    expect(labelDefs["tax-fund-dividend-range"].tone).toBe("caution");
-    const tax = must(r.inputs[words.insideTax], "F-107's figure");
-    // the high end of F-107 (b)'s Irish row: 3.1% × (France 25% × 17% + Switzerland 35% × 15% + Germany 26.375% × 14% + the Netherlands 15% × 7%)
-    expect(tax.value).toBeCloseTo(3.1 * (0.25 * 0.17 + 0.35 * 0.15 + 0.26375 * 0.14 + 0.15 * 0.07), 3);
-    const ends = endsOf(tax);
-    expect(ends.low).toBeCloseTo(0.031 * (0.15 * 0.15 + 0.15 * 0.14 + 0.15 * 0.07), 9);
-    expect(ends.parts).toBe("read");
-    expect(tax.flags).toContain("TXF-OQ29");
-    // each share typed is among the figure's inputs, as entered
-    const inputs = must(tax.computed_from, "F-107's working").inputs as Record<string, SiteValue>;
-    expect(inputs[copy.customEntries.fields.countryShare(copy.indexCountries.ch)]).toMatchObject({ value: 15, state: "entered" });
-    expect(must(tax.doubt, "the doubt")).toContain("במדינות האחרות לא נכלל");
+  it("US companies with no yield: nothing counted, and the label says the yield is needed, in the caution role the person can act on", () => {
+    const r = run({ id: "custom-us-bare", name: "US", added: t, region: "us" });
+    expect(r.label).toBe("tax-fund-dividend-need-yield");
+    expect(r.inputs[words.insideTax]).toBeUndefined();
+    expect(labelDefs["tax-fund-dividend-need-yield"].tone).toBe("caution");
   });
 
-  it("a Luxembourg fund holding MSCI Europe's shares runs at 0.260% to 0.442% a year", () => {
-    const index: CustomIndex = { id: "custom-europe-lu", name: "MSCI Europe", added: t, countries: europe, dividendYield: europeYield };
-    const f = fundAt("europe-eur", "LU", { tracking: "physical" }, index.id, "custom-fund-lu-europe");
-    const b = withCustomEntries(bundle, [f], [index]);
-    const w = must(fundWayAt({ bundle: b, index: refOfCustom(index), plan, fundId: f.id }), "the fund");
-    const [, at] = must(priced(w)[0], "a priced house");
-    const inputs = at.value.computed_from?.inputs as Record<string, SiteValue> | undefined;
-    const ends = endsOf(must(inputs?.[words.insideTax], "F-107's figure"));
-    expect(ends.low).toBeCloseTo(0.031 * (0.35 * 0.15 + 0.15 * 0.14 + 0.15 * 0.07), 9);
-    expect(ends.high).toBeCloseTo(0.031 * (0.25 * 0.17 + 0.35 * 0.15 + 0.26375 * 0.14 + 0.15 * 0.07), 9);
+  /** The two ends a figure's cautious label carries (method F-107, "One reading, or two ends"). */
+  const endsOf = (v: SiteValue) => {
+    for (const l of v.labels ?? []) if ("code" in l && l.code === "cautious" && l.ends) return l.ends;
+    throw new Error("no cautious label with two ends");
+  };
+  const ratesOf = (ids: [string, string][]) => ids.map(([rule, figure]) => (must(ruleFigure(must(bundle.rules.find((x) => x.id === rule), rule), figure, t), `${rule} ${figure}`).value as number) / 100);
+  const europeYield = entered(3.1, "pct_per_year", t, copy.customEntries.fields.indexYield);
+
+  // the three indices an added index must stand for: the Russell 2000 (ארה״ב), MSCI Europe (אירופה) and MSCI World (כל העולם)
+  it("an Irish fund holding the shares of an added index in the US, Europe or the whole world, at a typed 3.1%, runs at F-107 (b)'s two ends, ranked at the high one", () => {
+    // the ends over each region's countries (F-107, "On an index the person added"), from the rule files: the least low rate and the greatest high
+    const lows = { us: ratesOf([["TXF-16", "irish_fund_us_dividend_treaty_rate"]]), europe: [0], world: [0] };
+    const highs = { us: ratesOf([["TXF-53", "us"]]), europe: ratesOf([["TXF-53", "ch"]]), world: ratesOf([["TXF-53", "ch"]]) };
+    for (const region of ["us", "europe", "world"] as const) {
+      const r = run({ id: `custom-${region}-31`, name: region, added: t, region, dividendYield: europeYield });
+      expect(r.label, region).toBe("tax-fund-dividend-range");
+      const tax = must(r.inputs[words.insideTax], "F-107's figure");
+      const ends = endsOf(tax);
+      expect(ends.low, region).toBeCloseTo(Math.min(...lows[region]) * 0.031, 12);
+      expect(ends.high, region).toBeCloseTo(Math.max(...highs[region]) * 0.031, 12);
+      expect(tax.value, region).toBeCloseTo(ends.high * 100, 3);
+      expect(ends.parts, region).toBe(region === "us" ? "whole" : "region");
+    }
+    // MSCI Europe at 3.1%: 0 to 35% × 3.1% = 1.085% a year
+    const europe = endsOf(must(run({ id: "custom-europe-31b", name: "MSCI Europe", added: t, region: "europe", dividendYield: europeYield }).inputs[words.insideTax], "F-107's figure"));
+    expect(europe.high * 100).toBeCloseTo(1.085, 9);
   });
 
-  it("an index lacking its yield, its countries or both: nothing counted, and the label says what is missing, in the caution role the person can act on", () => {
-    const cases: [Partial<CustomIndex>, string][] = [
-      [{ countries: usOnly }, "tax-fund-dividend-need-yield"],
-      [{ countries: europe }, "tax-fund-dividend-need-yield"],
-      [{ dividendYield: yieldTyped }, "tax-fund-dividend-need-countries"],
-      [{}, "tax-fund-dividend-need-index"],
-    ];
-    for (const [facts, id] of cases) {
-      const r = run({ id: `custom-${id}-${facts.countries?.length ?? 0}`, name: "x", added: t, ...facts });
-      expect(r.label, id).toBe(id);
-      expect(r.inputs[words.insideTax]).toBeUndefined();
-      expect(labelDefs[id as keyof typeof labelDefs].tone).toBe("caution");
-      expect(copy.labels[id as keyof typeof copy.labels].text).not.toBe(copy.labels["tax-fund-dividend-left-out"].text);
+  it("on an added index in the US, Europe or the whole world with no yield, the fund's item is to fill, and its label says what is missing", () => {
+    for (const region of ["us", "europe", "world"] as const) {
+      const r = run({ id: `custom-${region}-bare`, name: region, added: t, region });
+      expect(r.label, region).toBe("tax-fund-dividend-need-yield");
+      expect(r.inputs[words.insideTax], region).toBeUndefined();
     }
   });
 
-  it("Israel alone: no rule gives Israel's rate on a dividend to a foreign fund (G-44), so nothing is counted, and the label says so without naming US tax", () => {
-    const r = run({ id: "custom-israel", name: "israel", added: t, countries: shares([["il", 100]]), dividendYield: yieldTyped });
+  it("an added index of one country read: Japan at 2%, an Irish fund holding the shares bears Japan's own rate, one figure (F-107 (b))", () => {
+    const r = run({ id: "custom-nikkei-2", name: "Nikkei 225", added: t, region: "country", country: "jp", dividendYield: entered(2, "pct_per_year", t, copy.customEntries.fields.indexYield) });
+    expect(r.label).toBe("tax-fund-dividend");
+    const tax = must(r.inputs[words.insideTax], "F-107's figure");
+    const [jp] = ratesOf([["TXF-53", "jp"]]);
+    expect(tax.value).toBeCloseTo(must(jp, "Japan's rate") * 0.02 * 100, 3);
+    expect(tax.flags ?? []).not.toContain("TXF-OQ29");
+  });
+
+  it("Europe or the whole world with the yield typed: F-107 is counted as two ends (F-107(b)), the run on the cautious one, and the label says so", () => {
+    for (const region of ["europe", "world"] as const) {
+      const r = run({ id: `custom-${region}`, name: region, added: t, region, dividendYield: yieldTyped });
+      expect(r.label).toBe("tax-fund-dividend-range");
+      const tax = must(r.inputs[words.insideTax], "F-107's figure");
+      expect(tax.computed_from?.formula).toBe("F-107");
+      expect(tax.labels?.some((l) => "code" in l && l.code === "cautious" && l.ends !== undefined)).toBe(true);
+    }
+  });
+
+  it("Israel: no rule gives Israel's rate on a dividend to a foreign fund (G-44), so nothing is counted, and the label says so without naming US tax", () => {
+    const r = run({ id: "custom-israel", name: "israel", added: t, region: "israel", dividendYield: yieldTyped });
     expect(r.label).toBe("tax-fund-dividend-israel");
     expect(r.inputs[words.insideTax]).toBeUndefined();
     const l = must(r.labels.find((x) => x.id === "tax-fund-dividend-israel"), "the label");
     expect(l.explain).not.toContain("אמריקני");
   });
 
-  it("none of the index in a country read: nothing is counted, and the label says the site has not read them (G-44)", () => {
-    const r = run({ id: "custom-nordic", name: "x", added: t, countries: shares([["se", 40], ["dk", 30]]), dividendYield: yieldTyped });
-    expect(r.label).toBe("tax-fund-dividend-unread");
+  it("another place: the countries are not known, so nothing is counted, and the label says why", () => {
+    const r = run({ id: "custom-other", name: "x", added: t, region: "other", dividendYield: yieldTyped });
+    expect(r.label).toBe("tax-fund-dividend-place");
     expect(r.inputs[words.insideTax]).toBeUndefined();
   });
 
-  it("a fund that does not hold the shares, on an index the person added, runs at two ends: 0 and each country's domestic rate times the yield (F-107)", () => {
+  it("a place not said, or one country with none chosen, is what the index lacks, with its yield or without", () => {
+    for (const [facts, id] of [[{ dividendYield: yieldTyped }, "tax-fund-dividend-need-place"], [{}, "tax-fund-dividend-need-index"], [{ region: "country" as const, dividendYield: yieldTyped }, "tax-fund-dividend-need-place"]] as const) {
+      const r = run({ id: `custom-lacks-${Object.keys(facts).join("-") || "none"}`, name: "x", added: t, ...facts });
+      expect(r.label, id).toBe(id);
+      expect(r.inputs[words.insideTax], id).toBeUndefined();
+      expect(labelDefs[id].tone, id).toBe("caution");
+    }
+  });
+
+  it("a fund that does not hold the shares, on an index the person added, runs at two ends: 0 and the region's highest domestic rate times the yield (F-107)", () => {
     const f = fundAt("europe-usd", "IE", { tracking: "swap" }, "custom-us", "custom-fund-swap");
-    const index: CustomIndex = { id: "custom-us", name: "US", added: t, countries: usOnly, dividendYield: yieldTyped };
+    const index: CustomIndex = { id: "custom-us", name: "US", added: t, region: "us", dividendYield: yieldTyped };
     expect(dividendTaxLabel(must(withCustomEntries(bundle, [f], [index]).funds.at(-1), "the record"), refOfCustom(index))).toBe("tax-fund-dividend-range");
   });
-  it("a swap or futures fund on an added index with no yield typed asks for the yield, as a fund that holds the shares does", () => {
+  it("a swap or futures fund on an added index in a region with a rule but no yield typed asks for the yield, as a fund that holds the shares does", () => {
     for (const tracking of ["swap", "futures"] as const) {
       const f = fundAt("europe-usd", "IE", { tracking }, "custom-us-bare", `custom-fund-${tracking}-bare`);
-      const index: CustomIndex = { id: "custom-us-bare", name: "US", added: t, countries: usOnly };
+      const index: CustomIndex = { id: "custom-us-bare", name: "US", added: t, region: "us" };
       expect(dividendTaxLabel(must(withCustomEntries(bundle, [f], [index]).funds.at(-1), "the record"), refOfCustom(index)), tracking).toBe("tax-fund-dividend-need-yield");
     }
   });
 });
+
 
 describe("a saved entry that is not the shape the panel saves never breaks the page", () => {
   const base = fundAt("us-usd", "IE");
@@ -306,22 +320,26 @@ describe("a saved entry that is not the shape the panel saves never breaks the p
     expect(validCustomFunds([{ ...json, id: "custom-fund-mixed", tracking: "mixed" }, { ...json, id: "custom-fund-kept", tracking: "swap" }]).map((f) => f.id)).toEqual(["custom-fund-kept"]);
   });
 
-  it("a country table that is not one the form saves, or a yield that is not one, reads as not said, and the index is kept", () => {
-    const share = (v: number) => entered(v, "pct", t);
-    const [junk, unknown, zero, over, twice, kept] = validCustomIndices([
-      { id: "custom-b", name: "ב", region: "europe", dividendYield: { value: 3 }, added: t },
-      { id: "custom-c", name: "ג", countries: [{ country: "גרמניה", share: share(10) }], added: t },
-      { id: "custom-d", name: "ד", countries: [{ country: "de", share: share(0) }], added: t },
-      { id: "custom-e", name: "ה", countries: [{ country: "de", share: share(60) }, { country: "fr", share: share(41) }], added: t },
-      { id: "custom-f", name: "ו", countries: [{ country: "de", share: share(10) }, { country: "de", share: share(10) }], added: t },
-      { id: "custom-g", name: "ז", countries: [{ country: "de", share: share(60) }, { country: "se", share: share(40) }], dividendYield: entered(2.5, "pct_per_year", t), added: t },
+  it("a region that is not an answer, or a yield that is not one, reads as not said, and the index is kept", () => {
+    const [junk, kept] = validCustomIndices([
+      { id: "custom-b", name: "ב", region: "גרמניה", dividendYield: { value: 3 }, added: t },
+      { id: "custom-c", name: "ג", region: "europe", dividendYield: entered(2.5, "pct_per_year", t), added: t },
     ]);
     expect(junk).toEqual({ id: "custom-b", name: "ב", added: t });
-    for (const x of [unknown, zero, over, twice]) expect(x?.countries, x?.id).toBeUndefined();
-    expect(kept?.countries?.map((c) => [c.country, c.share.value])).toEqual([["de", 60], ["se", 40]]);
+    expect(kept?.region).toBe("europe");
+    // one country: kept with a country the form offers; with none, or one it does not offer, the place reads as not said
+    const [japan, none, sweden, us] = validCustomIndices([
+      { id: "custom-jp", name: "Nikkei", region: "country", country: "jp", added: t },
+      { id: "custom-x", name: "x", region: "country", added: t },
+      { id: "custom-se", name: "se", region: "country", country: "se", added: t },
+      { id: "custom-us1", name: "us", region: "country", country: "us", added: t },
+    ]);
+    expect([japan?.region, japan?.country]).toEqual(["country", "jp"]);
+    for (const x of [none, sweden, us]) expect([x?.region, x?.country], x?.id).toEqual([undefined, undefined]);
     expect(kept?.dividendYield?.value).toBe(2.5);
   });
 });
+
 
 describe("wherever a typed fund may bear dividend tax inside it that the run does not count, its label and checklist say so (D56, F-107, TXF-53 to TXF-57)", () => {
   const ref = (id: string) => must(indexById(bundle, id), id);
@@ -350,14 +368,13 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
     const paying = (indexId = SP, tracking: FundTracking | null = "physical") => fundAt("us-usd", "US", { tracking, payout: "distributing" }, indexId, `custom-fund-us-paying-${indexId}`);
     expect(labelOn(paying())).toBeNull();
     expect(labelOn(paying("index-msci-world"), ref("index-msci-world"))).toBe("tax-fund-dividend-us-fund");
-    // on an added index none of which is in a country read, the rest may bear it
-    const nordic: CustomIndex = { id: "custom-nordic", name: "x", added: t, countries: [{ country: "se", share: entered(100, "pct", t) }], dividendYield: entered(3, "pct_per_year", t) };
-    expect(dividendTaxLabel(must(withCustomEntries(bundle, [paying(nordic.id, null)], [nordic]).funds.at(-1), "the record"), refOfCustom(nordic))).toBe("tax-fund-dividend-us-fund");
-    // on one that lacks its countries, those are what is missing
-    const bare: CustomIndex = { id: "custom-bare", name: "x", added: t };
-    expect(dividendTaxLabel(must(withCustomEntries(bundle, [paying(bare.id, null)], [bare]).funds.at(-1), "the record"), refOfCustom(bare))).toBe("tax-fund-dividend-need-index");
-    // on an index of US companies alone it bears nothing, even with no yield typed
-    const us: CustomIndex = { id: "custom-us-only", name: "x", added: t, countries: [{ country: "us", share: entered(100, "pct", t) }] };
+    // on an added index of another place, the rest may bear it; on one that lacks its place, that is what is missing
+    for (const [region, id] of [["other", "tax-fund-dividend-us-fund"], [undefined, "tax-fund-dividend-need-index"]] as const) {
+      const added: CustomIndex = { id: `custom-${region ?? "none"}`, name: "x", added: t, ...(region ? { region } : {}) };
+      const f = paying(added.id, null);
+      expect(dividendTaxLabel(must(withCustomEntries(bundle, [f], [added]).funds.at(-1), "the record"), refOfCustom(added)), String(region)).toBe(id);
+    }
+    const us: CustomIndex = { id: "custom-us-only", name: "x", added: t, region: "us" };
     expect(dividendTaxLabel(must(withCustomEntries(bundle, [paying(us.id)], [us]).funds.at(-1), "the record"), refOfCustom(us))).toBeNull();
   });
 
@@ -379,10 +396,10 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
     expect(doubt.startsWith("המס על הדיבידנדים של המניות האמריקניות בתוך הקרן")).toBe(true);
     expect(doubt).not.toContain("במדד שהוספתם");
   });
-  it("the \"?\" of a typed fund's two ends says the share in countries not read is not counted only where there is one, and calls a synthetic fund's bounds the site's reading", () => {
+  it("the \"?\" of a typed fund's two ends asks which countries an added index's companies are in only on an added index, and calls a synthetic fund's bounds the site's reading", () => {
     const d = numbers.insideTaxDoubt;
-    expect(d.claim("0.1%", "0.3%", "read")).toContain("במדינות האחרות לא נכלל");
-    expect(d.claim("0.1%", "0.3%", "whole")).not.toContain("במדינות האחרות");
+    expect(d.claim("0.1%", "0.3%", "region")).toContain("במדד שהוספתם");
+    expect(d.claim("0.1%", "0.3%", "whole")).not.toContain("במדד שהוספתם");
     expect(d.claim("0.1%", "0.3%", "part")).toContain("המניות האמריקניות");
     for (const why of ["futures", "synthetic"] as const) expect(d[why]("0%", "0.3%", "whole")).toContain("קריאה של האתר");
     expect(d.synthetic("0%", "0.3%", "whole")).toContain("מבין המדינות שהאתר קרא");
@@ -403,8 +420,8 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
     }
   });
 
-  it("on an index the person said is in shekels, with its countries said, no label says its companies are outside Israel or the United States", () => {
-    const added: CustomIndex = { id: "custom-shekel", name: "במדד בשקלים", added: t, countries: [{ country: "il", share: entered(100, "pct", t) }], dividendYield: entered(3, "pct_per_year", t) };
+  it("on an index the person said is in shekels, of another place, no label says its companies are outside Israel or the United States", () => {
+    const added: CustomIndex = { id: "custom-shekel", name: "במדד בשקלים", added: t, region: "other" };
     for (const [buyAt, country, id] of [["manager", "IL", "tax-fund-dividend-il-fund"], ["us-usd", "US", "tax-fund-dividend-us-fund"]] as const) {
       const f = fundAt(buyAt, country, { tracking: "physical", payout: "distributing", shekelIndex: true }, added.id, `custom-fund-shekel-${buyAt}`);
       const b = withCustomEntries(bundle, [f], [added]);
@@ -416,7 +433,7 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
   });
 
   it("on an index of Israeli companies the label of what is not counted says nothing of tax withheld abroad", () => {
-    const israel: CustomIndex = { id: "custom-israel", name: "ת״א", added: t, countries: [{ country: "il", share: entered(100, "pct", t) }], dividendYield: entered(3, "pct_per_year", t) };
+    const israel: CustomIndex = { id: "custom-israel", name: "ת״א", added: t, region: "israel" };
     const f = tracked("europe-usd", "IE", "physical", israel.id);
     const rec = must(withCustomEntries(bundle, [f], [israel]).funds.at(-1), "the record");
     const l = must(fundLabels(rec, refOfCustom(israel), "abroad").find((x) => x.id === "tax-fund-dividend-israel"), "the label");
@@ -424,6 +441,7 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
     expect(copy.customEntries.needs.dividendTax["tax-fund-dividend-israel"]).not.toContain("בחו״ל");
   });
 });
+
 
 describe("the panel's checklist: an answer not given is never done (D56)", () => {
   const draftOf = (buyAt: BuyAt, country: CountryAnswer, more: Partial<FundDraft> = {}): FundDraft => ({ ...fundDraftOf(null, { buyAt, country }), name: "קרן", fixed: 0.07, payout: "accumulating", hedged: false, ...more });
@@ -472,33 +490,30 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(panelStateOf({ ...draft, hedged: false }, refOfCustom(added), t).labels.map((l) => l.id)).toContain("currency-bought");
   });
 
-  it("on an added index with no yield, the dividend tax is to fill, says what is missing, and the fund is still priced without it", () => {
-    const bare: CustomIndex = { id: "custom-bare", name: "MSCI Europe", added: t, countries: [{ country: "uk", share: entered(22, "pct", t) }] };
-    const s = stateOf(draftOf("europe-eur", "LU", { tracking: "physical" }), refOfCustom(bare));
-    const item = must(s.needs.find((x) => x.id === "dividendTax"), "the dividend tax item");
-    expect(item).toMatchObject({ state: "fill", note: copy.customEntries.needs.dividendTax["tax-fund-dividend-need-yield"] });
-    expect(s.status).toBe("left-out");
-    expect(s.without).toContain(copy.customEntries.needs.without.dividendTax);
-    expect(statusWords(s.status, s.without, s.needs).short).toBe(copy.customEntries.statusShort.fill["tax-fund-dividend-need-yield"]);
-    // its row's label says what is missing, not that the tax is left out
-    expect(s.labels.find((l) => l.id.startsWith("tax-fund-dividend"))).toMatchObject({ id: "tax-fund-dividend-need-yield", tone: "caution" });
+  it("on an added index with no yield, the dividend tax is to fill, says what is missing, leads to the index's form, and the fund is still priced without it", () => {
+    for (const region of ["us", "europe", "world"] as const) {
+      const bare: CustomIndex = { id: `custom-bare-${region}`, name: "x", added: t, region };
+      const s = stateOf(draftOf("europe-eur", "LU", { tracking: "physical" }), refOfCustom(bare));
+      const item = must(s.needs.find((x) => x.id === "dividendTax"), "the dividend tax item");
+      expect(item, region).toMatchObject({ state: "fill", note: copy.customEntries.needs.dividendTax["tax-fund-dividend-need-yield"] });
+      expect(s.status, region).toBe("left-out");
+      expect(s.without, region).toContain(copy.customEntries.needs.without.dividendTax);
+      expect(statusWords(s.status, s.without, s.needs).short, region).toBe(copy.customEntries.statusShort.fill["tax-fund-dividend-need-yield"]);
+      // its row's label says what is missing, not that the tax is left out
+      expect(s.labels.find((l) => l.id.startsWith("tax-fund-dividend")), region).toMatchObject({ id: "tax-fund-dividend-need-yield", tone: "caution" });
+      // the item to fill carries the way to the index's form, and no other item does
+      const shown = renderToString(createElement(NeedList, { items: withIndexWay(s.needs, () => undefined) }));
+      expect(shown, region).toContain(copy.customEntries.needs.fillIndex);
+      expect(withIndexWay(s.needs, () => undefined).filter((x) => x.action !== undefined).map((x) => x.id), region).toEqual(["dividendTax"]);
+    }
   });
 
-  it("on an added index with a share in countries not read, the fund's tax is a range and the share left out is an item of its own", () => {
-    const share = (v: number) => entered(v, "pct", t);
-    const europe: CustomIndex = { id: "custom-europe", name: "MSCI Europe", added: t, dividendYield: entered(3.1, "pct_per_year", t), countries: [{ country: "uk", share: share(22) }, { country: "fr", share: share(17) }, { country: "ch", share: share(15) }, { country: "de", share: share(14) }, { country: "nl", share: share(7) }, { country: "se", share: share(5) }] };
-    const s = stateOf(draftOf("europe-eur", "IE", { tracking: "physical" }), refOfCustom(europe));
-    expect(s.needs.find((x) => x.id === "dividendTax")?.state).toBe("range");
-    const unread = must(s.needs.find((x) => x.id === "unread"), "the share not counted");
-    expect(unread.state).toBe("left-out");
-    // Sweden's 5% and the other 20%
-    const note = typeof unread.note === "string" ? unread.note : "";
-    expect(note).toContain("25%");
-    expect(note).toContain(copy.indexCountries.se);
-    expect(s.without).toContain(copy.customEntries.needs.without.dividendTaxPart);
-    // none where the index is all in countries read
-    const whole: CustomIndex = { ...europe, id: "custom-whole", countries: [{ country: "uk", share: share(60) }, { country: "fr", share: share(40) }] };
-    expect(stateOf(draftOf("europe-eur", "IE", { tracking: "physical" }), refOfCustom(whole)).needs.find((x) => x.id === "unread")).toBeUndefined();
+  it("on an added index in a region with its yield, the fund's tax is a range; on one country with its claim settled, done", () => {
+    const y = entered(3.1, "pct_per_year", t);
+    const europe: CustomIndex = { id: "custom-europe", name: "MSCI Europe", added: t, region: "europe", dividendYield: y };
+    expect(stateOf(draftOf("europe-eur", "IE", { tracking: "physical" }), refOfCustom(europe)).needs.find((x) => x.id === "dividendTax")?.state).toBe("range");
+    const japan: CustomIndex = { id: "custom-japan", name: "Nikkei 225", added: t, region: "country", country: "jp", dividendYield: y };
+    expect(stateOf(draftOf("europe-eur", "IE", { tracking: "physical" }), refOfCustom(japan)).needs.find((x) => x.id === "dividendTax")?.state).toBe("done");
   });
 
   it("the gap to the index and the spread, which the panel does not ask, are named as not entered and not counted, and the status names them", () => {

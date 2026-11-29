@@ -6,10 +6,10 @@
 // state.ts reads this file on every page, so it takes invest.ts and providers.ts for their types only; of the engine it runs only the
 // fund-country table F-20 reads (`distributionTaxKnown`, `countryTaxesInFee`).
 import { fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject } from "@finance-tool/schema";
-import { countryTaxesInFee, distributionTaxKnown, isCompanyCountry, type AddedDividends, type CountryTax, type ProviderInput } from "@finance-tool/engine";
+import { countryTaxesInFee, distributionTaxKnown, type AddedDividends, type CountryTax, type ProviderInput } from "@finance-tool/engine";
 import { invest as copy } from "../copy";
 import type { CustomIndex, OptionId } from "./invest";
-import { indexLacks, otherShare, type CountryShare, type IndexCountry, type IndexFacts } from "./index-facts";
+import { dividendsOfTyped } from "./index-region";
 import type { BrokerBase, GroupCopy } from "./own-account";
 import type { IndicesBundle } from "./providers";
 import { entered, numberOf, type SiteValue } from "./value";
@@ -622,10 +622,9 @@ export interface EnteredInBundle {
   /**
    * What a fund on a custom index needs of its index: no exposure record exists for one (F-65). Its currency is not known: a foreign one
    * stands in, which a fund bought in a foreign currency replaces with its own (invest.ts `exposureOf`). F-107's inputs where the person
-   * typed its yield and countries (`dividendsOfTyped`), with the yield and the shares of the countries read as typed, which the figure of
-   * the tax inside a fund on the index lists among its inputs.
+   * named a region with a rule and typed its yield (`dividendsOfTyped`).
    */
-  exposures: Record<string, Pick<ExposureRecord, "id" | "cash_like" | "currency"> & { dividends?: AddedDividends; dividendYield?: ValueObject; countryShares?: CountryShare[] }>;
+  exposures: Record<string, Pick<ExposureRecord, "id" | "cash_like" | "currency"> & { dividends?: AddedDividends; dividendYield?: ValueObject }>;
   /** The person's funds whose index they said is in shekels: each runs on a shekel index and carries no currency label. */
   shekelFunds: string[];
   /**
@@ -641,50 +640,10 @@ const customExposures = (indices: readonly CustomIndex[]): EnteredInBundle["expo
   Object.fromEntries(
     indices.map((i) => {
       const dividends = dividendsOfTyped(i);
-      // the yield and the shares as typed, entered values, which the figure of the tax inside a fund on the index lists among its inputs
-      const read = (i.countries ?? []).filter((c) => isCompanyCountry(c.country));
-      return [i.id, { id: i.id, cash_like: false, currency: "USD", ...(dividends && i.dividendYield ? { dividends, dividendYield: i.dividendYield, countryShares: read } : {}) }];
+      // the yield as typed, an entered value, which the figure of the tax inside a fund on the index lists among its inputs
+      return [i.id, { id: i.id, cash_like: false, currency: "USD", ...(dividends && i.dividendYield ? { dividends, dividendYield: i.dividendYield } : {}) }];
     }),
   );
-
-/**
- * What the engine reads of an index the person added (method F-107): its yield, and the share of each country whose rates the rule base
- * has read, fractions; only where it has both a yield and countries. The rest of the index is not passed: it is not counted (G-44).
- */
-export function dividendsOfTyped(facts: IndexFacts): AddedDividends | undefined {
-  const y = facts.dividendYield?.value;
-  if (typeof y !== "number" || !facts.countries?.length) return undefined;
-  const countries = facts.countries.flatMap((c) => (isCompanyCountry(c.country) && typeof c.share.value === "number" ? [{ country: c.country, weight: c.share.value / 100 }] : []));
-  return { source: "added", yield: y / 100, countries };
-}
-
-/**
- * How F-107 stands on an index the person added: its parts can be counted; it lacks its yield, its countries or both, which the person can
- * give; or none of it is in a country whose rates the rule base has read: all of it in Israel (Israel's rate on a dividend paid to a foreign
- * fund is not in the rule base, G-44), or elsewhere.
- */
-export type TypedDividendTax = "counted" | "need-yield" | "need-countries" | "need-both" | "israel" | "unread";
-export function typedDividendTax(facts: IndexFacts): TypedDividendTax {
-  const lacks = indexLacks(facts);
-  if (lacks) return lacks === "yield" ? "need-yield" : lacks === "countries" ? "need-countries" : "need-both";
-  const countries = facts.countries ?? [];
-  if (countries.some((c) => isCompanyCountry(c.country))) return "counted";
-  const only = countries.length === 1 ? countries[0] : undefined;
-  return only?.country === "il" && otherShare(countries) === 0 ? "israel" : "unread";
-}
-
-/**
- * The share of an index the person added that the tax inside a fund on it does not count, percent: the countries typed whose rates the rule
- * base has not read, and whether its other countries (what the shares leave of 100%) hold any of it. None where it has no countries.
- */
-export function unreadShare(facts: IndexFacts): { share: number; countries: IndexCountry[]; others: boolean } | null {
-  const countries = facts.countries ?? [];
-  if (countries.length === 0) return null;
-  const unread = countries.filter((c) => !isCompanyCountry(c.country));
-  const others = otherShare(countries);
-  const share = unread.reduce((a, c) => a + (typeof c.share.value === "number" ? c.share.value : 0), 0) + others;
-  return { share, countries: unread.map((c) => c.country), others: others > 0 };
-}
 
 /**
  * The currency a typed fund on an index the person added moves with, since the site does not know the index's own (F-65): none where they
