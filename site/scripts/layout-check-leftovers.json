@@ -2,6 +2,20 @@
   "about": "Findings of site/scripts/layout-check.mjs that were on the site when the check came in (2026-11-08). Each is reported, not failed; a new finding fails. `pages` is a path prefix, `id` the box or text the finding names. Remove an entry when its fix lands (a full run says GONE).",
   "leftovers": [
     {
+      "pages": "/companies/513173393?product=pension-comprehensive",
+      "width": 1440,
+      "check": "overlap",
+      "id": "? | מניות",
+      "why": "Found when the overlap check came in (2026-11-22): the pension fee head's note \"ממוצע 2025, לקרן כולה\" is wider than the fee column, so its \"?\" stands over the stocks head. It shows on GitHub's check and not on a local run, which reports it GONE (2026-11-29): keep it until GitHub's run says GONE."
+    },
+    {
+      "pages": "/companies/513173393?product=pension-general",
+      "width": 1440,
+      "check": "overlap",
+      "id": "? | מניות",
+      "why": "Found when the overlap check came in (2026-11-22): the pension fee head's note \"ממוצע 2025, לקרן כולה\" is wider than the fee column, so its \"?\" stands over the stocks head. It shows on GitHub's check and not on a local run, which reports it GONE (2026-11-29): keep it until GitHub's run says GONE."
+    },
+    {
       "pages": "/kit",
       "width": 1440,
       "check": "overlap",
