@@ -83,7 +83,7 @@ describe("the investment provident fund's beginner guide", async () => {
   const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
 
   it("shows its parts in the drawing's order, the explanation's three parts under it and the other countries last under ״הידעת?״", () => {
-    const order = [content.titles.explain, "כמה מפקידים, ומתי מושכים", "במה הכסף מושקע", "המס", beginnerGuide.facts, beginnerGuide.deeper, beginnerGuide.related, beginnerGuide.didYouKnow];
+    const order = [content.titles.explain, "כמה מפקידים, ומתי מושכים", "במה הכסף מושקע", "מס הכנסה", beginnerGuide.facts, beginnerGuide.deeper, beginnerGuide.related, beginnerGuide.didYouKnow];
     expect(headings.filter((h) => order.includes(h))).toEqual(order);
     expect(text).toContain(abroadCopy.tag);
   });
@@ -104,7 +104,7 @@ describe("the investment provident fund's beginner guide", async () => {
 
   it("names its two ways money moves and its four moments of tax, in order", () => {
     const moments = ["כשמפקידים", "כל עוד הכסף בקופה", "כשמושכים", "אם עוברים"].map((m) => text.indexOf(m));
-    expect(moments.every((m) => m > text.indexOf("המס תלוי ברגע:"))).toBe(true);
+    expect(moments.every((m) => m > text.indexOf("מס ההכנסה תלוי ברגע:"))).toBe(true);
     expect([...moments].sort((a, b) => a - b)).toEqual(moments);
     expect(text.indexOf("מפקידים כשרוצים")).toBeLessThan(text.indexOf("מושכים בכל זמן"));
   });
