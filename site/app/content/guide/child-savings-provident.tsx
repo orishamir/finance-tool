@@ -103,7 +103,7 @@ export const content: GuideContent = {
         <VariesByCompany ids={[{ rule: "CS-30", companies: ["harel", "altshuler-shaham"] }]} lead="דמי הניהול אחרי הגיל הזה תלויים בחברה" />
       </p>
       <Sentence measure>
-        כסף שלא נמשך ממשיך להתנהל בקופה, אבל <Ruled id="CS-16">אי אפשר להוסיף אליו כסף חדש</Ruled>. אחרי גיל {until ? <Num value={until} /> : null} הילד יכול להעביר אותו לכל <Term id="קופת גמל להשקעה">קופת גמל להשקעה</Term>, גם כזו שלא נועדה לחיסכון לילד, <Ruled id="TXK-04">בלי מס הכנסה, לפי קריאה של האתר</Ruled>.
+        כסף שלא נמשך ממשיך להתנהל בקופה, אבל <Ruled id="CS-16">אי אפשר להוסיף אליו כסף חדש</Ruled>. אחרי גיל {until ? <Num value={until} /> : null} הילד יכול להעביר אותו לכל <Term id="קופת גמל להשקעה">קופת גמל להשקעה</Term>, גם כזו שלא נועדה לחיסכון לילד, <Ruled id="TXK-04">בלי מס הכנסה</Ruled>.
       </Sentence>
     </>
     );
