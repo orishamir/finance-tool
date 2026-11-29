@@ -56,6 +56,8 @@ const FLOWS = [
   { name: "the government bond guide", path: "/guide/government-bond", slider: 0, field: 0, text: "50000" },
   // the study fund's beginner guide: its chart's year of withdrawal and the salary it runs on
   { name: "the study fund guide", path: "/guide/keren-hishtalmut", slider: 0, field: 0, text: "15000" },
+  // the pension fund's beginner guide: its chart, the comprehensive fund's card, its years slider and the salary it runs on
+  { name: "the pension fund guide", path: "/guide/pension-comprehensive", slider: 0, field: 0, text: "15000" },
   // the investment provident fund's beginner guide: its chart over time, whose assumptions a chip opens in a sheet at every width; the
   // monthly deposit's slider and the amount's field there, typed as a number the drag does not leave, so the figure must change at both
   { name: "the investment provident fund guide", path: "/guide/kupat-gemel-lehashkaa", open: "סכום היום", slider: 0, field: 0, text: "50000", follows: "נשאר לכם" },

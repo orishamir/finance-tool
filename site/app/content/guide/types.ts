@@ -76,8 +76,12 @@ interface DidYouKnowWords {
  */
 export interface BeginnerGuideContent {
   kind: "beginner";
-  /** The heading that names this guide's subject (copy `beginnerGuide`); the chart's is its card's question. */
-  titles: { explain: string };
+  /**
+   * The heading that names this guide's subject (copy `beginnerGuide`); the chart's is its card's question. `name` and `lede`, where
+   * given, are the page's title and the line under it in place of the product record's name and its term's explanation: a guide that
+   * explains more than one record (D123) is named for all of them.
+   */
+  titles: { explain: string; name?: string; lede?: string };
   /** The explanation, as paragraphs. The words that state a rule carry it (`Ruled`, D116); every figure is a `Num`. */
   explain: (p: BeginnerContentProps) => ReactNode;
   /** The facts under "מה חשוב לדעת", in order. */

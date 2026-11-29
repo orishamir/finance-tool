@@ -1,14 +1,14 @@
 // The beginner guides (D122) as the reader meets them: their parts in the drawings' order, the facts, the cards that go deeper and
-// "הידעת?" last; none of the product guide's sections the beginner shape leaves to the deeper pages. The study fund's chart is its
-// signature card; the investment provident fund's is the chart over time, in its narrow form beside the explanation.
+// "הידעת?" last; none of the product guide's sections the beginner shape leaves to the deeper pages. The study fund's and the pension
+// fund's charts are their signature cards; the investment provident fund's is the chart over time, in its narrow form beside the explanation.
 import { createElement, type ComponentProps } from "react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { abroad as abroadCopy, beginnerGuide, guide as guideCopy, guideSignature, guideWorth, values as valuesCopy } from "../../copy";
+import { abroad as abroadCopy, beginnerGuide, guide as guideCopy, guideIndex, guideSignature, guideWorth, values as valuesCopy } from "../../copy";
 import { beginnerContent } from "../../content/guide";
 import { InputsProvider } from "../../lib/inputs";
-import { dealPagePath, rulesPath, trackBrowserPath } from "../../lib/site-paths";
+import { dealPagePath, guidePath, rulesPath, trackBrowserPath } from "../../lib/site-paths";
 import { loader } from "../../routes/guide";
 import { ProvenanceProvider } from "../provenance";
 import { BeginnerGuideBody } from "./beginner-guide";
@@ -136,5 +136,85 @@ describe("the investment provident fund's beginner guide", async () => {
 
   it("ships the records of the rules its words state", () => {
     for (const r of ["KGL-01", "KGL-02", "KGL-03", "KGL-06", "KGL-08", "KGL-09", "KGL-10", "KGL-11", "KGL-12", "KGL-13", "KH-16", "PF-01", "PF-02", "PF-03", "PF-14", "PF-19", "PF-29", "REG-19", "CAT-23", "MKT-02", "MKT-03", "TXK-01", "TXK-03", "TXK-04", "TXK-05", "TXK-07", "TXK-08", "TXK-09", "TXK-12", "TXK-13", "TXK-26", "PEN-26", "PEN-63", "PEN-71"]) expect(data.rules[r], r).toBeDefined();
+  });
+});
+
+describe("the pension fund's beginner guide (D123: the comprehensive and the general fund in one)", async () => {
+  const id = "pension-comprehensive";
+  const data = await loader({ params: { id } } as Parameters<typeof loader>[0]);
+  if (data.kind !== "beginner") throw new Error("the pension fund's guide is a beginner guide");
+  const content = beginnerContent(id);
+  if (!content) throw new Error("the pension fund's content is of the beginner shape");
+  const provenance = { data: { rules: data.rules, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
+  const page = (rules: typeof data.rules) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data, rules })))));
+  const html = page(data.rules);
+  const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1");
+  const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
+
+  it("is named and introduced as the guide list names it", () => {
+    expect(data.name).toBe(guideIndex.entries.pension.name);
+    expect(data.lede).toBe(guideIndex.entries.pension.line);
+    expect(headings[0]).toBe(guideIndex.entries.pension.name);
+  });
+
+  it("shows its parts in the drawing's order, with no ״הידעת?״", () => {
+    const order = [content.titles.explain, "מה הקרן עושה בשבילכם", "מאיפה בא הכסף", "במה הכסף מושקע", "ולמה יש גם קרן כללית", "מתי אפשר לגעת בכסף", "מס הכנסה", beginnerGuide.facts, beginnerGuide.deeper, beginnerGuide.related];
+    expect(headings.filter((h) => order.includes(h))).toEqual(order);
+    expect(headings).not.toContain(beginnerGuide.didYouKnow);
+  });
+
+  it("heads its chart, the comprehensive fund's card, with the chart's own question alone, after the explanation and before the facts", () => {
+    const question = guideSignature.pages[id]?.question;
+    if (!question) throw new Error("the pension fund's chart has a question");
+    const at = text.indexOf(question);
+    expect(at).toBeGreaterThan(text.indexOf(content.titles.explain));
+    expect(at).toBeLessThan(text.indexOf(beginnerGuide.facts));
+    expect(text.split(question).length - 1).toBe(1);
+  });
+
+  it("names its four moments of tax in order, and the three facts with their leads", () => {
+    const moments = ["כשמפקידים", "כל עוד הכסף בקרן", "כשמקבלים קצבה", "כשמושכים בבת אחת"].map((m) => text.indexOf(m));
+    expect(moments.every((m) => m > text.indexOf("מס הכנסה"))).toBe(true);
+    expect([...moments].sort((a, b) => a - b)).toEqual(moments);
+    for (const lead of ["החברה גובה דמי ניהול", "כשמפסיקים להפקיד, הביטוח נשמר לזמן מוגבל", "אפשר לעבור לקרן של חברה אחרת"]) expect(text).toContain(lead);
+  });
+
+  it("says the annuity's exempt amount for the year its figure is for, and the share the law reaches, from the records", () => {
+    // the 2026 deductions booklet, p.12 (TXP-14 in the rule base): 57.5% of 9,430 ₪, 5,422 ₪ a month; 67% from 2028
+    // (a tag between a prefix and its figure leaves a space in this text)
+    expect(text).toMatch(/ב־ ?2026 זה עד 5,422 ₪ בחודש: 57.5% מתקרה של 9,430 ₪/);
+    expect(text).toMatch(/עד 67% ב־ ?2028/);
+    // PEN-12 and PEN-13 in the rule base: at least 25% for more than 90 days; an orphan is a child under 21
+    expect(text).toMatch(/לפחות 25% מכושר העבודה ליותר מ־ ?90 יום/);
+    expect(text).toMatch(/לילדים עד גיל 21/);
+  });
+
+  it("fails rather than print a sentence with a gap where a figure its words read is missing", () => {
+    const tx = data.rules["TXP-14"];
+    if (!tx?.figures) throw new Error("TXP-14 holds figures");
+    const { exempt_amount: _gone, ...rest } = tx.figures;
+    expect(() => page({ ...data.rules, "TXP-14": { ...tx, figures: rest } })).toThrow(/TXP-14:exempt_amount/);
+    const { "PEN-12": _pen12, ...withoutPen12 } = data.rules;
+    expect(() => page(withoutPen12)).toThrow(/PEN-12/);
+  });
+
+  it("leaves the product guide's reference sections to the deeper pages", () => {
+    for (const s of guideCopy.sections) expect(headings, s.title).not.toContain(s.title);
+    expect(headings).not.toContain(guideWorth.title);
+  });
+
+  it("opens the pension tracks, the companies, the fee page and its rules, and the three guides beside it", () => {
+    for (const href of [trackBrowserPath(id), "/companies", dealPagePath({ wrapper: id }), rulesPath({ product: id }), "/guide/provident-for-annuity", "/guide/keren-hishtalmut", "/guide/kupat-gemel-lehashkaa"]) expect(html, href).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
+  });
+
+  it("ships the records of the rules its words state", () => {
+    for (const r of ["PEN-01", "PEN-03", "PEN-06", "PEN-07", "PEN-08", "PEN-10", "PEN-12", "PEN-13", "PEN-15", "PEN-16", "PEN-17", "PEN-18", "PEN-23", "PEN-26", "PEN-27", "PEN-30", "PEN-31", "PEN-68", "PEN-69", "PEN-70", "CAT-15", "CAT-47", "PF-04", "PF-13", "PF-14", "PF-19", "PF-23", "PF-29", "SW-12", "TXP-01", "TXP-02", "TXP-04", "TXP-10", "TXP-11", "TXP-13", "TXP-14", "TXP-15", "TXP-18", "TXP-19", "TXP-21", "TXP-24", "TXP-32"]) expect(data.rules[r], r).toBeDefined();
+  });
+
+  it("is where the general fund's guide leads: that fund has no guide page of its own, and its other pages stay", async () => {
+    expect(guidePath("pension-general")).toBe(guidePath(id));
+    const moved = await loader({ params: { id: "pension-general" } } as Parameters<typeof loader>[0]).catch((r: unknown) => r);
+    expect(moved instanceof Response && moved.headers.get("Location")).toBe(guidePath(id));
+    expect(trackBrowserPath("pension-general")).toBe("/tracks/pension-general");
   });
 });

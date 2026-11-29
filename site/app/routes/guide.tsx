@@ -1,7 +1,7 @@
 // Screen 1: a guide page (design-spec 2): a beginner guide where the guide's content is of that shape (D122), else the product guide's sections.
 import { Fragment, type ReactNode } from "react";
-import { dealPagePath, guidePath, rulesPath, trackBrowserPath } from "../lib/site-paths";
-import { useLoaderData } from "react-router";
+import { dealPagePath, guideFolds, guidePath, rulesPath, trackBrowserPath } from "../lib/site-paths";
+import { redirect, useLoaderData } from "react-router";
 import type { Route } from "./+types/guide";
 import { formulaNames, guideBlocks as blocks, guide as copy, guideIndex, pagePreview, scopeWords } from "../copy";
 import { pageMeta } from "../lib/page-meta";
@@ -32,6 +32,8 @@ const providentIds = ["kupat-gemel-lehashkaa", "pension-comprehensive", "pension
 const isProvidentFamily = (id: string) => providentIds.includes(id);
 
 export async function loader({ params }: Route.LoaderArgs) {
+  // a product whose guide is part of another's (D123) has no page of its own
+  if (guideFolds[params.id]) throw redirect(guidePath(params.id));
   const { buildGuidePage } = await import("../lib/guide.server");
   const content = guideContent[params.id];
   const data = buildGuidePage(params.id, content ? [...content.termIds] : [], content?.relatedIds);
@@ -56,7 +58,7 @@ export async function loader({ params }: Route.LoaderArgs) {
         : null;
     const linked = content.exposureIds ?? [];
     const exposures = data.exposures.filter((e) => linked.includes(e.id)).map((e) => ({ id: e.id, href: e.href }));
-    const beginner: BeginnerGuideData = { id: params.id, name: data.name, lede: data.lede, signature: data.signature, timeline, reportedFee: data.feeRange ? { low: data.feeRange.low, high: data.feeRange.high } : null, deeper, related: data.related, exposures, abroad, today: data.today };
+    const beginner: BeginnerGuideData = { id: params.id, name: content.titles.name ?? data.name, lede: content.titles.lede ?? data.lede, signature: data.signature, timeline, reportedFee: data.feeRange ? { low: data.feeRange.low, high: data.feeRange.high } : null, deeper, related: data.related, exposures, abroad, today: data.today };
     return { kind: "beginner" as const, ...beginner, rules: data.rules, ...pointedWithFlagSlots(data.rules, allRules), termsById: data.termsById, dimensionNames: data.dimensionNames };
   }
   // the pinned facts of this wrapper (P-09 guide_blocks); their rules join the page's provenance data

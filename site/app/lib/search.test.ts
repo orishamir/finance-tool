@@ -361,7 +361,7 @@ describe("a question about a product leads with its guide (search-claims siteQue
   });
   it("leads to no section of a beginner guide (D122), which has none per topic, and still to its sections elsewhere", () => {
     const sections = real.filter((e) => e.kind === "section");
-    for (const id of ["keren-hishtalmut", "kupat-gemel-lehashkaa"]) expect(sections.filter((e) => e.href.startsWith(`/guide/${id}#`)), id).toEqual([]);
+    for (const id of ["keren-hishtalmut", "kupat-gemel-lehashkaa", "pension-comprehensive"]) expect(sections.filter((e) => e.href.startsWith(`/guide/${id}#`)), id).toEqual([]);
     expect(sections.some((e) => e.href === "/guide/bank-deposit#tax")).toBe(true);
   });
   it("keeps the order of a name with more in it than a product: a track's name is not a question", () => {
@@ -479,7 +479,7 @@ describe("a term's row opens a page that ships it (a ratchet)", () => {
     "term:sykvn-aynpltzyh", "term:sykvn-nzylvt", "term:sykvn-rybyt", "term:symn-kryah", "term:ta-35", "term:ta-90", "term:tagyd-bnkay",
     "term:tarypvn-mla", "term:tavdvt-sl", "term:tavt-akybh", "term:tgmvly-avbd", "term:tgmvlym-vayshyt-lpytzvyym", "term:ticker",
     "term:tknvn", "term:tkrt-hpkdh", "term:tkrt-hpkdh-chvdshyt", "term:tkvpt-akshrh", "term:tkvpt-hmtnh", "term:tkvpt-tshlvmym-mvbtchym",
-    "term:tlvsh-shkr", "term:tshlvmym-ptvrym-c", "term:tshvah", "term:tshvah-kvllt-brvtv", "term:tvps-0135", "term:tvps-1325",
+    "term:tlvsh-shkr", "term:tshlvmym-ptvrym-c", "term:tshvah-kvllt-brvtv", "term:tvps-0135", "term:tvps-1325",
     "term:tvps-161", "term:tvps-867-a", "term:tvps-867-e", "term:tvshb-yshral", "term:typvl-brybyt-vbdybydnd", "term:tzd-ngdy-mrkzy",
     "term:tzv-hrchbh", "term:tzv-hrchbh-nvsch-mshvlb-lpnsyh-chvbh", "term:ychyd-shmlav-lv-60-shnym", "term:ytrh-tzbvrh-c",
     "term:ytrh-tzbvrh-d", "term:zykvy-mmsy-chvtz",

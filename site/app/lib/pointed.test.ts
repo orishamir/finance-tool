@@ -30,6 +30,7 @@ import { valueRuleIds } from "./page-rules.server";
 import { ruleCardData } from "./rule-uses.server";
 import { prerenderPaths } from "./paths.server";
 import { ruleCardPath } from "./rule-card-file";
+import { guideFolds } from "./site-paths";
 import { ruleHeadOf } from "./rule-head";
 import { shelfIds } from "./rule-shelves";
 import { flags } from "../copy";
@@ -76,7 +77,8 @@ const guidePages = () =>
   (guides ??= (async () => {
     const out: [string, Record<string, unknown> & Shipped][] = [];
     for (const id of wrapperId.options) {
-      if (!buildGuidePage(id)) continue;
+      // a product whose guide is part of another's (guideFolds) has no page of its own
+      if (guideFolds[id] || !buildGuidePage(id)) continue;
       out.push([id, (await guideLoader({ params: { id } } as never)) as Record<string, unknown> & Shipped]);
     }
     return out;

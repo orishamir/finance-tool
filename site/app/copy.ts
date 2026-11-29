@@ -326,7 +326,6 @@ export const guide = {
   /** A section whose usual title does not fit this guide. */
   sectionTitles: {
     "current-account": { use: "כמה כסף להחזיק בעו״ש" },
-    "pension-general": { use: "מתי מגיעים אליה" },
     makam: { who: "איפה קונים ומי מנפיק" },
     "government-bond": { who: "איפה קונים ומי מנפיק" },
   } as Record<string, Record<string, string>>,
@@ -431,6 +430,8 @@ export const beginnerGuide = {
   pages: {
     "keren-hishtalmut": { explain: "מה זו קרן השתלמות" },
     "kupat-gemel-lehashkaa": { explain: "מה זו קופת גמל להשקעה" },
+    // one guide for the comprehensive and the general fund (D123): it is named, and its lede is, as the guide list names it
+    "pension-comprehensive": { explain: "מה זו קרן פנסיה", name: guideIndex.entries.pension.name, lede: guideIndex.entries.pension.line },
   },
 } as const;
 

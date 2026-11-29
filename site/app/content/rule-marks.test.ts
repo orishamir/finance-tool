@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { InputsProvider } from "../lib/inputs";
 import { loadProducts } from "../lib/data.server";
 import { exposureFolds, loadExposures } from "../lib/instruments.server";
-import { exposurePath, guidePath } from "../lib/site-paths";
+import { exposurePath, guideFolds, guidePath } from "../lib/site-paths";
 import GuidePage, { loader as guideLoader } from "../routes/guide";
 import ExposurePage, { loader as exposureLoader } from "../routes/exposure";
 import GuideLimitedBondFund, { loader as limitedBondFundLoader } from "../routes/guide-limited-bond-fund";
@@ -109,7 +109,8 @@ const folds = exposureFolds();
 const pages = [
   "/guide/limited-bond-fund",
   "/guide/mutual-funds",
-  ...loadProducts().map((p) => guidePath(p.id)),
+  // a product whose guide is part of another's (guideFolds) has no page of its own
+  ...loadProducts().filter((p) => !guideFolds[p.id]).map((p) => guidePath(p.id)),
   ...loadExposures().filter((e) => !folds[e.id]).map((e) => exposurePath(e.id)),
 ];
 

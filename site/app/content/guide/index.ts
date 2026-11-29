@@ -13,7 +13,6 @@ import { content as makam } from "./makam";
 import { content as moneyMarketFundDaily } from "./money-market-fund-daily";
 import { content as moneyMarketFundRenewable } from "./money-market-fund-renewable";
 import { content as pensionComprehensive } from "./pension-comprehensive";
-import { content as pensionGeneral } from "./pension-general";
 import { content as providentForAnnuity } from "./provident-for-annuity";
 import { content as savingsPlan } from "./savings-plan";
 
@@ -36,7 +35,6 @@ export const guideContent: Record<string, GuideContent | BeginnerGuideContent | 
   "money-market-fund-daily": moneyMarketFundDaily,
   "money-market-fund-renewable": moneyMarketFundRenewable,
   "pension-comprehensive": pensionComprehensive,
-  "pension-general": pensionGeneral,
   "provident-for-annuity": providentForAnnuity,
   "savings-plan": savingsPlan,
 };

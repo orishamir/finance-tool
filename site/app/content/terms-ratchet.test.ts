@@ -22,6 +22,7 @@ import { brands, guideSignature, kit } from "../copy";
 import { HELP_TERMS } from "../lib/track-browser";
 import { HELP_TERMS as DEPOSIT_TERMS, KIND_TERMS } from "../lib/deposit-browser";
 import { FEE_KIND_IDS } from "../lib/fee-deal/shapes";
+import { guideFolds } from "../lib/site-paths";
 import { feeName } from "../components/fee-deal/words";
 
 const app = fileURLToPath(new URL("../", import.meta.url));
@@ -359,7 +360,7 @@ const OWN_SUBJECT: Record<string, readonly string[]> = {
   "guide/money-market-fund-daily": ["קרן כספית"],
   "guide/money-market-fund-renewable": ["קרן כספית מתחדשת"],
   "guide/mutual-funds": ["קרן נאמנות"],
-  "guide/pension-comprehensive": ["קרן חדשה מקיפה"],
+  "guide/pension-comprehensive": ["קרן פנסיה", "קרן חדשה מקיפה"],
   "guide/provident-for-annuity": ["תגמולים ואישית לפיצויים"],
   "guide/savings-plan": ["תוכנית חיסכון"],
   "exposure/general-track": ["מסלול כללי"],
@@ -484,7 +485,8 @@ const signatureFiles = (): Record<string, string> => {
   const idx = read(join(SIGNATURE_DIR, "index.tsx"));
   const fileOf = Object.fromEntries([...idx.matchAll(/import \{ (\w+Visual) \} from "\.\/([\w-]+)"/g)].map((m) => [m[1]!, m[2]!]));
   return Object.fromEntries(
-    [...idx.matchAll(/^\s+"?([\w-]+)"?: (\w+Visual),$/gm)].filter((m) => fileOf[m[2]!]).map((m) => [`guide/${m[1]}`, join(SIGNATURE_DIR, `${fileOf[m[2]!]}.tsx`)]),
+    // a product whose guide is part of another's (guideFolds) has no page for its visual to stand on
+    [...idx.matchAll(/^\s+"?([\w-]+)"?: (\w+Visual),$/gm)].filter((m) => fileOf[m[2]!] && !guideFolds[m[1] ?? ""]).map((m) => [`guide/${m[1]}`, join(SIGNATURE_DIR, `${fileOf[m[2]!]}.tsx`)]),
   );
 };
 /** The words of a path into the guideSignature copy: a string, or an object's strings joined; nothing for a path it cannot follow. */

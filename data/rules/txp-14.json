@@ -5,7 +5,8 @@
   "text_he": "קצבה מזכה שמקבל יחיד שהגיע לגיל פרישה פטורה ממס עד השיעור הפטור מתקרת הקצבה המזכה, והשיעור עולה בשנים הקרובות לפי החוק. קצבה מזכה היא כל הקצבאות ממעסיק, מקופת גמל או מביטוח אובדן כושר עבודה, חוץ מקצבה מוכרת וחוץ מקצבאות שאירים. הסכום הפטור זהה לכל מי שזכאי, הוא לא חלק מהקצבה של כל אדם ולעולם לא עולה על הקצבה עצמה, ומענקי פרישה פטורים מקטינים אותו. גיל הפרישה הוא לפי חוק גיל פרישה, ומי שפרש בשל נכות קבועה של 75% או יותר נחשב כמי שהגיע אליו. גיל הזכאות הוא המאוחר מבין גיל הפרישה ותחילת הקצבה. התקרה צמודה למדד, וקפואה בשנים 2025 עד 2027.",
   "figure_names_he": {
     "exempt_share": "השיעור הפטור מתקרת הקצבה המזכה",
-    "annuity_ceiling": "תקרת הקצבה המזכה (חודשי)"
+    "annuity_ceiling": "תקרת הקצבה המזכה (חודשי)",
+    "exempt_amount": "הסכום הפטור מהקצבה המזכה (חודשי)"
   },
   "strength": "primary",
   "dimensions": [
@@ -98,6 +99,34 @@
       ],
       "state": "sourced",
       "notes": "Qualifying-annuity ceiling (תקרת הקצבה המזכה), NIS per month, 2024 to 2027 (8,190 in 2012; 9,120 in 2023). CPI-indexed under s.120B and frozen for 2025 to 2027; re-indexed from 1.1.2028. For 2026 the exempt amount is 57.5% x 9,430 = 5,422 NIS a month (booklet)."
+    },
+    "exempt_amount": {
+      "by_tax_year": {
+        "2026": {
+          "value": 5422,
+          "unit": "nis_per_month",
+          "source": {
+            "url": "https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf",
+            "title": "Deductions booklet 2026",
+            "title_he": "לוח עזר לחישוב מס הכנסה ממשכורת ושכר עבודה (חוברת הניכויים) 2026",
+            "publisher": "Israel Tax Authority",
+            "strength": "primary",
+            "locator": "p.12, row \"תקרת הפטור ל'קיצבה מזכה' 9א(ב) - בשיעור 57.5%\"",
+            "locator_he": "עמוד 12, שורה \"תקרת הפטור ל'קיצבה מזכה' 9א(ב) - בשיעור 57.5%\"",
+            "page": 12
+          },
+          "checked": "2026-10-25",
+          "effective_from": "2026-01-01",
+          "effective_to": null,
+          "tax_year": 2026,
+          "update_rule": "fixed in law",
+          "rule_ids": [
+            "TXP-14"
+          ],
+          "state": "sourced",
+          "notes": "The exempt part of a qualifying annuity, NIS a month: the year's exempt share of the qualifying-annuity ceiling, 57.5% x 9,430 in 2026, as the booklet prints it. It changes when the share rises (62.5% in 2027, 67% from 2028) and when the ceiling is re-indexed (from 2028); exempt severance grants reduce it (TXP-15)."
+        }
+      }
     }
   },
   "il_finance_file": "tax-pension-gemel-lekitzba.md",

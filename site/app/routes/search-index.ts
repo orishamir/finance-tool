@@ -1,7 +1,7 @@
 // The search index (architecture 3.5): built at build time over wrapper names, the regulator's fund names
 // and the glossary terms, and served as a static file the search sheet fetches once.
 import type { SearchEntry } from "../lib/search";
-import { companyPath, documentsPath, guidePath, rulesPath, trackBrowserPath, trackPath } from "../lib/site-paths";
+import { companyPath, documentsPath, guideFolds, guidePath, rulesPath, trackBrowserPath, trackPath } from "../lib/site-paths";
 
 /** Each page's own list of the terms its content ships, by page id. */
 type ShippedTerms = Readonly<Record<string, { termIds: readonly string[] } | undefined>>;
@@ -28,7 +28,10 @@ export async function loader() {
   const wrappers = loadProducts();
   const exposures = loadExposures();
   // a guide's row says which page it opens: "עמוד המדריך" under the page's own name, "עמוד המדריך על <name>" under another
-  const titles = new Map<string, string>([...wrappers.map((w) => [guidePath(w.id), w.names.he[0]!] as const), ["/guide/limited-bond-fund", limitedBondFund.title], ["/guide/mutual-funds", mutualFunds.title]]);
+  // a guide is titled as its page is: a beginner guide named for more than its record (D123) by that name; a product folded into another's
+  // guide (guideFolds) has no title of its own, and its names lead to that guide
+  const { beginnerContent } = await import("../content/guide");
+  const titles = new Map<string, string>([...wrappers.filter((w) => !guideFolds[w.id]).map((w) => [guidePath(w.id), beginnerContent(w.id)?.titles.name ?? w.names.he[0]!] as const), ["/guide/limited-bond-fund", limitedBondFund.title], ["/guide/mutual-funds", mutualFunds.title]]);
   for (const e of exposures) if (!titles.has(exposureHref(e.id))) titles.set(exposureHref(e.id), e.names.he[0]!);
   const guideRow = (name: string, href: string): SearchEntry => {
     const title = titles.get(href) ?? name;
@@ -43,7 +46,6 @@ export async function loader() {
   const { sectionTopicWords } = await import("../lib/search-aliases");
   const proseSections: Record<string, readonly { id: string; title: string }[]> = { "limited-bond-fund": limitedBondFund.sections, "mutual-funds": mutualFunds.sections };
   // a beginner guide (D122) has no section per topic: its detail is on the pages it links to
-  const { beginnerContent } = await import("../content/guide");
   for (const [href, title] of titles) {
     if (!href.startsWith("/guide/")) continue;
     const id = href.slice("/guide/".length);
@@ -63,7 +65,8 @@ export async function loader() {
   const { trackProductIds } = await import("../lib/track-browser");
   const { depositBrowser, trackBrowser } = await import("../copy");
   for (const id of trackProductIds) {
-    const name = gershayim(`${trackBrowser.guideLink.before}${titles.get(guidePath(id))}${trackBrowser.guideLink.after}`);
+    // the tracks of a product are named by its record, also where its guide is another's (guideFolds)
+    const name = gershayim(`${trackBrowser.guideLink.before}${wrappers.find((w) => w.id === id)?.names.he[0] ?? id}${trackBrowser.guideLink.after}`);
     entries.push({ kind: "compare", name, line: search.tracksLine, href: trackBrowserPath(id), norm: normalize(name), of: guidePath(id) });
   }
   entries.push({ kind: "compare", name: depositBrowser.search.names[0], line: depositBrowser.search.line, href: "/deposits", norm: normalize(depositBrowser.search.names[0]), of: "/guide/bank-deposit" });

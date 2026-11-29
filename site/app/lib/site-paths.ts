@@ -9,8 +9,14 @@
 /** What follows a path: the query string as given (with its `?`, or empty) and the hash. */
 const tail = (search: string, hash: string | undefined): string => `${search}${hash ? `#${hash}` : ""}`;
 
-/** A guide page, `/guide/<id>`: a product's id, or a guide of its own (`limited-bond-fund`, `mutual-funds`). */
-export const guidePath = (id: string, { hash }: { hash?: string } = {}): string => `/guide/${id}${tail("", hash)}`;
+/**
+ * Products whose guide became part of another product's (D123): the general pension fund is explained in the pension fund's guide. Such a
+ * product has no guide page of its own, and every link to its guide opens the guide it is part of; its other pages (companies, tracks) stay.
+ */
+export const guideFolds: Readonly<Record<string, string>> = { "pension-general": "pension-comprehensive" };
+
+/** A guide page, `/guide/<id>`: a product's id, or a guide of its own (`limited-bond-fund`, `mutual-funds`); a folded product's opens the guide it is part of. */
+export const guidePath = (id: string, { hash }: { hash?: string } = {}): string => `/guide/${guideFolds[id] ?? id}${tail("", hash)}`;
 
 /** An exposure's own page, `/exposure/<id>` (an exposure folded into a security's guide has none: `exposureHref` picks). */
 export const exposurePath = (id: string): string => `/exposure/${id}`;

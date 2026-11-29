@@ -8,6 +8,34 @@
     "insurance-cover"
   ],
   "likely_to_change": "no",
+  "figure_names_he": {
+    "orphan_age_limit": "הגיל שעד אליו ילד הוא יתום שזכאי לקצבת שאירים"
+  },
+  "figures": {
+    "orphan_age_limit": {
+      "value": 21,
+      "unit": "years",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/regulation-1075/he/regulation_h_2016-3-4-appendixb.pdf",
+        "title": "חוזר פנסיה 2016-3-4",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "locator": "נספח ב': תקנון של קרן פנסיה [שם קרן הפנסיה], מהדורת ינואר 2018, p.8, s.1, \"יתום\"",
+        "locator_he": "נספח ב': תקנון של קרן פנסיה [שם קרן הפנסיה], מהדורת ינואר 2018, עמוד 8, סעיף 1, \"יתום\"",
+        "page": 8
+      },
+      "checked": "2026-10-25",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "PEN-13"
+      ],
+      "state": "sourced",
+      "notes": "An orphan (יתום) is a child under 21, or a child with disabilities at any age (s.1). Every comprehensive fund writes its bylaws on this text (circular 2016-3-4, s.2(א))."
+    }
+  },
   "il_finance_file": "pension-and-gemel-lekitzba.md",
   "checked": "2026-10-25",
   "scope": "general",

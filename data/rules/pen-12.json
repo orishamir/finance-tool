@@ -8,6 +8,58 @@
     "insurance-cover"
   ],
   "likely_to_change": "no",
+  "figure_names_he": {
+    "min_disability_pct": "אובדן כושר העבודה המזערי לעמית נכה",
+    "min_disability_days": "התקופה הרצופה שמעליה עמית נחשב נכה (ימים)"
+  },
+  "figures": {
+    "min_disability_pct": {
+      "value": 25,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/regulation-1075/he/regulation_h_2016-3-4-appendixb.pdf",
+        "title": "חוזר פנסיה 2016-3-4",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "locator": "נספח ב': תקנון של קרן פנסיה [שם קרן הפנסיה], מהדורת ינואר 2018, p.8, s.1, \"נכה\"",
+        "locator_he": "נספח ב': תקנון של קרן פנסיה [שם קרן הפנסיה], מהדורת ינואר 2018, עמוד 8, סעיף 1, \"נכה\"",
+        "page": 8
+      },
+      "checked": "2026-10-25",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "PEN-12"
+      ],
+      "state": "sourced",
+      "notes": "A disabled member (נכה) is an insured member who lost at least 25% of the capacity to work, in their own job and in any other suitable job, for more than 90 consecutive days; full disability is at least 75% (s.1). Every comprehensive fund writes its bylaws on this text (circular 2016-3-4, s.2(א))."
+    },
+    "min_disability_days": {
+      "value": 90,
+      "unit": "days",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/regulation-1075/he/regulation_h_2016-3-4-appendixb.pdf",
+        "title": "חוזר פנסיה 2016-3-4",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "locator": "נספח ב': תקנון של קרן פנסיה [שם קרן הפנסיה], מהדורת ינואר 2018, p.8, s.1, \"נכה\"",
+        "locator_he": "נספח ב': תקנון של קרן פנסיה [שם קרן הפנסיה], מהדורת ינואר 2018, עמוד 8, סעיף 1, \"נכה\"",
+        "page": 8
+      },
+      "checked": "2026-10-25",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "PEN-12"
+      ],
+      "state": "sourced",
+      "notes": "The loss of capacity must last more than 90 consecutive days (s.1, \"נכה\"). Every comprehensive fund writes its bylaws on this text (circular 2016-3-4, s.2(א))."
+    }
+  },
   "il_finance_file": "pension-and-gemel-lekitzba.md",
   "checked": "2026-10-25",
   "scope": "general",
