@@ -1,6 +1,6 @@
 // Reads the IDs the validator cross-checks against: rule and open-question IDs from il-finance,
-// formula IDs from docs/method.md. Only headings and numbering are read; rules are not interpreted.
-import { readdirSync, readFileSync } from "node:fs";
+// formula IDs from docs/method.md, and the PDFs the document library filed. Only headings and numbering are read; rules are not interpreted.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** One `### <ID>` block of a rule base file, plus the file's `[ref]: url` definitions (data-schema §3.1 `sources`). */
@@ -143,4 +143,18 @@ export function urlInBlock(url: string, block: RuleBlock): boolean {
   if (!m) return false;
   const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`${escape(url.slice(0, m.index))}#page=\\d+${escape(url.slice(m.index + m[0].length))}`).test(text);
+}
+
+/** The page count of every filed PDF by its address, from the library's index; a document's newest row wins. */
+export function readFilePages(indexPath: string): Map<string, number> {
+  const pages = new Map<string, number>();
+  if (!existsSync(indexPath)) return pages;
+  for (const line of readFileSync(indexPath, "utf8").split("\n")) {
+    if (!line.trim()) continue;
+    const d = JSON.parse(line) as { url?: string; ext?: string; pages?: number; superseded_by?: string };
+    if (!d.url || d.ext !== ".pdf" || !d.pages) continue;
+    const key = d.url.replace(/#.*$/, "");
+    if (!d.superseded_by || !pages.has(key)) pages.set(key, d.pages);
+  }
+  return pages;
 }
