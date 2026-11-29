@@ -93,7 +93,7 @@ export function FactList({ items, className }: { items: readonly KeyFact[]; clas
 }
 
 /** One point of a `PointList`: its name, and the sentences under it. */
-export interface NamedPoint {
+interface NamedPoint {
   id: string;
   title: ReactNode;
   body: ReactNode;
