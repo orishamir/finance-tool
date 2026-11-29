@@ -100,33 +100,35 @@ function IndexMove({ kind, rows, start, today, onKind, onRow, onStart, onReset }
       <p className="text-sm text-muted-foreground max-w-measure">{copy.lead}</p>
       <SegmentedControl label={copy.kind.label} fit long options={[{ value: "shares", label: copy.kind.shares }, { value: "goods", label: copy.kind.goods }]} value={kind} onChange={onKind} />
       {/* one grid for the heads and every row, each row a subgrid of it, so each head stands over its own column whatever the figures'
-          widths; a field's cell is as wide as its box (w-min), so its error wraps under it instead of widening the column and squeezing the
-          name */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 gap-y-1.5">
-        <span className="text-xs text-muted-foreground">{copy.heads.name}</span>
-        <span className="text-xs text-muted-foreground">{copy.heads.weight}</span>
-        <span className="text-xs text-muted-foreground">{copy.heads.change}</span>
-        {rows.map((r, i) => {
-          const a = move.contributions[i] ?? 0;
-          return (
-            <div key={r.id} className="col-span-3 grid grid-cols-subgrid items-start gap-y-1.5 border-t border-border pt-2">
-              <TextField label={copy.fields.name} labelHidden dir="auto" value={r.name} onChange={(name) => onRow(r.id, { name })} className="min-w-0" />
-              <div className="w-min">
-                <NumberField label={`${copy.fields.weight} ${r.name}`} unit="pct" compact fit value={r.weight} start={null} isEntered={false} validate={weightCheck} onCommit={(weight) => onRow(r.id, { weight })} onReset={() => undefined} />
+          widths; a field's cell is as wide as its box (w-min), so its error wraps under it instead of widening the column. In a narrow card
+          the name and its head take their own line over the two boxes, which leave them no room beside them */}
+      <div className="@container">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 gap-y-1.5">
+          <span className="col-span-3 text-xs text-muted-foreground @sm:col-span-1">{copy.heads.name}</span>
+          <span className="col-start-2 text-xs text-muted-foreground">{copy.heads.weight}</span>
+          <span className="text-xs text-muted-foreground">{copy.heads.change}</span>
+          {rows.map((r, i) => {
+            const a = move.contributions[i] ?? 0;
+            return (
+              <div key={r.id} className="col-span-3 grid grid-cols-subgrid items-start gap-y-1.5 border-t border-border pt-2">
+                <TextField label={copy.fields.name} labelHidden dir="auto" value={r.name} onChange={(name) => onRow(r.id, { name })} className="col-span-3 min-w-0 @sm:col-span-1" />
+                <div className="col-start-2 w-min">
+                  <NumberField label={`${copy.fields.weight} ${r.name}`} unit="pct" compact fit value={r.weight} start={null} isEntered={false} validate={weightCheck} onCommit={(weight) => onRow(r.id, { weight })} onReset={() => undefined} />
+                </div>
+                <div className="w-min">
+                  <NumberField label={`${copy.fields.change} ${r.name}`} unit="pct" compact fit signed value={r.change} start={null} isEntered={false} validate={changeCheck} onCommit={(change) => onRow(r.id, { change })} onReset={() => undefined} />
+                </div>
+                <div className="col-span-3 flex min-h-6">
+                  {/* the bar's unit is hundredths of a percent, so a part that shows as "0.00%" draws no bar, and every other part draws one;
+                      its figure stands at the bar's outer end */}
+                  <DiffBar d={a * 100} unit={unit * 100}>
+                    <bdi dir="ltr">{partText(a)}</bdi>
+                  </DiffBar>
+                </div>
               </div>
-              <div className="w-min">
-                <NumberField label={`${copy.fields.change} ${r.name}`} unit="pct" compact fit signed value={r.change} start={null} isEntered={false} validate={changeCheck} onCommit={(change) => onRow(r.id, { change })} onReset={() => undefined} />
-              </div>
-              <div className="col-span-3 flex min-h-6">
-                {/* the bar's unit is hundredths of a percent, so a part that shows as "0.00%" draws no bar, and every other part draws one;
-                    its figure stands at the bar's outer end */}
-                <DiffBar d={a * 100} unit={unit * 100}>
-                  <bdi dir="ltr">{partText(a)}</bdi>
-                </DiffBar>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
       <div className="max-w-56">
         <NumberField label={copy.start} unit="index_points" value={start} start={START} isEntered={start !== START} validate={startCheck} onCommit={onStart} onReset={() => onStart(START)} />
