@@ -8,7 +8,7 @@ import { countryErrors, INDEX_COUNTRIES, otherShare, rowsKept, type CountryRow, 
 import { entered } from "../../lib/value";
 import type { CustomIndex } from "../../lib/invest";
 import { invest as copy } from "../../copy";
-import { indexSaveOf, reachOf, type IndexDraft } from "./index-form";
+import { indexHolds, indexSaveOf, reachOf, type IndexDraft } from "./index-form";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
@@ -33,6 +33,13 @@ describe("the country table", () => {
     expect(countryErrors(rows([[null, 10]]))).toEqual(["no-country"]);
     // a row being typed, with neither, is no error
     expect(countryErrors(rows([[null, null], ["uk", 30]]))).toEqual([]);
+  });
+
+  it("says what an index holds in short: its two biggest countries and how many more", () => {
+    expect(indexHolds(europe)).toBe("בריטניה, צרפת ועוד 4 מדינות");
+    expect(indexHolds({ countries: shares([["jp", 30], ["us", 60], ["ca", 10]]) })).toBe("ארה״ב, יפן ועוד מדינה אחת");
+    expect(indexHolds({ countries: shares([["us", 100]]) })).toBe("ארה״ב");
+    expect(indexHolds({})).toBeNull();
   });
 
   it("keeps a row with a country and a share above 0, each country once; the other countries are what is left of 100%, computed", () => {

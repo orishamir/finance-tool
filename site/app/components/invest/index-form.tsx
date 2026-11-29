@@ -251,7 +251,7 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
           </Step>
           <Step n={3} done={!!facts.countries?.length} title={<HeldMark words={c.steps.countries} mark={<HelpMark about={c.countriesWhere.about} text={c.countriesWhere.text} />} />} value={c.stepNotes.countries}>
             <div className="@container">
-              <div className="grid grid-cols-[minmax(0,1fr)_6.5rem_auto] items-center gap-x-3 gap-y-2 @md:grid-cols-[minmax(0,14rem)_6.5rem_minmax(0,1fr)_auto]">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 @md:grid-cols-[minmax(0,14rem)_auto_minmax(0,1fr)_auto]">
                 {rows.map((r) => {
                   const chosen = new Set(rows.filter((x) => x.key !== r.key && x.country !== null).map((x) => x.country));
                   const options = INDEX_COUNTRIES.filter((x) => !chosen.has(x)).map((x) => ({ id: x, name: names[x] }));
@@ -262,7 +262,7 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
                       <span className="min-w-0">
                         <InlineSelect label={c.country} all={c.countryPick} options={options} value={r.country} onChange={(v) => setRow(r.key, { country: isIndexCountry(v) ? v : null })} chip />
                       </span>
-                      <NumberField label={c.share(countryName)} unit="pct" value={r.share} isEntered={r.share !== null} validate={shareCheck} onCommit={(n) => setRow(r.key, { share: n })} onReset={() => setRow(r.key, { share: null })} optional compact />
+                      <NumberField label={c.share(countryName)} unit="pct" value={r.share} isEntered={r.share !== null} validate={shareCheck} onCommit={(n) => setRow(r.key, { share: n })} onReset={() => setRow(r.key, { share: null })} optional compact fit />
                       <span className="hidden @md:block text-xs text-caution-foreground min-w-0">{unread ? c.notResearched : null}</span>
                       <span className="flex items-center gap-1">
                         {unread && <span className="@md:hidden text-xs text-caution-foreground">{c.notResearched}</span>}
@@ -294,7 +294,8 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
           {actions("here")}
         </aside>
       </div>
-      <div className="@4xl/fund:hidden">
+      {/* `contents`: the bar's box is the panel's, so it sticks to the foot of what scrolls */}
+      <div className="contents @4xl/fund:hidden">
         <NeedBar status={words?.short ?? ""} listLabel={c.reach.short} list={<div className="flex flex-col gap-4">{side}</div>} action={<Button variant="primary" onClick={() => save(!index)}>{index ? c.save : c.saveAndFund}</Button>} />
       </div>
     </div>

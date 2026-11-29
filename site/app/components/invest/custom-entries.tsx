@@ -212,7 +212,7 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered, w.without.spread));
   // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
   // end said under it; part or none is left out
-  if (tax) out.push(item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax));
+  if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}) });
   // on an added index with its yield and countries, the share in countries not read, wherever the tax is counted on the rest
   const unread = index.custom && indexLacks(index.custom) === null ? unreadShare(index.custom) : null;
   const counted = tax === null || (DIVIDEND_TAX_COUNTS[tax] !== "not-counted" && DIVIDEND_TAX_COUNTS[tax] !== "fill");
@@ -245,8 +245,8 @@ function FeeHint({ country }: { country: CountryAnswer }) {
 /** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */
 const DIVIDEND_TAX_STATE = { counted: "done", reading: "stand-in", range: "range", part: "left-out", fill: "fill", "not-counted": "left-out" } as const satisfies Record<(typeof DIVIDEND_TAX_COUNTS)[DividendTaxLabelId], NeedState>;
 
-/** A checklist item, with the words the status names it by where a price leaves it out (`without`). */
-type Need = NeedItem & { without?: string };
+/** A checklist item, with the words the status names it by where a price leaves it out (`without`), and in a phone's bar where it is to fill (`short`). */
+type Need = NeedItem & { without?: string; short?: string };
 
 /** What a price without the items left out, or still to fill, leaves out, in the checklist's order, for the status's words. */
 const withoutOf = (needs: readonly Need[]): string[] => needs.flatMap((x) => ((x.state === "left-out" || x.state === "fill") && x.without ? [x.without] : []));
@@ -286,7 +286,7 @@ export function statusWords(status: PanelStatus, without: readonly string[], nee
     case "missing":
       return { full: c.status.missing, short: c.statusShort.missing };
     case "left-out":
-      return { full: c.status.leftOut(c.listWords([...without])), short: needs.some((x) => x.state === "fill") ? c.statusShort.fill : needs.some((x) => x.id === "dividendTax" && x.state === "left-out") ? c.statusShort.dividendTax : c.statusShort.notEntered };
+      return { full: c.status.leftOut(c.listWords([...without])), short: needs.find((x) => x.state === "fill")?.short ?? (needs.some((x) => x.id === "dividendTax" && x.state === "left-out") ? c.statusShort.dividendTax : c.statusShort.notEntered) };
     default:
       return assertNever(status);
   }
@@ -349,7 +349,8 @@ function FundPanel({ headId, index, fund, start, others, writable, onSave, onCan
           {actions("here")}
         </aside>
       </div>
-      <div className="@4xl/fund:hidden">
+      {/* `contents`: the bar's box is the panel's, so it sticks to the foot of what scrolls */}
+      <div className="contents @4xl/fund:hidden">
         <NeedBar status={words.short} listLabel={c.needs.title} list={<div className="flex flex-col gap-4">{side}</div>} action={<Button variant="primary" onClick={() => save(false)}>{c.save}</Button>} />
       </div>
     </div>

@@ -4716,7 +4716,7 @@ export const invest = {
      */
     indexLine: {
       head: "המדד",
-      holds: (names: string[], more: number) => (more > 0 ? `${names.join(", ")} ועוד ${more}` : names.join(", ")),
+      holds: (names: string[], more: number) => (more === 0 ? names.join(", ") : `${names.join(", ")} ועוד ${more === 1 ? "מדינה אחת" : `${more} מדינות`}`),
       noCountries: "בלי מדינות",
       lacks: { yield: "חסרה תשואת הדיבידנד", countries: "חסרות המדינות", both: "חסרות התשואה והמדינות" },
       edit: "עריכת המדד",
@@ -4825,8 +4825,13 @@ export const invest = {
     },
     /** The status over the buttons, and its short form in a phone's bar. */
     status: { leftOut: (what: string) => `אפשר לחשב את הקרן, בלי ${what}.`, missing: "הקרן תופיע בלי מחיר עד שיושלם מה שחסר." },
-    /** In a phone's bar: what the index lacks where it does, the dividend tax where it is left out, else that what was not entered is. */
-    statusShort: { dividendTax: "אפשר לחשב · בלי מס הדיבידנד שבקרן", notEntered: "אפשר לחשב · בלי מה שלא הוזן", missing: "תופיע בלי מחיר", fill: "אפשר לחשב · חסרים פרטי המדד" },
+    /** In a phone's bar: what the index lacks where it does (by the label of the tax inside the fund), the dividend tax where it is left out, else that what was not entered is. */
+    statusShort: {
+      dividendTax: "אפשר לחשב · בלי מס הדיבידנד שבקרן",
+      notEntered: "אפשר לחשב · בלי מה שלא הוזן",
+      missing: "תופיע בלי מחיר",
+      fill: { "tax-fund-dividend-need-yield": "אפשר לחשב · חסרה תשואת המדד", "tax-fund-dividend-need-countries": "אפשר לחשב · חסרות המדינות במדד", "tax-fund-dividend-need-index": "אפשר לחשב · חסרים פרטי המדד" } as Record<string, string>,
+    },
     /** A fee of a typed fund left empty, where its figure would stand. */
     notTyped: "לא הוזן",
     /** The doubt of what a typed fund bought abroad leaves at an account, where its exchange is not known (F-65): the site's cautious reading the page adds as a label (invest.ts `EXCHANGE_READING`, `labelsOf`), which value.ts `readingDoubtOf` turns into this doubt. */

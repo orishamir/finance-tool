@@ -479,7 +479,7 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(item).toMatchObject({ state: "fill", note: copy.customEntries.needs.dividendTax["tax-fund-dividend-need-yield"] });
     expect(s.status).toBe("left-out");
     expect(s.without).toContain(copy.customEntries.needs.without.dividendTax);
-    expect(statusWords(s.status, s.without, s.needs).short).toBe(copy.customEntries.statusShort.fill);
+    expect(statusWords(s.status, s.without, s.needs).short).toBe(copy.customEntries.statusShort.fill["tax-fund-dividend-need-yield"]);
     // its row's label says what is missing, not that the tax is left out
     expect(s.labels.find((l) => l.id.startsWith("tax-fund-dividend"))).toMatchObject({ id: "tax-fund-dividend-need-yield", tone: "caution" });
   });
