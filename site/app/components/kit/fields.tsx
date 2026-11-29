@@ -89,6 +89,17 @@ export function readFieldText(text: string, { whole, kind, optional, validate }:
   return message ? { kind: "wrong", message } : { kind: "number", n };
 }
 
+/**
+ * The number in a box with its sign turned (a signed field's ±), checked by the field's own check: the number, the text the box then holds,
+ * and what is wrong with it, or null where it is right. Null where the box holds no number, or zero.
+ */
+export function flippedText(text: string, rules: FieldRules): { n: number; text: string; message: ReactNode | null } | null {
+  const r = readFieldText(text, rules);
+  if (r.kind !== "number" || r.n === 0) return null;
+  const n = -r.n;
+  return { n, text: formatTyped(n), message: rules.validate(n) };
+}
+
 /** How a field writes its start value in its reset: "10", "12,000 ₪", "4.5%", as the field shows it. */
 export function startText(n: number, unit: string): string {
   if (/^nis/.test(unit)) return fmt.nis(n);
@@ -228,6 +239,21 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { u
     else if (r.kind === "number") onCommit(r.n);
     return t;
   }
+  /**
+   * Turns the sign of the number in the box (`SignButton`), read by the field's rules as a typed one is: a right result is committed, and a
+   * wrong one stays in the box with its error shown at once, as a wrong text left there does. Nothing happens at zero or with no number.
+   */
+  function flipSign() {
+    const f = flippedText(text, rules);
+    if (!f) return;
+    if (f.message === null) {
+      setDraft(null);
+      onCommit(f.n);
+    } else {
+      setDraft({ text: f.text, base: value });
+      errorRest.rest();
+    }
+  }
   const box = (
     <div className={cx("field-box", unitShown && SIGN.test(unitWord(unit)) && "field-box-sign", compact && "field-box-compact", compact && fit && "field-box-fit", shownError ? "field-box-error" : false, disabled && "opacity-60")}>
       <input
@@ -280,16 +306,16 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { u
       {unitShown && <span className="field-unit">{unitWord(unit)}</span>}
     </div>
   );
-  return { ids, box, shownError };
+  return { ids, box, shownError, flipSign };
 }
 
 /**
- * The ± beside a number field that may be below zero: a tap turns the value's sign, so a phone, whose number pad has no minus, can enter a
- * fall. Nothing happens at zero or with no value. Its target is the site's touch size.
+ * The ± beside a number field that may be below zero: a tap turns the sign of the number in the box (`flipSign`), so a phone, whose number
+ * pad has no minus, can enter a fall. Its target is the site's touch size.
  */
-function SignButton({ value, onCommit }: { value: number | null; onCommit: (n: number) => void }) {
+function SignButton({ onFlip }: { onFlip: () => void }) {
   return (
-    <button type="button" onClick={() => (value !== null && value !== 0 ? onCommit(-value) : undefined)} aria-label={buttons.flipSign} className="min-w-target min-h-target shrink-0 inline-flex items-center justify-center rounded-md text-lg text-muted-foreground hover:text-foreground">
+    <button type="button" onClick={onFlip} aria-label={buttons.flipSign} className="min-w-target min-h-target shrink-0 inline-flex items-center justify-center rounded-md text-lg text-muted-foreground hover:text-foreground">
       ±
     </button>
   );
@@ -298,13 +324,13 @@ function SignButton({ value, onCommit }: { value: number | null; onCommit: (n: n
 /** A box for one typed number, with its unit, hint and error, and the reset on its label line. The default for any number the reader may change. */
 export function NumberField(props: FieldProps) {
   const { label, hint, note, mark, compact, onReset, start, unit } = props;
-  const { ids, box: own, shownError } = useNumberEntry(props);
+  const { ids, box: own, shownError, flipSign } = useNumberEntry(props);
   // a number that may be below zero carries its ± beside the box, on one line with it
   const box =
     props.signed && !props.disabled ? (
       <div className="flex items-center gap-1">
         {own}
-        <SignButton value={props.value} onCommit={props.onCommit} />
+        <SignButton onFlip={flipSign} />
       </div>
     ) : (
       own

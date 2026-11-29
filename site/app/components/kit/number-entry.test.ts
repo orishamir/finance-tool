@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { fmt, groupTyped } from "../../lib/format";
 import { values as copy } from "../../copy";
-import { ageCheck, amountCheck, fieldRules, nonNegativeCheck, percentCheck, readFieldText, yearsCheck } from "./fields";
+import { ageCheck, amountCheck, fieldRules, flippedText, nonNegativeCheck, percentCheck, readFieldText, yearsCheck } from "./fields";
 
 /** The box's text after each step of `steps`, typed one after another from an empty box. */
 const typing = (steps: string[]): string => steps.reduce((before, raw) => groupTyped(raw, before), "");
@@ -96,5 +96,22 @@ describe("a chart's scale mark from a billion", () => {
   it("is in billions, the word a figure's short form uses, not thousands of millions", () => {
     expect(fmt.compactNis(93_500_000_000)).toBe("93.5 מיליארד ₪");
     expect(fmt.compactNis(200_000_000)).toBe("200 מיליון ₪");
+  });
+});
+
+describe("a signed field's ± (the sign turned)", () => {
+  const change = fieldRules({ unit: "pct", validate: percentCheck({ min: -100, max: 1000 }) });
+  it("is committed where the turned number passes the field's check", () => {
+    expect(flippedText("-2", change)).toEqual({ n: 2, text: "2", message: null });
+    expect(flippedText("5", change)).toEqual({ n: -5, text: "-5", message: null });
+  });
+  it("is refused with the field's own error where the turned number is out of its range: 500% may rise, never fall", () => {
+    expect(flippedText("500", change)).toEqual({ n: -500, text: "-500", message: percentCheck({ min: -100, max: 1000 })(-500) });
+    expect(flippedText("500", change)?.message).toBe(`הזינו אחוז בין ${fmt.number(-100)} ל־${fmt.number(1000)}.`);
+  });
+  it("does nothing at zero, with no number, or with a wrong text", () => {
+    expect(flippedText("0", change)).toBeNull();
+    expect(flippedText("", change)).toBeNull();
+    expect(flippedText("abc", change)).toBeNull();
   });
 });
