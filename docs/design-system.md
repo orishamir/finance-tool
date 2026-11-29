@@ -938,6 +938,8 @@ in the kit fits is added to the kit.
   frame.
 - `ProseList`: points inside a guide's body text, after a sentence that leads into them.
 - `FactList`: the few facts a beginner guide holds (D122), each a bold first sentence and one or two plain ones.
+- `PointList`: points inside a guide's explanation that each need a name, title and sentences in a card, one under the other at any
+  width; `steps` numbers moments in order (when tax is paid). Not for the facts after the chart (`FactList`) or a page that builds something in order (`Step`).
 - `NoteList`: the notes under a visual, one point each; never one long sentence.
 - `DidYouKnow`: "הידעת?", short sourced facts from P-09 `facts`, where the data check holds each sentence to one general rule with a
   primary source and no typed digit.
