@@ -917,7 +917,7 @@ function ViewCatchState({ today }: { today: string }) {
 /** The gallery's page carries no rule records and no glossary rows: the demos of a rule's title (a titled chip, a title row, the words a
  *  rule states) get one sample record of their own, and one sample term to stand beside them. */
 function SampleRules({ today, children }: { today: string; children: ReactNode }) {
-  const rules = { "TXS-05": { id: "TXS-05", title: "Capital gains tax withheld at source", title_he: "ניכוי מס רווח הון במקור", scope: "general", strength: "primary", dimensions: [], figures: {} } };
+  const rules = { "TXS-05": { id: "TXS-05", title: "Capital gains tax withheld at source", title_he: "ניכוי מס רווח הון במקור", scope: "general", strength: "primary", dimensions: [], figures: {}, checked: today } };
   const r = g.sample.ruled;
   const terms = { [r.besideTerm]: { he: r.besideTerm, explanation: r.termExplanation, variants: [], ruleIds: [], source: null, where: [], wrapperIds: [], exposureIds: [], guideIds: [] } };
   return <ProvenanceProvider data={{ rules: rules as never, terms, dimensions: {}, today }}>{children}</ProvenanceProvider>;
