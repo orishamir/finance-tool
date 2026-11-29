@@ -10,7 +10,7 @@ import type { SignatureData } from "../../lib/guide-signature";
 import type { Bundle, Timeline as TimelineRun } from "../../lib/engine";
 import { ruleFigure, type SiteValue } from "../../lib/value";
 import type { ProvenanceData } from "../provenance";
-import { FactList, gershayim, LinkCards, Section, type LinkCardItem } from "../kit";
+import { FactList, gershayim, LinkCards, Section, type KeyFact, type LinkCardItem } from "../kit";
 import { PageShell } from "../shell";
 import { hasSignatureVisual, SignatureCard } from "../guide-signature";
 import { Timeline, type TimelineProps } from "../timeline/Timeline";
@@ -45,17 +45,22 @@ export function BeginnerGuide({ content, data, provenance }: { content: Beginner
 }
 
 /**
- * The page inside the site's frame: it reads the rule records the page ships, for the figures its words show. A figure they do not hold
- * (a rule not shipped, a figure renamed or not in force today) throws, so the pre-render fails rather than print a sentence with a gap.
+ * A figure of a rule record the page ships, read on `today`. A figure they do not hold (a rule not shipped, a figure renamed or not in force
+ * today) throws, so the pre-render fails rather than print a sentence with a gap: a beginner page has no line that stands in for one.
  */
-export function BeginnerGuideBody({ content, data, rules }: { content: BeginnerGuideContent; data: BeginnerGuideData; rules: ProvenanceData["rules"] }) {
-  const figure = (ruleId: string, name: string): SiteValue => {
+export function strictFigure(rules: ProvenanceData["rules"], today: string, page: string): (ruleId: string, name: string) => SiteValue {
+  return (ruleId, name) => {
     const r = rules[ruleId];
-    if (!r) throw new Error(`guide ${data.id}: its words read ${ruleId}:${name}, but the page ships no record of ${ruleId}`);
-    const v = ruleFigure(r, name, data.today);
-    if (!v) throw new Error(`guide ${data.id}: its words read ${ruleId}:${name}, which the record of ${ruleId} does not hold on ${data.today}`);
+    if (!r) throw new Error(`guide ${page}: its words read ${ruleId}:${name}, but the page ships no record of ${ruleId}`);
+    const v = ruleFigure(r, name, today);
+    if (!v) throw new Error(`guide ${page}: its words read ${ruleId}:${name}, which the record of ${ruleId} does not hold on ${today}`);
     return v;
   };
+}
+
+/** The page inside the site's frame: it reads the rule records the page ships, for the figures its words show (`strictFigure`). */
+export function BeginnerGuideBody({ content, data, rules }: { content: BeginnerGuideContent; data: BeginnerGuideData; rules: ProvenanceData["rules"] }) {
+  const figure = strictFigure(rules, data.today, data.id);
   const exposure = (id: string): string => {
     const e = data.exposures.find((x) => x.id === id);
     if (!e) throw new Error(`guide ${data.id}: its words link the exposure ${id}, which the page does not ship (the content's exposureIds)`);
@@ -67,35 +72,55 @@ export function BeginnerGuideBody({ content, data, rules }: { content: BeginnerG
     return to ? [{ id: c.to, to, title: c.title, line: c.line }] : [];
   });
   const abroad = data.abroad && content.didYouKnow?.abroad ? <GuideAbroad view={data.abroad} words={content.didYouKnow.abroad} cp={cp} /> : null;
+  const chart = hasSignatureVisual(data.id, data.signature) ? (
+    <SignatureCard id={data.id} data={data.signature} today={data.today} />
+  ) : data.timeline ? (
+    <Timeline variant="narrow" bundle={data.timeline.bundle} initial={data.timeline.initial} wrapperName={data.name} ageMarker={{ ruleId: "TXG-04", figure: "age" }} lock={data.timeline.lock} cash={data.timeline.cash} lumpSum={data.timeline.lumpSum ? { note: null } : null} />
+  ) : null;
+  return <BeginnerFrame title={data.name} lede={data.lede} explainTitle={content.titles.explain} explain={content.explain(cp)} chart={chart} facts={content.facts({ ...cp, reportedFee: data.reportedFee })} cards={cards} related={data.related} didYouKnow={abroad} />;
+}
+
+/**
+ * The beginner shape (D122), whatever stands behind the guide: the header, the explanation beside its one chart, the few facts that matter,
+ * the pages that go deeper with the related guides, and "הידעת?". A product's guide and an idea guide each fill it from their own data.
+ */
+export function BeginnerFrame({ title, lede, explainTitle, explain, chart, facts, cards, related, didYouKnow }: {
+  title: string;
+  lede: string | null;
+  explainTitle: string;
+  explain: ReactNode;
+  /** The guide's one chart, in its card; null where it has none. */
+  chart: ReactNode;
+  facts: KeyFact[];
+  cards: readonly LinkCardItem[];
+  related: { href: string; label: string }[];
+  didYouKnow: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-section">
-      <GuideHeader title={gershayim(data.name)} lede={data.lede && gershayim(data.lede)} />
+      <GuideHeader title={gershayim(title)} lede={lede && gershayim(lede)} />
       <div className="grid grid-cols-1 gap-section lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 lg:items-start">
-        <Section id="what" title={content.titles.explain}>
-          <div className="flex flex-col gap-4 max-w-measure">{content.explain(cp)}</div>
+        <Section id="what" title={explainTitle}>
+          <div className="flex flex-col gap-4 max-w-measure">{explain}</div>
         </Section>
-        {hasSignatureVisual(data.id, data.signature) ? (
+        {chart && (
           <div id="numbers" className="anchor-target min-w-0">
-            <SignatureCard id={data.id} data={data.signature} today={data.today} />
+            {chart}
           </div>
-        ) : data.timeline ? (
-          <div id="numbers" className="anchor-target min-w-0">
-            <Timeline variant="narrow" bundle={data.timeline.bundle} initial={data.timeline.initial} wrapperName={data.name} ageMarker={{ ruleId: "TXG-04", figure: "age" }} lock={data.timeline.lock} cash={data.timeline.cash} lumpSum={data.timeline.lumpSum ? { note: null } : null} />
-          </div>
-        ) : null}
+        )}
       </div>
       <Section id="facts" title={copy.facts}>
-        <FactList items={content.facts({ ...cp, reportedFee: data.reportedFee })} />
+        <FactList items={facts} />
       </Section>
-      {(cards.length > 0 || data.related.length > 0) && (
+      {(cards.length > 0 || related.length > 0) && (
         <Section id="deeper" title={copy.deeper}>
           {cards.length > 0 && <LinkCards items={cards} />}
-          {data.related.length > 0 && <Related items={data.related} />}
+          {related.length > 0 && <Related items={related} />}
         </Section>
       )}
-      {abroad && (
+      {didYouKnow && (
         <Section id="did-you-know" title={copy.didYouKnow}>
-          {abroad}
+          {didYouKnow}
         </Section>
       )}
     </div>
