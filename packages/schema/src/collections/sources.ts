@@ -21,6 +21,8 @@ export const documentRow = z.strictObject({
   match: z.array(z.string().min(1)).min(1),
   title_he: z.string().min(1),
   publisher_he: z.string().min(1),
+  /** Optional: the publisher's English name, for a document on a shared portal (gov.il) whose host names no publisher. */
+  publisher: z.string().min(1).optional(),
   kind: sourceKind,
   official_url: z.string().min(1).nullable(),
   /**

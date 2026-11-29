@@ -63,6 +63,15 @@ describe("extract-sources: fixture Source lines", () => {
     expect(other.kind).toBe("regulation");
   });
 
+  it("a documents row's English publisher names a document on a shared portal, where the host names none (portal-publisher, 2026-11-29)", () => {
+    const documents = [{ id: "bylaw", match: ["תקנון תקני"], title_he: "תקנון תקני", publisher_he: "רשות שוק ההון, ביטוח וחיסכון", publisher: "Capital Market Authority", kind: "official_pdf" as const, official_url: null }];
+    const publishers = { "gov.il": { publisher: "gov.il", publisher_he: "אתר הממשלה (gov.il)", kind: "official_pdf" as const } };
+    const at = (title: string) => extractFromLine(`[${title}](https://www.gov.il/BlobFolder/x/he/y.pdf) · checked 2026-11-29 · primary`, ctx({ documents, publishers })).sources[0];
+    expect(at("תקנון תקני לקופת גמל להשקעה")?.publisher).toBe("Capital Market Authority");
+    // a link no row names keeps the host's own name, which the data check then flags
+    expect(at("מסמך אחר")?.publisher).toBe("gov.il");
+  });
+
   it("an amendment keeps its own title: a documents row names the document it amends, not the amendment's booklet (2026-11-12)", () => {
     const documents = [
       { id: "regs-2005", match: ["ניכוי מריבית, מדיבידנד ומרווחים מסוימים"], title_he: "תקנות מס הכנסה (ניכוי מריבית, מדיבידנד ומרווחים מסוימים), התשס״ו-2005", publisher_he: "שר האוצר", kind: "regulation" as const, official_url: null },
