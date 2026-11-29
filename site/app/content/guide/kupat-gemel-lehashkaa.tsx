@@ -159,7 +159,7 @@ export const content: BeginnerGuideContent = {
     { to: "tracks", title: "המסלולים של קופת גמל להשקעה", line: "כל המסלולים בכל החברות, ומה כל אחד גבה" },
     { to: "companies", title: "החברות", line: "מי מציע קופת גמל להשקעה, ובאילו תנאים" },
     { to: "fees", title: "העמלות בעסקה שלכם", line: "כמה דמי הניהול עולים לכם לאורך השנים" },
-    { to: "rules", title: "כל החוקים של קופת גמל להשקעה", line: "משיכה, מעבר בין קופות, קצבה מגיל 60, עם המקור של כל כלל" },
+    { to: "rules", title: "כל החוקים של קופת גמל להשקעה", line: "משיכה, מעבר בין קופות, קצבה, עם המקור של כל כלל" },
   ],
   // the record's transfer route, the self-directed provident fund, which leaves the guide list (D123) and is reached from here, and the study fund
   relatedIds: ["keren-hishtalmut", "provident-for-annuity", "ira-provident"],
