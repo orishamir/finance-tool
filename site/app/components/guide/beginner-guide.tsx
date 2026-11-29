@@ -30,6 +30,8 @@ export interface BeginnerGuideData {
   /** The address of each deeper page the product has. */
   deeper: Partial<Record<DeeperPage, string>>;
   related: { href: string; label: string }[];
+  /** The exposure pages the explanation links (the content's `exposureIds`), each with its address. */
+  exposures: { id: string; href: string }[];
   abroad: AbroadView | null;
   today: string;
 }
@@ -54,7 +56,12 @@ export function BeginnerGuideBody({ content, data, rules }: { content: BeginnerG
     if (!v) throw new Error(`guide ${data.id}: its words read ${ruleId}:${name}, which the record of ${ruleId} does not hold on ${data.today}`);
     return v;
   };
-  const cp = { figure };
+  const exposure = (id: string): string => {
+    const e = data.exposures.find((x) => x.id === id);
+    if (!e) throw new Error(`guide ${data.id}: its words link the exposure ${id}, which the page does not ship (the content's exposureIds)`);
+    return e.href;
+  };
+  const cp = { figure, exposure };
   const cards: LinkCardItem[] = content.deeper.flatMap((c) => {
     const to = data.deeper[c.to];
     return to ? [{ id: c.to, to, title: c.title, line: c.line }] : [];

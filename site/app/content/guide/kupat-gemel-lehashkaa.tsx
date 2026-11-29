@@ -5,7 +5,7 @@ import type { BeginnerGuideContent } from "./types";
 import type { SiteValue } from "../../lib/value";
 import { beginnerGuide } from "../../copy";
 import { Num, Ruled, Term } from "../../components/provenance";
-import { PointList } from "../../components/kit";
+import { PointList, TextLink } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
 import { feeYear } from "../../lib/value";
 import { AbroadAmount, AbroadFigure, AbroadPeriod, AbroadSaid, AbroadYears } from "./abroad-parts";
@@ -21,7 +21,7 @@ const yearOf = (v: SiteValue, what: string): number => {
 export const content: BeginnerGuideContent = {
   kind: "beginner",
   titles: beginnerGuide.pages["kupat-gemel-lehashkaa"],
-  explain: ({ figure }) => {
+  explain: ({ figure, exposure }) => {
     const ceiling = figure("KGL-03", "ceiling");
     const age = figure("PEN-26", "early_retirement_age");
     return (
@@ -55,7 +55,7 @@ export const content: BeginnerGuideContent = {
         </GuidePart>
         <GuidePart title="במה הכסף מושקע">
           <p>
-            קופת גמל להשקעה היא לא השקעה בפני עצמה. היא קובעת את הכללים: כמה מפקידים, מתי מושכים ואיך ממוסים. במה הכסף מושקע, את זה קובע המסלול שאתם בוחרים, <Ruled id="KGL-12" prefix="ו">בתוכו החברה משקיעה לפי מדיניות המסלול</Ruled>. כל חברה מציעה מסלולים משלה, למשל מסלול שעוקב אחרי <Term id="מדד מניות">מדד מניות</Term> כמו <Term id="S&P 500">S&amp;P 500</Term>, מסלול של <Term id="איגרות חוב ממשלתיות">איגרות חוב ממשלתיות</Term>, או <Term id="מסלול כללי">מסלול כללי</Term>, <Ruled id="CAT-23">שבו החברה מחליטה על התמהיל</Ruled>. מי שלא בוחר, <Ruled id="KGL-11">מושקע</Ruled> <Term prefix="ב" id="מסלול ברירת מחדל">מסלול ברירת המחדל</Term> של הקופה.
+            קופת גמל להשקעה היא לא השקעה בפני עצמה. היא קובעת את הכללים: כמה מפקידים, מתי מושכים ואיך ממוסים. במה הכסף מושקע, את זה קובע המסלול שאתם בוחרים, <Ruled id="KGL-12" prefix="ו">בתוכו החברה משקיעה לפי מדיניות המסלול</Ruled>. כל חברה מציעה מסלולים משלה, למשל מסלול שעוקב אחרי <Term id="מדד מניות">מדד מניות</Term> כמו <Term id="S&P 500">S&amp;P 500</Term>, מסלול של <Term id="איגרות חוב ממשלתיות">איגרות חוב ממשלתיות</Term>, או <TextLink to={exposure("general-track")}>מסלול כללי</TextLink>, <Ruled id="CAT-23">שבו החברה מחליטה על התמהיל</Ruled>. מי שלא בוחר, <Ruled id="KGL-11">מושקע</Ruled> <Term prefix="ב" id="מסלול ברירת מחדל">מסלול ברירת המחדל</Term> של הקופה.
           </p>
           <p>
             המסלולים נבדלים בסיכון. <Ruled id="MKT-02">מחקר שבדק מדינות רבות לאורך עשרות שנים מצא שמניות עולות ויורדות משנה לשנה הרבה יותר מאיגרות חוב ממשלתיות</Ruled>. אין מסלול אחד שנכון לכולם. הבחירה תלויה בכם: מתי תצטרכו את הכסף, וכמה ירידה בדרך תוכלו לראות בלי למשוך. <Ruled id="MKT-03">מי שיצטרך את הכסף בקרוב עלול לפגוש ירידה בדיוק כשהוא מושך. מחקר על מניות במדינות רבות מצא שככל שמחזיקים זמן רב יותר, הסיכוי לסיים מתחת לנקודת ההתחלה, אחרי עליית המחירים, קטן יותר, אבל לא נעלם</Ruled>. הבחירה גם לא סופית: <Ruled id={["KGL-13", "TXK-04"]}>אפשר לעבור ממסלול למסלול, בלי מס</Ruled>.
@@ -163,7 +163,9 @@ export const content: BeginnerGuideContent = {
   ],
   // the record's transfer route, the self-directed provident fund, which leaves the guide list (D123) and is reached from here, and the study fund
   relatedIds: ["keren-hishtalmut", "provident-for-annuity", "ira-provident"],
-  termIds: ["חברה מנהלת", "קופת גמל", "מסלול השקעה", "מדד המחירים לצרכן", "איגרת חוב", "עמלה", "משיכה", "מדד מניות", "S&P 500", "איגרות חוב ממשלתיות", "מסלול כללי", "מסלול ברירת מחדל", "הרווח הריאלי", "דוח שנתי", "החזר מס", "קצבה", "קופת גמל לקצבה", "רשות שוק ההון ביטוח וחיסכון", "דמי ניהול", "תשואה", "אינפלציה", "דמי ניהול מהפקדה", "חשבון ניירות ערך", "שכר נאמן", "העברת כספים בין מסלולי השקעה"],
+  // the general track's own page, which leaves the guide list and stays linked from the guides it belongs to (D123)
+  exposureIds: ["general-track"],
+  termIds: ["חברה מנהלת", "קופת גמל", "מסלול השקעה", "מדד המחירים לצרכן", "איגרת חוב", "עמלה", "משיכה", "מדד מניות", "S&P 500", "איגרות חוב ממשלתיות", "מסלול ברירת מחדל", "הרווח הריאלי", "דוח שנתי", "החזר מס", "קצבה", "קופת גמל לקצבה", "רשות שוק ההון ביטוח וחיסכון", "דמי ניהול", "תשואה", "אינפלציה", "דמי ניהול מהפקדה", "חשבון ניירות ערך", "שכר נאמן", "העברת כספים בין מסלולי השקעה"],
   didYouKnow: {
     // how the same kind of saving works in four other countries (D114); every fact is read on that country's own pages, data/abroad/
     abroad: {

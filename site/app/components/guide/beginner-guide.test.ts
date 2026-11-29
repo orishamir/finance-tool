@@ -123,6 +123,12 @@ describe("the investment provident fund's beginner guide", async () => {
     for (const href of [trackBrowserPath(id), "/companies", dealPagePath({ wrapper: id }), rulesPath({ product: id }), "/guide/keren-hishtalmut", "/guide/provident-for-annuity", "/guide/ira-provident"]) expect(html, href).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
   });
 
+  it("links the general track's page from the words that name it, so the page stays linked from the guides it belongs to (D123)", () => {
+    expect(data.exposures.map((e) => e.href)).toEqual(["/exposure/general-track"]);
+    expect(html).toMatch(/<a [^>]*href="\/exposure\/general-track"[^>]*>מסלול כללי<\/a>/);
+    expect(() => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data: { ...data, exposures: [] }, rules: data.rules })))))).toThrow(/general-track/);
+  });
+
   it("fails rather than print a sentence with a gap where the deposit ceiling its words read is missing", () => {
     const { "KGL-03": _kgl03, ...withoutCeiling } = data.rules;
     expect(() => page(withoutCeiling)).toThrow(/KGL-03/);

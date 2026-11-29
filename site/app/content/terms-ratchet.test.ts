@@ -337,7 +337,7 @@ describe("no page names a financial term that has no row", () => {
 // What counts: the page's prose in the order the page shows it (a guide's what, use, who, money in and out, tax, risks; an exposure
 // page's card, what, holdNote, risks; a page of its own layout in file order); a row's name, its FORMS, and a variant that is a phrase or an
 // abbreviation (a one-word variant such as חיסכון or כללי is everyday Hebrew far more often than the row). A <Term> of the row is a mark,
-// and so is a <Link> whose words are the row's (it leads to the row's own page). A string the reader sees (a callout's title, a table's
+// and so is a <Link> or a <TextLink> whose words are the row's (it leads to the row's own page). A string the reader sees (a callout's title, a table's
 // head or cell, a row's value, words in quotes inside the prose) counts like any other text: every such prop takes a ReactNode, so the
 // mark goes there. Only strings that name things are left out (id, key, prefix, className, figure and rule ids, imports). The lede under
 // a page's title is the page's own one-line definition (copy.ts or the term's row) and carries no marks. Strings are read too (a
@@ -433,7 +433,7 @@ const usesOf = (src: string, rowOf: ReadonlyMap<string, string>, otherSense: rea
     for (const id of termIdsIn(m)) uses.push({ at, row: id, marked: true });
     return blankOut(m);
   });
-  s = s.replace(/<Link\b[^>]*>([^<{]*)<\/Link>/g, (m, inner: string, at: number) => {
+  s = s.replace(/<(Link|TextLink)\b[^>]*>([^<{]*)<\/\1>/g, (m, _tag: string, inner: string, at: number) => {
     const t = norm(entities(inner));
     const row = rowOf.get(t) ?? rowOf.get(t.replace(/^[והבלמשכ]{1,4}/, ""));
     if (row) uses.push({ at, row, marked: true });

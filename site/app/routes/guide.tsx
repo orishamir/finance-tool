@@ -53,7 +53,9 @@ export async function loader({ params }: Route.LoaderArgs) {
       !hasSignatureVisual(params.id, data.signature) && data.bundle && data.initial
         ? { bundle: data.bundle, initial: data.initial, lock: { years: (exit.years as SiteValue | undefined) ?? null, age: exit.kind === "at_age" ? ((exit.age as SiteValue | undefined) ?? null) : null }, cash: rateRange ? { id: params.id, rateRange, common: null } : null, lumpSum: lumpSumIds.includes(params.id) }
         : null;
-    const beginner: BeginnerGuideData = { id: params.id, name: data.name, lede: data.lede, signature: data.signature, timeline, reportedFee: data.feeRange ? { low: data.feeRange.low, high: data.feeRange.high } : null, deeper, related: data.related, abroad, today: data.today };
+    const linked = content.exposureIds ?? [];
+    const exposures = data.exposures.filter((e) => linked.includes(e.id)).map((e) => ({ id: e.id, href: e.href }));
+    const beginner: BeginnerGuideData = { id: params.id, name: data.name, lede: data.lede, signature: data.signature, timeline, reportedFee: data.feeRange ? { low: data.feeRange.low, high: data.feeRange.high } : null, deeper, related: data.related, exposures, abroad, today: data.today };
     return { kind: "beginner" as const, ...beginner, rules: data.rules, ...pointedWithFlagSlots(data.rules, allRules), termsById: data.termsById, dimensionNames: data.dimensionNames };
   }
   // the pinned facts of this wrapper (P-09 guide_blocks); their rules join the page's provenance data
