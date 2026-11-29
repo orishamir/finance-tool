@@ -21,6 +21,13 @@
       "check": "input",
       "worst": 380,
       "why": "Each key typed into a fee's figure runs 170 to 350 ms of work in the key's own handlers before its frame: 180 to 380 ms a key, and the tap that opens the figure about 240 ms."
+    },
+    {
+      "flow": "the study fund guide",
+      "step": "drag a slider",
+      "check": "shift",
+      "worst": 0.631,
+      "why": "Dragging the chart's year to one before the fund's six years adds the line over the strip that says what one more year adds (\"מחכים עוד שנה: …\", 54 px) and makes the row of the two tiles above it taller (283 to 322 px), so the strip, the slider and all below them move down about 40 px and back when the year reaches six: 0.626 to 0.631, one shift whose boxes are gone by the time the browser reports it. The growth is inside the chart's own card, so the page's layout around it plays no part; the chart is kept as it is, so it stays listed."
     }
   ]
 }
