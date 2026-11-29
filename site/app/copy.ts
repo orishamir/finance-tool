@@ -5961,6 +5961,9 @@ export const kit = {
         besideTerm: "מס רווחי הון",
         besideAfter: "והבנק",
         besideWords: "מנכה אותו במקור",
+        /** A glossary term and a sourced figure inside the words that state the rule: the words around them, before and between. */
+        nestedWords: "מנכים",
+        nestedMid: "במקור, גם מרווח של",
         termExplanation: "מס רווחי הון הוא המס על הרווח ממכירה של נכס, כמו נייר ערך. דוגמה לעיצוב בלבד.",
       },
       docTitle: 'קרן לדוגמה, דוח שנתי "קרן לדוגמה MSCI AC World (4A) ETF ת"א 35" (1234567), 31.12.2025',

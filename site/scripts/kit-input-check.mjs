@@ -77,6 +77,9 @@
 //            not scroll the page, moves the map, or shows no hint that two fingers move it; two fingers (Chrome's touch events) that do not
 //            move the map, scroll the page or keep a point; the full-screen button that does not open the map over the whole screen, where
 //            one finger moves it and the page under it stays, or whose close does not close it and give the focus back to that button.
+//   nested   in the words a rule states on the kit page (`Ruled`), a glossary term or a sourced figure inside them whose tap at 390 with a
+//            finger, click at 1440 with a mouse, or Enter on its focus does not open its own sheet (the rule's card opened instead), and the
+//            rule's own words around them that do not open the rule's card.
 //   chip     at 1440 and 390, an option of a row that chooses one (`ChoiceChips`, `SegmentedControl`) whose box moves or changes size
 //            when another option of the row is chosen (a chosen chip's check that widened it and moved its neighbours). An option planted
 //            to widen when chosen must be caught first.
@@ -133,7 +136,7 @@ const center = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
  */
 export async function kitInputCheck(browser, base, share = [1, 1]) {
   const found = [];
-  const runs = [fieldCheck, earlyCheck, sliderCheck, sheetCheck, sheetLeaveCheck, popoverCheck, throughCheck, stripCheck, sideCheck, backCheck, touchCheck, liftSheetCheck, headerCheck, toolboxCarryCheck, carryStartCheck, partLiftCheck, noticeSheetCheck, chipCheck, regionCheck];
+  const runs = [fieldCheck, earlyCheck, sliderCheck, sheetCheck, sheetLeaveCheck, popoverCheck, throughCheck, stripCheck, sideCheck, backCheck, touchCheck, liftSheetCheck, headerCheck, toolboxCarryCheck, carryStartCheck, partLiftCheck, noticeSheetCheck, chipCheck, regionCheck, nestedCheck];
   for (const run of runs.filter((_, i) => i % share[1] === share[0] - 1)) {
     try {
       found.push(...(await run(browser, base)));
@@ -708,6 +711,70 @@ async function throughCheck(browser, base) {
   }
   if (!opened) found.push("through: no case row on the kit page opens on a tap on its parts' cell holding a grip");
   await ctx.close();
+  return found;
+}
+
+// Runs in the page: where the kit's words of a rule with a term and a figure inside them (`[data-nested-marks] .ruled`) show their own first
+// word, outside the marks inside them.
+function ruleWordsAt() {
+  const words = document.querySelector("[data-nested-marks] .ruled");
+  const text = words && [...words.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+  if (!text) return null;
+  const range = document.createRange();
+  range.setStart(text, text.textContent.search(/\S/));
+  range.setEnd(text, text.textContent.search(/\S/) + 2);
+  const r = range.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+async function nestedCheck(browser, base) {
+  const found = [];
+  for (const [options, how] of [[PHONE, "a tap"], [DESK, "a click"], [DESK, "Enter"]]) {
+    const { ctx, page } = await open(browser, base, options);
+    const block = page.locator("[data-nested-marks]");
+    if (!(await block.count())) {
+      await ctx.close();
+      return ["nested: no words of a rule with a term and a figure inside them on the kit page"];
+    }
+    await block.scrollIntoViewIfNeeded();
+    const rule = block.locator(".ruled");
+    const sheet = page.locator("dialog[open]");
+    // which of the marks opened the sheet: the words a rule states and a term say so by aria-expanded, a figure by being neither
+    const opener = async () => {
+      await sheet.first().waitFor({ timeout: 3000 }).catch(() => undefined);
+      if (!(await sheet.count())) return "nothing";
+      if ((await rule.getAttribute("aria-expanded")) === "true") return "the rule's card";
+      if ((await rule.locator(".term").getAttribute("aria-expanded")) === "true") return "the term's sheet";
+      return "the figure's sheet";
+    };
+    const press = async (target) => {
+      if (how === "Enter") {
+        await target.focus();
+        await page.keyboard.press("Enter");
+      } else if (how === "a tap") await target.tap();
+      else await target.click();
+    };
+    const close = async () => {
+      await page.keyboard.press("Escape");
+      await sheet.first().waitFor({ state: "detached", timeout: 3000 }).catch(() => undefined);
+      await page.evaluate(settled, TIMERS_MS);
+    };
+    for (const [target, expected] of [[rule.locator(".term"), "the term's sheet"], [rule.locator("button.num"), "the figure's sheet"]]) {
+      await press(target);
+      const got = await opener();
+      if (got !== expected) found.push(`nested: ${how} on a ${expected === "the term's sheet" ? "glossary term" : "sourced figure"} inside the words a rule states opens ${got}, not ${expected}`);
+      await close();
+    }
+    if (how === "Enter") await press(rule);
+    else {
+      const at = await page.evaluate(ruleWordsAt);
+      if (how === "a tap") await page.touchscreen.tap(at.x, at.y);
+      else await page.mouse.click(at.x, at.y);
+    }
+    const got = await opener();
+    if (got !== "the rule's card") found.push(`nested: ${how} on the words a rule states, outside a term and a figure inside them, opens ${got}, not the rule's card`);
+    await ctx.close();
+  }
   return found;
 }
 

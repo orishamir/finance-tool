@@ -1095,6 +1095,16 @@ export function TitleRow({ children, under, onClick, opens, className }: { child
   );
 }
 
+/** What a reader presses to act on it: a control of its own inside words that open a sheet (`TapWords`). */
+const CONTROL = "a[href], button, input, select, textarea, summary, [role=button]";
+
+/**
+ * Whether a press that reached `TapWords`'s words is theirs: it landed on their own words, not on a control inside them (a glossary term or
+ * a figure in the words a rule states, a "?" after a figure there), which opens its own sheet. A press goes to the innermost control under
+ * it, so the words a rule states open the rule only from their words outside such a control.
+ */
+const ownPress = (target: EventTarget, words: Element): boolean => !(target instanceof Element) || target.closest(CONTROL) === words;
+
 /**
  * Words in running text that open where they come from (`Term`, `Ruled`): an inline element, not a <button>, since a line may break after
  * a button, which left a sentence's full stop alone at the start of the next line; inline, the mark that closes the sentence follows the
@@ -1116,9 +1126,11 @@ function TapWords({ item, look, prefix, data, children }: { item: Item; look: st
       data-tap={tap}
       data-term={data}
       data-opens={item.kind === "rule" ? item.id : item.kind === "rules" ? item.ids.join(" ") : undefined}
-      onClick={(e) => open(item, e.currentTarget)}
+      onClick={(e) => {
+        if (ownPress(e.target, e.currentTarget)) open(item, e.currentTarget);
+      }}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
+        if ((e.key === "Enter" || e.key === " ") && ownPress(e.target, e.currentTarget)) {
           e.preventDefault();
           open(item, e.currentTarget);
         }
