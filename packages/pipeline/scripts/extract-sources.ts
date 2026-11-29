@@ -54,6 +54,8 @@ export interface DocumentRow {
   match: string[];
   title_he?: string;
   publisher_he?: string;
+  /** The publisher's English name, for a document on a shared portal whose host names no publisher ("portal-publisher"). */
+  publisher?: string;
   kind?: SourceKind;
   official_url?: string | null;
   /** Only links on these hosts take the row (2026-10-26): a row that names a copy's host labels that copy alone. */
@@ -726,7 +728,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
     const entry: ExtractedSource = {
       url,
       title,
-      publisher: pub?.publisher ?? host,
+      publisher: doc?.publisher ?? pub?.publisher ?? host,
       kind: doc?.kind ?? kindOf(url, host, title, locator, strength, pub?.kind),
       strength,
       checked,

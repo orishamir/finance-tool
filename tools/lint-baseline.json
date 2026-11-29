@@ -291,7 +291,7 @@
    "site/app/components/kit/list-select.tsx": 1,
    "site/app/components/kit/month-picker.tsx": 1,
    "site/app/components/kit/share-chart.tsx": 1,
-   "site/app/components/timeline/Timeline.tsx": 4,
+   "site/app/components/timeline/Timeline.tsx": 3,
    "site/app/root.tsx": 1,
    "site/app/routes/invest.tsx": 1
   },
@@ -509,7 +509,7 @@
    "site/app/components/provenance-sheets.tsx": 7,
    "site/app/components/provenance.tsx": 10,
    "site/app/components/shell.tsx": 2,
-   "site/app/components/timeline/Timeline.tsx": 18,
+   "site/app/components/timeline/Timeline.tsx": 17,
    "site/app/components/tracks/browser.tsx": 3,
    "site/app/components/tracks/company-browser.tsx": 1,
    "site/app/components/tracks/list.test.ts": 4,
@@ -739,9 +739,6 @@
    "site/app/components/invest/parts.tsx": 1,
    "site/app/lib/fee-deal/kinds.ts": 1,
    "site/app/lib/fee-deal/templates.ts": 1
-  },
-  "typescript(unbound-method)": {
-   "site/app/lib/mode-store.ts": 1
   },
   "unicorn(no-new-array)": {
    "site/app/components/kit/cost-stack.tsx": 1,

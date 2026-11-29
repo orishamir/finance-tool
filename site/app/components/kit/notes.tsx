@@ -2,6 +2,7 @@
 import { Fragment, type ReactNode } from "react";
 import { guideSignature as copy } from "../../copy";
 import { IconAlert } from "../icons";
+import { Card } from "./card";
 import { cx } from "./cx";
 import { gershayim } from "../../lib/format";
 
@@ -88,6 +89,39 @@ export function FactList({ items, className }: { items: readonly KeyFact[]; clas
         </li>
       ))}
     </ul>
+  );
+}
+
+/** One point of a `PointList`: its name, and the sentences under it. */
+interface NamedPoint {
+  id: string;
+  title: ReactNode;
+  body: ReactNode;
+}
+
+/**
+ * Points inside a guide's explanation that each need a name (D122): a short bold title and one to five plain sentences under it, each in a
+ * card, one under the other at any width, so the list fits a narrow column beside a chart. `points` for points in no order (how money goes
+ * in, how it comes out); `steps` for moments in order (when tax is paid), each with its number in a circle, the circle of `Step`.
+ */
+export function PointList({ items, variant = "points", className }: { items: readonly NamedPoint[]; variant?: "points" | "steps"; className?: string }) {
+  const List = variant === "steps" ? "ol" : "ul";
+  return (
+    <List className={cx("flex flex-col gap-3 max-w-measure", className)}>
+      {items.map((it, i) => (
+        <Card key={it.id} as="li" pad="tight" className="flex gap-3">
+          {variant === "steps" && (
+            <span className="inline-flex size-6 shrink-0 mt-0.5 items-center justify-center rounded-full border border-input text-xs font-semibold tabular-nums">
+              <bdi dir="ltr">{i + 1}</bdi>
+            </span>
+          )}
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="font-semibold">{it.title}</span>
+            <span className="text-muted-foreground">{it.body}</span>
+          </div>
+        </Card>
+      ))}
+    </List>
   );
 }
 

@@ -534,7 +534,7 @@ architecture 3.9. The fields are the kit's (`kit/fields.tsx`); guidelines/design
 - **A slider's typed field accepts any value the engine accepts,** including values outside the slider's range. The ranges are stored
   with the illustrative scenario in `data/parameters/illustrative-scenario.json` (`sliders`); they limit only the slider, not what can be
   typed. A typed value the box refuses shows its message without being announced as an alert, so it is not spoken on every keystroke.
-- **Real or nominal: real is the default.**
+- **Real terms only.** There is no switch to nominal values: a reader who wants none sets inflation to 0 (D122).
 - **Button.** One primary per screen. Labels follow the style guide (copy 10.5): a noun of action ("שמירה") or an infinitive ("לשמור את
   ההשוואה"), never the imperative.
 - **Link.** External links (sources) carry the mirrored `ExternalLink` icon and open in a new tab.
@@ -559,7 +559,7 @@ narrow panel or left a bare stack of boxes.
 Called for by 3.1 of the product ("a timeline of money in, growth, fees and tax out, with the rules it used listed beside it"), method
 F-67, D9, architecture 3.9 and gap 8.6. `components/chart/TimelineChart.tsx`.
 
-- **Form.** An area chart over time, time left to right (gap 8.6), real by default. From the baseline up: net value, tax, fees. The top
+- **Form.** An area chart over time, time left to right (gap 8.6), in real terms only: a reader who wants no inflation sets it to 0 (D122). From the baseline up: net value, tax, fees. The top
   edge is what the money would have been without fees and tax, so each band shows what it takes. Contributions are a neutral line over
   the bands. The exact series are F-67's.
 - **The assumption that the monthly deposit rises with prices** says why the deposits grow past what was typed, so it stays in sight
@@ -575,6 +575,8 @@ F-67, D9, architecture 3.9 and gap 8.6. `components/chart/TimelineChart.tsx`.
 - **Rules used.** The rule references the run used, from the engine's record, stand with the chart (under it on a phone, beside it at
   `lg`).
 - **Pre-rendered at build on P-05** (the illustrative scenario), so the chart is there before any script.
+- **Narrow form.** In a column too narrow for the assumptions' panel beside the chart (a beginner guide's chart beside its explanation,
+  D122), the assumptions are the row of chips and the sheet a phone has, at every width.
 
 ### 3.5 Guide pages
 
@@ -938,6 +940,8 @@ in the kit fits is added to the kit.
   frame.
 - `ProseList`: points inside a guide's body text, after a sentence that leads into them.
 - `FactList`: the few facts a beginner guide holds (D122), each a bold first sentence and one or two plain ones.
+- `PointList`: points inside a guide's explanation that each need a name, title and sentences in a card, one under the other at any
+  width; `steps` numbers moments in order (when tax is paid). Not for the facts after the chart (`FactList`) or a page that builds something in order (`Step`).
 - `NoteList`: the notes under a visual, one point each; never one long sentence.
 - `DidYouKnow`: "הידעת?", short sourced facts from P-09 `facts`, where the data check holds each sentence to one general rule with a
   primary source and no typed digit.

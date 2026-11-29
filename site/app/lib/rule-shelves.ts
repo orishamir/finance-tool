@@ -156,6 +156,16 @@ export const fileProducts: Record<string, string[]> = {
   "ira-self-directed.md": ["ira-hishtalmut", "ira-provident"],
 };
 
+/**
+ * Rules under a product's chip one by one, where their file serves several products: the tax file of the investment provident fund, child
+ * savings and the self-directed fund holds the investment provident fund's own tax rules, which its beginner guide leaves to the rules page
+ * (D122), beside the child-savings and self-directed ones, which stay under their products through those products' records. The July 2026
+ * recommendation (TXK-21) is among them: it would end the fund's tax terms above its ceiling.
+ */
+export const ruleIdProducts: Record<string, string[]> = Object.fromEntries(
+  ["TXK-01", "TXK-03", "TXK-04", "TXK-05", "TXK-06", "TXK-07", "TXK-08", "TXK-09", "TXK-12", "TXK-13", "TXK-21", "TXK-26", "TXK-27", "TXK-28", "TXK-30"].map((id) => [id, ["kupat-gemel-lehashkaa"]]),
+);
+
 /** The file whose rules apply to every provident product ("common" product chip). */
 export const commonRulesFile = "provident-family-common.md";
 

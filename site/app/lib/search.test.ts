@@ -191,7 +191,7 @@ describe("the nineteen queries (top href)", () => {
     ["סף תיקו", "/parameters#P-01"],
     ["מעבר מסלול", "/rules#TXH-17"],
     ["כמה מס על פיקדון", "/guide/bank-deposit#tax"],
-    ["תקרת הפקדה קופת גמל להשקעה", "/guide/kupat-gemel-lehashkaa#inout"],
+    ["תקרת הפקדה קופת גמל להשקעה", "/guide/kupat-gemel-lehashkaa"],
     ["מס רווחי הון", `/guide/brokerage-account#term=${encodeURIComponent("מס רווחי הון")}`],
     ["קרן כספית", "/guide/money-market-fund-daily"],
     ["פק״מ", "/guide/bank-deposit"],
@@ -361,7 +361,7 @@ describe("a question about a product leads with its guide (search-claims siteQue
   });
   it("leads to no section of a beginner guide (D122), which has none per topic, and still to its sections elsewhere", () => {
     const sections = real.filter((e) => e.kind === "section");
-    expect(sections.filter((e) => e.href.startsWith("/guide/keren-hishtalmut#"))).toEqual([]);
+    for (const id of ["keren-hishtalmut", "kupat-gemel-lehashkaa"]) expect(sections.filter((e) => e.href.startsWith(`/guide/${id}#`)), id).toEqual([]);
     expect(sections.some((e) => e.href === "/guide/bank-deposit#tax")).toBe(true);
   });
   it("keeps the order of a name with more in it than a product: a track's name is not a question", () => {

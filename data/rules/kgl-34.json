@@ -1,0 +1,70 @@
+{
+  "id": "KGL-34",
+  "title": "Altshuler Shaham: one-off or monthly deposits, a NIS 100 monthly minimum by standing order, and deposits from the personal area",
+  "title_he": "אלטשולר שחם: איך מפקידים, ומה ההפקדה החודשית המינימלית",
+  "text_he": "באלטשולר שחם אפשר להפקיד סכומים חד־פעמיים, הפקדות חודשיות, או שילוב של השניים. הפקדה חודשית בהוראת קבע היא לפחות {KGL-34:standing_order_minimum} בחודש. אפשר להפקיד גם בהעברה בנקאית, בצ׳ק או ישירות מהאזור האישי באתר החברה.",
+  "figure_names_he": {
+    "standing_order_minimum": "הפקדה חודשית מינימלית בהוראת קבע"
+  },
+  "strength": "institution",
+  "dimensions": [
+    "minimum",
+    "transfer-switch-process"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-01-01",
+  "figures": {
+    "standing_order_minimum": {
+      "value": 100,
+      "unit": "nis_per_month",
+      "source": {
+        "url": "https://www.as-invest.co.il/interstedin/saving_plus_deposit/",
+        "title": "אלטשולר שחם – הפקדות סוף שנה, קופת גמל להשקעה",
+        "publisher": "Altshuler Shaham",
+        "strength": "institution",
+        "quote": "מותנות בהפקדה חודשית מינימלית של 100 ₪"
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "KGL-34"
+      ],
+      "state": "sourced",
+      "notes": "Altshuler Shaham's page, \"מעודכן לשנת 2026\". No minimum for a one-off deposit."
+    }
+  },
+  "il_finance_file": "kupat-gemel-lehashkaa.md",
+  "checked": "2026-11-29",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "altshuler-shaham",
+      "name_he": "אלטשולר שחם"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.as-invest.co.il/interstedin/saving_plus_deposit/",
+      "title": "אלטשולר שחם – הפקדות סוף שנה, קופת גמל להשקעה",
+      "title_he": "אלטשולר שחם – הפקדות סוף שנה, קופת גמל להשקעה",
+      "publisher": "Altshuler Shaham",
+      "publisher_he": "אלטשולר שחם",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "מותנות בהפקדה חודשית מינימלית של 100 ₪",
+      "checked": "2026-11-29"
+    }
+  ],
+  "derived_from": [
+    "KGL-07"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "KGL OQ7"
+    }
+  ]
+}

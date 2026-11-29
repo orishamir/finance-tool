@@ -1,5 +1,6 @@
-// The graph card of a guide page (design-spec 2, "מה זה"): headline, real/nominal switch, legend, chart,
-// assumption chips (phone), readout, table (each figure opens the rules its run used); the values sheet (phone) or panel (PC) beside it.
+// The graph card of a guide page (design-spec 2, "מה זה"): headline, legend, chart, assumption chips (phone), readout, table (each figure
+// opens the rules its run used); the values sheet (phone) or panel (PC) beside it. Every amount is in today's money, with the inflation the
+// reader sets: a reader who wants none sets it to 0.
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { paidInAsEntered, type P05Input } from "@finance-tool/engine";
 import type { ParameterRecord } from "@finance-tool/schema";
@@ -8,7 +9,6 @@ import { p05Number, p05Range, p05Value, runTimeline, type Bundle, type Timeline 
 import { fmt, nisShown } from "../../lib/format";
 import { useInputs, type Employment } from "../../lib/inputs";
 import { useOwnRates } from "../../lib/own-rate";
-import { useValueMode, type ValueMode as Mode } from "../../lib/mode-store";
 import { p05Units, asField, computed, entered as enteredValue, feeLabel, feeYear, ruleFigure, type SiteValue } from "../../lib/value";
 import { rulesOfRun, withoutSalaryTax } from "../../lib/run-rules";
 import { paidInWorking } from "../../lib/working";
@@ -17,7 +17,7 @@ import { TimelineChart, type ChartPoint, type Marker } from "../chart/TimelineCh
 import { IconReset } from "../icons";
 import { CatchesSaid, IdRef, ListCatchMark, Num, RuleRef, useViewCatches } from "../provenance";
 import { Sheet } from "../Sheet";
-import { Button, Callout, Card, ChartLegend, FoldGroup, HeldMark, HelpMark, MixedName, ChartReadout, ChartTable, useChartPick, InputSlot, LongestCase, NumberField, RangeField, SegmentedControl, Swatch, nonNegativeCheck, ageCheck, percentCheck, rangeScale, yearsCheck } from "../kit";
+import { Button, Callout, Card, ChartLegend, FoldGroup, HeldMark, MixedName, ChartReadout, ChartTable, useChartPick, InputSlot, LongestCase, NumberField, RangeField, SegmentedControl, Swatch, cx, nonNegativeCheck, ageCheck, percentCheck, rangeScale, yearsCheck } from "../kit";
 import { ToolBoundary } from "../tool-boundary";
 
 export interface TimelineProps {
@@ -43,7 +43,15 @@ export interface TimelineProps {
   lumpSum?: { note: ReactNode } | null;
   /** A line under the example where the run does something the product's own terms may not allow (the guide's `chartNote`). */
   note?: ReactNode;
+  /**
+   * `wide`: from `lg` the assumptions are a panel beside the chart, below it a row of chips that opens them in a sheet. `narrow`: the chips
+   * and the sheet at every width, for a column too narrow for the panel beside the chart (a beginner guide's chart beside its explanation).
+   */
+  variant?: "wide" | "narrow";
 }
+
+/** What only a phone's width shows in the `wide` card (the chips, the sheet, the hint under the headline); the `narrow` card shows it always. */
+const PHONE_ONLY: Record<NonNullable<TimelineProps["variant"]>, string> = { wide: "lg:hidden", narrow: "" };
 
 /**
  * The timeline, inside its own error boundary: a run that throws on what was typed leaves the rest of the guide page standing. What was
@@ -65,7 +73,7 @@ export function Timeline(props: TimelineProps) {
   );
 }
 
-function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, lock, employment = false, cash = null, lumpSum = null, note = null }: TimelineProps) {
+function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, lock, employment = false, cash = null, lumpSum = null, note = null, variant = "wide" }: TimelineProps) {
   const { state, ready, resetAll: resetInputs } = useInputs();
   const [ownRates, setOwnRate] = useOwnRates("guide");
   const ownRate = cash ? ownRates[cash.id] : undefined;
@@ -89,7 +97,6 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   const enteredOf = (key: P05Input) => (key === "cash_rate" ? ownRate : state.entered[key]);
   const returnKey: P05Input = cash ? "cash_rate" : "A-01";
   const returnLabel = cash ? ci.cashRate : ci.grossReturn;
-  const [mode, setMode] = useValueMode();
   const [hover, setHover] = useState<number | null>(null);
   const legendPick = useChartPick();
   const viewOf = useViewCatches();
@@ -139,18 +146,17 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       if (key === "balanceCeiling") ceilingInput[name] = v;
     }
     const taxRate = feeRule("TXK-07", "rate");
-    const yearValues = (p: YearPoint, m: Mode) => {
+    const yearValues = (p: YearPoint) => {
       const yearText = p.year === 0 ? copy.readout.today : `${copy.readout.year} ${p.year}`;
-      // what was paid in: in nominal shekels each deposit rises with the inflation (A-04, F-05); in today's money each is deflated at its
-      // own month (F-06), which gives back the deposit as entered, so that figure reads no inflation: F-106's sum in each year the run took
-      // every deposit as entered, else (a ceiling took part of one, and the ceiling is in shekels of its year) the run's own sum, F-06,
-      // which rests on the inflation too
+      // what was paid in, in today's money: each deposit deflated at its own month (F-06), which gives back the deposit as entered, so that
+      // figure reads no inflation: F-106's sum in each year the run took every deposit as entered, else (a ceiling took part of one, and the
+      // ceiling is in shekels of its year) the run's own sum, F-06, which rests on the inflation too
       const paid: Record<string, SiteValue> = { [ci.amountNow]: inputs[ci.amountNow]!, ...(lumpSum ? {} : { [ci.monthly]: inputs[ci.monthly]! }), [ci.years]: enteredValue(p.year, "years", today) };
       const asEntered = paidInAsEntered(Number(paid[ci.amountNow]!.value), lumpSum ? 0 : Number(paid[ci.monthly]!.value), p.year);
       const whole = Math.abs(p.paidInReal - asEntered) < 0.5;
       // F-106's line, worked out with these values, where there is a monthly deposit to put in it
       const working = whole && !lumpSum ? { working: paidInWorking(ci.amountNow, ci.monthly, ci.years) } : {};
-      const contributions = m === "real" ? computed(p.paidInReal, "nis", whole ? "F-106" : "F-06", whole ? paid : { ...paid, [ci.inflation]: inputs[ci.inflation]! }, { today, about: `${ci.about.contributions} ${p.year}`, ...working }) : computed(p.paidIn, "nis", "F-05", { ...paid, [ci.inflation]: inputs[ci.inflation]! }, { today, about: `${ci.about.contributions} ${p.year}` });
+      const contributions = computed(p.paidInReal, "nis", whole ? "F-106" : "F-06", whole ? paid : { ...paid, [ci.inflation]: inputs[ci.inflation]! }, { today, about: `${ci.about.contributions} ${p.year}`, ...working });
       // the fees by type over the years are a series of the run (F-67): a balance fee is a share of a balance the whole plan grows
       // each year is its own run of that many years (`runTimeline`), so its figures list that year, not the horizon
       const yearIn = p.year === horizonYears ? inputValue("horizon_years") : enteredValue(p.year, "years", today);
@@ -163,14 +169,14 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       // each figure lists the rules of the parts of the year's run it is made of (method §13): the fees every fee line, the fund's drag and
       // spread among them; the tax what the run takes during it and at the exit, an exemption that zeroes it included; what is left the
       // whole run, less what its fees and tax already list
-      const fees = computed(m === "real" ? p.feesReal : p.fees, "nis", "F-67", { ...yearInputs, ...feeInputs }, { today, rules: rulesOfRun(p.rules, ["fees"]), flags: timeline.flags.filter((f) => f === "G-14" || f === "PF-13"), about: `${bundle.terms.tariff ? ci.about.feesTariff : ci.about.fees} ${p.year}` });
+      const fees = computed(p.feesReal, "nis", "F-67", { ...yearInputs, ...feeInputs }, { today, rules: rulesOfRun(p.rules, ["fees"]), flags: timeline.flags.filter((f) => f === "G-14" || f === "PF-13"), about: `${bundle.terms.tariff ? ci.about.feesTariff : ci.about.fees} ${p.year}` });
       // the real gain is the run's own, deposit by deposit (F-44: after each deposit's fee, at a falling CPI at its amount; F-09: lot by lot,
       // after the spread and the fees the units sold paid): no two figures shown subtract to it, so its sheet lists what the run reads
       const realGainInputs: Record<string, SiteValue> = { ...yearInputs, ...feeInputs };
       // the real gain by the record's own exit formula (F-44 the provident fund for investing, F-46 the study fund, F-50 child savings);
       // a security's is F-09's per-lot rule, which F-40 taxes
       const realGainFormula = bundle.record.tax_at_exit.formula === "F-40" ? "F-09" : bundle.record.tax_at_exit.formula;
-      const realGain = p.detail.realGain !== undefined ? computed(p.detail.realGain / (m === "real" ? p.index : 1), "nis", realGainFormula, realGainInputs, { today, labels: timeline.labels, about: `${ci.about.realGain} ${p.year}` }) : null;
+      const realGain = p.detail.realGain !== undefined ? computed(p.detail.realGain / p.index, "nis", realGainFormula, realGainInputs, { today, labels: timeline.labels, about: `${ci.about.realGain} ${p.year}` }) : null;
       const taxInputs: Record<string, SiteValue> = {};
       if (realGain) taxInputs[ci.realGain] = realGain;
       if (taxRate) taxInputs[ci.taxRate] = taxRate;
@@ -180,24 +186,23 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
         Object.assign(taxInputs, { [ci.amountNow]: inputs[ci.amountNow]!, ...(lumpSum ? {} : { [ci.monthly]: inputs[ci.monthly]! }), [ci.years]: yearIn, [returnLabel]: inputs[returnLabel]! });
         Object.assign(taxInputs, ceilingInput);
         // in today's money each month's tax is deflated at its own month's index, so the figure reads the inflation too
-        // and the monthly deposits rise with prices (A-04, F-05), so the interest they earn does too
-        if (bundle.terms.deposit?.linkage === "cpi" || m === "real" || !lumpSum) taxInputs[ci.inflation] = inputs[ci.inflation]!;
+        taxInputs[ci.inflation] = inputs[ci.inflation]!;
       }
       Object.assign(taxInputs, profile);
       // the tax is F-67's two series together, what the run takes during it and at its exit, so it is named as that total, not by the exit's
       // formula; the salary's tax on an employer's deposit above its limit is not in those series (`withoutSalaryTax`), what is left holds it
-      const tax = computed(m === "real" ? p.taxReal : p.taxDuring + p.taxAtExit, "nis", "F-67", taxInputs, { today, rules: rulesOfRun(withoutSalaryTax(p.rules), ["taxDuring", "taxAtExit"]), flags: timeline.flags.filter((f) => f !== "G-14" && f !== "PF-13"), labels: timeline.labels, about: `${ci.about.taxTotal} ${p.year}` });
-      const net = computed(m === "real" ? p.real : p.nominal, "nis", "F-67", { ...yearInputs, ...profile, [bundle.terms.tariff ? ci.feesTariff : ci.fees]: fees, [ci.taxTotal]: tax }, { today, rules: rulesOfRun(p.rules, "all"), flags: timeline.flags, labels: timeline.labels, about: p.year === horizonYears ? (bundle.terms.tariff ? ci.about.headlineTariff : ci.about.headline) : `${ci.about.net} ${p.year}` });
+      const tax = computed(p.taxReal, "nis", "F-67", taxInputs, { today, rules: rulesOfRun(withoutSalaryTax(p.rules), ["taxDuring", "taxAtExit"]), flags: timeline.flags.filter((f) => f !== "G-14" && f !== "PF-13"), labels: timeline.labels, about: `${ci.about.taxTotal} ${p.year}` });
+      const net = computed(p.real, "nis", "F-67", { ...yearInputs, ...profile, [bundle.terms.tariff ? ci.feesTariff : ci.fees]: fees, [ci.taxTotal]: tax }, { today, rules: rulesOfRun(p.rules, "all"), flags: timeline.flags, labels: timeline.labels, about: p.year === horizonYears ? (bundle.terms.tariff ? ci.about.headlineTariff : ci.about.headline) : `${ci.about.net} ${p.year}` });
       return { yearText, contributions, fees, tax, net };
     };
     return { inputs, yearValues };
-  }, [timeline, state.entered, state.age, ownRate, mode, bundle, today, horizonYears, lumpSum]);
+  }, [timeline, state.entered, state.age, ownRate, bundle, today, horizonYears, lumpSum]);
 
   const points = useMemo<ChartPoint[]>(() => {
     if (timeline.kind !== "ok") return [];
     const amountNow = state.entered.amount_now ?? p05Number(bundle.p05, "amount_now");
-    return [{ year: 0, net: amountNow, tax: 0, fees: 0, contributions: amountNow }, ...timeline.years.map((p) => ({ year: p.year, net: (mode === "real" ? p.real : p.nominal), tax: mode === "real" ? p.taxReal : p.taxDuring + p.taxAtExit, fees: mode === "real" ? p.feesReal : p.fees, contributions: mode === "real" ? p.paidInReal : p.paidIn }))];
-  }, [timeline, mode, state.entered.amount_now, bundle.p05]);
+    return [{ year: 0, net: amountNow, tax: 0, fees: 0, contributions: amountNow }, ...timeline.years.map((p) => ({ year: p.year, net: p.real, tax: p.taxReal, fees: p.feesReal, contributions: p.paidInReal }))];
+  }, [timeline, state.entered.amount_now, bundle.p05]);
 
   // a part the run does not have (no fee on a current account, no tax when nothing is earned) is not drawn, listed
   // or named in the sentence; it comes back when an input makes it real (a rate entered on the current account brings the tax)
@@ -212,13 +217,12 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   const onTariff = !!bundle.terms.tariff;
   const feesLegend = onTariff ? copy.legend.feesTariff : copy.legend.fees;
   const afterWhat = hasFees && hasTax ? (onTariff ? copy.headline.afterBothTariff : copy.headline.afterBoth) : hasTax ? copy.headline.afterTax : hasFees ? (onTariff ? copy.headline.afterFeesTariff : copy.headline.afterFees) : null;
-  const modeWords = mode === "real" ? copy.headline.real : copy.headline.nominal;
-  const tail = afterWhat ? `${afterWhat}, ${modeWords}` : modeWords;
+  const tail = afterWhat ? `${afterWhat}, ${copy.headline.real}` : copy.headline.real;
 
   const readoutYear = hover ?? horizonYears;
   const readoutPoint = timeline.kind === "ok" ? (readoutYear === 0 ? null : timeline.years.find((p) => p.year === readoutYear) ?? timeline.years[timeline.years.length - 1]!) : null;
-  const readout = values && readoutPoint ? values.yearValues(readoutPoint, mode) : null;
-  const atHorizon = values && timeline.kind === "ok" ? values.yearValues(timeline.years[timeline.years.length - 1]!, mode) : null;
+  const readout = values && readoutPoint ? values.yearValues(readoutPoint) : null;
+  const atHorizon = values && timeline.kind === "ok" ? values.yearValues(timeline.years[timeline.years.length - 1]!) : null;
   const headline = atHorizon?.net ?? null;
   // the graph's card is one view: a catch two or more of its figures carry (the headline and the readout, as it reads at the horizon, so the
   // mark stays while the pointer moves) is said once, after its title, and the readout, the table and the headline leave it out
@@ -259,10 +263,10 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   const ageMatters = ageReachesRun && (hasTax || !!lock?.age || state.age !== null);
   // the run holds the monthly deposit constant in real terms (A-04), said only where there is a monthly deposit to raise
   const depositsRise = !lumpSum && (state.entered.monthly_deposit ?? p05Number(bundle.p05, "monthly_deposit")) > 0;
-  const panel = <ValuesPanel bundle={bundle} focusField={focusField} employment={employment} showAge={ageMatters} cash={cash} lumpSum={!!lumpSum} ownRate={ownRate} setOwnRate={(n) => cash && setOwnRate(cash.id, n ?? undefined)} />;
+  const panel = <ValuesPanel bundle={bundle} focusField={focusField} employment={employment} showAge={ageMatters} cash={cash} lumpSum={!!lumpSum} depositsHint={variant === "wide"} ownRate={ownRate} setOwnRate={(n) => cash && setOwnRate(cash.id, n ?? undefined)} />;
 
   // each year's figures, once: the table's cells, and its columns' figures, whose shared catches each column's head says once
-  const tableYears = timeline.kind === "ok" && values ? timeline.years.map((p) => ({ p, v: values.yearValues(p, mode) })) : [];
+  const tableYears = timeline.kind === "ok" && values ? timeline.years.map((p) => ({ p, v: values.yearValues(p) })) : [];
   const tableCard =
     timeline.kind === "ok" && values ? (
       <Card pad="none" className="px-4 py-2 md:px-6">
@@ -290,61 +294,53 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   return (
     <CatchesSaid catches={viewSaid.catches}>
     <div className="flex flex-col gap-6">
-    <div className="flex flex-col lg:flex-row-reverse lg:items-start gap-6">
+    <div className={cx("flex flex-col gap-6", variant === "wide" && "lg:flex-row-reverse lg:items-start")}>
       <Card className="flex-1 min-w-0 flex flex-col gap-4" aria-labelledby={titleId}>
-        {/* 8 px more under it from lg, where the switch wraps under the headline: the switch's press areas and the legend's met there */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:justify-between lg:pb-2">
-          <div className="flex flex-col gap-2.5 min-w-0">
-            <h3 id={titleId} className="text-lg font-semibold">
-              {viewSaid.catches.length > 0 ? <HeldMark words={copy.graphTitle} mark={<ListCatchMark said={viewSaid} name={copy.graphTitle} scope="list" />} /> : copy.graphTitle}
-            </h3>
-            <span className="text-sm text-muted-foreground max-w-measure">
-              {/* it says it is an example and names the inputs, so it does not read as a promise */}
-              {values ? (
-                <>
-                  {/* each number the reader sets is a fixed-width blank, so the line does not jump as it changes */}
-                  {copy.headlineExample.lead} {slot("amount_now", <Num value={values.inputs[ci.amountNow]!} />)}
-                  {lumpSum ? (
-                    <>, {cash ? copy.headlineExample.lumpCash : copy.headlineExample.lump}</>
-                  ) : (
-                    <>
-                      {" "}
-                      {copy.headlineExample.plus} {slot("monthly_deposit", <Num value={values.inputs[ci.monthly]!} />)} {cash ? copy.headlineExample.perMonthCash : copy.headlineExample.perMonth}
-                    </>
-                  )}{" "}
-                  {slot(returnKey, <Num value={values.inputs[returnLabel]!} />)} {copy.headlineExample.perYear} {slot("horizon_years", <Num value={horizonValue} display={fmt.years(horizonYears)} />)}, {tail}
-                </>
-              ) : (
-                <>
-                  {copy.headline.before} {slot("horizon_years", <Num value={horizonValue} display={fmt.years(horizonYears)} />)}, {tail}
-                </>
-              )}
-            </span>
-            {lumpSum?.note ? <span className="text-sm text-muted-foreground max-w-measure">{lumpSum.note}</span> : null}
-            {note ? <span className="text-sm text-muted-foreground max-w-measure">{note}</span> : null}
-            <div className="flex items-center gap-3 flex-wrap">
-              {headline ? (
-                <span className="figure" ref={headlineRef} style={{ scrollMarginTop: "124px" }}>
-                  <Num value={headline} size="figure" animate />
-                </span>
-              ) : timeline.kind === "ok" ? (
-                <span className="figure text-muted-foreground">{system.loading}</span>
-              ) : null}
-            </div>
-          </div>
-          {/* what each side's figure is stands in the "?" beside the switch; the other side's figure is the switch's other side */}
-          <div className="flex items-center gap-3">
-            <SegmentedControl label={copy.modeLabel} options={[{ value: "real", label: copy.modes.real }, { value: "nominal", label: copy.modes.nominal }]} value={mode} onChange={setMode} className="flex-1 min-w-0 lg:min-w-[260px]" />
-            <HelpMark about={copy.modeHelp.about} text={copy.modeHelp.text} />
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <h3 id={titleId} className="text-lg font-semibold">
+            {viewSaid.catches.length > 0 ? <HeldMark words={copy.graphTitle} mark={<ListCatchMark said={viewSaid} name={copy.graphTitle} scope="list" />} /> : copy.graphTitle}
+          </h3>
+          <span className="text-sm text-muted-foreground max-w-measure">
+            {/* it says it is an example and names the inputs, so it does not read as a promise */}
+            {values ? (
+              <>
+                {/* each number the reader sets is a fixed-width blank, so the line does not jump as it changes */}
+                {copy.headlineExample.lead} {slot("amount_now", <Num value={values.inputs[ci.amountNow]!} />)}
+                {lumpSum ? (
+                  <>, {cash ? copy.headlineExample.lumpCash : copy.headlineExample.lump}</>
+                ) : (
+                  <>
+                    {" "}
+                    {copy.headlineExample.plus} {slot("monthly_deposit", <Num value={values.inputs[ci.monthly]!} />)} {cash ? copy.headlineExample.perMonthCash : copy.headlineExample.perMonth}
+                  </>
+                )}{" "}
+                {slot(returnKey, <Num value={values.inputs[returnLabel]!} />)} {copy.headlineExample.perYear} {slot("horizon_years", <Num value={horizonValue} display={fmt.years(horizonYears)} />)}, {tail}
+              </>
+            ) : (
+              <>
+                {copy.headline.before} {slot("horizon_years", <Num value={horizonValue} display={fmt.years(horizonYears)} />)}, {tail}
+              </>
+            )}
+          </span>
+          {lumpSum?.note ? <span className="text-sm text-muted-foreground max-w-measure">{lumpSum.note}</span> : null}
+          {note ? <span className="text-sm text-muted-foreground max-w-measure">{note}</span> : null}
+          <div className="flex items-center gap-3 flex-wrap">
+            {headline ? (
+              <span className="figure" ref={headlineRef} style={{ scrollMarginTop: "124px" }}>
+                <Num value={headline} size="figure" animate />
+              </span>
+            ) : timeline.kind === "ok" ? (
+              <span className="figure text-muted-foreground">{system.loading}</span>
+            ) : null}
           </div>
         </div>
-        {/* why the deposits grow past what was typed: in sight under the switch below lg, where the assumptions are a sheet behind a tap;
-            from lg the open panel beside the chart says it */}
-        {depositsRise && <p className="lg:hidden text-xs text-muted-foreground max-w-measure">{valuesCopy.hints.deposits}</p>}
+        {/* why the deposits grow past what was typed: in sight under the headline wherever the assumptions are a sheet behind a tap (below
+            lg, and at every width in the narrow form); where the panel stands beside the chart, the panel says it */}
+        {depositsRise && <p className={cx(PHONE_ONLY[variant], "text-xs text-muted-foreground max-w-measure")}>{valuesCopy.hints.deposits}</p>}
 
         {timeline.kind === "ok" ? (
           <>
-            <div className="lg:hidden -mx-4 px-4 overflow-x-auto flex gap-2 pb-1 scrollbar-none">
+            <div className={cx(PHONE_ONLY[variant], "-mx-4 px-4 overflow-x-auto flex gap-2 pb-1 scrollbar-none")}>
               {(["amount_now", ...(lumpSum ? [] : ["monthly_deposit"]), "horizon_years", returnKey, "A-02"] as P05Input[]).map((key) => {
                 const own = enteredOf(key);
                 const n = own ?? p05Number(bundle.p05, key);
@@ -415,6 +411,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
         )}
       </Card>
 
+      {variant === "wide" && (
       <Card as="aside" pad="aside" className="hidden lg:block w-[300px] shrink-0" aria-label={valuesCopy.title}>
         <h3 className="text-lg font-semibold mb-4">{valuesCopy.title}</h3>
         {panel}
@@ -422,8 +419,9 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
         {/* its room stays until something is entered: the panel is taller than the graph beside it, so a new button moved the page below */}
         <LongestCase cases={[<ResetAll key="reset" onReset={resetAll} />]}>{anyEntered && <ResetAll onReset={resetAll} />}</LongestCase>
       </Card>
+      )}
 
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} pc="center" height={78} labelledBy={`${titleId}-v`} className="lg:hidden">
+      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} pc="center" height={78} labelledBy={`${titleId}-v`} className={PHONE_ONLY[variant] || undefined}>
         <h2 id={`${titleId}-v`} className="text-lg font-semibold mb-3">
           {valuesCopy.title}
         </h2>
@@ -580,7 +578,7 @@ export function cashRateCheck(p05: ParameterRecord, kind: CashRateRange): (n: nu
 }
 
 /** The fields, in the order of design-spec 4; used both in the phone sheet and the PC panel. */
-function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, ownRate, setOwnRate }: { bundle: Bundle; focusField: P05Input | "all"; employment: boolean; showAge: boolean; cash: TimelineProps["cash"]; lumpSum: boolean; ownRate: number | undefined; setOwnRate: (n: number | null) => void }) {
+function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, depositsHint, ownRate, setOwnRate }: { bundle: Bundle; focusField: P05Input | "all"; employment: boolean; showAge: boolean; cash: TimelineProps["cash"]; lumpSum: boolean; /** The panel says why the deposits grow from `lg`, where it stands beside the chart; the narrow card says it under its headline. */ depositsHint: boolean; ownRate: number | undefined; setOwnRate: (n: number | null) => void }) {
   const { state, ready, setEntered, setAge, setEmployment } = useInputs();
   const p05 = bundle.p05;
   const monthly = p05Range(p05, "sliders", "monthly_deposit");
@@ -605,8 +603,8 @@ function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, o
   const term = bundle.terms.deposit;
   const renewKind = bundle.record.id === "bank-deposit" ? "deposit" : bundle.record.id === "savings-plan" ? "savings-plan" : null;
   const renews = renewKind && term && current("horizon_years") * 12 > term.termMonths ? <span>{valuesCopy.hints.cashRenews[renewKind]}</span> : null;
-  // from lg only: below it the same line stands in sight under the chart's switch, and this panel is a sheet
-  const deposits = !lumpSum && current("monthly_deposit") > 0 ? <span className="max-lg:hidden">{valuesCopy.hints.deposits}</span> : null;
+  // from lg only: below it the same line stands in sight under the chart's headline, and this panel is a sheet
+  const deposits = depositsHint && !lumpSum && current("monthly_deposit") > 0 ? <span className="max-lg:hidden">{valuesCopy.hints.deposits}</span> : null;
   const hints = cash ? (
     <div className="flex flex-col gap-0.5 text-xs text-muted-foreground -mt-2">
       {common ? (

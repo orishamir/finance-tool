@@ -10,7 +10,7 @@ import { feeDeal, guideIndex, invest, limitedBondFund, mutualFunds, r3transfer, 
 import { exposureHref, loadExposures } from "./instruments.server";
 import { loadRules, loadProducts, pointedShipment, root } from "./data.server";
 import type { RuleCardFile, RuleHead } from "./rule-card-file";
-import { fileProducts, commonRulesFile, shelfOf, tier2RuleFiles, type ShelfId } from "./rule-shelves";
+import { fileProducts, commonRulesFile, ruleIdProducts, shelfOf, tier2RuleFiles, type ShelfId } from "./rule-shelves";
 import { readTextCached } from "./read-cache.server";
 
 export interface RuleUsePage {
@@ -288,7 +288,7 @@ export function ruleProducts(): Record<string, string[]> {
     for (const m of text.matchAll(/"([A-Z][A-Z0-9]*-[A-Z0-9]+)"/g)) if (known.has(m[1]!)) add(m[1]!, w.id);
   }
   for (const r of Object.values(all)) {
-    for (const w of fileProducts[r.il_finance_file] ?? []) add(r.id, w);
+    for (const w of [...(fileProducts[r.il_finance_file] ?? []), ...(ruleIdProducts[r.id] ?? [])]) add(r.id, w);
     if (r.il_finance_file === commonRulesFile) add(r.id, "common");
     if (tier2RuleFiles.has(r.il_finance_file)) add(r.id, "tier2");
   }

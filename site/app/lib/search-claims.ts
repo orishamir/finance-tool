@@ -72,7 +72,7 @@ export const siteQuestions: { q: string; lead: string[] }[] = [
   { q: "ETF", lead: ["/guide/mutual-funds"] },
   { q: "money market fund", lead: ["/guide/money-market-fund-daily"] },
   { q: "כמה דמי ניהול בקרן השתלמות", lead: ["/guide/keren-hishtalmut", "/tracks/keren-hishtalmut"] },
-  { q: "איך מושכים כסף מקופת גמל להשקעה", lead: ["/guide/kupat-gemel-lehashkaa#inout", "/guide/kupat-gemel-lehashkaa", "/tracks/kupat-gemel-lehashkaa"] },
+  { q: "איך מושכים כסף מקופת גמל להשקעה", lead: ["/guide/kupat-gemel-lehashkaa", "/tracks/kupat-gemel-lehashkaa"] },
   { q: "מס על קרן כספית", lead: ["/guide/money-market-fund-daily#tax", "/guide/money-market-fund-daily"] },
   { q: "קופת גמל להשקעה או קרן השתלמות", lead: ["/guide/kupat-gemel-lehashkaa", "/guide/keren-hishtalmut"] },
   { q: "הפיקדון שלי מובטח", lead: ["/guide/bank-deposit#risk", "/guide/bank-deposit", "/deposits"] },

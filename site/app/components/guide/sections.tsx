@@ -442,16 +442,11 @@ function CompanyColumns({ companies }: { companies: { id: string; name: string }
   );
 }
 
-/** The companies that offer the product, behind one toggle, or shown open (`open`); the "all companies" link stays outside. */
-export function InstitutionChips({ companies, allHref, tracks, open }: { companies: { id: string; name: string }[]; allHref: string; /** The product's track browser (`/tracks/<id>`) and the product's name, for the link to every company's tracks of it. */ tracks?: { href: string; name: string }; /** The list shows with no toggle. */ open?: boolean }) {
+/** The companies that offer the product, behind one toggle; the "all companies" link stays outside. */
+export function InstitutionChips({ companies, allHref, tracks }: { companies: { id: string; name: string }[]; allHref: string; /** The product's track browser (`/tracks/<id>`) and the product's name, for the link to every company's tracks of it. */ tracks?: { href: string; name: string } }) {
   return (
     <div className="flex flex-col gap-1">
-      {companies.length > 0 && open && (
-        <div className="pb-2">
-          <CompanyColumns companies={companies} />
-        </div>
-      )}
-      {companies.length > 0 && !open && (
+      {companies.length > 0 && (
         <Disclosure look="link" label={copy.companiesShow} openLabel={copy.companiesHide}>
           <div className="pb-2">
             <CompanyColumns companies={companies} />

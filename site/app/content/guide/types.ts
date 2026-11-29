@@ -43,6 +43,8 @@ export interface AbroadWords {
  */
 interface BeginnerContentProps {
   figure: (ruleId: string, name: string) => SiteValue;
+  /** The address of an exposure page the words link, one of the guide's `exposureIds`; another id fails the build. */
+  exposure: (id: string) => string;
 }
 
 /** What a beginner guide's facts read beyond the rule figures: what members paid on average, by track (F-64), where it was collected. */
@@ -84,6 +86,8 @@ export interface BeginnerGuideContent {
   deeper: readonly DeeperCard[];
   /** The guides under "כדאי להכיר גם". */
   relatedIds: string[];
+  /** The exposure pages the explanation's words link (`exposure`), among those the product can hold: D123 keeps the general track linked from the guides it belongs to. */
+  exposureIds?: readonly string[];
   didYouKnow?: DidYouKnowWords;
   /** Glossary terms the prose and the chart open with <Term>, so their cards ship with the page. */
   termIds: string[];
@@ -103,10 +107,6 @@ export interface GuideContent {
   omitCompanyTerms?: readonly string[];
   /** The prose already says when the money is free, so the list does not say it again. */
   omitFreeRow?: boolean;
-  /** The money-in-and-out list already says that moving between tracks is not taxed, so the tax step "while the money is in" does not say it again. */
-  omitSwitchInTax?: boolean;
-  /** The list of companies that offer it shows open, not behind a toggle. */
-  companiesOpen?: boolean;
   /** The guides under "כדאי להכיר גם", where the record's transfer routes would not be the ones a reader of this page wants. */
   relatedIds?: string[];
   /** Glossary terms the prose opens with <Term>, so their cards ship with the page. */

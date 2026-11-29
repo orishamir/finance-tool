@@ -25,7 +25,7 @@ export { DiffBar, DiffFigure, DiffHead, DiffRow, GreyLine, barShare, type DiffRo
 export { LeftOutFold, LeftOutLine } from "./left-out";
 export { InputSlot, Sentence, Tpl, fill } from "./sentence";
 export { FigureLines, KeyValue, KeyValueList, Stat, StatRow, StatTile, type KeyValueItem } from "./stat";
-export { DotLine, DoubtNote, FactList, GapNote, NoteList, PrintedQuotes, PrintedText, ProseList, SharedFacts, SourceLine, type KeyFact } from "./notes";
+export { DotLine, DoubtNote, FactList, GapNote, NoteList, PointList, PrintedQuotes, PrintedText, ProseList, SharedFacts, SourceLine, type KeyFact } from "./notes";
 export { CheckField, FieldGroup, AskField, InlineSelect, SearchField, TextField, NumberField, PercentField, RangeField, SelectField, aboveZeroCheck, ageCheck, amountCheck, fieldRules, nonNegativeCheck, percentCheck, readFieldText, yearsCheck, startText, type FieldProps, type FieldRules, type FieldText, type RangeFieldProps } from "./fields";
 export { GainBars, LaneLabel, Marker, MarkerMark, useBox, useWidth, type GainBar, type MarkerProps } from "./marker";
 export { AxisLabels, ChartLegend, ChartReadout, ChartTable, FixedTable, Swatch, niceYearTicks, scrollCueStyle, yearTicksIn, type LegendItem, type ReadoutRow, type SwatchShape, type TableColumn, type TableRowData } from "./chart-parts";

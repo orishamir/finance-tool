@@ -44,9 +44,19 @@ export async function loader({ params }: Route.LoaderArgs) {
   const abroadRecord = abroadWords(params.id) ? loadAbroad(params.id) : null;
   const abroad = abroadRecord ? abroadView(abroadRecord) : null;
   if (content?.kind === "beginner") {
-    // a beginner guide draws its words, its chart and its cards (D122): the product's record, its timeline and its tables stay on the server
+    // a beginner guide draws its words, its chart and its cards (D122): the product's record and its tables stay on the server, and the
+    // chart over time's run ships only where the guide has no signature visual
     const deeper: BeginnerGuideData["deeper"] = { companies: "/companies", rules: rulesPath({ product: params.id }), ...(trackProductIds.includes(params.id) ? { tracks: trackBrowserPath(params.id) } : {}), ...(feePage ? { fees: dealPagePath({ wrapper: params.id }) } : {}) };
-    const beginner: BeginnerGuideData = { id: params.id, name: data.name, lede: data.lede, signature: data.signature, reportedFee: data.feeRange ? { low: data.feeRange.low, high: data.feeRange.high } : null, deeper, related: data.related, abroad, today: data.today };
+    // a guide with no signature visual keeps the chart over time it has as a product guide (D122), with the same run and the same lock
+    const exit = data.record.lawful_exit;
+    const rateRange = cashRateRangeOf(params.id);
+    const timeline: BeginnerGuideData["timeline"] =
+      !hasSignatureVisual(params.id, data.signature) && data.bundle && data.initial
+        ? { bundle: data.bundle, initial: data.initial, lock: { years: (exit.years as SiteValue | undefined) ?? null, age: exit.kind === "at_age" ? ((exit.age as SiteValue | undefined) ?? null) : null }, cash: rateRange ? { id: params.id, rateRange, common: null } : null, lumpSum: lumpSumIds.includes(params.id) }
+        : null;
+    const linked = content.exposureIds ?? [];
+    const exposures = data.exposures.filter((e) => linked.includes(e.id)).map((e) => ({ id: e.id, href: e.href }));
+    const beginner: BeginnerGuideData = { id: params.id, name: data.name, lede: data.lede, signature: data.signature, timeline, reportedFee: data.feeRange ? { low: data.feeRange.low, high: data.feeRange.high } : null, deeper, related: data.related, exposures, abroad, today: data.today };
     return { kind: "beginner" as const, ...beginner, rules: data.rules, ...pointedWithFlagSlots(data.rules, allRules), termsById: data.termsById, dimensionNames: data.dimensionNames };
   }
   // the pinned facts of this wrapper (P-09 guide_blocks); their rules join the page's provenance data
@@ -402,10 +412,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
   const byEmployment = record.id === "ira-hishtalmut" && record.deposit_side_tax.formula === "F-33" && ["TXH-04", "TXH-01", "TXH-03", "TXH-05"].every((r) => rules[r]);
   const steps: TaxStep[] = [
     byEmployment ? hishtalmutDeposit(inputsState.employment) : plainStep("deposit", copy.taxSteps.deposit, record.deposit_side_tax),
-    // the list above already says moving between tracks is not taxed (F-27's line), so a page that asks does not repeat it here
-    content?.omitSwitchInTax && record.tax_during.formula === "F-27" && record.switch_is_tax_event?.value === false && data.pendingFormulas["F-27"] === undefined
-      ? { ...plainStep("during", copy.taxSteps.during, record.tax_during), text: "" }
-      : plainStep("during", copy.taxSteps.during, record.tax_during),
+    plainStep("during", copy.taxSteps.during, record.tax_during),
     {
       id: "exit",
       when: copy.taxSteps.exit,
@@ -522,7 +529,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
               </p>
             )}
             {companyTerms().length > 0 && <RuleRows items={companyTerms()} />}
-            <InstitutionChips companies={data.companies} open={content?.companiesOpen} allHref="/companies" tracks={trackProductIds.includes(record.id) ? { href: trackBrowserPath(record.id), name: data.name } : undefined} />
+            <InstitutionChips companies={data.companies} allHref="/companies" tracks={trackProductIds.includes(record.id) ? { href: trackBrowserPath(record.id), name: data.name } : undefined} />
           </GuideSection>
         )}
 
