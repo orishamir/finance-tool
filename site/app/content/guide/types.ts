@@ -37,8 +37,16 @@ export interface AbroadWords {
   countries: Partial<Record<string, AbroadCountryWords>>;
 }
 
+/**
+ * What a beginner guide's words read: a figure of a rule record shipped with the page, always there, since a figure the records do not
+ * hold fails the build (a beginner guide has no line that stands in for a missing figure).
+ */
+interface BeginnerContentProps {
+  figure: (ruleId: string, name: string) => SiteValue;
+}
+
 /** What a beginner guide's facts read beyond the rule figures: what members paid on average, by track (F-64), where it was collected. */
-interface BeginnerProps extends ContentProps {
+interface BeginnerProps extends BeginnerContentProps {
   reportedFee: { low: SiteValue; high: SiteValue } | null;
 }
 
@@ -69,7 +77,7 @@ export interface BeginnerGuideContent {
   /** The two headings that name this guide's subject and its chart's question (copy `beginnerGuide`). */
   titles: { explain: string; chart: string };
   /** The explanation, as paragraphs. The words that state a rule carry it (`Ruled`, D116); every figure is a `Num`. */
-  explain: (p: ContentProps) => ReactNode;
+  explain: (p: BeginnerContentProps) => ReactNode;
   /** The facts under "מה חשוב לדעת", in order. */
   facts: (p: BeginnerProps) => KeyFact[];
   /** The cards under "רוצים להעמיק?", in order; a card whose page the product does not have is left out. */

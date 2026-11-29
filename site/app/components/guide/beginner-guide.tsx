@@ -36,11 +36,17 @@ export function BeginnerGuide({ content, data, provenance }: { content: Beginner
   );
 }
 
-/** The page inside the site's frame: it reads the rule records the page ships, for the figures its words show. */
+/**
+ * The page inside the site's frame: it reads the rule records the page ships, for the figures its words show. A figure they do not hold
+ * (a rule not shipped, a figure renamed or not in force today) throws, so the pre-render fails rather than print a sentence with a gap.
+ */
 export function BeginnerGuideBody({ content, data, rules }: { content: BeginnerGuideContent; data: BeginnerGuideData; rules: ProvenanceData["rules"] }) {
-  const figure = (ruleId: string, name: string): SiteValue | null => {
+  const figure = (ruleId: string, name: string): SiteValue => {
     const r = rules[ruleId];
-    return r ? ruleFigure(r, name, data.today) : null;
+    if (!r) throw new Error(`guide ${data.id}: its words read ${ruleId}:${name}, but the page ships no record of ${ruleId}`);
+    const v = ruleFigure(r, name, data.today);
+    if (!v) throw new Error(`guide ${data.id}: its words read ${ruleId}:${name}, which the record of ${ruleId} does not hold on ${data.today}`);
+    return v;
   };
   const cp = { figure };
   const cards: LinkCardItem[] = content.deeper.flatMap((c) => {

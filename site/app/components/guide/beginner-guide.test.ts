@@ -21,7 +21,8 @@ describe("the study fund's beginner guide", () => {
   const content = beginnerContent(id);
   if (!content) throw new Error("the study fund's content is of the beginner shape");
   const provenance = { data: { rules: data.rules, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
-  const html = renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data, rules: data.rules })))));
+  const page = (rules: typeof data.rules) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data, rules })))));
+  const html = page(data.rules);
   const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1");
   const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
 
@@ -29,6 +30,16 @@ describe("the study fund's beginner guide", () => {
     const order = [content.titles.explain, content.titles.chart, beginnerGuide.facts, beginnerGuide.deeper, beginnerGuide.related, beginnerGuide.didYouKnow];
     expect(headings.filter((h) => order.includes(h))).toEqual(order);
     expect(text).toContain(abroadCopy.tag);
+  });
+
+  it("fails rather than print a sentence with a gap where a figure its words read is renamed or missing", () => {
+    const tx = data.rules["TXH-09"];
+    const lock = tx?.figures?.lock_years;
+    if (!tx?.figures || !lock) throw new Error("TXH-09 holds lock_years, the figure the explanation reads for the six years");
+    const { lock_years: _gone, ...rest } = tx.figures;
+    expect(() => page({ ...data.rules, "TXH-09": { ...tx, figures: { ...rest, lock_period: lock } } })).toThrow(/TXH-09:lock_years/);
+    const { "KH-04": _kh04, ...withoutKh04 } = data.rules;
+    expect(() => page(withoutKh04)).toThrow(/KH-04/);
   });
 
   it("leaves the product guide's reference sections to the deeper pages", () => {
