@@ -4,8 +4,11 @@ import type { ValueObject } from "@finance-tool/schema";
 
 type Strength = ValueObject["source"]["strength"];
 
-/** Strongest first. A computed figure is only as strong as the weakest rule or record under it. */
-const strengthOrder: readonly Strength[] = ["primary", "institution", "secondary", "open", "entered"];
+/**
+ * Strongest first. A computed figure is only as strong as the weakest rule or record under it. A study (`research`) comes after the law: it
+ * owns a claim of how the world behaves, but says what happened, never what must.
+ */
+const strengthOrder: readonly Strength[] = ["primary", "research", "institution", "secondary", "open", "entered"];
 
 export function weakestStrength(strengths: readonly Strength[]): Strength {
   let weakest: Strength = "primary";

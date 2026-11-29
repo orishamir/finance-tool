@@ -236,6 +236,26 @@ describe("extract-sources: fixture Source lines", () => {
     expect(r.sources[0]).toMatchObject({ kind: "official_pdf", page: 8 });
   });
 
+  it("a study is read as research, of kind study, before an official body's view of the same claim; its level of evidence writes no standing", () => {
+    const line =
+      "[Guide](https://www.new.isa.gov.il/a/guide.pdf#page=10), p.10 · checked 2026-11-29 · primary (the ISA's view); [Jordà et al., NBER Working Paper 24112](https://www.nber.org/papers/w24112.pdf#page=15), p.15, Table II · checked 2026-11-29 · research (a long record across 16 countries; library copy d03b0690a82dc3cd)";
+    const r = extractFromLine(line, ctx({ ruleStrength: "research" }));
+    expect(r.sources.map((s) => [new URL(s.url).host, s.strength, s.kind])).toEqual([
+      ["www.nber.org", "research", "study"],
+      ["www.new.isa.gov.il", "primary", "official_pdf"],
+    ]);
+    expect(r.sources[0]?.standing).toBeUndefined();
+    expect(r.unknownStrengths).toEqual([]);
+  });
+
+  it("a word in a strength's place that is not a strength is listed, so the run fails, never read as another strength", () => {
+    const line = "[Paper](https://example.org/p.pdf), p.3 · checked 2026-11-29 · reserch (a long record)";
+    expect(extractFromLine(line, ctx()).unknownStrengths).toEqual(["reserch"]);
+    // a phrase that opens there is no strength word, and a known word is never listed
+    expect(extractFromLine("[A](https://www.gov.il/a.pdf) · checked 2026-10-31 · the other sources checked 2026-10-22", ctx()).unknownStrengths).toEqual([]);
+    expect(extractFromLine("[A](https://www.gov.il/a.pdf) · checked 2026-10-31 · primary.", ctx()).unknownStrengths).toEqual([]);
+  });
+
   it("a copy of an official text is a lead, never a source: Wikisource, Nevo, a copy folder, a third-party host called a copy", () => {
     const at = (url: string, word = "primary") => extractFromLine(`[Law](${url}), s.3 · checked 2026-10-22 · ${word}`, ctx());
     for (const url of ["https://he.wikisource.org/wiki/x", "https://www.nevo.co.il/law_html/law01/255_001.htm", "https://www.btl.gov.il/Laws1/00_0103_000000.pdf"]) {

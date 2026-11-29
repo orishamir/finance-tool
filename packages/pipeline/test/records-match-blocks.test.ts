@@ -13,5 +13,7 @@ describe("the rule records and their blocks", () => {
     const run = extractAll(fileURLToPath(new URL("../../../", import.meta.url)));
     expect(run.records).toBeGreaterThan(800);
     expect(run.drifted).toEqual([]);
+    // a strength word the vocabulary lacks would be written as another one: it fails here until the vocabulary has it (data-schema §1)
+    expect(run.strengthProblems).toEqual([]);
   });
 });

@@ -1050,7 +1050,8 @@ export interface RuleLike {
   text_he?: string;
 }
 
-const STRENGTH_RANK: Record<string, number> = { primary: 2, institution: 1, secondary: 0 };
+// a study ranks with the law: it is the source that owns a claim of how the world behaves (guidelines/research.md)
+const STRENGTH_RANK: Record<string, number> = { primary: 2, research: 2, institution: 1, secondary: 0 };
 /**
  * Copies kept on an official host, named by path because the rest of the host is official:
  * National Insurance's Laws1 folder holds its own consolidated copies of laws and regulations it does not publish

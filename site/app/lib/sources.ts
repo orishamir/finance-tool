@@ -1,7 +1,7 @@
 // Sources of a rule, as the source block shows them (knowledge layer W2, synthesis 3.3). Pure helpers: no I/O, no React.
 // The rule records are gaining `sources` and `derived_from` (W1); the shape is typed here so this file stands until the
 // schema export is there. A record without `sources` falls back to the sources of its figures.
-import type { RuleRecord, SourceStanding } from "@finance-tool/schema";
+import type { RuleRecord, SourceStanding, SourceStrength } from "@finance-tool/schema";
 import { documents as documentsCopy, sourceBlock } from "../copy";
 import { countPhrase, fmt } from "./format";
 import { monthsBefore } from "./dates";
@@ -10,7 +10,7 @@ import { hostOf, isHebrewTitle, hebrewCitation, shownTitleLtr } from "./source-l
 import { ruleTitle } from "./rule-title";
 import type { SlotSource } from "./figure-slots";
 
-export type SourceStrength = "primary" | "institution" | "secondary";
+export type { SourceStrength };
 
 /** A link written in an il-finance reference under a rule's heading. */
 export interface RefLink {
@@ -53,7 +53,7 @@ export type SourcedRule = Pick<RuleRecord, "id" | "title" | "title_he" | "text_h
 export const SOURCE_AGE_WARNING_MONTHS = 6;
 
 /** Preference order, strongest first. */
-const rank: Record<string, number> = { primary: 0, institution: 1, secondary: 2 };
+const rank: Record<string, number> = { research: 0, primary: 0, institution: 1, secondary: 2 };
 const rankOf = (s: string) => rank[s] ?? 9;
 
 type FigureValue = { source: { url: string; title: string; publisher: string; strength: string }; checked: string };

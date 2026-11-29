@@ -1,0 +1,129 @@
+{
+  "id": "MKT-03",
+  "title": "The chance that a stock holding ends below where it started falls with the holding length, and does not reach zero (research: 39 developed countries, 1841–2019; a past record, never a forecast)",
+  "title_he": "הסיכוי שהשקעה במניות תסתיים מתחת לסכום שהושקע קטן ככל שמחזיקים בה יותר זמן, ולא מגיע לאפס",
+  "text_he": "המחקר מוצא שככל שמחזיקים השקעה מפוזרת במניות זמן רב יותר, הסיכוי שבסוף היא תהיה שווה פחות ממה שהושקע, אחרי אינפלציה, קטן יותר, אבל גם אחרי עשרות שנים הוא לא נעלם. במחקר של Anarkulova ועמיתיו על 39 מדינות מפותחות בין 1841 ל־2019, הסיכוי הזה היה {MKT-03:loss_share_1y} אחרי שנה ו־{MKT-03:loss_share_30y} אחרי 30 שנה. זו הדמיה שבונה מחדש תקופות מחודשים של העבר, לפני דמי ניהול ומס, ולא תחזית. המחקר על מניות בלבד, וישראל נכללת בו רק מ־2010.",
+  "figure_names_he": {
+    "loss_share_1y": "הסיכוי לסיים מתחת לסכום שהושקע אחרי שנה",
+    "loss_share_30y": "הסיכוי לסיים מתחת לסכום שהושקע אחרי 30 שנה"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "loss_share_1y": {
+      "value": 36.8,
+      "unit": "pct",
+      "source": {
+        "url": "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download#page=39",
+        "title": "Anarkulova, Cederburg & O'Doherty, Stocks for the long run? Evidence from a broad sample of developed markets, Journal of Financial Economics 143(1), 2022, final accepted manuscript",
+        "publisher": "University of Arizona",
+        "strength": "research",
+        "locator": "p.39, Table 4",
+        "page": 39
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-03"
+      ],
+      "state": "sourced",
+      "notes": "Share of bootstrap runs whose real payoff ends below 1 after one year (Table 4, Panel A, 0.368), written in percent."
+    },
+    "loss_share_30y": {
+      "value": 12.1,
+      "unit": "pct",
+      "source": {
+        "url": "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download#page=39",
+        "title": "Anarkulova, Cederburg & O'Doherty, Stocks for the long run? Evidence from a broad sample of developed markets, Journal of Financial Economics 143(1), 2022, final accepted manuscript",
+        "publisher": "University of Arizona",
+        "strength": "research",
+        "locator": "p.39, Table 4",
+        "page": 39
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-03"
+      ],
+      "state": "sourced",
+      "notes": "Share of bootstrap runs whose real payoff ends below 1 after thirty years (Table 4, Panel A, 0.121), written in percent."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-29",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download#page=39",
+      "title": "Anarkulova, Cederburg & O'Doherty, Stocks for the long run? Evidence from a broad sample of developed markets, Journal of Financial Economics 143(1), 2022, final accepted manuscript",
+      "publisher": "University of Arizona",
+      "publisher_he": "המאגר של אוניברסיטת אריזונה",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.39, Table 4",
+      "locator_he": "עמוד 39, טבלה 4",
+      "checked": "2026-11-29",
+      "qualifier": "(single study on a long record across 39 countries; library copy f217f9448fe1fcdb)"
+    },
+    {
+      "url": "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download#page=39",
+      "title": "Anarkulova, Cederburg & O'Doherty, Stocks for the long run? Evidence from a broad sample of developed markets, Journal of Financial Economics 143(1), 2022, final accepted manuscript",
+      "publisher": "University of Arizona",
+      "publisher_he": "המאגר של אוניברסיטת אריזונה",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.20",
+      "locator_he": "עמוד 20",
+      "checked": "2026-11-29",
+      "qualifier": "(single study on a long record across 39 countries; library copy f217f9448fe1fcdb)"
+    },
+    {
+      "url": "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download#page=39",
+      "title": "Anarkulova, Cederburg & O'Doherty, Stocks for the long run? Evidence from a broad sample of developed markets, Journal of Financial Economics 143(1), 2022, final accepted manuscript",
+      "publisher": "University of Arizona",
+      "publisher_he": "המאגר של אוניברסיטת אריזונה",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "quote": "we estimate a 12% chance that a diversified investor with a 30-year investment horizon will",
+      "checked": "2026-11-29",
+      "qualifier": "(single study on a long record across 39 countries; library copy f217f9448fe1fcdb)"
+    },
+    {
+      "url": "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download#page=39",
+      "title": "Anarkulova, Cederburg & O'Doherty, Stocks for the long run? Evidence from a broad sample of developed markets, Journal of Financial Economics 143(1), 2022, final accepted manuscript",
+      "publisher": "University of Arizona",
+      "publisher_he": "המאגר של אוניברסיטת אריזונה",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.34, Table 1",
+      "locator_he": "עמוד 34, טבלה 1",
+      "checked": "2026-11-29",
+      "qualifier": "(single study on a long record across 39 countries; library copy f217f9448fe1fcdb)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=83",
+      "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112 (published Quarterly Journal of Economics 134(3), 2019)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.83, Table A.17",
+      "page": 83,
+      "checked": "2026-11-29",
+      "qualifier": "(a long record across 16 countries; the authors' working paper)"
+    }
+  ],
+  "derived_from": [
+    "BND-14",
+    "MKT-02"
+  ]
+}

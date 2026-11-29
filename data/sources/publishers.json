@@ -125,5 +125,7 @@
   "www.tazkirim.gov.il": { "publisher": "Government legislation website (Ministry of Justice)", "publisher_he": "אתר החקיקה הממשלתי", "kind": "law" },
   "revenue.ie": { "publisher": "Irish Revenue", "publisher_he": "רשות המסים של אירלנד", "kind": "official_pdf" },
   "secapp.taxes.gov.il": { "publisher": "Israel Tax Authority", "publisher_he": "רשות המסים", "kind": "regulator_page" },
-  "misim.gov.il": { "publisher": "Israel Tax Authority", "publisher_he": "רשות המסים", "kind": "regulator_page" }
+  "misim.gov.il": { "publisher": "Israel Tax Authority", "publisher_he": "רשות המסים", "kind": "regulator_page" },
+  "nber.org": { "publisher": "NBER", "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)", "kind": "study" },
+  "repository.arizona.edu": { "publisher": "University of Arizona", "publisher_he": "המאגר של אוניברסיטת אריזונה", "kind": "study" }
 }

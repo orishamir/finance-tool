@@ -140,6 +140,7 @@ export const numbers = {
 
 export const strength = {
   primary: { label: "מקור ראשי", line: "הנתון נלקח מנוסח החוק, מהתקנות או מהגוף שמפרסם אותו." },
+  research: { label: "מחקר", line: "הנתון נלקח ממחקר שפורסם, על מה שקרה בעבר. זה לא חוק, וזו לא תחזית." },
   institution: { label: "לפי החברה", line: "הנתון נלקח ממסמך של החברה, לא מהחוק או מהרשות." },
   secondary: { label: "מקור משני", line: "הנתון נלקח מכתבה או מאתר מידע, לא מהמקור עצמו." },
   open: { label: "שאלה פתוחה", line: "עוד לא נמצא מקור שעונה על זה, ולכן האתר לא מחשב את זה." },
@@ -3421,8 +3422,8 @@ export const sourceBlock = {
   mayHaveChanged: "מאז ייתכן שהנוסח השתנה.",
   pdfTag: "PDF",
   more: { one: "עוד מקור אחד", two: "עוד שני מקורות", many: "עוד {n} מקורות" },
-  /** The word after "נבדק {date} ·" when the source is weaker than the law. */
-  weak: { institution: "לפי החברה", secondary: "מקור משני" } as Record<string, string>,
+  /** The word after "נבדק {date} ·" when the source is not the law or an official body's own text: a study, a company's document, an article. */
+  weak: { research: "מחקר", institution: "לפי החברה", secondary: "מקור משני" } as Record<string, string>,
   /** A place cited in a document that has no locator of its own: its page, or the passage its quoted words open at. */
   page: "עמוד {n}",
   passage: "המקום במסמך",
@@ -3612,8 +3613,8 @@ export const rulesFront = {
 export const documents = {
   title: "מסמכים",
   lede: "המסמכים שמאגר החוקים והכללים נקרא מהם: חוקים, תקנות, חוזרים ומדריכים של הרשויות, ומסמכים של בנקים וחברות. לכל מסמך, מה שנשען עליו.",
-  sections: { laws: "חוקים ותקנות", regulators: "רשויות ומפקחים", exchange: "הבורסה", institutions: "מסמכים של בנקים וחברות" },
-  kinds: { law: "חוק", regulation: "תקנות", circular: "חוזר", regulator_page: "עמוד באתר הרשות", official_pdf: "מסמך רשמי", exchange_rules: "הנחיות הבורסה", institution_doc: "מסמך של החברה", article: "כתבה", dataset: "מאגר נתונים", form: "טופס", other: "מסמך" } as Record<string, string>,
+  sections: { laws: "חוקים ותקנות", regulators: "רשויות ומפקחים", exchange: "הבורסה", institutions: "מסמכים של בנקים וחברות", research: "מחקרים" },
+  kinds: { law: "חוק", regulation: "תקנות", circular: "חוזר", regulator_page: "עמוד באתר הרשות", official_pdf: "מסמך רשמי", exchange_rules: "הנחיות הבורסה", institution_doc: "מסמך של החברה", study: "מחקר", article: "כתבה", dataset: "מאגר נתונים", form: "טופס", other: "מסמך" } as Record<string, string>,
   rulesLead: "מה שנשען על המסמך:",
   more: { one: "עוד מסמך אחד", many: "עוד {n} מסמכים", line: "מסמכים שרק חוק או כלל אחד או שניים נשענים עליהם: עמודים של חברות ומקורות נוספים." },
   rulesMore: "עוד {n}",

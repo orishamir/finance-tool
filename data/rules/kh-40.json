@@ -1,0 +1,88 @@
+{
+  "id": "KH-40",
+  "title": "The fund's rules attach to the member's account, not to the track: the period, withdrawal and transfer are the same in every track",
+  "title_he": "הכללים של הקרן חלים על החשבון, לא על המסלול: התקופה, המשיכה וההעברה זהות בכל מסלול",
+  "text_he": "התקופה של קרן ההשתלמות נספרת מההפקדה הראשונה לחשבון, המשיכה היא של הכסף שבחשבון של העמית, והעברה לקרן אחרת לוקחת את כל הכסף שנצבר לו. מעבר ממסלול למסלול באותה קרן הוא פעולה בפני עצמה, בלי מס ובלי עמלה. התקנות מתייחסות למסלול כאילו היה קופה נפרדת רק לגבי ההשקעות, התשואה ודמי הניהול. לכן, לפי קריאה של האתר, בין המסלולים משתנים במה הכסף מושקע, כמה הוא מרוויח וכמה הוא עולה, והתקופה, המס במשיכה, המשיכה וההעברה זהים בכל מסלול.",
+  "strength": "primary",
+  "dimensions": [
+    "transfer-switch-process",
+    "liquidity-lockup"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "keren-hishtalmut.md",
+  "checked": "2026-11-29",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=14",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.14 (gazette p.868), reg. 25",
+      "locator_he": "עמוד הקובץ 14 (עמוד הרשומות 868), תקנה 25",
+      "page": 14,
+      "quote": "על כל מסלול השקעה כאילו היה קופה נפרדת",
+      "checked": "2026-11-29",
+      "qualifier": "(fetched again at its address 2026-11-29, byte-identical to library copy 3c4e060c46d2740b)"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=19",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.19 (gazette p.873), reg. 43",
+      "locator_he": "עמוד הקובץ 19 (עמוד הרשומות 873), תקנה 43",
+      "page": 19,
+      "quote": "יראו כל מסלול השקעה",
+      "checked": "2026-11-29",
+      "qualifier": "(fetched again at its address 2026-11-29, byte-identical to library copy 3c4e060c46d2740b)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/16/law/16_lsr_299984.pdf#page=3",
+      "title": "חוק הפיקוח על שירותים פיננסיים (קופות גמל), התשס\"ה-2005",
+      "title_he": "חוק הפיקוח על שירותים פיננסיים (קופות גמל), התשס\"ה-2005",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.3, s.1",
+      "locator_he": "עמוד 3, סעיף 1",
+      "page": 3,
+      "quote": "אפיק השקעה לכספי העמיתים המאופיין במגבלות השקעה",
+      "checked": "2026-11-29",
+      "qualifier": "(as enacted; fetched again at its address 2026-11-29, byte-identical to library copy 4ddf9eb6d8ab3b5f)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/16/law/16_lsr_299984.pdf#page=11",
+      "title": "חוק הפיקוח על שירותים פיננסיים (קופות גמל), התשס\"ה-2005",
+      "title_he": "חוק הפיקוח על שירותים פיננסיים (קופות גמל), התשס\"ה-2005",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.11, s.23(א)",
+      "locator_he": "עמוד 11, סעיף 23(א)",
+      "page": 11,
+      "quote": "וממסלול השקעה אחד בקופת גמל מסלולית למסלול השקעה אחר באותה קופה",
+      "checked": "2026-11-29",
+      "qualifier": "(as enacted; fetched again at its address 2026-11-29, byte-identical to library copy 4ddf9eb6d8ab3b5f)"
+    }
+  ],
+  "derived_from": [
+    "KH-10",
+    "KH-11",
+    "KH-17",
+    "KH-18",
+    "PF-07",
+    "PF-10",
+    "PF-11",
+    "TXH-09",
+    "TXH-17"
+  ]
+}

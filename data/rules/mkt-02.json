@@ -1,0 +1,137 @@
+{
+  "id": "MKT-02",
+  "title": "Stocks against long-term government bonds: how widely yearly returns swung, 16 countries, 1870–2015 (research: a long record; a past record, never a forecast)",
+  "title_he": "מניות מול איגרות חוב ממשלתיות ארוכות: כמה התשואה השנתית זזה, ב־16 מדינות, 1870 עד 2015",
+  "text_he": "המחקר מוצא שהתשואה השנתית של מניות זזה הרבה יותר מזו של איגרות חוב ממשלתיות ארוכות. במחקר של Jordà ועמיתיו על 16 מדינות מפותחות בין 1870 ל־2015, סטיית התקן של התשואה השנתית הייתה {MKT-02:sd_equity_nominal} במניות ו־{MKT-02:sd_bonds_nominal} באיגרות החוב. זה תיעוד של העבר, לא תחזית, והמספרים לפני דמי ניהול ומס. ישראל לא בין המדינות במחקר, והמספרים מגרסת העבודה שלו, לא מזו שפורסמה בכתב העת.",
+  "figure_names_he": {
+    "sd_equity_nominal": "סטיית התקן של התשואה השנתית במניות",
+    "sd_bonds_nominal": "סטיית התקן של התשואה השנתית באיגרות חוב ממשלתיות ארוכות"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "sd_equity_nominal": {
+      "value": 22.55,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=15",
+        "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112",
+        "publisher": "NBER",
+        "strength": "research",
+        "locator": "p.15, Table II",
+        "page": 15
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-02"
+      ],
+      "state": "sourced",
+      "notes": "Standard deviation of yearly nominal equity returns, 16 countries pooled with equal weights, full sample (1,767 country-years); the working paper's figure (open question 51)."
+    },
+    "sd_bonds_nominal": {
+      "value": 8.88,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=15",
+        "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112",
+        "publisher": "NBER",
+        "strength": "research",
+        "locator": "p.15, Table II",
+        "page": 15
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-02"
+      ],
+      "state": "sourced",
+      "notes": "Standard deviation of yearly nominal returns on long-term government bonds, 16 countries pooled with equal weights, full sample; the working paper's figure (open question 51)."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-29",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=15",
+      "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112 (published Quarterly Journal of Economics 134(3), 2019)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.15, Table II",
+      "page": 15,
+      "checked": "2026-11-29",
+      "note": "(a long record across 16 countries; the authors' working paper, fetched again at its address 2026-11-29, byte-identical to library copy d03b0690a82dc3cd)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=9",
+      "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112 (published Quarterly Journal of Economics 134(3), 2019)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.9",
+      "locator_he": "עמוד 9",
+      "page": 9,
+      "quote": "These are conventionally the total returns on long-term government bonds",
+      "checked": "2026-11-29",
+      "note": "(a long record across 16 countries; the authors' working paper, fetched again at its address 2026-11-29, byte-identical to library copy d03b0690a82dc3cd)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=14",
+      "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112 (published Quarterly Journal of Economics 134(3), 2019)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.14",
+      "locator_he": "עמוד 14",
+      "page": 14,
+      "quote": "We do, however, exclude hyperinflation years",
+      "checked": "2026-11-29",
+      "note": "(a long record across 16 countries; the authors' working paper, fetched again at its address 2026-11-29, byte-identical to library copy d03b0690a82dc3cd)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=5",
+      "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112 (published Quarterly Journal of Economics 134(3), 2019)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "checked": "2026-11-29",
+      "note": "(a long record across 16 countries; the authors' working paper, fetched again at its address 2026-11-29, byte-identical to library copy d03b0690a82dc3cd)"
+    },
+    {
+      "url": "https://www.new.isa.gov.il/images/Fittings/isa/asset_library_pic/al_lobby/al_lobby-64186b589b352/080217.pdf#page=10",
+      "title": "מדריך למשקיע: קרנות נאמנות (רשות ניירות ערך, ינואר 2017)",
+      "title_he": "מדריך למשקיע: קרנות נאמנות (ינואר 2017)",
+      "publisher": "Israel Securities Authority",
+      "publisher_he": "רשות ניירות ערך",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.10",
+      "locator_he": "עמוד 10",
+      "page": 10,
+      "quote": "היא בעלת סיכון נמוך יותר מקרן מנייתית",
+      "checked": "2026-11-29",
+      "qualifier": "(the ISA's view; fetched again at its address 2026-11-29, byte-identical to library copy f4aa19056ef4fd8f)",
+      "standing": "does-not-answer"
+    }
+  ],
+  "derived_from": [
+    "KH-38",
+    "MKT-03"
+  ]
+}

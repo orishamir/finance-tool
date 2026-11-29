@@ -128,7 +128,8 @@ export async function loader() {
   // knowledge layer (synthesis 3.6): rules by title, id and figures; parameters by name and id; documents by title. The id is the row's key,
   // which a typed code finds (lib/search.ts `idForms`); the row's line never prints it: the words carry the rule (D101)
   const { ruleTitle } = await import("../lib/rule-title");
-  const strengthRank: Record<string, number> = { primary: 0, entered: 1, institution: 2, secondary: 3, open: 4 };
+  // a study ranks with the law: it owns a claim of how the world behaves (guidelines/research.md)
+  const strengthRank: Record<string, number> = { primary: 0, research: 0, entered: 1, institution: 2, secondary: 3, open: 4 };
   // D30 (spec 2026-10-25-rules-scope §4): two groups; a company's term (or an unsettled one) names its company and leads to where it is listed
   const { companyLinks, ownDocuments } = await import("../lib/institutions.server");
   const { companyTermsHref, joinNames, listedCompanies, ownDocCompanies } = await import("../lib/scope");

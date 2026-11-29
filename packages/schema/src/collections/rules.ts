@@ -37,7 +37,9 @@ export const seeAlso = z.discriminatedUnion("kind", [
 export type SeeAlso = z.infer<typeof seeAlso>;
 
 /** The strength vocabulary of a source entry (value.ts without `open` and `entered`). */
-const sourceStrength = z.enum(["primary", "institution", "secondary"]);
+export const sourceStrength = z.enum(["primary", "research", "institution", "secondary"]);
+
+export type SourceStrength = z.infer<typeof sourceStrength>;
 
 /**
  * One source of a rule, read from the `- Source:` line of the rule base by `packages/pipeline/scripts/extract-sources.ts`
@@ -82,7 +84,7 @@ export const ruleRecord = z
   .object({
     id: z.string().regex(/^[A-Z0-9]+-[A-Z0-9]+$/),
     title: z.string().min(1),
-    strength: z.enum(["primary", "institution", "secondary", "open"]),
+    strength: z.enum(["primary", "research", "institution", "secondary", "open"]),
     dimensions: z.array(z.string()),
     likely_to_change: z.enum(["yes", "no"]),
     recheck_date: isoDate.nullable().optional(),

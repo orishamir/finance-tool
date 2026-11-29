@@ -19,8 +19,8 @@ import { tariffDated, type TariffDated } from "./tariff-date";
 import { heCollator } from "./format";
 import { depositName } from "./deposit-kind";
 
-export type SectionId = "laws" | "regulators" | "exchange" | "institutions";
-export const sectionOrder: SectionId[] = ["laws", "regulators", "exchange", "institutions"];
+export type SectionId = "laws" | "regulators" | "exchange" | "institutions" | "research";
+export const sectionOrder: SectionId[] = ["laws", "regulators", "exchange", "institutions", "research"];
 
 export interface DocumentCard {
   key: string;
@@ -67,7 +67,8 @@ interface Entry {
   checked?: string;
 }
 
-const strengthOrder: Record<string, number> = { primary: 0, entered: 1, institution: 2, secondary: 3, open: 4 };
+// a study ranks with the law: it owns a claim of how the world behaves (guidelines/research.md)
+const strengthOrder: Record<string, number> = { primary: 0, research: 0, entered: 1, institution: 2, secondary: 3, open: 4 };
 const regulatorHosts = ["gov.il", "btl.gov.il", "boi.org.il", "isa.gov.il", "knesset.gov.il", "main.knesset.gov.il", "data.gov.il", "cbs.gov.il", "mof.gov.il", "cma.gov.il", "mimshal.gov.il"];
 
 const hostOf = (url: string): string => {
@@ -162,6 +163,7 @@ const mostCommon = <T,>(xs: T[]): T | undefined => {
 
 function sectionOf(kind: string, strength: Strength, host: string, publisherKind: string | undefined): SectionId {
   if (kind === "law" || kind === "regulation") return "laws";
+  if (kind === "study" || strength === "research") return "research";
   if (hostIs(host, "tase.co.il")) return "exchange";
   if (regulatorHosts.some((h) => hostIs(host, h))) return "regulators";
   if (kind === "institution_doc" || strength === "institution" || ["bank", "broker", "manager", "institution", "provider"].includes(publisherKind ?? "")) return "institutions";

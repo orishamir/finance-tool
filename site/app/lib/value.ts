@@ -127,7 +127,7 @@ export const p05Units: Record<P05Input, ValueObject["unit"]> = {
 /** A value's number, or null when it holds none (empty, text, a flag). */
 export const numberOf = (v: { value: unknown } | null | undefined): number | null => (v && typeof v.value === "number" ? v.value : null);
 
-const order: Record<Strength, number> = { primary: 0, entered: 1, institution: 2, secondary: 3, open: 4 };
+const order: Record<Strength, number> = { primary: 0, research: 1, entered: 2, institution: 3, secondary: 4, open: 5 };
 
 export function weaker(a: Strength | undefined, b: Strength | undefined): Strength | undefined {
   if (!a) return b;

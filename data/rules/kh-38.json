@@ -1,0 +1,29 @@
+{
+  "id": "KH-38",
+  "title": "The CMA's five-year standard deviation: every study-fund stock track above every government-bond track (period 202610)",
+  "title_he": "סטיית התקן ל־5 שנים במסלולי קרן השתלמות: כל מסלולי המניות מעל כל מסלולי איגרות החוב הממשלתיות",
+  "text_he": "רשות שוק ההון מפרסמת לכל מסלול את סטיית התקן של התשואה על פני 5 שנים רצופות, מדד לכמה התשואה השתנתה. בנתונים של אוקטובר 2026, בכל מסלולי המניות של קרנות ההשתלמות שיש להם נתון כזה, סטיית התקן גבוהה פי שלושה עד פי חמישה וחצי מבכל מסלולי איגרות החוב הממשלתיות. מסלול צעיר מ־5 שנים לא מדווח עליה, ולכן ההשוואה כוללת רק את המסלולים הוותיקים. זה תיעוד של 5 שנים בלבד, לא כלל על איך המסלולים יזוזו.",
+  "strength": "primary",
+  "dimensions": [],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-05-29",
+  "il_finance_file": "keren-hishtalmut.md",
+  "checked": "2026-11-29",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://data.gov.il/api/3/action/datastore_search?resource_id=a30dcbea-a1d2-482c-ae29-8f781f5025fb&filters={\"REPORT_PERIOD\":202610,\"FUND_CLASSIFICATION\":\"קרנות%20השתלמות\",\"TARGET_POPULATION\":\"כלל%20האוכלוסיה\"}&fields=FUND_ID,FUND_NAME,MANAGING_CORPORATION,SPECIALIZATION,SUB_SPECIALIZATION,STANDARD_DEVIATION,INCEPTION_DATE&limit=500",
+      "title": "Gemel-Net datastore: general-public study-fund tracks, period 202610, with the 5-year standard deviation",
+      "publisher": "Capital Market Authority",
+      "publisher_he": "רשות שוק ההון, ביטוח וחיסכון",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-29"
+    }
+  ],
+  "derived_from": [
+    "CAT-07",
+    "MKT-02",
+    "MKT-03"
+  ]
+}
