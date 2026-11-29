@@ -37,7 +37,8 @@ export const content: BeginnerGuideContent = {
                 title: "מפקידים כשרוצים",
                 body: (
                   <>
-                    סכום אחד, הוראת קבע כל חודש, או גם וגם. ב־<bdi>{yearOf(ceiling, "KGL-03's ceiling")}</bdi> עד <N v={ceiling} /> <Ruled id="KGL-02">בשנה, לכל אדם, בכל הקופות שלו יחד</Ruled>. <Ruled id="KGL-03">התקרה מתעדכנת בכל 1 בינואר לפי</Ruled> <Term id="מדד המחירים לצרכן">מדד המחירים לצרכן</Term>.
+                    {/* KGL-07 marks these words once its record, re-sourced to the CMA standard bylaw, is in data/rules */}
+                    סכום אחד, הוראת קבע, או גם וגם. ב־<bdi>{yearOf(ceiling, "KGL-03's ceiling")}</bdi> עד <N v={ceiling} /> <Ruled id="KGL-02">בשנה, לכל אדם, בכל הקופות שלו יחד</Ruled>. <Ruled id="KGL-03">התקרה מתעדכנת בכל 1 בינואר לפי</Ruled> <Term id="מדד המחירים לצרכן">מדד המחירים לצרכן</Term>.
                   </>
                 ),
               },
