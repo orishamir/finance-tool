@@ -83,7 +83,7 @@ export interface FundOfOptions {
   w8ben?: boolean;
   /** The list the fund is ranked on, for F-92 (d); without it a gross benchmark gives no A-07 from its years. */
   list?: GapList;
-  /** What the site holds of the index's dividends (`dividendsOf`, or an added index's region and yield): F-107's and F-133's inputs. */
+  /** What the site holds of the index's dividends (`dividendsOf`, or an added index's yield and country shares): F-107's and F-133's inputs. */
   dividends?: IndexDividends;
   /**
    * The exposure's currency where it is not the shekel, the candidate principal currency of an Israeli fund whose record says its status as
