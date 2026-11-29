@@ -9,7 +9,7 @@ import { ruleFigure, type SiteValue } from "../../lib/value";
 import type { ProvenanceData } from "../provenance";
 import { FactList, gershayim, LinkCards, Section, type LinkCardItem } from "../kit";
 import { PageShell } from "../shell";
-import { SignatureCard } from "../guide-signature";
+import { hasSignatureVisual, SignatureCard } from "../guide-signature";
 import { GuideAbroad } from "./abroad";
 import { GuideHeader, RelatedChips } from "./sections";
 
@@ -61,7 +61,7 @@ export function BeginnerGuideBody({ content, data, rules }: { content: BeginnerG
         <Section id="what" title={content.titles.explain}>
           <div className="flex flex-col gap-4 max-w-measure">{content.explain(cp)}</div>
         </Section>
-        {data.signature && (
+        {hasSignatureVisual(data.id, data.signature) && (
           <Section id="numbers" title={content.titles.chart}>
             <SignatureCard id={data.id} data={data.signature} today={data.today} />
           </Section>
