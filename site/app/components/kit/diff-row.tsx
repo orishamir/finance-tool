@@ -18,19 +18,30 @@ export function barShare(d: number, unit: number): { share: number; cut: boolean
   return { share: Math.min(raw, 100), cut: raw > 100 };
 }
 
-/** The bar of a row: its middle line is "as it is now"; money more goes right in green, money less goes left in red. */
-export function DiffBar({ d, unit }: { d: number; unit: number }) {
+/**
+ * The bar of a row: its middle line is "as it is now"; money more goes right in green, money less goes left in red. `children`, the bar's
+ * figure, stands at the bar's outer end on its own side of the middle line (at the line itself where there is no bar); the bars then leave
+ * room for it at both ends, so the longest one's figure stays inside the row.
+ */
+export function DiffBar({ d, unit, children }: { d: number; unit: number; children?: ReactNode }) {
   const zero = Math.round(d) === 0;
   const { share, cut } = barShare(d, unit);
   const up = d > 0;
   const tone = up ? "bg-gain" : "bg-loss";
-  return (
+  const end = zero ? 0 : share / 2;
+  const bar = (
     <span aria-hidden="true" className="relative block flex-1 self-stretch min-h-[14px] [direction:ltr]">
       <i className="absolute inset-y-0 left-1/2 w-[1.5px] -ml-[0.75px] bg-chart-marker" />
       {!zero && <i className={cx("absolute top-[calc(50%-6px)] h-3 min-w-[2px] rounded-[3px] box-border", up ? "left-1/2" : "right-1/2", tone)} style={{ width: `${share / 2}%` }} />}
       {!zero && cut && <i className={cx("absolute top-[calc(50%-8px)] h-4 w-[3px] bg-card -skew-x-[20deg]", up ? "right-[5px]" : "left-[5px]")} />}
+      {children && (
+        <span className={cx("absolute top-1/2 -translate-y-1/2 whitespace-nowrap text-xs tabular-nums", d >= 0 ? "pl-1.5" : "pr-1.5")} style={d >= 0 ? { left: `${50 + end}%` } : { right: `${50 + end}%` }}>
+          {children}
+        </span>
+      )}
     </span>
   );
+  return children ? <span className="flex flex-1 self-stretch min-w-0 px-16">{bar}</span> : bar;
 }
 
 /** The bar column's heading: "less money" to the left of the middle line, "more money" to the right. "money" drops on a phone. */
