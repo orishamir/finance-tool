@@ -147,6 +147,8 @@ export const fileProducts: Record<string, string[]> = {
   "mutual-funds-and-money-market-funds.md": ["money-market-fund-daily", "money-market-fund-renewable"],
   "kupat-gemel-lehashkaa.md": ["kupat-gemel-lehashkaa"],
   "keren-hishtalmut.md": ["keren-hishtalmut"],
+  // the study fund's tax rules sit in a file of their own in the rule base, and belong under its chip with the file of the product itself
+  "tax-hishtalmut.md": ["keren-hishtalmut"],
   "pension-and-gemel-lekitzba.md": ["pension-comprehensive", "pension-general", "provident-for-annuity"],
   "brokerage-account.md": ["brokerage-account"],
   "government-bonds-and-makam.md": ["government-bond", "makam"],

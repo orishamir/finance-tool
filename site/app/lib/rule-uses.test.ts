@@ -26,6 +26,12 @@ describe("rule uses", () => {
     expect(fees.some((f) => /^\/deal\?wrapper=[a-z-]+$/.test(f.href))).toBe(true);
     for (const f of fees) if (f.href !== "/deal") expect(ruleProducts()[f.id]).toContain(f.href.split("=")[1]);
   });
+  it("the study fund's filter holds its tax rules, the rules of tax-hishtalmut.md, whether its record cites them or not", async () => {
+    const { loadRules } = await import("./data.server");
+    const tax = Object.values(loadRules()).filter((r) => r.il_finance_file === "tax-hishtalmut.md");
+    expect(tax.length).toBeGreaterThan(0);
+    for (const r of tax) expect(ruleProducts()[r.id], r.id).toContain("keren-hishtalmut");
+  });
   it("an unknown id has no uses", () => {
     expect(ruleUseOf("ZZZ-99")).toMatchObject({ pages: [], engine: false, collections: {}, score: 0 });
     expect(loadRuleUses(["ZZZ-99"])).toEqual({});
