@@ -448,9 +448,9 @@ export const ideaGuide = {
   /** The index guide's chart (method F-134): a small index the reader builds, each row's weight and change, and what the index did. */
   indexMove: {
     question: "מה מזיז את המדד?",
-    lead: "בנו מדד קטן: לכל אחד ברשימה משקל ושינוי. ערך המדד זז לפי המשקל של כל אחד כפול השינוי שלו.",
+    lead: "בנו מדד קטן: לכל אחד ברשימה משקל ושינוי. ערך המדד זז לפי המשקל של כל אחד בהתחלה כפול השינוי שלו, כל עוד הרשימה והמשקלות לא מתעדכנים.",
     kind: { label: "סוג המדד", shares: "מניות", goods: "מוצרים (כמו מדד המחירים)" },
-    heads: { name: "ברשימה", weight: "משקל", change: "שינוי", moved: "כמה הזיז את המדד" },
+    heads: { name: "ברשימה", weight: "משקל", change: "שינוי" },
     /** Each row's fields, by the row's name: "המשקל של חברה א". */
     fields: { name: "השם בשורה", weight: "המשקל של", change: "השינוי של" },
     /** The example rows' names, in the order of their round numbers (the chart's `EXAMPLES`). */
@@ -460,8 +460,12 @@ export const ideaGuide = {
     result: { change: "השינוי במדד", points: "בנקודות", after: "ערך המדד אחרי" },
     example: "דוגמה: מספרים עגולים, לא נתונים אמיתיים.",
     weightSum: { before: "המשקלות שהזנתם מסתכמים ב־", after: ", ולכן כל אחד חושב כחלק מהסכום הזה." },
+    /** Where every weight is zero: no part has a share of the index, so nothing moves it. */
+    weightZero: "כל המשקלות הם אפס, ולכן שום דבר לא מזיז את המדד. הזינו משקל גדול מאפס לפחות בשורה אחת.",
+    /** Beside the goods (`kind.goods`): the consumer price index is the same sum, as the CBS computes it (ETF-127). */
+    goodsRule: "גם מדד המחירים לצרכן מחושב כך: ממוצע משוקלל של השינוי במחיר של כל מוצר ושירות בסל.",
     /** What each computed figure is, on its sheet. */
-    about: { moved: "כמה השורה הזיזה את המדד", change: "השינוי במדד", points: "השינוי במדד בנקודות", after: "ערך המדד אחרי השינוי" },
+    about: { change: "השינוי במדד", points: "השינוי במדד בנקודות", after: "ערך המדד אחרי השינוי" },
   },
 } as const;
 

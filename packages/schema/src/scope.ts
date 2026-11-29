@@ -92,16 +92,17 @@ export const ownContextExposures: Readonly<Record<string, readonly string[]>> = 
 };
 
 /**
- * A guide whose subject has no general source for its terms: no law or regulator lists these funds or their fees, so the
- * page shows each company's own documents, every one under that company's name. The list names the records; it only grows with a new company's document.
+ * The records that are not general which a guide may cite, by name, each under its company's name: a company's own documents where no
+ * law or regulator lists the funds or their fees the guide is about, and an index provider's own rules about its own index (D31), where
+ * the guide says what that index is. The list only grows with a new company's document or a new index the guide names.
  */
 export const ownContextGuides: Readonly<Record<string, readonly string[]>> = {
   "limited-bond-fund": ["MF-62", "MF-63", "MF-64", "MF-65", "MF-66", "MF-75", "MF-76", "MF-77", "MF-78", "ETF-80", "ETF-81"],
   // the words "סל" and "מחקה" as two companies' fund names use them, stated under those companies' names (D55)
   "mutual-funds": ["ETF-61"],
-  // the index guide names each index and says what its provider's own rules make it (D31: the provider's rulebook about its own index),
-  // and one fund's report as the example of a tracking gap in the fund's favour, under that fund's company's name
-  "market-index": ["ETF-37", "ETF-38", "ETF-39", "ETF-40", "ETF-48", "ETF-99"],
+  // an index provider's own rules about its own index (D31), as the index guide says what each index is: S&P's on the S&P 500 and
+  // MSCI's on its world indices
+  "market-index": ["ETF-37", "ETF-38", "ETF-39", "ETF-40", "ETF-48"],
 };
 
 // ---------------------------------------------------------------- a company's own document

@@ -9,7 +9,7 @@ import { fmt } from "../../lib/format";
 import { computed, type SiteValue } from "../../lib/value";
 import { Button, Card, DiffBar, NumberField, percentCheck, SegmentedControl, Stat, StatRow, TextField } from "../kit";
 import { IconReset } from "../icons";
-import { Num } from "../provenance";
+import { Num, Ruled } from "../provenance";
 import { ToolBoundary } from "../tool-boundary";
 import { SigQuestion } from "./kit";
 
@@ -91,34 +91,38 @@ function IndexMove({ kind, rows, start, today, onKind, onRow, onStart, onReset }
   const unit = Math.max(UNIT_FLOOR, ...move.contributions.map(Math.abs));
   const changed = start !== START || rows.some((r, i) => r.weight !== EXAMPLES[kind][i]?.weight || r.change !== EXAMPLES[kind][i]?.change || r.name !== copy.names[kind][i]);
   const result = (value: number, unitName: SiteValue["unit"], about: string) => computed(value, unitName, "F-134", {}, { today, about });
-  // the weights the reader typed are taken as shares of their sum where it is not 100 (F-134), which the line under the result says
-  const whole = Math.abs(move.weightSum - 100) < 1e-9;
+  // the weights the reader typed are taken as shares of their sum where it is not 100 (F-134), which the line under the result says; where
+  // they are all zero no part has a share, and the line asks for a weight instead
+  const sum: "whole" | "shares" | "zero" = move.weightSum === 0 ? "zero" : Math.abs(move.weightSum - 100) < 1e-9 ? "whole" : "shares";
   return (
     <>
       <SigQuestion question={copy.question} />
       <p className="text-sm text-muted-foreground max-w-measure">{copy.lead}</p>
       <SegmentedControl label={copy.kind.label} fit long options={[{ value: "shares", label: copy.kind.shares }, { value: "goods", label: copy.kind.goods }]} value={kind} onChange={onKind} />
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 text-xs text-muted-foreground">
-          <span>{copy.heads.name}</span>
-          <span>{copy.heads.weight}</span>
-          <span>{copy.heads.change}</span>
-        </div>
+      {/* one grid for the heads and every row, each row a subgrid of it, so each head stands over its own column whatever the figures'
+          widths; a field's cell is as wide as its box (w-min), so its error wraps under it instead of widening the column and squeezing the
+          name */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 gap-y-1.5">
+        <span className="text-xs text-muted-foreground">{copy.heads.name}</span>
+        <span className="text-xs text-muted-foreground">{copy.heads.weight}</span>
+        <span className="text-xs text-muted-foreground">{copy.heads.change}</span>
         {rows.map((r, i) => {
           const a = move.contributions[i] ?? 0;
           return (
-            <div key={r.id} className="flex flex-col gap-1.5 border-t border-border pt-2">
-              <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-2">
-                <TextField label={copy.fields.name} labelHidden dir="auto" value={r.name} onChange={(name) => onRow(r.id, { name })} />
+            <div key={r.id} className="col-span-3 grid grid-cols-subgrid items-start gap-y-1.5 border-t border-border pt-2">
+              <TextField label={copy.fields.name} labelHidden dir="auto" value={r.name} onChange={(name) => onRow(r.id, { name })} className="min-w-0" />
+              <div className="w-min">
                 <NumberField label={`${copy.fields.weight} ${r.name}`} unit="pct" compact fit value={r.weight} start={null} isEntered={false} validate={weightCheck} onCommit={(weight) => onRow(r.id, { weight })} onReset={() => undefined} />
+              </div>
+              <div className="w-min">
                 <NumberField label={`${copy.fields.change} ${r.name}`} unit="pct" compact fit signed value={r.change} start={null} isEntered={false} validate={changeCheck} onCommit={(change) => onRow(r.id, { change })} onReset={() => undefined} />
               </div>
-              <div className="flex items-center gap-2 min-h-6">
-                {/* the bar's unit is hundredths of a percent, so a part that shows as "0.00%" draws no bar, and every other part draws one */}
-                <DiffBar d={a * 100} unit={unit * 100} />
-                <span className="w-16 shrink-0 text-end text-xs tabular-nums">
+              <div className="col-span-3 flex min-h-6">
+                {/* the bar's unit is hundredths of a percent, so a part that shows as "0.00%" draws no bar, and every other part draws one;
+                    its figure stands at the bar's outer end */}
+                <DiffBar d={a * 100} unit={unit * 100}>
                   <bdi dir="ltr">{partText(a)}</bdi>
-                </span>
+                </DiffBar>
               </div>
             </div>
           );
@@ -141,11 +145,17 @@ function IndexMove({ kind, rows, start, today, onKind, onRow, onStart, onReset }
         </StatRow>
       </div>
       <p className="text-xs text-muted-foreground max-w-measure">
-        {!whole && (
+        {sum === "zero" && <>{copy.weightZero} </>}
+        {sum === "shares" && (
           <>
             {copy.weightSum.before}
             <bdi dir="ltr">{fmt.number(move.weightSum)}</bdi>
             {copy.weightSum.after}{" "}
+          </>
+        )}
+        {kind === "goods" && (
+          <>
+            <Ruled id="ETF-127">{copy.goodsRule}</Ruled>{" "}
           </>
         )}
         {copy.example}
