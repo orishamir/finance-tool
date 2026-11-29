@@ -838,11 +838,11 @@
       "ETF-127"
     ],
     "source": {
-      "title": "Bank of Israel, Directive 447 (concentrated publication of deposit rates), Annex A",
-      "url": "https://www.boi.org.il/media/orgfwntb/447.pdf",
-      "checked": "2026-10-22",
+      "title": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן (2015), עמוד 2",
+      "url": "https://www.cbs.gov.il/he/Statistical/price_ind153h.pdf#page=2",
+      "checked": "2026-11-29",
       "strength": "primary",
-      "publisher": "Bank of Israel"
+      "publisher": "Central Bureau of Statistics"
     },
     "where": [
       "app",
@@ -865,7 +865,7 @@
       "guide:provident-for-annuity",
       "guide:savings-plan"
     ],
-    "notes": "The rule base says who publishes it (TXG-14, Ordinance mirror) and what it is used for (linkage, BANK-26; inflationary amount, TXG-12), but not what the index measures, so the explanation stops there. Source is BoI Directive 447 as the strongest source among the rules; the publisher fact rests on TXG-14 (primary-mirror). The same spelling is used in the law and in BoI Directive 447 ('צמוד למדד המחירים לצרכן'). Term source re-pointed 2026-11-07 (glossary sweep) from a copy to the official text."
+    "notes": "The CBS booklet (ETF-127) owns what the index is and that the CBS publishes it, so it is the source; its use for linkage is BANK-26 and ETF-127, the inflationary amount TXG-12, the value last published before the day TXG-14. The same spelling is used in the law and in BoI Directive 447 ('צמוד למדד המחירים לצרכן')."
   },
   {
     "kind": "term",

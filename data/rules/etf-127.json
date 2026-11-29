@@ -1,13 +1,41 @@
 {
   "id": "ETF-127",
-  "title": "The consumer price index (CBS): the change in what a basket of households' consumption costs, its main groups weighted by their share of spending, and the base for linkage",
+  "title": "The consumer price index (CBS): the change in what a basket of households' consumption costs, a weighted average of its items' price changes with weights by their share of spending, and the base for linkage",
   "title_he": "מדד המחירים לצרכן: מה הוא מודד",
-  "text_he": "לפי הלשכה המרכזית לסטטיסטיקה, מדד המחירים לצרכן מודד בכמה אחוזים השתנתה ההוצאה הדרושה לקניית סל של מוצרים ושירותים שמייצג את מה שצורכים משקי הבית. הסל בנוי מתחומים עיקריים, כמו מזון, דיור, בריאות, ותחבורה ותקשורת, ולכל תחום משקל: החלק שלו בהוצאה החודשית של משפחה ממוצעת. הסל והמשקלות מתעדכנים מפעם לפעם, כי הרגלי הצריכה משתנים. המדד משמש בסיס להצמדה של שכר, של ניירות ערך, תוכניות חיסכון והלוואות, ושל תשלומי משכנתאות.",
+  "text_he": "לפי הלשכה המרכזית לסטטיסטיקה, מדד המחירים לצרכן מודד בכמה אחוזים השתנתה ההוצאה הדרושה לקניית סל של מוצרים ושירותים שמייצג את מה שצורכים משקי הבית. הסל בנוי מתחומים עיקריים, כמו מזון, דיור, בריאות, ותחבורה ותקשורת, ולכל תחום משקל: החלק שלו בהוצאה החודשית של משפחה ממוצעת. המדד הכללי מחושב כממוצע משוקלל של השינוי במחיר של כל מוצר ושירות בסל, לפי החלק שלו בהוצאה בתקופת הבסיס, והסל והמשקלות מתעדכנים מפעם לפעם, כי הרגלי הצריכה משתנים. המדד משמש בסיס להצמדה של מה שצמוד אליו, כמו שכר, ניירות ערך, תוכניות חיסכון והלוואות, ותשלומי משכנתאות.",
+  "figure_names_he": {
+    "basket_year": "שנת הסל בחוברת"
+  },
   "strength": "primary",
   "dimensions": [
     "real-vs-nominal"
   ],
   "likely_to_change": "no",
+  "figures": {
+    "basket_year": {
+      "value": "2015",
+      "unit": "text",
+      "source": {
+        "url": "https://www.cbs.gov.il/he/Statistical/price_ind153h.pdf#page=3",
+        "title": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן (2015)",
+        "publisher": "Central Bureau of Statistics",
+        "strength": "primary",
+        "locator": "p.3",
+        "page": 3,
+        "quote": "ב-2015 המשקל של סעיף המזון (כולל ירקות ופירות) היווה 16.7% מהסל"
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "ETF-127"
+      ],
+      "state": "sourced",
+      "notes": "The booklet's basket year: its weights table runs to January 2015 and its example is the 2015 basket (p.3). A year, kept as text so it prints without a thousands separator."
+    }
+  },
   "il_finance_file": "etfs-and-index-funds.md",
   "checked": "2026-11-29",
   "scope": "general",
@@ -15,8 +43,9 @@
     {
       "url": "https://www.cbs.gov.il/he/Statistical/price_ind153h.pdf#page=2",
       "title": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
-      "title_he": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
-      "publisher": "cbs.gov.il",
+      "title_he": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן (2015)",
+      "publisher": "Central Bureau of Statistics",
+      "publisher_he": "הלשכה המרכזית לסטטיסטיקה",
       "kind": "official_pdf",
       "strength": "primary",
       "locator": "p.2",
@@ -29,8 +58,9 @@
     {
       "url": "https://www.cbs.gov.il/he/Statistical/price_ind153h.pdf#page=3",
       "title": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
-      "title_he": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
-      "publisher": "cbs.gov.il",
+      "title_he": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן (2015)",
+      "publisher": "Central Bureau of Statistics",
+      "publisher_he": "הלשכה המרכזית לסטטיסטיקה",
       "kind": "official_pdf",
       "strength": "primary",
       "locator": "p.3",
@@ -41,10 +71,26 @@
       "qualifier": "(read by curl from cbs.gov.il)"
     },
     {
+      "url": "https://www.cbs.gov.il/he/Statistical/price_ind153h.pdf#page=4",
+      "title": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
+      "title_he": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן (2015)",
+      "publisher": "Central Bureau of Statistics",
+      "publisher_he": "הלשכה המרכזית לסטטיסטיקה",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.4",
+      "locator_he": "עמוד 4",
+      "page": 4,
+      "quote": "חישוב המדד הכללי מתקבל כממוצע משוקלל של מדדי המחירים",
+      "checked": "2026-11-29",
+      "qualifier": "(read by curl from cbs.gov.il)"
+    },
+    {
       "url": "https://www.cbs.gov.il/he/Statistical/price_ind153h.pdf#page=5",
       "title": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
-      "title_he": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
-      "publisher": "cbs.gov.il",
+      "title_he": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן (2015)",
+      "publisher": "Central Bureau of Statistics",
+      "publisher_he": "הלשכה המרכזית לסטטיסטיקה",
       "kind": "official_pdf",
       "strength": "primary",
       "locator": "p.5",
