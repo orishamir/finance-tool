@@ -9,14 +9,18 @@ import { ideaGuideIds, type IdeaGuideId } from "../lib/idea-guides";
 import { ideaContent } from "../content/guide/ideas";
 import { IdeaGuide } from "../components/guide/idea-guide";
 
-/** The idea guide a route pattern is for (`guide/<id>`, routes.ts): its last part. */
+/**
+ * The idea guide a route pattern is for (`guide/<id>`, routes.ts): its last part. Every pattern routes.ts gives this file is an idea
+ * guide's, so one that is not is a broken route table, never a reader's address.
+ */
 function ideaOf(pattern: string): IdeaGuideId {
   const last = pattern.replace(/\/+$/, "").split("/").pop() ?? "";
   const id = ideaGuideIds.find((x) => x === last);
-  if (!id) throw new Response("Not found", { status: 404 });
+  if (!id) throw new Error(`guide-idea: the route pattern ${pattern} is not an idea guide's (routes.ts gives this file only lib/idea-guides.ts's ids)`);
   return id;
 }
 
+// the pattern, not the request's address: the pre-rendered page's data file is fetched at /guide/<id>.data, whose last part is no id
 export async function loader({ pattern }: Route.LoaderArgs) {
   const { ideaGuideData } = await import("../lib/idea-guide.server");
   return ideaGuideData(ideaOf(pattern));
