@@ -17,7 +17,7 @@ import { TimelineChart, type ChartPoint, type Marker } from "../chart/TimelineCh
 import { IconReset } from "../icons";
 import { CatchesSaid, IdRef, ListCatchMark, Num, RuleRef, useViewCatches } from "../provenance";
 import { Sheet } from "../Sheet";
-import { Button, Callout, Card, ChartLegend, FoldGroup, HeldMark, MixedName, ChartReadout, ChartTable, useChartPick, InputSlot, LongestCase, NumberField, RangeField, SegmentedControl, Swatch, nonNegativeCheck, ageCheck, percentCheck, rangeScale, yearsCheck } from "../kit";
+import { Button, Callout, Card, ChartLegend, FoldGroup, HeldMark, MixedName, ChartReadout, ChartTable, useChartPick, InputSlot, LongestCase, NumberField, RangeField, SegmentedControl, Swatch, cx, nonNegativeCheck, ageCheck, percentCheck, rangeScale, yearsCheck } from "../kit";
 import { ToolBoundary } from "../tool-boundary";
 
 export interface TimelineProps {
@@ -43,7 +43,15 @@ export interface TimelineProps {
   lumpSum?: { note: ReactNode } | null;
   /** A line under the example where the run does something the product's own terms may not allow (the guide's `chartNote`). */
   note?: ReactNode;
+  /**
+   * `wide`: from `lg` the assumptions are a panel beside the chart, below it a row of chips that opens them in a sheet. `narrow`: the chips
+   * and the sheet at every width, for a column too narrow for the panel beside the chart (a beginner guide's chart beside its explanation).
+   */
+  variant?: "wide" | "narrow";
 }
+
+/** What only a phone's width shows in the `wide` card (the chips, the sheet, the hint under the headline); the `narrow` card shows it always. */
+const PHONE_ONLY: Record<NonNullable<TimelineProps["variant"]>, string> = { wide: "lg:hidden", narrow: "" };
 
 /**
  * The timeline, inside its own error boundary: a run that throws on what was typed leaves the rest of the guide page standing. What was
@@ -65,7 +73,7 @@ export function Timeline(props: TimelineProps) {
   );
 }
 
-function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, lock, employment = false, cash = null, lumpSum = null, note = null }: TimelineProps) {
+function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, lock, employment = false, cash = null, lumpSum = null, note = null, variant = "wide" }: TimelineProps) {
   const { state, ready, resetAll: resetInputs } = useInputs();
   const [ownRates, setOwnRate] = useOwnRates("guide");
   const ownRate = cash ? ownRates[cash.id] : undefined;
@@ -255,7 +263,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   const ageMatters = ageReachesRun && (hasTax || !!lock?.age || state.age !== null);
   // the run holds the monthly deposit constant in real terms (A-04), said only where there is a monthly deposit to raise
   const depositsRise = !lumpSum && (state.entered.monthly_deposit ?? p05Number(bundle.p05, "monthly_deposit")) > 0;
-  const panel = <ValuesPanel bundle={bundle} focusField={focusField} employment={employment} showAge={ageMatters} cash={cash} lumpSum={!!lumpSum} ownRate={ownRate} setOwnRate={(n) => cash && setOwnRate(cash.id, n ?? undefined)} />;
+  const panel = <ValuesPanel bundle={bundle} focusField={focusField} employment={employment} showAge={ageMatters} cash={cash} lumpSum={!!lumpSum} depositsHint={variant === "wide"} ownRate={ownRate} setOwnRate={(n) => cash && setOwnRate(cash.id, n ?? undefined)} />;
 
   // each year's figures, once: the table's cells, and its columns' figures, whose shared catches each column's head says once
   const tableYears = timeline.kind === "ok" && values ? timeline.years.map((p) => ({ p, v: values.yearValues(p) })) : [];
@@ -286,7 +294,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   return (
     <CatchesSaid catches={viewSaid.catches}>
     <div className="flex flex-col gap-6">
-    <div className="flex flex-col lg:flex-row-reverse lg:items-start gap-6">
+    <div className={cx("flex flex-col gap-6", variant === "wide" && "lg:flex-row-reverse lg:items-start")}>
       <Card className="flex-1 min-w-0 flex flex-col gap-4" aria-labelledby={titleId}>
         <div className="flex flex-col gap-2.5 min-w-0">
           <h3 id={titleId} className="text-lg font-semibold">
@@ -328,11 +336,11 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
         </div>
         {/* why the deposits grow past what was typed: in sight under the headline below lg, where the assumptions are a sheet behind a tap;
             from lg the open panel beside the chart says it */}
-        {depositsRise && <p className="lg:hidden text-xs text-muted-foreground max-w-measure">{valuesCopy.hints.deposits}</p>}
+        {depositsRise && <p className={cx(PHONE_ONLY[variant], "text-xs text-muted-foreground max-w-measure")}>{valuesCopy.hints.deposits}</p>}
 
         {timeline.kind === "ok" ? (
           <>
-            <div className="lg:hidden -mx-4 px-4 overflow-x-auto flex gap-2 pb-1 scrollbar-none">
+            <div className={cx(PHONE_ONLY[variant], "-mx-4 px-4 overflow-x-auto flex gap-2 pb-1 scrollbar-none")}>
               {(["amount_now", ...(lumpSum ? [] : ["monthly_deposit"]), "horizon_years", returnKey, "A-02"] as P05Input[]).map((key) => {
                 const own = enteredOf(key);
                 const n = own ?? p05Number(bundle.p05, key);
@@ -403,6 +411,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
         )}
       </Card>
 
+      {variant === "wide" && (
       <Card as="aside" pad="aside" className="hidden lg:block w-[300px] shrink-0" aria-label={valuesCopy.title}>
         <h3 className="text-lg font-semibold mb-4">{valuesCopy.title}</h3>
         {panel}
@@ -410,8 +419,9 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
         {/* its room stays until something is entered: the panel is taller than the graph beside it, so a new button moved the page below */}
         <LongestCase cases={[<ResetAll key="reset" onReset={resetAll} />]}>{anyEntered && <ResetAll onReset={resetAll} />}</LongestCase>
       </Card>
+      )}
 
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} pc="center" height={78} labelledBy={`${titleId}-v`} className="lg:hidden">
+      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} pc="center" height={78} labelledBy={`${titleId}-v`} className={PHONE_ONLY[variant] || undefined}>
         <h2 id={`${titleId}-v`} className="text-lg font-semibold mb-3">
           {valuesCopy.title}
         </h2>
@@ -568,7 +578,7 @@ export function cashRateCheck(p05: ParameterRecord, kind: CashRateRange): (n: nu
 }
 
 /** The fields, in the order of design-spec 4; used both in the phone sheet and the PC panel. */
-function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, ownRate, setOwnRate }: { bundle: Bundle; focusField: P05Input | "all"; employment: boolean; showAge: boolean; cash: TimelineProps["cash"]; lumpSum: boolean; ownRate: number | undefined; setOwnRate: (n: number | null) => void }) {
+function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, depositsHint, ownRate, setOwnRate }: { bundle: Bundle; focusField: P05Input | "all"; employment: boolean; showAge: boolean; cash: TimelineProps["cash"]; lumpSum: boolean; /** The panel says why the deposits grow from `lg`, where it stands beside the chart; the narrow card says it under its headline. */ depositsHint: boolean; ownRate: number | undefined; setOwnRate: (n: number | null) => void }) {
   const { state, ready, setEntered, setAge, setEmployment } = useInputs();
   const p05 = bundle.p05;
   const monthly = p05Range(p05, "sliders", "monthly_deposit");
@@ -593,8 +603,8 @@ function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, o
   const term = bundle.terms.deposit;
   const renewKind = bundle.record.id === "bank-deposit" ? "deposit" : bundle.record.id === "savings-plan" ? "savings-plan" : null;
   const renews = renewKind && term && current("horizon_years") * 12 > term.termMonths ? <span>{valuesCopy.hints.cashRenews[renewKind]}</span> : null;
-  // from lg only: below it the same line stands in sight under the chart's switch, and this panel is a sheet
-  const deposits = !lumpSum && current("monthly_deposit") > 0 ? <span className="max-lg:hidden">{valuesCopy.hints.deposits}</span> : null;
+  // from lg only: below it the same line stands in sight under the chart's headline, and this panel is a sheet
+  const deposits = depositsHint && !lumpSum && current("monthly_deposit") > 0 ? <span className="max-lg:hidden">{valuesCopy.hints.deposits}</span> : null;
   const hints = cash ? (
     <div className="flex flex-col gap-0.5 text-xs text-muted-foreground -mt-2">
       {common ? (

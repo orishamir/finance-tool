@@ -46,7 +46,14 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (content?.kind === "beginner") {
     // a beginner guide draws its words, its chart and its cards (D122): the product's record, its timeline and its tables stay on the server
     const deeper: BeginnerGuideData["deeper"] = { companies: "/companies", rules: rulesPath({ product: params.id }), ...(trackProductIds.includes(params.id) ? { tracks: trackBrowserPath(params.id) } : {}), ...(feePage ? { fees: dealPagePath({ wrapper: params.id }) } : {}) };
-    const beginner: BeginnerGuideData = { id: params.id, name: data.name, lede: data.lede, signature: data.signature, reportedFee: data.feeRange ? { low: data.feeRange.low, high: data.feeRange.high } : null, deeper, related: data.related, abroad, today: data.today };
+    // a guide with no signature visual keeps the chart over time it has as a product guide (D122), with the same run and the same lock
+    const exit = data.record.lawful_exit;
+    const rateRange = cashRateRangeOf(params.id);
+    const timeline: BeginnerGuideData["timeline"] =
+      !hasSignatureVisual(params.id, data.signature) && data.bundle && data.initial
+        ? { bundle: data.bundle, initial: data.initial, lock: { years: (exit.years as SiteValue | undefined) ?? null, age: exit.kind === "at_age" ? ((exit.age as SiteValue | undefined) ?? null) : null }, cash: rateRange ? { id: params.id, rateRange, common: null } : null, lumpSum: lumpSumIds.includes(params.id) }
+        : null;
+    const beginner: BeginnerGuideData = { id: params.id, name: data.name, lede: data.lede, signature: data.signature, timeline, reportedFee: data.feeRange ? { low: data.feeRange.low, high: data.feeRange.high } : null, deeper, related: data.related, abroad, today: data.today };
     return { kind: "beginner" as const, ...beginner, rules: data.rules, ...pointedWithFlagSlots(data.rules, allRules), termsById: data.termsById, dimensionNames: data.dimensionNames };
   }
   // the pinned facts of this wrapper (P-09 guide_blocks); their rules join the page's provenance data
