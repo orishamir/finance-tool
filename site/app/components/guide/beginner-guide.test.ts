@@ -65,6 +65,6 @@ describe("the study fund's beginner guide", () => {
   });
 
   it("ships the records of the rules its words state", () => {
-    for (const r of ["TXH-09", "KH-04", "TXF-02", "KH-22", "PF-29", "KH-17", "PF-19", "TXH-19", "KH-19", "TXH-17", "KH-38", "KH-39", "KH-40", "MKT-02", "MKT-03", "BND-14"]) expect(data.rules[r], r).toBeDefined();
+    for (const r of ["TXH-09", "KH-04", "TXF-02", "KH-22", "PF-29", "KH-17", "PF-19", "TXH-19", "KH-19", "TXH-17", "KH-38", "KH-39", "KH-40", "MKT-02", "MKT-03", "TXH-10", "TXH-11"]) expect(data.rules[r], r).toBeDefined();
   });
 });
