@@ -167,7 +167,7 @@ One row per decision, as it stands, with its reason. A replaced or removed decis
 - **Collapse equivalent options.** Much of the choice set is noise (UX report 4.4). The site says "these are the same for your purpose" rather than ranking indistinguishable funds.
 - **Show the dimension, not just the answer.** The founder's blocker is unknown unknowns. Every comparison shows the list of what it considered.
 - **Process is part of the price.** Getting the real fee and switching provider are where people get hurt (UX report 4.5).
-- **Real terms by default.** Every projected value is shown in real terms, with nominal available on request; the deflator is defined in `docs/method.md`.
+- **Real terms.** Every projected value is shown in real terms, with the inflation the reader can set; a reader who wants none sets it to 0 (D122). The deflator is defined in `docs/method.md`.
 
 **Principles the founder adds:**
 

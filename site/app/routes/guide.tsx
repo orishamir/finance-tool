@@ -44,7 +44,8 @@ export async function loader({ params }: Route.LoaderArgs) {
   const abroadRecord = abroadWords(params.id) ? loadAbroad(params.id) : null;
   const abroad = abroadRecord ? abroadView(abroadRecord) : null;
   if (content?.kind === "beginner") {
-    // a beginner guide draws its words, its chart and its cards (D122): the product's record, its timeline and its tables stay on the server
+    // a beginner guide draws its words, its chart and its cards (D122): the product's record and its tables stay on the server, and the
+    // chart over time's run ships only where the guide has no signature visual
     const deeper: BeginnerGuideData["deeper"] = { companies: "/companies", rules: rulesPath({ product: params.id }), ...(trackProductIds.includes(params.id) ? { tracks: trackBrowserPath(params.id) } : {}), ...(feePage ? { fees: dealPagePath({ wrapper: params.id }) } : {}) };
     // a guide with no signature visual keeps the chart over time it has as a product guide (D122), with the same run and the same lock
     const exit = data.record.lawful_exit;

@@ -334,8 +334,8 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
             ) : null}
           </div>
         </div>
-        {/* why the deposits grow past what was typed: in sight under the headline below lg, where the assumptions are a sheet behind a tap;
-            from lg the open panel beside the chart says it */}
+        {/* why the deposits grow past what was typed: in sight under the headline wherever the assumptions are a sheet behind a tap (below
+            lg, and at every width in the narrow form); where the panel stands beside the chart, the panel says it */}
         {depositsRise && <p className={cx(PHONE_ONLY[variant], "text-xs text-muted-foreground max-w-measure")}>{valuesCopy.hints.deposits}</p>}
 
         {timeline.kind === "ok" ? (

@@ -559,7 +559,7 @@ narrow panel or left a bare stack of boxes.
 Called for by 3.1 of the product ("a timeline of money in, growth, fees and tax out, with the rules it used listed beside it"), method
 F-67, D9, architecture 3.9 and gap 8.6. `components/chart/TimelineChart.tsx`.
 
-- **Form.** An area chart over time, time left to right (gap 8.6), real by default. From the baseline up: net value, tax, fees. The top
+- **Form.** An area chart over time, time left to right (gap 8.6), in real terms only: a reader who wants no inflation sets it to 0 (D122). From the baseline up: net value, tax, fees. The top
   edge is what the money would have been without fees and tax, so each band shows what it takes. Contributions are a neutral line over
   the bands. The exact series are F-67's.
 - **The assumption that the monthly deposit rises with prices** says why the deposits grow past what was typed, so it stays in sight
@@ -575,6 +575,8 @@ F-67, D9, architecture 3.9 and gap 8.6. `components/chart/TimelineChart.tsx`.
 - **Rules used.** The rule references the run used, from the engine's record, stand with the chart (under it on a phone, beside it at
   `lg`).
 - **Pre-rendered at build on P-05** (the illustrative scenario), so the chart is there before any script.
+- **Narrow form.** In a column too narrow for the assumptions' panel beside the chart (a beginner guide's chart beside its explanation,
+  D122), the assumptions are the row of chips and the sheet a phone has, at every width.
 
 ### 3.5 Guide pages
 
