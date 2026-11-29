@@ -534,7 +534,7 @@ architecture 3.9. The fields are the kit's (`kit/fields.tsx`); guidelines/design
 - **A slider's typed field accepts any value the engine accepts,** including values outside the slider's range. The ranges are stored
   with the illustrative scenario in `data/parameters/illustrative-scenario.json` (`sliders`); they limit only the slider, not what can be
   typed. A typed value the box refuses shows its message without being announced as an alert, so it is not spoken on every keystroke.
-- **Real or nominal: real is the default.**
+- **Real terms only.** There is no switch to nominal values: a reader who wants none sets inflation to 0 (D122).
 - **Button.** One primary per screen. Labels follow the style guide (copy 10.5): a noun of action ("שמירה") or an infinitive ("לשמור את
   ההשוואה"), never the imperative.
 - **Link.** External links (sources) carry the mirrored `ExternalLink` icon and open in a new tab.
