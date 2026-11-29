@@ -1,0 +1,216 @@
+{
+  "id": "ie00b3ycgj38",
+  "names": {
+    "en": [
+      "Invesco S&P 500 UCITS ETF Acc",
+      "INVESCO S&P 500 UCITS ETF"
+    ],
+    "he": [],
+    "tase": []
+  },
+  "identifiers": {
+    "isin": "IE00B3YCGJ38",
+    "tase_number": null,
+    "cusip": null,
+    "ticker": {
+      "LSE": "SPXS",
+      "LSE_GBP": "SPXP",
+      "SIX": "SPXS",
+      "Xetra": "P500",
+      "Euronext Milan": "SPXS",
+      "Euronext Amsterdam": "SPXS",
+      "Bloomberg": "SPXS LN",
+      "SEDOL": "B540668"
+    }
+  },
+  "manager": "Invesco Investment Management Limited (fund: Invesco Markets plc)",
+  "domicile": "IE",
+  "legal_form": "UCITS ETF, sub-fund (share class Acc, ISIN IE00B3YCGJ38) of Invesco Markets plc, Ireland; 'This Fund is authorised in Ireland and regulated by the Central Bank of Ireland' (KIID p. 2). Synthetic: 'To achieve the objective the Fund will use unfunded swaps (\"Swaps\")' on a basket of equities it holds, which 'will purchase securities that are not contained in the Index' (KIID p. 1). Objective: 'the net total return performance of the S&P 500 Index' (KIID p. 1). The Fund launched in 2010. The Share Class launched in 2010. This record is the share class bought abroad: on the London Stock Exchange in US dollars, exchange ticker SPXS, Bloomberg 'SPXS LN', SEDOL B540668; the same share class also trades in GBX on the LSE (SPXP), in USD on SIX (SPXS), in EUR on Xetra (P500), Euronext Milan and Euronext Amsterdam (SPXS), in MXN on the Bolsa Mexicana, and in shekels on TASE, which is the record 1183441 (Invesco's fund page, 'Exchange information', as of 27-Nov-26, read in the founder's Chrome 2026-11-29). The same page: 'the swaps entered into by the fund reference the gross total return index. The swap fee paid by the fund is relative to this gross total return index'; 'Swap fee 0.072%', which is not in the ongoing charge and is carried by the fund's years against the net index (tracking_record), not by a fee line.",
+  "legal_structure": {
+    "form": "company",
+    "source": {
+      "url": "https://www.invesco.com/content/dam/invesco/uk/en/product-documents/etf/share-class/kiid/IE00B3YCGJ38_kiid_en-uk.pdf",
+      "title": "Key Investor Information, Invesco S&P 500 UCITS ETF Acc (IE00B3YCGJ38), accurate as at 26 June 2026 (text read in the founder's Chrome with pdf.js, the host refusing scripts; no PDF copy)",
+      "publisher": "Invesco Investment Management Limited",
+      "strength": "institution"
+    },
+    "page": 2,
+    "quote": "The Umbrella Fund is incorporated in Ireland and authorised by the Central Bank of Ireland as a limited liability umbrella type open ended UCITS investment company with variable capital.",
+    "checked": "2026-11-07"
+  },
+  "exposure_id": "index-sp500",
+  "currency": "USD",
+  "trading_currency_on_tase": null,
+  "distribution_policy": "accumulating",
+  "tax_status": {
+    "il_fund_tax_track": null
+  },
+  "fees": {
+    "fixed_management": {
+      "value": 0.05,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://www.invesco.com/content/dam/invesco/uk/en/product-documents/etf/share-class/kiid/IE00B3YCGJ38_kiid_en-uk.pdf#page=2",
+        "title": "Invesco S&P 500 UCITS ETF, Acc share class (ISIN IE00B3YCGJ38), Key Investor Information, 'accurate as at 26 June 2026', Invesco Markets plc, p. 2 'Charges': 'Ongoing charge 0.05%'; read in a browser 2026-11-07 (invesco.com refuses scripts, so the file is not in the library)",
+        "publisher": "Invesco (Invesco Markets plc)",
+        "strength": "institution"
+      },
+      "checked": "2026-11-07",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [],
+      "state": "sourced",
+      "notes": "Ongoing charge of the share class as its KIID prints it, 'based on the fee paid to the Manager. The Manager is responsible for discharging from its fee, costs attributable to the Investment Manager, Administrator, Depositary as well as the Operational Expenses incurred by the Fund' (KIID p. 2), so the Israeli fee layers (variable fee, trustee fee) do not exist here (ETF-27). Entry and exit charge 'None*' (KIID p. 2). The swap fee and any counterparty contribution are not in this figure; the KIID does not print them.",
+      "notes_he": "דמי הניהול כפי שמסמך המידע המרכזי של הקרן מפרסם אותם. העמלה שהקרן משלמת על עסקת ההחלף (0.072% לפי עמוד הקרן של Invesco) לא כלולה בהם. היא כלולה בתשואות הקרן בכל שנה, שהאתר משווה לתשואת המדד."
+    },
+    "trustee": null,
+    "variable_management": null,
+    "tracking_difference_12m": {
+      "value": null,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://www.invesco.com/content/dam/invesco/uk/en/product-documents/etf/share-class/kiid/IE00B3YCGJ38_kiid_en-uk.pdf#page=2",
+        "title": "Invesco S&P 500 UCITS ETF, Acc share class (ISIN IE00B3YCGJ38), Key Investor Information, 'accurate as at 26 June 2026', Invesco Markets plc, p. 2 'Past Performance'; read in a browser 2026-11-07 (invesco.com refuses scripts, so the file is not in the library)",
+        "publisher": "Invesco (Invesco Markets plc)",
+        "strength": "institution"
+      },
+      "checked": "2026-11-07",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [],
+      "state": "sourced",
+      "empty_because": "not-collected",
+      "notes": "Not printed as one number. The KIID prints the share class's return and the index's for each calendar year on p. 2 ('Past Performance', '% growth', rows 'Share Class' and 'Index', one decimal); they are in tracking_record. Basis: 'Past performance of the Share Class is calculated in USD'; 'Performance is calculated after deduction of ongoing charges'. Index as the KIID names it: 'S&P 500 Index', whose net total return is the objective (p. 1); the chart's index row is not itself labelled net or gross; the fund's own Israeli prospectus annex says it seeks the index's net total return, so the benchmark is recorded as net (tracking_record.benchmark). The figures are the share class's returns in US dollars, not a return in shekels on the Tel Aviv line. The difference is not computed here (data-update rule).",
+      "notes_he": "המסמך לא מפרסם את הפער כמספר אחד. הוא מפרסם את תשואת הקרן ואת תשואת המדד בכל שנה, בדולרים, והאתר מחשב מהן את הפער."
+    },
+    "median_spread": null,
+    "fund_level_withholding_drag": null
+  },
+  "dimensions": {
+    "foreign-withholding-domicile": "covered",
+    "distribution-policy": "covered",
+    "currency": "covered",
+    "fee-management-balance": "covered",
+    "fee-trade": "covered"
+  },
+  "prospectus": {
+    "url": "https://www.invesco.com/content/dam/invesco/emea/en/product-documents/etf/umbrella/prospectus/invesco-markets-plc_prospectus_en.pdf",
+    "date": null
+  },
+  "replication": {
+    "method": "swap",
+    "source": {
+      "url": "https://www.invesco.com/content/dam/invesco/uk/en/product-documents/etf/share-class/kiid/IE00B3YCGJ38_kiid_en-uk.pdf",
+      "page": 1,
+      "checked": "2026-11-07"
+    }
+  },
+  "share_price": {
+    "value": 14.46,
+    "unit": "usd",
+    "source": {
+      "url": "https://www.invesco.com/uk/en/financial-products/etfs/invesco-s-p-500-ucits-etf-acc.html",
+      "title": "Invesco S&P 500 UCITS ETF Acc, fund page, 'Key information': 'NAV (as of 25-Nov-26) $14.46'",
+      "publisher": "Invesco (Invesco Markets plc)",
+      "strength": "institution"
+    },
+    "checked": "2026-11-29",
+    "effective_from": "2026-11-25",
+    "effective_to": null,
+    "tax_year": null,
+    "update_rule": "provider-set",
+    "rule_ids": [],
+    "state": "sourced",
+    "notes": "F-109: the issuer's net asset value per share of the USD share class, the price a whole unit is bought at in the run (grown there like the fund). Read in the founder's Chrome (invesco.com refuses scripts). A market price differs slightly from the NAV and was not collected.",
+    "notes_he": "שווי הנכסים ליחידה כפי ש־Invesco מפרסמת אותו. מחיר הקנייה בבורסה יכול להיות קצת שונה ממנו."
+  },
+  "snapshot": "2026-11-29",
+  "tracking_record": {
+    "years": [
+      {
+        "year": 2016,
+        "fund_pct": 11.5,
+        "tracking_pct": 11.2
+      },
+      {
+        "year": 2017,
+        "fund_pct": 21.4,
+        "tracking_pct": 21.1
+      },
+      {
+        "year": 2018,
+        "fund_pct": -4.5,
+        "tracking_pct": -4.9
+      },
+      {
+        "year": 2019,
+        "fund_pct": 31.4,
+        "tracking_pct": 30.7
+      },
+      {
+        "year": 2020,
+        "fund_pct": 18.3,
+        "tracking_pct": 17.7
+      },
+      {
+        "year": 2021,
+        "fund_pct": 28.6,
+        "tracking_pct": 28.2
+      },
+      {
+        "year": 2022,
+        "fund_pct": -18.2,
+        "tracking_pct": -18.5
+      },
+      {
+        "year": 2023,
+        "fund_pct": 26.2,
+        "tracking_pct": 25.7
+      },
+      {
+        "year": 2024,
+        "fund_pct": 24.9,
+        "tracking_pct": 24.5
+      },
+      {
+        "year": 2025,
+        "fund_pct": 17.8,
+        "tracking_pct": 17.4
+      }
+    ],
+    "years_printed": [
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "source": {
+      "url": "https://www.invesco.com/content/dam/invesco/uk/en/product-documents/etf/share-class/kiid/IE00B3YCGJ38_kiid_en-uk.pdf#page=2",
+      "title": "Invesco S&P 500 UCITS ETF, Acc share class (ISIN IE00B3YCGJ38), Key Investor Information, 'accurate as at 26 June 2026', Invesco Markets plc, p. 2 'Past Performance'; read in a browser 2026-11-07 (invesco.com refuses scripts, so the file is not in the library)",
+      "publisher": "Invesco (Invesco Markets plc)",
+      "strength": "institution"
+    },
+    "page": 2,
+    "checked": "2026-11-07",
+    "benchmark": {
+      "name": "S&P 500 Index",
+      "dividends": "net",
+      "source": {
+        "url": "https://www.invesco.com/uk/en/financial-products/etfs/invesco-s-p-500-ucits-etf-acc.html",
+        "title": "Invesco S&P 500 UCITS ETF Acc, fund page, 'Product description': 'aims to provide the net total return performance of the S&P 500 Index'; 'Benchmark BBG ticker SPTR500N'",
+        "publisher": "Invesco (Invesco Markets plc)",
+        "strength": "institution"
+      }
+    }
+  }
+}
