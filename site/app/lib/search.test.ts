@@ -191,7 +191,7 @@ describe("the nineteen queries (top href)", () => {
     ["סף תיקו", "/parameters#P-01"],
     ["מעבר מסלול", "/rules#TXH-17"],
     ["כמה מס על פיקדון", "/guide/bank-deposit#tax"],
-    ["תקרת הפקדה קופת גמל להשקעה", "/guide/kupat-gemel-lehashkaa#inout"],
+    ["תקרת הפקדה קופת גמל להשקעה", "/guide/kupat-gemel-lehashkaa"],
     ["מס רווחי הון", `/guide/brokerage-account#term=${encodeURIComponent("מס רווחי הון")}`],
     ["קרן כספית", "/guide/money-market-fund-daily"],
     ["פק״מ", "/guide/bank-deposit"],

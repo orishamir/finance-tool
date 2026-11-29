@@ -430,6 +430,7 @@ export const beginnerGuide = {
   /** The heading of what the thing is. The chart's heading is its card's own question (`guideSignature.pages`). */
   pages: {
     "keren-hishtalmut": { explain: "מה זו קרן השתלמות" },
+    "kupat-gemel-lehashkaa": { explain: "מה זו קופת גמל להשקעה" },
   },
 } as const;
 
