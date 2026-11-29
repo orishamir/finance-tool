@@ -46,5 +46,11 @@
     "KH-10",
     "KH-15",
     "TXH-10"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "KH OQ7"
+    }
   ]
 }

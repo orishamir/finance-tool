@@ -103,5 +103,15 @@
       "quote": "שיעורי המס על רווחים בפיקדונות מט״ח",
       "checked": "2026-10-22"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TX2 OQ2"
+    },
+    {
+      "kind": "question",
+      "id": "TXI OQ4"
+    }
   ]
 }

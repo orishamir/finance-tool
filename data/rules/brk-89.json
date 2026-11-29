@@ -41,5 +41,11 @@
       "checked": "2026-11-27",
       "qualifier": "(exchange rules, ISA-approved)"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "CORP OQ6"
+    }
   ]
 }

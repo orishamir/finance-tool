@@ -500,6 +500,27 @@ describe("extract-sources: see_also", () => {
     expect(skipped).toEqual(["see_also: F-999 is no method entry of docs/method.md", "see_also: TXS OQ99 is no question of the rule base"]);
   });
 
+  it("given the block's prefix, reads an open question written in words, its own file's or another's", () => {
+    const prefixOf = new Map([["keren-hishtalmut.md", "KH"], ["tracks-catalogue-and-decoder.md", "CAT"]]);
+    const asked = new Set(["KH OQ14", "CAT OQ3"]);
+    const lines = ["no official consolidated text of s.23 was read (open question 14); TXS OQ26", "no source read defines it (CAT-07, `tracks-catalogue-and-decoder.md` open question 3); domain question 5"];
+    expect(seeAlsoFrom(lines, formulas, new Set([...questions, ...asked]), [], { own: "KH", prefixOf })).toEqual([
+      { kind: "question", id: "KH OQ14" },
+      { kind: "question", id: "TXS OQ26" },
+      { kind: "question", id: "CAT OQ3" },
+    ]);
+    // without the prefix, only the coded form is read
+    expect(seeAlsoFrom(lines, formulas, new Set([...questions, ...asked]))).toEqual([{ kind: "question", id: "TXS OQ26" }]);
+  });
+
+  it("the records whose blocks name their open questions in words carry them", () => {
+    const seeAlso = (id: string) => (JSON.parse(readFileSync(`${root}data/rules/${id}.json`, "utf8")) as { see_also?: { id: string }[] }).see_also?.map((s) => s.id);
+    // KH-39 "(open question 14)"; MKT-02 "(open question 51)" and "(open question 52)"; KH-38 "`tracks-catalogue-and-decoder.md` open question 3"
+    expect(seeAlso("kh-39")).toEqual(["KH OQ14"]);
+    expect(seeAlso("mkt-02")).toEqual(["ETF OQ51", "ETF OQ52"]);
+    expect(seeAlso("kh-38")).toEqual(["CAT OQ3"]);
+  });
+
   it("reads the Conditions line with its continuation lines", () => {
     expect(conditionsLineOf("- Rule: x\n- Conditions / exceptions: first part\n  second part (F-04)\n- Source: y")).toBe("first part second part (F-04)");
   });

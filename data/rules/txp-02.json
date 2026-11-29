@@ -177,5 +177,11 @@
   ],
   "derived_from": [
     "TXP-34"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TXP OQ6"
+    }
   ]
 }

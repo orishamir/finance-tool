@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SeeAlso, SourceStanding, SourceStrength } from "@finance-tool/schema";
 import { dataGovOwner } from "../src/dataset-owners.ts";
-import { questionCodesIn, readFilePages, readFormulaIds, readRuleBaseIds, type RuleBlock } from "../src/references.ts";
+import { questionCodesIn, questionWordsAt, readFilePages, readFormulaIds, readQuestionPrefixes, readRuleBaseIds, type RuleBlock } from "../src/references.ts";
 import { readRegistry, scopeFromLine, scopeLineOf } from "../src/scope.ts";
 import { isCopySource } from "../src/validate.ts";
 
@@ -852,11 +852,12 @@ export function conditionsLineOf(body: string): string | undefined {
 
 /**
  * What a block's lines point to that is not a rule (docs/data-schema.md §3.1, `see_also`), in the order they first name it: a method
- * entry (`F-104`) that `formulas` holds and an open question written with its file's prefix (`TXS OQ26`, `TXI-OQ19`) that `questions`
- * holds. Words inside a link (its title, its address) are not read. A pointer to an entry or a question that does not exist is listed in
- * `skipped` and left out.
+ * entry (`F-104`) that `formulas` holds and an open question that `questions` holds, written with its file's prefix (`TXS OQ26`,
+ * `TXI-OQ19`) or, given `words` (the block's own prefix and the README's file table), in words as the rule base also writes it ("open
+ * question 14" of the block's own file, "`tax-general.md` open question 13", `questionWordsAt`). Words inside a link (its title, its
+ * address) are not read. A pointer to an entry or a question that does not exist is listed in `skipped` and left out.
  */
-export function seeAlsoFrom(lines: readonly string[], formulas: ReadonlySet<string>, questions: ReadonlySet<string>, skipped: string[] = []): SeeAlso[] {
+export function seeAlsoFrom(lines: readonly string[], formulas: ReadonlySet<string>, questions: ReadonlySet<string>, skipped: string[] = [], words?: { own: string; prefixOf: Map<string, string> }): SeeAlso[] {
   const out: SeeAlso[] = [];
   const seen = new Set<string>();
   for (const line of lines) {
@@ -864,6 +865,7 @@ export function seeAlsoFrom(lines: readonly string[], formulas: ReadonlySet<stri
     const found = [
       ...[...text.matchAll(/\bF-\d{2,3}\b/g)].map((m) => ({ at: m.index, kind: "method" as const, id: m[0] })),
       ...[...text.matchAll(/\b[A-Z][A-Z0-9]*[ -]OQ ?\d+\b(?:(?:,| and|, and| to) OQ ?\d+\b)*/g)].flatMap((m) => questionCodesIn(m[0]).map((id) => ({ at: m.index, kind: "question" as const, id }))),
+      ...(words ? questionWordsAt(text, words.own, words.prefixOf).map((q) => ({ at: q.at, kind: "question" as const, id: q.id })) : []),
     ].sort((a, b) => a.at - b.at);
     for (const f of found) {
       if (seen.has(f.id)) continue;
@@ -1047,6 +1049,7 @@ export function extractAll(root: string, opts: { write?: boolean; only?: Set<str
   const blocks = base.blocks!;
   const formulas = readFormulaIds(join(root, "docs/method.md"));
   const questions = new Set((base.questions ?? []).map((q) => q.id));
+  const prefixOf = readQuestionPrefixes(join(root, ".claude/skills/il-finance/references"));
   const qualifierProblems: string[] = [];
   const strengthProblems: string[] = [];
   const publishersPath = join(root, "data/sources/publishers.json");
@@ -1151,7 +1154,8 @@ export function extractAll(root: string, opts: { write?: boolean; only?: Set<str
       }
     }
     const pointerSkips: string[] = [];
-    const seeAlso = block ? seeAlsoFrom([line ?? "", conditionsLineOf(block.body) ?? ""], formulas, questions, pointerSkips) : [];
+    const own = block ? prefixOf.get(block.file) : undefined;
+    const seeAlso = block ? seeAlsoFrom([line ?? "", conditionsLineOf(block.body) ?? ""], formulas, questions, pointerSkips, own ? { own, prefixOf } : undefined) : [];
     pointerSkips.forEach((what) => rep.skipped.push({ id: rec.id, what }));
     if (seeAlso.length > 0) {
       add.see_also = seeAlso;

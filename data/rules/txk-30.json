@@ -92,5 +92,11 @@
   "derived_from": [
     "TXI-25",
     "TXK-21"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TXK OQ10"
+    }
   ]
 }

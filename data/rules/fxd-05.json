@@ -31,5 +31,11 @@
   ],
   "derived_from": [
     "BANK-16"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "FXD OQ2"
+    }
   ]
 }

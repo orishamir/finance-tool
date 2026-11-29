@@ -26,5 +26,11 @@
       "checked": "2026-10-22",
       "qualifier": "(TASE rule guidelines)"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "CORP OQ6"
+    }
   ]
 }

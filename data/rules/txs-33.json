@@ -141,5 +141,15 @@
       "quote": "מחייב את הקרן עד לפירוקה",
       "checked": "2026-11-01"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TXS OQ21"
+    },
+    {
+      "kind": "question",
+      "id": "TXS OQ22"
+    }
   ]
 }

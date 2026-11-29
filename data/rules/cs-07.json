@@ -97,5 +97,15 @@
       "quote": "בתוך תקופה של שישה חודשים מיום לידתו של ילד זכאי",
       "checked": "2026-11-07"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "CS OQ4"
+    },
+    {
+      "kind": "question",
+      "id": "CS OQ10"
+    }
   ]
 }

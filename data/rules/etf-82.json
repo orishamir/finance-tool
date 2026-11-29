@@ -28,5 +28,19 @@
       "checked": "2026-11-06",
       "qualifier": "(exchange rules, ISA-approved; quantity, spread and presence rules: TASE board decisions, doc. 274701, no web address)"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ36"
+    },
+    {
+      "kind": "question",
+      "id": "ETF OQ35"
+    },
+    {
+      "kind": "question",
+      "id": "ETF OQ34"
+    }
   ]
 }

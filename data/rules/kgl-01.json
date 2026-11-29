@@ -42,5 +42,11 @@
       "qualifier": "(Knesset document, descriptive)",
       "standing": "bill"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "KGL OQ5"
+    }
   ]
 }

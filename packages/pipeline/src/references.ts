@@ -83,7 +83,7 @@ export function questionWordsIn(text: string, ownPrefix: string, prefixOf: Map<s
 }
 
 /** `questionWordsIn`, each code with where its words start in the text. */
-function questionWordsAt(text: string, ownPrefix: string, prefixOf: Map<string, string>): { at: number; id: string }[] {
+export function questionWordsAt(text: string, ownPrefix: string, prefixOf: Map<string, string>): { at: number; id: string }[] {
   const prefixes = new Set(prefixOf.values());
   const out: { at: number; id: string }[] = [];
   const re = /(?:`([a-z0-9-]+\.md)`\s+|\b([A-Z][A-Z0-9]{1,4}) )?(?<!domain |domain-landscape |report )\b[Oo]pen questions? (\d{1,3})\b(?!-)((?:(?:, | and |, and | or )\d{1,3}\b(?!-))*)(?: of `([a-z0-9-]+\.md)`)?/g;

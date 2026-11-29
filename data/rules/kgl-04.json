@@ -28,5 +28,11 @@
   ],
   "derived_from": [
     "KGL-02"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "KGL OQ4"
+    }
   ]
 }
