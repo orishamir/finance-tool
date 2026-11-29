@@ -77,6 +77,9 @@
 //            not scroll the page, moves the map, or shows no hint that two fingers move it; two fingers (Chrome's touch events) that do not
 //            move the map, scroll the page or keep a point; the full-screen button that does not open the map over the whole screen, where
 //            one finger moves it and the page under it stays, or whose close does not close it and give the focus back to that button.
+//   nested   in the words a rule states on the kit page (`Ruled`), a glossary term or a sourced figure inside them whose tap at 390 with a
+//            finger, click at 1440 with a mouse, or Enter or Space on its focus does not open its own sheet, known by its words (the rule's
+//            card opened instead), and the rule's own words around them that do not open the rule's card; a sheet Escape does not close.
 //   chip     at 1440 and 390, an option of a row that chooses one (`ChoiceChips`, `SegmentedControl`) whose box moves or changes size
 //            when another option of the row is chosen (a chosen chip's check that widened it and moved its neighbours). An option planted
 //            to widen when chosen must be caught first.
@@ -92,6 +95,7 @@ const PHONE = { ...CONTEXT, viewport: { width: 390, height: 844 }, hasTouch: tru
 const DESK = { ...CONTEXT, viewport: { width: 1440, height: 900 } };
 // the sheets with their opening and closing played: a close request can come while a sheet is still leaving
 const MOVING_PHONE = { ...PHONE, reducedMotion: "no-preference" };
+const MOVING_DESK = { ...DESK, reducedMotion: "no-preference" };
 
 /**
  * Two frames after the browser is idle: what a render started has been drawn. The idle callback is asked for after a frame: headless
@@ -133,7 +137,7 @@ const center = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
  */
 export async function kitInputCheck(browser, base, share = [1, 1]) {
   const found = [];
-  const runs = [fieldCheck, earlyCheck, sliderCheck, sheetCheck, sheetLeaveCheck, popoverCheck, throughCheck, stripCheck, sideCheck, backCheck, touchCheck, liftSheetCheck, headerCheck, toolboxCarryCheck, carryStartCheck, partLiftCheck, noticeSheetCheck, chipCheck, regionCheck];
+  const runs = [fieldCheck, earlyCheck, sliderCheck, sheetCheck, sheetLeaveCheck, popoverCheck, throughCheck, stripCheck, sideCheck, backCheck, touchCheck, liftSheetCheck, headerCheck, toolboxCarryCheck, carryStartCheck, partLiftCheck, noticeSheetCheck, chipCheck, regionCheck, nestedCheck];
   for (const run of runs.filter((_, i) => i % share[1] === share[0] - 1)) {
     try {
       found.push(...(await run(browser, base)));
@@ -709,6 +713,105 @@ async function throughCheck(browser, base) {
   if (!opened) found.push("through: no case row on the kit page opens on a tap on its parts' cell holding a grip");
   await ctx.close();
   return found;
+}
+
+// Runs in the page: where the kit's words of a rule with a term and a figure inside them (`[data-nested-marks] .ruled`) show their own first
+// word, outside the marks inside them.
+function ruleWordsAt() {
+  const words = document.querySelector("[data-nested-marks] .ruled");
+  const text = words && [...words.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+  if (!text) return null;
+  const range = document.createRange();
+  range.setStart(text, text.textContent.search(/\S/));
+  range.setEnd(text, text.textContent.search(/\S/) + 2);
+  const r = range.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/**
+ * The kit's words of a rule with a term and a figure inside them (gallery.tsx, `SampleRules` and the Ruled section), pressed by each
+ * input: every press must open the mark's own sheet, known by its words. One page for each input, the two keys sharing one; each sheet is
+ * closed with Escape, and gone, before the next press. With the sheets' motion played: Chrome's page crashed (signal 11) in about one of
+ * five glossary term sheets opened on the kit page at 390 with motion reduced. With it played it still crashes now and then: about one
+ * sheet in forty opened by a mouse or a finger, on a page loaded for that press or one kept, in headless Chrome and in Chromium alike,
+ * none of 450 opened by Enter, and a load of the kit page itself now and then; so the keys get a page no pointer has touched, and a crash
+ * stops its own input alone.
+ */
+async function nestedCheck(browser, base) {
+  const found = [];
+  const pages = [
+    { options: MOVING_PHONE, ways: ["a tap"] },
+    { options: MOVING_DESK, ways: ["a click"] },
+    { options: MOVING_DESK, ways: ["Enter", "Space"] },
+  ];
+  for (const { options, ways } of pages) {
+    const where = `${ways.join(" and ")} at ${options.viewport.width} px`;
+    // a page that crashes, loading or pressed, stops its own input only; what the presses before it found stays in `found`
+    let ctx;
+    try {
+      const opened = await open(browser, base, options);
+      ctx = opened.ctx;
+      await pressNested(opened.page, ways, where, found);
+    } catch (e) {
+      found.push(`nested: ${where} stopped: ${e.message.split("\n")[0]}`);
+    }
+    await ctx?.close().catch(() => undefined);
+  }
+  return found;
+}
+
+/** Each of `ways` on each mark of the kit's words of a rule on `page`: what each press opened, against what it should, into `found`. */
+async function pressNested(page, ways, where, found) {
+  const marks = {
+    term: { what: "a glossary term inside the words a rule states", opens: "term" },
+    figure: { what: "a sourced figure inside the words a rule states", opens: "figure" },
+    words: { what: "the words a rule states, outside a term and a figure inside them", opens: "rule" },
+  };
+  // each sheet by its words: the rule card by the sample rule's Hebrew title in its heading (gallery.tsx, `SampleRules`), the term's sheet
+  // by the term as its heading, the figure's sheet by the sample figure and its about text (copy.ts, kit.sample.ruled.besideTerm and
+  // kit.sampleAbout)
+  const dialog = page.getByRole("dialog");
+  const sheets = {
+    rule: ["the rule's card", dialog.filter({ has: page.getByRole("heading", { name: "ניכוי מס רווח הון במקור" }) })],
+    term: ["the term's sheet", dialog.filter({ has: page.getByRole("heading", { name: "מס רווחי הון", exact: true }) })],
+    figure: ["the figure's sheet", dialog.filter({ hasText: "1,000 ₪" }).filter({ hasText: "מספר לדוגמה" })],
+  };
+  const rule = page.locator("[data-nested-marks] .ruled");
+  if (!(await rule.count())) {
+    found.push(`nested: no words of a rule with a term and a figure inside them on the kit page, for ${where}`);
+    return;
+  }
+  for (const how of ways)
+    for (const { what, opens } of Object.values(marks)) {
+      await rule.scrollIntoViewIfNeeded();
+      const target = opens === "term" ? rule.locator(".term") : opens === "figure" ? rule.locator("button.num") : rule;
+      if (how === "Enter" || how === "Space") {
+        await target.focus();
+        await page.keyboard.press(how);
+      } else if (opens === "rule") {
+        const at = await page.evaluate(ruleWordsAt);
+        if (!at) {
+          found.push(`nested: ${how} on ${what}: no word of the rule's own found outside the marks inside it`);
+          continue;
+        }
+        if (how === "a tap") await page.touchscreen.tap(at.x, at.y);
+        else await page.mouse.click(at.x, at.y);
+      } else if (how === "a tap") await target.tap();
+      else await target.click();
+      await dialog.first().waitFor({ timeout: 3000 }).catch(() => undefined);
+      const shown = [];
+      for (const [name, sheet] of Object.values(sheets)) if (await sheet.count()) shown.push(name);
+      const expected = sheets[opens][0];
+      const got = shown.length ? shown.join(" and ") : (await dialog.count()) ? "a sheet that is none of the three" : "nothing";
+      if (got !== expected) found.push(`nested: ${how} on ${what} opens ${got}, not ${expected}`);
+      if (!(await dialog.count())) continue;
+      await page.keyboard.press("Escape");
+      const gone = await page.locator("dialog[open]").first().waitFor({ state: "detached", timeout: 3000 }).then(() => true, () => false);
+      if (!gone) {
+        found.push(`nested: Escape does not close the sheet that ${how} on ${what} opened; the presses after it, of ${where}, were not made`);
+        return;
+      }
+    }
 }
 
 async function stripCheck(browser, base) {
