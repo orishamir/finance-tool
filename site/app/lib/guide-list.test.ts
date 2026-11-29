@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { brands, guideIndex } from "../copy";
 import { guideList, indexChipOrder } from "./guide-list";
 import { prerenderPaths } from "./paths.server";
-import { guidePath } from "./site-paths";
+import { foldedGuidePaths, guideFolds, guidePath } from "./site-paths";
 import { loadProducts } from "./data.server";
 import { loadExposures } from "./instruments.server";
 import { loader as listLoader } from "../routes/guide-index";
@@ -66,8 +66,28 @@ describe("every guide and exposure page is reached from /guide", () => {
           queue.push(to);
         }
     }
-    const unreached = [...paths].filter((p) => /^\/(guide|exposure)\//.test(p) && !reached.has(p));
+    // a folded guide's old address is a redirect to the guide it is part of, not a page of its own
+    const redirects = new Set(foldedGuidePaths());
+    const unreached = [...paths].filter((p) => /^\/(guide|exposure)\//.test(p) && !reached.has(p) && !redirects.has(p));
     expect(unreached).toEqual([]);
+  });
+});
+
+describe("a folded guide's old address (guideFolds, D123)", () => {
+  it("is pre-rendered, so a saved link opens the guide it is part of on the built site instead of the host's 404", () => {
+    const folded = Object.keys(guideFolds);
+    expect(folded.length).toBeGreaterThan(0);
+    for (const id of folded) expect(paths.has(`/guide/${id}`), id).toBe(true);
+  });
+
+  it("throws a permanent redirect to that guide, which the build writes as a page that leads on at once", async () => {
+    for (const [id, into] of Object.entries(guideFolds)) {
+      const moved: unknown = await guideLoader({ params: { id } } as never).catch((r: unknown) => r);
+      if (!(moved instanceof Response)) throw new Error(`${id}: the loader returned instead of throwing a redirect`);
+      expect(moved.status, id).toBe(301);
+      expect(moved.headers.get("Location"), id).toBe(`/guide/${into}`);
+      expect(paths.has(`/guide/${into}`), into).toBe(true);
+    }
   });
 });
 

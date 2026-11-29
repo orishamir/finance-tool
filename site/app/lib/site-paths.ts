@@ -15,6 +15,9 @@ const tail = (search: string, hash: string | undefined): string => `${search}${h
  */
 export const guideFolds: Readonly<Record<string, string>> = { "pension-general": "pension-comprehensive" };
 
+/** The addresses a folded product's guide had, `/guide/<id>` for each id in guideFolds: each opens the guide the product is part of. */
+export const foldedGuidePaths = (): string[] => Object.keys(guideFolds).map((id) => `/guide/${id}`);
+
 /** A guide page, `/guide/<id>`: a product's id, or a guide of its own (`limited-bond-fund`, `mutual-funds`); a folded product's opens the guide it is part of. */
 export const guidePath = (id: string, { hash }: { hash?: string } = {}): string => `/guide/${guideFolds[id] ?? id}${tail("", hash)}`;
 

@@ -76,6 +76,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { frames, newContext, settled } from "./browser.mjs";
 import { serveBuild } from "./serve-build.mjs";
+import { isRedirectPage } from "./redirect-page.mjs";
 import { hebrewQuotes, shownText } from "./hebrew-quotes.mjs";
 import { kitInputCheck, sliderRules } from "./kit-input-check.mjs";
 
@@ -1104,7 +1105,7 @@ function defaultPages() {
   const under = (dir) =>
     existsSync(join(build, dir))
       ? readdirSync(join(build, dir))
-          .filter((d) => statSync(join(build, dir, d)).isDirectory() && existsSync(join(build, dir, d, "index.html")))
+          .filter((d) => statSync(join(build, dir, d)).isDirectory() && existsSync(join(build, dir, d, "index.html")) && !isRedirectPage(join(build, dir, d, "index.html")))
           .map((d) => `/${dir}/${d}`)
           // sorted: each CI share (`--part=pages:K/N`) lists the pages on its own runner, where a directory's order is not given
           .sort()

@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { serveBuild } from "./serve-build.mjs";
+import { isRedirectPage } from "./redirect-page.mjs";
 
 const build = process.argv[2] ?? fileURLToPath(new URL("../build/client/", import.meta.url));
 if (!existsSync(join(build, "index.html"))) {
@@ -23,7 +24,7 @@ if (!existsSync(join(build, "index.html"))) {
 
 /** The first page built under a folder of the build (`guide` gives `/guide/<first>/`). */
 const firstUnder = (folder) => {
-  const name = readdirSync(join(build, folder), { withFileTypes: true }).find((d) => d.isDirectory() && existsSync(join(build, folder, d.name, "index.html")))?.name;
+  const name = readdirSync(join(build, folder), { withFileTypes: true }).find((d) => d.isDirectory() && existsSync(join(build, folder, d.name, "index.html")) && !isRedirectPage(join(build, folder, d.name, "index.html")))?.name;
   if (!name) throw new Error(`csp-check: no page built under ${folder}/`);
   return `/${folder}/${name}/`;
 };

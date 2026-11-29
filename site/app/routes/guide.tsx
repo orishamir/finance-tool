@@ -33,7 +33,8 @@ const isProvidentFamily = (id: string) => providentIds.includes(id);
 
 export async function loader({ params }: Route.LoaderArgs) {
   // a product whose guide is part of another's (D123) has no page of its own
-  if (guideFolds[params.id]) throw redirect(guidePath(params.id));
+  // a permanent redirect: the pre-rendered page of its address sends the reader on at once (a temporary one waits two seconds)
+  if (guideFolds[params.id]) throw redirect(guidePath(params.id), 301);
   const { buildGuidePage } = await import("../lib/guide.server");
   const content = guideContent[params.id];
   const data = buildGuidePage(params.id, content ? [...content.termIds] : [], content?.relatedIds);

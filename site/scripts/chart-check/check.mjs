@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { newContext, waitSettled } from "../browser.mjs";
 import { serveBuild } from "../serve-build.mjs";
+import { isRedirectPage } from "../redirect-page.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "../../..");
@@ -92,7 +93,7 @@ process.exit(failed ? 1 : 0);
 
 /** Every guide page, every index page, the deposits page's grid and the kit page of the build: the pages whose charts show without anything entered. */
 function defaultPages() {
-  const under = (dir) => readdirSync(join(build, dir)).filter((d) => statSync(join(build, dir, d)).isDirectory() && existsSync(join(build, dir, d, "index.html"))).map((d) => `/${dir}/${d}`);
+  const under = (dir) => readdirSync(join(build, dir)).filter((d) => statSync(join(build, dir, d)).isDirectory() && existsSync(join(build, dir, d, "index.html")) && !isRedirectPage(join(build, dir, d, "index.html"))).map((d) => `/${dir}/${d}`);
   return [...under("guide"), ...under("indices"), "/deposits", "/kit"];
 }
 

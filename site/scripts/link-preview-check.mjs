@@ -2,11 +2,13 @@
 // 404.html) has a title, a description of a sensible length, the Open Graph and Twitter tags a chat app reads (each once), its own
 // absolute address as og:url, a picture whose file is in the build, and still the "noindex" that keeps the site out of search engines.
 // The tags come from site/app/lib/page-meta.ts; the site's address is taken from the front page's og:url, and every page must share it.
+// A redirect page (redirect-page.mjs) has no card: it must lead at once to a page of the build, and keep the "noindex".
 // Runs after the build (`npm run build -w site`); prints each problem with its page, and fails.
 // Usage: node scripts/link-preview-check.mjs [build/client]
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { redirectOf } from "./redirect-page.mjs";
 
 /** A description shorter than this says too little to tell the page apart; longer, a chat cuts it off in the middle. */
 export const DESCRIPTION = { min: 30, max: 200 };
@@ -49,6 +51,8 @@ export const addressOf = (siteUrl, page) => siteUrl + page.split(sep).join("/").
  * `hasFile` whether a path under the build exists. 404.html answers every address, so its og:url is only checked to be the site's.
  */
 export function previewProblems(html, { page, siteUrl, hasFile }) {
+  const redirect = redirectOf(html);
+  if (redirect) return redirectProblems(html, redirect, { siteUrl, hasFile });
   const { title, metas } = readHead(html);
   const one = (k) => metas.get(k)?.[0];
   const out = [];
@@ -74,6 +78,25 @@ export function previewProblems(html, { page, siteUrl, hasFile }) {
     else if (!hasFile(decodeURI(src.slice(siteUrl.length)))) out.push(`${k} ${src}: no such file in the build`);
   }
   for (const [k, v] of [["title", title], ["description", description], ["og:title", one("og:title")]]) if (v && ASCII_QUOTE.test(v)) out.push(`an ASCII quote between Hebrew letters in the ${k} (write the gershayim ״): ${v}`);
+  return out;
+}
+
+/**
+ * What is wrong with a redirect page (redirect-page.mjs), which carries no card of its own: a link to it shows the page it leads to once
+ * followed. It keeps the "noindex", sends the reader on at once (a temporary redirect waits two seconds: the loader throws a permanent
+ * one), and leads to a page of the build under the site's address.
+ */
+function redirectProblems(html, { delay, to }, { siteUrl, hasFile }) {
+  const out = [];
+  if (!readHead(html).metas.get("robots")?.includes("noindex")) out.push("no robots noindex");
+  if (delay !== 0) out.push(`a redirect that waits ${delay} s before it leads on: throw a permanent redirect (301)`);
+  const base = new URL(siteUrl).pathname;
+  if (!to.startsWith(base)) out.push(`a redirect to ${to}, not under the site's address ${base}`);
+  else {
+    const rest = to.slice(base.length).replace(/[?#].*$/, "").replace(/\/$/, "");
+    const file = rest ? `${rest}/index.html` : "index.html";
+    if (!hasFile(decodeURI(file))) out.push(`a redirect to ${to}: no such page in the build`);
+  }
   return out;
 }
 
@@ -108,9 +131,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
     return pictures.get(src);
   };
+  let redirects = 0;
   for (const p of all) {
     const page = relative(root, p);
     const html = readFileSync(p, "utf8");
+    if (redirectOf(html)) redirects++;
     for (const x of previewProblems(html, { page, siteUrl, hasFile })) problems.push(`${page}: ${x}`);
     const { metas } = readHead(html);
     const src = metas.get("og:image")?.[0];
@@ -125,5 +150,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(1);
   }
   const bytes = [...pictures.values()].reduce((n, x) => n + x.bytes, 0);
-  console.log(`link-preview-check: ${all.length} pages carry a title, a description and the link card; ${pictures.size} picture${pictures.size === 1 ? "" : "s"}, ${Math.round(bytes / 1024)} KB`);
+  console.log(`link-preview-check: ${all.length - redirects} pages carry a title, a description and the link card, and ${redirects} redirect page${redirects === 1 ? "" : "s"} lead${redirects === 1 ? "s" : ""} on to a page; ${pictures.size} picture${pictures.size === 1 ? "" : "s"}, ${Math.round(bytes / 1024)} KB`);
 }

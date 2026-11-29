@@ -23,6 +23,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { newContext, waitSettled } from "../site/scripts/browser.mjs";
+import { isRedirectPage } from "../site/scripts/redirect-page.mjs";
 import { chromium } from "playwright";
 
 const BASE = process.env.BASE ?? "http://127.0.0.1:4173/finance-tool";
@@ -35,7 +36,7 @@ const repo = fileURLToPath(new URL("../", import.meta.url));
 const LEFT = fileURLToPath(new URL("./hit-leftovers.json", import.meta.url));
 const guidePages = () => {
   const dir = `${repo}site/build/client/guide/`;
-  return existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(`${dir}${d.name}/index.html`)).map((d) => `/guide/${d.name}`).sort() : [];
+  return existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(`${dir}${d.name}/index.html`) && !isRedirectPage(`${dir}${d.name}/index.html`)).map((d) => `/guide/${d.name}`).sort() : [];
 };
 let [paths = "/", widths = "phone"] = args.filter((a) => !a.startsWith("--"));
 /** The widths each checked page is measured at: the indices page at the phone's only, its lists on a computer being rows for a mouse. */

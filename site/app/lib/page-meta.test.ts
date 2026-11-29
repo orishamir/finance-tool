@@ -1,5 +1,6 @@
 // A page's head (lib/page-meta.ts) and the built-pages guard over it (site/scripts/link-preview-check.mjs): what the helper writes
-// passes the guard, and a page that lacks the card, says too little or carries a straight quote in Hebrew fails it.
+// passes the guard, and a page that lacks the card, says too little or carries a straight quote in Hebrew fails it. A redirect page
+// (site/scripts/redirect-page.mjs) carries no card and is held to leading on at once to a page of the build.
 import { describe, expect, it } from "vitest";
 import type { MetaDescriptor } from "react-router";
 // @ts-expect-error a plain ES module script, without types
@@ -63,6 +64,19 @@ describe("the card a link shows", () => {
     expect(check(head(guide), "guide/keren-hishtalmut/index.html", () => false).join("\n")).toContain("no such file in the build");
     expect(check(head(guide).replace(/name="robots" content="noindex"/, 'name="robots" content="all"'), "guide/keren-hishtalmut/index.html")).toContain("no robots noindex");
     expect(check(head(guide).replace("<title>קרן השתלמות", '<title>אג"ח'), "guide/keren-hishtalmut/index.html").join("\n")).toContain("ASCII quote");
+  });
+  it("leaves a redirect page without a card, and fails one that waits, leads off the site or to no page, or lost its noindex", () => {
+    // the page React Router 8 pre-renders for a loader that throws a redirect (301: no wait), with the policy csp.mjs writes into it
+    const redirect = (to: string, delay = 0) =>
+      `<!doctype html>\n<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'"/>\n<title>Redirecting to: ${to}</title>\n<meta http-equiv="refresh" content="${delay};url=${to}">\n<meta name="robots" content="noindex">\n</head>\n<body>\n\t<a href="${to}">\n    Redirecting from <code>/finance-tool/guide/old/</code> to <code>${to}</code>\n  </a>\n</body>\n</html>`;
+    const built = (p: string) => p === "guide/pension-comprehensive/index.html";
+    expect(check(redirect("/finance-tool/guide/pension-comprehensive"), "guide/old/index.html", built)).toEqual([]);
+    expect(check(redirect("/finance-tool/guide/pension-comprehensive", 2), "guide/old/index.html", built).join("\n")).toContain("waits 2 s");
+    expect(check(redirect("/finance-tool/guide/gone"), "guide/old/index.html", built).join("\n")).toContain("no such page in the build");
+    expect(check(redirect("/elsewhere/guide/pension-comprehensive"), "guide/old/index.html", built).join("\n")).toContain("not under the site's address");
+    expect(check(redirect("/finance-tool/guide/pension-comprehensive").replace(' content="noindex"', ' content="all"'), "guide/old/index.html", built)).toContain("no robots noindex");
+    // a page of the app, with its scripts, is no redirect page whatever its head holds: it needs its card
+    expect(check(redirect("/finance-tool/guide/pension-comprehensive").replace("</body>", "<script>1</script></body>"), "guide/old/index.html", built).join("\n")).toContain("no og:title");
   });
   it("words a track's and a company's line from their names, with ב־ before a Latin name", () => {
     expect(pagePreview.track("מיטב", "קרן השתלמות")).toMatch(/^מסלול בקרן השתלמות של מיטב: /);

@@ -5,12 +5,14 @@ import { exposureFolds, loadExposures } from "./instruments.server";
 import { trackProductIds } from "./track-browser.server";
 import { institutionIds } from "./institutions.server";
 import { loadBrands } from "./brands.server";
-import { DEAL_PATH, INDICES_PATH, companyPath, exposurePath, guideFolds, guidePath, indexPath, trackBrowserPath, trackPath } from "./site-paths";
+import { DEAL_PATH, INDICES_PATH, companyPath, exposurePath, foldedGuidePaths, guideFolds, guidePath, indexPath, trackBrowserPath, trackPath } from "./site-paths";
 
 export function prerenderPaths(): string[] {
   const paths = ["/", "/guide", "/companies", "/company-figures.json", "/rules", "/rules/state", "/rules/costs", "/rules/access", "/rules/protection", "/rules/structure", "/rules-data/state.json", "/rules-data/companies.json", "/rules-data/costs.json", "/rules-data/access.json", "/rules-data/protection.json", "/rules-data/structure.json", "/documents", "/documents-data.json", "/parameters", "/not-covered", "/search-index.json", "/search-texts.json"];
   paths.push("/guide/limited-bond-fund", "/guide/mutual-funds");
   for (const w of loadProducts()) if (!guideFolds[w.id]) paths.push(guidePath(w.id));
+  // a folded guide's own address (D123) is pre-rendered as the redirect its loader throws, so a saved link still opens the guide it is part of
+  paths.push(...foldedGuidePaths());
   const folds = exposureFolds();
   for (const e of loadExposures()) if (!folds[e.id]) paths.push(exposurePath(e.id));
   const cma = loadCma();
