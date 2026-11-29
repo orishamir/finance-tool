@@ -79,14 +79,19 @@ export function questionCodesIn(text: string): string[] {
  * landscape report's numbering, not the base's.
  */
 export function questionWordsIn(text: string, ownPrefix: string, prefixOf: Map<string, string>): string[] {
+  return questionWordsAt(text, ownPrefix, prefixOf).map((q) => q.id);
+}
+
+/** `questionWordsIn`, each code with where its words start in the text. */
+function questionWordsAt(text: string, ownPrefix: string, prefixOf: Map<string, string>): { at: number; id: string }[] {
   const prefixes = new Set(prefixOf.values());
-  const out: string[] = [];
+  const out: { at: number; id: string }[] = [];
   const re = /(?:`([a-z0-9-]+\.md)`\s+|\b([A-Z][A-Z0-9]{1,4}) )?(?<!domain |domain-landscape |report )\b[Oo]pen questions? (\d{1,3})\b(?!-)((?:(?:, | and |, and | or )\d{1,3}\b(?!-))*)(?: of `([a-z0-9-]+\.md)`)?/g;
   for (const m of text.matchAll(re)) {
     const named = m[5] ?? m[1];
     const prefix = named ? prefixOf.get(named) : m[2] && prefixes.has(m[2]) ? m[2] : ownPrefix;
     if (!prefix) continue;
-    for (const n of `${m[3]}${m[4]}`.matchAll(/\d+/g)) out.push(`${prefix} OQ${n[0]}`);
+    for (const n of `${m[3]}${m[4]}`.matchAll(/\d+/g)) out.push({ at: m.index, id: `${prefix} OQ${n[0]}` });
   }
   return out;
 }
