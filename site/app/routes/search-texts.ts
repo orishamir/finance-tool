@@ -14,11 +14,11 @@ export async function loader() {
   const slots = { rules, today: today() };
   for (const rule of Object.values(rules)) if (rule.text_he) texts[rule.id] = slotsAsText(rule.text_he, slots);
   for (const p of loadParameters()) if (p.rationale_he) texts[p.method_id] = p.rationale_he;
-  // only the terms the index holds (those with a guide or exposure page), once per record: several records share a name
+  // only the terms the index holds (those with a guide, an idea guide or an exposure page), once per record: several records share a name
   const wrappers = loadProducts();
   const exposures = loadExposures();
   for (const { record: term } of readDirFiles("data/terms", termRecord)) {
-    const page = term.wrapper_ids.some((id) => wrappers.some((w) => w.id === id)) || (term.exposure_ids ?? []).some((id) => exposures.some((e) => e.id === id));
+    const page = term.wrapper_ids.some((id) => wrappers.some((w) => w.id === id)) || (term.guide_ids ?? []).length > 0 || (term.exposure_ids ?? []).some((id) => exposures.some((e) => e.id === id));
     if (page && term.meaning) texts[termKey(term.id)] = term.meaning;
   }
   // an abbreviation's straight quote as the gershayim, as the pages write the data's text (an answer quotes these words)
