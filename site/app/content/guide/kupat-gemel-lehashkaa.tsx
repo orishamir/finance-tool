@@ -69,7 +69,11 @@ export const content: BeginnerGuideContent = {
               {
                 id: "deposit",
                 title: "כשמפקידים",
-                body: <Ruled id="TXK-01">אין הטבת מס: ההפקדה לא מקטינה את מס ההכנסה</Ruled>,
+                body: (
+                  <>
+                    <Ruled id="TXK-01">אין הטבת מס: ההפקדה לא מקטינה את מס ההכנסה</Ruled>.
+                  </>
+                ),
               },
               {
                 id: "during",
