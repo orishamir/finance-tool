@@ -50,7 +50,7 @@ export const content: BeginnerGuideContent = {
           המסלולים נבדלים בסיכון. <Ruled id={["KH-38", "MKT-02"]}>מסלול מניות יכול לעלות הרבה בשנה טובה, וגם לרדת הרבה בשנה רעה. מסלול של איגרות חוב ממשלתיות זז בדרך כלל פחות, לשני הכיוונים</Ruled>. לכן שני אנשים שהפקידו אותו סכום יכולים לסיים עם סכומים שונים.
         </p>
         <p>
-          אין מסלול אחד שנכון לכולם. הבחירה תלויה בכם: <Ruled id="BND-14">מתי תצטרכו את הכסף</Ruled>, וכמה ירידה בדרך תוכלו לראות בלי למשוך. <Ruled id="MKT-03">מי שיצטרך את הכסף בקרוב עלול לפגוש ירידה בדיוק כשהוא מושך</Ruled>. <Ruled id="MKT-03">למי שרחוק מזה יש יותר זמן: במחקרים, ככל שתקופת ההשקעה ארוכה יותר, הסיכוי לסיים בהפסד קטן יותר, אבל לא נעלם</Ruled>. הבחירה גם לא סופית: <Ruled id={["KH-18", "TXH-17"]}>אפשר לעבור ממסלול למסלול בלי לשלם מס</Ruled>, <Ruled id="KH-40">ובכל מסלול חלים אותו מס ואותן</Ruled> <N v={lock} /> שנים. מי שלא בוחר, <Ruled id={["KH-19", "PF-24"]}>מושקע</Ruled> <Term prefix="ב" id="מסלול ברירת מחדל">מסלול ברירת המחדל</Term> של הקרן.
+          אין מסלול אחד שנכון לכולם. הבחירה תלויה בכם: <Ruled id="BND-14">מתי תצטרכו את הכסף</Ruled>, וכמה ירידה בדרך תוכלו לראות בלי למשוך. <Ruled id="MKT-03">מי שיצטרך את הכסף בקרוב עלול לפגוש ירידה בדיוק כשהוא מושך. למי שרחוק מזה יש יותר זמן: במחקרים, ככל שתקופת ההשקעה ארוכה יותר, הסיכוי לסיים בהפסד קטן יותר, אבל לא נעלם</Ruled>. הבחירה גם לא סופית: <Ruled id={["KH-18", "TXH-17"]}>אפשר לעבור ממסלול למסלול בלי לשלם מס</Ruled>, <Ruled id="KH-40">ובכל מסלול חלים אותו מס ואותן</Ruled> <N v={lock} /> שנים. מי שלא בוחר, <Ruled id={["KH-19", "PF-24"]}>מושקע</Ruled> <Term prefix="ב" id="מסלול ברירת מחדל">מסלול ברירת המחדל</Term> של הקרן.
         </p>
       </>
     );
@@ -88,14 +88,10 @@ export const content: BeginnerGuideContent = {
       },
       {
         id: "loss",
-        // PF-29 states all three: the assets are held apart from the company's (its rule), and the state does not guarantee their value
-        // and market losses are not protected (its conditions)
-        lead: <Ruled id="PF-29">ההפסד בהשקעות הוא שלכם.</Ruled>,
-        body: (
-          <>
-            <Ruled id="PF-29">המדינה לא ערבה לכסף</Ruled>. <Ruled id="PF-29">הוא מוחזק בנפרד מרכוש החברה</Ruled>.
-          </>
-        ),
+        // PF-29 holds the assets apart from the company's (its rule) and records that the state does not guarantee their value and that
+        // market losses are not protected (its conditions); a rule is marked once in a block, so it opens from the two sentences after the lead
+        lead: <>ההפסד בהשקעות הוא שלכם.</>,
+        body: <Ruled id="PF-29">המדינה לא ערבה לכסף. הוא מוחזק בנפרד מרכוש החברה.</Ruled>,
       },
       {
         id: "move",
