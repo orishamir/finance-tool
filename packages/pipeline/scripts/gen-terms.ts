@@ -24,7 +24,8 @@
 //    older page names map to wrapper ids (PAGE_WRAPPERS below). `guide:index-sp500`, `guide:index-ta125` and
 //    `guide:government-bonds-and-makam` also give `exposure_ids` (PAGE_EXPOSURES).
 //  - `guide:*` (any suffix) means every page: all wrapper ids from the schema enum. `guide:<product id>` (a wrapper or a
-//    security) gives that product's page; `exposure:<id>` gives an exposure page (`exposure_ids`).
+//    security) gives that product's page; `exposure:<id>` gives an exposure page (`exposure_ids`). `guide:<id>` of a guide with no
+//    product record behind it (OWN_GUIDES, the idea guides) gives `guide_ids`.
 //  - form-106, form-867, tax-return, tax-form -> tax-form; bank, manager-site, nii-site, institution-table,
 //    bank-rate-table -> provider-site; pension-net -> pensia-net; prospectus, tariff, fund-name, and the places already
 //    in the schema enum stay as they are.
@@ -179,6 +180,8 @@ const PAGE_WRAPPERS: Record<string, string[]> = {
   "pension-and-gemel-lekitzba": ["pension-comprehensive", "pension-general", "provident-for-annuity"],
   "government-bonds-and-makam": ["makam", "government-bond"],
 };
+/** The guides with no product record behind them that a term may belong to (site/app/lib/idea-guides.ts names the same ids). */
+const OWN_GUIDES: ReadonlySet<string> = new Set(["market-index"]);
 const PAGE_EXPOSURES: Record<string, string[]> = {
   "index-sp500": ["index-sp500"],
   "index-ta125": ["index-ta125"],
@@ -205,15 +208,18 @@ for (const r of rows) {
   const where: string[] = [];
   const wrapper_ids: string[] = [];
   const exposure_ids: string[] = [];
+  const guide_ids: string[] = [];
   for (const w of r.where) {
     if (w.startsWith("exposure:")) exposure_ids.push(w.slice(9));
     else if (w.startsWith("guide:")) {
       const page = w.slice(6).replace(/:(tax|protection|regulator)$/, "");
       const ws = page === "*" ? [...wrapperId.options] : wrappers.has(page) ? [page] : (PAGE_WRAPPERS[page] ?? []);
       const es = PAGE_EXPOSURES[page] ?? [];
+      const gs = OWN_GUIDES.has(page) ? [page] : [];
       wrapper_ids.push(...ws);
       exposure_ids.push(...es);
-      if (!ws.length && !es.length) count(droppedGuide, w);
+      guide_ids.push(...gs);
+      if (!ws.length && !es.length && !gs.length) count(droppedGuide, w);
     } else if (places.has(w)) where.push(w);
     else if (WHERE_MAP[w]) where.push(WHERE_MAP[w]!);
     else count(droppedWhere, w);
@@ -237,6 +243,7 @@ for (const r of rows) {
     where: [...new Set(where)].sort(),
     wrapper_ids: [...new Set(wrapper_ids)].sort(),
     ...(exposure_ids.length ? { exposure_ids: [...new Set(exposure_ids)].sort() } : {}),
+    ...(guide_ids.length ? { guide_ids: [...new Set(guide_ids)].sort() } : {}),
     variants: r.variants,
     ...(r.variants.length ? { also_called: r.variants } : {}),
     ...(r.search.length ? { search: r.search } : {}),

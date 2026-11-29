@@ -2488,5 +2488,53 @@
     },
     "where": [],
     "notes": "Round 2 (2026-11-07): the fund agreement states \"תקופת קיומה של הקרן, אם הוגבלה התקופה\" (s.5(א)(10)); the end of the period is a ground for winding up (MF-59). The limited-time bond fund page lists it in its termIds."
+  },
+  {
+    "id": "mddy-tl-bvnd",
+    "term_he": "מדדי תל בונד",
+    "variants_he": [
+      "תל בונד",
+      "מדד תל בונד"
+    ],
+    "explain_he": "מדדים של הבורסה בתל אביב שבהם איגרות חוב של חברות, מתוך איגרות החוב שעומדות בתנאי הסף של הבורסה",
+    "rule_ids": [
+      "ETF-84"
+    ],
+    "source": {
+      "title": "הבורסה, מאגר All-Bond (מרכז הידע)",
+      "url": "https://www.tase.co.il/he/content/knowledge_center/all_bond_universe",
+      "checked": "2026-11-18",
+      "strength": "primary",
+      "publisher": "Tel Aviv Stock Exchange"
+    },
+    "where": [
+      "fund-name",
+      "guide:market-index"
+    ],
+    "notes": "The Tel-Bond family as TASE describes its pools (ETF-84): All-Bond holds the government and corporate series that meet its thresholds, and the Tel-Bond pool its corporate bonds. The rule base's Terms table (corporate-bonds.md) names the family; ETF-86 gives the main indices."
+  },
+  {
+    "id": "tl-gvv",
+    "term_he": "תל גוב",
+    "variants_he": [
+      "מדדי תל גוב"
+    ],
+    "explain_he": "מדדים של הבורסה בתל אביב שבהם איגרות חוב של המדינה ומק״מ, כמו תל גוב־כללי, שבו כל איגרות החוב של המדינה שנסחרות בבורסה",
+    "rule_ids": [
+      "ETF-84",
+      "ETF-87"
+    ],
+    "source": {
+      "title": "הבורסה, מאגר All-Bond (מרכז הידע)",
+      "url": "https://www.tase.co.il/he/content/knowledge_center/all_bond_universe",
+      "checked": "2026-11-18",
+      "strength": "primary",
+      "publisher": "Tel Aviv Stock Exchange"
+    },
+    "where": [
+      "fund-name",
+      "guide:market-index"
+    ],
+    "notes": "The Tel-Gov family as TASE describes its pools (ETF-84: government bonds and makam) and its general index (ETF-87: every government bond traded on TASE)."
   }
 ]

@@ -834,7 +834,8 @@
     "rule_ids": [
       "BANK-26",
       "TXG-12",
-      "TXG-14"
+      "TXG-14",
+      "ETF-127"
     ],
     "source": {
       "title": "Bank of Israel, Directive 447 (concentrated publication of deposit rates), Annex A",

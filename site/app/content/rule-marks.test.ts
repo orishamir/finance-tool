@@ -16,6 +16,8 @@ import GuidePage, { loader as guideLoader } from "../routes/guide";
 import ExposurePage, { loader as exposureLoader } from "../routes/exposure";
 import GuideLimitedBondFund, { loader as limitedBondFundLoader } from "../routes/guide-limited-bond-fund";
 import GuideMutualFunds, { loader as mutualFundsLoader } from "../routes/guide-mutual-funds";
+import GuideIdea, { loader as ideaLoader } from "../routes/guide-idea";
+import { ideaGuideIds } from "../lib/idea-guides";
 
 interface Leftover {
   page: string;
@@ -91,6 +93,7 @@ const routes: RouteObject[] = [
     children: [
       { id: "limited-bond-fund", path: "guide/limited-bond-fund", loader: limitedBondFundLoader as never, Component: GuideLimitedBondFund },
       { id: "mutual-funds", path: "guide/mutual-funds", loader: mutualFundsLoader as never, Component: GuideMutualFunds },
+      ...ideaGuideIds.map((id) => ({ id: `guide-idea-${id}`, path: `guide/${id}`, loader: ideaLoader as never, Component: GuideIdea })),
       { id: "guide", path: "guide/:id", loader: guideLoader as never, Component: GuidePage },
       { id: "exposure", path: "exposure/:id", loader: exposureLoader as never, Component: ExposurePage },
     ],
@@ -109,6 +112,7 @@ const folds = exposureFolds();
 const pages = [
   "/guide/limited-bond-fund",
   "/guide/mutual-funds",
+  ...ideaGuideIds.map((id) => guidePath(id)),
   // a product whose guide is part of another's (guideFolds) has no page of its own
   ...loadProducts().filter((p) => !guideFolds[p.id]).map((p) => guidePath(p.id)),
   ...loadExposures().filter((e) => !folds[e.id]).map((e) => exposurePath(e.id)),

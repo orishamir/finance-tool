@@ -89,6 +89,13 @@
         "pattern": "^[a-z0-9-]+$"
       }
     },
+    "guide_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      }
+    },
     "variants": {
       "type": "array",
       "items": {

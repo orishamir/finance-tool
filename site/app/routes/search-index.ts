@@ -31,7 +31,9 @@ export async function loader() {
   // a guide is titled as its page is: a beginner guide named for more than its record (D123) by that name; a product folded into another's
   // guide (guideFolds) has no title of its own, and its names lead to that guide
   const { beginnerContent } = await import("../content/guide");
-  const titles = new Map<string, string>([...wrappers.filter((w) => !guideFolds[w.id]).map((w) => [guidePath(w.id), beginnerContent(w.id)?.titles.name ?? w.names.he[0]!] as const), ["/guide/limited-bond-fund", limitedBondFund.title], ["/guide/mutual-funds", mutualFunds.title]]);
+  const { ideaGuideIds, isIdeaGuideId } = await import("../lib/idea-guides");
+  const { ideaGuide } = await import("../copy");
+  const titles = new Map<string, string>([...wrappers.filter((w) => !guideFolds[w.id]).map((w) => [guidePath(w.id), beginnerContent(w.id)?.titles.name ?? w.names.he[0]!] as const), ["/guide/limited-bond-fund", limitedBondFund.title], ["/guide/mutual-funds", mutualFunds.title], ...ideaGuideIds.map((id) => [guidePath(id), ideaGuide.pages[id].name] as const)]);
   for (const e of exposures) if (!titles.has(exposureHref(e.id))) titles.set(exposureHref(e.id), e.names.he[0]!);
   const guideRow = (name: string, href: string): SearchEntry => {
     const title = titles.get(href) ?? name;
@@ -40,6 +42,7 @@ export async function loader() {
   for (const w of wrappers) for (const name of [...w.names.he, ...w.names.app, ...w.names.statement]) entries.push(guideRow(name, guidePath(w.id)));
   for (const name of limitedBondFund.searchNames) entries.push(guideRow(name, "/guide/limited-bond-fund"));
   for (const name of mutualFunds.searchNames) entries.push(guideRow(name, "/guide/mutual-funds"));
+  for (const id of ideaGuideIds) entries.push(guideRow(ideaGuide.pages[id].name, guidePath(id)));
   // the parts of each guide a question can lead to (tax, cost, money in and out, who offers it, risks), found only through a product's
   // name in the question (lib/search.ts `leadRows`), and the page that compares the product across providers
   const { inGuideOrder, sectionTitle, topicSection } = await import("../lib/guide-nav");
@@ -49,7 +52,7 @@ export async function loader() {
   for (const [href, title] of titles) {
     if (!href.startsWith("/guide/")) continue;
     const id = href.slice("/guide/".length);
-    if (beginnerContent(id)) continue;
+    if (beginnerContent(id) || isIdeaGuideId(id)) continue;
     // one row for one section, with every topic that leads to it ("מי מציע, ובכמה" answers both who offers it and what it costs)
     const topics = new Map<string, string[]>();
     for (const { topic } of sectionTopicWords) {
@@ -114,15 +117,18 @@ export async function loader() {
   // order, then an exposure page that ships it, and only when none does the first page of its products; each row is keyed by its record,
   // since several records share a name, and is found by its name, its other names and its search strings
   const { guideContent } = await import("../content/guide");
+  const { ideaContent } = await import("../content/guide/ideas");
   const { exposureContent } = await import("../content/exposure");
+  // a product's guide and an idea guide each ship their terms; an idea guide a term names comes after the products' guides
+  const shipping: ShippedTerms = { ...guideContent, ...ideaContent };
   for (const { record: term } of readDirFiles("data/terms", termRecord)) {
-    const ownGuides = inGuideOrder(wrappers.map((w) => w.id).filter((id) => term.wrapper_ids.some((w) => w === id)));
+    const ownGuides = [...inGuideOrder(wrappers.map((w) => w.id).filter((id) => term.wrapper_ids.some((w) => w === id))), ...(term.guide_ids ?? []).filter(isIdeaGuideId)];
     const ownExposures = (term.exposure_ids ?? []).filter((id) => exposures.some((e) => e.id === id));
-    const marked = termPage(term.he, ownGuides, ownExposures, guideContent, exposureContent);
+    const marked = termPage(term.he, ownGuides, ownExposures, shipping, exposureContent);
     const guide = marked ? marked.guide : ownGuides[0];
     const exposure = marked ? marked.exposure : guide ? undefined : ownExposures[0];
     if (!guide && !exposure) continue;
-    const page = guide ? wrappers.find((w) => w.id === guide)!.names.he[0]! : exposures.find((e) => e.id === exposure)!.names.he[0]!;
+    const page = guide ? (isIdeaGuideId(guide) ? ideaGuide.pages[guide].name : wrappers.find((w) => w.id === guide)!.names.he[0]!) : exposures.find((e) => e.id === exposure)!.names.he[0]!;
     // the term's card opens on its page (TermFromAddress): the pages' terms list is gone
     const hash = `term=${encodeURIComponent(term.he)}`;
     const href = guide ? guidePath(guide, { hash }) : `${exposureHref(exposure!)}#${hash}`;

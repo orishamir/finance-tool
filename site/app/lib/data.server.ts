@@ -340,6 +340,8 @@ export interface TermRow {
   wrapperIds: string[];
   /** The exposure records the term belongs to. */
   exposureIds: string[];
+  /** The guides with no product record behind them (idea guides) the term belongs to. */
+  guideIds: string[];
 }
 
 /**
@@ -358,17 +360,19 @@ export function loadTerms(): TermRow[] {
       where: t.where,
       wrapperIds: t.wrapper_ids,
       exposureIds: t.exposure_ids ?? [],
+      guideIds: t.guide_ids ?? [],
     }))
     .sort((a, b) => heCollator.compare(a.he, b.he));
 }
 
 /**
  * The glossary cards for some words, by word. A word with senses in several products (תחנת יציאה: a deposit's exit point, a child
- * savings track's switch date) takes its sense in `product`, else the first in glossary order.
+ * savings track's switch date) takes its sense in `product`, else the first in glossary order. On a guide with no product record behind
+ * it (an idea guide), the sense that names that `guide` comes first (מדד: an index, where a product's page means the CPI).
  */
-export function termsFor(words: Iterable<string>, product: string): Record<string, TermRow> {
+export function termsFor(words: Iterable<string>, product: string, guide?: string): Record<string, TermRow> {
   const wanted = new Set(words);
-  const own = (t: TermRow) => Number(t.wrapperIds.includes(product));
+  const own = (t: TermRow) => (guide !== undefined && t.guideIds.includes(guide) ? 2 : 0) + Number(t.wrapperIds.includes(product));
   const out: Record<string, TermRow> = {};
   for (const t of loadTerms().filter((x) => wanted.has(x.he)).sort((a, b) => own(b) - own(a))) if (!out[t.he]) out[t.he] = t;
   return out;

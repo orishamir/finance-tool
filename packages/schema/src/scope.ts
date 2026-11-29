@@ -99,6 +99,9 @@ export const ownContextGuides: Readonly<Record<string, readonly string[]>> = {
   "limited-bond-fund": ["MF-62", "MF-63", "MF-64", "MF-65", "MF-66", "MF-75", "MF-76", "MF-77", "MF-78", "ETF-80", "ETF-81"],
   // the words "סל" and "מחקה" as two companies' fund names use them, stated under those companies' names (D55)
   "mutual-funds": ["ETF-61"],
+  // the index guide names each index and says what its provider's own rules make it (D31: the provider's rulebook about its own index),
+  // and one fund's report as the example of a tracking gap in the fund's favour, under that fund's company's name
+  "market-index": ["ETF-37", "ETF-38", "ETF-39", "ETF-40", "ETF-48", "ETF-99"],
 };
 
 // ---------------------------------------------------------------- a company's own document

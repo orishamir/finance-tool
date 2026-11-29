@@ -1,0 +1,31 @@
+{
+  "id": "mddy-tl-bvnd",
+  "he": "מדדי תל בונד",
+  "en": null,
+  "meaning": "מדדים של הבורסה בתל אביב שבהם איגרות חוב של חברות, מתוך איגרות החוב שעומדות בתנאי הסף של הבורסה",
+  "where": [
+    "fund-name"
+  ],
+  "wrapper_ids": [],
+  "guide_ids": [
+    "market-index"
+  ],
+  "variants": [
+    "תל בונד",
+    "מדד תל בונד"
+  ],
+  "also_called": [
+    "תל בונד",
+    "מדד תל בונד"
+  ],
+  "rule_ids": [
+    "ETF-84"
+  ],
+  "source": {
+    "url": "https://www.tase.co.il/he/content/knowledge_center/all_bond_universe",
+    "title": "הבורסה, מאגר All-Bond (מרכז הידע)",
+    "publisher": "Tel Aviv Stock Exchange",
+    "strength": "primary",
+    "checked": "2026-11-18"
+  }
+}

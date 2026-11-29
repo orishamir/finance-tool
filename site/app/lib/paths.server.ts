@@ -1,6 +1,7 @@
 // Every path the site pre-renders (react-router.config.ts): one page per guide, company and track.
 import { loadCma, loadProducts, loadRules } from "./data.server";
 import { ruleCardPath } from "./rule-card-file";
+import { ideaGuideIds } from "./idea-guides";
 import { exposureFolds, loadExposures } from "./instruments.server";
 import { trackProductIds } from "./track-browser.server";
 import { institutionIds } from "./institutions.server";
@@ -10,6 +11,7 @@ import { DEAL_PATH, INDICES_PATH, companyPath, exposurePath, foldedGuidePaths, g
 export function prerenderPaths(): string[] {
   const paths = ["/", "/guide", "/companies", "/company-figures.json", "/rules", "/rules/state", "/rules/costs", "/rules/access", "/rules/protection", "/rules/structure", "/rules-data/state.json", "/rules-data/companies.json", "/rules-data/costs.json", "/rules-data/access.json", "/rules-data/protection.json", "/rules-data/structure.json", "/documents", "/documents-data.json", "/parameters", "/not-covered", "/search-index.json", "/search-texts.json"];
   paths.push("/guide/limited-bond-fund", "/guide/mutual-funds");
+  for (const id of ideaGuideIds) paths.push(guidePath(id));
   for (const w of loadProducts()) if (!guideFolds[w.id]) paths.push(guidePath(w.id));
   // a folded guide's own address (D123) is pre-rendered as the redirect its loader throws, so a saved link still opens the guide it is part of
   paths.push(...foldedGuidePaths());

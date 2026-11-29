@@ -167,6 +167,8 @@ export const buttons = {
   resetWord: "איפוס",
   resetAll: "חזרה לערכי ההתחלה",
   resetEntered: "לאפס את הערכים שהזנתם",
+  // the ± beside a number that may be below zero (kit NumberField `signed`): a phone's number pad has no minus
+  flipSign: "החלפת הסימן",
   showTable: "הצגה כטבלה",
   hideTable: "הסתרת הטבלה",
   openSource: "פתיחת המקור",
@@ -262,7 +264,7 @@ export const guideIndex = {
     "bond-fund": { name: "קרן אג״ח", line: "קרן שמחזיקה הרבה איגרות חוב: כזו שלא נגמרת, וכזו שנגמרת בתאריך קבוע" },
     share: { name: "מניה", line: "חלק בבעלות על חברה, ולמה המחיר שלו זז" },
     bond: { name: "איגרת חוב", line: "הלוואה למדינה או לחברה שאפשר למכור, ולמה המחיר שלה זז עם הריבית" },
-    index: { name: "מדד", line: "מספר שמודד את השינוי בשווי של קבוצת מניות או של איגרות חוב" },
+    index: { name: "מדד", line: "רשימה של מניות או של איגרות חוב, ומספר שמראה בכמה השתנה השווי שלהן" },
     "investment-track": { name: "מסלול השקעה", line: "במה הכסף בקופה מושקע, ובמה המסלולים שונים זה מזה בסיכון" },
   },
   /** Beside an entry whose guide is not written yet. */
@@ -432,6 +434,34 @@ export const beginnerGuide = {
     "kupat-gemel-lehashkaa": { explain: "מה זו קופת גמל להשקעה" },
     // one guide for the comprehensive and the general fund (D123): it is named, and its lede is, as the guide list names it
     "pension-comprehensive": { explain: "מה זו קרן פנסיה", name: guideIndex.entries.pension.name, lede: guideIndex.entries.pension.line },
+  },
+} as const;
+
+/**
+ * The guides with no product record behind them (idea guides, lib/idea-guides.ts), in the beginner shape (D122): each one's name, the line
+ * under it and the heading of what it is, as the guide list names it, and the words of its one chart.
+ */
+export const ideaGuide = {
+  pages: {
+    "market-index": { explain: "מה זה מדד", name: guideIndex.entries.index.name, lede: guideIndex.entries.index.line },
+  },
+  /** The index guide's chart (method F-134): a small index the reader builds, each row's weight and change, and what the index did. */
+  indexMove: {
+    question: "מה מזיז את המדד?",
+    lead: "בנו מדד קטן: לכל אחד ברשימה משקל ושינוי. ערך המדד זז לפי המשקל של כל אחד כפול השינוי שלו.",
+    kind: { label: "סוג המדד", shares: "מניות", goods: "מוצרים (כמו מדד המחירים)" },
+    heads: { name: "ברשימה", weight: "משקל", change: "שינוי", moved: "כמה הזיז את המדד" },
+    /** Each row's fields, by the row's name: "המשקל של חברה א". */
+    fields: { name: "השם בשורה", weight: "המשקל של", change: "השינוי של" },
+    /** The example rows' names, in the order of their round numbers (the chart's `EXAMPLES`). */
+    names: { shares: ["חברה א", "חברה ב", "חברה ג", "חברה ד"], goods: ["דיור", "מזון", "תחבורה", "ביגוד"] },
+    start: "ערך המדד בהתחלה",
+    startError: "הזינו ערך גדול מאפס.",
+    result: { change: "השינוי במדד", points: "בנקודות", after: "ערך המדד אחרי" },
+    example: "דוגמה: מספרים עגולים, לא נתונים אמיתיים.",
+    weightSum: { before: "המשקלות שהזנתם מסתכמים ב־", after: ", ולכן כל אחד חושב כחלק מהסכום הזה." },
+    /** What each computed figure is, on its sheet. */
+    about: { moved: "כמה השורה הזיזה את המדד", change: "השינוי במדד", points: "השינוי במדד בנקודות", after: "ערך המדד אחרי השינוי" },
   },
 } as const;
 
@@ -976,6 +1006,7 @@ export const formulaNames: Record<string, string> = {
   "F-106": "סך ההפקדות במחירים של היום",
   "F-107": "מס על הדיבידנדים בתוך הקרן",
   "F-133": "מה שמדד נטו מנכה, והפיגור של הקרן ממנו",
+  "F-134": "כמה כל חלק מזיז את המדד, ובכמה נקודות",
   "F-109": "קנייה ביחידות שלמות, והכסף שמחכה ליחידה",
   "F-110": "התקופות של העסקה: מתי כל עמלה משתנה",
   "F-111": "על מה כל עמלה נגבית, ומה מצטבר יחד",

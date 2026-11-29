@@ -4,7 +4,8 @@
 import type { guideIndex } from "../copy";
 import { guidePath } from "./site-paths";
 
-type GuideEntryKey = keyof typeof guideIndex.entries;
+/** An entry of the list, by its key in copy (`guideIndex.entries`). */
+export type GuideEntryKey = keyof typeof guideIndex.entries;
 type GuideGroupId = keyof typeof guideIndex.groups;
 
 /** An entry of the list: the page its guide is on, or null while the guide is not written. A guide goes live by giving it a page. */
@@ -32,6 +33,9 @@ export const guideList: readonly GuideGroup[] = [
   // the bond fund's guide is the fund with a set end until the one bond-fund guide is written (D123)
   { id: "market", kind: "cards", entries: [live("brokerage-account", "brokerage-account"), live("funds", "mutual-funds"), live("bond-fund", "limited-bond-fund")] },
   // the bond's guide is the government bond's until the one bond guide is written (D123)
-  { id: "ideas", kind: "cards", entries: [planned("share"), live("bond", "government-bond"), planned("index"), planned("investment-track")] },
+  { id: "ideas", kind: "cards", entries: [planned("share"), live("bond", "government-bond"), live("index", "market-index"), planned("investment-track")] },
   { id: "indices", kind: "equity-indices" },
 ];
+
+/** The page of an entry of the list, or null while its guide is not written (or the key names no entry). */
+export const entryPage = (key: GuideEntryKey): string | null => guideList.flatMap((g) => (g.kind === "cards" ? g.entries : [])).find((e) => e.key === key)?.page ?? null;

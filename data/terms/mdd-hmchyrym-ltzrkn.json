@@ -29,6 +29,7 @@
   "variants": [],
   "rule_ids": [
     "BANK-26",
+    "ETF-127",
     "TXG-12",
     "TXG-14"
   ],

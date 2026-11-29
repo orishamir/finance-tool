@@ -1,10 +1,13 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
+import { ideaGuideIds } from "./lib/idea-guides";
 
 export default [
   index("routes/home.tsx"),
   route("guide", "routes/guide-index.tsx"),
   route("guide/limited-bond-fund", "routes/guide-limited-bond-fund.tsx"),
   route("guide/mutual-funds", "routes/guide-mutual-funds.tsx"),
+  // every idea guide (lib/idea-guides.ts) at its own address, one file for them all, each route with an id of its own
+  ...ideaGuideIds.map((id) => route(`guide/${id}`, "routes/guide-idea.tsx", { id: `guide-idea-${id}` })),
   route("guide/:id", "routes/guide.tsx"),
   route("exposure/:id", "routes/exposure.tsx"),
   route("companies", "routes/companies.tsx"),

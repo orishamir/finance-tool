@@ -6,7 +6,8 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { DEAL_PATH, dealPagePath, guidePath } from "./site-paths";
 import { join, relative, sep } from "node:path";
 import type { RuleRecord } from "@finance-tool/schema";
-import { feeDeal, guideIndex, invest, limitedBondFund, mutualFunds, r3transfer, trackBrowser, companies as companiesCopy } from "../copy";
+import { feeDeal, guideIndex, ideaGuide, invest, limitedBondFund, mutualFunds, r3transfer, trackBrowser, companies as companiesCopy } from "../copy";
+import { isIdeaGuideId } from "./idea-guides";
 import { exposureHref, loadExposures } from "./instruments.server";
 import { loadRules, loadProducts, pointedShipment, root } from "./data.server";
 import type { RuleCardFile, RuleHead } from "./rule-card-file";
@@ -141,8 +142,8 @@ function build(): Scan {
     let page: RuleUsePage | null = null;
     let key: string | undefined;
     if (rel[0] === "content" && rel[1] === "guide") {
-      if (base === "index" || base === "types") continue;
-      page = { href: guidePath(base), label: base === "limited-bond-fund" ? limitedBondFund.title : base === "mutual-funds" ? mutualFunds.title : (wrapperName.get(base) ?? base) };
+      if (base === "index" || base === "types" || base === "ideas") continue;
+      page = { href: guidePath(base), label: base === "limited-bond-fund" ? limitedBondFund.title : base === "mutual-funds" ? mutualFunds.title : isIdeaGuideId(base) ? ideaGuide.pages[base].name : (wrapperName.get(base) ?? base) };
     } else if (rel[0] === "content" && rel[1] === "exposure") {
       const e = loadExposures().find((x) => x.id === base);
       page = { href: exposureHref(base), label: e?.names?.he?.[0] ?? base };

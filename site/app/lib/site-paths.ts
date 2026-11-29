@@ -18,6 +18,9 @@ export const guideFolds: Readonly<Record<string, string>> = { "pension-general":
 /** The addresses a folded product's guide had, `/guide/<id>` for each id in guideFolds: each opens the guide the product is part of. */
 export const foldedGuidePaths = (): string[] => Object.keys(guideFolds).map((id) => `/guide/${id}`);
 
+/** The guide list, `/guide`, at one of its groups (`#<group id>`). */
+export const guideListPath = ({ hash }: { hash?: string } = {}): string => `/guide${tail("", hash)}`;
+
 /** A guide page, `/guide/<id>`: a product's id, or a guide of its own (`limited-bond-fund`, `mutual-funds`); a folded product's opens the guide it is part of. */
 export const guidePath = (id: string, { hash }: { hash?: string } = {}): string => `/guide/${guideFolds[id] ?? id}${tail("", hash)}`;
 

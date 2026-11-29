@@ -3,6 +3,7 @@ import type { GlanceItem, RuleRowItem } from "../../components/guide/sections";
 import type { SiteValue } from "../../lib/value";
 import type { BreakTerms } from "../../lib/guide-signature";
 import type { KeyFact } from "../../components/kit";
+import type { GuideEntryKey } from "../../lib/guide-list";
 
 export interface ContentProps {
   /** A figure of a rule record shipped with the page, or null when the page does not hold it. */
@@ -95,6 +96,45 @@ export interface BeginnerGuideContent {
   didYouKnow?: DidYouKnowWords;
   /** Glossary terms the prose and the chart open with <Term>, so their cards ship with the page. */
   termIds: string[];
+}
+
+/**
+ * What an idea guide's words read: a figure of a rule record shipped with the page, always there (a figure the records do not hold fails
+ * the build, as on a beginner guide), and a number of a worked example of the method entry its chart computes, under that entry.
+ */
+interface IdeaContentProps {
+  figure: (ruleId: string, name: string) => SiteValue;
+  /** A worked example's number (`value` in `unit`), traced to the method entry `formula` (docs/method.md), whose example it is. */
+  example: (value: number, unit: SiteValue["unit"], formula: string) => SiteValue;
+}
+
+/** One card under "רוצים להעמיק?" of an idea guide: the page it opens, its name and one line of what it holds. */
+interface IdeaDeeperCard {
+  id: string;
+  to: string;
+  title: string;
+  line: string;
+}
+
+/**
+ * A guide in the beginner shape (D122) with no product record behind it (an idea guide, lib/idea-guides.ts): what an idea is, beside its
+ * one chart; the few facts that matter; the pages that go deeper and the related guides. Its name, lede and heading are copy's
+ * (`ideaGuide.pages`); its chart is its own (components/guide/idea-guide.tsx).
+ */
+export interface IdeaGuideContent {
+  kind: "idea";
+  /** The explanation, as paragraphs. The words that state a rule carry it (`Ruled`, D116); every figure is a `Num`. */
+  explain: (p: IdeaContentProps) => ReactNode;
+  /** The facts under "מה חשוב לדעת", in order. */
+  facts: (p: IdeaContentProps) => KeyFact[];
+  /** The cards under "רוצים להעמיק?", in order. */
+  deeper: readonly IdeaDeeperCard[];
+  /** The guide list's entries under "כדאי להכיר גם" (copy `guideIndex.entries`), each shown where its guide is written. */
+  relatedEntries: readonly GuideEntryKey[];
+  /** Glossary terms the prose opens with <Term>, or whose card the page holds, so their cards ship with the page. */
+  termIds: string[];
+  /** Whose sense a word with senses in several products takes, where the glossary names none for this guide. */
+  termProduct: string;
 }
 
 export interface GuideContent {

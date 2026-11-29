@@ -104,6 +104,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { guideContent } from "../content/guide";
+import { ideaContent } from "../content/guide/ideas";
+import { isIdeaGuideId } from "./idea-guides";
 import { exposureContent } from "../content/exposure";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -486,7 +488,7 @@ describe("a term's row opens a page that ships it (a ratchet)", () => {
   ]);
   const shipped = (href: string, he: string): boolean => {
     const guide = /^\/guide\/([^#]+)#/.exec(href)?.[1];
-    if (guide) return !!guideContent[guide]?.termIds.includes(he);
+    if (guide) return !!(isIdeaGuideId(guide) ? ideaContent[guide] : guideContent[guide])?.termIds.includes(he);
     const exposure = /^\/exposure\/([^#]+)#/.exec(href)?.[1];
     return !!exposure && !!exposureContent[exposure]?.termIds.includes(he);
   };

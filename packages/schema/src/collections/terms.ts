@@ -18,6 +18,8 @@ export const termRecord = z.strictObject({
   wrapper_ids: z.array(productId),
   /** Exposure records (data/instruments/exposures/) the term belongs to; ids as in the exposure collection. */
   exposure_ids: z.array(z.string().regex(/^[a-z0-9-]+$/)).optional(),
+  /** Guides with no product record behind them (an idea guide, `/guide/<id>`) the term belongs to, by the guide's id. */
+  guide_ids: z.array(z.string().regex(/^[a-z0-9-]+$/)).optional(),
   /** Other spellings of the term. */
   variants: z.array(z.string().min(1)),
   /** Other names of the same thing, as a reader meets them, which the card lists under "נקרא גם"; never a spelling, an inflection or a label. */

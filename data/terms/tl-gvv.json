@@ -1,0 +1,30 @@
+{
+  "id": "tl-gvv",
+  "he": "תל גוב",
+  "en": null,
+  "meaning": "מדדים של הבורסה בתל אביב שבהם איגרות חוב של המדינה ומק״מ, כמו תל גוב־כללי, שבו כל איגרות החוב של המדינה שנסחרות בבורסה",
+  "where": [
+    "fund-name"
+  ],
+  "wrapper_ids": [],
+  "guide_ids": [
+    "market-index"
+  ],
+  "variants": [
+    "מדדי תל גוב"
+  ],
+  "also_called": [
+    "מדדי תל גוב"
+  ],
+  "rule_ids": [
+    "ETF-84",
+    "ETF-87"
+  ],
+  "source": {
+    "url": "https://www.tase.co.il/he/content/knowledge_center/all_bond_universe",
+    "title": "הבורסה, מאגר All-Bond (מרכז הידע)",
+    "publisher": "Tel Aviv Stock Exchange",
+    "strength": "primary",
+    "checked": "2026-11-18"
+  }
+}

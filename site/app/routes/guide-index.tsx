@@ -80,7 +80,12 @@ function GroupBlock({ group, indices }: { group: GuideGroup; indices: { id: stri
         </Section>
       );
     case "equity-indices":
-      return indices.length > 0 ? <ChipList heading={copy.groups[group.id]} items={indices.map((i) => ({ ...i, label: keepIndexWhole(gershayim(i.label)) }))} value={null} /> : null;
+      // the group is a place another page links to (the index guide's card on the well-known indices)
+      return indices.length > 0 ? (
+        <div id={group.id} className="anchor-target">
+          <ChipList heading={copy.groups[group.id]} items={indices.map((i) => ({ ...i, label: keepIndexWhole(gershayim(i.label)) }))} value={null} />
+        </div>
+      ) : null;
     default:
       return assertNever(group);
   }

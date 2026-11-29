@@ -145,7 +145,7 @@ describe("a glossary card writes every abbreviation with its gershayim (copy 10.
     expect(gershayim('"קרן" S&P "500"')).toBe('"קרן" S&P "500"');
   });
   it("the card's name and its other names", () => {
-    const term = { he: 'מק"מ', explanation: "x", variants: ['ני"ע', 'קופ"ג'], ruleIds: [], source: null, where: [], wrapperIds: [], exposureIds: [] };
+    const term = { he: 'מק"מ', explanation: "x", variants: ['ני"ע', 'קופ"ג'], ruleIds: [], source: null, where: [], wrapperIds: [], exposureIds: [], guideIds: [] };
     const out = renderToString(
       createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data: { ...data, terms: { [term.he]: term } }, children: createElement(TermCard, { id: term.he, data: { ...data, terms: { [term.he]: term } } }) })),
     );

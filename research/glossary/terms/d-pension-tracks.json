@@ -4972,5 +4972,32 @@
     },
     "where": [],
     "notes": "Round 2 (2026-11-07): the Gemel-Net data dictionary, library 1ff5009e0e72864a (fields of the three- and five-year average yearly return). Named in copy (the track browser), on no guide page today."
+  },
+  {
+    "term_he": "מדד",
+    "explain_he": "רשימה של ניירות ערך, כמו מניות או איגרות חוב, שלכל אחד בה משקל, והמספר שמחשבים ממנה ומראה בכמה השתנה השווי שלהם",
+    "rule_ids": [
+      "ETF-83"
+    ],
+    "source": {
+      "title": "רשות ניירות ערך, מדריך למשקיע: קרנות נאמנות, המדריך המלא, עמ' 11 ו־30",
+      "url": "https://www.new.isa.gov.il/images/Fittings/isa/asset_library_pic/al_lobby/al_lobby-64186b589b352/080217.pdf#page=30",
+      "checked": "2026-11-06",
+      "strength": "primary",
+      "publisher": "Israel Securities Authority"
+    },
+    "where": [
+      "exposure:index-sp500",
+      "exposure:index-ta125",
+      "exposure:index-ta35",
+      "exposure:index-ta90",
+      "exposure:index-nasdaq100",
+      "exposure:index-msci-world",
+      "exposure:index-msci-acwi",
+      "app",
+      "guide:market-index"
+    ],
+    "notes": "The investing sense of the bare word: an index as a weighted list of securities and the number computed from it (ETF-83: the ISA's definition and 'המשקולות במדד'). The CPI senses of the same word keep their rows in a-cash-bonds, b-securities and e-tax-dimensions; a file holds one row per word, so this sense sits here, beside the index-tracking tracks.",
+    "id": "mdd-d"
   }
 ]
