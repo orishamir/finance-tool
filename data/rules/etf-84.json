@@ -1,0 +1,87 @@
+{
+  "id": "ETF-84",
+  "title": "TASE's bond indices: the Tel-Bond, All-Bond and Tel-Gov families, investment indices computed every 15 seconds",
+  "title_he": "מדדי איגרות החוב של הבורסה: תל בונד, All-Bond ותל גוב",
+  "text_he": "הבורסה מחשבת מדדים של איגרות חוב בשלוש משפחות: All-Bond, שבו איגרות חוב של המדינה ושל חברות שעומדות בתנאי הסף, ושממנו נגזרים תל בונד, לאיגרות חוב של חברות, ותל גוב, לאיגרות חוב של המדינה ולמק״מ. אלה מדדי השקעה: השיטה שלהם מאפשרת לקרן מחקה לעקוב אחריהם. כל אחד מהם מחושב ברציפות במהלך יום המסחר, בשיטה של תשואה כוללת ברוטו.",
+  "strength": "primary",
+  "dimensions": [
+    "real-vs-nominal",
+    "currency",
+    "rate-sensitivity"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-05-18",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-18",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/760/about",
+      "title": "הבורסה, אודות המדד: תל-בונד בולט 2029 שקלי (מדד 760), תפריט מדדי האג\"ח",
+      "title_he": "הבורסה, אודות המדד: תל-בונד בולט 2029 שקלי (מדד 760), תפריט מדדי האג\"ח",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/709/about",
+      "title": "הבורסה, אודות המדד: תל בונד 60 צמודות (מדד 709)",
+      "title_he": "הבורסה, אודות המדד: תל בונד 60 צמודות (מדד 709)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "quote": "רציף, כל 15 שניות במהלך יום המסחר",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/602/about",
+      "title": "הבורסה, אודות המדד: תל גוב-כללי (מדד 602)",
+      "title_he": "הבורסה, אודות המדד: תל גוב-כללי (מדד 602)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://www.tase.co.il/he/content/knowledge_center/all_bond_universe",
+      "title": "הבורסה, מאגר All-Bond (מרכז הידע)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "quote": "ממנו נגזרים מאגר התל-בונד",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://www.tase.co.il/he/content/knowledge_center/indices_overview/",
+      "title": "הבורסה, מדדי הבורסה (מרכז הידע)",
+      "title_he": "הבורסה, מדדי הבורסה (מרכז הידע)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "quote": "המאפשרת למוצרים פיננסים, כדוגמת מוצרים עוקבי מדד, לחקות את ביצועי המדד",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://www.tase.co.il/he/content/knowledge_center/indices",
+      "title": "הבורסה, עולם המדדים (מרכז הידע)",
+      "title_he": "הבורסה, עולם המדדים (מרכז הידע)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ38"
+    }
+  ]
+}

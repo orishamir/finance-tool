@@ -45,6 +45,10 @@
       "qualifier": "(fetched again at its address 2026-11-18, byte-identical to library copy ce7b1bbac7f8e5c2; read on the page image)"
     }
   ],
+  "derived_from": [
+    "ETF-87",
+    "ETF-88"
+  ],
   "see_also": [
     {
       "kind": "question",

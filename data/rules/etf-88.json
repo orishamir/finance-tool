@@ -1,0 +1,44 @@
+{
+  "id": "ETF-88",
+  "title": "How TASE's bond indices are updated and weighted: monthly, by public holdings, with a cap factor and staged entry and exit",
+  "title_he": "איך מתעדכנים מדדי איגרות החוב של הבורסה: כל חודש",
+  "text_he": "הרכב איגרות החוב במדדי איגרות החוב של הבורסה מתעדכן פעם בחודש. המשקל של כל איגרת חוב במדד הוא היחס בין שווי ההחזקות של הציבור בה לבין שווי ההחזקות של הציבור בכל איגרות החוב שבמדד, עם תקרה לאיגרת חוב גדולה או למנפיק גדול. איגרת חוב נכנסת למדד ויוצאת ממנו בהדרגה, בכמה עדכונים.",
+  "strength": "primary",
+  "dimensions": [
+    "eligibility"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-05-18",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-18",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.tase.co.il/he/content/knowledge_center/all_bond_universe",
+      "title": "הבורסה, מאגר All-Bond (מרכז הידע)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "quote": "הרכב סדרות איגרות החוב והמק״מ בכל המאגרים, מעודכן אחת לחודש",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://www.tase.co.il/he/content/knowledge_center/bonds_weights_in_index/",
+      "title": "הבורסה, קביעת משקל אגרת חוב במדד (מרכז הידע)",
+      "title_he": "הבורסה, קביעת משקל אגרת חוב במדד (מרכז הידע)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "quote": "במועד עדכון הפרמטרים המתקיים חודשיים לפני מועד עדכון פרמטרים בו צפוי סדרת אג״ח להיגרע מהמאגרים",
+      "checked": "2026-11-18"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ38"
+    }
+  ]
+}

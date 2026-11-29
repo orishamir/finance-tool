@@ -1,0 +1,131 @@
+{
+  "id": "ETF-86",
+  "title": "The main Tel-Bond indices: how many bonds, which ratings, entry and exit by rank, and a 20% cap per issuer",
+  "title_he": "מדדי תל בונד העיקריים: כמה איגרות חוב, באיזה דירוג, ותקרה למנפיק",
+  "text_he": "כל מדד תל בונד קובע אילו איגרות חוב של חברות נכנסות אליו: יש מדדים של מספר קבוע של איגרות החוב ששוות הכי הרבה, ויש מדדים של כל איגרות החוב מסוג אחד. איגרת חוב נכנסת ויוצאת לפי המקום שלה בדירוג לפי שווי שוק, ובמדדים העיקריים היא צריכה גם דירוג אשראי מינימלי. בכל מדד יש תקרה למשקל של איגרת חוב אחת ושל מנפיק אחד.",
+  "strength": "primary",
+  "dimensions": [
+    "real-vs-nominal",
+    "eligibility"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-05-18",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-18",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/707/about",
+      "title": "הבורסה, אודות המדד: תל בונד 20 צמודות (מדד 707)",
+      "title_he": "הבורסה, אודות המדד: תל בונד 20 צמודות (מדד 707)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "quote": "מגבלה למשקל אג״ח של מנפיק במדד",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/708/about",
+      "title": "תל בונד 40 צמודות (מדד 708)",
+      "title_he": "תל בונד 40 צמודות (מדד 708)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/709/about",
+      "title": "תל בונד 60 צמודות (מדד 709)",
+      "title_he": "תל בונד 60 צמודות (מדד 709)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/711/about",
+      "title": "תל בונד-צמודות (מדד 711)",
+      "title_he": "תל בונד-צמודות (מדד 711)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/710/about",
+      "title": "תל בונד-שקלי (מדד 710)",
+      "title_he": "תל בונד-שקלי (מדד 710)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/720/about",
+      "title": "תל בונד שקלי-50 (מדד 720)",
+      "title_he": "תל בונד שקלי-50 (מדד 720)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/765/about",
+      "title": "תל בונד 60 שקלי (מדד 765)",
+      "title_he": "תל בונד 60 שקלי (מדד 765)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/721/about",
+      "title": "תל בונד-צמודות 1-3 (מדד 721)",
+      "title_he": "תל בונד-צמודות 1-3 (מדד 721)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/715/about",
+      "title": "תל בונד-מאגר (מדד 715)",
+      "title_he": "תל בונד-מאגר (מדד 715)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/601/about",
+      "title": "All-Bond כללי (מדד 601)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1761001-1762000/E1761690.pdf#page=3",
+      "title": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "title_he": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "pp.3 to 5, ss.ז to ט",
+      "page": 3,
+      "checked": "2026-11-18",
+      "qualifier": "(the exchange's own board decision as filed on Maya)"
+    }
+  ]
+}

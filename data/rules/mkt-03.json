@@ -2,10 +2,14 @@
   "id": "MKT-03",
   "title": "The chance that a stock holding ends below where it started falls with the holding length, and does not reach zero (research: 39 developed countries, 1841–2019; a past record, never a forecast)",
   "title_he": "הסיכוי שהשקעה במניות תסתיים מתחת לסכום שהושקע קטן ככל שמחזיקים בה יותר זמן, ולא מגיע לאפס",
-  "text_he": "המחקר מוצא שככל שמחזיקים השקעה מפוזרת במניות זמן רב יותר, הסיכוי שבסוף היא תהיה שווה פחות ממה שהושקע, אחרי אינפלציה, קטן יותר, אבל גם אחרי עשרות שנים הוא לא נעלם. במחקר של Anarkulova ועמיתיו על 39 מדינות מפותחות בין 1841 ל־2019, הסיכוי הזה היה {MKT-03:loss_share_1y} אחרי שנה ו־{MKT-03:loss_share_30y} אחרי 30 שנה. זו הדמיה שבונה מחדש תקופות מחודשים של העבר, לפני דמי ניהול ומס, ולא תחזית. המחקר על מניות בלבד, וישראל נכללת בו רק מ־2010.",
+  "text_he": "המחקר מוצא שככל שמחזיקים השקעה מפוזרת במניות זמן רב יותר, הסיכוי שבסוף היא תהיה שווה פחות ממה שהושקע, אחרי אינפלציה, קטן יותר, אבל גם אחרי עשרות שנים הוא לא נעלם. במחקר של Anarkulova ועמיתיו על {MKT-03:countries} מדינות מפותחות בין {MKT-03:sample_start} ל־{MKT-03:sample_end}, הסיכוי הזה היה {MKT-03:loss_share_1y} אחרי שנה ו־{MKT-03:loss_share_30y} אחרי {MKT-03:horizon_long_years} שנה. זו הדמיה שבונה מחדש תקופות מחודשים של העבר, לפני דמי ניהול ומס, ולא תחזית. המחקר על מניות בלבד, וישראל נכללת בו רק מ־2010.",
   "figure_names_he": {
     "loss_share_1y": "הסיכוי לסיים מתחת לסכום שהושקע אחרי שנה",
-    "loss_share_30y": "הסיכוי לסיים מתחת לסכום שהושקע אחרי 30 שנה"
+    "loss_share_30y": "הסיכוי לסיים מתחת לסכום שהושקע אחרי 30 שנה",
+    "countries": "מספר המדינות במחקר",
+    "sample_start": "השנה הראשונה במחקר",
+    "sample_end": "השנה האחרונה במחקר",
+    "horizon_long_years": "תקופת ההחזקה הארוכה בטבלה"
   },
   "strength": "research",
   "dimensions": [],
@@ -54,6 +58,94 @@
       ],
       "state": "sourced",
       "notes": "Share of bootstrap runs whose real payoff ends below 1 after thirty years (Table 4, Panel A, 0.121), written in percent."
+    },
+    "countries": {
+      "value": 39,
+      "unit": "count",
+      "source": {
+        "url": "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download#page=34",
+        "title": "Anarkulova, Cederburg & O'Doherty, Stocks for the long run? Evidence from a broad sample of developed markets, Journal of Financial Economics 143(1), 2022, final accepted manuscript",
+        "publisher": "University of Arizona",
+        "strength": "research",
+        "locator": "p.34, Table 1",
+        "page": 34
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-03"
+      ],
+      "state": "sourced",
+      "notes": "The developed countries in the sample (Table 1, \"Developed country sample periods\")."
+    },
+    "sample_start": {
+      "value": "1841",
+      "unit": "text",
+      "source": {
+        "url": "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download#page=34",
+        "title": "Anarkulova, Cederburg & O'Doherty, Stocks for the long run? Evidence from a broad sample of developed markets, Journal of Financial Economics 143(1), 2022, final accepted manuscript",
+        "publisher": "University of Arizona",
+        "strength": "research",
+        "locator": "p.34, Table 1",
+        "page": 34
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-03"
+      ],
+      "state": "sourced",
+      "notes": "The first year of the sample (Table 1): the earliest country's record starts in 1841. A year, kept as text so it prints without a thousands separator."
+    },
+    "sample_end": {
+      "value": "2019",
+      "unit": "text",
+      "source": {
+        "url": "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download#page=34",
+        "title": "Anarkulova, Cederburg & O'Doherty, Stocks for the long run? Evidence from a broad sample of developed markets, Journal of Financial Economics 143(1), 2022, final accepted manuscript",
+        "publisher": "University of Arizona",
+        "strength": "research",
+        "locator": "p.34, Table 1",
+        "page": 34
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-03"
+      ],
+      "state": "sourced",
+      "notes": "The last year of the sample (Table 1): every country's record ends in December 2019. A year, kept as text so it prints without a thousands separator."
+    },
+    "horizon_long_years": {
+      "value": 30,
+      "unit": "years",
+      "source": {
+        "url": "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download#page=39",
+        "title": "Anarkulova, Cederburg & O'Doherty, Stocks for the long run? Evidence from a broad sample of developed markets, Journal of Financial Economics 143(1), 2022, final accepted manuscript",
+        "publisher": "University of Arizona",
+        "strength": "research",
+        "locator": "p.39, Table 4",
+        "page": 39
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-03"
+      ],
+      "state": "sourced",
+      "notes": "The longest holding period of Table 4, Panel A, the horizon of loss_share_30y."
     }
   },
   "il_finance_file": "etfs-and-index-funds.md",

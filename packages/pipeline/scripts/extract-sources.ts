@@ -499,7 +499,7 @@ export const QUALIFIER_STANDING: readonly { match: RegExp; standing: SourceStand
   },
   // the exchange's own texts and lists
   {
-    match: /^\(exchange rules\b|^\(clearing-house rules\b|^\(exchange's statutory report\)$|^\(TASE rule guidelines\)$|^\(the exchange's (?:list|own data pages|own register)\b|^\(the file on TASE's site\b/,
+    match: /^\(exchange rules\b|^\(clearing-house rules\b|^\(exchange's statutory report\)$|^\(TASE rule guidelines\)$|^\(the exchange's (?:list|own data pages|own register|own board decision)\b|^\(the file on TASE's site\b/,
     standing: "none",
   },
   // a company's or an index provider's own document, often a named example

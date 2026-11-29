@@ -1,0 +1,112 @@
+{
+  "id": "ETF-87",
+  "title": "Tel-Gov indices: every government bond of the kind, in from its first trading, out after its last trading day; term indices by the original redemption date",
+  "title_he": "מדדי תל גוב: כל איגרות החוב של המדינה מהסוג",
+  "text_he": "לפי הבורסה, מדד תל גוב־כללי כולל את כל איגרות החוב של המדינה שנסחרות בבורסה, ומדדי תל גוב האחרים כוללים את כל איגרות החוב של המדינה מסוג אחד, כמו צמודות או שקליות. איגרת חוב נכנסת למדד אחרי שהיה בה מסחר, ויוצאת ממנו אחרי יום המסחר האחרון שלה. במדדים לפי תקופה, התקופה נקבעת לפי מועד הפדיון המקורי שפרסם משרד האוצר.",
+  "strength": "primary",
+  "dimensions": [
+    "real-vs-nominal",
+    "rate-sensitivity"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-05-18",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-18",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/602/about",
+      "title": "הבורסה, אודות המדד: תל גוב-כללי (מדד 602)",
+      "title_he": "הבורסה, אודות המדד: תל גוב-כללי (מדד 602)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "quote": "כולל את כל איגרות החוב הממשלתיות הנסחרות",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/605/about",
+      "title": "תל גוב-צמודות (מדד 605)",
+      "title_he": "תל גוב-צמודות (מדד 605)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "quote": "ותיגרע מהמדד בתחילת יום המסחר השני לאחר תאריך מסחר אחרון בבורסה",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/700/about",
+      "title": "תל גוב-שקלי (מדד 700)",
+      "title_he": "תל גוב-שקלי (מדד 700)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/637/about",
+      "title": "תל גוב-צמודות 0-2 (מדד 637)",
+      "title_he": "תל גוב-צמודות 0-2 (מדד 637)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/658/about",
+      "title": "תל גוב-צמודות 5-10 (מדד 658)",
+      "title_he": "תל גוב-צמודות 5-10 (מדד 658)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "quote": "תקופת הפדיון נקבעת לפי מועד הפדיון המקורי שפרסם משרד האוצר",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/702/about",
+      "title": "תל גוב-שקלי 0-2 (מדד 702)",
+      "title_he": "תל גוב-שקלי 0-2 (מדד 702)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/800/about",
+      "title": "תל גוב-מק\"מ (מדד 800)",
+      "title_he": "תל גוב-מק\"מ (מדד 800)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1749001-1750000/E1749694.pdf#page=7",
+      "title": "החלטות דירקטוריון הבורסה מיום 16.6.26 (חוזר 470487)",
+      "title_he": "החלטות דירקטוריון הבורסה מיום 16.6.26 (חוזר 470487)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.7, s.3ג",
+      "locator_he": "עמוד 7, סעיף 3ג",
+      "page": 7,
+      "quote": "יכללו במאגר תל-גוב",
+      "checked": "2026-11-18",
+      "qualifier": "(the exchange's own board decision as filed on Maya)"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ39"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "ETF-127",
+  "title": "The consumer price index (CBS): the change in what a basket of households' consumption costs, its main groups weighted by their share of spending, and the base for linkage",
+  "title_he": "מדד המחירים לצרכן: מה הוא מודד",
+  "text_he": "לפי הלשכה המרכזית לסטטיסטיקה, מדד המחירים לצרכן מודד בכמה אחוזים השתנתה ההוצאה הדרושה לקניית סל של מוצרים ושירותים שמייצג את מה שצורכים משקי הבית. הסל בנוי מתחומים עיקריים, כמו מזון, דיור, בריאות, ותחבורה ותקשורת, ולכל תחום משקל: החלק שלו בהוצאה החודשית של משפחה ממוצעת. הסל והמשקלות מתעדכנים מפעם לפעם, כי הרגלי הצריכה משתנים. המדד משמש בסיס להצמדה של שכר, של ניירות ערך, תוכניות חיסכון והלוואות, ושל תשלומי משכנתאות.",
+  "strength": "primary",
+  "dimensions": [
+    "real-vs-nominal"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-29",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.cbs.gov.il/he/Statistical/price_ind153h.pdf#page=2",
+      "title": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
+      "title_he": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
+      "publisher": "cbs.gov.il",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "quote": "מדד המחירים לצרכן מודד את אחוז השינוי שחל במשך הזמן בהוצאה הדרושה לקניית \"סל קבוע\" של מוצרים ושירותים",
+      "checked": "2026-11-29",
+      "qualifier": "(read by curl from cbs.gov.il)"
+    },
+    {
+      "url": "https://www.cbs.gov.il/he/Statistical/price_ind153h.pdf#page=3",
+      "title": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
+      "title_he": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
+      "publisher": "cbs.gov.il",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "quote": "המשקל מבטא את האחוז מההוצאה החודשית של משפחה ממוצעת על תחום מסוים",
+      "checked": "2026-11-29",
+      "qualifier": "(read by curl from cbs.gov.il)"
+    },
+    {
+      "url": "https://www.cbs.gov.il/he/Statistical/price_ind153h.pdf#page=5",
+      "title": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
+      "title_he": "הלשכה המרכזית לסטטיסטיקה, סטטיסטיקל 153: מדד המחירים לצרכן",
+      "publisher": "cbs.gov.il",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "quote": "עדכון הסל של מדד המחירים לצרכן",
+      "checked": "2026-11-29",
+      "qualifier": "(read by curl from cbs.gov.il)"
+    }
+  ]
+}
