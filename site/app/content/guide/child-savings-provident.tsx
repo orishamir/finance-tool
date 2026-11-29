@@ -60,7 +60,7 @@ export const content: GuideContent = {
   ),
   switchLine: (
     <>
-      <Ruled id={["TXK-22", "TXK-04"]}>בלי מס הכנסה, לפי קריאה של האתר</Ruled>, בכל עת: מסלול אחר, או קופה אחרת מהרשימה. <Ruled id="CS-11">לא לבנק</Ruled>. אחרי גיל הפדיון <Ruled id="CS-16">אפשר לעבור לכל קופת גמל להשקעה</Ruled>.
+      <Ruled id={["TXK-22", "TXK-04"]}>בלי מס הכנסה</Ruled>, בכל עת: מסלול אחר, או קופה אחרת מהרשימה. <Ruled id="CS-11">לא לבנק</Ruled>. אחרי גיל הפדיון <Ruled id="CS-16">אפשר לעבור לכל קופת גמל להשקעה</Ruled>.
     </>
   ),
   // the bank kind leaves the guide list (D123) and is reached from here
