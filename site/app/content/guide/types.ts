@@ -74,8 +74,8 @@ interface DidYouKnowWords {
  */
 export interface BeginnerGuideContent {
   kind: "beginner";
-  /** The two headings that name this guide's subject and its chart's question (copy `beginnerGuide`). */
-  titles: { explain: string; chart: string };
+  /** The heading that names this guide's subject (copy `beginnerGuide`); the chart's is its card's question. */
+  titles: { explain: string };
   /** The explanation, as paragraphs. The words that state a rule carry it (`Ruled`, D116); every figure is a `Num`. */
   explain: (p: BeginnerContentProps) => ReactNode;
   /** The facts under "מה חשוב לדעת", in order. */

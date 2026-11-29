@@ -1,5 +1,6 @@
 // A beginner guide (D122): the explanation beside its one chart, the few facts that matter, the pages that go deeper with the related
-// guides, and "הידעת?". From `lg` the explanation and the chart sit side by side, 5 to 7; below that the chart comes after the words.
+// guides, and "הידעת?". From `lg` the explanation and the chart sit side by side, 5 to 7; below that the chart comes after the words. The
+// chart has no section heading of its own: its card's question is the heading there.
 import type { ReactNode } from "react";
 import { beginnerGuide as copy } from "../../copy";
 import type { BeginnerGuideContent, DeeperPage } from "../../content/guide/types";
@@ -62,9 +63,9 @@ export function BeginnerGuideBody({ content, data, rules }: { content: BeginnerG
           <div className="flex flex-col gap-4 max-w-measure">{content.explain(cp)}</div>
         </Section>
         {hasSignatureVisual(data.id, data.signature) && (
-          <Section id="numbers" title={content.titles.chart}>
+          <div id="numbers" className="anchor-target min-w-0">
             <SignatureCard id={data.id} data={data.signature} today={data.today} />
-          </Section>
+          </div>
         )}
       </div>
       <Section id="facts" title={copy.facts}>

@@ -4,7 +4,7 @@ import { createElement, type ComponentProps } from "react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { abroad as abroadCopy, beginnerGuide, guide as guideCopy, guideWorth } from "../../copy";
+import { abroad as abroadCopy, beginnerGuide, guide as guideCopy, guideSignature, guideWorth } from "../../copy";
 import { beginnerContent } from "../../content/guide";
 import { InputsProvider } from "../../lib/inputs";
 import { dealPagePath, rulesPath, trackBrowserPath } from "../../lib/site-paths";
@@ -27,9 +27,18 @@ describe("the study fund's beginner guide", () => {
   const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
 
   it("shows its parts in the drawing's order, the other countries last under ״הידעת?״", () => {
-    const order = [content.titles.explain, content.titles.chart, beginnerGuide.facts, beginnerGuide.deeper, beginnerGuide.related, beginnerGuide.didYouKnow];
+    const order = [content.titles.explain, beginnerGuide.facts, beginnerGuide.deeper, beginnerGuide.related, beginnerGuide.didYouKnow];
     expect(headings.filter((h) => order.includes(h))).toEqual(order);
     expect(text).toContain(abroadCopy.tag);
+  });
+
+  it("heads its chart with the chart's own question alone, between the explanation and the facts", () => {
+    const question = guideSignature.pages[id]?.question;
+    if (!question) throw new Error("the study fund's chart has a question");
+    const at = text.indexOf(question);
+    expect(at).toBeGreaterThan(text.indexOf(content.titles.explain));
+    expect(at).toBeLessThan(text.indexOf(beginnerGuide.facts));
+    expect(text.split(question).length - 1).toBe(1);
   });
 
   it("fails rather than print a sentence with a gap where a figure its words read is renamed or missing", () => {

@@ -432,9 +432,9 @@ export const beginnerGuide = {
   related: "כדאי להכיר גם",
   /** Facts beside the guide's subject, not part of it: today the note on other countries (D114). */
   didYouKnow: "הידעת?",
-  /** What the thing is, and the question the chart answers. */
+  /** The heading of what the thing is. The chart's heading is its card's own question (`guideSignature.pages`). */
   pages: {
-    "keren-hishtalmut": { explain: "מה זו קרן השתלמות", chart: "ראו במספרים: אחרי כמה שנים מושכים?" },
+    "keren-hishtalmut": { explain: "מה זו קרן השתלמות" },
   },
 } as const;
 
