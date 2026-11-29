@@ -32,6 +32,21 @@ describe("rule uses", () => {
     expect(tax.length).toBeGreaterThan(0);
     for (const r of tax) expect(ruleProducts()[r.id], r.id).toContain("keren-hishtalmut");
   });
+  it("the investment provident fund's filter holds the tax rules named one by one, each a record, and not the child-savings or self-directed ones of their shared file", async () => {
+    const { loadRules } = await import("./data.server");
+    const { ruleIdProducts } = await import("./rule-shelves");
+    const rules = loadRules();
+    const named = Object.keys(ruleIdProducts);
+    expect(named.length).toBeGreaterThan(0);
+    for (const id of named) {
+      expect(rules[id], id).toBeDefined();
+      expect(ruleProducts()[id], id).toContain("kupat-gemel-lehashkaa");
+    }
+    // TXK-19: child savings' deposits; TXK-17: the self-directed fund's tax
+    for (const id of ["TXK-19", "TXK-17"]) expect(ruleProducts()[id] ?? [], id).not.toContain("kupat-gemel-lehashkaa");
+    expect(ruleProducts()["TXK-19"]).toContain("child-savings-provident");
+    expect(ruleProducts()["TXK-17"]).toContain("ira-provident");
+  });
   it("an unknown id has no uses", () => {
     expect(ruleUseOf("ZZZ-99")).toMatchObject({ pages: [], engine: false, collections: {}, score: 0 });
     expect(loadRuleUses(["ZZZ-99"])).toEqual({});
