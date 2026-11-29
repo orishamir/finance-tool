@@ -136,8 +136,8 @@
       "title_he": "קביעת משקל המניה במדד",
       "publisher": "Tel Aviv Stock Exchange",
       "publisher_he": "הבורסה לניירות ערך בתל אביב",
-      "kind": "institution_doc",
-      "strength": "institution",
+      "kind": "exchange_rules",
+      "strength": "primary",
       "checked": "2026-10-25",
       "qualifier": "(TASE's explanatory page; read in Chrome)"
     },
@@ -147,8 +147,8 @@
       "title_he": "מדדי הבורסה (מרכז הידע של הבורסה)",
       "publisher": "Tel Aviv Stock Exchange",
       "publisher_he": "הבורסה לניירות ערך בתל אביב",
-      "kind": "institution_doc",
-      "strength": "institution",
+      "kind": "exchange_rules",
+      "strength": "primary",
       "checked": "2026-10-25",
       "qualifier": "(TASE's explanatory page; read in Chrome)"
     }

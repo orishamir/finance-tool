@@ -130,8 +130,8 @@
       "title_he": "ת״א-35: אודות המדד",
       "publisher": "Tel Aviv Stock Exchange",
       "publisher_he": "הבורסה לניירות ערך בתל אביב",
-      "kind": "institution_doc",
-      "strength": "institution",
+      "kind": "dataset",
+      "strength": "primary",
       "checked": "2026-10-25",
       "qualifier": "(TASE's market-data page; read in Chrome; for its description and identifiers)"
     }
