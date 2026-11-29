@@ -1,0 +1,134 @@
+{
+  "id": "ETF-85",
+  "title": "What puts a bond into TASE's bond pools and takes it out: All-Bond's thresholds, Tel-Bond's investment-grade floor and its one year left to final redemption, and a turnover floor from 27.8.2026",
+  "title_he": "תנאי הכניסה של איגרת חוב למאגרי איגרות החוב של הבורסה, והיציאה מהמאגרים",
+  "text_he": "איגרת חוב נכנסת למאגר All-Bond של הבורסה, שממנו נבנים מדדי איגרות החוב, רק אם היא עומדת בתנאי סף, ובהם שווי שוק ממוצע מינימלי ותקופה מינימלית במסחר. ממנו נכנסות למאגר תל בונד רק איגרות חוב של חברות בדירוג השקעה, שנותרה להן שנה לפחות עד הפדיון הסופי. מסוף אוגוסט 2026 סדרה של חברה צריכה גם מחזור מסחר יומי מינימלי, שמנהל המדדים קובע לכל מדד. מתי איגרת חוב של המדינה יוצאת מהמאגר ומהמדדים עדיין לא נקבע במפורש.",
+  "strength": "primary",
+  "dimensions": [
+    "eligibility",
+    "rate-sensitivity"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-05-18",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-18",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.tase.co.il/he/content/knowledge_center/all_bond_universe",
+      "title": "הבורסה, מאגר All-Bond (מרכז הידע)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "quote": "במועד הקובע לעדכון המאגר נותרו לפחות שנה עד למועד הפדיון הסופי של סדרת האג״ח",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1761001-1762000/E1761690.pdf#page=5",
+      "title": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "title_he": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.5, s.י(ד)",
+      "locator_he": "עמוד 5, סעיף י(ד)",
+      "page": 5,
+      "quote": "נותרו לפחות 365 ימים עד למועד הפדיון הסופי",
+      "checked": "2026-11-18",
+      "qualifier": "(the exchange's own board decision as filed on Maya; the data check classes every Maya file as a filing)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1761001-1762000/E1761690.pdf#page=6",
+      "title": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "title_he": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.6, s.יא(ו)",
+      "locator_he": "עמוד 6, סעיף יא(ו)",
+      "page": 6,
+      "checked": "2026-11-18",
+      "qualifier": "(the exchange's own board decision as filed on Maya; the data check classes every Maya file as a filing)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1761001-1762000/E1761690.pdf#page=7",
+      "title": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "title_he": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.7, ss.יב, יג",
+      "locator_he": "עמוד 7, סעיפים יב, יג",
+      "page": 7,
+      "checked": "2026-11-18",
+      "qualifier": "(the exchange's own board decision as filed on Maya; the data check classes every Maya file as a filing)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1761001-1762000/E1761690.pdf#page=2",
+      "title": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "title_he": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "checked": "2026-11-18",
+      "qualifier": "(the exchange's own board decision as filed on Maya; the data check classes every Maya file as a filing)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1761001-1762000/E1761690.pdf#page=4",
+      "title": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "title_he": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.4",
+      "locator_he": "עמוד 4",
+      "page": 4,
+      "checked": "2026-11-18",
+      "qualifier": "(the exchange's own board decision as filed on Maya; the data check classes every Maya file as a filing)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1761001-1762000/E1761690.pdf#page=8",
+      "title": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "title_he": "החלטות דירקטוריון הבורסה מיום 16.6.26 - תיקון טעות סופר (חוזר 472709, 5.8.2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.8",
+      "locator_he": "עמוד 8",
+      "page": 8,
+      "quote": "התיקונים ייכנסו לתוקף החל מ-27 באוגוסט, 2026",
+      "checked": "2026-11-18",
+      "qualifier": "(the exchange's own board decision as filed on Maya; the data check classes every Maya file as a filing)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1749001-1750000/E1749694.pdf#page=6",
+      "title": "החלטות דירקטוריון הבורסה מיום 16.6.26 (חוזר 470487)",
+      "title_he": "החלטות דירקטוריון הבורסה מיום 16.6.26 (חוזר 470487)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.6, s.ז(ד)",
+      "locator_he": "עמוד 6, סעיף ז(ד)",
+      "page": 6,
+      "checked": "2026-11-18",
+      "qualifier": "(the exchange's own board decision as filed on Maya)"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ39"
+    }
+  ]
+}
