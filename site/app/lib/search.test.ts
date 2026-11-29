@@ -361,7 +361,7 @@ describe("a question about a product leads with its guide (search-claims siteQue
   });
   it("leads to no section of a beginner guide (D122), which has none per topic, and still to its sections elsewhere", () => {
     const sections = real.filter((e) => e.kind === "section");
-    expect(sections.filter((e) => e.href.startsWith("/guide/keren-hishtalmut#"))).toEqual([]);
+    for (const id of ["keren-hishtalmut", "kupat-gemel-lehashkaa"]) expect(sections.filter((e) => e.href.startsWith(`/guide/${id}#`)), id).toEqual([]);
     expect(sections.some((e) => e.href === "/guide/bank-deposit#tax")).toBe(true);
   });
   it("keeps the order of a name with more in it than a product: a track's name is not a question", () => {
