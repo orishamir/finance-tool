@@ -568,6 +568,19 @@ describe("extract-sources: the real records", () => {
     }
   }, 30000);
 
+  it("a document the library filed as a PDF opens each passage at its own page, though its address does not end in .pdf", () => {
+    const repository = "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download";
+    expect(pageInUrl(`${repository}#page=39`)).toBe(39);
+    expect(firstPage("p.20", `${repository}#page=39`)).toBe(20);
+    // MKT-03's Source line cites the manuscript at p.39, p.20, p.2 and p.34 through one link written with #page=39
+    const block = need(base.blocks?.get("MKT-03"), "the block of MKT-03");
+    const res = extractFromLine(sourceLineOf(block.body) ?? "", { ruleId: "MKT-03", ruleStrength: "research", ruleChecked: "2026-11-29", defs: block.defs, knownIds: known });
+    const opened = res.sources.filter((s) => s.url.startsWith(repository)).map((s) => [s.url.slice(repository.length), s.page]);
+    expect(opened).toEqual([["#page=39", 39], ["#page=20", 20], ["#page=2", 2], ["#page=34", 34]]);
+    const written = JSON.parse(readFileSync(`${rulesDir}/mkt-03.json`, "utf8")) as { sources: { url: string; page?: number }[] };
+    expect(written.sources.filter((s) => s.url.startsWith(repository)).map((s) => [s.url.slice(repository.length), s.page])).toEqual(opened);
+  });
+
   it("every rule that has a record yields at least one source", () => {
     for (const r of records) {
       const block = base.blocks!.get(r.id)!;

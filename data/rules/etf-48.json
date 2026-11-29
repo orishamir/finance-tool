@@ -125,6 +125,7 @@
       "strength": "institution",
       "locator": "pp.1-2",
       "locator_he": "עמודים 1 עד 2",
+      "page": 1,
       "checked": "2026-10-25",
       "qualifier": "(index provider's own document)"
     },
@@ -137,6 +138,7 @@
       "strength": "institution",
       "locator": "p.1",
       "locator_he": "עמוד 1",
+      "page": 1,
       "checked": "2026-10-25",
       "qualifier": "(index provider's own document)"
     },
@@ -161,6 +163,7 @@
       "strength": "institution",
       "locator": "pp.3-4, 9",
       "locator_he": "עמודים 3 עד 4, 9",
+      "page": 3,
       "checked": "2026-10-25",
       "qualifier": "(index provider's own document)"
     }

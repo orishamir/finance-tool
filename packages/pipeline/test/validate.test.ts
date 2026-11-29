@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { readFormulaIds, readQuestionPrefixes, readRuleBaseIds, validateData } from "../src/index.ts";
+import { readFilePages, readFormulaIds, readQuestionPrefixes, readRuleBaseIds, validateData } from "../src/index.ts";
 import { checkCitedPages, checkDealOnlyUnit, checkEffectiveRateUnit, checkFirstExitPoint, checkTypedFundUnit } from "../src/validate.ts";
 import * as values from "../src/checks/values.ts";
 import { isMachineUrl, valuesFile } from "../src/checks/values.ts";
@@ -60,7 +60,8 @@ describe("validateData", () => {
   const run = (files: Record<string, unknown>) => validateData({ dataDir: dataDir(files), ruleBase, formulas });
 
   it("passes the real data/ folder", () => {
-    expect(validateData({ dataDir: `${root}data`, ruleBase, formulas })).toEqual([]);
+    // with the library's PDFs, as `npm run validate` reads them: a record's page on a PDF filed at an address that does not say so
+    expect(validateData({ dataDir: `${root}data`, ruleBase, formulas, filePages: readFilePages(`${root}research/library/index.jsonl`) })).toEqual([]);
   });
 
   it("passes a valid rule file", () => {

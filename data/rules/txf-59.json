@@ -216,6 +216,7 @@
       "strength": "institution",
       "locator": "p.24",
       "locator_he": "עמוד 24",
+      "page": 24,
       "quote": "the maximum rate applicable to non-resident institutional investors who do not benefit from double taxation treaties",
       "checked": "2026-11-28"
     },
@@ -228,6 +229,7 @@
       "strength": "institution",
       "locator": "p.31",
       "locator_he": "עמוד 31",
+      "page": 31,
       "checked": "2026-11-28"
     },
     {
@@ -238,6 +240,7 @@
       "kind": "other",
       "strength": "institution",
       "locator": "p.47, appendix VI",
+      "page": 47,
       "checked": "2026-11-28"
     },
     {
@@ -249,6 +252,7 @@
       "strength": "institution",
       "locator": "p.48",
       "locator_he": "עמוד 48",
+      "page": 48,
       "quote": "As there is no withholding tax in the United Kingdom",
       "checked": "2026-11-28",
       "qualifier": "(library b35729c385ab20b0)"

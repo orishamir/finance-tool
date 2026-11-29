@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SeeAlso, SourceStanding, SourceStrength } from "@finance-tool/schema";
 import { dataGovOwner } from "../src/dataset-owners.ts";
-import { questionCodesIn, readFormulaIds, readRuleBaseIds, type RuleBlock } from "../src/references.ts";
+import { questionCodesIn, readFilePages, readFormulaIds, readRuleBaseIds, type RuleBlock } from "../src/references.ts";
 import { readRegistry, scopeFromLine, scopeLineOf } from "../src/scope.ts";
 import { isCopySource } from "../src/validate.ts";
 
@@ -162,7 +162,13 @@ const hostOf = (url: string): string => {
  * gazette booklet as one PDF: its printed page numbers (p.1001) run on from the booklet before, so they are never the file's page.
  */
 export const isGazetteBooklet = (url: string): boolean => /^https:\/\/api\.justice\.gov\.il\/reshumot\/resolver\?/i.test(url);
+/**
+ * The PDFs the document library filed, by address without its `#…`: a link to one opens a PDF whatever its path says (a repository's
+ * `…/bitstreams/…/download`), so its passages name their pages as any PDF's do.
+ */
+const LIBRARY_PDFS = readFilePages(fileURLToPath(new URL("../../../research/library/index.jsonl", import.meta.url)));
 const isPdf = (url: string): boolean => {
+  if (LIBRARY_PDFS.has(url.replace(/#.*$/, ""))) return true;
   try {
     const u = new URL(url);
     // the Reshumot gazette service serves PDFs at a document key with no `.pdf` (2026-10-25)

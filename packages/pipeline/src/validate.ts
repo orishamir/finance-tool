@@ -1192,7 +1192,9 @@ export function checkCitedPages(record: unknown, filePages?: Map<string, number>
   return out;
 }
 
-function isPdfUrl(url: string): boolean {
+/** A link that opens a PDF: by its address, or because the document library filed the document at it as a PDF (`filePages`). */
+function isPdfUrl(url: string, filePages?: Map<string, number>): boolean {
+  if (filePages?.has(url.replace(/#.*$/, ""))) return true;
   try {
     const u = new URL(url);
     // the Reshumot gazette service serves PDFs at a document key with no `.pdf`
@@ -1337,8 +1339,8 @@ function checkRuleSources(rule: RuleLike, ctx: ValidationContext, all: Map<strin
   if (block) for (const m of block.body.matchAll(/^- Source: (.*)$/gm)) for (const link of m[1]!.matchAll(/\[([^\]]+)\]\(/g)) if (checkTitleBrackets(link[1]!).length) warn("rule base source line quotes a broken fund name", rule.id);
   sources.forEach((s, i) => {
     const at = `sources[${i}]`;
-    if (s.page !== undefined && !isPdfUrl(s.url)) out.push(`${at}: page is only for a PDF URL`);
-    if (s.anchor !== undefined && isPdfUrl(s.url)) out.push(`${at}: anchor is only for an HTML URL`);
+    if (s.page !== undefined && !isPdfUrl(s.url, ctx.filePages)) out.push(`${at}: page is only for a PDF URL`);
+    if (s.anchor !== undefined && isPdfUrl(s.url, ctx.filePages)) out.push(`${at}: anchor is only for an HTML URL`);
     if (block && !urlInBlock(s.url, block)) out.push(`${at}: ${s.url} is not in the markdown block of ${rule.id}`);
     if (s.checked > rule.checked) warn("source checked later than the rule's checked", rule.id);
   });

@@ -66,6 +66,7 @@
       "strength": "primary",
       "locator": "p.7, questions 69 and 71",
       "locator_he": "עמוד 7, שאלות 69 ו־71",
+      "page": 7,
       "quote": "מדיניות המס הקיימת תחול על כל המכשירים המפורטים במכרז זה",
       "checked": "2026-11-06",
       "qualifier": "(the Ministry of Finance; not a tax authority)"
@@ -80,6 +81,7 @@
       "strength": "primary",
       "locator": "p.21, question 215",
       "locator_he": "עמוד 21, שאלה 215",
+      "page": 21,
       "quote": "משיכת כספים מקופת חיסכון לכל ילד תמוסה במס רווחי הון",
       "checked": "2026-11-06"
     },
