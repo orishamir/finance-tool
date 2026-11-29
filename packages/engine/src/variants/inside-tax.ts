@@ -11,9 +11,9 @@ export const COMPANY_COUNTRIES = ["us", "uk", "ch", "fr", "de", "nl", "jp", "ca"
 export type CompanyCountry = (typeof COMPANY_COUNTRIES)[number];
 export const isCompanyCountry = (x: string): x is CompanyCountry => (COMPANY_COUNTRIES as readonly string[]).includes(x);
 
-/** A part of an index whose dividends the site holds: its companies' countries (one on every index today), yield and share, fractions. */
+/** A part of an index whose dividends the site holds: its companies' country, yield and share, fractions. */
 export interface DividendPart {
-  countries: readonly CompanyCountry[];
+  country: CompanyCountry;
   yield: number;
   weight: number;
 }
@@ -31,7 +31,7 @@ export type AddedDividends = { source: "added"; yield: number; countries: readon
 /** The parts an index's dividends give: a collected index's own; on an added one, each country read at its share and the index's yield. */
 function partsOf(d: IndexDividends | undefined): readonly DividendPart[] {
   if (!d) return [];
-  return d.source === "collected" ? d.parts : d.countries.filter((c) => c.weight > 0).map((c) => ({ countries: [c.country], yield: d.yield, weight: c.weight }));
+  return d.source === "collected" ? d.parts : d.countries.filter((c) => c.weight > 0).map((c) => ({ country: c.country, yield: d.yield, weight: c.weight }));
 }
 
 /** The share of an added index in countries the rule base has not read: what its read countries' shares leave of the whole; none on a collected index. */
@@ -138,8 +138,8 @@ export const INSIDE_TAX_FLAGS: readonly string[] = [
  *   own document names the net index as its tracking asset, else the site's reading;
  * - `futures-net`: a typed futures fund on a collected index, 0 to the net index's deduction;
  * - `synthetic-domestic`: a typed swap or futures fund on an index whose net deduction is not known (one the person added),
- *   0 to the highest domestic rate over each part's countries;
- * - `way-not-known`: a typed fund whose way of following was not said, the widest of `held` and its swap reading (`net`, or the highest
+ *   0 to each part's own country's domestic rate;
+ * - `way-not-known`: a typed fund whose way of following was not said, the widest of `held` and its swap reading (`net`, or each part's
  *   domestic rate, `domestic`);
  * - `none`: 0, where its years carry what it bore (F-133 (b)).
  */
@@ -262,7 +262,7 @@ export function hasTwoEnds(t: InsideTax): boolean {
   const paying = t.parts.filter((p) => p.yield * p.weight > 0);
   switch (b.kind) {
     case "held":
-      return b.ends === "both" && paying.some((p) => p.countries.length > 1 || p.countries.some((c) => INSIDE_TAX_ROWS[b.fund].cells[c].question !== undefined));
+      return b.ends === "both" && paying.some((p) => INSIDE_TAX_ROWS[b.fund].cells[p.country].question !== undefined);
     case "futures-net":
     case "synthetic-domestic":
     case "way-not-known":
@@ -302,7 +302,7 @@ export interface InsideTaxEnds {
   deduction?: number;
 }
 
-/** F-107 (b) on each part: the least accepted rate and the greatest high rate over its countries, times its yield and share. */
+/** F-107 (b) on each part: its country's accepted rate and its high rate, times its yield and share. */
 function heldEnds(fund: FundCountry, parts: readonly DividendPart[], both: boolean, rate: RateOf): { low: number; high: number; flags: string[]; cites: string[] } {
   const row = INSIDE_TAX_ROWS[fund].cells;
   const flags = new Set<string>();
@@ -310,31 +310,22 @@ function heldEnds(fund: FundCountry, parts: readonly DividendPart[], both: boole
   const low: RatedPart[] = [];
   const high: RatedPart[] = [];
   for (const p of parts) {
-    const cells = p.countries.map((c) => row[c]);
-    for (const c of cells) if (c.settledBy) cites.add(c.settledBy);
-    low.push({ rate: Math.min(...cells.map((c) => rate(...c.low))), yield: p.yield, weight: p.weight });
-    if (both) high.push({ rate: Math.max(...cells.map((c) => rate(...c.high))), yield: p.yield, weight: p.weight });
+    const cell = row[p.country];
+    if (cell.settledBy) cites.add(cell.settledBy);
+    low.push({ rate: rate(...cell.low), yield: p.yield, weight: p.weight });
+    if (both) high.push({ rate: rate(...cell.high), yield: p.yield, weight: p.weight });
     // at the accepted rate alone, the questions that hold each claim open stand on the figure; at two ends the cautious label says them
-    if (!both) for (const c of cells) if (c.question) flags.add(c.question);
+    if (!both && cell.question) flags.add(cell.question);
   }
   const w = heldDividendTax(low);
   return { low: w, high: both ? heldDividendTax(high) : w, flags: [...flags], cites: [...cites] };
 }
 
-/** F-133: the net index's deduction over the parts, each part one company country at its provider's rate. */
-function deductionOf(netRule: string, parts: readonly DividendPart[], rate: RateOf): number {
-  return netDeduction(
-    parts.map((p) => {
-      const [c, ...more] = p.countries;
-      if (!c || more.length > 0) throw new Error(`F-133: a net index's part is one company country; this one names ${p.countries.length}`);
-      return { rate: rate(netRule, c), yield: p.yield, weight: p.weight };
-    }),
-  );
-}
+/** F-133: the net index's deduction over the parts, each part's country at its provider's rate. */
+const deductionOf = (netRule: string, parts: readonly DividendPart[], rate: RateOf): number => netDeduction(parts.map((p) => ({ rate: rate(netRule, p.country), yield: p.yield, weight: p.weight })));
 
-/** The highest domestic rate (TXF-53) over each part's countries, times its yield and share: the high end of a typed swap or futures fund on an index whose net deduction is not known. */
-const domesticHigh = (parts: readonly DividendPart[], rate: RateOf): number =>
-  heldDividendTax(parts.map((p) => ({ rate: Math.max(...p.countries.map((c) => rate(DOMESTIC, c))), yield: p.yield, weight: p.weight })));
+/** Each part's own country's domestic rate (TXF-53), times its yield and share: the high end of a typed swap or futures fund on an index whose net deduction is not known. */
+const domesticHigh = (parts: readonly DividendPart[], rate: RateOf): number => heldDividendTax(parts.map((p) => ({ rate: rate(DOMESTIC, p.country), yield: p.yield, weight: p.weight })));
 
 const needNet = (t: InsideTax): string => {
   if (!t.netRule) throw new Error(`F-133: ${t.basis.kind} reads the net index's deduction, and the index has none known`);
@@ -401,5 +392,5 @@ function endsOf(t: InsideTax, rate: RateOf): InsideTaxEnds {
 
 /** The parts of a collected index (`us_dividends`, fractions): its US part, the whole index where the record gives no weight. */
 export function collectedParts(us: { yield: number; weight: number } | undefined): DividendPart[] {
-  return us ? [{ countries: ["us"], yield: us.yield, weight: us.weight }] : [];
+  return us ? [{ country: "us", yield: us.yield, weight: us.weight }] : [];
 }

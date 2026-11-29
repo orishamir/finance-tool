@@ -471,7 +471,7 @@ function countedLabel(t: InsideTax): DividendTaxLabelId | null {
     case "net":
       return b.statement === "fund" ? "tax-fund-dividend-net" : "tax-fund-dividend-net-reading";
     case "held":
-      return b.fund === "us" && t.parts.every((p) => p.countries.every((x) => x === "us")) ? null : "tax-fund-dividend";
+      return b.fund === "us" && t.parts.every((p) => p.country === "us") ? null : "tax-fund-dividend";
     case "futures-net":
     case "synthetic-domestic":
     case "way-not-known":

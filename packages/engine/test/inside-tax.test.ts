@@ -54,9 +54,9 @@ const rate: RateOf = (rule, figure) => {
   return v.value / 100;
 };
 /** The method's worked index parts (F-107, F-133): MSCI USA's 1.13% on MSCI World's 72.77% and ACWI's 64.63%, the S&P 500 whole. */
-const worldUs = [{ countries: ["us"] as const, yield: 0.0113, weight: 0.7277 }];
-const acwiUs = [{ countries: ["us"] as const, yield: 0.0113, weight: 0.6463 }];
-const sp500Us = [{ countries: ["us"] as const, yield: 0.0113, weight: 1 }];
+const worldUs = [{ country: "us" as const, yield: 0.0113, weight: 0.7277 }];
+const acwiUs = [{ country: "us" as const, yield: 0.0113, weight: 0.6463 }];
+const sp500Us = [{ country: "us" as const, yield: 0.0113, weight: 1 }];
 const pct = (x: number) => x * 100;
 /**
  * An index the person added with its countries as a factsheet gives them (F-107, "On an index the person added"): MSCI Europe's yield 3.1%,
@@ -73,7 +73,7 @@ const europe: AddedDividends = {
     { country: "nl", weight: 0.07 },
   ],
 };
-const usAdded = (y: number): InsideTax["parts"] => [{ countries: ["us"], yield: y, weight: 1 }];
+const usAdded = (y: number): InsideTax["parts"] => [{ country: "us", yield: y, weight: 1 }];
 
 describe("F-107 the tax a fund bears on what it receives from its index", () => {
   it("is each part's rate times its yield times its share, summed", () => {
@@ -125,7 +125,7 @@ describe("F-107 the tax a fund bears on what it receives from its index", () => 
     const c = insideTaxOf({ domicile: "IE", replication: "physical", distribution: "accumulating", withholding: null, publishedGap: false, tracksNet: false, typed: true }, europe, { net: null, gross: false });
     if (c.kind !== "counted") throw new Error(c.kind);
     expect(c.tax.unread).toBeCloseTo(0.25, 12);
-    expect(c.tax.parts.map((p) => p.countries[0])).toEqual(["uk", "fr", "ch", "de", "nl"]);
+    expect(c.tax.parts.map((p) => p.country)).toEqual(["uk", "fr", "ch", "de", "nl"]);
     // an added index wholly in countries read leaves nothing out, and carries no flag of countries not read
     const whole: AddedDividends = { source: "added", yield: 0.03, countries: [{ country: "us", weight: 1 }] };
     const w = insideTaxOf({ domicile: "IE", replication: "physical", distribution: "accumulating", withholding: null, publishedGap: false, tracksNet: false, typed: true }, whole, { net: null, gross: false });
@@ -208,14 +208,14 @@ describe("F-133 a net index's deduction, and a fund's gap measured from it", () 
 
 describe("two ends", () => {
   it("say what of the index they are on: an added index's countries read, the US part of a wider index, or the whole", () => {
-    expect(partsScope({ parts: [{ countries: ["uk"], yield: 0.03, weight: 0.75 }], unread: 0.25 })).toBe("read");
+    expect(partsScope({ parts: [{ country: "uk", yield: 0.03, weight: 0.75 }], unread: 0.25 })).toBe("read");
     expect(partsScope({ parts: worldUs })).toBe("part");
     expect(partsScope({ parts: sp500Us })).toBe("whole");
     expect(insideTaxEnds({ basis: { kind: "held", fund: "ireland", ends: "both" }, parts: worldUs }, rate).open).toEqual({ rule: "TXF-54", why: "claim", parts: "part" });
   });
   it("are said from the case's structure exactly where its low end differs from its high", () => {
     const fundCountries = ["ireland", "luxembourg", "us", "israel"] as const;
-    const europeParts = europe.countries.map((c) => ({ countries: [c.country], yield: europe.yield, weight: c.weight }));
+    const europeParts = europe.countries.map((c) => ({ country: c.country, yield: europe.yield, weight: c.weight }));
     const parts: InsideTax["parts"][] = [worldUs, acwiUs, sp500Us, usAdded(0.03), europeParts, europeParts.map((p) => ({ ...p, yield: 0 }))];
     const cases: InsideTax[] = parts.flatMap((p) => {
       const net = { netRule: "TXF-59" };
@@ -244,7 +244,7 @@ describe("the case of each fund (method F-107, F-133)", () => {
   const base = { domicile: "IE", replication: "physical" as const, distribution: "accumulating" as const, withholding: null, publishedGap: false, tracksNet: false, typed: false };
   const noYears = { net: null, gross: false };
   it("reads the collected index: the S&P 500's US part with ETF-126, MSCI World's with TXF-59, the NASDAQ-100 none", () => {
-    expect(dividendsOf(sp500)).toEqual({ source: "collected", parts: [{ countries: ["us"], ...must(usDividendsOf(sp500), "the S&P 500's US part") }], netRule: "ETF-126" });
+    expect(dividendsOf(sp500)).toEqual({ source: "collected", parts: [{ country: "us", ...must(usDividendsOf(sp500), "the S&P 500's US part") }], netRule: "ETF-126" });
     expect(dividendsOf(world).netRule).toBe("TXF-59");
     expect(dividendsOf(nasdaq).parts).toEqual([]);
   });
