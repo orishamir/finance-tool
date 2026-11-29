@@ -529,8 +529,8 @@ describe("the index page's saved state (D28)", () => {
     const second = { id: "custom-b", name: "ב", added: day };
     saveCustomIndex(nikkei);
     saveCustomIndex(second);
-    saveCustomIndex({ ...nikkei, region: "world" });
-    expect(getSnapshot().state.customIndices?.map((c) => [c.id, c.region])).toEqual([["custom-nikkei", "world"], ["custom-b", undefined]]);
+    saveCustomIndex({ ...nikkei, name: "ניקיי" });
+    expect(getSnapshot().state.customIndices?.map((c) => [c.id, c.name])).toEqual([["custom-nikkei", "ניקיי"], ["custom-b", "ב"]]);
   });
 
   it("leaves out a bank an earlier version 3 document marked as the person's own, and writes none back", () => {

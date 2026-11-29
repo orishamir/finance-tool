@@ -27,7 +27,6 @@ const CHIP: Record<string, number> = {
 const CARD: Record<string, number> = {
   };
 const INPUT: Record<string, number> = {
-    "components/invest/title.tsx": 1,
     "components/search.tsx": 1,
     "components/transfer/panel.tsx": 1,
   };

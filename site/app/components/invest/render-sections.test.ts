@@ -40,7 +40,7 @@ describe("the index page's sections render", () => {
     const pick = pickOfHeadline(view)!;
     const leumi = { house: "leumi", fund: pick.fund };
     const out = html(createElement("div", null,
-      createElement(TitleRow, { known: knownIndices(bundle), customs: [], index: view.index, others: knownIndices(bundle), bundle, onRemove: () => undefined, onRename: () => undefined, onSave: () => undefined, onGo: () => undefined }),
+      createElement(TitleRow, { known: knownIndices(bundle), customs: [], index: view.index, others: knownIndices(bundle), bundle, writable: true, onRemove: () => undefined, onRename: () => undefined, onSave: () => undefined, onGo: () => undefined }),
       createElement(PairReceipt, { view, bundle, plan: plan, pick, chosen: false }),
       createElement(PairReceipt, { view, bundle, plan: plan, pick: leumi, chosen: true }),
       createElement(PairLists, { view, bundle, plan, livePlan: plan, today: t, pick, chosen: false, onPick: () => undefined, moved: null }),
@@ -157,7 +157,7 @@ describe("the index page's sections render", () => {
     const typed = v.options.filter((o) => o.exists).flatMap((o) => o.funds);
     expect(typed.map((f) => f.rec.id)).toEqual([hedged.id]);
     expect(typed.map((f) => f.reason)).toEqual([{ code: "no-hedge-entered" }]);
-    const editors = { addFund: () => undefined, edit: () => undefined, funds: [hedged], world: null };
+    const editors = { addFund: () => undefined, addFundOn: () => undefined, edit: () => undefined, editIndex: () => undefined, funds: [hedged], world: null };
     const out = html(createElement(EditorsContext.Provider, { value: editors }, createElement(NoFundLists, { view: v, bundle: b, years: 20, monthly: plan.monthly, mayaHref: null, beside: false })));
     expect(fundRow(out, hedged.id)).toContain(invest.lists.funds.whyCode["no-hedge-entered"] ?? invest.lists.funds.why.other);
     expect(shown(out)).toContain(invest.customEntries.addFund);

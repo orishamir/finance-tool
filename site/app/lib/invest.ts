@@ -4,15 +4,15 @@
 // exchange rates are the ECB's (D26). Nothing is chosen for the person (D27): an index is always an argument.
 import { rankByValue } from "./rank";
 import { gershayim } from "./format";
-import { BlockedError, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, shortfallBeyondFees, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, trackingBeyondFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
+import { BlockedError, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, insideTaxOf, shortfallBeyondFees, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, trackingBeyondFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { invest as copy } from "../copy";
-import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, type AddedIndexCurrency, type FundKind } from "./custom-entries";
+import { addedIndexCurrency, customFundGaps, dividendsOfTyped, isCustomFund, kindNotKnown, type AddedIndexCurrency, type FundKind } from "./custom-entries";
 import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bundle";
 import { feeIdsOf, missingOf } from "./deal-account/plan";
 import { feeNameOf } from "./fee-deal/part-words";
 import { aliasRows } from "./search-aliases";
-import type { IndexFacts } from "./index-region";
+import type { IndexFacts } from "./index-facts";
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
 import { computed, ownBy, ruleFigure, sumOf, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
@@ -81,7 +81,7 @@ export function venueOfFund(rec: FundRecord): Venue | null {
 
 // ---------------------------------------------------------------- the index
 
-/** An index the person added (state.ts keeps it on the device), with what they said of it in a fund's panel (`IndexFacts`: its region and dividend yield, F-107). */
+/** An index the person added (state.ts keeps it on the device), with what they said of it in its form (`IndexFacts`: its dividend yield and countries, F-107). */
 export interface CustomIndex extends IndexFacts {
   id: string;
   name: string;
@@ -159,17 +159,6 @@ export function matchKnownIndex(bundle: Pick<IndicesBundle, "exposures">, typed:
     for (const to of row.to) for (const k of known) if ([...(k.exposure?.names.he ?? []), ...(k.exposure?.names.en ?? [])].some((n) => norm(n) === norm(to))) return k;
   }
   return null;
-}
-
-/** Suggestions for the custom-index field: the names of the known indices (and what they are called in the search table). */
-export function indexSuggestions(bundle: Pick<IndicesBundle, "exposures">): { name: string; id: string }[] {
-  const out: { name: string; id: string }[] = [];
-  for (const k of knownIndices(bundle)) {
-    const names = new Set([...(k.exposure?.names.he ?? []), ...(k.exposure?.names.en ?? [])]);
-    for (const row of aliasRows) if (row.to.some((to) => [...names].some((n) => norm(n) === norm(to)))) row.from.forEach((f) => names.add(f));
-    names.forEach((n) => out.push({ name: n, id: k.id }));
-  }
-  return out;
 }
 
 /** A stable id for a custom index from its name (kept on the device). */
@@ -1076,10 +1065,16 @@ function ruleRates(bundle: Pick<IndicesBundle, "rules" | "today">): { rate: Rate
   return { rate, cite: (id) => void ruleOf(id), read, get rules() { return [...rules].map(([id, strength]) => ({ id, strength })); } };
 }
 
-/** The yield and share a case's parts rest on, as sourced or entered values: a collected index's US part, or the yield typed for an added index. */
+/**
+ * The yield and shares a case's parts rest on, as sourced or entered values: a collected index's US part, or the yield and the shares of the
+ * countries read typed for an added index.
+ */
 function partInputs(exposure: ReturnType<typeof exposureOf>, t: InsideTax): Record<string, SiteValue> {
   const w = copy.pair.fundInputs;
-  if (exposure && "dividendYield" in exposure && exposure.dividendYield) return { [w.indexYield]: exposure.dividendYield as SiteValue };
+  if (exposure && "dividendYield" in exposure && exposure.dividendYield) {
+    const shares = ("countryShares" in exposure ? exposure.countryShares : undefined) ?? [];
+    return { [w.indexYield]: exposure.dividendYield as SiteValue, ...Object.fromEntries(shares.map((c) => [copy.customEntries.fields.countryShare(copy.indexCountries[c.country]), c.share as SiteValue])) };
+  }
   const us = exposure && "us_dividends" in exposure ? exposure.us_dividends : undefined;
   if (!us || t.parts.length === 0) return {};
   return { [w.usYield]: us.yield as SiteValue, ...(us.weight ? { [w.usWeight]: us.weight as SiteValue } : {}) };
@@ -1126,12 +1121,42 @@ export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, 
   const [rateName, ...moreRates] = Object.keys(reads.read);
   const single = !two && rateName !== undefined && moreRates.length === 0 && t.parts.length === 1;
   const sym = formula === "F-107" ? String.raw`\rho_p` : String.raw`\tau_p`;
-  const working = single ? ({ kind: "formula", entry: formula, line: 0, symbols: { [rateName]: sym, ...Object.fromEntries(Object.keys(parts).map((k) => [k, k === w.usWeight ? "s_p" : "y_p"])) } } as const) : undefined;
+  const working = single ? ({ kind: "formula", entry: formula, line: 0, symbols: { [rateName]: sym, ...Object.fromEntries(Object.keys(parts).map((k) => [k, k === w.indexYield || k === w.usYield ? "y_p" : "s_p"])) } } as const) : undefined;
   // the cautious label the run gives the two ends (method F-107), with what the run says the site does not know of the fund
   const doubt = { labels: two && ends.open && notKnown ? [{ code: "cautious" as const, ruleId: ends.open.rule, notKnown, ends: { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts } }] : [] };
   const value = (two ? ends.high : ends.low) * 100;
   const about = formula === "F-133" && t.netRule ? w.insideTaxNetAbout(netRuleProvider(bundle, t.netRule)) : w.insideTaxAbout;
   return computed(Math.round(value * 1000) / 1000, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about, ...(working ? { working } : {}) });
+}
+
+/** The fund countries F-107 has a row for, by the domicile a fund's record names, in the order the index form says them. */
+const REACH_COUNTRIES = [
+  ["luxembourg", "LU"],
+  ["ireland", "IE"],
+  ["israel", "IL"],
+  ["us", "US"],
+] as const satisfies readonly (readonly [FundCountry, string])[];
+
+/**
+ * What the tax inside a fund on an index the person added comes to, by the fund's country (method F-107), for the index form: for a fund
+ * that holds the shares and the person typed, so at two ends, each country's ends, a fraction of the fund a year; a US fund as one that pays
+ * out, since one that keeps its income is not counted (TXF-50). Countries whose ends are the same stand together. Null where the index lacks
+ * its yield or its countries.
+ */
+export function addedIndexReach(bundle: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): { countries: FundCountry[]; low: number; high: number }[] | null {
+  const d = dividendsOfTyped(facts);
+  if (!d) return null;
+  const { rate } = ruleRates(bundle);
+  const out: { countries: FundCountry[]; low: number; high: number }[] = [];
+  for (const [country, domicile] of REACH_COUNTRIES) {
+    const c = insideTaxOf({ domicile, replication: "physical", distribution: country === "us" ? "distributing" : "accumulating", withholding: null, publishedGap: false, tracksNet: false, typed: true }, d, { net: null, gross: false });
+    if (c.kind !== "counted") continue;
+    const e = insideTaxEnds(c.tax, rate);
+    const same = out.find((x) => Math.abs(x.low - e.low) < 1e-12 && Math.abs(x.high - e.high) < 1e-12);
+    if (same) same.countries.push(country);
+    else out.push({ countries: [country], low: e.low, high: e.high });
+  }
+  return out;
 }
 
 /**

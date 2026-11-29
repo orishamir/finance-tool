@@ -7,8 +7,11 @@ import type { BuyAt, CountryAnswer, CustomFund } from "../../lib/custom-entries"
 import type { CustomIndex, IndexRef, InvestView } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 
-/** The fund being edited, or a new one (`id` null) opening with the first question's answers in `start` ("save and add another"). */
-export type Editing = { kind: "fund"; id: string | null; start?: { buyAt: BuyAt; country: CountryAnswer } };
+/**
+ * The fund being edited, or a new one (`id` null) opening with the first question's answers in `start` ("save and add another"); `on`: a
+ * new fund on an index just added, opened once the page stands on it.
+ */
+export type Editing = { kind: "fund"; id: string | null; start?: { buyAt: BuyAt; country: CountryAnswer }; on?: string };
 
 /** What a fund's preview prices on: the page's own data, plan and view. */
 export interface PanelWorld {
@@ -24,7 +27,11 @@ export interface PanelWorld {
 
 export interface Editors {
   addFund: () => void;
+  /** A new fund on the index of this id, once the page stands on it (the index form's "save and add a fund"). */
+  addFundOn: (indexId: string) => void;
   edit: (e: Editing) => void;
+  /** Opens the form of the index the page stands on, one the person added. */
+  editIndex: () => void;
   funds: readonly CustomFund[];
   world: PanelWorld | null;
 }

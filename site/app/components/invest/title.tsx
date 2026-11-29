@@ -1,25 +1,38 @@
 // The index page's title row: the page's title with the index picker inside it ("איפה ואיך הכי זול להשקיע במדד [S&P 500 ⌄] לאורך זמן",
-// nothing preselected, D27), one line under it about the index chosen, and the "מדד אחר" flow for a custom index.
-import { useId, useMemo, useState } from "react";
+// nothing preselected, D27), one line under it about the index chosen, and "מדד אחר", which opens the form of a new index.
+import { useId, useState } from "react";
 import { invest as c } from "../../copy";
-import { customIdOf, indexSuggestions, matchKnownIndex, type CustomIndex, type IndexRef } from "../../lib/invest";
+import type { CustomIndex, IndexRef } from "../../lib/invest";
 import { customIndexPath, indexPath } from "../../lib/site-paths";
-import type { IndicesBundle } from "../../lib/providers";
-import { Button, Card, MenuPicker, PageHead, Tag, type MenuItem } from "../kit";
+import { Button, MenuPicker, PageHead, Tag, type MenuItem } from "../kit";
 import { Ruled } from "../provenance";
-import { todayLocal } from "../../lib/today";
+import { Sheet } from "../Sheet";
+import { useEditors } from "./editors";
+import { IndexPanel, type IndexFormData } from "./index-form";
 
 /** The index name in the picker: it follows the title's "במדד", so a leading "מדד" is dropped. */
 export const pillName = (name: string): string => name.replace(new RegExp(`^${c.title.indexWord}\\s+`), "");
 
-/** The line under the title for one index: its tag, what it is and how it is held, and that the choice is the person's. */
+/**
+ * The line under the title for one index: its tag, what it is and how it is held, and that the choice is the person's; on an index the
+ * person added, the way to its form (outside the fund panel's host, as in a test of the title alone, it is not drawn).
+ */
 function IndexLine({ index }: { index: IndexRef | null }) {
+  const editors = useEditors();
   if (!index) return <p className="text-sm text-muted-foreground max-w-measure">{c.sub}</p>;
   // an index the person added says nothing of how it is held: each fund on it says whether the index is in shekels
   if (index.custom)
     return (
       <p className="text-sm text-muted-foreground">
         {c.custom.savedNote} · {c.chips.ownChoice}
+        {editors && (
+          <>
+            {" · "}
+            <Button variant="quiet" size="sm" onClick={editors.editIndex}>
+              {c.custom.edit}
+            </Button>
+          </>
+        )}
       </p>
     );
   const il = c.header.israeliNote;
@@ -46,20 +59,25 @@ function IndexLine({ index }: { index: IndexRef | null }) {
  * The title with the picker, and the line under it. `others`: the known indices, whose lines are laid out unseen in the same place, so
  * the line is as tall as the longest at any width and a switch of index never moves the page.
  */
-export function TitleRow({ known, customs, index, others, bundle, onRemove, onRename, onSave, onGo }: {
+export function TitleRow({ known, customs, index, others, bundle, writable, onRemove, onRename, onSave, onGo }: {
   /** The indices the site knows, by name (from the loader: the picker works before the data arrives). */
   known: IndexRef[];
   customs: CustomIndex[];
   index: IndexRef | null;
   /** The known indices with their lines (the data's), to hold the line's height; none before the data arrives. */
   others: IndexRef[];
-  bundle: Pick<IndicesBundle, "exposures"> | null;
+  /** What a new index's form reads; null before the data arrives, when no index can be added. */
+  bundle: IndexFormData | null;
+  /** The device keeps what is saved; where it cannot, the form says so over its buttons. */
+  writable: boolean;
   onRemove: (id: string) => void;
   onRename: (id: string, name: string) => void;
   onSave: (c: CustomIndex) => void;
   onGo: (path: string) => void;
 }) {
   const [adding, setAdding] = useState(false);
+  const headId = useId();
+  const editors = useEditors();
   // the picker's list is drawn after the heading, under its button: a heading holds no list of controls
   const [listHost, setListHost] = useState<HTMLDivElement | null>(null);
   const items: MenuItem[] = [
@@ -100,48 +118,30 @@ export function TitleRow({ known, customs, index, others, bundle, onRemove, onRe
             </div>
           ))}
       </div>
-      {adding && bundle && <CustomPanel bundle={bundle} customs={customs} onCancel={() => setAdding(false)} onSave={(x) => { setAdding(false); onSave(x); onGo(customIndexPath(x.id)); }} onKnown={(k) => { setAdding(false); onGo(indexPath(k)); }} />}
+      <Sheet open={adding && !!bundle} onClose={() => setAdding(false)} pc="center" height={100} labelledBy={headId} className={adding && bundle ? "sheet-fund" : undefined}>
+        {adding && bundle && (
+          <IndexPanel
+            headId={headId}
+            index={null}
+            customs={customs}
+            data={bundle}
+            fundsOn={0}
+            writable={writable}
+            onCancel={() => setAdding(false)}
+            onSave={(x, addFund) => {
+              setAdding(false);
+              onSave(x);
+              onGo(customIndexPath(x.id));
+              // a fund's panel on the new index opens once the page stands on it
+              if (addFund) editors?.addFundOn(x.id);
+            }}
+            onKnown={(k) => {
+              setAdding(false);
+              onGo(indexPath(k));
+            }}
+          />
+        )}
+      </Sheet>
     </PageHead>
-  );
-}
-
-function CustomPanel({ bundle, customs, onCancel, onSave, onKnown }: { bundle: Pick<IndicesBundle, "exposures">; customs: CustomIndex[]; onCancel: () => void; onSave: (c: CustomIndex) => void; onKnown: (id: string) => void }) {
-  const id = useId();
-  const [name, setName] = useState("");
-  const [note, setNote] = useState<string | null>(null);
-  const names = useMemo(() => [...new Set(indexSuggestions(bundle).map((x) => pillName(x.name)))], [bundle]);
-  const go = () => {
-    const typed = name.trim();
-    if (!typed) return;
-    const known = matchKnownIndex(bundle, typed) ?? matchKnownIndex(bundle, `${c.title.indexWord} ${typed}`);
-    if (known) {
-      onKnown(known.id);
-      return;
-    }
-    if (customs.some((x) => x.id === customIdOf(typed))) return setNote(c.custom.nameTaken);
-    // only the name: whether the index is in shekels is asked of each fund added on it
-    onSave({ id: customIdOf(typed), name: typed, added: todayLocal() });
-  };
-  return (
-    <Card pad="tight" className="flex flex-col gap-3 max-w-measure" role="group" aria-label={c.custom.heading}>
-      <label htmlFor={`${id}-n`} className="text-sm font-medium">
-        {c.custom.field}
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <input id={`${id}-n`} list={`${id}-l`} value={name} autoFocus onChange={(e) => { setName(e.target.value); setNote(null); }} onKeyDown={(e) => e.key === "Enter" && go()} dir="auto" className="h-field flex-1 min-w-48 rounded-md bg-card border border-input px-3" />
-        <datalist id={`${id}-l`}>
-          {names.map((n) => (
-            <option key={n} value={n} />
-          ))}
-        </datalist>
-        <Button variant="primary" onClick={go} disabled={!name.trim()}>
-          {c.custom.go}
-        </Button>
-        <Button variant="quiet" onClick={onCancel}>
-          {c.custom.cancel}
-        </Button>
-      </div>
-      {note && <p className="text-sm text-muted-foreground">{note}</p>}
-    </Card>
   );
 }

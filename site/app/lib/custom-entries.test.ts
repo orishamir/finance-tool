@@ -462,7 +462,7 @@ describe("a typed row that cannot be priced is still where its terms are changed
   const pick = pickOfHeadline(view)!;
   const data = { rules: {}, terms: {}, dimensions: {}, today: t };
   const noop = () => undefined;
-  const editors: Editors = { addFund: noop, edit: noop, funds: [fund, blank], world: null };
+  const editors: Editors = { addFund: noop, addFundOn: noop, edit: noop, editIndex: noop, funds: [fund, blank], world: null };
   const out = renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(LabelSheetHost, null, createElement(EditorsContext.Provider, { value: editors }, createElement(PairLists, { view, bundle: b, plan, livePlan: plan, today: t, pick, chosen: false, onPick: noop, moved: null }))) })));
   /** A row as drawn, up to the next row. */
   const row = (id: string) => {

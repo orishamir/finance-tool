@@ -7,10 +7,11 @@ import { Button } from "./button";
 import { cx } from "./cx";
 
 /**
- * Done; counted as a range, so the result stands at one of two ends; missing, so there is no result; left out, so the result stands
- * without it; or not known, so something stands in for it.
+ * Done; counted as a range, so the result stands at one of two ends; missing, so there is no result; to fill, so the result stands without
+ * it until the person gives it, somewhere the item leads to; left out, so the result stands without it; or not known, so something stands
+ * in for it.
  */
-export type NeedState = "done" | "range" | "missing" | "left-out" | "stand-in";
+export type NeedState = "done" | "range" | "missing" | "fill" | "left-out" | "stand-in";
 
 export interface NeedItem {
   id: string;
@@ -18,12 +19,15 @@ export interface NeedItem {
   state: NeedState;
   /** What the state leaves, after its word: why it is missing, what is not counted, or what stands in. */
   note?: ReactNode;
+  /** Under the note, the way to where the person gives what is missing (a quiet `Button`), for an item filled elsewhere than the form it is in. */
+  action?: ReactNode;
 }
 
 const MARK: Record<NeedState, { icon: ReactNode; tone: string }> = {
   done: { icon: <IconCheck size={14} />, tone: "text-primary" },
   range: { icon: <IconCheck size={14} />, tone: "text-caution-foreground" },
   missing: { icon: <IconAlert size={14} />, tone: "text-destructive" },
+  fill: { icon: <IconAlert size={14} />, tone: "text-caution-foreground" },
   "left-out": { icon: <IconMinus size={14} />, tone: "text-caution-foreground" },
   "stand-in": { icon: <IconInfo size={14} />, tone: "text-caution-foreground" },
 };
@@ -48,6 +52,7 @@ export function NeedList({ items }: { items: readonly NeedItem[] }) {
                 {x.note ? <>: {x.note}</> : null}
               </span>
             )}
+            {x.action && <span className="self-start">{x.action}</span>}
           </span>
         </li>
       ))}

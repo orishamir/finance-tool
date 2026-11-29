@@ -133,7 +133,7 @@ function Page({ wb, failed, data }: { wb: IndicesBundle | null; failed: boolean;
   const known = knownOf(data);
   const id = exposureIdOf(slug, data.indices);
   const frame = (body: React.ReactNode) => (
-    <Frame title={<TitleRow known={known} customs={[]} index={known.find((i) => i.id === id) ?? null} others={[]} bundle={null} onRemove={() => undefined} onRename={() => undefined} onSave={() => undefined} onGo={(p) => navigate(p)} />}>{body}</Frame>
+    <Frame title={<TitleRow known={known} customs={[]} index={known.find((i) => i.id === id) ?? null} others={[]} bundle={null} writable onRemove={() => undefined} onRename={() => undefined} onSave={() => undefined} onGo={(p) => navigate(p)} />}>{body}</Frame>
   );
   if (!mounted || (!failed && (!wb || !ready))) return frame(<p className="text-muted-foreground">{c.loading}</p>);
   if (failed || !wb) return frame(<Callout tone="caution">{c.failed}</Callout>);
@@ -323,6 +323,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
       index={pageIndex}
       others={knownIndices(wb)}
       bundle={wb}
+      writable={invest.status !== "unavailable"}
       onRemove={(id) => {
         invest.remove(id);
         if (pageIndex?.id === id) go(INDICES_PATH);
@@ -358,7 +359,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   return (
     <LabelSheetHost>
       <DealAccountsHost data={feesData} onWant={wantFees} failed={feesFailed} left={notMoved} saved={savedDeals} writable={stored.writable} today={deviceDay} world={dealWorld} opening={opening} onOpened={onOpened} onOpenChange={setDealOpen} onDeleted={onDealDeleted}>
-      <CustomEntriesHost index={pageIndex} funds={typedFunds} writable={invest.status !== "unavailable"} onSaveFund={invest.saveFund} onSaveIndex={invest.add} onRemoveFund={invest.removeFund} world={world}>
+      <CustomEntriesHost index={pageIndex} funds={typedFunds} customs={customs} data={wb} writable={invest.status !== "unavailable"} onSaveFund={invest.saveFund} onSaveIndex={invest.add} onRemoveFund={invest.removeFund} world={world}>
       <Frame title={title}>
         <div ref={swap.ref} className="flex flex-col gap-5 lg:gap-6">
           {customId && !exposureId && !pageIndex && <Callout tone="caution">{c.custom.missing}</Callout>}

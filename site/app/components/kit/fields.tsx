@@ -30,6 +30,8 @@ export interface FieldProps {
   onReset: () => void;
   hint?: ReactNode;
   note?: ReactNode;
+  /** A `HelpMark` after the label, outside it, so the field's spoken name stays the label alone: where its figure is found, said in its "?". */
+  mark?: ReactNode;
   placeholder?: string;
   disabled?: boolean;
   /** Only the box and its error, without the label row (inside a slider's label row). */
@@ -281,7 +283,7 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { u
 
 /** A box for one typed number, with its unit, hint and error, and the reset on its label line. The default for any number the reader may change. */
 export function NumberField(props: FieldProps) {
-  const { label, hint, note, compact, onReset, start, unit } = props;
+  const { label, hint, note, mark, compact, onReset, start, unit } = props;
   const { ids, box, shownError } = useNumberEntry(props);
   if (compact) {
     return (
@@ -303,9 +305,12 @@ export function NumberField(props: FieldProps) {
   return (
     <div className="field">
       <div className="field-label flex flex-wrap items-end justify-between gap-x-3">
-        <label htmlFor={ids} id={`${ids}-l`} className="min-w-0">
-          {label}
-        </label>
+        <span className="min-w-0">
+          <label htmlFor={ids} id={`${ids}-l`}>
+            {label}
+          </label>
+          {mark && <> {mark}</>}
+        </span>
         {resetKept(props) && <ResetToStart shown={resetShown(props)} start={start} unit={unit} onReset={onReset} describedBy={`${ids}-l`} className="ms-auto" />}
       </div>
       <div className="field-body">
