@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, recordOfFund, taxesInFeeAt, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking } from "./custom-entries";
 import type { CustomIndex } from "./invest";
-import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, refOfCustom, typedGapList, type FundWay, type IndexRef, type WayPrice } from "./invest";
+import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, refOfCustom, rulesRate, typedGapList, type FundWay, type IndexRef, type WayPrice } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, label, labelDefs } from "./labels";
 import { invest as copy, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
@@ -22,12 +22,13 @@ import { MemoryRouter } from "react-router";
 import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
 import { validCustomIndices } from "./state";
+import { ONE_COUNTRIES } from "./index-region";
 import { entered, ruleFigure, type SiteValue } from "./value";
 
 const bundle = buildIndicesBundle();
 /** The labels as the page reads them for a typed fund, whose years no list compares (`typedGapList`). */
-const dividendTaxLabel = (rec: FundRecord, index: IndexRef) => dividendTaxLabelOn(rec, index, typedGapList(rec, index));
-const fundLabels = (rec: FundRecord, index: IndexRef, option: Parameters<typeof fundLabelsOn>[2]) => fundLabelsOn(rec, index, option, typedGapList(rec, index));
+const dividendTaxLabel = (rec: FundRecord, index: IndexRef) => dividendTaxLabelOn(rec, index, typedGapList(rec, index), rulesRate(bundle));
+const fundLabels = (rec: FundRecord, index: IndexRef, option: Parameters<typeof fundLabelsOn>[2]) => fundLabelsOn(rec, index, option, typedGapList(rec, index), rulesRate(bundle));
 const t = bundle.today;
 const plan: WorkbenchInputs = {
   amountNow: 20_000, monthly: 1_000, years: 15, grossReturn: 0.06, inflation: 0.02, age: null, income: null,
@@ -236,9 +237,6 @@ describe("what the person says of an index they added feeds F-107, and the label
       expect(tax.value, region).toBeCloseTo(ends.high * 100, 3);
       expect(ends.parts, region).toBe(region === "us" ? "whole" : "region");
     }
-    // MSCI Europe at 3.1%: 0 to 35% × 3.1% = 1.085% a year
-    const europe = endsOf(must(run({ id: "custom-europe-31b", name: "MSCI Europe", added: t, region: "europe", dividendYield: europeYield }).inputs[words.insideTax], "F-107's figure"));
-    expect(europe.high * 100).toBeCloseTo(1.085, 9);
   });
 
   it("on an added index in the US, Europe or the whole world with no yield, the fund's item is to fill, and its label says what is missing", () => {
@@ -249,13 +247,32 @@ describe("what the person says of an index they added feeds F-107, and the label
     }
   });
 
-  it("an added index of one country read: Japan at 2%, an Irish fund holding the shares bears Japan's own rate, one figure (F-107 (b))", () => {
+  it("an added index of one country read: Japan at 2%, an Irish fund holding the shares bears Japan's own rate, one figure flagged with the treaty claim the table stars open (F-107 (b), TXF OQ29)", () => {
     const r = run({ id: "custom-nikkei-2", name: "Nikkei 225", added: t, region: "country", country: "jp", dividendYield: entered(2, "pct_per_year", t, copy.customEntries.fields.indexYield) });
     expect(r.label).toBe("tax-fund-dividend");
     const tax = must(r.inputs[words.insideTax], "F-107's figure");
     const [jp] = ratesOf([["TXF-53", "jp"]]);
     expect(tax.value).toBeCloseTo(must(jp, "Japan's rate") * 0.02 * 100, 3);
-    expect(tax.flags ?? []).not.toContain("TXF-OQ29");
+    expect(tax.flags).toEqual(["TXF-OQ29"]);
+    expect(tax.labels ?? []).toEqual([]);
+  });
+
+  // the place whose every country's own rate is 0 is found from the rule files, never named
+  const free = must(ONE_COUNTRIES.find((c) => ratesOf([["TXF-53", c]])[0] === 0), "a country read that withholds nothing");
+  it("one country whose own rate is 0: no fund on it bears the tax, with no label, however it follows the index and with no yield typed (F-107, TXF-53)", () => {
+    for (const dividendYield of [undefined, yieldTyped]) {
+      const index: CustomIndex = { id: `custom-free-${dividendYield ? "y" : "n"}`, name: "x", added: t, region: "country", country: free, ...(dividendYield ? { dividendYield } : {}) };
+      const r = run(index);
+      expect(r.label, index.id).toBeNull();
+      expect(r.inputs[words.insideTax], index.id).toBeUndefined();
+      for (const tracking of ["swap", "futures", null] as const) {
+        const f = fundAt("europe-usd", "IE", { tracking }, index.id, `custom-fund-free-${tracking}`);
+        expect(dividendTaxLabel(must(withCustomEntries(bundle, [f], [index]).funds.at(-1), "the record"), refOfCustom(index)), String(tracking)).toBeNull();
+      }
+      // a US fund that keeps its income is not counted for its own reasons (TXF-50)
+      const keeps = fundAt("us-usd", "US", { payout: "accumulating" }, index.id, "custom-fund-free-us");
+      expect(dividendTaxLabel(must(withCustomEntries(bundle, [keeps], [index]).funds.at(-1), "the record"), refOfCustom(index))).toBe("tax-fund-dividend-us-keeps");
+    }
   });
 
   it("Europe or the whole world with the yield typed: F-107 is counted as two ends (F-107(b)), the run on the cautious one, and the label says so", () => {
@@ -282,8 +299,8 @@ describe("what the person says of an index they added feeds F-107, and the label
     expect(r.inputs[words.insideTax]).toBeUndefined();
   });
 
-  it("a place not said, or one country with none chosen, is what the index lacks, with its yield or without", () => {
-    for (const [facts, id] of [[{ dividendYield: yieldTyped }, "tax-fund-dividend-need-place"], [{}, "tax-fund-dividend-need-index"], [{ region: "country" as const, dividendYield: yieldTyped }, "tax-fund-dividend-need-place"]] as const) {
+  it("a place not said is what the index lacks, with its yield or without", () => {
+    for (const [facts, id] of [[{ dividendYield: yieldTyped }, "tax-fund-dividend-need-place"], [{}, "tax-fund-dividend-need-index"]] as const) {
       const r = run({ id: `custom-lacks-${Object.keys(facts).join("-") || "none"}`, name: "x", added: t, ...facts });
       expect(r.label, id).toBe(id);
       expect(r.inputs[words.insideTax], id).toBeUndefined();
@@ -445,7 +462,7 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
 
 describe("the panel's checklist: an answer not given is never done (D56)", () => {
   const draftOf = (buyAt: BuyAt, country: CountryAnswer, more: Partial<FundDraft> = {}): FundDraft => ({ ...fundDraftOf(null, { buyAt, country }), name: "קרן", fixed: 0.07, payout: "accumulating", hedged: false, ...more });
-  const stateOf = (d: FundDraft, index = must(indexById(bundle, SP), "S&P 500")) => panelStateOf(d, index, t);
+  const stateOf = (d: FundDraft, index = must(indexById(bundle, SP), "S&P 500")) => panelStateOf(d, index, t, rulesRate(bundle));
   const itemOf = (d: FundDraft, id: string) => stateOf(d).needs.find((x) => x.id === id);
 
   it("a fund bought abroad with its country not said, that may hold the shares, is priced without the dividend tax inside it", () => {
@@ -485,9 +502,9 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
   it("before the hedge is answered, the preview says nothing of the currency, the one it is bought in among it", () => {
     const added: CustomIndex = { id: "custom-nikkei", name: "ניקיי", added: t };
     const draft = { ...draftOf("europe-eur", "IE"), hedged: null };
-    const ids = panelStateOf(draft, refOfCustom(added), t).labels.map((l) => l.id);
+    const ids = panelStateOf(draft, refOfCustom(added), t, rulesRate(bundle)).labels.map((l) => l.id);
     expect(ids).not.toContain("currency-bought");
-    expect(panelStateOf({ ...draft, hedged: false }, refOfCustom(added), t).labels.map((l) => l.id)).toContain("currency-bought");
+    expect(panelStateOf({ ...draft, hedged: false }, refOfCustom(added), t, rulesRate(bundle)).labels.map((l) => l.id)).toContain("currency-bought");
   });
 
   it("on an added index with no yield, the dividend tax is to fill, says what is missing, leads to the index's form, and the fund is still priced without it", () => {

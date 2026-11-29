@@ -7,11 +7,11 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { brandsTable, institutionsTable, type ExposureRecord, type FundRecord, type InstitutionRegistryRow } from "@finance-tool/schema";
 import { brands as brandsCopy } from "../copy";
-import { gapListFor, refOfExposure } from "./invest";
-import type { GapList } from "@finance-tool/engine";
+import { gapListFor, refOfExposure, rulesRate } from "./invest";
+import type { GapList, RateOf } from "@finance-tool/engine";
 import { feeAbsent } from "./providers";
 import { fundLabels, type Label } from "./labels";
-import { loadCma, root, today } from "./data.server";
+import { loadCma, loadRules, root, today } from "./data.server";
 import { loadExposures, loadFunds } from "./instruments.server";
 import { ownBy, type SiteValue } from "./value";
 import { readParsedCached, readJsonCached } from "./read-cache.server";
@@ -128,13 +128,15 @@ export function brandFunds(brand: Brand): BrandFundGroup[] {
   const exposures = new Map(all.exposures.map((e) => [e.id, e]));
   const recs = all.funds.filter((f) => brand.fundManagers.includes(f.manager));
   // each fund's years compared on its index's list, as the indices page compares them (F-92 (d)), so its labels read the run's case
-  const rows = recs.map((rec) => ({ kind: fundKindOf(rec), row: fundRow(rec, exposures.get(rec.exposure_id ?? "") ?? null, gapListFor(all, rec)) }));
+  // the rule files' rates the tax inside each fund rests on, for its labels (F-107)
+  const rate = rulesRate({ rules: Object.values(loadRules()), today: today() });
+  const rows = recs.map((rec) => ({ kind: fundKindOf(rec), row: fundRow(rec, exposures.get(rec.exposure_id ?? "") ?? null, gapListFor(all, rec), rate) }));
   return kindOrder
     .map((kind) => ({ kind, funds: rows.filter((r) => r.kind === kind).map((r) => r.row).sort((a, b) => heCollator.compare(a.name, b.name)) }))
     .filter((g) => g.funds.length > 0);
 }
 
-function fundRow(rec: FundRecord, exposure: ExposureRecord | null, list: GapList): BrandFundRow {
+function fundRow(rec: FundRecord, exposure: ExposureRecord | null, list: GapList, rate: RateOf): BrandFundRow {
   // D31: the fund manager's own fee, shown on its own fund
   const fee = (key: "fixed_management" | "variable_management" | "trustee"): SiteValue | null => {
     const v = rec.fees[key];
@@ -152,6 +154,6 @@ function fundRow(rec: FundRecord, exposure: ExposureRecord | null, list: GapList
         ? { kind: "money-market", name: brandsCopy.funds.moneyMarketKinds.renewable, href: "/guide/money-market-fund-renewable" }
         : { kind: "money-market", name: brandsCopy.funds.moneyMarketKinds.daily, href: "/guide/money-market-fund-daily" }
       : null;
-  const labels = index ? fundLabels(rec, refOfExposure(index), kind === "etf" ? "il-etf" : "il-tracking", list) : [];
+  const labels = index ? fundLabels(rec, refOfExposure(index), kind === "etf" ? "il-etf" : "il-tracking", list, rate) : [];
   return { id: rec.id, name: rec.names.he[0] ?? rec.names.en[0] ?? rec.id, number, follows, mayaHref, labels, fixed: fee("fixed_management"), variable: fee("variable_management"), trustee: fee("trustee"), noVariable: feeAbsent(rec, "variable_management"), noTrustee: feeAbsent(rec, "trustee"), promotions: fundPromotions(rec, today()) };
 }

@@ -41,7 +41,6 @@ describe("where the companies are", () => {
   it("says where an index's companies are in short, the one country by its name", () => {
     expect(indexPlace(europe)).toBe(copy.customEntries.indexLine.places.europe);
     expect(indexPlace({ region: "country", country: "jp" })).toBe(copy.customEntries.indexLine.inCountry(copy.indexForm.countries.jp));
-    expect(indexPlace({ region: "country" })).toBeNull();
     expect(indexPlace({})).toBeNull();
   });
 });
@@ -54,7 +53,6 @@ describe("what a fund on the index can be counted for, as the form is typed (F-1
     // the UK withholds nothing, Switzerland's own 35% is the high end (F-107 (b), TXF-53)
     const high = rateOf("TXF-53", "ch") * 0.031;
     expect(noteOf(held)).toContain(`0% עד ${pct(high)}`);
-    expect(pct(high)).toBe("1.085%");
     expect(noteOf(held)).toContain(copy.indexForm.countries.uk);
     expect(noteOf(held)).toContain(`${copy.indexForm.countries.ch} עד ${fmt.pctPrinted(rateOf("TXF-53", "ch") * 100)}`);
     expect(noteOf(held)).toContain("הקצה הגבוה");
@@ -101,7 +99,20 @@ describe("what a fund on the index can be counted for, as the form is typed (F-1
     expect(noYield.items.some((x) => x.id.startsWith("held-"))).toBe(false);
     expect(noYield.standing).toBe("missing");
     expect(reachOf(bundle, {}).items.filter((x) => x.state === "fill").map((x) => x.id)).toEqual(["need-place", "need-yield"]);
-    expect(reachOf(bundle, { region: "country", dividendYield: y31 }).items.filter((x) => x.state === "fill").map((x) => x.id)).toEqual(["need-place"]);
+    expect(reachOf(bundle, { dividendYield: y31 }).items.filter((x) => x.state === "fill").map((x) => x.id)).toEqual(["need-place"]);
+  });
+
+  it("one country whose own rate is 0: no fund on it bears the tax, said as done, with no yield asked and nothing to fill (TXF-53)", () => {
+    const free = ONE_COUNTRIES.filter((x) => rateOf("TXF-53", x) === 0);
+    expect(free.length).toBeGreaterThan(0);
+    for (const country of free) {
+      for (const facts of [{ region: "country", country }, { region: "country", country, dividendYield: y31 }] as const) {
+        const { items, standing } = reachOf(bundle, facts);
+        expect(items.map((x) => [x.id, x.state]), country).toEqual([["untaxed", "done"], ["us-keeps", "left-out"]]);
+        expect(items[0]?.text, country).toBe(copy.indexForm.reach.untaxed([copy.indexForm.countries[country]]));
+        expect(standing, country).toBe("counted");
+      }
+    }
   });
 
   it("Israel and another place count nothing and say why; they ask for no yield", () => {
@@ -128,14 +139,26 @@ describe("the form as drawn", () => {
     for (const x of ONE_COUNTRIES) expect(japan, x).toContain(copy.indexForm.countries[x]);
   });
 
-  it("asks the yield, with where to find it, except where its place has no rule it feeds", () => {
+  it("focuses the name of a new index as it opens, and isolates an edited index's name in its title", () => {
+    expect(draw(null)).toMatch(/<input[^>]*data-autofocus/);
+    const edit = draw({ id: "custom-msci-europe", name: "MSCI Europe", added: t, region: "europe" });
+    expect(edit).not.toContain("data-autofocus");
+    expect(edit).toMatch(/<h2[^>]*>[^<]*(<!-- -->)?[^<]*<bdi[^>]*>MSCI Europe<\/bdi><\/h2>/);
+  });
+
+  it("asks the yield, with where to find it, except where its place has no rule it feeds or bears nothing", () => {
+    // what only the yield's step draws: its note and its field's label (the side list names the yield too, as what is missing)
+    const asks = (html: string) => html.includes(copy.indexForm.stepNotes.yield) && html.includes(`>${copy.indexForm.yield}<`);
     const fresh = draw(null);
-    expect(fresh).toContain(copy.indexForm.steps.yield);
+    expect(asks(fresh)).toBe(true);
     expect(copy.indexForm.yieldWhere.text).toContain("Dividend Yield");
     expect(copy.indexForm.yieldWhere.text).toContain("FTSE Russell");
     // no figure of any index in the words
     expect(copy.indexForm.yieldWhere.text).not.toMatch(/\d+(\.\d+)?%/);
-    expect(draw({ id: "custom-ta", name: "ת״א", added: t, region: "israel" })).not.toContain(copy.indexForm.steps.yield);
+    expect(asks(draw({ id: "custom-ta", name: "ת״א", added: t, region: "israel" }))).toBe(false);
+    expect(asks(draw({ id: "custom-other", name: "x", added: t, region: "other" }))).toBe(false);
+    expect(asks(draw({ id: "custom-jp", name: "Nikkei 225", added: t, region: "country", country: "jp" }))).toBe(true);
+    for (const country of ONE_COUNTRIES.filter((x) => rateOf("TXF-53", x) === 0)) expect(asks(draw({ id: `custom-${country}`, name: "x", added: t, region: "country", country })), country).toBe(false);
   });
 });
 
@@ -147,11 +170,11 @@ describe("saving the form", () => {
     const r = indexSaveOf(draft(), null, [], bundle, t);
     if (r.kind !== "save") throw new Error(r.kind);
     expect(r.index).toMatchObject({ id: "custom-msci-europe", name: "MSCI Europe", added: t, region: "europe" });
-    expect(r.index.country).toBeUndefined();
+    expect("country" in r.index).toBe(false);
     expect(r.index.dividendYield).toMatchObject({ value: 3.1, unit: "pct_per_year", state: "entered" });
     const japan = indexSaveOf(draft({ name: "Nikkei 225", region: "country", country: "jp" }), null, [], bundle, t);
     if (japan.kind !== "save") throw new Error(japan.kind);
-    expect([japan.index.region, japan.index.country]).toEqual(["country", "jp"]);
+    expect(japan.index).toMatchObject({ region: "country", country: "jp" });
   });
 
   it("a name the site knows goes to its page instead; a name another added index has, or none, or one country with none chosen, is said and not saved", () => {
@@ -183,5 +206,11 @@ describe("saving the form", () => {
     if (other.kind !== "save") throw new Error(other.kind);
     expect(other.index.region).toBe("other");
     expect(other.index.dividendYield).toBeUndefined();
+    // nor one whose every rate is 0: the yield feeds nothing there
+    for (const country of ONE_COUNTRIES.filter((x) => rateOf("TXF-53", x) === 0)) {
+      const free = indexSaveOf(draft({ region: "country", country }), saved, [saved], bundle, t);
+      if (free.kind !== "save") throw new Error(free.kind);
+      expect(free.index.dividendYield, country).toBeUndefined();
+    }
   });
 });

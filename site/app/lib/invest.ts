@@ -4,7 +4,7 @@
 // exchange rates are the ECB's (D26). Nothing is chosen for the person (D27): an index is always an argument.
 import { rankByValue } from "./rank";
 import { gershayim } from "./format";
-import { BlockedError, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, insideTaxOf, placeCountries, shortfallBeyondFees, type AddedDividends, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, trackingBeyondFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
+import { BlockedError, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, cellRates, dividendPartsOf, placeBearsNothing, placeCountries, shortfallBeyondFees, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, trackingBeyondFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { invest as copy } from "../copy";
 import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, type AddedIndexCurrency, type FundKind } from "./custom-entries";
@@ -12,7 +12,7 @@ import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bund
 import { feeIdsOf, missingOf } from "./deal-account/plan";
 import { feeNameOf } from "./fee-deal/part-words";
 import { aliasRows } from "./search-aliases";
-import { dividendsOfTyped, type IndexFacts } from "./index-region";
+import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-region";
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
 import { computed, ownBy, ruleFigure, sumOf, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
@@ -82,13 +82,13 @@ export function venueOfFund(rec: FundRecord): Venue | null {
 // ---------------------------------------------------------------- the index
 
 /** An index the person added (state.ts keeps it on the device), with what they said of it in its form (`IndexFacts`: where its companies are and its dividend yield, F-107). */
-export interface CustomIndex extends IndexFacts {
+export type CustomIndex = IndexFacts & {
   id: string;
   name: string;
   /** "לידיעתכם בלבד": shown in the header, never used (spec §1, 10.8). */
   currency?: string;
   added: string;
-}
+};
 
 export interface IndexRef {
   id: string;
@@ -1065,6 +1065,15 @@ function ruleRates(bundle: Pick<IndicesBundle, "rules" | "today">): { rate: Rate
   return { rate, cite: (id) => void ruleOf(id), read, get rules() { return [...rules].map(([id, strength]) => ({ id, strength })); } };
 }
 
+/** The rates the bundle's rule files hold, as fractions (F-107, F-133), for what reads them outside a run: a fund's labels, the index form. */
+export const rulesRate = (bundle: Pick<IndicesBundle, "rules" | "today">): RateOf => ruleRates(bundle).rate;
+
+/** Whether a place bears no tax on its dividends for any fund (F-107, TXF-53), from the bundle's rule files. */
+export function bearsNothingIn(bundle: Pick<IndicesBundle, "rules" | "today">): BearsNothing {
+  const rate = rulesRate(bundle);
+  return (place) => placeBearsNothing(place, rate);
+}
+
 /** The yield and share a case's parts rest on, as sourced or entered values: a collected index's US part, or the yield typed for an added index. */
 function partInputs(exposure: ReturnType<typeof exposureOf>, t: InsideTax): Record<string, SiteValue> {
   const w = copy.pair.fundInputs;
@@ -1123,13 +1132,8 @@ export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, 
   return computed(Math.round(value * 1000) / 1000, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about, ...(working ? { working } : {}) });
 }
 
-/** The fund countries F-107 has a row for, by the domicile a fund's record names, in the order the index form says them. */
-const REACH_COUNTRIES = [
-  ["luxembourg", "LU"],
-  ["ireland", "IE"],
-  ["israel", "IL"],
-  ["us", "US"],
-] as const satisfies readonly (readonly [FundCountry, string])[];
+/** The fund countries F-107 has a row for, in the order the index form says them. */
+const REACH_FUNDS = ["luxembourg", "ireland", "israel", "us"] as const satisfies readonly FundCountry[];
 
 /** A company country's rate on a dividend for a fund, at one end of F-107 (b)'s cell: a fraction of the dividend. */
 interface CountryRate {
@@ -1152,43 +1156,28 @@ export interface AddedReach {
   one: boolean;
 }
 
-/** A typed fund of this country holding the shares, on an added index: its counted inside tax at both ends; null where it is not counted. */
-function typedHeldEnds(country: FundCountry, domicile: string, d: AddedDividends, rate: RateOf): { low: number; high: number } | null {
-  const c = insideTaxOf({ domicile, replication: "physical", distribution: country === "us" ? "distributing" : "accumulating", withholding: null, publishedGap: false, tracksNet: false, typed: true }, d, { net: null, gross: false });
-  if (c.kind !== "counted") return null;
-  const e = insideTaxEnds(c.tax, rate);
-  return { low: e.low, high: e.high };
-}
-
 /**
  * What the tax inside a fund on an index the person added comes to, by the fund's country (method F-107), for the index form: for a fund
- * that holds the shares and the person typed, so at two ends; a US fund as one that pays out, since one that keeps its income is not
- * counted (TXF-50). Countries whose ends and extremes are the same stand together. Null where no part is counted (the index lacks its
- * yield or its place, or no rule reaches its place).
+ * that holds the shares and the person typed, the case `insideTaxOf` gives it, so at two ends; a US fund as one that pays out, since one
+ * that keeps its income is not counted (TXF-50). Countries whose ends and extremes are the same stand together. Null where no part is
+ * counted (the index lacks its yield or its place, or no rule reaches its place).
  */
 export function addedIndexReach(bundle: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): AddedReach[] | null {
   const d = dividendsOfTyped(facts);
   if (!d) return null;
-  const { rate } = ruleRates(bundle);
+  const rate = rulesRate(bundle);
   const countries = placeCountries(d.place);
+  const parts = dividendPartsOf(d);
   const out: AddedReach[] = [];
-  for (const [fund, domicile] of REACH_COUNTRIES) {
-    const ends = typedHeldEnds(fund, domicile, d, rate);
-    if (!ends) continue;
+  for (const fund of REACH_FUNDS) {
+    const { low, high } = insideTaxEnds({ basis: { kind: "held", fund, ends: "both" }, parts }, rate);
     // each country of the place alone, its cell at both ends, as a rate on the dividend
-    let least: CountryRate | null = null;
-    let most: CountryRate | null = null;
-    // the rate back from its figure, at the precision of a rule's printed rate
-    const rateOf = (figure: number) => Math.round((figure / d.yield) * 1e9) / 1e9;
-    for (const country of countries) {
-      const e = typedHeldEnds(fund, domicile, { ...d, place: { country } }, rate);
-      if (!e || d.yield <= 0) continue;
-      if (!least || rateOf(e.low) < least.rate) least = { country, rate: rateOf(e.low) };
-      if (!most || rateOf(e.high) > most.rate) most = { country, rate: rateOf(e.high) };
-    }
-    const first = countries[0];
-    if (!first) continue;
-    const r: AddedReach = { funds: [fund], ...ends, least: least ?? { country: first, rate: 0 }, most: most ?? { country: first, rate: 0 }, one: countries.length === 1 };
+    const cells = countries.map((country) => ({ country, ...cellRates(fund, country, rate) }));
+    const [first, ...more] = cells;
+    if (!first) throw new Error("F-107: an added index's place has no country");
+    const least = more.reduce((a, x) => (x.low < a.low ? x : a), first);
+    const most = more.reduce((a, x) => (x.high > a.high ? x : a), first);
+    const r: AddedReach = { funds: [fund], low, high, least: { country: least.country, rate: least.low }, most: { country: most.country, rate: most.high }, one: countries.length === 1 };
     const same = out.find((x) => Math.abs(x.low - r.low) < 1e-12 && Math.abs(x.high - r.high) < 1e-12 && x.least.country === r.least.country && x.most.country === r.most.country);
     if (same) same.funds.push(fund);
     else out.push(r);

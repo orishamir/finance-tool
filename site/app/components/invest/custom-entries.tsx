@@ -9,8 +9,9 @@ import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, NAME_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxLabel, fundLabels, optionLabels, type DividendTaxLabelId, type Label } from "../../lib/labels";
-import { indexLacks } from "../../lib/index-region";
-import { addedIndexAs, optionOfFund, optionsOf, typedGapList, type CustomIndex, type IndexRef } from "../../lib/invest";
+import type { RateOf } from "@finance-tool/engine";
+import { indexLacks, type IndexLacks } from "../../lib/index-region";
+import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, typedGapList, type CustomIndex, type IndexRef } from "../../lib/invest";
 import { isoToday } from "../../lib/state";
 import { Ruled } from "../provenance";
 import { Sheet } from "../Sheet";
@@ -41,6 +42,9 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
   // the index's form, over the fund's panel where it was opened from there, which it returns to
   const [indexOpen, setIndexOpen] = useState(false);
   const indexHead = useId();
+  // the way to the index's form atop a fund's panel: the focus returns to it as the form closes, though the checklist's way to the form,
+  // which opened it, goes once the form fills what was missing
+  const indexEdit = useId();
   // a new panel for each fund "save and add another" opens, so it starts fresh
   const [round, setRound] = useState(0);
   const headId = useId();
@@ -57,16 +61,18 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
   const close = () => setEditing(null);
   const api = useMemo<Editors>(() => ({ addFund: () => setEditing({ kind: "fund", id: null }), addFundOn: (on: string) => setEditing({ kind: "fund", id: null, on }), edit: setEditing, editIndex: () => setIndexOpen(true), funds, world }), [funds, world]);
   // a fund to be added on an index just saved opens once the page stands on that index
-  const fundOpen = !!editing && !!index && (editing.on === undefined || editing.on === index.id);
+  const fundOpen = !!editing && !!index && !!data && (editing.on === undefined || editing.on === index.id);
   const custom = index?.custom ?? null;
   return (
     <EditorsContext.Provider value={api}>
       {children}
       <Sheet open={fundOpen} onClose={close} pc="center" height={100} labelledBy={headId} className={fundOpen ? "sheet-fund" : undefined}>
-        {editing && index && fundOpen && (
+        {editing && index && data && fundOpen && (
           <FundPanel
             key={`${editing.id ?? "new"}-${round}`}
             headId={headId}
+            indexEditId={indexEdit}
+            data={data}
             index={index}
             fund={funds.find((f) => f.id === editing.id) ?? null}
             start={editing.start}
@@ -91,7 +97,7 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
           />
         )}
       </Sheet>
-      <Sheet open={indexOpen && !!custom} onClose={() => setIndexOpen(false)} pc="center" height={100} labelledBy={indexHead} className={indexOpen && custom ? "sheet-fund" : undefined}>
+      <Sheet open={indexOpen && !!custom} onClose={() => setIndexOpen(false)} pc="center" height={100} labelledBy={indexHead} focusAfter={() => document.getElementById(indexEdit)} className={indexOpen && custom ? "sheet-fund" : undefined}>
         {indexOpen && custom && (
           <IndexPanel
             headId={indexHead}
@@ -171,10 +177,10 @@ function draftRecord(d: FundDraft, index: IndexRef, today: string): FundRecord |
 }
 
 /** Everything the fund's row shows: where it is held, then the fund's own labels (as `fundLabels` on the page); a hedge not chosen yet says nothing of the currency. */
-function rowLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef): Label[] {
+function rowLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf): Label[] {
   const kind = draftKind(d);
   if (!rec || !kind) return [];
-  const all = [...optionLabels(kind), ...fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), typedGapList(rec, seen))];
+  const all = [...optionLabels(kind), ...fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), typedGapList(rec, seen), rate)];
   return d.hedged === null ? all.filter((l) => !HEDGE_LABELS.has(l.id)) : all;
 }
 const HEDGE_LABELS = new Set<string>(["currency", "currency-many", "currency-foreign", "currency-bought", "hedged", "hedged-many", "tax-currency"]);
@@ -188,11 +194,11 @@ const asksHedge = (index: IndexRef) => !index.israeli;
  * says too, and what an added index lacks is to fill, in its form. A question answered "not sure" is never done: where the fund is still
  * priced it says what stands in, and where the answer changes nothing the item is left out.
  */
-function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef): Need[] {
+function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf): Need[] {
   const w = c.needs;
   const gaps = rec ? customFundGaps(rec) : [];
   const item = (id: keyof typeof w.items, state: NeedState, note?: string, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
-  const tax = rec ? dividendTaxLabel(rec, seen, typedGapList(rec, seen)) : null;
+  const tax = rec ? dividendTaxLabel(rec, seen, typedGapList(rec, seen), rate) : null;
   // no exchange named: the fund is priced on the exchange that leaves the least (F-65)
   const anyExchange = rec?.exchange === "unknown";
   const out: Need[] = [!d.buyAt ? item("place", "missing") : boughtInSaid(d.buyAt) ? item("place", "done") : item("place", "stand-in", w.standIn.place(anyExchange))];
@@ -262,14 +268,15 @@ function countryNeed(d: FundDraft, gaps: readonly string[], tax: DividendTaxLabe
 
 /**
  * What the panel shows beside the questions, from the draft as it stands, read off the index as the fund would see it and the record it
- * would save: the fund's row's labels, the checklist and where the calculation stands.
+ * would save: the fund's row's labels, the checklist and where the calculation stands; `rate` reads the rule files' rates the tax inside the
+ * fund rests on (F-107).
  */
-export function panelStateOf(draft: FundDraft, index: IndexRef, today: string): { labels: Label[]; needs: Need[]; status: PanelStatus; without: string[] } {
+export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, rate: RateOf): { labels: Label[]; needs: Need[]; status: PanelStatus; without: string[] } {
   const seen = seenBy(draft, index);
   const rec = draftRecord(draft, index, today);
-  const needs = needsOf(draft, rec, index, seen);
+  const needs = needsOf(draft, rec, index, seen, rate);
   const without = withoutOf(needs);
-  return { labels: rowLabels(draft, rec, seen), needs, status: statusOf(needs), without };
+  return { labels: rowLabels(draft, rec, seen, rate), needs, status: statusOf(needs), without };
 }
 
 /**
@@ -291,13 +298,13 @@ export function statusWords(status: PanelStatus, without: readonly string[], nee
   }
 }
 
-function FundPanel({ headId, index, fund, start, others, writable, onSave, onCancel, onRemove, onEditIndex }: { headId: string; index: IndexRef; fund: CustomFund | null; start: Editing["start"]; others: readonly CustomFund[]; writable: boolean; onSave: (f: CustomFund, again: { buyAt: BuyAt; country: CountryAnswer } | null) => void; onCancel: () => void; onRemove: (id: string) => void; onEditIndex: () => void }) {
+function FundPanel({ headId, indexEditId, data, index, fund, start, others, writable, onSave, onCancel, onRemove, onEditIndex }: { headId: string; indexEditId: string; data: IndexFormData; index: IndexRef; fund: CustomFund | null; start: Editing["start"]; others: readonly CustomFund[]; writable: boolean; onSave: (f: CustomFund, again: { buyAt: BuyAt; country: CountryAnswer } | null) => void; onCancel: () => void; onRemove: (id: string) => void; onEditIndex: () => void }) {
   const [today] = useState(isoToday);
   const { draft, now, set, setMany } = useDraft<FundDraft>(() => fundDraftOf(fund, start ?? { buyAt: null, country: index.israeli ? "IL" : "unsure" }, index.israeli));
   const [errors, setErrors] = useState<EntryError[]>([]);
   const form = useRef<HTMLDivElement>(null);
   const currencyOfIndex = index.exposure?.currency ?? null;
-  const state = panelStateOf(draft, index, today);
+  const state = panelStateOf(draft, index, today, rulesRate(data));
   const { labels, status, without } = state;
   const needs = withIndexWay(state.needs, onEditIndex);
   const words = statusWords(status, without, needs);
@@ -338,7 +345,7 @@ function FundPanel({ headId, index, fund, start, others, writable, onSave, onCan
       </div>
       <div className="grid gap-6 border-t border-border pt-4 @4xl/fund:grid-cols-[minmax(0,1fr)_22rem] @4xl/fund:gap-8">
         <div className="flex flex-col gap-4 min-w-0">
-          {index.custom && <IndexLine index={index.custom} onEdit={onEditIndex} />}
+          {index.custom && <IndexLine index={index.custom} lacks={indexLacks(index.custom, bearsNothingIn(data))} editId={indexEditId} onEdit={onEditIndex} />}
           <FundQuestions draft={draft} set={set} setMany={setMany} index={index} currencyOfIndex={currencyOfIndex} errors={errors} />
           <div className="@4xl/fund:hidden">{actions("bar")}</div>
         </div>
@@ -359,9 +366,8 @@ function FundPanel({ headId, index, fund, start, others, writable, onSave, onCan
  * At the top of a fund's panel on an index the person added: the index, where its companies are, what it lacks for the tax inside the
  * fund, in the caution role since the person can give it, and the way to its form.
  */
-function IndexLine({ index, onEdit }: { index: CustomIndex; onEdit: () => void }) {
+function IndexLine({ index, lacks, editId, onEdit }: { index: CustomIndex; lacks: IndexLacks; editId: string; onEdit: () => void }) {
   const w = c.indexLine;
-  const lacks = indexLacks(index);
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-border bg-card px-3 py-2 text-sm">
       <span className="text-muted-foreground">{w.head}</span>
@@ -375,7 +381,7 @@ function IndexLine({ index, onEdit }: { index: CustomIndex; onEdit: () => void }
           {w.lacks[lacks]}
         </span>
       )}
-      <Button variant="quiet" size="sm" className="ms-auto" onClick={onEdit}>
+      <Button id={editId} variant="quiet" size="sm" className="ms-auto" onClick={onEdit}>
         {w.edit}
       </Button>
     </div>

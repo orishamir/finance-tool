@@ -8,13 +8,13 @@ import {
   fundOf,
   gapFromNet,
   gapListOf,
-  hasTwoEnds,
   heldDividendTax,
   INSIDE_TAX_ROWS,
   insideTaxEnds,
   insideTaxOf,
   netDeduction,
   partsScope,
+  placeBearsNothing,
   recordDistribution,
   REGION_COUNTRIES,
   runSecurities,
@@ -107,14 +107,29 @@ describe("F-107 the tax a fund bears on what it receives from its index", () => 
       expect(pct(e.low), domicile).toBeCloseTo(15.315 * 0.02, 9);
       expect(e.high, domicile).toBe(e.low);
       expect(e.open, domicile).toBeUndefined();
-      expect(e.flags, domicile).not.toContain("TXF-OQ29");
       expect(e.scope, domicile).toBe("whole");
     }
+    // Luxembourg's own list settles Japan's rate for its funds (TXF-55); the table stars Ireland's, whose treaty claim is open (TXF OQ29)
+    expect(ends("LU").flags).toEqual([]);
+    expect(ends("IE").flags).toEqual(["TXF-OQ29"]);
     // a US fund that pays out: the treaty's 10% where its claim is accepted, Japan's own 15.315% where not
     const us = ends("US", "distributing");
     expect(pct(us.low)).toBeCloseTo(10 * 0.02, 9);
     expect(pct(us.high)).toBeCloseTo(15.315 * 0.02, 9);
     expect(us.open?.rule).toBe("TXF-56");
+  });
+  it("flags a starred cell with its question alone, one figure at the domestic rate: Ireland and the US on the Netherlands TXF OQ29, Israel TXF OQ30", () => {
+    const one = (fund: "ireland" | "us" | "israel" | "luxembourg", c: "nl" | "jp" | "ca") => insideTaxEnds({ basis: { kind: "held", fund, ends: "both" }, parts: [{ countries: [c], yield: 0.03, weight: 1 }] }, rate);
+    const starred = [["ireland", "nl", "TXF-OQ29"], ["ireland", "jp", "TXF-OQ29"], ["ireland", "ca", "TXF-OQ29"], ["israel", "nl", "TXF-OQ30"], ["israel", "jp", "TXF-OQ30"], ["israel", "ca", "TXF-OQ30"], ["us", "nl", "TXF-OQ29"]] as const;
+    for (const [fund, c, question] of starred) {
+      const e = one(fund, c);
+      expect(e.low, `${fund} ${c}`).toBe(e.high);
+      expect(e.low, `${fund} ${c}`).toBeCloseTo(rate("TXF-53", c) * 0.03, 12);
+      expect(e.open, `${fund} ${c}`).toBeUndefined();
+      expect(e.flags, `${fund} ${c}`).toEqual([question]);
+    }
+    // a cell Luxembourg's list settles carries none
+    for (const c of ["nl", "jp", "ca"] as const) expect(one("luxembourg", c).flags, c).toEqual([]);
   });
   it("cites Luxembourg's own list where it settles a domestic rate (TXF-55), beside the rates read", () => {
     const lu = insideTaxEnds({ basis: { kind: "held", fund: "luxembourg", ends: "both" }, parts: sp500Us }, rate);
@@ -189,9 +204,10 @@ describe("two ends", () => {
     expect(partsScope({ parts: sp500Us })).toBe("whole");
     expect(insideTaxEnds({ basis: { kind: "held", fund: "ireland", ends: "both" }, parts: worldUs }, rate).open).toEqual({ rule: "TXF-54", why: "claim", parts: "part" });
   });
-  it("are said from the case's structure exactly where its low end differs from its high", () => {
+  it("carry the doubt that holds them open exactly where the low end differs from the high", () => {
     const fundCountries = ["ireland", "luxembourg", "us", "israel"] as const;
-    const parts: InsideTax["parts"][] = [worldUs, acwiUs, sp500Us, ...Object.values(REGION_COUNTRIES).map((countries) => [{ countries, yield: 0.03, weight: 1 }]), [{ countries: ["jp"] as const, yield: 0.03, weight: 1 }], [{ countries: REGION_COUNTRIES.europe, yield: 0, weight: 1 }]];
+    const one = (c: "jp" | "uk") => [{ countries: [c] as const, yield: 0.03, weight: 1 }];
+    const parts: InsideTax["parts"][] = [worldUs, acwiUs, sp500Us, ...Object.values(REGION_COUNTRIES).map((countries) => [{ countries, yield: 0.03, weight: 1 }]), one("jp"), one("uk"), [{ countries: REGION_COUNTRIES.europe, yield: 0, weight: 1 }]];
     const cases: InsideTax[] = parts.flatMap((p) => {
       const single = p.every((x) => x.countries.length === 1);
       const net = single ? { netRule: "TXF-59" } : {};
@@ -210,7 +226,28 @@ describe("two ends", () => {
     });
     for (const t of cases) {
       const e = insideTaxEnds(t, rate);
-      expect(hasTwoEnds(t), JSON.stringify(t)).toBe(e.low !== e.high);
+      expect(e.open !== undefined, JSON.stringify(t)).toBe(e.low !== e.high);
+    }
+  });
+  it("are one figure, 0, on a place whose every country's own rate is 0, for every fund however it follows the index (TXF-53)", () => {
+    const places = [...Object.entries(REGION_COUNTRIES).map(([region, countries]) => ({ place: { region: region as keyof typeof REGION_COUNTRIES }, countries })), ...["us", "uk", "ch", "fr", "de", "nl", "jp", "ca"].map((c) => ({ place: { country: c as "uk" }, countries: [c as "uk"] }))];
+    const free = places.filter((x) => placeBearsNothing(x.place, rate));
+    // the place bears nothing exactly where every country's domestic rate is 0, and some place read is one
+    for (const x of places) expect(placeBearsNothing(x.place, rate), JSON.stringify(x.place)).toBe(x.countries.every((c) => rate("TXF-53", c) === 0));
+    expect(free.length).toBeGreaterThan(0);
+    for (const { countries } of free) {
+      const p = [{ countries, yield: 0.03, weight: 1 }];
+      const cases: InsideTax[] = [
+        ...(["ireland", "luxembourg", "us", "israel"] as const).flatMap((fund) => [
+          { basis: { kind: "held" as const, fund, ends: "both" as const }, parts: p },
+          { basis: { kind: "way-not-known" as const, fund, swap: "domestic" as const }, parts: p },
+        ]),
+        { basis: { kind: "synthetic-domestic" as const }, parts: p },
+      ];
+      for (const t of cases) {
+        const e = insideTaxEnds(t, rate);
+        expect([e.low, e.high, e.open], JSON.stringify(t)).toEqual([0, 0, undefined]);
+      }
     }
   });
 });

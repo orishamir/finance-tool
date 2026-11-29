@@ -13,7 +13,7 @@ import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { valueObject, type ValueObject, type WrapperId } from "@finance-tool/schema";
 import type { CustomIndex } from "./invest";
-import { isIndexRegion, isOneCountry } from "./index-region";
+import { parseIndexPlace } from "./index-region";
 import { validCustomBrokers, validCustomFunds, type CustomBroker, type CustomFund } from "./custom-entries";
 import { todayLocal } from "./today";
 import { askToKeepStorage } from "./keep-storage";
@@ -272,10 +272,9 @@ export function validCustomIndices(list: unknown[]): CustomIndex[] {
   const out: CustomIndex[] = [];
   for (const c of list) {
     if (!isObj(c) || typeof c.id !== "string" || !c.id || typeof c.name !== "string" || !c.name.trim() || out.some((x) => x.id === c.id)) continue;
-    const country = isOneCountry(c.country) ? c.country : null;
-    const region = isIndexRegion(c.region) && (c.region !== "country" || country) ? c.region : null;
+    const place = parseIndexPlace(c.region, c.country);
     const dividendYield = enteredPercent(c.dividendYield);
-    out.push({ id: c.id, name: c.name, ...(typeof c.currency === "string" && c.currency ? { currency: c.currency } : {}), ...(region ? { region } : {}), ...(region === "country" && country ? { country } : {}), ...(dividendYield ? { dividendYield } : {}), added: typeof c.added === "string" ? c.added : "" });
+    out.push({ id: c.id, name: c.name, ...(typeof c.currency === "string" && c.currency ? { currency: c.currency } : {}), ...place, ...(dividendYield ? { dividendYield } : {}), added: typeof c.added === "string" ? c.added : "" });
   }
   return out;
 }

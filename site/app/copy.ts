@@ -1200,9 +1200,10 @@ export const flags: Record<string, string> = {
   "TXS-OQ24": "המס האמריקני על הדיבידנדים בתוך הקרן חושב לפי השיעור שהאמנה בין ישראל לארצות הברית קובעת לתושב ישראל. לא סגור אם קרן ישראלית פטורה נחשבת תושבת ישראל לעניין האמנה. אם לא, המס הזה יכול להיות גבוה יותר, ויישאר לכם פחות.",
   // F-107: a rate a country's treaty or law gives a fund, where it is not settled that this fund obtains it, or a region bounded only over
   // the countries the rule base has read (TXF OQ29, G-33, G-44)
-  "TXF-OQ29": "המס על הדיבידנדים בתוך הקרן חושב לפי שיעורי המס של המדינות שיש עליהן כלל באתר. לא סגור אם כל מדינה מקבלת את הבקשה של הקרן לשיעור מופחת, ולמדינות אחרות במדד יכול להיות שיעור אחר.",
-  // F-107: an Israeli fund's lower rate in a country other than the United States, which no text read settles (TXF OQ30, G-33)
-  "TXF-OQ30": "המס על הדיבידנדים בתוך הקרן חושב לפי השיעור המופחת שמדינת החברה נותנת לתושב ישראל. לא סגור אם המדינה מקבלת את הבקשה של קרן ישראלית לשיעור הזה. אם לא, המס יכול להיות גבוה יותר.",
+  "TXF-OQ29": "המס על הדיבידנדים בתוך הקרן חושב לפי שיעורי המס של המדינות שיש עליהן כלל באתר. לא סגור אם כל מדינה מקבלת את הבקשה של הקרן לשיעור מופחת, ובמדד שיש בו מדינות אחרות, יכול להיות להן שיעור אחר.",
+  // F-107: an Israeli fund's rate in a country other than the United States, where no text read settles whether the country gives it a
+  // lower one (TXF OQ30, G-33)
+  "TXF-OQ30": "המס על הדיבידנדים בתוך הקרן חושב לפי שיעור שמדינת החברה גובה. לא סגור אם המדינה נותנת לקרן ישראלית שיעור מופחת, ולכן המס בפועל יכול להיות שונה.",
   "TXF-OQ7": "המס האמריקני על הדיבידנדים בתוך הקרן חושב לפי השיעור שהאמנה בין ארצות הברית לאירלנד קובעת לקרן אירית. הקרן מקבלת את השיעור הזה רק אם היא עומדת בתנאי האמנה. האתר עוד לא בדק אם הקרן הזו עומדת בהם. אם לא, המס הזה יכול להיות גבוה יותר, ויישאר לכם פחות.",
   // F-04, method §13: a fund the site does not know, run under both readings of TXS OQ26 (TXS-14), beside a figure both readings give
   "TXS-OQ26": "לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע העיקרי שלה או מול מדד המחירים לצרכן. כמטבע העיקרי החישוב לוקח את המטבע שהמדד מחושב בו. בתוכנית הזו שתי הדרכים נותנות אותו מס רווחי הון.",
@@ -4248,15 +4249,16 @@ export const invest = {
    */
   indexForm: {
     titleNew: "מדד חדש",
-    titleEdit: (name: string) => `המדד ${name}`,
+    /** Before the index's name, which the form draws in its own direction. */
+    titleEdit: "המדד",
     sub: "המדד נשמר רק במכשיר הזה. מה שתגידו עליו חל על כל הקרנות שתוסיפו עליו, ואפשר לשנות אותו אחר כך.",
     steps: { name: "שם המדד", place: "איפה החברות במדד?", yield: "תשואת הדיבידנד של המדד" },
     stepNotes: { place: "המס על דיבידנד תלוי במדינה של החברה", yield: "כמה מהמדד החברות מחלקות בשנה" },
     name: "שם המדד",
     nameHint: "כשהשם הוא של מדד שהאתר כבר מכיר, למשל \u2068MSCI World\u2069, עוברים לדף שלו במקום להוסיף.",
     /** A name the site knows, as it is typed: the way to its page. */
-    known: (name: string) => `האתר מכיר את ״${name}״.`,
-    knownGo: (name: string) => `לדף של ${name}`,
+    known: (name: string) => `האתר מכיר את ״\u2068${name}\u2069״.`,
+    knownGo: (name: string) => `לדף של \u2068${name}\u2069`,
     /** Where the index's companies are (lib/index-region.ts `IndexRegion`); "other" is the soft choice. */
     regionNames: { us: "ארה״ב", europe: "אירופה", world: "כל העולם", country: "מדינה אחת", israel: "ישראל", other: "אחר, או לא בטוח" } satisfies Record<IndexRegion, string>,
     /** "One country": which, among those whose dividend rates the site has read but the United States (`ONE_COUNTRIES`). */
@@ -4276,7 +4278,8 @@ export const invest = {
       short: "מה אפשר לחשב",
       /** A fund's country, after "בתוך קרן": a US fund as one that pays out, since one that keeps its income is not counted. */
       places: { luxembourg: "בלוקסמבורג", ireland: "באירלנד", israel: "בישראל", us: "אמריקנית שמחלקת" },
-      held: (places: string[]) => `המס על הדיבידנדים בתוך קרן ${places.join(" או ")}`,
+      /** For a fund that holds the index's shares: a swap or futures fund bears what its swap or futures deduct (F-107). */
+      held: (places: string[]) => `המס על הדיבידנדים בתוך קרן ${places.join(" או ")}, כשהיא מחזיקה את המניות`,
       figure: (v: string) => `${v} מהקרן בשנה`,
       /** At two ends on one country: both, and that the range is whether that country accepts the fund's claim (F-107's table). */
       claim: (low: string, high: string, country: string) => `${low} עד ${high} מהקרן בשנה. הטווח: אם ${country} מקבלת את הבקשה של הקרן לשיעור המופחת.`,
@@ -4286,15 +4289,17 @@ export const invest = {
        * and the list ranks by the high end.
        */
       mix: (low: string, high: string, least: { country: string; rate: string | null }, most: { country: string; rate: string }) =>
-        `${low} עד ${high} מהקרן בשנה. הטווח רחב כי האתר לא יודע כמה מהמדד בכל מדינה: דיבידנד מ${least.country} ${least.rate === null ? "לא מאבד כלום" : `מאבד ${least.rate}`}, ומ${most.country} עד ${most.rate}. הקרנות ברשימה לפי הקצה הגבוה. מס ממדינות שהאתר עוד לא קרא את השיעורים שלהן לא בטווח.`,
+        `${low} עד ${high} מהקרן בשנה. הטווח רחב כי האתר לא יודע כמה מהמדד בכל מדינה: דיבידנד מ${least.country} ${least.rate === null ? "לא מאבד כלום" : `מאבד ${least.rate}`} בתוך הקרן, ומ${most.country} עד ${most.rate}. הקרנות ברשימה לפי הקצה הגבוה. מס ממדינות שהאתר עוד לא קרא את השיעורים שלהן לא בטווח.`,
       usKeeps: "המס בתוך קרן אמריקנית שצוברת",
       usKeepsNote: "היא משלמת מס על הכנסה שהיא שומרת, והאתר לא יודע כמה היא שומרת.",
       /** Where no rule reaches the index's place: Israeli companies, or another place (G-44). */
       none: "המס על הדיבידנדים בתוך הקרנות על המדד",
       noneWhy: {
         israel: "אין כלל לשיעור המס שישראל מנכה מדיבידנד לקרן זרה. מדד של חברות ישראליות יכול להחזיק גם מניות זרות, והאתר לא יודע כמה.",
-        other: "האתר לא יודע באיזו מדינה החברות במדד, והמס תלוי במדינה של כל חברה.",
+        other: "האתר לא יודע באיזו מדינה החברות במדד, או שהן במדינה שהאתר עוד לא קרא את שיעורי המס שלה. המס תלוי במדינה של כל חברה.",
       },
+      /** Where every country of the index's place withholds nothing from a dividend to a foreign fund (TXF-53): no fund bears the tax. */
+      untaxed: (countries: string[]) => `אין מס על הדיבידנדים בתוך הקרנות על המדד: ${countries.join(" ו")} ${countries.length === 1 ? "לא מנכה" : "לא מנכות"} מס מדיבידנד לקרן זרה`,
       needYield: "תשואת הדיבידנד של המדד",
       needPlace: "איפה החברות במדד",
       needNote: "עד שיוזן, המס בתוך הקרנות על המדד לא נכלל.",
@@ -4311,7 +4316,7 @@ export const invest = {
     save: "שמירה במכשיר",
     cancel: "ביטול",
     /** In an edit, over the buttons: the change reaches every fund on the index. */
-    appliesTo: (n: number) => (n === 1 ? "השינוי חל על הקרן שעל המדד." : `השינוי חל על ${n} הקרנות שעל המדד.`),
+    appliesTo: (n: number) => `השינוי חל על ${countPhrase(n, { one: "הקרן שעל המדד", two: "שתי הקרנות שעל המדד", many: "{n} הקרנות שעל המדד" })}.`,
   },
 
   /** The title row: the page's title with the index picker inside it, and one line under it about the index chosen. */
@@ -4757,7 +4762,7 @@ export const invest = {
         "tax-fund-dividend-need-place": "חסר איפה החברות במדד. עד שיוזן, המס לא נכלל בקרן הזאת ובשאר הקרנות על המדד.",
         "tax-fund-dividend-need-index": "חסרים איפה החברות במדד ותשואת הדיבידנד שלו. עד שיוזנו, המס לא נכלל בקרן הזאת ובשאר הקרנות על המדד.",
         "tax-fund-dividend-israel": "אין כלל לשיעור המס שישראל מנכה מדיבידנד לקרן זרה.",
-        "tax-fund-dividend-place": "לא ידוע באיזו מדינה החברות במדד.",
+        "tax-fund-dividend-place": "לא ידוע באיזו מדינה החברות במדד, או שהאתר עוד לא קרא את שיעורי המס של המדינה שלהן.",
         "tax-fund-dividend-range": "החישוב לפי הקצה שמשאיר לכם פחות.",
         "tax-fund-dividend-net-reading": "החישוב לפי גרסת הנטו של המדד, בקריאה של האתר.",
         "tax-fund-dividend-tracking": "לא ידוע אם הקרן מחזיקה את המניות.",
@@ -5439,7 +5444,7 @@ export const invest = {
     /** On an index the person added of Israeli companies, for a foreign fund: Israel's rate on a dividend to a foreign fund is not in the rule base (G-44). */
     "tax-fund-dividend-israel": { text: "מס דיבידנד בקרן: לא נכלל", explain: "מהדיבידנדים של המניות שהקרן מחזיקה עשוי להיות מנוכה מס. האתר לא מצא בכללים שקרא את השיעור שישראל מנכה מדיבידנד לקרן זרה, ולכן לא כולל אותו בחישוב. לכן העלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
     /** On an index the person added whose place is another, or not sure: no countries to bound the tax over. */
-    "tax-fund-dividend-place": { text: "מס דיבידנד בקרן: לא נכלל", explain: "מהדיבידנדים של המניות שהקרן מחזיקה עשוי להיות מנוכה מס, בשיעור שתלוי במדינה של כל חברה. האתר לא כולל אותו בחישוב, כי לא ידוע באיזו מדינה החברות במדד. אם הן באזור או במדינה שבעריכת המדד, אפשר לבחור אותם שם. בינתיים העלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
+    "tax-fund-dividend-place": { text: "מס דיבידנד בקרן: לא נכלל", explain: "מהדיבידנדים של המניות שהקרן מחזיקה עשוי להיות מנוכה מס, בשיעור שתלוי במדינה של כל חברה. האתר לא כולל אותו בחישוב, כי לא ידוע באיזו מדינה החברות במדד, או שהן במדינה שהאתר עוד לא קרא את שיעורי המס שלה. אם הן באזור או במדינה שבעריכת המדד, אפשר לבחור אותם שם. בינתיים העלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
     /** An Irish fund whose way of following its index is not known, or that holds only some of the shares: it may hold them. */
     "tax-fund-dividend-tracking": { text: "מס דיבידנד בקרן: לא נכלל", explain: "לא ידוע אם הקרן מחזיקה את מניות המדד עצמן. אם היא מחזיקה אותן, מהדיבידנדים שלהן עשוי להיות מנוכה מס, בשיעור שתלוי במדינה של כל חברה. המס הזה הוא עלות של הקרן, ולא מזוכה בישראל: זו קריאה של האתר. האתר לא כולל אותו בחישוב. לכן העלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
     /** A US fund that pays out its income, on an index the site does not know is only of US companies: it may hold shares of companies elsewhere. */

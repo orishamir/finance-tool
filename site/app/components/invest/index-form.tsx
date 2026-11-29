@@ -5,15 +5,16 @@
 import { useRef, useState } from "react";
 import { assertNever, type ValueObject } from "@finance-tool/schema";
 import { invest as root } from "../../copy";
-import { asksYield, INDEX_REGIONS, indexLacks, ONE_COUNTRIES, typedDividendTax, type IndexFacts, type IndexRegion, type OneCountry } from "../../lib/index-region";
+import { placeCountries } from "@finance-tool/engine";
+import { asksYield, INDEX_REGIONS, indexLacks, ONE_COUNTRIES, typedDividendTax, type BearsNothing, type IndexFacts, type IndexPlace, type IndexRegion, type OneCountry } from "../../lib/index-region";
 import { NAME_MAX } from "../../lib/custom-entries";
-import { addedIndexReach, customIdOf, matchKnownIndex, type AddedReach, type CustomIndex } from "../../lib/invest";
+import { addedIndexReach, bearsNothingIn, customIdOf, matchKnownIndex, type AddedReach, type CustomIndex } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { fmt } from "../../lib/format";
 import { todayLocal } from "../../lib/today";
 import { entered } from "../../lib/value";
 import { isInvalid } from "./editors";
-import { Button, ChoiceChips, HelpMark, NeedBar, NeedList, NumberField, Step, TextField, percentCheck, type NeedItem } from "../kit";
+import { Button, ChoiceChips, HelpMark, MixedName, NeedBar, NeedList, NumberField, Step, TextField, percentCheck, type NeedItem } from "../kit";
 
 const c = root.indexForm;
 
@@ -34,13 +35,19 @@ export function indexPlace(facts: IndexFacts): string | null {
  * The facts the form would save: the place and the yield as given, a yield unchanged keeping the date it was typed on; "one country" only
  * with its country, and the yield only where the place has a rule it feeds (`asksYield`).
  */
-function factsOf(saved: IndexFacts | null, draft: Pick<IndexDraft, "region" | "country" | "yieldPct">, today: string): IndexFacts {
+function factsOf(saved: IndexFacts | null, draft: Pick<IndexDraft, "region" | "country" | "yieldPct">, today: string, bearsNothing: BearsNothing): IndexFacts {
   const { region, country, yieldPct } = draft;
+  const place: IndexPlace | null = region === "country" ? (country ? { region, country } : null) : region ? { region } : null;
   const keptYield = saved?.dividendYield && saved.dividendYield.value === yieldPct ? saved.dividendYield : null;
-  const dividendYield: ValueObject | null = yieldPct === null || !asksYield(region ?? undefined) ? null : (keptYield ?? entered(yieldPct, "pct_per_year", today, root.customEntries.fields.indexYield));
-  const place = region === "country" ? (country ? { region, country } : {}) : region ? { region } : {};
+  const dividendYield: ValueObject | null = yieldPct === null || !asksYield(place ?? {}, bearsNothing) ? null : (keptYield ?? entered(yieldPct, "pct_per_year", today, root.customEntries.fields.indexYield));
   return { ...place, ...(dividendYield ? { dividendYield } : {}) };
 }
+
+/**
+ * Whether a place bears nothing, from the rules once they are there; before, none is read so and the yield is asked, which a place that
+ * bears nothing ignores once they come (`typedDividendTax`).
+ */
+const bearsNothingOf = (data: IndexFormData | null): BearsNothing => (data ? bearsNothingIn(data) : () => false);
 
 /** A fund-country group's line in the reach: one figure, or two ends with why (a region's mix, or one country's open claim). */
 function heldItem(g: AddedReach): NeedItem {
@@ -63,16 +70,36 @@ type Standing = keyof typeof c.status;
 export function reachOf(data: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): { items: NeedItem[]; standing: Standing } {
   const w = c.reach;
   const items: NeedItem[] = [];
-  const lacks = indexLacks(facts);
+  const bearsNothing = bearsNothingIn(data);
+  const lacks = indexLacks(facts, bearsNothing);
   if (lacks === "place" || lacks === "both") items.push({ id: "need-place", text: w.needPlace, state: "fill", note: w.needNote });
   if (lacks === "yield" || lacks === "both") items.push({ id: "need-yield", text: w.needYield, state: "fill", note: w.needNote });
-  const t = typedDividendTax(facts);
+  const t = typedDividendTax(facts, bearsNothing);
   if (t === "israel" || t === "other-place") items.push({ id: "none", text: w.none, state: "left-out", note: w.noneWhy[t === "israel" ? "israel" : "other"] });
-  const groups = addedIndexReach(data, facts) ?? [];
+  // a place whose every rate is 0: no fund on it bears the tax, whatever the yield (TXF-53)
+  if (t === "untaxed" && facts.region !== undefined) items.push({ id: "untaxed", text: w.untaxed(untaxedNames(facts)), state: "done" });
+  const groups = t === "untaxed" ? [] : (addedIndexReach(data, facts) ?? []);
   items.push(...groups.map(heldItem));
   if (t !== "israel" && t !== "other-place") items.push({ id: "us-keeps", text: w.usKeeps, state: "left-out", note: w.usKeepsNote });
-  const standing: Standing = lacks !== null ? "missing" : groups.length === 0 ? "notCounted" : groups.some((g) => g.low !== g.high) ? "range" : "counted";
+  const standing: Standing = lacks !== null ? "missing" : t === "untaxed" ? "counted" : groups.length === 0 ? "notCounted" : groups.some((g) => g.low !== g.high) ? "range" : "counted";
   return { items, standing };
+}
+
+/** The countries of a place that bears nothing, by name. */
+function untaxedNames(place: IndexPlace): string[] {
+  switch (place.region) {
+    case "country":
+      return [c.countries[place.country]];
+    case "us":
+    case "europe":
+    case "world":
+      return placeCountries({ region: place.region }).map((x) => c.countries[x]);
+    case "israel":
+    case "other":
+      throw new Error(`no rule reaches ${place.region}, so it cannot bear nothing`);
+    default:
+      return assertNever(place);
+  }
 }
 
 type FormError = "name-empty" | "name-taken" | "no-country";
@@ -97,7 +124,7 @@ function knownOf(name: string, saved: CustomIndex | null, data: Pick<IndicesBund
  * country" with none chosen, say so; else the index to save. An edit keeps the index's id (it is in the address) and the day it was added.
  */
 export type IndexSave = { kind: "known"; id: string } | { kind: "wrong"; errors: FormError[] } | { kind: "save"; index: CustomIndex };
-export function indexSaveOf(draft: IndexDraft, saved: CustomIndex | null, customs: readonly CustomIndex[], data: Pick<IndicesBundle, "exposures"> | null, today: string): IndexSave {
+export function indexSaveOf(draft: IndexDraft, saved: CustomIndex | null, customs: readonly CustomIndex[], data: IndexFormData | null, today: string): IndexSave {
   const known = knownOf(draft.name, saved, data);
   if (known) return { kind: "known", id: known.id };
   const typed = draft.name.trim();
@@ -106,7 +133,7 @@ export function indexSaveOf(draft: IndexDraft, saved: CustomIndex | null, custom
   const errors: FormError[] = [...(typed ? [] : ["name-empty" as const]), ...(taken ? ["name-taken" as const] : []), ...(draft.region === "country" && !draft.country ? ["no-country" as const] : [])];
   if (errors.length > 0) return { kind: "wrong", errors };
   const base: CustomIndex = saved ? { id: saved.id, name: typed, added: saved.added, ...(saved.currency ? { currency: saved.currency } : {}) } : { id: customIdOf(typed), name: typed, added: today };
-  return { kind: "save", index: { ...base, ...factsOf(saved, draft, today) } };
+  return { kind: "save", index: { ...base, ...factsOf(saved, draft, today, bearsNothingOf(data)) } };
 }
 
 /**
@@ -129,16 +156,17 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
   const [today] = useState(todayLocal);
   const [name, setName] = useState(index?.name ?? "");
   const [region, setRegion] = useState<IndexRegion | null>(index?.region ?? null);
-  const [country, setCountry] = useState<OneCountry | null>(index?.country ?? null);
+  const [country, setCountry] = useState<OneCountry | null>(index?.region === "country" ? index.country : null);
   const [yieldPct, setYieldPct] = useState<number | null>(typeof index?.dividendYield?.value === "number" ? index.dividendYield.value : null);
   const [errors, setErrors] = useState<FormError[]>([]);
   const form = useRef<HTMLDivElement>(null);
 
   const draft: IndexDraft = { name, region, country, yieldPct };
-  const facts = factsOf(index, draft, today);
+  const bearsNothing = bearsNothingOf(data);
+  const facts = factsOf(index, draft, today, bearsNothing);
   const reach = data ? reachOf(data, facts) : null;
   const known = knownOf(name, index, data);
-  const yieldAsked = asksYield(region ?? undefined);
+  const yieldAsked = asksYield(facts, bearsNothing);
 
   const save = (addFund: boolean) => {
     const r = indexSaveOf(draft, index, customs, data, today);
@@ -190,14 +218,20 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
     <div ref={form} className="@container/fund flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <h2 id={headId} className="text-lg font-semibold">
-          {index ? c.titleEdit(index.name) : c.titleNew}
+          {index ? (
+            <>
+              {c.titleEdit} <MixedName>{index.name}</MixedName>
+            </>
+          ) : (
+            c.titleNew
+          )}
         </h2>
         <p className="text-sm text-muted-foreground">{c.sub}</p>
       </div>
       <div className="grid gap-6 border-t border-border pt-4 @4xl/fund:grid-cols-[minmax(0,1fr)_22rem] @4xl/fund:gap-8">
         <div className="flex flex-col gap-4 min-w-0">
           <Step n={1} done={!!name.trim()} title={c.steps.name}>
-            <TextField label={c.name} value={name} onChange={(v) => { setName(v); setErrors([]); }} maxLength={NAME_MAX} dir="auto" hint={!index ? c.nameHint : undefined} error={errors.includes("name-empty") ? c.errors["name-empty"] : errors.includes("name-taken") ? c.errors["name-taken"] : null} />
+            <TextField label={c.name} value={name} onChange={(v) => { setName(v); setErrors([]); }} maxLength={NAME_MAX} dir="auto" autoFocus={!index} hint={!index ? c.nameHint : undefined} error={errors.includes("name-empty") ? c.errors["name-empty"] : errors.includes("name-taken") ? c.errors["name-taken"] : null} />
             {known && (
               <p className="flex flex-wrap items-center gap-x-2 text-sm">
                 {c.known(known.name)}
