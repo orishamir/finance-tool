@@ -1,7 +1,5 @@
 // The study fund's beginner guide (D122): its explanation, its facts, the pages that go deeper and the note on other countries. Every
-// sentence that states a rule carries it (Ruled, D116); every figure is a Num from its rule record, so it follows the data. The two
-// sentences of the fifth paragraph on how a stock track and a government-bond track move have no rule behind them yet: the rule base
-// holds no research on it.
+// sentence that states a rule carries it (Ruled, D116); every figure is a Num from its rule record, so it follows the data.
 import type { BeginnerGuideContent } from "./types";
 import type { SiteValue } from "../../lib/value";
 import { beginnerGuide } from "../../copy";
@@ -35,7 +33,7 @@ export const content: BeginnerGuideContent = {
           קרן השתלמות היא חיסכון שהכסף נכנס אליו לבד, כל חודש: <Ruled id="KH-04">חלק יורד מהשכר שלכם, וחלק המעסיק מוסיף מכיסו</Ruled>. הכסף מושקע בשוק ההון, <Ruled id="KH-18">ברמת הסיכון שאתם בוחרים</Ruled>.
         </p>
         <p>
-          הכסף נשאר בקרן ונצבר. אחרי <N v={lock} /> שנים <Term prefix="מ" id="מועד התשלום הראשון">ההפקדה הראשונה</Term> הוא פנוי, לכל מטרה שתרצו. עד אז הוא ״נעול״: אפשר <Term id="משיכה">למשוך</Term> אותו, <Ruled id="KH-10">אבל אז משלמים מס הכנסה וההטבה נעלמת</Ruled>. ו״פנוי״ לא אומר שחייבים למשוך. מי שמשאיר את הכסף בקרן <Ruled id={["TXH-09", "TXH-18"]}>ממשיך ליהנות מהפטור, גם על הרווחים של השנים הבאות</Ruled>.
+          הכסף נשאר בקרן ונצבר. אחרי <N v={lock} /> שנים <Term prefix="מ" id="מועד התשלום הראשון">ההפקדה הראשונה</Term> הוא פנוי, לכל מטרה שתרצו. עד אז הוא ״נעול״: אפשר <Term id="משיכה">למשוך</Term> אותו, <Ruled id="KH-10">אבל אז משלמים מס הכנסה וההטבה נעלמת</Ruled>. <Ruled id="KH-39">ו״פנוי״ לא אומר שחייבים למשוך</Ruled>. מי שמשאיר את הכסף בקרן <Ruled id={["TXH-09", "TXH-18"]}>ממשיך ליהנות מהפטור, גם על הרווחים של השנים הבאות</Ruled>.
         </p>
         <p>
           מה טוב בה? שני דברים. הראשון הוא הכסף של המעסיק: <Term prefix="כש" id="הפקדות המעסיק">המעסיק מפקיד</Term> <N v={employer} /> מהשכר ואתם <N v={own} />, על כל שקל שלכם הוא מוסיף {perShekel}. השני הוא המס: על רווח מהשקעות משלמים בדרך כלל מס של עד <N v={figure("TXF-02", "rate")} />, ובקרן השתלמות, אחרי <N v={lock} /> שנים, לא משלמים מס על הרווח בכלל.
@@ -44,10 +42,10 @@ export const content: BeginnerGuideContent = {
           קרן השתלמות היא לא השקעה בפני עצמה. היא קובעת את הכללים: את המס ואת <N v={lock} /> השנים. במה הכסף מושקע בפועל, <Ruled id="KH-18">את זה בוחרים אתם</Ruled>. <Ruled id="CAT-18">בכל קרן יש כמה</Ruled> <Term id="מסלול השקעה">מסלולי השקעה</Term>. <Ruled id="KH-20">למשל מסלול שעוקב אחרי</Ruled> <Term id="מדד מניות">מדד מניות</Term> כמו <Term id="S&P 500">S&amp;P 500</Term>, מסלול של <Term id="איגרות חוב ממשלתיות">איגרות חוב ממשלתיות</Term>, או <Term id="מסלול כללי">מסלול כללי</Term> <Ruled id="CAT-23">שמשלב כמה סוגים של השקעות</Ruled>.
         </p>
         <p>
-          המסלולים נבדלים בסיכון. מסלול מניות יכול לעלות הרבה בשנה טובה, וגם לרדת הרבה בשנה רעה. מסלול של איגרות חוב ממשלתיות זז בדרך כלל פחות, לשני הכיוונים. לכן שני אנשים שהפקידו אותו סכום יכולים לסיים עם סכומים שונים.
+          המסלולים נבדלים בסיכון. <Ruled id={["KH-38", "MKT-02"]}>מסלול מניות יכול לעלות הרבה בשנה טובה, וגם לרדת הרבה בשנה רעה. מסלול של איגרות חוב ממשלתיות זז בדרך כלל פחות, לשני הכיוונים</Ruled>. לכן שני אנשים שהפקידו אותו סכום יכולים לסיים עם סכומים שונים.
         </p>
         <p>
-          אין מסלול אחד שנכון לכולם. הבחירה תלויה בכם: <Ruled id="BND-14">מתי תצטרכו את הכסף</Ruled>, וכמה ירידה בדרך תוכלו לראות בלי למשוך. מי שיצטרך את הכסף בקרוב עלול לפגוש ירידה בדיוק כשהוא מושך. למי שרחוק מזה יש זמן לחכות. הבחירה גם לא סופית: <Ruled id={["KH-18", "TXH-17"]}>אפשר לעבור ממסלול למסלול בלי לשלם מס</Ruled>, והכללים של הקרן זהים בכל מסלול. מי שלא בוחר, <Ruled id={["KH-19", "PF-24"]}>מושקע</Ruled> <Term prefix="ב" id="מסלול ברירת מחדל">מסלול ברירת המחדל</Term> של הקרן.
+          אין מסלול אחד שנכון לכולם. הבחירה תלויה בכם: <Ruled id="BND-14">מתי תצטרכו את הכסף</Ruled>, וכמה ירידה בדרך תוכלו לראות בלי למשוך. <Ruled id="MKT-03">מי שיצטרך את הכסף בקרוב עלול לפגוש ירידה בדיוק כשהוא מושך</Ruled>. <Ruled id="MKT-03">למי שרחוק מזה יש יותר זמן: במחקרים, ככל שתקופת ההשקעה ארוכה יותר, הסיכוי לסיים בהפסד קטן יותר, אבל לא נעלם</Ruled>. הבחירה גם לא סופית: <Ruled id={["KH-18", "TXH-17"]}>אפשר לעבור ממסלול למסלול בלי לשלם מס</Ruled>, <Ruled id="KH-40">ובכל מסלול חלים אותו מס ואותן</Ruled> <N v={lock} /> שנים. מי שלא בוחר, <Ruled id={["KH-19", "PF-24"]}>מושקע</Ruled> <Term prefix="ב" id="מסלול ברירת מחדל">מסלול ברירת המחדל</Term> של הקרן.
         </p>
       </>
     );
@@ -85,8 +83,14 @@ export const content: BeginnerGuideContent = {
       },
       {
         id: "loss",
+        // PF-29 states all three: the assets are held apart from the company's (its rule), and the state does not guarantee their value
+        // and market losses are not protected (its conditions)
         lead: <Ruled id="PF-29">ההפסד בהשקעות הוא שלכם.</Ruled>,
-        body: <>המדינה לא ערבה לכסף. הוא מוחזק בנפרד מרכוש החברה.</>,
+        body: (
+          <>
+            <Ruled id="PF-29">המדינה לא ערבה לכסף</Ruled>. <Ruled id="PF-29">הוא מוחזק בנפרד מרכוש החברה</Ruled>.
+          </>
+        ),
       },
       {
         id: "move",
