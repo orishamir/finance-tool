@@ -95,6 +95,7 @@ const PHONE = { ...CONTEXT, viewport: { width: 390, height: 844 }, hasTouch: tru
 const DESK = { ...CONTEXT, viewport: { width: 1440, height: 900 } };
 // the sheets with their opening and closing played: a close request can come while a sheet is still leaving
 const MOVING_PHONE = { ...PHONE, reducedMotion: "no-preference" };
+const MOVING_DESK = { ...DESK, reducedMotion: "no-preference" };
 
 /**
  * Two frames after the browser is idle: what a render started has been drawn. The idle callback is asked for after a frame: headless
@@ -729,52 +730,37 @@ function ruleWordsAt() {
 
 async function nestedCheck(browser, base) {
   const found = [];
-  for (const [options, how] of [[PHONE, "a tap"], [DESK, "a click"], [DESK, "Enter"]]) {
-    const { ctx, page } = await open(browser, base, options);
-    const block = page.locator("[data-nested-marks]");
-    if (!(await block.count())) {
-      await ctx.close();
-      return ["nested: no words of a rule with a term and a figure inside them on the kit page"];
-    }
-    await block.scrollIntoViewIfNeeded();
-    const rule = block.locator(".ruled");
-    const sheet = page.locator("dialog[open]");
-    // which of the marks opened the sheet: the words a rule states and a term say so by aria-expanded, a figure by being neither
-    const opener = async () => {
-      await sheet.first().waitFor({ timeout: 3000 }).catch(() => undefined);
-      if (!(await sheet.count())) return "nothing";
-      if ((await rule.getAttribute("aria-expanded")) === "true") return "the rule's card";
-      if ((await rule.locator(".term").getAttribute("aria-expanded")) === "true") return "the term's sheet";
-      return "the figure's sheet";
-    };
-    const press = async (target) => {
+  // with the sheets' motion played: headless Chrome's page crashed (signal 11) in about one of five glossary term sheets opened on the kit
+  // page at 390 with motion reduced, a term beside the words a rule states as well as one inside them; in none of 30 with it played
+  const presses = [["term", "the term's sheet"], ["figure", "the figure's sheet"], ["words", "the rule's card"]];
+  const inputs = [{ options: MOVING_PHONE, how: "a tap" }, { options: MOVING_DESK, how: "a click" }, { options: MOVING_DESK, how: "Enter" }];
+  for (const { options, how } of inputs)
+    for (const [mark, expected] of presses) {
+      const { ctx, page } = await open(browser, base, options);
+      const rule = page.locator("[data-nested-marks] .ruled");
+      if (!(await rule.count())) {
+        await ctx.close();
+        return ["nested: no words of a rule with a term and a figure inside them on the kit page"];
+      }
+      await rule.scrollIntoViewIfNeeded();
+      const target = mark === "term" ? rule.locator(".term") : mark === "figure" ? rule.locator("button.num") : rule;
       if (how === "Enter") {
         await target.focus();
         await page.keyboard.press("Enter");
+      } else if (mark === "words") {
+        const at = await page.evaluate(ruleWordsAt);
+        if (how === "a tap") await page.touchscreen.tap(at.x, at.y);
+        else await page.mouse.click(at.x, at.y);
       } else if (how === "a tap") await target.tap();
       else await target.click();
-    };
-    const close = async () => {
-      await page.keyboard.press("Escape");
-      await sheet.first().waitFor({ state: "detached", timeout: 3000 }).catch(() => undefined);
-      await page.evaluate(settled, TIMERS_MS);
-    };
-    for (const [target, expected] of [[rule.locator(".term"), "the term's sheet"], [rule.locator("button.num"), "the figure's sheet"]]) {
-      await press(target);
-      const got = await opener();
-      if (got !== expected) found.push(`nested: ${how} on a ${expected === "the term's sheet" ? "glossary term" : "sourced figure"} inside the words a rule states opens ${got}, not ${expected}`);
-      await close();
+      // which of the marks opened the sheet: the words a rule states and a term say so by aria-expanded, a figure by being neither
+      const sheet = page.locator("dialog[open]");
+      await sheet.first().waitFor({ timeout: 3000 }).catch(() => undefined);
+      const got = !(await sheet.count()) ? "nothing" : (await rule.getAttribute("aria-expanded")) === "true" ? "the rule's card" : (await rule.locator(".term").getAttribute("aria-expanded")) === "true" ? "the term's sheet" : "the figure's sheet";
+      const what = { term: "a glossary term inside the words a rule states", figure: "a sourced figure inside the words a rule states", words: "the words a rule states, outside a term and a figure inside them" }[mark];
+      if (got !== expected) found.push(`nested: ${how} on ${what} opens ${got}, not ${expected}`);
+      await ctx.close();
     }
-    if (how === "Enter") await press(rule);
-    else {
-      const at = await page.evaluate(ruleWordsAt);
-      if (how === "a tap") await page.touchscreen.tap(at.x, at.y);
-      else await page.mouse.click(at.x, at.y);
-    }
-    const got = await opener();
-    if (got !== "the rule's card") found.push(`nested: ${how} on the words a rule states, outside a term and a figure inside them, opens ${got}, not the rule's card`);
-    await ctx.close();
-  }
   return found;
 }
 
