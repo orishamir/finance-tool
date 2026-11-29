@@ -149,15 +149,22 @@ export const fileProducts: Record<string, string[]> = {
   "keren-hishtalmut.md": ["keren-hishtalmut"],
   // the study fund's tax rules sit in a file of their own in the rule base, and belong under its chip with the file of the product itself
   "tax-hishtalmut.md": ["keren-hishtalmut"],
-  // so do the investment provident fund's, which its guide leaves to the rules page (D122); the file's child-savings and self-directed
-  // rules come under its chip too, beside their own products' records
-  "tax-gemel-lehashkaa-ira-child.md": ["kupat-gemel-lehashkaa"],
   "pension-and-gemel-lekitzba.md": ["pension-comprehensive", "pension-general", "provident-for-annuity"],
   "brokerage-account.md": ["brokerage-account"],
   "government-bonds-and-makam.md": ["government-bond", "makam"],
   "child-savings.md": ["child-savings-provident", "child-savings-bank"],
   "ira-self-directed.md": ["ira-hishtalmut", "ira-provident"],
 };
+
+/**
+ * Rules under a product's chip one by one, where their file serves several products: the tax file of the investment provident fund, child
+ * savings and the self-directed fund holds the investment provident fund's own tax rules, which its beginner guide leaves to the rules page
+ * (D122), beside the child-savings and self-directed ones, which stay under their products through those products' records. The July 2026
+ * recommendation (TXK-21) is among them: it would end the fund's tax terms above its ceiling.
+ */
+export const ruleIdProducts: Record<string, string[]> = Object.fromEntries(
+  ["TXK-01", "TXK-03", "TXK-04", "TXK-05", "TXK-06", "TXK-07", "TXK-08", "TXK-09", "TXK-12", "TXK-13", "TXK-21", "TXK-26", "TXK-27", "TXK-28", "TXK-30"].map((id) => [id, ["kupat-gemel-lehashkaa"]]),
+);
 
 /** The file whose rules apply to every provident product ("common" product chip). */
 export const commonRulesFile = "provident-family-common.md";
