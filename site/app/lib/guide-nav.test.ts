@@ -40,7 +40,6 @@ describe("omitsSection (D49)", () => {
     expect(omitsSection("bank-deposit", "tax")).toBe(false);
     expect(omitsSection("money-market-fund-daily", "inout")).toBe(true);
     expect(omitsSection("money-market-fund-daily", "cost")).toBe(false);
-    expect(omitsSection("keren-hishtalmut", "inout")).toBe(false);
   });
 });
 

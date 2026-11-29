@@ -3,7 +3,8 @@
 import { z } from "zod";
 import { textFragment } from "../value.ts";
 
-export const sourceKind = z.enum(["law", "regulation", "circular", "regulator_page", "official_pdf", "exchange_rules", "institution_doc", "article", "dataset", "form", "other"]);
+/** What a cited document is. `study`: a published study, the kind of a source of strength `research` (data-schema §1). */
+export const sourceKind = z.enum(["law", "regulation", "circular", "regulator_page", "official_pdf", "exchange_rules", "institution_doc", "study", "article", "dataset", "form", "other"]);
 
 /** One row of `publishers.json`, keyed by host without "www.". */
 export const publisherRow = z.strictObject({

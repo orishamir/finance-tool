@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { GlanceItem, RuleRowItem } from "../../components/guide/sections";
 import type { SiteValue } from "../../lib/value";
 import type { BreakTerms } from "../../lib/guide-signature";
+import type { KeyFact } from "../../components/kit";
 
 export interface ContentProps {
   /** A figure of a rule record shipped with the page, or null when the page does not hold it. */
@@ -36,7 +37,60 @@ export interface AbroadWords {
   countries: Partial<Record<string, AbroadCountryWords>>;
 }
 
+/**
+ * What a beginner guide's words read: a figure of a rule record shipped with the page, always there, since a figure the records do not
+ * hold fails the build (a beginner guide has no line that stands in for a missing figure).
+ */
+interface BeginnerContentProps {
+  figure: (ruleId: string, name: string) => SiteValue;
+}
+
+/** What a beginner guide's facts read beyond the rule figures: what members paid on average, by track (F-64), where it was collected. */
+interface BeginnerProps extends BeginnerContentProps {
+  reportedFee: { low: SiteValue; high: SiteValue } | null;
+}
+
+/** A page deeper than the guide that one of its cards opens (D122): the product's tracks, the companies, the fee page, its rules. */
+export type DeeperPage = "tracks" | "companies" | "fees" | "rules";
+
+/** One card under "רוצים להעמיק?": the page it opens, its name and one line of what it holds. */
+interface DeeperCard {
+  to: DeeperPage;
+  title: string;
+  line: string;
+}
+
+/**
+ * The "הידעת?" section at the end of a beginner guide: facts that are good to know beside the guide's subject, not part of it. Today it
+ * holds the note on other countries (D114).
+ */
+interface DidYouKnowWords {
+  abroad?: AbroadWords;
+}
+
+/**
+ * A guide that explains one thing to a beginner (D122): what it is, in short paragraphs, beside its one chart (the guide's visual); then
+ * the few facts that matter most, each with its rule; then the pages that go deeper and the related guides; then "הידעת?".
+ */
+export interface BeginnerGuideContent {
+  kind: "beginner";
+  /** The heading that names this guide's subject (copy `beginnerGuide`); the chart's is its card's question. */
+  titles: { explain: string };
+  /** The explanation, as paragraphs. The words that state a rule carry it (`Ruled`, D116); every figure is a `Num`. */
+  explain: (p: BeginnerContentProps) => ReactNode;
+  /** The facts under "מה חשוב לדעת", in order. */
+  facts: (p: BeginnerProps) => KeyFact[];
+  /** The cards under "רוצים להעמיק?", in order; a card whose page the product does not have is left out. */
+  deeper: readonly DeeperCard[];
+  /** The guides under "כדאי להכיר גם". */
+  relatedIds: string[];
+  didYouKnow?: DidYouKnowWords;
+  /** Glossary terms the prose and the chart open with <Term>, so their cards ship with the page. */
+  termIds: string[];
+}
+
 export interface GuideContent {
+  kind?: "product";
   what: (p: ContentProps) => ReactNode;
   /** Left out where the guide has no such section (lib/guide-nav.ts). */
   who?: (p: ContentProps) => ReactNode;

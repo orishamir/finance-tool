@@ -236,6 +236,26 @@ describe("extract-sources: fixture Source lines", () => {
     expect(r.sources[0]).toMatchObject({ kind: "official_pdf", page: 8 });
   });
 
+  it("a study is read as research, of kind study, before an official body's view of the same claim; its level of evidence writes no standing", () => {
+    const line =
+      "[Guide](https://www.new.isa.gov.il/a/guide.pdf#page=10), p.10 · checked 2026-11-29 · primary (the ISA's view); [Jordà et al., NBER Working Paper 24112](https://www.nber.org/papers/w24112.pdf#page=15), p.15, Table II · checked 2026-11-29 · research (a long record across 16 countries; library copy d03b0690a82dc3cd)";
+    const r = extractFromLine(line, ctx({ ruleStrength: "research" }));
+    expect(r.sources.map((s) => [new URL(s.url).host, s.strength, s.kind])).toEqual([
+      ["www.nber.org", "research", "study"],
+      ["www.new.isa.gov.il", "primary", "official_pdf"],
+    ]);
+    expect(r.sources[0]?.standing).toBeUndefined();
+    expect(r.unknownStrengths).toEqual([]);
+  });
+
+  it("a word in a strength's place that is not a strength is listed, so the run fails, never read as another strength", () => {
+    const line = "[Paper](https://example.org/p.pdf), p.3 · checked 2026-11-29 · reserch (a long record)";
+    expect(extractFromLine(line, ctx()).unknownStrengths).toEqual(["reserch"]);
+    // a phrase that opens there is no strength word, and a known word is never listed
+    expect(extractFromLine("[A](https://www.gov.il/a.pdf) · checked 2026-10-31 · the other sources checked 2026-10-22", ctx()).unknownStrengths).toEqual([]);
+    expect(extractFromLine("[A](https://www.gov.il/a.pdf) · checked 2026-10-31 · primary.", ctx()).unknownStrengths).toEqual([]);
+  });
+
   it("a copy of an official text is a lead, never a source: Wikisource, Nevo, a copy folder, a third-party host called a copy", () => {
     const at = (url: string, word = "primary") => extractFromLine(`[Law](${url}), s.3 · checked 2026-10-22 · ${word}`, ctx());
     for (const url of ["https://he.wikisource.org/wiki/x", "https://www.nevo.co.il/law_html/law01/255_001.htm", "https://www.btl.gov.il/Laws1/00_0103_000000.pdf"]) {
@@ -480,6 +500,27 @@ describe("extract-sources: see_also", () => {
     expect(skipped).toEqual(["see_also: F-999 is no method entry of docs/method.md", "see_also: TXS OQ99 is no question of the rule base"]);
   });
 
+  it("given the block's prefix, reads an open question written in words, its own file's or another's", () => {
+    const prefixOf = new Map([["keren-hishtalmut.md", "KH"], ["tracks-catalogue-and-decoder.md", "CAT"]]);
+    const asked = new Set(["KH OQ14", "CAT OQ3"]);
+    const lines = ["no official consolidated text of s.23 was read (open question 14); TXS OQ26", "no source read defines it (CAT-07, `tracks-catalogue-and-decoder.md` open question 3); domain question 5"];
+    expect(seeAlsoFrom(lines, formulas, new Set([...questions, ...asked]), [], { own: "KH", prefixOf })).toEqual([
+      { kind: "question", id: "KH OQ14" },
+      { kind: "question", id: "TXS OQ26" },
+      { kind: "question", id: "CAT OQ3" },
+    ]);
+    // without the prefix, only the coded form is read
+    expect(seeAlsoFrom(lines, formulas, new Set([...questions, ...asked]))).toEqual([{ kind: "question", id: "TXS OQ26" }]);
+  });
+
+  it("the records whose blocks name their open questions in words carry them", () => {
+    const seeAlso = (id: string) => (JSON.parse(readFileSync(`${root}data/rules/${id}.json`, "utf8")) as { see_also?: { id: string }[] }).see_also?.map((s) => s.id);
+    // KH-39 "(open question 14)"; MKT-02 "(open question 51)" and "(open question 52)"; KH-38 "`tracks-catalogue-and-decoder.md` open question 3"
+    expect(seeAlso("kh-39")).toEqual(["KH OQ14"]);
+    expect(seeAlso("mkt-02")).toEqual(["ETF OQ51", "ETF OQ52"]);
+    expect(seeAlso("kh-38")).toEqual(["CAT OQ3"]);
+  });
+
   it("reads the Conditions line with its continuation lines", () => {
     expect(conditionsLineOf("- Rule: x\n- Conditions / exceptions: first part\n  second part (F-04)\n- Source: y")).toBe("first part second part (F-04)");
   });
@@ -547,6 +588,19 @@ describe("extract-sources: the real records", () => {
       expect(res.unmapped, r.id).toEqual([]);
     }
   }, 30000);
+
+  it("a document the library filed as a PDF opens each passage at its own page, though its address does not end in .pdf", () => {
+    const repository = "https://repository.arizona.edu/bitstreams/4c1f4410-bdc1-4bed-ab80-ba1906793669/download";
+    expect(pageInUrl(`${repository}#page=39`)).toBe(39);
+    expect(firstPage("p.20", `${repository}#page=39`)).toBe(20);
+    // MKT-03's Source line cites the manuscript at p.39, p.20, p.2 and p.34 through one link written with #page=39
+    const block = need(base.blocks?.get("MKT-03"), "the block of MKT-03");
+    const res = extractFromLine(sourceLineOf(block.body) ?? "", { ruleId: "MKT-03", ruleStrength: "research", ruleChecked: "2026-11-29", defs: block.defs, knownIds: known });
+    const opened = res.sources.filter((s) => s.url.startsWith(repository)).map((s) => [s.url.slice(repository.length), s.page]);
+    expect(opened).toEqual([["#page=39", 39], ["#page=20", 20], ["#page=2", 2], ["#page=34", 34]]);
+    const written = JSON.parse(readFileSync(`${rulesDir}/mkt-03.json`, "utf8")) as { sources: { url: string; page?: number }[] };
+    expect(written.sources.filter((s) => s.url.startsWith(repository)).map((s) => [s.url.slice(repository.length), s.page])).toEqual(opened);
+  });
 
   it("every rule that has a record yields at least one source", () => {
     for (const r of records) {

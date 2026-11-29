@@ -1,6 +1,6 @@
 // Reads the IDs the validator cross-checks against: rule and open-question IDs from il-finance,
-// formula IDs from docs/method.md. Only headings and numbering are read; rules are not interpreted.
-import { readdirSync, readFileSync } from "node:fs";
+// formula IDs from docs/method.md, and the PDFs the document library filed. Only headings and numbering are read; rules are not interpreted.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** One `### <ID>` block of a rule base file, plus the file's `[ref]: url` definitions (data-schema §3.1 `sources`). */
@@ -79,14 +79,19 @@ export function questionCodesIn(text: string): string[] {
  * landscape report's numbering, not the base's.
  */
 export function questionWordsIn(text: string, ownPrefix: string, prefixOf: Map<string, string>): string[] {
+  return questionWordsAt(text, ownPrefix, prefixOf).map((q) => q.id);
+}
+
+/** `questionWordsIn`, each code with where its words start in the text. */
+export function questionWordsAt(text: string, ownPrefix: string, prefixOf: Map<string, string>): { at: number; id: string }[] {
   const prefixes = new Set(prefixOf.values());
-  const out: string[] = [];
+  const out: { at: number; id: string }[] = [];
   const re = /(?:`([a-z0-9-]+\.md)`\s+|\b([A-Z][A-Z0-9]{1,4}) )?(?<!domain |domain-landscape |report )\b[Oo]pen questions? (\d{1,3})\b(?!-)((?:(?:, | and |, and | or )\d{1,3}\b(?!-))*)(?: of `([a-z0-9-]+\.md)`)?/g;
   for (const m of text.matchAll(re)) {
     const named = m[5] ?? m[1];
     const prefix = named ? prefixOf.get(named) : m[2] && prefixes.has(m[2]) ? m[2] : ownPrefix;
     if (!prefix) continue;
-    for (const n of `${m[3]}${m[4]}`.matchAll(/\d+/g)) out.push(`${prefix} OQ${n[0]}`);
+    for (const n of `${m[3]}${m[4]}`.matchAll(/\d+/g)) out.push({ at: m.index, id: `${prefix} OQ${n[0]}` });
   }
   return out;
 }
@@ -143,4 +148,18 @@ export function urlInBlock(url: string, block: RuleBlock): boolean {
   if (!m) return false;
   const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`${escape(url.slice(0, m.index))}#page=\\d+${escape(url.slice(m.index + m[0].length))}`).test(text);
+}
+
+/** The page count of every filed PDF by its address, from the library's index; a document's newest row wins. */
+export function readFilePages(indexPath: string): Map<string, number> {
+  const pages = new Map<string, number>();
+  if (!existsSync(indexPath)) return pages;
+  for (const line of readFileSync(indexPath, "utf8").split("\n")) {
+    if (!line.trim()) continue;
+    const d = JSON.parse(line) as { url?: string; ext?: string; pages?: number; superseded_by?: string };
+    if (!d.url || d.ext !== ".pdf" || !d.pages) continue;
+    const key = d.url.replace(/#.*$/, "");
+    if (!d.superseded_by || !pages.has(key)) pages.set(key, d.pages);
+  }
+  return pages;
 }

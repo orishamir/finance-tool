@@ -133,5 +133,11 @@
       "checked": "2026-10-25",
       "qualifier": "(TASE's market-data page; read in Chrome; for its description and identifiers)"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ27"
+    }
   ]
 }

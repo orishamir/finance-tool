@@ -11,7 +11,7 @@ import type { SiteValue } from "../lib/value";
 import { ProvenanceProvider } from "./provenance";
 import { RuleCard, SourceBlock, ValueSheet } from "./provenance-sheets";
 
-const src = (strength: "primary" | "institution" | "secondary", url: string) => ({ url, title: `מסמך ${strength}`, publisher: "x", strength, checked: "2026-10-25" });
+const src = (strength: "primary" | "research" | "institution" | "secondary", url: string) => ({ url, title: `מסמך ${strength}`, publisher: "x", strength, checked: "2026-10-25" });
 const sources = [src("institution", "https://example.org/own.pdf"), src("secondary", "https://example.org/press")];
 const render = (el: ReturnType<typeof createElement>, data: object = { rules: {}, terms: {}, dimensions: {}, today: "2026-10-26" }) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: el } as never)));
 const weak = sourceBlock.weak;
@@ -25,6 +25,19 @@ describe("the source lines of a company's own term", () => {
   it("without own, every weak label shows", () => {
     const html = render(createElement(SourceBlock, { source: sources, today: "2026-10-26", inline: true }));
     for (const s of ["institution", "secondary"]) expect(html).toContain(weak[s]);
+  });
+  it("a study's source line says it is research, and the law's says nothing", () => {
+    const html = render(createElement(SourceBlock, { source: [src("research", "https://example.org/study.pdf"), src("primary", "https://www.gov.il/law.pdf")], today: "2026-10-26", inline: true }));
+    expect(html.split(weak.research ?? "").length - 1).toBe(1);
+    expect(html).not.toContain(weak.secondary);
+  });
+  it("MKT-02's card, the first rule on a study, labels the study's lines research", () => {
+    const root = new URL("../../../", import.meta.url);
+    const mkt02 = JSON.parse(readFileSync(new URL("data/rules/mkt-02.json", root), "utf8")) as RuleRecord;
+    const data = { rules: { "MKT-02": mkt02 }, terms: {}, dimensions: {}, today: "2026-11-29", ownDocs: {} };
+    const html = render(createElement(RuleCard, { id: "MKT-02", data, inline: true }), data);
+    expect(html).toContain(weak.research);
+    expect(html).not.toContain(weak.secondary);
   });
   it("IRA-28's card (a regulator's announcement about a company) names no company document", () => {
     const root = new URL("../../../", import.meta.url);

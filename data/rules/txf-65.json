@@ -132,17 +132,19 @@
       "strength": "institution",
       "locator": "p.91",
       "locator_he": "עמוד 91",
+      "page": 91,
       "checked": "2026-11-29",
       "qualifier": "(library 5c46b9adb3a08824)"
     },
     {
-      "url": "https://etf.dws.com/download/asset/97f28cea-2f24-445d-b135-f9c31a5f884d#page=91",
+      "url": "https://etf.dws.com/download/asset/97f28cea-2f24-445d-b135-f9c31a5f884d#page=115",
       "title": "Xtrackers, prospectus 21 July 2026",
       "publisher": "etf.dws.com",
       "kind": "institution_doc",
       "strength": "institution",
       "locator": "p.115",
       "locator_he": "עמוד 115",
+      "page": 115,
       "checked": "2026-11-29",
       "qualifier": "(library 5c46b9adb3a08824)"
     },
@@ -154,6 +156,7 @@
       "strength": "institution",
       "locator": "p.1301",
       "locator_he": "עמוד 1301",
+      "page": 1301,
       "quote": "they have listed at least one share class",
       "checked": "2026-11-29",
       "qualifier": "(library 35ca0665f982906c)"

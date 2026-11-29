@@ -250,5 +250,11 @@
       "checked": "2026-10-25",
       "qualifier": "(exchange rules, ISA-approved)"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ21"
+    }
   ]
 }

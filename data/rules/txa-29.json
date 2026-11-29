@@ -133,5 +133,11 @@
   ],
   "derived_from": [
     "TXA-28"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TXA OQ17"
+    }
   ]
 }

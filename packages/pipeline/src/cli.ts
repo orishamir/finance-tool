@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { israelToday } from "@finance-tool/schema";
@@ -7,7 +7,7 @@ import { refreshCma } from "./adapters/cma.ts";
 import { refreshEcbFx, refreshEcbMonthEnd } from "./adapters/ecb-fx.ts";
 import { refreshMofChildSavings } from "./adapters/mof-child-savings.ts";
 import type { SourceReport } from "./adapters/series-common.ts";
-import { readFormulaIds, readQuestionPrefixes, readRuleBaseIds } from "./references.ts";
+import { readFilePages, readFormulaIds, readQuestionPrefixes, readRuleBaseIds } from "./references.ts";
 import { validateData } from "./validate.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -96,18 +96,4 @@ if (command === "validate") {
 } else {
   console.error(`usage: cli.ts validate | ${USAGE.replace("usage: cli.ts ", "")}`);
   process.exit(2);
-}
-
-/** The page count of every filed PDF by its address, from the library's index; a document's newest row wins. */
-function readFilePages(indexPath: string): Map<string, number> {
-  const pages = new Map<string, number>();
-  if (!existsSync(indexPath)) return pages;
-  for (const line of readFileSync(indexPath, "utf8").split("\n")) {
-    if (!line.trim()) continue;
-    const d = JSON.parse(line) as { url?: string; ext?: string; pages?: number; superseded_by?: string };
-    if (!d.url || d.ext !== ".pdf" || !d.pages) continue;
-    const key = d.url.replace(/#.*$/, "");
-    if (!d.superseded_by || !pages.has(key)) pages.set(key, d.pages);
-  }
-  return pages;
 }

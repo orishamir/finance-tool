@@ -356,6 +356,7 @@
                     "type": "string",
                     "enum": [
                       "primary",
+                      "research",
                       "institution",
                       "secondary",
                       "open",
@@ -710,6 +711,7 @@
                         "type": "string",
                         "enum": [
                           "primary",
+                          "research",
                           "institution",
                           "secondary",
                           "open",
@@ -1069,6 +1071,7 @@
                         "type": "string",
                         "enum": [
                           "primary",
+                          "research",
                           "institution",
                           "secondary",
                           "open",
@@ -1426,6 +1429,7 @@
                     "type": "string",
                     "enum": [
                       "primary",
+                      "research",
                       "institution",
                       "secondary",
                       "open",
@@ -1781,6 +1785,7 @@
                         "type": "string",
                         "enum": [
                           "primary",
+                          "research",
                           "institution",
                           "secondary",
                           "open",
@@ -2133,6 +2138,7 @@
                         "type": "string",
                         "enum": [
                           "primary",
+                          "research",
                           "institution",
                           "secondary",
                           "open",
@@ -2494,6 +2500,7 @@
                         "type": "string",
                         "enum": [
                           "primary",
+                          "research",
                           "institution",
                           "secondary",
                           "open",
@@ -2966,6 +2973,7 @@
                     "type": "string",
                     "enum": [
                       "primary",
+                      "research",
                       "institution",
                       "secondary",
                       "open",
@@ -3318,6 +3326,7 @@
                     "type": "string",
                     "enum": [
                       "primary",
+                      "research",
                       "institution",
                       "secondary",
                       "open",
@@ -3738,6 +3747,7 @@
                 "type": "string",
                 "enum": [
                   "primary",
+                  "research",
                   "institution",
                   "secondary",
                   "open",
@@ -3879,6 +3889,7 @@
                     "type": "string",
                     "enum": [
                       "primary",
+                      "research",
                       "institution",
                       "secondary",
                       "open",
@@ -4239,6 +4250,7 @@
                               "type": "string",
                               "enum": [
                                 "primary",
+                                "research",
                                 "institution",
                                 "secondary",
                                 "open",
@@ -4607,6 +4619,7 @@
                           "type": "string",
                           "enum": [
                             "primary",
+                            "research",
                             "institution",
                             "secondary",
                             "open",
@@ -4962,6 +4975,7 @@
                           "type": "string",
                           "enum": [
                             "primary",
+                            "research",
                             "institution",
                             "secondary",
                             "open",
@@ -5314,6 +5328,7 @@
                           "type": "string",
                           "enum": [
                             "primary",
+                            "research",
                             "institution",
                             "secondary",
                             "open",
@@ -5921,6 +5936,7 @@
                     "type": "string",
                     "enum": [
                       "primary",
+                      "research",
                       "institution",
                       "secondary",
                       "open",
@@ -6288,6 +6304,7 @@
                       "type": "string",
                       "enum": [
                         "primary",
+                        "research",
                         "institution",
                         "secondary",
                         "open",
@@ -6654,6 +6671,7 @@
                   "type": "string",
                   "enum": [
                     "primary",
+                    "research",
                     "institution",
                     "secondary",
                     "open",
@@ -8065,6 +8083,7 @@
                         "type": "string",
                         "enum": [
                           "primary",
+                          "research",
                           "institution",
                           "secondary",
                           "open",

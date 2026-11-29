@@ -335,6 +335,7 @@
       "strength": "institution",
       "locator": "p.2",
       "locator_he": "עמוד 2",
+      "page": 2,
       "checked": "2026-11-28",
       "qualifier": "(library f69623d967c6b7e4)"
     },
@@ -347,6 +348,7 @@
       "strength": "institution",
       "locator": "p.2",
       "locator_he": "עמוד 2",
+      "page": 2,
       "checked": "2026-11-28",
       "qualifier": "(library 41bd19e0f417f2d6)"
     },

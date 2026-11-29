@@ -35,5 +35,15 @@
       "page": 1,
       "checked": "2026-10-22"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "FXD OQ3"
+    },
+    {
+      "kind": "question",
+      "id": "FXD OQ10"
+    }
   ]
 }

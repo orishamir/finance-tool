@@ -51,6 +51,7 @@
       "strength": "primary",
       "locator": "file p.3, ss.3.1.1.3, 3.1.1.4, 3.1.2",
       "locator_he": "עמוד הקובץ 3, סעיפים 3.1.1.3, 3.1.1.4, 3.1.2",
+      "page": 3,
       "quote": "ותמוסה בהתאם להוראות הפקודה",
       "checked": "2026-10-31",
       "qualifier": "(a published ruling on a US REIT; analogy only here)",
@@ -342,6 +343,14 @@
     }
   ],
   "see_also": [
+    {
+      "kind": "question",
+      "id": "TXF OQ1"
+    },
+    {
+      "kind": "question",
+      "id": "TXF OQ10"
+    },
     {
       "kind": "method",
       "id": "F-65"

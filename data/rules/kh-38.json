@@ -1,0 +1,102 @@
+{
+  "id": "KH-38",
+  "title": "The CMA's five-year standard deviation: every study-fund stock track above every government-bond track (period 202610)",
+  "title_he": "סטיית התקן ל־5 שנים במסלולי קרן השתלמות: כל מסלולי המניות מעל כל מסלולי איגרות החוב הממשלתיות",
+  "text_he": "רשות שוק ההון מפרסמת לכל מסלול את סטיית התקן של התשואה על פני 5 שנים רצופות, מדד לכמה התשואה השתנתה. בנתונים של {KH-38:period}, בכל {KH-38:stock_tracks} מסלולי המניות של קרנות ההשתלמות שיש להם נתון כזה, סטיית התקן גבוהה בערך פי שלושה עד פי חמישה וחצי מבכל {KH-38:bond_tracks} מסלולי איגרות החוב הממשלתיות. מסלול צעיר מ־5 שנים לא מדווח עליה, ולכן ההשוואה כוללת רק את המסלולים הוותיקים. זה תיעוד של 5 שנים בלבד, לא כלל על איך המסלולים יזוזו.",
+  "figure_names_he": {
+    "stock_tracks": "מסלולי המניות שמדווחים על סטיית התקן",
+    "bond_tracks": "מסלולי איגרות החוב הממשלתיות שמדווחים על סטיית התקן",
+    "period": "תקופת הדיווח של הנתונים"
+  },
+  "strength": "primary",
+  "dimensions": [],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-05-29",
+  "figures": {
+    "stock_tracks": {
+      "value": 17,
+      "unit": "count",
+      "source": {
+        "url": "https://data.gov.il/api/3/action/datastore_search?resource_id=a30dcbea-a1d2-482c-ae29-8f781f5025fb&filters={\"REPORT_PERIOD\":202610,\"FUND_CLASSIFICATION\":\"קרנות%20השתלמות\",\"TARGET_POPULATION\":\"כלל%20האוכלוסיה\"}&fields=FUND_ID,FUND_NAME,MANAGING_CORPORATION,SPECIALIZATION,SUB_SPECIALIZATION,STANDARD_DEVIATION,INCEPTION_DATE&limit=500",
+        "title": "Gemel-Net datastore: general-public study-fund tracks, period 202610, with the 5-year standard deviation",
+        "publisher": "Capital Market Authority",
+        "strength": "primary"
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "KH-38"
+      ],
+      "state": "sourced",
+      "notes": "Study-fund stock tracks open to the general public that report STANDARD_DEVIATION in period 202610 (11 מניות, 1 מניות סחיר, 5 עוקב מדד s&p 500); their figures run 9.78 to 11.94, as printed."
+    },
+    "bond_tracks": {
+      "value": 6,
+      "unit": "count",
+      "source": {
+        "url": "https://data.gov.il/api/3/action/datastore_search?resource_id=a30dcbea-a1d2-482c-ae29-8f781f5025fb&filters={\"REPORT_PERIOD\":202610,\"FUND_CLASSIFICATION\":\"קרנות%20השתלמות\",\"TARGET_POPULATION\":\"כלל%20האוכלוסיה\"}&fields=FUND_ID,FUND_NAME,MANAGING_CORPORATION,SPECIALIZATION,SUB_SPECIALIZATION,STANDARD_DEVIATION,INCEPTION_DATE&limit=500",
+        "title": "Gemel-Net datastore: general-public study-fund tracks, period 202610, with the 5-year standard deviation",
+        "publisher": "Capital Market Authority",
+        "strength": "primary"
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "KH-38"
+      ],
+      "state": "sourced",
+      "notes": "Study-fund government-bond tracks (אג\"ח ממשלות) open to the general public in period 202610, all of which report STANDARD_DEVIATION; their figures run 2.18 to 3.41, as printed."
+    },
+    "period": {
+      "value": "2026-10",
+      "unit": "text",
+      "source": {
+        "url": "https://data.gov.il/api/3/action/datastore_search?resource_id=a30dcbea-a1d2-482c-ae29-8f781f5025fb&filters={\"REPORT_PERIOD\":202610,\"FUND_CLASSIFICATION\":\"קרנות%20השתלמות\",\"TARGET_POPULATION\":\"כלל%20האוכלוסיה\"}&fields=FUND_ID,FUND_NAME,MANAGING_CORPORATION,SPECIALIZATION,SUB_SPECIALIZATION,STANDARD_DEVIATION,INCEPTION_DATE&limit=500",
+        "title": "Gemel-Net datastore: general-public study-fund tracks, period 202610, with the 5-year standard deviation",
+        "publisher": "Capital Market Authority",
+        "strength": "primary"
+      },
+      "checked": "2026-11-29",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "KH-38"
+      ],
+      "state": "sourced",
+      "notes": "The Gemel-Net REPORT_PERIOD the figures are read from, 202610."
+    }
+  },
+  "il_finance_file": "keren-hishtalmut.md",
+  "checked": "2026-11-29",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://data.gov.il/api/3/action/datastore_search?resource_id=a30dcbea-a1d2-482c-ae29-8f781f5025fb&filters={\"REPORT_PERIOD\":202610,\"FUND_CLASSIFICATION\":\"קרנות%20השתלמות\",\"TARGET_POPULATION\":\"כלל%20האוכלוסיה\"}&fields=FUND_ID,FUND_NAME,MANAGING_CORPORATION,SPECIALIZATION,SUB_SPECIALIZATION,STANDARD_DEVIATION,INCEPTION_DATE&limit=500",
+      "title": "Gemel-Net datastore: general-public study-fund tracks, period 202610, with the 5-year standard deviation",
+      "publisher": "Capital Market Authority",
+      "publisher_he": "רשות שוק ההון, ביטוח וחיסכון",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-29"
+    }
+  ],
+  "derived_from": [
+    "CAT-07",
+    "MKT-02",
+    "MKT-03"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "CAT OQ3"
+    }
+  ]
+}

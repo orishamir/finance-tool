@@ -38,6 +38,7 @@
       "strength": "primary",
       "locator": "p.24, question 246",
       "locator_he": "עמוד 24, שאלה 246",
+      "page": 24,
       "checked": "2026-11-06"
     },
     {
@@ -87,5 +88,11 @@
     "TXK-08",
     "TXK-09",
     "TXK-23"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TXK OQ1"
+    }
   ]
 }

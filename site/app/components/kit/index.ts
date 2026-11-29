@@ -25,7 +25,7 @@ export { DiffBar, DiffFigure, DiffHead, DiffRow, GreyLine, barShare, type DiffRo
 export { LeftOutFold, LeftOutLine } from "./left-out";
 export { InputSlot, Sentence, Tpl, fill } from "./sentence";
 export { FigureLines, KeyValue, KeyValueList, Stat, StatRow, StatTile, type KeyValueItem } from "./stat";
-export { DotLine, DoubtNote, GapNote, NoteList, PrintedQuotes, PrintedText, ProseList, SharedFacts, SourceLine } from "./notes";
+export { DotLine, DoubtNote, FactList, GapNote, NoteList, PrintedQuotes, PrintedText, ProseList, SharedFacts, SourceLine, type KeyFact } from "./notes";
 export { CheckField, FieldGroup, AskField, InlineSelect, SearchField, TextField, NumberField, PercentField, RangeField, SelectField, aboveZeroCheck, ageCheck, amountCheck, fieldRules, nonNegativeCheck, percentCheck, readFieldText, yearsCheck, startText, type FieldProps, type FieldRules, type FieldText, type RangeFieldProps } from "./fields";
 export { GainBars, LaneLabel, Marker, MarkerMark, useBox, useWidth, type GainBar, type MarkerProps } from "./marker";
 export { AxisLabels, ChartLegend, ChartReadout, ChartTable, FixedTable, Swatch, niceYearTicks, scrollCueStyle, yearTicksIn, type LegendItem, type ReadoutRow, type SwatchShape, type TableColumn, type TableRowData } from "./chart-parts";
@@ -70,7 +70,7 @@ export { TabStrip, panelId, tabId, tabKeys, type StripTab } from "./tab-strip";
 export { PanelHead, TabCards, type TabCard } from "./tab-cards";
 export { ChooseRow, GoRow, GroupHead, ListRow, OpenRow, RowGroup, RowList } from "./list-row";
 export { SideNav, SidePage, type SideNavGroup, type SideNavItem } from "./side-nav";
-export { GoLink, TextLink } from "./go-link";
+export { GoLink, LinkCards, TextLink, type LinkCardItem } from "./go-link";
 export { MeterBar } from "./meter-bar";
 export { PeriodBars, type PeriodBar } from "./period-bars";
 export { EmptyFigure, FigureField, MonthField, monthText, parseMonth, type Settled } from "./figure-field";

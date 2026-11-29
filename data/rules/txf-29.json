@@ -249,5 +249,23 @@
       "quote": "לרבות הכנסה ממכירת נייר ערך זר",
       "checked": "2026-10-31"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TXF OQ10"
+    },
+    {
+      "kind": "question",
+      "id": "TXF OQ20"
+    },
+    {
+      "kind": "question",
+      "id": "TXF OQ18"
+    },
+    {
+      "kind": "question",
+      "id": "TXF OQ15"
+    }
   ]
 }

@@ -873,6 +873,7 @@ in the kit fits is added to the kit.
 - `Button`, `LinkButton`: `Button` for an action (`primary` once per screen), `LinkButton` for a place to go; an action inside a sentence
   is `Button variant="inline"`, never a `<button>` painted as a link by hand (a ratchet).
 - `GoLink`: a link within the site that sends the reader on at the end of a part.
+- `LinkCards`: the pages that go deeper than a guide (its tracks, companies, fees and rules), each a card that is wholly the link.
 - `TextLink`: every other link to a page of the site; never a `<Link>` painted `text-link` by hand (a ratchet).
 - `DocLink`: every link out of the site, to a document's cited place (give it `source`) or another site's page; never a hand-written
   `target="_blank"` (a ratchet).
@@ -936,6 +937,7 @@ in the kit fits is added to the kit.
 - `Stat`, `StatRow`, `StatTile`: a figure with its name above and a note under it, two to four side by side; one large figure in its own
   frame.
 - `ProseList`: points inside a guide's body text, after a sentence that leads into them.
+- `FactList`: the few facts a beginner guide holds (D122), each a bold first sentence and one or two plain ones.
 - `NoteList`: the notes under a visual, one point each; never one long sentence.
 - `DidYouKnow`: "הידעת?", short sourced facts from P-09 `facts`, where the data check holds each sentence to one general rule with a
   primary source and no typed digit.

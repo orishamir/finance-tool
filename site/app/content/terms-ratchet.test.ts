@@ -455,12 +455,15 @@ const usesOf = (src: string, rowOf: ReadonlyMap<string, string>, otherSense: rea
     if (s.includes(sp)) s = s.replace(named(sp), (m, at: number) => (uses.push({ at, row: rowOf.get(sp)!, marked: false }), " ".repeat(m.length)));
   return uses.map((u) => ({ ...u, rank: rank(u.at) })).sort((a, b) => a.rank - b.rank);
 };
-/** Where a page's visual ends its sections' order: under "use", or under "what" when the page has no "use" (routes/guide.tsx). */
+/**
+ * Where a page's visual ends its sections' order: under "use", or under "what" when the page has no "use" (routes/guide.tsx); on a
+ * beginner guide, under its explanation (components/guide/beginner-guide.tsx).
+ */
 const visualCut = (src: string): number => {
   const s = codeInPlace(src);
   const keys = [...s.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]!);
   const order = [...SECTION_ORDER.filter((k) => keys.includes(k)), ...keys.filter((k) => !SECTION_ORDER.includes(k))];
-  const after = order.indexOf(keys.includes("use") ? "use" : "what");
+  const after = order.indexOf(keys.includes("use") ? "use" : keys.includes("explain") ? "explain" : "what");
   return (after + 1) * 1e7;
 };
 /** Every use of a row on a guide page, its visual's included where the page shows it. */

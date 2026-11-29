@@ -42,9 +42,12 @@ export async function loader() {
   const { inGuideOrder, sectionTitle, topicSection } = await import("../lib/guide-nav");
   const { sectionTopicWords } = await import("../lib/search-aliases");
   const proseSections: Record<string, readonly { id: string; title: string }[]> = { "limited-bond-fund": limitedBondFund.sections, "mutual-funds": mutualFunds.sections };
+  // a beginner guide (D122) has no section per topic: its detail is on the pages it links to
+  const { beginnerContent } = await import("../content/guide");
   for (const [href, title] of titles) {
     if (!href.startsWith("/guide/")) continue;
     const id = href.slice("/guide/".length);
+    if (beginnerContent(id)) continue;
     // one row for one section, with every topic that leads to it ("מי מציע, ובכמה" answers both who offers it and what it costs)
     const topics = new Map<string, string[]>();
     for (const { topic } of sectionTopicWords) {
@@ -125,7 +128,8 @@ export async function loader() {
   // knowledge layer (synthesis 3.6): rules by title, id and figures; parameters by name and id; documents by title. The id is the row's key,
   // which a typed code finds (lib/search.ts `idForms`); the row's line never prints it: the words carry the rule (D101)
   const { ruleTitle } = await import("../lib/rule-title");
-  const strengthRank: Record<string, number> = { primary: 0, entered: 1, institution: 2, secondary: 3, open: 4 };
+  // a study ranks with the law: it owns a claim of how the world behaves (guidelines/research.md)
+  const strengthRank: Record<string, number> = { primary: 0, research: 0, entered: 1, institution: 2, secondary: 3, open: 4 };
   // D30 (spec 2026-10-25-rules-scope §4): two groups; a company's term (or an unsettled one) names its company and leads to where it is listed
   const { companyLinks, ownDocuments } = await import("../lib/institutions.server");
   const { companyTermsHref, joinNames, listedCompanies, ownDocCompanies } = await import("../lib/scope");

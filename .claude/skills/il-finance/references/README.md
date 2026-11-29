@@ -44,7 +44,10 @@ copied into `data/` or the rule base with its source and date.
 3. **Never guess or fill from memory.** Anything without a source goes under
    "Open questions". "Not found" is an acceptable answer.
 4. **Strength** per rule: `primary` (law, regulator, official publication read
-   directly), `institution` (the provider's own binding document), `secondary`.
+   directly), `institution` (the provider's own binding document), `research`
+   (a published study of how the world behaves, the source that owns that kind
+   of claim, with the level of the evidence in its parenthetical: "research (a
+   long record across 16 countries)"), `secondary`.
 5. **Figures carry their tax year or effective date.** Say how a figure is
    updated (CPI-linked, average-wage-linked, frozen, fixed in law).
 6. **Hebrew terms** are given next to the English, exactly as the source writes

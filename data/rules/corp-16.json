@@ -57,5 +57,11 @@
       "checked": "2026-10-22",
       "qualifier": "(TASE Ltd's own annual report: the index names and the 2025 issuance figures)"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "CORP OQ9"
+    }
   ]
 }

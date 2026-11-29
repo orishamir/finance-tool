@@ -141,6 +141,7 @@ export const numbers = {
 
 export const strength = {
   primary: { label: "מקור ראשי", line: "הנתון נלקח מנוסח החוק, מהתקנות או מהגוף שמפרסם אותו." },
+  research: { label: "מחקר", line: "הנתון נלקח ממחקר שפורסם, על מה שקרה בעבר. זה לא חוק, וזו לא תחזית." },
   institution: { label: "לפי החברה", line: "הנתון נלקח ממסמך של החברה, לא מהחוק או מהרשות." },
   secondary: { label: "מקור משני", line: "הנתון נלקח מכתבה או מאתר מידע, לא מהמקור עצמו." },
   open: { label: "שאלה פתוחה", line: "עוד לא נמצא מקור שעונה על זה, ולכן האתר לא מחשב את זה." },
@@ -326,13 +327,8 @@ export const guide = {
   sectionTitles: {
     "current-account": { use: "כמה כסף להחזיק בעו״ש" },
     "pension-general": { use: "מתי מגיעים אליה" },
-    "keren-hishtalmut": { different: "מה קורה לכסף בקרן", who: "מי מציע ומי מצטרף", inout: "משיכה ומעבר", risk: "סיכונים ומה מוגן" },
     makam: { who: "איפה קונים ומי מנפיק" },
     "government-bond": { who: "איפה קונים ומי מנפיק" },
-  } as Record<string, Record<string, string>>,
-  /** A row of what each company sets for itself, where the checklist's general name would not say what the companies differ on. */
-  companyTermTitles: {
-    "keren-hishtalmut": { eligibility: "מה קורה כשהמעסיק מפסיק להפקיד, או כשעוברים לעצמאים" },
   } as Record<string, Record<string, string>>,
   exposuresRow: "במה אפשר להשקיע:",
   // D6: on a wrapper's page, the securities bought inside it that have a page of their own (makam, bonds, money-market funds)
@@ -428,6 +424,19 @@ export const guide = {
   checklist: { blocked: "חסום:", considered: "נלקח בחשבון", uncovered: "עוד לא נלקח בחשבון", blockedMark: "חסום: שאלה פתוחה", expand: "מאיפה זה", blockedLast: "עד שהשאלה תיסגר, האתר לא מחשב את זה.", intro: "כך האתר בודק כל מוצר, מול אותן שאלות. כאן מה שעוד פתוח. את כל הבדיקות אפשר לפתוח למטה.", showAll: "הצגת כל הבדיקות", hideAll: "הסתרת הבדיקות" },
   pcChooseHint: "בחרו מסלול כדי לראות את כל הפרטים ומה לבדוק", // from the approved company mockup
   sliderAria: "מחוון",
+} as const;
+
+/** A beginner guide (D122): the headings every one has, and each guide's own two. */
+export const beginnerGuide = {
+  facts: "מה חשוב לדעת",
+  deeper: "רוצים להעמיק?",
+  related: "כדאי להכיר גם",
+  /** Facts beside the guide's subject, not part of it: today the note on other countries (D114). */
+  didYouKnow: "הידעת?",
+  /** The heading of what the thing is. The chart's heading is its card's own question (`guideSignature.pages`). */
+  pages: {
+    "keren-hishtalmut": { explain: "מה זו קרן השתלמות" },
+  },
 } as const;
 
 export const values = {
@@ -3415,8 +3424,8 @@ export const sourceBlock = {
   mayHaveChanged: "מאז ייתכן שהנוסח השתנה.",
   pdfTag: "PDF",
   more: { one: "עוד מקור אחד", two: "עוד שני מקורות", many: "עוד {n} מקורות" },
-  /** The word after "נבדק {date} ·" when the source is weaker than the law. */
-  weak: { institution: "לפי החברה", secondary: "מקור משני" } as Record<string, string>,
+  /** The word after "נבדק {date} ·" when the source is not the law or an official body's own text: a study, a company's document, an article. */
+  weak: { research: "מחקר", institution: "לפי החברה", secondary: "מקור משני" } as Record<string, string>,
   /** A place cited in a document that has no locator of its own: its page, or the passage its quoted words open at. */
   page: "עמוד {n}",
   passage: "המקום במסמך",
@@ -3606,8 +3615,8 @@ export const rulesFront = {
 export const documents = {
   title: "מסמכים",
   lede: "המסמכים שמאגר החוקים והכללים נקרא מהם: חוקים, תקנות, חוזרים ומדריכים של הרשויות, ומסמכים של בנקים וחברות. לכל מסמך, מה שנשען עליו.",
-  sections: { laws: "חוקים ותקנות", regulators: "רשויות ומפקחים", exchange: "הבורסה", institutions: "מסמכים של בנקים וחברות" },
-  kinds: { law: "חוק", regulation: "תקנות", circular: "חוזר", regulator_page: "עמוד באתר הרשות", official_pdf: "מסמך רשמי", exchange_rules: "הנחיות הבורסה", institution_doc: "מסמך של החברה", article: "כתבה", dataset: "מאגר נתונים", form: "טופס", other: "מסמך" } as Record<string, string>,
+  sections: { laws: "חוקים ותקנות", regulators: "רשויות ומפקחים", exchange: "הבורסה", institutions: "מסמכים של בנקים וחברות", research: "מחקרים" },
+  kinds: { law: "חוק", regulation: "תקנות", circular: "חוזר", regulator_page: "עמוד באתר הרשות", official_pdf: "מסמך רשמי", exchange_rules: "הנחיות הבורסה", institution_doc: "מסמך של החברה", study: "מחקר", article: "כתבה", dataset: "מאגר נתונים", form: "טופס", other: "מסמך" } as Record<string, string>,
   rulesLead: "מה שנשען על המסמך:",
   more: { one: "עוד מסמך אחד", many: "עוד {n} מסמכים", line: "מסמכים שרק חוק או כלל אחד או שניים נשענים עליהם: עמודים של חברות ומקורות נוספים." },
   rulesMore: "עוד {n}",
@@ -3650,8 +3659,8 @@ export const guideSignature = {
     "savings-plan": { name: "תוכנית חיסכון", question: "מתי אפשר לקחת את הכסף?", alt: "פיקדון בנקאי חד־פעמי", altId: "bank-deposit", altLine: "אותו סכום בפיקדון אחד שנפתח בבת אחת." },
     "money-market-fund-daily": { name: "קרן כספית יומית", question: "כמה מהר הכסף חוזר, ומה הוא מרוויח עד אז?", alt: "עו״ש ופיקדון לשנה", altId: "current-account", altLine: "הסולם מראה איפה הקרן עומדת מול עו״ש ומול פיקדון לשנה." },
     makam: { name: "מק״מ", question: "מה קורה אם מוכרים לפני הפדיון?", alt: "פיקדון לשנה", altId: "bank-deposit", altLine: "בפיקדון לשנה היציאה לפני הסוף תלויה בבנק. במק״מ אפשר למכור בכל יום מסחר עד יום המסחר האחרון בסדרה, במחיר של אותו יום." },
-    "government-bond": { name: "אג״ח ממשלתית", question: "מה קורה למחיר כשהריבית זזה?", alt: "מק״מ", altId: "makam", altLine: "הלוואה קצרה לממשלה: כשהריבית זזה, מחיר המק״מ כמעט לא זז." },
     "keren-hishtalmut": { name: "קרן השתלמות", question: "כמה כסף נשאר לכם, ומתי?", alt: "", altId: "", altLine: "" },
+    "government-bond": { name: "אג״ח ממשלתית", question: "מה קורה למחיר כשהריבית זזה?", alt: "מק״מ", altId: "makam", altLine: "הלוואה קצרה לממשלה: כשהריבית זזה, מחיר המק״מ כמעט לא זז." },
     "pension-comprehensive": { name: "קרן חדשה מקיפה", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לבחור קרן מקיפה או קופת גמל לקצבה עם כיסוי למקרה מוות או נכות. ההבדלים ביניהן כתובים בעמוד." },
     "pension-general": { name: "קרן חדשה כללית", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לבחור קרן מקיפה או קופת גמל לקצבה עם כיסוי למקרה מוות או נכות. ההבדלים ביניהן כתובים בעמוד." },
     "provident-for-annuity": { name: "תגמולים ואישית לפיצויים", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לקיים כאן את החובה במקום קרן מקיפה, אם יש לו כיסוי למקרה מוות או נכות, באותה קופה או במקום אחר." },
@@ -5722,6 +5731,7 @@ export const kit = {
       TableCols: "רוחב קבוע לכל עמודה בטבלה, במחשב ובטלפון, כדי שמספר שמשתנה לא יזיז עמודה. רוחב ב־rem לעמודה שהתוכן הארוך ביותר שלה ידוע, auto לעמודות שחולקות את השאר. עמודה שהטלפון משמיט מקבלת רוחב 0 בטלפון, והתאים שלה את PHONE_GONE, כך שהיא יוצאת מהטבלה כולה. כל טבלה באתר בנויה עליו.",
       CompareTable: "טבלה של כמה אפשרויות עם גרף קטן בתאים: עמודות עם כותרת אומרות מה משווים, ועמודה בתא (ValueBar) מאפשרת להשוות לפני שקוראים. בטלפון השם בשורה משלו והתאים מתחתיו. ValueBar: מספר ועמודה מתחתיו, באותו סולם בכל השורות; טווח הוא חלק מלא וחלק מפוספס.",
       ProseList: "נקודות בתוך טקסט של מדריך, בגודל הגוף, אחרי משפט שמוביל אליהן.",
+      FactList: "העובדות המעטות שהכי חשוב לדעת במדריך למתחילים: המשפט הראשון של כל אחת מודגש, ואחריו משפט או שניים רגילים. זו לצד זו כשיש מקום, אחת מתחת לשנייה בטלפון.",
       NoteList: "ההערות שמתחת לתרשים, נקודה לכל הערה: מה המספר לא כולל, מאיפה ריבית מגיעה. אף פעם לא משפט אחד ארוך.",
       GainBars: "שני סכומים כעמודות מאותה נקודת התחלה, וההפרש כסוגר עם מספר משלו (אף פעם לא עמודה שלישית).",
       ChartLegend: "שלושת החלקים סביב כל תרשים: מה כל סימן אומר, הערכים בשנה שמצביעים עליה, ואותם מספרים כטבלה.",
@@ -5744,6 +5754,7 @@ export const kit = {
       ChooseRow: "שורה שבוחרת משהו בעמוד (מסנן) ונגמרת בחץ שמוביל למקום אחר. כל השורה היא כפתור שנלחץ ושוב משחרר, והמספרים בשורה העמומה והחץ שומרים על הלחיצה שלהם. הנבחרת ברקע ובפס בתחילתה, ושורה מעומעמת נשארת במקומה.",
       SideNav: "רשימה בצד של עמוד שמראה חלק אחד בכל פעם (עמוד חברה: סקירה, ואז כל מוצר). כל פריט הוא קישור עם הכתובת שלו, כך שקישור וכפתור חזרה עובדים. הנבחר ברקע ובפס בתחילתו, כמו ListRow, והחלקים שלו נפתחים מתחתיו כקישורים בתוך העמוד. מ־1024 פיקסלים הרשימה ליד התוכן בכל רוחב ונשארת במקום כשגוללים; טבלה רחבה מהמקום שלידה נגללת הצידה בתוך הכרטיס שלה. מתחת ל־1024 פיקסלים הרשימה היא שורה אחת שאומרת מה מוצג ופותחת אותה.",
       GoLink: "קישור בתוך האתר שממשיך הלאה, בסוף חלק: המילים בצבע הקישור וחץ אחריהן, צמוד למילה האחרונה.",
+      LinkCards: "עמודים באתר שמעמיקים מעבר לעמוד, כל אחד כרטיס שכולו הקישור: שם העמוד ושורה על מה שיש בו.",
       TextLink: "קישור לעמוד באתר, במראה אחד בכל האתר: בצבע הקישור, עם קו תחתון כשהעכבר עליו. inline בתוך טקסט רץ, בגודל הטקסט ובלי שטח מגע משלו. line בשורה משלו או בין פקדים, עם שטח מגע של 44 פיקסלים.",
       GoRow: "שורה שפותחת עמוד אחר, בעמודה צרה (הדרכים פנימה בעמוד הראשי): שם, שורה עמומה שאומרת על מה העמוד עונה, וחץ. כל השורה היא קישור, ומספר בשורה שומר על הלחיצה שלו.",
       OpenRow: "שורה שפותחת חלק אחר של העמוד או עמוד אחר (הסקירה של בנק): שם, כמה, עובדה אחת מתחת לתווית קטנה, תאריך וחץ, בעמודות. כל השורה היא קישור, והמספרים בה שומרים על הלחיצה שלהם.",
@@ -5962,6 +5973,17 @@ export const kit = {
       products: { name: "שם", number: "מספר", link: "קישור", figure: "שיעור", note: "שורה שנייה קצרה", a: "מוצר ראשון", b: "מוצר שני", c: "מוצר שלישי", banner: "שורת זהירות מעל שתי שורות ששייכות יחד", go: "לעמוד" },
       compare: { product: "אפשרות", when: "מתי", rate: "ריבית שנתית", a: "אפשרות ראשונה", b: "אפשרות שנייה", c: "אפשרות שלישית", mine: "בעמוד", range: "טווח לדוגמה" },
       notes: ["הערה ראשונה: מה המספר לא כולל.", "הערה שנייה: מאיפה הריבית מגיעה."],
+      /** FactList and LinkCards: made-up facts and pages. */
+      facts: [
+        { lead: "עובדה ראשונה.", body: "משפט רגיל שמסביר אותה." },
+        { lead: "עובדה שנייה, קצת ארוכה יותר.", body: "משפט ראשון שמסביר אותה. ועוד משפט קצר." },
+        { lead: "עובדה שלישית.", body: "משפט רגיל שמסביר אותה." },
+      ],
+      pageCards: [
+        { title: "עמוד ראשון", line: "שורה על מה שיש בעמוד" },
+        { title: "עמוד שני", line: "שורה ארוכה יותר על מה שיש בעמוד, שנשברת לשתי שורות" },
+        { title: "עמוד שלישי", line: "שורה על מה שיש בעמוד" },
+      ],
       dotLine: { site: "הנחות לדוגמה, לא תחזית", ret: "תשואה 5% בשנה, לדוגמה", today: "הסכומים בהתחשב באינפלציה" },
       list: { heading: "הרשימה שלכם", note: "הערה קטנה ליד הכותרת, שיורדת שורה כשאין מקום", items: ["ראשון", "שני", "שלישי"], longItem: "פריט עם שם ארוך מאוד כדי לראות איך השורה יורדת", add: "פריט נוסף", confirm: "למחוק את הפריט?", confirmBody: "הוא ייצא מהרשימה ולא יחזור.", yes: "מחיקה", no: "ביטול", rename: "שינוי השם", remove: "מחיקת הפריט", renameField: "שם הפריט", foot: "שורה מתחת לרשימה." },
       text: { label: "שם לדוגמה", check: "סימון לדוגמה", group: "קבוצת שדות" },

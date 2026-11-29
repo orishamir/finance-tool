@@ -117,5 +117,11 @@
       "checked": "2026-11-26",
       "qualifier": "(exchange rules; the file on TASE's site, modified 14.9.2026)"
     }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ41"
+    }
   ]
 }

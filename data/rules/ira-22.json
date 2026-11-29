@@ -39,5 +39,15 @@
   ],
   "derived_from": [
     "IRA-16"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "IRA OQ6"
+    },
+    {
+      "kind": "question",
+      "id": "IRA OQ17"
+    }
   ]
 }

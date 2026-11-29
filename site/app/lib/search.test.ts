@@ -359,6 +359,11 @@ describe("a question about a product leads with its guide (search-claims siteQue
     // the rules still follow, the one that answers the question first
     expect(groups.find((g) => g.kind === "rule")!.items[0]!.entry.key).toBe("TXI-03");
   });
+  it("leads to no section of a beginner guide (D122), which has none per topic, and still to its sections elsewhere", () => {
+    const sections = real.filter((e) => e.kind === "section");
+    expect(sections.filter((e) => e.href.startsWith("/guide/keren-hishtalmut#"))).toEqual([]);
+    expect(sections.some((e) => e.href === "/guide/bank-deposit#tax")).toBe(true);
+  });
   it("keeps the order of a name with more in it than a product: a track's name is not a question", () => {
     expect(top("קרן השתלמות מנורה מניות")[0]?.entry.kind).not.toBe("section");
     expect(top("קרן השתלמות מנורה מניות").some((h) => h.entry.kind === "compare")).toBe(false);
@@ -439,13 +444,13 @@ describe("a glossary term's rows", () => {
 // the first of them, where the word is not marked; those terms are listed here, and the list only shrinks.
 describe("a term's row opens a page that ships it (a ratchet)", () => {
   const opensAlone = new Set<string>([
-    "term:alvt-shntyt-tzpvyh", "term:amlh", "term:amyt-atzmay-224a", "term:amyt-la-mbvtch", "term:amyt-shkyr-ee56", "term:arbvt-hmdynh",
+    "term:alvt-shntyt-tzpvyh", "term:amyt-atzmay-224a", "term:amyt-la-mbvtch", "term:amyt-shkyr-ee56", "term:arbvt-hmdynh",
     "term:arkt-bytvch", "term:avshh-shvk", "term:aychvd-chshbvnvt", "term:aygrvt-chvb-mmshltyvt", "term:aygrvt-chvb-myvadvt", "term:aykvl",
     "term:bal-mnyvt-mhvty", "term:bnk-yshral", "term:brvkr", "term:byt-hshkavt", "term:bytvch-chyym-kbvtzty", "term:chlvkt-rvvchym",
     "term:chshbvn-nyyrvt-ark", "term:chshbvn-rdvm", "term:chvskym-hmadypym-sykvn-bynvny", "term:chvskym-hmadypym-sykvn-mvat",
     "term:chyskvn-lkl-yld-bbnk", "term:chytvm-rpvay", "term:dmy-bytvch-lavmy", "term:dmy-nyhvl-mchyskvn", "term:dmy-nykyvn-e",
     "term:dvch-shnty-mpvrt", "term:dyn-vchshbvn-rbavny-lamyt", "term:dyn-vchshbvn-shnty-lamyt", "term:gml-lhshkah", "term:gvp-mvsdy",
-    "term:gyl-hpryshh", "term:gyl-hpryshh-hmvkdmt", "term:gyl-pryshh", "term:gyl-pryshh-mvkdmt", "term:habrt-kspym-byn-kvpvt-gml-c",
+    "term:gyl-hpryshh-hmvkdmt", "term:gyl-pryshh", "term:gyl-pryshh-mvkdmt", "term:habrt-kspym-byn-kvpvt-gml-c",
     "term:habrt-kspym-byn-kvpvt-gml-d", "term:habrt-kspym-byn-mslvly-hshkah-d", "term:habrt-nyhvl", "term:hbytvch-hlavmy",
     "term:hknsh-chyybt", "term:hknsh-chyybt-mmkvr-hvny", "term:hknsh-kvbat", "term:hknsh-mbvtcht", "term:hknsh-mrybyt",
     "term:hknsh-mygyah-ayshyt", "term:hknsh-shaynh-mabvdh", "term:hknsh-shaynh-mygyah-ayshyt", "term:hlvvavt-lamytym",
@@ -461,7 +466,7 @@ describe("a term's row opens a page that ships it (a ratchet)", () => {
     "term:mkdmt-ms-b", "term:mkdmt-ms-e", "term:mmvtza-dmy-nyhvl-bkvph", "term:mnpyk", "term:mnyvt", "term:mrkyb-htgmvlym",
     "term:mrvvch-tzytvt-shl-pkvdvt-knyyh-vmkyrh", "term:ms-al-hknsh-mrybyt", "term:msci-acwi", "term:msci-world",
     "term:mshykh-ltzvrk-hshtlmvt", "term:mshykt-kspym-kdyn", "term:mshykt-kspym-shla-kdyn", "term:mslvl-hdyvvch-hmkvtzr",
-    "term:mslvl-hshkah-avkb-mddym", "term:mslvl-hshkah-bryrt-mchdl", "term:mslvl-klly-c", "term:mslvl-klly-d", "term:mslvl-mvrchb-plvs",
+    "term:mslvl-hshkah-avkb-mddym", "term:mslvl-hshkah-bryrt-mchdl", "term:mslvl-klly-d", "term:mslvl-mvrchb-plvs",
     "term:msy-chvtz", "term:mtnh-blty-chvzrt", "term:mvdl-hshkavt-tlvy-gyl", "term:myzvg-kvpvt-gml", "term:namn-a",
     "term:namnvt-vhprdt-nksym", "term:nasdaq-100", "term:nksy-chvtz", "term:nkvdt-zykvy", "term:nqvdt-achvz", "term:nspch-d-tvps-1324",
     "term:ntzybvt-tlvnvt-htzybvr", "term:nvscht-hkyzvz", "term:nykvy-lkvpt-gml", "term:nykvy-ms-bmkvr-c", "term:pdyvn-mvkdm", "term:pkm",

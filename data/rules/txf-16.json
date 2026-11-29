@@ -77,5 +77,15 @@
   "derived_from": [
     "TXF-06",
     "TXF-28"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TXF OQ10"
+    },
+    {
+      "kind": "question",
+      "id": "TXF OQ7"
+    }
   ]
 }

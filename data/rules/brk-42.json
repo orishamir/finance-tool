@@ -31,6 +31,7 @@
       "strength": "institution",
       "locator": "p.15, s.30C",
       "locator_he": "עמוד 15, סעיף 30ג",
+      "page": 15,
       "checked": "2026-11-10"
     },
     {
@@ -42,6 +43,7 @@
       "strength": "institution",
       "locator": "p.23",
       "locator_he": "עמוד 23",
+      "page": 23,
       "checked": "2026-11-10"
     },
     {

@@ -497,7 +497,7 @@ function unitWordOf(unit: string): string | null {
  */
 function FigureSource({ value, data, strengthSaid }: { value: SiteValue; data: ProvenanceData; strengthSaid: boolean }) {
   if (value.state !== "sourced") return null;
-  const strengthOk = (st: string): st is RuleSource["strength"] => st === "primary" || st === "institution" || st === "secondary";
+  const strengthOk = (st: string): st is RuleSource["strength"] => st === "primary" || st === "research" || st === "institution" || st === "secondary";
   // the figure's own place in the document (its PDF page, the words its web page opens at, the words it quotes) and its own Hebrew names
   // (a page abroad: its publisher, its kind, the paragraph of a law); a data file's source object may carry them beside the schema's four
   // fields (a price list's quoted line)

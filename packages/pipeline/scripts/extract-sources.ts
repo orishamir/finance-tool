@@ -17,14 +17,14 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { SeeAlso, SourceStanding } from "@finance-tool/schema";
+import type { SeeAlso, SourceStanding, SourceStrength } from "@finance-tool/schema";
 import { dataGovOwner } from "../src/dataset-owners.ts";
-import { questionCodesIn, readFormulaIds, readRuleBaseIds, type RuleBlock } from "../src/references.ts";
+import { questionCodesIn, questionWordsAt, readFilePages, readFormulaIds, readQuestionPrefixes, readRuleBaseIds, type RuleBlock } from "../src/references.ts";
 import { readRegistry, scopeFromLine, scopeLineOf } from "../src/scope.ts";
 import { isCopySource } from "../src/validate.ts";
 
-export type SourceKind = "law" | "regulation" | "circular" | "regulator_page" | "official_pdf" | "exchange_rules" | "institution_doc" | "article" | "dataset" | "form" | "other";
-export type SourceStrength = "primary" | "institution" | "secondary";
+export type SourceKind = "law" | "regulation" | "circular" | "regulator_page" | "official_pdf" | "exchange_rules" | "institution_doc" | "study" | "article" | "dataset" | "form" | "other";
+export type { SourceStrength };
 
 export interface ExtractedSource {
   url: string;
@@ -84,6 +84,8 @@ export interface LineResult {
   skipped: string[];
   /** Parentheticals after a strength word that `QUALIFIER_STANDING` does not name: the extraction fails on them. */
   unmapped: string[];
+  /** Words in a strength's place (`· checked … · <word>`) that are not a strength (`STRENGTHS`): the extraction fails on them. */
+  unknownStrengths: string[];
 }
 
 // ---------------------------------------------------------------- link parsing
@@ -160,7 +162,13 @@ const hostOf = (url: string): string => {
  * gazette booklet as one PDF: its printed page numbers (p.1001) run on from the booklet before, so they are never the file's page.
  */
 export const isGazetteBooklet = (url: string): boolean => /^https:\/\/api\.justice\.gov\.il\/reshumot\/resolver\?/i.test(url);
+/**
+ * The PDFs the document library filed, by address without its `#…`: a link to one opens a PDF whatever its path says (a repository's
+ * `…/bitstreams/…/download`), so its passages name their pages as any PDF's do.
+ */
+const LIBRARY_PDFS = readFilePages(fileURLToPath(new URL("../../../research/library/index.jsonl", import.meta.url)));
 const isPdf = (url: string): boolean => {
+  if (LIBRARY_PDFS.has(url.replace(/#.*$/, ""))) return true;
   try {
     const u = new URL(url);
     // the Reshumot gazette service serves PDFs at a document key with no `.pdf` (2026-10-25)
@@ -180,8 +188,21 @@ const hebrewRatio = (s: string): number => {
 
 const LATIN_TO_HE: Record<string, string> = { a: "א", b: "ב", c: "ג", d: "ד", e: "ה" };
 
+/** The strength words a Source line may write after a source (il-finance references/README.md, "Strength"; `open` is read as `secondary`). */
+const STRENGTHS = ["primary", "research", "secondary", "institution", "open"] as const;
 /** The strength word of a segment: `· primary (qualifier)`. */
-const STRENGTH_RE = /·\s*(primary|secondary|institution|open)\b(?:\s*(\((?:[^()]|\([^()]*\))*\)))?/gi;
+const STRENGTH_RE = new RegExp(`·\\s*(${STRENGTHS.join("|")})\\b(?:\\s*(\\((?:[^()]|\\([^()]*\\))*\\)))?`, "gi");
+/**
+ * The word in a strength's place: after a source's checked date, alone before its parenthetical, a full stop, a semicolon or the line's
+ * end ("· checked 2026-11-29 · research (…)"). One that is not in `STRENGTHS` fails the extraction, never read as another strength. Words
+ * that open a phrase there ("· lead only", "· the other sources checked …") are not in that place.
+ */
+const STRENGTH_PLACE_RE = /checked \d{4}-\d{2}-\d{2}\s*·\s*([A-Za-z][A-Za-z-]*)(?=\s*\(|\s*$|\.(?:\s|$)|;)/g;
+
+/** The words in a strength's place on a line that are not strength words. */
+export function unknownStrengthWords(line: string): string[] {
+  return [...line.matchAll(STRENGTH_PLACE_RE)].map((m) => m[1] ?? "").filter((w) => !(STRENGTHS as readonly string[]).includes(w.toLowerCase()));
+}
 
 interface StrengthHit {
   word: string;
@@ -454,7 +475,11 @@ export function findQuote(segment: string): string | undefined {
 export const QUALIFIER_STANDING: readonly { match: RegExp; standing: SourceStanding | "none" | "working-note" }[] = [
   // a text cited beside the rule whose reach it leaves unstated, or a ruling read by analogy
   { match: /is not stated\)$|\bdoes not name\b|\banalogy only\b/, standing: "does-not-answer" },
+  // a body's statement of how the world behaves, which is that body's view, not the study that settles it (guidelines/research.md)
+  { match: /^\(the [^();]*'s view\b/, standing: "does-not-answer" },
   { match: /\btranslation\b/, standing: "translation" },
+  // the level of a study's evidence (guidelines/research.md, "Name the level of the research"): a study is what its kind says
+  { match: /^\((?:a long record|single stud(?:y|ies)|a meta-analysis|a systematic review|an umbrella review)\b/, standing: "none" },
   // the gazette is the binding text, whatever the parenthetical adds about a consolidated copy read beside it
   { match: /^\(gazette\b/, standing: "none" },
   { match: /consolidated copy|unofficial consolidation/, standing: "consolidated-not-binding" },
@@ -582,6 +607,7 @@ export function writeOutTitle(title: string, url: string, before: { title: strin
 
 function kindOf(url: string, host: string, title: string, locator: string, strength: SourceStrength, publisherKind?: SourceKind): SourceKind {
   if (/\/Odata\//i.test(url) || /api\/3\/action/.test(url)) return "dataset";
+  if (strength === "research") return "study";
   if (host === "fs.knesset.gov.il" && isPdf(url)) return /\bbill\b|הצעת חוק|explanatory/i.test(title) ? "official_pdf" : "law";
   if (host === "mayafiles.tase.co.il" || host === "maya.tase.co.il") return "institution_doc";
   if (NEWS_HOSTS.includes(host)) return "article";
@@ -598,8 +624,12 @@ function kindOf(url: string, host: string, title: string, locator: string, stren
   return "other";
 }
 
-/** Preference order: regulator or ministry document, Knesset gazette, institution, article. */
+/**
+ * Preference order: a study, regulator or ministry document, Knesset gazette, institution, article. A study is cited only for a claim of
+ * how the world behaves, which it owns (guidelines/research.md), so it comes before an official body's view of the same claim.
+ */
 function rankOf(s: ExtractedSource, host: string): number {
+  if (s.strength === "research") return -1;
   if (host === "fs.knesset.gov.il" || host === "knesset.gov.il") return 1;
   if (s.kind === "article" || s.strength === "secondary") return 3;
   // a company's own data page (TASE's index pages, labelled a dataset by host) is that company's document, not a regulator's: it ranks
@@ -675,7 +705,8 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
       skipped.push(`copy of an official text, a lead only: ${url}`);
       return;
     }
-    const strength: SourceStrength = word0 === "primary" || word0 === "institution" || word0 === "secondary" ? word0 : "secondary";
+    // `open`, on a source or as the rule's own strength, reads as secondary: a source that does not settle the rule
+    const strength: SourceStrength = word0 === "primary" || word0 === "research" || word0 === "institution" || word0 === "secondary" ? word0 : "secondary";
 
     // a dataset on the government data portal is published by the authority that owns it, never by the portal
     const pub = dataGovOwner(url) ?? ctx.publishers?.[host];
@@ -793,7 +824,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
     if (a.checked !== b.checked) return a.checked < b.checked ? 1 : -1;
     return order.get(a)! - order.get(b)!;
   });
-  return { sources: unique, derived_from: derived, examples, raw, skipped, unmapped };
+  return { sources: unique, derived_from: derived, examples, raw, skipped, unmapped, unknownStrengths: unknownStrengthWords(raw) };
 }
 
 // ---------------------------------------------------------------- records
@@ -821,11 +852,12 @@ export function conditionsLineOf(body: string): string | undefined {
 
 /**
  * What a block's lines point to that is not a rule (docs/data-schema.md §3.1, `see_also`), in the order they first name it: a method
- * entry (`F-104`) that `formulas` holds and an open question written with its file's prefix (`TXS OQ26`, `TXI-OQ19`) that `questions`
- * holds. Words inside a link (its title, its address) are not read. A pointer to an entry or a question that does not exist is listed in
- * `skipped` and left out.
+ * entry (`F-104`) that `formulas` holds and an open question that `questions` holds, written with its file's prefix (`TXS OQ26`,
+ * `TXI-OQ19`) or, given `words` (the block's own prefix and the README's file table), in words as the rule base also writes it ("open
+ * question 14" of the block's own file, "`tax-general.md` open question 13", `questionWordsAt`). Words inside a link (its title, its
+ * address) are not read. A pointer to an entry or a question that does not exist is listed in `skipped` and left out.
  */
-export function seeAlsoFrom(lines: readonly string[], formulas: ReadonlySet<string>, questions: ReadonlySet<string>, skipped: string[] = []): SeeAlso[] {
+export function seeAlsoFrom(lines: readonly string[], formulas: ReadonlySet<string>, questions: ReadonlySet<string>, skipped: string[] = [], words?: { own: string; prefixOf: Map<string, string> }): SeeAlso[] {
   const out: SeeAlso[] = [];
   const seen = new Set<string>();
   for (const line of lines) {
@@ -833,6 +865,7 @@ export function seeAlsoFrom(lines: readonly string[], formulas: ReadonlySet<stri
     const found = [
       ...[...text.matchAll(/\bF-\d{2,3}\b/g)].map((m) => ({ at: m.index, kind: "method" as const, id: m[0] })),
       ...[...text.matchAll(/\b[A-Z][A-Z0-9]*[ -]OQ ?\d+\b(?:(?:,| and|, and| to) OQ ?\d+\b)*/g)].flatMap((m) => questionCodesIn(m[0]).map((id) => ({ at: m.index, kind: "question" as const, id }))),
+      ...(words ? questionWordsAt(text, words.own, words.prefixOf).map((q) => ({ at: q.at, kind: "question" as const, id: q.id })) : []),
     ].sort((a, b) => a.at - b.at);
     for (const f of found) {
       if (seen.has(f.id)) continue;
@@ -999,6 +1032,8 @@ export interface ExtractionRun {
   scopeProblems: string[];
   /** Parentheticals no row of `QUALIFIER_STANDING` names, as `<ID>: <parenthetical>`: the extraction fails while any is left. */
   qualifierProblems: string[];
+  /** Words in a strength's place that are not a strength, as `<ID>: <word>`: the extraction fails while any is left. */
+  strengthProblems: string[];
 }
 
 /**
@@ -1014,7 +1049,9 @@ export function extractAll(root: string, opts: { write?: boolean; only?: Set<str
   const blocks = base.blocks!;
   const formulas = readFormulaIds(join(root, "docs/method.md"));
   const questions = new Set((base.questions ?? []).map((q) => q.id));
+  const prefixOf = readQuestionPrefixes(join(root, ".claude/skills/il-finance/references"));
   const qualifierProblems: string[] = [];
+  const strengthProblems: string[] = [];
   const publishersPath = join(root, "data/sources/publishers.json");
   const documentsPath = join(root, "data/sources/documents.json");
   const publishers = existsSync(publishersPath) ? (JSON.parse(readFileSync(publishersPath, "utf8")) as Record<string, PublisherRow>) : undefined;
@@ -1081,6 +1118,7 @@ export function extractAll(root: string, opts: { write?: boolean; only?: Set<str
       const res = extractFromLine(line, { ruleId: rec.id, ruleStrength: rec.strength, ruleChecked: rec.checked, defs: block!.defs, knownIds: known, ruleScope: scopeOf.get(rec.id), scopeOf, publishers, documents });
       res.skipped.forEach((what) => rep.skipped.push({ id: rec.id, what }));
       res.unmapped.forEach((q) => qualifierProblems.push(`${rec.id}: ${q}`));
+      res.unknownStrengths.forEach((w) => strengthProblems.push(`${rec.id}: ${w}`));
       if (res.sources.length > 0) {
         add.sources = res.sources;
         rep.totals.withSources!++;
@@ -1116,7 +1154,8 @@ export function extractAll(root: string, opts: { write?: boolean; only?: Set<str
       }
     }
     const pointerSkips: string[] = [];
-    const seeAlso = block ? seeAlsoFrom([line ?? "", conditionsLineOf(block.body) ?? ""], formulas, questions, pointerSkips) : [];
+    const own = block ? prefixOf.get(block.file) : undefined;
+    const seeAlso = block ? seeAlsoFrom([line ?? "", conditionsLineOf(block.body) ?? ""], formulas, questions, pointerSkips, own ? { own, prefixOf } : undefined) : [];
     pointerSkips.forEach((what) => rep.skipped.push({ id: rec.id, what }));
     if (seeAlso.length > 0) {
       add.see_also = seeAlso;
@@ -1137,7 +1176,7 @@ export function extractAll(root: string, opts: { write?: boolean; only?: Set<str
     if (out !== text) drifted.push(rec.id);
     if (write && out !== text && (!only || only.has(rec.id))) writeFileSync(path, out);
   }
-  return { drifted, records: files.length, unknownOnly: only ? [...only].filter((id) => !known.has(id)) : [], rep, tables: { publishers: !!publishers, documents: !!documents }, scopeCounts, scopeProblems, qualifierProblems };
+  return { drifted, records: files.length, unknownOnly: only ? [...only].filter((id) => !known.has(id)) : [], rep, tables: { publishers: !!publishers, documents: !!documents }, scopeCounts, scopeProblems, qualifierProblems, strengthProblems };
 }
 
 function main() {
@@ -1146,11 +1185,14 @@ function main() {
   const dry = process.argv.includes("--dry") || drift;
   const onlyArg = process.argv.find((a) => a.startsWith("--only="));
   const only = onlyArg ? new Set(onlyArg.slice("--only=".length).split(",").map((x) => x.trim().toUpperCase()).filter(Boolean)) : undefined;
-  const { drifted, records, unknownOnly, rep, tables, scopeCounts, scopeProblems, qualifierProblems } = extractAll(root, { write: !dry, only });
+  const { drifted, records, unknownOnly, rep, tables, scopeCounts, scopeProblems, qualifierProblems, strengthProblems } = extractAll(root, { write: !dry, only });
   for (const id of unknownOnly) console.error(`--only: no record for ${id}`);
   // a parenthetical the standing table does not name is read and given its row (QUALIFIER_STANDING) before the record is trusted
   for (const q of qualifierProblems) console.error(`qualifier with no row in QUALIFIER_STANDING: ${q}`);
   if (qualifierProblems.length > 0) process.exitCode = 1;
+  // a strength word the vocabulary does not have is never read as another one: the vocabulary gains it first (data-schema §1)
+  for (const w of strengthProblems) console.error(`strength word not in the vocabulary: ${w}`);
+  if (strengthProblems.length > 0) process.exitCode = 1;
   if (drift) {
     console.log(`${drifted.length} of ${records} records differ from what their blocks give today${drifted.length ? `:\n${drifted.join(", ")}` : ""}`);
     return;

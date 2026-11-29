@@ -139,6 +139,7 @@
       "strength": "primary",
       "locator": "p.1, s.3.2, s.4",
       "locator_he": "עמוד 1, סעיף 3.2, סעיף 4",
+      "page": 1,
       "quote": "מיסי החוץ לא יעלו על 25%",
       "checked": "2026-11-07",
       "qualifier": "(a published ruling; library 28084e93599dc1f0)"
@@ -200,6 +201,16 @@
       "strength": "primary",
       "checked": "2026-11-25",
       "qualifier": "(library 748e911b72e8dcec, 3c0988fdf3b252c5, eb05b5d168dd2aa7)"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TXF OQ19"
+    },
+    {
+      "kind": "question",
+      "id": "TXF OQ27"
     }
   ]
 }
