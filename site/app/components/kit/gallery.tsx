@@ -919,7 +919,7 @@ function ViewCatchState({ today }: { today: string }) {
 function SampleRules({ today, children }: { today: string; children: ReactNode }) {
   const rules = { "TXS-05": { id: "TXS-05", title: "Capital gains tax withheld at source", title_he: "ניכוי מס רווח הון במקור", scope: "general", strength: "primary", dimensions: [], figures: {} } };
   const r = g.sample.ruled;
-  const terms = { [r.besideTerm]: { he: r.besideTerm, explanation: r.termExplanation, variants: [], ruleIds: [], source: null, where: [], wrapperIds: [], exposureIds: [] } };
+  const terms = { [r.besideTerm]: { he: r.besideTerm, explanation: r.termExplanation, variants: [], ruleIds: [], source: null, where: [], wrapperIds: [], exposureIds: [], guideIds: [] } };
   return <ProvenanceProvider data={{ rules: rules as never, terms, dimensions: {}, today }}>{children}</ProvenanceProvider>;
 }
 
@@ -1220,6 +1220,7 @@ function Fields({ today }: { today: string }) {
   const [a, setA] = useState<number | null>(1000);
   const [b, setB] = useState<number | null>(3000);
   const [c, setC] = useState<number | null>(1000);
+  const [signedValue, setSignedValue] = useState<number | null>(-2);
   const [years, setYears] = useState<number | null>(10);
   const [years2, setYears2] = useState<number | null>(25);
   const [pct, setPct] = useState<number | null>(5);
@@ -1252,6 +1253,9 @@ function Fields({ today }: { today: string }) {
           </State>
           <State label={`validate={amountCheck(1,000,000,000)}, groupAsTyped, ${g.states.interactive}`}>
             <NumberField label={g.sample.field} unit="nis" value={c} start={1000} isEntered={c !== 1000} validate={amountCheck(1_000_000_000)} groupAsTyped onCommit={(n) => setC(n)} onReset={() => setC(1000)} />
+          </State>
+          <State label={`signed, compact fit, unit="pct": a number that may be below zero, its ± beside the box, ${g.states.interactive}`}>
+            <NumberField label={g.sample.field} unit="pct" value={signedValue} start={-2} isEntered={signedValue !== -2} validate={percentCheck({ min: -100, max: 1000 })} signed compact fit onCommit={(n) => setSignedValue(n)} onReset={() => setSignedValue(-2)} />
           </State>
           <State label={`outsideText="2.5" (an address's amount the field refuses), ${g.states.error}`}>
             <NumberField label={g.sample.field} unit="nis" value={null} start={null} optional isEntered validate={nonNegativeCheck} outsideText="2.5" onCommit={() => undefined} onReset={() => undefined} />

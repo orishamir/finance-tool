@@ -55,6 +55,8 @@ export interface FieldProps {
    * error at once, as a text left wrong in it, until the person types or the value changes. `value` is then what the page runs on instead.
    */
   outsideText?: string | null;
+  /** A number that may be below zero: a ± beside the box turns its sign, since a phone's number pad has no minus (`SignButton`). */
+  signed?: boolean;
 }
 
 /** What a number field's text is, read by the field's rules: nothing (an optional field left empty), a right number, or what is wrong. */
@@ -281,10 +283,32 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { u
   return { ids, box, shownError };
 }
 
+/**
+ * The ± beside a number field that may be below zero: a tap turns the value's sign, so a phone, whose number pad has no minus, can enter a
+ * fall. Nothing happens at zero or with no value. Its target is the site's touch size.
+ */
+function SignButton({ value, onCommit }: { value: number | null; onCommit: (n: number) => void }) {
+  return (
+    <button type="button" onClick={() => (value !== null && value !== 0 ? onCommit(-value) : undefined)} aria-label={buttons.flipSign} className="min-w-target min-h-target shrink-0 inline-flex items-center justify-center rounded-md text-lg text-muted-foreground hover:text-foreground">
+      ±
+    </button>
+  );
+}
+
 /** A box for one typed number, with its unit, hint and error, and the reset on its label line. The default for any number the reader may change. */
 export function NumberField(props: FieldProps) {
   const { label, hint, note, mark, compact, onReset, start, unit } = props;
-  const { ids, box, shownError } = useNumberEntry(props);
+  const { ids, box: own, shownError } = useNumberEntry(props);
+  // a number that may be below zero carries its ± beside the box, on one line with it
+  const box =
+    props.signed && !props.disabled ? (
+      <div className="flex items-center gap-1">
+        {own}
+        <SignButton value={props.value} onCommit={props.onCommit} />
+      </div>
+    ) : (
+      own
+    );
   if (compact) {
     return (
       <div className="flex flex-col gap-1 items-end">
