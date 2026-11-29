@@ -327,32 +327,6 @@
       "qualifier": "(library c5c837c0b4f1c4d1)"
     },
     {
-      "url": "https://www.msci.com/documents/10199/178e6643-6ae6-47b9-82be-e1fc565ededb#page=2",
-      "title": "MSCI World Index (USD) index factsheet",
-      "publisher": "MSCI",
-      "publisher_he": "MSCI",
-      "kind": "other",
-      "strength": "institution",
-      "locator": "p.2",
-      "locator_he": "עמוד 2",
-      "page": 2,
-      "checked": "2026-11-28",
-      "qualifier": "(library f69623d967c6b7e4)"
-    },
-    {
-      "url": "https://www.msci.com/documents/10199/db217f4c-cc8c-4e21-9fac-60eb6a47faf0#page=2",
-      "title": "MSCI Europe Index (USD) index factsheet",
-      "publisher": "MSCI",
-      "publisher_he": "MSCI",
-      "kind": "other",
-      "strength": "institution",
-      "locator": "p.2",
-      "locator_he": "עמוד 2",
-      "page": 2,
-      "checked": "2026-11-28",
-      "qualifier": "(library 41bd19e0f417f2d6)"
-    },
-    {
       "url": "https://www.gov.uk/hmrc-internal-manuals/investment-funds/ifm05600",
       "title": "IFM05600 - Investors in property authorised investment funds (PAIFs): non-resident investors",
       "publisher": "gov.uk",
@@ -389,6 +363,32 @@
       "quote": "Het tarief van de dividendbelasting is 15%",
       "checked": "2026-11-28",
       "qualifier": "(library b50b70a8b2804ee2)"
+    },
+    {
+      "url": "https://www.msci.com/documents/10199/178e6643-6ae6-47b9-82be-e1fc565ededb#page=2",
+      "title": "MSCI World Index (USD) index factsheet",
+      "publisher": "MSCI",
+      "publisher_he": "MSCI",
+      "kind": "other",
+      "strength": "institution",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "checked": "2026-11-28",
+      "qualifier": "(library f69623d967c6b7e4)"
+    },
+    {
+      "url": "https://www.msci.com/documents/10199/db217f4c-cc8c-4e21-9fac-60eb6a47faf0#page=2",
+      "title": "MSCI Europe Index (USD) index factsheet",
+      "publisher": "MSCI",
+      "publisher_he": "MSCI",
+      "kind": "other",
+      "strength": "institution",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "checked": "2026-11-28",
+      "qualifier": "(library 41bd19e0f417f2d6)"
     }
   ]
 }

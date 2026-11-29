@@ -627,16 +627,20 @@ function kindOf(url: string, host: string, title: string, locator: string, stren
 }
 
 /**
- * Preference order: a study, regulator or ministry document, Knesset gazette, institution, article. A study is cited only for a claim of
- * how the world behaves, which it owns (guidelines/research.md), so it comes before an official body's view of the same claim.
+ * Preference order: a study, regulator or ministry document, Knesset gazette, an exchange's own rules or another official text, a
+ * company's document, article. A study is cited only for a claim of how the world behaves, which it owns (guidelines/research.md), so it
+ * comes before an official body's view of the same claim. A company's document (a Maya filing, or a source labelled institution) comes
+ * after every official text the line cites, whatever locators either carries: a general rule's first source may not be one (the data
+ * check's scope rule), and a filing that quotes an exchange's board decision is the copy, the exchange's rules page the owner.
  */
 function rankOf(s: ExtractedSource, host: string): number {
   if (s.strength === "research") return -1;
   if (host === "fs.knesset.gov.il" || host === "knesset.gov.il") return 1;
-  if (s.kind === "article" || s.strength === "secondary") return 3;
-  // a company's own data page (TASE's index pages, labelled a dataset by host) is that company's document, not a regulator's: it ranks
-  // with the institutions, after the exchange's guidelines (scope settling requests §7, ETF-44 and ETF-45; 2026-10-26)
-  if (OFFICIAL(host) || host.endsWith(".gov") || host === "btl.gov.il" || host.endsWith("isa.gov.il") || (s.kind === "dataset" && s.strength !== "institution")) return 0;
+  if (s.kind === "article" || s.strength === "secondary") return 4;
+  // a regulator's or the state's dataset ranks with the regulators; the exchange's own data pages (TASE's index pages, a dataset by host)
+  // rank with its rules, after the exchange's guidelines, which carry the locators (scope settling requests §7, ETF-44 and ETF-45)
+  if (OFFICIAL(host) || host.endsWith(".gov") || host === "btl.gov.il" || host.endsWith("isa.gov.il") || (s.kind === "dataset" && s.strength !== "institution" && !host.endsWith("tase.co.il"))) return 0;
+  if (s.kind === "institution_doc" || s.strength === "institution") return 3;
   return 2;
 }
 

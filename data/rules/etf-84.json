@@ -16,37 +16,6 @@
   "scope": "general",
   "sources": [
     {
-      "url": "https://market.tase.co.il/he/market_data/index/760/about",
-      "title": "הבורסה, אודות המדד: תל-בונד בולט 2029 שקלי (מדד 760), תפריט מדדי האג\"ח",
-      "title_he": "הבורסה, אודות המדד: תל-בונד בולט 2029 שקלי (מדד 760), תפריט מדדי האג\"ח",
-      "publisher": "Tel Aviv Stock Exchange",
-      "publisher_he": "הבורסה לניירות ערך בתל אביב",
-      "kind": "dataset",
-      "strength": "primary",
-      "checked": "2026-11-18"
-    },
-    {
-      "url": "https://market.tase.co.il/he/market_data/index/709/about",
-      "title": "הבורסה, אודות המדד: תל בונד 60 צמודות (מדד 709)",
-      "title_he": "הבורסה, אודות המדד: תל בונד 60 צמודות (מדד 709)",
-      "publisher": "Tel Aviv Stock Exchange",
-      "publisher_he": "הבורסה לניירות ערך בתל אביב",
-      "kind": "dataset",
-      "strength": "primary",
-      "quote": "רציף, כל 15 שניות במהלך יום המסחר",
-      "checked": "2026-11-18"
-    },
-    {
-      "url": "https://market.tase.co.il/he/market_data/index/602/about",
-      "title": "הבורסה, אודות המדד: תל גוב-כללי (מדד 602)",
-      "title_he": "הבורסה, אודות המדד: תל גוב-כללי (מדד 602)",
-      "publisher": "Tel Aviv Stock Exchange",
-      "publisher_he": "הבורסה לניירות ערך בתל אביב",
-      "kind": "dataset",
-      "strength": "primary",
-      "checked": "2026-11-18"
-    },
-    {
       "url": "https://www.tase.co.il/he/content/knowledge_center/all_bond_universe",
       "title": "הבורסה, מאגר All-Bond (מרכז הידע)",
       "publisher": "Tel Aviv Stock Exchange",
@@ -74,6 +43,37 @@
       "publisher": "Tel Aviv Stock Exchange",
       "publisher_he": "הבורסה לניירות ערך בתל אביב",
       "kind": "exchange_rules",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/760/about",
+      "title": "הבורסה, אודות המדד: תל-בונד בולט 2029 שקלי (מדד 760), תפריט מדדי האג\"ח",
+      "title_he": "הבורסה, אודות המדד: תל-בונד בולט 2029 שקלי (מדד 760), תפריט מדדי האג\"ח",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/709/about",
+      "title": "הבורסה, אודות המדד: תל בונד 60 צמודות (מדד 709)",
+      "title_he": "הבורסה, אודות המדד: תל בונד 60 צמודות (מדד 709)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "quote": "רציף, כל 15 שניות במהלך יום המסחר",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/index/602/about",
+      "title": "הבורסה, אודות המדד: תל גוב-כללי (מדד 602)",
+      "title_he": "הבורסה, אודות המדד: תל גוב-כללי (מדד 602)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
       "strength": "primary",
       "checked": "2026-11-18"
     }

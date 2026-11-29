@@ -16,17 +16,6 @@
   "scope": "general",
   "sources": [
     {
-      "url": "https://market.tase.co.il/he/market_data/trading_fees",
-      "title": "הבורסה לניירות ערך: מחשבון עמלות מסחר",
-      "title_he": "הבורסה לניירות ערך: מחשבון עמלות מסחר",
-      "publisher": "Tel Aviv Stock Exchange",
-      "publisher_he": "הבורסה לניירות ערך בתל אביב",
-      "kind": "dataset",
-      "strength": "primary",
-      "checked": "2026-10-25",
-      "qualifier": "(the publication s.45טז requires; read in a browser)"
-    },
-    {
       "url": "https://fs.knesset.gov.il/20/law/20_lsr_382526.pdf",
       "title": "חוק ניירות ערך (תיקון מס' 63), התשע\"ז-2017",
       "title_he": "חוק ניירות ערך (תיקון מס׳ 63), התשע״ז-2017 (ספר החוקים 2633)",
@@ -39,6 +28,17 @@
       "page": 9,
       "quote": "חובה לפרסם עמלות מסחר וסליקה",
       "checked": "2026-10-26"
+    },
+    {
+      "url": "https://market.tase.co.il/he/market_data/trading_fees",
+      "title": "הבורסה לניירות ערך: מחשבון עמלות מסחר",
+      "title_he": "הבורסה לניירות ערך: מחשבון עמלות מסחר",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-10-25",
+      "qualifier": "(the publication s.45טז requires; read in a browser)"
     }
   ]
 }
