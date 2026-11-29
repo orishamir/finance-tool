@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
+import { guideSignature as sigCopy } from "../../copy";
 import { buildGuidePage } from "../../lib/guide.server";
 import { InputsProvider } from "../../lib/inputs";
 import { ProvenanceProvider } from "../provenance";
@@ -12,6 +13,7 @@ import { MoneyMarketDailyVisual } from "./money-market-daily";
 import { SavingsPlanVisual } from "./savings-plan";
 
 const data = { rules: {}, terms: {}, dimensions: {}, today: "2026-10-26" };
+const questionOf = (id: string) => sigCopy.pages[id]?.question ?? id;
 const render = (el: ReturnType<typeof createElement>) =>
   renderToStaticMarkup(createElement(MemoryRouter, null, createElement(InputsProvider, { children: createElement(ProvenanceProvider, { data, children: el }) })));
 const text = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
@@ -21,7 +23,7 @@ describe("one bank's rate is named where it is quoted", () => {
   // bank-deposit page
   it("the ladder's deposit row is the range across the banks, names none and links to the bank-deposit page", () => {
     const sig = buildGuidePage("money-market-fund-daily")!.signature!;
-    const html = render(createElement(MoneyMarketDailyVisual, { data: sig, today: "2026-10-26" }));
+    const html = render(createElement(MoneyMarketDailyVisual, { data: sig, today: "2026-10-26", question: questionOf("money-market-fund-daily") }));
     const raw = [...html.matchAll(/<tr[\s\S]*?<\/tr>/g)].map((m) => m[0]).find((r) => text(r).includes("פיקדון לשנה"));
     expect(raw).toBeDefined();
     const row = text(raw!);
@@ -36,7 +38,7 @@ describe("one bank's rate is named where it is quoted", () => {
   });
   it("the makam page names the house of its commission, names no tie, and sets the deposit as a range", () => {
     const sig = buildGuidePage("makam")!.signature!;
-    const t = text(render(createElement(MakamVisual, { data: sig, today: "2026-10-26" })));
+    const t = text(render(createElement(MakamVisual, { data: sig, today: "2026-10-26", question: questionOf("makam") })));
     expect(t).not.toContain("לאומי");
     expect(t).not.toContain("עוד לא נאספו");
     expect(t).toMatch(/1\.05%\s*עד\s*3\.25%/);
@@ -49,7 +51,7 @@ describe("one bank's rate is named where it is quoted", () => {
   });
   it("the savings plan's one-off deposit sentence names its bank", () => {
     const sig = buildGuidePage("savings-plan")!.signature!;
-    const html = render(createElement(SavingsPlanVisual, { data: sig, today: "2026-10-26" }));
+    const html = render(createElement(SavingsPlanVisual, { data: sig, today: "2026-10-26", question: questionOf("savings-plan") }));
     const sentence = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => text(m[1]!)).find((p) => p.includes("בפיקדון חד־פעמי"));
     expect(sentence).toBeDefined();
     expect(sentence).toContain("של לאומי");
@@ -60,7 +62,7 @@ describe("the savings plan's legend", () => {
   it("names only the states the bars are in at the marked month: at the plan's end every deposit is paid out", () => {
     const sig = buildGuidePage("savings-plan")?.signature;
     if (!sig) throw new Error("the savings-plan page has no signature");
-    const html = render(createElement(SavingsPlanVisual, { data: sig, today: "2026-10-26" }));
+    const html = render(createElement(SavingsPlanVisual, { data: sig, today: "2026-10-26", question: questionOf("savings-plan") }));
     // the legend holds the room of all three states, laid out unseen, and shows the one drawn
     const count = (w: string) => text(html).split(w).length - 1;
     expect(count("נעולה")).toBe(1);

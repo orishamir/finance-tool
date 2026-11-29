@@ -295,7 +295,7 @@ export function SheetContent({ item, data: page, headId, descId }: { item: Item;
       {item.kind === "term" && <TermCard id={item.id} data={data} headId={headId} />}
       {item.kind === "terms" && <TermsSheet ids={item.ids} name={item.name} lead={item.lead} rules={item.rules} parts={item.parts} data={data} headId={headId} />}
       {item.kind === "catch" && <CatchSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} data={data} headId={headId} descId={descId} />}
-      {item.kind === "list-catch" && <ListCatchSheet name={item.name} scope={item.scope} catches={item.catches} data={data} headId={headId} descId={descId} />}
+      {item.kind === "list-catch" && <ListCatchSheet name={item.name} scope={item.scope} catches={item.catches} of={item.of} data={data} headId={headId} descId={descId} />}
       {item.kind === "obliged" && <ObligedSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} data={data} headId={headId} descId={descId} />}
       {item.kind === "question" && <QuestionSheet id={item.id} data={data} headId={headId} />}
       {item.kind === "proof" && <ProofSheet id={item.id} headId={headId} />}
@@ -702,13 +702,14 @@ function StaleLine({ stale }: { stale: Staleness }) {
  * The engine's flags on a figure, in one callout, so its first line stands where the smallest phone's sheet shows it: each flag's words,
  * whose {ID:figure} slots are the rule's figure from the page's records or those its cards point at, and its code.
  */
-function FlagsCallout({ codes, data }: { codes: readonly string[]; data: ProvenanceData }) {
+function FlagsCallout({ codes, data, on }: { codes: readonly string[]; data: ProvenanceData; /** Under each flag, the figures it holds for (a list's sheet, `ListCatchSheet`). */ on?: Readonly<Record<string, string>> }) {
   return (
     <Callout tone="caution">
       <span className="flex flex-col gap-1.5">
         {codes.map((code) => (
           <span key={code}>
             <SlottedText text={flagCopy[code] ?? copy.flagOther} source={data} /> <bdi dir="ltr" className="text-xs">{code}</bdi>
+            {on?.[code] && <span className="block text-muted-foreground">{on[code]}</span>}
           </span>
         ))}
       </span>
@@ -756,19 +757,41 @@ export function CatchSheet({ value, catches, exact, display, data, headId, descI
 }
 
 /**
- * The sheet of the caution "?" that says once what every calculated figure of a list carries (provenance `ListCatchMark`): what the figures
- * are, that it holds for each of them, then the catches as a figure's own sheet says them, and the way to the rules.
+ * The sheet of the caution "?" that says once what several calculated figures carry (provenance `ListCatchMark`): what the figures are, then
+ * the catches as a figure's own sheet says them, in its order, the engine's flags in one callout so the first warning stands where the
+ * smallest phone's sheet shows it. Where a catch holds for some of the figures and not all, the figures it holds for are named under it (under
+ * each flag, for a flag); where every catch holds for all of them, one line under the title says so. Then the way to the rules.
  */
-function ListCatchSheet({ name, scope, catches, data, headId, descId }: { name: string; scope: "column" | "list"; catches: readonly Catch[]; data: ProvenanceData; headId: string; descId: string }) {
+function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { name: string; scope: "column" | "list"; catches: readonly Catch[]; of: readonly (readonly string[] | null)[]; data: ProvenanceData; headId: string; descId: string }) {
+  const all = of.every((who) => !who);
+  const onLine = (who: readonly string[] | null | undefined) => (who ? copy.computed.listCatchOf(joinNames(who)) : copy.computed.listCatch[scope]);
+  // the flags of every catch in one callout, each with the figures it holds for; the other catches each in place, in a figure's order
+  const flagsAt = catches.findIndex((c) => c.kind === "flags");
+  const flagOn: Record<string, string> = {};
+  const codes: string[] = [];
+  catches.forEach((c, i) => {
+    if (c.kind !== "flags") return;
+    for (const code of c.codes) {
+      codes.push(code);
+      if (!all) flagOn[code] = onLine(of[i]);
+    }
+  });
   return (
     <div className="flex flex-col gap-3.5">
       <header className="flex flex-col gap-1">
         <h2 id={headId} className="text-lg font-semibold">{name}</h2>
-        <p id={descId} className="text-sm text-muted-foreground">{copy.computed.listCatch[scope]}</p>
+        {all && <p id={descId} className="text-sm text-muted-foreground">{copy.computed.listCatch[scope]}</p>}
       </header>
-      {catches.map((c) => (
-        <CatchPart key={c.kind} c={c} data={data} />
-      ))}
+      {catches.map((c, i) =>
+        c.kind === "flags" ? (
+          i === flagsAt && <FlagsCallout key={i} codes={codes} data={data} on={all ? undefined : flagOn} />
+        ) : (
+          <div key={i} className="flex flex-col gap-1.5">
+            <CatchPart c={c} data={data} />
+            {!all && <p className="text-sm text-muted-foreground">{onLine(of[i])}</p>}
+          </div>
+        ),
+      )}
       <AllRulesLink data={data} />
     </div>
   );

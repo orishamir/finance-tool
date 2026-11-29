@@ -15,9 +15,9 @@ import { paidInWorking } from "../../lib/working";
 import { lumpSumEntered, type CashRateRange } from "../../lib/guide-signature";
 import { TimelineChart, type ChartPoint, type Marker } from "../chart/TimelineChart";
 import { IconReset } from "../icons";
-import { IdRef, Num, RuleRef } from "../provenance";
+import { CatchesSaid, IdRef, ListCatchMark, Num, RuleRef, useViewCatches } from "../provenance";
 import { Sheet } from "../Sheet";
-import { Button, Callout, Card, ChartLegend, FoldGroup, HelpMark, MixedName, ChartReadout, ChartTable, useChartPick, InputSlot, LongestCase, NumberField, RangeField, SegmentedControl, Swatch, nonNegativeCheck, ageCheck, percentCheck, rangeScale, yearsCheck } from "../kit";
+import { Button, Callout, Card, ChartLegend, FoldGroup, HeldMark, HelpMark, MixedName, ChartReadout, ChartTable, useChartPick, InputSlot, LongestCase, NumberField, RangeField, SegmentedControl, Swatch, nonNegativeCheck, ageCheck, percentCheck, rangeScale, yearsCheck } from "../kit";
 import { ToolBoundary } from "../tool-boundary";
 
 export interface TimelineProps {
@@ -92,6 +92,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   const [mode, setMode] = useValueMode();
   const [hover, setHover] = useState<number | null>(null);
   const legendPick = useChartPick();
+  const viewOf = useViewCatches();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [focusField, setFocusField] = useState<P05Input | "all">("all");
   const headlineRef = useRef<HTMLSpanElement>(null);
@@ -217,7 +218,11 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   const readoutYear = hover ?? horizonYears;
   const readoutPoint = timeline.kind === "ok" ? (readoutYear === 0 ? null : timeline.years.find((p) => p.year === readoutYear) ?? timeline.years[timeline.years.length - 1]!) : null;
   const readout = values && readoutPoint ? values.yearValues(readoutPoint, mode) : null;
-  const headline = values && timeline.kind === "ok" ? values.yearValues(timeline.years[timeline.years.length - 1]!, mode).net : null;
+  const atHorizon = values && timeline.kind === "ok" ? values.yearValues(timeline.years[timeline.years.length - 1]!, mode) : null;
+  const headline = atHorizon?.net ?? null;
+  // the graph's card is one view: a catch two or more of its figures carry (the headline and the readout, as it reads at the horizon, so the
+  // mark stays while the pointer moves) is said once, after its title, and the readout, the table and the headline leave it out
+  const viewSaid = viewOf([headline && { value: headline, figure: true }, atHorizon?.tax, atHorizon?.fees, atHorizon?.contributions]);
 
   // an unlinked deposit's interest is taxed at its 15% at any age: TXG-04's brackets from 60 reach only a maximum rate (TXG-04, TXI-03),
   // and a CPI-linked deposit's 25% is one (the ledger's F-42 path); so the age changes no figure there, and neither its field nor its marker shows
@@ -283,6 +288,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
     ) : null;
 
   return (
+    <CatchesSaid catches={viewSaid.catches}>
     <div className="flex flex-col gap-6">
     <div className="flex flex-col lg:flex-row-reverse lg:items-start gap-6">
       <Card className="flex-1 min-w-0 flex flex-col gap-4" aria-labelledby={titleId}>
@@ -290,7 +296,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:justify-between lg:pb-2">
           <div className="flex flex-col gap-2.5 min-w-0">
             <h3 id={titleId} className="text-lg font-semibold">
-              {copy.graphTitle}
+              {viewSaid.catches.length > 0 ? <HeldMark words={copy.graphTitle} mark={<ListCatchMark said={viewSaid} name={copy.graphTitle} scope="list" />} /> : copy.graphTitle}
             </h3>
             <span className="text-sm text-muted-foreground max-w-measure">
               {/* it says it is an example and names the inputs, so it does not read as a promise */}
@@ -428,6 +434,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
     </div>
     {tableCard}
     </div>
+    </CatchesSaid>
   );
 }
 

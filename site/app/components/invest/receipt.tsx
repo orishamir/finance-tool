@@ -19,7 +19,7 @@ import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/
 import { rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
 import { computed, differenceOf, ownBy, restated, sumOf, type SiteValue } from "../../lib/value";
-import { CatchesSaid, ListCatchMark, Num, ShortRow, shortRow, useSharedCatches } from "../provenance";
+import { CatchesSaid, ListCatchMark, Num, ShortRow, shortRow, useViewCatches } from "../provenance";
 import { DocLink, FEE_WORDS_HELP, HeldMark, HelpMark, LabelChip, MixedName, PartFacts, ProductIdLink, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, SourcedTag, Tag, TicketPart, When } from "../kit";
 import { isCustomFund } from "../../lib/custom-entries";
 import { allFunds, GapCell, gapNoteOf, gapStateOf, labelsOf, mayaHrefOf, pairVerdict, phoneOf, totalNoteOf, whole, type Pick } from "./pair";
@@ -332,7 +332,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const v = pairVerdict(view, bundle, plan, pick, chosen);
   const pc = v.pc;
   const dealApi = useDealAccounts();
-  const shared = useSharedCatches();
+  const shared = useViewCatches();
   if (!pc) return null;
   const today = bundle.today;
   // the chain in the shekels of the horizon down to what the account and the fund leave, then the inflation, then the tax and what is left
@@ -363,11 +363,13 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
     left: leftOf(pc, today),
   };
   const waits = !!pc.waiting && r.waiting !== 0;
-  const lineCatches = shared([shown.paidIn, shown.added, shown.account, waits && shown.waiting, shown.fund, shown.inflation, shown.tax, shown.left]);
+  // a catch two or more of the lines carry is said once, after the receipt's title, with the lines it holds for by their names
+  const line = (value: SiteValue | null | false, name: string) => value && { value, name };
+  const lineCatches = shared([line(shown.paidIn, c.pair.paidIn), line(shown.added, c.receipt.added), line(shown.account, short), waits && line(shown.waiting, c.pair.waiting), line(shown.fund, fund?.name ?? pick.fund), line(shown.inflation, c.receipt.inflation), line(shown.tax, v.taxName), line(shown.left, c.receipt.left)]);
   const top = (
     <>
       <span>
-        {site.name} · {lineCatches.length > 0 ? <HeldMark words={c.receipt.title} mark={<ListCatchMark catches={lineCatches} name={c.receipt.title} scope="list" />} /> : c.receipt.title}
+        {site.name} · {lineCatches.catches.length > 0 ? <HeldMark words={c.receipt.title} mark={<ListCatchMark said={lineCatches} name={c.receipt.title} scope="list" />} /> : c.receipt.title}
       </span>
       <span className="text-end">
         <MixedName>{view.index.name}</MixedName> · {fmt.years(years)}
@@ -388,7 +390,8 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   );
   // the account's own lines (its charges, each fee of them, the cash that waited): a catch every one carries is said once, after the
   // charges' name, wherever they stand (the ticket's part, or the sheet the account's line opens on paper)
-  const accountCatches = shared([shown.account, ...accountLines.map((x) => x.value), waits && shown.waiting]);
+  // on the ticket the account's part stands inside the receipt, so it leaves out what the receipt's title says; on paper it opens in a sheet
+  const accountCatches = shared([line(shown.account, c.receipt.accountCharges), ...accountLines.map((x) => line(x.value, x.name)), waits && line(shown.waiting, c.pair.waiting)], false, ticket ? lineCatches.catches : []);
   const accountValue = <Num value={shown.account} display={minus(r.account)} />;
   // F-109: what the cash waiting for a whole unit did, beside the account's fees and never among them: a minus where the fund rose while it
   // waited, a plus where it fell; on the account's own lines with why, and among the lines that add up to the total without it
@@ -398,8 +401,8 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const accountOwn = (
     <>
       <AccountFacts view={view} bundle={bundle} plan={plan} pick={pick} refs={!ticket} />
-      <CatchesSaid catches={accountCatches}>
-        <ReceiptLine size="sm" edge="border-chart-by-account" label={accountCatches.length > 0 ? <HeldMark words={c.receipt.accountCharges} mark={<ListCatchMark catches={accountCatches} name={c.receipt.accountCharges} scope="list" />} /> : c.receipt.accountCharges} value={accountValue} parts={accountParts} />
+      <CatchesSaid catches={accountCatches.catches}>
+        <ReceiptLine size="sm" edge="border-chart-by-account" label={accountCatches.catches.length > 0 ? <HeldMark words={c.receipt.accountCharges} mark={<ListCatchMark said={accountCatches} name={c.receipt.accountCharges} scope="list" />} /> : c.receipt.accountCharges} value={accountValue} parts={accountParts} />
         {waits && <ReceiptLine size="sm" label={<HeldMark words={c.pair.waiting} mark={<HelpMark about={c.pair.waiting} text={r.waiting > 0 ? c.pair.waitingWhy.rose : c.pair.waitingWhy.fell} />} />} value={waitingValue} />}
       </CatchesSaid>
     </>
@@ -442,6 +445,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   if (ticket)
     return (
       <ShortRow when={shortFigures}>
+      <CatchesSaid catches={lineCatches.catches}>
       <ReceiptTicket
         ref={ref}
         label={c.receipt.title}
@@ -452,14 +456,14 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
           </TicketPart>
         }
         middle={
-          <CatchesSaid catches={lineCatches}>
+          <>
             {lines}
             <ReceiptRule kind="double" />
             <div className="flex flex-col items-center gap-1 text-center">
               {leftName}
               <span className="text-total font-semibold text-primary tabular-nums whitespace-nowrap">{total}</span>
             </div>
-          </CatchesSaid>
+          </>
         }
         end={
           <TicketPart label={c.receipt.parts.fund} swatch="bg-chart-by-fund" name={fundName} aside={fund && <FundRefs fund={fund} />}>
@@ -467,13 +471,14 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
           </TicketPart>
         }
       />
+      </CatchesSaid>
       </ShortRow>
     );
   return (
     <ShortRow when={shortFigures}>
     <ReceiptPaper label={c.receipt.title}>
       <div className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">{top}</div>
-      <CatchesSaid catches={lineCatches}>
+      <CatchesSaid catches={lineCatches.catches}>
         {lines}
         <ReceiptRule kind="double" />
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 pb-1">

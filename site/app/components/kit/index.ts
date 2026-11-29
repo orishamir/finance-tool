@@ -19,7 +19,7 @@ export { MenuPicker, type MenuItem } from "./menu-picker";
 export { KnobStrip, type Knob } from "./knobs";
 export { linearScale, rangeScale } from "./slider-scale";
 export { ChangeChart, type ChangeLine, type ChangeRow } from "./change-chart";
-export { PileBar, PileYears, type PileBarPart, type PileSlice } from "./pile-story";
+export { PileBar, PileYears, pileBarParts, type PileBarPart, type PileSlice } from "./pile-story";
 export { STAIRS_MARGIN, STAIRS_SLOTS, STAIR_SWATCH, StairsChart, stairsSlots, StairsSteps, StairsTable, wrapLines, type StairColumn, type StairHue, type StairStep } from "./stairs-chart";
 export { DiffBar, DiffFigure, DiffHead, DiffRow, GreyLine, barShare, type DiffRowProps } from "./diff-row";
 export { LeftOutFold, LeftOutLine } from "./left-out";

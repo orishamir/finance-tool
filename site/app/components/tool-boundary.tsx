@@ -13,6 +13,8 @@ interface Props {
   /** Puts the fields the tool reads back to the site's example, or clears the one that may have broken it; the tool is then tried again. */
   onReset?: () => void;
   words?: { title: string; line: string; reset?: string };
+  /** What stands above the notice when the tool fails: the title a tool draws itself (a guide's visual and its question). */
+  head?: ReactNode;
 }
 
 interface State {
@@ -34,8 +36,8 @@ export class ToolBoundary extends Component<Props, State> {
 
   override render(): ReactNode {
     if (!this.state.failed) return this.props.children;
-    const { onReset, words = system.toolFailed } = this.props;
-    return (
+    const { onReset, words = system.toolFailed, head } = this.props;
+    const notice = (
       <Callout tone="caution" title={words.title}>
         <p>{words.line}</p>
         <div className="flex flex-wrap gap-x-6">
@@ -56,6 +58,14 @@ export class ToolBoundary extends Component<Props, State> {
           </Button>
         </div>
       </Callout>
+    );
+    return head ? (
+      <>
+        {head}
+        {notice}
+      </>
+    ) : (
+      notice
     );
   }
 }

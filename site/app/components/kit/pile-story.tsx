@@ -220,6 +220,14 @@ export function PileYears({
 }
 
 export type PileBarPart = "own" | "extra" | "gain" | "loss" | "fees" | "salary" | "tax";
+
+/** The parts `PileBar` draws for a slice, each a figure: those of more than half a shekel. */
+export function pileBarParts(s: PileSlice): PileBarPart[] {
+  const before = s.gain + (s.fees ?? 0);
+  const paid = Math.min(s.taxFromSalary ?? 0, s.tax);
+  const sizes: Record<PileBarPart, number> = { own: s.own, extra: s.extra, gain: Math.max(before, 0), loss: Math.max(-before, 0), fees: s.fees ?? 0, salary: paid, tax: s.tax - paid };
+  return (Object.keys(sizes) as PileBarPart[]).filter((part) => sizes[part] > 0.5);
+}
 const BAR_FILL: Record<PileBarPart, string> = {
   own: "fill-chart-pile-own",
   extra: "fill-chart-pile-extra",

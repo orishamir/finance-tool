@@ -9,7 +9,7 @@ import { bondModel, fact } from "../../lib/guide-signature";
 
 import { GainBars, RangeField, Sentence, Stat, StatRow, linearScale, yearsCheck } from "../kit";
 import { Num, Ruled, Term } from "../provenance";
-import { figure, inputSite, SigAmountField, termOf, useSigInputs, typed, type VisualProps } from "./kit";
+import { figure, inputSite, SigAmountField, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { differenceOf } from "../../lib/value";
 
 const SHIFT_MIN = -3;
@@ -39,7 +39,7 @@ function Range({ id, label, valueText, min, max, step, value, onChange }: { id: 
   );
 }
 
-export function GovernmentBondVisual({ data, today }: VisualProps) {
+export function GovernmentBondVisual({ data, today, question }: VisualProps) {
   const bundle = data.bundles["government-bond"]!;
   const inputs = useSigInputs(bundle);
   const id = useId().replace(/:/g, "");
@@ -80,6 +80,7 @@ export function GovernmentBondVisual({ data, today }: VisualProps) {
   const diffLabel = signed === null || signed === 0 ? copy.bond.diffSame : signed < 0 ? copy.bond.diffLoss : copy.bond.diffGain;
 
   return (
+    <SigView question={question} figures={[...(v ? Object.values(v) : []), gap]}>
     <div className="flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <SigAmountField inputs={inputs} field="amount" label={copy.bond.amount} />
@@ -155,5 +156,6 @@ export function GovernmentBondVisual({ data, today }: VisualProps) {
         </p>
       </div>
     </div>
+    </SigView>
   );
 }

@@ -26,7 +26,7 @@ import { dollarBound, hasKinds, kindOf, pairValueFigure, tieShareOf, type FundWa
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { priced, scaleOf, stretchOf, type Scale, type Stretch } from "../../lib/stretch";
 import { differenceOf, type SiteValue } from "../../lib/value";
-import { CatchesSaid, ListCatchMark, Num, Term, useSharedCatches, type Catch, type SheetPart } from "../provenance";
+import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, Term, useViewCatches, type SheetPart, type ViewCatches } from "../provenance";
 import { AlsoChanged, Button, Disclosure, HelpMark, MixedName, PickList, StackedLists, StretchBar, StretchChart, Tag, cx, figureFit, type FoldOrder, type ListedRow, type PickRow, type StretchSpot, type StretchTone } from "../kit";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts, type DealTarget, type DeletedDeal } from "./deal-account";
@@ -62,19 +62,19 @@ export interface ListsProps {
 
 /**
  * A list's figure column named at its end; the items' column has no name, since the side's title above already says what they are. A catch
- * every row's figure carries is said once, by a caution "?" after the name (`catches`, `ListCatchMark`).
+ * two or more rows' figures carry is said once, by a caution "?" after the name (`said`, `ListCatchMark`).
  */
-export function Head({ figure, lead, catches = [] }: { figure: string; lead?: ReactNode; catches?: readonly Catch[] }) {
+export function Head({ figure, lead, said = NO_VIEW_CATCHES }: { figure: string; lead?: ReactNode; said?: ViewCatches }) {
   // `lead`: a heading on the head's own row, at its start, level with the figure's name
   return (
     <span className={cx("col-span-full flex gap-3", lead ? "items-center justify-between" : "items-end justify-end")}>
       {lead}
       <span className="text-end whitespace-nowrap">
         {figure}
-        {catches.length > 0 && (
+        {said.catches.length > 0 && (
           <>
             {" "}
-            <ListCatchMark catches={catches} name={figure} scope="column" />
+            <ListCatchMark said={said} name={figure} scope="column" />
           </>
         )}
       </span>
@@ -235,7 +235,7 @@ function backAndFocus(button: HTMLElement, back: () => void) {
 export function PairLists(props: ListsProps) {
   const { view, bundle, plan, livePlan, today, pick, chosen, onPick, moved, ruler = false, above } = props;
   const dealApi = useDealAccounts();
-  const shared = useSharedCatches();
+  const shared = useViewCatches();
   const sp = c.shownPair(chosen);
   const funds = allFunds(view);
   const kinds = hasKinds(view) && !!bundle.dollarRange;
@@ -331,14 +331,18 @@ export function PairLists(props: ListsProps) {
       return unpricedAccountRow({ view, p, told, reason: at && "reason" in at ? at.reason : undefined, pick: none ? null : () => pickHalf(view, pick, { house: p.id }, onPick), openDeal: dealApi?.open, tail: <span aria-hidden="true" className="w-[9px]" /> });
     }),
   ];
-  // the figure each ranked account's row shows (the chosen one shows a word): a catch all of them carry is said once, in the list's head
-  const accountCatches = shared(
-    pricedHouses.map((p) => {
+  // the figure each ranked account's row shows (the chosen one shows a word), and what the chosen pair leaves in the line over the lists: a
+  // catch two or more of them carry is said once, in the accounts' head, with the accounts it holds for, and every figure under the line
+  // over the lists leaves it out
+  const headLeft = ruler ? null : pairVerdict(view, bundle, livePlan, pick, chosen).pc?.left;
+  const accountCatches = shared([
+    headLeft,
+    ...pricedHouses.map((p) => {
       const s = stretches.get(p.id);
       const best = s && p.id !== pick.house ? funds.find((f) => f.rec.id === s.bestFund)?.byHouse[p.id] : undefined;
-      return priced(best) ? best.value : null;
+      return priced(best) ? { value: best.value, name: p.short } : null;
     }),
-  );
+  ]);
 
   // ---------------------------------------------------------------- the funds
   // before any pick, the page's own fund inside a tie of the cheapest pairs (F-80, P-01) is one of the tied, and every tied fund says so
@@ -561,14 +565,14 @@ export function PairLists(props: ListsProps) {
   );
   const accountsList = (
     <div>
-      <CatchesSaid catches={accountCatches}>
+      <CatchesSaid catches={accountCatches.catches}>
         <PickList
           look="line"
           tone="account"
           label={c.pair.listLabelAccounts}
           anchor={ANCHOR.accounts}
           columns={columnsAcc}
-          head={<Head figure={c.lists.colLeft} catches={accountCatches} />}
+          head={<Head figure={c.lists.colLeft} said={accountCatches} />}
           rows={withDeletedLine(accountRows, dealApi?.deleted, pricedHouses.length)}
         />
       </CatchesSaid>
@@ -624,30 +628,32 @@ export function PairLists(props: ListsProps) {
     );
   // the receipt's stub is the way back up from the stacked lists
   return (
-    <StackedLists
-      top={<ListsHead view={view} bundle={bundle} livePlan={livePlan} pick={pick} chosen={chosen} />}
-      startHead={accountsHead}
-      startList={accountsList}
-      startFoot={<AccountsFoot />}
-      endHead={fundsHead}
-      endList={fundsList}
-      endFoot={fundsFoot}
-      note={note}
-    />
+    <CatchesSaid catches={accountCatches.catches}>
+      <StackedLists
+        top={<ListsHead view={view} bundle={bundle} livePlan={livePlan} pick={pick} chosen={chosen} left={headLeft} />}
+        startHead={accountsHead}
+        startList={accountsList}
+        startFoot={<AccountsFoot />}
+        endHead={fundsHead}
+        endList={fundsList}
+        endFoot={fundsFoot}
+        note={note}
+      />
+    </CatchesSaid>
   );
 }
 
 /** Over the lists below 1280 px, where the receipt stands above them: what the page says of the chosen pair and what it leaves. */
-function ListsHead({ view, bundle, livePlan, pick, chosen }: { view: InvestView; bundle: IndicesBundle; livePlan: WorkbenchInputs; pick: Pick; chosen: boolean }) {
+function ListsHead({ view, bundle, livePlan, pick, chosen, left }: { view: InvestView; bundle: IndicesBundle; livePlan: WorkbenchInputs; pick: Pick; chosen: boolean; /** What the pair leaves, as the lists' catches count it. */ left: SiteValue | null | undefined }) {
   const v = pairVerdict(view, bundle, livePlan, pick, chosen);
-  if (!v.pc) return null;
+  if (!v.pc || !left) return null;
   const { words } = verdictOf(v, chosen);
   const fund = allFunds(view).find((f) => f.rec.id === pick.fund);
   return (
     <div className="-mb-4 flex flex-col gap-1.5">
       <p className="text-xs font-medium text-primary">{c.lists.kicker}</p>
       <h2 className="text-xl font-semibold leading-snug">
-        {words}: <MixedName>{v.nameOf(pick)}</MixedName>, <MixedName>{fund ? listName(view, fund.name) : pick.fund}</MixedName> · <Num value={v.pc.left} />
+        {words}: <MixedName>{v.nameOf(pick)}</MixedName>, <MixedName>{fund ? listName(view, fund.name) : pick.fund}</MixedName> · <Num value={left} />
       </h2>
     </div>
   );

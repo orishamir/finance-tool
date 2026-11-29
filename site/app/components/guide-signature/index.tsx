@@ -13,7 +13,7 @@ import { CurrentAccountVisual } from "./current-account";
 import { GovernmentBondVisual } from "./government-bond";
 import { KerenHishtalmutVisual } from "./keren-hishtalmut";
 import { PensionVisual } from "./pension";
-import type { VisualProps } from "./kit";
+import { SigQuestion, type VisualProps } from "./kit";
 import { MakamVisual } from "./makam";
 import { MoneyMarketDailyVisual } from "./money-market-daily";
 import { SavingsPlanVisual } from "./savings-plan";
@@ -47,11 +47,11 @@ export function SignatureFrame({ id, data, today, timeline }: { id: string; data
   const { state, resetAll } = useInputs();
   return (
     <>
-      {/* the question is the card's title: outside the card it read as a second heading under the section's on a phone */}
+      {/* the question is the card's title, which the visual draws with the catches its figures share (`SigView`): outside the card it read
+          as a second heading under the section's on a phone */}
       <Card data-wide className="flex flex-col gap-4">
-        <p className="text-lg font-semibold max-w-measure">{page.question}</p>
-        <ToolBoundary resetKey={JSON.stringify(state)} onReset={resetAll}>
-          <Visual data={data} today={today} />
+        <ToolBoundary resetKey={JSON.stringify(state)} onReset={resetAll} head={<SigQuestion question={page.question} />}>
+          <Visual data={data} today={today} question={page.question} />
         </ToolBoundary>
       </Card>
       {page.altId ? (

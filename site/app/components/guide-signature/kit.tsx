@@ -8,8 +8,8 @@ import { p05AmountMax, p05Number, p05Range, p05Value, type Bundle } from "../../
 import type { SignatureData } from "../../lib/guide-signature";
 import { useInputs } from "../../lib/inputs";
 import { p05Units, asField, computed, entered as enteredValue, feeLabel, feeYear, type SiteValue, type Strength } from "../../lib/value";
-import { GapNote, NumberField, RangeField, amountCheck, rangeScale, yearsCheck } from "../kit";
-import { IdText, Num } from "../provenance";
+import { GapNote, HeldMark, NumberField, RangeField, amountCheck, rangeScale, yearsCheck } from "../kit";
+import { CatchesSaid, IdText, ListCatchMark, Num, useViewCatches, type ViewCatches, type ViewFigure } from "../provenance";
 
 // ---------------------------------------------------------------- the guide inputs a visual starts from
 
@@ -118,10 +118,33 @@ export function typed(n: number, unit: SiteValue["unit"], today: string, about?:
   return asField(enteredValue(n, unit, today, about));
 }
 
-/** What a visual receives: the data the loader built for the page and the run date. */
+/** What a visual receives: the data the loader built for the page, the run date, and its question, the card's title, which it draws (`SigView`). */
 export interface VisualProps {
   data: SignatureData;
   today: string;
+  question: string;
+}
+
+/**
+ * A visual as one view (design.md, Number states): its question, the card's title, then what it draws. A catch two or more of its figures
+ * carry is said once, by one caution "?" after the question, and left out of each figure's own "?"; a catch one figure carries stays on it.
+ * `figures`: every calculated figure the visual shows (a headline one at figure size), each once; or `said`, what they share, where the
+ * visual works it out itself (to count the room a "?" takes inside it).
+ */
+export function SigView({ question, figures = [], said: given, children }: { question: string; figures?: readonly ViewFigure[]; said?: ViewCatches; children: ReactNode }) {
+  const shared = useViewCatches();
+  const said = given ?? shared(figures);
+  return (
+    <>
+      <SigQuestion question={question} mark={said.catches.length > 0 && <ListCatchMark said={said} name={copy.viewFigures} scope="list" />} />
+      <CatchesSaid catches={said.catches}>{children}</CatchesSaid>
+    </>
+  );
+}
+
+/** A visual's question, the card's title, with the caution "?" its figures share held to its last word. */
+export function SigQuestion({ question, mark }: { question: string; mark?: ReactNode }) {
+  return <p className="text-lg font-semibold max-w-measure">{mark ? <HeldMark words={question} mark={mark} /> : question}</p>;
 }
 
 /** More than half: "רוב הבנקים" is said only then (4 of 8 is half, not most). */

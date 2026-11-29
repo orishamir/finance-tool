@@ -11,11 +11,11 @@ import { earlySettlement, mergedRules, type EarlySettlement, type RunResult } fr
 import { studyRange, studyStanding, studyYears, taxedAfterLock, waitFigures, type Employment, type StudyStanding, type StudyStoryCase } from "../../lib/guide-signature-g2";
 import { p05Number, p05Range, p05Value, type Bundle } from "../../lib/engine";
 import { useInputs } from "../../lib/inputs";
-import { asField, computed, differenceOf, type SiteValue } from "../../lib/value";
-import { amountCheck, DotLine, InputSlot, LongestCase, MixedName, NumberField, PercentField, PileBar, PileYears, SegmentedControl, Sentence, StatRow, StatTile, TextLink, clamp, cx, percentCheck, type PileBarPart } from "../kit";
-import { CatchesSaid, Num, ReadingTag, Ruled, Term, catchesOf, useCatchPlace } from "../provenance";
+import { asField, computed, differenceOf, ratioOf, type SiteValue } from "../../lib/value";
+import { amountCheck, DotLine, InputSlot, LongestCase, MixedName, NumberField, PercentField, PileBar, PileYears, SegmentedControl, Sentence, StatRow, StatTile, TextLink, clamp, cx, percentCheck, pileBarParts, type PileBarPart } from "../kit";
+import { CatchesSaid, Num, ReadingTag, Ruled, Term, catchesOf, saidAround, useCatchPlace, useViewCatches, type ViewFigure } from "../provenance";
 import { text } from "./g2-parts";
-import { figure, Gap, inputSite, notFeeFlag, SigAmountField, termInputs, useSigInputs, typed, type VisualProps } from "./kit";
+import { figure, Gap, inputSite, notFeeFlag, SigAmountField, SigView, termInputs, useSigInputs, typed, type VisualProps } from "./kit";
 import { rulesOfRun, salaryTaxOnly, withoutSalaryTax, type RunParts } from "../../lib/run-rules";
 
 const YEARS = 12;
@@ -23,7 +23,12 @@ const story = copy.hishtalmut.story;
 
 export function KerenHishtalmutVisual(props: VisualProps) {
   const base = props.data.bundles["keren-hishtalmut"];
-  if (!base) return <Gap id="bundle" from="g2" />;
+  if (!base)
+    return (
+      <SigView question={props.question}>
+        <Gap id="bundle" from="g2" />
+      </SigView>
+    );
   return <Inner {...props} base={base} />;
 }
 
@@ -50,7 +55,7 @@ export function typedShareLimits(a: { employee: boolean; employerTyped: boolean;
   };
 }
 
-function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
+function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) {
   const inputs = useSigInputs(base);
   const { state, setEmployment } = useInputs();
   const catchPlace = useCatchPlace();
@@ -178,7 +183,7 @@ function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
   };
   const partMarked = (part: PileBarPart) => {
     const v = partValue(part);
-    return !!v && catchesOf(v, catchPlace(false)).length > 0;
+    return !!v && catchesOf(v, saidAround(catchPlace(false), viewSaid.catches)).length > 0;
   };
   const leftValue = slice ? ranValue(slice.net, story.about.left, false, ofRuns(picked.runs, "all")) : null;
   const ownValue = slice ? paidValue(slice.own, story.about.own, ownIn) : null;
@@ -219,6 +224,9 @@ function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
   const waitGains = !!waitWords && Number(waitWords.more.value) >= 0;
   const head = story.head;
   const lockYearsWords = <bdi>{fmt.years(lock)}</bdi>;
+  // from the lock's year on, the second card is the tax at the year picked, and the year before the lock's end's where it had one
+  const taxValue = slice && year >= lock ? ranValue(slice.tax, story.about.tax, true, ofRuns(picked.runs, ["taxDuring", "taxAtExit"])) : null;
+  const taxBeforeValue = slice && year >= lock && slice.tax < 1 && beforeLock && beforeLock.tax >= 1 ? nis(beforeLock.tax, story.about.taxBefore, lockIn, ofRuns(runsAt(lock - 1), ["taxDuring", "taxAtExit"])) : null;
   const secondCard = !slice
     ? null
     : year < lock
@@ -229,13 +237,13 @@ function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
         )
       : slice.tax < 1
         ? (
-            <StatTile label={<>{head.taxAt} <bdi>{shownYear}</bdi></>} size="figure" note={beforeLock && beforeLock.tax >= 1 && <span>{head.wasBefore.before} <bdi>{fmt.years(lock - 1)}</bdi> {head.wasBefore.after} <Num value={nis(beforeLock.tax, story.about.taxBefore, lockIn, ofRuns(runsAt(lock - 1), ["taxDuring", "taxAtExit"]))} display={fmt.nisWhole} />.</span>}>
-              <Num value={ranValue(slice.tax, story.about.tax, true, ofRuns(picked.runs, ["taxDuring", "taxAtExit"]))} display={fmt.nisWhole} />
+            <StatTile label={<>{head.taxAt} <bdi>{shownYear}</bdi></>} size="figure" note={taxBeforeValue && <span>{head.wasBefore.before} <bdi>{fmt.years(lock - 1)}</bdi> {head.wasBefore.after} <Num value={taxBeforeValue} display={fmt.nisWhole} />.</span>}>
+              {taxValue && <Num value={taxValue} display={fmt.nisWhole} />}
             </StatTile>
           )
         : (
             <StatTile label={<>{head.taxAt} <bdi>{shownYear}</bdi></>} size="figure" note={<span>{head.taxStays.before} {lockYearsWords}{head.taxStays.after}</span>}>
-              <Num value={ranValue(slice.tax, story.about.tax, true, ofRuns(picked.runs, ["taxDuring", "taxAtExit"]))} display={fmt.nisWhole} />
+              {taxValue && <Num value={taxValue} display={fmt.nisWhole} />}
             </StatTile>
           );
   // the chart's note repeats the wait tile's two figures, which stand right above it with their own "?": inside the chart they say no catch again
@@ -278,25 +286,40 @@ function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
   const standingNum = (value: number, about: string, unit: SiteValue["unit"] = "nis", inputs = standingIn, flags: string[] = []) => figure(value, unit, "F-97", inputs, today, about, standingRules, flags);
   const capWords = cap && <Num value={cap} display={fmt.nisWhole} />;
   const inflationWords = inflationPct && <Num value={inflationPct} />;
-  const standingLine = (st: StudyStanding, taxed: boolean, employee: boolean) => {
-    const words = copy.hishtalmut.story.standing;
-    // the room and what is above the limit carry what they rest on: a self-employed person's year grossed up for the tax back at the
-    // brackets (G-23, `limitStanding`)
-    const whole = (value: number, about: string) => <Num value={standingNum(value, about, "nis", standingIn, st.flags)} display={fmt.nisWhole(value)} />;
+  // the figures a standing line shows (F-97): what is above the limit, and of it each one's part where both have one; else the year a
+  // deposit first crosses it; else the room left under it. The room and what is above the limit carry what they rest on: a self-employed
+  // person's year grossed up for the tax back at the brackets (G-23, `limitStanding`)
+  const standingValues = (st: StudyStanding, employee: boolean) => {
+    const whole = (value: number, about: string) => standingNum(value, about, "nis", standingIn, st.flags);
     const [own = 0, employer = 0] = st.over.map(Math.round);
     const over = own + employer;
+    if (over >= 1) {
+      const both = employee && own >= 1 && employer >= 1;
+      return { kind: "over" as const, own, employer, over: whole(over, employee ? story.about.over : story.about.overSelf), ownPart: both ? whole(own, story.about.overOwn) : null, employerPart: both ? whole(employer, story.about.overEmployer) : null };
+    }
+    if (st.firstOverYear !== null) return { kind: "cross" as const, year: standingNum(st.firstOverYear, story.about.crossYear, "years", crossIn), first: st.firstOverYear };
+    const [ownRoom = 0, employerRoom = 0] = st.room.map(Math.round);
+    if (ownRoom < 1 && employerRoom < 1) return null; // all of it is exempt at the limit: the strip says so already
+    const about = employee ? story.about.room : story.about.roomSelf;
+    return { kind: "room" as const, own: ownRoom >= 1 ? whole(ownRoom, about) : null, employer: employerRoom >= 1 ? whole(employerRoom, about) : null };
+  };
+  const standingLine = (st: StudyStanding, taxed: boolean, employee: boolean) => {
+    const words = copy.hishtalmut.story.standing;
+    const sv = standingValues(st, employee);
+    if (!sv) return null;
+    const whole = (v: SiteValue) => <Num value={v} display={fmt.nisWhole(Number(v.value))} />;
     const per = st.per === "year" ? "year" : "month";
-    if (over >= 1)
+    if (sv.kind === "over")
       return (
         <Sentence size="sm">
-          {whole(over, employee ? story.about.over : story.about.overSelf)} {words.over[per]}{" "}
-          {employee && own >= 1 && employer >= 1 ? (
+          {whole(sv.over)} {words.over[per]}{" "}
+          {sv.ownPart && sv.employerPart ? (
             <>
-              {words.over.lead}: {whole(own, story.about.overOwn)} {words.over.own}
-              {whole(employer, story.about.overEmployer)} {words.over.employer}
+              {words.over.lead}: {whole(sv.ownPart)} {words.over.own}
+              {whole(sv.employerPart)} {words.over.employer}
             </>
           ) : employee ? (
-            own >= 1 ? words.over.leadOwn : words.over.leadEmployer
+            sv.own >= 1 ? words.over.leadOwn : words.over.leadEmployer
           ) : (
             `${words.over.lead}.`
           )}{" "}
@@ -318,8 +341,8 @@ function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
           )}
         </Sentence>
       );
-    if (st.firstOverYear !== null) {
-      const yearWords = <Num value={standingNum(st.firstOverYear, story.about.crossYear, "years", crossIn)} display={String(st.firstOverYear)} />;
+    if (sv.kind === "cross") {
+      const yearWords = <Num value={sv.year} display={String(sv.first)} />;
       return (
         <Sentence size="sm">
           {words.crossing.today}{" "}
@@ -341,49 +364,52 @@ function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
         </Sentence>
       );
     }
-    const [ownRoom = 0, employerRoom = 0] = st.room.map(Math.round);
-    if (ownRoom < 1 && employerRoom < 1) return null; // all of it is exempt at the limit: the strip says so already
-    const about = employee ? story.about.room : story.about.roomSelf;
     return (
       <Sentence size="sm">
-        {ownRoom >= 1 ? (
+        {sv.own ? (
           <>
-            {words.room.you} {whole(ownRoom, about)} {words.room[per]}
-            {employerRoom >= 1 && (
+            {words.room.you} {whole(sv.own)} {words.room[per]}
+            {sv.employer && (
               <>
                 {" "}
-                {words.room.andEmployer} {whole(employerRoom, about)}
+                {words.room.andEmployer} {whole(sv.employer)}
               </>
             )}
           </>
         ) : (
-          <>
-            {words.room.employer} {whole(employerRoom, about)} {words.room[per]}
-          </>
+          sv.employer && (
+            <>
+              {words.room.employer} {whole(sv.employer)} {words.room[per]}
+            </>
+          )
         )}
         , {words.room.exempt}
       </Sentence>
     );
   };
   const settlementInputs = { ...common, ...(withheld ? { [story.early.rate]: withheld } : {}) };
+  // the figures an early withdrawal's line shows (F-98): what comes in first, what the fund withholds, and what comes back or is still owed
+  const earlyValue = (value: number, about: string) => ranValue(value, about, true, exitOf(picked.runs), "F-98", settlementInputs);
+  const earlyValues = (e: EarlySettlement) => ({ first: earlyValue(e.first, story.about.first), withheld: earlyValue(e.withheld, story.about.withheld), back: e.back >= 1 ? earlyValue(e.back, story.about.back) : null, owed: e.back < 1 && e.owed >= 1 ? earlyValue(e.owed, story.about.owed) : null });
   const earlyLine = (e: EarlySettlement) => {
-    const money = (value: number, about: string, prefix?: string) => <Num value={ranValue(value, about, true, exitOf(picked.runs), "F-98", settlementInputs)} display={fmt.nisWhole} {...(prefix ? { prefix } : {})} />;
+    const ev = earlyValues(e);
+    const money = (v: SiteValue, prefix?: string) => <Num value={v} display={fmt.nisWhole} {...(prefix ? { prefix } : {})} />;
     // the usual case, conclusion first: the columns count the refund, so say what is left without it (guidelines/wording.md, sentences 1 and 3)
-    if (e.back >= 1)
+    if (ev.back)
       return (
         <Sentence size="sm">
-          {story.early.noClaim} {money(e.first, story.about.first)}
-          {story.early.because} {money(e.withheld, story.about.withheld)} {story.early.toTax} {money(e.back, story.about.back, story.early.and)} {story.early.onlyIf}
+          {story.early.noClaim} {money(ev.first)}
+          {story.early.because} {money(ev.withheld)} {story.early.toTax} {money(ev.back, story.early.and)} {story.early.onlyIf}
         </Sentence>
       );
     return (
       <Sentence size="sm">
         {story.early.before} <bdi>{shownYear}</bdi>
-        {story.early.first} {money(e.first, story.about.first)}
-        {story.early.withheld} {money(e.withheld, story.about.withheld)}{" "}
-        {e.owed >= 1 ? (
+        {story.early.first} {money(ev.first)}
+        {story.early.withheld} {money(ev.withheld)}{" "}
+        {ev.owed ? (
           <>
-            {story.early.owedBefore} {money(e.owed, story.about.owed)}
+            {story.early.owedBefore} {money(ev.owed)}
             {story.early.owed}
           </>
         ) : (
@@ -442,6 +468,33 @@ function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
   // a self-employed person's same outlay in a securities account: that run's own plan and the tariff and fund it ran on (brokerage-account, the best tariff)
   const accountBundle = data.bundles["brokerage-account"];
   const accountIn: Record<string, SiteValue> = { ...incomeEntry, ...monthlyEntry, [copy.common.inputNames.ret]: returnIn, ...inflationEntry, ...yearEntry, ...(accountBundle ? termInputs(accountBundle) : {}) };
+  const accountValue = !isEmployee && account ? nis(account.net, story.about.account, accountIn, rulesOfRun(account.rules, "all")) : null;
+  // whole shekels, so what enters plus what returns is exactly the column
+  const earlyShown = early && early.withheld >= 1 ? { ...early, first: slice ? Math.round(slice.net) - Math.round(early.back) + Math.round(early.owed) : early.first } : null;
+  const barSlice = slice && { ...slice, fees: Math.round(slice.fees), tax: Math.round(slice.tax), taxFromSalary: Math.round(slice.taxFromSalary) };
+  // every calculated figure the view shows, each once (the bar's own what-is-left and the chart's note repeat the cards'), for the catches
+  // two or more of them carry to be said once, after the question (`SigView`)
+  const sv = standing && standingValues(standing, isEmployee);
+  const ev = earlyShown && earlyValues(earlyShown);
+  const viewFigures: ViewFigure[] = [
+    leftValue && { value: leftValue, figure: true },
+    paidShown?.value,
+    waitWords && { value: waitWords.at, figure: true },
+    waitWords && { value: waitWords.more, name: fmt.nisWhole(Math.abs(Number(waitWords.more.value))) },
+    waitWords?.saved,
+    taxValue && { value: taxValue, figure: true },
+    taxBeforeValue,
+    ...(barSlice
+      ? pileBarParts(barSlice).map((part) => {
+          const value = partValue(part);
+          return value && { value, name: partText(SIGN[part], false)(Number(value.value)) };
+        })
+      : []),
+    accountValue,
+    ...(sv ? (sv.kind === "cross" ? [sv.year] : sv.kind === "over" ? [sv.over, sv.ownPart, sv.employerPart] : [sv.own, sv.employer]) : []),
+    ...(ev ? [ev.first, ev.withheld, ev.back, ev.owed] : []),
+  ];
+  const viewSaid = useViewCatches()(viewFigures);
   const gapWords = picked.gap === "self-employed-early" ? (
     <p>
       {story.selfGap.before} {lockText}
@@ -454,6 +507,7 @@ function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
   );
 
   return (
+    <SigView question={question} said={viewSaid}>
     <div className="flex flex-col gap-5">
       <SegmentedControl<Employment>
         label={copy.hishtalmut.employmentLabel}
@@ -484,7 +538,7 @@ function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
       <div className="flex flex-col gap-3">
         {slice && leftValue && ownValue && paidShown && (
           <StatRow cols={2}>
-            <StatTile label={<>{head.at} <InputSlot><bdi>{shownYear}</bdi></InputSlot></>} size="figure" note={<span>{head.times.before} <Num value={figure(slice.net / paidShown.n, "count", "F-96", { [story.bar.left]: leftValue, [paidShown.name]: paidShown.value }, today, story.about.times)} display={(v) => fmt.number(Math.round(Number(v) * 10) / 10)} /> {isEmployee ? head.times.afterBoth : head.times.after} (<Num value={paidShown.value} display={fmt.nisWhole} />)</span>}>
+            <StatTile label={<>{head.at} <InputSlot><bdi>{shownYear}</bdi></InputSlot></>} size="figure" note={<span>{head.times.before} <Num value={ratioOf([story.bar.left, leftValue], [paidShown.name, paidShown.value], "F-96", { today, about: story.about.times })} display={(v) => fmt.number(Math.round(Number(v) * 10) / 10)} /> {isEmployee ? head.times.afterBoth : head.times.after} (<Num value={paidShown.value} display={fmt.nisWhole} />)</span>}>
               <Num value={leftValue} display={fmt.nisWhole} />
             </StatTile>
             {secondCard}
@@ -515,12 +569,12 @@ function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
         />
         <p className="text-xs text-muted-foreground">{copy.common.drag}</p>
         <PileBar
-          slice={slice && { ...slice, fees: Math.round(slice.fees), tax: Math.round(slice.tax), taxFromSalary: Math.round(slice.taxFromSalary) }}
+          slice={barSlice}
           names={{ own: story.bar.own, extra: isEmployee ? story.bar.employer : story.bar.refund, gain: story.bar.gain, loss: story.bar.loss, fees: story.bar.fees, salary: story.bar.salary, tax: slice && slice.taxFromSalary > 1 ? story.bar.taxWithdrawal : story.bar.tax }}
           number={partNumber}
           marked={partMarked}
           left={{ words: story.bar.left, number: leftValue && <Num value={leftValue} display={fmt.nisWhole} /> }}
-          {...(!isEmployee ? { other: { net: account?.net ?? null, words: <>{story.bar.account.before} <Term prefix={story.bar.account.prefix} id="חשבון ניירות ערך">{story.bar.account.term}</Term>{story.bar.account.after}</>, number: account && <Num value={nis(account.net, story.about.account, accountIn, rulesOfRun(account.rules, "all"))} display={fmt.nisWhole} /> } } : {})}
+          {...(!isEmployee ? { other: { net: account?.net ?? null, words: <>{story.bar.account.before} <Term prefix={story.bar.account.prefix} id="חשבון ניירות ערך">{story.bar.account.term}</Term>{story.bar.account.after}</>, number: accountValue && <Num value={accountValue} display={fmt.nisWhole} /> } } : {})}
           gap={gapWords}
           label={story.aria}
         />
@@ -530,11 +584,11 @@ function Inner({ data, today, base }: VisualProps & { base: Bundle }) {
         {notes({
           employee: isEmployee,
           st: standing,
-          // whole shekels, so what enters plus what returns is exactly the column
-          e: early && early.withheld >= 1 ? { ...early, first: slice ? Math.round(slice.net) - Math.round(early.back) + Math.round(early.owed) : early.first } : null,
+          e: earlyShown,
           taxed: overLimit,
         })}
       </LongestCase>
     </div>
+    </SigView>
   );
 }

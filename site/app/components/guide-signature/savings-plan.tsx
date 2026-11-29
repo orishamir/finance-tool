@@ -10,7 +10,7 @@ import { fact, factNumber, planModel } from "../../lib/guide-signature";
 
 import { Callout, ChartLegend, InputSlot, LongestCase, Marker, MarkerMark, Stat, StatRow, Swatch, useWidth } from "../kit";
 import { Num, Ruled, Term } from "../provenance";
-import { figure, inputSite, SigAmountField, useSigInputs, typed, type VisualProps } from "./kit";
+import { figure, inputSite, SigAmountField, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { rulesOfRun } from "../../lib/run-rules";
 
 const TOP = 22;
@@ -28,7 +28,7 @@ const legendItems = [
   { id: "notYet", swatch: <Swatch shape="box" className="border border-chart-axis" />, label: copy.plan.legend.notYet },
 ] satisfies { id: LadderState; swatch: ReactNode; label: string }[];
 
-export function SavingsPlanVisual({ data, today }: VisualProps) {
+export function SavingsPlanVisual({ data, today, question }: VisualProps) {
   const bundle = data.bundles["savings-plan"]!;
   const inputs = useSigInputs(bundle);
   const monthly = Math.max(0, inputs.monthly);
@@ -66,6 +66,7 @@ export function SavingsPlanVisual({ data, today }: VisualProps) {
   const end = model ? figure(model.term, "months", "F-22", { [copy.common.inputNames.term]: termFact }, today, copy.plan.about.last) : null;
 
   return (
+    <SigView question={question} figures={[free, locked, end]}>
     <div className="flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <SigAmountField inputs={inputs} field="monthly" label={copy.plan.monthly} />
@@ -153,5 +154,6 @@ export function SavingsPlanVisual({ data, today }: VisualProps) {
         </p>
       </div>
     </div>
+    </SigView>
   );
 }

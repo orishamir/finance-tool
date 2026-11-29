@@ -11,14 +11,14 @@ import type { SiteValue } from "../../lib/value";
 
 import { Callout, InputSlot, LongestCase, Marker, MarkerMark, Sentence, Stat, StatRow, fill, useWidth, MixedName } from "../kit";
 import { Num, Ruled, Term } from "../provenance";
-import { figure, inputSite, SigAmountField, termInputs, termOf, useSigInputs, typed, type VisualProps } from "./kit";
+import { figure, inputSite, SigAmountField, termInputs, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { rulesOfRun } from "../../lib/run-rules";
 
 const HEIGHT = 230;
 const TOP = 24;
 const BOTTOM = 28;
 
-export function MakamVisual({ data, today }: VisualProps) {
+export function MakamVisual({ data, today, question }: VisualProps) {
   const bundle = data.bundles["makam"]!;
   const inputs = useSigInputs(bundle);
   const cash = fact(data, "cashRate")!;
@@ -111,6 +111,7 @@ export function MakamVisual({ data, today }: VisualProps) {
     );
 
   return (
+    <SigView question={question} figures={v ? Object.values(v) : []}>
     <div className="flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <SigAmountField inputs={inputs} field="amount" label={copy.makam.amount} />
@@ -240,5 +241,6 @@ export function MakamVisual({ data, today }: VisualProps) {
         )}
       </div>
     </div>
+    </SigView>
   );
 }

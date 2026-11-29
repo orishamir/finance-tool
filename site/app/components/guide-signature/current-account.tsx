@@ -15,7 +15,7 @@ import { rulesOfRun } from "../../lib/run-rules";
 import type { WorthFactRow } from "../guide/worth-knowing";
 import { AxisLabels, ChartLegend, ChartTip, cx, Disclosure, HelpMark, PrintedText, InputSlot, pickDim, Sentence, Stat, StatRow, Swatch, TableCols, Tag, tickFade, useChartPick, useFadingTicks, useGlidingNumbers, useGlidingRows, useWidth, useYearZoom, YearLabels, ZoomBar, ZoomBrush, ticksOn, When, yearTicksIn, MixedName } from "../kit";
 import { LeadTail, Num, Ruled, Term } from "../provenance";
-import { CommonRateLine, Gap, isMajority, figure, inputSite, SigAmountField, SigYearsField, termInputs, typed, useSigInputs, type VisualProps } from "./kit";
+import { CommonRateLine, Gap, isMajority, figure, inputSite, SigAmountField, SigYearsField, termInputs, typed, useSigInputs, SigView, type VisualProps } from "./kit";
 
 const HEIGHT = 250;
 const TOP = 20;
@@ -54,7 +54,7 @@ function BrokenCondition({ c }: { c: AccountCondition }) {
   );
 }
 
-export function CurrentAccountVisual({ data, today }: VisualProps) {
+export function CurrentAccountVisual({ data, today, question }: VisualProps) {
   const account = data.bundles["current-account"]!;
   const fundBundle = data.bundles["money-market-fund-daily"]!;
   const inputs = useSigInputs(account);
@@ -115,6 +115,7 @@ export function CurrentAccountVisual({ data, today }: VisualProps) {
   );
 
   return (
+    <SigView question={question} figures={[values && values.account, values && values.fund, change, cost]}>
     <div className="flex flex-col gap-5">
       {model && values && change ? (
         <div className="flex flex-col gap-2 max-w-measure">
@@ -246,6 +247,7 @@ export function CurrentAccountVisual({ data, today }: VisualProps) {
         <Gap id="accountBanks" />
       )}
     </div>
+    </SigView>
   );
 }
 

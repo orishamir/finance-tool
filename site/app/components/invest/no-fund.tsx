@@ -12,7 +12,7 @@ import { isCustomFund } from "../../lib/custom-entries";
 import { GROUP_OPTIONS, phoneOnlyValue, type BrokerCell, type FundWay, type HouseRow, type InvestView, type OptionId } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { IconCopy } from "../icons";
-import { CatchesSaid, Num, useSharedCatches } from "../provenance";
+import { CatchesSaid, Num, useViewCatches } from "../provenance";
 import { Button, Card, DocLink, MixedName, PickList, SourcedTag, StackedLists, Tag, TwoLists, cx, type ListedRow } from "../kit";
 import { whyNoKindAt, type WhyNone } from "./pair";
 import { AccountMark, AccountName, AccountsFoot, FundWhyWord, Head, SideHead, figureCell, listName, unpricedAccountRow, unpricedOrder, withDeletedLine } from "./lists";
@@ -83,7 +83,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
   beside: boolean;
 }) {
   const dealApi = useDealAccounts();
-  const shared = useSharedCatches();
+  const shared = useViewCatches();
   const ok = pricedOrder(view);
   // then the ones that price no kind of fund, in the pair page's order
   const missing = unpricedOrder(
@@ -117,8 +117,8 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
     }),
     ...missing.map(({ h, told }) => unpricedAccountRow({ view, p: h.provider, told, reason: h.reason, pick: null, openDeal: dealApi?.open })),
   ];
-  // a catch every account's charge carries is said once, in the list's head
-  const accountCatches = shared(ok.map((h) => h.generic.cost ?? null));
+  // a catch two or more accounts' charges carry is said once, in the list's head, with the accounts it holds for
+  const accountCatches = shared(ok.map((h) => h.generic.cost && { value: h.generic.cost, name: h.provider.short }));
 
   // ---------------------------------------------------------------- the funds
   // a fund the person typed that prices nowhere keeps its row, with why
@@ -152,13 +152,13 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
     startHead: <SideHead swatch="bg-chart-by-account" title={c.lists.accounts.title} count={view.providers.length} />,
     startList: (
       <div>
-        <CatchesSaid catches={accountCatches}>
+        <CatchesSaid catches={accountCatches.catches}>
           <PickList
             look="read"
             label={c.pair.listLabelAccounts}
             anchor={ANCHOR.accounts}
             columns={columns}
-            head={<Head figure={c.pair.colCharges(years)} catches={accountCatches} {...(oneKind ? { lead: <span>{c.typeTags[oneKind]}</span> } : {})} />}
+            head={<Head figure={c.pair.colCharges(years)} said={accountCatches} {...(oneKind ? { lead: <span>{c.typeTags[oneKind]}</span> } : {})} />}
             rows={withDeletedLine(accountRows, dealApi?.deleted, ok.length)}
           />
         </CatchesSaid>
