@@ -98,7 +98,7 @@ export const content: BeginnerGuideContent = {
         lead: <Ruled id="KH-17">אפשר לעבור לחברה אחרת.</Ruled>,
         body: (
           <>
-            <Ruled id="PF-19">בלי</Ruled> <Term id="עמלה">עמלה</Term>, <Ruled id="TXH-19">והשנים נשמרות</Ruled>.
+            <Ruled id="TXH-19">השנים נשמרות</Ruled>. <Ruled id="PF-19">לפי קריאה של האתר, אין</Ruled> <Term id="עמלה">עמלה</Term> על ההעברה: התקנות לא קובעות עמלה כזו, והיא לא ברשימה הסגורה של מה שהחוק מתיר לחברה לגבות.
           </>
         ),
       },

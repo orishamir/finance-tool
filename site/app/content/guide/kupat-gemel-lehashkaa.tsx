@@ -46,7 +46,7 @@ export const content: BeginnerGuideContent = {
                 title: "מושכים בכל זמן",
                 body: (
                   <>
-                    <Ruled id="KGL-08">את כל הכסף או רק חלק ממנו</Ruled>, <Ruled id="PF-01">בלי</Ruled> <Term id="עמלה">עמלה</Term> על <Term prefix="ה" id="משיכה">משיכה</Term>. הכסף מגיע תוך <N v={figure("KH-16", "payout_business_days")} /> ימי עסקים <Ruled id="KH-16">מהיום שבו הבקשה המלאה מגיעה לחברה</Ruled>.
+                    <Ruled id="KGL-08">את כל הכסף או רק חלק ממנו</Ruled>. <Ruled id="PF-01">לפי קריאה של האתר, אין</Ruled> <Term id="עמלה">עמלה</Term> על <Term prefix="ה" id="משיכה">משיכה</Term>: היא לא ברשימה הסגורה של מה שהחוק מתיר לחברה לגבות, והאתר לא מצא תקנה שמתירה אותה. הכסף מגיע תוך <N v={figure("KH-16", "payout_business_days")} /> ימי עסקים <Ruled id="KH-16">מהיום שבו הבקשה המלאה מגיעה לחברה</Ruled>.
                   </>
                 ),
               },
@@ -149,7 +149,7 @@ export const content: BeginnerGuideContent = {
         lead: <>אפשר לעבור לחברה אחרת.</>,
         body: (
           <>
-            <Ruled id="KGL-10">את כל הכסף או חלק ממנו, לקופת גמל להשקעה בחברה אחרת</Ruled>, <Ruled id="PF-19">בלי עמלה</Ruled>.
+            <Ruled id="KGL-10">את כל הכסף או חלק ממנו, לקופת גמל להשקעה בחברה אחרת</Ruled>. <Ruled id="PF-19">לפי קריאה של האתר, אין עמלה על ההעברה</Ruled>: התקנות לא קובעות עמלה כזו, והיא לא ברשימה הסגורה של מה שהחוק מתיר לחברה לגבות.
           </>
         ),
       },
