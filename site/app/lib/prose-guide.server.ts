@@ -10,7 +10,7 @@ export function proseGuideData({ content, ruleIds = [], termIds, product, guide 
   const ids = new Set([...ruleIds, ...scanRuleIds(`site/app/content/guide/${content}.tsx`, all)]);
   const rules: Record<string, RuleRecord> = Object.fromEntries([...ids].filter((id) => all[id]).map((id) => [id, all[id]!]));
   const terms: Record<string, TermRow> = termsFor(termIds, product, guide);
-  // the rules the term cards cite ship with the page too
+  // the rules the term cards cite are named on the page too
   addTermRules(rules, terms, all);
   // the words read figures of the rules they name; the term cards' rules only name theirs
   return { ...namedShipment({ named: Object.keys(rules), figured: ids }, all), terms, dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])), today: today() };

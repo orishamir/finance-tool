@@ -154,11 +154,13 @@ for (const f of inputFindings) {
   console.log(`FAIL  /kit\n      input: ${f}`);
 }
 let sheets = 0;
+let ruleSheets = 0;
 let known = 0;
 const used = new Set();
 for (const [i, width] of WIDTHS.entries()) {
   for (const r of results[i]) {
     sheets += r.sheets;
+    ruleSheets += r.ruleSheets;
     const fresh = [];
     for (const f of r.findings) {
       const l = listed(r.path, width, f);
@@ -176,7 +178,7 @@ for (const [i, width] of WIDTHS.entries()) {
 // a full run says which listed leftovers are gone, so the list can shrink (a share of the pages can't tell: a leftover's pages may be in another)
 if (!named.length && !part) for (const l of leftovers.filter((l) => !used.has(l))) console.log(`GONE  ${l.pages} at ${l.width}, ${l.check} ${l.id}: no longer found; remove it from layout-check-leftovers.json`);
 console.log(
-  `\n${failed ? `${failed} failed` : "all passed"}${part ? ` (part ${part})` : ""}${known ? ` (${known} listed in layout-check-leftovers.json)` : ""}: ${paths.length} pages at ${WIDTHS.join(", ")} px (page width, "?" marks, terms), ${sheets} sheets with a warning opened at ${SHEET_WIDTH} × ${HEIGHT[SHEET_WIDTH]}; ${((Date.now() - t0) / 1000).toFixed(0)} s`,
+  `\n${failed ? `${failed} failed` : "all passed"}${part ? ` (part ${part})` : ""}${known ? ` (${known} listed in layout-check-leftovers.json)` : ""}: ${paths.length} pages at ${WIDTHS.join(", ")} px (page width, "?" marks, terms), ${sheets} sheets with a warning opened at ${SHEET_WIDTH} × ${HEIGHT[SHEET_WIDTH]}, ${ruleSheets} rule cards opened from their phrases at 1440; ${((Date.now() - t0) / 1000).toFixed(0)} s`,
 );
 process.exit(failed ? 1 : 0);
 
@@ -1103,7 +1105,7 @@ async function selfTest() {
   await desk.route("**/rule-card/**", (route) => route.fulfill({ status: 404, body: "" }));
   await desk.goto(base + "/guide/investment-track", { waitUntil: "networkidle" });
   await desk.evaluate(settled);
-  if (!(await ruleSheet(desk, 2000))) missed.push("rule");
+  if (!(await ruleSheet(desk, 2000))?.finding) missed.push("rule");
   await wide.close();
   return missed;
 }
@@ -1155,12 +1157,15 @@ async function checkWidth(width) {
 }
 
 /** Words as the check compares them: no quote marks (the page may draw a record's ASCII quote as ״), one space between words. */
-const plainWords = (t) => t.replace(/["'״׳]/g, "").replace(/\s+/g, " ").trim();
+function plainWords(t) {
+  return t.replace(/["'״׳]/g, "").replace(/\s+/g, " ").trim();
+}
 
 /**
  * The `rule` check on a page: the first phrase that states one rule and whose record has text, clicked with the mouse at its first line's
  * middle; its sheet must come to show the start of the rule's text, read from the rule's card file (the sheet's own source), within
- * `wait` ms. A finding when it does not, null when it does or the page has no such phrase. The sheet is closed after.
+ * `wait` ms. Null when the page has no such phrase; else whether it opened one, with a finding where its sheet did not show the words.
+ * The sheet is closed after.
  */
 async function ruleSheet(page, wait = 10000) {
   const phrases = page.locator('main .ruled[data-opens]:not([data-opens*=" "])');
@@ -1198,12 +1203,12 @@ async function ruleSheet(page, wait = 10000) {
     await page.keyboard.press("Escape");
     await page.evaluate(settled);
     const label = plainWords(await phrase.innerText()).slice(0, 40);
-    return shown ? { id, detail: `the sheet of "${label}" (${id}) does not show the rule's words "${words}": it shows "${shown}"` } : null;
+    return { finding: shown ? { id, detail: `the sheet of "${label}" (${id}) does not show the rule's words "${words}": it shows "${shown}"` } : null };
   }
   return null;
 }
 
-/** One page at one width: the page's findings and the number of warning sheets opened. */
+/** One page at one width: the page's findings, the number of warning sheets opened and of rule cards opened from their phrases. */
 async function checkPage(page, path, width) {
   const phone = width < 800;
   const findings = [];
@@ -1294,9 +1299,11 @@ async function checkPage(page, path, width) {
       await page.evaluate(settled);
     }
   }
+  let ruleSheets = 0;
   if (width === 1440) {
-    const f = await ruleSheet(page);
-    if (f) findings.push({ check: "rule", id: f.id, detail: f.detail });
+    const r = await ruleSheet(page);
+    if (r) ruleSheets++;
+    if (r?.finding) findings.push({ check: "rule", id: r.finding.id, detail: r.finding.detail });
   }
   if (width === 1440) {
     // last, as the drags write the values the person entered: the tab's storage is emptied after, even when a drag throws, so the next
@@ -1310,7 +1317,7 @@ async function checkPage(page, path, width) {
       });
     }
   }
-  return { path, findings, sheets: opened };
+  return { path, findings, sheets: opened, ruleSheets };
 }
 
 // Runs in the page. The page is wider than the screen: what pokes out of it, innermost first (an element none of whose children poke out:
