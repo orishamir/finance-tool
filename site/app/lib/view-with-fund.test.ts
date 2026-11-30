@@ -1,11 +1,14 @@
-// `viewWithFund` reads the index page's view once one fund joins it or takes another's place, from that fund's way alone. It must hold
-// what a new run of the whole view (`buildInvest`) gives on the bundle with the fund saved: the order of every option's funds, each fund's
-// price at every account, the headline, the houses' best ways and the count of funds.
+// `viewWithFund` reads the index page's view once one fund joins it or takes another's place, from that fund's way alone. It must be the
+// view a new run of the whole view (`buildInvest`) gives on the page's data once the fund is saved, as the save keeps it (state.ts
+// `saveCustomFund`: an edited fund keeps its id and its place among the person's funds), on everything the view holds.
 import { describe, expect, it } from "vitest";
 import { fundDraftOf, fundFromDraft, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund } from "./custom-entries";
-import { buildInvest, fundWayAt, indexById, refOfCustom, viewWithFund, type CustomIndex, type IndexRef, type InvestView } from "./invest";
+import { allFunds, buildInvest, fundWayAt, indexById, refOfCustom, viewWithFund, type CustomIndex, type IndexRef, type InvestView } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
-import type { WorkbenchInputs } from "./providers";
+import type { IndicesBundle, WorkbenchInputs } from "./providers";
+import { withDeals } from "./deal-account/bundle";
+import { data, fromHouse } from "./deal-account/plan-fixtures";
+import type { FeeDeal } from "./fee-deal/model";
 import { entered } from "./value";
 
 const bundle = buildIndicesBundle();
@@ -23,68 +26,137 @@ const sp500 = (() => {
 const added: CustomIndex = { id: "custom-nikkei", name: "ניקיי", added: t };
 const nikkei = refOfCustom(added);
 
+/** The id the fund panel gives the fund a draft would save, beside the person's saved funds (custom-entries.tsx). */
+const PREVIEW = "custom-fund-preview";
+
 /** A fund the person typed, accumulating and unhedged, its yearly fee 0.07% unless `more` says otherwise. */
 const fundOf = (id: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Parameters<typeof fundFromDraft>[0]> = {}, index: IndexRef = sp500): CustomFund =>
   fundFromDraft({ ...fundDraftOf(null, { buyAt, country }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, ...more }, id, index.id, t, index.exposure?.currency ?? null);
 
-/** What a view says that the page reads off it. */
-function read(view: InvestView) {
-  return {
-    options: view.options.map((o) => ({ id: o.id, funds: o.funds.map((f) => ({ id: f.rec.id, best: f.best?.valueN ?? null, at: Object.fromEntries(Object.entries(f.byHouse).map(([h, x]) => [h, "valueN" in x ? x.valueN : null])) })) })),
-    headline: view.headline && { house: view.headline.providerId, fund: view.headline.fund.rec.id, value: view.headline.valueN },
-    houses: view.houses.map((h) => ({ id: h.provider.id, best: h.best?.fund.rec.id ?? null, entries: h.entries.map((e) => e.fund.rec.id) })),
-    fundCount: view.fundCount,
+/** Where the page stands: the index, the data before the person's entries, and the accounts the person saved (F-128). */
+interface Page {
+  index: IndexRef;
+  base: IndicesBundle;
+  deals: FeeDeal[];
+}
+const SP: Page = { index: sp500, base: bundle, deals: [] };
+const NIKKEI: Page = { index: nikkei, base: bundle, deals: [] };
+/** An account the person saved, filled from a house's price list. */
+const deal = fromHouse("psagot");
+
+/** The page's data with the person's funds, then their deals, as the page joins them (routes/invest.tsx). */
+function pageData(page: Page, funds: readonly CustomFund[]): IndicesBundle {
+  const typed = withCustomEntries(page.base, funds, page.index.custom ? [added] : []);
+  return page.deals.length > 0 ? withDeals(typed, page.deals, data.kinds) : typed;
+}
+
+/** A copy of `x` with every string `from` read as `to`: the fund the panel previews under its own id, named as the fund saved. */
+function renamed<T>(x: T, from: string, to: string): T {
+  const seen = new Map<object, unknown>();
+  const walk = (v: unknown): unknown => {
+    if (v === from) return to;
+    if (!v || typeof v !== "object") return v;
+    const kept = seen.get(v);
+    if (kept) return kept;
+    const out: Record<string, unknown> | unknown[] = Array.isArray(v) ? [] : {};
+    seen.set(v, out);
+    for (const [k, y] of Object.entries(v)) (out as Record<string, unknown>)[k] = walk(y);
+    return out;
   };
+  return walk(x) as T;
 }
 
-/** The view from `viewWithFund` and from a new run, `saved` the person's funds before, `next` the fund saved in place of `replacing` or added. */
-function both(saved: CustomFund[], next: CustomFund, replacing: string | null, index: IndexRef = sp500) {
-  const customs = index.custom ? [added] : [];
-  const before = withCustomEntries(bundle, saved, customs);
-  const view = buildInvest({ bundle: before, index, plan });
-  const withNext = withCustomEntries(before, [next], customs);
-  const way = fundWayAt({ bundle: withNext, index, plan, fundId: next.id });
+/**
+ * The view from `viewWithFund` as the fund panel reads it, and from a new run once the fund is saved. The panel prices the fund `next`
+ * under its own id on the page's data, and puts it in the page's view in place of the fund it edits (`editing`); the save keeps the edited
+ * fund's id and place, or adds a new fund after the others.
+ */
+function both(page: Page, saved: CustomFund[], next: CustomFund, editing: string | null): { quick: InvestView; full: InvestView } {
+  const before = pageData(page, saved);
+  const view = buildInvest({ bundle: before, index: page.index, plan });
+  const withDraft = withCustomEntries(before, [{ ...next, id: PREVIEW }], page.index.custom ? [added] : []);
+  const way = fundWayAt({ bundle: withDraft, index: page.index, plan, fundId: PREVIEW });
   if (!way) throw new Error("no way for the fund");
-  const quick = viewWithFund({ bundle: withNext, index, plan }, view, way, replacing);
-  const after = withCustomEntries(bundle, [...saved.filter((f) => f.id !== replacing), next], customs);
-  return { quick: read(quick), full: read(buildInvest({ bundle: after, index, plan })) };
+  const quick = viewWithFund({ bundle: withDraft, index: page.index, plan }, view, way, editing);
+  const after = editing ? saved.map((f) => (f.id === editing ? { ...next, id: editing } : f)) : [...saved, next];
+  return { quick: renamed(quick, PREVIEW, editing ?? next.id), full: buildInvest({ bundle: pageData(page, after), index: page.index, plan }) };
 }
 
-describe("a fund joining the index page's view is read as a new run of the view reads it", () => {
+describe("a fund joining the index page's view is the view a new run gives once it is saved", () => {
   it("a new fund on the S&P 500", () => {
-    const { quick, full } = both([], fundOf("custom-fund-new", "tase", "US"), null);
+    const { quick, full } = both(SP, [], fundOf("custom-fund-new", "tase", "US"), null);
     expect(quick).toEqual(full);
   });
 
   it("a new hedged fund, which without its gap to the index has no price", () => {
-    const { quick, full } = both([], fundOf("custom-fund-hedged", "tase", "IL", { hedged: true, fixed: 0.2 }), null);
+    const { quick, full } = both(SP, [], fundOf("custom-fund-hedged", "tase", "IL", { hedged: true, fixed: 0.2 }), null);
     expect(quick).toEqual(full);
   });
 
   it("a new fund with no fee, priced nowhere", () => {
-    const { quick, full } = both([], fundOf("custom-fund-blank", "us-usd", "US", { fixed: null }), null);
+    const { quick, full } = both(SP, [], fundOf("custom-fund-blank", "us-usd", "US", { fixed: null }), null);
     expect(quick).toEqual(full);
   });
 
   it("a saved fund edited into another kind, from Tel Aviv to abroad", () => {
     const saved = fundOf("custom-fund-moved", "tase", "IL");
-    const { quick, full } = both([fundOf("custom-fund-other", "tase", "IL", { fixed: 0.3 }), saved], fundOf("custom-fund-moved-next", "us-usd", "US"), saved.id);
+    const { quick, full } = both(SP, [saved, fundOf("custom-fund-other", "tase", "IL", { fixed: 0.3 })], fundOf("custom-fund-moved", "us-usd", "US"), saved.id);
+    expect(quick).toEqual(full);
+  });
+
+  it("a new fund beside an account the person saved, which prices it", () => {
+    const page = { ...SP, deals: [deal] };
+    const { quick, full } = both(page, [], fundOf("custom-fund-new", "tase", "US"), null);
+    expect(allFunds(full).find((f) => f.rec.id === "custom-fund-new")?.byHouse).toHaveProperty(Object.keys(pageData(page, []).deals?.byId ?? {})[0] ?? "no deal");
+    expect(quick).toEqual(full);
+  });
+
+  it("a saved fund edited beside an account the person saved, on an index the person added", () => {
+    const page = { ...NIKKEI, deals: [deal] };
+    const mine = fundOf("custom-fund-mine", "tase", "US", {}, nikkei);
+    const { quick, full } = both(page, [mine, fundOf("custom-fund-other", "tase", "US", { fixed: 0.2 }, nikkei)], fundOf("custom-fund-mine", "tase", "US", { fixed: 0.4 }, nikkei), mine.id);
     expect(quick).toEqual(full);
   });
 
   it("a new fund cheaper than the headline on an index the person added takes the headline", () => {
     const head = fundOf("custom-fund-head", "us-usd", "US", { fixed: 0.5 }, nikkei);
-    const { quick, full } = both([head], fundOf("custom-fund-cheap", "us-usd", "US", { fixed: 0.05 }, nikkei), null, nikkei);
-    expect(quick.headline?.fund).toBe("custom-fund-cheap");
+    const { quick, full } = both(NIKKEI, [head], fundOf("custom-fund-cheap", "us-usd", "US", { fixed: 0.05 }, nikkei), null);
+    expect(quick.headline?.fund.rec.id).toBe("custom-fund-cheap");
     expect(quick).toEqual(full);
   });
 
-  it("the headline's fund edited dearer: the headline moves to another fund", () => {
+  it("the headline's fund edited dearer: the headline and its option's best way move to another fund", () => {
     const head = fundOf("custom-fund-head", "us-usd", "US", { fixed: 0.5 }, nikkei);
     const other = fundOf("custom-fund-other", "us-usd", "US", { fixed: 1 }, nikkei);
-    const { quick, full } = both([head, other], fundOf("custom-fund-head-next", "us-usd", "US", { fixed: 2 }, nikkei), head.id, nikkei);
-    expect(quick.headline?.fund).toBe(other.id);
-    // the new run has the edited fund under its own id: the rest is the same
+    const { quick, full } = both(NIKKEI, [head, other], fundOf("custom-fund-head", "us-usd", "US", { fixed: 2 }, nikkei), head.id);
+    expect(quick.headline?.fund.rec.id).toBe(other.id);
+    expect(quick.options.find((o) => o.id === "abroad")?.bestWay?.fund.rec.id).toBe(other.id);
     expect(quick).toEqual(full);
+  });
+
+  it("a fund edited to leave what another leaves keeps its place before it", () => {
+    const first = fundOf("custom-fund-first", "us-usd", "US", { fixed: 0.5 }, nikkei);
+    const second = fundOf("custom-fund-second", "us-usd", "US", { fixed: 0.3 }, nikkei);
+    const { quick, full } = both(NIKKEI, [first, second], fundOf("custom-fund-first", "us-usd", "US", { fixed: 0.3 }, nikkei), first.id);
+    const funds = quick.options.find((o) => o.id === "abroad")?.funds ?? [];
+    expect(funds.map((f) => f.rec.id)).toEqual([first.id, second.id]);
+    expect(funds[0]?.best?.valueN).toBe(funds[1]?.best?.valueN);
+    expect(quick).toEqual(full);
+  });
+
+  it("an option with no rate to run on takes no fund, as a new run gives it none", () => {
+    const page = { ...NIKKEI, base: { ...bundle, fx: undefined } };
+    const { quick, full } = both(page, [], fundOf("custom-fund-new", "us-usd", "US", {}, nikkei), null);
+    expect(quick.options.find((o) => o.id === "abroad")?.notRunnable).toBe("no-rate");
+    expect(quick).toEqual(full);
+  });
+});
+
+describe("a fund with a yearly record of its own", () => {
+  it("is refused: the other funds' gap lists read it, so their ways would change with it", () => {
+    const view = buildInvest({ bundle, index: sp500, plan });
+    const recorded = allFunds(view).find((f) => !!f.rec.tracking_record);
+    if (!recorded) throw new Error("no fund on the S&P 500 with a yearly record");
+    expect(() => viewWithFund({ bundle, index: sp500, plan }, view, recorded, null)).toThrow(/yearly record/);
   });
 });

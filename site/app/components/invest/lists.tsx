@@ -21,7 +21,7 @@ import { useMemo, type ReactNode, type RefObject } from "react";
 import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
 import { fmt } from "../../lib/format";
-import { kindOf, type FundWay, type InvestView, type Reason, type WayPrice } from "../../lib/invest";
+import { kindOf, type FundWay, type InvestView, type Reason, type WayPrice, allFunds } from "../../lib/invest";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { priced, scaleOf, stretchOf, type Scale, type Stretch } from "../../lib/stretch";
 import type { SiteValue } from "../../lib/value";
@@ -31,10 +31,11 @@ import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts, type DealTarget, type DeletedDeal } from "./deal-account";
 import { dealIdOf, isDealProviderId } from "../../lib/deal-account/bundle";
 import { feeNameOf } from "../../lib/fee-deal/part-words";
-import { chosenWord, crossCell, crossesWith, crossOf, figureCell, fundSubOf, FundRowName, gapCell, gapToPick, kindsShown, listName, noPriceCell, NoPriceWord, pickKeyOf, pricedOrderAt, type Cross } from "./fund-row";
+import { chosenWord, crossCell, figureCell, fundSubOf, FundRowName, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
+import { crossesWith, crossOf, kindRank, kindsShown, pickKeyOf, pricedOrderAt, type Cross, type Pick } from "../../lib/pair-pick";
 import { providerName } from "./sections";
 import { ANCHOR, verdictOf } from "./receipt";
-import { allFunds, pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type Pick, type WhyNone } from "./pair";
+import { pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type WhyNone } from "./pair";
 
 export interface ListsProps {
   view: InvestView;
@@ -311,7 +312,7 @@ export function PairLists(props: ListsProps) {
   // ---------------------------------------------------------------- the funds
   // what a fund's name says beside it: what tells it from a fund of the same name, and before any pick whether it is one of the tied (`fundSubOf`)
   const subOf = fundSubOf(view, bundle, funds, pick, chosen);
-  const kindRank = (f: FundWay) => (kinds && kindOf(f.rec) === "hedged" ? 1 : 0);
+  const rankOf = kindRank(kinds);
   // each kind: the funds by what is left (`HouseRow.entries`'s order)
   const pricedAt = (house: string) => pricedOrderAt(funds, house, kinds);
   const pricedFunds = pricedAt(pick.house);
@@ -328,7 +329,7 @@ export function PairLists(props: ListsProps) {
   const listAt = (house: string) => {
     const p = pricedAt(house);
     const u = unpricedAt(house);
-    return [0, 1].flatMap((k) => [...p.filter((f) => kindRank(f) === k), ...u.filter((f) => kindRank(f) === k)]);
+    return [0, 1].flatMap((k) => [...p.filter((f) => rankOf(f) === k), ...u.filter((f) => rankOf(f) === k)]);
   };
   const orders: FoldOrder[] = [...new Set([...pricedHouses.map((p) => p.id), pick.house])].map((h) => {
     const fs = listAt(h);

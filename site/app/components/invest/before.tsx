@@ -15,7 +15,8 @@ import { AccountMapPanel, mapCard, MapWaitingPanel, NoMapPanel, useAccountMap } 
 import { changesAt, PlanChanges, shareWord, usePlanChanges } from "./knobs";
 import { DollarSection, dollarSwing, useDollarCase, type DollarCase } from "./dollar";
 import { StairsSection, useStairs } from "./stairs";
-import { pairVerdict, type Pick } from "./pair";
+import { pairVerdict } from "./pair";
+import type { Pick } from "../../lib/pair-pick";
 
 type Share = { min: number; max: number; step: number; start: number };
 

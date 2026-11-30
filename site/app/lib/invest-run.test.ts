@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { bundle as data, plan } from "../components/invest/render-fixtures";
-import { pickOfHeadline } from "../components/invest/pair";
+import { pickOfHeadline } from "./pair-pick";
 import { indexById } from "./invest";
 import { work, type FromWorker } from "./invest-work";
 import { ANSWER_WITHIN_MS, channelOf, clientsOf, forPair, makeClient, relink, type Asked, type Client, type WorkerLike, type Held, type Job } from "./invest-run";

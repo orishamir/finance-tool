@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bundle, plan } from "../components/invest/render-fixtures";
-import { pickOfHeadline } from "../components/invest/pair";
+import { pickOfHeadline } from "./pair-pick";
 import { indexById, knownIndices, providersOfInvest, refOfCustom, tieShareOf } from "./invest";
 import { leftWith, mapCache, work } from "./invest-work";
 import { accountMap, mapWindow } from "./account-map";

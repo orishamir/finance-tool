@@ -7,14 +7,14 @@ import type { ReactNode } from "react";
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
 import { shortFundName } from "../../lib/fund-name";
-import { dollarBound, hasKinds, kindOf, pairValueFigure, tieShareOf, type FundWay, type IndexRef, type InvestView, type WayPrice } from "../../lib/invest";
-import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
-import { priced } from "../../lib/stretch";
+import { tieShareOf, type FundWay, type InvestView } from "../../lib/invest";
+import type { IndicesBundle } from "../../lib/providers";
 import { differenceOf, type SiteValue } from "../../lib/value";
 import { Num, Term, type SheetPart } from "../provenance";
 import { HelpMark, MixedName, cx, figureFit } from "../kit";
 import { optionClass, reasonText } from "./parts";
-import { bestFor, inTieSet, labelsOf, noPriceLine, NoFundWords, tieFundCount, tieFunds, whyNoFundAt, type Pick } from "./pair";
+import { bestFor, inTieSet, labelsOf, noPriceLine, NoFundWords, tieFundCount, tieFunds, whyNoFundAt } from "./pair";
+import type { Cross, Pick } from "../../lib/pair-pick";
 import { pillName } from "./title";
 
 /** A fund's name in the lists: without the index's own name where the fund's name holds it (lib/fund-name); the receipt has it whole. */
@@ -102,31 +102,11 @@ export function fundSubOf(view: InvestView, bundle: IndicesBundle, funds: readon
   return (f) => [apart(f), tied.has(f.rec.id) ? c.pair.tiedWord : null].filter(Boolean).join(" · ");
 }
 
-/** Whether the list shows the two kinds apart: an index with a priced fund of each (`hasKinds`) and the dollar's range to set them against. */
-export const kindsShown = (view: InvestView, bundle: IndicesBundle): boolean => hasKinds(view) && !!bundle.dollarRange;
-
-/** The funds an account prices, in the list's order: where it shows the two kinds, the unhedged first; in each, by what they leave there. */
-export function pricedOrderAt(funds: readonly FundWay[], house: string, kinds: boolean): FundWay[] {
-  const rank = (f: FundWay) => (kinds && kindOf(f.rec) === "hedged" ? 1 : 0);
-  return funds.filter((f) => priced(f.byHouse[house])).sort((a, b) => rank(a) - rank(b) || (b.byHouse[house] as WayPrice).valueN - (a.byHouse[house] as WayPrice).valueN);
-}
-
-/**
- * Whether a fund's row shows its difference over the dollar's range (F-94, `crossOf`) against the pair whose fund is `pickFund` at `house`:
- * where the list shows the two kinds, a fund of the other kind the account prices. A fund in a foreign currency other than its index's
- * (`currencyMismatch`) would move with that currency, not the dollar: it is left out, and a pair whose fund is one gives no range.
- */
-export const crossesWith = (kinds: boolean, pickFund: FundWay, house: string) => (f: FundWay): boolean =>
-  kinds && !pickFund.currencyMismatch && kindOf(f.rec) !== kindOf(pickFund.rec) && !f.currencyMismatch && priced(f.byHouse[house]);
-
 /** The pair in the receipt as a difference names it, and what it leaves there. */
 export interface PickSide {
   key: string;
   value: SiteValue;
 }
-
-/** The pair in the receipt's name in a difference's inputs: the receipt's words for it (`invest.shownPair`) and its fund. */
-export const pickKeyOf = (chosen: boolean, fundName: string) => c.pair.input(`${c.shownPair(chosen).name}, ${fundName}`, c.pair.colLeft);
 
 /**
  * What a fund leaves against the pair in the receipt, the two as the list writes them (method §13): its word and its order come from it, and a
@@ -138,33 +118,6 @@ export const gapToPick = (name: string, value: SiteValue, pick: PickSide, today:
 export function gapCell(gap: SiteValue) {
   const n = typeof gap.value === "number" ? gap.value : 0;
   return figureCell(null, <Num animate value={gap} display={(v) => (Math.round(v) === 0 ? c.lists.funds.same : fmt.signedNisWhole(v))} />, n);
-}
-
-/** A fund of the other kind against the pair in the receipt, over the dollar's range (F-94): each end's difference, and the two figures its sheet opens. */
-export interface Cross {
-  atLo: number;
-  atHi: number;
-  lo: SiteValue;
-  hi: SiteValue;
-}
-
-/**
- * A fund of the other kind against the pair in the receipt: its difference runs over the dollar's range (F-94), from the dollar's fall to its
- * rise; each difference is the fund's pair less the receipt's at the same end of P-02's range. Null where the page runs no dollar range or
- * the receipt's pair has no value at its ends.
- */
-export function crossOf(a: { bundle: IndicesBundle; index: IndexRef; plan: WorkbenchInputs; pick: Pick; pickName: string; pickKey: string; today: string; about: string }): ((f: { id: string; name: string }) => Cross | null) | null {
-  const range = a.bundle.dollarRange;
-  if (!range) return null;
-  const bound = { lo: dollarBound(a.bundle, "lo"), hi: dollarBound(a.bundle, "hi") };
-  const at = (f: { id: string; name: string }, end: "lo" | "hi") => pairValueFigure({ bundle: a.bundle, index: a.index, plan: a.plan, fundId: f.id, providerId: a.pick.house, fxChange: range[end], about: f.name, dollarChange: bound[end] });
-  const pLo = at({ id: a.pick.fund, name: a.pickName }, "lo"), pHi = at({ id: a.pick.fund, name: a.pickName }, "hi");
-  if (!pLo || !pHi) return null;
-  const gap = (v: SiteValue, name: string, p: SiteValue) => differenceOf([c.pair.input(name, c.pair.colLeft), v], [a.pickKey, p], "F-94", { today: a.today, about: a.about, round: Math.round });
-  return (f) => {
-    const lo = at(f, "lo"), hi = at(f, "hi");
-    return lo && hi ? { atLo: (lo.value as number) - (pLo.value as number), atHi: (hi.value as number) - (pHi.value as number), lo: gap(lo, f.name, pLo), hi: gap(hi, f.name, pHi) } : null;
-  };
 }
 
 /** A row of the other kind's figure: its difference over the dollar's range, in place of one amount; `why`: on the first such row, a "?" that says what the range is. */

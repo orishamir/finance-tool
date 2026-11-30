@@ -6,9 +6,9 @@
 // records and its index are put back as the page's own objects, and it comes with the data and the request it was worked out on, so what
 // the page shows beside it reads the same plan.
 import { startTransition, useEffect, useMemo, useState } from "react";
-import { KEPT_DATA, work, type FromWorker, type MapAnswer, type PlanChanges, type WorkKind, type Works } from "./invest-work";
+import { KEPT_DATA, work, type FromWorker, type MapAnswer, type PlanChanges, type WayAnswer, type WorkKind, type Works } from "./invest-work";
 import type { WindowMap } from "./account-map";
-import type { FundWay, InvestView } from "./invest";
+import type { InvestView } from "./invest";
 import type { IndicesBundle } from "./providers";
 
 /**
@@ -267,8 +267,11 @@ export function useMapWindowRun(asked: Asked<"window"> | null): WindowMap | null
   return useWork("window", asked)?.answer ?? null;
 }
 
-/** A fund the person is typing priced at every account (`fundWayAt`), with the request it was worked out on; null until the first answer. */
-export function useFundWayRun<A extends Asked<"way">>(asked: A | null): { way: FundWay | null; asked: A } | null {
+/**
+ * A fund the person is typing priced at every account, with its difference over the dollar's range where its row will show one (`WayAnswer`),
+ * and the request it was worked out on; null until the first answer.
+ */
+export function useFundWayRun<A extends Asked<"way">>(asked: A | null): { answer: WayAnswer | null; asked: A } | null {
   const got = useWork("way", asked);
-  return useMemo(() => got && { way: got.answer, asked: got.asked }, [got]);
+  return useMemo(() => got && { answer: got.answer, asked: got.asked }, [got]);
 }

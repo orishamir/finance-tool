@@ -6,12 +6,13 @@ import { comparedYears, kindRecord, stretchRange, yearlyChanges, type GapYear, t
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
 import { dollarStretchChange, dollarYearChange, type FxHistory } from "../../lib/fx";
-import { gapListFor, kindMoney, kindOf, reportFigure, reportsInShekels, type InvestView } from "../../lib/invest";
+import { gapListFor, kindMoney, kindOf, reportFigure, reportsInShekels, type InvestView, allFunds } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import { computed, differenceOf, ownBy, sumOf, type SiteValue } from "../../lib/value";
 import { Num, Ruled } from "../provenance";
 import { MixedName, Callout, ChartLegend, DocLink, PanelHead, FixedTable, LongestCase, PairBars, SourceLine, StatRow, StatTile, Swatch, Tpl, YearBars, gershayim, useChartPick, useHeldHeight } from "../kit";
-import { allFunds, kindPairs, LONGEST_AMOUNT, LONGEST_YEARS, type Pick } from "./pair";
+import { kindPairs, LONGEST_AMOUNT, LONGEST_YEARS } from "./pair";
+import type { Pick } from "../../lib/pair-pick";
 import { providerName } from "./sections";
 
 /** A percent isolated for a Hebrew sentence whose words already say up or down: "18.5%", without its sign. */

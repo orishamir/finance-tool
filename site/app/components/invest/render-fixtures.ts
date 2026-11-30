@@ -9,13 +9,13 @@ import type { WorkbenchInputs } from "../../lib/providers";
 import { LabelSheetHost } from "../kit";
 import { ProvenanceProvider } from "../provenance";
 import { PairLists, type ListsProps } from "./lists";
-import { allFunds, pickOfHeadline, type Pick } from "./pair";
+import { pickOfHeadline, type Pick } from "../../lib/pair-pick";
 import { DollarSection, useDollarCase } from "./dollar";
 import { StairsSection, useStairs } from "./stairs";
 import { PairReceipt } from "./receipt";
 import { DealAccountsHost } from "./deal-account";
 import type { IndicesBundle } from "../../lib/providers";
-import { buildInvest, type IndexRef, type InvestView } from "../../lib/invest";
+import { buildInvest, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
 import type { ColumnAverage, HouseAverages } from "../../lib/house-averages";
 import type { SiteValue } from "../../lib/value";
 

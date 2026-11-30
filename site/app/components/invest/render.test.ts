@@ -3,11 +3,12 @@
 // render-sections and render-tiles; the data and helpers they share are in render-fixtures.ts.
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { buildInvest, knownIndices, pairCostsKept } from "../../lib/invest";
+import { buildInvest, knownIndices, pairCostsKept, allFunds } from "../../lib/invest";
 import { receiptChain } from "../../lib/receipt";
 import { entered } from "../../lib/value";
 import type { WorkbenchInputs } from "../../lib/providers";
-import { allFunds, bestFor, pickOfHeadline } from "./pair";
+import { bestFor } from "./pair";
+import { pickOfHeadline } from "../../lib/pair-pick";
 import { invest } from "../../copy";
 import { providerName } from "./sections";
 import { bundle, t, plan, shown, html, nisIn } from "./render-fixtures";
