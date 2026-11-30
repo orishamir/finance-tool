@@ -5,12 +5,15 @@ import { kit as copy } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
 import { statementExamples } from "../lib/labels";
 import { KitGallery } from "../components/kit/gallery";
+import { FEE_WORDS_HELP } from "../components/kit";
 import { PageShell } from "../components/shell";
 
 export async function loader() {
-  const { today } = await import("../lib/data.server");
+  const { today, namedShipment } = await import("../lib/data.server");
   const { loadFunds } = await import("../lib/instruments.server");
-  return { today: today(), statements: statementExamples(loadFunds()) };
+  // the gallery's demos of a fund list's fee words (FeeWordsNote) state real rules: their heads, so each card opens by its own file
+  const { heads } = namedShipment({ named: FEE_WORDS_HELP.rules, figured: [] });
+  return { today: today(), statements: statementExamples(loadFunds()), heads };
 }
 
 export function meta({ location }: MetaPlace) {
@@ -18,9 +21,9 @@ export function meta({ location }: MetaPlace) {
 }
 
 export default function Kit() {
-  const { today, statements } = useLoaderData<typeof loader>();
+  const { today, statements, heads } = useLoaderData<typeof loader>();
   return (
-    <PageShell current="other" data={{ rules: {}, terms: {}, dimensions: {}, today }}>
+    <PageShell current="other" data={{ rules: {}, heads, terms: {}, dimensions: {}, today }}>
       <KitGallery today={today} statements={statements} />
     </PageShell>
   );

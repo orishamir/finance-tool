@@ -920,7 +920,14 @@ function SampleRules({ today, children }: { today: string; children: ReactNode }
   const rules: Record<string, RuleRecord> = { "TXS-05": { id: "TXS-05", title: "Capital gains tax withheld at source", title_he: "ניכוי מס רווח הון במקור", scope: "general", strength: "primary", dimensions: [], likely_to_change: "no", il_finance_file: "tax-securities-israeli.md", figures: {}, checked: today } };
   const r = g.sample.ruled;
   const terms = { [r.besideTerm]: { he: r.besideTerm, explanation: r.termExplanation, variants: [], ruleIds: [], source: null, where: [], wrapperIds: [], exposureIds: [], guideIds: [] } };
-  return <ProvenanceProvider data={{ rules, terms, dimensions: {}, today }}>{children}</ProvenanceProvider>;
+  // marked, so the layout check's rule step leaves these phrases out: their cards show this sample record, not the rule's file
+  return (
+    <ProvenanceProvider data={{ rules, terms, dimensions: {}, today }}>
+      <div data-sample-rules className="contents">
+        {children}
+      </div>
+    </ProvenanceProvider>
+  );
 }
 
 /** AbroadNote: three made-up countries, the note opening on the second; the third has nothing like the page's product. */

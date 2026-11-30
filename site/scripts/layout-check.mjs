@@ -1220,7 +1220,8 @@ function plainWords(t) {
  * where the phrase's card file is not served (then nothing is opened). The sheet is closed after.
  */
 async function ruleSheet(page, wait = 10000) {
-  const phrases = page.locator('main .ruled[data-opens]:not([data-opens*=" "])');
+  // the gallery's sample record (`SampleRules`) holds no text: its phrases' cards show it, not the rule's file
+  const phrases = page.locator('main .ruled[data-opens]:not([data-opens*=" "]):not([data-sample-rules] .ruled)');
   const n = Math.min(await phrases.count(), 6);
   for (let i = 0; i < n; i++) {
     const phrase = phrases.nth(i);
