@@ -55,6 +55,9 @@
 //   input    on the kit page, the kit's pieces as a hand uses them, with keys, a mouse and a finger: number fields as they are typed in,
 //            sliders, sheets and their close request, a figure's source note, presses through a card's surface, a table's folding strip and
 //            a chart dragged by a finger (kit-input-check.mjs says each).
+//   rule     at 1440, the first phrase on the page that states one rule (`Ruled`), clicked with the mouse: its sheet not showing the
+//            rule's own words, the start of its text as the rule's card file holds it, once the file the sheet fetches is in. The check
+//            first blocks the card files on a guide and must see the sheet not show them.
 //   slider   at 1440, every slider on the page that does not run left to right, writes a value at its ends, or that a mouse's drag from its
 //            left end to its right does not carry to its most and back to its least (guidelines/design.md, "Fields"; `sliderRules` in
 //            kit-input-check.mjs, whose slider check plants one with every fault on /kit first). The drags write the page's entered values,
@@ -1096,6 +1099,11 @@ async function selfTest() {
   });
   const planted = await desk.evaluate(sideLayout, "#planted-side");
   if (!planted.scrolls.length || !planted.folded) missed.push("side");
+  // a guide whose rule card files do not come: its ruled phrase's sheet cannot show the rule's words
+  await desk.route("**/rule-card/**", (route) => route.fulfill({ status: 404, body: "" }));
+  await desk.goto(base + "/guide/investment-track", { waitUntil: "networkidle" });
+  await desk.evaluate(settled);
+  if (!(await ruleSheet(desk, 2000))) missed.push("rule");
   await wide.close();
   return missed;
 }
@@ -1144,6 +1152,55 @@ async function checkWidth(width) {
   };
   await Promise.all(Array.from({ length: Math.min(TABS, paths.length) }, tab));
   return out;
+}
+
+/** Words as the check compares them: no quote marks (the page may draw a record's ASCII quote as ״), one space between words. */
+const plainWords = (t) => t.replace(/["'״׳]/g, "").replace(/\s+/g, " ").trim();
+
+/**
+ * The `rule` check on a page: the first phrase that states one rule and whose record has text, clicked with the mouse at its first line's
+ * middle; its sheet must come to show the start of the rule's text, read from the rule's card file (the sheet's own source), within
+ * `wait` ms. A finding when it does not, null when it does or the page has no such phrase. The sheet is closed after.
+ */
+async function ruleSheet(page, wait = 10000) {
+  const phrases = page.locator('main .ruled[data-opens]:not([data-opens*=" "])');
+  const n = Math.min(await phrases.count(), 6);
+  for (let i = 0; i < n; i++) {
+    const phrase = phrases.nth(i);
+    if (!(await phrase.isVisible())) continue;
+    const id = await phrase.getAttribute("data-opens");
+    // the start of the rule's text, before its first figure slot: the words its card shows first under its title
+    const file = await fetch(`${base}/rule-card/${id}.json`).then((r) => (r.ok ? r.json() : null));
+    const text = plainWords((file?.record?.text_he ?? "").split("{")[0] ?? "");
+    const words = text.split(" ").slice(0, 6).join(" ");
+    if (words.split(" ").length < 3) continue;
+    await phrase.scrollIntoViewIfNeeded();
+    await page.evaluate(settled);
+    const at = await phrase.evaluate((el) => {
+      const r = el.getClientRects()[0];
+      return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    if (!at) continue;
+    await page.mouse.click(at.x, at.y);
+    let shown = "";
+    try {
+      await page.waitForFunction(
+        (w) => {
+          const d = [...document.querySelectorAll("dialog")].find((x) => x.open);
+          return !!d && d.innerText.replace(/["'״׳]/g, "").replace(/\s+/g, " ").includes(w);
+        },
+        words,
+        { timeout: wait },
+      );
+    } catch {
+      shown = await page.evaluate(() => [...document.querySelectorAll("dialog")].find((x) => x.open)?.innerText.replace(/\s+/g, " ").slice(0, 160) ?? "no sheet open");
+    }
+    await page.keyboard.press("Escape");
+    await page.evaluate(settled);
+    const label = plainWords(await phrase.innerText()).slice(0, 40);
+    return shown ? { id, detail: `the sheet of "${label}" (${id}) does not show the rule's words "${words}": it shows "${shown}"` } : null;
+  }
+  return null;
 }
 
 /** One page at one width: the page's findings and the number of warning sheets opened. */
@@ -1236,6 +1293,10 @@ async function checkPage(page, path, width) {
       await page.keyboard.press("Escape");
       await page.evaluate(settled);
     }
+  }
+  if (width === 1440) {
+    const f = await ruleSheet(page);
+    if (f) findings.push({ check: "rule", id: f.id, detail: f.detail });
   }
   if (width === 1440) {
     // last, as the drags write the values the person entered: the tab's storage is emptied after, even when a drag throws, so the next

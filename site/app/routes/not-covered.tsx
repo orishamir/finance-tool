@@ -13,18 +13,18 @@ import type { NotCoveredRow } from "../lib/data.server";
 import { sourceLabel } from "../lib/source-label";
 
 export async function loader() {
-  const { loadOpenQuestions, loadRules, pointedShipment, today } = await import("../lib/data.server");
+  const { loadOpenQuestions, loadRules, namedShipment, today } = await import("../lib/data.server");
   const { graduationStatuses, graduationRuleIds, notCoveredCards } = await import("../lib/graduation.server");
   const rules = loadRules();
   const statuses = graduationStatuses();
   // one row per kind of holding the site lacks (product D2), never a glossary section's every row
   const cards = notCoveredCards(statuses).filter((c) => c.status.status !== "graduated");
   const cited = new Set([...cards.flatMap((c) => c.row.ruleIds), ...graduationRuleIds(statuses)]);
-  const mine = Object.fromEntries(Object.values(rules).filter((r) => cited.has(r.id)).map((r) => [r.id, r]));
   // each open question in its own words (the guard in not-covered.test.ts keeps every one titled)
   const questions = loadOpenQuestions();
   const titles = Object.fromEntries(cards.flatMap((c) => c.status.open.map((o) => [o.code, questions[o.code]?.title_he ?? ""])));
-  return { cards, titles, rules: mine, ...pointedShipment(mine, rules), today: today() };
+  // of the rules, what the rows show: each one's title (its head); its card comes from its own file when it opens
+  return { cards, titles, ...namedShipment(cited, rules), today: today() };
 }
 
 export function meta({ location }: MetaPlace) {
@@ -125,7 +125,7 @@ function Known({ s, r, titles }: { s: GraduationStatusView; r: NotCoveredRow; ti
 export default function NotCovered() {
   const data = useLoaderData<typeof loader>();
   return (
-    <PageShell current="other" data={{ rules: data.rules, pointed: data.pointed, heads: data.heads, terms: {}, dimensions: {}, today: data.today }}>
+    <PageShell current="other" data={{ rules: {}, heads: data.heads, figures: data.figures, terms: {}, dimensions: {}, today: data.today }}>
       <div className="flex flex-col gap-section">
         <PageHead title={copy.title} lede={copy.lede}>
           {/* what the site does cover, so the page is not only a list of gaps */}

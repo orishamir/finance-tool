@@ -1,23 +1,26 @@
-// Every chip on a rule card opens its record: on /guide/brokerage-account BRK-35's "לדוגמה" chip opened an
-// empty card, because BRK-51 was not in the page's data; then a probe found 24 figure chips (TXG-04's figures cite TXG-02 and TXG-03)
-// that did the same. A card's chips are its record's `derived_from` and `examples`, and every `rule_ids` inside its figures (each
-// figure opens a value sheet that shows them), with the rules whose figures fill its text's `{ID:figure}` slots. A page ships in full its
-// own rules and the records whose figures fill its cards' slots (`pointed`), and of every other rule its cards point at a head, whose
-// card is fetched from the rule's own file when its chip is tapped (`pointedShipment`, routes/rule-card.ts). This walks the pages' data: for every record a page holds in full, every chip its card
-// or its figures can show opens a record the page holds, or has a head and a file the build pre-renders; every slot reads a record the
-// page holds. The chips are read from the record here, not through `pointedIds`.
+// Every chip on a rule card opens its record. A card's chips are its record's `derived_from` and `examples`, every `rule_ids` inside its
+// figures (each figure opens a value sheet that shows them), and the rules whose figures fill its text's `{ID:figure}` slots. A page holds
+// a rule's record in full with the records whose figures fill its card's slots (`pointedShipment`), or only what its first view shows of
+// the rule, its head and its figures (`namedShipment`), and then the card comes from the rule's own file when it opens (routes/rule-card.ts).
+// This walks the pages' data and the files: every chip a card or its figures can show opens a record held beside it, or has a head and a
+// file the build pre-renders; every slot reads a record held beside it. The chips are read from the record here, not through `pointedIds`.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { wrapperId, type RuleRecord } from "@finance-tool/schema";
 import { loadCma, loadRules, loadTerms } from "./data.server";
-import { buildExposurePage, buildGuidePage } from "./guide.server";
+import { buildGuidePage } from "./guide.server";
 import { buildInstitution, institutionIds } from "./institutions.server";
-import { loadExposures } from "./instruments.server";
+import { exposureFolds, loadExposures } from "./instruments.server";
 import { indicesBundle } from "./providers.server";
 import { buildFeesData } from "./fees.server";
 import { loader as guideLoader } from "../routes/guide";
+import { loader as exposureLoader } from "../routes/exposure";
+import { loader as ideaGuideLoader } from "../routes/guide-idea";
+import { loader as tracksLoader } from "../routes/tracks";
+import { loader as depositsLoader } from "../routes/deposits";
+import { ideaGuideIds } from "./idea-guides";
 import { loader as companiesLoader } from "../routes/companies";
 import { loader as companyLoader } from "../routes/company";
 import { loader as notCoveredLoader } from "../routes/not-covered";
@@ -71,7 +74,7 @@ function unopened(rules: Map_ | readonly RuleRecord[] | undefined, pointed: Map_
 }
 
 /** Every guide page's loader data, by wrapper id: read once for the tests that walk it. */
-type Shipped = { rules: Map_; pointed: Map_; heads?: Record<string, unknown> };
+type Shipped = { rules?: Map_; pointed?: Map_; heads?: Record<string, unknown> };
 let guides: Promise<[string, Record<string, unknown> & Shipped][]> | null = null;
 const guidePages = () =>
   (guides ??= (async () => {
@@ -84,15 +87,27 @@ const guidePages = () =>
     return out;
   })());
 
+/** Every exposure page's loader data, by its id (one folded into a security's guide has no page of its own): read once. */
+let exposures: Promise<[string, Record<string, unknown> & Shipped][]> | null = null;
+const exposurePages = () =>
+  (exposures ??= (async () => {
+    const folded = exposureFolds();
+    const out: [string, Record<string, unknown> & Shipped][] = [];
+    for (const e of loadExposures()) if (!folded[e.id]) out.push([e.id, (await exposureLoader({ params: { id: e.id } } as never)) as Record<string, unknown> & Shipped]);
+    return out;
+  })());
+
 describe("every chip on a page's rule cards opens its record", () => {
   it("the chips are read from the figures too: TXG-04's figures name TXG-02 and TXG-03", () => {
     expect(chipsOf(all["TXG-04"]!)).toEqual(expect.arrayContaining(["TXG-02", "TXG-03"]));
   });
 
-  it("the brokerage guide opens BRK-51, the example BRK-35's card names: its record, or its head and its file", async () => {
+  it("the brokerage guide holds BRK-35's head, and BRK-35's file opens BRK-51, the example its card names", async () => {
     const d = (await guideLoader({ params: { id: "brokerage-account" } } as never)) as Shipped;
-    expect(d.rules["BRK-35"]?.examples).toContain("BRK-51");
-    expect(d.pointed["BRK-51"] ?? d.rules["BRK-51"] ?? (hasFile("BRK-51") ? d.heads?.["BRK-51"] : undefined)).toBeDefined();
+    expect(d.heads?.["BRK-35"]).toBeDefined();
+    const f = must(ruleCardData("BRK-35"), "BRK-35's card data");
+    expect(f.record.examples).toContain("BRK-51");
+    expect(f.pointed["BRK-51"] ?? (hasFile("BRK-51") ? f.heads["BRK-51"] : undefined)).toBeDefined();
   }, 60000);
 
   it("a chip whose rule the page holds no record of, nor a head with a file, is caught", () => {
@@ -127,11 +142,9 @@ describe("every chip on a page's rule cards opens its record", () => {
     expect(bad).toEqual([]);
   }, 300000);
 
-  it("exposure pages", () => {
-    const bad = loadExposures().flatMap((e) => {
-      const d = buildExposurePage(e.id);
-      return d ? unopened(d.rules, d.pointed, d.heads).map((x) => `${e.id}: ${x}`) : [];
-    });
+  it("exposure pages", async () => {
+    const bad: string[] = [];
+    for (const [id, d] of await exposurePages()) bad.push(...unopened(d.rules, d.pointed, d.heads).map((x) => `${id}: ${x}`));
     expect(bad).toEqual([]);
   }, 120000);
 
@@ -237,7 +250,7 @@ const noRecord = new Set(["CORP-10", "FXD-16", "INS-23", "KH-24", "MGD-20", "RG-
 /** The rows of the page's term cards whose rule has no record: rows `TermCard` leaves out. Held at what they are, as a ratchet. */
 const PLACEHOLDER_ROWS = 60;
 
-type PageData = { rules?: Map_ | readonly RuleRecord[]; pointed?: Map_ | readonly RuleRecord[]; terms: Record<string, { ruleIds: readonly string[] }> };
+type PageData = { rules?: Map_ | readonly RuleRecord[]; pointed?: Map_ | readonly RuleRecord[]; heads?: Record<string, unknown>; terms: Record<string, { ruleIds: readonly string[] }> };
 
 const isRecord = (r: unknown): r is RuleRecord => typeof r === "object" && r !== null && "id" in r;
 
@@ -261,14 +274,14 @@ function ownRecords(o: Record<string, unknown>): Map_ {
  * Every `rule_ids` inside the page's data that has a record the figure's provider does not hold: `have` is what the page holds, and a part
  * with records of its own adds them for its own figures only. The records themselves are not walked (the tests above walk their chips).
  */
-function unheldValueIds(node: unknown, have: Map_, skip: ReadonlySet<string>): string[] {
+function unheldValueIds(node: unknown, have: Record<string, unknown>, skip: ReadonlySet<string>): string[] {
   if (Array.isArray(node)) return node.flatMap((x) => unheldValueIds(x, have, skip));
   if (node === null || typeof node !== "object") return [];
   const o = node as Record<string, unknown>;
   const own = ownRecords(o);
   const scope = Object.keys(own).length > 0 ? { ...have, ...own } : have;
   return Object.entries(o).flatMap(([k, v]) => {
-    if (k === "rules" || k === "pointed" || skip.has(k)) return [];
+    if (k === "rules" || k === "pointed" || k === "heads" || skip.has(k)) return [];
     // a run's product record (a bundle's, beside its `feeValues`) is the engine's input: what the run's figures' sheets name is its fees
     // and the rules it read, which the bundle carries
     if (k === "record" && "feeValues" in o) return [];
@@ -283,7 +296,8 @@ function unheldValueIds(node: unknown, have: Map_, skip: ReadonlySet<string>): s
  * loader returns; `skip` names the keys whose ids are not figures' (the glossary rows, read through `d.terms`).
  */
 function gaps(page: string, d: PageData, data: unknown, skip: readonly string[]): { unshipped: string[]; values: string[]; missing: string[] } {
-  const have = { ...asMap(d.rules), ...asMap(d.pointed) };
+  // a rule the page holds the head of opens its card from its file
+  const have: Record<string, unknown> = { ...asMap(d.rules), ...asMap(d.pointed), ...Object.fromEntries(Object.keys(d.heads ?? {}).filter(hasFile).map((id) => [id, true])) };
   const termIds = Object.values(d.terms).flatMap((t) => t.ruleIds);
   return {
     unshipped: termIds.filter((id) => all[id] && !have[id]).map((id) => `${page}: ${id}`),
@@ -310,10 +324,7 @@ describe("every rule a page's term cards and figures name is a record the page s
 
   it("guide and exposure pages, the prose guides, the company and track pages", async () => {
     for (const [id, d] of await guidePages()) add(gaps(id, { ...d, terms: d.termsById as PageData["terms"] }, d, ["termsById"]));
-    for (const e of loadExposures()) {
-      const d = buildExposurePage(e.id);
-      if (d) add(gaps(e.id, { ...d, terms: d.termsById }, d, ["termsById"]));
-    }
+    for (const [id, d] of await exposurePages()) add(gaps(id, { ...d, terms: d.termsById as PageData["terms"] }, d, ["termsById"]));
     for (const [name, load] of [["limited-bond-fund", bondGuideLoader], ["mutual-funds", fundsGuideLoader]] as const) {
       const d = await load();
       add(gaps(name, d, d, ["terms"]));
@@ -343,6 +354,49 @@ describe("every rule a page's term cards and figures name is a record the page s
     expect([...new Set(loadTerms().flatMap((t) => t.ruleIds))].filter((id) => !all[id]).sort()).toEqual([...noRecord].sort());
     expect(found.missing.length).toBeLessThanOrEqual(PLACEHOLDER_ROWS);
   }, 600000);
+});
+
+/**
+ * Where a page's data holds a rule's body, the text or the sources only its card shows: "rules.BRK-35". A run's bundle (`Bundle`, beside
+ * its `feeValues`) carries the records the engine reads, which are the run's input, not what a sheet opens; they are not walked.
+ */
+function ruleBodies(node: unknown, path = ""): string[] {
+  if (Array.isArray(node)) return node.flatMap((x, i) => ruleBodies(x, `${path}.${i}`));
+  if (node === null || typeof node !== "object") return [];
+  const o = node as Record<string, unknown>;
+  if (typeof o.id === "string" && all[o.id] && ("text_he" in o || "sources" in o)) return [path.slice(1)];
+  return Object.entries(o).flatMap(([k, v]) => (k === "rules" && "feeValues" in o ? [] : ruleBodies(v, `${path}.${k}`)));
+}
+
+describe("a guide's loader ships no rule's body: its first view draws a rule's head and figures, and its card comes from the rule's file", () => {
+  it("a page that holds a rule's record is caught, and a head and figures pass", () => {
+    const r = must(all["BRK-35"], "BRK-35");
+    expect(ruleBodies({ rules: { "BRK-35": r }, bundle: { feeValues: {}, rules: [r] } })).toEqual(["rules.BRK-35"]);
+    expect(ruleBodies({ heads: { "BRK-35": ruleHeadOf(r, { rules: all, today: "2026-11-30" }) }, figures: { "BRK-35": { id: r.id, checked: r.checked, figures: r.figures } } })).toEqual([]);
+  });
+
+  it("every guide: the product guides, the idea guides, the prose guides and the exposure pages", async () => {
+    const bad: string[] = [];
+    const check = (page: string, d: unknown) => bad.push(...ruleBodies(d).map((x) => `${page}: ${x}`));
+    for (const [id, d] of await guidePages()) check(`/guide/${id}`, d);
+    for (const id of ideaGuideIds) check(`/guide/${id}`, await ideaGuideLoader({ pattern: `guide/${id}` } as never));
+    check("/guide/limited-bond-fund", await bondGuideLoader());
+    check("/guide/mutual-funds", await fundsGuideLoader());
+    for (const [id, d] of await exposurePages()) check(`/exposure/${id}`, d);
+    expect(bad).toEqual([]);
+  }, 300000);
+
+  it("the other pages whose sheets open rules: the track and deposit lists, /companies, a fund's page and /not-covered", async () => {
+    const t = must(loadCma().tracks[0], "a track");
+    const pages: [string, unknown][] = [
+      ["/tracks", await tracksLoader({ params: {} } as never)],
+      ["/deposits", await depositsLoader()],
+      ["/companies", await companiesLoader()],
+      [`/companies/${t.companyId}/${t.fundId}`, await trackLoader({ params: { id: t.companyId, fund: String(t.fundId) } } as never)],
+      ["/not-covered", await notCoveredLoader()],
+    ];
+    expect(pages.flatMap(([page, d]) => ruleBodies(d).map((x) => `${page}: ${x}`))).toEqual([]);
+  }, 300000);
 });
 
 describe("a card whose rule the page does not ship is fetched when opened", () => {

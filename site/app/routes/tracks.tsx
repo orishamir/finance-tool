@@ -19,7 +19,7 @@ export function shouldRevalidate() {
 
 export async function loader({ params }: Route.LoaderArgs) {
   const { buildTrackBrowser, templateRuleIds, trackProductIds } = await import("../lib/track-browser.server");
-  const { loadRules, loadTerms, pointedShipment } = await import("../lib/data.server");
+  const { loadRules, loadTerms, namedShipment } = await import("../lib/data.server");
   const { HELP_TERMS } = await import("../lib/track-browser");
   if (params.product && !(trackProductIds as readonly string[]).includes(params.product)) throw new Response("Not found", { status: 404 });
   const data = buildTrackBrowser();
@@ -31,11 +31,10 @@ export async function loader({ params }: Route.LoaderArgs) {
   const wantedTerms = new Set<string>(Object.values(HELP_TERMS));
   const terms = Object.fromEntries(loadTerms().filter((x) => wantedTerms.has(x.he)).map((x) => [x.he, x]));
   for (const term of Object.values(terms)) for (const id of term.ruleIds) wanted.add(id);
-  const ids = [...wanted].filter((id) => all[id]);
-  const rules = Object.fromEntries(ids.map((id) => [id, all[id]!]));
   // the age until which National Insurance pays a child-savings fee, for the note over that list (CS-18, as the company page reads it)
   const childAge = (all["CS-18"]?.figures?.nii_pays_until_age ?? null) as SiteValue | null;
-  return { data, rules, ...pointedShipment(rules, all), terms, childAge };
+  // of each, what the first view shows: its head and its figures; its card comes from its own file when it opens
+  return { data, ...namedShipment(wanted, all), terms, childAge };
 }
 
 export function meta({ location }: Route.MetaArgs) {
@@ -43,9 +42,9 @@ export function meta({ location }: Route.MetaArgs) {
 }
 
 export default function Tracks() {
-  const { data, rules, pointed, heads, terms, childAge } = useLoaderData<typeof loader>();
+  const { data, heads, figures, terms, childAge } = useLoaderData<typeof loader>();
   return (
-    <PageShell current="decoder" data={{ rules, pointed, heads, terms, dimensions: {}, today: data.today }}>
+    <PageShell current="decoder" data={{ rules: {}, heads, figures, terms, dimensions: {}, today: data.today }}>
       <div className="flex flex-col gap-5 lg:gap-6">
         <PageHead
           tabs={<CompanyTabs current="product" />}

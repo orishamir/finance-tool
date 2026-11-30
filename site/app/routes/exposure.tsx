@@ -23,8 +23,10 @@ export async function loader({ params }: Route.LoaderArgs) {
   const data = buildExposurePage(params.id, content ? [...content.termIds] : []);
   if (!data) throw new Response("Not found", { status: 404 });
   // an equity index has its own page on the indices page (D28), where its accounts and funds are compared
-  const { indexPath } = await import("../lib/site-paths");
-  return { ...data, indicesHref: data.record.kind === "equity_index" ? indexPath(data.record.id) : null };
+  const [{ indexPath }, { namedShipment }] = await Promise.all([import("../lib/site-paths"), import("../lib/data.server")]);
+  // of the page's rules, what the first view shows: each one's head and figures; a rule's card comes from its own file when it opens
+  const { rules, ...page } = data;
+  return { ...page, ...namedShipment(Object.keys(rules)), indicesHref: data.record.kind === "equity_index" ? indexPath(data.record.id) : null };
 }
 
 /** Links and buttons inside a card whose whole face is its link lie above that link's area and keep their own tap. */
@@ -37,12 +39,12 @@ export function meta({ loaderData: data, location }: Route.MetaArgs) {
 
 export default function ExposurePage() {
   const data = useLoaderData<typeof loader>();
-  const { record, rules, today } = data;
+  const { record, heads, figures, today } = data;
   const content = exposureContent[record.id];
   const current = useCurrentSection(copy.sections.map((s) => s.id));
-  const figure = (ruleId: string, name: string): SiteValue | null => (rules[ruleId] ? ruleFigure(rules[ruleId]!, name, today) : null);
+  const figure = (ruleId: string, name: string): SiteValue | null => (figures[ruleId] ? ruleFigure(figures[ruleId], name, today) : null);
   const cp = { figure };
-  const provenance = { rules, pointed: data.pointed, heads: data.heads, terms: data.termsById, dimensions: data.dimensionNames, today };
+  const provenance = { rules: {}, heads, figures, terms: data.termsById, dimensions: data.dimensionNames, today };
   // the card beside the title: the page's own figures, then what the record says it is and its currency
   const glance: GlanceItem[] = [...(content?.glance?.(cp) ?? [])];
   if (record.kind !== "other") glance.push({ id: "kind", label: copy.kindLabel, value: copy.kinds[record.kind] ?? record.kind });

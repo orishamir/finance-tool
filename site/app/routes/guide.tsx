@@ -1,5 +1,6 @@
 // Screen 1: a guide page (design-spec 2): a beginner guide where the guide's content is of that shape (D122), else the product guide's sections.
 import { Fragment, type ReactNode } from "react";
+import type { ProductRecord, RuleRecord } from "@finance-tool/schema";
 import { companiesPath, dealPagePath, guideFolds, guidePath, rulesPath, trackBrowserPath } from "../lib/site-paths";
 import { redirect, useLoaderData } from "react-router";
 import type { Route } from "./+types/guide";
@@ -39,7 +40,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const content = guideContent[params.id];
   const data = buildGuidePage(params.id, content ? [...content.termIds] : [], content?.relatedIds);
   if (!data) throw new Response("Not found", { status: 404 });
-  const { loadAbroad, loadPinnedRules, loadProducts, loadRules, pointedWithFlagSlots } = await import("../lib/data.server");
+  const { flagSlotRecords, loadAbroad, loadPinnedRules, loadProducts, loadRules, namedShipment } = await import("../lib/data.server");
   const allRules = loadRules();
   // the fee page takes a deal of every product its picker offers: one whose record lists a fee base the page can price (method §10.6)
   const feePage = loadProducts().some((p) => p.id === params.id && p.fee_bases_allowed.length > 0 && productOffered({ id: p.id, bases: p.fee_bases_allowed, regulator: String(p.regulator.value) }));
@@ -60,15 +61,28 @@ export async function loader({ params }: Route.LoaderArgs) {
     const linked = content.exposureIds ?? [];
     const exposures = data.exposures.filter((e) => linked.includes(e.id)).map((e) => ({ id: e.id, href: e.href }));
     const beginner: BeginnerGuideData = { id: params.id, name: content.titles.name ?? data.name, lede: content.titles.lede ?? data.lede, signature: data.signature, timeline, reportedFee: data.feeRange ? { low: data.feeRange.low, high: data.feeRange.high } : null, deeper, related: data.related, exposures, abroad, today: data.today };
-    return { kind: "beginner" as const, ...beginner, rules: data.rules, ...pointedWithFlagSlots(data.rules, allRules), termsById: data.termsById, dimensionNames: data.dimensionNames };
+    // of its rules, what the first view shows: each one's head and figures, with the figures the run flags' words read
+    return { kind: "beginner" as const, ...beginner, ...namedShipment([...Object.keys(data.rules), ...Object.keys(flagSlotRecords(allRules))], allRules), termsById: data.termsById, dimensionNames: data.dimensionNames };
   }
-  // the pinned facts of this wrapper (P-09 guide_blocks); their rules join the page's provenance data
+  // the pinned facts of this wrapper (P-09 guide_blocks), as their cards show them
   const worthIds = loadPinnedRules().guide_blocks?.[params.id] ?? [];
-  const rules = { ...data.rules };
-  for (const id of [...worthIds, ...withdrawalRules(params.id)]) if (!rules[id] && allRules[id]) rules[id] = allRules[id]!;
-  // the records the cards point at, the pinned facts' too, and those the run flags' words read travel beside the page's own rules (only
-  // chips, cards and the flags read them)
-  return { kind: "product" as const, ...data, rules, ...pointedWithFlagSlots(rules, allRules), worthIds, feePage, abroad };
+  const worth = worthRows(worthIds, allRules, data.today);
+  const { rules, ...page } = data;
+  // of the page's rules, the pinned facts' and the withdrawal rows' among them, what the first view shows: each one's head and figures,
+  // with the figures the run flags' words read; a rule's card comes from its own file when it opens
+  const shown = namedShipment([...Object.keys(rules), ...worthIds, ...withdrawalRules(params.id), ...Object.keys(flagSlotRecords(allRules))], allRules);
+  return { kind: "product" as const, ...page, ...shown, worth, payoutOnlyAt: payoutOnlyAt(data.record, allRules), feePage, abroad };
+}
+
+/**
+ * D30: a payout time that is one company's own (its rule is that company's record, sourced from its document) is shown named, never as
+ * the product's: the company that publishes the document, read from the rule's sources, which the page does not ship. Null otherwise.
+ */
+function payoutOnlyAt(record: ProductRecord, all: Record<string, RuleRecord>): string | null {
+  const days = record.lawful_exit.payout_business_days as SiteValue | undefined;
+  const dayRule = days?.rule_ids?.[0] ? all[days.rule_ids[0]] : undefined;
+  if (!days || days.source.strength !== "institution" || dayRule?.strength !== "institution") return null;
+  return dayRule.sources?.find((s) => s.url === days.source.url)?.publisher_he ?? null;
 }
 
 export function meta({ loaderData: data, location }: Route.MetaArgs) {
@@ -84,25 +98,25 @@ export default function GuidePage() {
   if (data.kind === "beginner") {
     const content = beginnerContent(data.id);
     if (!content) throw new Error(`guide ${data.id}: the loader built a beginner page, but its content is not of the beginner shape`);
-    const provenance = { rules: data.rules, pointed: data.pointed, heads: data.heads, terms: data.termsById, dimensions: data.dimensionNames, today: data.today, rulesOf: { name: data.name, href: rulesPath({ product: data.id }) } };
+    const provenance = { rules: {}, heads: data.heads, figures: data.figures, terms: data.termsById, dimensions: data.dimensionNames, today: data.today, rulesOf: { name: data.name, href: rulesPath({ product: data.id }) } };
     return <BeginnerGuide content={content} data={data} provenance={provenance} />;
   }
   return <ProductGuide data={data} />;
 }
 
 function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }> }) {
-  const { record, rules, today } = data;
+  const { record, heads, figures, today } = data;
   const content = productContent(record.id);
   const current = useCurrentSection(copy.sections.map((s) => s.id));
   const { state: inputsState } = useInputs();
   const title = (id: string) => sectionTitle(record.id, id);
   const omitted = (id: string) => omitsSection(record.id, id);
-  const figure = (ruleId: string, name: string): SiteValue | null => (rules[ruleId] ? ruleFigure(rules[ruleId]!, name, today) : null);
+  const figure = (ruleId: string, name: string): SiteValue | null => (figures[ruleId] ? ruleFigure(figures[ruleId], name, today) : null);
   // a guide is a product context (D30): every list of rules on it holds general rules only; a company's own term is on its page
-  const gen = (ids: readonly string[]) => generalOnly(ids, rules);
+  const gen = (ids: readonly string[]) => generalOnly(ids, heads);
   // words of a row, a cell or a step that state the general rules behind them open those rules (D116); a figure opens its own from its sheet
   const stated = (words: ReactNode, ids: readonly string[]) => <Ruled id={gen(ids)}>{words}</Ruled>;
-  const strengthOfRules = (ids: readonly string[]) => (ids.map((id) => rules[id]?.strength).some((s) => s === "institution") ? "institution" : ids.map((id) => rules[id]?.strength).some((s) => s === "secondary") ? "secondary" : null);
+  const strengthOfRules = (ids: readonly string[]) => (ids.map((id) => heads[id]?.strength).some((s) => s === "institution") ? "institution" : ids.map((id) => heads[id]?.strength).some((s) => s === "secondary") ? "secondary" : null);
   const weakTag = (ids: readonly string[]) => {
     const s = strengthOfRules(ids);
     return s ? <StrengthLabel strength={s} /> : undefined;
@@ -116,7 +130,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
   const lockUp = exit.kind === "after_years" || exit.kind === "at_age" || exit.kind === "at_child_age";
   const exitRules = (...vs: (SiteValue | undefined)[]) => [...new Set(vs.flatMap((v) => v?.rule_ids ?? []))];
   // the rules the record's sentence cites join the fact's own, so its detail is read in their cards
-  const exitTextRules = exit.kind === "any_time" ? [] : data.exitTextRules.filter((id) => isGeneral(rules[id]));
+  const exitTextRules = exit.kind === "any_time" ? [] : data.exitTextRules.filter((id) => isGeneral(heads[id]));
   // a value with a figure: the figure opens the rules behind it; a value in words: the words state the fact's rules and those of the record's sentence
   const exitValue = (): ReactNode => {
     const years = exit.years as SiteValue | undefined;
@@ -168,9 +182,8 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
   if (!lockUp) inout.push(exitItem());
   if (exit.payout_business_days) {
     const days = exit.payout_business_days as SiteValue;
-    // D30: a payout time that is one company's own (its rule is that company's record) is shown named, never as the product's
-    const dayRule = days.rule_ids?.[0] ? (rules[days.rule_ids[0]] as { strength?: string; sources?: { url: string; publisher_he?: string }[] } | undefined) : undefined;
-    const onlyAt = days.source.strength === "institution" && dayRule?.strength === "institution" ? dayRule.sources?.find((s) => s.url === days.source.url)?.publisher_he : undefined;
+    // D30: a payout time that is one company's own is shown named, never as the product's (`payoutOnlyAt`)
+    const onlyAt = data.payoutOnlyAt;
     inout.push({
       id: "days",
       label: blocks.exit.labelDays,
@@ -412,7 +425,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
       ),
     };
   };
-  const byEmployment = record.id === "ira-hishtalmut" && record.deposit_side_tax.formula === "F-33" && ["TXH-04", "TXH-01", "TXH-03", "TXH-05"].every((r) => rules[r]);
+  const byEmployment = record.id === "ira-hishtalmut" && record.deposit_side_tax.formula === "F-33" && ["TXH-04", "TXH-01", "TXH-03", "TXH-05"].every((r) => heads[r]);
   const steps: TaxStep[] = [
     byEmployment ? hishtalmutDeposit(inputsState.employment) : plainStep("deposit", copy.taxSteps.deposit, record.deposit_side_tax),
     plainStep("during", copy.taxSteps.during, record.tax_during),
@@ -448,7 +461,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
   ];
 
   const regulatorName = blocks.regulatorNames[String(record.regulator.value)] ?? String(record.regulator.value);
-  const provenance = { rules, pointed: data.pointed, heads: data.heads, terms: data.termsById, dimensions: data.dimensionNames, today, rulesOf: { name: data.name, href: rulesPath({ product: record.id }) } }; // the rules page's product filter: the old `#<file>` anchor stopped existing when groups became `<shelf>-<file>`
+  const provenance = { rules: {}, heads, figures, terms: data.termsById, dimensions: data.dimensionNames, today, rulesOf: { name: data.name, href: rulesPath({ product: record.id }) } }; // the rules page's product filter: the old `#<file>` anchor stopped existing when groups became `<shelf>-<file>`
   const signature = hasSignatureVisual(record.id, data.signature) ? data.signature : null;
   // the current account starts from the rate most of the collected banks publish (F-85), and says how many do
   const common = record.id === "current-account" && signature?.facts.commonCount && signature.facts.bankCount ? { count: signature.facts.commonCount, of: signature.facts.bankCount } : null;
@@ -480,7 +493,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
   return (
     <PageShell current="guide" data={provenance}>
       <GuideFrame
-        sections={copy.sections.filter((x) => !omitted(x.id) && ((x.id as string) !== "worth" || worthRows(data.worthIds, rules, today).length > 0 || worthFacts.length > 0 || !!abroad) && ((x.id as string) !== "different" || !!signature)).map((x) => ({ ...x, title: title(x.id) }))} current={current}>
+        sections={copy.sections.filter((x) => !omitted(x.id) && ((x.id as string) !== "worth" || data.worth.length > 0 || worthFacts.length > 0 || !!abroad) && ((x.id as string) !== "different" || !!signature)).map((x) => ({ ...x, title: title(x.id) }))} current={current}>
         <GuideHeader title={gershayim(data.name)} lede={data.lede && gershayim(data.lede)} glance={glance}>
           {data.heldIn && (
             <div className="flex flex-col gap-1 max-w-measure">
@@ -522,7 +535,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
           </GuideSection>
         )}
 
-        <WorthKnowing rows={worthRows(data.worthIds, rules, today)} facts={worthFacts} abroad={abroad} />
+        <WorthKnowing rows={data.worth} facts={worthFacts} abroad={abroad} />
 
         {!omitted("who") && (
           <GuideSection id="who" title={title("who")}>

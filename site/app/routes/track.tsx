@@ -24,10 +24,9 @@ function exposureOf(h: Holdings | undefined, period: string, today: string): Exp
 }
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const { loadChecklistRows, loadCma, loadCmaFees, loadCmaHoldings, loadRules, loadTerms, loadWrappers, pointedShipment, today } = await import("../lib/data.server");
+  const { loadChecklistRows, loadCma, loadCmaFees, loadCmaHoldings, loadRules, loadTerms, loadWrappers, namedShipment, today } = await import("../lib/data.server");
   const { institutionCompanies, loadCatalog, seenValue, seenWhere } = await import("../lib/instruments.server");
   const { feeTemplate } = await import("../lib/track-browser.server");
-  const { pageRuleUses } = await import("../lib/rule-uses.server");
   const cma = loadCma();
   const track = cma.tracks.find((t) => t.companyId === params.id && String(t.fundId) === params.fund);
   if (!track) throw new Response("Not found", { status: 404 });
@@ -89,7 +88,6 @@ export async function loader({ params }: Route.LoaderArgs) {
   // and the rules the two fee averages name (what the average is, its year), so their chips carry their titles
   const feeRules = [...new Set([fees.balance, fees.deposit].flatMap((v) => v.rule_ids ?? []))];
   const citedRules = Object.fromEntries([...cited, ...[...exposureRules, ...feeRules].flatMap((id) => (rules[id] ? [rules[id]] : [])), ...(childAge && rules["CS-18"] ? [rules["CS-18"]] : [])].map((r) => [r.id, r]));
-  const { pointed, heads } = pointedShipment(citedRules, rules);
   // names the catalogue gives this track alone (a fund-level or programme-level name is not this track's name)
   const catalog = loadCatalog();
   const owner = institutionCompanies(catalog, cma.tracks);
@@ -110,11 +108,9 @@ export async function loader({ params }: Route.LoaderArgs) {
     listedIn: listedIn ? { id: listedIn.id, name: listedIn.names.he[0]! } : null,
     checklist,
     childAge,
-    rules: citedRules,
+    // of the rules, what the first view shows: each one's head and figures; its card comes from its own file when it opens
+    ...namedShipment(Object.keys(citedRules), rules),
     terms: exposureTerm ? { [exposureTerm.he]: exposureTerm } : {},
-    pointed,
-    heads,
-    ruleUses: pageRuleUses(citedRules, pointed),
     dimensionNames: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])),
     values: {
       balanceFee: feeTemplate([fees.balance], t, cmaAbout.avg_annual_management_fee),
@@ -150,7 +146,7 @@ export default function TrackPage() {
   // a page about one company's track: its own figures carry no "לפי החברה"
   return (
     <OwnCompanyPage>
-    <PageShell current="decoder" data={{ rules: data.rules, pointed: data.pointed, heads: data.heads, ruleUses: data.ruleUses, terms: data.terms, dimensions: data.dimensionNames, today: data.today, ...(data.companyIds[0] ? { company: data.companyIds[0], pageCompanies: data.companyIds } : {}) }}>
+    <PageShell current="decoder" data={{ rules: {}, heads: data.heads, figures: data.figures, ruleUses: {}, terms: data.terms, dimensions: data.dimensionNames, today: data.today, ...(data.companyIds[0] ? { company: data.companyIds[0], pageCompanies: data.companyIds } : {}) }}>
       <div className="flex flex-col gap-8">
         <PageHead
           crumb={<Breadcrumb parent={{ href: companyPath(track.companyId), label: gershayim(track.companyName) }} current={gershayim(track.name)} />}

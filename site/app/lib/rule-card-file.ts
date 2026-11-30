@@ -1,7 +1,7 @@
-// What a page carries of a rule its cards point at but does not hold in full (a head), and the file of one rule's card that the browser
-// fetches when such a chip is tapped (/rule-card/<id>.json, routes/rule-card.ts). Shared by the loaders, the route and the sheet.
+// What a page carries of a rule it does not hold in full (a head, and its figures where its words show them), and the file of one rule's
+// card that the browser fetches when its card opens (/rule-card/<id>.json, routes/rule-card.ts). Shared by the loaders, the route and the sheet.
 import { z } from "zod";
-import { ruleRecord } from "@finance-tool/schema";
+import { ruleRecord, type RuleRecord } from "@finance-tool/schema";
 
 /**
  * What a chip and a card's heading need of a rule the page does not hold in full: its title as the page shows it (`ruleTitle`, its
@@ -15,6 +15,13 @@ export const ruleHead = z.object({
   scope_institutions: ruleRecord.shape.scope_institutions,
 });
 export type RuleHead = z.infer<typeof ruleHead>;
+
+/**
+ * What a page's words read of a rule's figures (`ruleFigure`, a sentence's slot): the figures with their names, and the dates their
+ * staleness reads. A page whose first view shows a rule's figure ships this beside the rule's head, never the record's text and sources,
+ * which only its card shows.
+ */
+export type RuleFigures = Pick<RuleRecord, "id" | "checked" | "recheck_date" | "figures" | "figure_names_he">;
 
 /** Where a rule is used, as its card says it (`RuleUses` in provenance.tsx). */
 const ruleUses = z.object({ pages: z.array(z.object({ href: z.string(), label: z.string() })), engine: z.boolean() });

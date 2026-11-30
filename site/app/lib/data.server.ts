@@ -35,8 +35,9 @@ import { newestChecked } from "./data-as-of";
 import { staleCma, type SiteValue } from "./value";
 import { pointedIds } from "./scope";
 import { slotIds } from "./figure-slots";
-import type { RuleHead } from "./rule-card-file";
+import type { RuleFigures, RuleHead } from "./rule-card-file";
 import { ruleHeadOf } from "./rule-head";
+import { valueRuleIds } from "./page-rules.server";
 import { readJsonCached, readParsedCached, readTextCached } from "./read-cache.server";
 import { sourceHref, type RefLink } from "./sources";
 import { heCollator } from "./format";
@@ -84,8 +85,8 @@ export function loadRules(): Record<string, RuleRecord> {
 }
 
 /**
- * The records the flags' words read (`{ID:figure}` slots in copy.ts `flags`): a page whose runs can raise a flag passes those it does
- * not hold as `pointed` (`withFlagSlots`), so the flag's figure is the record's and never "—".
+ * The records the flags' words read (`{ID:figure}` slots in copy.ts `flags`): a page whose runs can raise a flag ships their figures
+ * (`namedShipment`), so the flag's figure is the record's and never "—".
  */
 export function flagSlotRecords(all: Record<string, RuleRecord> = loadRules()): Record<string, RuleRecord> {
   const ids = new Set(Object.values(flagCopy).flatMap((t) => parseAnswer(t).flatMap((p) => (p.kind === "slot" ? [p.id] : []))));
@@ -130,11 +131,37 @@ export function pointedShipment(have: Record<string, RuleRecord> | readonly Rule
   return { pointed, heads };
 }
 
-/** A page's shipment (`pointedShipment`) with the records the flags' words read that it does not hold, in full, so a flag's figure is the record's. */
-export function pointedWithFlagSlots(rules: Record<string, RuleRecord>, all: Record<string, RuleRecord> = loadRules()): PointedShipment {
-  const slots = Object.fromEntries(Object.entries(flagSlotRecords(all)).filter(([id]) => !rules[id]));
-  const shipment = pointedShipment({ ...slots, ...rules }, all);
-  return { pointed: { ...slots, ...shipment.pointed }, heads: shipment.heads };
+/** What a page ships of the rules its first view names (`namedShipment`): `ProvenanceData.heads` and `.figures`. */
+export interface NamedShipment {
+  heads: Record<string, RuleHead>;
+  figures: Record<string, RuleFigures>;
+}
+
+/**
+ * What a page ships of the rules its first view names (`ids`; an id with no record is left out): the head of each (a chip says its title
+ * and company, a list its strength and scope), and the figures of each that has any (a sentence's figure, a slot, a flag's words), with
+ * the heads of the rules those figures rest on (their sheets' chips). Never
+ * a record's text or sources: only its card shows them, and the card comes from the rule's own file when it opens (`ruleCardData`), with
+ * the records and heads its own text and chips need.
+ */
+export function namedShipment(ids: Iterable<string>, all: Record<string, RuleRecord> = loadRules()): NamedShipment {
+  const slots = { rules: all, today: today() };
+  const heads: Record<string, RuleHead> = {};
+  const figures: Record<string, RuleFigures> = {};
+  const head = (id: string) => {
+    const r = all[id];
+    if (r && !heads[id]) heads[id] = ruleHeadOf(r, slots);
+  };
+  for (const id of ids) {
+    const r = all[id];
+    if (!r || figures[id]) continue;
+    head(id);
+    if (!r.figures || Object.keys(r.figures).length === 0) continue;
+    figures[id] = { id: r.id, checked: r.checked, figures: r.figures, ...(r.recheck_date ? { recheck_date: r.recheck_date } : {}), ...(r.figure_names_he ? { figure_names_he: r.figure_names_he } : {}) };
+    // a figure's sheet names the rules it rests on (its `rule_ids`), each a chip
+    for (const other of valueRuleIds(r.figures)) head(other);
+  }
+  return { heads, figures };
 }
 
 export function loadParameters(): ParameterRecord[] {

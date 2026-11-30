@@ -1,8 +1,7 @@
 // A flag's words may carry {ID:figure} slots (copy.ts `flags`), rendered from the rule's record in the figure's sheet, so a rate or an
 // age in a flag is the record's and not typed. A slot that names no figure, or a page that raises the flag without the record, would
-// show "—": every slot names a figure a record has, and a guide page whose runs raise flags holds those records (`pointedWithFlagSlots`).
+// show "—": every slot names a figure a record has, and a guide page whose runs raise flags holds those rules' figures (`flagSlotRecords`).
 import { describe, expect, it } from "vitest";
-import type { RuleRecord } from "@finance-tool/schema";
 import { flags } from "../copy";
 import { parseAnswer } from "./answer-slots";
 import { loadRules } from "./data.server";
@@ -20,11 +19,10 @@ describe("flag slots", () => {
     expect(bad).toEqual([]);
   });
 
-  it("a guide page whose runs raise flags holds every record the flags' slots read", async () => {
+  it("a guide page whose runs raise flags holds the figures of every rule the flags' slots read", async () => {
     const missing: string[] = [];
     for (const id of ["kupat-gemel-lehashkaa", "keren-hishtalmut", "current-account", "child-savings-provident"]) {
-      const d = (await guideLoader({ params: { id } } as never)) as { rules: Record<string, RuleRecord>; pointed?: Record<string, RuleRecord> };
-      const held = { ...d.pointed, ...d.rules };
+      const held = ((await guideLoader({ params: { id } } as never)) as { figures: Record<string, unknown> }).figures;
       missing.push(...Object.entries(flags).flatMap(([code, text]) => slotsOf(text).filter((s) => !held[s.id]).map((s) => `${id}, ${code}: ${s.id}`)));
     }
     expect(missing).toEqual([]);

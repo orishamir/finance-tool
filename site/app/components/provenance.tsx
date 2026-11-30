@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord } from "@finance-tool/schema";
 import { numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy } from "../copy";
-import type { RuleHead } from "../lib/rule-card-file";
+import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
 import { fmt, formatValue, joinLead, SHORT_IN_ROW, shortBillions } from "../lib/format";
 import type { FundStatement } from "@finance-tool/engine";
@@ -52,6 +52,7 @@ const Ctx = createContext<ProvenanceApi>({ open: () => {} });
 export const TodayCtx = createContext("");
 
 export interface ProvenanceData {
+  /** The rule records the page holds in full, for a first view that draws whole records (a company's page lays out rule cards); a page whose first view draws only heads and figures holds none (`heads`, `figures`). */
   rules: Record<string, RuleRecord>;
   terms: Record<string, TermRow>;
   /** Checklist row names, for the dimension tags on a rule card. */
@@ -59,7 +60,10 @@ export interface ProvenanceData {
   today: string;
   /** "לכל הכללים של {product}" target, on pages about one product. */
   rulesOf?: { name: string; href: string };
-  /** Where each rule is used (the rules pages fill it): pages that show it, and whether the calculation engine reads it. */
+  /**
+   * Where each rule is used: pages that show it, and whether the calculation engine reads it. Only a page whose cards say it has it; one
+   * whose cards come from their files passes it empty, and each file brings its rule's (`withFetched`).
+   */
   ruleUses?: Record<string, RuleUses>;
   /** Per id a card on /parameters answers to: `P-01` to itself, an `A-01` that is an input of a card to that card. PageShell fills it for every page. */
   parameters?: Record<string, string>;
@@ -82,10 +86,16 @@ export interface ProvenanceData {
    */
   pointed?: Record<string, RuleRecord>;
   /**
-   * The heads of the other rules those cards point at (`pointedShipment` in data.server.ts): a chip says the rule's title and its
-   * company from it, and its card is fetched from the rule's own file when the chip is tapped (`RuleCard`).
+   * The heads of the rules the page names or its cards point at that it does not hold in full (`namedShipment` and `pointedShipment` in
+   * data.server.ts): a chip says the rule's title and its company from it, and its card is fetched from the rule's own file when it opens
+   * (`RuleCard`).
    */
   heads?: Record<string, RuleHead>;
+  /**
+   * Of the rules the page names but holds only the head of, the figures its words, its slots and its flags read (`namedShipment` in
+   * data.server.ts); each one's card and its figures' sources come from the rule's own file when the sheet opens.
+   */
+  figures?: Record<string, RuleFigures>;
   /** On a company's page, its registry id: a chip of a term that names several companies shows this one's name. */
   company?: string;
   /** On a company's page, every registry id it stands for (a brand's companies): a rule card leads with their documents and names another company's figure. */

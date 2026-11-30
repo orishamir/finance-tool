@@ -9,6 +9,7 @@ import type { AbroadView } from "../../lib/abroad";
 import type { SignatureData } from "../../lib/guide-signature";
 import type { Bundle, Timeline as TimelineRun } from "../../lib/engine";
 import { ruleFigure, type SiteValue } from "../../lib/value";
+import type { RuleFigures } from "../../lib/rule-card-file";
 import type { ProvenanceData } from "../provenance";
 import { FactList, gershayim, LinkCards, Section, useStickyColumn, type KeyFact, type LinkCardItem } from "../kit";
 import { MQ, useMedia } from "../../lib/hooks";
@@ -40,28 +41,28 @@ export interface BeginnerGuideData {
 export function BeginnerGuide({ content, data, provenance }: { content: BeginnerGuideContent; data: BeginnerGuideData; provenance: ProvenanceData }) {
   return (
     <PageShell current="guide" data={provenance}>
-      <BeginnerGuideBody content={content} data={data} rules={provenance.rules} />
+      <BeginnerGuideBody content={content} data={data} figures={provenance.figures ?? {}} />
     </PageShell>
   );
 }
 
 /**
- * A figure of a rule record the page ships, read on `today`. A figure they do not hold (a rule not shipped, a figure renamed or not in force
- * today) throws, so the pre-render fails rather than print a sentence with a gap: a beginner page has no line that stands in for one.
+ * A figure of the rules' figures the page ships (`RuleFigures`), read on `today`. A figure they do not hold (a rule not shipped, a figure
+ * renamed or not in force today) throws, so the pre-render fails rather than print a sentence with a gap: a beginner page has no line that stands in for one.
  */
-export function strictFigure(rules: ProvenanceData["rules"], today: string, page: string): (ruleId: string, name: string) => SiteValue {
+export function strictFigure(rules: Readonly<Record<string, RuleFigures>>, today: string, page: string): (ruleId: string, name: string) => SiteValue {
   return (ruleId, name) => {
     const r = rules[ruleId];
-    if (!r) throw new Error(`guide ${page}: its words read ${ruleId}:${name}, but the page ships no record of ${ruleId}`);
+    if (!r) throw new Error(`guide ${page}: its words read ${ruleId}:${name}, but the page ships no figures of ${ruleId}`);
     const v = ruleFigure(r, name, today);
     if (!v) throw new Error(`guide ${page}: its words read ${ruleId}:${name}, which the record of ${ruleId} does not hold on ${today}`);
     return v;
   };
 }
 
-/** The page inside the site's frame: it reads the rule records the page ships, for the figures its words show (`strictFigure`). */
-export function BeginnerGuideBody({ content, data, rules }: { content: BeginnerGuideContent; data: BeginnerGuideData; rules: ProvenanceData["rules"] }) {
-  const figure = strictFigure(rules, data.today, data.id);
+/** The page inside the site's frame: it reads the rule figures the page ships, for the figures its words show (`strictFigure`). */
+export function BeginnerGuideBody({ content, data, figures }: { content: BeginnerGuideContent; data: BeginnerGuideData; figures: Readonly<Record<string, RuleFigures>> }) {
+  const figure = strictFigure(figures, data.today, data.id);
   const exposure = (id: string): string => {
     const e = data.exposures.find((x) => x.id === id);
     if (!e) throw new Error(`guide ${data.id}: its words link the exposure ${id}, which the page does not ship (the content's exposureIds)`);

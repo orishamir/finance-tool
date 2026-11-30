@@ -266,6 +266,20 @@ function useCardFile(id: string | null): CardFetch | undefined {
 }
 
 /**
+ * Of the rules whose records a part of a sheet reads (`ids`, each held only as a head), the first whose file is not in, with where its
+ * fetch stands, fetching every one as the part opens; null once all are in, as the sheet's data then holds their records (`withFetched`).
+ */
+function useCardFiles(ids: readonly string[]): { id: string; fetched: CardFetch | undefined } | null {
+  const fetches = useSyncExternalStore(watchCardFetches, () => cardFetches, () => noFetches);
+  const key = ids.join(" ");
+  useEffect(() => {
+    for (const id of key.split(" ")) if (id) void fetchCard(id);
+  }, [key]);
+  const id = ids[0];
+  return id ? { id, fetched: fetches.get(id) } : null;
+}
+
+/**
  * The page's data with every card file fetched in this visit over it: a fetched card, the chips in it and its figures' sheets read its
  * records and heads as they read the page's own. Where each record is used joins only a page whose cards say it (`ruleUses`). Exported for
  * its test.
@@ -496,7 +510,10 @@ function unitWordOf(unit: string): string | null {
  * strength callout already names the source's strength.
  */
 function FigureSource({ value, data, strengthSaid }: { value: SiteValue; data: ProvenanceData; strengthSaid: boolean }) {
+  // the rules behind it that the page holds only the head of come from their files: their sources name the figure's place in its document
+  const waiting = useCardFiles((value.rule_ids ?? []).filter((id) => !ruleOf(data, id) && data.heads?.[id]));
   if (value.state !== "sourced") return null;
+  if (waiting) return <CardOnWay id={waiting.id} fetched={waiting.fetched} />;
   const strengthOk = (st: string): st is RuleSource["strength"] => st === "primary" || st === "research" || st === "institution" || st === "secondary";
   // the figure's own place in the document (its PDF page, the words its web page opens at, the words it quotes) and its own Hebrew names
   // (a page abroad: its publisher, its kind, the paragraph of a law); a data file's source object may carry them beside the schema's four

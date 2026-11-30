@@ -1,6 +1,7 @@
 // Value objects on the site: the schema's object plus what a page needs to show it (D7, D3, D10).
 import type { Flag, FundStatement, Label, P05Input } from "@finance-tool/engine";
 import type { ParameterRecord, RuleRecord, ValueObject, Working } from "@finance-tool/schema";
+import type { RuleFigures } from "./rule-card-file";
 import { amountShown, fmt, formatValue, numberShown, SHORT_IN_ROW } from "./format";
 import { invest, numbers } from "../copy";
 
@@ -533,7 +534,7 @@ export function pickTaxYear(years: readonly string[], year: number): string | un
  * (`figure_names_he`), with its year for a figure set by tax year. "name@2027" is a figure set by tax year, for that year (null when the
  * record sets none for it): prose that says a rise the law already sets reads each later year's figure.
  */
-export function ruleFigure(rule: RuleRecord, name: string, today: string): SiteValue | null {
+export function ruleFigure(rule: RuleFigures, name: string, today: string): SiteValue | null {
   const [base, year] = name.split("@") as [string, string | undefined];
   const f = rule.figures?.[base];
   if (!f || Array.isArray(f)) return null;

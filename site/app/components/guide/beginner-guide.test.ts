@@ -21,9 +21,9 @@ if (data.kind !== "beginner") throw new Error("the study fund's guide is a begin
 describe("the study fund's beginner guide", () => {
   const content = beginnerContent(id);
   if (!content) throw new Error("the study fund's content is of the beginner shape");
-  const provenance = { data: { rules: data.rules, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
-  const page = (rules: typeof data.rules) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data, rules })))));
-  const html = page(data.rules);
+  const provenance = { data: { rules: {}, heads: data.heads, figures: data.figures, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
+  const page = (figures: typeof data.figures) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data, figures })))));
+  const html = page(data.figures);
   const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1");
   const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
 
@@ -43,12 +43,12 @@ describe("the study fund's beginner guide", () => {
   });
 
   it("fails rather than print a sentence with a gap where a figure its words read is renamed or missing", () => {
-    const tx = data.rules["TXH-09"];
+    const tx = data.figures["TXH-09"];
     const lock = tx?.figures?.lock_years;
     if (!tx?.figures || !lock) throw new Error("TXH-09 holds lock_years, the figure the explanation reads for the six years");
     const { lock_years: _gone, ...rest } = tx.figures;
-    expect(() => page({ ...data.rules, "TXH-09": { ...tx, figures: { ...rest, lock_period: lock } } })).toThrow(/TXH-09:lock_years/);
-    const { "KH-04": _kh04, ...withoutKh04 } = data.rules;
+    expect(() => page({ ...data.figures, "TXH-09": { ...tx, figures: { ...rest, lock_period: lock } } })).toThrow(/TXH-09:lock_years/);
+    const { "KH-04": _kh04, ...withoutKh04 } = data.figures;
     expect(() => page(withoutKh04)).toThrow(/KH-04/);
   });
 
@@ -65,8 +65,8 @@ describe("the study fund's beginner guide", () => {
     for (const href of [trackBrowserPath(id), companiesPath({ product: id }), dealPagePath({ wrapper: id }), rulesPath({ product: id })]) expect(html, href).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
   });
 
-  it("ships the records of the rules its words state", () => {
-    for (const r of ["TXH-09", "KH-04", "TXF-02", "KH-22", "PF-29", "KH-17", "PF-19", "TXH-19", "KH-19", "TXH-17", "KH-38", "KH-39", "KH-40", "MKT-02", "MKT-03", "TXH-10", "TXH-11"]) expect(data.rules[r], r).toBeDefined();
+  it("ships the head of every rule its words state", () => {
+    for (const r of ["TXH-09", "KH-04", "TXF-02", "KH-22", "PF-29", "KH-17", "PF-19", "TXH-19", "KH-19", "TXH-17", "KH-38", "KH-39", "KH-40", "MKT-02", "MKT-03", "TXH-10", "TXH-11"]) expect(data.heads[r], r).toBeDefined();
   });
 });
 
@@ -76,9 +76,9 @@ describe("the investment provident fund's beginner guide", async () => {
   if (data.kind !== "beginner") throw new Error("the investment provident fund's guide is a beginner guide");
   const content = beginnerContent(id);
   if (!content) throw new Error("the investment provident fund's content is of the beginner shape");
-  const provenance = { data: { rules: data.rules, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
-  const page = (rules: typeof data.rules) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data, rules })))));
-  const html = page(data.rules);
+  const provenance = { data: { rules: {}, heads: data.heads, figures: data.figures, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
+  const page = (figures: typeof data.figures) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data, figures })))));
+  const html = page(data.figures);
   const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1");
   const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
 
@@ -126,16 +126,16 @@ describe("the investment provident fund's beginner guide", async () => {
   it("links the general track's page from the words that name it, so the page stays linked from the guides it belongs to (D123)", () => {
     expect(data.exposures.map((e) => e.href)).toEqual(["/exposure/general-track"]);
     expect(html).toMatch(/<a [^>]*href="\/exposure\/general-track"[^>]*>מסלול כללי<\/a>/);
-    expect(() => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data: { ...data, exposures: [] }, rules: data.rules })))))).toThrow(/general-track/);
+    expect(() => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data: { ...data, exposures: [] }, figures: data.figures })))))).toThrow(/general-track/);
   });
 
   it("fails rather than print a sentence with a gap where the deposit ceiling its words read is missing", () => {
-    const { "KGL-03": _kgl03, ...withoutCeiling } = data.rules;
+    const { "KGL-03": _kgl03, ...withoutCeiling } = data.figures;
     expect(() => page(withoutCeiling)).toThrow(/KGL-03/);
   });
 
-  it("ships the records of the rules its words state", () => {
-    for (const r of ["KGL-01", "KGL-02", "KGL-03", "KGL-06", "KGL-08", "KGL-09", "KGL-10", "KGL-11", "KGL-12", "KGL-13", "KH-16", "PF-01", "PF-02", "PF-03", "PF-14", "PF-19", "PF-29", "REG-19", "CAT-23", "MKT-02", "MKT-03", "TXK-01", "TXK-03", "TXK-04", "TXK-05", "TXK-07", "TXK-08", "TXK-09", "TXK-12", "TXK-13", "TXK-26", "PEN-26", "PEN-63", "PEN-71"]) expect(data.rules[r], r).toBeDefined();
+  it("ships the head of every rule its words state", () => {
+    for (const r of ["KGL-01", "KGL-02", "KGL-03", "KGL-06", "KGL-08", "KGL-09", "KGL-10", "KGL-11", "KGL-12", "KGL-13", "KH-16", "PF-01", "PF-02", "PF-03", "PF-14", "PF-19", "PF-29", "REG-19", "CAT-23", "MKT-02", "MKT-03", "TXK-01", "TXK-03", "TXK-04", "TXK-05", "TXK-07", "TXK-08", "TXK-09", "TXK-12", "TXK-13", "TXK-26", "PEN-26", "PEN-63", "PEN-71"]) expect(data.heads[r], r).toBeDefined();
   });
 });
 
@@ -145,9 +145,9 @@ describe("the pension fund's beginner guide (D123: the comprehensive and the gen
   if (data.kind !== "beginner") throw new Error("the pension fund's guide is a beginner guide");
   const content = beginnerContent(id);
   if (!content) throw new Error("the pension fund's content is of the beginner shape");
-  const provenance = { data: { rules: data.rules, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
-  const page = (rules: typeof data.rules) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data, rules })))));
-  const html = page(data.rules);
+  const provenance = { data: { rules: {}, heads: data.heads, figures: data.figures, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
+  const page = (figures: typeof data.figures) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data, figures })))));
+  const html = page(data.figures);
   const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1");
   const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
 
@@ -190,11 +190,11 @@ describe("the pension fund's beginner guide (D123: the comprehensive and the gen
   });
 
   it("fails rather than print a sentence with a gap where a figure its words read is missing", () => {
-    const tx = data.rules["TXP-14"];
+    const tx = data.figures["TXP-14"];
     if (!tx?.figures) throw new Error("TXP-14 holds figures");
     const { exempt_amount: _gone, ...rest } = tx.figures;
-    expect(() => page({ ...data.rules, "TXP-14": { ...tx, figures: rest } })).toThrow(/TXP-14:exempt_amount/);
-    const { "PEN-12": _pen12, ...withoutPen12 } = data.rules;
+    expect(() => page({ ...data.figures, "TXP-14": { ...tx, figures: rest } })).toThrow(/TXP-14:exempt_amount/);
+    const { "PEN-12": _pen12, ...withoutPen12 } = data.figures;
     expect(() => page(withoutPen12)).toThrow(/PEN-12/);
   });
 
@@ -207,8 +207,8 @@ describe("the pension fund's beginner guide (D123: the comprehensive and the gen
     for (const href of [trackBrowserPath(id), companiesPath({ product: id }), dealPagePath({ wrapper: id }), rulesPath({ product: id }), "/guide/provident-for-annuity", "/guide/keren-hishtalmut", "/guide/kupat-gemel-lehashkaa"]) expect(html, href).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
   });
 
-  it("ships the records of the rules its words state", () => {
-    for (const r of ["PEN-01", "PEN-03", "PEN-06", "PEN-07", "PEN-08", "PEN-10", "PEN-12", "PEN-13", "PEN-15", "PEN-16", "PEN-17", "PEN-18", "PEN-23", "PEN-26", "PEN-27", "PEN-30", "PEN-31", "PEN-68", "PEN-69", "PEN-70", "CAT-15", "CAT-47", "PF-04", "PF-13", "PF-14", "PF-19", "PF-23", "PF-29", "SW-12", "TXP-01", "TXP-02", "TXP-04", "TXP-10", "TXP-11", "TXP-13", "TXP-14", "TXP-15", "TXP-18", "TXP-19", "TXP-21", "TXP-24", "TXP-32"]) expect(data.rules[r], r).toBeDefined();
+  it("ships the head of every rule its words state", () => {
+    for (const r of ["PEN-01", "PEN-03", "PEN-06", "PEN-07", "PEN-08", "PEN-10", "PEN-12", "PEN-13", "PEN-15", "PEN-16", "PEN-17", "PEN-18", "PEN-23", "PEN-26", "PEN-27", "PEN-30", "PEN-31", "PEN-68", "PEN-69", "PEN-70", "CAT-15", "CAT-47", "PF-04", "PF-13", "PF-14", "PF-19", "PF-23", "PF-29", "SW-12", "TXP-01", "TXP-02", "TXP-04", "TXP-10", "TXP-11", "TXP-13", "TXP-14", "TXP-15", "TXP-18", "TXP-19", "TXP-21", "TXP-24", "TXP-32"]) expect(data.heads[r], r).toBeDefined();
   });
 
   it("is where the general fund's guide leads: that fund has no guide page of its own, and its other pages stay", async () => {

@@ -13,7 +13,7 @@ import { Timeline } from "./Timeline";
 const data = await loader({ params: { id: "bank-deposit" } } as Parameters<typeof loader>[0]);
 if (data.kind !== "product" || !data.bundle || !data.initial) throw new Error("the bank deposit's guide is a product guide with a chart over time");
 const { bundle, initial } = data;
-const provenance = { data: { rules: data.rules, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
+const provenance = { data: { rules: {}, heads: data.heads, figures: data.figures, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
 const draw = (variant?: "wide" | "narrow") =>
   renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(Timeline, { bundle, initial, wrapperName: data.name, ...(variant ? { variant } : {}) })))));
 const panel = `aria-label="${valuesCopy.title}"`;
