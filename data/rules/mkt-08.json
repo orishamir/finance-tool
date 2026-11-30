@@ -134,7 +134,7 @@
       "page": 2,
       "quote": "Only 4.5% of the above-median large-cap active equity funds remained persistently above median; if outperformance was purely random, we would expect a rate of 6.25%",
       "checked": "2026-11-30",
-      "qualifier": "(a long record: S&P Dow Jones Indices' own count over US active funds; read in a browser, not in the library)"
+      "qualifier": "(a long record: S&P Dow Jones Indices' own count over US active funds)"
     },
     {
       "url": "https://www.spglobal.com/spdji/en/documents/spiva/persistence-scorecard-year-end-2025.pdf#page=5",
@@ -147,7 +147,7 @@
       "locator_he": "עמוד 5",
       "page": 5,
       "checked": "2026-11-30",
-      "qualifier": "(a long record: S&P Dow Jones Indices' own count over US active funds; read in a browser, not in the library)"
+      "qualifier": "(a long record: S&P Dow Jones Indices' own count over US active funds)"
     }
   ]
 }
