@@ -529,8 +529,8 @@
       "what": "מסחר בבורסת תל אביב: עמלה 0.06% מינימום 10 ILS, ועמלת אחזקה 0.08%",
       "name_he": "מסחר בבורסה בתל אביב",
       "page": 1,
-      "why": "Printed in the tariff (p.1), but the company's written answer of 15.11.2026 (BRK-65) says Tel Aviv trading is possible only from a limited company's account that holds a withholding exemption, which the Tax Authority as a rule does not give a private person (TXS-42); the site does not price a TASE fund here.",
-      "why_he": "התעריפון מפרסם עמלה על מסחר בבורסה בתל אביב ועמלת אחזקה, אבל החברה ענתה שהמסחר שם אפשרי רק מחשבון של חברה בע״מ עם פטור מניכוי מס במקור. לכן האתר לא מתמחר אצלה קרן שנסחרת בתל אביב.",
+      "why": "Printed in the tariff (p.1), but the company's written answer of 15.11.2026 (BRK-65) says Tel Aviv trading is possible only from a limited company's account that holds a withholding exemption, which the Tax Authority as a rule does not give a private person (TXS-42); the site does not price a TASE fund here. The site's claim \"אין דמי החזקה כלל\" (inter-il.com/regulation-and-security, seen 2026-11-04) is not marked against the price list: its only holding fee, 0.08%, is on TASE shares and ETFs, which a private customer cannot hold here, and foreign holdings pay none (founder, 2026-11-30).",
+      "why_he": "התעריפון מפרסם עמלה על מסחר בבורסה בתל אביב ועמלת אחזקה, אבל החברה ענתה שהמסחר שם אפשרי רק מחשבון של חברה בע״מ עם פטור מניכוי מס במקור. לכן האתר לא מתמחר אצלה קרן שנסחרת בתל אביב. מאותה סיבה, ההבטחה באתר החברה שאין דמי החזקה נכונה ללקוח פרטי: עמלת האחזקה של 0.08% חלה רק על ניירות ערך בתל אביב.",
       "could_change_price": false
     },
     {
@@ -623,27 +623,5 @@
       }
     ],
     "entries": []
-  },
-  "advertising": [
-    {
-      "fee": "custody",
-      "verdict": "contradicted",
-      "claim_he": "עמלות המסחר באינטראקטיב ישראל הינן עמלות ביצוע בלבד, אין דמי החזקה כלל",
-      "claim_source": {
-        "url": "https://www.inter-il.com/regulation-and-security/",
-        "title": "אינטראקטיב ישראל: רגולציה ואבטחה",
-        "seen": "2026-11-04"
-      },
-      "binding_he": "עבור מניות ותעודות סל הנסחרות בבורסת תל אביב (TASE), תחול עמלת אחזקה (Custody Fee) בשיעור של 0.08%",
-      "binding_source": {
-        "kind": "price_list",
-        "url": "https://www.inter-il.com/wp-content/uploads/2026/09/%D7%AA%D7%A2%D7%A8%D7%99%D7%A4%D7%95%D7%9F-%D7%A2%D7%9E%D7%9C%D7%95%D7%AA-23.09.2026-1.pdf",
-        "title": "תעריף עמלות מסחר - אינטראקטיב ישראל, עמוד 1",
-        "page": 1,
-        "dated": "2026-09-23",
-        "dated_from": "printed",
-        "checked": "2026-11-04"
-      }
-    }
-  ]
+  }
 }
