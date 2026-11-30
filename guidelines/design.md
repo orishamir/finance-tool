@@ -47,8 +47,8 @@ What goes on a page is his call. When he asks for a change, build it this way:
   nothing cut off at 390 px.
 - **The site's sections are in sight.** From 1024 px the header shows
   them all; below that, the menu button carries the word "תפריט" beside
-  its icon. Hidden navigation is used about half as often
-  (research/2026-11-22-ui-data-tools.md).
+  its icon. On a computer, hidden navigation is used about half as often
+  ([NN/g, 179 people: 27% against 48%](https://www.nngroup.com/articles/hamburger-menus/)).
 - **Computers.** A page uses the space a computer screen gives it: more
   shown side by side, tools that need the room. It is not a phone page made
   wider. Both sizes are designed, neither is the default.
@@ -174,7 +174,8 @@ What goes on a page is his call. When he asks for a change, build it this way:
   ([charts.md](charts.md)), and shows its value once, in its box:** no
   values at its ends, no figure in its reset (the icon ↺, spoken
   "איפוס"). Hebrew readers
-  expect a slider to grow rightward (research/2026-11-22-kit-ux.md).
+  expect a slider to grow rightward: 90% of 234 preferred it
+  ([Goldenberg & Tractinsky, CHI 2021](https://arxiv.org/pdf/2101.08070#page=7)).
 - **A money slider moves in steps that grow with the amount,** so a common
   amount isn't jammed against one end; a typed value between steps keeps
   its exact place.
