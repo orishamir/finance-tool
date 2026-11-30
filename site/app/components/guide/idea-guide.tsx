@@ -40,7 +40,7 @@ function IdeaChart({ chart, today, figure }: { chart: IdeaChartData; today: stri
 export function IdeaGuideBody({ content, data }: { content: IdeaGuideContent; data: IdeaGuideData }) {
   const page = copy.pages[data.id];
   const cp = {
-    figure: strictFigure(data.figures, data.today, data.id),
+    figure: strictFigure(data.figures, data.today, data.id, data.ownFigures),
     example: (value: number, unit: Parameters<typeof computed>[1], formula: string) => computed(value, unit, formula, {}, { today: data.today }),
   };
   return <BeginnerFrame title={page.name} lede={page.lede} explainTitle={page.explain} explain={content.explain(cp)} chart={<IdeaChart chart={data.chart} today={data.today} figure={cp.figure} />} facts={content.facts(cp)} cards={content.deeper} related={data.related} didYouKnow={null} />;

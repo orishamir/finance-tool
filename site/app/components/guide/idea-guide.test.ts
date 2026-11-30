@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { beginnerGuide } from "../../copy";
+import { beginnerGuide, numbers } from "../../copy";
 import { ideaContent } from "../../content/guide/ideas";
 import { InputsProvider } from "../../lib/inputs";
 import { loader } from "../../routes/guide-idea";
@@ -137,6 +137,11 @@ describe("the share guide", async () => {
     const traded = f?.avg_daily_turnover_2025;
     if (!raised || !traded || !("value" in raised) || !("value" in traded)) throw new Error("SHR-17 holds raised_2025 and avg_daily_turnover_2025");
     expect(bare(text)).toContain(bare(`כ־${fmt.nisMillionsInBillions(Number(raised.value))}, ובבורסה נסחרו מניות בממוצע ב־${fmt.nisMillionsInBillions(Number(traded.value))} בכל יום מסחר`));
+  });
+
+  it("shows TASE's own figures of its own market as sourced, with no caution that they are the company's (D31)", () => {
+    expect(share.ownFigures).toEqual({ "SHR-17": "tase" });
+    expect(html).not.toContain(numbers.weak.institution);
   });
 
   it("says MKT-13's count of traders in millions, through the figure", () => {

@@ -8,7 +8,7 @@ import type { BeginnerGuideContent, DeeperPage } from "../../content/guide/types
 import type { AbroadView } from "../../lib/abroad";
 import type { SignatureData } from "../../lib/guide-signature";
 import type { Bundle, Timeline as TimelineRun } from "../../lib/engine";
-import { ruleFigure, type SiteValue } from "../../lib/value";
+import { ownBy, ruleFigure, type SiteValue } from "../../lib/value";
 import type { RuleFigures } from "../../lib/rule-card-file";
 import type { ProvenanceData } from "../provenance";
 import { FactList, gershayim, LinkCards, Section, useStickyChart, type KeyFact, type LinkCardItem } from "../kit";
@@ -49,14 +49,16 @@ export function BeginnerGuide({ content, data, provenance }: { content: Beginner
 /**
  * A figure of the rules' figures the page ships (`RuleFigures`), read on `today`. A figure they do not hold (a rule not shipped, a figure
  * renamed or not in force today) throws, so the pre-render fails rather than print a sentence with a gap: a beginner page has no line that stands in for one.
+ * `own`, by rule id, the company whose own figures a rule's are on this page (D31, `ownContextGuides`): they read as sourced, with no "לפי החברה".
  */
-export function strictFigure(rules: Readonly<Record<string, RuleFigures>>, today: string, page: string): (ruleId: string, name: string) => SiteValue {
+export function strictFigure(rules: Readonly<Record<string, RuleFigures>>, today: string, page: string, own: Readonly<Record<string, string>> = {}): (ruleId: string, name: string) => SiteValue {
   return (ruleId, name) => {
     const r = rules[ruleId];
     if (!r) throw new Error(`guide ${page}: its words read ${ruleId}:${name}, but the page ships no figures of ${ruleId}`);
     const v = ruleFigure(r, name, today);
     if (!v) throw new Error(`guide ${page}: its words read ${ruleId}:${name}, which the record of ${ruleId} does not hold on ${today}`);
-    return v;
+    const company = own[ruleId];
+    return company ? ownBy(v, company) : v;
   };
 }
 

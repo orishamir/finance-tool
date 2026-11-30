@@ -1,12 +1,13 @@
 // The data of an idea guide (lib/idea-guides.ts): a prose guide's (what its first view shows of its rules and the glossary cards its words
 // open, `proseGuideData`), with each word's sense this guide's where the glossary names one, the related guides it links where they are
 // written, and what its chart reads: nothing for a chart of the reader's own numbers, the stored data for one drawn from it.
-import { assertNever } from "@finance-tool/schema";
+import { assertNever, ownContextGuides } from "@finance-tool/schema";
 import { guideIndex } from "../copy";
 import { ideaContent } from "../content/guide/ideas";
 import { entryPage } from "./guide-list";
 import type { IdeaGuideId } from "./idea-guides";
 import { proseGuideData } from "./prose-guide.server";
+import { loadRules } from "./data.server";
 import { SPREAD_RULES, type TrackSpreadData } from "./track-spread";
 import { trackSpreadData } from "./track-spread.server";
 
@@ -34,7 +35,13 @@ export function ideaGuideData(id: IdeaGuideId) {
     return page ? [{ href: page, label: guideIndex.entries[key].name }] : [];
   });
   const { chart, ruleIds } = chartOf(id);
-  return { id, ...proseGuideData({ content: id, ruleIds, termIds: content.termIds, product: content.termProduct, guide: id }), related, chart };
+  // the records the guide may cite in their company's own context (D31): their figures are that company's own here, by the company each names
+  const all = loadRules();
+  const ownFigures: Record<string, string> = Object.fromEntries((ownContextGuides[id] ?? []).flatMap((rule) => {
+    const company = all[rule]?.scope_institutions?.[0]?.id;
+    return company ? [[rule, company]] : [];
+  }));
+  return { id, ...proseGuideData({ content: id, ruleIds, termIds: content.termIds, product: content.termProduct, guide: id }), related, chart, ownFigures };
 }
 
 export type IdeaGuideData = ReturnType<typeof ideaGuideData>;
