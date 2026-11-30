@@ -19,8 +19,9 @@ export interface CompanyLink {
   docs?: OwnDocumentKeys;
 }
 
-/** The anchor of the company-terms section on a company page, and of a company's group on /documents. */
+/** The anchor of the company-terms section on a company page, and of the section of companies with no page on /documents. */
 export const companyTermsAnchor = "company-terms";
+/** The anchor of one company's group in that section on /documents. */
 export const noPageAnchor = (id: string) => `terms-${id}`;
 /** The group on /documents for records that are not general and that no company's section lists: the not-rules (a list, a count, a site's terms). */
 export const noCompanyAnchor = "terms-none";

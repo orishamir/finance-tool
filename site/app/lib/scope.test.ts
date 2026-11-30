@@ -184,7 +184,7 @@ describe("a company's section holds only records from its own documents", () => 
     }
     expect(bad).toEqual([]);
   });
-  it("a record that is not general but is listed nowhere sits in the not-rules' group on /companies, and only a not-rule does", () => {
+  it("a record that is not general but is listed nowhere sits in the not-rules' group on /documents, and only a not-rule does", () => {
     const { companies, none } = noPageCompanyTerms(all, own);
     expect(none).toContain("IRA-28");
     expect(none.filter((id) => !Object.hasOwn(notRules, id))).toEqual([]);

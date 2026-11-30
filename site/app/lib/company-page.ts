@@ -93,7 +93,7 @@ export const currentEntry = (page: string, id: string): string => MOVED_ENTRY[pa
 
 /**
  * Where a company link to one of its entries leads: the entry's anchor on the company's own page (the page opens the part that holds it),
- * or the company's group on /companies when it has no page here.
+ * or the company's group on /documents when it has no page here.
  */
 export function companyEntryHref(company: { href: string; hasPage: boolean }, entry: string): string {
   return company.hasPage ? `${company.href}#${entry}` : company.href;

@@ -71,7 +71,7 @@ export interface ProvenanceData {
   openQuestions?: Record<string, { status?: "open" | "narrowed"; title_he?: string; status_he?: string; blocks_he?: string; meanwhile_he?: string }>;
   /** Per source host, the company's Hebrew name (`data/sources/publishers.json`); PageShell fills it for every page. */
   publishersHe?: Record<string, string>;
-  /** Per company of `data/sources/institutions.json`, where its terms are listed (D30): its page, or its group on /companies. PageShell fills it for every page. */
+  /** Per company of `data/sources/institutions.json`, where its terms are listed (D30): its page, or its group on /documents. PageShell fills it for every page. */
   companies?: Record<string, CompanyLink>;
   /** Per record that is not general, the companies whose own document it cites: only they list it, and the card names only them. PageShell fills it for every page. */
   ownDocs?: OwnDocs;

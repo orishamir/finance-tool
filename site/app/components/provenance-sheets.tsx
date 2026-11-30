@@ -1240,7 +1240,7 @@ function RuleCardHead({ id, rule, title, titleText, data, headId, waiting }: { i
       {/* who it applies to (D30): a neutral label, never a warning; the strength tag stays only for an open or second-hand source, or a general rule read from a company's document */}
       <div className="flex flex-wrap items-center gap-1.5">
         {!titleSays(titleText, tagCompanies(rule, data.ownDocs, { company: page }), rule) && <Tag tone="neutral" wrap>{scopeTag(rule, data.ownDocs, { company: page })}</Tag>}
-        {/* a record the rule base keeps that is not a rule says so, general or not: its foot leads to "לא נכלל ככלל" on /companies */}
+        {/* a record the rule base keeps that is not a rule says so, general or not: its foot leads to "לא נכלל ככלל" on /documents */}
         {isNotRule(id) && <Tag tone="neutral">{scopeWords.notRule.tag}</Tag>}
         {/* an open record's heading already says it is an open question */}
         {(rule.strength === "secondary" || (rule.strength === "institution" && rule.scope === "general")) && <StrengthLabel strength={rule.strength} />}
@@ -1660,7 +1660,7 @@ function scopeLine(rule: RuleRecord, ownDocs: OwnDocs | undefined, tagged: reado
 /**
  * Where to read on (spec §4): a general rule to the rules page, filtered to the page's product when there is one; a company's term to
  * everything found at each company whose section lists it (one link per company), and a record no section lists (a not-rule) to its
- * group on /companies.
+ * group on /documents.
  */
 /** An address without its fragment and its trailing slash: the page it opens. */
 const pageOfHref = (href: string): string => (href.split("#")[0] ?? "").replace(/(.)\/$/, "$1");
