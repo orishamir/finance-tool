@@ -3171,6 +3171,9 @@ export const companyPage = {
     asOf: { one: "לפי פרסום הבנק, נכון ל־", from: "לפי פרסום הבנק, נכון לימים ", to: "עד " },
     sharedDeposits: "נכון לכל הפיקדונות בטבלה:",
     sharedPlans: "נכון לכל התוכניות בטבלה:",
+    /** The same over a table of one row. */
+    sharedDeposit: "נכון לפיקדון שבטבלה:",
+    sharedPlan: "נכון לתוכנית שבטבלה:",
     beforeTax: "הריבית שנתית ונומינלית, לפני המס על הריבית.",
     amount: "כמה מפקידים",
     allAmounts: "כל הסכומים",
@@ -3190,7 +3193,9 @@ export const companyPage = {
     say: {
       rate: "הריבית נומינלית, שנתית ולפני המס על הריבית.",
       rateType: { fixed: "הריבית קבועה.", variable: "הריבית משתנה." },
-      unlinked: { deposits: "הפיקדונות לא צמודים.", plans: "התוכניות לא צמודות." },
+      unlinked: { deposits: "הפיקדונות לא צמודים.", plans: "התוכניות לא צמודות.", deposit: "הפיקדון לא צמוד.", plan: "התוכנית לא צמודה." },
+      /** A savings plan's term, when every plan in the table has the same one. */
+      term: "התקופה:",
       renew: { no: "אין חידוש אוטומטי", yes: "יש חידוש אוטומטי", upTo: (n: string) => `חידוש אוטומטי עד ${n} פעמים` },
       /** "אין אפשרות שבירה, ואין חידוש אוטומטי." */
       // a break's words and a renewal's in one sentence: the break's words open their rules (D116), so the sentence is built of parts

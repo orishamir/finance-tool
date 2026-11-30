@@ -164,13 +164,17 @@ function SharedBox({ products, shared, known, title, deposits }: { products: rea
   const p = products[0];
   if (!p) return null;
   const say = w.deposits.say;
+  const one = products.length === 1;
   // a set number of renewals is counted in words, as the card's renewal line counts it ("חידוש אוטומטי עד פעם אחת")
   const renew = p.autoRenew.value ? (p.autoRenew.maxRenewals !== null ? `${copy.labels.autoRenew} ${renewText(true, p.autoRenew.maxRenewals)}` : say.renew.yes) : say.renew.no;
   const brk = breakText(p.breakTerms.penalty, products.every((x) => onlyAtExits(x.breakTerms.penalty, x.exitPoints.exists)));
   // what the rate figure is stands in the "?" of the rate's head from md (RateHead); a phone, with no heads, keeps it here. The break's
   // words open the rules every record shares (`Shared.breakRules`), stated only when they are shared
   const brkWords = statedKnown(brk, shared.breakRules ?? [], known);
-  const firstParts = [shared.rateType ? say.rateType[p.rateType === "variable" ? "variable" : "fixed"] : null, shared.linkage && p.linkage === "none" ? say.unlinked[deposits ? "deposits" : "plans"] : null, shared.breakTerms && shared.autoRenew ? <>{brkWords}{say.and.mid}{renew}{say.and.end}</> : shared.breakTerms ? <>{brkWords}.</> : shared.autoRenew ? `${renew}.` : null, shared.exits ? say.exits(exitsOf(p)) : null].filter((x) => x !== null);
+  // a plan's term is a column while the plans differ in it; when they all share one it is said here (a deposit's table has no term column)
+  const termSaid = termWords(p.term);
+  const term = !deposits && shared.term && termSaid ? <>{say.term} <Num value={p.term} display={termSaid} />.</> : null;
+  const firstParts = [term, shared.rateType ? say.rateType[p.rateType === "variable" ? "variable" : "fixed"] : null, shared.linkage && p.linkage === "none" ? say.unlinked[one ? (deposits ? "deposit" : "plan") : deposits ? "deposits" : "plans"] : null, shared.breakTerms && shared.autoRenew ? <>{brkWords}{say.and.mid}{renew}{say.and.end}</> : shared.breakTerms ? <>{brkWords}.</> : shared.autoRenew ? `${renew}.` : null, shared.exits ? say.exits(exitsOf(p)) : null].filter((x) => x !== null);
   const first = firstParts.length > 0 ? <>{firstParts.map((x, i) => <Fragment key={i}>{i > 0 && " "}{x}</Fragment>)}</> : null;
   const items: { key: string; text: ReactNode; className?: string }[] = [
     { key: "rate", text: say.rate, className: "md:hidden" },
@@ -314,7 +318,7 @@ export function BankTable({ kind, products, known, asOf }: { kind: "deposits" | 
             </>
           )}
         </p>
-        <SharedBox products={products} shared={shared} known={known} deposits={deposits} title={deposits ? w.deposits.sharedDeposits : w.deposits.sharedPlans} />
+        <SharedBox products={products} shared={shared} known={known} deposits={deposits} title={products.length === 1 ? (deposits ? w.deposits.sharedDeposit : w.deposits.sharedPlan) : deposits ? w.deposits.sharedDeposits : w.deposits.sharedPlans} />
         {bands && !oneAmount && (
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium" id="amount-pick">

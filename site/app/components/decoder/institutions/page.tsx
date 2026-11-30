@@ -24,6 +24,10 @@ import { companyTermsAnchor } from "../../../lib/scope";
 
 const groupTitle: Record<string, string> = { "bank-deposit": copy.groups.deposits, "savings-plan": copy.groups.savings, "current-account": copy.groups.current };
 
+/** How a bank's product shows: a current account is one account, said as a card; deposits and savings plans are a table however many the
+ *  bank has, so a bank with one plan shows it as every other bank's plans are shown. */
+export const bankView = (g: ProductGroup): "card" | "table" => (g.products.every((x) => x.currentAccount) ? "card" : "table");
+
 type Notes = { advertising: readonly AdvertisingEntry[]; groups: FeesSnapshot["groups"] | null };
 
 export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionPageData, "tariff"> & { tariff: TariffHead | null }; /** Its securities account's fees, where it has a price list (`BrokerageGroupCard`). */ fees: AccountFees | null; /** What the page says beside the prices: advertising against the documents, group prices (D57 amended). */ notes?: Notes }) {
@@ -40,8 +44,7 @@ export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionP
   const bankPart = (g: ProductGroup): CompanyPart => {
     const label = groupTitle[g.wrapperId] ?? g.wrapperName;
     const docGroups = docs.byProduct[g.wrapperId] ?? [];
-    // a current account is one account, said as a card; deposits and savings plans are a table however many the bank has
-    const card = g.products.every((x) => x.currentAccount);
+    const card = bankView(g) === "card";
     return {
       id: g.wrapperId,
       label,
