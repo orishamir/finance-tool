@@ -139,6 +139,12 @@ describe("the share guide", async () => {
     expect(bare(text)).toContain(bare(`כ־${fmt.nisMillionsInBillions(Number(raised.value))}, ובבורסה נסחרו מניות בממוצע ב־${fmt.nisMillionsInBillions(Number(traded.value))} בכל יום מסחר`));
   });
 
+  it("says MKT-13's count of traders in millions, through the figure", () => {
+    const traders = share.figures["MKT-13"]?.figures?.traders;
+    if (!traders || !("value" in traders)) throw new Error("MKT-13 holds traders, the count the trading fact reads");
+    expect(bare(text)).toContain(bare(`מתוך ${fmt.countInMillions(Number(traders.value))} סוחרים פרטיים`));
+  });
+
   it("fails rather than print a gap where a figure of its words is missing", () => {
     const shr = share.figures["SHR-17"];
     if (!shr?.figures?.raised_2025) throw new Error("SHR-17 holds raised_2025, the amount the explanation reads");

@@ -325,6 +325,13 @@ describe("a gap in percentage points", () => {
   });
 });
 
+describe("a count said in millions", () => {
+  it("to one decimal, as a sentence about a whole market's people says it", () => {
+    expect(fmt.countInMillions(12_260_000)).toBe("12.3 מיליון");
+    expect(fmt.countInMillions(3_000_000)).toBe("3 מיליון");
+  });
+});
+
 describe("millions of shekels said in billions", () => {
   it("to one decimal, as a sentence about a year's market says them", () => {
     expect(fmt.nisMillionsInBillions(21_400)).toBe("21.4 מיליארד ₪");
