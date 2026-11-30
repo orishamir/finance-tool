@@ -359,6 +359,8 @@ export function formatValue(value: number | string | boolean | null, unit: strin
       return fmt.gbp(value);
     case "nis_millions":
       return `${fmt.number(value)} ${numbers.nisMillions}`;
+    case "percentage_points":
+      return `${fmt.number(value)} ${numbers.percentagePoints}`;
     case "nis_per_usd":
       return `${fmt.number(agorotOfShekels(value))} ${numbers.agorotPerDollar}`;
     case "agorot":

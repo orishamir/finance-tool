@@ -317,3 +317,10 @@ describe("a figure said roughly (fmt.nisRough)", () => {
     expect([9_949, 9_950, 10_000, 108_400, 2_449, 350, 25].map((v) => plain(fmt.nisRough(v)))).toEqual(["9,900 ₪", "10 אלף ₪", "10 אלף ₪", "108 אלף ₪", "2,400 ₪", "350 ₪", "25 ₪"]);
   });
 });
+
+describe("a gap in percentage points", () => {
+  it("is written with its words, never with a percent sign", () => {
+    expect(formatValue(3.3, "percentage_points", "sourced")).toBe("3.3 נקודות אחוז");
+    expect(formatValue(3.3, "percentage_points")).not.toContain("%");
+  });
+});

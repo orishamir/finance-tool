@@ -83,6 +83,8 @@ export const numbers = {
   unknown: "לא ידוע",
   /** The unit of the regulator's amounts (data-schema 2, `nis_millions`): `25,706.14 מיליון ₪`. */
   nisMillions: "מיליון ₪",
+  /** After a figure in percentage points (data-schema 2, `percentage_points`): `3.3 נקודות אחוז`. */
+  percentagePoints: "נקודות אחוז",
   /**
    * The word of a shekel figure's short form, always with two decimals (`2.30 מיליארד ₪`, lib/format.ts `nisBillions`): a figure of a
    * billion or more on a phone, of a thousand billion or more on a computer, from a hundred million in a row that writes one of its

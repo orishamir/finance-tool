@@ -33,6 +33,11 @@ export const unit = z.enum([
   "pct_of_deposit",
   "pct_of_trade",
   "pct_of_balance_per_period",
+  /**
+   * A difference between two percents, in percentage points (3.3 is the gap between 10% and 6.7%): not a percent of anything, so never read
+   * as a share (`PERCENT_UNITS` leaves it out) and written with its words, never with "%" (MKT-10's gap between two average returns).
+   */
+  "percentage_points",
   "nis_per_month",
   "nis_per_trade",
   "nis_per_transfer",
