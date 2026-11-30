@@ -12,7 +12,8 @@ export function proseGuideData({ content, ruleIds = [], termIds, product, guide 
   const terms: Record<string, TermRow> = termsFor(termIds, product, guide);
   // the rules the term cards cite ship with the page too
   addTermRules(rules, terms, all);
-  return { ...namedShipment(Object.keys(rules), all), terms, dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])), today: today() };
+  // the words read figures of the rules they name; the term cards' rules only name theirs
+  return { ...namedShipment({ named: Object.keys(rules), figured: ids }, all), terms, dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])), today: today() };
 }
 
 export type ProseGuideData = ReturnType<typeof proseGuideData>;

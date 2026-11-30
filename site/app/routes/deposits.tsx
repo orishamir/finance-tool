@@ -20,8 +20,8 @@ export async function loader() {
   const terms = termsFor([...Object.values(HELP_TERMS), ...KIND_TERMS], "bank-deposit");
   const wanted = new Set(depositBrowserRuleIds(data));
   for (const term of Object.values(terms)) for (const id of term.ruleIds) wanted.add(id);
-  // of each, what the first view shows: its head and its figures; its card comes from its own file when it opens
-  return { data, ...namedShipment(wanted, all), terms };
+  // of each, what the first view shows: its head; its card comes from its own file when it opens
+  return { data, ...namedShipment({ named: wanted, figured: [] }, all), terms };
 }
 
 export function meta({ location }: MetaPlace) {

@@ -175,10 +175,11 @@ describe("every chip on a page's rule cards opens its record", () => {
   it("the bundles the indices page and fees read, and the indices page's own rules beside its bundle's", async () => {
     const w = indicesBundle();
     const f = buildFeesData();
-    // the indices page's rules are its loader's (the glossary cards' rules) and its bundle's, the records they point at its bundle's
+    // the indices page holds its bundle's rules, and the heads of the glossary cards' rules from its loader, each opening from its file
     const page = await indicesLoader({ params: {} } as never);
-    const own = Object.fromEntries([...page.feeRules, ...w.rules].map((r) => [r.id, r as RuleRecord]));
-    expect([...unopened(w.rules, w.pointed, w.heads), ...unopened(f.rules, f.pointed, f.heads), ...unopened(own, w.pointed, w.heads)]).toEqual([]);
+    const termRules = Object.values(page.feeTerms).flatMap((t) => t.ruleIds).filter((id) => all[id]);
+    expect(termRules.filter((id) => !(page.feeHeads[id] && hasFile(id)))).toEqual([]);
+    expect([...unopened(w.rules, w.pointed, w.heads), ...unopened(f.rules, f.pointed, f.heads)]).toEqual([]);
   }, 300000);
 });
 
@@ -200,10 +201,10 @@ function citedIn(node: unknown): string[] {
 const slotIds = (text: string): string[] => parseAnswer(text).flatMap((p) => (p.kind === "slot" ? [p.id] : []));
 
 describe("every rule a figure on the indices page names is a record the page holds", () => {
-  // the page holds its loader's rules (the glossary cards') and its bundle's, and the records they point at (routes/invest.tsx)
+  // the page holds its bundle's rules and the records they point at, and the heads of its glossary cards' rules (routes/invest.tsx)
   const held = async (w: IndicesBundle) => {
     const page = await indicesLoader({ params: {} } as never);
-    return new Set([...page.feeRules, ...w.rules, ...(w.pointed ?? [])].map((r) => r.id));
+    return new Set([...Object.keys(page.feeHeads), ...[...w.rules, ...(w.pointed ?? [])].map((r) => r.id)]);
   };
   /** The page's figures for one index: the view of the plan, and the costs of each house's cheapest way (the receipt's and the stairs'). */
   const figures = (w: IndicesBundle, id: string): unknown[] => {
@@ -386,7 +387,7 @@ describe("a guide's loader ships no rule's body: its first view draws a rule's h
     expect(bad).toEqual([]);
   }, 300000);
 
-  it("the other pages whose sheets open rules: the track and deposit lists, /companies, a fund's page and /not-covered", async () => {
+  it("the other pages whose sheets open rules: the track and deposit lists, /companies, a fund's page, /not-covered and /indices", async () => {
     const t = must(loadCma().tracks[0], "a track");
     const pages: [string, unknown][] = [
       ["/tracks", await tracksLoader({ params: {} } as never)],
@@ -394,6 +395,7 @@ describe("a guide's loader ships no rule's body: its first view draws a rule's h
       ["/companies", await companiesLoader()],
       [`/companies/${t.companyId}/${t.fundId}`, await trackLoader({ params: { id: t.companyId, fund: String(t.fundId) } } as never)],
       ["/not-covered", await notCoveredLoader()],
+      ["/indices", await indicesLoader({ params: {} } as never)],
     ];
     expect(pages.flatMap(([page, d]) => ruleBodies(d).map((x) => `${page}: ${x}`))).toEqual([]);
   }, 300000);

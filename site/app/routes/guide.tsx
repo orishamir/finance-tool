@@ -61,16 +61,19 @@ export async function loader({ params }: Route.LoaderArgs) {
     const linked = content.exposureIds ?? [];
     const exposures = data.exposures.filter((e) => linked.includes(e.id)).map((e) => ({ id: e.id, href: e.href }));
     const beginner: BeginnerGuideData = { id: params.id, name: content.titles.name ?? data.name, lede: content.titles.lede ?? data.lede, signature: data.signature, timeline, reportedFee: data.feeRange ? { low: data.feeRange.low, high: data.feeRange.high } : null, deeper, related: data.related, exposures, abroad, today: data.today };
-    // of its rules, what the first view shows: each one's head and figures, with the figures the run flags' words read
-    return { kind: "beginner" as const, ...beginner, ...namedShipment([...Object.keys(data.rules), ...Object.keys(flagSlotRecords(allRules))], allRules), termsById: data.termsById, dimensionNames: data.dimensionNames };
+    // of its rules, what the first view shows: each one's head, and the figures its words and the run flags' words read
+    const figured = [...data.wordRuleIds, ...Object.keys(flagSlotRecords(allRules))];
+    return { kind: "beginner" as const, ...beginner, ...namedShipment({ named: [...Object.keys(data.rules), ...figured], figured }, allRules), termsById: data.termsById, dimensionNames: data.dimensionNames };
   }
   // the pinned facts of this wrapper (P-09 guide_blocks), as their cards show them
   const worthIds = loadPinnedRules().guide_blocks?.[params.id] ?? [];
   const worth = worthRows(worthIds, allRules, data.today);
-  const { rules, ...page } = data;
+  const { rules, wordRuleIds: _words, ...page } = data;
   // of the page's rules, the pinned facts' and the withdrawal rows' among them, what the first view shows: each one's head and figures,
-  // with the figures the run flags' words read; a rule's card comes from its own file when it opens
-  const shown = namedShipment([...Object.keys(rules), ...worthIds, ...withdrawalRules(params.id), ...Object.keys(flagSlotRecords(allRules))], allRules);
+  // with the figures the run flags' words read (the page's sections read figures of rules beyond its words'); a rule's card comes from
+  // its own file when it opens
+  const shownIds = [...Object.keys(rules), ...worthIds, ...withdrawalRules(params.id), ...Object.keys(flagSlotRecords(allRules))];
+  const shown = namedShipment({ named: shownIds, figured: shownIds }, allRules);
   return { kind: "product" as const, ...page, ...shown, worth, payoutOnlyAt: payoutOnlyAt(data.record, allRules), feePage, abroad };
 }
 

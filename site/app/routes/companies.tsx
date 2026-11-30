@@ -40,7 +40,7 @@ export async function loader() {
     return v;
   });
   const all = loadRules();
-  return { focus: data, today: today(), ...namedShipment(ids, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
+  return { focus: data, today: today(), ...namedShipment({ named: ids, figured: [] }, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
 }
 
 export function meta({ location }: MetaPlace) {

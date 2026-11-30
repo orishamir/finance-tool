@@ -138,13 +138,13 @@ export interface NamedShipment {
 }
 
 /**
- * What a page ships of the rules its first view names (`ids`; an id with no record is left out): the head of each (a chip says its title
- * and company, a list its strength and scope), and the figures of each that has any (a sentence's figure, a slot, a flag's words), with
- * the heads of the rules those figures rest on (their sheets' chips). Never
- * a record's text or sources: only its card shows them, and the card comes from the rule's own file when it opens (`ruleCardData`), with
- * the records and heads its own text and chips need.
+ * What a page ships of the rules its first view names (`named`; an id with no record is left out): the head of each (a chip says its title
+ * and company, a list its strength and scope); and of those whose figures its first view reads (`figured`: a sentence's figure, a flag's
+ * words), the figures, with the heads of the rules they rest on (their sheets' chips). Never a record's text or sources: only its card
+ * shows them, and the card comes from the rule's own file when it opens (`ruleCardData`), with the records and heads its own text and
+ * chips need.
  */
-export function namedShipment(ids: Iterable<string>, all: Record<string, RuleRecord> = loadRules()): NamedShipment {
+export function namedShipment({ named, figured }: { named: Iterable<string>; figured: Iterable<string> }, all: Record<string, RuleRecord> = loadRules()): NamedShipment {
   const slots = { rules: all, today: today() };
   const heads: Record<string, RuleHead> = {};
   const figures: Record<string, RuleFigures> = {};
@@ -152,7 +152,8 @@ export function namedShipment(ids: Iterable<string>, all: Record<string, RuleRec
     const r = all[id];
     if (r && !heads[id]) heads[id] = ruleHeadOf(r, slots);
   };
-  for (const id of ids) {
+  for (const id of named) head(id);
+  for (const id of figured) {
     const r = all[id];
     if (!r || figures[id]) continue;
     head(id);

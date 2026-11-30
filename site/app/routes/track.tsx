@@ -108,8 +108,8 @@ export async function loader({ params }: Route.LoaderArgs) {
     listedIn: listedIn ? { id: listedIn.id, name: listedIn.names.he[0]! } : null,
     checklist,
     childAge,
-    // of the rules, what the first view shows: each one's head and figures; its card comes from its own file when it opens
-    ...namedShipment(Object.keys(citedRules), rules),
+    // of the rules, what the first view shows: each one's head; its card comes from its own file when it opens
+    ...namedShipment({ named: Object.keys(citedRules), figured: [] }, rules),
     terms: exposureTerm ? { [exposureTerm.he]: exposureTerm } : {},
     dimensionNames: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])),
     values: {

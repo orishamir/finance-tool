@@ -24,7 +24,7 @@ export async function loader() {
   const questions = loadOpenQuestions();
   const titles = Object.fromEntries(cards.flatMap((c) => c.status.open.map((o) => [o.code, questions[o.code]?.title_he ?? ""])));
   // of the rules, what the rows show: each one's title (its head); its card comes from its own file when it opens
-  return { cards, titles, ...namedShipment(cited, rules), today: today() };
+  return { cards, titles, ...namedShipment({ named: cited, figured: [] }, rules), today: today() };
 }
 
 export function meta({ location }: MetaPlace) {

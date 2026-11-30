@@ -33,8 +33,8 @@ export async function loader({ params }: Route.LoaderArgs) {
   for (const term of Object.values(terms)) for (const id of term.ruleIds) wanted.add(id);
   // the age until which National Insurance pays a child-savings fee, for the note over that list (CS-18, as the company page reads it)
   const childAge = (all["CS-18"]?.figures?.nii_pays_until_age ?? null) as SiteValue | null;
-  // of each, what the first view shows: its head and its figures; its card comes from its own file when it opens
-  return { data, ...namedShipment(wanted, all), terms, childAge };
+  // of each, what the first view shows: its head; its card comes from its own file when it opens
+  return { data, ...namedShipment({ named: wanted, figured: [] }, all), terms, childAge };
 }
 
 export function meta({ location }: Route.MetaArgs) {

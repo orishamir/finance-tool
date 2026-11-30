@@ -24,9 +24,10 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (!data) throw new Response("Not found", { status: 404 });
   // an equity index has its own page on the indices page (D28), where its accounts and funds are compared
   const [{ indexPath }, { namedShipment }] = await Promise.all([import("../lib/site-paths"), import("../lib/data.server")]);
-  // of the page's rules, what the first view shows: each one's head and figures; a rule's card comes from its own file when it opens
-  const { rules, ...page } = data;
-  return { ...page, ...namedShipment(Object.keys(rules)), indicesHref: data.record.kind === "equity_index" ? indexPath(data.record.id) : null };
+  // of the page's rules, what the first view shows: each one's head, and the figures of those its words read; a rule's card comes from
+  // its own file when it opens
+  const { rules, wordRuleIds, ...page } = data;
+  return { ...page, ...namedShipment({ named: Object.keys(rules), figured: wordRuleIds }), indicesHref: data.record.kind === "equity_index" ? indexPath(data.record.id) : null };
 }
 
 /** Links and buttons inside a card whose whole face is its link lie above that link's area and keep their own tap. */
