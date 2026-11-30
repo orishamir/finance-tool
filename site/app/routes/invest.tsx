@@ -12,7 +12,7 @@ import { PLAN_AMOUNT_TILE, PlanKnobs, type TaxUse } from "../components/invest/k
 import { TitleRow } from "../components/invest/title";
 import { PlanCard, planHeading } from "../components/invest/plan-card";
 import { PairReceipt, PairStub } from "../components/invest/receipt";
-import { type Moved } from "../components/invest/pair";
+import type { Moved } from "../components/invest/pair";
 import { addressOf, pickAt, pickOfHeadline, type Pick } from "../lib/pair-pick";
 import { PairLists } from "../components/invest/lists";
 import { listName } from "../components/invest/fund-row";
