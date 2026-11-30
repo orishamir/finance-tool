@@ -421,7 +421,7 @@ export function loadInstitutionRegistry(): InstitutionRegistryRow[] {
 
 /**
  * Every company's link, for every page's sheets (the root loader): a managing company's page by its CMA id, a bank's or broker's by
- * its snapshot or deposit id, else its group on /companies (a company with no page of its own here).
+ * its snapshot or deposit id, else its group on /documents (a company with no page of its own here).
  */
 export function companyLinks(): Record<string, CompanyLink> {
   const cmaIds = new Set(loadCmaCompanyIds());

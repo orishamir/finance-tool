@@ -8,7 +8,7 @@ import { MixedName } from "./name";
 export interface CompanyLinkItem {
   /** The company's Hebrew name. */
   name: string;
-  /** Its page, or its group on /companies. */
+  /** Its page, or its group on /documents. */
   href: string;
 }
 

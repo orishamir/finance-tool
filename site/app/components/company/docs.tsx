@@ -1,21 +1,25 @@
 // A company page's document entries (D30): what the site found in the company's own documents, each entry a line whose title is the link
 // that opens the entry's card (`RuleTitleRow`); the code stays in the card. At the end of each product's part, "מה כתוב במסמכים על {product}"; in the overview, the groups
 // about none of the page's products, under their group names, as "עוד במסמכים של {company}". The rows stand between hairlines, with no box (the designer's mocks). Each entry's line carries the entry's id as its
-// element id, so an address `#KH-09` lands on it.
+// element id, so an address `#KH-09` lands on it. /documents lists the entries of a company with no page here the same way, in its
+// fold (decoder/company-terms.tsx).
 import { companyPage as w } from "../../copy";
 import type { DocGroup } from "../../lib/company-page";
 import { RuleTitleRow, useProvenanceData } from "../provenance";
 import { GroupHead, RowList, Section } from "../kit";
 
-function Entries({ ids }: { ids: readonly string[] }) {
+/**
+ * A company's entries, a line each under the company's name (its page, or its fold on /documents), so a line names no company.
+ * `idOf`: a line's element id, the entry's own unless the entry stands under another company too (one id names one element).
+ */
+export function Entries({ ids, idOf = (id) => id }: { ids: readonly string[]; idOf?: (id: string) => string }) {
   const data = useProvenanceData();
   const shown = ids.filter((id) => data?.rules[id]);
   if (shown.length === 0) return null;
   return (
     <RowList plain>
       {shown.map((id) => (
-        <li key={id} id={id} className="px-1 target:bg-accent anchor-target">
-          {/* the page is the company's: its own name under each term would only repeat the page's */}
+        <li key={id} id={idOf(id)} className="px-1 target:bg-accent anchor-target">
           <RuleTitleRow id={id} scope={false} className="text-base py-2.5" />
         </li>
       ))}

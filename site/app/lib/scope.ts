@@ -9,20 +9,21 @@ import { slotIds } from "./figure-slots";
 
 export type Scope = RuleRecord["scope"];
 
-/** A company a page can link to: its Hebrew name and where the site lists its terms (its page, or its group on /companies). */
+/** A company a page can link to: its Hebrew name and where the site lists its terms (its page, or its group on /documents). */
 export interface CompanyLink {
   name: string;
   href: string;
-  /** False when the site has no page of its own for the company (a fund manager, an index provider, a foreign broker): `href` is then its group on /companies. */
+  /** False when the site has no page of its own for the company (a fund manager, an index provider, a foreign broker): `href` is then its group on /documents. */
   hasPage: boolean;
   /** Where its own documents live (the registry's `own_hosts`, `filing_names`): a rule card drops "לפי החברה" only on a source there (D31). */
   docs?: OwnDocumentKeys;
 }
 
-/** The anchor of the company-terms section on a company page, and of a company's group on /companies. */
+/** The anchor of the company-terms section on a company page, and of the section of companies with no page on /documents. */
 export const companyTermsAnchor = "company-terms";
+/** The anchor of one company's group in that section on /documents. */
 export const noPageAnchor = (id: string) => `terms-${id}`;
-/** The group on /companies for records that are not general and that no company's section lists: the not-rules (a list, a count, a site's terms). */
+/** The group on /documents for records that are not general and that no company's section lists: the not-rules (a list, a count, a site's terms). */
 export const noCompanyAnchor = "terms-none";
 
 /** Per record that is not general, the companies (registry ids) whose own document it cites; a record missing from the map cites none. */
@@ -43,7 +44,7 @@ export function generalOnly(ids: readonly string[], rules: Record<string, Pick<R
   return ids.filter((id) => !rules[id] || isGeneral(rules[id]));
 }
 
-/** Whether a record is one the rule base keeps that is not a rule (a list, a count, a site's terms): never in a company's section, listed on /companies under "לא נכלל ככלל". */
+/** Whether a record is one the rule base keeps that is not a rule (a list, a count, a site's terms): never in a company's section, listed on /documents under "לא נכלל ככלל". */
 export const isNotRule = (id: string): boolean => Object.hasOwn(notRules, id);
 
 /** Of the companies a record names, those whose own document it cites: the record is found in their documents. */
@@ -61,14 +62,14 @@ export function listedCompanies(rule: Pick<RuleRecord, "id" | "scope" | "scope_i
   return scopeCompanies(rule).filter((c) => listed.has(c.id));
 }
 
-/** The link of each company: the page's own map first, then the company's group on /companies. */
+/** The link of each company: the page's own map first, then the company's group on /documents. */
 export function companyLinksOf(list: readonly { id: string; name_he: string }[], companies: Record<string, CompanyLink> | undefined): (CompanyLink & { id: string })[] {
   return list.map((c) => ({ id: c.id, name: c.name_he, href: companies?.[c.id]?.href ?? documentsPath({ hash: noPageAnchor(c.id) }), hasPage: companies?.[c.id]?.hasPage ?? false }));
 }
 
 /**
  * Where a record that is not general is listed: its card on the first listing company that has a page, else that company's group on
- * /companies, else the /companies group of what no company's section lists (the not-rules).
+ * /documents, else the /documents group of what no company's section lists (the not-rules).
  */
 export function companyTermsHref(rule: Pick<RuleRecord, "id" | "scope" | "scope_institutions">, companies: Record<string, CompanyLink> | undefined, ownDocs: OwnDocs | undefined): string {
   const links = companyLinksOf(listedCompanies(rule, ownDocs), companies);
