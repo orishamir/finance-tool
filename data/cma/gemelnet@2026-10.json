@@ -808,6 +808,11 @@
       },
       "joining_open": {
         "open_question": "CAT-OQ36"
+      },
+      "outside_circular": {
+        "reading": "maybe",
+        "fund": "guaranteed-yield",
+        "open_question": "CAT-OQ36"
       }
     },
     {
@@ -3189,6 +3194,11 @@
       },
       "joining_open": {
         "open_question": "CAT-OQ36"
+      },
+      "outside_circular": {
+        "reading": "maybe",
+        "fund": "guaranteed-yield",
+        "open_question": "CAT-OQ36"
       }
     },
     {
@@ -3389,6 +3399,11 @@
         }
       },
       "joining_open": {
+        "open_question": "CAT-OQ36"
+      },
+      "outside_circular": {
+        "reading": "maybe",
+        "fund": "guaranteed-yield",
         "open_question": "CAT-OQ36"
       }
     },
@@ -11910,6 +11925,13 @@
           ],
           "state": "sourced"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "sick-pay",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {
@@ -13288,6 +13310,13 @@
           ],
           "state": "sourced"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "sick-pay",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {
@@ -16458,6 +16487,13 @@
           ],
           "state": "sourced"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "sick-pay",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {
@@ -19822,6 +19858,13 @@
           ],
           "state": "sourced"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "sick-pay",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {
@@ -28138,6 +28181,13 @@
           ],
           "state": "sourced"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "self-directed",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {
@@ -28531,6 +28581,13 @@
           "notes": "הסיבה לא ידועה.",
           "empty_because": "unknown"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "self-directed",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {
@@ -29915,6 +29972,13 @@
           ],
           "state": "sourced"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "self-directed",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {
@@ -31103,6 +31167,13 @@
           ],
           "state": "sourced"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "self-directed",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {
@@ -31499,6 +31570,13 @@
           ],
           "state": "sourced"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "self-directed",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {
@@ -44162,6 +44240,13 @@
           ],
           "state": "sourced"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "self-directed",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {
@@ -75692,6 +75777,13 @@
           "notes": "תאריך ההקמה של המסלול בנתוני רשות שוק ההון הוא 25.03.2024. מאז ועד 31.10.2026, סוף תקופת הדיווח, לא עברו 5 שנים מלאות.",
           "empty_because": "too-young"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "self-directed",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {
@@ -92087,6 +92179,13 @@
           "notes": "תאריך ההקמה של המסלול בנתוני רשות שוק ההון הוא 14.01.2025. מאז ועד 31.10.2026, סוף תקופת הדיווח, לא עברו 5 שנים מלאות.",
           "empty_because": "too-young"
         }
+      },
+      "outside_circular": {
+        "reading": "outside",
+        "fund": "self-directed",
+        "rule_ids": [
+          "CAT-19"
+        ]
       }
     },
     {

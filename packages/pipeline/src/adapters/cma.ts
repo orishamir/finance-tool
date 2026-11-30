@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { cmaPeriodFile, isReligiousLaw, type CmaPeriodFile, type EmptyBecause } from "@finance-tool/schema";
+import { cmaPeriodFile, isReligiousLaw, type CmaPeriodFile, type EmptyBecause, type FundOutsideCircular } from "@finance-tool/schema";
 
 export type CmaDataset = CmaPeriodFile["dataset"];
 export type CmaFund = CmaPeriodFile["funds"][number];
@@ -78,20 +78,16 @@ export const USER_AGENT =
 // Pipeline configuration (not site parameters): the sanity thresholds.
 export const SANITY = { minRowRatio: 0.8, maxDisappearedFundRatio: 0.2 } as const;
 
-/**
- * A kind of fund the investment-tracks circular's "קופת גמל" leaves out (CAT-19, circular 2022-9-30 p.3 s.2), so a general track of it is
- * not closed by the circular: a sick-pay fund, a self-directed fund, a guaranteed-yield fund ("קופת גמל מבטיחת תשואה", as the
- * management-fee regulations define it), or the Leumi employees' provident funds the definition names.
- */
-export type FundOutsideCircular = "sick-pay" | "self-directed" | "guaranteed-yield" | "leumi-employees";
 
 /**
  * What the readings make of a track's joining, with what each rests on:
  * - `closed`: the investment-tracks circular closes a general track to members who were not in it on its start date (s.3(ד)), by the
  *   rules named. `closedTrack` leaves it out of the data.
- * - `outside`: the circular does not close the general track, its fund being of a kind s.2 leaves out, by the rules named. Kept.
+ * - `outside`: the circular does not close the general track, its fund being of a kind s.2 leaves out, by the rules named. Kept, with
+ *   the fund's kind and the rules on it (`outside_circular`, `outsideCircular`).
  * - `unsettled`: the general track may be in such a fund, and the open question named (as the rule base writes it, "CAT-OQ36") holds
- *   whether it is. Kept until it is read, with the question on it (`joining_open`, `joiningOpen`), which the site shows beside it.
+ *   whether it is. Kept until it is read, with the question on it (`joining_open`, `joiningOpen`), which the site shows beside it, and
+ *   the kind it may be with the same question (`outside_circular`).
  * - `company-closed`: the track's managing company's own terms (its bylaws or its own pages) close it to new members, by the rules named,
  *   whatever the circular makes of it. A closure of another kind than the circular's, and of any track, a guaranteed-yield track as
  *   well as a general one: the data keeps the track with the reading on it (`closed_to_joiners`, `closedToJoiners`), and the site leaves
@@ -318,6 +314,17 @@ export const closedTrack = (population: string, name: string, dataset?: CmaDatas
 export const joiningOpen = (dataset: CmaDataset, fundId: number): CmaFund["joining_open"] => {
   const r = TRACK_READINGS[dataset].readings.get(fundId);
   return r?.reading === "unsettled" ? { open_question: r.openQuestion } : undefined;
+};
+
+/**
+ * What a stored track carries when its reading puts its fund outside the circular (`outside`) or leaves open whether it is (`unsettled`):
+ * `outside_circular`, with the fund's kind and the rules or the open question; else nothing.
+ */
+export const outsideCircular = (dataset: CmaDataset, fundId: number): CmaFund["outside_circular"] => {
+  const r = TRACK_READINGS[dataset].readings.get(fundId);
+  if (r?.reading === "outside") return { reading: "outside", fund: r.fund, rule_ids: [...r.rules] };
+  if (r?.reading === "unsettled") return { reading: "maybe", fund: r.mayBe, open_question: r.openQuestion };
+  return undefined;
 };
 
 /** What a stored track carries when its company's own terms close it (`company-closed`): `closed_to_joiners`, with the reading's rules; else nothing. */
@@ -731,7 +738,8 @@ export function buildYields(
 
 /**
  * Attach a fund's derived fields: its value objects (fees, and holdings and yields when its raw fields have them), its company's closure
- * where a reading has one, and the open question where a reading leaves its joining open.
+ * where a reading has one, the open question where a reading leaves its joining open, and its fund's place outside the circular where a
+ * reading puts it there or leaves it open.
  */
 const derive = (file: Pick<CmaPeriodFile, "dataset" | "report_period" | "checked" | "source">, f: CmaFund): CmaFund => {
   const next: CmaFund = { ...f, fees: buildFees(file, f) };
@@ -741,6 +749,9 @@ const derive = (file: Pick<CmaPeriodFile, "dataset" | "report_period" | "checked
   const open = joiningOpen(file.dataset, f.fund_id);
   if (open) next.joining_open = open;
   else delete next.joining_open;
+  const outside = outsideCircular(file.dataset, f.fund_id);
+  if (outside) next.outside_circular = outside;
+  else delete next.outside_circular;
   const holdings = buildHoldings(file, f);
   if (holdings) next.holdings = holdings;
   else delete next.holdings;
@@ -751,8 +762,8 @@ const derive = (file: Pick<CmaPeriodFile, "dataset" | "report_period" | "checked
 };
 
 /**
- * Rebuild `fees`, `holdings` and `yields` of every fund from the stored raw_fields, and `closed_to_joiners` and `joining_open` from the
- * readings, and give the file's source the publisher's Hebrew name and the CSV it was read from; nothing else changes.
+ * Rebuild `fees`, `holdings` and `yields` of every fund from the stored raw_fields, and `closed_to_joiners`, `joining_open` and
+ * `outside_circular` from the readings, and give the file's source the publisher's Hebrew name and the CSV it was read from; nothing else changes.
  */
 export function renormaliseFees(file: CmaPeriodFile): CmaPeriodFile {
   const config = datasetConfig(file.dataset);

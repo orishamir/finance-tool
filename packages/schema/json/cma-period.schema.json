@@ -2394,6 +2394,70 @@
               "open_question"
             ],
             "additionalProperties": false
+          },
+          "outside_circular": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "reading": {
+                    "type": "string",
+                    "const": "outside"
+                  },
+                  "fund": {
+                    "type": "string",
+                    "enum": [
+                      "sick-pay",
+                      "self-directed",
+                      "guaranteed-yield",
+                      "leumi-employees"
+                    ]
+                  },
+                  "rule_ids": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "reading",
+                  "fund",
+                  "rule_ids"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "reading": {
+                    "type": "string",
+                    "const": "maybe"
+                  },
+                  "fund": {
+                    "type": "string",
+                    "enum": [
+                      "sick-pay",
+                      "self-directed",
+                      "guaranteed-yield",
+                      "leumi-employees"
+                    ]
+                  },
+                  "open_question": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "reading",
+                  "fund",
+                  "open_question"
+                ],
+                "additionalProperties": false
+              }
+            ]
           }
         },
         "required": [

@@ -49,6 +49,9 @@ export const documentsPath = ({ hash }: { hash?: string } = {}): string => `/doc
 
 /** The deal page (the fee page, D112), `/deal`. */
 export const DEAL_PATH = "/deal";
+
+/** The track browser on its default product. */
+export const TRACKS_PATH = "/tracks";
 /**
  * The deal page opened on a new deal of one product (`?wrapper=`) or of one track (`?track=`, its fund number), or on one whole deal already
  * encoded, in the fragment (`#d=`, never sent to the server; lib/fee-deal/link.ts encodes a deal and builds its path, `encodedDealPath`).

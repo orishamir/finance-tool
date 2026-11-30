@@ -12,6 +12,11 @@ import { InputsProvider } from "../../lib/inputs";
 import { loader } from "../../routes/guide-idea";
 import { ProvenanceProvider } from "../provenance";
 import { IdeaGuideBody } from "./idea-guide";
+import { spreadView } from "../../lib/track-spread";
+import { fmt } from "../../lib/format";
+import { latestCmaFile } from "../../lib/data.server";
+import { rootData } from "../../lib/root.server";
+import { stockExposureShare } from "@finance-tool/engine";
 
 const data = await loader({ pattern: "/guide/market-index" } as Parameters<typeof loader>[0]);
 const content = ideaContent[data.id];
@@ -67,5 +72,76 @@ describe("the index guide", () => {
 describe("the idea guide's route", () => {
   it("throws on a pattern that is no idea guide's, a broken route table rather than a missing page", async () => {
     await expect(loader({ pattern: "/guide/no-such-idea" } as Parameters<typeof loader>[0])).rejects.toThrow(/\/guide\/no-such-idea/);
+  });
+});
+
+const latestGemel = latestCmaFile("gemelnet") ?? { funds: [] };
+
+describe("the track guide", async () => {
+  const track = await loader({ pattern: "/guide/investment-track" } as Parameters<typeof loader>[0]);
+  const trackContent = ideaContent[track.id];
+  // the root's company links and own documents, as every page has them: the savings-policy line names the companies whose terms set it
+  const { companies, ownDocs } = rootData();
+  const trackProvenance = { data: { rules: track.rules, terms: track.terms, dimensions: track.dimensions, today: track.today, companies, ownDocs } } as ComponentProps<typeof ProvenanceProvider>;
+  const render = (rules: typeof track.rules) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, trackProvenance, createElement(IdeaGuideBody, { content: trackContent, data: { ...track, rules } })))));
+  const html = render(track.rules);
+  const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1").replace(/[⁦-⁩]/g, "");
+  const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
+
+  it("is titled מסלול השקעה, with its line and its heading of what it is", () => {
+    expect(track.id).toBe("investment-track");
+    expect(headings[0]).toBe("מסלול השקעה");
+    expect(text).toContain("הכללים שקובעים במה מושקע הכסף שלכם בקרן פנסיה, בקופת גמל, בקרן השתלמות או בפוליסת חיסכון");
+    expect(headings).toContain("מה זה מסלול השקעה");
+  });
+
+  it("states the four facts, each led by its sentence", () => {
+    for (const lead of ["בגמל נט ובפנסיה נט, התשואה היא לפני דמי ניהול", "המדינה לא ערבה לשווי הכסף", "מסלול שמשקיע בחו״ל יכול לזוז גם עם שער המטבע", "בפנסיה נט, דמי הניהול הם של הקרן"]) expect(text.replace(/\s+/g, "")).toContain(lead.replace(/\s+/g, ""));
+  });
+
+  it("opens its chart on the combined tradable tracks of the kupat gemel lehashkaa, from the lowest share to the highest, counted under the title", () => {
+    const product = track.chart.id === "investment-track" ? track.chart.spread.products.find((p) => p.id === "kupat-gemel-lehashkaa") : undefined;
+    const view = product ? spreadView(product, "משולב סחיר", track.today) : null;
+    if (!view) throw new Error("the stored data has the kupat gemel lehashkaa's combined tradable tracks, the chart's first view");
+    const one = (v: number) => fmt.unsignedPct(v, 1, { isolate: false });
+    // the figures are their own elements, so the words are compared without spaces
+    const bare = (s: string) => s.replace(/\s+/g, "");
+    expect(bare(text)).toContain(bare(`״משולב סחיר״ בקופות גמל להשקעה: מ־${one(Number(view.lowShare.value))} עד ${one(Number(view.highShare.value))} במניות`));
+    // each dot's share is F-87 over its fund's own amounts in the stored file
+    for (const t of view.tracks) {
+      const h = latestGemel.funds.find((f) => String(f.fund_id) === t.id)?.holdings;
+      const stock = h?.stock_market_exposure.value;
+      const total = h?.total_assets.value;
+      if (typeof stock !== "number" || typeof total !== "number") throw new Error(`track ${t.id} has both amounts in the stored file`);
+      expect(t.value, t.id).toBeCloseTo(stockExposureShare(stock, total) ?? Number.NaN, 9);
+    }
+    expect(bare(text)).toContain(bare(view.oneEach ? `כל נקודה היא מסלול בשם הזה של חברה אחרת, ${view.tracks.length} חברות.` : `${view.tracks.length} מסלולים של`));
+  });
+
+  it("leaves self-directed funds out of its chart, and splits the credit tracks with stocks from those without", () => {
+    if (track.chart.id !== "investment-track") throw new Error("the track guide's chart reads the stored tracks");
+    for (const p of track.chart.spread.products) {
+      for (const [name, rows] of Object.entries(p.names)) {
+        for (const r of rows ?? []) {
+          expect(r.n).not.toMatch(/בניהול אישי|(?<![A-Za-z])IRA(?![A-Za-z])/);
+          if (name === 'אשראי ואג"ח עם מניות') expect(r.n).toContain("מניות");
+          if (name === 'אשראי ואג"ח') expect(r.n).not.toContain("מניות");
+        }
+      }
+    }
+  });
+
+  it("says the savings policy's switching is set by each policy's terms, naming the companies whose terms set it", () => {
+    // the term and the company links are their own elements, so the words are compared without spaces
+    const bare = text.replace(/\s+/g, "");
+    expect(bare).toContain("בפוליסתחיסכון,המעברביןמסלוליםנקבעבתנאיםשלכלפוליסה:כלל");
+    expect(bare).toContain("הפניקס");
+  });
+
+  it("fails rather than print a gap where a figure of its words is missing", () => {
+    const cat = track.rules["CAT-57"];
+    if (!cat?.figures?.stock_max) throw new Error("CAT-57 holds stock_max, the cap the list item reads");
+    const { stock_max: _gone, ...rest } = cat.figures;
+    expect(() => render({ ...track.rules, "CAT-57": { ...cat, figures: rest } })).toThrow(/CAT-57:stock_max/);
   });
 });

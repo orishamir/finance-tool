@@ -29,6 +29,7 @@ import {
   KEPT_COLUMNS,
   feeYear,
   renormaliseFees,
+  outsideCircular,
   parseCsv,
   parentFundsUrl,
   NAMED_GUARANTEED_YIELD_FUNDS,
@@ -253,6 +254,20 @@ describe("normalise", () => {
     for (const dataset of ["gemelnet", "pensia-net"] as const) {
       for (const period of listPeriods(cmaDir, dataset)) {
         for (const f of readCmaFile(cmaDir, dataset, period).funds) expect(f.joining_open, `${dataset} ${f.fund_id}`).toEqual(joiningOpen(dataset, f.fund_id));
+      }
+    }
+  });
+
+  it("stamps the fund's place outside the circular on each track read outside it or unsettled, and on no other track", () => {
+    expect(outsideCircular("gemelnet", 857)).toEqual({ reading: "outside", fund: "sick-pay", rule_ids: ["CAT-19"] });
+    expect(outsideCircular("gemelnet", 1486)).toEqual({ reading: "outside", fund: "self-directed", rule_ids: ["CAT-19"] });
+    for (const id of [119, 260, 263]) expect(outsideCircular("gemelnet", id)).toEqual({ reading: "maybe", fund: "guaranteed-yield", open_question: "CAT-OQ36" });
+    expect(outsideCircular("gemelnet", 923)).toBeUndefined();
+    expect(outsideCircular("pensia-net", 2002)).toBeUndefined();
+    const cmaDir = fileURLToPath(new URL("../../../data/cma", import.meta.url));
+    for (const dataset of ["gemelnet", "pensia-net"] as const) {
+      for (const period of listPeriods(cmaDir, dataset)) {
+        for (const f of readCmaFile(cmaDir, dataset, period).funds) expect(f.outside_circular, `${dataset} ${f.fund_id}`).toEqual(outsideCircular(dataset, f.fund_id));
       }
     }
   });

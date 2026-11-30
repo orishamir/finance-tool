@@ -2512,7 +2512,8 @@
       "guide:pension-comprehensive",
       "guide:pension-general",
       "guide:provident-for-annuity",
-      "decoder:track"
+      "decoder:track",
+      "guide:investment-track"
     ],
     "notes": "Each track has its own income-tax number (CAT-09); fee caps apply per track (PF-07). Term source re-pointed 2026-11-07 (glossary sweep) from a copy to the official text.",
     "id": "mslvl-hshkah-d"

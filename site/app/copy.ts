@@ -265,7 +265,7 @@ export const guideIndex = {
     share: { name: "מניה", line: "חלק בבעלות על חברה, ולמה המחיר שלו זז" },
     bond: { name: "איגרת חוב", line: "הלוואה למדינה או לחברה שאפשר למכור, ולמה המחיר שלה זז עם הריבית" },
     index: { name: "מדד", line: "רשימה של מניות או של איגרות חוב, ומספר שמראה בכמה השתנה השווי שלהן" },
-    "investment-track": { name: "מסלול השקעה", line: "במה הכסף בקופה מושקע, ובמה המסלולים שונים זה מזה בסיכון" },
+    "investment-track": { name: "מסלול השקעה", line: "הכללים שקובעים במה מושקע הכסף שלכם בקרן פנסיה, בקופת גמל, בקרן השתלמות או בפוליסת חיסכון" },
   },
   /** Beside an entry whose guide is not written yet. */
   planned: "עוד לא נכתב",
@@ -444,6 +444,40 @@ export const beginnerGuide = {
 export const ideaGuide = {
   pages: {
     "market-index": { explain: "מה זה מדד", name: guideIndex.entries.index.name, lede: guideIndex.entries.index.line },
+    "investment-track": { explain: "מה זה מסלול השקעה", name: guideIndex.entries["investment-track"].name, lede: guideIndex.entries["investment-track"].line },
+  },
+  /**
+   * The track guide's chart (method F-135): for a product and a track name, every track of that name across the companies at its stock
+   * share. The title is a finding, ״<name>״ <product, plural>: from the lowest to the highest share; the line under it counts the tracks.
+   */
+  trackSpread: {
+    products: {
+      "kupat-gemel-lehashkaa": { label: "קופת גמל להשקעה", plural: "בקופות גמל להשקעה" },
+      "keren-hishtalmut": { label: "קרן השתלמות", plural: "בקרנות השתלמות" },
+      "provident-for-annuity": { label: "קופת גמל לתגמולים", plural: "בקופות גמל לתגמולים" },
+    },
+    /** The names as the chart writes them, by F-135's name. */
+    names: { "משולב סחיר": "משולב סחיר", כללי: "כללי", מניות: "מניות", 'אשראי ואג"ח': "אשראי ואג״ח", 'אשראי ואג"ח עם מניות': "אשראי ואג״ח עם מניות" },
+    productLabel: "מוצר",
+    nameLabel: "שם המסלול",
+    title: { from: "מ־", to: "עד", after: "במניות" },
+    /** Under the title: every track of a different company, or some companies with more than one track of the name. */
+    each: { before: "כל נקודה היא מסלול בשם הזה של חברה אחרת,", after: "חברות." },
+    some: { before: "כל נקודה היא מסלול אחד בשם הזה:", tracks: "מסלולים של", after: "חברות, כי לחלק מהחברות יש יותר ממסלול אחד בשם הזה." },
+    axis: "חשיפה למניות, כאחוז מהכסף במסלול",
+    /** What the list sets for each name, on the chart, by F-135's name: its figures go after `before`, the second after `to`, then `after`. */
+    rules: {
+      "משולב סחיר": { before: "הרשימה לא קובעת כמה במניות, רק", after: "לפחות במניות ובאיגרות חוב יחד" },
+      כללי: { before: "לשם הזה הרשימה לא קובעת תמהיל" },
+      מניות: { before: "השם מחייב", to: "עד", after: "במניות" },
+      'אשראי ואג"ח': { before: "הרשימה לא קובעת כמה במניות, רק", after: "לפחות באיגרות חוב, בהלוואות ובפיקדונות" },
+      'אשראי ואג"ח עם מניות': { before: "השם מתיר עד", after: "במניות" },
+    },
+    /** The line the "?" after the stocks name's rule opens (CAT-44): the words that state the rule, and the rest of the sentence. */
+    above100: { stated: "החשיפה למניות כוללת חשיפה דרך נגזרים", after: ", ולכן יכולה לעבור", hundred: "100%" },
+    /** The reading under the chart: a dot picked, or none yet. */
+    reading: { after: "במניות" },
+    noneYet: "געו בנקודה כדי לראות של איזה מסלול היא.",
   },
   /** The index guide's chart (method F-134): a small index the reader builds, each row's weight and change, and what the index did. */
   indexMove: {
@@ -1011,6 +1045,7 @@ export const formulaNames: Record<string, string> = {
   "F-107": "מס על הדיבידנדים בתוך הקרן",
   "F-133": "מה שמדד נטו מנכה, והפיגור של הקרן ממנו",
   "F-134": "כמה כל חלק מזיז את המדד, ובכמה נקודות",
+  "F-135": "הטווח של החשיפה למניות במסלולים בשם אחד",
   "F-109": "קנייה ביחידות שלמות, והכסף שמחכה ליחידה",
   "F-110": "התקופות של העסקה: מתי כל עמלה משתנה",
   "F-111": "על מה כל עמלה נגבית, ומה מצטבר יחד",
@@ -1197,6 +1232,14 @@ export const formulaKeys: Record<string, { lines?: string[]; symbols: [tex: stri
       ["S_c", "כמה שקלים עולה יחידה אחת של המטבע"],
       [String.raw`E_{\text{ILS}}`, "כמה שקלים שווה אירו אחד, לפי שער הייחוס של הבנק המרכזי האירופי"],
       ["E_c", "כמה יחידות של המטבע שווה אירו אחד, באותו יום"],
+    ],
+  },
+  "F-135": {
+    lines: ["החשיפה הנמוכה ביותר למניות במסלולים בשם הזה", "החשיפה הגבוהה ביותר"],
+    symbols: [
+      ["s_i", "החלק מנכסי המסלול שחשוף למניות, בכל מסלול בשם הזה"],
+      ["low", "החשיפה הנמוכה ביותר"],
+      ["high", "החשיפה הגבוהה ביותר"],
     ],
   },
   "F-87": {
@@ -5754,7 +5797,8 @@ export const kit = {
       TableCols: "רוחב קבוע לכל עמודה בטבלה, במחשב ובטלפון, כדי שמספר שמשתנה לא יזיז עמודה. רוחב ב־rem לעמודה שהתוכן הארוך ביותר שלה ידוע, auto לעמודות שחולקות את השאר. עמודה שהטלפון משמיט מקבלת רוחב 0 בטלפון, והתאים שלה את PHONE_GONE, כך שהיא יוצאת מהטבלה כולה. כל טבלה באתר בנויה עליו.",
       CompareTable: "טבלה של כמה אפשרויות עם גרף קטן בתאים: עמודות עם כותרת אומרות מה משווים, ועמודה בתא (ValueBar) מאפשרת להשוות לפני שקוראים. בטלפון השם בשורה משלו והתאים מתחתיו. ValueBar: מספר ועמודה מתחתיו, באותו סולם בכל השורות; טווח הוא חלק מלא וחלק מפוספס.",
       ProseList: "נקודות בתוך טקסט של מדריך, בגודל הגוף, אחרי משפט שמוביל אליהן.",
-      PointList: "נקודות בהסבר של מדריך שלכל אחת יש שם: כותרת קצרה ומשפטים מתחתיה, כל אחת בכרטיס, אחת מתחת לשנייה בכל רוחב. בלי סדר, או צעדים לפי הסדר, כל אחד עם המספר שלו.",
+      PointList: "נקודות בהסבר של מדריך שלכל אחת יש שם: כותרת קצרה ומשפטים מתחתיה, כל אחת בכרטיס, אחת מתחת לשנייה. בלי סדר, או צעדים לפי הסדר, כל אחד עם המספר שלו, או זוגות: הרבה נקודות קצרות, שתיים זו לצד זו כשיש מקום.",
+      DotStrip: "הערכים של הרבה פריטים על סולם אחד: נקודה לכל פריט, נקודות קרובות זו מעל זו, הנמוך והגבוה בשמם, וכלל מעל הסולם: קווים מקווקווים בגבולות שהוא קובע, או רק המילים שלו. הקשה או עכבר בכל מקום בשטח בוחרים את הנקודה הקרובה, והמקשים מגיעים לכל נקודה.",
       FactList: "העובדות המעטות שהכי חשוב לדעת במדריך למתחילים: המשפט הראשון של כל אחת מודגש, ואחריו משפט או שניים רגילים. זו לצד זו כשיש מקום, אחת מתחת לשנייה בטלפון.",
       NoteList: "ההערות שמתחת לתרשים, נקודה לכל הערה: מה המספר לא כולל, מאיפה ריבית מגיעה. אף פעם לא משפט אחד ארוך.",
       GainBars: "שני סכומים כעמודות מאותה נקודת התחלה, וההפרש כסוגר עם מספר משלו (אף פעם לא עמודה שלישית).",
@@ -5837,6 +5881,17 @@ export const kit = {
       ClaimCheck: "טענה מהפרסום של חברה מול המסמך שמחייב אותה: העמלה והמסקנה במילים, ואז שני הצדדים במילים שלהם, כל אחד עם קישור למקום שבו הוא כתוב. ClaimList: כמה טענות זו אחר זו.",
     },
     sample: {
+      /** The dot strip's example: made-up names and shares, not real data. */
+      dotStrip: {
+        names: ["חברה א", "חברה ב", "חברה ג", "חברה ד", "חברה ה", "חברה ו"],
+        axis: "דוגמה: חשיפה למניות, כאחוז מהכסף",
+        band: "השם מחייב 75% עד 120% במניות",
+        help: "החשיפה כוללת חשיפה דרך נגזרים, ולכן יכולה לעבור 100%.",
+        note: "הכלל לא קובע כמה במניות, רק כמה לפחות במניות ובאיגרות חוב יחד",
+        longNote: "הרשימה לא קובעת כמה במניות, רק 75% לפחות באיגרות חוב, בהלוואות ובפיקדונות",
+        after: "במניות",
+        none: "געו בנקודה כדי לראות של מי היא.",
+      },
       /** CatchMark's states: a made-up caveat, a made-up line a source's terms require, and the head of a column of figures. */
       caveat: "החישוב לפי הריבית של היום, והיא יכולה להשתנות.",
       obligation: "מקור לדוגמה. האתר חישב מהנתונים שלו.",

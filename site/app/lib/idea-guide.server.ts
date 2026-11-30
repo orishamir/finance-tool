@@ -1,11 +1,29 @@
 // The data of an idea guide (lib/idea-guides.ts): a prose guide's (its rules, the glossary cards its words open and what the rule cards
-// need, `proseGuideData`), with each word's sense this guide's where the glossary names one, and the related guides it links where they
-// are written.
+// need, `proseGuideData`), with each word's sense this guide's where the glossary names one, the related guides it links where they are
+// written, and what its chart reads: nothing for a chart of the reader's own numbers, the stored data for one drawn from it.
+import { assertNever } from "@finance-tool/schema";
 import { guideIndex } from "../copy";
 import { ideaContent } from "../content/guide/ideas";
 import { entryPage } from "./guide-list";
 import type { IdeaGuideId } from "./idea-guides";
 import { proseGuideData } from "./prose-guide.server";
+import { SPREAD_RULES, type TrackSpreadData } from "./track-spread";
+import { trackSpreadData } from "./track-spread.server";
+
+/** What each idea guide's chart reads, by the guide: the index guide's runs on what the reader types; the track guide's on the stored tracks. */
+export type IdeaChartData = { id: "market-index" } | { id: "investment-track"; spread: TrackSpreadData };
+
+/** A guide's chart data, and the rules its chart's words and figures open beyond the content file's. */
+function chartOf(id: IdeaGuideId): { chart: IdeaChartData; ruleIds: readonly string[] } {
+  switch (id) {
+    case "market-index":
+      return { chart: { id }, ruleIds: [] };
+    case "investment-track":
+      return { chart: { id, spread: trackSpreadData() }, ruleIds: SPREAD_RULES };
+    default:
+      return assertNever(id);
+  }
+}
 
 export function ideaGuideData(id: IdeaGuideId) {
   const content = ideaContent[id];
@@ -14,7 +32,8 @@ export function ideaGuideData(id: IdeaGuideId) {
     const page = entryPage(key);
     return page ? [{ href: page, label: guideIndex.entries[key].name }] : [];
   });
-  return { id, ...proseGuideData({ content: id, termIds: content.termIds, product: content.termProduct, guide: id }), related };
+  const { chart, ruleIds } = chartOf(id);
+  return { id, ...proseGuideData({ content: id, ruleIds, termIds: content.termIds, product: content.termProduct, guide: id }), related, chart };
 }
 
 export type IdeaGuideData = ReturnType<typeof ideaGuideData>;

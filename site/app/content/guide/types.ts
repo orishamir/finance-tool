@@ -134,6 +134,8 @@ export interface IdeaGuideContent {
   termIds: string[];
   /** Whose sense a word with senses in several products takes, where the glossary names none for this guide. */
   termProduct: string;
+  /** `sticky`: the chart stays in view beside the explanation at wide widths (`BeginnerFrame`), for a chart short enough to read beside it. */
+  chartPlace?: "flow" | "sticky";
 }
 
 export interface GuideContent {
