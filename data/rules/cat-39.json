@@ -14,21 +14,21 @@
   "scope": "general",
   "sources": [
     {
-      "url": "https://pensyanet.cma.gov.il/Parameters",
-      "title": "דוח פנסיה-נט, קרן 214, תקופה 10/2025 עד 09/2026",
-      "title_he": "דוח פנסיה-נט, קרן 214, תקופה 10/2025 עד 09/2026",
-      "publisher": "Pensia-Net (Capital Market Authority)",
-      "publisher_he": "פנסיה־נט (רשות שוק ההון, ביטוח וחיסכון)",
-      "kind": "dataset",
-      "strength": "primary",
-      "checked": "2026-10-25"
-    },
-    {
       "url": "https://data.gov.il/api/3/action/datastore_search?resource_id=6d47d6b5-cb08-488b-b333-f1e717b1e1bd&limit=1000&filters={\"REPORT_PERIOD\":202609}",
       "title": "פנסיה-נט: כל המסלולים, תקופה 202609",
       "title_he": "פנסיה-נט: כל המסלולים, תקופה 202609",
       "publisher": "Capital Market Authority",
       "publisher_he": "רשות שוק ההון, ביטוח וחיסכון",
+      "kind": "dataset",
+      "strength": "primary",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://pensyanet.cma.gov.il/Parameters",
+      "title": "דוח פנסיה-נט, קרן 214, תקופה 10/2025 עד 09/2026",
+      "title_he": "דוח פנסיה-נט, קרן 214, תקופה 10/2025 עד 09/2026",
+      "publisher": "Pensia-Net (Capital Market Authority)",
+      "publisher_he": "פנסיה־נט (רשות שוק ההון, ביטוח וחיסכון)",
       "kind": "dataset",
       "strength": "primary",
       "checked": "2026-10-25"
@@ -43,6 +43,12 @@
       "strength": "primary",
       "checked": "2026-10-25",
       "qualifier": "(recorded only: the page is script-rendered and a script does not get the quoted text)"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "PEN OQ35"
     }
   ]
 }

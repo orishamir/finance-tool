@@ -1,0 +1,84 @@
+{
+  "id": "PEN-73",
+  "title": "A pension fund member's fee from the balance is one monthly rate on the whole balance, whatever its tracks",
+  "title_he": "דמי ניהול מהצבירה: שיעור אחד לכל הצבירה של העמית, בכל מסלול",
+  "text_he": "בתקנון התקני של רשות שוק ההון לקרן פנסיה חדשה מקיפה, דמי הניהול מהצבירה הם שיעור חודשי אחיד לכל הצבירה של העמית, ודמי הניהול מההפקדה הם שיעור מהכסף שמועבר לקרן בשבילו. התקנון לא קובע דמי ניהול לפי מסלול השקעה. לכן, לפי קריאה של האתר, דמי הניהול של עמית לא משתנים כשהוא מעביר את הכסף בין המסלולים של הקרן או מחלק אותו ביניהם. השיעור אחיד לכל הצבירה של עמית אחד, ולא בהכרח זהה בין עמיתים.",
+  "strength": "primary",
+  "dimensions": [
+    "fee-management-balance",
+    "fee-deposit"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-05-01",
+  "il_finance_file": "pension-and-gemel-lekitzba.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/regulation-1075/he/regulation_h_2016-3-4-appendixb.pdf#page=14",
+      "title": "חוזר פנסיה 2016-3-4, נספח ב': תקנון של קרן פנסיה [שם קרן הפנסיה], מהדורת ינואר 2018",
+      "title_he": "חוזר פנסיה 2016-3-4, נספח ב': תקנון של קרן פנסיה [שם קרן הפנסיה], מהדורת ינואר 2018",
+      "publisher": "gov.il",
+      "publisher_he": "רשות שוק ההון, ביטוח וחיסכון",
+      "kind": "circular",
+      "strength": "primary",
+      "locator": "file p.14, s.8(א)(2)(א)",
+      "locator_he": "עמוד הקובץ 14, סעיף 8(א)(2)(א)",
+      "page": 14,
+      "quote": "שיעור חודשי אחיד לכל היתרה הצבורה של העמית",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/regulation-1075/he/regulation_h_2016-3-4-appendixb.pdf#page=14",
+      "title": "חוזר פנסיה 2016-3-4, נספח ב': תקנון של קרן פנסיה [שם קרן הפנסיה], מהדורת ינואר 2018",
+      "title_he": "חוזר פנסיה 2016-3-4, נספח ב': תקנון של קרן פנסיה [שם קרן הפנסיה], מהדורת ינואר 2018",
+      "publisher": "gov.il",
+      "publisher_he": "רשות שוק ההון, ביטוח וחיסכון",
+      "kind": "circular",
+      "strength": "primary",
+      "locator": "file p.14, s.8(א)(2)(ב)",
+      "locator_he": "עמוד הקובץ 14, סעיף 8(א)(2)(ב)",
+      "page": 14,
+      "quote": "מתוך דמי הגמולים המועברים לקרן בשל עמית שיעור שלא יעלה על 6%",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/regulation-1075/he/regulation_h_2016-3-4.pdf#page=1",
+      "title": "חוזר פנסיה 2016-3-4 – הוראות לעניין זכויות וחובות עמיתים בתקנון קרן פנסיה חדשה מקיפה (29.9.2016)",
+      "title_he": "חוזר פנסיה 2016-3-4 – הוראות לעניין זכויות וחובות עמיתים בתקנון קרן פנסיה חדשה מקיפה (29.9.2016)",
+      "publisher": "gov.il",
+      "publisher_he": "אתר הממשלה (gov.il)",
+      "kind": "circular",
+      "strength": "primary",
+      "locator": "p.1, s.2(א)",
+      "locator_he": "עמוד 1, סעיף 2(א)",
+      "page": 1,
+      "quote": "חברה מנהלת תקבע את נוסח תקנון קרן הפנסיה המקיפה שבניהולה בהתאם לנוסח התקנון המצורף",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2025-22/he/instructions_regarding_the_rights_and_obligations_of_members_in_the_regulations_of_a_new_pension_fund.pdf#page=2",
+      "title": "חוזר פנסיה 2025-3-1 – הוראות לעניין זכויות וחובות עמיתים בתקנון קרן פנסיה חדשה מקיפה - עדכון (29.5.2025)",
+      "title_he": "חוזר פנסיה 2025-3-1 – הוראות לעניין זכויות וחובות עמיתים בתקנון קרן פנסיה חדשה מקיפה - עדכון (29.5.2025)",
+      "publisher": "gov.il",
+      "publisher_he": "אתר הממשלה (gov.il)",
+      "kind": "circular",
+      "strength": "primary",
+      "locator": "p.2, s.2",
+      "locator_he": "עמוד 2, סעיף 2",
+      "page": 2,
+      "checked": "2026-11-30"
+    }
+  ],
+  "derived_from": [
+    "PF-04",
+    "PEN-21",
+    "CAT-39"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "PEN OQ35"
+    }
+  ]
+}

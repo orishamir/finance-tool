@@ -390,7 +390,7 @@ Out of scope: tax at deposit, during and at exit, including the annuity exemptio
 | מסלול השקעה | investment track | A separately managed sub-fund | App, statements, Gemel-Net FUND_NAME | Bylaws; circular |
 | מסלול השקעה ברירת מחדל | default investment track | Track for a member who did not choose (KGL-11) | Bylaws annex, forms | Circular 2022-9-30 s.7(ב); CMA standard bylaw s.7.4 |
 | מסלול כללי | general track | Diversified track; the default in the bylaws read | App ("כללי"), Gemel-Net SPECIALIZATION | Circular s.2; Gemel-Net |
-| מסלול פאסיבי-כללי | passive-general track | One of the two general tracks a gemel lehashkaa may run | Circular | Circular 2020-9-18 s.7(א) |
+| מסלול פאסיבי-כללי | passive-general track | One of the two general tracks the 2020 edition let a gemel lehashkaa run; circular 2022-9-30 replaced that edition and its s.7 no longer names it (KGL-12, 2026-11-30) | Circular (replaced) | Circular 2020-9-18 s.7(א) |
 | מסלול מתמחה | specialised track | Any track that is not general | Circular | Circular s.2 |
 | מסלול מתמחה באפיק השקעה / בתחום השקעה / במכשיר השקעה / משולב | specialised by asset class / by investment field / by instrument / combined | Sub-types of specialised track | Circular | Circular s.2 |
 | מסלול מתמחה באוכלוסיית יעד | target-population track | Track defined by investor group | Circular | Circular s.2, s.7(ג) |

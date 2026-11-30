@@ -1,0 +1,111 @@
+{
+  "id": "PEN-74",
+  "title": "Provident fund for tagmulim and personal severance: when severance money may move between investment tracks",
+  "title_he": "תגמולים ואישית לפיצויים: מתי כספי פיצויים עוברים בין מסלולים",
+  "text_he": "לפי תקנה 33ב לכללי מס הכנסה לקופות גמל, עמית שכיר רשאי להעביר כסף ממסלול השקעה למסלול אחר באותה קופה. כספי פיצויים עוברים רק באישור המעסיק או בידי המעסיק, אלא אם למעסיק אין זכות לקבל את הכסף הזה. על כספי התגמולים של העובד עצמו התקנה לא מטילה תנאי כזה, והיא לא מבחינה בין מסלול ברירת המחדל למסלולים אחרים. לפי קריאה של האתר, התנאי חל על כספי הפיצויים בקופת גמל לתגמולים ואישית לפיצויים.",
+  "strength": "primary",
+  "dimensions": [
+    "transfer-switch-process",
+    "eligibility"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "pension-and-gemel-lekitzba.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=9",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.9 (gazette p.863), reg. 15, reg. 33ב(א)",
+      "locator_he": "עמוד הקובץ 9 (עמוד הרשומות 863), תקנה 15, תקנה 33ב(א)",
+      "page": 9,
+      "quote": "כספים שהופקדו בקופת גמל מסלולית ניתנים להעברה",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=9",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.9 (gazette p.863), reg. 33ב(א)(1)",
+      "locator_he": "עמוד הקובץ 9 (עמוד הרשומות 863), תקנה 33ב(א)(1)",
+      "page": 9,
+      "quote": "ובלבד שהעברת סכומים בקופת גמל אישית לפיצויים תיעשה באישור המעביד",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=10",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.10 (gazette p.864), reg. 33ב(א)(1)",
+      "locator_he": "עמוד הקובץ 10 (עמוד הרשומות 864), תקנה 33ב(א)(1)",
+      "page": 10,
+      "quote": "כן אין למעביד זכות לקבל כספים אלה",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=10",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.10 (gazette p.864), reg. 33ב(א)(2)",
+      "locator_he": "עמוד הקובץ 10 (עמוד הרשומות 864), תקנה 33ב(א)(2)",
+      "page": 10,
+      "quote": "ובלבד שהעברת מרכיב הפיצויים תיעשה לפי פסקה (4)",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=10",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.10 (gazette p.864), reg. 33ב(א)(3)",
+      "locator_he": "עמוד הקובץ 10 (עמוד הרשומות 864), תקנה 33ב(א)(3)",
+      "page": 10,
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=10",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.10 (gazette p.864), reg. 33ב(א)(4)",
+      "locator_he": "עמוד הקובץ 10 (עמוד הרשומות 864), תקנה 33ב(א)(4)",
+      "page": 10,
+      "quote": "באישור מעבידו או בידי המעביד, של כספים ממסלול השקעה בקופת גמל אישית לפיצויים",
+      "checked": "2026-11-30"
+    }
+  ],
+  "derived_from": [
+    "PEN-34",
+    "PEN-17",
+    "PF-23"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "PEN OQ36"
+    }
+  ]
+}
