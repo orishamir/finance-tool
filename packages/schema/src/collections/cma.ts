@@ -2,6 +2,14 @@
 import { z } from "zod";
 import { isoDate, source, valueObject } from "../value.ts";
 
+/**
+ * A kind of fund the investment-tracks circular's "קופת גמל" leaves out (CAT-19, circular 2022-9-30 p.3 s.2), so a general track of it is
+ * not closed by the circular: a sick-pay fund, a self-directed fund, a guaranteed-yield fund ("קופת גמל מבטיחת תשואה", as the
+ * management-fee regulations define it), or the Leumi employees' provident funds the definition names.
+ */
+const fundOutsideCircular = z.enum(["sick-pay", "self-directed", "guaranteed-yield", "leumi-employees"]);
+export type FundOutsideCircular = z.infer<typeof fundOutsideCircular>;
+
 const cmaFund = z.object({
   fund_id: z.number().int().positive(),
   names: z.object({ cma: z.array(z.string().min(1)).min(1) }),
@@ -27,7 +35,20 @@ const cmaFund = z.object({
   // pipeline's track readings hold it (`unsettled`); absent where a reading settles it. The data and the site keep such a track, and the
   // site says the question is open beside it.
   joining_open: z.strictObject({ open_question: z.string().min(1) }).optional(),
+  // The track's fund is of a kind the investment-tracks circular leaves out (CAT-19, circular 2022-9-30 s.2: a sick-pay, self-directed,
+  // guaranteed-yield or Leumi employees' fund), as the pipeline's track readings hold it: `outside`, with the rules that say so, or
+  // `maybe`, with the open question that holds whether it is (`unsettled`). Absent where no reading puts the fund outside. The data and the
+  // site keep such a track; what the circular says of tracks does not hold for it, so a view of the circular's tracks leaves it out (F-135).
+  outside_circular: z
+    .discriminatedUnion("reading", [
+      z.strictObject({ reading: z.literal("outside"), fund: fundOutsideCircular, rule_ids: z.array(z.string().min(1)).min(1) }),
+      z.strictObject({ reading: z.literal("maybe"), fund: fundOutsideCircular, open_question: z.string().min(1) }),
+    ])
+    .optional(),
 });
+
+/** Whether the investment-tracks circular covers a stored track as far as the readings say: not where its fund is, or may be, of a kind the circular leaves out (`outside_circular`). */
+export const inTracksCircular = (fund: { outside_circular?: unknown }): boolean => fund.outside_circular === undefined;
 
 /** Whether a stored track takes new members as far as the readings say: false where its company's own terms close it (`closed_to_joiners`, D51). */
 export const takesNewMembers = (fund: { closed_to_joiners?: unknown }): boolean => fund.closed_to_joiners === undefined;

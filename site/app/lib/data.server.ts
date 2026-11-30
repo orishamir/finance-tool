@@ -7,6 +7,7 @@ import {
   type AbroadRecord,
   cmaPeriodFile,
   takesNewMembers,
+  inTracksCircular,
   joiningQuestion,
   israelToday,
   dimensionId,
@@ -181,6 +182,8 @@ export interface Track {
   reportPeriod: string;
   /** The open question that holds whether new members may join the track (`joining_open`), or null where the readings settle it. */
   joiningOpen: string | null;
+  /** The investment-tracks circular covers the track as far as the readings say: false where its fund is, or may be, of a kind it leaves out (`outside_circular`). */
+  inTracksCircular: boolean;
   wrapperId: WrapperId | null;
   /** A self-directed (IRA) fund: the site's product for it, which has its own guide, cap and checks (lib/self-directed.ts); else null. */
   selfDirected: SelfDirectedProduct | null;
@@ -250,37 +253,43 @@ export function loadCmaYields(): Map<number, NonNullable<CmaPeriodFile["funds"][
   return out;
 }
 
+/** The latest file of one dataset, as the site reads it (`latestCmaFiles`); undefined where the dataset has none. */
+export const latestCmaFile = (dataset: CmaPeriodFile["dataset"]): CmaPeriodFile | undefined => latestCmaFiles().get(dataset);
+
+/** The tracks of one CMA file, as the site reads them. */
+export function cmaTracksOf(f: CmaPeriodFile): Track[] {
+  return f.funds.map((fund) => {
+    // the names as the site writes them: "S&P" where the file writes "S1;P" or "s&p" (lib/track-names.ts)
+    const name = siteTrackName(fund.names.cma[0]!.trim());
+    const wrapperId = classificationToWrapper[fund.fund_classification.trim()] ?? null;
+    return {
+      fundId: fund.fund_id,
+      dataset: f.dataset,
+      name,
+      companyId: fund.managing_corporation.legal_id,
+      companyName: fund.managing_corporation.name.trim(),
+      classification: fund.fund_classification.trim(),
+      specialization: siteTrackName(fund.specialization.trim()),
+      subSpecialization: siteTrackName(fund.sub_specialization.trim()),
+      inception: fund.inception_date,
+      reportPeriod: f.report_period,
+      joiningOpen: joiningQuestion(fund),
+      inTracksCircular: inTracksCircular(fund),
+      wrapperId,
+      selfDirected: selfDirectedProduct(wrapperId, name),
+    };
+  });
+}
+
 export function loadCma(): CmaData {
   const latest = latestCmaFiles();
-  const tracks: Track[] = [];
+  const tracks: Track[] = [...latest.values()].flatMap(cmaTracksOf);
   const byCompany = new Map<string, Company>();
-  for (const f of latest.values()) {
-    for (const fund of f.funds) {
-      const companyId = fund.managing_corporation.legal_id;
-      const companyName = fund.managing_corporation.name.trim();
-      // the names as the site writes them: "S&P" where the file writes "S1;P" or "s&p" (lib/track-names.ts)
-      const name = siteTrackName(fund.names.cma[0]!.trim());
-      const wrapperId = classificationToWrapper[fund.fund_classification.trim()] ?? null;
-      tracks.push({
-        fundId: fund.fund_id,
-        dataset: f.dataset,
-        name,
-        companyId,
-        companyName,
-        classification: fund.fund_classification.trim(),
-        specialization: siteTrackName(fund.specialization.trim()),
-        subSpecialization: siteTrackName(fund.sub_specialization.trim()),
-        inception: fund.inception_date,
-        reportPeriod: f.report_period,
-        joiningOpen: joiningQuestion(fund),
-        wrapperId,
-        selfDirected: selfDirectedProduct(wrapperId, name),
-      });
-      const c = byCompany.get(companyId) ?? { id: companyId, name: companyName, classifications: [], trackCount: 0 };
-      if (!c.classifications.includes(fund.fund_classification.trim())) c.classifications.push(fund.fund_classification.trim());
-      c.trackCount += 1;
-      byCompany.set(companyId, c);
-    }
+  for (const t of tracks) {
+    const c = byCompany.get(t.companyId) ?? { id: t.companyId, name: t.companyName, classifications: [], trackCount: 0 };
+    if (!c.classifications.includes(t.classification)) c.classifications.push(t.classification);
+    c.trackCount += 1;
+    byCompany.set(t.companyId, c);
   }
   const companies = [...byCompany.values()].sort((a, b) => heCollator.compare(a.name, b.name));
   const newest = [...latest.values()].sort((a, b) => (a.report_period < b.report_period ? 1 : -1))[0]!;
