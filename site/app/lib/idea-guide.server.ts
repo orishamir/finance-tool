@@ -28,7 +28,7 @@ function chartOf(id: IdeaGuideId): { chart: IdeaChartData; ruleIds: readonly str
 
 export function ideaGuideData(id: IdeaGuideId) {
   const content = ideaContent[id];
-  // a guide not written yet has no chip: the list keeps its place, and the chip comes when its page does
+  // an entry the guide list does not hold has no page, and so no chip
   const related = content.relatedEntries.flatMap((key) => {
     const page = entryPage(key);
     return page ? [{ href: page, label: guideIndex.entries[key].name }] : [];

@@ -7,7 +7,7 @@ import { exposurePath } from "../lib/site-paths";
 import { assertNever } from "@finance-tool/schema";
 import { guideList, inIndexChipOrder, type GuideEntry, type GuideGroup } from "../lib/guide-list";
 import { PageShell } from "../components/shell";
-import { Card, ChipList, cx, gershayim, keepIndexWhole, PageHead, RowArrow, RowList, Section, Tag } from "../components/kit";
+import { Card, ChipList, cx, gershayim, keepIndexWhole, PageHead, RowArrow, RowList, Section } from "../components/kit";
 
 export async function loader() {
   const { today } = await import("../lib/data.server");
@@ -46,25 +46,9 @@ function GuideCard({ href, name, line, quiet }: { href: string; name: string; li
   );
 }
 
-/** The place of a guide not written yet: its name and line in muted ink, a word that says so, and no link. */
-function PlannedCard({ name, line }: { name: string; line: string }) {
-  return (
-    <li>
-      {/* greyed: a dashed edge and faded ink, so it reads as a place kept for a guide, not a guide (D123) */}
-      <Card pad="snug" className={cx("h-full flex flex-col gap-1 text-muted-foreground opacity-60 border-dashed", inList)}>
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-semibold md:text-lg">{gershayim(name)}</span>
-          <Tag>{copy.planned}</Tag>
-        </span>
-        <span className="text-sm">{gershayim(line)}</span>
-      </Card>
-    </li>
-  );
-}
-
 function EntryCard({ entry }: { entry: GuideEntry }) {
   const { name, line } = copy.entries[entry.key];
-  return entry.page === null ? <PlannedCard name={name} line={line} /> : <GuideCard href={entry.page} name={name} line={line} />;
+  return <GuideCard href={entry.page} name={name} line={line} />;
 }
 
 function GroupBlock({ group, indices }: { group: GuideGroup; indices: { id: string; label: string; href: string }[] }) {

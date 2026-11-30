@@ -52,7 +52,7 @@ describe("every guide and exposure page is reached from /guide", () => {
   it("through the list, then the links of each guide page it reaches", async () => {
     const products = new Set<string>(loadProducts().map((p) => p.id));
     const { indices } = await listLoader();
-    const reached = new Set<string>([...entries.flatMap((e) => (e.page === null ? [] : [e.page])), ...indices.map((i) => i.href)]);
+    const reached = new Set<string>([...entries.map((e) => e.page), ...indices.map((i) => i.href)]);
     const queue = [...reached];
     for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
       const id = path.replace(/^\/guide\//, "");

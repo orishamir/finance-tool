@@ -269,8 +269,6 @@ export const guideIndex = {
     index: { name: "מדד", line: "רשימה של מניות או של איגרות חוב, ומספר שמראה בכמה השתנה השווי שלהן" },
     "investment-track": { name: "מסלול השקעה", line: "הכללים שקובעים במה מושקע הכסף שלכם בקרן פנסיה, בקופת גמל, בקרן השתלמות או בפוליסת חיסכון" },
   },
-  /** Beside an entry whose guide is not written yet. */
-  planned: "עוד לא נכתב",
   last: { title: "מה האתר עוד לא מכסה", line: "מוצרים שהאתר מכיר אבל עוד לא מסביר עד הסוף" },
 } as const;
 
