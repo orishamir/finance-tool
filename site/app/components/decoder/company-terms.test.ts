@@ -46,7 +46,8 @@ describe("the entries of a company with no page here", () => {
     for (const c of companies) expect(html, c.id).toContain(`id="terms-${c.id}"`);
   });
   it("give an entry two companies list an id under each, its own under the first", () => {
-    const id = companies[0]!.ids[0]!;
+    const id = companies.flatMap((c) => c.ids)[0];
+    if (!id) throw new Error("no company with no page lists an entry");
     const shared = render([
       { id: "first", name: "א", ids: [id] },
       { id: "second", name: "ב", ids: [id] },
