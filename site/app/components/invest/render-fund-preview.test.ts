@@ -8,6 +8,7 @@ import { draftPriceUnit, fundDraftOf, fundFromDraft, recordOfFund, withCustomEnt
 import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, typedGapList, type CustomIndex, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { fundLabels } from "../../lib/labels";
+import { work } from "../../lib/invest-work";
 import { invest as copy } from "../../copy";
 import { FundPreview, panelStateOf, withRuledNotes } from "./custom-entries";
 import type { PagePair, PanelWorld } from "./editors";
@@ -49,10 +50,10 @@ const NIKKEI: Page = { base: bundle, index: nikkei, customs: [added] };
 
 const saved = (d: FundDraft & { buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(d, id, page.index.id, t, page.index.exposure?.currency ?? null);
 
-/** The page as it stands before the save: the person's funds in the data, and what stands where the pair goes. */
+/** The page as it stands before the save: the person's funds in the data, its view as the page's worker builds it, and what stands where the pair goes. */
 function worldOf(page: Page, funds: CustomFund[], pair: PagePair): PanelWorld {
   const b = withCustomEntries(page.base, funds, page.customs);
-  return { wb: page.base, bundle: b, index: page.index, plan, view: buildInvest({ bundle: b, index: page.index, plan }), customs: page.customs, pair, today: t };
+  return { wb: page.base, bundle: b, index: page.index, plan, view: work.view(b, { index: page.index, plan, yourBroker: null }), customs: page.customs, pair, today: t };
 }
 const HEADLINE: PagePair = { kind: "headline" };
 

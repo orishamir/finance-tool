@@ -5,13 +5,15 @@
 // accounts, about a second in node on the S&P 500, in a worker of its own; the prices it reads are kept between maps, lib/map-surface.ts),
 // and the same areas over a window the person moved the map to, with none of the plan's line searches (`mapWindow`: over points priced
 // before, a few milliseconds), and one fund the person is typing priced at every account (`fundWayAt`, about 50 ms on a phone slowed four
-// times on the S&P 500), which the fund panel's preview reads. A request names its data by number, and carries it only the first time: the
-// worker keeps the latest it was sent.
+// times on the S&P 500) with, where its row in the fund list will show one, its difference over the dollar's range against the pair the
+// page will then show (`crossAfter`, four runs and more), which the fund panel's preview reads. A request names its data by number, and
+// carries it only the first time: the worker keeps the latest it was sent, and the last views it built, which a fund typed is put in.
 import { changedByShare, sweep } from "@finance-tool/engine";
 import { accountMap, mapWindow, type AccountMap, type LeftAt, type MapWindow, type WindowMap } from "./account-map";
 import { p05Range } from "./engine";
 import { SurfaceCache } from "./map-surface";
-import { buildInvest, fundWayAt, pairCosts, pairLeft, providersOfInvest, tieShareOf, type CustomIndex, type FundWay, type IndexRef, type InvestView } from "./invest";
+import { buildInvest, fundWayAt, pairCosts, pairLeft, providersOfInvest, tieShareOf, viewWithFund, type CustomIndex, type FundWay, type IndexRef, type InvestView } from "./invest";
+import { crossAfter, type Cross, type PickAddress } from "./pair-pick";
 import { withCustomEntries, type CustomFund } from "./custom-entries";
 import { priced } from "./stretch";
 import type { IndicesBundle, WorkbenchInputs } from "./providers";
@@ -67,12 +69,26 @@ interface WindowAsk extends MapAsk {
   window: MapWindow;
 }
 
-/** A fund the person is typing, on the data with their indices (`customs`) and the fund added. */
-interface WayAsk {
-  index: IndexRef;
-  plan: WorkbenchInputs;
+/**
+ * A fund the person is typing, on the data with their indices (`customs`) and the fund added, put in the view the page shows (`ViewAsk`'s)
+ * in place of the saved fund it edits (`editing`, null for a new one); `address`: what the page's address names of the pair (`pickAt`),
+ * null where it names none; `today`: the day the fund list dates its differences on.
+ */
+interface WayAsk extends ViewAsk {
   fund: CustomFund;
   customs: readonly CustomIndex[];
+  editing: string | null;
+  address: PickAddress | null;
+  today: string;
+}
+
+/**
+ * A fund the person is typing priced at every account (`fundWayAt`), and where its row in the fund list will show its difference over the
+ * dollar's range against the pair the page will then show (F-94, `crossAfter`), that figure and whether the range's "?" stands on it.
+ */
+export interface WayAnswer {
+  way: FundWay;
+  cross: { x: Cross; first: boolean } | null;
 }
 
 /** F-131's answer: the map, or none, where no account prices the fund. */
@@ -86,7 +102,7 @@ export interface Works {
   /** Null where no account is ranked at the plan, where the plan's map is none either. */
   window: { ask: WindowAsk; answer: WindowMap | null };
   /** Null where the fund's kind is not one the index has (`fundWayAt`). */
-  way: { ask: WayAsk; answer: FundWay | null };
+  way: { ask: WayAsk; answer: WayAnswer | null };
 }
 export type WorkKind = keyof Works;
 
@@ -167,13 +183,41 @@ function mapOf(bundle: IndicesBundle, a: MapAsk): MapAnswer {
   return map ? { kind: "map", map } : { kind: "unranked" };
 }
 
+/** How many views the worker keeps (`viewOf`): the page's own and the one before it, as its data. */
+const KEPT_VIEWS = 2;
+/** The views built last, each with the data and the request it is of. */
+const views: { bundle: IndicesBundle; key: string; view: InvestView }[] = [];
+
+/**
+ * The view of a plan on an index (`buildInvest`), kept: the view the page shows is the one it asked of this worker last, so a fund the
+ * person types is put in it without a new run of every fund, and one not kept (a worker started again) is built again.
+ */
+function viewOf(bundle: IndicesBundle, a: ViewAsk): InvestView {
+  const key = JSON.stringify([a.index, a.plan, a.yourBroker]);
+  const kept = views.find((v) => v.bundle === bundle && v.key === key);
+  if (kept) return kept.view;
+  const view = buildInvest({ bundle, index: a.index, plan: a.plan, yourBroker: a.yourBroker });
+  views.push({ bundle, key, view });
+  if (views.length > KEPT_VIEWS) views.shift();
+  return view;
+}
+
+/** A fund the person is typing, priced, and its difference over the dollar's range where its row will show one. */
+function wayOf(bundle: IndicesBundle, a: WayAsk): WayAnswer | null {
+  const withFund = withCustomEntries(bundle, [a.fund], a.customs);
+  const way = fundWayAt({ bundle: withFund, index: a.index, plan: a.plan, fundId: a.fund.id });
+  if (!way) return null;
+  const view = viewWithFund({ bundle: withFund, index: a.index, plan: a.plan }, viewOf(bundle, a), way, a.editing);
+  return { way, cross: crossAfter({ bundle: withFund, plan: a.plan, view, way, address: a.address, editing: a.editing, today: a.today }) };
+}
+
 /** The work of each kind, on the data it names. */
 export const work: { [K in WorkKind]: (bundle: IndicesBundle, ask: Works[K]["ask"]) => Works[K]["answer"] } = {
-  view: (bundle, a) => buildInvest({ bundle, index: a.index, plan: a.plan, yourBroker: a.yourBroker }),
+  view: viewOf,
   changes: planChanges,
   map: mapOf,
   window: windowOf,
-  way: (bundle, a) => fundWayAt({ bundle: withCustomEntries(bundle, [a.fund], a.customs), index: a.index, plan: a.plan, fundId: a.fund.id }),
+  way: wayOf,
 };
 
 /**

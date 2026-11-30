@@ -110,3 +110,39 @@ export function crossOf(a: { bundle: IndicesBundle; index: IndexRef; plan: Workb
     return lo && hi ? { atLo: (lo.value as number) - (pLo.value as number), atHi: (hi.value as number) - (pHi.value as number), lo: gap(lo, f.name, pLo), hi: gap(hi, f.name, pHi) } : null;
   };
 }
+
+// ---------------------------------------------------------------- a fund the person is typing, once saved
+
+/**
+ * The pair the page will set in the receipt once a fund is saved (routes/invest.tsx), read off the view with the fund in it (`viewWithFund`)
+ * as the page will read its view then: the pair the address names (`pickAt`), the fund edited (`editing`) standing in for itself as `way`;
+ * else the headline; null where no fund has a price, which leaves the list of an index with no fund. `chosen`: the pair is the address's.
+ */
+export function pairAfter(address: PickAddress | null, view: InvestView, way: FundWay, editing: string | null): { pick: Pick; chosen: boolean } | null {
+  const pick = address && pickAt(view, address.kind !== "house" && address.fund === editing ? { ...address, fund: way.rec.id } : address);
+  if (pick) return { pick, chosen: true };
+  const head = pickOfHeadline(view);
+  return head && { pick: head, chosen: false };
+}
+
+/**
+ * Where the row of the fund `way` in the view with it (`view`) shows its difference over the dollar's range against the pair after the save
+ * (`pairAfter`), as the fund list draws it (F-94): the figure, and whether the range's "?" stands on it, the first such row in the list's
+ * order at the pair's account; null where its row shows one amount or none. `bundle` holds the fund; `today` is the list's day.
+ */
+export function crossAfter(a: { bundle: IndicesBundle; plan: WorkbenchInputs; view: InvestView; way: FundWay; address: PickAddress | null; editing: string | null; today: string }): { x: Cross; first: boolean } | null {
+  const { bundle, view, way } = a;
+  const pair = pairAfter(a.address, view, way, a.editing);
+  if (!pair || pair.pick.fund === way.rec.id) return null;
+  const { pick, chosen } = pair;
+  const funds = allFunds(view);
+  const pickFund = funds.find((f) => f.rec.id === pick.fund);
+  const kinds = kindsShown(view, bundle);
+  const crosses = pickFund ? crossesWith(kinds, pickFund, pick.house) : null;
+  if (!pickFund || !crosses?.(way)) return null;
+  const crossAt = crossOf({ bundle, index: view.index, plan: a.plan, pick, pickName: pickFund.name, pickKey: pickKeyOf(chosen, pickFund.name), today: a.today, about: c.shownPair(chosen).diffAbout });
+  const x = crossAt?.({ id: way.rec.id, name: way.name });
+  if (!crossAt || !x) return null;
+  const first = pricedOrderAt(funds, pick.house, kinds).find((g) => g.rec.id !== pick.fund && crosses(g) && (g === way || !!crossAt({ id: g.rec.id, name: g.name })));
+  return { x, first: first === way };
+}
