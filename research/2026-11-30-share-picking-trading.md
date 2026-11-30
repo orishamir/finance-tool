@@ -218,3 +218,77 @@ Bessembinder's own spreadsheet re-runs the tables of the FAJ 2023 paper to Decem
   - Level: a long record (one market, 100 years).
   - Use it only once `docs/method.md` defines the count.
 - **Do not use "70% lose money" or "13% go to zero".** No source read supports them. The strongest record says about half lose money: 52% in the US, 55% worldwide.
+
+### Are these returns with dividends or price only? (30.11.2026)
+
+Neither spreadsheet says, and the documents I read do not settle it. This is an open question.
+
+- **The global spreadsheet** (92ef5dbe014a72ea, Table3_BHR): its sheets carry no note on dividends. The only labels are "Panel D: Lifetime Horizon" and the column heads ("Mean", "Median", "% > 0", "% > T-bill", "% > VW Market").
+- **The FAJ abstract on the publisher's page** (a6a630e52390bcca) speaks of "compound returns" and does not mention dividends.
+- **The 1926–2025 US file** (cf0ef8304d84e8fd) says only: "Compiled by H. Bessembinder, using data in the CRSP CIZ-format common stock monthly file, Jan 1926 to Dec 2025" and "Methods employed are detailed in Bessembinder (2026)". That paper is SSRN 6438198, which refuses scripts.
+- **The 1925–2023 US file** (66ea1ebe5386bbab) says "Includes delisting returns where applicable" and nothing on dividends.
+- **The search results** returned a snippet attributing to the paper's text that "dividends are not, in aggregate, reinvested in stock" (in explaining why the authors prefer a dollar-weighted measure of wealth creation). I did not read that sentence in the original, so it settles nothing.
+- **How to close it:** read the method section of the FAJ 2023 paper or of Bessembinder (2026). Until then, the card should say "over their time on the market" and not "including dividends". If the counts were price-only, they would overstate losses, because dividends lift every lifetime return.
+
+## Follow-up: the widest evidence on how private day traders and frequent traders fare (30.11.2026)
+
+The founder asked for something more comprehensive than Taiwan's "fewer than 1 in 100".
+
+**No meta-analysis or systematic review of day-trading outcomes was found** (see the summary above). The widest evidence is regulators' counts and records of whole markets. Below they are ranked by level, then by how many traders and markets they cover, shares first.
+
+### In shares
+
+1. **Taiwan, the whole stock exchange, 1992–2006.**
+   - **Who:** about 450,000 individual day traders a year. **Level:** one whole market over 15 years, peer-reviewed.
+   - **Barber, Lee, Liu, Odean, JFM 2014** (library 94495a6b4a81343c): "Less than 1% of the day trader population is able to predictably and reliably earn positive abnormal returns net of fees" (p.1).
+   - **Barber, Lee, Liu, Odean, Zhang, RAPS 2020,** published abstract: "97% of day traders are likely to lose money in future day trading".
+   - **The 2017 working paper of the same study** (2e9ce70a8c88837c): "the aggregate performance of day traders net of fees is negative in each of the 15 years that we study" (p.4).
+2. **India, SEBI, intraday trades in shares and ETFs.**
+   - **Coverage:** FY19, FY22 and FY23, from the top 10 brokers, which held about 86% of individuals in the cash segment.
+   - **Who:** 6.89 million individual intraday traders in FY23 (Table 1, p.6).
+   - **Level:** a regulator's count over nearly its whole market, three years, losses counted per year.
+   - **Library:** b630185bdb78d1aa.
+   - **Finding:** "7 out of 10 individual intraday traders (71%) in equity cash segment incurred net losses in FY23" (p.3), and 80% among those making over 500 trades a year (p.3).
+   - **Not repeated since:** no later cash-segment study was found; SEBI's later work covers derivatives only.
+3. **United States, one broker, 66,465 households, 1991–96.**
+   - **Barber and Odean 2000** (39e47b24fb88e76e). **Level:** a single study.
+   - **Finding:** the fifth who traded most earned 11.4% a year after costs, against 17.9% for the market (p.1).
+4. **The research across countries.**
+   - **Barber and Odean 2013** (62a912d5d2619f91). **Level:** a narrative review, not systematic.
+   - **What it says:** "Collectively, the evidence indicates that the average individual investor underperforms the market—both before and after costs" (p.3).
+   - **Coverage:** its Table 1 lists studies from the US, Taiwan, Finland, Sweden, Germany, Norway and China.
+
+### In derivatives (futures and options: not shares, leveraged)
+
+5. **India, SEBI, equity futures and options, FY25–FY26.**
+   - **Coverage:** the top 15 brokers, which "covers around 90% of individual traders and 80-85% of individual turnover" (p.16).
+   - **Who:** "about 1.226 crore (122.6 lakh) unique individuals", 12.26 million people (p.53). It is the widest count found anywhere.
+   - **Level:** a regulator's count over nearly its whole market.
+   - **Library:** 23ccc2b6323e9f2f.
+   - **Finding:** "During FY25-FY26, 91.0% of individual traders (111.6 lakh) incurred net losses, compared with 92.7% (105.1 lakh) during FY22-FY24" (p.53).
+     - In FY26 alone, 87.7% lost money: 66.0% of futures traders and 87.7% of options traders (p.5).
+     - Before costs, 82.1% lost (p.47).
+   - **Experience does not help** (companion study, 84453d286da9397b): "Loss-making traders accounted for 91.0% of traders with one consecutive year of participation, increasing to 94.4% among those with two years, 96.0% with three years and 96.5% with four years" (p.34).
+6. **India, SEBI, equity futures and options, FY22–FY24.**
+   - **Who:** over 1 crore (10 million) individual traders.
+   - **Read:** only the press release (cc07c12f637ad49c). The full study was not found.
+   - **Finding:** "93% of over 1 crore individual F&O traders incurred average losses of around ₹2 lakh per trader (inclusive of transaction costs) during the three years from FY22 to FY24" (p.1).
+   - **An earlier SEBI study:** found 89% lost in FY22 (p.1).
+7. **Brazil, every individual day-trading futures, 2017–2023.**
+   - **Chague and Giovannetti 2025** (d9ffd3e387e82c45), a whole-market record (CVM data).
+   - **Finding:** individuals lost R$9.9 billion before any costs, from March 2020 to the end of 2023, R$10.2 thousand each on average (p.3).
+   - **The earlier paper** (Chague, De-Losso, Giovannetti 2019/2020, on equity-index futures) is still unread. SEBI's 2026 review restates it as "Among those who continued trading for more than 300 days, 97% incurred a net loss. Only 1.1% earned more than the Brazilian minimum wage" (23ccc2b6323e9f2f p.12). That is a summary, a lead only.
+8. **Leveraged CFDs and forex, regulators elsewhere: a side note only.**
+   - These are neither shares nor exchange-traded.
+   - **What SEBI's 2026 review restates** (p.12–13): ESMA found "74–89% of retail CFD accounts typically lost money"; France's AMF "more than 89%"; the UK's FCA "82%"; Australia's ASIC "68% of retail CFD investors lost money in FY2024".
+   - **None of the originals was read.** ESMA's decision on EUR-Lex returned an empty page to scripts.
+   - The Israel Securities Authority's loss disclosures for trading platforms belong here too, and were not read.
+
+### For the card (trading often / day trading)
+
+- **In shares, the widest evidence:** "On Taiwan's stock exchange, whose records of every trader from 1992 to 2006 were studied, fewer than 1 in 100 day traders could reliably beat the market after fees. In India in 2022/23, 7 in 10 of the 6.9 million people who day-traded shares lost money after costs."
+  - **Sources:** Barber, Lee, Liu, Odean 2014; SEBI, July 2024.
+  - **Level:** records of whole markets (one market over 15 years; a regulator's count over brokers holding 86% of individual traders).
+- **If the card may add derivatives, say so on the card:** "In India's futures and options, 91% of 12.3 million individual traders lost money over 2024–2026, and the longer people kept trading, the more of them lost."
+  - **Source:** SEBI, August 2026. **Level:** a regulator's count over brokers holding 90% of individual traders.
+  - **Label it on the card:** these are derivatives, not shares.
