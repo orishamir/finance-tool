@@ -1,0 +1,142 @@
+# The risk of hand-picking shares and of trading often: the strongest research (research, 30.11.2026)
+
+For one fact card on the beginner guide "מניה". Nothing here is on the site yet. The schema already has the strength `research` with sources of kind `study` (`docs/data-schema.md`, "Strength vocabulary"), so a card can cite these as "מחקר" with the level named.
+
+Every figure below was read in the original (the published article, the author's own copy, or the publisher's abstract page where only the abstract was open), on 30.11.2026. Page numbers are the PDF's pages unless marked "printed". Library ids are in `research/library/index.jsonl`.
+
+## Summary
+
+- **No umbrella review, meta-analysis or systematic review answers either question.** Searches found meta-analyses of neighbouring things only (trading volume and returns; investor sentiment; hedge-fund alphas) and systematic reviews that map biases without pooling returns (overconfidence among retail investors, IMFI 2024; behavioural biases and portfolio performance, FMPM 2024). The best summary is a narrative review by Barber and Odean (2013). The strongest evidence is **whole-market records**: every share in many markets over 30 years (hand-picking), and every day trader on one exchange over 15 years (trading often).
+- **Hand-picking:** across more than 64,000 shares worldwide, 1990–2020, most single shares (55.2% in the US, 57.4% elsewhere) earned less over their listed life than one-month US Treasury bills, and the top 2.4% of companies made all of the net wealth. A few hits carry the market, so a portfolio of a few shares most likely misses them. One peer-reviewed study finds the opposite for one group: US households with concentrated accounts outperformed diversified ones, at higher risk.
+- **Trading often:** on the Taiwan exchange's complete records, 1992–2006, fewer than 1% of day traders could predictably beat the market after fees. In aggregate, day traders lost money after fees in every one of the 15 years. At one US broker, 1991–96, the fifth of households that traded most earned 11.4% a year after costs, against 17.9% for the market. India's regulator, counting the accounts of the top 10 brokers in 2022/23, found 71% of individuals who day-traded shares lost money after costs.
+- **Israel:** no study of Israeli retail share-trading or day-trading performance was found (below).
+
+## Candidates, strongest first
+
+### 1. Barber and Odean, "The Behavior of Individual Investors", Handbook of the Economics of Finance vol. 2B (Elsevier, 2013) 1533–1570
+
+- **Level:** a narrative review by the field's main authors. It is not systematic and pools nothing, but it is the widest summary there is. Its Table 1 lists about 30 studies by market and years (US, Taiwan, Finland, Sweden, Germany, Norway, China).
+- **Copy read:** the published chapter, on Odean's Berkeley page. [PDF](https://faculty.haas.berkeley.edu/odean/Papers%20current%20versions/behavior%20of%20individual%20investors.pdf), library 62a912d5d2619f91.
+- **What it says:**
+  - "Collectively, the evidence indicates that the average individual investor underperforms the market—both before and after costs" (PDF p.3, printed 1535).
+  - "Transaction costs are an unambiguous drag on the returns earned by individual investors. More surprisingly, many studies document that individual investors earn poor returns even before costs" (p.2, printed 1534).
+  - On diversification: "Barber and Odean (2000) document that, on average, investors in the LDB dataset hold only four stocks" (p.29, printed 1561).
+- **Caveats:** all the evidence it reviews is before tax (p.7, printed 1539: "there is no detailed evidence on the after-tax returns"). It notes one exception: stocks heavily bought by individuals in the US over a day or a week earn strong returns the next week. It reconciles this with the poor long-run results. Most of the data predates 2010.
+- **For the card:** it supports "the research finds" across many markets, but it states no single figure of its own. Its figures come from the studies below. It restates Barber and Odean (2000) as "−10.4 pps annually" where the paper says 10.3 percent, so cite the paper itself for any figure.
+
+### 2. Bessembinder, Chen, Choi, Wei, "Long-Term Shareholder Returns: Evidence from 64,000 Global Stocks", Financial Analysts Journal 79(3) (2023) 33–63
+
+- **Level:** a long record across markets. It covers every common stock in the authors' global data, US and non-US, January 1990 to December 2020.
+- **Copy read:** the abstract only, on the publisher's page (CFA Institute). The full text is paywalled, and SSRN (3710251) and Taylor & Francis refused scripts. [Abstract page](https://rpc.cfainstitute.org/research/financial-analysts-journal/2023/long-term-shareholder-returns-evidence-from-64000-global-stocks), library a6a630e52390bcca. The same abstract appears on RePEc.
+- **Finding, in the abstract's words:** "The majority, 55.2% of U.S. stocks and 57.4% of non-U.S. stocks, underperform one-month U.S. Treasury bills in terms of compound returns over the full sample. … the top-performing 2.4% of firms account for all of the $US 75.7 trillion in net global stock market wealth creation from 1990 to December 2020. Outside the United States, 1.41% of firms account for the $US 30.7 trillion in net wealth creation."
+- **Caveats:**
+  - Each share is measured over its own listed life within 1990–2020, so a share listed for two years counts like one listed for thirty.
+  - The yardstick is US one-month bills in dollars.
+  - It measures shares, not investors' portfolios. That a few-share portfolio tends to miss the winners is the authors' reasoning, and I did not read it in the full text.
+  - Full text not read: the method, survivorship handling and per-country figures are unverified.
+- **On the earlier US paper the draft page cites** (Bessembinder 2018, "Do stocks outperform Treasury bills?", JFE 129(3) 440–457, US 1926–2016): not read. SSRN 2900447 and ScienceDirect refused scripts, and the two PDFs on the author's school site are one-page infographics. The author's school page ([page](https://wpcarey.asu.edu/department-finance/faculty-research/do-stocks-outperform-treasury-bills), library abf7c9b4938cab25) summarises it as "the remaining 96 percent of stocks collectively matched one-month T-bills". That is a summary, not the paper, so I suggest the card cite the 2023 global paper instead. The same page lists a newer study of US stocks over 1926–2025, also not read.
+
+### 3. Barber, Lee, Liu, Odean, "The cross-section of speculator skill: Evidence from day trading", Journal of Financial Markets 18 (2014) 1–24
+
+- **Level:** a whole-market record: every day trader on the Taiwan Stock Exchange, 1992–2006, from the exchange's complete transaction data. One market, 15 years.
+- **Copy read:** the published article, on Odean's Berkeley page. [PDF](https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/The%20Cross-Section%20of%20Speculator%20Skill.pdf), library 94495a6b4a81343c.
+- **Finding:** "Less than 1% of the day trader population is able to predictably and reliably earn positive abnormal returns net of fees" (abstract, p.1).
+  - Body, p.3: about 450,000 Taiwanese individuals day-traded in the average year. Of the 277,000 who traded over NT$600,000 (about US$20,000) a year, "about 20% of these day traders earn positive abnormal returns net of fees (commissions and transaction taxes). Of course, some outperformance would be expected by sheer luck". Only about 4,000 kept beating the market the next year.
+  - "Abnormal" here means alpha against the market index (p.9–10). In plain words, "beat the market after fees", not "made money".
+- **Caveats:** Taiwan's costs (a commission cap of 0.1425% and a 0.3% tax on sales); day trading only; data end in 2006.
+
+### 4. Barber, Lee, Liu, Odean, Zhang, "Learning, Fast or Slow", Review of Asset Pricing Studies 10(1) (2020) 61–93
+
+- **Level:** the same whole-market Taiwan record, 1992–2006.
+- **Copy read:** the published article through the guest link on Odean's page. Curl met a bot check, so I read it only through a fetch tool, which returned quotes of at most 125 characters. The October 2017 working paper is filed instead: [PDF](https://faculty.haas.berkeley.edu/odean/papers/day%20traders/day%20trading%20and%20learning%20110217.pdf), library 2e9ce70a8c88837c.
+- **Published abstract:** "the aggregate performance of day traders is negative; 74% of day trading volume is generated by traders with a history of losses; and 97% of day traders are likely to lose money in future day trading."
+- **Published introduction:** "each day 97% of day traders can expect to lose money from trading". The groups that predictably profit are "less than 3% of all day traders each day".
+- **Working paper:** "the aggregate performance of day traders net of fees is negative in each of the 15 years that we study" (p.4). "More that [sic] 75% of all day traders quit within two years" (p.3). Experienced losers keep going almost as often as winners: 95.3% against 96.4% day-trade again within 12 months (p.3).
+- **Caveat:** the 97% includes novices with under 10 days of experience. The working paper's figures differ slightly from the published ones (72% of volume there, 74% published), so cite the published abstract.
+
+### 5. Barber, Lee, Liu, Odean, "Just How Much Do Individual Investors Lose by Trading?", Review of Financial Studies 22(2) (2009) 609–632 (already in the library)
+
+- **Level:** a whole-market record: all investors in Taiwan, 1995–1999.
+- **Copy:** library ad59c139c90e757b, abstract p.1.
+- **Finding:** "the aggregate portfolio of individuals suffers an annual performance penalty of 3.8 percentage points. Individual investor losses are equivalent to 2.2% of Taiwan's gross domestic product".
+- **Caveat:** these are individuals' aggregate losses from all their trading, not a share of people. The period is short, 1995–99.
+
+### 6. Barber and Odean, "Trading Is Hazardous to Your Wealth: The Common Stock Investment Performance of Individual Investors", Journal of Finance 55(2) (2000) 773–806
+
+- **Level:** a single study: 66,465 households at one US discount broker, 1991–1996. It is the most cited, but one broker over one bull market.
+- **Copy read:** the published article, on Odean's Berkeley page. [PDF](https://faculty.haas.berkeley.edu/odean/papers%20current%20versions/individual_investor_performance_final.pdf), library 39e47b24fb88e76e.
+- **Finding:**
+  - "those that trade most earn an annual return of 11.4 percent, while the market returns 17.9 percent" (abstract, p.1).
+  - "households that trade frequently earn a net annualized geometric mean return of 11.4 percent, and those that trade infrequently earn 18.5 percent" (p.2, printed 774).
+  - Before costs the two groups earned about the same. The gap is trading costs.
+  - The most-trading fifth turns over more than twice a year, and its net returns "lag a value-weighted market index by 46 basis points per month" (5.5% a year; 10.3% after adjusting for its tilt to small, value, high-beta shares) (p.28, printed 800).
+  - The average household held 4.3 shares (p.6).
+- **Caveats:** commissions and spreads of the 1990s were far higher than today's. The figures are before tax. The sample is a group that chose a discount broker.
+
+### 7. SEBI (Securities and Exchange Board of India), "Analysis of Intraday trading by Individuals in Equity Cash Segment", Department of Economic and Policy Analysis, July 2024
+
+- **Level:** a regulator's count over near-complete account data. It covers the top 10 brokers, "around 86% of individuals' count in cash segment at NSE during FY23" (p.3, footnote 2), for FY19, FY22 and FY23, shares and ETFs only. It is a one-market count of profit and loss, not a peer-reviewed study. It counts what happened and does not explain it.
+- **Copy read:** [PDF](https://www.sebi.gov.in/sebi_data/attachdocs/jul-2024/1721818140715.pdf), library b630185bdb78d1aa.
+- **Finding:**
+  - "7 out of 10 individual intraday traders (71%) in equity cash segment incurred net losses in FY23" (p.3).
+  - "Proportion of loss-makers increased further to 80% for traders with very frequent trading activity", that is, over 500 intraday trades a year (p.3).
+  - "loss-makers exacerbated their trading losses by 57% due to trading costs" (p.4).
+  - Profit and loss is after brokerage, fees, stamp duty, securities transaction tax and GST (p.6).
+- **Caveats:**
+  - The measure is losing money over one financial year, not trailing the market.
+  - Only intraday trades are counted.
+  - FY23 was one year. Most of the traders were small: 56% turned over less than Rs 50,000.
+
+### 8. Chague and Giovannetti, "As pandemias de COVID-19 e de day trade no Brasil", FGV EESP, 9 September 2025
+
+- **Level:** a whole-market record: all individuals who day-traded futures in Brazil, 2017–2023, from data of the securities regulator (CVM). Authors' note, not peer-reviewed.
+- **Copy read:** [PDF](https://portal.fgv.br/sites/default/files/uploads/eesp-pesquisa-day-trade-e-pandemia.pdf), library d9ffd3e387e82c45.
+- **Finding:** "Mesmo sem considerar quaisquer custos operacionais e tributários, as pessoas físicas perderam R$ 9,9 bilhões entre o início da pandemia (11 de março de 2020) e o final de 2023 — o que corresponde a uma perda média de R$ 10,2 mil por indivíduo" (p.3). That is, R$9.9 billion lost before any costs or tax, R$10.2 thousand per person on average.
+- **Caveat:** these are futures contracts, which the note says draw most day traders because they allow high leverage (p.3), not shares. That is why it ranks below the Taiwan and India share records for a card about shares.
+- **The earlier paper the lead named,** Chague, De-Losso, Giovannetti, "Day Trading for a Living?" (SSRN 3423101, 2019/2020), is, by the leads, also about futures. It was not read: SSRN, the FGV repository (Anubis bot check) and the USP RePEc host (timed out) all failed. Its "1.1% earned more than the minimum wage" is unverified and must not be used.
+
+### 9. Counter-evidence and the diversification studies (single studies, US, one broker, 1991–96)
+
+- **Ivković, Sialm, Weisbenner, "Portfolio Concentration and the Performance of Individual Investors", JFQA 43(3) (2008) 613–655.**
+  - Publisher's abstract only ([page](https://www.cambridge.org/core/journals/journal-of-financial-and-quantitative-analysis/article/portfolio-concentration-and-the-performance-of-individual-investors/D43B963FC5F061F2615E7D2F0FCF0B62), library 4c33e843e71cffe8): "Stock investments made by households that choose to concentrate their brokerage accounts in a few stocks outperform those made by households with more diversified accounts (especially among those with large portfolios)". The authors attribute it to information on local and smaller stocks.
+  - It is a real counter-finding. It does not say concentrated holders beat an index fund, and the published abstract says nothing about risk. The card should not claim that picking always loses on average.
+- **Goetzmann and Kumar, "Equity Portfolio Diversification", Review of Finance 12(3) (2008) 433–463.**
+  - The published abstract (via RePEc, a copy, lead only) says "Under-diversification is costly to most investors, but a small subset of investors under-diversify because of superior information."
+  - Only the NBER 2001 working paper was read ([PDF](https://www.nber.org/papers/w8686.pdf), library 21733667e1a00de1). It finds "a vast majority of investors in our sample are under-diversified" (p.2) but has no cost figure. The published cost result is unverified.
+
+## Israeli evidence
+
+None found on retail performance in shares. The search covered the web in English and Hebrew, the Israel Securities Authority, the Tel Aviv Stock Exchange and the Bank of Israel.
+
+- **Shapira and Venezia (2001), Journal of Banking & Finance 25(8) 1573–1587:** clients of one Israeli broker in 1994. It is about the disposition effect (selling winners, keeping losers), not returns, and is paywalled. It is a lead, not read.
+- **The ISA's loss-rate disclosures for trading platforms (זירות סוחר):** these cover leveraged forex and CFDs, not shares, and are out of scope.
+- **News items on TASE retail activity:** these are not studies.
+
+## Left out on purpose
+
+- **SPIVA scorecards (S&P Dow Jones Indices):** about active mutual funds, not individuals. The site also refused scripts. They are a long record of the index provider's own, and worth a separate card on funds against index funds.
+- **Derivatives studies:** SEBI's F&O studies, ESMA and ISA CFD loss rates, and the CFTC retail futures report. Leveraged derivatives are not the "מניה" card.
+- **Barber, Huang, Odean, Schwarz (2022, JF) on Robinhood users:** about attention-driven buying. It is on Odean's page and was not read, so it is a lead.
+- **Meta-analyses of hedge-fund alpha and of trading volume and returns:** about other investors or other questions.
+
+## Recommendation for the card
+
+State two findings and name the level as "records of whole markets" ("מחקרים על נתוני שווקים שלמים"). Say that no meta-analysis exists on these questions, and that a review of the research by Barber and Odean (2013) agrees.
+
+1. **Hand-picking:** "In a study of more than 64,000 shares around the world from 1990 to 2020, most shares (55% in the US, 57% elsewhere) earned less over their time on the market than safe short-term US government bills, and just 2.4% of companies made all of the net gain." Source: Bessembinder, Chen, Choi, Wei, Financial Analysts Journal 2023, abstract. Level: a long record across markets. Show beside it: each share is measured over its own listed life, and the full paper was not read.
+2. **Trading often:** "On Taiwan's stock exchange, where the records of every trader from 1992 to 2006 were studied, fewer than 1 in 100 day traders could reliably beat the market after fees." Source: Barber, Lee, Liu, Odean, Journal of Financial Markets 2014, abstract. Level: one whole market over 15 years.
+   - If the card means trading often rather than day trading: "At one large US broker, 1991–1996, the fifth of households who traded most earned 11.4% a year after costs, against 17.9% for the market" (Barber and Odean, Journal of Finance 2000; a single study).
+   - A recent replication in shares: "In India in 2022/23, 71% of individuals who day-traded shares lost money after costs" (SEBI 2024; a regulator's count over brokers holding 86% of individual traders, one year).
+
+Replace the draft page's Bessembinder 2018 citation with the 2023 global paper. Its abstract was read on the publisher's page; the 2018 paper could not be read.
+
+## Not verified
+
+- The full text of Bessembinder et al. 2023 (method, survivorship, per-country figures).
+- All of Bessembinder 2018.
+- Chague, De-Losso, Giovannetti 2019 ("1.1%").
+- The published Goetzmann and Kumar cost figure.
+- The published RAPS 2020 article, read only in short quotes through a fetch tool.
+- Whether the IMFI 2024 and FMPM 2024 systematic reviews report any pooled effect on returns: neither was read.
+
+Unreachable sources are logged in `research/library/tried.jsonl` (30.11.2026).
