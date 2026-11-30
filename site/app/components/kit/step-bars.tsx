@@ -29,7 +29,8 @@ const FIGURE_ROOM = 28;
 
 export function StepBars({ bars }: { bars: readonly StepBar[] }) {
   const shown = useGlidingNumbers(bars.map((b) => Math.max(0, b.value)));
-  const top = Math.max(0, ...bars.map((b) => b.value)) || 1;
+  // the scale's top is the larger of where each bar stands and where it is going, so a tallest bar on its way down never overshoots the plot
+  const top = Math.max(0, ...bars.map((b, i) => Math.max(b.value, shown[i] ?? b.value))) || 1;
   const height = (v: number) => (Math.max(0, v) / top) * (PLOT - FIGURE_ROOM);
   const cols = { gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` };
   return (
