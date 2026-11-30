@@ -76,19 +76,25 @@ export interface KeyFact {
   body: ReactNode;
 }
 
+/** Where the box is a computer's width (56 rem, a page at 1024 px), every fact of the list side by side, up to four. */
+const FACTS_WIDE: Record<number, string> = { 1: "", 2: "@4xl:grid-cols-2", 3: "@4xl:grid-cols-3", 4: "@4xl:grid-cols-4" };
+
 /**
  * The few facts that matter most about a guide's subject (D122), each its bold first sentence and the plain ones after it, between
- * hairlines: side by side where the box has room for two of about 19 rem, one under the other where it has not.
+ * hairlines, laid out by the width of the box they are given: one under the other on a phone, two side by side from 42 rem (a tablet), and
+ * all of them, up to four, side by side from 56 rem.
  */
 export function FactList({ items, className }: { items: readonly KeyFact[]; className?: string }) {
   return (
-    <ul className={cx("grid gap-x-8 gap-y-3 grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]", className)}>
-      {items.map((f) => (
-        <li key={f.id} className="min-w-0 border-t border-border pt-3 text-muted-foreground">
-          <span className="block font-semibold text-foreground">{f.lead}</span> {f.body}
-        </li>
-      ))}
-    </ul>
+    <div className={cx("@container", className)}>
+      <ul className={cx("grid grid-cols-1 gap-x-8 gap-y-3", items.length > 1 && "@2xl:grid-cols-2", FACTS_WIDE[Math.min(items.length, 4)])}>
+        {items.map((f) => (
+          <li key={f.id} className="min-w-0 border-t border-border pt-3 text-muted-foreground">
+            <span className="block font-semibold text-foreground">{f.lead}</span> {f.body}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
