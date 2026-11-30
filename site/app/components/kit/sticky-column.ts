@@ -85,25 +85,69 @@ function holdChart(el: HTMLElement) {
   el.style.top = `${spare >= 0 ? under + Math.min(ROOM, spare / 2) : window.innerHeight - tall - ROOM}px`;
 }
 
+/** How far `target` must move down (positive) or up (negative) to be whole between the header and the window's foot, with ROOM at each. */
+function outOfRoom(target: Element): number {
+  const r = target.getBoundingClientRect();
+  const top = headerHeight() + ROOM;
+  const foot = window.innerHeight - ROOM;
+  return r.top < top ? top - r.top : r.bottom > foot ? foot - r.bottom : 0;
+}
+
+/**
+ * Holds `el` (a held chart) so `target`, the element in it that has the keyboard's focus, shows: as `holdChart` where it shows so, otherwise
+ * moved by as much as it is out of view. Its column's ends can stop it short (`useStickyChart` scrolls the page the rest).
+ */
+function holdChartShowing(el: HTMLElement, target: Element) {
+  holdChart(el);
+  const by = outOfRoom(target);
+  if (by) el.style.top = `${el.getBoundingClientRect().top + by}px`;
+}
+
 /**
  * Keeps `chart` (a `sticky` element on a page, beside a longer column) in view while `on`, without ever scrolling inside it: a chart takes
  * the pointer's drags and the wheel itself, and a chart cut by its own scroll box hides part of what it shows. Where it fits under the
  * site's header it sticks there, whole. Where it is taller than that room it sticks by its foot: it scrolls with the page until its foot is
  * in view, then stays, so every part of it has passed through view by the time it holds, and its top comes back with the column's top.
+ * While the keyboard's focus is in it, it is held so the focused element shows, never above the window or under the header: a chart held by
+ * its foot has its title's buttons and its controls up there.
  */
 export function useStickyChart(chart: RefObject<HTMLElement | null>, on: boolean) {
   useEffect(() => {
     const el = chart.current;
     if (!on || !el) return;
     const header = document.querySelector("[data-site-header]");
-    const place = () => holdChart(el);
+    // the element in the chart that has the keyboard's focus, or null (a press of the mouse focuses what it pressed, already in view)
+    let focused: Element | null = null;
+    const place = () => (focused ? holdChartShowing(el, focused) : holdChart(el));
+    const focusIn = (e: FocusEvent) => {
+      const target = e.target as Element;
+      focused = target.matches(":focus-visible") ? target : null;
+      place();
+      if (!focused) return;
+      // where the chart's column stopped it short, the page scrolls the rest, here only: never while the reader scrolls away
+      const rest = outOfRoom(focused);
+      if (rest) window.scrollBy({ top: -rest, behavior: "instant" });
+      // the browser's own scroll to a focused element counts from where a sticky element would be unheld, the column's top, and glides
+      // the page up there though the element already shows: the page is put back where it now stands, so the reader keeps the place
+      const stay = window.scrollY;
+      requestAnimationFrame(() => window.scrollTo({ top: stay, behavior: "instant" }));
+    };
+    const focusOut = (e: FocusEvent) => {
+      if (e.relatedTarget instanceof Node && el.contains(e.relatedTarget)) return;
+      focused = null;
+      place();
+    };
     place();
     window.addEventListener("resize", place);
+    el.addEventListener("focusin", focusIn);
+    el.addEventListener("focusout", focusOut);
     const grows = new ResizeObserver(place);
     grows.observe(el);
     if (header) grows.observe(header);
     return () => {
       window.removeEventListener("resize", place);
+      el.removeEventListener("focusin", focusIn);
+      el.removeEventListener("focusout", focusOut);
       grows.disconnect();
       el.style.top = "";
     };
