@@ -481,7 +481,7 @@ export const QUALIFIER_STANDING: readonly { match: RegExp; standing: SourceStand
   { match: /^\(the [^();]*'s view\b/, standing: "does-not-answer" },
   { match: /\btranslation\b/, standing: "translation" },
   // the level of a study's evidence (guidelines/research.md, "Name the level of the research"): a study is what its kind says
-  { match: /^\((?:a long record|single stud(?:y|ies)|a meta-analysis|a systematic review|an umbrella review)\b/, standing: "none" },
+  { match: /^\((?:a long record|single stud(?:y|ies)|a narrative review|a meta-analysis|a systematic review|an umbrella review)\b/, standing: "none" },
   // the gazette is the binding text, whatever the parenthetical adds about a consolidated copy read beside it
   { match: /^\(gazette\b/, standing: "none" },
   { match: /consolidated copy|unofficial consolidation/, standing: "consolidated-not-binding" },

@@ -1,0 +1,58 @@
+{
+  "id": "SHR-08",
+  "title": "Votes at the general meeting: one vote per share unless the articles set other voting rights, and decisions by a count of votes",
+  "title_he": "הצבעה באסיפה הכללית: קול אחד לכל מניה, אלא אם התקנון קובע זכויות הצבעה אחרות",
+  "text_he": "לפי חוק החברות, חברה רשאית לקבוע בתקנון זכויות הצבעה שונות לסוגים שונים של מניות. אם לא קבעה, לכל מניה יש קול אחד. החלטה באסיפה הכללית מתקבלת לפי מניין הקולות, כלומר לפי זכויות ההצבעה של המניות שמכוחן מצביעים. יש החלטות שהחוק דורש להן רוב מיוחד.",
+  "strength": "primary",
+  "dimensions": [
+    "regulator"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=17",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.17, s.82(ג)",
+      "locator_he": "עמוד 17, סעיף 82(ג)",
+      "page": 17,
+      "quote": "לא קבעה החברה בתקנונה זכויות הצבעה שונות, יהיה לכל מניה קול אחד",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=17",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.17, s.84",
+      "locator_he": "עמוד 17, סעיף 84",
+      "page": 17,
+      "quote": "החלטה באסיפה הכללית תתקבל בהצבעה במנין קולות",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=2",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1",
+      "locator_he": "עמוד 2, סעיף 1",
+      "page": 2,
+      "quote": "בהתאם לזכויות ההצבעה הקבועות למניות שמכוחן",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SHR-12",
+  "title": "Voting without attending: by proxy or a voting paper, and for a holder through a TASE member, through the Securities Authority's electronic voting system",
+  "title_he": "הצבעה בלי להגיע לאסיפה: באמצעות שלוח, בכתב הצבעה או במערכת ההצבעה האלקטרונית",
+  "text_he": "בעל מניה בחברה ציבורית רשאי להצביע בעצמו, באמצעות שלוח או בכתב הצבעה. מי שהמניה רשומה לזכותו אצל חבר בורסה רשאי להצביע באסיפה גם בכתב הצבעה שמועבר לחברה במערכת ההצבעה האלקטרונית לפי חוק ניירות ערך. אם בעל מניה הצביע ביותר מדרך אחת, נספרת ההצבעה המאוחרת.",
+  "strength": "primary",
+  "dimensions": [
+    "regulator"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=17",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.17, s.83(א)",
+      "locator_he": "עמוד 17, סעיף 83(א)",
+      "page": 17,
+      "quote": "בעל מניה בחברה ציבורית רשאי להצביע בעצמו או באמצעות שלוח",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/19/law/19_lsr_301594.pdf#page=6",
+      "title": "חוק ניירות ערך (תיקון מס' 53), התשע\"ד-2013, ספר החוקים 2410",
+      "title_he": "חוק ניירות ערך (תיקון מס' 53), התשע\"ד-2013, ספר החוקים 2410",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.6 (gazette p.29), s.9(1), (2)",
+      "locator_he": "עמוד הקובץ 6 (עמוד ספר החוקים 29), סעיף 9(1), (2)",
+      "page": 6,
+      "quote": "רשאי להצביע באסיפה כללית ובאסיפת סוג באמצעות כתב הצבעה",
+      "checked": "2026-11-30",
+      "qualifier": "(gazette, as enacted)"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "SHR OQ8"
+    }
+  ]
+}

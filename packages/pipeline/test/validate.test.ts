@@ -581,7 +581,10 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // 2026-11-29 two more from the study fund guide's research records: the published version of Jordà et al.'s figures (ETF OQ51)
     // and the Dimson, Marsh and Staunton yearbook by market, Israel included (ETF OQ52) (MKT-02, MKT-03)
     // 2026-11-29 one more from the investment provident fund guide: which payment methods apply to a self-paying member (KGL OQ16, KGL-07)
-    expect(items.length).toBe(469);
+    // 2026-11-30 the share guide's rules: SHR OQ1 answered and deleted (SHR-01, the Companies Law's amending acts read), six more on
+    // single shares (SHR OQ2 to SHR OQ5, SHR OQ7, SHR OQ8; SHR OQ6 was opened and answered the same day, SHR-13) and three on the research
+    // on single stocks and prices (ETF OQ53 to ETF OQ55; MKT-04 to MKT-06)
+    expect(items.length).toBe(477);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);

@@ -1,0 +1,58 @@
+{
+  "id": "SHR-10",
+  "title": "The company is a legal person of its own; the board sets its policy and the general manager runs it",
+  "title_he": "החברה היא אישיות משפטית נפרדת; הדירקטוריון קובע את המדיניות והמנהל הכללי מנהל",
+  "text_he": "לפי חוק החברות, חברה היא אישיות משפטית שכשירה לכל זכות, חובה ופעולה. הדירקטוריון מתווה את המדיניות של החברה ומפקח על המנהל הכללי. המנהל הכללי אחראי לניהול השוטף, במסגרת המדיניות של הדירקטוריון.",
+  "strength": "primary",
+  "dimensions": [
+    "regulator"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=5",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.5, s.4",
+      "locator_he": "עמוד 5, סעיף 4",
+      "page": 5,
+      "quote": "חברה היא אישיות משפטית כשרה לכל זכות, חובה ופעולה",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=19",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.19, s.92(א)",
+      "locator_he": "עמוד 19, סעיף 92(א)",
+      "page": 19,
+      "quote": "הדירקטוריון יתווה את מדיניות החברה ויפקח על ביצוע תפקידי המנהל",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=24",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.24, ss.120, 121(א)",
+      "locator_he": "עמוד 24, סעיפים 120, 121(א)",
+      "page": 24,
+      "quote": "המנהל הכללי אחראי לניהול השוטף של עניני החברה",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    }
+  ]
+}

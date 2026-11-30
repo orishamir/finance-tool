@@ -1,0 +1,44 @@
+{
+  "id": "SHR-09",
+  "title": "How a dividend is split among the shares: by the rights attached to each share, and by par value where par values differ",
+  "title_he": "איך דיבידנד מתחלק בין המניות: לפי הזכויות של כל מניה",
+  "text_he": "לפי חוק החברות, בעל מניה מקבל דיבידנד רק אם החברה החליטה לחלק אותו, ולפי הזכויות שצמודות לכל מניה. כשיש לחברה מניות עם ערכים נקובים שונים, הדיבידנד מתחלק באופן יחסי לערך הנקוב של כל מניה, אלא אם התקנון קובע אחרת. מניה מסוג אחר, למשל מניה בכורה, מקבלת לפי הזכויות שלה.",
+  "strength": "primary",
+  "dimensions": [
+    "distribution-policy"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=53",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.53, s.306(א), (ב)",
+      "locator_he": "עמוד 53, סעיף 306(א), (ב)",
+      "page": 53,
+      "quote": "יחולקו דיבידנד או מניות הטבה באופן יחסי לערך הנקוב של כל מניה",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=36",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.36, s.190",
+      "locator_he": "עמוד 36, סעיף 190",
+      "page": 36,
+      "quote": "בהתאם לזכויות הצמודות לכל מניה",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    }
+  ]
+}

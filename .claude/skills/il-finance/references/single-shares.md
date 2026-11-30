@@ -2,7 +2,7 @@
 
 Checked: 2026-11-30 · Owner: domain-specialist
 Serves: product.md 3.1 (the guide explains every kind of holding before any goal feature, D68), the coverage table's "Single shares" row, cell "what it is", and the beginner share guide (D122).
-Scope: in: what a share in a company listed on TASE is in law, and what holding one gives: who counts as its holder, the vote, the dividend and the limit of a holder's liability; how a company offers shares to the public; how TASE trading sets a share's price; how TASE defines a company's market value; a listed company's duty to report; the base price on the day a share trades without a distribution. Out, and where: tax on gains and dividends (`tax-securities-israeli.md` TXS-01, TXS-16 to TXS-21; foreign shares `tax-securities-foreign.md` TXF-01, TXF-08); costs of buying, holding and selling (`brokerage-account.md` BRK-15, BRK-16, BRK-24, BRK-33); trading days and hours, and settlement (`brokerage-account.md` BRK-29, BRK-89); custody, and the order of payment if the company fails (`regulators-and-protection.md` REG-33); moving, which follows the securities account (`switching-and-transfers.md`); how single shares' outcomes spread and what holding many does (`etfs-and-index-funds.md` MKT-04, MKT-05).
+Scope: in: what a share in a company listed on TASE is in law, and what holding one gives: who counts as its holder, the vote, the dividend and the limit of a holder's liability; how votes and dividends follow the shares held; who runs the company; how a company offers shares to the public; how TASE trading sets a share's price; how TASE defines a company's market value; a listed company's duty to report; the base price on the day a share trades without a distribution. Out, and where: tax on gains and dividends (`tax-securities-israeli.md` TXS-01, TXS-16 to TXS-21; foreign shares `tax-securities-foreign.md` TXF-01, TXF-08); costs of buying, holding and selling (`brokerage-account.md` BRK-15, BRK-16, BRK-24, BRK-33); trading days and hours, and settlement (`brokerage-account.md` BRK-29, BRK-89); custody, and the order of payment if the company fails (`regulators-and-protection.md` REG-33); moving, which follows the securities account (`switching-and-transfers.md`); how single shares' outcomes spread and what holding many does (`etfs-and-index-funds.md` MKT-04, MKT-05).
 
 ## Summary
 
@@ -11,6 +11,7 @@ Scope: in: what a share in a company listed on TASE is in law, and what holding 
 - Offering shares to the public needs a prospectus the Securities Authority permitted (SHR-02).
 - On TASE a share's price is set by the orders of buyers and sellers: an opening auction, continuous trading at the price of the order waiting in the book, a closing auction, and a closing price that becomes the next day's base price (SHR-03).
 - TASE defines a company's market value as the number of its listed shares times their closing price (SHR-04).
+- One vote per share unless the articles set other voting rights (SHR-08); a dividend follows the rights attached to each share (SHR-09); the company is a legal person of its own, its board sets policy and its general manager runs it (SHR-10); the general meeting decides on the articles, mergers and by default the directors (SHR-11), and a holder can vote without attending (SHR-12); a solvent company can wind itself up and split what is left by the holders' rights (SHR-13).
 - How far a holder answers for the company's debts is set in its articles, limited or not (SHR-05). A company that offered securities to the public reports to the Securities Authority, and a listed one to TASE too (SHR-06).
 
 ## Rules
@@ -87,6 +88,60 @@ Scope: in: what a share in a company listed on TASE is in law, and what holding 
 - Dimensions: `distribution-policy`
 - Likely to change: yes, the annex and the guidelines are amended by the board.
 
+### SHR-08 Votes at the general meeting: one vote per share unless the articles set other voting rights, and decisions by a count of votes
+- Rule: "חברה רשאית לקבוע בתקנונה זכויות הצבעה שונות לסוגים שונים של מניות" (Companies Law s.82(א)), and "לא קבעה החברה בתקנונה זכויות הצבעה שונות, יהיה לכל מניה קול אחד" (s.82(ג)). A decision at the general meeting is taken "בהצבעה במנין קולות" (s.84), which the law defines as the count of the voters' votes "בהתאם לזכויות הצבעה הקבועות למניות שמכוחן מצביעים בעלי המניות המשתתפים באסיפה" (s.1). So by law a holder's weight in a vote follows the shares held: one vote a share by default, other rights only where the articles set them for a class (s.82(א)), and s.188's "כפוף להוראות התקנון" (SHR-01) refers to those rights.
+- Conditions / exceptions: s.84 gives a private company alone the choice of another rule of decision in its articles ("חברה פרטית רשאית לקבוע בתקנונה כלל הכרעה שונה"). Some decisions need special majorities that count only the votes of holders who are not controlling holders or have no personal interest (for example s.121(ג)); not recorded here. How a holder of a public company votes (in person, by proxy or by a voting paper) is s.83, amended in 2013 and not read. Read as enacted; no amendment to ss.82 or 84 was found in the acts the Knesset's database lists (SHR-01's search), and the Wikisource lead marks none.
+- Figures: none.
+- Source: [חוק החברות, התשנ"ט-1999, as enacted (Knesset)](https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=17), p.17, s.82(ג) "לא קבעה החברה בתקנונה זכויות הצבעה שונות, יהיה לכל מניה קול אחד"; p.17, s.84 "החלטה באסיפה הכללית תתקבל בהצבעה במנין קולות"; p.2, s.1, the definition of the count of votes "בהתאם לזכויות ההצבעה הקבועות למניות שמכוחן" · checked 2026-11-30 · primary (the law as enacted)
+- Scope: general
+- Dimensions: `regulator`
+- Likely to change: no
+
+### SHR-09 How a dividend is split among the shares: by the rights attached to each share, and by par value where par values differ
+- Rule: "לבעל מניה הזכות לקבל דיבידנד או מניות הטבה, אם החליטה על כך החברה" (Companies Law s.306(א)); each holder receives it "בהתאם לזכויות הצמודות לכל מניה" (s.190, SHR-01); and "היו בהון החברה מניות שלהן ערכים נקובים שונים, יחולקו דיבידנד או מניות הטבה באופן יחסי לערך הנקוב של כל מניה, אלא אם כן נקבע אחרת בתקנון" (s.306(ב)).
+- Conditions / exceptions: For ordinary shares of one class with the same rights, the law says no more than s.190's words: that each such share receives the same amount, so a holder of 1% of them receives 1% of what is paid on them, is read from s.190 and s.306 and not said in words (derived). Shares of a class with other rights (a preferred share) are paid as their rights say. Shares without par value are not covered by s.306(ב) (s.33(ג) applies the law's capital rules to them; not read for dividends). Read as enacted; no amendment to ss.190 or 306 was found (SHR-01's search).
+- Figures: none.
+- Source: [חוק החברות, התשנ"ט-1999, as enacted (Knesset)](https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=53), p.53, s.306(א), (ב) "יחולקו דיבידנד או מניות הטבה באופן יחסי לערך הנקוב של כל מניה"; p.36, s.190 "בהתאם לזכויות הצמודות לכל מניה" · checked 2026-11-30 · primary (the law as enacted)
+- Scope: general
+- Dimensions: `distribution-policy`
+- Likely to change: no
+
+### SHR-10 The company is a legal person of its own; the board sets its policy and the general manager runs it
+- Rule: "חברה היא אישיות משפטית כשרה לכל זכות, חובה ופעולה המתיישבת עם אופיה וטבעה כגוף מואגד" (Companies Law s.4). "הדירקטוריון יתווה את מדיניות החברה ויפקח על ביצוע תפקידי המנהל הכללי ופעולותיו" (s.92(א)); "המנהל הכללי אחראי לניהול השוטף של עניני החברה במסגרת המדיניות שקבע הדירקטוריון וכפוף להנחיותיו" (s.120); and the general manager holds every power of management and execution that the law or the articles do not give another organ of the company (s.121(א)).
+- Conditions / exceptions: That a shareholder therefore neither runs the company nor owns its assets is read from these sections, not said in them in words (derived): the company itself holds rights (s.4), and a shareholder's say is the vote at the general meeting (SHR-08), which elects the directors under the articles (not read here). In insolvency the estate is the company's assets (REG-33, s.216). Read as enacted; s.92(א) was amended in its paragraphs (3) and (12) and s.121 in its subsections (ג) to (ה) (Amendments 3, 17, 20, 27, read in the gazette text layer), not in the words quoted; s.4 and s.120 show no amendment in the acts searched or in the Wikisource lead.
+- Figures: none.
+- Source: [חוק החברות, התשנ"ט-1999, as enacted (Knesset)](https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=5), p.5, s.4 "חברה היא אישיות משפטית כשרה לכל זכות, חובה ופעולה"; p.19, s.92(א) "הדירקטוריון יתווה את מדיניות החברה ויפקח על ביצוע תפקידי המנהל"; p.24, ss.120, 121(א) "המנהל הכללי אחראי לניהול השוטף של עניני החברה" · checked 2026-11-30 · primary (the law as enacted)
+- Scope: general
+- Dimensions: `regulator`
+- Likely to change: no
+
+### SHR-11 What the general meeting decides, and by what majority: articles, directors, mergers, by an ordinary majority unless the law or articles set another
+- Rule: "החלטות החברה בענינים האלה יתקבלו באסיפה הכללית" (Companies Law s.57), among them changes to the articles (s.57(1), s.20), the appointment of the auditor (s.57(3)), external directors (s.57(4)), transactions that need its approval (s.57(5)), changes to the registered capital (s.57(6)) and a merger (s.57(7), s.320(א), "מיזוג טעון אישורה של האסיפה הכללית בכל אחת מן החברות המתמזגות"); a company may not contract out of s.57 (s.58(א)). "האסיפה הכללית השנתית תמנה את הדירקטורים, אלא אם כן נקבע אחרת בתקנון" (s.59). "החלטות האסיפה הכללית יתקבלו ברוב רגיל, אלא אם כן נקבע רוב אחר בחוק או בתקנון" (s.85); the articles change "בהחלטה שהתקבלה ברוב רגיל באסיפה" unless the articles require another majority (s.20(א)); votes are counted by the shares' voting rights (SHR-08).
+- Conditions / exceptions: The Companies Law sections read do not define "רוב רגיל"; that it is a majority of the votes of those who voted is read from s.84's count of votes (SHR-08) and not said in words (open question 7). Read as enacted; s.57 was amended by the Insolvency Law in 2018 (a paragraph (8) on winding-up added after (7), gazette text layer, SHR-13), and s.320 in 2005 and 2011 (the Wikisource lead shows exceptions in which a merger needs no approval, s.320(א1), not read in the gazette). Special majorities apply to some decisions (SHR-08). Directors' appointment by the annual meeting is the default: the articles may set another way (s.59).
+- Figures: none.
+- Source: [חוק החברות, התשנ"ט-1999, as enacted (Knesset)](https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=13), p.13, ss.57, 58 "החלטות החברה בענינים האלה יתקבלו באסיפה הכללית"; p.14, s.59 "האסיפה הכללית השנתית תמנה את הדירקטורים"; p.17, s.85 "החלטות האסיפה הכללית יתקבלו ברוב רגיל"; p.7, s.20(א) "חברה רשאית לשנות את תקנונה בהחלטה שהתקבלה ברוב רגיל באסיפה"; p.55, s.320(א) "מיזוג טעון אישורה של האסיפה הכללית בכל אחת מן החברות המתמזגות" · checked 2026-11-30 · primary (the law as enacted)
+- Scope: general
+- Dimensions: `regulator`
+- Likely to change: no
+
+### SHR-12 Voting without attending: by proxy or a voting paper, and for a holder through a TASE member, through the Securities Authority's electronic voting system
+- Rule: A shareholder in a public company may vote in person, by proxy or by a voting paper (Companies Law s.83(א), "בעל מניה בחברה ציבורית רשאי להצביע בעצמו או באמצעות שלוח וכן בכתב הצבעה"). Since Securities Law Amendment 53 (2013), s.87(ה) of the Companies Law lets a holder of a public company's share "כאמור בסעיף 177(1)", that is, one whose share is recorded at a TASE member (SHR-01), vote at a general meeting "באמצעות כתב הצבעה שיועבר לחברה במערכת ההצבעה האלקטרונית לפי סימן ב' לפרק ז'2 לחוק ניירות ערך", also on any other matter on the meeting's agenda. Where a holder votes more than one way, the later vote counts, and a vote in person or by proxy counts as later than a voting paper (s.83(ד), added by the same amendment).
+- Conditions / exceptions: The amendment's commencement is tied to regulations under the Securities Law (s.10 of the amending act, not read), and chapter ז'2 of the Securities Law, which sets up the electronic system, was not read; so how a holder reaches the system, and whether through the bank or broker, is open (open question 8). The topics on which a voting paper may be used without the electronic system are listed in s.87(א) (not read in the gazette).
+- Figures: none.
+- Source: [חוק החברות, התשנ"ט-1999, as enacted (Knesset)](https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=17), p.17, s.83(א) "בעל מניה בחברה ציבורית רשאי להצביע בעצמו או באמצעות שלוח" · checked 2026-11-30 · primary (the law as enacted). [חוק ניירות ערך (תיקון מס' 53), התשע"ד-2013, ספר החוקים 2410](https://fs.knesset.gov.il/19/law/19_lsr_301594.pdf#page=6), file p.6 (gazette p.29), s.9(1), (2) "רשאי להצביע באסיפה כללית ובאסיפת סוג באמצעות כתב הצבעה" · checked 2026-11-30 · primary (gazette, as enacted)
+- Scope: general
+- Dimensions: `regulator`
+- Likely to change: no
+
+### SHR-13 A solvent company may wind itself up by choice; after its debts and costs are paid, what is left is split among the shareholders by their rights
+- Rule: Part 8א of the Companies Law, added by the Insolvency Law (s.360, ספר החוקים 2708, 15.3.2018): "חברה רשאית לקבל החלטה מיוחדת על פירוקה מרצון" if its directors gave a declaration of solvency (s.342כד), in which all or most of them declare that the company can pay its debts in full within 12 months of the start of the winding-up (s.342כה). A special resolution is one passed at the general meeting by three quarters of the votes of the shareholders taking part, with 21 days' notice and the other conditions s.342ב lists. The trustee pays the winding-up costs and the creditors' approved debts (s.342טז), and "נכסים שנותרו לאחר תשלום הוצאות הליכי הפירוק וחובות החברה לנושים ... יחולקו בין בעלי המניות בחברה בהתאם לזכויותיהם בחברה" (s.342יז), which s.342לד applies to a voluntary winding-up.
+- Conditions / exceptions: A company that cannot pay its debts goes through the Insolvency Law, where what is left goes "לחברי התאגיד" (REG-33). "בהתאם לזכויותיהם בחברה" is the shareholders' rights, so for ordinary shares of one class each share's part is equal and a holder of 1% receives 1% of what is left; that is read from s.342יז with SHR-09 and not said in words (derived). Read in the gazette as enacted in 2018; later amendments of part 8א by the Insolvency Law's own amendments (2019, 2020, 2021) were not read for these sections.
+- Figures: 12 months (the solvency declaration); three quarters of the votes, 21 days' notice (a special resolution); fixed in law.
+- Source: [חוק חדלות פירעון ושיקום כלכלי, התשע"ח-2018 (ספר החוקים 2708, 15.3.2018)](https://fs.knesset.gov.il/20/law/20_lsr_491934.pdf#page=103), file p.103 (gazette p.399), ss.342כד, 342כה "חברה רשאית לקבל החלטה מיוחדת על פירוקה מרצון"; file p.102 (gazette p.398), ss.342טז, 342יז "יחולקו בין בעלי המניות בחברה בהתאם לזכויותיהם בחברה"; file p.105 (gazette p.401), s.342לד; file p.99 (gazette p.395), s.342ב, the definition of a special resolution · checked 2026-11-30 · primary (gazette, as enacted)
+- Scope: general
+- Dimensions: `protection`
+- Likely to change: no
+
 ## Terms
 
 | Hebrew | English | Meaning | Where it appears | Source |
@@ -103,10 +158,8 @@ Scope: in: what a share in a company listed on TASE is in law, and what holding 
 | מסחר רציף | continuous trading | Trades as orders meet, at the price of the order in the book | trading screens | TASE trading guidelines ch. ה' s.1ג |
 | שער הנעילה | closing price | The day's determining price, from the closing auction or an average | trading screens, statements | TASE trading guidelines ch. ג' s.3א |
 | שער בסיס | base price | The price trading starts from: the previous determining price | trading screens | TASE trading guidelines ch. ג' s.1 |
-| שווי שוק | market value | Listed shares of a class times their closing price | TASE data, indices | TASE index guidelines, definitions |
 | בערבון מוגבל, בע"מ | limited (Ltd.) | A company whose shareholders' liability is limited | company names | Companies Law s.26 |
 | דו"ח תקופתי, דו"ח מיידי | periodic report, immediate report | A reporting company's reports to the Securities Authority and TASE | Maya, company notices | Securities Law s.36 |
-| יום האקס | ex day | The day a share first trades without a distribution | trading screens | TASE trading guidelines ch. א' s.7, ch. ג' s.1 |
 
 ## Institutions
 
@@ -118,6 +171,8 @@ None: the rules are general. Listed companies are TASE's to list; no company was
 3. **Whether every company listed on TASE has limited liability** (SHR-05). TASE's listing rules (part two of its rules) and the Companies Law's provisions on public companies were not read for it. Would settle it: TASE's rules part two, or a provision requiring a public company to be limited. Opened 2026-11-30.
 4. **What a periodic and an immediate report hold and when each is due** (SHR-06). The Securities Regulations (Periodic and Immediate Reports), 1970, were not read. Would settle it: the regulations in their gazette text or the Authority's consolidated copy. Opened 2026-11-30.
 5. **How the base price moves on a dividend's ex day** (SHR-07). TASE's guidelines send it to an annex on base prices ("נספח שערי בסיס להנחיות"), whose address was not found: TASE's rules page answers scripts with a bot check, and the old address on info.tase.co.il no longer resolves (2026-11-30). Would settle it: the annex, opened from TASE's rules page in a browser. Opened 2026-11-30.
+7. **What "רוב רגיל" means** (SHR-11). The Companies Law sections read use it (ss.20, 85) without defining it. Would settle it: a definition in the Companies Law as amended, or the Interpretation Law, 1981. Opened 2026-11-30.
+8. **How a holder whose share is at a bank or broker reaches the electronic voting system** (SHR-12). Chapter ז'2 of the Securities Law and the regulations under it, which set up the system and its commencement, were not read. Would settle it: the Securities Law in the Securities Authority's consolidated copy (chapter ז'2) and the regulations. Opened 2026-11-30.
 
 ## Left out and why
 

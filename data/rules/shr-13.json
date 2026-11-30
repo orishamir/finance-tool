@@ -1,0 +1,100 @@
+{
+  "id": "SHR-13",
+  "title": "A solvent company may wind itself up by choice; after its debts and costs are paid, what is left is split among the shareholders by their rights",
+  "title_he": "חברה שיכולה לשלם את חובותיה רשאית להתפרק מרצון, ומה שנשאר מתחלק בין בעלי המניות",
+  "text_he": "חברה רשאית להחליט בהחלטה מיוחדת של האסיפה הכללית על פירוקה מרצון, אם הדירקטורים הצהירו שהיא יכולה לשלם את כל חובותיה בתוך {SHR-13:solvency_months} חודשים. בפירוק משלמים קודם את הוצאות הפירוק ואת החובות לנושים. הנכסים שנשארו מתחלקים בין בעלי המניות לפי הזכויות שלהם בחברה.",
+  "strength": "primary",
+  "dimensions": [
+    "protection"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "figure_names_he": {
+    "solvency_months": "התקופה שבה החברה צריכה להיות מסוגלת לשלם את חובותיה, לפי תצהיר כושר הפירעון"
+  },
+  "figures": {
+    "solvency_months": {
+      "value": 12,
+      "unit": "months",
+      "source": {
+        "url": "https://fs.knesset.gov.il/20/law/20_lsr_491934.pdf#page=103",
+        "title": "חוק חדלות פירעון ושיקום כלכלי, התשע\"ח-2018 (ספר החוקים 2708, 15.3.2018)",
+        "publisher": "The Knesset",
+        "strength": "primary",
+        "locator": "file p.103 (gazette p.399), s.342כה",
+        "page": 103
+      },
+      "checked": "2026-11-30",
+      "effective_from": "2018-03-15",
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in law",
+      "rule_ids": [
+        "SHR-13"
+      ],
+      "state": "sourced",
+      "notes": "The months within which the directors declare the company can pay its debts in full (Companies Law s.342כה, added by the Insolvency Law s.360)."
+    }
+  },
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://fs.knesset.gov.il/20/law/20_lsr_491934.pdf#page=103",
+      "title": "חוק חדלות פירעון ושיקום כלכלי, התשע\"ח-2018 (ספר החוקים 2708, 15.3.2018)",
+      "title_he": "חוק חדלות פירעון ושיקום כלכלי, התשע\"ח-2018 (ספר החוקים 2708, 15.3.2018)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.103 (gazette p.399), ss.342כד, 342כה",
+      "locator_he": "עמוד הקובץ 103 (עמוד ספר החוקים 399), סעיפים 342כד, 342כה",
+      "page": 103,
+      "quote": "חברה רשאית לקבל החלטה מיוחדת על פירוקה מרצון",
+      "checked": "2026-11-30",
+      "qualifier": "(gazette, as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/20/law/20_lsr_491934.pdf#page=102",
+      "title": "חוק חדלות פירעון ושיקום כלכלי, התשע\"ח-2018 (ספר החוקים 2708, 15.3.2018)",
+      "title_he": "חוק חדלות פירעון ושיקום כלכלי, התשע\"ח-2018 (ספר החוקים 2708, 15.3.2018)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.102 (gazette p.398), ss.342טז, 342יז",
+      "locator_he": "עמוד הקובץ 102 (עמוד ספר החוקים 398), סעיפים 342טז, 342יז",
+      "page": 102,
+      "quote": "יחולקו בין בעלי המניות בחברה בהתאם לזכויותיהם בחברה",
+      "checked": "2026-11-30",
+      "qualifier": "(gazette, as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/20/law/20_lsr_491934.pdf#page=105",
+      "title": "חוק חדלות פירעון ושיקום כלכלי, התשע\"ח-2018 (ספר החוקים 2708, 15.3.2018)",
+      "title_he": "חוק חדלות פירעון ושיקום כלכלי, התשע\"ח-2018 (ספר החוקים 2708, 15.3.2018)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.105 (gazette p.401), s.342לד",
+      "locator_he": "עמוד הקובץ 105 (עמוד ספר החוקים 401), סעיף 342לד",
+      "page": 105,
+      "checked": "2026-11-30",
+      "qualifier": "(gazette, as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/20/law/20_lsr_491934.pdf#page=99",
+      "title": "חוק חדלות פירעון ושיקום כלכלי, התשע\"ח-2018 (ספר החוקים 2708, 15.3.2018)",
+      "title_he": "חוק חדלות פירעון ושיקום כלכלי, התשע\"ח-2018 (ספר החוקים 2708, 15.3.2018)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.99 (gazette p.395), s.342ב, the definition of a",
+      "page": 99,
+      "checked": "2026-11-30",
+      "qualifier": "(gazette, as enacted)"
+    }
+  ]
+}
