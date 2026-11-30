@@ -288,7 +288,9 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   // the stairs start from the person's own pick; with none they open on the middle account and the middle exchange-traded fund
   const picks = addressPick !== null;
   // what a fund's panel prices its preview on: the page's data, plan and view, and the pair in the receipt its row is measured against
-  const world = useMemo(() => (index && view && !held ? { wb, bundle, index, plan, view, customs, pick: pick ? { house: pick.house, fund: pick.fund } : null, chosen: picks } : null), [wb, bundle, index, plan, view, customs, held, pick?.house, pick?.fund, picks]);
+  const pickHouse = pick?.house ?? null;
+  const pickFund = pick?.fund ?? null;
+  const world = useMemo(() => (index && view && !held ? { wb, bundle, index, plan, view, customs, pick: pickHouse && pickFund ? { house: pickHouse, fund: pickFund } : null, chosen: picks } : null), [wb, bundle, index, plan, view, customs, held, pickHouse, pickFund, picks]);
   // a tap that changed the other half too: the row tapped says so, with the way back, until the next pick
   const [moved, setMoved] = useState<Moved | null>(null);
   // a pick replaces the address in place: the back button leaves the page rather than stepping through every pick, and the page keeps its scroll
