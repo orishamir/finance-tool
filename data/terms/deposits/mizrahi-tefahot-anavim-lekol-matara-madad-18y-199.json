@@ -74,7 +74,7 @@
       "TXI-05"
     ],
     "state": "sourced",
-    "notes": "Read as fully linked to the consumer price index on the table's linkage column 'מדד מחירים לצרכן' and the terms document's 'מגזר הצמדה: צמוד למדד המחירים לצרכן'; whether the linkage is full, which the bucket needs (TXI-04: a deposit counts as linked only when fully linked to the index), rests on that wording. Fully linked: the linkage differentials are exempt (TXI-05) and the interest above the linkage is taxed at up to 25% (TXI-02), at a lower bracket from age 60 (TXI-19). Copied from the rule base (sources read there 2026-10-25), not re-read today. The engine reads no tax_bucket today."
+    "notes": "Read as fully linked to the consumer price index on the table's linkage column 'מדד מחירים לצרכן' and the terms document's 'מגזר הצמדה: צמוד למדד המחירים לצרכן'; whether the linkage is full, which the bucket needs (TXI-04: a deposit counts as linked only when fully linked to the index), rests on that wording. Fully linked: the linkage differentials are exempt (TXI-05) and the interest above the linkage is taxed at up to 25% (TXI-02), at a lower bracket from age 60 (TXI-19). The engine reads no tax_bucket today."
   },
   "amount_range": {
     "min": {

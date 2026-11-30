@@ -1211,7 +1211,7 @@
       "tax_year": null,
       "update_rule": "provider-set",
       "state": "sourced",
-      "notes": "Row 2(א) 'פעולה על ידי פקיד' at 5.90 NIS an action; note (*): 'הבנק רשאי לגבות בחודש את הגבוה מבין שני אלה ... עמלת מינימום בסכום שאינו עולה על מחיר של פעולה אחת ע\"י הפקיד'. The ceiling is counted (D56). The digital branch ('דיגיטל קלאסיק', annex A p.39 of the full tariff) exempts its members from the minimum; joining it is a choice of service, so it is an offer under D56 and not the ordinary price. Read in the library copy (7a22f08024c4cf3d), 2026-11-06; the same figure as research/2026-11-04-binding-prices/discount-mercantile.md."
+      "notes": "Row 2(א) 'פעולה על ידי פקיד' at 5.90 NIS an action; note (*): 'הבנק רשאי לגבות בחודש את הגבוה מבין שני אלה ... עמלת מינימום בסכום שאינו עולה על מחיר של פעולה אחת ע\"י הפקיד'. The ceiling is counted (D56). The digital branch ('דיגיטל קלאסיק', annex A p.39 of the full tariff) exempts its members from the minimum; joining it is a choice of service, so it is an offer under D56 and not the ordinary price. Read in the library copy (7a22f08024c4cf3d), 2026-11-06."
     }
   },
   "notice_rule_ids": [

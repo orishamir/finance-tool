@@ -74,7 +74,7 @@
       "BANK-25"
     ],
     "state": "sourced",
-    "notes": "Nominal annual rate before tax printed '0.10%'. Row '287 - רימונים- יומי פריים לשנה': period '12 חודשים', rate type 'משתנה', linkage 'אין', break 'לא ניתן לשבור', automatic renewal 'לא מתחדש', number of renewals 'לא מתחדש', exit points 'יש' 'תחנת יציאה ראשונה לאחר 7 ימים ולאחר מכן תחנת יציאה מדי 1 ימים', anchor 'P=4.75%', deposit options 'כיצד להפקיד'. Amount tiers merged into this record (each as printed): '100000' / 'P-4.65%' / '0.10%' / common '' / effective '0.10%'; '250000' / 'P-4.65%' / '0.10%' / common '' / effective '0.10%'; '1000000' / 'P-4.65%' / '0.10%' / common '' / effective '0.10%'; '1000000<' / 'P-4.65%' / '0.10%' / common '' / effective '0.10%'. Read 2026-11-09 from the table the page loads (https://www.mizrahi-tefahot.co.il/umbraco/surface/NabatDeposits/GetNabatDeposits?depositType=fixed&pageIndex=1&itemsPerPage=500&currencyCode=), 'כל המידע המוצג נכון לתאריך ושעה' 09/11/2026 08:31:13; amount tiers are printed as upper bounds under 'טווח סכום להפקדה (לא כולל)'. Compared with the record of 2026-11-06: no figure changed."
+    "notes": "Nominal annual rate before tax printed '0.10%'. Row '287 - רימונים- יומי פריים לשנה': period '12 חודשים', rate type 'משתנה', linkage 'אין', break 'לא ניתן לשבור', automatic renewal 'לא מתחדש', number of renewals 'לא מתחדש', exit points 'יש' 'תחנת יציאה ראשונה לאחר 7 ימים ולאחר מכן תחנת יציאה מדי 1 ימים', anchor 'P=4.75%', deposit options 'כיצד להפקיד'. Amount tiers merged into this record (each as printed): '100000' / 'P-4.65%' / '0.10%' / common '' / effective '0.10%'; '250000' / 'P-4.65%' / '0.10%' / common '' / effective '0.10%'; '1000000' / 'P-4.65%' / '0.10%' / common '' / effective '0.10%'; '1000000<' / 'P-4.65%' / '0.10%' / common '' / effective '0.10%'. Read 2026-11-09 from the table the page loads (https://www.mizrahi-tefahot.co.il/umbraco/surface/NabatDeposits/GetNabatDeposits?depositType=fixed&pageIndex=1&itemsPerPage=500&currencyCode=), 'כל המידע המוצג נכון לתאריך ושעה' 09/11/2026 08:31:13; amount tiers are printed as upper bounds under 'טווח סכום להפקדה (לא כולל)'."
   },
   "linkage": "none",
   "tax_bucket": {
@@ -96,7 +96,7 @@
       "TXI-04"
     ],
     "state": "sourced",
-    "notes": "Unlinked shekel deposit: interest taxed at 15% of the nominal interest (TXI-03); 'linked' means CPI or exchange rate, so an unlinked or prime-linked shekel deposit is in this bucket (TXI-04); the bank withholds 15% (TXI-08). Copied from the rule base (TXI-03's source, read 2026-10-25), not re-read today."
+    "notes": "Unlinked shekel deposit: interest taxed at 15% of the nominal interest (TXI-03); 'linked' means CPI or exchange rate, so an unlinked or prime-linked shekel deposit is in this bucket (TXI-04); the bank withholds 15% (TXI-08)."
   },
   "amount_range": {
     "min": {

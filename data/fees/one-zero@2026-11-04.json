@@ -582,7 +582,7 @@
       "tax_year": null,
       "update_rule": "provider-set",
       "state": "sourced",
-      "notes": "The price list prints 'פעולה על ידי פקיד' and 'פעולה בערוץ ישיר' at 0 NIS, and the basic and extended plans at 0 NIS, so the current account costs an ordinary customer (ZERO, no plan) nothing a month. Read in the founder's Chrome on 2026-11-04 (research/2026-11-04-binding-prices/one-zero.md, section 3); the host refuses scripts, so the page and the words were not re-read here."
+      "notes": "The price list prints 'פעולה על ידי פקיד' and 'פעולה בערוץ ישיר' at 0 NIS, and the basic and extended plans at 0 NIS, so the current account costs an ordinary customer (ZERO, no plan) nothing a month. Read in the founder's Chrome on 2026-11-04; the host refuses scripts, so the page and the words were not re-read here."
     }
   },
   "notice_rule_ids": [

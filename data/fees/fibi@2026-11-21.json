@@ -14,7 +14,7 @@
   "tariff": {
     "url": "https://www.fibi.co.il/media/jqob143q/חלק-4-ניירות-ערך-31.pdf",
     "title": "תעריפון ליחידים ועסקים קטנים - הבנק הבינלאומי הראשון",
-    "notes": "תעריפון ליחידים ועסקים קטנים - הבנק הבינלאומי הראשון; עמוד התעריפון (https://www.fibi.co.il/private/general/commissionsrate/individuals/) מציין 'החל מתאריך ה 06/09/2026'; קבצי ה-PDF עצמם אינם מודפסים עם תאריך. חלק 4 - ניירות ערך (עמ' 15-19), חלק 5 - מטבע חוץ (עמ' 22), נספח ה' - הטבות בערוצי בנקאות בתקשורת (עמ' 61-62) Re-read 2026-11-04. The tariff page still says 'החל מתאריך ה 06/09/2026'. Part 4 is the same file as on 31 October (md5 08567e4a…, library 4cfbcc09992df849; PDF CreationDate 2026-10-26 15:31 IST, HTTP Last-Modified 2026-10-26) and is word for word pp.15-20 of the full tariff now linked, 'תעריפון-בינלאומי-יחידים-26102026.pdf' (cover 'ספטמבר 2026', 65 pp., created 2026-10-26, library 8413a379a4e0652f), the newest binding document. Annex E (Last-Modified 2026-09-02) and part 5 (2025-12-25) are unchanged; annex A is the September 2025 file. The change notice of 23.8.26 (library 837b0100c8b4b518) changed no securities price; it added maximum amounts for third-party costs to part 11 from 6.9.26 (library 0ce4c1a8904b8984). The exchange's sheet ('עדכון אחרון: 19/07/26') prints the same direct rates. No account agreement with a securities fee annex is published; the securities chapter of the general terms (library 30db20eaa1f2c615) passes on broker and custodian costs and prints no price. Re-read 2026-11-12: the tariff page still says 'החל מתאריך ה 06/09/2026' and links the same part 4 (md5 08567e4ab24626bdaaddab0a47fb794b, library 4cfbcc09992df849). New in the left-out list: annex E's 'עמלת חליפין (מט\"י/מט\"ח) - עד 100$' at 1.5$ (library 7d1cf0d48500cb12, p.2) and part 5's small conversions (library f780bbff5d87c1c2, p.1, items 2.1-2.3 and note 8), which the engine cannot hold. No value changed. Re-read 2026-11-21: the tariff page still says 'החל מתאריך ה 06/09/2026' and links the same part 4, part 5 and annex E files (part 4, part 5 and annex E each fetched today and identical to the library's copy), and a newer full tariff, 'תעריפון-בינלאומי-יחידים-15112026.pdf' (cover 'ספטמבר 2026', created 2026-11-15, library d5bdb43d76fae296), the newest binding document. Compared page by page with 'תעריפון-בינלאומי-יחידים-26102026.pdf' (library 8413a379a4e0652f), only part 6's credit-card pages (file pp.24-29) changed; parts 4 and 5 and annex E are word for word the same, so no figure the record holds changed. The direct conversion line now carries part 5's note 8 as its first size step: the note sits beside service 5.1 and names no channel, and annex E's closing note (file p.5, printed p.64) carries it into the direct channels, 'לפי העניין'; annex E's row 'עמלת חליפין (מט\"י/מט\"ח) - עד 100$' has no words that exclude part 5's notes.",
+    "notes": "תעריפון ליחידים ועסקים קטנים - הבנק הבינלאומי הראשון; עמוד התעריפון (https://www.fibi.co.il/private/general/commissionsrate/individuals/) מציין 'החל מתאריך ה 06/09/2026'; קבצי ה-PDF עצמם אינם מודפסים עם תאריך. חלק 4 - ניירות ערך (עמ' 15-19), חלק 5 - מטבע חוץ (עמ' 22), נספח ה' - הטבות בערוצי בנקאות בתקשורת (עמ' 61-62) The tariff page says 'החל מתאריך ה 06/09/2026' and links part 4 (library 4cfbcc09992df849; PDF CreationDate 2026-10-26 15:31 IST), annex E (Last-Modified 2026-09-02), part 5 (2025-12-25), annex A (the September 2025 file) and the full tariff 'תעריפון-בינלאומי-יחידים-15112026.pdf' (cover 'ספטמבר 2026', created 2026-11-15, library d5bdb43d76fae296), the newest binding document, whose parts 4 and 5 and annex E are word for word the files linked apart. The change notice of 23.8.26 (library 837b0100c8b4b518) changed no securities price; it added maximum amounts for third-party costs to part 11 from 6.9.26 (library 0ce4c1a8904b8984). The exchange's sheet ('עדכון אחרון: 19/07/26') prints the same direct rates. No account agreement with a securities fee annex is published; the securities chapter of the general terms (library 30db20eaa1f2c615) passes on broker and custodian costs and prints no price. In the left-out list: annex E's 'עמלת חליפין (מט\"י/מט\"ח) - עד 100$' at 1.5$ (library 7d1cf0d48500cb12, p.2) and part 5's small conversions (library f780bbff5d87c1c2, p.1, items 2.1-2.3 and note 8), which the engine cannot hold. The direct conversion line carries part 5's note 8 as its first size step: the note sits beside service 5.1 and names no channel, and annex E's closing note (file p.5, printed p.64) carries it into the direct channels, 'לפי העניין'; annex E's row 'עמלת חליפין (מט\"י/מט\"ח) - עד 100$' has no words that exclude part 5's notes.",
     "published": "2026-09-06",
     "format": "pdf"
   },
@@ -755,7 +755,7 @@
           "MF-58"
         ],
         "state": "sourced",
-        "notes": "The note lowers only the minimum and says 'העמלה'. A tracking fund by standing order; priced on monthly purchases only (F-12). The tariff defines the term: p.1 note 3 'קרן מחקה, כהגדרתה בחוק השקעות משותפות בנאמנות'. The law's s.1 makes a קרן סל a קרן מחקה that is closed, so note 13 holds for an Israeli ETF too; note 14 treats a foreign fund listed on TASE apart, and note 13 does not name it (MF-58). 2026-11-04 (D56): priced at the tariff's own rate, not the internet rate. Part 4 note 9 gives the reduced rate only 'עבור פעולה המבוצעת ישירות באמצעות האינטרנט'; no binding document says that the monthly execution of a standing order is such an action. The bank's own HighTech 10 terms place 'קניה של קרן מחקה באמצעות הוראות קבע' under 'הטבות בעמלות בעת ביצוע פעולות שלא באמצעות האינטרנט או האפליקציה' (self-directed leaflet, library 0f78d041cd99c818, p.3) and the club page under 'הטבות בעמלות בעת ביצוע פעולות בסניף או בחדר עסקאות' (library a8ce219346ee87fb). Note 13 (and note 10 abroad) lowers only the minimum. Was the internet rate and maximum until 2026-10-31. Whether the bank charges the internet rate on a standing order placed online is open; a customer's statement would settle it."
+        "notes": "The note lowers only the minimum and says 'העמלה'. A tracking fund by standing order; priced on monthly purchases only (F-12). The tariff defines the term: p.1 note 3 'קרן מחקה, כהגדרתה בחוק השקעות משותפות בנאמנות'. The law's s.1 makes a קרן סל a קרן מחקה that is closed, so note 13 holds for an Israeli ETF too; note 14 treats a foreign fund listed on TASE apart, and note 13 does not name it (MF-58). Priced at the tariff's own rate, not the internet rate (D56). Part 4 note 9 gives the reduced rate only 'עבור פעולה המבוצעת ישירות באמצעות האינטרנט'; no binding document says that the monthly execution of a standing order is such an action. The bank's own HighTech 10 terms place 'קניה של קרן מחקה באמצעות הוראות קבע' under 'הטבות בעמלות בעת ביצוע פעולות שלא באמצעות האינטרנט או האפליקציה' (self-directed leaflet, library 0f78d041cd99c818, p.3) and the club page under 'הטבות בעמלות בעת ביצוע פעולות בסניף או בחדר עסקאות' (library a8ce219346ee87fb). Note 13 (and note 10 abroad) lowers only the minimum. Whether the bank charges the internet rate on a standing order placed online is open; a customer's statement would settle it."
       },
       "min": {
         "value": 7,
@@ -777,7 +777,7 @@
           "MF-27"
         ],
         "state": "sourced",
-        "notes": "The note lowers only the minimum and says 'העמלה': the regular rate and maximum of this channel stay. A tracking fund by standing order; priced on monthly purchases only (F-12). Re-read 2026-11-04: unchanged."
+        "notes": "The note lowers only the minimum and says 'העמלה': the regular rate and maximum of this channel stay. A tracking fund by standing order; priced on monthly purchases only (F-12)."
       },
       "max": {
         "value": 7000,
@@ -872,7 +872,7 @@
           "MF-58"
         ],
         "state": "sourced",
-        "notes": "The note lowers only the minimum and says 'העמלה'. A ETF by standing order; priced on monthly purchases only (F-12). p.2 note 10 names an ETF, by that word, bought or sold by standing order. The only fund collected abroad is an ETF; a share or a fund of another kind is not covered by the note (MF-58). 2026-11-04 (D56): priced at the tariff's own rate, not the internet rate. Part 4 note 9 gives the reduced rate only 'עבור פעולה המבוצעת ישירות באמצעות האינטרנט'; no binding document says that the monthly execution of a standing order is such an action. The bank's own HighTech 10 terms place 'קניה של קרן מחקה באמצעות הוראות קבע' under 'הטבות בעמלות בעת ביצוע פעולות שלא באמצעות האינטרנט או האפליקציה' (self-directed leaflet, library 0f78d041cd99c818, p.3) and the club page under 'הטבות בעמלות בעת ביצוע פעולות בסניף או בחדר עסקאות' (library a8ce219346ee87fb). Note 13 (and note 10 abroad) lowers only the minimum. Was the internet rate and maximum until 2026-10-31. Whether the bank charges the internet rate on a standing order placed online is open; a customer's statement would settle it."
+        "notes": "The note lowers only the minimum and says 'העמלה'. A ETF by standing order; priced on monthly purchases only (F-12). p.2 note 10 names an ETF, by that word, bought or sold by standing order. The only fund collected abroad is an ETF; a share or a fund of another kind is not covered by the note (MF-58). Priced at the tariff's own rate, not the internet rate (D56). Part 4 note 9 gives the reduced rate only 'עבור פעולה המבוצעת ישירות באמצעות האינטרנט'; no binding document says that the monthly execution of a standing order is such an action. The bank's own HighTech 10 terms place 'קניה של קרן מחקה באמצעות הוראות קבע' under 'הטבות בעמלות בעת ביצוע פעולות שלא באמצעות האינטרנט או האפליקציה' (self-directed leaflet, library 0f78d041cd99c818, p.3) and the club page under 'הטבות בעמלות בעת ביצוע פעולות בסניף או בחדר עסקאות' (library a8ce219346ee87fb). Note 13 (and note 10 abroad) lowers only the minimum. Whether the bank charges the internet rate on a standing order placed online is open; a customer's statement would settle it."
       },
       "min": {
         "value": 4.5,
@@ -892,7 +892,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "The note lowers only the minimum and says 'העמלה': the regular rate and maximum of this channel stay. A ETF by standing order; priced on monthly purchases only (F-12). Re-read 2026-11-04: unchanged."
+        "notes": "The note lowers only the minimum and says 'העמלה': the regular rate and maximum of this channel stay. A ETF by standing order; priced on monthly purchases only (F-12)."
       },
       "max": {
         "value": 7000,
@@ -1608,7 +1608,7 @@
         "rule_ids": [],
         "state": "sourced",
         "empty_because": "unknown",
-        "notes": "The tariff prints a percentage conversion fee only; the spread between the bank's rates and the representative rate is not published (BRK-23). Re-read 2026-11-04: not limited by the documents. The general terms (פח-90 8.2025, library 0e1d2966962cb12c) convert at 'שער מוסכם, או שער העברות והמחאות' (p.25), the latter 'שער העברות והמחאות הגבוה ... שיפורסם על ידי הבנק' (p.8); no spread or ceiling is printed. Inferred, not read: the HighTech 10 page offers its members 'הטבת שער ברכישת/המרת מט\"ח - 5 פרומיל', so the bank's own rate sits at least that far from the rate it can give."
+        "notes": "The tariff prints a percentage conversion fee only; the spread between the bank's rates and the representative rate is not published (BRK-23). Not limited by the documents. The general terms (פח-90 8.2025, library 0e1d2966962cb12c) convert at 'שער מוסכם, או שער העברות והמחאות' (p.25), the latter 'שער העברות והמחאות הגבוה ... שיפורסם על ידי הבנק' (p.8); no spread or ceiling is printed. Inferred, not read: the HighTech 10 page offers its members 'הטבת שער ברכישת/המרת מט\"ח - 5 פרומיל', so the bank's own rate sits at least that far from the rate it can give."
       },
       "period": null,
       "channel": "branch",
@@ -1842,7 +1842,7 @@
         "rule_ids": [],
         "state": "sourced",
         "empty_because": "unknown",
-        "notes": "Fee only; the spread is not published (BRK-23). Re-read 2026-11-04: not limited by the documents. The general terms (פח-90 8.2025, library 0e1d2966962cb12c) convert at 'שער מוסכם, או שער העברות והמחאות' (p.25), the latter 'שער העברות והמחאות הגבוה ... שיפורסם על ידי הבנק' (p.8); no spread or ceiling is printed. Inferred, not read: the HighTech 10 page offers its members 'הטבת שער ברכישת/המרת מט\"ח - 5 פרומיל', so the bank's own rate sits at least that far from the rate it can give."
+        "notes": "Fee only; the spread is not published (BRK-23). Not limited by the documents. The general terms (פח-90 8.2025, library 0e1d2966962cb12c) convert at 'שער מוסכם, או שער העברות והמחאות' (p.25), the latter 'שער העברות והמחאות הגבוה ... שיפורסם על ידי הבנק' (p.8); no spread or ceiling is printed. Inferred, not read: the HighTech 10 page offers its members 'הטבת שער ברכישת/המרת מט\"ח - 5 פרומיל', so the bank's own rate sits at least that far from the rate it can give."
       },
       "period": null,
       "channel": "direct",
@@ -2062,7 +2062,7 @@
       "tax_year": null,
       "update_rule": "provider-set",
       "state": "sourced",
-      "notes": "Section 1.2.1 'פעולה על ידי פקיד' at 6.3 NIS (בפיקוח); note 4: 'הבנק רשאי לגבות בחודש את הגבוה מבין שני אלה ... עמלת מינימום בסכום שאינו עולה על מחיר של פעולה אחת על ידי פקיד'. The ceiling is counted (D56). Read in the library copy (1365ff4311a67457), 2026-11-06; the same figure as research/2026-11-04-binding-prices/fibi-massad.md."
+      "notes": "Section 1.2.1 'פעולה על ידי פקיד' at 6.3 NIS (בפיקוח); note 4: 'הבנק רשאי לגבות בחודש את הגבוה מבין שני אלה ... עמלת מינימום בסכום שאינו עולה על מחיר של פעולה אחת על ידי פקיד'. The ceiling is counted (D56). Read in the library copy (1365ff4311a67457), 2026-11-06."
     }
   },
   "notice_rule_ids": [
@@ -2194,7 +2194,7 @@
   ],
   "groups": {
     "state": "prices",
-    "note": "Annex A pp.1-3 fetched and filed in this work; column order checked with the layout text. Young and soldier accounts print --- on every securities row. The HighTech 10 sheets were already filed. Their end date of 31.12.2026 and the two years of the self-directed track are both printed and are recorded as printed. Re-checked 2026-11-04: annex A, both HighTech 10 leaflets and the club page read again; the files are unchanged (Last-Modified 2024-12-01). Eligibility is now taken from the club page: employees of high-tech companies 'עפ\"י החלטת הבנק'. The club's securities prices end on 31.12.2026 ('החל מיום 1.1.2027, לא תהיה זכאות להטבות בעמלות ני\"ע מתוקף מבצע זה'), and 'הבנק רשאי לשנות או לבטל את ההטבה בכל עת'. The self-directed track also prints 'קניה של קרן מחקה באמצעות הוראות קבע' at 0.1%, minimum 5 NIS (BRK-55), listed among actions 'שלא באמצעות האינטרנט או האפליקציה'. The TopTrade young track (18-30) is advertising only and left out.",
+    "note": "Annex A pp.1-3; column order checked with the layout text. Young and soldier accounts print --- on every securities row. The HighTech 10 sheets' end date of 31.12.2026 and the two years of the self-directed track are both printed and are recorded as printed. Eligibility is taken from the club page: employees of high-tech companies 'עפ\"י החלטת הבנק'. The club's securities prices end on 31.12.2026 ('החל מיום 1.1.2027, לא תהיה זכאות להטבות בעמלות ני\"ע מתוקף מבצע זה'), and 'הבנק רשאי לשנות או לבטל את ההטבה בכל עת'. The self-directed track also prints 'קניה של קרן מחקה באמצעות הוראות קבע' at 0.1%, minimum 5 NIS (BRK-55), listed among actions 'שלא באמצעות האינטרנט או האפליקציה'. The TopTrade young track (18-30) is advertising only and left out.",
     "read": [
       {
         "url": "https://www.fibi.co.il/media/ys4pkdpw/נספח-א-הטבות-לקבוצות-אוכלוסיה-31.pdf",

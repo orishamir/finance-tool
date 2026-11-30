@@ -1334,7 +1334,7 @@
       "tax_year": null,
       "update_rule": "provider-set",
       "state": "sourced",
-      "notes": "Sheet row 65, 'פעולה על ידי פקיד' at '4.00 לפעולה (בפיקוח)', charged 'בתחילת כל חודש עבור החודש קודם'; note (02), rows 70-71: 'לקוחות שחיובם הכולל בגין פעולות שבוצעו ע\"י פקיד ופעולות בערוץ ישיר לא הגיע לכדי 4.00 ש\"ח יחוייבו בהפרש'; note (07): the higher of the actions and a minimum not above one clerk action. So at least 4.00 NIS a month. Young customers, soldiers and students are exempt (a group, D43). Read in the library copy (5a675100ac5dc956), 2026-11-06; the same figure as research/2026-11-04-binding-prices/yahav.md."
+      "notes": "Sheet row 65, 'פעולה על ידי פקיד' at '4.00 לפעולה (בפיקוח)', charged 'בתחילת כל חודש עבור החודש קודם'; note (02), rows 70-71: 'לקוחות שחיובם הכולל בגין פעולות שבוצעו ע\"י פקיד ופעולות בערוץ ישיר לא הגיע לכדי 4.00 ש\"ח יחוייבו בהפרש'; note (07): the higher of the actions and a minimum not above one clerk action. So at least 4.00 NIS a month. Young customers, soldiers and students are exempt (a group, D43). Read in the library copy (5a675100ac5dc956), 2026-11-06."
     }
   },
   "notice_rule_ids": [
