@@ -203,6 +203,18 @@ describe("a figure with its sign", () => {
     expect(fmt.signedPct(1.05, undefined, { isolate: false })).toBe("+1.05%");
     expect(fmt.signedNumber(2.5, undefined, { isolate: false })).toBe("+2.5");
   });
+  it("writes up to the decimals asked for, a trailing zero dropped", () => {
+    expect(fmt.unsignedPct(0, { upTo: 1 }, { isolate: false })).toBe("0%");
+    expect(fmt.unsignedPct(101, { upTo: 1 }, { isolate: false })).toBe("101%");
+    expect(fmt.unsignedPct(21.94, { upTo: 1 }, { isolate: false })).toBe("21.9%");
+    expect(fmt.unsignedPct(21.96, { upTo: 1 }, { isolate: false })).toBe("22%");
+    expect(fmt.unsignedPct(1234.5, { upTo: 1 }, { isolate: false })).toBe("1,234.5%");
+    expect(fmt.signedPct(3, { upTo: 1 }, { isolate: false })).toBe("+3%");
+    expect(fmt.signedPct(-0.04, { upTo: 1 }, { isolate: false })).toBe("0%");
+    expect(fmt.signedNumber(-18.5, { upTo: 2 }, { isolate: false })).toBe("\u221218.5");
+    expect(fmt.decimals(1.5, { upTo: 1 }, { isolate: false })).toBe("1.5");
+    expect(fmt.decimals(2, { upTo: 1 }, { isolate: false })).toBe("2");
+  });
   it("gives no sign to a figure that shows as zero", () => {
     expect(fmt.signedNisWhole(0, { isolate: false })).toBe("0 ₪");
     expect(fmt.signedNisWhole(-0.3, { isolate: false })).toBe("0 ₪");

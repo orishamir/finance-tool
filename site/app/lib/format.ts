@@ -190,19 +190,21 @@ export const fmt = {
   /** A whole-shekel amount with its sign (`signed`): `+4,875 ₪`, `−1,524 ₪`, `0 ₪`. */
   signedNisWhole: (v: number, options: SignedOptions = {}) => signed(v, fmt.nisWhole(Math.abs(v)), options),
   /**
-   * A percent (data's percent numbers, `1.05` is 1.05%) with its sign (`signed`): `+18.5%`, `−2.38%`. `digits`: exactly that many
-   * decimals (`signedPct(3, 1)` is `+3.0%`); without it, the decimals `pct` shows.
+   * A percent (data's percent numbers, `1.05` is 1.05%) with its sign (`signed`): `+18.5%`, `−2.38%`. `digits` (`Digits`): exactly that
+   * many decimals (`signedPct(3, 1)` is `+3.0%`), or up to that many (`signedPct(3, { upTo: 1 })` is `+3%`); without it, the decimals
+   * `pct` shows.
    */
-  signedPct: (v: number, digits?: number, options: SignedOptions = {}) => signed(v, digits === undefined ? fmt.pct(Math.abs(v)) : fixed(digits, "percent").format(Math.abs(v) / 100), options),
+  signedPct: (v: number, digits?: Digits, options: SignedOptions = {}) => signed(v, digits === undefined ? fmt.pct(Math.abs(v)) : fixed(digits, "percent").format(Math.abs(v) / 100), options),
   /**
-   * A percent without its sign, for a sentence whose words already say up or down: `18.5%` for 18.5 and for −18.5. `digits`: exactly that
-   * many decimals; without it, the decimals `pct` shows. Isolated left to right as the signed figures are (`isolate`, the default).
+   * A percent without its sign, for a sentence whose words already say up or down: `18.5%` for 18.5 and for −18.5. `digits` (`Digits`):
+   * exactly that many decimals, or up to that many; without it, the decimals `pct` shows. Isolated left to right as the signed figures are
+   * (`isolate`, the default).
    */
-  unsignedPct: (v: number, digits?: number, options: SignedOptions = {}) => isolated(digits === undefined ? fmt.pct(Math.abs(v)) : fixed(digits, "percent").format(Math.abs(v) / 100), options),
-  /** A plain number with its sign (`signed`): `+2`, `−18.5`. `digits`: exactly that many decimals; without it, up to two, as `number`. */
-  signedNumber: (v: number, digits?: number, options: SignedOptions = {}) => signed(v, digits === undefined ? plainNumber(Math.abs(v)) : fixed(digits, "decimal").format(Math.abs(v)), options),
-  /** A plain number with exactly `digits` decimals and no plus sign (`1.5`, `−0.3`), isolated left to right as the signed figures are (`isolate`, the default). */
-  decimals: (v: number, digits: number, options: SignedOptions = {}) => isolated(withMinus(fixed(digits, "decimal").format(v)), options),
+  unsignedPct: (v: number, digits?: Digits, options: SignedOptions = {}) => isolated(digits === undefined ? fmt.pct(Math.abs(v)) : fixed(digits, "percent").format(Math.abs(v) / 100), options),
+  /** A plain number with its sign (`signed`): `+2`, `−18.5`. `digits` (`Digits`): exactly or up to that many decimals; without it, up to two, as `number`. */
+  signedNumber: (v: number, digits?: Digits, options: SignedOptions = {}) => signed(v, digits === undefined ? plainNumber(Math.abs(v)) : fixed(digits, "decimal").format(Math.abs(v)), options),
+  /** A plain number with `digits` decimals (`Digits`) and no plus sign (`1.5`, `−0.3`), isolated left to right as the signed figures are (`isolate`, the default). */
+  decimals: (v: number, digits: Digits, options: SignedOptions = {}) => isolated(withMinus(fixed(digits, "decimal").format(v)), options),
   /** Hebrew year forms (copy.md §1): שנה, שנתיים, {n} שנים; and the month forms. */
   years: (n: number) => countPhrase(n, numbers.yearWords),
   months: (n: number) => countPhrase(n, numbers.monthWords),
@@ -228,8 +230,15 @@ function signed(v: number, abs: string, options: SignedOptions): string {
   return isolated(`${sign}${abs}`, options);
 }
 
-/** A number or a percent with exactly `digits` decimals. */
-const fixed = (digits: number, style: "decimal" | "percent"): Intl.NumberFormat => numberFormat({ style, minimumFractionDigits: digits, maximumFractionDigits: digits });
+/**
+ * How many decimals a figure shows: exactly that many (`1`: `21.9%`, `0.0%`, `101.0%`), or up to that many, a trailing zero dropped
+ * (`{ upTo: 1 }`: `21.9%`, `0%`, `101%`), for figures side by side where a ".0" adds nothing a reader needs.
+ */
+type Digits = number | { upTo: number };
+
+/** A number or a percent with `digits` decimals (`Digits`). */
+const fixed = (digits: Digits, style: "decimal" | "percent"): Intl.NumberFormat =>
+  typeof digits === "number" ? numberFormat({ style, minimumFractionDigits: digits, maximumFractionDigits: digits }) : numberFormat({ style, minimumFractionDigits: 0, maximumFractionDigits: digits.upTo });
 
 /**
  * Display rounding (method §13 unchanged, this is display only). A computed, entered or

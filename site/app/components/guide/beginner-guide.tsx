@@ -10,7 +10,7 @@ import type { SignatureData } from "../../lib/guide-signature";
 import type { Bundle, Timeline as TimelineRun } from "../../lib/engine";
 import { ruleFigure, type SiteValue } from "../../lib/value";
 import type { ProvenanceData } from "../provenance";
-import { FactList, gershayim, LinkCards, Section, useStickyColumn, type KeyFact, type LinkCardItem } from "../kit";
+import { FactList, gershayim, LinkCards, Section, useStickyChart, type KeyFact, type LinkCardItem } from "../kit";
 import { MQ, useMedia } from "../../lib/hooks";
 import { PageShell } from "../shell";
 import { hasSignatureVisual, SignatureCard } from "../guide-signature";
@@ -85,15 +85,13 @@ export function BeginnerGuideBody({ content, data, rules }: { content: BeginnerG
  * The beginner shape (D122), whatever stands behind the guide: the header, the explanation beside its one chart, the few facts that matter,
  * the pages that go deeper with the related guides, and "הידעת?". A product's guide and an idea guide each fill it from their own data.
  */
-export function BeginnerFrame({ title, lede, explainTitle, explain, chart, chartPlace = "flow", facts, cards, related, didYouKnow }: {
+export function BeginnerFrame({ title, lede, explainTitle, explain, chart, facts, cards, related, didYouKnow }: {
   title: string;
   lede: string | null;
   explainTitle: string;
   explain: ReactNode;
-  /** The guide's one chart, in its card; null where it has none. */
+  /** The guide's one chart, in its card; null where it has none. From `lg` it stays in view beside the explanation as it scrolls. */
   chart: ReactNode;
-  /** `sticky`: from `lg`, the chart stays in view beside the explanation as it scrolls (a chart short enough to read beside every part of it). */
-  chartPlace?: "flow" | "sticky";
   facts: KeyFact[];
   cards: readonly LinkCardItem[];
   related: { href: string; label: string }[];
@@ -107,9 +105,9 @@ export function BeginnerFrame({ title, lede, explainTitle, explain, chart, chart
           <div className="flex flex-col gap-4 max-w-measure">{explain}</div>
         </Section>
         {chart && (
-          // a sticky chart's box runs the row's height, so the chart has the explanation's length to stay in view along
-          <div id="numbers" className={chartPlace === "sticky" ? "anchor-target min-w-0 lg:self-stretch" : "anchor-target min-w-0"}>
-            {chartPlace === "sticky" ? <StickyChart>{chart}</StickyChart> : chart}
+          // the chart's box runs the row's height, so the chart has the explanation's length to stay in view along
+          <div id="numbers" className="anchor-target min-w-0 lg:self-stretch">
+            <StickyChart>{chart}</StickyChart>
           </div>
         )}
       </div>
@@ -131,13 +129,16 @@ export function BeginnerFrame({ title, lede, explainTitle, explain, chart, chart
   );
 }
 
-/** The chart held in view beside the explanation from `lg` (`useStickyColumn`); below that it flows after the words. */
+/**
+ * The chart held in view beside the explanation from `lg` (`useStickyChart`); below that it flows after the words. `data-sticky-chart` is
+ * what the layout check scrolls past; `data-keep-clear`, as a chart held by its foot sits where the site's "back to the top" stands.
+ */
 function StickyChart({ children }: { children: ReactNode }) {
-  const column = useRef<HTMLDivElement>(null);
+  const held = useRef<HTMLDivElement>(null);
   const wide = useMedia(MQ.lg);
-  useStickyColumn(column, wide);
+  useStickyChart(held, wide);
   return (
-    <div ref={column} className="lg:sticky scrollbar-none">
+    <div ref={held} className="lg:sticky" data-sticky-chart="" data-keep-clear="">
       {children}
     </div>
   );

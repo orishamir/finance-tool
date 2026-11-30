@@ -39,5 +39,5 @@ export function IdeaGuideBody({ content, data }: { content: IdeaGuideContent; da
     figure: strictFigure(data.rules, data.today, data.id),
     example: (value: number, unit: Parameters<typeof computed>[1], formula: string) => computed(value, unit, formula, {}, { today: data.today }),
   };
-  return <BeginnerFrame title={page.name} lede={page.lede} explainTitle={page.explain} explain={content.explain(cp)} chart={<IdeaChart chart={data.chart} today={data.today} figure={cp.figure} />} chartPlace={content.chartPlace} facts={content.facts(cp)} cards={content.deeper} related={data.related} didYouKnow={null} />;
+  return <BeginnerFrame title={page.name} lede={page.lede} explainTitle={page.explain} explain={content.explain(cp)} chart={<IdeaChart chart={data.chart} today={data.today} figure={cp.figure} />} facts={content.facts(cp)} cards={content.deeper} related={data.related} didYouKnow={null} />;
 }

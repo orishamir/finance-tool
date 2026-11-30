@@ -3,6 +3,7 @@
 // box keeps at its top (`--toolbox-top`). Where it is taller than the room left under that top it scrolls inside itself, so every part of
 // it is within reach wherever the page or the box is scrolled to. It draws no scrollbar; while more of it is below, its foot fades out
 // (`data-more-below`, app.css), and the fade goes once its last line is in view.
+// A chart beside a longer column (a guide's) stays in view too, but never scrolls inside itself: `useStickyChart`.
 import { useEffect, useState, type RefObject } from "react";
 
 /** The room kept under the header and over the window's foot, in pixels. */
@@ -10,6 +11,11 @@ const ROOM = 16;
 
 /** The room kept under what a scrolling box keeps at its top, and over the box's foot, in pixels. */
 const BOX_ROOM = 8;
+
+/** The height of the site's sticky header, which a column on a page sticks under. */
+function headerHeight(): number {
+  return document.querySelector("[data-site-header]")?.getBoundingClientRect().height ?? 64;
+}
 
 /** The nearest box around `el` that scrolls by itself (overflow auto or scroll), or null where only the page scrolls it. */
 function scrollingBox(el: HTMLElement): HTMLElement | null {
@@ -39,8 +45,7 @@ export function useStickyColumn(column: RefObject<HTMLElement | null>, on: boole
         el.style.top = top;
         el.style.maxHeight = `calc(${inner - BOX_ROOM}px - ${top})`;
       } else {
-        const header = document.querySelector("[data-site-header]")?.getBoundingClientRect().height ?? 64;
-        const top = header + ROOM;
+        const top = headerHeight() + ROOM;
         el.style.top = `${top}px`;
         el.style.maxHeight = `${window.innerHeight - top - ROOM}px`;
       }
@@ -69,6 +74,36 @@ export function useStickyColumn(column: RefObject<HTMLElement | null>, on: boole
       for (const k of ["top", "maxHeight", "overflowY", "overscrollBehavior"] as const) el.style[k] = "";
     };
   }, [column, on]);
+}
+
+/**
+ * Keeps `chart` (a `sticky` element on a page, beside a longer column) in view while `on`, without ever scrolling inside it: a chart takes
+ * the pointer's drags and the wheel itself, and a chart cut by its own scroll box hides part of what it shows. Where it fits under the
+ * site's header it sticks there, whole. Where it is taller than that room it sticks by its foot: it scrolls with the page until its foot is
+ * in view, then stays, so every part of it has passed through view by the time it holds, and its top comes back with the column's top.
+ */
+export function useStickyChart(chart: RefObject<HTMLElement | null>, on: boolean) {
+  useEffect(() => {
+    const el = chart.current;
+    if (!on || !el) return;
+    const header = document.querySelector("[data-site-header]");
+    const place = () => {
+      const under = headerHeight();
+      const spare = window.innerHeight - under - el.offsetHeight;
+      // whole under the header, with up to ROOM above it; taller than the room, its foot ROOM above the window's foot
+      el.style.top = `${spare >= 0 ? under + Math.min(ROOM, spare / 2) : window.innerHeight - el.offsetHeight - ROOM}px`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    const grows = new ResizeObserver(place);
+    grows.observe(el);
+    if (header) grows.observe(header);
+    return () => {
+      window.removeEventListener("resize", place);
+      grows.disconnect();
+      el.style.top = "";
+    };
+  }, [chart, on]);
 }
 
 /**

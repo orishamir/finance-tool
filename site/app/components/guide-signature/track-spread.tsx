@@ -13,8 +13,8 @@ import { Num, Ruled } from "../provenance";
 
 const copy = ideaGuide.trackSpread;
 
-/** A share as the chart writes it beside a dot and on the scale: one decimal. */
-const shareText = (v: number) => fmt.unsignedPct(v, 1, { isolate: false });
+/** A share as the chart writes it in its title, beside a dot and in its reading line: up to one decimal, a ".0" dropped (`21.9%`, `101%`). */
+const shareText = (v: number) => fmt.unsignedPct(v, { upTo: 1 }, { isolate: false });
 /** The scale's end and its marks, in percent of the money in the track. */
 const MAX = 125;
 const TICKS = [0, 25, 50, 75, 100, 125] as const;

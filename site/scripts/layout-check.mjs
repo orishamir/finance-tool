@@ -55,6 +55,10 @@
 //   input    on the kit page, the kit's pieces as a hand uses them, with keys, a mouse and a finger: number fields as they are typed in,
 //            sliders, sheets and their close request, a figure's source note, presses through a card's surface, a table's folding strip and
 //            a chart dragged by a finger (kit-input-check.mjs says each).
+//   held     at 1440, a chart held beside a longer column (a guide's chart beside its explanation, `data-sticky-chart`), the page scrolled
+//            along the column: the chart leaving the screen, running under the site's header, or, taller than the room under the header,
+//            holding with its foot out of view (its lower part shown only at the column's end) or risen above the window's foot; and its
+//            column's anchor (#numbers) landing with the chart's top out of view; a guide's chart (#numbers) not held at all.
 //   slider   at 1440, every slider on the page that does not run left to right, writes a value at its ends, or that a mouse's drag from its
 //            left end to its right does not carry to its most and back to its least (guidelines/design.md, "Fields"; `sliderRules` in
 //            kit-input-check.mjs, whose slider check plants one with every fault on /kit first). The drags write the page's entered values,
@@ -1096,6 +1100,26 @@ async function selfTest() {
   });
   const planted = await desk.evaluate(sideLayout, "#planted-side");
   if (!planted.scrolls.length || !planted.folded) missed.push("side");
+  // charts beside a long column: one that scrolls away with its column, with no anchor margin (under, anchor); one taller than the room
+  // under the header held at its top, its foot out of view (foot); one held with its foot far above the window's (risen); one held under the
+  // header (under)
+  await desk.evaluate(() => {
+    document.getElementById("planted-side").remove();
+    const hb = document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0;
+    const row = (id, chart) =>
+      `<div style="display:grid;grid-template-columns:1fr 1fr;align-items:start"><div style="height:3000px">x</div><div id="${id}" style="align-self:stretch"><div data-sticky-chart="" style="${chart}">x</div></div></div>`;
+    const planted = document.createElement("div");
+    planted.id = "planted-held";
+    planted.innerHTML =
+      row("planted-held-away", "height:200px") +
+      row("planted-held-top", `position:sticky;top:${hb + 16}px;height:2000px`) +
+      row("planted-held-risen", `position:sticky;top:${innerHeight - 2000 - 200}px;height:2000px`) +
+      row("planted-held-under", "position:sticky;top:0;height:200px");
+    document.querySelector("main").append(planted);
+  });
+  const held = await desk.evaluate(heldCharts, "#planted-held");
+  const caught = (where, kind) => held.some((h) => h.where === where && h.kind === kind);
+  if (!caught("planted-held-away", "under") || !caught("planted-held-away", "anchor") || !caught("planted-held-top", "foot") || !caught("planted-held-risen", "risen") || !caught("planted-held-under", "under")) missed.push("held");
   await wide.close();
   return missed;
 }
@@ -1236,6 +1260,9 @@ async function checkPage(page, path, width) {
       await page.keyboard.press("Escape");
       await page.evaluate(settled);
     }
+  }
+  if (width === 1440) {
+    for (const h of await page.evaluate(heldCharts)) add({ check: "held", id: `${h.where} ${h.kind}`, detail: h.detail });
   }
   if (width === 1440) {
     // last, as the drags write the values the person entered: the tab's storage is emptied after, even when a drag throws, so the next
@@ -1543,5 +1570,52 @@ function sideLayout(within = "body") {
       }
     }
   }
+  return out;
+}
+
+// Runs in the page, at a computer's width. Each chart held beside a longer column in `within` (`data-sticky-chart`, a guide's chart beside
+// its explanation), the page scrolled from where the column's top meets the header's foot to where its foot meets the window's: at every
+// step the chart is in view, whole and clear of the header where it fits under it ("under" and "foot" name the edge out of view), and
+// otherwise filling the room under the header: its foot never more than 32 px above the window's ("risen", the room under it left empty),
+// and in view once it holds, no longer moving with its column ("foot": every part of it has passed through view by then, where held by
+// its top its lower part shows only at the column's end). Each kind is said once a chart, at the first step it shows. Then the column's
+// anchor followed as an address's #id is: the chart's top in view ("anchor"). A guide's chart (`#numbers`) not held at all is a finding too
+// ("loose"). The page's scroll is put back after.
+function heldCharts(within = "main") {
+  const root = document.querySelector(within);
+  if (!root) return [];
+  const out = [];
+  const y0 = window.scrollY;
+  const go = (top) => window.scrollTo({ top, behavior: "instant" });
+  const headerFoot = () => Math.max(0, document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0);
+  const name = (col) => col.id || "a column";
+  for (const n of root.querySelectorAll("#numbers")) if (!n.querySelector("[data-sticky-chart]")) out.push({ kind: "loose", where: "#numbers", detail: "the guide's chart beside its explanation is not held in view (data-sticky-chart)" });
+  for (const chart of root.querySelectorAll("[data-sticky-chart]")) {
+    const col = chart.parentElement;
+    if (!col || !chart.checkVisibility()) continue;
+    const at = (r) => window.scrollY + r;
+    const c0 = col.getBoundingClientRect();
+    const from = Math.round(at(c0.top) - headerFoot());
+    const to = Math.round(at(c0.bottom) - window.innerHeight);
+    const steps = [];
+    for (let y = from; y < to; y += 97) steps.push(y);
+    if (to > from) steps.push(to);
+    const seen = new Set();
+    for (const y of steps) {
+      go(y);
+      const hb = headerFoot(), H = window.innerHeight, r = chart.getBoundingClientRect();
+      const holds = r.top > col.getBoundingClientRect().top + 1;
+      const kind = r.height <= H - hb ? (r.top < hb - 1 ? "under" : r.bottom > H + 1 ? "foot" : null) : holds && r.bottom > H + 1 ? "foot" : r.bottom < H - 33 ? "risen" : null;
+      if (!kind || seen.has(kind)) continue;
+      seen.add(kind);
+      const said = { under: `its top ${Math.round(hb - r.top)} px under the header`, foot: `its foot ${Math.round(r.bottom - H)} px below the window`, risen: `its foot ${Math.round(H - r.bottom)} px above the window's foot` }[kind];
+      out.push({ kind, where: name(col), detail: `the chart held beside ${name(col)} (${Math.round(r.height)} px tall, ${Math.round(H - hb)} px of room under the header), scrolled ${y - from} px into its column: ${said}` });
+    }
+    if (!col.id) continue;
+    col.scrollIntoView({ block: "start", behavior: "instant" });
+    const hb = headerFoot(), r = chart.getBoundingClientRect();
+    if (r.top < hb - 1 || r.top >= window.innerHeight) out.push({ kind: "anchor", where: name(col), detail: `#${col.id} followed: the chart's top is at ${Math.round(r.top)} px, the header's foot at ${Math.round(hb)} px` });
+  }
+  go(y0);
   return out;
 }
