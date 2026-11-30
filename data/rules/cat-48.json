@@ -8,7 +8,111 @@
   ],
   "likely_to_change": "yes",
   "recheck_date": "2027-04-01",
-  "text_he": "לפי רשימת מסלולי ההשקעה של רשות שוק ההון, במסלולים מתמחים באפיקי השקעה סחירים החשיפה מושגת רק דרך נכסים סחירים. היא מושגת ישירות או דרך נגזרים, קרנות סל וקרנות נאמנות. שאר הנכסים מושקעים במזומן ובפיקדונות של עד 3 חודשים. יש חמישה שמות כאלה. ארבעה מהם הם משולב סחיר (מניות, אג״ח קונצרני ואג״ח ממשלתי), אג״ח ממשלתי סחיר, אג״ח סחיר ומניות סחיר, כל אחד בחשיפה של 75% עד 120% מנכסי המסלול. החמישי הוא סחיר אג״ח עם מניות, שבו המניות עד 25% מהנכסים. הרשימה לא קובעת כמה מניות וכמה איגרות חוב יש במשולב סחיר. בנתוני ספטמבר 2026, שיעור המניות במסלולים בשם הזה נע בין 23.9% ל־99.1%. במסלולים האלה אין הלוואות או איגרות חוב לא סחירות. אין בהם עמלות ניהול חיצוני מעבר למה שתקנות ההוצאות הישירות מתירות. כולם עשויים להיות חשופים לסיכוני מטבע.",
+  "figures": {
+    "exposure_min": {
+      "value": 75,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 7,
+        "locator": "p.7",
+        "locator_he": "עמוד 7",
+        "quote": "חשופים לתמהיל של מניות, אג\"ח קונצרני ואג\"ח ממשלתי, בארץ ובחו\"ל, בשיעור חשיפה שלא יפחת מ-75%"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-48"
+      ],
+      "state": "sourced",
+      "notes": "The combined tradable track, and the government-bond, bond and equities tradable tracks: exposure of at least 75% of the track's assets."
+    },
+    "exposure_max": {
+      "value": 120,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 7,
+        "locator": "p.7",
+        "locator_he": "עמוד 7",
+        "quote": "יפחת מ-75% ולא יעלה על 120% מנכסי המסלול. חשיפה לנכסים כאמור תושג באמצעות השקעה בנכסים סחירים בלבד"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-48"
+      ],
+      "state": "sourced",
+      "notes": "The combined tradable track, and the government-bond, bond and equities tradable tracks: exposure of at most 120% of the track's assets."
+    },
+    "stock_max": {
+      "value": 25,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 7,
+        "locator": "p.7",
+        "locator_he": "עמוד 7",
+        "quote": "חשיפה למניות תהיה באמצעות השקעה בנכסים סחירים ובשיעור שלא יעלה על 25% מנכסי המסלול"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-48"
+      ],
+      "state": "sourced",
+      "notes": "The tradable bonds-with-equities name (products קה, קש, פפ): equities at most 25% of the track's assets, through tradable assets."
+    },
+    "deposit_term_max_months": {
+      "value": 3,
+      "unit": "months",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 7,
+        "locator": "p.7",
+        "locator_he": "עמוד 7",
+        "quote": "יתרת הנכסים תושקע במזומנים ופיקדונות שהופקדו לתקופה שאינה עולה על 3 חודשים ממועד הפקדתם"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-48"
+      ],
+      "state": "sourced",
+      "notes": "Every tradable track: the rest of the assets in cash and in deposits made for at most 3 months from the day they were made."
+    }
+  },
+  "text_he": "לפי רשימת מסלולי ההשקעה של רשות שוק ההון, במסלולים מתמחים באפיקי השקעה סחירים החשיפה מושגת רק דרך נכסים סחירים. היא מושגת ישירות או דרך נגזרים, קרנות סל וקרנות נאמנות. שאר הנכסים מושקעים במזומן ובפיקדונות של עד {CAT-48:deposit_term_max_months}. יש חמישה שמות כאלה. ארבעה מהם הם משולב סחיר (מניות, אג״ח קונצרני ואג״ח ממשלתי), אג״ח ממשלתי סחיר, אג״ח סחיר ומניות סחיר, כל אחד בחשיפה של {CAT-48:exposure_min} עד {CAT-48:exposure_max} מנכסי המסלול. החמישי הוא סחיר אג״ח עם מניות, שבו המניות עד {CAT-48:stock_max} מהנכסים. הרשימה לא קובעת כמה מניות וכמה איגרות חוב יש במשולב סחיר. במסלולים האלה אין הלוואות או איגרות חוב לא סחירות. אין בהם עמלות ניהול חיצוני מעבר למה שתקנות ההוצאות הישירות מתירות. כולם עשויים להיות חשופים לסיכוני מטבע.",
+  "figure_names_he": {
+    "exposure_min": "החשיפה המזערית לנכסים של המסלול",
+    "exposure_max": "החשיפה המרבית לנכסים של המסלול",
+    "stock_max": "החשיפה המרבית למניות במסלול סחיר אג״ח עם מניות",
+    "deposit_term_max_months": "התקופה המרבית של פיקדון שבו מושקעת יתרת הנכסים"
+  },
   "il_finance_file": "tracks-catalogue-and-decoder.md",
   "checked": "2026-11-07",
   "scope": "general",

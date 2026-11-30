@@ -9,7 +9,86 @@
   ],
   "likely_to_change": "yes",
   "recheck_date": "2027-04-01",
-  "text_he": "לפי רשימת מסלולי ההשקעה של רשות שוק ההון, מסלול אג״ח ממשלות חשוף לאיגרות חוב של ממשלות בדירוג של מדינת חוץ מאושרת. מסלול מניות חשוף למניות בארץ ובחו״ל. בכל אחד מהם החשיפה היא 75% עד 120% מנכסי המסלול, והחשיפה הכוללת היא עד 120%. שניהם עשויים להיות חשופים לסיכוני מטבע. הרשימה קובעת שמות כאלה בשני אשכולות. באחד יש דמי ניהול קבועים והוצאות ישירות. בשני יש דמי ניהול משתנים לפי התשואה, בלי עמלות ניהול חיצוני מעבר למה שתקנות ההוצאות הישירות מתירות. באשכול השני יש מסלול מניות ומסלול אשראי ואג״ח. חברה יכולה להציע מסלול בדמי ניהול משתנים רק אם היא מנהלת מסלול באותה התמחות בדמי ניהול קבועים. באף שם מסלול בנתוני ספטמבר 2026 לא מופיעה המילה ״משתנים״. לכן אי אפשר לדעת לפי השם באיזה אשכול המסלול. הרשימה לא אומרת אם איגרות החוב של ממשלת ישראל נכללות באג״ח ממשלות. היא גם לא קובעת חלוקה בין ישראל לחו״ל במסלול מניות.",
+  "figures": {
+    "exposure_min": {
+      "value": 75,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 5,
+        "locator": "p.5",
+        "locator_he": "עמוד 5",
+        "quote": "חשופים למניות בארץ ובחו\"ל, בשיעור חשיפה שלא יפחת מ-75%"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-47"
+      ],
+      "state": "sourced",
+      "notes": "The equities track, and the government-bonds track beside it: exposure of at least 75% of the track's assets."
+    },
+    "exposure_max": {
+      "value": 120,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 5,
+        "locator": "p.5",
+        "locator_he": "עמוד 5",
+        "quote": "חשופים למניות בארץ ובחו\"ל, בשיעור חשיפה שלא יפחת מ-75% ולא יעלה על 120% מנכסי המסלול"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-47"
+      ],
+      "state": "sourced",
+      "notes": "The equities track, and the government-bonds track beside it: exposure of at most 120% of the track's assets."
+    },
+    "total_exposure_max": {
+      "value": 120,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 5,
+        "locator": "p.5",
+        "locator_he": "עמוד 5",
+        "quote": "ובתנאי ששיעור החשיפה הכולל במסלול לא יעלה על 120% מנכסי המסלול"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-47"
+      ],
+      "state": "sourced",
+      "notes": "The equities and government-bonds tracks: total exposure of at most 120% of the track's assets."
+    }
+  },
+  "text_he": "לפי רשימת מסלולי ההשקעה של רשות שוק ההון, מסלול אג״ח ממשלות חשוף לאיגרות חוב של ממשלות בדירוג של מדינת חוץ מאושרת. מסלול מניות חשוף למניות בארץ ובחו״ל. בכל אחד מהם החשיפה היא {CAT-47:exposure_min} עד {CAT-47:exposure_max} מנכסי המסלול, והחשיפה הכוללת היא עד {CAT-47:total_exposure_max}. שניהם עשויים להיות חשופים לסיכוני מטבע. הרשימה קובעת שמות כאלה בשני אשכולות. באחד יש דמי ניהול קבועים והוצאות ישירות. בשני יש דמי ניהול משתנים לפי התשואה, בלי עמלות ניהול חיצוני מעבר למה שתקנות ההוצאות הישירות מתירות. באשכול השני יש מסלול מניות ומסלול אשראי ואג״ח. חברה יכולה להציע מסלול בדמי ניהול משתנים רק אם היא מנהלת מסלול באותה התמחות בדמי ניהול קבועים. באף שם מסלול בנתוני ספטמבר 2026 לא מופיעה המילה ״משתנים״. לכן אי אפשר לדעת לפי השם באיזה אשכול המסלול. הרשימה לא אומרת אם איגרות החוב של ממשלת ישראל נכללות באג״ח ממשלות. היא גם לא קובעת חלוקה בין ישראל לחו״ל במסלול מניות.",
+  "figure_names_he": {
+    "exposure_min": "החשיפה המזערית לסוג הנכס של המסלול",
+    "exposure_max": "החשיפה המרבית לסוג הנכס של המסלול",
+    "total_exposure_max": "החשיפה הכוללת המרבית"
+  },
   "il_finance_file": "tracks-catalogue-and-decoder.md",
   "checked": "2026-11-07",
   "scope": "general",

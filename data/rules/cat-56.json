@@ -2,13 +2,92 @@
   "id": "CAT-56",
   "title": "The \"כספי (שקלי)\" track: unlinked shekel assets, 75% to 120% of the track's assets",
   "title_he": "מסלול ״כספי (שקלי)״: נכסים שקליים לא צמודים, בין 75% ל־120% מהנכסים",
-  "text_he": "לפי רשימת מסלולי ההשקעה של רשות שוק ההון, מסלול ״כספי (שקלי)״ מחזיק נכסים בשקלים שאינם צמודים ואינם חשופים לסיכוני מטבע: פיקדונות, מלוות ממשלה, הלוואות ואיגרות חוב בשקלים, סחירות ושאינן סחירות. הנכסים האלה הם לפחות 75% ולכל היותר 120% מנכסי המסלול, ישירות או דרך נגזרים, קרנות סל וקרנות נאמנות. שאר הנכסים מושקעים לפי הדין, והחשיפה הכוללת היא עד 120%. הרשימה לא קובעת למסלול הזה מגבלה על משך החיים הממוצע.",
+  "text_he": "לפי רשימת מסלולי ההשקעה של רשות שוק ההון, מסלול ״כספי (שקלי)״ מחזיק נכסים בשקלים שאינם צמודים ואינם חשופים לסיכוני מטבע: פיקדונות, מלוות ממשלה, הלוואות ואיגרות חוב בשקלים, סחירות ושאינן סחירות. הנכסים האלה הם לפחות {CAT-56:exposure_min} ולכל היותר {CAT-56:exposure_max} מנכסי המסלול, ישירות או דרך נגזרים, קרנות סל וקרנות נאמנות. שאר הנכסים מושקעים לפי הדין, והחשיפה הכוללת היא עד {CAT-56:total_exposure_max}. הרשימה לא קובעת למסלול הזה מגבלה על משך החיים הממוצע.",
+  "figure_names_he": {
+    "exposure_min": "החשיפה המזערית לנכסים בשקלים",
+    "exposure_max": "החשיפה המרבית לנכסים בשקלים",
+    "total_exposure_max": "החשיפה הכוללת המרבית"
+  },
   "strength": "primary",
   "dimensions": [
     "currency"
   ],
   "likely_to_change": "yes",
   "recheck_date": "2027-04-01",
+  "figures": {
+    "exposure_min": {
+      "value": 75,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 4,
+        "locator": "p.4",
+        "locator_he": "עמוד 4",
+        "quote": "בשיעור שלא יפחת מ-75% ולא יעלה על 120% מנכסי המסלול"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-56"
+      ],
+      "state": "sourced",
+      "notes": "The money (shekel) track: unlinked shekel assets of at least 75% of the track's assets."
+    },
+    "exposure_max": {
+      "value": 120,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 4,
+        "locator": "p.4",
+        "locator_he": "עמוד 4",
+        "quote": "בשיעור שלא יפחת מ-75% ולא יעלה על 120% מנכסי המסלול"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-56"
+      ],
+      "state": "sourced",
+      "notes": "The money (shekel) track: unlinked shekel assets of at most 120% of the track's assets."
+    },
+    "total_exposure_max": {
+      "value": 120,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 4,
+        "locator": "p.4",
+        "locator_he": "עמוד 4",
+        "quote": "ובתנאי ששיעור החשיפה הכולל במסלול לא יעלה על 120% מנכסי המסלול"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-56"
+      ],
+      "state": "sourced",
+      "notes": "The money (shekel) track: total exposure of at most 120% of the track's assets."
+    }
+  },
   "il_finance_file": "tracks-catalogue-and-decoder.md",
   "checked": "2026-11-07",
   "scope": "general",

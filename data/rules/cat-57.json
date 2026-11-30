@@ -2,13 +2,142 @@
   "id": "CAT-57",
   "title": "The \"אשראי ואג\"ח\" tracks, and the version with equities up to 25%: debt assets in Israel and abroad, at least 75% of the track's assets",
   "title_he": "מסלולי ״אשראי ואג״ח״ ו״אשראי ואג״ח עם מניות (עד 25% מניות)״: נכסי חוב בארץ ובחו״ל, לפחות 75% מהנכסים",
-  "text_he": "לפי רשימת מסלולי ההשקעה של רשות שוק ההון, מסלול ״אשראי ואג״ח״ חשוף בארץ ובחו״ל לנכסי חוב: פיקדונות, איגרות חוב סחירות ולא סחירות של תאגידים או ממשלות, ניירות ערך מסחריים, הלוואות לא סחירות לתאגידים ולאנשים פרטיים וקרנות שרוב הנכסים שלהן בחוב. החשיפה הזו היא לפחות 75% ולכל היותר 120% מנכסי המסלול, הרשימה לא קובעת בו חלק למניות, והמסלול עשוי להיות חשוף לסיכוני מטבע. במסלול ״אשראי ואג״ח עם מניות (עד 25% מניות)״, שקיים רק בקרן השתלמות, בקופת גמל להשקעה ובפוליסה שאינה קופת ביטוח, החשיפה למניות היא עד 25% מהנכסים. מ־1.7.2024 השקעה בקרן השקעה שמתמחה בחוב נספרת בשני המסלולים רק אם המדיניות שלה שומרת על חשיפה לחוב של 75% לפחות.",
+  "text_he": "לפי רשימת מסלולי ההשקעה של רשות שוק ההון, מסלול ״אשראי ואג״ח״ חשוף בארץ ובחו״ל לנכסי חוב: פיקדונות, איגרות חוב סחירות ולא סחירות של תאגידים או ממשלות, ניירות ערך מסחריים, הלוואות לא סחירות לתאגידים ולאנשים פרטיים וקרנות שרוב הנכסים שלהן בחוב. החשיפה הזו היא לפחות {CAT-57:exposure_min} ולכל היותר {CAT-57:exposure_max} מנכסי המסלול, הרשימה לא קובעת בו חלק למניות, והמסלול עשוי להיות חשוף לסיכוני מטבע. במסלול ״אשראי ואג״ח עם מניות (עד {CAT-57:stock_max} מניות)״, שקיים רק בקרן השתלמות, בקופת גמל להשקעה ובפוליסה שאינה קופת ביטוח, החשיפה למניות היא עד {CAT-57:stock_max} מהנכסים, ובשני המסלולים החשיפה הכוללת היא לכל היותר {CAT-57:total_exposure_max} מנכסי המסלול. מ־1.7.2024 השקעה בקרן השקעה שמתמחה בחוב נספרת בשני המסלולים רק אם המדיניות שלה שומרת על חשיפה לחוב של {CAT-57:debt_fund_exposure_min} לפחות.",
+  "figure_names_he": {
+    "exposure_min": "החשיפה המזערית לנכסי חוב",
+    "exposure_max": "החשיפה המרבית לנכסי חוב",
+    "stock_max": "החשיפה המרבית למניות בגרסה עם מניות",
+    "debt_fund_exposure_min": "החשיפה המזערית לחוב בקרן השקעה שנספרת",
+    "total_exposure_max": "החשיפה הכוללת המרבית של המסלול"
+  },
   "strength": "primary",
   "dimensions": [
     "currency"
   ],
   "likely_to_change": "yes",
   "recheck_date": "2027-04-01",
+  "figures": {
+    "exposure_min": {
+      "value": 75,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 4,
+        "locator": "p.4",
+        "locator_he": "עמוד 4",
+        "quote": "אשר מירב נכסיהן מושקעים באפיקי חוב, בשיעור חשיפה שלא יפחת מ-75%"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-57"
+      ],
+      "state": "sourced",
+      "notes": "Both credit-and-bonds names: debt exposure of at least 75% of the track's assets."
+    },
+    "exposure_max": {
+      "value": 120,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 4,
+        "locator": "p.4",
+        "locator_he": "עמוד 4",
+        "quote": "שלא יפחת מ-75% ולא יעלה על 120% מנכסי המסלול. חשיפה לנכסים כאמור תושג באמצעות השקעה במישרין והן באמצעות השקעה בנגזרים"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-57"
+      ],
+      "state": "sourced",
+      "notes": "The credit-and-bonds name: debt exposure of at most 120% of the track's assets."
+    },
+    "stock_max": {
+      "value": 25,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 4,
+        "locator": "p.4",
+        "locator_he": "עמוד 4",
+        "quote": "חשיפה למניות תהיה בשיעור שלא יעלה על 25% מנכסי המסלול"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-57"
+      ],
+      "state": "sourced",
+      "notes": "The version with equities (products קה, קש, פפ): equities at most 25% of the track's assets."
+    },
+    "debt_fund_exposure_min": {
+      "value": 75,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 4,
+        "locator": "p.4",
+        "locator_he": "עמוד 4",
+        "quote": "שבהתאם למדיניות ההשקעה שלהן, שיעור החשיפה לחוב לא יפחת מ 75%"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-57"
+      ],
+      "state": "sourced",
+      "notes": "From 1.7.2024, a debt investment fund counts in both credit-and-bonds names only if its policy keeps debt exposure of at least 75%."
+    },
+    "total_exposure_max": {
+      "value": 120,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/notice-2023-069/he/List_of_investment_tracks_PDF.pdf",
+        "title": "רשות שוק ההון, ביטוח וחיסכון: רשימת מסלולי השקעה – תיקון (שה. 2024-1471, 17.4.2024)",
+        "publisher": "רשות שוק ההון, ביטוח וחיסכון",
+        "strength": "primary",
+        "page": 4,
+        "locator": "p.4",
+        "locator_he": "עמוד 4",
+        "quote": "שיעור החשיפה הכולל במסלול לא יעלה על 120% מנכסי המסלול"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
+      "rule_ids": [
+        "CAT-57"
+      ],
+      "state": "sourced",
+      "notes": "Both credit-and-bonds names: total exposure of the track at most 120% of its assets."
+    }
+  },
   "il_finance_file": "tracks-catalogue-and-decoder.md",
   "checked": "2026-11-07",
   "scope": "general",
