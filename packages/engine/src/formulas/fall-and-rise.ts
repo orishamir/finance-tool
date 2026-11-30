@@ -1,0 +1,24 @@
+// F-137: a price that falls by a percent, the rise that brings it back to where it started, and where a rise of the same percent leaves it
+// (docs/method.md F-137). The share guide's drawing runs it on a starting price of round example numbers and the fall the reader sets.
+
+/** F-137's result for one fall from one starting price. */
+export interface FallAndRise {
+  /** The price after the fall. */
+  after: number;
+  /** The rise, in percent of the price after the fall, that brings it back to the starting price. */
+  neededRisePct: number;
+  /** The price after a rise of the same percent as the fall. */
+  sameRiseBack: number;
+}
+
+/**
+ * F-137 A fall of `fallPct` percent from `start`: the price after it, `start × (1 − f)`; the rise that returns it to `start`,
+ * `f / (1 − f)` in percent; and the price a rise of the same percent returns it to, `start × (1 − f)(1 + f)`, with `f = fallPct / 100`.
+ * Null for a fall below 0% or of 100% or more, where nothing rises back from zero.
+ */
+export function fallAndRise(fallPct: number, start: number): FallAndRise | null {
+  if (!(fallPct >= 0 && fallPct < 100)) return null;
+  const f = fallPct / 100;
+  const after = start * (1 - f);
+  return { after, neededRisePct: (f / (1 - f)) * 100, sameRiseBack: after * (1 + f) };
+}

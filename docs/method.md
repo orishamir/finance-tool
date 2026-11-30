@@ -548,6 +548,15 @@ The consumer price index is built on the same sum, with goods and services for p
 
 *Worked check.* 1 − 0.45186632 = 0.54813368, 54.8%; 1 − 0.50775194 = 0.49224806, 49.2%; 6,518 / 29,754 = 0.2190630, 21.9%.
 
+
+### 10.9 The share guide's drawing
+
+**F-137 The rise a fall needs to return, and where a rise of the same percent leaves the price (`fallAndRise`).** A price `P_0` that falls by `f` (a fraction, the fall in percent over 100, `0 ≤ f < 1`) is `P_1 = P_0 × (1 − f)`. To return to `P_0` it must rise by `g` with `P_1 × (1 + g) = P_0`, so `g = f / (1 − f)`, shown in percent. A rise of the same `f` returns it only to `P_1 × (1 + f) = P_0 × (1 − f)(1 + f) = P_0 × (1 − f²)`, below `P_0` for every fall above zero: the rise is a percent of the lower price. A fall of 100% leaves nothing for a rise to work on, and the function returns null for it, for a fall above it and for one below zero; the drawing's fall runs from 5% to 95% in steps of 5%.
+
+It is arithmetic of one price, not a statement about shares: it says nothing about how likely a fall or a rise is, and holds for any price, an index's value included. A dividend, a split or anything else that changes the price without a trade is outside it.
+
+*Worked examples (the drawing, from a price of 100 ₪, round example numbers).* A fall of 50% leaves 50 ₪; returning needs 0.5 / 0.5 = 100%; a rise of 50% returns it to 50 × 1.5 = 75 ₪. A fall of 20% leaves 80 ₪; returning needs 0.2 / 0.8 = 25%; a rise of 20% returns it to 96 ₪. A fall of 5% needs 0.05 / 0.95 = 5.2631…%, and 5% returns it to 99.75 ₪. A fall of 95% leaves 5 ₪; returning needs 0.95 / 0.05 = 1,900%; a rise of 95% returns it to 9.75 ₪. From 240 ₪, a fall of 50% leaves 120 ₪, still needs 100%, and a rise of 50% returns it to 180 ₪.
+
 ---
 
 ## 11. Ranking, ties and sensitivity
