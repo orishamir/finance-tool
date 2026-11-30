@@ -175,6 +175,14 @@ for (const [i, width] of WIDTHS.entries()) {
     for (const f of fresh) console.log(`      ${f.check}: ${f.detail}`);
   }
 }
+// guide pages checked with no rule card opened from any of their phrases: the rule check found nothing to try, so it passed nothing, and a
+// guide whose phrases stopped opening their cards would pass in silence
+const guidePages = paths.filter((p) => p.startsWith("/guide/"));
+const guideCards = results[WIDTHS.indexOf(1440)].filter((r) => r.path.startsWith("/guide/")).reduce((n, r) => n + r.ruleSheets, 0);
+if (guidePages.length && !guideCards) {
+  failed++;
+  console.log(`FAIL  the guide pages at 1440\n      rule: ${guidePages.length} guide pages checked and no rule card opened from a phrase on any of them`);
+}
 // a full run says which listed leftovers are gone, so the list can shrink (a share of the pages can't tell: a leftover's pages may be in another)
 if (!named.length && !part) for (const l of leftovers.filter((l) => !used.has(l))) console.log(`GONE  ${l.pages} at ${l.width}, ${l.check} ${l.id}: no longer found; remove it from layout-check-leftovers.json`);
 console.log(
@@ -1106,6 +1114,12 @@ async function selfTest() {
   await desk.goto(base + "/guide/investment-track", { waitUntil: "networkidle" });
   await desk.evaluate(settled);
   if (!(await ruleSheet(desk, 2000))?.finding) missed.push("rule");
+  // a guide whose ruled phrases name a rule the site has no card file of: the check must say the file is not served, not pass the phrase over
+  await desk.unroute("**/rule-card/**");
+  await desk.goto(base + "/guide/investment-track", { waitUntil: "networkidle" });
+  await desk.evaluate(settled);
+  await desk.evaluate(() => document.querySelectorAll("main .ruled[data-opens]").forEach((el) => el.setAttribute("data-opens", "PLANTED-NO-FILE")));
+  if (!(await ruleSheet(desk))?.finding?.detail.includes("/rule-card/PLANTED-NO-FILE.json, is not served")) missed.push("rule file");
   await wide.close();
   return missed;
 }
@@ -1164,8 +1178,8 @@ function plainWords(t) {
 /**
  * The `rule` check on a page: the first phrase that states one rule and whose record has text, clicked with the mouse at its first line's
  * middle; its sheet must come to show the start of the rule's text, read from the rule's card file (the sheet's own source), within
- * `wait` ms. Null when the page has no such phrase; else whether it opened one, with a finding where its sheet did not show the words.
- * The sheet is closed after.
+ * `wait` ms. Null when the page has no such phrase; else whether it opened one, with a finding where its sheet did not show the words or
+ * where the phrase's card file is not served (then nothing is opened). The sheet is closed after.
  */
 async function ruleSheet(page, wait = 10000) {
   const phrases = page.locator('main .ruled[data-opens]:not([data-opens*=" "])');
@@ -1174,8 +1188,14 @@ async function ruleSheet(page, wait = 10000) {
     const phrase = phrases.nth(i);
     if (!(await phrase.isVisible())) continue;
     const id = await phrase.getAttribute("data-opens");
-    // the start of the rule's text, before its first figure slot: the words its card shows first under its title
-    const file = await fetch(`${base}/rule-card/${id}.json`).then((r) => (r.ok ? r.json() : null));
+    // the start of the rule's text, before its first figure slot: the words its card shows first under its title. The build writes a file
+    // for every rule (routes/rule-card.ts), so a file not served is a finding, never a phrase passed over
+    const served = await fetch(`${base}/rule-card/${id}.json`);
+    if (!served.ok) {
+      const label = plainWords(await phrase.innerText()).slice(0, 40);
+      return { opened: false, finding: { id, detail: `the card file of "${label}" (${id}), /rule-card/${id}.json, is not served (${served.status})` } };
+    }
+    const file = await served.json();
     const text = plainWords((file?.record?.text_he ?? "").split("{")[0] ?? "");
     const words = text.split(" ").slice(0, 6).join(" ");
     if (words.split(" ").length < 3) continue;
@@ -1203,7 +1223,7 @@ async function ruleSheet(page, wait = 10000) {
     await page.keyboard.press("Escape");
     await page.evaluate(settled);
     const label = plainWords(await phrase.innerText()).slice(0, 40);
-    return { finding: shown ? { id, detail: `the sheet of "${label}" (${id}) does not show the rule's words "${words}": it shows "${shown}"` } : null };
+    return { opened: true, finding: shown ? { id, detail: `the sheet of "${label}" (${id}) does not show the rule's words "${words}": it shows "${shown}"` } : null };
   }
   return null;
 }
@@ -1302,7 +1322,7 @@ async function checkPage(page, path, width) {
   let ruleSheets = 0;
   if (width === 1440) {
     const r = await ruleSheet(page);
-    if (r) ruleSheets++;
+    if (r?.opened) ruleSheets++;
     if (r?.finding) findings.push({ check: "rule", id: r.finding.id, detail: r.finding.detail });
   }
   if (width === 1440) {
