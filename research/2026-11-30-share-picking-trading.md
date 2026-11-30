@@ -350,3 +350,39 @@ The founder asked: "what about a study comparing day trading to random stock pic
   - Source: Barras, Scaillet, Wermers, Journal of Finance 2010. Level: a single study over the whole US fund universe.
   - "Did no better than chance" means 75.4% zero alpha after costs.
 - **Do not put the "monkeys" on the card** as "random picks beat the market". If used at all, it needs the explanation above.
+
+## Follow-up: do funds that beat the index keep doing it, year after year? (30.11.2026)
+
+The founder asked: "what about year by year? did any fund succeed in beating the index?"
+
+**Not answered: whether any fund beat its index every year.** That count is what S&P's SPIVA Persistence Scorecard reports. Every spglobal.com PDF link tried answered "Security Controls Triggered", and a lookup in the Wayback Machine was refused by the permission system. It needs the founder's Chrome, and its level would be an index provider's long record, a view to name as S&P's. What could be read is about persistence in general, below, by level.
+
+1. **Barras, Scaillet, Wermers, Journal of Finance 65(1) (2010)** (library 17a1354458bbfbe7).
+   - **Level:** a single study over the whole universe of 2,076 US active equity funds, 1975–2006.
+   - **The skilled share fell over time:** "the proportion of skilled funds decreases from 14.4% in early 1990 to 0.6% in late 2006" (p.3).
+   - **Year by year:** each year the authors picked the funds whose past alpha (return beyond what the market risk explains) looked least likely to be luck, then followed them.
+     - The pick earned 1.45% a year over 1980–2006 after expenses (p.4).
+     - "After 1 year, 40% or fewer funds remain in portfolios F DR10% and 30%, while after 3 years, these percentages drop below 6%" (p.29).
+     - The portfolio's alpha "is impressive at the beginning of the 1990s, it consistently declines thereafter" (p.29).
+   - **Careful:** "remain" means the funds still pass the authors' test for skill, not that they beat the index in each of those years.
+2. **Choi and Zhao, "Did Mutual Fund Return Persistence Persist?", NBER Working Paper 26707 (January 2020)** (library 4c9936ad7874256c).
+   - **Level:** a single study, a working paper, not peer-reviewed in this version. US equity funds.
+   - **Finding:** they replicate Carhart (1997) for 1963–1993, "but we find that significant performance persistence does not exist in the 1994-2018 period" (abstract, p.2).
+   - **What this means:** last year's winning funds did not go on to beat the others the next year.
+3. **Abudy, Barel, Wohl, "Performance of Israeli Mutual Funds: Equity and Bond Funds", Israel Economic Review 13(1) (2016) 1–21, Bank of Israel** (library 493739f06d0e3f92).
+   - **Copy:** the Bank of Israel's RePEc file. The PDF has no text layer, so I read the abstract from the page image; the library cannot check these words.
+   - **Level:** a single study over almost all Israeli mutual funds, 2003–2008.
+   - **Abstract, p.1:** "non-bond (mostly share) funds – -3.62 percent" a year against their benchmarks after fees, and "-1.00 percent" before fees, which "is not statistically significant".
+   - **On persistence:** "there is a persistence that is not high in the performance of mutual funds by fund manager—every 1 percent of excess yield between 2003 and 2005 explains about 0.28 percent of the excess yield between 2006 and 2008".
+4. **Carhart, "On Persistence in Mutual Fund Performance", Journal of Finance 52(1) (1997):** not read. No author or publisher copy was open to scripts. Choi and Zhao restate and test it.
+5. **Fama and French 2010** (above) does not test year-by-year persistence.
+
+### For the card
+
+- **"Year by year":** "Funds that beat the market rarely keep it up. Among US share funds picked each year for the strongest record of beating the market (1980–2006), fewer than 6% still qualified three years later; and from 1994 to 2018, last year's winning funds did no better than the rest the next year."
+  - **Sources:** Barras, Scaillet, Wermers, Journal of Finance 2010, p.29; Choi and Zhao, NBER 2020.
+  - **Level:** single studies over the whole US fund universe.
+- **Israeli line, if wanted:** "In Israel, 2003–2008, share funds trailed their benchmarks by 3.6% a year after fees, and a fund's lead in 2003–2005 carried only about a quarter into 2006–2008."
+  - **Source:** Abudy, Barel, Wohl, Bank of Israel's Israel Economic Review 2016.
+  - **Level:** a single study over nearly all Israeli funds.
+- **"Did any fund beat the index every year?"** No readable source answers it. Do not state it until the SPIVA Persistence Scorecard is read.
