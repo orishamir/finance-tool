@@ -1,0 +1,109 @@
+{
+  "id": "MKT-04",
+  "title": "Most single stocks earned less over their listed life than one-month US Treasury bills, and a few firms account for all the net wealth the market created (research: 64,000 stocks worldwide, 1990–2020; a past record, never a forecast)",
+  "title_he": "רוב המניות הבודדות הניבו פחות משטרי אוצר אמריקאיים לחודש, ומעט חברות יצרו את כל העושר נטו",
+  "text_he": "המחקר מוצא שרוב המניות הבודדות הניבו לאורך תקופת המחקר תשואה מצטברת נמוכה מזו של שטרי אוצר של ממשלת ארה״ב לחודש. במחקר של Bessembinder ועמיתיו על יותר מ־64,000 מניות בעולם בין 1990 ל־2020, כך היה ב־{MKT-04:share_us_below_tbills} מהמניות בארה״ב וב־{MKT-04:share_nonus_below_tbills} מהמניות מחוץ לה, ו־{MKT-04:top_share_all_wealth} מהחברות אחראיות לכל העושר נטו שהשוק יצר. זה תיעוד של העבר, לא תחזית. המספרים מתקציר המחקר, וההשוואה בו היא לשטרי האוצר ולא למדד המניות.",
+  "figure_names_he": {
+    "share_us_below_tbills": "שיעור המניות בארה״ב שהניבו פחות משטרי אוצר לחודש",
+    "share_nonus_below_tbills": "שיעור המניות מחוץ לארה״ב שהניבו פחות משטרי אוצר לחודש",
+    "top_share_all_wealth": "שיעור החברות שאחראיות לכל העושר נטו"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "share_us_below_tbills": {
+      "value": 55.2,
+      "unit": "pct",
+      "source": {
+        "url": "https://rpc.cfainstitute.org/research/financial-analysts-journal/2023/long-term-shareholder-returns-evidence-from-64000-global-stocks",
+        "title": "Bessembinder, Chen, Choi & Wei, Long-Term Shareholder Returns: Evidence from 64,000 Global Stocks, Financial Analysts Journal 79(3), 2023",
+        "publisher": "CFA Institute",
+        "strength": "research",
+        "locator": "abstract"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-04"
+      ],
+      "state": "sourced",
+      "notes": "Share of US common stocks whose compound return over the full sample (January 1990 to December 2020) was below one-month US Treasury bills; the publisher's abstract."
+    },
+    "share_nonus_below_tbills": {
+      "value": 57.4,
+      "unit": "pct",
+      "source": {
+        "url": "https://rpc.cfainstitute.org/research/financial-analysts-journal/2023/long-term-shareholder-returns-evidence-from-64000-global-stocks",
+        "title": "Bessembinder, Chen, Choi & Wei, Long-Term Shareholder Returns: Evidence from 64,000 Global Stocks, Financial Analysts Journal 79(3), 2023",
+        "publisher": "CFA Institute",
+        "strength": "research",
+        "locator": "abstract"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-04"
+      ],
+      "state": "sourced",
+      "notes": "Share of non-US common stocks below one-month US Treasury bills over the full sample; the publisher's abstract."
+    },
+    "top_share_all_wealth": {
+      "value": 2.4,
+      "unit": "pct",
+      "source": {
+        "url": "https://rpc.cfainstitute.org/research/financial-analysts-journal/2023/long-term-shareholder-returns-evidence-from-64000-global-stocks",
+        "title": "Bessembinder, Chen, Choi & Wei, Long-Term Shareholder Returns: Evidence from 64,000 Global Stocks, Financial Analysts Journal 79(3), 2023",
+        "publisher": "CFA Institute",
+        "strength": "research",
+        "locator": "abstract"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-04"
+      ],
+      "state": "sourced",
+      "notes": "Top-performing share of firms that account for all of the US$75.7 trillion in net global stock market wealth creation, 1990 to December 2020; the publisher's abstract."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://rpc.cfainstitute.org/research/financial-analysts-journal/2023/long-term-shareholder-returns-evidence-from-64000-global-stocks",
+      "title": "Bessembinder, Chen, Choi & Wei, Long-Term Shareholder Returns: Evidence from 64,000 Global Stocks, Financial Analysts Journal 79(3), 2023 (abstract, CFA Institute)",
+      "publisher": "CFA Institute",
+      "publisher_he": "CFA Institute (המוציא לאור של Financial Analysts Journal)",
+      "kind": "study",
+      "strength": "research",
+      "quote": "The majority, 55.2% of U.S. stocks and 57.4% of non-U.S. stocks, underperform one-month U.S. Treasury bills in terms of compound returns over the full sample.",
+      "checked": "2026-11-30",
+      "qualifier": "(single study on a long record of more than 64,000 stocks; the publisher's abstract only)"
+    }
+  ],
+  "derived_from": [
+    "MKT-02",
+    "MKT-05"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ53"
+    },
+    {
+      "kind": "question",
+      "id": "ETF OQ54"
+    }
+  ]
+}

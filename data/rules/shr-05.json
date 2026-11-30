@@ -1,0 +1,49 @@
+{
+  "id": "SHR-05",
+  "title": "How far a shareholder answers for the company's debts: as its articles say, limited or not",
+  "title_he": "כמה בעל מניה אחראי לחובות החברה: לפי התקנון, מוגבל או לא",
+  "text_he": "לפי חוק החברות, האחריות של בעלי המניות לחובות החברה יכולה להיות מוגבלת או לא מוגבלת, והתקנון של החברה קובע איזו מהן ואיך. חברה שבה האחריות מוגבלת מוסיפה לשמה ״בערבון מוגבל״ או ״בע״מ״. כשלמניות יש ערך נקוב, בעלי המניות אחראים לפחות לתשלום הערך הנקוב.",
+  "strength": "primary",
+  "dimensions": [
+    "protection"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=9",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.9, s.35",
+      "locator_he": "עמוד 9, סעיף 35",
+      "page": 9,
+      "quote": "אחריות בעלי המניות לחובות החברה יכול שתהיה לא מוגבלת",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=8",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.8, s.26",
+      "locator_he": "עמוד 8, סעיף 26",
+      "page": 8,
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "SHR OQ3"
+    }
+  ]
+}

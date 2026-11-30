@@ -1,0 +1,59 @@
+{
+  "id": "MKT-05",
+  "title": "Holding many stocks lowers the risk that comes from single companies, not the market's own; no one number of stocks is enough everywhere (research: a systematic review of 150 publications, 1952–2021; a past record, never a forecast)",
+  "title_he": "החזקה של מניות רבות מקטינה את הסיכון של חברה בודדת, לא את הסיכון של השוק",
+  "text_he": "המחקר מוצא שהחזקה של מספר גדול של מניות מקטינה את הסיכון שנובע מחברה בודדת, ואיתו את התנודתיות של התיק. הסיכון של השוק כולו נשאר גם בתיק עם מניות רבות מאוד. סקירה שיטתית של 150 פרסומים מצאה שאין מספר מניות אחד שמספיק בכל שוק, בכל תקופה ולכל משקיע, ושהמספר שנדרש היום גדול מזה שבמחקרים המוקדמים.",
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://mdpi-res.com/d_attachment/jrfm/jrfm-14-00551/article_deploy/jrfm-14-00551.pdf#page=1",
+      "title": "Zaimovic, Omanovic & Arnaut-Berilo, How Many Stocks Are Sufficient for Equity Portfolio Diversification? A Review of the Literature, Journal of Risk and Financial Management 14(11), 551, 2021",
+      "publisher": "MDPI",
+      "publisher_he": "MDPI (המוציא לאור של Journal of Risk and Financial Management)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "quote": "a large number of stocks reduces the unsystematic (idiosyncratic) risk, i.e., the risk specific to a given company, and consequently reduces the volatility of the portfolio.",
+      "checked": "2026-11-30",
+      "qualifier": "(a systematic review of 150 publications; the publisher's PDF)"
+    },
+    {
+      "url": "https://mdpi-res.com/d_attachment/jrfm/jrfm-14-00551/article_deploy/jrfm-14-00551.pdf#page=3",
+      "title": "Zaimovic, Omanovic & Arnaut-Berilo, How Many Stocks Are Sufficient for Equity Portfolio Diversification? A Review of the Literature, Journal of Risk and Financial Management 14(11), 551, 2021",
+      "publisher": "MDPI",
+      "publisher_he": "MDPI (המוציא לאור של Journal of Risk and Financial Management)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "quote": "After reviewing 324 documents, our final dataset consists of 150 documents: 145 scientific journal articles, three theses and dissertations, one working paper and one report (discussion paper).",
+      "checked": "2026-11-30",
+      "qualifier": "(a systematic review of 150 publications; the publisher's PDF)"
+    },
+    {
+      "url": "https://mdpi-res.com/d_attachment/jrfm/jrfm-14-00551/article_deploy/jrfm-14-00551.pdf#page=24",
+      "title": "Zaimovic, Omanovic & Arnaut-Berilo, How Many Stocks Are Sufficient for Equity Portfolio Diversification? A Review of the Literature, Journal of Risk and Financial Management 14(11), 551, 2021",
+      "publisher": "MDPI",
+      "publisher_he": "MDPI (המוציא לאור של Journal of Risk and Financial Management)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.24",
+      "locator_he": "עמוד 24",
+      "page": 24,
+      "quote": "portfolio does not exist for whatever market, period nor investor",
+      "checked": "2026-11-30",
+      "qualifier": "(a systematic review of 150 publications; the publisher's PDF)"
+    }
+  ],
+  "derived_from": [
+    "MKT-04"
+  ]
+}
