@@ -61,13 +61,13 @@ export interface ProductRowData {
   breakTerms: { penalty: "none" | "with_penalty" | "not_allowed"; quotes: string[]; rules: string[] };
   exitPoints: ExitPoints;
   autoRenew: { value: boolean; maxRenewals: number | null };
-  /** The deposit's kinds (`variant`): each a label on its card. */
+  /** The deposit's kinds (`variant`): each a label on its row. */
   variant: DepositVariant[];
   /** The conditions the bank prints, in plain Hebrew (`conditions_he`), or null. */
   conditions: string | null;
   /** An open doubt about the record (`doubt_he`), or null. */
   doubt: string | null;
-  /** The field the doubt is about (`doubt_on`; the rate where the record names none): the card shows it under that line. Absent with no doubt. */
+  /** The field the doubt is about (`doubt_on`; the rate where the record names none): a current account's card shows it under that line. Absent with no doubt. */
   doubtOn?: "rate" | "term_months" | "amount_range" | "linkage" | "exits" | "break";
   /** The bank's table the record was read from: a kind's sheet links to it. */
   table: { url: string; title: string };

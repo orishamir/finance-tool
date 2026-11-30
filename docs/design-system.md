@@ -791,13 +791,13 @@ N3, D1, architecture K9 and 3.6. `components/transfer/panel.tsx`.
 A bank's or an investment house's page (`components/decoder/institutions/`). Called for by 3.10 of the product, N6, D3, D22,
 data-schema §3.7, §3.14. No colour roles of their own.
 
-### 8.7 Bank product row and brokerage group card
+### 8.7 Current-account card and brokerage group card
 
-- **Bank product row** (`product-row.tsx`). The name as the bank's 447 publication prints it, and its "נקרא גם" names from the record's
-  app, ad and abbreviation names, so the name a friend saw in the app is on the card. A quiet line says that the rate is the bank's
-  published minimum for the type and not an offer to you, and that the binding terms are the deposit agreement (BANK-13). Tiers by amount
-  stay in the rate's provenance note, not as rows (the record holds one `rate_offered`). Why a card and not a track row: a deposit has ten
-  terms in four kinds of value where a track has two fees and a classification.
+- **Current-account card** (`current-account-card.tsx`). A bank's current account; its deposits and savings plans are tables
+  (`company/bank-views.tsx`). The name as the bank's 447 publication prints it, and its "נקרא גם" names from the record's app, ad and
+  abbreviation names, so the name a friend saw in the app is on the card. A quiet line says that the rate is the bank's published minimum
+  for the type and not an offer to you (BANK-13). Why a card and not a table: a bank has one current account, so there is nothing to set
+  side by side, and its conditions run long, so they stay folded under its terms.
 - **Brokerage group card** (`brokerage-card.tsx`). The price list's title is the link out (BRK-20: a bank must publish it). What protects
   the money is shown by the rules of each kind of house: for a bank the nominee company and the clearing house (BRK-10, BRK-12, BRK-13),
   for a non-bank member the segregation rules (BRK-07 to BRK-09, REG-16).

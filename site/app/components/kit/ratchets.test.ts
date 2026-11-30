@@ -210,7 +210,7 @@ patterns["a fold label painted as a link"] = {
 const HAND_KEY_VALUE_ROW: Record<string, number> = {
 };
 const HAND_QUOTES_BOX: Record<string, number> = {
-    "components/decoder/institutions/product-row.tsx": 1,
+    "components/decoder/institutions/current-account-card.tsx": 1,
 };
 patterns["a label and value row drawn by hand"] = {
   kit: "KeyValueList plain (rows between hairlines, the label column one width; `wide` for labels that run to a sentence)",

@@ -11,14 +11,16 @@ import { amountRangeText, breakText, depositLabels, exitsText, onlyAtExits, rene
 import { HELP_TERMS as DEPOSIT_TERMS } from "../../lib/deposit-browser";
 import { numberOf, type SiteValue } from "../../lib/value";
 import { IconAlert, IconFile } from "../icons";
-import { Num, NumAfter } from "../provenance";
+import { Num, NumAfter, Ruled } from "../provenance";
 import { AmountRange, AnchorSpread, ChoiceChips, DateSpanText, Disclosure, GoLink, HelpMark, SegmentedControl, DoubtNote, FigureLines, LabelRow, LabelSheetHost, MixedName, PrintedQuotes, PrintedText, ProductPhoneRow, ProductTable, RowFoldButton, SharedFacts, Tag, When, cx, gershayim, type FoldMark, type ProductColumn, type ProductRow } from "../kit";
 import type { ProductRowData } from "../decoder/institutions/types";
 import type { DateSpan } from "../../lib/date-span";
 import { asOfDay } from "../../lib/bank-table";
-import { statedKnown } from "../decoder/institutions/product-row";
 
 const muted = "text-sm text-muted-foreground";
+
+/** Words that state the rules behind them, those the page holds (D116): a figure opens its own rules from its sheet, so a term in words carries them. */
+export const statedKnown = (words: ReactNode, ids: readonly string[], known: ReadonlySet<string>) => <Ruled id={[...new Set(ids)].filter((id) => known.has(id))}>{words}</Ruled>;
 const ALL = "all";
 /** A rate column, as wide as its longest real content over every bank: a deposit's rate with its anchor and spread under it ("0.02%" over
  *  "פריים פחות 4.73") and its amount's head ("מ־100,000 ₪"); a savings plan's, whose rates and heads run wider ("100 עד 10,000 ₪"). */
@@ -81,7 +83,7 @@ function NameCell({ row, known }: { row: TableRow; known: ReadonlySet<string> })
  * The rest of what is known about one deposit, folded under its row: the bank's conditions, its other names, whatever about a break, a
  * renewal or the tax the shared box does not say, the bank's own words, a doubt, a late or stale date. Null when there is nothing.
  */
-function rowDetail(row: TableRow, shared: Shared, known: ReadonlySet<string>): { body: ReactNode; marks: FoldMark[]; label: string } | null {
+export function rowDetail(row: TableRow, shared: Shared, known: ReadonlySet<string>): { body: ReactNode; marks: FoldMark[]; label: string } | null {
   const p = row.lines[0]!;
   const doubts = [...new Set(row.lines.map((x) => x.doubt).filter((x): x is string => !!x))];
   const late = row.lines.some((x) => x.asOfAfterRead);
@@ -165,7 +167,7 @@ function SharedBox({ products, shared, known, title, deposits }: { products: rea
   if (!p) return null;
   const say = w.deposits.say;
   const one = products.length === 1;
-  // a set number of renewals is counted in words, as the card's renewal line counts it ("חידוש אוטומטי עד פעם אחת")
+  // a set number of renewals is counted in words, as a row's fold counts it (`renewText`: "חידוש אוטומטי עד פעם אחת")
   const renew = p.autoRenew.value ? (p.autoRenew.maxRenewals !== null ? `${copy.labels.autoRenew} ${renewText(true, p.autoRenew.maxRenewals)}` : say.renew.yes) : say.renew.no;
   const brk = breakText(p.breakTerms.penalty, products.every((x) => onlyAtExits(x.breakTerms.penalty, x.exitPoints.exists)));
   // what the rate figure is stands in the "?" of the rate's head from md (RateHead); a phone, with no heads, keeps it here. The break's

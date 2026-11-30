@@ -9,7 +9,7 @@ import { Num, NumAfter } from "../../provenance";
 import { PageShell } from "../../shell";
 import { Callout, Card, DateSpanText, DocLink, Section, TariffDate, When, gershayim } from "../../kit";
 import { BrokerageGroupCard } from "./brokerage-card";
-import { BankProductRow } from "./product-row";
+import { CurrentAccountCard } from "./current-account-card";
 import { hasFees, type AccountFees, type InstitutionPageData, type ProductGroup, type TariffHead } from "./types";
 import { withoutLtd } from "../../../lib/company-name";
 import { entryIds, splitDocGroups } from "../../../lib/company-page";
@@ -53,7 +53,7 @@ export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionP
       body: (
         <>
           {card ? (
-            g.products.map((p) => <BankProductRow key={p.id} p={p} known={known} wrapperName={g.wrapperName} />)
+            g.products.map((p) => <CurrentAccountCard key={p.id} p={p} known={known} wrapperName={g.wrapperName} />)
           ) : (
             <>
               <BankTable kind={g.wrapperId === "bank-deposit" ? "deposits" : "savings"} products={g.products} known={known} asOf={g.asOf} />

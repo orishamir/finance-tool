@@ -3232,7 +3232,6 @@ export const r4catalogue = {
   count: { one: "מוצר אחד", two: "שני מוצרים", many: "מוצרים" },
   depositsNotCollected: { before: "עוד לא נאספו פיקדונות ותוכניות חיסכון של ", after: "." },
   rateTableLink: "לטבלת הריביות של הבנק",
-  modelLine: "דגם:",
   alsoCalled: "נקרא גם",
   labels: {
     type447: "סוג לפי הוראה 447",
