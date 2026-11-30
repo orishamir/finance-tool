@@ -1125,6 +1125,8 @@ in the kit fits is added to the kit.
 - `LongestCase`, `useUnseen`, `useHeldHeight`, `HoldTallest`: blocks that keep their height across cases (2.5a).
 - `useBox`, `useWidth`: the measured size of the box a chart is drawn in.
 - `useStickyColumn`: a column beside a longer one that stays in view, scrolling inside itself where it is taller than the window.
+- `useStickyChart`: a chart beside a longer column that stays in view without scrolling inside itself (a chart takes the wheel and
+  drags), held by its foot where it is taller than the window.
 - `useStuckRoom`: where a second sticky column inside a sheet starts.
 - `cx`: joins class names.
 
