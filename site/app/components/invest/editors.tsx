@@ -24,11 +24,17 @@ export interface PanelWorld {
   plan: WorkbenchInputs;
   view: InvestView;
   customs: readonly CustomIndex[];
-  /** The pair in the receipt, which a fund's row is measured against; null where the page shows none. */
-  pick: Pick | null;
-  /** The person picked that pair; else it is the page's own (`invest.shownPair`). */
-  chosen: boolean;
+  /** What stands where the pair goes, which a fund's row is measured against (`PagePair`). */
+  pair: PagePair;
+  /** The day the fund list dates its differences on. */
+  today: string;
 }
+
+/**
+ * What the page sets where the pair goes: nothing, for a plan that puts in nothing; the pair the person picked; or the page's own, the
+ * view's headline, and with none the list of an index with no fund (`invest.shownPair`).
+ */
+export type PagePair = { kind: "nothing" } | { kind: "chosen"; pick: Pick } | { kind: "headline" };
 
 export interface Editors {
   addFund: () => void;

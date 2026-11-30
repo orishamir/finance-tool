@@ -4,12 +4,15 @@
 // fund at each mix of today's amount and monthly deposit (F-131, lib/account-map.ts: a few hundred points, most at two or three
 // accounts, about a second in node on the S&P 500, in a worker of its own; the prices it reads are kept between maps, lib/map-surface.ts),
 // and the same areas over a window the person moved the map to, with none of the plan's line searches (`mapWindow`: over points priced
-// before, a few milliseconds). A request names its data by number, and carries it only the first time: the worker keeps the latest it was sent.
+// before, a few milliseconds), and one fund the person is typing priced at every account (`fundWayAt`, about 50 ms on a phone slowed four
+// times on the S&P 500), which the fund panel's preview reads. A request names its data by number, and carries it only the first time: the
+// worker keeps the latest it was sent.
 import { changedByShare, sweep } from "@finance-tool/engine";
 import { accountMap, mapWindow, type AccountMap, type LeftAt, type MapWindow, type WindowMap } from "./account-map";
 import { p05Range } from "./engine";
 import { SurfaceCache } from "./map-surface";
-import { buildInvest, fundWayAt, pairCosts, pairLeft, providersOfInvest, tieShareOf, type IndexRef, type InvestView } from "./invest";
+import { buildInvest, fundWayAt, pairCosts, pairLeft, providersOfInvest, tieShareOf, type CustomIndex, type FundWay, type IndexRef, type InvestView } from "./invest";
+import { withCustomEntries, type CustomFund } from "./custom-entries";
 import { priced } from "./stretch";
 import type { IndicesBundle, WorkbenchInputs } from "./providers";
 import type { SiteValue } from "./value";
@@ -64,6 +67,14 @@ interface WindowAsk extends MapAsk {
   window: MapWindow;
 }
 
+/** A fund the person is typing, on the data with their indices (`customs`) and the fund added. */
+interface WayAsk {
+  index: IndexRef;
+  plan: WorkbenchInputs;
+  fund: CustomFund;
+  customs: readonly CustomIndex[];
+}
+
 /** F-131's answer: the map, or none, where no account prices the fund. */
 export type MapAnswer = { kind: "map"; map: AccountMap } | { kind: "unranked" };
 
@@ -74,6 +85,8 @@ export interface Works {
   map: { ask: MapAsk; answer: MapAnswer };
   /** Null where no account is ranked at the plan, where the plan's map is none either. */
   window: { ask: WindowAsk; answer: WindowMap | null };
+  /** Null where the fund's kind is not one the index has (`fundWayAt`). */
+  way: { ask: WayAsk; answer: FundWay | null };
 }
 export type WorkKind = keyof Works;
 
@@ -160,6 +173,7 @@ export const work: { [K in WorkKind]: (bundle: IndicesBundle, ask: Works[K]["ask
   changes: planChanges,
   map: mapOf,
   window: windowOf,
+  way: (bundle, a) => fundWayAt({ bundle: withCustomEntries(bundle, [a.fund], a.customs), index: a.index, plan: a.plan, fundId: a.fund.id }),
 };
 
 /**

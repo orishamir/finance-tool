@@ -19,6 +19,7 @@ import { NoFundCall, NoFundLists } from "../components/invest/no-fund";
 import { LabelSheetHost } from "../components/kit";
 import { BeforeDeciding } from "../components/invest/before";
 import { CustomEntriesHost } from "../components/invest/custom-entries";
+import type { PagePair, PanelWorld } from "../components/invest/editors";
 import { DealAccountsHost } from "../components/invest/deal-account";
 import { dealStore } from "../lib/fee-deal/store";
 import { countedDeal, feesOff } from "../lib/fee-deal/off";
@@ -287,10 +288,14 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   const pick: Pick | null = nothing ? null : (addressPick ?? (view ? pickOfHeadline(view) : null));
   // the stairs start from the person's own pick; with none they open on the middle account and the middle exchange-traded fund
   const picks = addressPick !== null;
-  // what a fund's panel prices its preview on: the page's data, plan and view, and the pair in the receipt its row is measured against
-  const pickHouse = pick?.house ?? null;
-  const pickFund = pick?.fund ?? null;
-  const world = useMemo(() => (index && view && !held ? { wb, bundle, index, plan, view, customs, pick: pickHouse && pickFund ? { house: pickHouse, fund: pickFund } : null, chosen: picks } : null), [wb, bundle, index, plan, view, customs, held, pickHouse, pickFund, picks]);
+  // what a fund's panel prices its preview on: the page's data, plan and view, what stands where the pair goes, and the list's day
+  const chosenHouse = addressPick?.house ?? null;
+  const chosenFund = addressPick?.fund ?? null;
+  const world = useMemo((): PanelWorld | null => {
+    if (!index || !view || held) return null;
+    const pair: PagePair = nothing ? { kind: "nothing" } : chosenHouse && chosenFund ? { kind: "chosen", pick: { house: chosenHouse, fund: chosenFund } } : { kind: "headline" };
+    return { wb, bundle, index, plan, view, customs, pair, today: data.today };
+  }, [wb, bundle, index, plan, view, customs, held, nothing, chosenHouse, chosenFund, data.today]);
   // a tap that changed the other half too: the row tapped says so, with the way back, until the next pick
   const [moved, setMoved] = useState<Moved | null>(null);
   // a pick replaces the address in place: the back button leaves the page rather than stepping through every pick, and the page keeps its scroll

@@ -417,7 +417,7 @@ export function dividendTaxLabel(rec: FundRecord, index: IndexRef, list: GapList
  * `dividendTaxLabel` as the row shows it: a label that speaks of the fund's net index (`ofNetIndex`) says it for what of the index the
  * case's parts are, and rests on that index's own rule for what its net version deducts, the one its case reads (F-133).
  */
-function dividendTaxChip(rec: FundRecord, index: IndexRef, list: GapList, rate: RateOf): RuleLabel | null {
+export function dividendTaxChip(rec: FundRecord, index: IndexRef, list: GapList, rate: RateOf): RuleLabel | null {
   const l = labelOfCase(dividendTaxCaseOf(rec, index, list), rec, index, rate);
   if (!l) return null;
   return l.net ? netIndexLabel(l.id, l.net.scope, l.net.rule) : label(l.id);

@@ -76,7 +76,7 @@ export function FundRowName({ name, sub, selected, ink }: { name: string; sub?: 
  * The words that tell a fund from another the list would show under one name: the labels that differ between them (where it trades, its
  * kind), else its number; never its tax labels. Null for a fund whose name is its own. `funds`: every fund in the list.
  */
-export function apartOf(view: InvestView, bundle: IndicesBundle, funds: readonly FundWay[]): (f: FundWay) => string | null {
+function apartOf(view: InvestView, bundle: IndicesBundle, funds: readonly FundWay[]): (f: FundWay) => string | null {
   const byName = new Map<string, FundWay[]>();
   for (const f of funds) byName.set(listName(view, f.name), [...(byName.get(listName(view, f.name)) ?? []), f]);
   return (f) => {

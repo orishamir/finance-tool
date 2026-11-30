@@ -1613,6 +1613,25 @@ function build(a: InvestArgs): InvestView {
   };
 }
 
+/**
+ * The view once one fund joins it, or takes the place of the one `replacing` names, from that fund's way (`fundWayAt`, priced at every
+ * account) rather than a new run of every fund: a fund's runs read only its own record, so the others' ways stand. Its option takes it in
+ * `computeOption`'s order, and the headline and the houses are read again from the options as `build` reads them. `a.bundle` holds the fund.
+ */
+export function viewWithFund(a: InvestArgs, view: InvestView, way: FundWay, replacing: string | null): InvestView {
+  // where `build` meets each fund: its record's place in the bundle, the fund replaced's for the one taking its place
+  const place = new Map(a.bundle.funds.map((f, i) => [f.id, i]));
+  const at = (f: FundWay) => place.get(f === way && replacing ? replacing : f.rec.id) ?? Infinity;
+  const options = view.options.map((o) => {
+    const mine = o.id === way.option;
+    const funds = [...o.funds.filter((f) => f.rec.id !== replacing), ...(mine ? [way] : [])];
+    return mine || funds.length !== o.funds.length ? { ...o, funds: funds.sort((x, y) => at(x) - at(y)).sort(byBest) } : o;
+  });
+  const ctx = makeCtx(a.bundle, a.plan, a.assumptions);
+  const exposure = a.index.exposure?.id ?? a.index.id;
+  return { ...view, options, headline: headlineOf(options), houses: housesOf(ctx, options, view.providers), fundCount: a.bundle.funds.filter((f) => f.exposure_id === exposure && f.id !== replacing).length };
+}
+
 // ---------------------------------------------------------------- one account and one fund, broken down (the index page's result)
 
 export interface PairCosts {
@@ -1963,15 +1982,10 @@ export const gapUnstated = (rec: FundRecord, list: GapList): boolean => !!rec.tr
  */
 export const reportsInShekels = (rec: FundRecord): boolean => rec.domicile === "IL" && !!rec.tracking_record && rec.tracking_record.years.length > 0;
 
-/** Whether an index's funds can be of two kinds: it is on a foreign currency, which a hedged fund neutralises. */
-export function kindsOn(index: IndexRef): boolean {
-  const cur = index.exposure?.currency;
-  return !!cur && !isShekel(cur);
-}
-
-/** Whether the page shows the two kinds: an index on a foreign currency (`kindsOn`) with a priced fund of each kind. */
+/** Whether the page shows the two kinds: an index on a foreign currency with a priced fund of each kind. */
 export function hasKinds(view: InvestView): boolean {
-  if (!kindsOn(view.index)) return false;
+  const cur = view.index.exposure?.currency;
+  if (!cur || isShekel(cur)) return false;
   const funds = view.options.filter((o) => o.exists).flatMap((o) => o.funds);
   return (["unhedged", "hedged"] as const).every((k) => funds.some((f) => kindOf(f.rec) === k && Object.values(f.byHouse).some((x) => "valueN" in x)));
 }
