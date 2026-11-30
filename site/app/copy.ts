@@ -3257,7 +3257,7 @@ export const r4catalogue = {
   // a deposit that cannot be broken but has exit points: "אין אפשרות שבירה" alone read as "the money is locked" beside its exits
   breakAtExits: "אין אפשרות שבירה. אפשר למשוך רק בתחנות היציאה",
   /** The same said on a row's exits, where a table's shared box says only "אין אפשרות שבירה" since not every deposit in it has exits. */
-  onlyAtExits: "אפשר למשוך רק בהן",
+  onlyAtExits: "אפשר למשוך רק בתחנות היציאה",
   breakDisclosure: "הבנק כותב:",
   exits: {
     every: "כל",

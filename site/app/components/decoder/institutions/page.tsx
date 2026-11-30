@@ -21,12 +21,13 @@ import { MoreDocs, ProductDocs, docCount } from "../../company/docs";
 import { BankLinks, BankTable } from "../../company/bank-views";
 import { asOfDay } from "../../../lib/bank-table";
 import { companyTermsAnchor } from "../../../lib/scope";
+import { countPhrase } from "../../../lib/count";
 
 const groupTitle: Record<string, string> = { "bank-deposit": copy.groups.deposits, "savings-plan": copy.groups.savings, "current-account": copy.groups.current };
 
 /** How a bank's product shows: a current account is one account, said as a card; deposits and savings plans are a table however many the
- *  bank has, so a bank with one plan shows it as every other bank's plans are shown. */
-export const bankView = (g: ProductGroup): "card" | "table" => (g.products.every((x) => x.currentAccount) ? "card" : "table");
+ *  bank has, so a bank with one plan shows it as every other bank's plans are shown. A group with no record is no card. */
+export const bankView = (g: ProductGroup): "card" | "table" => (g.wrapperId === "current-account" && g.products.length > 0 ? "card" : "table");
 
 /** A bank product's part, over its documents: a current account as its card; deposits or savings plans as their table, with the links under it. */
 export function BankProduct({ g, known }: { g: ProductGroup; known: ReadonlySet<string> }) {
@@ -99,12 +100,13 @@ export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionP
       const range = ranged ? rateRange(ranged.products) : null;
       const linkageWord = ranged && (ranged.mixed || ranged.linkage !== "none") ? (w.overviewFact.linkage[ranged.linkage] ?? null) : null;
       const many = g.products.length > 1;
-      const current = g.products.every((x) => x.currentAccount);
+      const current = bankView(g) === "card";
       // the date of the records the range is from, not of every record the product holds
       const dated = range?.asOf ?? g.asOf;
       return {
         ...base,
-        end: many ? (g.wrapperId === "bank-deposit" ? w.units.deposits : w.units.plans)(depositCount(g.products)) : copy.count.one,
+        // a table counts its deposits or plans, as its own count line does; a current account counts its products
+        end: current ? countPhrase(g.products.length, copy.count) : (g.wrapperId === "bank-deposit" ? w.units.deposits : w.units.plans)(depositCount(g.products)),
         ...(range
           ? {
               fact: {
