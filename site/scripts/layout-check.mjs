@@ -62,6 +62,9 @@
 //            page halfway along the column and at its end, the Tab key run through the chart: an element in it focused above the window,
 //            under the header or below the window's foot, as the focus lands or once the page is still (a chart held by its foot has its
 //            title's buttons and controls up there).
+//   rule     at 1440, the first phrase on the page that states one rule (`Ruled`), clicked with the mouse: its sheet not showing the
+//            rule's own words, the start of its text as the rule's card file holds it, once the file the sheet fetches is in. The check
+//            first blocks the card files on a guide and must see the sheet not show them.
 //   slider   at 1440, every slider on the page that does not run left to right, writes a value at its ends, or that a mouse's drag from its
 //            left end to its right does not carry to its most and back to its least (guidelines/design.md, "Fields"; `sliderRules` in
 //            kit-input-check.mjs, whose slider check plants one with every fault on /kit first). The drags write the page's entered values,
@@ -158,11 +161,13 @@ for (const f of inputFindings) {
   console.log(`FAIL  /kit\n      input: ${f}`);
 }
 let sheets = 0;
+let ruleSheets = 0;
 let known = 0;
 const used = new Set();
 for (const [i, width] of WIDTHS.entries()) {
   for (const r of results[i]) {
     sheets += r.sheets;
+    ruleSheets += r.ruleSheets;
     const fresh = [];
     for (const f of r.findings) {
       const l = listed(r.path, width, f);
@@ -177,10 +182,18 @@ for (const [i, width] of WIDTHS.entries()) {
     for (const f of fresh) console.log(`      ${f.check}: ${f.detail}`);
   }
 }
+// guide pages checked with no rule card opened from any of their phrases: the rule check found nothing to try, so it passed nothing, and a
+// guide whose phrases stopped opening their cards would pass in silence
+const guidePages = paths.filter((p) => p.startsWith("/guide/"));
+const guideCards = results[WIDTHS.indexOf(1440)].filter((r) => r.path.startsWith("/guide/")).reduce((n, r) => n + r.ruleSheets, 0);
+if (guidePages.length && !guideCards) {
+  failed++;
+  console.log(`FAIL  the guide pages at 1440\n      rule: ${guidePages.length} guide pages checked and no rule card opened from a phrase on any of them`);
+}
 // a full run says which listed leftovers are gone, so the list can shrink (a share of the pages can't tell: a leftover's pages may be in another)
 if (!named.length && !part) for (const l of leftovers.filter((l) => !used.has(l))) console.log(`GONE  ${l.pages} at ${l.width}, ${l.check} ${l.id}: no longer found; remove it from layout-check-leftovers.json`);
 console.log(
-  `\n${failed ? `${failed} failed` : "all passed"}${part ? ` (part ${part})` : ""}${known ? ` (${known} listed in layout-check-leftovers.json)` : ""}: ${paths.length} pages at ${WIDTHS.join(", ")} px (page width, "?" marks, terms), ${sheets} sheets with a warning opened at ${SHEET_WIDTH} × ${HEIGHT[SHEET_WIDTH]}; ${((Date.now() - t0) / 1000).toFixed(0)} s`,
+  `\n${failed ? `${failed} failed` : "all passed"}${part ? ` (part ${part})` : ""}${known ? ` (${known} listed in layout-check-leftovers.json)` : ""}: ${paths.length} pages at ${WIDTHS.join(", ")} px (page width, "?" marks, terms), ${sheets} sheets with a warning opened at ${SHEET_WIDTH} × ${HEIGHT[SHEET_WIDTH]}, ${ruleSheets} rule cards opened from their phrases at 1440; ${((Date.now() - t0) / 1000).toFixed(0)} s`,
 );
 process.exit(failed ? 1 : 0);
 
@@ -1134,6 +1147,17 @@ async function selfTest() {
     document.querySelector("main").append(planted);
   });
   if (!(await heldFocus(desk, "#planted-focus")).some((h) => h.where === "planted-focus-col")) missed.push("held focus");
+  // a guide whose rule card files do not come: its ruled phrase's sheet cannot show the rule's words
+  await desk.route("**/rule-card/**", (route) => route.fulfill({ status: 404, body: "" }));
+  await desk.goto(base + "/guide/investment-track", { waitUntil: "networkidle" });
+  await desk.evaluate(settled);
+  if (!(await ruleSheet(desk, 2000))?.finding) missed.push("rule");
+  // a guide whose ruled phrases name a rule the site has no card file of: the check must say the file is not served, not pass the phrase over
+  await desk.unroute("**/rule-card/**");
+  await desk.goto(base + "/guide/investment-track", { waitUntil: "networkidle" });
+  await desk.evaluate(settled);
+  await desk.evaluate(() => document.querySelectorAll("main .ruled[data-opens]").forEach((el) => el.setAttribute("data-opens", "PLANTED-NO-FILE")));
+  if (!(await ruleSheet(desk))?.finding?.detail.includes("/rule-card/PLANTED-NO-FILE.json, is not served")) missed.push("rule file");
   await wide.close();
   return missed;
 }
@@ -1184,7 +1208,65 @@ async function checkWidth(width) {
   return out;
 }
 
-/** One page at one width: the page's findings and the number of warning sheets opened. */
+/** Words as the check compares them: no quote marks (the page may draw a record's ASCII quote as ״), one space between words. */
+function plainWords(t) {
+  return t.replace(/["'״׳]/g, "").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * The `rule` check on a page: the first phrase that states one rule and whose record has text, clicked with the mouse at its first line's
+ * middle; its sheet must come to show the start of the rule's text, read from the rule's card file (the sheet's own source), within
+ * `wait` ms. Null when the page has no such phrase; else whether it opened one, with a finding where its sheet did not show the words or
+ * where the phrase's card file is not served (then nothing is opened). The sheet is closed after.
+ */
+async function ruleSheet(page, wait = 10000) {
+  const phrases = page.locator('main .ruled[data-opens]:not([data-opens*=" "])');
+  const n = Math.min(await phrases.count(), 6);
+  for (let i = 0; i < n; i++) {
+    const phrase = phrases.nth(i);
+    if (!(await phrase.isVisible())) continue;
+    const id = await phrase.getAttribute("data-opens");
+    // the start of the rule's text, before its first figure slot: the words its card shows first under its title. The build writes a file
+    // for every rule (routes/rule-card.ts), so a file not served is a finding, never a phrase passed over
+    const served = await fetch(`${base}/rule-card/${id}.json`);
+    if (!served.ok) {
+      const label = plainWords(await phrase.innerText()).slice(0, 40);
+      return { opened: false, finding: { id, detail: `the card file of "${label}" (${id}), /rule-card/${id}.json, is not served (${served.status})` } };
+    }
+    const file = await served.json();
+    const text = plainWords((file?.record?.text_he ?? "").split("{")[0] ?? "");
+    const words = text.split(" ").slice(0, 6).join(" ");
+    if (words.split(" ").length < 3) continue;
+    await phrase.scrollIntoViewIfNeeded();
+    await page.evaluate(settled);
+    const at = await phrase.evaluate((el) => {
+      const r = el.getClientRects()[0];
+      return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    if (!at) continue;
+    await page.mouse.click(at.x, at.y);
+    let shown = "";
+    try {
+      await page.waitForFunction(
+        (w) => {
+          const d = [...document.querySelectorAll("dialog")].find((x) => x.open);
+          return !!d && d.innerText.replace(/["'״׳]/g, "").replace(/\s+/g, " ").includes(w);
+        },
+        words,
+        { timeout: wait },
+      );
+    } catch {
+      shown = await page.evaluate(() => [...document.querySelectorAll("dialog")].find((x) => x.open)?.innerText.replace(/\s+/g, " ").slice(0, 160) ?? "no sheet open");
+    }
+    await page.keyboard.press("Escape");
+    await page.evaluate(settled);
+    const label = plainWords(await phrase.innerText()).slice(0, 40);
+    return { opened: true, finding: shown ? { id, detail: `the sheet of "${label}" (${id}) does not show the rule's words "${words}": it shows "${shown}"` } : null };
+  }
+  return null;
+}
+
+/** One page at one width: the page's findings, the number of warning sheets opened and of rule cards opened from their phrases. */
 async function checkPage(page, path, width) {
   const phone = width < 800;
   const findings = [];
@@ -1275,6 +1357,12 @@ async function checkPage(page, path, width) {
       await page.evaluate(settled);
     }
   }
+  let ruleSheets = 0;
+  if (width === 1440) {
+    const r = await ruleSheet(page);
+    if (r?.opened) ruleSheets++;
+    if (r?.finding) findings.push({ check: "rule", id: r.finding.id, detail: r.finding.detail });
+  }
   if (width === 1440) {
     for (const h of await page.evaluate(heldCharts)) add({ check: "held", id: `${h.where} ${h.kind}`, detail: h.detail });
     for (const h of await heldFocus(page)) add({ check: "held", id: `${h.where} focus`, detail: h.detail });
@@ -1291,7 +1379,7 @@ async function checkPage(page, path, width) {
       });
     }
   }
-  return { path, findings, sheets: opened };
+  return { path, findings, sheets: opened, ruleSheets };
 }
 
 // Runs in the page. The page is wider than the screen: what pokes out of it, innermost first (an element none of whose children poke out:

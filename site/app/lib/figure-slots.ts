@@ -5,12 +5,17 @@ import { assertNever, type RuleRecord } from "@finance-tool/schema";
 import { provenance as copy } from "../copy";
 import { formatValue } from "./format";
 import { parseAnswer } from "./answer-slots";
+import type { RuleFigures } from "./rule-card-file";
 import { figureStale, isParameter, pickTaxYear, ruleFigure, type SiteValue } from "./value";
 
-/** The records a slot may read and the day it is read on: a page's own rules and the records its cards point at (`ProvenanceData` fits). */
+/**
+ * The records a slot may read and the day it is read on: a page's own rules, the records its cards point at, and the figures of the rules
+ * it holds only the head of (`ProvenanceData` fits).
+ */
 export interface SlotSource {
   rules: Readonly<Record<string, RuleRecord>>;
   pointed?: Readonly<Record<string, RuleRecord>> | undefined;
+  figures?: Readonly<Record<string, RuleFigures>> | undefined;
   today: string;
 }
 
@@ -24,7 +29,7 @@ export const wordUnits: ReadonlySet<string> = new Set(["months", "years", "days"
 export const missingSlot = "—";
 
 /** The month a rule's figure takes effect, as a figure of its own with the figure's source ("{ID:figure.from}"), or null when it has no date. */
-export function ruleFigureFrom(rule: RuleRecord, name: string, today: string): SiteValue | null {
+export function ruleFigureFrom(rule: RuleFigures, name: string, today: string): SiteValue | null {
   const v = ruleFigure(rule, name, today);
   return v?.effective_from ? { ...v, value: v.effective_from.slice(0, 7), unit: "text" } : null;
 }
@@ -36,7 +41,7 @@ export function slotIds(text: string): string[] {
 
 /** One slot's figure, from the source's records. */
 export function fillSlot(slot: { id: string; figure: string }, source: SlotSource): SlotFill {
-  const rule = source.rules[slot.id] ?? source.pointed?.[slot.id];
+  const rule = source.rules[slot.id] ?? source.pointed?.[slot.id] ?? source.figures?.[slot.id];
   if (!rule) return { kind: "missing" };
   const from = slot.figure.endsWith(".from");
   const name = from ? slot.figure.slice(0, -5) : slot.figure;

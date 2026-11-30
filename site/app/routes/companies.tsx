@@ -17,7 +17,7 @@ import { MQ, useMedia } from "../lib/hooks";
 
 export async function loader() {
   const { buildCompanyFocus } = await import("../lib/company-focus.server");
-  const { loadChecklistRows, loadRules, pointedShipment, today } = await import("../lib/data.server");
+  const { loadChecklistRows, loadRules, namedShipment, today } = await import("../lib/data.server");
   const { latestSnapshots } = await import("../lib/institutions.server");
   const { accountSections } = await import("../components/decoder/institutions/sections");
   const { data: built, figures, accounts } = buildCompanyFocus();
@@ -33,15 +33,14 @@ export async function loader() {
       return { ...c, sections: accountSections({ fees: a.fees, canBuy: a.canBuy, claims: (snap?.advertising ?? []).length > 0, groups: !!snap?.groups }) };
     }),
   };
-  // the rules the figures' sheets name (the tracks' sourced values cite them), shipped with the page since the figures come later
+  // the rules the figures' sheets name (the tracks' sourced values cite them), headed with the page since the figures come later
   const ids = new Set<string>();
   JSON.stringify(figures, (k, v) => {
     if (k === "rule_ids" && Array.isArray(v)) for (const id of v) ids.add(id as string);
     return v;
   });
   const all = loadRules();
-  const rules = Object.fromEntries([...ids].filter((id) => all[id]).map((id) => [id, all[id]!]));
-  return { focus: data, today: today(), rules, ...pointedShipment(rules, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
+  return { focus: data, today: today(), ...namedShipment({ named: ids, figured: [] }, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
 }
 
 export function meta({ location }: MetaPlace) {
@@ -65,7 +64,7 @@ function fetchFigures(): Promise<FocusFigures> {
 }
 
 export default function Companies() {
-  const { focus: data, today, rules, pointed, heads, dimensions } = useLoaderData<typeof loader>();
+  const { focus: data, today, heads, figures: ruleFigures, dimensions } = useLoaderData<typeof loader>();
   // on a first visit the first company of the first group is in focus
   const first = useMemo(() => data.companies.find((c) => c.group === companyGroups[0])!.id, [data]);
   const [s, setS] = useState<FocusState>({ type: "all", product: null, q: "", focus: first });
@@ -127,7 +126,7 @@ export default function Companies() {
   const summary = [s.product ? data.kinds.find((k) => k.id === s.product)?.name : w.types[s.type], s.q.trim() ? w.quoted(s.q.trim()) : null].filter(Boolean).join(" · ");
 
   return (
-    <PageShell current="decoder" data={{ rules, pointed, heads, terms: {}, dimensions, today }}>
+    <PageShell current="decoder" data={{ rules: {}, heads, figures: ruleFigures, terms: {}, dimensions, today }}>
       <div className="flex flex-col gap-6">
         <PageHead tabs={<CompanyTabs current="company" />} title={copy.title} />
         <div className="flex flex-col gap-3">

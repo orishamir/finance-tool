@@ -1,6 +1,7 @@
 // D31: a company's figure about its own product is not weak; the same figure out of context is.
 import { describe, expect, it } from "vitest";
 import { foreignInvestmentFundIndex, openReadings, type FundStatement, type Label } from "@finance-tool/engine";
+import type { RuleRecord } from "@finance-tool/schema";
 import { numbers } from "../copy";
 import { figureRows } from "./figure-slots";
 import { asParameter, compactFee, computed, figureStale, figureYear, depositFeeNoneByRule, differenceOf, entered, sumOf, expandFee, isParameter, isWeak, ownBy, ownEach, recheckStale, ruleFigure, sheetFlags, sheetReading, sheetRules, staleCma, staleCmaFee, strengthOf, templateRow, type SiteValue } from "./value";
@@ -428,8 +429,8 @@ describe("a rule's figure says what it is (ruleFigure)", () => {
 
 describe("the tax year a rule's figure shows", () => {
   const year = (value: number, y: number) => ({ value, unit: "nis", source: { url: "https://example.org", title: "t", publisher: "p", strength: "primary" }, checked: "2026-11-01", effective_from: null, effective_to: null, update_rule: "set yearly", state: "sourced", tax_year: y });
-  const ruleOf = (years: Record<string, ReturnType<typeof year>>) => ({ id: "TXX-02", strength: "primary", checked: "2026-11-01", figures: { cap: { by_tax_year: years } } }) as unknown as Parameters<typeof ruleFigure>[0];
-  const shown = (rule: Parameters<typeof ruleFigure>[0], today: string) => [ruleFigure(rule, "cap", today)?.value, figureRows(rule, today, Number(today.slice(0, 4)))[0]?.value.value];
+  const ruleOf = (years: Record<string, ReturnType<typeof year>>) => ({ id: "TXX-02", strength: "primary", checked: "2026-11-01", figures: { cap: { by_tax_year: years } } }) as unknown as RuleRecord;
+  const shown = (rule: RuleRecord, today: string) => [ruleFigure(rule, "cap", today)?.value, figureRows(rule, today, Number(today.slice(0, 4)))[0]?.value.value];
   it("is the same year for a figure read by name and a row of the rule's card, where the years straddle today's", () => {
     const straddle = ruleOf({ "2025": year(1, 2025), "2027": year(3, 2027) });
     expect(shown(straddle, "2026-06-01")).toEqual([1, 1]);

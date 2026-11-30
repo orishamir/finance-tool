@@ -64,14 +64,14 @@ export async function loader({ params }: Route.LoaderArgs) {
   const id = params.slug ? exposureIdOfSlug(params.slug) : null;
   if (id && !indices.some((i) => i.id === id)) throw new Response("Not found", { status: 404 });
   // the glossary cards behind the fund list's fees "?", with the rules they cite
-  const { loadChecklistRows, loadRules, loadTerms } = await import("../lib/data.server");
+  const { loadChecklistRows, loadTerms, namedShipment } = await import("../lib/data.server");
   const names = new Set<string>(brands.funds.feeTerms);
   const feeTerms = Object.fromEntries(loadTerms().filter((t) => names.has(t.he)).map((t) => [t.he, t]));
-  const all = loadRules();
-  const feeRules = [...new Set(Object.values(feeTerms).flatMap((t) => t.ruleIds))].flatMap((id) => (all[id] ? [all[id]] : []));
+  // of their rules, the heads the cards' chips show; a rule's card comes from its own file when it opens
+  const feeHeads = namedShipment({ named: Object.values(feeTerms).flatMap((t) => t.ruleIds), figured: [] }).heads;
   // the names of the dimensions a rule card lists
   const dimensions = Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name]));
-  return { ...planFormData(), indices, feeTerms, feeRules, dimensions };
+  return { ...planFormData(), indices, feeTerms, feeHeads, dimensions };
 }
 
 /** The known index the address names (`/indices/<x>` is `index-<x>`), or null. */
@@ -98,9 +98,9 @@ export default function Invest() {
     loadIndicesBundle().then(setWb, () => setFailed(true));
   }, []);
   const provenance = useMemo(() => {
-    const rules: Record<string, RuleRecord> = Object.fromEntries([...data.feeRules, ...(wb?.rules ?? [])].map((r) => [r.id, r as RuleRecord]));
-    return { rules, pointed: recordsById(wb?.pointed), ...(wb?.heads ? { heads: wb.heads } : {}), terms: data.feeTerms, dimensions: data.dimensions, today: data.today };
-  }, [wb, data.today, data.feeRules, data.feeTerms, data.dimensions]);
+    const rules: Record<string, RuleRecord> = Object.fromEntries((wb?.rules ?? []).map((r) => [r.id, r as RuleRecord]));
+    return { rules, pointed: recordsById(wb?.pointed), heads: { ...data.feeHeads, ...wb?.heads }, terms: data.feeTerms, dimensions: data.dimensions, today: data.today };
+  }, [wb, data.today, data.feeHeads, data.feeTerms, data.dimensions]);
   return (
     <PageShell current="other" data={provenance}>
       <ToolBoundary resetKey={pathname}>

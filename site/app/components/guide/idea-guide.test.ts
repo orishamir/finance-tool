@@ -24,11 +24,11 @@ const content = ideaContent[data.id];
 /** The glossary's record of a term, read from its file: what its card must say. */
 const termRecord = (id: string) => JSON.parse(readFileSync(new URL(`../../../../data/terms/${id}.json`, import.meta.url), "utf8")) as { he: string; meaning: string };
 
-const provenance = { data: { rules: data.rules, terms: data.terms, dimensions: data.dimensions, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
-const page = (rules: typeof data.rules) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(IdeaGuideBody, { content, data: { ...data, rules } })))));
+const provenance = { data: { rules: {}, heads: data.heads, figures: data.figures, terms: data.terms, dimensions: data.dimensions, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
+const page = (figures: typeof data.figures) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(IdeaGuideBody, { content, data: { ...data, figures } })))));
 
 describe("the index guide", () => {
-  const html = page(data.rules);
+  const html = page(data.figures);
   const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1");
   const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
 
@@ -51,12 +51,12 @@ describe("the index guide", () => {
   });
 
   it("fails rather than print a sentence with a gap where a figure its words read is renamed or missing", () => {
-    const mkt = data.rules["MKT-03"];
+    const mkt = data.figures["MKT-03"];
     const share = mkt?.figures?.loss_share_30y;
     if (!mkt?.figures || !share) throw new Error("MKT-03 holds loss_share_30y, the figure the risk fact reads for thirty years");
     const { loss_share_30y: _gone, ...rest } = mkt.figures;
-    expect(() => page({ ...data.rules, "MKT-03": { ...mkt, figures: { ...rest, loss_share_thirty: share } } })).toThrow(/MKT-03:loss_share_30y/);
-    const { "ETF-127": _cpi, ...withoutCpi } = data.rules;
+    expect(() => page({ ...data.figures, "MKT-03": { ...mkt, figures: { ...rest, loss_share_thirty: share } } })).toThrow(/MKT-03:loss_share_30y/);
+    const { "ETF-127": _cpi, ...withoutCpi } = data.figures;
     expect(() => page(withoutCpi)).toThrow(/ETF-127/);
   });
 
@@ -82,9 +82,9 @@ describe("the track guide", async () => {
   const trackContent = ideaContent[track.id];
   // the root's company links and own documents, as every page has them: the savings-policy line names the companies whose terms set it
   const { companies, ownDocs } = rootData();
-  const trackProvenance = { data: { rules: track.rules, terms: track.terms, dimensions: track.dimensions, today: track.today, companies, ownDocs } } as ComponentProps<typeof ProvenanceProvider>;
-  const render = (rules: typeof track.rules) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, trackProvenance, createElement(IdeaGuideBody, { content: trackContent, data: { ...track, rules } })))));
-  const html = render(track.rules);
+  const trackProvenance = { data: { rules: {}, heads: track.heads, figures: track.figures, terms: track.terms, dimensions: track.dimensions, today: track.today, companies, ownDocs } } as ComponentProps<typeof ProvenanceProvider>;
+  const render = (figures: typeof track.figures) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, trackProvenance, createElement(IdeaGuideBody, { content: trackContent, data: { ...track, figures } })))));
+  const html = render(track.figures);
   const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1").replace(/[⁦-⁩]/g, "");
   const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
 
@@ -139,9 +139,9 @@ describe("the track guide", async () => {
   });
 
   it("fails rather than print a gap where a figure of its words is missing", () => {
-    const cat = track.rules["CAT-57"];
+    const cat = track.figures["CAT-57"];
     if (!cat?.figures?.stock_max) throw new Error("CAT-57 holds stock_max, the cap the list item reads");
     const { stock_max: _gone, ...rest } = cat.figures;
-    expect(() => render({ ...track.rules, "CAT-57": { ...cat, figures: rest } })).toThrow(/CAT-57:stock_max/);
+    expect(() => render({ ...track.figures, "CAT-57": { ...cat, figures: rest } })).toThrow(/CAT-57:stock_max/);
   });
 });

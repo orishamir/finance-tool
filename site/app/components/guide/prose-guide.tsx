@@ -1,6 +1,5 @@
 // A guide page that is prose only: the header, then each section of the copy in order, its block from the page's content file.
 import type { ReactNode } from "react";
-import type { RuleRecord } from "@finance-tool/schema";
 import type { ProseGuideData } from "../../lib/prose-guide.server";
 import { ruleFigure, type SiteValue } from "../../lib/value";
 import { PageShell } from "../shell";
@@ -16,9 +15,10 @@ export function ProseGuide<Id extends string>({ copy, data, body, children }: {
   /** What follows the last section. */
   children?: ReactNode;
 }) {
-  const rules = data.rules as Record<string, RuleRecord>;
-  const figure: RuleFigure = (id, name) => (rules[id] ? ruleFigure(rules[id]!, name, data.today) : null);
-  const pd = { rules, pointed: data.pointed as Record<string, RuleRecord>, heads: data.heads, terms: data.terms, dimensions: data.dimensions, today: data.today, ruleUses: data.ruleUses };
+  const figures = data.figures;
+  const figure: RuleFigure = (id, name) => (figures[id] ? ruleFigure(figures[id], name, data.today) : null);
+  // a card opened here says where its rule is used: the card's file brings it (`withFetched`)
+  const pd = { rules: {}, heads: data.heads, figures, terms: data.terms, dimensions: data.dimensions, today: data.today, ruleUses: {} };
   const current = useCurrentSection(copy.sections.map((s) => s.id));
   const blocks = body(figure);
   return (

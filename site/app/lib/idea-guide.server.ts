@@ -1,5 +1,5 @@
-// The data of an idea guide (lib/idea-guides.ts): a prose guide's (its rules, the glossary cards its words open and what the rule cards
-// need, `proseGuideData`), with each word's sense this guide's where the glossary names one, the related guides it links where they are
+// The data of an idea guide (lib/idea-guides.ts): a prose guide's (what its first view shows of its rules and the glossary cards its words
+// open, `proseGuideData`), with each word's sense this guide's where the glossary names one, the related guides it links where they are
 // written, and what its chart reads: nothing for a chart of the reader's own numbers, the stored data for one drawn from it.
 import { assertNever } from "@finance-tool/schema";
 import { guideIndex } from "../copy";
