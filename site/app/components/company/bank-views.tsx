@@ -11,14 +11,14 @@ import { amountRangeText, breakText, depositLabels, exitsText, onlyAtExits, rene
 import { HELP_TERMS as DEPOSIT_TERMS } from "../../lib/deposit-browser";
 import { numberOf, type SiteValue } from "../../lib/value";
 import { IconAlert, IconFile } from "../icons";
-import { Num, NumAfter } from "../provenance";
+import { Num, NumAfter, statedKnown } from "../provenance";
 import { AmountRange, AnchorSpread, ChoiceChips, DateSpanText, Disclosure, GoLink, HelpMark, SegmentedControl, DoubtNote, FigureLines, LabelRow, LabelSheetHost, MixedName, PrintedQuotes, PrintedText, ProductPhoneRow, ProductTable, RowFoldButton, SharedFacts, Tag, When, cx, gershayim, type FoldMark, type ProductColumn, type ProductRow } from "../kit";
 import type { ProductRowData } from "../decoder/institutions/types";
 import type { DateSpan } from "../../lib/date-span";
 import { asOfDay } from "../../lib/bank-table";
-import { statedKnown } from "../decoder/institutions/product-row";
 
 const muted = "text-sm text-muted-foreground";
+
 const ALL = "all";
 /** A rate column, as wide as its longest real content over every bank: a deposit's rate with its anchor and spread under it ("0.02%" over
  *  "פריים פחות 4.73") and its amount's head ("מ־100,000 ₪"); a savings plan's, whose rates and heads run wider ("100 עד 10,000 ₪"). */
@@ -38,6 +38,16 @@ function Rate({ p, inline }: { p: ProductRowData; inline?: boolean }) {
 }
 
 const exitsOf = (p: ProductRowData) => exitsText(p.exitPoints, p.conditions);
+/** A row's exits: where the shared box says only that no deposit can be broken (not all have exits), a deposit with exits says too that its
+ *  money comes out only at them, as the box says it when every deposit has exits ("אין אפשרות שבירה" alone read as locked money). */
+const rowExits = (p: ProductRowData, shared: Shared) =>
+  shared.breakTerms && !shared.breakAtExits && onlyAtExits(p.breakTerms.penalty, p.exitPoints.exists) ? `${exitsOf(p)}. ${copy.onlyAtExits}.` : exitsOf(p);
+
+/** A savings plan's term: its figure, or "ללא תקופה" where it has none. */
+const PlanTerm = ({ p }: { p: ProductRowData }) => {
+  const said = termWords(p.term);
+  return said ? <Num value={p.term} display={said} /> : <>{copy.term.none}</>;
+};
 
 function RateType({ p }: { p: ProductRowData }) {
   return <Tag tone="outline">{p.rateType === "variable" ? w.deposits.variable : w.deposits.fixed}</Tag>;
@@ -81,7 +91,7 @@ function NameCell({ row, known }: { row: TableRow; known: ReadonlySet<string> })
  * The rest of what is known about one deposit, folded under its row: the bank's conditions, its other names, whatever about a break, a
  * renewal or the tax the shared box does not say, the bank's own words, a doubt, a late or stale date. Null when there is nothing.
  */
-function rowDetail(row: TableRow, shared: Shared, known: ReadonlySet<string>): { body: ReactNode; marks: FoldMark[]; label: string } | null {
+export function rowDetail(row: TableRow, shared: Shared, known: ReadonlySet<string>): { body: ReactNode; marks: FoldMark[]; label: string } | null {
   const p = row.lines[0]!;
   const doubts = [...new Set(row.lines.map((x) => x.doubt).filter((x): x is string => !!x))];
   const late = row.lines.some((x) => x.asOfAfterRead);
@@ -160,17 +170,20 @@ function BankWords({ quotes }: { quotes: readonly string[] }) {
  * they state, and the tax's figure its own (D116). What the rate figure is (nominal, yearly, before tax) is the "?" of the rate's head
  * from md, and stays here on a phone.
  */
-function SharedBox({ products, shared, known, title, deposits }: { products: readonly ProductRowData[]; shared: Shared; known: ReadonlySet<string>; title: string; deposits: boolean }) {
+function SharedBox({ products, shared, known, deposits, one }: { products: readonly ProductRowData[]; shared: Shared; known: ReadonlySet<string>; deposits: boolean; /** The table has one row: the box speaks of the one deposit or plan. */ one: boolean }) {
   const p = products[0];
   if (!p) return null;
   const say = w.deposits.say;
-  // a set number of renewals is counted in words, as the card's renewal line counts it ("חידוש אוטומטי עד פעם אחת")
+  // a set number of renewals is counted in words, as a row's fold counts it (`renewText`: "חידוש אוטומטי עד פעם אחת")
   const renew = p.autoRenew.value ? (p.autoRenew.maxRenewals !== null ? `${copy.labels.autoRenew} ${renewText(true, p.autoRenew.maxRenewals)}` : say.renew.yes) : say.renew.no;
-  const brk = breakText(p.breakTerms.penalty, products.every((x) => onlyAtExits(x.breakTerms.penalty, x.exitPoints.exists)));
+  const brk = breakText(p.breakTerms.penalty, shared.breakAtExits);
   // what the rate figure is stands in the "?" of the rate's head from md (RateHead); a phone, with no heads, keeps it here. The break's
   // words open the rules every record shares (`Shared.breakRules`), stated only when they are shared
   const brkWords = statedKnown(brk, shared.breakRules ?? [], known);
-  const firstParts = [shared.rateType ? say.rateType[p.rateType === "variable" ? "variable" : "fixed"] : null, shared.linkage && p.linkage === "none" ? say.unlinked[deposits ? "deposits" : "plans"] : null, shared.breakTerms && shared.autoRenew ? <>{brkWords}{say.and.mid}{renew}{say.and.end}</> : shared.breakTerms ? <>{brkWords}.</> : shared.autoRenew ? `${renew}.` : null, shared.exits ? say.exits(exitsOf(p)) : null].filter((x) => x !== null);
+  // a plan's term is a column while the plans differ in it; when they all share one it is said here, "ללא תקופה" as the column says it (a
+  // deposit's table has no term column)
+  const term = !deposits && shared.term ? <>{say.term} <PlanTerm p={p} />.</> : null;
+  const firstParts = [term, shared.rateType ? say.rateType[p.rateType === "variable" ? "variable" : "fixed"] : null, shared.linkage && p.linkage === "none" ? say.unlinked[one ? (deposits ? "deposit" : "plan") : deposits ? "deposits" : "plans"] : null, shared.breakTerms && shared.autoRenew ? <>{brkWords}{say.and.mid}{renew}{say.and.end}</> : shared.breakTerms ? <>{brkWords}.</> : shared.autoRenew ? `${renew}.` : null, shared.exits ? say.exits(exitsOf(p)) : null].filter((x) => x !== null);
   const first = firstParts.length > 0 ? <>{firstParts.map((x, i) => <Fragment key={i}>{i > 0 && " "}{x}</Fragment>)}</> : null;
   const items: { key: string; text: ReactNode; className?: string }[] = [
     { key: "rate", text: say.rate, className: "md:hidden" },
@@ -184,7 +197,7 @@ function SharedBox({ products, shared, known, title, deposits }: { products: rea
   return (
     <SharedFacts
       plain
-      title={title}
+      title={one ? (deposits ? w.deposits.sharedDeposit : w.deposits.sharedPlan) : deposits ? w.deposits.sharedDeposits : w.deposits.sharedPlans}
       items={items}
       foot={
         quotes.length > 0 && (
@@ -229,12 +242,17 @@ function TaxByLinkage({ products }: { products: readonly ProductRowData[] }) {
   );
 }
 
-function PhoneRow({ row, shared, known, bands, amount, fromOnly }: { row: TableRow; shared: Shared; known: ReadonlySet<string>; bands: AmountBand[] | null; amount: string; fromOnly: boolean }) {
+function PhoneRow({ row, shared, known, bands, amount, fromOnly, deposits }: { row: TableRow; shared: Shared; known: ReadonlySet<string>; bands: AmountBand[] | null; amount: string; fromOnly: boolean; deposits: boolean }) {
   const p = row.lines[0]!;
   const [open, setOpen] = useState(false);
   const detail = rowDetail(row, shared, known);
   const id = useId();
-  const facts = [!shared.rateType && (p.rateType === "variable" ? w.deposits.variable : w.deposits.fixed), !shared.exits && `${copy.labels.exits}: ${exitsOf(p)}`].filter(Boolean);
+  // what the computer's columns say of this row and the shared box does not, in the columns' order
+  const facts: ReactNode[] = [
+    ...(!deposits && !shared.term ? [<PlanTerm key="term" p={p} />] : []),
+    ...(!shared.rateType ? [p.rateType === "variable" ? w.deposits.variable : w.deposits.fixed] : []),
+    ...(!shared.exits ? [`${copy.labels.exits}: ${rowExits(p, shared)}`] : []),
+  ];
   const tiles = bands
     ? bands.flatMap((b) => {
         const x = lineAt(row, b.key);
@@ -247,7 +265,16 @@ function PhoneRow({ row, shared, known, bands, amount, fromOnly }: { row: TableR
         <NameCell row={row} known={known} />
         {detail && <RowFoldButton open={open} onToggle={() => setOpen(!open)} marks={detail.marks} label={detail.label} controls={id} className="shrink-0 -me-2" />}
       </span>
-      {facts.length > 0 && <span className={muted}>{facts.join(" · ")}</span>}
+      {facts.length > 0 && (
+        <span className={muted}>
+          {facts.map((x, i) => (
+            <Fragment key={i}>
+              {i > 0 && " · "}
+              {x}
+            </Fragment>
+          ))}
+        </span>
+      )}
       <FigureLines items={tiles} />
       {detail && open && (
         <div id={id} className="pt-1">
@@ -258,11 +285,16 @@ function PhoneRow({ row, shared, known, bands, amount, fromOnly }: { row: TableR
   );
 }
 
+/** What a table is built of: its rows, the facts every record shares (said once over the rows, and left out of each row and its fold), and
+ *  the amount ranges every row shares (null when the rows' ranges differ). */
+export function tableModel(products: readonly ProductRowData[]): { rows: TableRow[]; shared: Shared; bands: AmountBand[] | null } {
+  const rows = tableRows(products);
+  return { rows, shared: sharedFacts(products), bands: sharedBands(rows) };
+}
+
 /** One bank's deposits or savings plans as one table. */
 export function BankTable({ kind, products, known, asOf }: { kind: "deposits" | "savings"; products: readonly ProductRowData[]; known: ReadonlySet<string>; /** The oldest and the newest as-of date of the table's records, for the line under the heading. */ asOf: DateSpan<SiteValue> | null }) {
-  const rows = useMemo(() => tableRows(products), [products]);
-  const shared = useMemo(() => sharedFacts(products), [products]);
-  const bands = useMemo(() => sharedBands(rows), [rows]);
+  const { rows, shared, bands } = useMemo(() => tableModel(products), [products]);
   const deposits = kind === "deposits";
   const [amount, setAmount] = useState(ALL);
   // one amount for every row: no amount column, and no choice of amount
@@ -283,11 +315,11 @@ export function BankTable({ kind, products, known, asOf }: { kind: "deposits" | 
   ];
   const cellsOf = (row: TableRow, p: ProductRowData): ReactNode[] => [
     <NameCell row={row} known={known} />,
-    ...(!deposits && !shared.term ? [termWords(p.term) ? <Num value={p.term} display={termWords(p.term)!} /> : copy.term.none] : []),
+    ...(!deposits && !shared.term ? [<PlanTerm p={p} />] : []),
     ...(!shared.rateType ? [<RateType p={p} />] : []),
     ...(amountColumn ? [<AmountRange min={p.amountMin} max={p.amountMax} edges={p.amountEdges} />] : []),
     ...(bands ? bands.map((b) => { const x = lineAt(row, b.key); return x ? <Rate p={x} /> : <span className={muted}>—</span>; }) : [<Rate p={p} />]),
-    ...(!shared.exits ? [exitsOf(p)] : []),
+    ...(!shared.exits ? [rowExits(p, shared)] : []),
   ];
   const tableRow = (row: TableRow): ProductRow => {
     const p = row.lines[0]!;
@@ -297,7 +329,7 @@ export function BankTable({ kind, products, known, asOf }: { kind: "deposits" | 
       key: row.key,
       cells: cellsOf(row, p),
       ...(detail ? { detail } : {}),
-      phone: <PhoneRow row={row} shared={shared} known={known} bands={bands} amount={amount} fromOnly={fromOnly} />,
+      phone: <PhoneRow row={row} shared={shared} known={known} bands={bands} amount={amount} fromOnly={fromOnly} deposits={deposits} />,
       ...(many ? { lines: { columns: [...(amountColumn ? ["amount"] : []), "rate"], rows: row.lines.map((x) => ({ key: x.id, cells: [...(amountColumn ? [<AmountRange min={x.amountMin} max={x.amountMax} edges={x.amountEdges} />] : []), <Rate p={x} />] })) } } : {}),
     };
   };
@@ -314,7 +346,7 @@ export function BankTable({ kind, products, known, asOf }: { kind: "deposits" | 
             </>
           )}
         </p>
-        <SharedBox products={products} shared={shared} known={known} deposits={deposits} title={deposits ? w.deposits.sharedDeposits : w.deposits.sharedPlans} />
+        <SharedBox products={products} shared={shared} known={known} deposits={deposits} one={rows.length === 1} />
         {bands && !oneAmount && (
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium" id="amount-pick">
