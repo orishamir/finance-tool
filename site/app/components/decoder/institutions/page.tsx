@@ -40,16 +40,17 @@ export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionP
   const bankPart = (g: ProductGroup): CompanyPart => {
     const label = groupTitle[g.wrapperId] ?? g.wrapperName;
     const docGroups = docs.byProduct[g.wrapperId] ?? [];
-    const single = g.products.length === 1;
+    // a current account is one account, said as a card; deposits and savings plans are a table however many the bank has
+    const card = g.products.every((x) => x.currentAccount);
     return {
       id: g.wrapperId,
       label,
-      ...(single ? {} : { count: depositCount(g.products) }),
+      ...(card ? {} : { count: depositCount(g.products) }),
       anchors: [...g.products.map((p) => `product-${p.id}`), ...entryIds(docGroups)],
       body: (
         <>
-          {single ? (
-            <BankProductRow p={g.products[0]!} known={known} wrapperName={g.wrapperName} />
+          {card ? (
+            g.products.map((p) => <BankProductRow key={p.id} p={p} known={known} wrapperName={g.wrapperName} />)
           ) : (
             <>
               <BankTable kind={g.wrapperId === "bank-deposit" ? "deposits" : "savings"} products={g.products} known={known} asOf={g.asOf} />
