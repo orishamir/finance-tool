@@ -385,7 +385,6 @@ const OTHER_SENSE: Record<string, readonly string[]> = {
   // the note on other countries (D114) speaks of other states' products and taxes, not the Israeli ones the rows explain
   "guide/kupat-gemel-lehashkaa": ["מהפקדות ומרווח" /* "of deposits and of gain" (מ+רווח), not a spread */, "תוכנית חיסכון <AbroadSaid" /* Italy's PIR, "תוכנית חיסכון לתושבי איטליה", not a bank's savings plan */, "המס הרגיל, עם ריבית" /* interest charged with a tax paid late, not interest earned */, "בשנת המס <AbroadPeriod" /* Britain's tax year, April to April, not Israel's */],
   "guide/keren-hishtalmut": ["מס הכנסה וביטוח לאומי" /* Britain's National Insurance, not Israel's */],
-  "guide/market-index": ["ומה הקרן חייבת לפרסם" /* "what the fund must publish", in a card's line, not a taxable fund */],
   // the provident fund for annuity named beside the provident fund for savings, "קופות גמל לתגמולים ולקצבה": the product, not the payment
   "guide/investment-track": ["ולקצבה" /* "and for annuity", the product's second half */, "או לקצבה" /* the same in "לתגמולים או לקצבה" */],
   "guide/makam": ["גודל היחידה" /* a trading unit */, "מחיר הקנייה" /* the price paid for a makam (the page and its visual's chart) */, "מדמי ניהול הפיקדון" /* part of a custody fee's name */],
