@@ -499,7 +499,7 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(stateOf(draftOf("europe-usd", "IE", { tracking: "physical" }), world).needs.find((x) => x.id === "dividendTax")).toMatchObject({ state: "left-out", note: w["tax-fund-dividend-part"] });
   });
 
-  it("before the hedge is answered, the preview says nothing of the currency, the one it is bought in among it", () => {
+  it("before the hedge is answered, the labels under the checklist say nothing of the currency, the one it is bought in among it", () => {
     const added: CustomIndex = { id: "custom-nikkei", name: "ניקיי", added: t };
     const draft = { ...draftOf("europe-eur", "IE"), hedged: null };
     const ids = panelStateOf(draft, refOfCustom(added), t, rulesRate(bundle)).labels.map((l) => l.id);
@@ -516,8 +516,8 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
       expect(s.status, region).toBe("left-out");
       expect(s.without, region).toContain(copy.customEntries.needs.without.dividendTax);
       expect(statusWords(s.status, s.without, s.needs).short, region).toBe(copy.customEntries.statusShort.fill["tax-fund-dividend-need-yield"]);
-      // its row's label says what is missing, not that the tax is left out
-      expect(s.labels.find((l) => l.id.startsWith("tax-fund-dividend")), region).toMatchObject({ id: "tax-fund-dividend-need-yield", tone: "caution" });
+      // the item says it, and no label under the checklist says it again
+      expect(s.labels.some((l) => l.id.startsWith("tax-fund-dividend")), region).toBe(false);
       // the item to fill carries the way to the index's form, and no other item does
       const shown = renderToString(createElement(NeedList, { items: withIndexWay(s.needs, () => undefined) }));
       expect(shown, region).toContain(copy.customEntries.needs.fillIndex);

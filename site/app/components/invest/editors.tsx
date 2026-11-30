@@ -6,6 +6,7 @@ import { Button } from "../kit";
 import type { BuyAt, CountryAnswer, CustomFund } from "../../lib/custom-entries";
 import type { CustomIndex, IndexRef, InvestView } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
+import type { Pick } from "./pair";
 
 /**
  * The fund being edited, or a new one (`id` null) opening with the first question's answers in `start` ("save and add another"); `on`: a
@@ -23,6 +24,10 @@ export interface PanelWorld {
   plan: WorkbenchInputs;
   view: InvestView;
   customs: readonly CustomIndex[];
+  /** The pair in the receipt, which a fund's row is measured against; null where the page shows none. */
+  pick: Pick | null;
+  /** The person picked that pair; else it is the page's own (`invest.shownPair`). */
+  chosen: boolean;
 }
 
 export interface Editors {

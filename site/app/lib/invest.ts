@@ -1961,10 +1961,15 @@ export const gapUnstated = (rec: FundRecord, list: GapList): boolean => !!rec.tr
  */
 export const reportsInShekels = (rec: FundRecord): boolean => rec.domicile === "IL" && !!rec.tracking_record && rec.tracking_record.years.length > 0;
 
-/** Whether the page shows the two kinds: an index on a foreign currency with a priced fund of each kind. */
+/** Whether an index's funds can be of two kinds: it is on a foreign currency, which a hedged fund neutralises. */
+export function kindsOn(index: IndexRef): boolean {
+  const cur = index.exposure?.currency;
+  return !!cur && !isShekel(cur);
+}
+
+/** Whether the page shows the two kinds: an index on a foreign currency (`kindsOn`) with a priced fund of each kind. */
 export function hasKinds(view: InvestView): boolean {
-  const cur = view.index.exposure?.currency;
-  if (!cur || isShekel(cur)) return false;
+  if (!kindsOn(view.index)) return false;
   const funds = view.options.filter((o) => o.exists).flatMap((o) => o.funds);
   return (["unhedged", "hedged"] as const).every((k) => funds.some((f) => kindOf(f.rec) === k && Object.values(f.byHouse).some((x) => "valueN" in x)));
 }

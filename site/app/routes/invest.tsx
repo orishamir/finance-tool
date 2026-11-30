@@ -264,7 +264,6 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   const pairArea = useRef<HTMLDivElement>(null);
 
   // the account and the fund the two lists are priced on: the person's picks on this index, else the cheapest way
-  const world = useMemo(() => (index && view && !held ? { wb, bundle, index, plan, view, customs } : null), [wb, bundle, index, plan, view, customs, held]);
   // a fund priced nowhere (a distributing fund whose yield is not known, or one whose tax index is an open rule) keeps its row with the reason, and is not a pair to show; nor is
   // a pair the account no longer prices (a broker the person typed and changed, D44)
   const validPick = (p: Pick) => !!view && allFunds(view).some((f) => f.rec.id === p.fund && Object.values(f.byHouse).some((x) => "valueN" in x) && "valueN" in (f.byHouse[p.house] ?? {})) && view.providers.some((x) => x.id === p.house);
@@ -288,6 +287,8 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   const pick: Pick | null = nothing ? null : (addressPick ?? (view ? pickOfHeadline(view) : null));
   // the stairs start from the person's own pick; with none they open on the middle account and the middle exchange-traded fund
   const picks = addressPick !== null;
+  // what a fund's panel prices its preview on: the page's data, plan and view, and the pair in the receipt its row is measured against
+  const world = useMemo(() => (index && view && !held ? { wb, bundle, index, plan, view, customs, pick: pick ? { house: pick.house, fund: pick.fund } : null, chosen: picks } : null), [wb, bundle, index, plan, view, customs, held, pick?.house, pick?.fund, picks]);
   // a tap that changed the other half too: the row tapped says so, with the way back, until the next pick
   const [moved, setMoved] = useState<Moved | null>(null);
   // a pick replaces the address in place: the back button leaves the page rather than stepping through every pick, and the page keeps its scroll

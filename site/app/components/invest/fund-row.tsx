@@ -1,8 +1,8 @@
 // A fund's row in the index page's fund list (D103, D104): one line, the fund's name and one figure, how much less (or more) it leaves than
 // the pair in the receipt. The name is in the entered ink with its pencil where the person typed the fund, and carries words only to tell
 // two funds of one name apart, never its tax labels: a fund's labels and facts are in the receipt's fund part. Where the account gives the
-// fund no price, why stands in the figure's place. The pair page's fund list (lists.tsx) and the list of an index with no fund (no-fund.tsx)
-// draw their rows from these pieces.
+// fund no price, why stands in the figure's place. The pair page's fund list (lists.tsx), the list of an index with no fund (no-fund.tsx)
+// and the fund panel's preview of the row (custom-entries.tsx) draw their rows from these pieces.
 import type { ReactNode } from "react";
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
@@ -47,18 +47,21 @@ export function FundWhyWord({ f }: { f: FundWay }) {
   );
 }
 
-/** How a row draws a fund's name: one the site collected, or one the person typed, in the entered ink with its mark beside it (the pencil). */
-export type FundInk = { kind: "listed" } | { kind: "typed"; mark: ReactNode };
+/**
+ * How a row draws a fund's name: one the site collected, or one the person typed, in the entered ink with its mark beside it (the pencil);
+ * `unnamed`, a fund being typed with no name yet: the name field's words in its place, muted, with its mark.
+ */
+export type FundInk = { kind: "listed" } | { kind: "typed"; mark: ReactNode } | { kind: "unnamed"; mark: ReactNode };
 
 /** A fund's name in its row, bolder on the chosen row; `sub`: the words that tell it apart from a fund of the same name, and a tie's word. */
 export function FundRowName({ name, sub, selected, ink }: { name: string; sub?: string; selected: boolean; ink: FundInk }) {
   const shown = (
-    <span className={cx("min-w-0 text-sm [overflow-wrap:anywhere]", selected ? "font-semibold" : "font-medium", ink.kind === "typed" && "text-entered")}>
+    <span className={cx("min-w-0 text-sm [overflow-wrap:anywhere]", selected ? "font-semibold" : "font-medium", ink.kind === "typed" ? "text-entered" : ink.kind === "unnamed" && "text-muted-foreground")}>
       <MixedName>{name}</MixedName>
       {sub && <span className="text-xs font-normal text-muted-foreground"> · {sub}</span>}
     </span>
   );
-  return ink.kind === "typed" ? (
+  return ink.kind !== "listed" ? (
     <span className="flex min-w-0 items-center gap-1">
       {shown}
       {ink.mark}
