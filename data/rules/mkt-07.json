@@ -1,0 +1,167 @@
+{
+  "id": "MKT-07",
+  "title": "Almost no actively managed US share fund beat its benchmark after costs through its managers' skill: the research estimates 0.6% skilled, 75.4% zero-alpha and 24.0% unskilled (research: 2,076 US funds, 1975–2006; a past record, never a forecast)",
+  "title_he": "כמעט אף קרן מניות מנוהלת בארה״ב לא הרוויחה יותר מהשוק אחרי עלויות בזכות כישרון",
+  "text_he": "המחקר מוצא שכמעט אף קרן מניות מנוהלת בארה״ב לא הרוויחה, בזכות כישרון של המנהלים, יותר ממה שמסבירים השוק כולו וסוגי המניות שבהן השקיעה, אחרי עלויות ודמי ניהול. במחקר של Barras, Scaillet ו־Wermers על {MKT-07:funds} קרנות בין 1975 ל־2006, כל אחת לאורך התקופה שלה במחקר, ההערכה היא של־{MKT-07:skilled} מהקרנות היה כישרון כזה, שיעור שאי אפשר להבחין בינו לבין אפס, ל־{MKT-07:zero_alpha} לא היה יתרון ולא חיסרון אחרי העלויות, ול־{MKT-07:unskilled} היה חיסרון. ההערכות הן על כלל הקרנות ולא מזהות קרן מסוימת, והן לפני עמלות קנייה ומס. זה תיעוד של העבר, לא תחזית.",
+  "figure_names_he": {
+    "funds": "מספר הקרנות במחקר",
+    "skilled": "שיעור הקרנות שהרוויחו יותר אחרי עלויות בזכות כישרון",
+    "zero_alpha": "שיעור הקרנות בלי יתרון ובלי חיסרון אחרי עלויות",
+    "unskilled": "שיעור הקרנות שהרוויחו פחות אחרי עלויות"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "funds": {
+      "value": 2076,
+      "unit": "count",
+      "source": {
+        "url": "https://terpconnect.umd.edu/~wermers/FDR_published.pdf#page=16",
+        "title": "Barras, Scaillet & Wermers, False Discoveries in Mutual Fund Performance: Measuring Luck in Estimated Alphas, Journal of Finance 65(1), 2010",
+        "publisher": "University of Maryland (the author's page)",
+        "strength": "research",
+        "locator": "p.16",
+        "page": 16,
+        "quote": "Our final universe has 2,076 open-end, domestic equity mutual funds existing for at least 60 months between 1975 and 2006"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-07"
+      ],
+      "state": "sourced",
+      "notes": "Actively managed US open-end domestic equity funds with at least 60 monthly returns between January 1975 and December 2006; the sample is free of survivorship bias before that filter (p.16)."
+    },
+    "skilled": {
+      "value": 0.6,
+      "unit": "pct",
+      "source": {
+        "url": "https://terpconnect.umd.edu/~wermers/FDR_published.pdf#page=3",
+        "title": "Barras, Scaillet & Wermers, False Discoveries in Mutual Fund Performance: Measuring Luck in Estimated Alphas, Journal of Finance 65(1), 2010",
+        "publisher": "University of Maryland (the author's page)",
+        "strength": "research",
+        "locator": "p.3",
+        "page": 3,
+        "quote": "24.0% of the funds are unskilled (true α < 0), while only 0.6% are skilled (true α > 0)—the latter being statistically indistinguishable from zero"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-07"
+      ],
+      "state": "sourced",
+      "notes": "The study's estimate of the share of funds with a true four-factor alpha above zero, net of trading costs and expenses (not loads or tax), each fund over its life in the sample; statistically indistinguishable from zero (p.3)."
+    },
+    "zero_alpha": {
+      "value": 75.4,
+      "unit": "pct",
+      "source": {
+        "url": "https://terpconnect.umd.edu/~wermers/FDR_published.pdf#page=3",
+        "title": "Barras, Scaillet & Wermers, False Discoveries in Mutual Fund Performance: Measuring Luck in Estimated Alphas, Journal of Finance 65(1), 2010",
+        "publisher": "University of Maryland (the author's page)",
+        "strength": "research",
+        "locator": "p.3",
+        "page": 3,
+        "quote": "75.4% are zero-alpha funds"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-07"
+      ],
+      "state": "sourced",
+      "notes": "The study's estimate of the share of funds whose managers' stock-picking just covers trading costs and expenses (true alpha zero); the abstract rounds it to 75%."
+    },
+    "unskilled": {
+      "value": 24.0,
+      "unit": "pct",
+      "source": {
+        "url": "https://terpconnect.umd.edu/~wermers/FDR_published.pdf#page=3",
+        "title": "Barras, Scaillet & Wermers, False Discoveries in Mutual Fund Performance: Measuring Luck in Estimated Alphas, Journal of Finance 65(1), 2010",
+        "publisher": "University of Maryland (the author's page)",
+        "strength": "research",
+        "locator": "p.3",
+        "page": 3,
+        "quote": "24.0% of the funds are unskilled (true α < 0), while only 0.6% are skilled (true α > 0)—the latter being statistically indistinguishable from zero"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-07"
+      ],
+      "state": "sourced",
+      "notes": "The study's estimate of the share of funds with a true four-factor alpha below zero, net of trading costs and expenses."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://terpconnect.umd.edu/~wermers/FDR_published.pdf#page=3",
+      "title": "Barras, Scaillet & Wermers, False Discoveries in Mutual Fund Performance: Measuring Luck in Estimated Alphas, Journal of Finance 65(1), 2010",
+      "publisher": "University of Maryland (the author's page)",
+      "publisher_he": "אוניברסיטת מרילנד (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "checked": "2026-11-30",
+      "note": "(single study over the whole universe of US active equity funds; the published article on the author's university page, fetched again at its address 2026-11-30, byte-identical to library copy 17a1354458bbfbe7)"
+    },
+    {
+      "url": "https://terpconnect.umd.edu/~wermers/FDR_published.pdf#page=5",
+      "title": "Barras, Scaillet & Wermers, False Discoveries in Mutual Fund Performance: Measuring Luck in Estimated Alphas, Journal of Finance 65(1), 2010",
+      "publisher": "University of Maryland (the author's page)",
+      "publisher_he": "אוניברסיטת מרילנד (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "checked": "2026-11-30",
+      "note": "(single study over the whole universe of US active equity funds; the published article on the author's university page, fetched again at its address 2026-11-30, byte-identical to library copy 17a1354458bbfbe7)"
+    },
+    {
+      "url": "https://terpconnect.umd.edu/~wermers/FDR_published.pdf#page=15",
+      "title": "Barras, Scaillet & Wermers, False Discoveries in Mutual Fund Performance: Measuring Luck in Estimated Alphas, Journal of Finance 65(1), 2010",
+      "publisher": "University of Maryland (the author's page)",
+      "publisher_he": "אוניברסיטת מרילנד (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.15",
+      "locator_he": "עמוד 15",
+      "page": 15,
+      "checked": "2026-11-30",
+      "note": "(single study over the whole universe of US active equity funds; the published article on the author's university page, fetched again at its address 2026-11-30, byte-identical to library copy 17a1354458bbfbe7)"
+    },
+    {
+      "url": "https://terpconnect.umd.edu/~wermers/FDR_published.pdf#page=16",
+      "title": "Barras, Scaillet & Wermers, False Discoveries in Mutual Fund Performance: Measuring Luck in Estimated Alphas, Journal of Finance 65(1), 2010",
+      "publisher": "University of Maryland (the author's page)",
+      "publisher_he": "אוניברסיטת מרילנד (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.16",
+      "locator_he": "עמוד 16",
+      "page": 16,
+      "quote": "Our final universe has 2,076 open-end, domestic equity mutual funds existing for at least 60 months between 1975 and 2006",
+      "checked": "2026-11-30",
+      "note": "(single study over the whole universe of US active equity funds; the published article on the author's university page, fetched again at its address 2026-11-30, byte-identical to library copy 17a1354458bbfbe7)"
+    }
+  ]
+}

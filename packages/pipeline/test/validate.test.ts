@@ -586,7 +586,9 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // 2026-11-30 the share guide's rules: SHR OQ1 answered and deleted (SHR-01, the Companies Law's amending acts read), six more on
     // single shares (SHR OQ2 to SHR OQ5, SHR OQ7, SHR OQ8; SHR OQ6 was opened and answered the same day, SHR-13) and three on the research
     // on single stocks and prices (ETF OQ53 to ETF OQ55; MKT-04 to MKT-06)
-    expect(items.length).toBe(479);
+    // 2026-11-30 one more from the share guide's research records: whether Bessembinder's lifetime returns include dividends, and the
+    // currency of the global file's returns (ETF OQ56; MKT-09, F-136)
+    expect(items.length).toBe(480);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);

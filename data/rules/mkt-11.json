@@ -1,0 +1,109 @@
+{
+  "id": "MKT-11",
+  "title": "Fewer than 1% of day traders could predictably beat the market after fees (research: every day trader on the Taiwan Stock Exchange, 1992–2006; a past record, never a forecast)",
+  "title_he": "כמעט אף סוחר יומי בטייוואן לא הרוויח באופן קבוע יותר מהשוק, אחרי עמלות",
+  "text_he": "המחקר מוצא שכמעט אף סוחר יומי לא מרוויח באופן קבוע יותר מהשוק אחרי עלויות. במחקר של Barber ועמיתיו על כל העסקאות של כל הסוחרים בבורסה של טייוואן בין 1992 ל־2006, פחות מ־{MKT-11:share_beat_market} מהסוחרים היומיים הצליחו, באופן צפוי ואמין, להרוויח יותר ממה שמסביר מדד השוק, אחרי עמלות ומס על המכירות. סוחר יומי הוא מי שקנה ומכר את אותה מניה באותו יום. זה תיעוד של העבר בשוק אחד, לא תחזית.",
+  "figure_names_he": {
+    "share_beat_market": "שיעור הסוחרים היומיים שהרוויחו יותר מהשוק באופן קבוע, אחרי עמלות (גבול עליון)"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "share_beat_market": {
+      "value": 1,
+      "unit": "pct",
+      "source": {
+        "url": "https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/The%20Cross-Section%20of%20Speculator%20Skill.pdf#page=1",
+        "title": "Barber, Lee, Liu & Odean, The cross-section of speculator skill: Evidence from day trading, Journal of Financial Markets 18, 2014",
+        "publisher": "UC Berkeley, Haas School of Business (the author's page)",
+        "strength": "research",
+        "locator": "p.1",
+        "page": 1,
+        "quote": "Less than 1% of the day trader population is able to predictably and reliably earn positive abnormal returns net of fees"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-11"
+      ],
+      "state": "sourced",
+      "notes": "An upper bound: 'Less than 1%'. The roughly 4,000 most profitable day traders of the year before (p.3), against a market index (p.9), net of a 0.05% commission each way and the 0.3% tax on sales (p.10)."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/The%20Cross-Section%20of%20Speculator%20Skill.pdf#page=1",
+      "title": "Barber, Lee, Liu & Odean, The cross-section of speculator skill: Evidence from day trading, Journal of Financial Markets 18, 2014",
+      "publisher": "UC Berkeley, Haas School of Business (the author's page)",
+      "publisher_he": "אוניברסיטת ברקלי (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "quote": "Less than 1% of the day trader population is able to predictably and reliably earn positive abnormal returns net of fees",
+      "checked": "2026-11-30",
+      "note": "(a long record of one whole market over 15 years; the published article on the author's university page, fetched again at its address 2026-11-30, byte-identical to library copy 94495a6b4a81343c)"
+    },
+    {
+      "url": "https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/The%20Cross-Section%20of%20Speculator%20Skill.pdf#page=7",
+      "title": "Barber, Lee, Liu & Odean, The cross-section of speculator skill: Evidence from day trading, Journal of Financial Markets 18, 2014",
+      "publisher": "UC Berkeley, Haas School of Business (the author's page)",
+      "publisher_he": "אוניברסיטת ברקלי (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.7",
+      "locator_he": "עמוד 7",
+      "page": 7,
+      "quote": "We have acquired the complete transaction history of all traders on the TSE from 1992 to 2006",
+      "checked": "2026-11-30",
+      "note": "(a long record of one whole market over 15 years; the published article on the author's university page, fetched again at its address 2026-11-30, byte-identical to library copy 94495a6b4a81343c)"
+    },
+    {
+      "url": "https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/The%20Cross-Section%20of%20Speculator%20Skill.pdf#page=9",
+      "title": "Barber, Lee, Liu & Odean, The cross-section of speculator skill: Evidence from day trading, Journal of Financial Markets 18, 2014",
+      "publisher": "UC Berkeley, Haas School of Business (the author's page)",
+      "publisher_he": "אוניברסיטת ברקלי (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.9",
+      "locator_he": "עמוד 9",
+      "page": 9,
+      "checked": "2026-11-30",
+      "note": "(a long record of one whole market over 15 years; the published article on the author's university page, fetched again at its address 2026-11-30, byte-identical to library copy 94495a6b4a81343c)"
+    },
+    {
+      "url": "https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/The%20Cross-Section%20of%20Speculator%20Skill.pdf#page=3",
+      "title": "Barber, Lee, Liu & Odean, The cross-section of speculator skill: Evidence from day trading, Journal of Financial Markets 18, 2014",
+      "publisher": "UC Berkeley, Haas School of Business (the author's page)",
+      "publisher_he": "אוניברסיטת ברקלי (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "checked": "2026-11-30",
+      "note": "(a long record of one whole market over 15 years; the published article on the author's university page, fetched again at its address 2026-11-30, byte-identical to library copy 94495a6b4a81343c)"
+    },
+    {
+      "url": "https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/The%20Cross-Section%20of%20Speculator%20Skill.pdf#page=10",
+      "title": "Barber, Lee, Liu & Odean, The cross-section of speculator skill: Evidence from day trading, Journal of Financial Markets 18, 2014",
+      "publisher": "UC Berkeley, Haas School of Business (the author's page)",
+      "publisher_he": "אוניברסיטת ברקלי (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.10",
+      "locator_he": "עמוד 10",
+      "page": 10,
+      "checked": "2026-11-30",
+      "note": "(a long record of one whole market over 15 years; the published article on the author's university page, fetched again at its address 2026-11-30, byte-identical to library copy 94495a6b4a81343c)"
+    }
+  ]
+}
