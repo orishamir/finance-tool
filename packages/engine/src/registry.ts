@@ -26,7 +26,7 @@ import {
 } from "./formulas/holding-tax.ts";
 import { bestOpenOffer, breakCount, listFeeRange, mostCommonRate, rateRange } from "./formulas/account-interest.ts";
 import { currencyExposureShare, stockExposureShare } from "./formulas/track-exposure.ts";
-import { companyAssets, groupFeeRange } from "./formulas/track-groups.ts";
+import { companyAssets, groupFeeRange, nameStockSpread } from "./formulas/track-groups.ts";
 import { indexMove } from "./formulas/index-move.ts";
 import { changedByShare, sweep } from "./formulas/step-effect.ts";
 import { annualToMonthly, contributions, cpiPath, crossRate, fxPath, monthlyInflation, paidInAsEntered, taxYearOf } from "./formulas/time.ts";
@@ -135,6 +135,7 @@ export const formulas = {
   "F-127": coverFrom,
   "F-128": dealCharges,
   "F-134": indexMove,
+  "F-135": nameStockSpread,
 } as const;
 
 /** Ledger runs, by the instrument family they model. */

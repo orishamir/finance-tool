@@ -50,3 +50,52 @@ export function kindStockMedian(shares: readonly (number | null)[]): number | nu
   const mid = Math.floor(n / 2);
   return n % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
+
+/** F-135: how far apart the stock shares of one name's tracks are, and which tracks hold the two ends. */
+export interface NameSpread {
+  /** The lowest and the highest stock share (F-87, percent). */
+  low: number;
+  high: number;
+  /** The place in the input of the track with the lowest share and of the one with the highest; on a tie, the first. */
+  lowAt: number;
+  highAt: number;
+  /** The tracks with a share. */
+  count: number;
+}
+
+/**
+ * F-135 The spread of one track name's stock share. `shares` are the stock shares (F-87, percent; null where none could be computed) of
+ * the tracks of one product and one name in one report period. Tracks without a share are left out; null when none has one. Not clamped:
+ * a share above 100% (exposure through derivatives, CAT-44) is a share like any other.
+ */
+export function nameStockSpread(shares: readonly (number | null)[]): NameSpread | null {
+  let spread: NameSpread | null = null;
+  for (let i = 0; i < shares.length; i++) {
+    const s = shares[i];
+    if (s === null || s === undefined || !Number.isFinite(s)) continue;
+    if (!spread) spread = { low: s, high: s, lowAt: i, highAt: i, count: 1 };
+    else {
+      spread.count += 1;
+      if (s < spread.low) {
+        spread.low = s;
+        spread.lowAt = i;
+      }
+      if (s > spread.high) {
+        spread.high = s;
+        spread.highAt = i;
+      }
+    }
+  }
+  return spread;
+}
+
+/**
+ * F-135's name of a track: the regulator's kind (`SUBSPECIALIZATION`), except that a track of the kind "אשראי ואג"ח" whose own name says
+ * "מניות" is "אשראי ואג"ח עם מניות", the site's short form of the list's "אשראי ואג"ח עם מניות (עד 25% מניות)" (CAT-57). The regulator's
+ * field does not make the split: it is the site's reading of the track's name.
+ */
+export const WITH_STOCKS_NAME = 'אשראי ואג"ח עם מניות';
+export function trackListName(kind: string, trackName: string): string {
+  const k = kind.trim();
+  return k === 'אשראי ואג"ח' && trackName.includes("מניות") ? WITH_STOCKS_NAME : k;
+}
