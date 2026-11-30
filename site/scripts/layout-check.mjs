@@ -1102,7 +1102,7 @@ async function selfTest() {
   if (!planted.scrolls.length || !planted.folded) missed.push("side");
   // charts beside a long column: one that scrolls away with its column, with no anchor margin (under, anchor); one taller than the room
   // under the header held at its top, its foot out of view (foot); one held with its foot far above the window's (risen); one held under the
-  // header (under)
+  // header (under); a guide's chart box (#numbers) with no held chart in it (loose)
   await desk.evaluate(() => {
     document.getElementById("planted-side").remove();
     const hb = document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0;
@@ -1114,12 +1114,13 @@ async function selfTest() {
       row("planted-held-away", "height:200px") +
       row("planted-held-top", `position:sticky;top:${hb + 16}px;height:2000px`) +
       row("planted-held-risen", `position:sticky;top:${innerHeight - 2000 - 200}px;height:2000px`) +
-      row("planted-held-under", "position:sticky;top:0;height:200px");
+      row("planted-held-under", "position:sticky;top:0;height:200px") +
+      '<div id="numbers"><div>x</div></div>';
     document.querySelector("main").append(planted);
   });
   const held = await desk.evaluate(heldCharts, "#planted-held");
   const caught = (where, kind) => held.some((h) => h.where === where && h.kind === kind);
-  if (!caught("planted-held-away", "under") || !caught("planted-held-away", "anchor") || !caught("planted-held-top", "foot") || !caught("planted-held-risen", "risen") || !caught("planted-held-under", "under")) missed.push("held");
+  if (!caught("planted-held-away", "under") || !caught("planted-held-away", "anchor") || !caught("planted-held-top", "foot") || !caught("planted-held-risen", "risen") || !caught("planted-held-under", "under") || !caught("#numbers", "loose")) missed.push("held");
   await wide.close();
   return missed;
 }
