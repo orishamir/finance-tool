@@ -4,10 +4,10 @@
 // in the receipt the one the page would then set (the person's pick, else the headline of a new run of the view).
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { draftPriceUnit, fundDraftOf, fundFromDraft, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
+import { draftPriceUnit, fundDraftOf, fundFromDraft, PAYOUTS, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
 import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, typedGapList, type CustomIndex, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
-import { fundLabels } from "../../lib/labels";
+import { DIVIDEND_TAX_COUNTS, fundLabels } from "../../lib/labels";
 import { work } from "../../lib/invest-work";
 import { invest as copy } from "../../copy";
 import { FundPreview, panelStateOf, withRuledNotes } from "./custom-entries";
@@ -293,8 +293,24 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
     for (const l of labels) expect(text, l.id).not.toContain(l.text);
   });
 
-  it("the currency it moves with, the tax on what it pays out, the estate tax's and the W-8's questions; not its answers, nor the tax inside the fund", () => {
-    expect(panelStateOf(draft, sp500, t, rulesRate(bundle)).labels.map((l) => l.id)).toEqual(["currency", "tax-distribution", "ask-estate", "ask-w8"]);
+  // what the panel says elsewhere: its chips' answers (how the fund follows its index, what it does with dividends, its hedge) and, in its
+  // checklist, the tax inside the fund
+  const answered = new Set<string>([...TRACKINGS.map((x) => `follow-${x}`), ...PAYOUTS.map((x) => `pays-${x}`), "hedged", "hedged-many", ...Object.keys(DIVIDEND_TAX_COUNTS)]);
+
+  // the US fund that pays out, and an Irish fund bought in Europe in dollars, whose label of the tax inside it the checklist says
+  const funds = { "a US fund": draft, "an Irish fund": answers("קרן אירית", "europe-usd", "IE") };
+  for (const [what, d] of Object.entries(funds))
+    it(`${what}: every label the site reads of it but those that say what the panel says elsewhere, in the fund's order`, () => {
+      const all = labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD")).map((l) => l.id);
+      const shown = panelStateOf(d, sp500, t, rulesRate(bundle)).labels.map((l) => l.id);
+      expect(shown.length).toBeGreaterThan(0);
+      expect(shown).toEqual(all.filter((id) => !answered.has(id)));
+    });
+
+  it("among the two funds' labels are ones of each kind the panel says elsewhere, so leaving them out is seen", () => {
+    const all = Object.values(funds).flatMap((d) => labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD")).map((l) => l.id));
+    expect(all.some((id) => Object.hasOwn(DIVIDEND_TAX_COUNTS, id))).toBe(true);
+    expect(all.some((id) => answered.has(id) && !Object.hasOwn(DIVIDEND_TAX_COUNTS, id))).toBe(true);
   });
 
   it("the checklist's item for the tax inside the fund opens the rules its label rests on", () => {
