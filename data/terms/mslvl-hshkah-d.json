@@ -12,6 +12,9 @@
     "pension-general",
     "provident-for-annuity"
   ],
+  "guide_ids": [
+    "investment-track"
+  ],
   "variants": [
     "מסלולי השקעה"
   ],

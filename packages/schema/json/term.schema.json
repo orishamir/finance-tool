@@ -94,7 +94,8 @@
       "items": {
         "type": "string",
         "enum": [
-          "market-index"
+          "market-index",
+          "investment-track"
         ]
       }
     },
