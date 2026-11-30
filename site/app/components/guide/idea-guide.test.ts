@@ -12,6 +12,8 @@ import { InputsProvider } from "../../lib/inputs";
 import { loader } from "../../routes/guide-idea";
 import { ProvenanceProvider } from "../provenance";
 import { IdeaGuideBody } from "./idea-guide";
+import { FallRise } from "../guide-signature/fall-rise";
+import { fallAndRise } from "@finance-tool/engine";
 import { spreadView } from "../../lib/track-spread";
 import { fmt } from "../../lib/format";
 import { latestCmaFile } from "../../lib/data.server";
@@ -99,6 +101,23 @@ describe("the share guide", async () => {
     expect(at).toBeGreaterThan(bare(text).indexOf(bare("מה זו מניה")));
     expect(at).toBeLessThan(bare(text).indexOf(bare(beginnerGuide.facts)));
     expect(bare(text)).toContain(bare("מניה שקניתם ב־100 ₪ וירדה ב־50% שווה 50 ₪. עלייה של אותם 50% מחזירה אותה רק ל־75 ₪."));
+  });
+
+  it("never writes the price after a rise of the same percent as the price paid, at any step of the slider: 99.75 ₪ after 5% (method F-137)", () => {
+    const tipAt = (fall: number) => {
+      const run = fallAndRise(fall, 100);
+      if (!run) throw new Error(`F-137 has an answer for a fall of ${fall}%`);
+      const out = renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, shareProvenance, createElement(FallRise, { fall, run, today: share.today, onFall: () => undefined, onReset: () => undefined })))));
+      const words = out.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/[\u2066-\u2069]/g, "");
+      const back = /מחזירה אותה רק ל־ ?([\d,.]+ ₪)/.exec(words)?.[1];
+      if (!back) throw new Error(`the sentence under the figure says where a rise of ${fall}% returns the price`);
+      return back;
+    };
+    // a whole fall off the slider's steps is written as set, and its prices to the agora: 12% leaves 88 ₪, and 12% back returns 98.56 ₪
+    expect(tipAt(12)).toBe("98.56 ₪");
+    for (let fall = 5; fall <= 95; fall += 5) expect(tipAt(fall), `${fall}%`).not.toBe("100 ₪");
+    expect(tipAt(5)).toBe("99.75 ₪");
+    expect(tipAt(50)).toBe("75 ₪");
   });
 
   it("states the four facts, each led by its sentence", () => {
