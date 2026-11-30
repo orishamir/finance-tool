@@ -94,7 +94,7 @@
       "TXI-03"
     ],
     "state": "sourced",
-    "notes": "Unlinked shekel deposit: interest taxed at 15% of the nominal interest (TXI-03); 'linked' means CPI or exchange rate, so an unlinked or prime-linked shekel deposit is in this bucket (TXI-04); the bank withholds 15% (TXI-08). Copied from the rule base (TXI-03's source, read 2026-10-25), not re-read today."
+    "notes": "Unlinked shekel deposit: interest taxed at 15% of the nominal interest (TXI-03); 'linked' means CPI or exchange rate, so an unlinked or prime-linked shekel deposit is in this bucket (TXI-04); the bank withholds 15% (TXI-08)."
   },
   "amount_range": {
     "min": {
@@ -135,7 +135,7 @@
         "BANK-27"
       ],
       "state": "sourced",
-      "notes": "The 447 table (p.6) prints the top as '100,00 ש\"ח', a digit short, still so in the re-issue of 10.11.2026; the board (p.1) starts the next tier at 'מ-100,000 ש\"ח', and p.6's next row at '100,000'. The fixed-rate board on p.1 prints its amount tiers as starting points, each 'תעריפית' and 'מתואמת' alike, in the column 'מ-360 עד 380 יום': 'מ-1,000 ש\"ח' 1.95%, 'מ-25,000 ש\"ח' 1.95%, 'מ-50,000 ש\"ח' 2.15%, 'מ-100,000 ש\"ח' 2.30%, 'מ-200,000 ש\"ח' 2.80%, 'מ-300,000 ש\"ח' 2.80%, 'מ-500,000 ש\"ח' 2.80%: the same rates as the 447 table's row 'פיקדון לשנה (365 יום)' on p.6 ('1,000 עד 50,000' 1.95%, '50,000 עד 100,00' 2.15%, '100,000 עד 200,000' 2.30%, '200,000 ש\"ח ומעלה' 2.80%; p.6 headed 'בתוקף מיום: 11/11/2026', '10/11/2026 11_26'). On the board an amount from X takes X's rate, so 50,000, 100,000 and 200,000 ₪ each take the higher tier (F-108). Read 2026-11-14 in the file re-issued on 10.11.2026."
+      "notes": "The 447 table (p.6) prints the top as '100,00 ש\"ח', a digit short (the issue of 10.11.2026); the board (p.1) starts the next tier at 'מ-100,000 ש\"ח', and p.6's next row at '100,000'. The fixed-rate board on p.1 prints its amount tiers as starting points, each 'תעריפית' and 'מתואמת' alike, in the column 'מ-360 עד 380 יום': 'מ-1,000 ש\"ח' 1.95%, 'מ-25,000 ש\"ח' 1.95%, 'מ-50,000 ש\"ח' 2.15%, 'מ-100,000 ש\"ח' 2.30%, 'מ-200,000 ש\"ח' 2.80%, 'מ-300,000 ש\"ח' 2.80%, 'מ-500,000 ש\"ח' 2.80%: the same rates as the 447 table's row 'פיקדון לשנה (365 יום)' on p.6 ('1,000 עד 50,000' 1.95%, '50,000 עד 100,00' 2.15%, '100,000 עד 200,000' 2.30%, '200,000 ש\"ח ומעלה' 2.80%; p.6 headed 'בתוקף מיום: 11/11/2026', '10/11/2026 11_26'). On the board an amount from X takes X's rate, so 50,000, 100,000 and 200,000 ₪ each take the higher tier (F-108). Read 2026-11-14 in the file issued on 10.11.2026."
     },
     "max_edge": "excluded"
   },

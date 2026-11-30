@@ -15,7 +15,7 @@
   "tariff": {
     "url": "https://www.bankleumi.co.il/static-files/Commissions_Leumi/AmlotYechidimL.pdf",
     "title": "תעריפון העמלות המלא - בנק לאומי, נספח לקוחות PEPPER",
-    "notes": "תעריפון העמלות המלא, בנק לאומי: נספח 'לקוחות PEPPER' (עמ' 11) ומעליו שורות התעריפון של לאומי בערוץ הישיר (חלק 4, עמ' 30-34); 'התעריפון מעודכן לתאריך 01/10/2026'. מחיר 4 ש\"ח ודמי הניהול גם בדף הבית של PEPPER נקרא שוב 2026-11-04: אותו קובץ תעריפון (md5 b70ea854546fcf74a80c53650e5b4550). הודעה ללקוחות 15.6.26 (בתוקף 29.6.2026) הוסיפה בנספח PEPPER 'מינימום 3 דולר' בחליפין במקום 'אין הטבה בעמלת המינימום'. לבורסה אין גיליון נפרד ל־PEPPER. Re-read 2026-11-12: the Leumi tariff is the same file (md5 b70ea854546fcf74a80c53650e5b4550); the PEPPER annex on p.11 prints the same rows. Only the left-out list gained its reader's notes; no value changed, so the values keep the day they were checked.",
+    "notes": "תעריפון העמלות המלא, בנק לאומי: נספח 'לקוחות PEPPER' (עמ' 11) ומעליו שורות התעריפון של לאומי בערוץ הישיר (חלק 4, עמ' 30-34); 'התעריפון מעודכן לתאריך 01/10/2026'. מחיר 4 ש\"ח ודמי הניהול גם בדף הבית של PEPPER. הודעה ללקוחות 15.6.26 (בתוקף 29.6.2026) הוסיפה בנספח PEPPER 'מינימום 3 דולר' בחליפין. לבורסה אין גיליון נפרד ל־PEPPER.",
     "published": "2026-10-01",
     "format": "pdf"
   },
@@ -639,7 +639,7 @@
           "BRK-17"
         ],
         "state": "sourced",
-        "notes": "Leumi's line for Israeli securities, unchanged in the PEPPER annex. PEPPER's page says the same rate with no scope: 'דמי הניהול הם 0.15% לרבעון'. '0.150% לרבעון'. Note 3: charged in the month after the quarter on the value of the securities on the last day of the quarter, prorated by holding days; on a sale/redemption/transfer during the quarter it is charged that day on the relevant value. Note 2: may not be charged on makam or on a money-market fund as defined in the 1994 assets regulations (recorded as excludes). Note 8: in the first year after a securities deposit is opened in the mobile app the client pays at most 50% of the printed price. Note 6: the fee may not exceed 30% of the transaction proceeds. Note 1: not chargeable on delisted securities (with an exception). PEPPER's FAQ (2026-11-04) still says 'דמי הניהול הם 0.15% לרבעון', and 'במידה ויחולו שינויים בתנאי ההטבות... אנו נעדכן'. Whether note 8 (first year after a deposit is opened 'באפליקציה הסלולרית', at most 50%) covers a deposit opened in the PEPPER app is not said; if it does it is an offer, not the price."
+        "notes": "Leumi's line for Israeli securities, the same in the PEPPER annex. PEPPER's page says the same rate with no scope: 'דמי הניהול הם 0.15% לרבעון'. '0.150% לרבעון'. Note 3: charged in the month after the quarter on the value of the securities on the last day of the quarter, prorated by holding days; on a sale/redemption/transfer during the quarter it is charged that day on the relevant value. Note 2: may not be charged on makam or on a money-market fund as defined in the 1994 assets regulations (recorded as excludes). Note 8: in the first year after a securities deposit is opened in the mobile app the client pays at most 50% of the printed price. Note 6: the fee may not exceed 30% of the transaction proceeds. Note 1: not chargeable on delisted securities (with an exception). PEPPER's FAQ says 'דמי הניהול הם 0.15% לרבעון', and 'במידה ויחולו שינויים בתנאי ההטבות... אנו נעדכן'. Whether note 8 (first year after a deposit is opened 'באפליקציה הסלולרית', at most 50%) covers a deposit opened in the PEPPER app is not said; if it does it is an offer, not the price."
       },
       "min": {
         "value": null,
@@ -786,7 +786,7 @@
           "BRK-54"
         ],
         "state": "sourced",
-        "notes": "'מכסימום 3,700 ש\"ח לני\"ע, 11,500 ש\"ח לפיקדון' (the PEPPER annex row 'דמי ניהול ני\"ע חו\"ל - לרבעון', p.11, re-read 2026-11-14 in the price list updated 01/10/2026): 3,700 on each security and 11,500 on the securities deposit (the whole account). The row prints no period for the maximum apart from the row's 'לרבעון'. Leumi's own line abroad (p.32) prints the same pair as '7400 ש\"ח לני\"ע, 23000 לפקדון' with its note 5, 'בחיוב רבעוני - תיגבה עמלת מקסימום לני\"ע או לפיקדון הנמוכה מביניהן'; the annex row prints no note of its own."
+        "notes": "'מכסימום 3,700 ש\"ח לני\"ע, 11,500 ש\"ח לפיקדון' (the PEPPER annex row 'דמי ניהול ני\"ע חו\"ל - לרבעון', p.11, in the price list updated 01/10/2026): 3,700 on each security and 11,500 on the securities deposit (the whole account). The row prints no period for the maximum apart from the row's 'לרבעון'. Leumi's own line abroad (p.32) prints the same pair as '7400 ש\"ח לני\"ע, 23000 לפקדון' with its note 5, 'בחיוב רבעוני - תיגבה עמלת מקסימום לני\"ע או לפיקדון הנמוכה מביניהן'; the annex row prints no note of its own."
       },
       "period": "quarter",
       "channel": null,
@@ -1094,7 +1094,7 @@
   ],
   "groups": {
     "state": "prices",
-    "note": "PEPPER's own student page (the regular-account address files the same text) and home page read in the filed copies. The page says one need not be a student and the home page says all customers aged 18+; the only printed date is for a student account, so whether it binds others is not settled. The annex rows for PEPPER customers in Leumi's tariff are this record's ordinary price, not a group. Nothing from Leumi's student, young or released-soldier groups is carried here. The offer's last joining date is the day this was read, so it may be gone at the next check. Re-read 2026-11-04: the student pages are unchanged and still print joining 'עד לתאריך 31.10.2026', which has passed; the entry stays for those who joined, and row_he now says so. The current joining page offers no securities benefit.",
+    "note": "PEPPER's own student page (the regular-account address files the same text) and home page read in the filed copies. The page says one need not be a student and the home page says all customers aged 18+; the only printed date is for a student account, so whether it binds others is not settled. The annex rows for PEPPER customers in Leumi's tariff are this record's ordinary price, not a group. Nothing from Leumi's student, young or released-soldier groups is carried here. The student pages print joining 'עד לתאריך 31.10.2026', which has passed; the entry stays for those who joined, and row_he says so. The current joining page offers no securities benefit.",
     "read": [
       {
         "url": "https://lp.pepper.co.il/minisite/open-account/students/student-account",

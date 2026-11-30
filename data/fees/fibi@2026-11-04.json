@@ -1879,7 +1879,7 @@
       "tax_year": null,
       "update_rule": "provider-set",
       "state": "sourced",
-      "notes": "Section 1.2.1 'פעולה על ידי פקיד' at 6.3 NIS (בפיקוח); note 4: 'הבנק רשאי לגבות בחודש את הגבוה מבין שני אלה ... עמלת מינימום בסכום שאינו עולה על מחיר של פעולה אחת על ידי פקיד'. The ceiling is counted (D56). Read in the library copy (1365ff4311a67457), 2026-11-06; the same figure as research/2026-11-04-binding-prices/fibi-massad.md."
+      "notes": "Section 1.2.1 'פעולה על ידי פקיד' at 6.3 NIS (בפיקוח); note 4: 'הבנק רשאי לגבות בחודש את הגבוה מבין שני אלה ... עמלת מינימום בסכום שאינו עולה על מחיר של פעולה אחת על ידי פקיד'. The ceiling is counted (D56). Read in the library copy (1365ff4311a67457), 2026-11-06."
     }
   },
   "notice_rule_ids": [

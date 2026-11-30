@@ -14,7 +14,7 @@
   "tariff": {
     "url": "https://www.bankjerusalem.co.il/media/7012/%D7%A2%D7%95%D7%AA%D7%A7-%D7%A9%D7%9C-1759155996_2_%D7%AA%D7%A2%D7%A8%D7%99%D7%A4%D7%95%D7%9F_%D7%9E%D7%9C%D7%90_%D7%9C%D7%99%D7%97%D7%99%D7%93_%D7%A2%D7%A1%D7%A7_%D7%A7%D7%98%D7%9F-1-1.pdf",
     "title": "התעריפון המלא ליחיד / עסק קטן - בנק ירושלים",
-    "notes": "התעריפון המלא ליחיד / עסק קטן - בנק ירושלים (20 עמ'): חלק 4 - ניירות ערך ('בתוקף מתאריך : 06/02/20217' כפי שמודפס, כנראה 2017), חלק 5 - מטבע חוץ ('בתוקף מתאריך: 20/06/2021'); חלקים 1-3 ו-6 'בתוקף מתאריך 16/09/2026'. The document carries a date per part and none for the whole, so published is null. Part files read alongside (same figures): part 4 PDF https://www.bankjerusalem.co.il/media/6887/1695043873_%D7%97%D7%9C%D7%A7_4_%D7%A0%D7%99%D7%99%D7%A8%D7%95%D7%AA_%D7%A2%D7%A8%D7%9A_%D7%99%D7%97%D7%99%D7%93_%D7%95%D7%A2%D7%A1%D7%A7_%D7%A7%D7%98%D7%9F-%D7%A0%D7%92%D7%99%D7%A9-2.pdf, part 4 Excel https://www.bankjerusalem.co.il/media/6892/1695043873_%D7%97%D7%9C%D7%A7_4_%D7%A0%D7%99%D7%99%D7%A8%D7%95%D7%AA_%D7%A2%D7%A8%D7%9A_%D7%99%D7%97%D7%99%D7%93_%D7%95%D7%A2%D7%A1%D7%A7_%D7%A7%D7%98%D7%9F-%D7%A0%D7%92%D7%99%D7%A9-2.xlsx, part 5 Excel https://www.bankjerusalem.co.il/media/6852/%D7%A2%D7%95%D7%AA%D7%A7-%D7%A9%D7%9C-1698322687_%D7%97%D7%9C%D7%A7_5_%D7%9E%D7%98%D7%91%D7%A2_%D7%97%D7%95%D7%A5_%D7%99%D7%97%D7%99%D7%93_%D7%95%D7%A2%D7%A1%D7%A7_%D7%A7%D7%98%D7%9F-%D7%A0%D7%92%D7%99%D7%A9.xlsx. Read in the founder's Chrome from https://www.bankjerusalem.co.il/others/commission-yechidim ('תעריפון יחיד ועסק קטן מלא') on 2026-10-24; the files fetched with curl. /others/commissions-full is the large-business tariff. Re-read 2026-11-04 (D56): the tariff page still links the same combined file (md5 84a8730f…, library 2fddc750f3f74c72; HTTP Last-Modified 2026-09-16; PDF created and modified 2026-09-14). Parts 1-3, 6, 9 and 11 print 'בתוקף מתאריך 16/09/2026'; part 4 still prints '06/02/20217' (its separate PDF, md5 ef4e5056…, created 2026-06-08, the same figures); part 5 '20/06/2021' (separate PDF modified 2026-05-14). The newest binding document on securities is annex E as its own file, 'בתוקף מתאריך: 08/06/2026' (media/7021, PDF modified 2026-09-16, Last-Modified 2026-09-17, library e0fbba6023213674): the same securities rows as the combined file's annex E ('15/07/2025', p.19-20), but without the combined file's conversion and foreign-transfer rows. The change notice of 16/09/2026 (library 12ce26124d18f424) changes part 11's broker costs abroad and no securities fee. The exchange's sheet (market.tase.co.il trading_fees, 'עדכון אחרון: 05/07/26') prints the same direct prices and custody 'כללי - לפקדון' 0.15% a quarter with 10,000 NIS a quarter at most. No promotion terms and no securities fee annex to the account agreement were found. 2026-11-07 (tariff.printed): part 4's printed date '06/02/20217' is a printing error, a year of five digits, so printed.date is null and the page shows the print as it stands, marked as the source's (כך במקור); no date is guessed from it. The separate annex E file ('בתוקף מתאריך: 08/06/2026') is not used in its place: it holds only the online-channel discount rows (4 of the record's figures), while the buy, sell and custody prices (24 figures) come from part 4.",
+    "notes": "התעריפון המלא ליחיד / עסק קטן - בנק ירושלים (20 עמ'): חלק 4 - ניירות ערך ('בתוקף מתאריך : 06/02/20217' כפי שמודפס, כנראה 2017), חלק 5 - מטבע חוץ ('בתוקף מתאריך: 20/06/2021'); חלקים 1-3 ו-6 'בתוקף מתאריך 16/09/2026'. The document carries a date per part and none for the whole, so published is null. Part files read alongside (same figures): part 4 PDF https://www.bankjerusalem.co.il/media/6887/1695043873_%D7%97%D7%9C%D7%A7_4_%D7%A0%D7%99%D7%99%D7%A8%D7%95%D7%AA_%D7%A2%D7%A8%D7%9A_%D7%99%D7%97%D7%99%D7%93_%D7%95%D7%A2%D7%A1%D7%A7_%D7%A7%D7%98%D7%9F-%D7%A0%D7%92%D7%99%D7%A9-2.pdf, part 4 Excel https://www.bankjerusalem.co.il/media/6892/1695043873_%D7%97%D7%9C%D7%A7_4_%D7%A0%D7%99%D7%99%D7%A8%D7%95%D7%AA_%D7%A2%D7%A8%D7%9A_%D7%99%D7%97%D7%99%D7%93_%D7%95%D7%A2%D7%A1%D7%A7_%D7%A7%D7%98%D7%9F-%D7%A0%D7%92%D7%99%D7%A9-2.xlsx, part 5 Excel https://www.bankjerusalem.co.il/media/6852/%D7%A2%D7%95%D7%AA%D7%A7-%D7%A9%D7%9C-1698322687_%D7%97%D7%9C%D7%A7_5_%D7%9E%D7%98%D7%91%D7%A2_%D7%97%D7%95%D7%A5_%D7%99%D7%97%D7%99%D7%93_%D7%95%D7%A2%D7%A1%D7%A7_%D7%A7%D7%98%D7%9F-%D7%A0%D7%92%D7%99%D7%A9.xlsx. Linked from https://www.bankjerusalem.co.il/others/commission-yechidim ('תעריפון יחיד ועסק קטן מלא'). /others/commissions-full is the large-business tariff. The combined file: library 2fddc750f3f74c72 (HTTP Last-Modified 2026-09-16; PDF created and modified 2026-09-14). Parts 1-3, 6, 9 and 11 print 'בתוקף מתאריך 16/09/2026'; part 4 prints '06/02/20217' (its separate PDF, md5 ef4e5056…, created 2026-06-08, the same figures); part 5 '20/06/2021' (separate PDF modified 2026-05-14). The newest binding document on securities is annex E as its own file, 'בתוקף מתאריך: 08/06/2026' (media/7021, PDF modified 2026-09-16, Last-Modified 2026-09-17, library e0fbba6023213674): the same securities rows as the combined file's annex E ('15/07/2025', p.19-20), but without the combined file's conversion and foreign-transfer rows. The change notice of 16/09/2026 (library 12ce26124d18f424) changes part 11's broker costs abroad and no securities fee. The exchange's sheet (market.tase.co.il trading_fees, 'עדכון אחרון: 05/07/26') prints the same direct prices and custody 'כללי - לפקדון' 0.15% a quarter with 10,000 NIS a quarter at most. No promotion terms and no securities fee annex to the account agreement were found. Part 4's printed date '06/02/20217' is a printing error, a year of five digits, so printed.date is null and the page shows the print as it stands, marked as the source's (כך במקור); no date is guessed from it. The separate annex E file ('בתוקף מתאריך: 08/06/2026') is not used in its place: it holds only the online-channel discount rows (4 of the record's figures), while the buy, sell and custody prices (24 figures) come from part 4.",
     "published": null,
     "printed": {
       "kind": "part",
@@ -160,7 +160,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "Annex ה', PDF page 19, prints the internet price with its minimum on the shares, bonds and funds line. Note (4) on page 6 does not restate it. Corrected 2026-10-31: the record held no minimum. Re-read 2026-11-04 in annex E as its own file, dated 08/06/2026 (library e0fbba6023213674), the newest binding document: the same figure. The combined file's annex E (15/07/2025, p.19) prints it too."
+        "notes": "Annex ה', PDF page 19, prints the internet price with its minimum on the shares, bonds and funds line. Note (4) on page 6 does not restate it. Annex E as its own file, dated 08/06/2026 (library e0fbba6023213674), the newest binding document, prints the same figure. The combined file's annex E (15/07/2025, p.19) prints it too."
       },
       "max": {
         "value": 20000,
@@ -180,7 +180,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "Annex ה', PDF page 19, prints the internet price with its maximum on the shares, bonds and funds line. Note (4) on page 6 does not restate it. Corrected 2026-10-31: the record held no maximum. Re-read 2026-11-04 in annex E as its own file, dated 08/06/2026 (library e0fbba6023213674), the newest binding document: the same figure. The combined file's annex E (15/07/2025, p.19) prints it too."
+        "notes": "Annex ה', PDF page 19, prints the internet price with its maximum on the shares, bonds and funds line. Note (4) on page 6 does not restate it. Annex E as its own file, dated 08/06/2026 (library e0fbba6023213674), the newest binding document, prints the same figure. The combined file's annex E (15/07/2025, p.19) prints it too."
       },
       "period": null,
       "channel": "direct",
@@ -317,7 +317,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "Annex ה', PDF page 19, prints the internet price with its minimum on the makam line. Note (4) on page 6 does not restate it. Corrected 2026-10-31: the record held no minimum. Re-read 2026-11-04 in annex E as its own file, dated 08/06/2026 (library e0fbba6023213674), the newest binding document: the same figure. The combined file's annex E (15/07/2025, p.19) prints it too."
+        "notes": "Annex ה', PDF page 19, prints the internet price with its minimum on the makam line. Note (4) on page 6 does not restate it. Annex E as its own file, dated 08/06/2026 (library e0fbba6023213674), the newest binding document, prints the same figure. The combined file's annex E (15/07/2025, p.19) prints it too."
       },
       "max": {
         "value": 7500,
@@ -337,7 +337,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "Annex ה', PDF page 19, prints the internet price with its maximum on the makam line. Note (4) on page 6 does not restate it. Corrected 2026-10-31: the record held no maximum. Re-read 2026-11-04 in annex E as its own file, dated 08/06/2026 (library e0fbba6023213674), the newest binding document: the same figure. The combined file's annex E (15/07/2025, p.19) prints it too."
+        "notes": "Annex ה', PDF page 19, prints the internet price with its maximum on the makam line. Note (4) on page 6 does not restate it. Annex E as its own file, dated 08/06/2026 (library e0fbba6023213674), the newest binding document, prints the same figure. The combined file's annex E (15/07/2025, p.19) prints it too."
       },
       "period": null,
       "channel": "direct",
@@ -454,7 +454,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'0.6%, מינימום 50$ מקסימום 10,000$ לעסקה'.Page 20 prints an internet price, 'אינטרנט – 0.55%, מינימום 45$', on shares and bonds; it names no funds, so a fund abroad stays on this row. Notes: (1) an order not executed pays the minimum only if a clerk acted; (2) also charged on unlisted securities. The part's effective date is printed '06/02/20217', a misprint in the source; effective_from is left null rather than guessed. Re-read 2026-11-04: annex E of 08/06/2026 prices the internet rate on 'קניה מכירה - ני\"ע הנסחרים בחו\"ל - מניות, אג\"ח' only. The exchange's sheet prints 0.55%, 45$ minimum on 'מניות, אג\"ח, קרנות נאמנות - כללי', which is the exchange's own category label, so a fund abroad stays on this row. Part 11 (16/09/2026) adds third-party costs abroad without a fixed amount: a broker in the United States 'לפי חיוב בפועל ועד למקסימום 3% מהעסקה', funds in other markets up to 3%, a correspondent bank up to 100$ (see left_out)."
+        "notes": "'0.6%, מינימום 50$ מקסימום 10,000$ לעסקה'.Page 20 prints an internet price, 'אינטרנט – 0.55%, מינימום 45$', on shares and bonds; it names no funds, so a fund abroad stays on this row. Notes: (1) an order not executed pays the minimum only if a clerk acted; (2) also charged on unlisted securities. The part's effective date is printed '06/02/20217', a misprint in the source; effective_from is left null rather than guessed. Annex E of 08/06/2026 prices the internet rate on 'קניה מכירה - ני\"ע הנסחרים בחו\"ל - מניות, אג\"ח' only. The exchange's sheet prints 0.55%, 45$ minimum on 'מניות, אג\"ח, קרנות נאמנות - כללי', which is the exchange's own category label, so a fund abroad stays on this row. Part 11 (16/09/2026) adds third-party costs abroad without a fixed amount: a broker in the United States 'לפי חיוב בפועל ועד למקסימום 3% מהעסקה', funds in other markets up to 3%, a correspondent bank up to 100$ (see left_out)."
       },
       "min": {
         "value": 50,
@@ -544,7 +544,7 @@
           "BRK-17"
         ],
         "state": "sourced",
-        "notes": "'הנסחרים בארץ 0.15% לרבעון (10,000 ש\"ח מקסימום)'. Note (2): may not be charged on makam or on a money-market fund as defined in the 1994 assets regulations (recorded as excludes). Note (1): not charged on delisted securities (with the full-tender-offer exception). No minimum and no charging date are printed. The part's effective date is printed '06/02/20217', a misprint in the source; effective_from is left null rather than guessed. Re-read 2026-11-04: unchanged in part 4 and on the exchange's sheet (0.15% a quarter, 0.60% a year). What customers paid on average is far lower (left_out)."
+        "notes": "'הנסחרים בארץ 0.15% לרבעון (10,000 ש\"ח מקסימום)'. Note (2): may not be charged on makam or on a money-market fund as defined in the 1994 assets regulations (recorded as excludes). Note (1): not charged on delisted securities (with the full-tender-offer exception). No minimum and no charging date are printed. The part's effective date is printed '06/02/20217', a misprint in the source; effective_from is left null rather than guessed. The exchange's sheet prints the same (0.15% a quarter, 0.60% a year). What customers paid on average is far lower (left_out)."
       },
       "min": {
         "value": null,
@@ -896,7 +896,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'0.20% (6.7 $ מינימום, 2,750 $ מקסימום)'. No channel split in part 5. The spread is not printed (BRK-16). Re-read 2026-11-04: part 5 unchanged. The combined file's annex E ('15/07/2025', p.20) prints 'אינטרנט / אפליקציה' 0.18% (6$ minimum, 2,730$ maximum); annex E as its own file, dated 08/06/2026 and the newest, prints no conversion row. Part 5's 0.20% is the most the documents allow."
+        "notes": "'0.20% (6.7 $ מינימום, 2,750 $ מקסימום)'. No channel split in part 5. The spread is not printed (BRK-16). The combined file's annex E ('15/07/2025', p.20) prints 'אינטרנט / אפליקציה' 0.18% (6$ minimum, 2,730$ maximum); annex E as its own file, dated 08/06/2026 and the newest, prints no conversion row. Part 5's 0.20% is the most the documents allow."
       },
       "min": {
         "value": 6.7,
@@ -1092,7 +1092,7 @@
       "tax_year": null,
       "update_rule": "provider-set",
       "state": "sourced",
-      "notes": "'פעולה על ידי פקיד' at 9.5 NIS (בפיקוח); 'הטבה ללקוחות הבנק (יחיד ועסק קטן): הבנק יגבה אך ורק עמלת מינימום בסכום קבוע בגובה עמלת פעולה אחת ע\"י פקיד, זאת ללא תלות בכמות הפעולות ובכלל זה גם אם לא בוצעו כלל': a flat 9.5 NIS a month, direct actions free. Read in the library copy (77f184a3692d1322), 2026-11-06; the same figure as research/2026-11-04-binding-prices/jerusalem.md."
+      "notes": "'פעולה על ידי פקיד' at 9.5 NIS (בפיקוח); 'הטבה ללקוחות הבנק (יחיד ועסק קטן): הבנק יגבה אך ורק עמלת מינימום בסכום קבוע בגובה עמלת פעולה אחת ע\"י פקיד, זאת ללא תלות בכמות הפעולות ובכלל זה גם אם לא בוצעו כלל': a flat 9.5 NIS a month, direct actions free. Read in the library copy (77f184a3692d1322), 2026-11-06."
     }
   },
   "notice_rule_ids": [
@@ -1198,7 +1198,7 @@
   ],
   "groups": {
     "state": "none_on_securities",
-    "note": "Annex A as its own file ('בתוקף מתאריך:30/09/2025', library eb94da01b1373635, 7 pages) and in the combined file (pp.15-18) re-read 2026-11-04: it lists only holders of prepaid cards issued under arrangements with employers or marketers (salary cards, 019 Monox, WorldCom Finance, Credit24, Shufersal S.Card). No young, soldier or student group and no securities row.",
+    "note": "Annex A as its own file ('בתוקף מתאריך:30/09/2025', library eb94da01b1373635, 7 pages) and in the combined file (pp.15-18) lists only holders of prepaid cards issued under arrangements with employers or marketers (salary cards, 019 Monox, WorldCom Finance, Credit24, Shufersal S.Card). No young, soldier or student group and no securities row.",
     "read": [
       {
         "url": "https://www.bankjerusalem.co.il/media/7012/%D7%A2%D7%95%D7%AA%D7%A7-%D7%A9%D7%9C-1759155996_2_%D7%AA%D7%A2%D7%A8%D7%99%D7%A4%D7%95%D7%9F_%D7%9E%D7%9C%D7%90_%D7%9C%D7%99%D7%97%D7%99%D7%93_%D7%A2%D7%A1%D7%A7_%D7%A7%D7%98%D7%9F-1-1.pdf",

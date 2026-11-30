@@ -53,7 +53,7 @@
       "BANK-13"
     ],
     "state": "sourced",
-    "notes": "The 'יתרת זכות בחשבון' table prints no rate type and no rate; its conditions cell reads 'לא מוצעת ריבית על יתרת זכות'. Recorded as 0 because no interest is paid; no figure is printed. rate_type 'fixed' is a placeholder the schema requires. Check made: the partial was called with a test value for the no-offer label and returned that label in the conditions cell with empty rate cells, so the no-offer branch is the server's answer, not a default of the request. A March 2025 press release announced 2% on up to 30,000 NIS for some customers (seen in a search result only, not read); the 447 publication read today shows no offer."
+    "notes": "The 'יתרת זכות בחשבון' table prints no rate type and no rate; its conditions cell reads 'לא מוצעת ריבית על יתרת זכות'. Recorded as 0 because no interest is paid; no figure is printed. rate_type 'fixed' is a placeholder the schema requires. Check made: the partial was called with a test value for the no-offer label and returned that label in the conditions cell with empty rate cells, so the no-offer branch is the server's answer, not a default of the request. A March 2025 press release announced 2% on up to 30,000 NIS for some customers (seen in a search result only, not read); the 447 publication as read shows no offer."
   },
   "linkage": "none",
   "tax_bucket": {

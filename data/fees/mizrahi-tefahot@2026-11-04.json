@@ -1266,7 +1266,7 @@
       "tax_year": null,
       "update_rule": "provider-set",
       "state": "sourced",
-      "notes": "Section 1.2.1 'פעולה ע\"י פקיד' at 6.80 NIS (בפיקוח), charged at the start of each month; note (3): 'הבנק יגבה בכל חודש את הגבוה מבין שני אלה ... עמלת מינימום במחיר של פעולה אחת על ידי פקיד'. The minimum is the price of one clerk action, not a ceiling. Read in the library copy (8dedbb45235cd662), 2026-11-06; the same figure as research/2026-11-04-binding-prices/mizrahi-tefahot.md."
+      "notes": "Section 1.2.1 'פעולה ע\"י פקיד' at 6.80 NIS (בפיקוח), charged at the start of each month; note (3): 'הבנק יגבה בכל חודש את הגבוה מבין שני אלה ... עמלת מינימום במחיר של פעולה אחת על ידי פקיד'. The minimum is the price of one clerk action, not a ceiling. Read in the library copy (8dedbb45235cd662), 2026-11-06."
     }
   },
   "notice_rule_ids": [

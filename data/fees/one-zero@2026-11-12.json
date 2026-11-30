@@ -14,7 +14,7 @@
   "tariff": {
     "url": "https://www.onezerobank.com/warehouse/userUploadFiles/Image/01-%20%D7%AA%D7%A2%D7%A8%D7%99%D7%A4%D7%95%D7%9F%20%D7%94%D7%A2%D7%9E%D7%9C%D7%95%D7%AA%20%D7%94%D7%9E%D7%9C%D7%90%20-%20%D7%9E%D7%94%D7%93%D7%95%D7%A8%D7%94%20%D7%9E%D7%99%D7%95%D7%9D%2026.7.26_announcement.pdf",
     "title": "ONE ZERO - תעריפון העמלות המלא ללקוחות יחידים ולעסקים קטנים",
-    "notes": "ONE ZERO - תעריפון העמלות המלא ללקוחות יחידים ולעסקים קטנים (שאינם תאגידים), תאריך פרסום: 24/6/2026, בתוקף מיום 26.7.2026 (33 עמ'): חלק 4 - ניירות ערך (עמ' 9-12), חלק 5 - מטבע חוץ (עמ' 13-14), חלק 1 מסלולים (עמ' 5), נספח ו' - הטבות למסלולים מסוג מורחב פלוס (מסלול ONE עמ' 20-25, ONE PLUS עמ' 26-33). Linked as 'תעריפון עמלות מלא' from https://www.onezerobank.com/company/information/2250 (BRK-34), which also states: 'בשלב זה הבנק מאפשר מסחר במניות ישראליות הנכללות במדד 125, קרנות נאמנות בישראל וניירות ערך זרים הנסחרים בארה״ב'. The host returns HTTP 403 to curl, so the PDF was fetched inside the founder's Chrome tab and its text extracted there with pdf.js on 2026-10-24; the PDF's text layer places each letter as a separate glyph, so names were re-joined by hand against the page. Re-read 2026-11-04 (D56) in the founder's Chrome with pdf.js, the PDF fetched same-origin from the tariff page https://www.onezerobank.com/company/information/2250, which still links this same file (no newer price list): 33 pages, PDF CreationDate 2026-07-22 12:17Z, ModDate 2026-07-22 13:01Z, no Last-Modified header, sha256 prefix da27f2ed5a6171bf. Header: 'תאריך פרסום: 24/6/2026'; the effective date is 26.7.2026 by the file name and the 'עיקרי העמלות' sheet, while the change notice of 25.6.26 says 16.7.2026. Newest notice on https://www.onezerobank.com/company/information/2265 is that 24.6.26 notice (PDF created 2026-06-30); none since, so this is the newest binding price list. Read with it: 'תנאים משפטיים - עמלות ומסלולים' (no plan is required: 'שלא לשייך את החשבון למסלול עמלות ... (ZERO)'; 'הבנק יכול לשנות בכל עת את תעריפון הבנק'), the 'עיקרי העמלות' sheet ('מסחר בני\"ע – דמי ניהול חשבון ני\"ע | אין | אין | אין', subject to 'הוצאות צד ג׳ ולמגבלות השימוש הסביר'), the general terms edition 07/25 (110 pp., ModDate 2026-07-12; 'שער הבנק הדיגיטלי' is set by the bank), the securities standing-order terms (information/5751) and the bank's comparative disclosure for 1.1-30.6.2026. The host refuses scripts (Cloudflare 403), so no copy is in the library. 2026-11-14: fetched by script through FlareSolverr's cookies (the tariff page https://www.onezerobank.com/company/information/2250 still links this file; the notices page information/2265 still has the 24.6.26 notice as its newest), 33 pages, sha256 prefix da27f2ed5a6171bf, the same file as read on 2026-11-04, now filed in the library (da27f2ed5a6171bf); every value below was checked again in the copy's text and, for the custody row, on the page image of p.11.",
+    "notes": "ONE ZERO - תעריפון העמלות המלא ללקוחות יחידים ולעסקים קטנים (שאינם תאגידים), תאריך פרסום: 24/6/2026, בתוקף מיום 26.7.2026 (33 עמ'): חלק 4 - ניירות ערך (עמ' 9-12), חלק 5 - מטבע חוץ (עמ' 13-14), חלק 1 מסלולים (עמ' 5), נספח ו' - הטבות למסלולים מסוג מורחב פלוס (מסלול ONE עמ' 20-25, ONE PLUS עמ' 26-33). Linked as 'תעריפון עמלות מלא' from https://www.onezerobank.com/company/information/2250 (BRK-34), which also states: 'בשלב זה הבנק מאפשר מסחר במניות ישראליות הנכללות במדד 125, קרנות נאמנות בישראל וניירות ערך זרים הנסחרים בארה״ב'. The PDF's text layer places each letter as a separate glyph, so names are re-joined by hand against the page. The tariff page https://www.onezerobank.com/company/information/2250 links this file (no newer price list): 33 pages, PDF CreationDate 2026-07-22 12:17Z, ModDate 2026-07-22 13:01Z, library da27f2ed5a6171bf. Header: 'תאריך פרסום: 24/6/2026'; the effective date is 26.7.2026 by the file name and the 'עיקרי העמלות' sheet, while the change notice of 25.6.26 says 16.7.2026. Newest notice on https://www.onezerobank.com/company/information/2265 is that 24.6.26 notice (PDF created 2026-06-30); none since, so this is the newest binding price list. Read with it: 'תנאים משפטיים - עמלות ומסלולים' (no plan is required: 'שלא לשייך את החשבון למסלול עמלות ... (ZERO)'; 'הבנק יכול לשנות בכל עת את תעריפון הבנק'), the 'עיקרי העמלות' sheet ('מסחר בני\"ע – דמי ניהול חשבון ני\"ע | אין | אין | אין', subject to 'הוצאות צד ג׳ ולמגבלות השימוש הסביר'), the general terms edition 07/25 (110 pp., ModDate 2026-07-12; 'שער הבנק הדיגיטלי' is set by the bank), the securities standing-order terms (information/5751) and the bank's comparative disclosure for 1.1-30.6.2026.",
     "published": "2026-06-24",
     "format": "pdf"
   },
@@ -51,7 +51,7 @@
           "MF-27"
         ],
         "state": "sourced",
-        "notes": "'0.3 אחוז, מינימום 30 ש\"ח, מקסימום 6,000 ש\"ח', charged on execution (בביצוע). Note (4): 'בעד פעולה המבוצעת ישירות באמצעות האינטרנט ייגבה שיעור זהה של 0.3%', so the clerk and direct prices are the same and channel is null. Footnote 9: the mutual-fund exclusion does not cover a tracking fund or a fund whose units are listed on TASE. Notes (1)-(3): one minimum per day on a split order; an order not executed pays the minimum only if a clerk acted; also charged on unlisted securities. Note (5): third-party costs (broker and custodian) per part 11 are added. The tariff page states the bank currently allows trading only in TA-125 shares, Israeli mutual funds and US-traded foreign securities; there is no makam line and no separate open mutual-fund line in part 4. Tracking funds (2026-10-31): the exclusion of mutual funds on this line does not cover a tracking fund, so a tracking fund pays this line; a traditional fund that is not listed does not. Place: the existing record of the tariff read on 2026-10-24, footnote 9 above. Scope re-read in Chrome on 2026-10-31, PDF page 10, footnote 9 to the exclusion of 'קרנות נאמנות': 'אך לרבות \"קרן מחקה\", כהגדרתה בחוק השקעות משותפות בנאמנות, התשנ\"ד-1994, וכן של קרן להשקעות משותפות בנאמנות, שיחידותיה רשומות בבורסה לניירות ערך בתל אביב'. Note 5 on the line adds third-party costs per part 11 (PDF pages 16-18): on a TASE holding, item 10, TASE's trading-data cost, at actual cost up to TASE's tariff; not priced here. 2026-11-12: the bank's general execution instructions (information/5683) name the Israeli funds it trades as those traded at the end of the day, outside continuous trading, so an Israeli ETF is not offered (availability); the line stays as printed and prices shares and tracking funds."
+        "notes": "'0.3 אחוז, מינימום 30 ש\"ח, מקסימום 6,000 ש\"ח', charged on execution (בביצוע). Note (4): 'בעד פעולה המבוצעת ישירות באמצעות האינטרנט ייגבה שיעור זהה של 0.3%', so the clerk and direct prices are the same and channel is null. Footnote 9: the mutual-fund exclusion does not cover a tracking fund or a fund whose units are listed on TASE. Notes (1)-(3): one minimum per day on a split order; an order not executed pays the minimum only if a clerk acted; also charged on unlisted securities. Note (5): third-party costs (broker and custodian) per part 11 are added. The tariff page states the bank currently allows trading only in TA-125 shares, Israeli mutual funds and US-traded foreign securities; there is no makam line and no separate open mutual-fund line in part 4. Tracking funds: the exclusion of mutual funds on this line does not cover a tracking fund, so a tracking fund pays this line; a traditional fund that is not listed does not. Place: PDF page 10, footnote 9 to the exclusion of 'קרנות נאמנות': 'אך לרבות \"קרן מחקה\", כהגדרתה בחוק השקעות משותפות בנאמנות, התשנ\"ד-1994, וכן של קרן להשקעות משותפות בנאמנות, שיחידותיה רשומות בבורסה לניירות ערך בתל אביב'. Note 5 on the line adds third-party costs per part 11 (PDF pages 16-18): on a TASE holding, item 10, TASE's trading-data cost, at actual cost up to TASE's tariff; not priced here. The bank's general execution instructions (information/5683) name the Israeli funds it trades as those traded at the end of the day, outside continuous trading, so an Israeli ETF is not offered (availability); the line stays as printed and prices shares and tracking funds."
       },
       "min": {
         "value": 30,
@@ -127,7 +127,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'0.3 אחוז, מינימום 24 דולר ארה\"ב, מקסימום 1,500 דולר ארה\"ב'. Notes: an order not executed pays the minimum only if a clerk acted; also charged on unlisted securities; third-party costs (broker, custodian) per part 11 are added. No internet price is printed, so channel is null. The page states trading is in US-traded securities only. 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "'0.3 אחוז, מינימום 24 דולר ארה\"ב, מקסימום 1,500 דולר ארה\"ב'. Notes: an order not executed pays the minimum only if a clerk acted; also charged on unlisted securities; third-party costs (broker, custodian) per part 11 are added. No internet price is printed, so channel is null. The page states trading is in US-traded securities only."
       },
       "min": {
         "value": 24,
@@ -147,7 +147,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'מינימום 24 דולר ארה\"ב'. 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "Printed 'מינימום 24 דולר ארה\"ב'."
       },
       "max": {
         "value": 1500,
@@ -167,7 +167,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'מקסימום 1,500 דולר ארה\"ב'. 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "Printed 'מקסימום 1,500 דולר ארה\"ב'."
       },
       "period": null,
       "channel": null,
@@ -217,7 +217,7 @@
           "BRK-17"
         ],
         "state": "sourced",
-        "notes": "'0 אחוז' for securities traded in Israel, abroad and not traded on an exchange; no period is printed because the rate is zero. Note (2): may not be charged on makam or on a money-market fund as defined in the 1994 assets regulations (recorded as excludes). Note (3): third-party costs (broker, custodian) per part 11 are still charged. 4(ב)(4) 'עמלת קסטודיאן' is also '0 אחוז'. Re-read 2026-11-04 (D56): binding and unconditional for a customer with no plan (ZERO): 4(א)(5) prints '0 אחוז' for 'הנסחרים בארץ', with no plan, minimum, end date or condition; the 'עיקרי העמלות' sheet prints 'דמי ניהול חשבון ני\"ע' as 'אין' in the Zero, One and One+ columns. Note (3) adds third-party costs per part 11; part 11 has no custodian item for Israeli securities, only (10) TASE trading-data costs 'בעלות מרבית על פי המפורט בתעריפון הבורסה' and (18) TASE deposit, withdrawal and transfer costs. The general tariff clause lets the bank change any fee ('הבנק יכול לשנות בכל עת את תעריפון הבנק'). What customers paid: the bank's comparative disclosure and the exchange's sheet (list updated 26/07/26) show 'דמי ניהול - ני\"ע ישראלים' 0% in every portfolio band, 1.1-30.6.2026. 2026-11-04: guaranteed for an ordinary customer (D56); TASE's own data and transfer costs may be passed on at TASE's tariff (part 11 items 10 and 18). 2026-11-12: the bank's general execution instructions (information/5683) name the Israeli funds it trades as those traded at the end of the day, outside continuous trading, so an Israeli ETF is not offered (availability); the line stays as printed and prices shares and tracking funds. 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "'0 אחוז' for securities traded in Israel, abroad and not traded on an exchange; no period is printed because the rate is zero. Note (2): may not be charged on makam or on a money-market fund as defined in the 1994 assets regulations (recorded as excludes). Note (3): third-party costs (broker, custodian) per part 11 are still charged. 4(ב)(4) 'עמלת קסטודיאן' is also '0 אחוז'. Binding and unconditional for a customer with no plan (ZERO): 4(א)(5) prints '0 אחוז' for 'הנסחרים בארץ', with no plan, minimum, end date or condition; the 'עיקרי העמלות' sheet prints 'דמי ניהול חשבון ני\"ע' as 'אין' in the Zero, One and One+ columns. Note (3) adds third-party costs per part 11; part 11 has no custodian item for Israeli securities, only (10) TASE trading-data costs 'בעלות מרבית על פי המפורט בתעריפון הבורסה' and (18) TASE deposit, withdrawal and transfer costs. The general tariff clause lets the bank change any fee ('הבנק יכול לשנות בכל עת את תעריפון הבנק'). What customers paid: the bank's comparative disclosure and the exchange's sheet (list updated 26/07/26) show 'דמי ניהול - ני\"ע ישראלים' 0% in every portfolio band, 1.1-30.6.2026. Guaranteed for an ordinary customer (D56); TASE's own data and transfer costs may be passed on at TASE's tariff (part 11 items 10 and 18). The bank's general execution instructions (information/5683) name the Israeli funds it trades as those traded at the end of the day, outside continuous trading, so an Israeli ETF is not offered (availability); the line stays as printed and prices shares and tracking funds."
       },
       "min": null,
       "max": null,
@@ -257,7 +257,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'0 אחוז'. 4(ב)(4) 'עמלת קסטודיאן': '0 אחוז', 'בנוסף יגבו הוצאות צד ג', לרבות הוצאות ברוקר והוצאות קסטודיאן, כפי חלק 11 לתעריפון'. Re-read 2026-11-04 (D56): the bank's own fee is a binding, unconditional 0 for every customer, but note (3) and 4(ב)(4) add third-party costs per part 11, and part 11 (PDF page 17, checked against the page image) prints an unnumbered row 'הוצאות קסטודיאן בחו\"ל, לרבות בגין אירועי חברה | בהתאם להוצאה הממשית | בעלות מרבית של עד 5,000 דולר ארה\"ב לחודש, ובעלות מרבית של עד 50 דולר ארה\"ב ללקוח לכל אירוע חברה', plus (20) up to 2 USD per symbol on a transfer out and (19) foreign exchanges' trading data up to 10 USD per client per month. The monthly 5,000 USD ceiling does not say per client, so it is not priced. The 50 USD per corporate event is priced in its own line, one-zero-custodian-corporate-event (F-103, D67), on each dividend of a fund bought abroad; this line stays the bank's printed 0. 2026-11-04: the 0 is the bank's fee only; foreign custodian costs are passed on with printed ceilings (see the rate's notes), so a held foreign ETF is not free of custody-type costs. 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "'0 אחוז'. 4(ב)(4) 'עמלת קסטודיאן': '0 אחוז', 'בנוסף יגבו הוצאות צד ג', לרבות הוצאות ברוקר והוצאות קסטודיאן, כפי חלק 11 לתעריפון'. The bank's own fee is a binding, unconditional 0 for every customer, but note (3) and 4(ב)(4) add third-party costs per part 11, and part 11 (PDF page 17, checked against the page image) prints an unnumbered row 'הוצאות קסטודיאן בחו\"ל, לרבות בגין אירועי חברה | בהתאם להוצאה הממשית | בעלות מרבית של עד 5,000 דולר ארה\"ב לחודש, ובעלות מרבית של עד 50 דולר ארה\"ב ללקוח לכל אירוע חברה', plus (20) up to 2 USD per symbol on a transfer out and (19) foreign exchanges' trading data up to 10 USD per client per month. The monthly 5,000 USD ceiling does not say per client, so it is not priced. The 50 USD per corporate event is priced in its own line, one-zero-custodian-corporate-event (F-103, D67), on each dividend of a fund bought abroad; this line stays the bank's printed 0. The 0 is the bank's fee only; foreign custodian costs are passed on with printed ceilings (see the rate's notes), so a held foreign ETF is not free of custody-type costs."
       },
       "min": null,
       "max": null,
@@ -343,7 +343,7 @@
           "SW-33"
         ],
         "state": "sourced",
-        "notes": "'5 ש\"ח (להעברה) (בפיקוח)'. To another client's account: 0.25%, minimum 25 NIS per portfolio, maximum 500 NIS per portfolio (not recorded). Note (2): on closing the account the transfer may not exceed 10 NIS for the portfolio plus third-party costs; footnote 11: all closing fees together may not exceed 40 NIS. Note (4): third-party costs per part 11 are added. 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "'5 ש\"ח (להעברה) (בפיקוח)'. To another client's account: 0.25%, minimum 25 NIS per portfolio, maximum 500 NIS per portfolio (not recorded). Note (2): on closing the account the transfer may not exceed 10 NIS for the portfolio plus third-party costs; footnote 11: all closing fees together may not exceed 40 NIS. Note (4): third-party costs per part 11 are added."
       },
       "min": null,
       "max": null,
@@ -383,7 +383,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'0.15 אחוז, מינימום 5 דולר ארה\"ב, מקסימום 3,000 דולר ארה\"ב', charged on execution. No channel split. The spread is not printed, and no general rule limits a conversion spread or says how it is disclosed (FXD OQ2, open); the spreads some non-bank price lists print beside or instead of the conversion fee are BRK-48 and BRK-76. Under annex ו' the ONE and ONE PLUS plans are exempt from this fee (see the plan line). 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "'0.15 אחוז, מינימום 5 דולר ארה\"ב, מקסימום 3,000 דולר ארה\"ב', charged on execution. No channel split. The spread is not printed, and no general rule limits a conversion spread or says how it is disclosed (FXD OQ2, open); the spreads some non-bank price lists print beside or instead of the conversion fee are BRK-48 and BRK-76. Under annex ו' the ONE and ONE PLUS plans are exempt from this fee (see the plan line)."
       },
       "min": {
         "value": 5,
@@ -403,7 +403,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'מינימום 5 דולר ארה\"ב'. 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "Printed 'מינימום 5 דולר ארה\"ב'."
       },
       "max": {
         "value": 3000,
@@ -423,7 +423,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'מקסימום 3,000 דולר ארה\"ב'. 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "Printed 'מקסימום 3,000 דולר ארה\"ב'."
       },
       "period": null,
       "channel": null,
@@ -481,7 +481,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'0.3 אחוז, מינימום 10 דולר ארה\"ב, מקסימום 3,000 דולר ארה\"ב'. 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "Printed '0.3 אחוז, מינימום 10 דולר ארה\"ב, מקסימום 3,000 דולר ארה\"ב'."
       },
       "min": {
         "value": 10,
@@ -501,7 +501,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'מינימום 10 דולר ארה\"ב'. 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "Printed 'מינימום 10 דולר ארה\"ב'."
       },
       "max": {
         "value": 3000,
@@ -521,7 +521,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'מקסימום 3,000 דולר ארה\"ב'. 2026-11-12: re-read by the lead in the founder's browser (pdf.js in the page; nothing downloaded, so no library copy); the value and the quoted words stand as printed on this page."
+        "notes": "Printed 'מקסימום 3,000 דולר ארה\"ב'."
       },
       "period": null,
       "channel": null,
@@ -577,7 +577,7 @@
       "tax_year": null,
       "update_rule": "provider-set",
       "state": "sourced",
-      "notes": "Note (3)(ב) on p.2 lets the bank charge in a month the higher of the actions done and a minimum of at most one action through a clerk, which p.1 prints at 0 NIS; p.2 prints the direct channel's action at 0 NIS and p.5 the extended plan at 0 NIS, so the current account costs an ordinary customer (ZERO, no plan) nothing a month. Read in the founder's Chrome on 2026-11-04 (research/2026-11-04-binding-prices/one-zero.md, section 3); re-read 2026-11-14 in a copy fetched by script (library da27f2ed5a6171bf)."
+      "notes": "Note (3)(ב) on p.2 lets the bank charge in a month the higher of the actions done and a minimum of at most one action through a clerk, which p.1 prints at 0 NIS; p.2 prints the direct channel's action at 0 NIS and p.5 the extended plan at 0 NIS, so the current account costs an ordinary customer (ZERO, no plan) nothing a month. Library copy da27f2ed5a6171bf."
     }
   },
   "notice_rule_ids": [
@@ -596,7 +596,7 @@
         "checked": "2026-11-12",
         "quote": "בקרנות נאמנות, הנסחרות בתום יום המסחר (שלא במסגרת המסחר הרציף), בבורסה בתל אביב אשר הבנק התקשר בהסכמי הפצה בגינם. ניתן לעיין בהתקשרויות הבנק בדיווחי מנהל הקרן באתר המאיה."
       },
-      "note": "The bank's general execution instructions (information/5683, library 753ef4f007e0fe76, read 2026-11-12; re-read 2026-11-14 in the library copy) limit the Israeli funds it trades to those 'אשר הבנק התקשר בהסכמי הפצה בגינם' and point to the managers' reports on Maya for which they are. The tariff page's shorter sentence (information/2250, library 1694b41498246f1c), 'בשלב זה הבנק מאפשר מסחר במניות ישראליות הנכללות במדד 125, קרנות נאמנות בישראל וניירות ערך זרים הנסחרים בארה״ב', names the class without the condition; the instructions are the narrower text. Which funds the agreements cover is in distribution_agreements (13 reports naming 1,767 funds, read 2026-11-14): the indices page asks each fund of them, and this entry stays open for a fund the site has no record of; a fund the site has a record of and no report names stays open too, with distribution_agreements.unnamed (BRK OQ24).",
+      "note": "The bank's general execution instructions (information/5683, library 753ef4f007e0fe76) limit the Israeli funds it trades to those 'אשר הבנק התקשר בהסכמי הפצה בגינם' and point to the managers' reports on Maya for which they are. The tariff page's shorter sentence (information/2250, library 1694b41498246f1c), 'בשלב זה הבנק מאפשר מסחר במניות ישראליות הנכללות במדד 125, קרנות נאמנות בישראל וניירות ערך זרים הנסחרים בארה״ב', names the class without the condition; the instructions are the narrower text. Which funds the agreements cover is in distribution_agreements (13 reports naming 1,767 funds, read 2026-11-14): the indices page asks each fund of them, and this entry stays open for a fund the site has no record of; a fund the site has a record of and no report names stays open too, with distribution_agreements.unnamed (BRK OQ24).",
       "reason_he": "הבנק מוכר קרן נאמנות שנסחרת בסוף יום המסחר רק אם חתם על הסכם הפצה עם מנהל הקרן. האתר בדק את ההסכמים רק לקרנות שיש לו עליהן נתונים, ולכן לקרן אחרת לא ידוע אם אפשר לקנות אותה דרכו.",
       "rule_ids": [
         "BRK-38"
@@ -614,7 +614,7 @@
         "quote": "בניירות ערך ישראליים הנכללים במדד 125 וכן בקרנות נאמנות, הנסחרות בתום יום המסחר (שלא במסגרת המסחר הרציף), בבורסה בתל אביב אשר הבנק התקשר בהסכמי הפצה בגינם"
       },
       "reason_he": "הבנק כותב שבבורסה בתל אביב אפשר לקנות דרכו מניות ממדד ת״א 125 וקרנות נאמנות שנסחרות בסוף יום המסחר. קרן סל נסחרת לאורך כל יום המסחר, ולכן היא לא ביניהן.",
-      "note": "Read 2026-11-12 through FlareSolverr (the host refuses plain scripts), filed in the library (753ef4f007e0fe76; page metadata dateModified 2025-06-29). Under 'ניירות ערך הניתנים למסחר באמצעות הבנק': 'ניתן יהיה לסחור באמצעות הבנק בניירות ערך מסוג מניות, ETF, ETN כתבי אופציות (Warrants) וזכויות (Rights), הנסחרים בבורסות ושווקים מוסדרים בארצות הברית וכן בקרנות חוץ נסחרות (Foreign ETFs)בהתאם לרשימת הקרנות הנתמכות על ידי הבנק מעת לעת.' and then the quoted line on TASE. The same page's order hours for TASE give 'הוראה קרנות (KRN)' for funds and LIMIT and MARKET orders only for 'ניירות ערך ישראליים הנסחרים במדד ת״א 125, קרנות חוץ נסחרות'. The tariff page (information/2250) says the same in short: 'בשלב זה הבנק מאפשר מסחר במניות ישראליות הנכללות במדד 125, קרנות נאמנות בישראל וניירות ערך זרים הנסחרים בארה״ב'. An Israeli ETF is traded in TASE's continuous trading (ETF-04), so it is outside the funds the bank names. Footnote 9 of the tariff (PDF p.10) prices a listed fund on the TASE line, which says what such a trade would cost, not that the bank offers it. Until 2026-11-12 this entry was 'unknown' on the tariff page's sentence alone.",
+      "note": "Library 753ef4f007e0fe76 (page metadata dateModified 2025-06-29). Under 'ניירות ערך הניתנים למסחר באמצעות הבנק': 'ניתן יהיה לסחור באמצעות הבנק בניירות ערך מסוג מניות, ETF, ETN כתבי אופציות (Warrants) וזכויות (Rights), הנסחרים בבורסות ושווקים מוסדרים בארצות הברית וכן בקרנות חוץ נסחרות (Foreign ETFs)בהתאם לרשימת הקרנות הנתמכות על ידי הבנק מעת לעת.' and then the quoted line on TASE. The same page's order hours for TASE give 'הוראה קרנות (KRN)' for funds and LIMIT and MARKET orders only for 'ניירות ערך ישראליים הנסחרים במדד ת״א 125, קרנות חוץ נסחרות'. The tariff page (information/2250) says the same in short: 'בשלב זה הבנק מאפשר מסחר במניות ישראליות הנכללות במדד 125, קרנות נאמנות בישראל וניירות ערך זרים הנסחרים בארה״ב'. An Israeli ETF is traded in TASE's continuous trading (ETF-04), so it is outside the funds the bank names. Footnote 9 of the tariff (PDF p.10) prices a listed fund on the TASE line, which says what such a trade would cost, not that the bank offers it.",
       "rule_ids": [
         "BRK-38",
         "ETF-04"
@@ -721,7 +721,7 @@
   ],
   "groups": {
     "state": "prices",
-    "note": "Tariff of 26.7.26 read in Chrome, all 33 pages searched with the letter spacing removed; no copy can be saved, the bank refuses scripts. Annex A on p.18 lists only Founder customers, who opened by 16.8.22, on the account plan. No securities row. Re-read 2026-11-04: the same annex A (now page 18) lists only Founder customers on the ONE and ONE PLUS plan fees; no securities row. The change notice of 24.6.26 names a 'Startrade' category with a discount on foreign trades, absent from the tariff (see left_out). 2026-11-04: the ONE plan (annex ו', a monthly fee of 49 NIS that anyone may choose) was recorded as plan lines beside the price list; under D43 amended (2) a plan is a group like any other, stated in the sub-rows and never ranked, so it moved here and its four lines left the record's lines (their doubled trade lines left funds bought abroad unpriced).",
+    "note": "Tariff of 26.7.26 (library da27f2ed5a6171bf), all 33 pages searched with the letter spacing removed. Annex A on p.18 lists only Founder customers, who opened by 16.8.22, on the ONE and ONE PLUS plan fees; no securities row. The change notice of 24.6.26 names a 'Startrade' category with a discount on foreign trades, absent from the tariff (see left_out). The ONE plan (annex ו', a monthly fee of 49 NIS that anyone may choose) is a group like any other under D43 (2), stated in the sub-rows and never ranked.",
     "read": [
       {
         "url": "https://www.onezerobank.com/warehouse/userUploadFiles/Image/01-%20%D7%AA%D7%A2%D7%A8%D7%99%D7%A4%D7%95%D7%9F%20%D7%94%D7%A2%D7%9E%D7%9C%D7%95%D7%AA%20%D7%94%D7%9E%D7%9C%D7%90%20-%20%D7%9E%D7%94%D7%93%D7%95%D7%A8%D7%94%20%D7%9E%D7%99%D7%95%D7%9D%2026.7.26_announcement.pdf",

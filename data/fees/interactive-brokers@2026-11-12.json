@@ -21,7 +21,7 @@
   "tariff": {
     "url": "https://www.interactivebrokers.com/en/pricing/commissions-stocks.php",
     "title": "Interactive Brokers - Commissions",
-    "notes": "Commissions: Stocks, ETFs, Warrants and Structured Products; Spot Currencies; Other Fees; Required Minimums (interactivebrokers.com, ללא תאריך; אותן טבלאות ב-interactivebrokers.ie). Binding through the client agreement: Interactive Brokers LLC form 3203 (10 January 2025, library b866cea6e6d76d50, same bytes on 2026-11-04), s.33A 'Client shall pay to IBKR commissions, fees and interest at the rates and terms specified on the IBKR website', changes 'effective immediately ... upon posting' (s.33B); Interactive Brokers Ireland form 4750: 'Costs and Charges are as specified on the Pricing section'. The pages say 'IBKR may change these rates at any time in its sole discretion'. Re-read 2026-11-04: every figure in the lines unchanged; the FINRA trading activity fee is 'USD 0.00' with a fee holiday from 1 October to 31 December 2026. התעריף ללקוח ישיר; לקוח שהופנה דרך ברוקר מציג משלם את תעריף הברוקר המציג.",
+    "notes": "Commissions: Stocks, ETFs, Warrants and Structured Products; Spot Currencies; Other Fees; Required Minimums (interactivebrokers.com, ללא תאריך; אותן טבלאות ב-interactivebrokers.ie). Binding through the client agreement: Interactive Brokers LLC form 3203 (10 January 2025, library b866cea6e6d76d50), s.33A 'Client shall pay to IBKR commissions, fees and interest at the rates and terms specified on the IBKR website', changes 'effective immediately ... upon posting' (s.33B); Interactive Brokers Ireland form 4750: 'Costs and Charges are as specified on the Pricing section'. The pages say 'IBKR may change these rates at any time in its sole discretion'. The FINRA trading activity fee is 'USD 0.00' with a fee holiday from 1 October to 31 December 2026. התעריף ללקוח ישיר; לקוח שהופנה דרך ברוקר מציג משלם את תעריף הברוקר המציג.",
     "published": null,
     "printed": {
       "kind": "none"
@@ -591,7 +591,7 @@
           "BRK-42"
         ],
         "state": "sourced",
-        "notes": "Printed '0.20 basis point * Trade Value' for monthly trade value up to USD 1,000,000,000 (then 0.15, 0.10, 0.08 basis point), with '1 basis point=0.0001': 0.00002 of the value, recorded as 0.002% (pct_of_trade, as at Interactive Israel). The USD 2.00 minimum is in min. 'Commissions for currency trades are calculated off the trade value and then converted and charged to the base currency of the account.' 'All exchange and regulatory fees included.' On the rate: 'IBKR passes through the prices that it receives and charges a separate low commission. We do this in the interest of providing a transparent pricing structure instead of marking up our quotes' and, in the page's heading, 'Transparent low commissions with no mark-ups on quotes' (both re-read on the live page 2026-11-06); the market's own bid and ask remain. No `spread` is recorded: the page prints no ceiling on a spread of the kind the Israeli price lists print ('עד 0.7% משער ההמרה'), it says the quotes are passed on unmarked, so no spread beyond the market's is priced (F-13). Until 2026-11-04 this rate was left empty for want of a basis-point unit."
+        "notes": "Printed '0.20 basis point * Trade Value' for monthly trade value up to USD 1,000,000,000 (then 0.15, 0.10, 0.08 basis point), with '1 basis point=0.0001': 0.00002 of the value, recorded as 0.002% (pct_of_trade, as at Interactive Israel). The USD 2.00 minimum is in min. 'Commissions for currency trades are calculated off the trade value and then converted and charged to the base currency of the account.' 'All exchange and regulatory fees included.' On the rate: 'IBKR passes through the prices that it receives and charges a separate low commission. We do this in the interest of providing a transparent pricing structure instead of marking up our quotes' and, in the page's heading, 'Transparent low commissions with no mark-ups on quotes' (both on the live page, 2026-11-06); the market's own bid and ask remain. No `spread` is recorded: the page prints no ceiling on a spread of the kind the Israeli price lists print ('עד 0.7% משער ההמרה'), it says the quotes are passed on unmarked, so no spread beyond the market's is priced (F-13)."
       },
       "min": {
         "value": 2,
@@ -694,7 +694,7 @@
         ],
         "state": "sourced",
         "empty_because": "unknown",
-        "notes": "Not limited by the documents (D56, D65): 'For currency trades executed under the auto currency conversion service, IB will typically add or subtract (at its discretion) 0.03% to the exchange rate that would otherwise apply' (re-read 2026-11-10), and the client agreement (form 3203, s.30C) says the automatic conversion rate 'may be adjusted from the rate that otherwise would apply to compensate for differences between the agreed settlement cycle for the trade and the standard settlement cycle for that currency pair'. 0.03% is the figure printed as typical, not a ceiling, so it is not priced, as the conversion inside Interactive Israel's recurring plan is not (interactive-israel-fx-recurring-plan)."
+        "notes": "Not limited by the documents (D56, D65): 'For currency trades executed under the auto currency conversion service, IB will typically add or subtract (at its discretion) 0.03% to the exchange rate that would otherwise apply' (read 2026-11-10), and the client agreement (form 3203, s.30C) says the automatic conversion rate 'may be adjusted from the rate that otherwise would apply to compensate for differences between the agreed settlement cycle for the trade and the standard settlement cycle for that currency pair'. 0.03% is the figure printed as typical, not a ceiling, so it is not priced, as the conversion inside Interactive Israel's recurring plan is not (interactive-israel-fx-recurring-plan)."
       }
     }
   ],
@@ -849,7 +849,7 @@
   ],
   "groups": {
     "state": "no_mention",
-    "note": "Price pages re-read 2026-11-04; 'Student Trading Lab' there is a course, not a price. Searched for young, student, soldier, released-soldier, group and club wording; none found on a price. This covers the tariff read, not a personal offer.",
+    "note": "Price pages read 2026-11-04; 'Student Trading Lab' there is a course, not a price. Searched for young, student, soldier, released-soldier, group and club wording; none found on a price. This covers the tariff read, not a personal offer.",
     "read": [
       {
         "url": "https://www.interactivebrokers.com/en/pricing/commissions-stocks.php",

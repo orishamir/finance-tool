@@ -14,7 +14,7 @@
   "tariff": {
     "url": "https://www.bankmassad.co.il/media/qb0h1di4/חלק-4-ניירות-ערך-46.pdf",
     "title": "תעריפון ליחידים ולעסקים קטנים - בנק מסד",
-    "notes": "תעריפון ליחידים ולעסקים קטנים - בנק מסד; עמוד התעריפון (https://www.bankmassad.co.il/private/general/commissionsrate/individuals/) מציין 'החל מתאריך ה- 06/09/2026' (הקובץ המלא נקרא תעריפון-מסד-ליחידים-06092026.pdf); קבצי ה-PDF עצמם אינם מודפסים עם תאריך. חלק 4 - ניירות ערך (עמ' 15-19), חלק 5 - מטבע חוץ (עמ' 20), נספח ה' - הטבות בערוצים ישירים (עמ' 52-53) Re-read 2026-11-04. The tariff page still says 'החל מתאריך ה- 06/09/2026' and links the same files: part 4 md5 ccda8608… (library 14d10e0ed6b25245; PDF and Last-Modified 2026-07-19), annex E (2026-09-01/02), part 5 (2025-12-24), annex A (2024-09-15). Part 4 is figure for figure pp.15-19 of the full tariff 'תעריפון-מסד-ליחידים-06092026.pdf' (54 pp., created 2026-09-03, library e9cd177e3a3a9764), the newest binding document. Massad's tariff page links no change notices (the /changes/ page is 404). Its part 11 (2026-09-03, library 3c626ab868cffc77) prints the foreign broker 'עפ\"י החיוב בפועל' with no maximum and has no custodian row, unlike First International's part 11 of the same date. The exchange's sheet ('עדכון אחרון: 19/07/26') prints the same direct rates. No account agreement with a securities fee annex is published. Re-read 2026-11-12 for the small conversions: annex E (נספח-ה-הטבות-בערוצים-ישירים-46.pdf) and part 5 (חלק-5-מטבע-חוץ-46.pdf), each fetched today and identical to the library's copy. Re-read 2026-11-21: the tariff page still says 'החל מתאריך ה- 06/09/2026' and links the same part 4, part 5 and annex E files (part 4, part 5 and annex E each fetched today and identical to the library's copy), and a newer full tariff, 'תעריפון-מסד-ליחידים-15112026.pdf' (cover 'ספטמבר 2026', created 2026-11-15, library eb03abf2ee7c3c07), the newest binding document. Compared page by page with 'תעריפון-מסד-ליחידים-06092026.pdf' (library e9cd177e3a3a9764), only part 6's credit-card pages (file pp.23-27) changed; parts 4 and 5 and annex E are word for word the same, so no figure the record holds changed. The direct conversion line now carries part 5's note 8 as its first size step: the note sits beside service 5.1 and names no channel, and annex E's closing note (file p.5, printed p.55) carries it into the direct channels, 'לפי העניין'; annex E's row 'עמלת חליפין (מט\"י/מט\"ח) - עד 100$' has no words that exclude part 5's notes.",
+    "notes": "תעריפון ליחידים ולעסקים קטנים - בנק מסד; עמוד התעריפון (https://www.bankmassad.co.il/private/general/commissionsrate/individuals/) מציין 'החל מתאריך ה- 06/09/2026' (הקובץ המלא נקרא תעריפון-מסד-ליחידים-06092026.pdf); קבצי ה-PDF עצמם אינם מודפסים עם תאריך. חלק 4 - ניירות ערך (עמ' 15-19), חלק 5 - מטבע חוץ (עמ' 20), נספח ה' - הטבות בערוצים ישירים (עמ' 52-53) The tariff page says 'החל מתאריך ה- 06/09/2026' and links part 4 (library 14d10e0ed6b25245; PDF and Last-Modified 2026-07-19), annex E (2026-09-01/02), part 5 (2025-12-24), annex A (2024-09-15) and the full tariff 'תעריפון-מסד-ליחידים-15112026.pdf' (cover 'ספטמבר 2026', created 2026-11-15, library eb03abf2ee7c3c07), the newest binding document, whose parts 4 and 5 and annex E are word for word the files linked apart. Massad's tariff page links no change notices (the /changes/ page is 404). Its part 11 (2026-09-03, library 3c626ab868cffc77) prints the foreign broker 'עפ\"י החיוב בפועל' with no maximum and has no custodian row, unlike First International's part 11 of the same date. The exchange's sheet ('עדכון אחרון: 19/07/26') prints the same direct rates. No account agreement with a securities fee annex is published. The direct conversion line carries part 5's note 8 as its first size step: the note sits beside service 5.1 and names no channel, and annex E's closing note (file p.5, printed p.55) carries it into the direct channels, 'לפי העניין'; annex E's row 'עמלת חליפין (מט\"י/מט\"ח) - עד 100$' has no words that exclude part 5's notes.",
     "published": "2026-09-06",
     "format": "pdf"
   },
@@ -551,7 +551,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'0.8%'. Additional expenses column: broker, custodian and SEC FEE expenses (part 11) and fund expenses on top. Note 3: the fund rate is for closed funds traded on exchanges and open funds traded off-exchange. Note 2: the fee never exceeds 25% of the trade value. Note 11: an ETF bought/sold by standing order pays a reduced minimum of $4.5. Statement codes: shares 008640, funds 008624, bonds 008608. Re-read 2026-11-04: part 11 (library 3c626ab868cffc77) prints 'הוצאות ברוקר בחוץ לארץ - עפ\"י החיוב בפועל' and 'הוצאות בנק קורספונדנט' with no maximum, and no custodian row although part 4 adds 'הוצאות קסטודיאן': these costs are not limited by the documents."
+        "notes": "'0.8%'. Additional expenses column: broker, custodian and SEC FEE expenses (part 11) and fund expenses on top. Note 3: the fund rate is for closed funds traded on exchanges and open funds traded off-exchange. Note 2: the fee never exceeds 25% of the trade value. Note 11: an ETF bought/sold by standing order pays a reduced minimum of $4.5. Statement codes: shares 008640, funds 008624, bonds 008608. Part 11 (library 3c626ab868cffc77) prints 'הוצאות ברוקר בחוץ לארץ - עפ\"י החיוב בפועל' and 'הוצאות בנק קורספונדנט' with no maximum, and no custodian row although part 4 adds 'הוצאות קסטודיאן': these costs are not limited by the documents."
       },
       "min": {
         "value": 25,
@@ -649,7 +649,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "Appendix E: '0.78%' in the direct columns (clerk 0.8%). Re-read 2026-11-04: part 11 (library 3c626ab868cffc77) prints 'הוצאות ברוקר בחוץ לארץ - עפ\"י החיוב בפועל' and 'הוצאות בנק קורספונדנט' with no maximum, and no custodian row although part 4 adds 'הוצאות קסטודיאן': these costs are not limited by the documents."
+        "notes": "Appendix E: '0.78%' in the direct columns (clerk 0.8%). Part 11 (library 3c626ab868cffc77) prints 'הוצאות ברוקר בחוץ לארץ - עפ\"י החיוב בפועל' and 'הוצאות בנק קורספונדנט' with no maximum, and no custodian row although part 4 adds 'הוצאות קסטודיאן': these costs are not limited by the documents."
       },
       "min": {
         "value": 24.5,
@@ -755,7 +755,7 @@
           "MF-58"
         ],
         "state": "sourced",
-        "notes": "The note lowers only the minimum and says 'העמלה'. A tracking fund by standing order; priced on monthly purchases only (F-12). The tariff defines the term: p.1 note 3 'קרן מחקה, כהגדרתה בחוק השקעות משותפות בנאמנות'. The law's s.1 makes a קרן סל a קרן מחקה that is closed, so note 13 holds for an Israeli ETF too; a foreign fund listed on TASE is a קרן חוץ and is not named (MF-58). 2026-11-04 (D56): priced at the tariff's own rate, not the internet rate. Part 4 note 9 gives the reduced rate only 'עבור פעולה המבוצעת ישירות באמצעות האינטרנט'; no Massad document says that the monthly execution of a standing order is such an action. Inferred, not read in a Massad document: First International, of the same group with the same tariff wording, lists 'קניה של קרן מחקה באמצעות הוראות קבע' among actions 'שלא באמצעות האינטרנט או האפליקציה' (its HighTech 10 leaflet, library 0f78d041cd99c818, p.3). The standing-order note lowers only the minimum. Was the internet rate and maximum until 2026-10-31. A customer's statement or a written answer from Massad would settle it."
+        "notes": "The note lowers only the minimum and says 'העמלה'. A tracking fund by standing order; priced on monthly purchases only (F-12). The tariff defines the term: p.1 note 3 'קרן מחקה, כהגדרתה בחוק השקעות משותפות בנאמנות'. The law's s.1 makes a קרן סל a קרן מחקה that is closed, so note 13 holds for an Israeli ETF too; a foreign fund listed on TASE is a קרן חוץ and is not named (MF-58). Priced at the tariff's own rate, not the internet rate (D56). Part 4 note 9 gives the reduced rate only 'עבור פעולה המבוצעת ישירות באמצעות האינטרנט'; no Massad document says that the monthly execution of a standing order is such an action. Inferred, not read in a Massad document: First International, of the same group with the same tariff wording, lists 'קניה של קרן מחקה באמצעות הוראות קבע' among actions 'שלא באמצעות האינטרנט או האפליקציה' (its HighTech 10 leaflet, library 0f78d041cd99c818, p.3). The standing-order note lowers only the minimum. A customer's statement or a written answer from Massad would settle it."
       },
       "min": {
         "value": 7,
@@ -777,7 +777,7 @@
           "MF-27"
         ],
         "state": "sourced",
-        "notes": "The note lowers only the minimum and says 'העמלה': the regular rate and maximum of this channel stay. A tracking fund by standing order; priced on monthly purchases only (F-12). Re-read 2026-11-04: unchanged."
+        "notes": "The note lowers only the minimum and says 'העמלה': the regular rate and maximum of this channel stay. A tracking fund by standing order; priced on monthly purchases only (F-12)."
       },
       "max": {
         "value": 7000,
@@ -872,7 +872,7 @@
           "MF-58"
         ],
         "state": "sourced",
-        "notes": "The note lowers only the minimum and says 'העמלה'. A ETF by standing order; priced on monthly purchases only (F-12). p.2 note 11 names an ETF, by that word, bought or sold by standing order. The only fund collected abroad is an ETF; a share or a fund of another kind is not covered by the note (MF-58). 2026-11-04 (D56): priced at the tariff's own rate, not the internet rate. Part 4 note 9 gives the reduced rate only 'עבור פעולה המבוצעת ישירות באמצעות האינטרנט'; no Massad document says that the monthly execution of a standing order is such an action. Inferred, not read in a Massad document: First International, of the same group with the same tariff wording, lists 'קניה של קרן מחקה באמצעות הוראות קבע' among actions 'שלא באמצעות האינטרנט או האפליקציה' (its HighTech 10 leaflet, library 0f78d041cd99c818, p.3). The standing-order note lowers only the minimum. Was the internet rate and maximum until 2026-10-31. A customer's statement or a written answer from Massad would settle it."
+        "notes": "The note lowers only the minimum and says 'העמלה'. A ETF by standing order; priced on monthly purchases only (F-12). p.2 note 11 names an ETF, by that word, bought or sold by standing order. The only fund collected abroad is an ETF; a share or a fund of another kind is not covered by the note (MF-58). Priced at the tariff's own rate, not the internet rate (D56). Part 4 note 9 gives the reduced rate only 'עבור פעולה המבוצעת ישירות באמצעות האינטרנט'; no Massad document says that the monthly execution of a standing order is such an action. Inferred, not read in a Massad document: First International, of the same group with the same tariff wording, lists 'קניה של קרן מחקה באמצעות הוראות קבע' among actions 'שלא באמצעות האינטרנט או האפליקציה' (its HighTech 10 leaflet, library 0f78d041cd99c818, p.3). The standing-order note lowers only the minimum. A customer's statement or a written answer from Massad would settle it."
       },
       "min": {
         "value": 4.5,
@@ -892,7 +892,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "The note lowers only the minimum and says 'העמלה': the regular rate and maximum of this channel stay. A ETF by standing order; priced on monthly purchases only (F-12). Re-read 2026-11-04: unchanged."
+        "notes": "The note lowers only the minimum and says 'העמלה': the regular rate and maximum of this channel stay. A ETF by standing order; priced on monthly purchases only (F-12)."
       },
       "max": {
         "value": 1200,
@@ -1298,7 +1298,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'0.2% לרבעון'; same collection mechanics as the Israeli line. Additional expenses: custodian and ADR/GDR expenses (part 11) on top. Statement code 014624 (943). Re-read 2026-11-04: part 11 (library 3c626ab868cffc77) prints 'הוצאות ברוקר בחוץ לארץ - עפ\"י החיוב בפועל' and 'הוצאות בנק קורספונדנט' with no maximum, and no custodian row although part 4 adds 'הוצאות קסטודיאן': these costs are not limited by the documents."
+        "notes": "'0.2% לרבעון'; same collection mechanics as the Israeli line. Additional expenses: custodian and ADR/GDR expenses (part 11) on top. Statement code 014624 (943). Part 11 (library 3c626ab868cffc77) prints 'הוצאות ברוקר בחוץ לארץ - עפ\"י החיוב בפועל' and 'הוצאות בנק קורספונדנט' with no maximum, and no custodian row although part 4 adds 'הוצאות קסטודיאן': these costs are not limited by the documents."
       },
       "min": {
         "value": null,
@@ -1568,7 +1568,7 @@
         "rule_ids": [],
         "state": "sourced",
         "empty_because": "unknown",
-        "notes": "The tariff prints a percentage conversion fee only; the spread between the bank's rates and the representative rate is not published (BRK-16). Re-read 2026-11-04: not limited by the documents. The general terms (library bddb14e343170642) convert at 'שער מוסכם, או שער העברות והמחאות' (p.25), the latter 'שער העברות והמחאות הגבוה ... שיפורסם על ידי הבנק' (p.8); no spread or ceiling is printed."
+        "notes": "The tariff prints a percentage conversion fee only; the spread between the bank's rates and the representative rate is not published (BRK-16). Not limited by the documents. The general terms (library bddb14e343170642) convert at 'שער מוסכם, או שער העברות והמחאות' (p.25), the latter 'שער העברות והמחאות הגבוה ... שיפורסם על ידי הבנק' (p.8); no spread or ceiling is printed."
       },
       "period": null,
       "channel": "branch",
@@ -1802,7 +1802,7 @@
         "rule_ids": [],
         "state": "sourced",
         "empty_because": "unknown",
-        "notes": "Fee only; the spread is not published (BRK-16). Re-read 2026-11-04: not limited by the documents. The general terms (library bddb14e343170642) convert at 'שער מוסכם, או שער העברות והמחאות' (p.25), the latter 'שער העברות והמחאות הגבוה ... שיפורסם על ידי הבנק' (p.8); no spread or ceiling is printed."
+        "notes": "Fee only; the spread is not published (BRK-16). Not limited by the documents. The general terms (library bddb14e343170642) convert at 'שער מוסכם, או שער העברות והמחאות' (p.25), the latter 'שער העברות והמחאות הגבוה ... שיפורסם על ידי הבנק' (p.8); no spread or ceiling is printed."
       },
       "period": null,
       "channel": "direct",
@@ -2022,7 +2022,7 @@
       "tax_year": null,
       "update_rule": "provider-set",
       "state": "sourced",
-      "notes": "Section 1.2.1 'פעולה על ידי פקיד' at 6.3 NIS (בפיקוח); note 4: 'הבנק רשאי לגבות בחודש את הגבוה מבין שני אלה ... עמלת מינימום בסכום שאינו עולה על מחיר של פעולה אחת על ידי פקיד'; section 1.3.2 'השלמה למינימום דמי ניהול' at 6.3. The ceiling is counted (D56). Read in the library copy (594a97c31770e26d), 2026-11-06; the same figure as research/2026-11-04-binding-prices/fibi-massad.md."
+      "notes": "Section 1.2.1 'פעולה על ידי פקיד' at 6.3 NIS (בפיקוח); note 4: 'הבנק רשאי לגבות בחודש את הגבוה מבין שני אלה ... עמלת מינימום בסכום שאינו עולה על מחיר של פעולה אחת על ידי פקיד'; section 1.3.2 'השלמה למינימום דמי ניהול' at 6.3. The ceiling is counted (D56). Read in the library copy (594a97c31770e26d), 2026-11-06."
     }
   },
   "notice_rule_ids": [
@@ -2162,7 +2162,7 @@
   ],
   "groups": {
     "state": "prices",
-    "note": "Annex A pp.1-2 fetched and filed in this work. It prints no period for any group; only the young column carries ages 14 to 19. The retiree club closed to new members on 30.09.2024. Teacher 10 prints no securities price. Re-checked 2026-11-04: annex A is the same file (2024-09-15). The account-type pages add: students join the student club 'עד גיל 35' (page offer 'בתוקף עד תאריך 31.12.26', library b7544a94ce50f8ae; the annex price itself prints no end); the young, soldier and student pages advertise no securities price; the retirees' page says '33% הנחה בדמי ניהול פיקדון ני\"ע' (= the annex's 0.133%). Teachers' 50% custody discount is advertising only, left out.",
+    "note": "Annex A pp.1-2 (the file of 2024-09-15) prints no period for any group; only the young column carries ages 14 to 19. The retiree club closed to new members on 30.09.2024. Teacher 10 prints no securities price. The account-type pages add: students join the student club 'עד גיל 35' (page offer 'בתוקף עד תאריך 31.12.26', library b7544a94ce50f8ae; the annex price itself prints no end); the young, soldier and student pages advertise no securities price; the retirees' page says '33% הנחה בדמי ניהול פיקדון ני\"ע' (= the annex's 0.133%). Teachers' 50% custody discount is advertising only, left out.",
     "read": [
       {
         "url": "https://www.bankmassad.co.il/media/sf5kfzdv/נספח-א-הטבות-לקבוצות-אוכלוסיה-46.pdf",

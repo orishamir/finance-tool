@@ -17,7 +17,7 @@
   "tariff": {
     "url": "https://www.xnes.co.il/media/nwogkoos/taarifon.pdf",
     "title": "תעריפון מלא - אקסלנס טרייד",
-    "notes": "תעריפון מלא - אקסלנס טרייד (xnes.co.il, 6 עמ'; לא מודפס עליו תאריך; מטא-נתוני ה-PDF: נוצר ושונה 15.7.2026; Last-Modified של השרת 15.7.2026). נקרא שוב 2026-11-04: זהה ביט לביט לעותק בספרייה (6c9ec0ada66f77d8, md5 561a2d47). זה התעריפון היחיד שהאתר מקשר אליו (דף הבית, מידע לסוחר, גילוי נאות, תחתית כל עמוד); גיליון החבר במחשבון העמלות של הבורסה (עדכון אחרון 06/07/26) מדפיס אותם מחירים. חלק 4 - ניירות ערך (עמ' 3-5), חלק 5 - מט\"ח (עמ' 5), חלק 6 - שירותים ועמלות נוספים (עמ' 5-6). הסכם פתיחת החשבון ונספח העמלות שלו (\"חוברת פתיחת החשבון\"), שדף מידע לסוחר ותקנוני המבצעים מפנים אליהם, אינם מפורסמים. Re-read 2026-11-12: the same file (md5 561a2d47, Last-Modified 15.7.2026), still the only tariff the /trading/ page links. Re-read 2026-11-30: the same file (md5 561a2d47, Last-Modified 15.7.2026), still the only tariff the /trading/ and dealer pages link; the promotion terms on /trading/full-disclosure/ say what this record quotes. The lines' quotes were not re-read one by one, so their checked dates stay.",
+    "notes": "תעריפון מלא - אקסלנס טרייד (xnes.co.il, 6 עמ'; לא מודפס עליו תאריך; מטא-נתוני ה-PDF: נוצר ושונה 15.7.2026; Last-Modified של השרת 15.7.2026). העותק בספרייה: 6c9ec0ada66f77d8. זה התעריפון היחיד שהאתר מקשר אליו (דף הבית, מידע לסוחר, גילוי נאות, תחתית כל עמוד); גיליון החבר במחשבון העמלות של הבורסה (עדכון אחרון 06/07/26) מדפיס אותם מחירים. חלק 4 - ניירות ערך (עמ' 3-5), חלק 5 - מט\"ח (עמ' 5), חלק 6 - שירותים ועמלות נוספים (עמ' 5-6). הסכם פתיחת החשבון ונספח העמלות שלו (\"חוברת פתיחת החשבון\"), שדף מידע לסוחר ותקנוני המבצעים מפנים אליהם, אינם מפורסמים. It is the only tariff the /trading/ and dealer pages link; the promotion terms on /trading/full-disclosure/ say what this record quotes.",
     "published": null,
     "printed": {
       "kind": "none"
@@ -56,7 +56,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'0.4% מינימום 10 ש\"ח', charged on execution. The line covers all TASE securities except traditional mutual funds, Maof options and futures, and explicitly includes ETFs and tracking funds ('ולרבות קרנות סל וקרנות מחקות'); no separate makam row is printed, so makam falls under this line. No channel split. Its heading also names '(כולל קניה או מכירה שלא בוצעה)' and no line of the tariff exempts an order that was not executed. The tariff's closing note: the member may charge lower amounts or rates (BRK-24). D56 (2026-11-04): the Kesem-funds arrangement (no buy fee on Kesem funds, at most 40 buys, 1.1-31.12.2026) is an offer under groups, never this price. Place: library 6c9ec0ada66f77d8, PDF page 3, line 1 of part 4(א); re-read 2026-11-04 on the page image."
+        "notes": "'0.4% מינימום 10 ש\"ח', charged on execution. The line covers all TASE securities except traditional mutual funds, Maof options and futures, and explicitly includes ETFs and tracking funds ('ולרבות קרנות סל וקרנות מחקות'); no separate makam row is printed, so makam falls under this line. No channel split. Its heading also names '(כולל קניה או מכירה שלא בוצעה)' and no line of the tariff exempts an order that was not executed. The tariff's closing note: the member may charge lower amounts or rates (BRK-24). D56: the Kesem-funds arrangement (no buy fee on Kesem funds, at most 40 buys, 1.1-31.12.2026) is an offer under groups, never this price. Place: library 6c9ec0ada66f77d8, PDF page 3, line 1 of part 4(א), checked on the page image."
       },
       "min": {
         "value": 10,
@@ -209,7 +209,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "US-only line (p.4, item 6), priced 'בהתאם לבחירת הלקוח לפי מערכת המסחר ללקוח' on one of three tracks: '3 סנט למניה מינימום 8$', 'או 11$ פיקס לעסקה', 'או + 0.3% עמלת ברוקר', with 'עמלת מקסימום 2% משווי העסקה'. The customer chooses, so the indices page reads each quantified track and takes the cheaper that computes (method F-63, as for Interactive Brokers' Fixed and Tiered); the third track's broker fee is not quantified, so it is left out. Split 2026-11-12: until then one line held the third track's 0.3% with the first track's USD 8 minimum, under a band that named no exchange. Its notes column is empty (p.4, item 6, read on the page image 2026-11-14): the price list prints no third-party fee on a US trade; the third track's '+ 0.3% עמלת ברוקר' is a broker fee it does not size. 'ייתכנו עמלות צדדים שלישיים בשווקים מסוימים' is printed on item 7, outside the US, only. This line: 3 US cents a share, recorded as USD 0.03 in the schema's per-share unit."
+        "notes": "US-only line (p.4, item 6), priced 'בהתאם לבחירת הלקוח לפי מערכת המסחר ללקוח' on one of three tracks: '3 סנט למניה מינימום 8$', 'או 11$ פיקס לעסקה', 'או + 0.3% עמלת ברוקר', with 'עמלת מקסימום 2% משווי העסקה'. The customer chooses, so the indices page reads each quantified track and takes the cheaper that computes (method F-63, as for Interactive Brokers' Fixed and Tiered); the third track's broker fee is not quantified, so it is left out. Its notes column is empty (p.4, item 6, on the page image): the price list prints no third-party fee on a US trade; the third track's '+ 0.3% עמלת ברוקר' is a broker fee it does not size. 'ייתכנו עמלות צדדים שלישיים בשווקים מסוימים' is printed on item 7, outside the US, only. This line: 3 US cents a share, recorded as USD 0.03 in the schema's per-share unit."
       },
       "min": {
         "value": 8,
@@ -260,7 +260,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'עמלת מקסימום 2% משווי העסקה', printed under the line's three tracks, so read as the line's ceiling on each (until 2026-11-12 stored as max). The tariff does not say what applies when it is below a minimum; the engine lets the cap win, as Interactive Brokers prints."
+        "notes": "'עמלת מקסימום 2% משווי העסקה', printed under the line's three tracks, so read as the line's ceiling on each. The tariff does not say what applies when it is below a minimum; the engine lets the cap win, as Interactive Brokers prints."
       }
     },
     {
@@ -288,7 +288,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "US-only line (p.4, item 6), priced 'בהתאם לבחירת הלקוח לפי מערכת המסחר ללקוח' on one of three tracks: '3 סנט למניה מינימום 8$', 'או 11$ פיקס לעסקה', 'או + 0.3% עמלת ברוקר', with 'עמלת מקסימום 2% משווי העסקה'. The customer chooses, so the indices page reads each quantified track and takes the cheaper that computes (method F-63, as for Interactive Brokers' Fixed and Tiered); the third track's broker fee is not quantified, so it is left out. Split 2026-11-12: until then one line held the third track's 0.3% with the first track's USD 8 minimum, under a band that named no exchange. Its notes column is empty (p.4, item 6, read on the page image 2026-11-14): the price list prints no third-party fee on a US trade; the third track's '+ 0.3% עמלת ברוקר' is a broker fee it does not size. 'ייתכנו עמלות צדדים שלישיים בשווקים מסוימים' is printed on item 7, outside the US, only. This line: USD 11 a trade (rate 0, minimum and maximum USD 11)."
+        "notes": "US-only line (p.4, item 6), priced 'בהתאם לבחירת הלקוח לפי מערכת המסחר ללקוח' on one of three tracks: '3 סנט למניה מינימום 8$', 'או 11$ פיקס לעסקה', 'או + 0.3% עמלת ברוקר', with 'עמלת מקסימום 2% משווי העסקה'. The customer chooses, so the indices page reads each quantified track and takes the cheaper that computes (method F-63, as for Interactive Brokers' Fixed and Tiered); the third track's broker fee is not quantified, so it is left out. Its notes column is empty (p.4, item 6, on the page image): the price list prints no third-party fee on a US trade; the third track's '+ 0.3% עמלת ברוקר' is a broker fee it does not size. 'ייתכנו עמלות צדדים שלישיים בשווקים מסוימים' is printed on item 7, outside the US, only. This line: USD 11 a trade (rate 0, minimum and maximum USD 11)."
       },
       "min": {
         "value": 11,
@@ -358,7 +358,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'עמלת מקסימום 2% משווי העסקה', printed under the line's three tracks, so read as the line's ceiling on each (until 2026-11-12 stored as max). The tariff does not say what applies when it is below a minimum; the engine lets the cap win, as Interactive Brokers prints."
+        "notes": "'עמלת מקסימום 2% משווי העסקה', printed under the line's three tracks, so read as the line's ceiling on each. The tariff does not say what applies when it is below a minimum; the engine lets the cap win, as Interactive Brokers prints."
       }
     },
     {
@@ -455,7 +455,7 @@
         "update_rule": "provider-set",
         "rule_ids": [],
         "state": "sourced",
-        "notes": "'0.6% לרבעון עם מינימום 40 ₪ לחודש', collection 'חודשי/רבעוני' (PDF page 4, item 8, checked on the page image 2026-11-04); the exchange's member sheet (updated 06/07/26) prints the same: 'דמי ניהול/טיפול פקדון ני\"ע כללי - לפקדון 0.6000% לרבעון', minimum '40.00 ₪ לחודש'. So at most 2.4% a year, at least 480 NIS a year. The tariff prints no exemption of makam or money-market funds from custody; the bank ban (BRK-17) does not apply to a non-bank member, and no rule limits its custody fee on them (BRK-52; BRK open question 11 closed 2026-10-26), so no excludes are recorded. D56 (2026-11-04): the joining page's 'ללא דמי משמרת' is advertising and is contradicted by this line; the handling-fee promotions say in their own terms that they do not cover 'דמי משמרת'. Section (4ב)2 prints a further 'דמי משמרת' of 0.1% for managed accounts or accounts 'שמהות פעילותם היא אחזקת נכסים ולא מסחר פעיל'; it is listed under left_out, not priced here. What customers paid on average (the exchange, H1 2026) is far lower, 0.0492% a year below 25,000 NIS; listed under left_out as a fact, not a price. 2026-11-14: re-read, the same file (md5 561a2d47, Last-Modified 15.7.2026). 'חודשי/רבעוני' stands in the column 'מועד הגביה', when the fee is collected; the price prints its own periods, '0.6% לרבעון' and 'מינימום 40 ₪ לחודש', so the period stays a quarter. The price list does not say which customers are collected from monthly and which quarterly, and neither does the disclosure page /trading/full-disclosure/ or the disclosure document it links (giluy_naot_0626.pdf, Last-Modified 6.10.2026). The further 0.1% 'דמי משמרת' of 4(ב)2 is collected 'רבעוני', its note 'מחושב ברמה יומית ונגבה אחת לרבעון'."
+        "notes": "'0.6% לרבעון עם מינימום 40 ₪ לחודש', collection 'חודשי/רבעוני' (PDF page 4, item 8, checked on the page image 2026-11-04); the exchange's member sheet (updated 06/07/26) prints the same: 'דמי ניהול/טיפול פקדון ני\"ע כללי - לפקדון 0.6000% לרבעון', minimum '40.00 ₪ לחודש'. So at most 2.4% a year, at least 480 NIS a year. The tariff prints no exemption of makam or money-market funds from custody; the bank ban (BRK-17) does not apply to a non-bank member, and no rule limits its custody fee on them (BRK-52), so no excludes are recorded. D56: the joining page's 'ללא דמי משמרת' is advertising and is contradicted by this line; the handling-fee promotions say in their own terms that they do not cover 'דמי משמרת'. Section (4ב)2 prints a further 'דמי משמרת' of 0.1% for managed accounts or accounts 'שמהות פעילותם היא אחזקת נכסים ולא מסחר פעיל'; it is listed under left_out, not priced here. What customers paid on average (the exchange, H1 2026) is far lower, 0.0492% a year below 25,000 NIS; listed under left_out as a fact, not a price. 'חודשי/רבעוני' stands in the column 'מועד הגביה', when the fee is collected; the price prints its own periods, '0.6% לרבעון' and 'מינימום 40 ₪ לחודש', so the period stays a quarter. The price list does not say which customers are collected from monthly and which quarterly, and neither does the disclosure page /trading/full-disclosure/ or the disclosure document it links (giluy_naot_0626.pdf, Last-Modified 6.10.2026). The further 0.1% 'דמי משמרת' of 4(ב)2 is collected 'רבעוני', its note 'מחושב ברמה יומית ונגבה אחת לרבעון'."
       },
       "min": {
         "value": 40,
@@ -804,7 +804,7 @@
   ],
   "groups": {
     "state": "prices",
-    "note": "Full tariff re-read 2026-11-04, with the promotion terms on /trading/full-disclosure/ (two handling-fee exemptions, course gift, referral), the Kesem-funds arrangement page, the self-trading, joining, kids, teens, standing-order and dealer-information pages, and the exchange's member sheet (read in Chrome, not listed in read because psagot lists that host). No young, student, soldier or released-soldier price is printed; the teens page says 'העמלות בחשבון מסחר לנוער זהות לעמלות הנהוגות בחשבון מסחר רגיל'. The Kesem-funds buy exemption is the only offer on a trade or custody fee, recorded as an entry of kind 'other' (D56: stated on the row, never ranked). The handling-fee exemptions are under left_out. This covers what was read, not a personal offer.",
+    "note": "Read for groups: the full tariff, the promotion terms on /trading/full-disclosure/ (two handling-fee exemptions, course gift, referral), the Kesem-funds arrangement page, the self-trading, joining, kids, teens, standing-order and dealer-information pages, and the exchange's member sheet (read in Chrome, not listed in read because psagot lists that host). No young, student, soldier or released-soldier price is printed; the teens page says 'העמלות בחשבון מסחר לנוער זהות לעמלות הנהוגות בחשבון מסחר רגיל'. The Kesem-funds buy exemption is the only offer on a trade or custody fee, recorded as an entry of kind 'other' (D56: stated on the row, never ranked). The handling-fee exemptions are under left_out. This covers what was read, not a personal offer.",
     "read": [
       {
         "url": "https://www.xnes.co.il/media/nwogkoos/taarifon.pdf",

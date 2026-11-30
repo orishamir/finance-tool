@@ -1219,7 +1219,7 @@
       "tax_year": null,
       "update_rule": "provider-set",
       "state": "sourced",
-      "notes": "Row 2(א) 'פעולה על ידי פקיד' at 6.40 NIS an action; note (*): 'הבנק רשאי לגבות בחודש את הגבוה מבין שני אלה ... עמלת מינימום בסכום שאינו עולה על מחיר של פעולה אחת ע\"י הפקיד'. The ceiling is counted (D56). Read in the library copy (897991154e216138), 2026-11-06; the same figure as research/2026-11-04-binding-prices/discount-mercantile.md."
+      "notes": "Row 2(א) 'פעולה על ידי פקיד' at 6.40 NIS an action; note (*): 'הבנק רשאי לגבות בחודש את הגבוה מבין שני אלה ... עמלת מינימום בסכום שאינו עולה על מחיר של פעולה אחת ע\"י הפקיד'. The ceiling is counted (D56). Read in the library copy (897991154e216138), 2026-11-06."
     }
   },
   "notice_rule_ids": [

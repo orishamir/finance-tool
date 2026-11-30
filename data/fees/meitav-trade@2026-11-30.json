@@ -17,7 +17,7 @@
   "tariff": {
     "url": "https://www.meitav.co.il/media/zitlfr4f/עמלות-תעריפון-42026.pdf",
     "title": "תעריפון עמלות מיטב טרייד",
-    "notes": "התעריפון המלא, גרסת 04/2026 (5 עמ'; מודפס 'גרסת 04/2026' בכל עמוד; מטא-נתוני ה-PDF: נוצר ושונה 23.4.2026). נקרא 2026-11-04: זהה ביט לביט לעותק בספרייה (3ec196cf860a522c, md5 a426a621). דף אודות טרייד וגיליון החבר במחשבון העמלות של הבורסה (עדכון אחרון 07/07/26) מקשרים אליו; לא נמצא תעריפון חדש יותר. הגרסה הקודמת 01/2025 (z2hkkhku/taarifon.pdf, ספרייה 3dab65d44284a0e2, נוצרה 14.1.2025) עדיין מוגשת, ושונה רק במרווח ההמרה (עד 0.7% אז, עד 0.8% עכשיו). חלקים 1-3 בעמ' 1-2, חלק 4 - ניירות ערך בעמ' 2-4, חלקים 5, 8 ו-9 בעמ' 5. אין הסכם פתיחת חשבון או נספח עמלות מפורסם; לתקנוני המבצעים ראו groups ו-left_out. Re-read 2026-11-12: the tariff file is byte for byte the same (md5 a426a621) and still linked from the about page; the terms page links the same three promotion terms (the reserve-duty terms byte for byte the same, md5 64d7a018); every quote of the record from the landing, self-trading, currency and terms pages is on them as before. One change: the general track's page now prints a 5000 NIS opening minimum where it printed 10,000 (minimums.account_opening). Re-read 2026-11-30: the tariff file is byte for byte the same (md5 a426a621, created 23.4.2026) and still the only price list linked (from /trade/about/); no newer one was found among the trade pages' links or in the site map (which lists no media files, so an unlinked file cannot be ruled out). The terms page lists no terms for the November 2026 offer; it now also lists 'מניה בהפתעה - המבצע הסתיים'. The lines' quotes were not re-read one by one, so their checked dates stay.",
+    "notes": "התעריפון המלא, גרסת 04/2026 (5 עמ'; מודפס 'גרסת 04/2026' בכל עמוד; מטא-נתוני ה-PDF: נוצר ושונה 23.4.2026). העותק בספרייה: 3ec196cf860a522c. דף אודות טרייד וגיליון החבר במחשבון העמלות של הבורסה (עדכון אחרון 07/07/26) מקשרים אליו; לא נמצא תעריפון חדש יותר. חלקים 1-3 בעמ' 1-2, חלק 4 - ניירות ערך בעמ' 2-4, חלקים 5, 8 ו-9 בעמ' 5. אין הסכם פתיחת חשבון או נספח עמלות מפורסם; לתקנוני המבצעים ראו groups ו-left_out. It is the only price list linked (from /trade/about/); no newer one was found among the trade pages' links or in the site map (which lists no media files, so an unlinked file cannot be ruled out). The terms page links three promotion terms, none for the November 2026 offer, and lists 'מניה בהפתעה - המבצע הסתיים'.",
     "published": null,
     "printed": {
       "kind": "version",
@@ -501,7 +501,7 @@
       "tax_year": null,
       "update_rule": "provider-set",
       "state": "sourced",
-      "notes": "The company's own pages disagree. The about page's footnote (library 974970b6c30f653a, read 2026-11-12) says 'סכום מינימלי לפתיחת חשבון במיטב טרייד: 10,000 ₪'. The general track's page said 'סכום המינימום לפתיחת חשבון הוא 10,000 ש\"ח בלבד' on 2026-10-31 (library 3d56645174b8a3b4) and says 'סכום המינימום לפתיחת חשבון הוא 5000 ש\"ח בלבד' on 2026-11-12 (library e683f9f990fa133e). Earlier the landing and self-trading pages' fine print and FAQ said 5,000 NIS ('החל מהפקדה של 5,000 ₪ בלבד'); those words were not on those pages on 2026-11-12. The higher is recorded. The tariff prints no minimum. A condition of opening, not a price. Re-read 2026-11-30: the about page still says 'סכום מינימלי לפתיחת חשבון במיטב טרייד: 10,000 ₪'; the landing page's fine print says 'סכום מינימאלי לפתיחת חשבון במיטב טרייד: 5.000 ₪' (library 1bf28cabc473750c), the self-trading page 'החל מהפקדה של 5,000 ₪ בלבד' and 'סכום מינימום לפתיחת חשבון - 5000 ש\"ח בלבד' (8c1041766d8f7ab2), and the general track's page 'סכום המינימום לפתיחת חשבון הוא 5000 ש\"ח בלבד'. The higher stays."
+      "notes": "The company's own pages disagree. The about page's footnote (library 974970b6c30f653a) says 'סכום מינימלי לפתיחת חשבון במיטב טרייד: 10,000 ₪'; the landing page's fine print says 'סכום מינימאלי לפתיחת חשבון במיטב טרייד: 5.000 ₪' (library 1bf28cabc473750c), the self-trading page 'החל מהפקדה של 5,000 ₪ בלבד' and 'סכום מינימום לפתיחת חשבון - 5000 ש\"ח בלבד' (8c1041766d8f7ab2), and the general track's page 'סכום המינימום לפתיחת חשבון הוא 5000 ש\"ח בלבד' (library e683f9f990fa133e). The higher is recorded. The tariff prints no minimum. A condition of opening, not a price."
     }
   },
   "notice_rule_ids": [
@@ -520,7 +520,7 @@
         "page": 3,
         "quote": "דמי ניהול פיקדון ניירות ערך (לרבות יחידות השתתפות בקרנות נאמנות)"
       },
-      "note": "Fund units are held in the deposit; they are bought at part 4(א) item 1, the line for every security traded on the Tel Aviv exchange. The self-trading page (library f57d393657c2d282) names 'קרנות נאמנות' among what can be traded. 2026-11-04 (D56): the record was unpriced (missing) until today because who pays custody was open; under D56 the printed fee is priced."
+      "note": "Fund units are held in the deposit; they are bought at part 4(א) item 1, the line for every security traded on the Tel Aviv exchange. The self-trading page (library f57d393657c2d282) names 'קרנות נאמנות' among what can be traded. Under D56 the printed fee is priced."
     },
     {
       "applies_to": [
@@ -685,7 +685,7 @@
   ],
   "groups": {
     "state": "no_mention",
-    "note": "Full tariff 04/2026 re-read 2026-11-30 (the same file), with the landing, self-trading, about, currency, tracks and terms pages and the promotion terms linked from the terms page, and the exchange's member sheet (read in Chrome on 2026-11-04; not listed in read because psagot lists that host). None prints a price for young, student, soldier, released-soldier or other groups that a reader can join now. The November 2026 joining offer (first deposit by 30.11.2026) and the reservists' offer (May-June 2026) have ended and are under left_out; the November offer was a group entry of kind 'other' until 2026-11-30. This covers what was read, not a personal offer.",
+    "note": "Read for groups: the full tariff 04/2026, the landing, self-trading, about, currency, tracks and terms pages and the promotion terms linked from the terms page, and the exchange's member sheet (read in Chrome on 2026-11-04; not listed in read because psagot lists that host). None prints a price for young, student, soldier, released-soldier or other groups that a reader can join now. The November 2026 joining offer (first deposit by 30.11.2026) and the reservists' offer (May-June 2026) have ended and are under left_out. This covers what was read, not a personal offer.",
     "read": [
       {
         "url": "https://www.meitav.co.il/media/zitlfr4f/עמלות-תעריפון-42026.pdf",
