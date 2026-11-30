@@ -7,8 +7,7 @@ import type { SiteValue } from "../../lib/value";
 import { Num, Ruled, Term, VariesByCompany } from "../../components/provenance";
 import { PointList } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
-import { emptyFilters, filtersToSearch } from "../../lib/rules-filter";
-import { DEAL_PATH, rulesPath, TRACKS_PATH } from "../../lib/site-paths";
+import { dealPagePath, rulesPath, trackBrowserPath } from "../../lib/site-paths";
 
 const N = ({ v, display }: { v: SiteValue; display?: string }) => <Num value={v} {...(display ? { display } : {})} />;
 
@@ -194,11 +193,12 @@ export const content: IdeaGuideContent = {
       ),
     },
   ],
+  // the tracks and the fees open where the chart opens (lib/track-spread.ts): "משולב סחיר" in a kupat gemel lehashkaa
   deeper: [
-    { id: "tracks", to: TRACKS_PATH, title: "המסלולים בכל החברות", line: "כל המסלולים של כל מוצר, במה כל אחד מושקע ומה גבה" },
-    // the rules page has no filter by rule-base file: the question "how it is built" holds the tracks catalogue's rules
-    { id: "rules", to: rulesPath({ search: filtersToSearch({ ...emptyFilters, shelf: "structure" }) }), title: "כל החוקים על מסלולי השקעה", line: "הרשימה של רשות שוק ההון, ברירות המחדל והמעבר בין מסלולים, עם המקור של כל כלל" },
-    { id: "fees", to: DEAL_PATH, title: "העמלות בעסקה שלכם", line: "כמה דמי הניהול במסלול שתבחרו עולים לכם לאורך השנים" },
+    { id: "tracks", to: trackBrowserPath("kupat-gemel-lehashkaa", { search: `?kind=${encodeURIComponent("משולב סחיר")}` }), title: "מסלולי ״משולב סחיר״ בקופות גמל להשקעה", line: "המסלולים שבתרשים, עם דמי הניהול והתשואה של כל אחד. אפשר לבחור שם אחר ומוצר אחר" },
+    // the rule the names come from (CAT-22), open; the rules on what each name allows sit on other shelves, so no shelf is chosen
+    { id: "rules", to: rulesPath({ hash: "CAT-22" }), title: "מאיפה באים השמות של המסלולים", line: "הרשימה של רשות שוק ההון שקובעת את השמות, עם המקור שלה" },
+    { id: "fees", to: dealPagePath({ wrapper: "kupat-gemel-lehashkaa" }), title: "דמי הניהול בקופת גמל להשקעה שלכם", line: "כמה דמי הניהול במסלול שתבחרו עולים לכם לאורך השנים" },
   ],
   relatedEntries: ["pension", "keren-hishtalmut", "kupat-gemel-lehashkaa", "index"],
   termIds: ["מסלול השקעה", "קרן פנסיה", "קופת גמל", "קרן השתלמות", "פוליסת חיסכון", "תשואה", "מסלול ברירת מחדל", "איגרת חוב", "רשות שוק ההון ביטוח וחיסכון", "עוקב מדד S&P 500", "עוקב מדדי מניות", 'אשראי ואג"ח', "פיקדון", "קופת גמל להשקעה", "משולב סחיר", "כספי (שקלי)", "מטבע חוץ", "עמית", "תגמולים ואישית לפיצויים", "ביטוח מנהלים", "דמי ניהול", "עמלה", "קופת גמל לקצבה", "חיסכון לכל ילד", "עוקב מדדים גמיש", "העברת כספים בין מסלולי השקעה", "גמל נט", "פנסיה נט", "אינפלציה", "קרן חדשה מקיפה", "השלמת תשואה", "שער חליפין"],
