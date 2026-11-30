@@ -34,7 +34,7 @@ export function StepBars({ bars }: { bars: readonly StepBar[] }) {
   const cols = { gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` };
   return (
     <div className="flex w-full min-w-0 flex-col gap-2" data-chart="step-bars">
-      <div dir="ltr" className="grid items-end gap-3 border-b border-chart-axis" style={{ ...cols, height: PLOT }} data-zero="">
+      <div dir="ltr" className="grid items-end gap-3" style={{ ...cols, height: PLOT }}>
         {bars.map((b, i) => (
           <div key={b.id} className="flex min-w-0 flex-col items-center justify-end gap-1">
             <span className="text-sm font-semibold tabular-nums whitespace-nowrap">{b.figure}</span>
@@ -42,6 +42,8 @@ export function StepBars({ bars }: { bars: readonly StepBar[] }) {
           </div>
         ))}
       </div>
+      {/* the zero line the bars stand on, a line of its own so the chart check measures from it */}
+      <span className="-mt-2 block h-px bg-chart-axis" data-zero="" />
       <div dir="ltr" className="grid gap-3" style={cols}>
         {bars.map((b) => (
           <span key={b.id} dir="rtl" className="min-w-0 text-center text-xs leading-snug text-muted-foreground">
