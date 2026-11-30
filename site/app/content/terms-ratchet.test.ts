@@ -259,7 +259,7 @@ const NOT_A_TERM: Record<string, string> = {
   "מסלול ב": "one bank's own name for a track, shown as a name",
   "יחידת המסחר": "explained where it stands: the sentence says the trading unit is one unit",
   'ח"ץ': "the name of a non-tradable government bond series, shown as a name beside who holds it",
-  'בע"מ': "explained where it stands: the share guide's sentence says a company whose name carries it limits its shareholders' liability (SHR-05)",
+  'בע"מ': "part of company names (בערבון מוגבל); the share guide's sentence says such a company limits its shareholders' liability (SHR-05)",
 };
 
 // Today's leftovers: page -> financial terms it names with no row and no <Term>. Each is a row to write once an official text

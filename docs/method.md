@@ -548,7 +548,6 @@ The consumer price index is built on the same sum, with goods and services for p
 
 *Worked check.* 1 − 0.45186632 = 0.54813368, 54.8%; 1 − 0.50775194 = 0.49224806, 49.2%; 6,518 / 29,754 = 0.2190630, 21.9%.
 
-
 ### 10.9 The share guide's drawing
 
 **F-137 The rise a fall needs to return, and where a rise of the same percent leaves the price (`fallAndRise`).** A price `P_0` that falls by `f` (a fraction, the fall in percent over 100, `0 ≤ f < 1`) is `P_1 = P_0 × (1 − f)`. To return to `P_0` it must rise by `g` with `P_1 × (1 + g) = P_0`, so `g = f / (1 − f)`, shown in percent. A rise of the same `f` returns it only to `P_1 × (1 + f) = P_0 × (1 − f)(1 + f) = P_0 × (1 − f²)`, below `P_0` for every fall above zero: the rise is a percent of the lower price. A fall of 100% leaves nothing for a rise to work on, and the function returns null for it, for a fall above it and for one below zero; the drawing's fall runs from 5% to 95% in steps of 5%.
