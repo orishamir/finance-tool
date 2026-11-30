@@ -1145,6 +1145,7 @@
     {
       "what": "עמלת קסטודיאן 0.50% (50 ש\"ח מינימום 10,000 ש\"ח מקסימום), חלק 4 (ב)(4)",
       "name_he": "״עמלת קסטודיאן״ בתעריפון",
+      "page": 7,
       "why": "Part 4, special services (PDF p.7). What it is charged on is not printed. Not priced, as at Hapoalim, Leumi, Mizrahi-Tefahot and Meitav Trade.",
       "why_he": "התעריפון מדפיס ״עמלת קסטודיאן״ של 0.50%, מינימום 50 ₪, בלי לומר על אילו פעולות היא חלה. האתר לא מחשב אותה; אם היא חלה על קנייה או החזקה רגילה, המחיר יקר יותר.",
       "could_change_price": true
@@ -1159,6 +1160,7 @@
     {
       "what": "עמלת חליפין באינטרנט / אפליקציה 0.18% (6$ מינימום, 2,730$ מקסימום)",
       "name_he": "עמלת חליפין מופחתת בנספח ישן",
+      "page": 20,
       "why": "Printed only in the combined file's annex E ('15/07/2025', p.20). Annex E as its own file, dated 08/06/2026 and the newest, has no conversion row, so the conversion is priced at part 5's 0.20% with its 6.7$ minimum.",
       "why_he": "גרסה ישנה של נספח הערוצים הישירים מדפיסה המרת מטבע באינטרנט ובאפליקציה ב־0.18%, מינימום 6 דולר. הנספח החדש מ־08/06/2026 כבר לא מדפיס אותה, ולכן האתר מחשב 0.20% במינימום 6.7 דולר מחלק מטבע החוץ; אם הבנק עדיין גובה את המחיר המופחת, ההמרה זולה במעט.",
       "could_change_price": true
@@ -1173,6 +1175,10 @@
     {
       "what": "עמלות ממוצעות בפועל, ינואר-יוני 2026: דמי ניהול ני\"ע ישראליים וזרים 0.08%-0.15% לשנה; קנייה ומכירה של מניות ואג\"ח 0.07%-0.38%, ני\"ע זרים 0.04%-0.19%",
       "name_he": "ממוצעי העמלות שנגבו בפועל",
+      "source": {
+        "url": "https://www.bankjerusalem.co.il/capital-market/giluy-sherutim",
+        "title": "גילוי עלות שירותים בניירות ערך - בנק ירושלים"
+      },
       "why": "What customers paid on average by portfolio size (the exchange's sheet, '01/01/26 - 30/06/26', and the bank's own page giluy-sherutim, library 6224e310f339a21f, which labels the same figures January to July 2026): a sourced fact, not a price. The list price is 0.60% a year.",
       "why_he": "לפי הממוצעים שהבנק והבורסה מפרסמים, לקוחות שילמו בחצי הראשון של 2026 דמי ניהול של 0.08% עד 0.15% בשנה, לפי גודל התיק, ובתעריפון כתוב 0.15% לרבעון. זה ממוצע של מה שלקוחות שילמו בפועל, לא מחיר שמובטח לכל לקוח, ולכן האתר מחשב את המחירון. המחיר בפועל יכול לצאת נמוך יותר.",
       "could_change_price": true

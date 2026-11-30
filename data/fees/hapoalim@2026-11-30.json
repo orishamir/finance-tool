@@ -1426,6 +1426,11 @@
     {
       "what": "הוצאות צד ג' בחו\"ל: ברוקר בארה\"ב 0.40 סנט למניה, מינימום 1$, מקסימום 3,000$; קסטודיאן לא נקוב",
       "name_he": "הוצאות של צד שלישי בחו״ל",
+      "page": 95,
+      "source": {
+        "url": "https://www.bankhapoalim.co.il/sites/default/files/media/PDFS/Taarifon/single_small_221126.pdf",
+        "title": "תעריפון הבנק באינטרנט ללקוח יחיד/עסק קטן - בנק הפועלים"
+      },
       "why": "Chapter 'הוצאות צד שלישי', 'ני\"ע - הוצאות ברוקר', sheet row 2094 of the price list of 22/11/2026 (library 6d76e5dd1031af59; its PDF twin single_small_221126.pdf prints the same digits on p.95, library 61c88faaa2385cce): 'הוצאות ברוקר-ארה\"ב | $0.40 סנט למניה/ אופציית warrant | $1.00 | $3,000.00', under the columns 'גובה העמלה שעור\\סכום', 'גובה העמלה מינימום', 'גובה העמלה מקסימום' (row 2086). Note (07): an order carried out over several business days pays the broker's minimum for each day; note (08): 'בנוסף להוצאות הברוקר יחולו מיסים אגרות והיטלים ע\"פ הוראות הדין המקומי'. Printed for every customer abroad; custodian costs have no amount or ceiling (note (04) to the row abroad, row 994). The bank's page 'עמלת ברוקר' (https://www.bankhapoalim.co.il/capital-market/broker-fee, read 2026-11-30, library 3b720b07bffe773f) says for orders in its digital channels 'מניות בבורסות ארה\"ב עמלה של 0.4 סנט למניה, מינימום 3$ לעסקה': advertising, it contradicts the price list's $1.00 minimum, and the record keeps the price list. Not priced: no record prices third-party costs (decision for the lead, as for FIBI).",
       "why_he": "על כל עסקה בחו״ל הבנק מוסיף הוצאות ברוקר בארה״ב של 0.40 סנט למניה, ולפי המחירון מינימום 1 דולר, וגם הוצאות משמורן בלי סכום ובלי תקרה. בעמוד ״עמלת ברוקר״ באתר הבנק כתוב מינימום של 3 דולר לעסקה. האתר לא מחשב את ההוצאות האלה, ולכן קרן שנקנתה בחו״ל יכולה לעלות יותר מהמחיר שמוצג.",
       "could_change_price": true
@@ -1433,7 +1438,12 @@
     {
       "what": "עמלת קסטודיאן 0.01%, מינימום 20 ₪ לנייר ערך, מקסימום 500 ₪ לנייר ערך",
       "name_he": "״עמלת קסטודיאן״ בשירותים המיוחדים",
-      "why": "Securities chapter, special services (sheet row 1054; PDF p.48, checked on the page image). Note (05) says only 'כולל אופציות וחוזים עתידיים על נכסי בסיס במעו\"ף'; what it is charged on is not printed. Not priced, as at Leumi, Discount and Meitav Trade.",
+      "page": 49,
+      "source": {
+        "url": "https://www.bankhapoalim.co.il/sites/default/files/media/PDFS/Taarifon/single_small_221126.pdf",
+        "title": "תעריפון הבנק באינטרנט ללקוח יחיד/עסק קטן - בנק הפועלים"
+      },
+      "why": "Securities chapter, special services (sheet row 1054; PDF p.48 of the 05/10/2026 file, p.49 of the 22/11/2026 file, checked on the page images). Note (05) says only 'כולל אופציות וחוזים עתידיים על נכסי בסיס במעו\"ף'; what it is charged on is not printed. Not priced, as at Leumi, Discount and Meitav Trade.",
       "why_he": "התעריפון מציין ״עמלת קסטודיאן״ של 0.01%, מינימום 20 ₪ לנייר, בין השירותים המיוחדים, בלי לומר על מה היא נגבית. האתר לא מחשב אותה, ואם היא חלה על קנייה, מכירה או החזקה רגילה, המחיר יכול לצאת יקר יותר.",
       "could_change_price": true
     },

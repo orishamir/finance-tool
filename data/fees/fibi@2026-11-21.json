@@ -2103,6 +2103,10 @@
     {
       "what": "טופ טרייד, מסלול לצעירים עד גיל 30: 'עמלת קנייה/מכירה של מניות/אג\"ח ישראליים עבור תיק של עד 200,000 ש\"ח - 5 ש\"ח (סכום קבוע)', '$5 לפעולה' abroad, 'עמלות דמי ניהול פיקדון ני\"ע ישראליים וזרים - פטור'",
       "name_he": "מסלול טופ טרייד לצעירים",
+      "source": {
+        "url": "https://www.fibi.co.il/private/capitalmarket/toptrade/",
+        "title": "טופ טרייד: מסחר עצמאי חכם לצעירים - הבנק הבינלאומי"
+      },
       "why": "Advertising only, in no binding document read (annex A has no such row). The Wayback Machine shows the table from 2025-09-16 to 2026-06-09 (library 421891a11c854334); on 2026-11-04 the page still advertises 'הטבות מטורפות' but the table is empty (library cd07a4daaecd8bf0). Ages 18-30, portfolio up to 200,000 NIS, self-directed, 'הבנק רשאי לשנות את תנאי השירותים או להפסיקם בכל עת'. The Israeli row names shares and bonds, not funds (D42). Not an offer the site can rank or list as a group.",
       "why_he": "הבנק פרסם מסלול לצעירים עד גיל 30 עם עמלה קבועה של 5 ₪ על מניות ואג״ח בתל אביב לתיק של עד 200,000 ₪, 5 דולר בחו״ל ופטור מדמי ניהול פיקדון. ההטבה לא מופיעה במסמכים המחייבים, טבלת ההטבות כבר לא מופיעה בדף, והשורה בתל אביב לא מזכירה קרנות, ולכן האתר לא מחשב אותה, ולצעיר שיקבל אותה המחיר יכול לצאת זול יותר.",
       "could_change_price": true
@@ -2157,6 +2161,10 @@
     {
       "what": "מועדון HighTech 10: 'פטור מעמלת חליפין מט\"י - מט\"ח' ו'הטבת שער ברכישת/המרת מט\"ח - 5 פרומיל'",
       "name_he": "הטבות מועדון לעובדי הייטק",
+      "source": {
+        "url": "https://www.fibi.co.il/private/fibiaccount/accounttypes/hightech10/",
+        "title": "חשבון הייטק10 - הבנק הבינלאומי"
+      },
       "why": "An offer for the club's members only (employees of high-tech companies the bank selects); conversion benefits are not a group price kind in the record.",
       "why_he": "חברי מועדון HighTech 10, עובדי חברות הייטק שהבנק בוחר, פטורים מעמלת המרה ומקבלים הטבה בשער. ההטבה לא פתוחה לכל לקוח, ולכן האתר לא מחשב אותה, ולחברי המועדון המחיר זול יותר.",
       "could_change_price": true

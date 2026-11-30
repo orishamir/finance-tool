@@ -1424,6 +1424,10 @@
     {
       "what": "מסלולי מקצוע: עובדי מדינה ורופאים 'פטור מדמי ניהול פיקדון ני\"ע בארץ ובחו\"ל'; הייטקיסטים ועורכי דין הנחות",
       "name_he": "הטבות לפי מקצוע",
+      "source": {
+        "url": "https://www.discountbank.co.il/private/benefits/account-types/",
+        "title": "איזה חשבון בנק מתאים לך? - בנק דיסקונט"
+      },
       "why": "Account-types page only; for one profession or employer each, with documents to show. No tariff line prints them. Not the ordinary customer's price.",
       "why_he": "לעובדי מדינה ולרופאים יש פטור מדמי ניהול פיקדון, ולהייטקיסטים ולעורכי דין הנחות. אלה הטבות למקצוע מסוים, ולכן האתר לא מחשב אותן, ולמי ששייך לאחת הקבוצות המחיר יכול לצאת זול יותר.",
       "could_change_price": true

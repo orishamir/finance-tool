@@ -893,6 +893,7 @@
     {
       "what": "ני\"ע זרים: \"ייתכנו חיובים נוספים בעבור כל פעולה ו/או החזקה של ניירות הערך או הכספים, כגון: SEC, TAF, ECN, ORF, TAX ועוד\" (נספח העמלות, עמ' 75, סעיף ח); עמלות של גורמים בחו\"ל על ניירות ערך זרים (עמ' 76, סעיף כג)",
       "name_he": "חיובים של צד שלישי בחו״ל",
+      "page": 3,
       "why": "Third-party charges on top of the commission, at whatever they cost (D66): the annex says they 'ייגבו בנוסף לעמלה המוגדרת בחוזה הלקוח/ה' and that IBI 'אינה יכולה לצפות קיומם', and IBI's first answer of 8.11.2026 (item 5) says it cannot know them in advance. Not limited by the documents, so left out, as for every house.",
       "why_he": "על ניירות ערך בחו״ל נוספים חיובים של גופים אחרים, כמו אגרות של הרשויות בארה״ב במכירה, בסכום שהחברה לא יודעת מראש. האתר לא מוסיף אותם, כמו אצל כל בית השקעות, ולכן המחיר בפועל יקר יותר.",
       "could_change_price": true

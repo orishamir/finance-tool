@@ -813,6 +813,10 @@
     {
       "what": "עמלות בורסה וסליקה בבורסת לונדון במסלול Tiered",
       "name_he": "אגרות בורסה וסליקה בלונדון במסלול ״Tiered״",
+      "source": {
+        "url": "https://www.interactivebrokers.com/en/accounts/fees/LSEstkfees.php",
+        "title": "London Stock Exchange (LSE, LSEETF, LSEIOB1) Fees - Interactive Brokers"
+      },
       "why": "IBKR's LSE fee page (https://www.interactivebrokers.com/en/accounts/fees/LSEstkfees.php, read 2026-11-10; the same figures on interactivebrokers.ie) adds to the Tiered price an exchange fee, for ETFs 'Trade Value * 0.000045' with a minimum of 'GBP 0.10 per Trade', and a clearing fee of 'GBP 0.06'. What an exchange and a clearing house charge, passed on: left out of every price (D66).",
       "why_he": "במסלול ״Tiered״ בבורסת לונדון נוספות על העמלה אגרת בורסה של לפחות 0.10 ליש״ט ואגרת סליקה של 0.06 ליש״ט בכל פעולה. האתר לא מוסיף אותן, כמו אצל כל בית השקעות, ולכן פעולה במסלול הזה עולה בפועל מעט יותר.",
       "could_change_price": true
@@ -827,6 +831,10 @@
     {
       "what": "המרה אוטומטית (auto currency conversion): 'IB will typically add or subtract (at its discretion) 0.03% to the exchange rate that would otherwise apply'",
       "name_he": "מרווח המרה בהמרת מטבע אוטומטית",
+      "source": {
+        "url": "https://www.interactivebrokers.com/en/pricing/commissions-spot-currencies.php",
+        "title": "Commissions Spot Currencies - Interactive Brokers"
+      },
       "why": "The automatic conversion is priced with no commission ('IB does not separately charge a commission on these auto-conversion trades'), and its markup, 'typically ... (at its discretion) 0.03%', is not limited by the documents, so it is not priced (D65). The indices page reads the house with each way it converts and takes the cheapest: the purchases convert this way, so the price shown carries no conversion cost on them. The automatic conversion covers a purchase only (form 3203 s.30C; `conversion_side`), and no document read says how a sale's proceeds convert: the site reads the sale as a spot order, '0.20 basis point * Trade Value', minimum USD 2.00, and prices it (F-13, D56). Spot Currencies page, re-read 2026-11-12.",
       "why_he": "כשהחשבון ממיר שקלים לדולרים לבד בזמן קנייה, Interactive Brokers לא גובה עמלה, אבל מוסיפה מרווח לשער: לפי החברה בדרך כלל 0.03%, ולפי שיקול דעתה. האתר לא מחשב את המרווח הזה, ולכן ההמרה בקנייה נראית בחינם והמחיר בפועל יקר יותר.",
       "could_change_price": true

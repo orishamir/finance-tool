@@ -1518,6 +1518,10 @@
     {
       "what": "הטבות בני\"ע לארגונים ולמקצועות (יועצי מס, מתווכים, מורים, עורכי דין)",
       "name_he": "הטבות לארגונים ולמקצועות",
+      "source": {
+        "url": "https://www.leumi.co.il/he/private-account-benefits",
+        "title": "הטבות בפתיחת חשבון פרטי - בנק לאומי"
+      },
       "why": "Leumi pages with lower trade and custody rates by portfolio size (e.g. private-account-benefits, for tax advisers; Teacher-Securities-Benefits). One profession or organisation each, so not the ordinary customer and not a group in this record.",
       "why_he": "לבנק יש הטבות בעמלות ניירות ערך למקצועות ולארגונים מסוימים, כמו יועצי מס, מורים ועורכי דין. הן לא פתוחות לכל לקוח, ולכן האתר לא מחשב אותן, ולמי ששייך לאחת הקבוצות המחיר יכול לצאת זול יותר.",
       "could_change_price": true
