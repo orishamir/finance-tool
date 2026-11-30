@@ -1,6 +1,6 @@
 // Screen 1: a guide page (design-spec 2): a beginner guide where the guide's content is of that shape (D122), else the product guide's sections.
 import { Fragment, type ReactNode } from "react";
-import { dealPagePath, guideFolds, guidePath, rulesPath, trackBrowserPath } from "../lib/site-paths";
+import { companiesPath, dealPagePath, guideFolds, guidePath, rulesPath, trackBrowserPath } from "../lib/site-paths";
 import { redirect, useLoaderData } from "react-router";
 import type { Route } from "./+types/guide";
 import { formulaNames, guideBlocks as blocks, guide as copy, guideIndex, pagePreview, scopeWords } from "../copy";
@@ -49,7 +49,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (content?.kind === "beginner") {
     // a beginner guide draws its words, its chart and its cards (D122): the product's record and its tables stay on the server, and the
     // chart over time's run ships only where the guide has no signature visual
-    const deeper: BeginnerGuideData["deeper"] = { companies: "/companies", rules: rulesPath({ product: params.id }), ...(trackProductIds.includes(params.id) ? { tracks: trackBrowserPath(params.id) } : {}), ...(feePage ? { fees: dealPagePath({ wrapper: params.id }) } : {}) };
+    const deeper: BeginnerGuideData["deeper"] = { companies: companiesPath({ product: params.id }), rules: rulesPath({ product: params.id }), ...(trackProductIds.includes(params.id) ? { tracks: trackBrowserPath(params.id) } : {}), ...(feePage ? { fees: dealPagePath({ wrapper: params.id }) } : {}) };
     // a guide with no signature visual keeps the chart over time it has as a product guide (D122), with the same run and the same lock
     const exit = data.record.lawful_exit;
     const rateRange = cashRateRangeOf(params.id);

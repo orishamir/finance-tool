@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { abroad as abroadCopy, beginnerGuide, guide as guideCopy, guideIndex, guideSignature, guideWorth, values as valuesCopy } from "../../copy";
 import { beginnerContent } from "../../content/guide";
 import { InputsProvider } from "../../lib/inputs";
-import { dealPagePath, guidePath, rulesPath, trackBrowserPath } from "../../lib/site-paths";
+import { companiesPath, dealPagePath, guidePath, rulesPath, trackBrowserPath } from "../../lib/site-paths";
 import { loader } from "../../routes/guide";
 import { ProvenanceProvider } from "../provenance";
 import { BeginnerGuideBody } from "./beginner-guide";
@@ -62,7 +62,7 @@ describe("the study fund's beginner guide", () => {
   });
 
   it("opens the study fund's tracks, the companies, the fee page and its rules", () => {
-    for (const href of [trackBrowserPath(id), "/companies", dealPagePath({ wrapper: id }), rulesPath({ product: id })]) expect(html, href).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
+    for (const href of [trackBrowserPath(id), companiesPath({ product: id }), dealPagePath({ wrapper: id }), rulesPath({ product: id })]) expect(html, href).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
   });
 
   it("ships the records of the rules its words state", () => {
@@ -120,7 +120,7 @@ describe("the investment provident fund's beginner guide", async () => {
   });
 
   it("opens its tracks, the companies, the fee page and its rules, and the study fund among the guides beside it", () => {
-    for (const href of [trackBrowserPath(id), "/companies", dealPagePath({ wrapper: id }), rulesPath({ product: id }), "/guide/keren-hishtalmut", "/guide/provident-for-annuity", "/guide/ira-provident"]) expect(html, href).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
+    for (const href of [trackBrowserPath(id), companiesPath({ product: id }), dealPagePath({ wrapper: id }), rulesPath({ product: id }), "/guide/keren-hishtalmut", "/guide/provident-for-annuity", "/guide/ira-provident"]) expect(html, href).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
   });
 
   it("links the general track's page from the words that name it, so the page stays linked from the guides it belongs to (D123)", () => {
@@ -204,7 +204,7 @@ describe("the pension fund's beginner guide (D123: the comprehensive and the gen
   });
 
   it("opens the pension tracks, the companies, the fee page and its rules, and the three guides beside it", () => {
-    for (const href of [trackBrowserPath(id), "/companies", dealPagePath({ wrapper: id }), rulesPath({ product: id }), "/guide/provident-for-annuity", "/guide/keren-hishtalmut", "/guide/kupat-gemel-lehashkaa"]) expect(html, href).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
+    for (const href of [trackBrowserPath(id), companiesPath({ product: id }), dealPagePath({ wrapper: id }), rulesPath({ product: id }), "/guide/provident-for-annuity", "/guide/keren-hishtalmut", "/guide/kupat-gemel-lehashkaa"]) expect(html, href).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
   });
 
   it("ships the records of the rules its words state", () => {

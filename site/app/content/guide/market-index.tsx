@@ -9,7 +9,6 @@ import { guideIndex } from "../../copy";
 import { Num, Ruled, Term } from "../../components/provenance";
 import { PointList } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
-import { emptyFilters, filtersToSearch } from "../../lib/rules-filter";
 import { guideListPath, guidePath, INDICES_PATH, rulesPath } from "../../lib/site-paths";
 
 const N = ({ v, prefix, display }: { v: SiteValue; prefix?: string; display?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} {...(display ? { display } : {})} />;
@@ -147,9 +146,10 @@ export const content: IdeaGuideContent = {
     // the well-known indices are the guide list's group of them, each a chip to its own page
     { id: "indices", to: guideListPath({ hash: "indices" }), title: "המדדים המוכרים", line: "S&P 500, ת״א־35, MSCI World ועוד: מה כל אחד כולל, ואיך מחזיקים אותו" },
     { id: "invest", to: INDICES_PATH, title: "השקעה במדד", line: "כמה יישאר לכם במדד שתבחרו, בכל דרך להחזיק אותו" },
-    { id: "funds", to: guidePath("mutual-funds"), title: guideIndex.entries.funds.name, line: "איך קרן מחקה עובדת, ומה היא עולה" },
-    // the rules page has no filter by rule-base file: the question "how it is built" holds the index and fund rules' group
-    { id: "rules", to: rulesPath({ search: filtersToSearch({ ...emptyFilters, shelf: "structure" }) }), title: "כל החוקים על מדדים וקרנות מחקות", line: "איך נבנה כל מדד, ומה הקרן חייבת לפרסם, עם המקור של כל כלל" },
+    // the funds guide's part on the kinds of fund, where the index fund is
+    { id: "funds", to: guidePath("mutual-funds", { hash: "kinds" }), title: guideIndex.entries.funds.name, line: "איך קרן מחקה עובדת, ומה היא עולה" },
+    // the rule that says what an index is (ETF-83), open among the rules on indices
+    { id: "rules", to: rulesPath({ hash: "ETF-83" }), title: "החוקים על מדדים", line: "מה זה מדד, איך נבנה כל אחד, ומה קרן מחקה חייבת לפרסם, עם המקור של כל כלל" },
   ],
   relatedEntries: ["share", "bond", "investment-track"],
   termIds: ["מדד", "נייר ערך", "S&P 500", 'ת"א-35', 'ת"א-90', 'ת"א-125', "MSCI World", "מדד מניות", "תל גוב", "מדדי תל בונד", "ריבית", "אינפלציה", "בורסה", "איגרת חוב", "מדד המחירים לצרכן", "צמוד למדד המחירים לצרכן", "דיבידנד", "קרן מחקה", "קרן סל", "קופת גמל", "קרן השתלמות", "קרן פנסיה", "דמי ניהול", "הפרש עקיבה"],
