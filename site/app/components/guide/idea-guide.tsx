@@ -9,6 +9,7 @@ import { computed, type SiteValue } from "../../lib/value";
 import { PageShell } from "../shell";
 import { IndexMoveCard } from "../guide-signature/index-move";
 import { TrackSpreadCard } from "../guide-signature/track-spread";
+import { FallRiseCard } from "../guide-signature/fall-rise";
 import { BeginnerFrame, strictFigure } from "./beginner-guide";
 
 export function IdeaGuide({ content, data }: { content: IdeaGuideContent; data: IdeaGuideData }) {
@@ -28,6 +29,8 @@ function IdeaChart({ chart, today, figure }: { chart: IdeaChartData; today: stri
       return <IndexMoveCard today={today} />;
     case "investment-track":
       return <TrackSpreadCard data={chart.spread} today={today} figure={figure} />;
+    case "share":
+      return <FallRiseCard today={today} />;
     default:
       return assertNever(chart);
   }
@@ -37,7 +40,7 @@ function IdeaChart({ chart, today, figure }: { chart: IdeaChartData; today: stri
 export function IdeaGuideBody({ content, data }: { content: IdeaGuideContent; data: IdeaGuideData }) {
   const page = copy.pages[data.id];
   const cp = {
-    figure: strictFigure(data.figures, data.today, data.id),
+    figure: strictFigure(data.figures, data.today, data.id, data.ownFigures),
     example: (value: number, unit: Parameters<typeof computed>[1], formula: string) => computed(value, unit, formula, {}, { today: data.today }),
   };
   return <BeginnerFrame title={page.name} lede={page.lede} explainTitle={page.explain} explain={content.explain(cp)} chart={<IdeaChart chart={data.chart} today={data.today} figure={cp.figure} />} facts={content.facts(cp)} cards={content.deeper} related={data.related} didYouKnow={null} />;

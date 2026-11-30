@@ -1,22 +1,24 @@
 // The data of an idea guide (lib/idea-guides.ts): a prose guide's (what its first view shows of its rules and the glossary cards its words
 // open, `proseGuideData`), with each word's sense this guide's where the glossary names one, the related guides it links where they are
 // written, and what its chart reads: nothing for a chart of the reader's own numbers, the stored data for one drawn from it.
-import { assertNever } from "@finance-tool/schema";
+import { assertNever, ownContextGuides } from "@finance-tool/schema";
 import { guideIndex } from "../copy";
 import { ideaContent } from "../content/guide/ideas";
 import { entryPage } from "./guide-list";
 import type { IdeaGuideId } from "./idea-guides";
 import { proseGuideData } from "./prose-guide.server";
+import { loadRules } from "./data.server";
 import { SPREAD_RULES, type TrackSpreadData } from "./track-spread";
 import { trackSpreadData } from "./track-spread.server";
 
-/** What each idea guide's chart reads, by the guide: the index guide's runs on what the reader types; the track guide's on the stored tracks. */
-export type IdeaChartData = { id: "market-index" } | { id: "investment-track"; spread: TrackSpreadData };
+/** What each idea guide's chart reads, by the guide: the index and share guides' run on what the reader sets; the track guide's on the stored tracks. */
+export type IdeaChartData = { id: "market-index" } | { id: "investment-track"; spread: TrackSpreadData } | { id: "share" };
 
 /** A guide's chart data, and the rules its chart's words and figures open beyond the content file's. */
 function chartOf(id: IdeaGuideId): { chart: IdeaChartData; ruleIds: readonly string[] } {
   switch (id) {
     case "market-index":
+    case "share":
       return { chart: { id }, ruleIds: [] };
     case "investment-track":
       return { chart: { id, spread: trackSpreadData() }, ruleIds: SPREAD_RULES };
@@ -27,13 +29,19 @@ function chartOf(id: IdeaGuideId): { chart: IdeaChartData; ruleIds: readonly str
 
 export function ideaGuideData(id: IdeaGuideId) {
   const content = ideaContent[id];
-  // a guide not written yet has no chip: the list keeps its place, and the chip comes when its page does
+  // an entry the guide list does not hold has no page, and so no chip
   const related = content.relatedEntries.flatMap((key) => {
     const page = entryPage(key);
     return page ? [{ href: page, label: guideIndex.entries[key].name }] : [];
   });
   const { chart, ruleIds } = chartOf(id);
-  return { id, ...proseGuideData({ content: id, ruleIds, termIds: content.termIds, product: content.termProduct, guide: id }), related, chart };
+  // the records the guide may cite in their company's own context (D31): their figures are that company's own here, by the company each names
+  const all = loadRules();
+  const ownFigures: Record<string, string> = Object.fromEntries((ownContextGuides[id] ?? []).flatMap((rule) => {
+    const company = all[rule]?.scope_institutions?.[0]?.id;
+    return company ? [[rule, company]] : [];
+  }));
+  return { id, ...proseGuideData({ content: id, ruleIds, termIds: content.termIds, product: content.termProduct, guide: id }), related, chart, ownFigures };
 }
 
 export type IdeaGuideData = ReturnType<typeof ideaGuideData>;

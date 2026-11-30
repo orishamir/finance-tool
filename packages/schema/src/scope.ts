@@ -94,7 +94,9 @@ export const ownContextExposures: Readonly<Record<string, readonly string[]>> = 
 /**
  * The records that are not general which a guide may cite, by name, each under its company's name: a company's own documents where no
  * law or regulator lists the funds or their fees the guide is about, and an index provider's own rules about its own index (D31), where
- * the guide says what that index is. The list only grows with a new company's document or a new index the guide names.
+ * the guide says what that index is, and an exchange's own statistics about its own market (what was raised and traded on it), where the
+ * guide says how that market works. On an idea guide these records' figures read as their company's own, with no "לפי החברה"
+ * (site/app/lib/idea-guide.server.ts). The list only grows with a new company's document, index or market statistics the guide names.
  */
 export const ownContextGuides: Readonly<Record<string, readonly string[]>> = {
   "limited-bond-fund": ["MF-62", "MF-63", "MF-64", "MF-65", "MF-66", "MF-75", "MF-76", "MF-77", "MF-78", "ETF-80", "ETF-81"],
@@ -103,6 +105,9 @@ export const ownContextGuides: Readonly<Record<string, readonly string[]>> = {
   // an index provider's own rules about its own index (D31), as the index guide says what each index is: S&P's on the S&P 500 and
   // MSCI's on its world indices
   "market-index": ["ETF-37", "ETF-38", "ETF-39", "ETF-40", "ETF-48"],
+  // the exchange's own statistics about its own market: what was raised and traded on it in a year, as the share guide says how little of
+  // the trading is new money
+  share: ["SHR-17"],
 };
 
 // ---------------------------------------------------------------- a company's own document

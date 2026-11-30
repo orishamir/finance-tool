@@ -83,6 +83,8 @@ export const numbers = {
   unknown: "לא ידוע",
   /** The unit of the regulator's amounts (data-schema 2, `nis_millions`): `25,706.14 מיליון ₪`. */
   nisMillions: "מיליון ₪",
+  /** After a figure in percentage points (data-schema 2, `percentage_points`): `3.3 נקודות אחוז`. */
+  percentagePoints: "נקודות אחוז",
   /**
    * The word of a shekel figure's short form, always with two decimals (`2.30 מיליארד ₪`, lib/format.ts `nisBillions`): a figure of a
    * billion or more on a phone, of a thousand billion or more on a computer, from a hundred million in a row that writes one of its
@@ -262,13 +264,11 @@ export const guideIndex = {
     "brokerage-account": { name: "חשבון ניירות ערך", line: "החשבון שבו קונים ומוכרים מניות, איגרות חוב וקרנות" },
     funds: { name: "קרנות נאמנות וקרנות סל", line: "דרך להחזיק סל שלם של ניירות ערך בקנייה אחת" },
     "bond-fund": { name: "קרן אג״ח", line: "קרן שמחזיקה הרבה איגרות חוב: כזו שלא נגמרת, וכזו שנגמרת בתאריך קבוע" },
-    share: { name: "מניה", line: "חלק בבעלות על חברה, ולמה המחיר שלו זז" },
+    share: { name: "מניה", line: "חלק בבעלות על חברה, ולמה המחיר שלה זז" },
     bond: { name: "איגרת חוב", line: "הלוואה למדינה או לחברה שאפשר למכור, ולמה המחיר שלה זז עם הריבית" },
     index: { name: "מדד", line: "רשימה של מניות או של איגרות חוב, ומספר שמראה בכמה השתנה השווי שלהן" },
     "investment-track": { name: "מסלול השקעה", line: "הכללים שקובעים במה מושקע הכסף שלכם בקרן פנסיה, בקופת גמל, בקרן השתלמות או בפוליסת חיסכון" },
   },
-  /** Beside an entry whose guide is not written yet. */
-  planned: "עוד לא נכתב",
   last: { title: "מה האתר עוד לא מכסה", line: "מוצרים שהאתר מכיר אבל עוד לא מסביר עד הסוף" },
 } as const;
 
@@ -445,6 +445,23 @@ export const ideaGuide = {
   pages: {
     "market-index": { explain: "מה זה מדד", name: guideIndex.entries.index.name, lede: guideIndex.entries.index.line },
     "investment-track": { explain: "מה זה מסלול השקעה", name: guideIndex.entries["investment-track"].name, lede: guideIndex.entries["investment-track"].line },
+    share: { explain: "מה זו מניה", name: guideIndex.entries.share.name, lede: guideIndex.entries.share.line },
+  },
+  /**
+   * The share guide's chart (method F-137): a price that falls by the percent the reader sets, the rise it needs to return, and where a rise
+   * of the same percent leaves it. The title is a finding: "אחרי ירידה של {fall}, צריך עלייה של {rise} כדי לחזור".
+   */
+  fallRise: {
+    title: { before: "אחרי ירידה של", middle: ", צריך עלייה של", after: "כדי לחזור" },
+    fall: "בכמה המחיר ירד",
+    /** The three bars, in the story's order: the price paid, after the fall, after a rise of the same percent. */
+    bars: { start: "מחיר בקנייה", after: "אחרי הירידה", back: "אחרי עלייה באותו אחוז" },
+    need: "העלייה שצריך כדי לחזור למחיר בקנייה",
+    /** Under the rise: "מניה שקניתם ב־{start} וירדה ב־{fall} שווה {after}. עלייה של אותם {fall} מחזירה אותה רק ל־{back}." */
+    tip: { bought: "מניה שקניתם", at: "ב־", fell: "וירדה", worth: "שווה", rise: "עלייה של אותם", back: "מחזירה אותה רק", to: "ל־" },
+    example: "מספרים לדוגמה, חישוב בלבד. העלייה מחושבת על המחיר אחרי הירידה, שהוא נמוך יותר, ולכן אותו אחוז מחזיר פחות.",
+    /** What each computed figure is, on its sheet. */
+    about: { start: "המחיר בקנייה בדוגמה", after: "המחיר אחרי הירידה", back: "המחיר אחרי עלייה באותו אחוז", need: "העלייה שצריך כדי לחזור למחיר בקנייה" },
   },
   /**
    * The track guide's chart (method F-135): for a product and a track name, every track of that name across the companies at its stock
@@ -1046,6 +1063,7 @@ export const formulaNames: Record<string, string> = {
   "F-133": "מה שמדד נטו מנכה, והפיגור של הקרן ממנו",
   "F-134": "כמה כל חלק מזיז את המדד, ובכמה נקודות",
   "F-135": "הטווח של החשיפה למניות במסלולים בשם אחד",
+  "F-137": "העלייה שצריך כדי לחזור אחרי ירידה",
   "F-109": "קנייה ביחידות שלמות, והכסף שמחכה ליחידה",
   "F-110": "התקופות של העסקה: מתי כל עמלה משתנה",
   "F-111": "על מה כל עמלה נגבית, ומה מצטבר יחד",
@@ -5858,6 +5876,7 @@ export const kit = {
       Stretch: "שתי רשימות משני צדי סרגל של כסף: חשבון הוא קטע בסרגל, מהקרן היקרה בו עד הזולה, וקרן היא נקודה בקטע של החשבון שנבחר. השורה של החשבון שנבחר נפתחת אל הקטע שלו, פס על הסרגל, והפס נפתח אל רשימת הקרנות, עם קו ישר מהנקודה של כל קרן לשורה שלה. הזוג שנבחר הוא נקודה אחת בקטע, וקו ישר עולה ממנה אל מה שמעליה. הכול נמדד מהמקום של השורות, מחדש בכל שינוי. StretchBar: עותק קטן של הסרגל ליד שורה, באותו סולם לכל השורות, עם הקטע של השורה, ונקודה כשהשורה היא קרן. שורות הרשימות בסגנון line: שורה אחת, בלי עיגול בחירה, 32 פיקסלים זו מזו עם עכבר ולפחות 44 במגע ומתחת ל־1280 פיקסלים.",
       PickList: "רשימה שבוחרים בה שורה אחת: כל שורה היא כפתור בחירה, והשורה הנבחרת צבועה עם פס בתחילתה, או, בשורות של שורה אחת ליד סרגל, צבועה וממוסגרת בצבע של מה שבוחרים בה. שורה שאי אפשר לחשב נשארת ברשימה, מעומעמת; לא מסננים אותה החוצה. כותרת קבוצה יכולה לעמוד מעל שורה, ואותה לא בוחרים.",
       PairBars: "שתי עמודות לכל שנה מאפס, השנים משמאל לימין והמספר בקצה כל עמודה. לכל סדרה גוון משלה, ומקרא לצד הגרף.",
+      StepBars: "כמה עמודות מאפס, משמאל לימין לפי הסדר של הסיפור, המספר מעל כל עמודה והשם מתחתיה. עמודה שהסיפור מציב בצד, מה שהיה קורה לעומת מה שקרה, בגוון ניטרלי, והשם שלה אומר את זה.",
       FixedTable: "טבלה שרוחב העמודות שלה קבוע, ולכן שום דבר לא זז כשמספר משתנה. אפשר להסתיר בטלפון עמודה שאינה הכרחית.",
       StatTile: "מספר גדול במסגרת משלו, עם שם מעליו ומשפט מתחתיו. שורה של שלושה מציגה את עיקרי הגוש.",
       Glide: "איך גרף זז כשהמספרים שלו משתנים: הקו, הציר והתוויות נעים מהמקום שבו הם עומדים עכשיו, בלי קפיצות ובלי חזרה אחורה, גם כשהמחוון ממשיך לזוז.",
@@ -5898,6 +5917,8 @@ export const kit = {
         after: "במניות",
         none: "געו בנקודה כדי לראות של מי היא.",
       },
+      /** The step bars' example: made-up names and amounts in the order of one story, not real data. */
+      stepBars: { names: ["דוגמה: בהתחלה", "אחרי שלב א", "אחרי שלב ב, אילו קרה"] },
       /** CatchMark's states: a made-up caveat, a made-up line a source's terms require, and the head of a column of figures. */
       caveat: "החישוב לפי הריבית של היום, והיא יכולה להשתנות.",
       obligation: "מקור לדוגמה. האתר חישב מהנתונים שלו.",

@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { ProvenanceProvider } from "../provenance";
 import { TermCard } from "../provenance-sheets";
-import { AbroadNote, GainBars, AddLine, Button, chipAfterAdd, ChoiceChips, Disclosure, DocLink, KeyValueList, MeterBar, PageHead, PickCard, PrintedQuotes, ProductPhoneRow, ProductTable, SearchField, Section, Sentence, Stat, StatRow, Tag, TextLink, aboveZeroCheck, ageCheck, nonNegativeCheck, yearsCheck } from "./index";
+import { AbroadNote, GainBars, AddLine, Button, chipAfterAdd, ChoiceChips, Disclosure, DocLink, KeyValueList, MeterBar, PageHead, PickCard, PrintedQuotes, ProductPhoneRow, ProductTable, SearchField, Section, Sentence, Stat, StatRow, Tag, TextLink, aboveZeroCheck, ageCheck, nonNegativeCheck, wholePercentCheck, yearsCheck } from "./index";
 import { isoNumbers } from "./stairs-chart";
 import { figureFit, PickList, type PickRow } from "./pick-list";
 import { KitGallery } from "./gallery";
@@ -260,6 +260,11 @@ describe("the field checks say one message each", () => {
     expect(check(40)).toBeNull();
     for (const n of [0, 41]) expect(check(n)).toBe("הזינו מספר שנים בין 1 ל־40.");
     expect(check(2.5)).toBe("הזינו מספר שלם של שנים.");
+  });
+  it("wholePercentCheck takes a whole percent in its range, and refuses a part of a percent with the range's own sentence", () => {
+    const check = wholePercentCheck({ min: 5, max: 95 });
+    for (const n of [5, 12, 95]) expect(check(n)).toBeNull();
+    for (const n of [4, 96, 12.5, 5.1]) expect(check(n)).toBe("הזינו אחוז בין 5 ל־95.");
   });
   it("ageCheck is the same test in the age's words, and aboveZeroCheck refuses zero and below", () => {
     const check = ageCheck({ min: 18, max: 67 });

@@ -1103,6 +1103,8 @@ in the kit fits is added to the kit.
 - `ReceiptPaper`, `ReceiptLine`, `ReceiptRule`, `ReceiptTicket`, `TicketPart`, `PartFacts`, `ReceiptStub`: a receipt of what is left,
   as a sheet, a wide ticket or a stub pinned to the foot of a narrow screen; one total under a double rule, with nothing under it; a part's facts are labels, never sentences, written once for both widths.
 - `PairBars`: two bars a year from zero.
+- `StepBars`: a few bars from zero in the order of one story (a price, after a fall, after a rise), each with its figure and its name;
+  not for years, which are `YearBars`, nor for options compared, which are horizontal bars.
 - `YearBars`: a value a year as a bar from zero.
 - `StretchChart`, `StretchBar`: a ruler between two lists, decoration only; the lists and their words carry everything it shows.
 - `TwoLists`: two lists side by side, the column between them as wide with a ruler in it or without one, so the lists keep one width.

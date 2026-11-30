@@ -7,7 +7,7 @@
 // for /guide/index.
 import { z } from "zod";
 
-export const ideaGuideId = z.enum(["market-index", "investment-track"]);
+export const ideaGuideId = z.enum(["market-index", "investment-track", "share"]);
 
 export type IdeaGuideId = z.infer<typeof ideaGuideId>;
 

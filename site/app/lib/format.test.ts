@@ -317,3 +317,25 @@ describe("a figure said roughly (fmt.nisRough)", () => {
     expect([9_949, 9_950, 10_000, 108_400, 2_449, 350, 25].map((v) => plain(fmt.nisRough(v)))).toEqual(["9,900 ₪", "10 אלף ₪", "10 אלף ₪", "108 אלף ₪", "2,400 ₪", "350 ₪", "25 ₪"]);
   });
 });
+
+describe("a gap in percentage points", () => {
+  it("is written with its words, never with a percent sign", () => {
+    expect(formatValue(3.3, "percentage_points", "sourced")).toBe("3.3 נקודות אחוז");
+    expect(formatValue(3.3, "percentage_points")).not.toContain("%");
+  });
+});
+
+describe("a count said in millions", () => {
+  it("to one decimal, as a sentence about a whole market's people says it", () => {
+    expect(fmt.countInMillions(12_260_000)).toBe("12.3 מיליון");
+    expect(fmt.countInMillions(3_000_000)).toBe("3 מיליון");
+  });
+});
+
+describe("millions of shekels said in billions", () => {
+  it("to one decimal, as a sentence about a year's market says them", () => {
+    expect(fmt.nisMillionsInBillions(21_400)).toBe("21.4 מיליארד ₪");
+    expect(fmt.nisMillionsInBillions(2_854)).toBe("2.9 מיליארד ₪");
+    expect(fmt.nisMillionsInBillions(3_000)).toBe("3 מיליארד ₪");
+  });
+});

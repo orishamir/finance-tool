@@ -36,7 +36,7 @@
     },
     "gap_one_year": {
       "value": 3.3,
-      "unit": "pct",
+      "unit": "percentage_points",
       "source": {
         "url": "https://faculty.haas.berkeley.edu/odean/Papers%20current%20versions/DoInvestors.pdf#page=6",
         "title": "Odean, Do Investors Trade Too Much?, American Economic Review 89(5), 1999",

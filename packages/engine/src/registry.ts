@@ -28,6 +28,7 @@ import { bestOpenOffer, breakCount, listFeeRange, mostCommonRate, rateRange } fr
 import { currencyExposureShare, stockExposureShare } from "./formulas/track-exposure.ts";
 import { companyAssets, groupFeeRange, nameStockSpread } from "./formulas/track-groups.ts";
 import { indexMove } from "./formulas/index-move.ts";
+import { fallAndRise } from "./formulas/fall-and-rise.ts";
 import { changedByShare, sweep } from "./formulas/step-effect.ts";
 import { annualToMonthly, contributions, cpiPath, crossRate, fxPath, monthlyInflation, paidInAsEntered, taxYearOf } from "./formulas/time.ts";
 import { runBond } from "./ledgers/bond.ts";
@@ -136,6 +137,7 @@ export const formulas = {
   "F-128": dealCharges,
   "F-134": indexMove,
   "F-135": nameStockSpread,
+  "F-137": fallAndRise,
 } as const;
 
 /** Ledger runs, by the instrument family they model. */

@@ -510,7 +510,18 @@ export function amountCheck(max: number, { aboveZero = false }: { aboveZero?: bo
 
 /** The check for a percent field: the number must lie in the range, else the standard sentence "הזינו אחוז בין … ל־…". */
 export function percentCheck(range: { min: number; max: number } = { min: 0, max: 100 }): (n: number) => string | null {
-  return (n) => (n < range.min || n > range.max ? `${copy.errors.pct[0]} ${fmt.number(range.min)} ${copy.errors.pct[1]}${fmt.number(range.max)}.` : null);
+  return (n) => (n < range.min || n > range.max ? percentRangeWords(range) : null);
+}
+
+/** "הזינו אחוז בין … ל־…": the sentence of a percent outside its range. */
+const percentRangeWords = (range: { min: number; max: number }): string => `${copy.errors.pct[0]} ${fmt.number(range.min)} ${copy.errors.pct[1]}${fmt.number(range.max)}.`;
+
+/**
+ * The check for a percent field that takes whole percents only (a chart whose words write the percent as typed): a part of a percent or a
+ * number out of the range gets the same sentence, "הזינו אחוז בין … ל־…", since both are answered by a whole percent in the range.
+ */
+export function wholePercentCheck(range: { min: number; max: number }): (n: number) => string | null {
+  return (n) => (Number.isInteger(n) && n >= range.min && n <= range.max ? null : percentRangeWords(range));
 }
 
 /** A number field for a percent: the unit is a yearly rate unless `unit` says otherwise, and the range check is the standard one (0 to 100 unless `range` says otherwise). */
