@@ -6,7 +6,7 @@ import { Button } from "../kit";
 import type { BuyAt, CountryAnswer, CustomFund } from "../../lib/custom-entries";
 import type { CustomIndex, IndexRef, InvestView } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
-import type { Pick } from "../../lib/pair-pick";
+import type { PickAddress } from "../../lib/pair-pick";
 
 /**
  * The fund being edited, or a new one (`id` null) opening with the first question's answers in `start` ("save and add another"); `on`: a
@@ -31,10 +31,11 @@ export interface PanelWorld {
 }
 
 /**
- * What the page sets where the pair goes: nothing, for a plan that puts in nothing; the pair the person picked; or the page's own, the
- * view's headline, and with none the list of an index with no fund (`invest.shownPair`).
+ * What the page sets where the pair goes: nothing, for a plan that puts in nothing; the pair the address names, read off each view the page
+ * shows (`pickAt`: the account alone at its cheapest way, the fund alone where it leaves the most), the page's own where it names none to
+ * show; or the page's own, the view's headline, and with none the list of an index with no fund (`invest.shownPair`).
  */
-export type PagePair = { kind: "nothing" } | { kind: "chosen"; pick: Pick } | { kind: "headline" };
+export type PagePair = { kind: "nothing" } | { kind: "address"; address: PickAddress } | { kind: "headline" };
 
 export interface Editors {
   addFund: () => void;

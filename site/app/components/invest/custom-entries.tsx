@@ -21,7 +21,7 @@ import { Sheet } from "../Sheet";
 import { Actions, useDraft, isInvalid, EditorsContext, useEditors, type Editing, type Editors, type PagePair, type PanelWorld } from "./editors";
 import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
-import { crossesWith, crossOf, kindsShown, pickKeyOf, pickOfHeadline, pricedOrderAt, type Pick } from "../../lib/pair-pick";
+import { crossesWith, crossOf, kindsShown, pickAt, pickKeyOf, pickOfHeadline, pricedOrderAt, type Pick } from "../../lib/pair-pick";
 import { providerName } from "./sections";
 import { aboveZeroCheck, Button, ChoiceChips, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
 
@@ -346,14 +346,15 @@ type PreviewRow =
   | { kind: "none"; name: string; why: string | null };
 
 /**
- * The pair the page will set in the receipt once the fund is saved (invest.tsx): the one the person picked, the fund edited standing in for
- * itself, unless that fund no longer has a price at the pick's account; else the headline of the view with the fund in it; null where no
- * fund has a price, which leaves the list of an index with no fund.
+ * The pair the page will set in the receipt once the fund is saved (invest.tsx), read off the view with the fund in it as the page will read
+ * its view then: the pair the address names (`pickAt`), the fund edited standing in for itself; else the headline; null where no fund has a
+ * price, which leaves the list of an index with no fund.
  */
 function pairAfter(pair: Exclude<PagePair, { kind: "nothing" }>, view: InvestView, way: FundWay, editing: string | null): { pick: Pick; chosen: boolean } | null {
-  if (pair.kind === "chosen") {
-    const pick = pair.pick.fund === editing ? { house: pair.pick.house, fund: way.rec.id } : pair.pick;
-    if (pick.fund !== way.rec.id || priced(way.byHouse[pick.house])) return { pick, chosen: true };
+  if (pair.kind === "address") {
+    const a = pair.address;
+    const pick = pickAt(view, a.kind !== "house" && a.fund === editing ? { ...a, fund: way.rec.id } : a);
+    if (pick) return { pick, chosen: true };
   }
   const head = pickOfHeadline(view);
   return head && { pick: head, chosen: false };

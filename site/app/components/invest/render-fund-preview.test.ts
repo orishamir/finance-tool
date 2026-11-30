@@ -5,14 +5,14 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { draftPriceUnit, fundDraftOf, fundFromDraft, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
-import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, typedGapList, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
+import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, typedGapList, type CustomIndex, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { fundLabels } from "../../lib/labels";
 import { invest as copy } from "../../copy";
 import { FundPreview, panelStateOf, withRuledNotes } from "./custom-entries";
 import type { PagePair, PanelWorld } from "./editors";
 import { NoFundLists } from "./no-fund";
-import { pickOfHeadline, type Pick } from "../../lib/pair-pick";
+import { pickOfHeadline, type Pick, type PickAddress } from "../../lib/pair-pick";
 import { NeedList } from "../kit";
 import { bundle, html, lists, plan, shown, t } from "./render-fixtures";
 
@@ -76,18 +76,40 @@ const preview = (d: FundDraft, world: PanelWorld | null, editing: string | null 
   rowText(html(createElement(FundPreview, { draft: d, index: page.index, world, editing, today: t })), "custom-fund-preview");
 
 /**
- * The fund saved, `next` in place of the one of its id among `before` or added, and its row as the page then draws it: in the fund list
- * against the pair the person picked (`chosen`, while it still has a price) else the headline of a new run of the view, or with no headline
- * in the list of an index with no fund.
+ * The pair the address names, on a view as the page reads it then: both halves; an account alone at its cheapest fund; a fund alone at the
+ * account where it leaves the most. Null where that pair has no price.
  */
-function listRow(page: Page, before: CustomFund[], next: CustomFund, chosen: Pick | null = null): string {
-  const b = withCustomEntries(page.base, [...before.filter((f) => f.id !== next.id), next], page.customs);
-  const view = buildInvest({ bundle: b, index: page.index, plan });
-  const stays = chosen && allFunds(view).some((f) => f.rec.id === chosen.fund && "valueN" in (f.byHouse[chosen.house] ?? {}));
-  const pick = stays ? chosen : pickOfHeadline(view);
-  if (!pick) return rowText(html(createElement(NoFundLists, { view, bundle: b, years: plan.years, monthly: plan.monthly, mayaHref: null, beside: false })), next.id);
-  return rowText(lists(view, b, plan, pick, { chosen: !!stays }), next.id);
+function addressed(view: InvestView, a: PickAddress | null): Pick | null {
+  if (!a) return null;
+  let pick: Pick | null = null;
+  if (a.kind === "both") pick = { house: a.house, fund: a.fund };
+  if (a.kind === "house") {
+    const best = view.houses.find((h) => h.provider.id === a.house)?.best;
+    pick = best ? { house: a.house, fund: best.fund.rec.id } : null;
+  }
+  if (a.kind === "fund") {
+    const best = allFunds(view).find((f) => f.rec.id === a.fund)?.best;
+    pick = best ? { house: best.providerId, fund: a.fund } : null;
+  }
+  return pick && allFunds(view).some((f) => f.rec.id === pick.fund && "valueN" in (f.byHouse[pick.house] ?? {})) ? pick : null;
 }
+
+/**
+ * The fund saved, `next` in place of the one of its id among `before` or added, and its row as the page then draws it: in the fund list
+ * against the pair the address names on the new view (`address`, while that pair has a price) else the headline of a new run of the view,
+ * or with no headline in the list of an index with no fund.
+ */
+function listRow(page: Page, before: CustomFund[], next: CustomFund, address: PickAddress | null = null): string {
+  const b = withCustomEntries(page.base, before.some((f) => f.id === next.id) ? before.map((f) => (f.id === next.id ? next : f)) : [...before, next], page.customs);
+  const view = buildInvest({ bundle: b, index: page.index, plan });
+  const named = addressed(view, address);
+  const pick = named ?? pickOfHeadline(view);
+  if (!pick) return rowText(html(createElement(NoFundLists, { view, bundle: b, years: plan.years, monthly: plan.monthly, mayaHref: null, beside: false })), next.id);
+  return rowText(lists(view, b, plan, pick, { chosen: !!named }), next.id);
+}
+
+/** What stands where the pair goes on an address that names `a`. */
+const AT = (a: PickAddress): PagePair => ({ kind: "address", address: a });
 
 /** A figure in a row: an amount in shekels, or the word for no difference. */
 const FIGURE = new RegExp(`₪|${copy.lists.funds.same}`);
@@ -117,7 +139,7 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
     const HEDGED_ONLY: Page = { base: { ...bundle, funds: bundle.funds.filter((f) => f.exposure_id !== sp500.exposure?.id || f.hedged === true) }, index: sp500, customs: [] };
     const view = buildInvest({ bundle: HEDGED_ONLY.base, index: sp500, plan });
     const hedgedFund = must(allFunds(view).find((f) => f.best), "a priced hedged fund on the S&P 500");
-    const pick = { house: must(hedgedFund.best, "its best account").providerId, fund: hedgedFund.rec.id };
+    const pick: PickAddress = { kind: "both", house: must(hedgedFund.best, "its best account").providerId, fund: hedgedFund.rec.id };
     const unhedged = (name: string, fixed: number) => answers(name, "tase", "US", { fixed });
     const first = saved(unhedged("קרן ראשונה", 0), "custom-fund-first", HEDGED_ONLY);
 
@@ -126,7 +148,7 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
       const row = listRow(HEDGED_ONLY, [], saved(d, "custom-fund-saved", HEDGED_ONLY), pick);
       expect(row).toContain(copy.kinds.between);
       expect(row).toContain("?");
-      expect(preview(d, worldOf(HEDGED_ONLY, [], { kind: "chosen", pick }))).toBe(row);
+      expect(preview(d, worldOf(HEDGED_ONLY, [], AT(pick)))).toBe(row);
     });
 
     it("one under another of its kind does not", () => {
@@ -134,7 +156,7 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
       const row = listRow(HEDGED_ONLY, [first], saved(d, "custom-fund-saved", HEDGED_ONLY), pick);
       expect(row).toContain(copy.kinds.between);
       expect(row).not.toContain("?");
-      expect(preview(d, worldOf(HEDGED_ONLY, [first], { kind: "chosen", pick }))).toBe(row);
+      expect(preview(d, worldOf(HEDGED_ONLY, [first], AT(pick)))).toBe(row);
     });
   });
 
@@ -157,23 +179,58 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
     });
   });
 
+  describe("an address that names one half: the page reads it again on the view with the fund saved", () => {
+    const head = saved(answers("קרן ראשונה", "tase", "US", { fixed: 0.5 }), "custom-fund-head", NIKKEI);
+    const other = saved(answers("קרן שנייה", "tase", "US", { fixed: 1 }), "custom-fund-other", NIKKEI);
+    const view = buildInvest({ bundle: withCustomEntries(bundle, [head, other], [added]), index: nikkei, plan });
+    const house = must(allFunds(view).find((f) => f.rec.id === head.id)?.best, "the first fund's best account").providerId;
+
+    it("the account alone, and a new fund that leaves more there than its cheapest: the fund becomes the pair, its row says so", () => {
+      const d = answers("קרן זולה", "tase", "US", { fixed: 0.05 });
+      const row = listRow(NIKKEI, [head, other], saved(d, "custom-fund-saved", NIKKEI), { kind: "house", house });
+      expect(row).toContain(copy.shownPair(true).row);
+      expect(preview(d, worldOf(NIKKEI, [head, other], AT({ kind: "house", house })), null, NIKKEI)).toBe(row);
+    });
+
+    it("the account alone, and its cheapest fund edited dearer than another there: that one becomes the pair, the row has its figure against it", () => {
+      const dearer = answers("קרן ראשונה", "tase", "US", { fixed: 2 });
+      const row = listRow(NIKKEI, [head, other], saved(dearer, head.id, NIKKEI), { kind: "house", house });
+      expect(row).toMatch(FIGURE);
+      expect(preview(dearer, worldOf(NIKKEI, [head, other], AT({ kind: "house", house })), head.id, NIKKEI)).toBe(row);
+    });
+
+    it("the fund alone, edited to be bought abroad: the pair is the fund at the account where it then leaves the most", () => {
+      const moved = answers("קרן ראשונה", "us-usd", "US", { fixed: 0.5 });
+      const row = listRow(NIKKEI, [head, other], saved(moved, head.id, NIKKEI), { kind: "fund", fund: head.id });
+      expect(row).toContain(copy.shownPair(true).row);
+      expect(preview(moved, worldOf(NIKKEI, [head, other], AT({ kind: "fund", fund: head.id })), head.id, NIKKEI)).toBe(row);
+    });
+
+    it("the fund alone, another fund added: the pair stays that fund, and the row has its figure against it", () => {
+      const d = answers("קרן זולה", "tase", "US", { fixed: 0.05 });
+      const row = listRow(NIKKEI, [head, other], saved(d, "custom-fund-saved", NIKKEI), { kind: "fund", fund: other.id });
+      expect(row).toMatch(FIGURE);
+      expect(preview(d, worldOf(NIKKEI, [head, other], AT({ kind: "fund", fund: other.id })), null, NIKKEI)).toBe(row);
+    });
+  });
+
   describe("editing a saved fund", () => {
     const before = saved(draft, "custom-fund-mine");
     const view = buildInvest({ bundle: withCustomEntries(bundle, [before]), index: sp500, plan });
-    const pick = { house: must(allFunds(view).find((f) => f.rec.id === before.id)?.best, "its best account").providerId, fund: before.id };
+    const pick: PickAddress = { kind: "both", house: must(allFunds(view).find((f) => f.rec.id === before.id)?.best, "its best account").providerId, fund: before.id };
 
     it("the fund in the receipt, which the person picked: the chosen row, its word in its figure's place", () => {
       const edited = { ...draft, fixed: 0.05 };
       const row = listRow(SP, [before], saved(edited, before.id), pick);
       expect(row).toContain(copy.shownPair(true).row);
-      expect(preview(edited, worldOf(SP, [before], { kind: "chosen", pick }), before.id)).toBe(row);
+      expect(preview(edited, worldOf(SP, [before], AT(pick)), before.id)).toBe(row);
     });
 
     it("the fund in the receipt left with no price: the page falls back to its own pair, and the row says why it has none", () => {
       const blank = { ...draft, fixed: null };
       const row = listRow(SP, [before], saved(blank, before.id), pick);
       expect(row).not.toMatch(FIGURE);
-      expect(preview(blank, worldOf(SP, [before], { kind: "chosen", pick }), before.id)).toBe(row);
+      expect(preview(blank, worldOf(SP, [before], AT(pick)), before.id)).toBe(row);
     });
 
     it("its saved row is not another fund of its name: no words beside the name tell the two apart", () => {
