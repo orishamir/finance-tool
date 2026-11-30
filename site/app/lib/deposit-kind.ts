@@ -1,7 +1,6 @@
-// What sets a bank's deposit apart, from its record, in the words every page uses for it (the deposits page, the bank page's table and
-// its single-product card): its exit points (the bank page's card printed "אין" for a deposit with daily exits, Mizrahi-Tefahot 287),
-// its break, its renewal, the tax on its interest and its amount range, each from plain fields since the pages hold different records;
-// and its kind (`variant`) as a label chip that opens its meaning. Pure: no React, no I/O.
+// What sets a bank's deposit apart, from its record, in the words every page uses for it (the deposits page and the bank page's tables):
+// its exit points, its break, its renewal, the tax on its interest and its amount range, each from plain fields since the pages hold
+// different records; and its kind (`variant`) as a label chip that opens its meaning. Pure: no React, no I/O.
 import type { DepositTerms } from "@finance-tool/schema";
 import { feeDeal, r4catalogue as copy } from "../copy";
 import { countPhrase, fmt } from "./format";

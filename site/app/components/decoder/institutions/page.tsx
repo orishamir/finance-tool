@@ -9,7 +9,7 @@ import { Num, NumAfter } from "../../provenance";
 import { PageShell } from "../../shell";
 import { Callout, Card, DateSpanText, DocLink, Section, TariffDate, When, gershayim } from "../../kit";
 import { BrokerageGroupCard } from "./brokerage-card";
-import { BankProductRow } from "./product-row";
+import { CurrentAccountCard } from "./current-account-card";
 import { hasFees, type AccountFees, type InstitutionPageData, type ProductGroup, type TariffHead } from "./types";
 import { withoutLtd } from "../../../lib/company-name";
 import { entryIds, splitDocGroups } from "../../../lib/company-page";
@@ -21,8 +21,24 @@ import { MoreDocs, ProductDocs, docCount } from "../../company/docs";
 import { BankLinks, BankTable } from "../../company/bank-views";
 import { asOfDay } from "../../../lib/bank-table";
 import { companyTermsAnchor } from "../../../lib/scope";
+import { countPhrase } from "../../../lib/count";
 
 const groupTitle: Record<string, string> = { "bank-deposit": copy.groups.deposits, "savings-plan": copy.groups.savings, "current-account": copy.groups.current };
+
+/** How a bank's product shows: a current account is one account, said as a card; deposits and savings plans are a table however many the
+ *  bank has, so a bank with one plan shows it as every other bank's plans are shown. A group with no record is no card. */
+export const bankView = (g: ProductGroup): "card" | "table" => (g.wrapperId === "current-account" && g.products.length > 0 ? "card" : "table");
+
+/** A bank product's part, over its documents: a current account as its card; deposits or savings plans as their table, with the links under it. */
+export function BankProduct({ g, known }: { g: ProductGroup; known: ReadonlySet<string> }) {
+  if (bankView(g) === "card") return g.products.map((p) => <CurrentAccountCard key={p.id} p={p} known={known} wrapperName={g.wrapperName} />);
+  return (
+    <>
+      <BankTable kind={g.wrapperId === "bank-deposit" ? "deposits" : "savings"} products={g.products} known={known} asOf={g.asOf} />
+      <BankLinks wrapperId={g.wrapperId} wrapperName={g.wrapperName} {...(g.wrapperId === "bank-deposit" ? { compare: { to: "/deposits", label: w.deposits.compare } } : {})} />
+    </>
+  );
+}
 
 type Notes = { advertising: readonly AdvertisingEntry[]; groups: FeesSnapshot["groups"] | null };
 
@@ -40,22 +56,15 @@ export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionP
   const bankPart = (g: ProductGroup): CompanyPart => {
     const label = groupTitle[g.wrapperId] ?? g.wrapperName;
     const docGroups = docs.byProduct[g.wrapperId] ?? [];
-    const single = g.products.length === 1;
+    const card = bankView(g) === "card";
     return {
       id: g.wrapperId,
       label,
-      ...(single ? {} : { count: depositCount(g.products) }),
+      ...(card ? {} : { count: depositCount(g.products) }),
       anchors: [...g.products.map((p) => `product-${p.id}`), ...entryIds(docGroups)],
       body: (
         <>
-          {single ? (
-            <BankProductRow p={g.products[0]!} known={known} wrapperName={g.wrapperName} />
-          ) : (
-            <>
-              <BankTable kind={g.wrapperId === "bank-deposit" ? "deposits" : "savings"} products={g.products} known={known} asOf={g.asOf} />
-              <BankLinks wrapperId={g.wrapperId} wrapperName={g.wrapperName} {...(g.wrapperId === "bank-deposit" ? { compare: { to: "/deposits", label: w.deposits.compare } } : {})} />
-            </>
-          )}
+          <BankProduct g={g} known={known} />
           <ProductDocs product={label} groups={docGroups} />
         </>
       ),
@@ -91,12 +100,13 @@ export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionP
       const range = ranged ? rateRange(ranged.products) : null;
       const linkageWord = ranged && (ranged.mixed || ranged.linkage !== "none") ? (w.overviewFact.linkage[ranged.linkage] ?? null) : null;
       const many = g.products.length > 1;
-      const current = g.products.every((x) => x.currentAccount);
+      const current = bankView(g) === "card";
       // the date of the records the range is from, not of every record the product holds
       const dated = range?.asOf ?? g.asOf;
       return {
         ...base,
-        end: many ? (g.wrapperId === "bank-deposit" ? w.units.deposits : w.units.plans)(depositCount(g.products)) : copy.count.one,
+        // a table counts its deposits or plans, as its own count line does; a current account counts its products
+        end: current ? countPhrase(g.products.length, copy.count) : (g.wrapperId === "bank-deposit" ? w.units.deposits : w.units.plans)(depositCount(g.products)),
         ...(range
           ? {
               fact: {

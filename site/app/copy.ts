@@ -3171,6 +3171,9 @@ export const companyPage = {
     asOf: { one: "לפי פרסום הבנק, נכון ל־", from: "לפי פרסום הבנק, נכון לימים ", to: "עד " },
     sharedDeposits: "נכון לכל הפיקדונות בטבלה:",
     sharedPlans: "נכון לכל התוכניות בטבלה:",
+    /** The same over a table of one row. */
+    sharedDeposit: "נכון לפיקדון שבטבלה:",
+    sharedPlan: "נכון לתוכנית שבטבלה:",
     beforeTax: "הריבית שנתית ונומינלית, לפני המס על הריבית.",
     amount: "כמה מפקידים",
     allAmounts: "כל הסכומים",
@@ -3190,7 +3193,9 @@ export const companyPage = {
     say: {
       rate: "הריבית נומינלית, שנתית ולפני המס על הריבית.",
       rateType: { fixed: "הריבית קבועה.", variable: "הריבית משתנה." },
-      unlinked: { deposits: "הפיקדונות לא צמודים.", plans: "התוכניות לא צמודות." },
+      unlinked: { deposits: "הפיקדונות לא צמודים.", plans: "התוכניות לא צמודות.", deposit: "הפיקדון לא צמוד.", plan: "התוכנית לא צמודה." },
+      /** A savings plan's term, when every plan in the table has the same one. */
+      term: "התקופה:",
       renew: { no: "אין חידוש אוטומטי", yes: "יש חידוש אוטומטי", upTo: (n: string) => `חידוש אוטומטי עד ${n} פעמים` },
       /** "אין אפשרות שבירה, ואין חידוש אוטומטי." */
       // a break's words and a renewal's in one sentence: the break's words open their rules (D116), so the sentence is built of parts
@@ -3227,7 +3232,6 @@ export const r4catalogue = {
   count: { one: "מוצר אחד", two: "שני מוצרים", many: "מוצרים" },
   depositsNotCollected: { before: "עוד לא נאספו פיקדונות ותוכניות חיסכון של ", after: "." },
   rateTableLink: "לטבלת הריביות של הבנק",
-  modelLine: "דגם:",
   alsoCalled: "נקרא גם",
   labels: {
     type447: "סוג לפי הוראה 447",
@@ -3252,6 +3256,8 @@ export const r4catalogue = {
   breakWord: { not_allowed: "אין אפשרות שבירה", with_penalty: "שבירה בקנס", none: "שבירה בלי קנס" },
   // a deposit that cannot be broken but has exit points: "אין אפשרות שבירה" alone read as "the money is locked" beside its exits
   breakAtExits: "אין אפשרות שבירה. אפשר למשוך רק בתחנות היציאה",
+  /** The same said on a row's exits, where a table's shared box says only "אין אפשרות שבירה" since not every deposit in it has exits. */
+  onlyAtExits: "אפשר למשוך רק בתחנות היציאה",
   breakDisclosure: "הבנק כותב:",
   exits: {
     every: "כל",

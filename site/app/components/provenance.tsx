@@ -1189,6 +1189,9 @@ export function Ruled({ id, prefix, name, children }: { /** The rule or rules th
   );
 }
 
+/** Words that state the rules behind them, those the page holds (D116): a figure opens its own rules from its sheet, so a term in words carries them. */
+export const statedKnown = (words: ReactNode, ids: readonly string[], known: ReadonlySet<string>) => <Ruled id={[...new Set(ids)].filter((id) => known.has(id))}>{words}</Ruled>;
+
 /** A question's entry in the page's `openQuestions`, by either spelling of its code (`TX2 OQ6`, `TX2-OQ6`). */
 export function questionOf(data: ProvenanceData | null, id: string) {
   return data?.openQuestions?.[id.replace("-OQ", " OQ")] ?? data?.openQuestions?.[id];
