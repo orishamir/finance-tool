@@ -2536,5 +2536,60 @@
       "guide:market-index"
     ],
     "notes": "The Tel-Gov family as TASE describes its pools (ETF-84: government bonds and makam) and its general index (ETF-87: every government bond traded on TASE)."
+  },
+  {
+    "term_he": "שווי שוק",
+    "term_source": {
+      "title": "הבורסה: הנחיות על פי החלק השביעי לתקנון (מדריך מעו\"ף), הגדרות, עמ' 7",
+      "url": "https://content.tase.co.il/media/iftghzjt/274765-1.pdf#page=7"
+    },
+    "variants_he": [
+      "שווי השוק"
+    ],
+    "explain_he": "השווי של חברה לפי הבורסה: מספר המניות שלה שרשומות למסחר, כפול המחיר של מניה בסוף יום המסחר.",
+    "rule_ids": [
+      "SHR-04"
+    ],
+    "source": {
+      "title": "הבורסה לניירות ערך בתל אביב: דף מונחים, \"שווי שוק\"",
+      "url": "https://www.tase.co.il/he/terms-page",
+      "checked": "2026-11-30",
+      "strength": "primary",
+      "publisher": "Tel Aviv Stock Exchange"
+    },
+    "where": [
+      "app",
+      "statement"
+    ],
+    "notes": "Added 2026-11-30 for the share guide (SHR-04). The name and its rule are TASE's index guidelines (part seven, definitions, p.7): \"כמות מניות החברה מאותו סוג הרשומות למסחר בבורסה ושאינן מניות רדומות, מוכפלת בשער הנעילה\"; the explanation follows TASE's terms page (library 0503cf11ff461bb0): \"שוויה הכספי של חברה הנמדד על ידי מכפלת מספר המניות במחיר המניה\". 'Price at the end of the trading day' is the closing price (SHR-03). Add the share guide's id to `where` once it exists.",
+    "id": "shvvy-shvk"
+  },
+  {
+    "term_he": "יום האקס",
+    "term_source": {
+      "title": "הבורסה לניירות ערך בתל אביב: דף תמיכה, \"יום קובע, יום אקס\"",
+      "url": "https://www.tase.co.il/he/support-page?questioncode=nav602"
+    },
+    "variants_he": [
+      "יום אקס",
+      "אקס דיבידנד"
+    ],
+    "explain_he": "יום המסחר שממנו מי שקונה את המניה כבר לא מקבל את הדיבידנד שהוכרז, והבורסה מורידה את הסכום שלו מהמחיר שממנו מתחיל המסחר.",
+    "rule_ids": [
+      "SHR-07"
+    ],
+    "source": {
+      "title": "מדריך המסחר בבורסה: נספח שערי הבסיס (להנחיות), ס' 1א(1), עמ' 2",
+      "url": "https://content.tase.co.il/media/dqlprjxj/274699.pdf#page=2",
+      "checked": "2026-11-30",
+      "strength": "primary",
+      "publisher": "Tel Aviv Stock Exchange"
+    },
+    "where": [
+      "app",
+      "statement"
+    ],
+    "notes": "Added 2026-11-30 for the share guide (SHR-07). The first half is TASE's support page (library a04028494b3de515): \"יום המסחר שממנו ואילך נסחר נייר הערך ללא הזכות להטבה ולכן רוכש ניירות הערך מיום זה ואילך כבר לא יהיה זכאי לדיבידנד\". The second half is the base-price annex s.1א(1): the base price is the previous closing price \"פחות סכום הדיבידנד אותו אמור לקבל בעל מניה שהוא קרן נאמנות פטורה\", per share, rounded to the price step (trading guidelines ch. ג' s.3). Whether that amount is before or after tax is SHR OQ11; the explanation does not say. Add the share guide's id to `where` once it exists.",
+    "id": "yvm-haks"
   }
 ]

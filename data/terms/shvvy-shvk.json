@@ -1,0 +1,27 @@
+{
+  "id": "shvvy-shvk",
+  "he": "שווי שוק",
+  "en": null,
+  "meaning": "השווי של חברה לפי הבורסה: מספר המניות שלה שרשומות למסחר, כפול המחיר של מניה בסוף יום המסחר.",
+  "where": [
+    "app",
+    "statement"
+  ],
+  "wrapper_ids": [],
+  "variants": [
+    "שווי השוק"
+  ],
+  "also_called": [
+    "שווי השוק"
+  ],
+  "rule_ids": [
+    "SHR-04"
+  ],
+  "source": {
+    "url": "https://www.tase.co.il/he/terms-page",
+    "title": "הבורסה לניירות ערך בתל אביב: דף מונחים, \"שווי שוק\"",
+    "publisher": "Tel Aviv Stock Exchange",
+    "strength": "primary",
+    "checked": "2026-11-30"
+  }
+}

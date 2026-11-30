@@ -1,8 +1,8 @@
 {
   "id": "SHR-07",
-  "title": "The base price on the day a share trades without a distribution (the ex day) follows TASE's base-price annex",
-  "title_he": "שער הבסיס ביום האקס נקבע לפי נספח של הבורסה",
-  "text_he": "ביום האקס, היום הראשון שבו המניה נסחרת בלי החלוקה, שער הבסיס שממנו מתחיל המסחר מחושב לפי נספח של הבורסה על שערי בסיס. ביום אקס של דיבידנד, כשלחברה יש ניירות ערך המירים שהחלוקה משנה את תנאיהם, לא מתקיים מסחר במניה, ויום האקס עובר ליום המסחר הבא.",
+  "title": "On the ex day the base price of a share is the previous closing price less the dividend per share, and a buyer from that day on gets no dividend",
+  "title_he": "ביום האקס שער הבסיס של מניה יורד בסכום הדיבידנד, ומי שקונה את המניה מיום האקס ואילך לא מקבל את הדיבידנד",
+  "text_he": "ביום האקס שער הבסיס של מניה, המחיר שממנו מתחיל המסחר, הוא שער הנעילה של יום המסחר הקודם פחות הדיבידנד למניה כפי שמקבלת אותו קרן נאמנות פטורה, מעוגל למדרגת המחיר הקרובה. מי שקונה את המניה מיום האקס ואילך כבר לא מקבל את הדיבידנד, ומי שהחזיק בה ביום הקובע מקבל אותו גם אם מכר אחר כך. משער הבסיס המחיר נקבע שוב לפי פקודות הקונים והמוכרים. כשלחברה יש ניירות ערך המירים שהחלוקה משנה את תנאיהם, לפעמים אין מסחר במניה ביום האקס, ויום האקס עובר ליום המסחר הבא.",
   "strength": "primary",
   "dimensions": [
     "distribution-policy"
@@ -29,6 +29,21 @@
       "qualifier": "(exchange rules, ISA-approved)"
     },
     {
+      "url": "https://content.tase.co.il/media/mwsduioc/274698.pdf#page=12",
+      "title": "מדריך המסחר בבורסה: הנחיות על פי החלק השלישי לתקנון",
+      "title_he": "מדריך המסחר בבורסה: הנחיות על פי החלק השלישי לתקנון",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "p.12, ch. ג' s.3",
+      "locator_he": "עמוד 12, פרק ג' סעיף 3",
+      "page": 12,
+      "quote": "שער הבסיס לנייר ערך יעוגל למדרגה להגשת פקודה הקרובה ביותר",
+      "checked": "2026-11-30",
+      "qualifier": "(exchange rules, ISA-approved)"
+    },
+    {
       "url": "https://content.tase.co.il/media/mwsduioc/274698.pdf#page=8",
       "title": "מדריך המסחר בבורסה: הנחיות על פי החלק השלישי לתקנון",
       "title_he": "מדריך המסחר בבורסה: הנחיות על פי החלק השלישי לתקנון",
@@ -42,12 +57,51 @@
       "quote": "חלוקת דיבידנד במזומן",
       "checked": "2026-11-30",
       "qualifier": "(exchange rules, ISA-approved)"
+    },
+    {
+      "url": "https://content.tase.co.il/media/dqlprjxj/274699.pdf#page=2",
+      "title": "מדריך המסחר בבורסה: נספח שערי הבסיס (להנחיות)",
+      "title_he": "מדריך המסחר בבורסה: נספח שערי הבסיס (להנחיות)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "p.2, s.1א(1)",
+      "locator_he": "עמוד 2, סעיף 1א(1)",
+      "page": 2,
+      "quote": "פחות סכום הדיבידנד אותו אמור לקבל בעל מניה",
+      "checked": "2026-11-30",
+      "qualifier": "(exchange rules, ISA-approved)"
+    },
+    {
+      "url": "https://www.tase.co.il/he/support-page?questioncode=nav602",
+      "title": "הבורסה לניירות ערך בתל אביב: דף תמיכה, יום קובע, יום אקס",
+      "title_he": "הבורסה לניירות ערך בתל אביב: דף תמיכה, יום קובע, יום אקס",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "quote": "יום המסחר שממנו ואילך נסחר נייר הערך ללא הזכות להטבה",
+      "checked": "2026-11-30",
+      "qualifier": "(TASE's explanatory page)"
+    },
+    {
+      "url": "https://www.tase.co.il/he/terms-page",
+      "title": "הבורסה לניירות ערך בתל אביב: דף מונחים",
+      "title_he": "הבורסה לניירות ערך בתל אביב: דף מונחים",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "quote": "מופחת שער נייר הערך ביום הקובע בגובה ההטבה נטו (לאחר מס)",
+      "checked": "2026-11-30",
+      "qualifier": "(TASE's explanatory page)"
     }
   ],
   "see_also": [
     {
       "kind": "question",
-      "id": "SHR OQ5"
+      "id": "SHR OQ11"
     }
   ]
 }

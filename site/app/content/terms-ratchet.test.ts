@@ -381,7 +381,7 @@ const OTHER_SENSE: Record<string, readonly string[]> = {
   "guide/mutual-funds": ["הקרן מחקה מדד" /* "the fund tracks an index": a verb, not the row */, "מחיר קנייה ומחיר מכירה" /* a market maker's quotes */, "״דמי ניהול פיקדון״" /* the houses' price-list line, quoted by its printed name */],
   "guide/money-market-fund-renewable": ["המרווח בין מועדים" /* the interval between dates, not a rate's spread */],
   "guide/money-market-fund-daily": ["מהר הכסף" /* "how fast the money" (comes back), in the visual's caption, not the service הר הכסף */],
-  "exposure/index-sp500": ["תשואה כוללת נטו" /* the name of one version of the index, beside its gross twin */],
+  "exposure/index-sp500": ["תשואה כוללת נטו" /* the name of one version of the index, beside its gross twin */, "שווי שוק של לפחות" /* S&P's market-cap floor in dollars, not TASE's market value the row explains */, "משווי השוק הזמין" /* S&P's float-adjusted market value */, "שווי השוק של מניותיה שבידי הציבור" /* the same, as each company's weight */],
   // the note on other countries (D114) speaks of other states' products and taxes, not the Israeli ones the rows explain
   "guide/kupat-gemel-lehashkaa": ["מהפקדות ומרווח" /* "of deposits and of gain" (מ+רווח), not a spread */, "תוכנית חיסכון <AbroadSaid" /* Italy's PIR, "תוכנית חיסכון לתושבי איטליה", not a bank's savings plan */, "המס הרגיל, עם ריבית" /* interest charged with a tax paid late, not interest earned */, "בשנת המס <AbroadPeriod" /* Britain's tax year, April to April, not Israel's */],
   "guide/keren-hishtalmut": ["מס הכנסה וביטוח לאומי" /* Britain's National Insurance, not Israel's */],

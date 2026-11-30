@@ -1,0 +1,118 @@
+{
+  "id": "SHR-16",
+  "title": "A company receives money for its shares when it issues new ones; a trade on the exchange moves a share from a holder to a buyer, and the money to the holder",
+  "title_he": "חברה מקבלת כסף על מניות כשהיא מנפיקה מניות חדשות; במסחר בבורסה המניה עוברת מהמוכר לקונה, והכסף למוכר",
+  "text_he": "הדירקטוריון רשאי להנפיק או להקצות מניות חדשות, והחברה מקבלת עליהן תמורה. בהנפקה לציבור, לפי מדריך ההנפקה של הבורסה, רכז ההנפקה מעביר את כספי ההנפקה לחברה. במסחר בבורסה, כדברי הבורסה, ניירות הערך ״עוברים בין המוכרים לרוכשים תמורת תשלום״, ולפי קריאה של האתר החברה לא מקבלת מזה כסף. בהצעת מכר מוכרים את המניות בעלי מניות קיימים, לא החברה.",
+  "strength": "primary",
+  "dimensions": [
+    "regulator"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=51",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.51, ss.288, 291",
+      "locator_he": "עמוד 51, סעיפים 288, 291",
+      "page": 51,
+      "quote": "חברה לא תקצה מניה שתמורתה",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=52",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.52, s.299(1)",
+      "locator_he": "עמוד 52, סעיף 299(1)",
+      "page": 52,
+      "quote": "בחתימתם של המעביר ושל הנעבר",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=4",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.4, s.1, the definition of a",
+      "page": 4,
+      "quote": "סכום שבו עולה תמורת ההקצאה של מניות החברה",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/16/law/16_lsr_299850.pdf#page=12",
+      "title": "חוק החברות (תיקון מס' 3), התשס\"ה-2005, ספר החוקים 1989",
+      "title_he": "חוק החברות (תיקון מס' 3), התשס\"ה-2005, ספר החוקים 1989",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.12 (gazette p.248), s.67",
+      "locator_he": "עמוד הקובץ 12 (עמוד ספר החוקים 248), סעיף 67",
+      "page": 12,
+      "quote": "ואחרי \"להנפיק\" יבוא \"או להקצות\"",
+      "checked": "2026-11-30",
+      "qualifier": "(gazette, as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/16/law/16_lsr_299850.pdf#page=13",
+      "title": "חוק החברות (תיקון מס' 3), התשס\"ה-2005, ספר החוקים 1989",
+      "title_he": "חוק החברות (תיקון מס' 3), התשס\"ה-2005, ספר החוקים 1989",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.13 (gazette p.249), s.71",
+      "locator_he": "עמוד הקובץ 13 (עמוד ספר החוקים 249), סעיף 71",
+      "page": 13,
+      "checked": "2026-11-30",
+      "qualifier": "(gazette, as enacted)"
+    },
+    {
+      "url": "https://www.tase.co.il/he/terms-page",
+      "title": "הבורסה לניירות ערך בתל אביב: דף מונחים",
+      "title_he": "הבורסה לניירות ערך בתל אביב: דף מונחים",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "quote": "עוברים בין המוכרים לרוכשים תמורת תשלום",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://content.tase.co.il/media/c2jofxmv/file_480_ipo_guide_2025_heb_acc.pdf#page=11",
+      "title": "הבורסה לניירות ערך בתל אביב: מדריך תהליך הנפקה ראשונה בישראל (2025)",
+      "title_he": "הבורסה לניירות ערך בתל אביב: מדריך תהליך הנפקה ראשונה בישראל (2025)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "institution",
+      "locator": "p.11",
+      "locator_he": "עמוד 11",
+      "page": 11,
+      "quote": "מעביר את תמורת ההנפקה לתאגיד המנפיק",
+      "checked": "2026-11-30",
+      "qualifier": "(TASE's own guide, for what TASE states)"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "SHR OQ10"
+    }
+  ]
+}

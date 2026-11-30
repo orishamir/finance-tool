@@ -1,0 +1,29 @@
+{
+  "id": "yvm-haks",
+  "he": "יום האקס",
+  "en": null,
+  "meaning": "יום המסחר שממנו מי שקונה את המניה כבר לא מקבל את הדיבידנד שהוכרז, והבורסה מורידה את הסכום שלו מהמחיר שממנו מתחיל המסחר.",
+  "where": [
+    "app",
+    "statement"
+  ],
+  "wrapper_ids": [],
+  "variants": [
+    "יום אקס",
+    "אקס דיבידנד"
+  ],
+  "also_called": [
+    "יום אקס",
+    "אקס דיבידנד"
+  ],
+  "rule_ids": [
+    "SHR-07"
+  ],
+  "source": {
+    "url": "https://content.tase.co.il/media/dqlprjxj/274699.pdf#page=2",
+    "title": "מדריך המסחר בבורסה: נספח שערי הבסיס (להנחיות), ס' 1א(1), עמ' 2",
+    "publisher": "Tel Aviv Stock Exchange",
+    "strength": "primary",
+    "checked": "2026-11-30"
+  }
+}
