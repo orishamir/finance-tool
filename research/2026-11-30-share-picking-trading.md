@@ -140,3 +140,81 @@ Replace the draft page's Bessembinder 2018 citation with the 2023 global paper. 
 - Whether the IMFI 2024 and FMPM 2024 systematic reviews report any pooled effect on returns: neither was read.
 
 Unreachable sources are logged in `research/library/tried.jsonl` (30.11.2026).
+
+## Follow-up: how many single shares lost money, and how many lost nearly everything (30.11.2026)
+
+The founder remembers "about 70% of stocks lose money and about 13% go to zero". He asked where that comes from, and for plainer numbers than "earned less than T-bills".
+
+### Where the memory most likely comes from
+
+No document I read says that 70% of shares lose money or that 13% go to zero. The closest is J.P. Morgan's "The Agony and the Ecstasy" (2014), where 70% is the size of the fall, not the share of stocks. That reading of the memory is an inference.
+
+- **The report:** a bank's client report by Michael Cembalest, Eye on the Market, 2 September 2014. It is a view, not research. [PDF](https://www.chase.com/content/dam/privatebanking/en/mobile/documents/eotm/eotm_2014_09_02_agonyescstasy.pdf), library 14c96dd4756329f3.
+- **Universe:** every stock in the Russell 3000 at any time from 1980 to 2014, "a database of 13,000 large cap, mid cap and small cap stocks" (p.6).
+- **What it says:**
+  - "roughly 40% of all stocks have suffered a permanent 70%+ decline from their peak value" (p.3).
+  - "for 40% of all stocks, their absolute returns were negative" (p.3).
+  - It defines the catastrophic loss as "a decline of 70% or more in the price of a stock from its peak, after which there was little recovery such that the eventual loss from the peak is 60% or more" (p.6).
+  - It measures price returns and says dividends do not change the results materially (p.8, note 1).
+  - In its sector table the lowest loss rate is Utilities, at 13% (p.6). That may be where the "13%" comes from, also an inference.
+- **The 2024 edition** ("Part IV", 3 October 2024; [PDF](https://jpmorgan.com/content/dam/jpmorgan/documents/wealth-management/the-agony-and-the-ecstasy-2024.pdf), library 58ce7ea8bb6d7c8c) keeps the definition: "a catastrophic decline is a stock that declines by 70% from its peak and does not recover" (p.2). It gives no share of all stocks.
+- **The 2021 edition** could not be fetched.
+- **"The Capitalism Distribution"** (Blackstar Funds / Longboard, Wilcox and Crittenden, about 2007; about 8,000 Russell 3000-eligible stocks, 1983–2006) is a fund firm's report, a view. Only third-party copies and summaries were found, not the firm's own document. Those summaries quote "39%" unprofitable and "18.5%" losing at least 75%. These are unverified, a lead only.
+
+### The strongest readable source for "lost money over its listed life"
+
+Bessembinder's own spreadsheet re-runs the tables of the FAJ 2023 paper to December 2022: [xlsx](https://wpcarey.asu.edu/sites/default/files/2023-04/Updated.Global.Outcomes.1990-2022_Apr2023.xlsx), on the author's school page, April 2023, library 92ef5dbe014a72ea. It is the author's own figures, not a copy.
+
+- **Level:** a long record across markets.
+- **Where:** sheet "Table3_BHR", "Panel D: Lifetime Horizon", column "% > 0", the share of stocks whose buy-and-hold return over their whole listed life (within 1990–2022) was above zero.
+
+| Sample | Stocks | % > 0 | so % not above zero | Median lifetime return |
+|---|---|---|---|---|
+| Global | 71,156 | 45.19% | 54.8% | −16.1% |
+| United States | 19,475 | 47.88% | 52.1% | −9.2% |
+| Israel | 774 (from Nov 1994) | 50.78% | 49.2% | +1.9% |
+
+- "Not above zero" includes the rare stock that ended exactly where it started.
+- **Caveats:**
+  - Each stock is measured over its own life within the window, so a share listed for two years counts like one listed for thirty.
+  - Returns are in US dollars, which matters for Israeli and other non-US shares.
+  - The method and survivorship handling are in the paper, of which I read only the abstract.
+
+### The strongest readable source for "lost (nearly) everything"
+
+**No author statement was found.** Bessembinder 2018 (JFE), his 2024 compound-returns study and his 2026 century study (SSRN 6438198) all sit behind sites that refuse scripts.
+
+**Bessembinder's per-stock data** can be counted instead.
+- **The data:** the compound buy-and-hold return of every US common stock, CRSP, January 1926 to December 2025: 29,756 stocks, sheet "BuyHoldRets.2025". [xlsx](https://wpcarey.asu.edu/sites/g/files/litvpz246/files/2026-03/WCandRets.100years_0.xlsx), library cf0ef8304d84e8fd; its methods are in Bessembinder (2026).
+- **The method:** I counted the rows whose "Cumulative Compound Buy-and-Hold Return" is below each threshold, divided by all rows. These are my counts over the author's data, not the author's statements. To show one on the site, `docs/method.md` first needs the count defined.
+
+| Lifetime return | Stocks | Share |
+|---|---|---|
+| below 0 (lost money) | 15,378 | 51.7% |
+| −50% or worse | 11,919 | 40.1% |
+| −75% or worse | 9,481 | 31.9% |
+| −90% or worse | 6,518 | 21.9% |
+| −95% or worse | 4,579 | 15.4% |
+| −99% or worse | 1,661 | 5.6% |
+
+- **The most common outcome:** in 10-point bins from −100% to +100%, the largest bin is −100% to −90%, with 6,518 stocks. The next is −90% to −80%, with 2,219.
+- **Cross-check:** the author's earlier file of US compound returns from CRSP daily data, December 1925 to December 2023 ([xlsx](https://wpcarey.asu.edu/sites/default/files/2024-07/CRSPCompoundRets.CommonStocks.xlsx), library 66ea1ebe5386bbab, "Includes delisting returns where applicable"), counts the same way:
+  - 29,083 stocks.
+  - 51.7% below 0.
+  - 23.4% at −90% or worse.
+  - 7.8% at −99% or worse.
+- **Caveats:**
+  - These are US shares only, over each share's own listed life; the median life is 6.8 years.
+  - A merger ends a stock's life at its deal price, so "lost 90%" is a loss to whoever held it from listing to the end, not necessarily a bankruptcy.
+  - The data come from CRSP through the author. I did not check them against CRSP.
+
+### For the card
+
+- **Lost money:** "Of more than 71,000 shares listed around the world between 1990 and 2022, more than half (55%) were worth no more at the end of their time on the market than what was paid for them at the start; the typical share lost 16%."
+  - Source: Bessembinder, Chen, Choi, Wei, the FAJ 2023 tables updated by the author to 2022 (his spreadsheet, Table 3, Panel D).
+  - Level: a long record across markets.
+- **Lost nearly everything, if wanted:** "In the US from 1926 to 2025, about 1 in 5 shares (22%) lost 90% or more over its time on the market — the most common single outcome."
+  - Source: our count over Bessembinder's per-stock data.
+  - Level: a long record (one market, 100 years).
+  - Use it only once `docs/method.md` defines the count.
+- **Do not use "70% lose money" or "13% go to zero".** No source read supports them. The strongest record says about half lose money: 52% in the US, 55% worldwide.
