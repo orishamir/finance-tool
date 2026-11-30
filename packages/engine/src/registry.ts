@@ -150,6 +150,7 @@ export const pending: Record<string, string> = {
   "F-129": "computed where it is read: the indices page's receipt multiplies F-91's figures by the run's I_T (site/app/components/invest/receipt.tsx, site/app/lib/receipt.ts)",
   "F-130": "computed where it is read: the receipt's end in the shekels of the horizon less its end in today's money (site/app/components/invest/receipt.tsx, site/app/lib/receipt.ts)",
   "F-131": "computed on the site over F-65's figures, in the index page's worker: site/app/lib/account-map.ts, each point priced as the lists price it (site/app/lib/invest-work.ts `leftWith`)",
+  "F-136": "worked once by hand over the author's spreadsheets (library 92ef5dbe014a72ea, cf0ef8304d84e8fd); its figures are stored in data/rules/mkt-09.json and no page computes them",
   "F-06": "computed where it is read: a run's real value is V_T / I_T (RunResult.real), and site/app/lib/engine.ts divides each month of a run by its index",
   "F-28": "computed by the ledgers, which charge no National Insurance or health on what it covers and cite its rules (TXK-27 in provident.ts)",
   "F-54": "not built: no page uses this formula; its code is removed",

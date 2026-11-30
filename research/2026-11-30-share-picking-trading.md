@@ -177,7 +177,7 @@ Bessembinder's own spreadsheet re-runs the tables of the FAJ 2023 paper to Decem
 - "Not above zero" includes the rare stock that ended exactly where it started.
 - **Caveats:**
   - Each stock is measured over its own life within the window, so a share listed for two years counts like one listed for thirty.
-  - Returns are in US dollars, which matters for Israeli and other non-US shares.
+  - The currency of the returns is not stated in the file (corrected 30.11.2026: an earlier line said US dollars, which no document read says; ETF open question 56). It matters for Israeli and other non-US shares.
   - The method and survivorship handling are in the paper, of which I read only the abstract.
 
 ### The strongest readable source for "lost (nearly) everything"
@@ -185,27 +185,28 @@ Bessembinder's own spreadsheet re-runs the tables of the FAJ 2023 paper to Decem
 **No author statement was found.** Bessembinder 2018 (JFE), his 2024 compound-returns study and his 2026 century study (SSRN 6438198) all sit behind sites that refuse scripts.
 
 **Bessembinder's per-stock data** can be counted instead.
-- **The data:** the compound buy-and-hold return of every US common stock, CRSP, January 1926 to December 2025: 29,756 stocks, sheet "BuyHoldRets.2025". [xlsx](https://wpcarey.asu.edu/sites/g/files/litvpz246/files/2026-03/WCandRets.100years_0.xlsx), library cf0ef8304d84e8fd; its methods are in Bessembinder (2026).
+- **The data:** the compound buy-and-hold return of every US common stock, CRSP, January 1926 to December 2025: 29,754 stocks (rows 2 to 29,755; corrected 30.11.2026 from 29,756, which counted the author's "Mean" and "Median" rows below them), sheet "BuyHoldRets.2025". [xlsx](https://wpcarey.asu.edu/sites/g/files/litvpz246/files/2026-03/WCandRets.100years_0.xlsx), library cf0ef8304d84e8fd; its methods are in Bessembinder (2026).
 - **The method:** I counted the rows whose "Cumulative Compound Buy-and-Hold Return" is below each threshold, divided by all rows. These are my counts over the author's data, not the author's statements. To show one on the site, `docs/method.md` first needs the count defined.
 
 | Lifetime return | Stocks | Share |
 |---|---|---|
-| below 0 (lost money) | 15,378 | 51.7% |
+| below 0 (lost money) | 15,377 | 51.7% |
 | −50% or worse | 11,919 | 40.1% |
 | −75% or worse | 9,481 | 31.9% |
 | −90% or worse | 6,518 | 21.9% |
 | −95% or worse | 4,579 | 15.4% |
 | −99% or worse | 1,661 | 5.6% |
 
+- **Corrected and defined (30.11.2026):** the shares above are over the 29,754 stock rows; the −90% count is now defined in `docs/method.md` F-136 (at or below −0.90, the threshold included: 6,518, 21.9%; strictly below: 6,485, 21.8%) and recorded as MKT-09.
 - **The most common outcome:** in 10-point bins from −100% to +100%, the largest bin is −100% to −90%, with 6,518 stocks. The next is −90% to −80%, with 2,219.
 - **Cross-check:** the author's earlier file of US compound returns from CRSP daily data, December 1925 to December 2023 ([xlsx](https://wpcarey.asu.edu/sites/default/files/2024-07/CRSPCompoundRets.CommonStocks.xlsx), library 66ea1ebe5386bbab, "Includes delisting returns where applicable"), counts the same way:
-  - 29,083 stocks.
+  - 29,078 stocks (corrected 30.11.2026 from 29,083, which counted five summary rows).
   - 51.7% below 0.
   - 23.4% at −90% or worse.
-  - 7.8% at −99% or worse.
+  - 7.8% at −99% or worse (7.85%).
 - **Caveats:**
   - These are US shares only, over each share's own listed life; the median life is 6.8 years.
-  - A merger ends a stock's life at its deal price, so "lost 90%" is a loss to whoever held it from listing to the end, not necessarily a bankruptcy.
+  - A merger ends a stock's life like a failure does (the file does not say why a life ended), so "lost 90%" is a loss to whoever held it from its first month in the data to its last, not necessarily a bankruptcy. Whether the last month includes the payment on delisting the 2025 file does not say (corrected 30.11.2026: an earlier line said "at its deal price", which no document read says).
   - The data come from CRSP through the author. I did not check them against CRSP.
 
 ### For the card
