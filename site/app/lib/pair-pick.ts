@@ -1,0 +1,112 @@
+// The pair the index page sets in the receipt, read off its view (routes/invest.tsx): the one the address names (`?house=`, `?fund=`),
+// else the cheapest way; and what a fund's row in the fund list says against it where the fund is of the other kind, its difference over
+// the dollar's range (F-94). Pure and free of the page's components, so the page's worker reads it as the page does (lib/invest-work.ts).
+import { assertNever } from "@finance-tool/schema";
+import { invest as c } from "../copy";
+import { allFunds, dollarBound, hasKinds, kindOf, pairValueFigure, type FundWay, type IndexRef, type InvestView, type WayPrice } from "./invest";
+import type { IndicesBundle, WorkbenchInputs } from "./providers";
+import { priced } from "./stretch";
+import { differenceOf, type SiteValue } from "./value";
+
+export interface Pick {
+  house: string;
+  fund: string;
+}
+
+/** The default pick: the cheapest complete way. */
+export const pickOfHeadline = (view: InvestView): Pick | null => (view.headline ? { house: view.headline.providerId, fund: view.headline.fund.rec.id } : null);
+
+/**
+ * What the address names of the pair: both halves (a pick on the page), the account alone (a house's page sends it), or the fund alone.
+ */
+export type PickAddress = { kind: "both"; house: string; fund: string } | { kind: "house"; house: string } | { kind: "fund"; fund: string };
+
+/** The address's pair from its `?house=` and `?fund=`; null where it names neither. */
+export function addressOf(house: string | null, fund: string | null): PickAddress | null {
+  if (house && fund) return { kind: "both", house, fund };
+  if (house) return { kind: "house", house };
+  if (fund) return { kind: "fund", fund };
+  return null;
+}
+
+/**
+ * Whether a pair is one the page may show: an account the view lists that prices the fund. A fund priced nowhere (a distributing fund whose
+ * yield is not known, or one whose tax index is an open rule) keeps its row with the reason, and is not a pair to show; nor is a pair the
+ * account no longer prices (a broker the person typed and changed, D44).
+ */
+const showable = (view: InvestView, p: Pick): boolean =>
+  allFunds(view).some((f) => f.rec.id === p.fund && Object.values(f.byHouse).some((x) => "valueN" in x) && "valueN" in (f.byHouse[p.house] ?? {})) && view.providers.some((x) => x.id === p.house);
+
+/**
+ * The pair the address names, read off a view: both halves as named; the account alone at its cheapest way on the index; the fund alone at
+ * the account where it leaves the most. Null where that pair is not one to show (`showable`): the page then shows its own.
+ */
+export function pickAt(view: InvestView, a: PickAddress): Pick | null {
+  const shown = (p: Pick | null): Pick | null => (p && showable(view, p) ? p : null);
+  switch (a.kind) {
+    case "both":
+      return shown({ house: a.house, fund: a.fund });
+    case "house": {
+      const best = view.houses.find((h) => h.provider.id === a.house)?.best;
+      return shown(best ? { house: a.house, fund: best.fund.rec.id } : null);
+    }
+    case "fund": {
+      const best = allFunds(view).find((f) => f.rec.id === a.fund)?.best;
+      return shown(best ? { house: best.providerId, fund: a.fund } : null);
+    }
+    default:
+      return assertNever(a);
+  }
+}
+
+// ---------------------------------------------------------------- the two kinds in the fund list (F-94)
+
+/** Whether the list shows the two kinds apart: an index with a priced fund of each (`hasKinds`) and the dollar's range to set them against. */
+export const kindsShown = (view: InvestView, bundle: IndicesBundle): boolean => hasKinds(view) && !!bundle.dollarRange;
+
+/** A fund's kind's place in the list: where it shows the two kinds, the unhedged first. */
+export const kindRank = (kinds: boolean) => (f: FundWay): number => (kinds && kindOf(f.rec) === "hedged" ? 1 : 0);
+
+/** The funds an account prices, in the list's order: where it shows the two kinds, the unhedged first; in each, by what they leave there. */
+export function pricedOrderAt(funds: readonly FundWay[], house: string, kinds: boolean): FundWay[] {
+  const rank = kindRank(kinds);
+  return funds.filter((f) => priced(f.byHouse[house])).sort((a, b) => rank(a) - rank(b) || (b.byHouse[house] as WayPrice).valueN - (a.byHouse[house] as WayPrice).valueN);
+}
+
+/**
+ * Whether a fund's row shows its difference over the dollar's range (F-94, `crossOf`) against the pair whose fund is `pickFund` at `house`:
+ * where the list shows the two kinds, a fund of the other kind the account prices. A fund in a foreign currency other than its index's
+ * (`currencyMismatch`) would move with that currency, not the dollar: it is left out, and a pair whose fund is one gives no range.
+ */
+export const crossesWith = (kinds: boolean, pickFund: FundWay, house: string) => (f: FundWay): boolean =>
+  kinds && !pickFund.currencyMismatch && kindOf(f.rec) !== kindOf(pickFund.rec) && !f.currencyMismatch && priced(f.byHouse[house]);
+
+/** The pair in the receipt's name in a difference's inputs: the receipt's words for it (`invest.shownPair`) and its fund. */
+export const pickKeyOf = (chosen: boolean, fundName: string) => c.pair.input(`${c.shownPair(chosen).name}, ${fundName}`, c.pair.colLeft);
+
+/** A fund of the other kind against the pair in the receipt, over the dollar's range (F-94): each end's difference, and the two figures its sheet opens. */
+export interface Cross {
+  atLo: number;
+  atHi: number;
+  lo: SiteValue;
+  hi: SiteValue;
+}
+
+/**
+ * A fund of the other kind against the pair in the receipt: its difference runs over the dollar's range (F-94), from the dollar's fall to its
+ * rise; each difference is the fund's pair less the receipt's at the same end of P-02's range. Null where the page runs no dollar range or
+ * the receipt's pair has no value at its ends.
+ */
+export function crossOf(a: { bundle: IndicesBundle; index: IndexRef; plan: WorkbenchInputs; pick: Pick; pickName: string; pickKey: string; today: string; about: string }): ((f: { id: string; name: string }) => Cross | null) | null {
+  const range = a.bundle.dollarRange;
+  if (!range) return null;
+  const bound = { lo: dollarBound(a.bundle, "lo"), hi: dollarBound(a.bundle, "hi") };
+  const at = (f: { id: string; name: string }, end: "lo" | "hi") => pairValueFigure({ bundle: a.bundle, index: a.index, plan: a.plan, fundId: f.id, providerId: a.pick.house, fxChange: range[end], about: f.name, dollarChange: bound[end] });
+  const pLo = at({ id: a.pick.fund, name: a.pickName }, "lo"), pHi = at({ id: a.pick.fund, name: a.pickName }, "hi");
+  if (!pLo || !pHi) return null;
+  const gap = (v: SiteValue, name: string, p: SiteValue) => differenceOf([c.pair.input(name, c.pair.colLeft), v], [a.pickKey, p], "F-94", { today: a.today, about: a.about, round: Math.round });
+  return (f) => {
+    const lo = at(f, "lo"), hi = at(f, "hi");
+    return lo && hi ? { atLo: (lo.value as number) - (pLo.value as number), atHi: (hi.value as number) - (pHi.value as number), lo: gap(lo, f.name, pLo), hi: gap(hi, f.name, pHi) } : null;
+  };
+}

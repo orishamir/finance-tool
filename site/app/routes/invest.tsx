@@ -12,7 +12,8 @@ import { PLAN_AMOUNT_TILE, PlanKnobs, type TaxUse } from "../components/invest/k
 import { TitleRow } from "../components/invest/title";
 import { PlanCard, planHeading } from "../components/invest/plan-card";
 import { PairReceipt, PairStub } from "../components/invest/receipt";
-import { pickOfHeadline, allFunds, type Moved, type Pick } from "../components/invest/pair";
+import { type Moved } from "../components/invest/pair";
+import { addressOf, pickAt, pickOfHeadline, type Pick } from "../lib/pair-pick";
 import { PairLists } from "../components/invest/lists";
 import { listName } from "../components/invest/fund-row";
 import { NoFundCall, NoFundLists } from "../components/invest/no-fund";
@@ -39,7 +40,7 @@ import { useSettled } from "../lib/settled";
 import { useInputs, type InputsState } from "../lib/inputs";
 import { fundsAsRead, withCustomEntries } from "../lib/custom-entries";
 import { useInvestView } from "../lib/invest-run";
-import { hasKinds, indexById, knownIndices, refOfCustom, type CustomIndex, type IndexRef } from "../lib/invest";
+import { hasKinds, indexById, knownIndices, refOfCustom, type CustomIndex, type IndexRef, allFunds } from "../lib/invest";
 import { exposureIdOfSlug, INDICES_PATH } from "../lib/site-paths";
 import { loadIndicesBundle, type IndicesBundle, type WorkbenchInputs } from "../lib/providers";
 import { isoToday, useInvestState } from "../lib/state";
@@ -264,25 +265,14 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   const ticketRef = useRef<HTMLElement>(null);
   const pairArea = useRef<HTMLDivElement>(null);
 
-  // the account and the fund the two lists are priced on: the person's picks on this index, else the cheapest way
-  // a fund priced nowhere (a distributing fund whose yield is not known, or one whose tax index is an open rule) keeps its row with the reason, and is not a pair to show; nor is
-  // a pair the account no longer prices (a broker the person typed and changed, D44)
-  const validPick = (p: Pick) => !!view && allFunds(view).some((f) => f.rec.id === p.fund && Object.values(f.byHouse).some((x) => "valueN" in x) && "valueN" in (f.byHouse[p.house] ?? {})) && view.providers.some((x) => x.id === p.house);
-  // the pick lives in the address (`?house=` and `?fund=`), so a link opens the same pair: a house's page sends `house`
-  // alone, which opens on its cheapest way on the index; a fund alone opens at the house where it leaves the most. Every house is priced
-  // at its general price (D43): the address carries no customer group
+  // the account and the fund the two lists are priced on: the person's picks on this index, else the cheapest way. The pick lives in the
+  // address (`?house=` and `?fund=`), so a link opens the same pair: a house's page sends `house` alone, which opens on its cheapest way on
+  // the index; a fund alone opens at the house where it leaves the most (`pickAt`). Every house is priced at its general price (D43): the
+  // address carries no customer group
   const houseParam = new URLSearchParams(search).get("house");
   const fundParam = new URLSearchParams(search).get("fund");
-  const addressPick = ((): Pick | null => {
-    if (!view || (!houseParam && !fundParam)) return null;
-    if (houseParam && fundParam) return validPick({ house: houseParam, fund: fundParam }) ? { house: houseParam, fund: fundParam } : null;
-    if (houseParam) {
-      const best = view.houses.find((h) => h.provider.id === houseParam)?.best;
-      return best && validPick({ house: houseParam, fund: best.fund.rec.id }) ? { house: houseParam, fund: best.fund.rec.id } : null;
-    }
-    const best = allFunds(view).find((f) => f.rec.id === fundParam)?.best;
-    return best && validPick({ house: best.providerId, fund: fundParam! }) ? { house: best.providerId, fund: fundParam! } : null;
-  })();
+  const address = addressOf(houseParam, fundParam);
+  const addressPick = view && address ? pickAt(view, address) : null;
   // a plan that puts in nothing has no pair to show: the page says so in place of the pair and the lists
   const nothing = livePlan.amountNow <= 0 && livePlan.monthly <= 0;
   const pick: Pick | null = nothing ? null : (addressPick ?? (view ? pickOfHeadline(view) : null));

@@ -12,16 +12,16 @@ import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, 
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
 import type { RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
-import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, typedGapList, viewWithFund, type CustomIndex, type FundWay, type IndexRef, type InvestView } from "../../lib/invest";
+import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, typedGapList, viewWithFund, type CustomIndex, type FundWay, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
 import { isoToday } from "../../lib/state";
-import { priced as isPriced } from "../../lib/stretch";
+import { priced } from "../../lib/stretch";
 import { useFundWayRun, type Asked } from "../../lib/invest-run";
 import { Ruled } from "../provenance";
 import { Sheet } from "../Sheet";
 import { Actions, useDraft, isInvalid, EditorsContext, useEditors, type Editing, type Editors, type PagePair, type PanelWorld } from "./editors";
 import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
-import { chosenWord, crossCell, crossesWith, crossOf, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, kindsShown, listName, noPriceCell, NoPriceWord, pickKeyOf, pricedOrderAt } from "./fund-row";
-import { allFunds, pickOfHeadline, type Pick } from "./pair";
+import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
+import { crossesWith, crossOf, kindsShown, pickKeyOf, pickOfHeadline, pricedOrderAt, type Pick } from "../../lib/pair-pick";
 import { providerName } from "./sections";
 import { aboveZeroCheck, Button, ChoiceChips, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
 
@@ -353,7 +353,7 @@ type PreviewRow =
 function pairAfter(pair: Exclude<PagePair, { kind: "nothing" }>, view: InvestView, way: FundWay, editing: string | null): { pick: Pick; chosen: boolean } | null {
   if (pair.kind === "chosen") {
     const pick = pair.pick.fund === editing ? { house: pair.pick.house, fund: way.rec.id } : pair.pick;
-    if (pick.fund !== way.rec.id || isPriced(way.byHouse[pick.house])) return { pick, chosen: true };
+    if (pick.fund !== way.rec.id || priced(way.byHouse[pick.house])) return { pick, chosen: true };
   }
   const head = pickOfHeadline(view);
   return head && { pick: head, chosen: false };
@@ -366,12 +366,12 @@ const placed = (d: FundDraft, index: IndexRef): boolean => !!d.buyAt && !(asksHe
 type PricedDraft = { way: FundWay | null; asked: Asked<"way"> };
 
 /**
- * The row the fund list will draw for the fund the draft would save. The fund, priced at every account as the page prices it (`priced`, from
+ * The row the fund list will draw for the fund the draft would save. The fund, priced at every account as the page prices it (`pricedDraft`, from
  * the worker), is put in the page's view (`viewWithFund`) in place of the fund edited, so the pair after saving (`pairAfter`), the words
  * beside its name and its figure are read from that view as the list reads them, against what the receipt will show then, on the list's day.
  * An answer worked out on other data or another plan than the page's waits for the next.
  */
-function previewOf(d: FundDraft, index: IndexRef, world: PanelWorld | null, editing: string | null, priced: PricedDraft | null): PreviewRow {
+function previewOf(d: FundDraft, index: IndexRef, world: PanelWorld | null, editing: string | null, pricedDraft: PricedDraft | null): PreviewRow {
   const typed = d.name.trim();
   const none = (why: string | null): PreviewRow => ({ kind: "none", name: typed || c.fields.fundName, why });
   // the page shows no view yet, or still another index's: the row waits for it
@@ -379,8 +379,8 @@ function previewOf(d: FundDraft, index: IndexRef, world: PanelWorld | null, edit
   // a plan that puts in nothing has no lists: the page's words for it
   if (world.pair.kind === "nothing") return none(root.empty.title);
   if (!placed(d, index)) return none(null);
-  const on = priced?.asked;
-  const way = on && on.bundle === world.bundle && on.ask.plan === world.plan && on.ask.index.id === world.index.id ? priced.way : null;
+  const on = pricedDraft?.asked;
+  const way = on && on.bundle === world.bundle && on.ask.plan === world.plan && on.ask.index.id === world.index.id ? pricedDraft.way : null;
   if (!on || !way) return none(null);
   const bundle = withCustomEntries(world.bundle, [on.ask.fund], world.customs);
   const view = viewWithFund({ bundle, index: world.index, plan: world.plan }, world.view, way, editing);
@@ -393,10 +393,10 @@ function previewOf(d: FundDraft, index: IndexRef, world: PanelWorld | null, edit
   const sub = fundSubOf(view, bundle, funds, pick, chosen)(way);
   if (pick.fund === way.rec.id) return { kind: "chosen", name, sub, chosen };
   const at = way.byHouse[pick.house];
-  if (!isPriced(at)) return { kind: "no-price", name, sub, why: <NoPriceWord f={way} bundle={bundle} house={pick.house} short={providerName(view, pick.house)?.short ?? pick.house} /> };
+  if (!priced(at)) return { kind: "no-price", name, sub, why: <NoPriceWord f={way} bundle={bundle} house={pick.house} short={providerName(view, pick.house)?.short ?? pick.house} /> };
   const pickFund = funds.find((x) => x.rec.id === pick.fund);
   const pickAt = pickFund?.byHouse[pick.house];
-  if (!pickFund || !isPriced(pickAt)) throw new Error(`the pair ${pick.fund} at ${pick.house} has no price in the view it was read from`);
+  if (!pickFund || !priced(pickAt)) throw new Error(`the pair ${pick.fund} at ${pick.house} has no price in the view it was read from`);
   const about = root.shownPair(chosen).diffAbout;
   const key = pickKeyOf(chosen, pickFund.name);
   // a fund of the other kind: its difference over the dollar's range (F-94), the range's "?" on the first such row only, as the list puts it

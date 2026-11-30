@@ -2,9 +2,9 @@
 // and on the collected data.
 import { describe, expect, it } from "vitest";
 import type { FundWay } from "./invest";
-import { buildInvest, indexById } from "./invest";
+import { buildInvest, indexById, allFunds } from "./invest";
 import { cleanStep, placeOn, scaleOf, stretchOf, stretchesOf, ticksOf } from "./stretch";
-import { allFunds } from "../components/invest/pair";
+
 import { bundle, plan } from "../components/invest/render-fixtures";
 
 /** A fund priced at the houses given, by their values; a house given null holds a row with no price. */

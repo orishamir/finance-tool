@@ -9,7 +9,7 @@ import { memo, useMemo, useState } from "react";
 import { invest as c } from "../../copy";
 import type { AccountMap, MapField, MapWindow, WindowMap } from "../../lib/account-map";
 import { fmt } from "../../lib/format";
-import { fundWayAt, providersOfInvest, tieShareOf, type InvestView, type WayPrice } from "../../lib/invest";
+import { fundWayAt, providersOfInvest, tieShareOf, type InvestView, type WayPrice, allFunds } from "../../lib/invest";
 import { rankByValue } from "../../lib/rank";
 import { useAccountMapRun, useMapWindowRun, type Asked } from "../../lib/invest-run";
 import type { MapAnswer } from "../../lib/invest-work";
@@ -20,7 +20,7 @@ import { isTie } from "@finance-tool/engine";
 import { Num } from "../provenance";
 import { HelpMark, MixedName, PanelHead, RegionMap, regionSwatch, regionTones, regionWash, sameView, Swatch, type PlaneView, type RegionArea, type RegionGrid, type RegionPoint, type RegionReading, type RegionTone, type TabCard } from "../kit";
 import { providerName } from "./sections";
-import { allFunds, type Pick } from "./pair";
+import type { Pick } from "../../lib/pair-pick";
 
 const m = c.before.map;
 

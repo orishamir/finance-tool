@@ -38,7 +38,7 @@ describe("the index page says each catch once in a view", () => {
     const { PairReceipt } = await import("./receipt");
     const { PairLists } = await import("./lists");
     const { NoFundLists } = await import("./no-fund");
-    const { pickOfHeadline } = await import("./pair");
+    const { pickOfHeadline } = await import("../../lib/pair-pick");
     const { buildInvest, indexById, knownIndices, refOfCustom } = await import("../../lib/invest");
     const draw = (el: ReactElement) => {
       marks.length = 0;

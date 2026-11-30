@@ -5,14 +5,14 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { draftPriceUnit, fundDraftOf, fundFromDraft, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
-import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, typedGapList, type CustomIndex, type IndexRef } from "../../lib/invest";
+import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, typedGapList, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { fundLabels } from "../../lib/labels";
 import { invest as copy } from "../../copy";
 import { FundPreview, panelStateOf, withRuledNotes } from "./custom-entries";
 import type { PagePair, PanelWorld } from "./editors";
 import { NoFundLists } from "./no-fund";
-import { allFunds, pickOfHeadline, type Pick } from "./pair";
+import { pickOfHeadline, type Pick } from "../../lib/pair-pick";
 import { NeedList } from "../kit";
 import { bundle, html, lists, plan, shown, t } from "./render-fixtures";
 

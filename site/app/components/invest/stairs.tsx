@@ -6,14 +6,14 @@ import { memo, useMemo, useState, type ReactNode } from "react";
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
 import { fundLabels } from "../../lib/labels";
-import { gapListFor, pairCosts, rulesRate, type FundWay, type InvestView, type ProviderInfo, type WayPrice } from "../../lib/invest";
+import { gapListFor, pairCosts, rulesRate, type FundWay, type InvestView, type ProviderInfo, type WayPrice, allFunds } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import { LANES, byGain, chainOf, gridOf, middleStart, rowsAt, unitOf, yScale, type Lane, type Pos, type Row, type Stair, type Taken } from "../../lib/stairs";
 import { computed, differenceOf, restated, type SiteValue } from "../../lib/value";
 import { receiptAmounts, type ReceiptAmounts } from "../../lib/receipt";
 import { Num, type SheetPart } from "../provenance";
 import { Button, MixedName, LongestCase, PanelHead, useHeldHeight, DiffFigure, DiffHead, DiffRow, GreyLine, LabelRow, STAIRS_SLOTS, STAIR_SWATCH, StairsChart, stairsSlots, StairsSteps, StairsTable, cx, type StairColumn, type StairHue, type StairStep } from "../kit";
-import { allFunds, LONGEST_AMOUNT, LONGEST_LEFT, NoFundWords, whole, whyNoFundAt } from "./pair";
+import { LONGEST_AMOUNT, LONGEST_LEFT, NoFundWords, whole, whyNoFundAt } from "./pair";
 import { ProviderLink, providerName } from "./sections";
 
 const NONE: Taken[] = [];

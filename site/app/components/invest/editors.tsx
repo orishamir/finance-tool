@@ -6,7 +6,7 @@ import { Button } from "../kit";
 import type { BuyAt, CountryAnswer, CustomFund } from "../../lib/custom-entries";
 import type { CustomIndex, IndexRef, InvestView } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
-import type { Pick } from "./pair";
+import type { Pick } from "../../lib/pair-pick";
 
 /**
  * The fund being edited, or a new one (`id` null) opening with the first question's answers in `start` ("save and add another"); `on`: a
