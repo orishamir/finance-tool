@@ -5,7 +5,7 @@
 // "לא נכלל ככלל", its cards shown in full: the rule card (inline), which names the document and the date it was read.
 // Built from the kit's Section, FoldGroup (`variant="section"`, controlled) and Card, the company pages' `Entries` and the provenance
 // layer's RuleCard.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { scopeWords } from "../../copy";
 import { companyTermsAnchor, noCompanyAnchor, noPageAnchor } from "../../lib/scope";
 import { ProvenanceProvider, useProvenanceData } from "../provenance";
@@ -43,9 +43,10 @@ function Cards({ ids }: { ids: readonly string[] }) {
 /** A company's entries as its page would show them: the cards they open read as on that page (`pageView`), the company's part only. */
 function CompanyEntries({ ids, company, idOf }: { ids: readonly string[]; company: string; idOf: (id: string) => string }) {
   const page = useProvenanceData();
-  if (!page) return null;
+  const data = useMemo(() => (page ? { ...page, company, pageCompanies: [company] } : null), [page, company]);
+  if (!data) return null;
   return (
-    <ProvenanceProvider data={{ ...page, company, pageCompanies: [company] }}>
+    <ProvenanceProvider data={data}>
       <Entries ids={ids} idOf={idOf} />
     </ProvenanceProvider>
   );

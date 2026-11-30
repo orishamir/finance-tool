@@ -10,6 +10,7 @@ import { NoPageCompanyTerms } from "./company-terms";
 
 let html = "";
 let companies: { id: string; name: string; ids: string[] }[] = [];
+let render: (list: { id: string; name: string; ids: string[] }[]) => string = () => "";
 
 beforeAll(async () => {
   const { loadRules } = await import("../../lib/data.server");
@@ -18,7 +19,8 @@ beforeAll(async () => {
   companies = noPageCompanyTerms(all).companies;
   const rules = Object.fromEntries(companies.flatMap((c) => c.ids).flatMap((id) => (all[id] ? [[id, all[id]]] : [])));
   const data = { rules, terms: {}, dimensions: {}, today: "2026-11-30", ownDocs: ownDocuments(all), companies: companyLinks() } as ProvenanceData;
-  html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(NoPageCompanyTerms, { companies, none: [] })))).replace(/<!-- -->/g, "");
+  render = (list) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(NoPageCompanyTerms, { companies: list, none: [] })))).replace(/<!-- -->/g, "");
+  html = render(companies);
 });
 
 /** The page's words, tags gone. */
@@ -42,5 +44,16 @@ describe("the entries of a company with no page here", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of new Set(companies.flatMap((c) => c.ids))) expect(ids, id).toContain(id);
     for (const c of companies) expect(html, c.id).toContain(`id="terms-${c.id}"`);
+  });
+  it("give an entry two companies list an id under each, its own under the first", () => {
+    const id = companies[0]!.ids[0]!;
+    const shared = render([
+      { id: "first", name: "א", ids: [id] },
+      { id: "second", name: "ב", ids: [id] },
+    ]);
+    const ids = [...shared.matchAll(/<li\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+    expect(ids[0]).toBe(id);
   });
 });
