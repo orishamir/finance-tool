@@ -292,3 +292,61 @@ The founder asked for something more comprehensive than Taiwan's "fewer than 1 i
 - **If the card may add derivatives, say so on the card:** "In India's futures and options, 91% of 12.3 million individual traders lost money over 2024–2026, and the longer people kept trading, the more of them lost."
   - **Source:** SEBI, August 2026. **Level:** a regulator's count over brokers holding 90% of individual traders.
   - **Label it on the card:** these are derivatives, not shares.
+
+## Follow-up: picking against a random or passive benchmark (30.11.2026)
+
+The founder asked: "what about a study comparing day trading to random stock picking? or stock picking in general".
+
+**No study compares day traders with random picks.** None was found; the day-trading studies above measure traders against the market or against zero. Below is the strongest readable evidence for three related questions, by level.
+
+### 1. Private investors' own picks against what they sold and against the market
+
+- **Odean, "Do Investors Trade Too Much?", American Economic Review 89(5) (1999) 1279–1298.**
+  - **Level:** a single study. **Who:** 10,000 accounts at one US discount broker, January 1987 to December 1993 (p.2).
+  - **Copy:** author copy, [PDF](https://faculty.haas.berkeley.edu/odean/Papers%20current%20versions/DoInvestors.pdf), library 5b1f69dfa2e91640.
+  - **Finding:** "for the entire sample over a one-year horizon the average return to a purchased security is 3.3 percent lower than the average return to a security sold" (p.6, printed 1284, Table 1).
+  - **What this means:** before any costs, swapping a share they held for a new pick left investors worse off than doing nothing.
+  - **The random element is only the statistical test:** significance comes from bootstrapping randomly drawn shares of the same size and book-to-market as each trade (p.5–6). It is not a random-picking benchmark.
+- **Barber and Odean 2000** (39e47b24fb88e76e) and **Barber, Lee, Liu, Odean 2009** (ad59c139c90e757b) are above.
+  - The US fifth that traded most earned 11.4% a year after costs, against 17.9% for the market.
+  - Taiwan's individuals as a whole trailed by 3.8 percentage points a year, losses equal to 2.2% of Taiwan's GDP.
+  - Of these, the Taiwan study is the whole-market record.
+
+### 2. Professional stock pickers against their index
+
+- **Barras, Scaillet, Wermers, "False Discoveries in Mutual Fund Performance", Journal of Finance 65(1) (2010) 179–216.**
+  - **Level:** a single study over a whole fund universe. **Who:** 2,076 actively managed US equity funds, 1975–2006.
+  - **Copy:** the published article on Wermers' university page, [PDF](https://terpconnect.umd.edu/~wermers/FDR_published.pdf), library 17a1354458bbfbe7.
+  - **Finding:** "75.4% are zero-alpha funds … 24.0% of the funds are unskilled (true α < 0), while only 0.6% are skilled (true α > 0)—the latter being statistically indistinguishable from zero" (p.3). This is after costs.
+  - **Over time:** the skilled share fell "from 14.4% in early 1990 to 0.6% in late 2006" (p.3).
+- **Fama and French, "Luck versus Skill in the Cross-Section of Mutual Fund Returns", Journal of Finance 65(5) (2010) 1915–1947.**
+  - **Level:** a single study. **Who:** US active equity funds, 1984–2006, 3,156 funds in the full sample.
+  - **Copy:** read in a copy on a Tuck course site, not the authors' copy; the publisher refused scripts. Library f2a641ec9464d3c2. Cite the publisher's DOI 10.1111/j.1540-6261.2010.01598.x.
+  - **Abstract (p.1):** "the high costs of active management show up intact as lower returns to investors. Bootstrap simulations suggest that few funds produce benchmark-adjusted expected returns sufficient to cover their costs."
+- **SPIVA (S&P Dow Jones Indices):** not read. spglobal.com and S&P's blog refuse scripts and the fetch tool ("Security Controls Triggered", 403).
+  - It is an index provider's long record across many markets. That firm earns from indexing, so it is a view to name as theirs. Read it in the founder's Chrome if wanted.
+  - Search snippets say 79% of US large-cap funds trailed the S&P 500 in 2025 (lead only).
+  - No Israel scorecard was found.
+
+### 3. Random portfolios ("monkeys"): what they show and why they are easy to misread
+
+- **Clare, Motson, Thomas, "An Evaluation of Alternative Equity Indices, Part 1", Cass Business School, March 2013.**
+  - **Level:** a single study, a working paper, not peer-reviewed.
+  - **Copy:** [PDF](https://openaccess.city.ac.uk/id/eprint/16844/1/Heuristic%20and%20Optimised%20Weighting%20Schemes.pdf), library d43ef616b067472d.
+  - **The data:** "the 1,000 largest US stocks every year from 1968 to the end of 2011".
+  - **What the "monkeys" were:** each "monkey" is a portfolio built by 1,000 random draws of 0.1% each across all 1,000 stocks, redrawn every year, ten million times (p.24). So each monkey holds hundreds of stocks with roughly equal weights, before trading costs.
+  - **Finding:** "nearly every monkey beats the performance of the Market-cap index" (p.24).
+  - **The authors' own reading:** "it is not so much that the alternative index techniques are good … it is more the fact that the Market-cap approach has represented a very bad investment strategy (particularly since the late 1990s …)" (p.25).
+  - **Why it is easy to misread:** it does not show that picking a few shares at random beats the market. It shows that a near-equal-weighted spread over hundreds of shares, with more in small and cheaper shares, beat cap-weighting in the US over 1968–2011, before costs. It says nothing about a private investor's handful of picks.
+- **Arnott, Hsu, Kalesnik, Tindall (2013, "The Surprising Alpha from Malkiel's Monkey and Upside-Down Strategies"):** not read; Research Affiliates refused scripts.
+  - The venue was given as the Journal of Portfolio Management by one search result; the founder's lead said Financial Analysts Journal. Unverified.
+  - The leads say its random portfolios beat the cap-weighted index for the same reason, but this is unverified.
+
+### For the card(s)
+
+- **Picking your own shares (the share card):** "In a study of 10,000 US brokerage accounts (1987–1993), the shares investors bought did 3.3 percentage points worse over the next year than the shares they sold to buy them — before any costs."
+  - Source: Odean, American Economic Review 1999. Level: a single study, one broker. Name the level on the card.
+- **Professionals (a funds card, or the share card's "even professionals" line):** "Of 2,076 US actively managed share funds (1975–2006), only 0.6% showed real skill after costs; most did no better than chance, and about a quarter did worse."
+  - Source: Barras, Scaillet, Wermers, Journal of Finance 2010. Level: a single study over the whole US fund universe.
+  - "Did no better than chance" means 75.4% zero alpha after costs.
+- **Do not put the "monkeys" on the card** as "random picks beat the market". If used at all, it needs the explanation above.

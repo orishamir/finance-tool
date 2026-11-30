@@ -1,23 +1,29 @@
 // The person's own fund on the index page (D44): the quiet button under the lists, the panel it opens, and what a fund's row says. Typing
 // stays in the panel: nothing on the page changes until the person saves (guidelines/design.md, "little movement"). The panel asks where
 // the fund is bought and where it is registered, the fund and its fees, and what it does; on an index the person added, a line at its top
-// says what the index holds and lacks and opens the index's form over the panel. Beside the questions, the fund's row as it will stand and
-// what the calculation still needs.
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+// says what the index holds and lacks and opens the index's form over the panel. Beside the questions, the fund's row as the fund list will
+// draw it once saved (fund-row.tsx), and what the calculation still needs, with what the site reads of the fund that the panel doesn't
+// already say as labels under it, since the row carries none.
+import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, NAME_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
-import { DIVIDEND_TAX_COUNTS, dividendTaxLabel, fundLabels, optionLabels, type DividendTaxLabelId, type Label } from "../../lib/labels";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, NAME_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
+import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
 import type { RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
-import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, typedGapList, type CustomIndex, type IndexRef } from "../../lib/invest";
+import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, typedGapList, viewWithFund, type CustomIndex, type FundWay, type IndexRef, type InvestView } from "../../lib/invest";
 import { isoToday } from "../../lib/state";
+import { priced as isPriced } from "../../lib/stretch";
+import { useFundWayRun, type Asked } from "../../lib/invest-run";
 import { Ruled } from "../provenance";
 import { Sheet } from "../Sheet";
-import { Actions, useDraft, isInvalid, EditorsContext, useEditors, type Editing, type Editors, type PanelWorld } from "./editors";
+import { Actions, useDraft, isInvalid, EditorsContext, useEditors, type Editing, type Editors, type PagePair, type PanelWorld } from "./editors";
 import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
-import { aboveZeroCheck, Button, ChoiceChips, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
+import { chosenWord, crossCell, crossesWith, crossOf, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, kindsShown, listName, noPriceCell, NoPriceWord, pickKeyOf, pricedOrderAt } from "./fund-row";
+import { allFunds, pickOfHeadline, type Pick } from "./pair";
+import { providerName } from "./sections";
+import { aboveZeroCheck, Button, ChoiceChips, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
 
 const c = root.customEntries;
 
@@ -168,22 +174,36 @@ function seenBy(d: FundDraft, index: IndexRef): IndexRef {
   return addedIndexAs(index, addedIndexCurrency({ shekelIndex: d.shekelIndex, boughtIn: d.buyAt ? boughtInAt(d.buyAt) : null }));
 }
 
-/** The record a draft would save, as the page would read it: the labels and the checklist come from it, never from words of their own. None before the first question is answered. */
-function draftRecord(d: FundDraft, index: IndexRef, today: string): FundRecord | null {
+/** The id of the fund a draft would save, in the panel's preview: a typed fund's, never a saved one's. */
+const PREVIEW_ID = "custom-fund-preview";
+
+/** The fund a draft would save, with a stand-in name until one is typed. None before the first question is answered. */
+function draftFund(d: FundDraft, index: IndexRef, today: string): CustomFund | null {
   if (!d.buyAt) return null;
-  const currency = index.exposure?.currency ?? null;
-  const f = fundFromDraft({ ...d, buyAt: d.buyAt, name: d.name || "-", hedged: d.hedged ?? false }, "custom-fund-preview", index.id, today, currency);
-  return recordOfFund(f, currency);
+  return fundFromDraft({ ...d, buyAt: d.buyAt, name: d.name.trim() || c.fields.fundName, hedged: d.hedged ?? false }, PREVIEW_ID, index.id, today, index.exposure?.currency ?? null);
 }
 
-/** Everything the fund's row shows: where it is held, then the fund's own labels (as `fundLabels` on the page); a hedge not chosen yet says nothing of the currency. */
-function rowLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf): Label[] {
-  const kind = draftKind(d);
-  if (!rec || !kind) return [];
-  const all = [...optionLabels(kind), ...fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), typedGapList(rec, seen), rate)];
-  return d.hedged === null ? all.filter((l) => !HEDGE_LABELS.has(l.id)) : all;
+/** The record a draft would save, as the page would read it: the labels and the checklist come from it, never from words of their own. None before the first question is answered. */
+function draftRecord(d: FundDraft, index: IndexRef, today: string): FundRecord | null {
+  const f = draftFund(d, index, today);
+  return f ? recordOfFund(f, index.exposure?.currency ?? null) : null;
 }
-const HEDGE_LABELS = new Set<string>(["currency", "currency-many", "currency-foreign", "currency-bought", "hedged", "hedged-many", "tax-currency"]);
+
+/**
+ * What the site reads of the fund that the panel doesn't already say, as labels under the checklist: the currency it moves with, the tax on
+ * that currency's move and on what it pays out, its tax statement or ruling, and what to ask about the US estate tax and the W-8 form. Left
+ * out are the labels that restate an answer the chips beside them show (`ANSWERED`: where it is held and traded, how it follows its index,
+ * what it does with dividends, its hedge) and the tax inside the fund, which its checklist item says (`needsOf`); a hedge not chosen yet
+ * says nothing of the currency.
+ */
+function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf): Label[] {
+  if (!rec) return [];
+  const read = fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), typedGapList(rec, seen), rate).filter((l) => !ANSWERED.has(l.id) && !Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id));
+  return d.hedged === null ? read.filter((l) => !HEDGE_LABELS.has(l.id)) : read;
+}
+/** The fund's labels that say an answer of the panel's again: how it follows its index, what it does with dividends, its hedge. */
+const ANSWERED: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["follow-physical", "follow-swap", "follow-futures", "follow-mixed", "pays-accumulating", "pays-distributing", "hedged", "hedged-many"]);
+const HEDGE_LABELS: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["currency", "currency-many", "currency-foreign", "currency-bought", "tax-currency"]);
 
 /** Whether the panel asks what the fund does with the currency: on any index but an Israeli one, as the page reads it. */
 const asksHedge = (index: IndexRef) => !index.israeli;
@@ -199,6 +219,8 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   const gaps = rec ? customFundGaps(rec) : [];
   const item = (id: keyof typeof w.items, state: NeedState, note?: string, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
   const tax = rec ? dividendTaxLabel(rec, seen, typedGapList(rec, seen), rate) : null;
+  // the rules its label rests on, which its note opens (`withRuledNotes`)
+  const taxRules = rec ? dividendTaxChip(rec, seen, typedGapList(rec, seen), rate)?.rests.rules : undefined;
   // no exchange named: the fund is priced on the exchange that leaves the least (F-65)
   const anyExchange = rec?.exchange === "unknown";
   const out: Need[] = [!d.buyAt ? item("place", "missing") : boughtInSaid(d.buyAt) ? item("place", "done") : item("place", "stand-in", w.standIn.place(anyExchange))];
@@ -216,7 +238,7 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered, w.without.spread));
   // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
   // end said under it; part or none is left out
-  if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}) });
+  if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}), ...(taxRules ? { rules: taxRules } : {}) });
   return out;
 }
 
@@ -242,6 +264,9 @@ function FeeHint({ country }: { country: CountryAnswer }) {
   );
 }
 
+/** The checklist with each note that states a rule opening that rule and its source (`Ruled`), as the fund's label for it does. */
+export const withRuledNotes = (needs: readonly Need[]): Need[] => needs.map((x) => (x.rules && x.note ? { ...x, note: <Ruled id={x.rules}>{x.note}</Ruled> } : x));
+
 /** The checklist with the way to the index's form on each item to fill, which is filled there. */
 export function withIndexWay(needs: readonly Need[], onEditIndex: () => void): Need[] {
   return needs.map((x) => (x.state === "fill" ? { ...x, action: <Button variant="quiet" size="sm" onClick={onEditIndex}>{c.needs.fillIndex}</Button> } : x));
@@ -250,8 +275,11 @@ export function withIndexWay(needs: readonly Need[], onEditIndex: () => void): N
 /** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */
 const DIVIDEND_TAX_STATE = { counted: "done", reading: "stand-in", range: "range", part: "left-out", fill: "fill", "not-counted": "left-out" } as const satisfies Record<(typeof DIVIDEND_TAX_COUNTS)[DividendTaxLabelId], NeedState>;
 
-/** A checklist item, with the words the status names it by where a price leaves it out (`without`), and in a phone's bar where it is to fill (`short`). */
-type Need = NeedItem & { without?: string; short?: string };
+/**
+ * A checklist item, with the words the status names it by where a price leaves it out (`without`), in a phone's bar where it is to fill
+ * (`short`), and the rules its note states (`rules`).
+ */
+type Need = NeedItem & { without?: string; short?: string; rules?: readonly string[] };
 
 /** What a price without the items left out, or still to fill, leaves out, in the checklist's order, for the status's words. */
 const withoutOf = (needs: readonly Need[]): string[] => needs.flatMap((x) => ((x.state === "left-out" || x.state === "fill") && x.without ? [x.without] : []));
@@ -268,7 +296,7 @@ function countryNeed(d: FundDraft, gaps: readonly string[], tax: DividendTaxLabe
 
 /**
  * What the panel shows beside the questions, from the draft as it stands, read off the index as the fund would see it and the record it
- * would save: the fund's row's labels, the checklist and where the calculation stands; `rate` reads the rule files' rates the tax inside the
+ * would save: the checklist, the labels under it and where the calculation stands; `rate` reads the rule files' rates the tax inside the
  * fund rests on (F-107).
  */
 export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, rate: RateOf): { labels: Label[]; needs: Need[]; status: PanelStatus; without: string[] } {
@@ -276,7 +304,7 @@ export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, r
   const rec = draftRecord(draft, index, today);
   const needs = needsOf(draft, rec, index, seen, rate);
   const without = withoutOf(needs);
-  return { labels: rowLabels(draft, rec, seen, rate), needs, status: statusOf(needs), without };
+  return { labels: readLabels(draft, rec, seen, rate), needs, status: statusOf(needs), without };
 }
 
 /**
@@ -298,15 +326,148 @@ export function statusWords(status: PanelStatus, without: readonly string[], nee
   }
 }
 
+/** The pencil a typed fund's row carries, in the panel's preview a mark only: the panel it would open is the one open. */
+const PREVIEW_PENCIL = (
+  <span className="inline-flex size-5 shrink-0 items-center justify-center text-muted-foreground">
+    <Pencil size={14} aria-hidden />
+  </span>
+);
+
+/**
+ * The preview row as the fund list will draw the fund once it is saved (lists.tsx, no-fund.tsx). `priced`: its figure against the pair in
+ * the receipt, one amount, or for a fund of the other kind a difference over the dollar's range; `chosen`: the fund is that pair, its word in
+ * its figure's place; `no-price`: why the account gives it none; `none`: the page will draw no row for it, with the page's words for why
+ * where it says them. `sub`: the words beside its name (`fundSubOf`).
+ */
+type PreviewRow =
+  | { kind: "priced"; name: string; sub: string; figure: ReactNode }
+  | { kind: "chosen"; name: string; sub: string; chosen: boolean }
+  | { kind: "no-price"; name: string; sub: string; why: ReactNode }
+  | { kind: "none"; name: string; why: string | null };
+
+/**
+ * The pair the page will set in the receipt once the fund is saved (invest.tsx): the one the person picked, the fund edited standing in for
+ * itself, unless that fund no longer has a price at the pick's account; else the headline of the view with the fund in it; null where no
+ * fund has a price, which leaves the list of an index with no fund.
+ */
+function pairAfter(pair: Exclude<PagePair, { kind: "nothing" }>, view: InvestView, way: FundWay, editing: string | null): { pick: Pick; chosen: boolean } | null {
+  if (pair.kind === "chosen") {
+    const pick = pair.pick.fund === editing ? { house: pair.pick.house, fund: way.rec.id } : pair.pick;
+    if (pick.fund !== way.rec.id || isPriced(way.byHouse[pick.house])) return { pick, chosen: true };
+  }
+  const head = pickOfHeadline(view);
+  return head && { pick: head, chosen: false };
+}
+
+/** Whether the fund's place and hedge, which a save needs (`fundErrors`), are answered: where it is bought, and on any index but an Israeli one its hedge. */
+const placed = (d: FundDraft, index: IndexRef): boolean => !!d.buyAt && !(asksHedge(index) && d.hedged === null);
+
+/** The fund the draft would save priced at every account, as the page's worker answered it, with what it was asked on (`useFundWayRun`). */
+type PricedDraft = { way: FundWay | null; asked: Asked<"way"> };
+
+/**
+ * The row the fund list will draw for the fund the draft would save. The fund, priced at every account as the page prices it (`priced`, from
+ * the worker), is put in the page's view (`viewWithFund`) in place of the fund edited, so the pair after saving (`pairAfter`), the words
+ * beside its name and its figure are read from that view as the list reads them, against what the receipt will show then, on the list's day.
+ * An answer worked out on other data or another plan than the page's waits for the next.
+ */
+function previewOf(d: FundDraft, index: IndexRef, world: PanelWorld | null, editing: string | null, priced: PricedDraft | null): PreviewRow {
+  const typed = d.name.trim();
+  const none = (why: string | null): PreviewRow => ({ kind: "none", name: typed || c.fields.fundName, why });
+  // the page shows no view yet, or still another index's: the row waits for it
+  if (!world || world.index.id !== index.id) return none(null);
+  // a plan that puts in nothing has no lists: the page's words for it
+  if (world.pair.kind === "nothing") return none(root.empty.title);
+  if (!placed(d, index)) return none(null);
+  const on = priced?.asked;
+  const way = on && on.bundle === world.bundle && on.ask.plan === world.plan && on.ask.index.id === world.index.id ? priced.way : null;
+  if (!on || !way) return none(null);
+  const bundle = withCustomEntries(world.bundle, [on.ask.fund], world.customs);
+  const view = viewWithFund({ bundle, index: world.index, plan: world.plan }, world.view, way, editing);
+  const name = typed ? listName(view, typed) : c.fields.fundName;
+  const pair = pairAfter(world.pair, view, way, editing);
+  // no fund has a price: the list of an index with no fund, where it says why (no-fund.tsx)
+  if (!pair) return { kind: "no-price", name, sub: "", why: <FundWhyWord f={way} /> };
+  const { pick, chosen } = pair;
+  const funds = allFunds(view);
+  const sub = fundSubOf(view, bundle, funds, pick, chosen)(way);
+  if (pick.fund === way.rec.id) return { kind: "chosen", name, sub, chosen };
+  const at = way.byHouse[pick.house];
+  if (!isPriced(at)) return { kind: "no-price", name, sub, why: <NoPriceWord f={way} bundle={bundle} house={pick.house} short={providerName(view, pick.house)?.short ?? pick.house} /> };
+  const pickFund = funds.find((x) => x.rec.id === pick.fund);
+  const pickAt = pickFund?.byHouse[pick.house];
+  if (!pickFund || !isPriced(pickAt)) throw new Error(`the pair ${pick.fund} at ${pick.house} has no price in the view it was read from`);
+  const about = root.shownPair(chosen).diffAbout;
+  const key = pickKeyOf(chosen, pickFund.name);
+  // a fund of the other kind: its difference over the dollar's range (F-94), the range's "?" on the first such row only, as the list puts it
+  const kinds = kindsShown(view, bundle);
+  const crosses = crossesWith(kinds, pickFund, pick.house);
+  const crossAt = crosses(way) ? crossOf({ bundle, index: view.index, plan: world.plan, pick, pickName: pickFund.name, pickKey: key, today: world.today, about }) : null;
+  const x = crossAt?.({ id: way.rec.id, name: way.name });
+  const range = bundle.dollarRange;
+  if (crossAt && x && range) {
+    const first = pricedOrderAt(funds, pick.house, kinds).find((g) => g.rec.id !== pick.fund && crosses(g) && (g === way || !!crossAt({ id: g.rec.id, name: g.name })));
+    return { kind: "priced", name, sub, figure: crossCell(x, first === way ? { about, range } : null) };
+  }
+  return { kind: "priced", name, sub, figure: gapCell(gapToPick(way.name, at.value, { key, value: pickAt.value }, world.today, about)) };
+}
+
+/** A preview row's figure, or in its place the chosen word or why it has none, as the list draws it. */
+function previewFigure(row: PreviewRow): ReactNode {
+  switch (row.kind) {
+    case "priced":
+      return row.figure;
+    case "chosen":
+      return chosenWord(row.chosen, "text-chart-by-fund");
+    case "no-price":
+      return noPriceCell(row.why);
+    case "none":
+      return row.why ? noPriceCell(row.why) : <span />;
+    default:
+      return assertNever(row);
+  }
+}
+
+/**
+ * The fund's row as the fund list will draw it (fund-row.tsx): its name in the entered ink with its pencil, and its one figure or why it has
+ * none (`previewOf`). Drawn from the deferred draft, the fund priced in the page's worker, so a keystroke in the form never waits for it.
+ */
+export const FundPreview = memo(function FundPreview({ draft, index, world, editing, today }: { draft: FundDraft; index: IndexRef; world: PanelWorld | null; /** The saved fund the panel edits; null for a new one. */ editing: string | null; today: string }) {
+  const fund = useMemo(() => (placed(draft, index) ? draftFund(draft, index, today) : null), [draft, index, today]);
+  const asked = useMemo(() => (world && fund && world.index.id === index.id && world.pair.kind !== "nothing" ? { bundle: world.bundle, ask: { index: world.index, plan: world.plan, fund, customs: world.customs } } : null), [world, fund, index.id]);
+  const row = previewOf(draft, index, world, editing, useFundWayRun(asked));
+  return (
+    <PickList
+      look="read"
+      label={c.preview}
+      columns="minmax(0,1fr) auto"
+      rows={[
+        {
+          key: PREVIEW_ID,
+          muted: row.kind === "no-price",
+          cells: (
+            <>
+              <FundRowName name={row.name} sub={row.kind === "none" ? "" : row.sub} selected={row.kind === "chosen"} ink={draft.name.trim() ? { kind: "typed", mark: PREVIEW_PENCIL } : { kind: "unnamed", mark: PREVIEW_PENCIL }} />
+              {previewFigure(row)}
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+});
+
 function FundPanel({ headId, indexEditId, data, index, fund, start, others, writable, onSave, onCancel, onRemove, onEditIndex }: { headId: string; indexEditId: string; data: IndexFormData; index: IndexRef; fund: CustomFund | null; start: Editing["start"]; others: readonly CustomFund[]; writable: boolean; onSave: (f: CustomFund, again: { buyAt: BuyAt; country: CountryAnswer } | null) => void; onCancel: () => void; onRemove: (id: string) => void; onEditIndex: () => void }) {
   const [today] = useState(isoToday);
   const { draft, now, set, setMany } = useDraft<FundDraft>(() => fundDraftOf(fund, start ?? { buyAt: null, country: index.israeli ? "IL" : "unsure" }, index.israeli));
   const [errors, setErrors] = useState<EntryError[]>([]);
   const form = useRef<HTMLDivElement>(null);
   const currencyOfIndex = index.exposure?.currency ?? null;
+  const world = useEditors()?.world ?? null;
+  const previewDraft = useDeferredValue(draft);
   const state = panelStateOf(draft, index, today, rulesRate(data));
   const { labels, status, without } = state;
-  const needs = withIndexWay(state.needs, onEditIndex);
+  const needs = withIndexWay(withRuledNotes(state.needs), onEditIndex);
   const words = statusWords(status, without, needs);
   const save = (again: boolean) => {
     const d = now.current;
@@ -321,16 +482,12 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
     <>
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{c.preview}</p>
-        <div className="flex flex-col gap-2 rounded-md border border-border p-3">
-          <span className={draft.name.trim() ? "font-medium min-w-0 text-entered" : "font-medium min-w-0 text-muted-foreground"}>
-            <MixedName>{draft.name.trim() || c.fields.fundName}</MixedName>
-          </span>
-          <LabelRow labels={labels} still />
-        </div>
+        <FundPreview draft={previewDraft} index={index} world={world} editing={fund?.id ?? null} today={today} />
       </div>
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{c.needs.title}</p>
         <NeedList items={needs} />
+        {labels.length > 0 && <LabelRow labels={labels} still />}
       </div>
       <p className="text-sm">{words.full}</p>
     </>

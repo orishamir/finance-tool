@@ -1488,6 +1488,9 @@ function fundWayOf(ctx: Ctx, rec: FundRecord, option: OptionId): FundWay {
   return { ...base, currencyMismatch: fs.mismatch, ...(best ? { best } : failure ? { reason: failure } : { reason: { code: "no-applicable-line", detail: "no broker" } }) };
 }
 
+/** An option's funds' order: by what each leaves at its best account, those with no price last. */
+const byBest = (a: FundWay, b: FundWay): number => (b.best?.valueN ?? -Infinity) - (a.best?.valueN ?? -Infinity);
+
 function computeOption(ctx: Ctx, index: IndexRef, option: OptionId): OptionView {
   const exists = optionsOf(index.israeli).includes(option);
   const empty: OptionView = { id: option, exists, notRunnable: null, cells: [], funds: [], bestWay: null };
@@ -1524,8 +1527,7 @@ function computeOption(ctx: Ctx, index: IndexRef, option: OptionId): OptionView 
   // (a) the funds of the option, each at its cheapest broker
   // a custom index has no exposure record: a fund the person added on it names the index itself (D44)
   const recs = ctx.bundle.funds.filter((f) => f.exposure_id === (index.exposure?.id ?? index.id) && optionOfFund(f, index.exposure ?? undefined) === option);
-  const funds: FundWay[] = recs.map((rec) => fundWayOf(ctx, rec, option));
-  funds.sort((a, b) => (b.best?.valueN ?? -Infinity) - (a.best?.valueN ?? -Infinity));
+  const funds: FundWay[] = recs.map((rec) => fundWayOf(ctx, rec, option)).sort(byBest);
   const top = funds.find((f) => f.best);
   const bestWay: Way | null = top?.best ? { option, fund: top, providerId: top.best.providerId, value: top.best.value, valueN: top.best.valueN } : null;
   return { ...empty, cells, funds, bestWay };
@@ -1609,6 +1611,25 @@ function build(a: InvestArgs): InvestView {
     returnPct: a.plan.grossReturn * 100,
     fundCount: a.bundle.funds.filter((f) => f.exposure_id === (a.index.exposure?.id ?? a.index.id)).length,
   };
+}
+
+/**
+ * The view once one fund joins it, or takes the place of the one `replacing` names, from that fund's way (`fundWayAt`, priced at every
+ * account) rather than a new run of every fund: a fund's runs read only its own record, so the others' ways stand. Its option takes it in
+ * `computeOption`'s order, and the headline and the houses are read again from the options as `build` reads them. `a.bundle` holds the fund.
+ */
+export function viewWithFund(a: InvestArgs, view: InvestView, way: FundWay, replacing: string | null): InvestView {
+  // where `build` meets each fund: its record's place in the bundle, the fund replaced's for the one taking its place
+  const place = new Map(a.bundle.funds.map((f, i) => [f.id, i]));
+  const at = (f: FundWay) => place.get(f === way && replacing ? replacing : f.rec.id) ?? Infinity;
+  const options = view.options.map((o) => {
+    const mine = o.id === way.option;
+    const funds = [...o.funds.filter((f) => f.rec.id !== replacing), ...(mine ? [way] : [])];
+    return mine || funds.length !== o.funds.length ? { ...o, funds: funds.sort((x, y) => at(x) - at(y)).sort(byBest) } : o;
+  });
+  const ctx = makeCtx(a.bundle, a.plan, a.assumptions);
+  const exposure = a.index.exposure?.id ?? a.index.id;
+  return { ...view, options, headline: headlineOf(options), houses: housesOf(ctx, options, view.providers), fundCount: a.bundle.funds.filter((f) => f.exposure_id === exposure && f.id !== replacing).length };
 }
 
 // ---------------------------------------------------------------- one account and one fund, broken down (the index page's result)
