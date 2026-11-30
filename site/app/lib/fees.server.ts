@@ -13,7 +13,7 @@ import { houseDeal } from "./deal-account/house-deal";
 import { FEE_KIND_IDS } from "./fee-deal/shapes";
 import { STATED_RULES } from "./fee-deal/reading";
 import { BAN_RULES } from "./fee-deal/offers/rules";
-import { ACCOUNT_CAP_RULES } from "./fee-deal/charts";
+import { ACCOUNT_CAP_RULES, IDLE_AT_BANK } from "./fee-deal/charts";
 import { houseTemplateRead } from "./fee-deal/templates";
 import { termKey, termsHouse, type FeesData, type HouseTermsData, type TrackLite } from "./fee-page-data";
 import { distributionRuleIds } from "../components/decoder/institutions/types";
@@ -127,11 +127,12 @@ export function buildFeesData(): FeesData {
 /**
  * The rules the data's figures and cap lines cite, with the records their cards point at: those its records name, the rules the reading's
  * stated sentences state (a bank's order through a clerk, BRK-71), those of the rule table's bans, which a ban's words open and whose figure
- * they show (MF-71's distribution fee), and BANK-35, whose cap flags a current account's year of holding (F-102, `accountCapOf`).
+ * they show (MF-71's distribution fee), BANK-35, whose cap flags a current account's year of holding (F-102, `accountCapOf`), and BRK-80,
+ * which a bank's idle month on the timeline states (`IDLE_AT_BANK`).
  */
 function citedRules(parts: Pick<FeesData, "kinds" | "templates" | "houses" | "fx" | "terms">): Pick<FeesData, "rules" | "pointed" | "heads"> {
   const allRules = loadRules();
-  const stated = [...Object.values(STATED_RULES).flatMap((ids) => ids ?? []), ...BAN_RULES, ...ACCOUNT_CAP_RULES];
+  const stated = [...Object.values(STATED_RULES).flatMap((ids) => ids ?? []), ...BAN_RULES, ...ACCOUNT_CAP_RULES, ...IDLE_AT_BANK];
   const rules: RuleRecord[] = [...ruleIdsIn(parts, new Set(stated))].sort().flatMap((id) => (allRules[id] ? [allRules[id]] : []));
   const { pointed, heads } = pointedShipment(rules, allRules);
   return { rules, pointed: Object.values(pointed), heads };
