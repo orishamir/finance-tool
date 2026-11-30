@@ -40,6 +40,10 @@ function Rate({ p, inline }: { p: ProductRowData; inline?: boolean }) {
 }
 
 const exitsOf = (p: ProductRowData) => exitsText(p.exitPoints, p.conditions);
+/** A row's exits: where the shared box says only that no deposit can be broken (not all have exits), a deposit with exits says too that its
+ *  money comes out only at them, as the box says it when every deposit has exits ("אין אפשרות שבירה" alone read as locked money). */
+const rowExits = (p: ProductRowData, shared: Shared) =>
+  shared.breakTerms && !shared.breakAtExits && onlyAtExits(p.breakTerms.penalty, p.exitPoints.exists) ? `${exitsOf(p)}. ${copy.onlyAtExits}` : exitsOf(p);
 
 function RateType({ p }: { p: ProductRowData }) {
   return <Tag tone="outline">{p.rateType === "variable" ? w.deposits.variable : w.deposits.fixed}</Tag>;
@@ -169,7 +173,7 @@ function SharedBox({ products, shared, known, title, deposits }: { products: rea
   const one = products.length === 1;
   // a set number of renewals is counted in words, as a row's fold counts it (`renewText`: "חידוש אוטומטי עד פעם אחת")
   const renew = p.autoRenew.value ? (p.autoRenew.maxRenewals !== null ? `${copy.labels.autoRenew} ${renewText(true, p.autoRenew.maxRenewals)}` : say.renew.yes) : say.renew.no;
-  const brk = breakText(p.breakTerms.penalty, products.every((x) => onlyAtExits(x.breakTerms.penalty, x.exitPoints.exists)));
+  const brk = breakText(p.breakTerms.penalty, shared.breakAtExits);
   // what the rate figure is stands in the "?" of the rate's head from md (RateHead); a phone, with no heads, keeps it here. The break's
   // words open the rules every record shares (`Shared.breakRules`), stated only when they are shared
   const brkWords = statedKnown(brk, shared.breakRules ?? [], known);
@@ -240,7 +244,7 @@ function PhoneRow({ row, shared, known, bands, amount, fromOnly }: { row: TableR
   const [open, setOpen] = useState(false);
   const detail = rowDetail(row, shared, known);
   const id = useId();
-  const facts = [!shared.rateType && (p.rateType === "variable" ? w.deposits.variable : w.deposits.fixed), !shared.exits && `${copy.labels.exits}: ${exitsOf(p)}`].filter(Boolean);
+  const facts = [!shared.rateType && (p.rateType === "variable" ? w.deposits.variable : w.deposits.fixed), !shared.exits && `${copy.labels.exits}: ${rowExits(p, shared)}`].filter(Boolean);
   const tiles = bands
     ? bands.flatMap((b) => {
         const x = lineAt(row, b.key);
@@ -293,7 +297,7 @@ export function BankTable({ kind, products, known, asOf }: { kind: "deposits" | 
     ...(!shared.rateType ? [<RateType p={p} />] : []),
     ...(amountColumn ? [<AmountRange min={p.amountMin} max={p.amountMax} edges={p.amountEdges} />] : []),
     ...(bands ? bands.map((b) => { const x = lineAt(row, b.key); return x ? <Rate p={x} /> : <span className={muted}>—</span>; }) : [<Rate p={p} />]),
-    ...(!shared.exits ? [exitsOf(p)] : []),
+    ...(!shared.exits ? [rowExits(p, shared)] : []),
   ];
   const tableRow = (row: TableRow): ProductRow => {
     const p = row.lines[0]!;

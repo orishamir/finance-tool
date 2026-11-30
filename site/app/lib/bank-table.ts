@@ -5,7 +5,7 @@ import type { ProductRowData } from "../components/decoder/institutions/types";
 import { numberOf, type SiteValue } from "./value";
 import { dateSpan, type DateSpan } from "./date-span";
 import { r4catalogue as copy } from "../copy";
-import { termWords } from "./deposit-kind";
+import { onlyAtExits, termWords } from "./deposit-kind";
 
 export interface TableRow {
   key: string;
@@ -118,6 +118,8 @@ export interface Shared {
   term: boolean;
   /** The bank's printed conditions, the same on every record (Leumi's line about a digital benefit). */
   conditions: boolean;
+  /** Every record cannot be broken and has exits: the money comes out only at them (`onlyAtExits`), said once over the table. */
+  breakAtExits: boolean;
   /** The bank's own words about a break, the same on every record ("אין אפשרות שבירה"). */
   breakQuotes: boolean;
   /** The tax differs, but each linkage has one (every unlinked deposit one rate, every linked one another): said once per linkage. */
@@ -133,6 +135,7 @@ export function sharedFacts(products: readonly ProductRowData[]): Shared {
     exits: one((p) => p.exitPoints),
     breakTerms: breakShared,
     breakRules: breakShared ? (products[0]?.breakTerms.rules ?? []) : null,
+    breakAtExits: products.length > 0 && products.every((p) => onlyAtExits(p.breakTerms.penalty, p.exitPoints.exists)),
     autoRenew: one((p) => p.autoRenew),
     linkage: one((p) => p.linkage),
     tax: one((p) => p.taxBucket.value),

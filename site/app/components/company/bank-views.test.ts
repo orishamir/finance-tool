@@ -10,7 +10,7 @@ import { buildInstitution } from "../../lib/institutions.server";
 import { loadDepositTerms } from "../../lib/instruments.server";
 import { loadRules } from "../../lib/data.server";
 import { sharedFacts, tableRows, type TableRow } from "../../lib/bank-table";
-import { depositKindRules, depositLabels, exitTiming, exitWords, printedQuotes } from "../../lib/deposit-kind";
+import { depositKindRules, depositLabels, exitTiming, exitWords, onlyAtExits, printedQuotes } from "../../lib/deposit-kind";
 import { companyPage as w, numbers, r4catalogue, strength } from "../../copy";
 import { ProvenanceProvider, openQuestionOf } from "../provenance";
 import { ValueSheet } from "../provenance-sheets";
@@ -108,11 +108,19 @@ describe("a bank's table of deposits or savings plans", () => {
     expect(exitWords({ exists: true, everyMonths: 3, firstMonths: null })).toBe("כל 3 חודשים");
   });
 
-  // A deposit that cannot be broken but has exits says where the money comes out. The table does not yet: where only some of a bank's
-  // deposits have exits, the box over the rows says "אין אפשרות שבירה" for all of them and the row says its exits, but not that the money
-  // comes out only at them. `fails` holds the gap in sight: this test passes while the words are missing and fails once the table says them.
-  it.fails("says a deposit that cannot be broken comes out only at its exits", () => {
-    expect(text(find("mizrahi-tefahot-rimonim-yomi-prime-shana-287").html)).toContain(r4catalogue.breakAtExits);
+  // A deposit that cannot be broken but has exits says the money comes out only at them: over the table when every deposit there does,
+  // else on its own row, beside the box's "אין אפשרות שבירה" ("אין אפשרות שבירה" alone read as locked money).
+  it("says a deposit that cannot be broken comes out only at its exits", () => {
+    const said = (id: string) => text(find(id).html);
+    const daily = "mizrahi-tefahot-rimonim-yomi-prime-shana-287";
+    expect(said(daily)).toContain(r4catalogue.breakWord.not_allowed);
+    expect(said(daily)).toContain(r4catalogue.onlyAtExits);
+    for (const s of all)
+      for (const p of s.row.lines) {
+        const at = onlyAtExits(p.breakTerms.penalty, p.exitPoints.exists);
+        if (at) expect(text(s.html), p.id).toMatch(new RegExp(`${r4catalogue.onlyAtExits}|${r4catalogue.breakAtExits}`));
+        if (!p.exitPoints.exists) expect(text(s.html), p.id).not.toContain(r4catalogue.onlyAtExits);
+      }
   });
 
   // the cards did not say what sets a deposit apart
