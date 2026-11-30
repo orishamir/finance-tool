@@ -581,7 +581,9 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // 2026-11-29 two more from the study fund guide's research records: the published version of Jordà et al.'s figures (ETF OQ51)
     // and the Dimson, Marsh and Staunton yearbook by market, Israel included (ETF OQ52) (MKT-02, MKT-03)
     // 2026-11-29 one more from the investment provident fund guide: which payment methods apply to a self-paying member (KGL OQ16, KGL-07)
-    expect(items.length).toBe(469);
+    // 2026-11-30 two more from the track guide's finance review: whether a pension member's fee may differ by track outside the new
+    // comprehensive fund (PEN OQ35, PEN-73) and whether reg. 33ב was amended after 2004 (PEN OQ36, PEN-74)
+    expect(items.length).toBe(471);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);
