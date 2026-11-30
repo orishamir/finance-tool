@@ -28,6 +28,17 @@ const groupTitle: Record<string, string> = { "bank-deposit": copy.groups.deposit
  *  bank has, so a bank with one plan shows it as every other bank's plans are shown. */
 export const bankView = (g: ProductGroup): "card" | "table" => (g.products.every((x) => x.currentAccount) ? "card" : "table");
 
+/** A bank product's part, over its documents: a current account as its card; deposits or savings plans as their table, with the links under it. */
+export function BankProduct({ g, known }: { g: ProductGroup; known: ReadonlySet<string> }) {
+  if (bankView(g) === "card") return g.products.map((p) => <CurrentAccountCard key={p.id} p={p} known={known} wrapperName={g.wrapperName} />);
+  return (
+    <>
+      <BankTable kind={g.wrapperId === "bank-deposit" ? "deposits" : "savings"} products={g.products} known={known} asOf={g.asOf} />
+      <BankLinks wrapperId={g.wrapperId} wrapperName={g.wrapperName} {...(g.wrapperId === "bank-deposit" ? { compare: { to: "/deposits", label: w.deposits.compare } } : {})} />
+    </>
+  );
+}
+
 type Notes = { advertising: readonly AdvertisingEntry[]; groups: FeesSnapshot["groups"] | null };
 
 export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionPageData, "tariff"> & { tariff: TariffHead | null }; /** Its securities account's fees, where it has a price list (`BrokerageGroupCard`). */ fees: AccountFees | null; /** What the page says beside the prices: advertising against the documents, group prices (D57 amended). */ notes?: Notes }) {
@@ -52,14 +63,7 @@ export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionP
       anchors: [...g.products.map((p) => `product-${p.id}`), ...entryIds(docGroups)],
       body: (
         <>
-          {card ? (
-            g.products.map((p) => <CurrentAccountCard key={p.id} p={p} known={known} wrapperName={g.wrapperName} />)
-          ) : (
-            <>
-              <BankTable kind={g.wrapperId === "bank-deposit" ? "deposits" : "savings"} products={g.products} known={known} asOf={g.asOf} />
-              <BankLinks wrapperId={g.wrapperId} wrapperName={g.wrapperName} {...(g.wrapperId === "bank-deposit" ? { compare: { to: "/deposits", label: w.deposits.compare } } : {})} />
-            </>
-          )}
+          <BankProduct g={g} known={known} />
           <ProductDocs product={label} groups={docGroups} />
         </>
       ),

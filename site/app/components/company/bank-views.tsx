@@ -11,7 +11,7 @@ import { amountRangeText, breakText, depositLabels, exitsText, onlyAtExits, rene
 import { HELP_TERMS as DEPOSIT_TERMS } from "../../lib/deposit-browser";
 import { numberOf, type SiteValue } from "../../lib/value";
 import { IconAlert, IconFile } from "../icons";
-import { Num, NumAfter, Ruled } from "../provenance";
+import { Num, NumAfter, statedKnown } from "../provenance";
 import { AmountRange, AnchorSpread, ChoiceChips, DateSpanText, Disclosure, GoLink, HelpMark, SegmentedControl, DoubtNote, FigureLines, LabelRow, LabelSheetHost, MixedName, PrintedQuotes, PrintedText, ProductPhoneRow, ProductTable, RowFoldButton, SharedFacts, Tag, When, cx, gershayim, type FoldMark, type ProductColumn, type ProductRow } from "../kit";
 import type { ProductRowData } from "../decoder/institutions/types";
 import type { DateSpan } from "../../lib/date-span";
@@ -19,8 +19,6 @@ import { asOfDay } from "../../lib/bank-table";
 
 const muted = "text-sm text-muted-foreground";
 
-/** Words that state the rules behind them, those the page holds (D116): a figure opens its own rules from its sheet, so a term in words carries them. */
-export const statedKnown = (words: ReactNode, ids: readonly string[], known: ReadonlySet<string>) => <Ruled id={[...new Set(ids)].filter((id) => known.has(id))}>{words}</Ruled>;
 const ALL = "all";
 /** A rate column, as wide as its longest real content over every bank: a deposit's rate with its anchor and spread under it ("0.02%" over
  *  "פריים פחות 4.73") and its amount's head ("מ־100,000 ₪"); a savings plan's, whose rates and heads run wider ("100 עד 10,000 ₪"). */
@@ -268,11 +266,16 @@ function PhoneRow({ row, shared, known, bands, amount, fromOnly }: { row: TableR
   );
 }
 
+/** What a table is built of: its rows, the facts every record shares (said once over the rows, and left out of each row and its fold), and
+ *  the amount ranges every row shares (null when the rows' ranges differ). */
+export function tableModel(products: readonly ProductRowData[]): { rows: TableRow[]; shared: Shared; bands: AmountBand[] | null } {
+  const rows = tableRows(products);
+  return { rows, shared: sharedFacts(products), bands: sharedBands(rows) };
+}
+
 /** One bank's deposits or savings plans as one table. */
 export function BankTable({ kind, products, known, asOf }: { kind: "deposits" | "savings"; products: readonly ProductRowData[]; known: ReadonlySet<string>; /** The oldest and the newest as-of date of the table's records, for the line under the heading. */ asOf: DateSpan<SiteValue> | null }) {
-  const rows = useMemo(() => tableRows(products), [products]);
-  const shared = useMemo(() => sharedFacts(products), [products]);
-  const bands = useMemo(() => sharedBands(rows), [rows]);
+  const { rows, shared, bands } = useMemo(() => tableModel(products), [products]);
   const deposits = kind === "deposits";
   const [amount, setAmount] = useState(ALL);
   // one amount for every row: no amount column, and no choice of amount
