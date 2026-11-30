@@ -76,6 +76,15 @@ export function useStickyColumn(column: RefObject<HTMLElement | null>, on: boole
   }, [column, on]);
 }
 
+/** Sets a held chart's sticky offset for the window and the header as they are now (`useStickyChart`). */
+function holdChart(el: HTMLElement) {
+  const under = headerHeight();
+  const tall = el.getBoundingClientRect().height;
+  const spare = window.innerHeight - under - tall;
+  // whole under the header, with up to ROOM above it; taller than the room, its foot ROOM above the window's foot
+  el.style.top = `${spare >= 0 ? under + Math.min(ROOM, spare / 2) : window.innerHeight - tall - ROOM}px`;
+}
+
 /**
  * Keeps `chart` (a `sticky` element on a page, beside a longer column) in view while `on`, without ever scrolling inside it: a chart takes
  * the pointer's drags and the wheel itself, and a chart cut by its own scroll box hides part of what it shows. Where it fits under the
@@ -87,12 +96,7 @@ export function useStickyChart(chart: RefObject<HTMLElement | null>, on: boolean
     const el = chart.current;
     if (!on || !el) return;
     const header = document.querySelector("[data-site-header]");
-    const place = () => {
-      const under = headerHeight();
-      const spare = window.innerHeight - under - el.offsetHeight;
-      // whole under the header, with up to ROOM above it; taller than the room, its foot ROOM above the window's foot
-      el.style.top = `${spare >= 0 ? under + Math.min(ROOM, spare / 2) : window.innerHeight - el.offsetHeight - ROOM}px`;
-    };
+    const place = () => holdChart(el);
     place();
     window.addEventListener("resize", place);
     const grows = new ResizeObserver(place);
