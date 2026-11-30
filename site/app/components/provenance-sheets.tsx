@@ -199,7 +199,6 @@ export type CardFetch = { kind: "loading" } | { kind: "loaded"; file: RuleCardFi
 
 /** The card files fetched in this visit, by rule id, kept for the session: a card opened again, on this page or another, draws at once. */
 let cardFetches: ReadonlyMap<string, CardFetch> = new Map();
-const noFetches: ReadonlyMap<string, CardFetch> = new Map();
 const cardListeners = new Set<() => void>();
 function setCardFetch(id: string, f: CardFetch): void {
   cardFetches = new Map(cardFetches).set(id, f);
@@ -266,16 +265,18 @@ function useCardFile(id: string | null): CardFetch | undefined {
 }
 
 /**
- * Of the rules whose records a part of a sheet reads (`ids`, each held only as a head), the first whose file is not in, with where its
- * fetch stands, fetching every one as the part opens; null once all are in, as the sheet's data then holds their records (`withFetched`).
+ * Of the rules whose records a part of a sheet reads (`ids`, each held only as a head), one whose file is not in, with where its fetch
+ * stands: a failed one before one on its way, so a failure shows while another file still comes. Fetches every one as the part opens;
+ * null once all are in, as the sheet's data then holds their records (`withFetched`).
  */
 function useCardFiles(ids: readonly string[]): { id: string; fetched: CardFetch | undefined } | null {
-  const fetches = useSyncExternalStore(watchCardFetches, () => cardFetches, () => noFetches);
+  // the server never fetches, so the store it reads is empty, as the browser's is before a card opens
+  const fetches = useSyncExternalStore(watchCardFetches, () => cardFetches, () => cardFetches);
   const key = ids.join(" ");
   useEffect(() => {
     for (const id of key.split(" ")) if (id) void fetchCard(id);
   }, [key]);
-  const id = ids[0];
+  const id = ids.find((x) => fetches.get(x)?.kind === "failed") ?? ids[0];
   return id ? { id, fetched: fetches.get(id) } : null;
 }
 
@@ -299,7 +300,8 @@ export function withFetched(data: ProvenanceData, fetches: ReadonlyMap<string, C
 }
 
 export function SheetContent({ item, data: page, headId, descId }: { item: Item; data: ProvenanceData; headId: string; descId: string }) {
-  const data = withFetched(page, useSyncExternalStore(watchCardFetches, () => cardFetches, () => noFetches));
+  // the server never fetches, so the store it reads is empty, as the browser's is before a card opens
+  const data = withFetched(page, useSyncExternalStore(watchCardFetches, () => cardFetches, () => cardFetches));
   return (
     <DataCtx.Provider value={data}>
     <InsideSheetCtx.Provider value={true}>
@@ -510,10 +512,30 @@ function unitWordOf(unit: string): string | null {
  * strength callout already names the source's strength.
  */
 function FigureSource({ value, data, strengthSaid }: { value: SiteValue; data: ProvenanceData; strengthSaid: boolean }) {
-  // the rules behind it that the page holds only the head of come from their files: their sources name the figure's place in its document
-  const waiting = useCardFiles((value.rule_ids ?? []).filter((id) => !ruleOf(data, id) && data.heads?.[id]));
   if (value.state !== "sourced") return null;
-  if (waiting) return <CardOnWay id={waiting.id} fetched={waiting.fetched} />;
+  return <SourcedFigureSource value={value} data={data} strengthSaid={strengthSaid} />;
+}
+
+/**
+ * `FigureSource` of a sourced figure. The rules behind it that the page holds only the head of come from their files, fetched as the sheet
+ * opens: the figure's own source shows at once, the place and Hebrew names it borrows from them join when they arrive, and where one
+ * fails the retry line stands under the own source.
+ */
+function SourcedFigureSource({ value, data, strengthSaid }: { value: SiteValue; data: ProvenanceData; strengthSaid: boolean }) {
+  const waiting = useCardFiles((value.rule_ids ?? []).filter((id) => !ruleOf(data, id) && data.heads?.[id]));
+  const failed = waiting?.fetched?.kind === "failed" ? waiting.id : null;
+  const block = sourceBlockOf(value, data, strengthSaid);
+  if (!failed) return block;
+  return (
+    <div className="flex flex-col gap-2">
+      {block}
+      <CardRetry id={failed} />
+    </div>
+  );
+}
+
+/** The source block of a sourced figure, from its own source and of its rules those the sheet's data holds (`FigureSource`). */
+function sourceBlockOf(value: SiteValue, data: ProvenanceData, strengthSaid: boolean): ReactNode {
   const strengthOk = (st: string): st is RuleSource["strength"] => st === "primary" || st === "research" || st === "institution" || st === "secondary";
   // the figure's own place in the document (its PDF page, the words its web page opens at, the words it quotes) and its own Hebrew names
   // (a page abroad: its publisher, its kind, the paragraph of a law); a data file's source object may carry them beside the schema's four
@@ -1281,7 +1303,20 @@ function titleSays(title: string, tagged: readonly { name_he: string }[], rule: 
  */
 function CardOnWay({ id, fetched }: { id: string; fetched: CardFetch | undefined }) {
   return fetched?.kind === "failed" ? (
-    <div className="flex min-h-24 flex-col items-start gap-1">
+    <div className="min-h-24">
+      <CardRetry id={id} />
+    </div>
+  ) : (
+    <p role="status" className="min-h-24 text-sm text-muted-foreground">
+      {system.loading}
+    </p>
+  );
+}
+
+/** A rule's card file that failed to come: a plain line that the details did not load, and a button that fetches the file again. */
+function CardRetry({ id }: { id: string }) {
+  return (
+    <div className="flex flex-col items-start gap-1">
       <p role="status" className="text-sm">
         {ruleCopy.loadFailed}
       </p>
@@ -1289,10 +1324,6 @@ function CardOnWay({ id, fetched }: { id: string; fetched: CardFetch | undefined
         {ruleCopy.retry}
       </Button>
     </div>
-  ) : (
-    <p role="status" className="min-h-24 text-sm text-muted-foreground">
-      {system.loading}
-    </p>
   );
 }
 
