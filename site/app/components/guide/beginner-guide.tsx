@@ -131,14 +131,15 @@ export function BeginnerFrame({ title, lede, explainTitle, explain, chart, facts
 
 /**
  * The chart held in view beside the explanation from `lg` (`useStickyChart`); below that it flows after the words. `data-sticky-chart` is
- * what the layout check scrolls past; `data-keep-clear`, as a chart held by its foot sits where the site's "back to the top" stands.
+ * what the layout check scrolls past. Only while held it is marked `data-keep-clear`, as a chart held by its foot sits where the site's
+ * "back to the top" stands; on a phone the chart passes once with the page and the button stays.
  */
 function StickyChart({ children }: { children: ReactNode }) {
   const held = useRef<HTMLDivElement>(null);
   const wide = useMedia(MQ.lg);
   useStickyChart(held, wide);
   return (
-    <div ref={held} className="lg:sticky" data-sticky-chart="" data-keep-clear="">
+    <div ref={held} className="lg:sticky" data-sticky-chart="" {...(wide ? { "data-keep-clear": "" } : {})}>
       {children}
     </div>
   );
