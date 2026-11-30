@@ -21,7 +21,7 @@ import { useMemo, type ReactNode, type RefObject } from "react";
 import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
 import { fmt } from "../../lib/format";
-import { hasKinds, kindOf, tieShareOf, type FundWay, type InvestView, type Reason, type WayPrice } from "../../lib/invest";
+import { kindOf, type FundWay, type InvestView, type Reason, type WayPrice } from "../../lib/invest";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { priced, scaleOf, stretchOf, type Scale, type Stretch } from "../../lib/stretch";
 import type { SiteValue } from "../../lib/value";
@@ -31,10 +31,10 @@ import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts, type DealTarget, type DeletedDeal } from "./deal-account";
 import { dealIdOf, isDealProviderId } from "../../lib/deal-account/bundle";
 import { feeNameOf } from "../../lib/fee-deal/part-words";
-import { apartOf, chosenWord, crossCell, crossOf, figureCell, FundRowName, gapCell, gapToPick, listName, noPriceCell, NoPriceWord, pickKeyOf, type Cross } from "./fund-row";
+import { chosenWord, crossCell, crossesWith, crossOf, figureCell, fundSubOf, FundRowName, gapCell, gapToPick, kindsShown, listName, noPriceCell, NoPriceWord, pickKeyOf, pricedOrderAt, type Cross } from "./fund-row";
 import { providerName } from "./sections";
 import { ANCHOR, verdictOf } from "./receipt";
-import { allFunds, inTieSet, pairVerdict, pickHalf, tieFundCount, tieFunds, bestFor, whyNoFundAt, NoFundWords, type Moved, type OnPick, type Pick, type WhyNone } from "./pair";
+import { allFunds, pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type Pick, type WhyNone } from "./pair";
 
 export interface ListsProps {
   view: InvestView;
@@ -207,26 +207,26 @@ export function PairLists(props: ListsProps) {
   const shared = useViewCatches();
   const sp = c.shownPair(chosen);
   const funds = allFunds(view);
-  const kinds = hasKinds(view) && !!bundle.dollarRange;
+  const kinds = kindsShown(view, bundle);
   const range = bundle.dollarRange;
   const fund = funds.find((f) => f.rec.id === pick.fund);
   const pickName = fund?.name ?? pick.fund;
   const pickKey = pickKeyOf(chosen, pickName);
   const mine = fund ? kindOf(fund.rec) : "unhedged";
-  // a row of the other kind: its difference from the pick runs over the dollar's range (`crossOf`, F-94). A fund in a foreign currency other
-  // than its index's (`currencyMismatch`) would move with that currency, not the dollar: it is left out, and a pick of one gives no range
+  // a row of the other kind: its difference from the pick runs over the dollar's range (`crossOf`, F-94; which rows, `crossesWith`)
   const cross = useMemo(() => {
     const out = new Map<string, Cross>();
-    if (!kinds || !fund || fund.currencyMismatch) return out;
+    if (!fund) return out;
+    const crosses = crossesWith(kinds, fund, pick.house);
     const at = crossOf({ bundle, index: view.index, plan, pick: { house: pick.house, fund: pick.fund }, pickName, pickKey, today, about: sp.diffAbout });
     if (!at) return out;
     for (const f of funds) {
-      if (kindOf(f.rec) === mine || f.currencyMismatch || !priced(f.byHouse[pick.house])) continue;
+      if (!crosses(f)) continue;
       const x = at({ id: f.rec.id, name: f.name });
       if (x) out.set(f.rec.id, x);
     }
     return out;
-  }, [kinds, bundle, view, plan, pick.fund, pick.house, mine, pickName, pickKey, today, sp.diffAbout]); // `funds` and `fund` are left out: they are the view's
+  }, [kinds, bundle, view, plan, pick.fund, pick.house, pickName, pickKey, today, sp.diffAbout]); // `funds` and `fund` are left out: they are the view's
   const house = providerName(view, pick.house);
   const selAt = fund?.byHouse[pick.house];
   if (!fund || !house || !priced(selAt)) return null;
@@ -309,18 +309,11 @@ export function PairLists(props: ListsProps) {
   ]);
 
   // ---------------------------------------------------------------- the funds
-  // before any pick, the page's own fund inside a tie of the cheapest pairs (F-80, P-01) is one of the tied, and every tied fund says so
-  const tieBest = bestFor(view, pick);
-  const theta = tieShareOf(bundle);
-  const tiedFunds = chosen ? [] : tieFunds(view, tieBest, theta);
-  const tieN = chosen ? 0 : tieFundCount(view, tieBest, theta);
-  const markedTie = tieN > 1 && inTieSet(view, tieBest, pick, theta) ? tieN : 0;
-  const tiedHere = (id: string) => markedTie > 0 && tiedFunds.includes(id);
-  // two funds that would show one name: each also says the labels that tell them apart (`apartOf`)
-  const apart = apartOf(view, bundle, funds);
+  // what a fund's name says beside it: what tells it from a fund of the same name, and before any pick whether it is one of the tied (`fundSubOf`)
+  const subOf = fundSubOf(view, bundle, funds, pick, chosen);
   const kindRank = (f: FundWay) => (kinds && kindOf(f.rec) === "hedged" ? 1 : 0);
   // each kind: the funds by what is left (`HouseRow.entries`'s order)
-  const pricedAt = (house: string) => funds.filter((f) => priced(f.byHouse[house])).sort((a, b) => kindRank(a) - kindRank(b) || (b.byHouse[house] as WayPrice).valueN - (a.byHouse[house] as WayPrice).valueN);
+  const pricedAt = (house: string) => pricedOrderAt(funds, house, kinds);
   const pricedFunds = pricedAt(pick.house);
   // every order the fund list can take, one per account: a phone's fold holds the tallest rows of any of them, so a pick of an account
   // moves nothing below the list
@@ -354,7 +347,7 @@ export function PairLists(props: ListsProps) {
   const headingOf = (id: string) => (starts.has(id) ? hedgedHeading : null);
   // a fund the person typed: its name in the entered ink and, beside it, the pencil that opens its panel, as a deal's row in the account list
   const fundName = (f: FundWay, selected: boolean) => (
-    <FundRowName name={listName(view, f.name)} sub={[apart(f), tiedHere(f.rec.id) ? c.pair.tiedWord : null].filter(Boolean).join(" · ")} selected={selected} ink={isCustomFund(f.rec) ? { kind: "typed", mark: <FundEditMark id={f.rec.id} /> } : { kind: "listed" }} />
+    <FundRowName name={listName(view, f.name)} sub={subOf(f)} selected={selected} ink={isCustomFund(f.rec) ? { kind: "typed", mark: <FundEditMark id={f.rec.id} /> } : { kind: "listed" }} />
   );
   const pickSide = { key: pickKey, value: selAt.value };
   // each ranked fund's spot in the chosen account's stretch: its pair's value, or, for a fund of the other kind, where its difference from the

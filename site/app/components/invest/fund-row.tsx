@@ -7,13 +7,14 @@ import type { ReactNode } from "react";
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
 import { shortFundName } from "../../lib/fund-name";
-import { dollarBound, pairValueFigure, type FundWay, type IndexRef, type InvestView } from "../../lib/invest";
+import { dollarBound, hasKinds, kindOf, pairValueFigure, tieShareOf, type FundWay, type IndexRef, type InvestView, type WayPrice } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
+import { priced } from "../../lib/stretch";
 import { differenceOf, type SiteValue } from "../../lib/value";
 import { Num, Term, type SheetPart } from "../provenance";
 import { HelpMark, MixedName, cx, figureFit } from "../kit";
 import { optionClass, reasonText } from "./parts";
-import { labelsOf, noPriceLine, NoFundWords, whyNoFundAt, type Pick } from "./pair";
+import { bestFor, inTieSet, labelsOf, noPriceLine, NoFundWords, tieFundCount, tieFunds, whyNoFundAt, type Pick } from "./pair";
 import { pillName } from "./title";
 
 /** A fund's name in the lists: without the index's own name where the fund's name holds it (lib/fund-name); the receipt has it whole. */
@@ -87,6 +88,36 @@ export function apartOf(view: InvestView, bundle: IndicesBundle, funds: readonly
     return differs.length > 0 ? differs.join(" · ") : `${c.pair.colNumber} ${f.number}`;
   };
 }
+
+/**
+ * The words beside a fund's name in its row (`FundRowName`'s `sub`): what tells it from a fund of the same name (`apartOf`), and, before any
+ * pick, that it is one of the funds tied for the cheapest pair (F-80, P-01), where the page's own pair is among them. `funds`: every fund in
+ * the list.
+ */
+export function fundSubOf(view: InvestView, bundle: IndicesBundle, funds: readonly FundWay[], pick: Pick, chosen: boolean): (f: FundWay) => string {
+  const apart = apartOf(view, bundle, funds);
+  const best = bestFor(view, pick);
+  const theta = tieShareOf(bundle);
+  const tied = !chosen && tieFundCount(view, best, theta) > 1 && inTieSet(view, best, pick, theta) ? new Set(tieFunds(view, best, theta)) : new Set<string>();
+  return (f) => [apart(f), tied.has(f.rec.id) ? c.pair.tiedWord : null].filter(Boolean).join(" · ");
+}
+
+/** Whether the list shows the two kinds apart: an index with a priced fund of each (`hasKinds`) and the dollar's range to set them against. */
+export const kindsShown = (view: InvestView, bundle: IndicesBundle): boolean => hasKinds(view) && !!bundle.dollarRange;
+
+/** The funds an account prices, in the list's order: where it shows the two kinds, the unhedged first; in each, by what they leave there. */
+export function pricedOrderAt(funds: readonly FundWay[], house: string, kinds: boolean): FundWay[] {
+  const rank = (f: FundWay) => (kinds && kindOf(f.rec) === "hedged" ? 1 : 0);
+  return funds.filter((f) => priced(f.byHouse[house])).sort((a, b) => rank(a) - rank(b) || (b.byHouse[house] as WayPrice).valueN - (a.byHouse[house] as WayPrice).valueN);
+}
+
+/**
+ * Whether a fund's row shows its difference over the dollar's range (F-94, `crossOf`) against the pair whose fund is `pickFund` at `house`:
+ * where the list shows the two kinds, a fund of the other kind the account prices. A fund in a foreign currency other than its index's
+ * (`currencyMismatch`) would move with that currency, not the dollar: it is left out, and a pair whose fund is one gives no range.
+ */
+export const crossesWith = (kinds: boolean, pickFund: FundWay, house: string) => (f: FundWay): boolean =>
+  kinds && !pickFund.currencyMismatch && kindOf(f.rec) !== kindOf(pickFund.rec) && !f.currencyMismatch && priced(f.byHouse[house]);
 
 /** The pair in the receipt as a difference names it, and what it leaves there. */
 export interface PickSide {

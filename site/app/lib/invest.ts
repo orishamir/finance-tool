@@ -1488,6 +1488,9 @@ function fundWayOf(ctx: Ctx, rec: FundRecord, option: OptionId): FundWay {
   return { ...base, currencyMismatch: fs.mismatch, ...(best ? { best } : failure ? { reason: failure } : { reason: { code: "no-applicable-line", detail: "no broker" } }) };
 }
 
+/** An option's funds' order: by what each leaves at its best account, those with no price last. */
+const byBest = (a: FundWay, b: FundWay): number => (b.best?.valueN ?? -Infinity) - (a.best?.valueN ?? -Infinity);
+
 function computeOption(ctx: Ctx, index: IndexRef, option: OptionId): OptionView {
   const exists = optionsOf(index.israeli).includes(option);
   const empty: OptionView = { id: option, exists, notRunnable: null, cells: [], funds: [], bestWay: null };
@@ -1524,8 +1527,7 @@ function computeOption(ctx: Ctx, index: IndexRef, option: OptionId): OptionView 
   // (a) the funds of the option, each at its cheapest broker
   // a custom index has no exposure record: a fund the person added on it names the index itself (D44)
   const recs = ctx.bundle.funds.filter((f) => f.exposure_id === (index.exposure?.id ?? index.id) && optionOfFund(f, index.exposure ?? undefined) === option);
-  const funds: FundWay[] = recs.map((rec) => fundWayOf(ctx, rec, option));
-  funds.sort((a, b) => (b.best?.valueN ?? -Infinity) - (a.best?.valueN ?? -Infinity));
+  const funds: FundWay[] = recs.map((rec) => fundWayOf(ctx, rec, option)).sort(byBest);
   const top = funds.find((f) => f.best);
   const bestWay: Way | null = top?.best ? { option, fund: top, providerId: top.best.providerId, value: top.best.value, valueN: top.best.valueN } : null;
   return { ...empty, cells, funds, bestWay };
