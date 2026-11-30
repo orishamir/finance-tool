@@ -384,12 +384,14 @@ function previewOf(d: FundDraft, index: IndexRef, world: PanelWorld | null, edit
   if (!on || !way) return none(null);
   const bundle = withCustomEntries(world.bundle, [on.ask.fund], world.customs);
   const view = viewWithFund({ bundle, index: world.index, plan: world.plan }, world.view, way, editing);
+  // an option the page can't run (no rate to run it on) takes no fund: the list will draw no row for it
+  const funds = allFunds(view);
+  if (!funds.includes(way)) return none(null);
   const name = typed ? listName(view, typed) : c.fields.fundName;
   const pair = pairAfter(world.pair, view, way, editing);
   // no fund has a price: the list of an index with no fund, where it says why (no-fund.tsx)
   if (!pair) return { kind: "no-price", name, sub: "", why: <FundWhyWord f={way} /> };
   const { pick, chosen } = pair;
-  const funds = allFunds(view);
   const sub = fundSubOf(view, bundle, funds, pick, chosen)(way);
   if (pick.fund === way.rec.id) return { kind: "chosen", name, sub, chosen };
   const at = way.byHouse[pick.house];

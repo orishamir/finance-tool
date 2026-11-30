@@ -210,6 +210,13 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
       expect(preview(draft, worldOf(SP, [], { kind: "nothing" }))).toBe(`קרן בדיקה אמריקנית${copy.empty.title}`);
     });
 
+    it("a fund of an option the page can't run, with no rate to run it on: the list draws no row for it", () => {
+      const NO_RATE: Page = { ...NIKKEI, base: { ...bundle, fx: undefined } };
+      const d = answers("קרן יפנית", "us-usd", "US");
+      expect(listRow(NO_RATE, [], saved(d, "custom-fund-saved", NO_RATE))).toBe("");
+      expect(preview(d, worldOf(NO_RATE, [], HEADLINE), null, NO_RATE)).toBe("קרן יפנית");
+    });
+
     it("the page shows no view yet, or still another index's", () => {
       expect(preview(draft, null)).toBe("קרן בדיקה אמריקנית");
       expect(preview(draft, worldOf(NIKKEI, [], HEADLINE))).toBe("קרן בדיקה אמריקנית");

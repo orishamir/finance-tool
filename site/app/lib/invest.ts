@@ -355,7 +355,6 @@ export interface InvestView {
   /** Every house with the funds of its group priced at it, the cheapest way first (the index page's section 1). */
   houses: HouseRow[];
   returnPct: number;
-  fundCount: number;
 }
 
 // ---------------------------------------------------------------- the providers and their lines
@@ -1528,9 +1527,13 @@ function computeOption(ctx: Ctx, index: IndexRef, option: OptionId): OptionView 
   // a custom index has no exposure record: a fund the person added on it names the index itself (D44)
   const recs = ctx.bundle.funds.filter((f) => f.exposure_id === (index.exposure?.id ?? index.id) && optionOfFund(f, index.exposure ?? undefined) === option);
   const funds: FundWay[] = recs.map((rec) => fundWayOf(ctx, rec, option)).sort(byBest);
+  return { ...empty, cells, funds, bestWay: bestWayOf(option, funds) };
+}
+
+/** The best complete way inside an option: the first of its funds in `byBest`'s order that has a price, at its best account. */
+function bestWayOf(option: OptionId, funds: readonly FundWay[]): Way | null {
   const top = funds.find((f) => f.best);
-  const bestWay: Way | null = top?.best ? { option, fund: top, providerId: top.best.providerId, value: top.best.value, valueN: top.best.valueN } : null;
-  return { ...empty, cells, funds, bestWay };
+  return top?.best ? { option, fund: top, providerId: top.best.providerId, value: top.best.value, valueN: top.best.valueN } : null;
 }
 
 // ---------------------------------------------------------------- the view
@@ -1609,27 +1612,32 @@ function build(a: InvestArgs): InvestView {
     yourBroker,
     houses: housesOf(ctx, options, providers),
     returnPct: a.plan.grossReturn * 100,
-    fundCount: a.bundle.funds.filter((f) => f.exposure_id === (a.index.exposure?.id ?? a.index.id)).length,
   };
 }
 
 /**
  * The view once one fund joins it, or takes the place of the one `replacing` names, from that fund's way (`fundWayAt`, priced at every
- * account) rather than a new run of every fund: a fund's runs read only its own record, so the others' ways stand. Its option takes it in
- * `computeOption`'s order, and the headline and the houses are read again from the options as `build` reads them. `a.bundle` holds the fund.
+ * account) rather than a new run of every fund: the same view `buildInvest` gives on `a.bundle` with the fund saved in the place of the one
+ * it replaces. That holds because a fund's runs read its own record and, for its gap list (F-92 (d), `gapListFor`), its peers' yearly
+ * records (`tracking_record`): a fund the person typed has none, so the other funds' ways stand as they are, and a fund that has one is
+ * refused. The fund joins its option where `computeOption` runs one (an option that exists for the index and has a rate to run on), in
+ * `computeOption`'s order, and the option's best way, the headline and the houses are read again from the options as `build` reads them.
+ * `a.bundle` holds the fund.
  */
 export function viewWithFund(a: InvestArgs, view: InvestView, way: FundWay, replacing: string | null): InvestView {
+  if (way.rec.tracking_record) throw new Error(`viewWithFund: fund ${way.rec.id} has a yearly record, which the other funds' gap lists read (F-92 (d)): their ways would change with it`);
   // where `build` meets each fund: its record's place in the bundle, the fund replaced's for the one taking its place
   const place = new Map(a.bundle.funds.map((f, i) => [f.id, i]));
   const at = (f: FundWay) => place.get(f === way && replacing ? replacing : f.rec.id) ?? Infinity;
   const options = view.options.map((o) => {
-    const mine = o.id === way.option;
+    const mine = o.id === way.option && o.exists && o.notRunnable === null;
     const funds = [...o.funds.filter((f) => f.rec.id !== replacing), ...(mine ? [way] : [])];
-    return mine || funds.length !== o.funds.length ? { ...o, funds: funds.sort((x, y) => at(x) - at(y)).sort(byBest) } : o;
+    if (!mine && funds.length === o.funds.length) return o;
+    const sorted = funds.sort((x, y) => at(x) - at(y)).sort(byBest);
+    return { ...o, funds: sorted, bestWay: bestWayOf(o.id, sorted) };
   });
   const ctx = makeCtx(a.bundle, a.plan, a.assumptions);
-  const exposure = a.index.exposure?.id ?? a.index.id;
-  return { ...view, options, headline: headlineOf(options), houses: housesOf(ctx, options, view.providers), fundCount: a.bundle.funds.filter((f) => f.exposure_id === exposure && f.id !== replacing).length };
+  return { ...view, options, headline: headlineOf(options), houses: housesOf(ctx, options, view.providers) };
 }
 
 // ---------------------------------------------------------------- one account and one fund, broken down (the index page's result)

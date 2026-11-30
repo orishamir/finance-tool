@@ -257,7 +257,7 @@ describe("a fund the person types is priced at the collected houses under its ki
     const onCustom = fundFromDraft({ ...said("il-tracking"), name: "על ניקיי", fixed: 0.3, variable: 0, trustee: 0 }, "custom-fund-nikkei", custom.id, t);
     const v = buildInvest({ bundle: withCustomEntries(bundle, [onCustom], [custom]), index: refOfCustom(custom), plan });
     const f = allFunds(v).find((x) => x.rec.id === onCustom.id)!;
-    expect(v.fundCount).toBe(1);
+    expect(allFunds(v).map((x) => x.rec.id)).toEqual([onCustom.id]);
     // an Israeli fund the person typed on an index not in shekels: whether it is a foreign-investment fund is not known, so it is run under
     // both readings of TXS OQ26 (F-04); at the plan's 2% inflation and a steady currency they differ, and it is priced on the one that leaves
     // less, its figure marked as the site's reading of TXS-14
