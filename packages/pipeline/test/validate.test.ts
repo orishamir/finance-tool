@@ -586,6 +586,9 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // 2026-11-30 the share guide's rules: SHR OQ1 answered and deleted (SHR-01, the Companies Law's amending acts read), six more on
     // single shares (SHR OQ2 to SHR OQ5, SHR OQ7, SHR OQ8; SHR OQ6 was opened and answered the same day, SHR-13) and three on the research
     // on single stocks and prices (ETF OQ53 to ETF OQ55; MKT-04 to MKT-06)
+    // 2026-11-30 the share guide's law records: SHR OQ2 and SHR OQ5 answered and deleted (SHR-16; SHR-07, TASE's base-price annex read)
+    // and two more: whether a company may sell its bought-back shares on the exchange (SHR OQ10) and whether the ex-day base price
+    // falls by the dividend before or after tax (SHR OQ11); the count is unchanged
     expect(items.length).toBe(479);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });

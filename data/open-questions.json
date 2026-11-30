@@ -1547,19 +1547,11 @@
     "status": "open"
   },
   {
-    "id": "SHR OQ2",
-    "status": "open"
-  },
-  {
     "id": "SHR OQ3",
-    "status": "open"
+    "status": "narrowed"
   },
   {
     "id": "SHR OQ4",
-    "status": "open"
-  },
-  {
-    "id": "SHR OQ5",
     "status": "open"
   },
   {
@@ -1568,6 +1560,14 @@
   },
   {
     "id": "SHR OQ8",
+    "status": "open"
+  },
+  {
+    "id": "SHR OQ10",
+    "status": "open"
+  },
+  {
+    "id": "SHR OQ11",
     "status": "open"
   },
   {

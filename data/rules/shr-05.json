@@ -2,7 +2,7 @@
   "id": "SHR-05",
   "title": "How far a shareholder answers for the company's debts: as its articles say, limited or not",
   "title_he": "כמה בעל מניה אחראי לחובות החברה: לפי התקנון, מוגבל או לא",
-  "text_he": "לפי חוק החברות, האחריות של בעלי המניות לחובות החברה יכולה להיות מוגבלת או לא מוגבלת, והתקנון של החברה קובע איזו מהן ואיך. חברה שבה האחריות מוגבלת מוסיפה לשמה ״בערבון מוגבל״ או ״בע״מ״. כשלמניות יש ערך נקוב, בעלי המניות אחראים לפחות לתשלום הערך הנקוב.",
+  "text_he": "לפי חוק החברות, האחריות של בעלי המניות לחובות החברה יכולה להיות מוגבלת או לא מוגבלת, והתקנון של החברה קובע איזו מהן ואיך; חברה שבה האחריות מוגבלת מוסיפה לשמה ״בערבון מוגבל״ או ״בע״מ״. כשלמניות יש ערך נקוב, בעלי המניות אחראים לפחות לתשלום הערך הנקוב. חוק ניירות ערך מתיר לבורסה לקבוע בכללים שלה שכל המניות של חברה רשומה יהיו מניות שנפרעו במלואן. בית משפט רשאי לייחס לבעל מניה חוב של החברה רק במקרים חריגים, ורק אם בעל המניה היה מודע לשימוש לרעה באישיות הנפרדת של החברה.",
   "strength": "primary",
   "dimensions": [
     "protection"
@@ -12,6 +12,36 @@
   "checked": "2026-11-30",
   "scope": "general",
   "sources": [
+    {
+      "url": "https://www.new.isa.gov.il/images/Fittings/isa-be/asset_library_pic/al_lobby/al_lobby-628ce07f9490d/Nyarot01.pdf#page=101",
+      "title": "חוק ניירות ערך, התשכ\"ח-1968, Securities Authority's consolidated copy",
+      "publisher": "Israel Securities Authority",
+      "publisher_he": "רשות ניירות ערך",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.101, s.46(א)",
+      "locator_he": "עמוד 101, סעיף 46(א)",
+      "page": 101,
+      "quote": "בתקנון הבורסה ייקבעו כללים לניהול תקין והוגן של הבורסה",
+      "checked": "2026-11-30",
+      "qualifier": "(state body's consolidated copy, not the binding gazette wording)",
+      "standing": "consolidated-not-binding"
+    },
+    {
+      "url": "https://www.new.isa.gov.il/images/Fittings/isa-be/asset_library_pic/al_lobby/al_lobby-628ce07f9490d/Nyarot01.pdf#page=102",
+      "title": "חוק ניירות ערך, התשכ\"ח-1968, Securities Authority's consolidated copy",
+      "publisher": "Israel Securities Authority",
+      "publisher_he": "רשות ניירות ערך",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.102, s.46(א)(2)(ז)",
+      "locator_he": "עמוד 102, סעיף 46(א)(2)(ז)",
+      "page": 102,
+      "quote": "חיוב החברה כי כל המניות בהון המוצא שלה יהיו מניות",
+      "checked": "2026-11-30",
+      "qualifier": "(state body's consolidated copy, not the binding gazette wording)",
+      "standing": "consolidated-not-binding"
+    },
     {
       "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=9",
       "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
@@ -38,6 +68,20 @@
       "page": 8,
       "checked": "2026-11-30",
       "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/16/law/16_lsr_299850.pdf#page=2",
+      "title": "חוק החברות (תיקון מס' 3), התשס\"ה-2005, ספר החוקים 1989",
+      "title_he": "חוק החברות (תיקון מס' 3), התשס\"ה-2005, ספר החוקים 1989",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.2 (gazette p.238), s.2, the new s.6(א)(1)",
+      "page": 2,
+      "quote": "בית משפט רשאי לייחס חוב של חברה לבעל מניה בה",
+      "checked": "2026-11-30",
+      "qualifier": "(gazette, as enacted)"
     }
   ],
   "see_also": [

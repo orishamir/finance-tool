@@ -1,0 +1,75 @@
+{
+  "id": "SHR-15",
+  "title": "What a shareholder paid is not owed back to the shareholder, while a bond is a debt the company must pay on its date",
+  "title_he": "את מה שבעלי המניות שילמו החברה לא חייבת להחזיר להם, ואיגרת חוב היא חוב שהחברה חייבת לשלם במועד",
+  "text_he": "חוק החברות נותן לבעל מניה זכות להצביע, דיבידנד אם החברה מחליטה עליו, ובפירוק את מה שנשאר אחרי החובות; לפי קריאה של האתר, החוק לא נותן לו זכות לקבל בחזרה את מה ששילם על המניות, או ריבית עליו. נייר ערך שהחברה חייבת לפדות לא נחשב חלק מההון העצמי שלה, איך שלא יקראו לו, אלא אם אפשר לפדות אותו רק בפירוק, אחרי שכל הנושים קיבלו את כספם. איגרת חוב, לעומת זאת, מעידה על חוב כספי של החברה ונותנת זכות לתבוע ממנה כסף במועד קבוע או כשמתקיים תנאי, והתנאים שלה קובעים את הריבית.",
+  "strength": "primary",
+  "dimensions": [
+    "distribution-policy",
+    "protection"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=55",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.55, s.312(ד)",
+      "locator_he": "עמוד 55, סעיף 312(ד)",
+      "page": 55,
+      "quote": "לא ייחשבו כחלק מהונה העצמי של החברה",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=54",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.54, s.312(א)",
+      "locator_he": "עמוד 54, סעיף 312(א)",
+      "page": 54,
+      "quote": "להנפיק ניירות ערך הניתנים לפדיון",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=1",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.1, s.1, the definition of a",
+      "page": 1,
+      "quote": "המעיד על קיומה של התחייבות כספית שחבה",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://www.tase.co.il/he/content/knowledge_center/securities_derivatives",
+      "title": "הבורסה לניירות ערך בתל אביב: מרכז הידע, ניירות ערך ונגזרים",
+      "title_he": "הבורסה לניירות ערך בתל אביב: מרכז הידע, ניירות ערך ונגזרים",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "quote": "המאפשר לחברה המנפיקה לגייס הון מציבור המשקיעים בבורסה",
+      "checked": "2026-11-30",
+      "qualifier": "(TASE's explanatory page)"
+    }
+  ],
+  "derived_from": [
+    "CORP-01",
+    "CORP-08",
+    "SHR-13"
+  ]
+}

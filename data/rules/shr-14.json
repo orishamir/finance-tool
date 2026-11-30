@@ -1,0 +1,113 @@
+{
+  "id": "SHR-14",
+  "title": "A distribution to shareholders, a dividend or the company buying its own shares, is allowed only from profits and only if the company can still pay its debts",
+  "title_he": "חלוקה לבעלי המניות, דיבידנד או קנייה של מניות החברה, מותרת רק מתוך רווחים ורק אם החברה עדיין יכולה לשלם את חובותיה",
+  "text_he": "לפי חוק החברות, חברה רשאית לחלק לבעלי המניות דיבידנד, או לקנות מהם את המניות שלה, רק מתוך הרווחים שלה, ורק אם אין חשש סביר שהחלוקה תמנע ממנה לשלם את החובות שלה במועדם. חלוקה שלא עומדת בכך אסורה. ההחלטה לחלק דיבידנד היא של הדירקטוריון, אלא אם התקנון קובע דרך אחרת, ובעל מניה זכאי לדיבידנד רק אם החברה החליטה עליו. בית משפט רשאי לאשר חלוקה שלא עומדת במבחן הרווח, אם החברה עדיין יכולה לשלם את חובותיה.",
+  "strength": "primary",
+  "dimensions": [
+    "distribution-policy"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=52",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.52, s.301(א)",
+      "locator_he": "עמוד 52, סעיף 301(א)",
+      "page": 52,
+      "quote": "חברה רשאית לבצע חלוקה לפי הוראות פרק זה בלבד",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=52",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.52, s.302(א)",
+      "locator_he": "עמוד 52, סעיף 302(א)",
+      "page": 52,
+      "quote": "חברה רשאית לבצע חלוקה מתוך רווחיה",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=2",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1, the definition of a",
+      "page": 2,
+      "quote": "מתן דיבידנד או התחייבות לתיתו",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=53",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.53, ss.303, 306, 307",
+      "locator_he": "עמוד 53, סעיפים 303, 306, 307",
+      "page": 53,
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=54",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.54, s.310",
+      "locator_he": "עמוד 54, סעיף 310",
+      "page": 54,
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/16/law/16_lsr_299850.pdf#page=13",
+      "title": "חוק החברות (תיקון מס' 3), התשס\"ה-2005, ספר החוקים 1989",
+      "title_he": "חוק החברות (תיקון מס' 3), התשס\"ה-2005, ספר החוקים 1989",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.13 (gazette p.249), ss.69, 70",
+      "locator_he": "עמוד הקובץ 13 (עמוד ספר החוקים 249), סעיפים 69, 70",
+      "page": 13,
+      "quote": "תוך הפחתת חלוקות קודמות",
+      "checked": "2026-11-30",
+      "qualifier": "(gazette, as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/16/law/16_lsr_299850.pdf#page=2",
+      "title": "חוק החברות (תיקון מס' 3), התשס\"ה-2005, ספר החוקים 1989",
+      "title_he": "חוק החברות (תיקון מס' 3), התשס\"ה-2005, ספר החוקים 1989",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.2 (gazette p.238), s.1(7)",
+      "locator_he": "עמוד הקובץ 2 (עמוד ספר החוקים 238), סעיף 1(7)",
+      "page": 2,
+      "quote": "או פדיון של ניירות ערך בני פדיון שהם חלק מהונה העצמי",
+      "checked": "2026-11-30",
+      "qualifier": "(gazette, as enacted)"
+    }
+  ]
+}
