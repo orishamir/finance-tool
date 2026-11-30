@@ -1,0 +1,65 @@
+{
+  "id": "MKT-06",
+  "title": "A share's price stands for expected future payouts discounted at an expected return, and most of the stock market's price swings track changes in expected returns rather than in expected dividends (research: a narrative review; a past record, never a forecast)",
+  "title_he": "מחיר של מניה משקף ציפיות לעתיד, ורוב התנודות במחירי השוק נובעות משינוי בתשואה שמשקיעים מצפים לה",
+  "text_he": "המחקר מתאר את המחיר של נכס כסכום התשלומים הצפויים ממנו בעתיד, מהוון בתשואה שהמשקיעים מצפים לה. סקירה של Cochrane מוצאת שבשוק המניות האמריקאי כמעט כל התנודות ביחס בין המחיר לדיבידנד נובעות משינויים בתשואה הצפויה, ולא משינויים בדיבידנדים הצפויים. הממצאים על השוק כולו ועל תיקים של מניות, לא על מניה בודדת. זה תיעוד של העבר, לא תחזית.",
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w16972/w16972.pdf#page=3",
+      "title": "Cochrane, Discount Rates, NBER Working Paper 16972 (published Journal of Finance 66(4), 2011)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "quote": "Asset prices should equal expected discounted cashflows.",
+      "checked": "2026-11-30",
+      "qualifier": "(a narrative review: the AFA presidential address; the author's working paper)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w16972/w16972.pdf#page=2",
+      "title": "Cochrane, Discount Rates, NBER Working Paper 16972 (published Journal of Finance 66(4), 2011)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "quote": "Now it seems all price-dividend variation corresponds to discount-rate variation.",
+      "checked": "2026-11-30",
+      "qualifier": "(a narrative review: the AFA presidential address; the author's working paper)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w16972/w16972.pdf#page=64",
+      "title": "Cochrane, Discount Rates, NBER Working Paper 16972 (published Journal of Finance 66(4), 2011)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.64",
+      "locator_he": "עמוד 64",
+      "page": 64,
+      "quote": "More than all of the cross-sectional variation in average dividend yields of these portfolios comes from cross-sectional variation in expected returns (1.33).",
+      "checked": "2026-11-30",
+      "qualifier": "(a narrative review: the AFA presidential address; the author's working paper)"
+    }
+  ],
+  "derived_from": [
+    "MKT-02"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ55"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "SHR-04",
+  "title": "TASE's definition of a company's market value: listed shares times the closing price",
+  "title_he": "שווי השוק של חברה לפי הבורסה: מספר המניות הרשומות למסחר כפול שער הנעילה",
+  "text_he": "בהנחיות של הבורסה למדדים, שווי השוק של חברה הוא מספר המניות שלה מאותו סוג שרשומות למסחר, בלי מניות רדומות, כפול שער הנעילה שלהן ביום מסוים. לפי שווי השוק הממוצע הבורסה מדרגת את המניות כשהיא בוחרת אילו מהן ייכללו במדדים.",
+  "strength": "primary",
+  "dimensions": [
+    "regulator"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://content.tase.co.il/media/iftghzjt/274765-1.pdf#page=7",
+      "title": "הבורסה, \"הנחיות על פי החלק השביעי לתקנון\" (מדריך מעו\"ף)",
+      "title_he": "הנחיות על פי החלק השביעי לתקנון הבורסה (״מדריך מעו״ף״)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "p.7",
+      "locator_he": "עמוד 7",
+      "page": 7,
+      "quote": "מוכפלת בשער הנעילה שנקבע לאותן מניות ביום",
+      "checked": "2026-11-30",
+      "qualifier": "(exchange rules, ISA-approved)"
+    }
+  ]
+}

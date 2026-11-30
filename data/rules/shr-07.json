@@ -1,0 +1,53 @@
+{
+  "id": "SHR-07",
+  "title": "The base price on the day a share trades without a distribution (the ex day) follows TASE's base-price annex",
+  "title_he": "שער הבסיס ביום האקס נקבע לפי נספח של הבורסה",
+  "text_he": "ביום האקס, היום הראשון שבו המניה נסחרת בלי החלוקה, שער הבסיס שממנו מתחיל המסחר מחושב לפי נספח של הבורסה על שערי בסיס. ביום אקס של דיבידנד, כשלחברה יש ניירות ערך המירים שהחלוקה משנה את תנאיהם, לא מתקיים מסחר במניה, ויום האקס עובר ליום המסחר הבא.",
+  "strength": "primary",
+  "dimensions": [
+    "distribution-policy"
+  ],
+  "likely_to_change": "yes",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "recheck_date": "2027-06-01",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://content.tase.co.il/media/mwsduioc/274698.pdf#page=11",
+      "title": "מדריך המסחר בבורסה: הנחיות על פי החלק השלישי לתקנון",
+      "title_he": "מדריך המסחר בבורסה: הנחיות על פי החלק השלישי לתקנון",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "p.11, ch. ג' s.1ג(2)(א)",
+      "locator_he": "עמוד 11, פרק ג' סעיף 1ג(2)(א)",
+      "page": 11,
+      "quote": "ביום האקס יחושב בהתאם לקבוע בנספח להנחיות בדבר שערי בסיס",
+      "checked": "2026-11-30",
+      "qualifier": "(exchange rules, ISA-approved)"
+    },
+    {
+      "url": "https://content.tase.co.il/media/mwsduioc/274698.pdf#page=8",
+      "title": "מדריך המסחר בבורסה: הנחיות על פי החלק השלישי לתקנון",
+      "title_he": "מדריך המסחר בבורסה: הנחיות על פי החלק השלישי לתקנון",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "p.8, ch. א' s.7א",
+      "locator_he": "עמוד 8, פרק א' סעיף 7א",
+      "page": 8,
+      "quote": "חלוקת דיבידנד במזומן",
+      "checked": "2026-11-30",
+      "qualifier": "(exchange rules, ISA-approved)"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "SHR OQ5"
+    }
+  ]
+}

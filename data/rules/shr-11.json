@@ -1,0 +1,92 @@
+{
+  "id": "SHR-11",
+  "title": "What the general meeting decides, and by what majority: articles, directors, mergers, by an ordinary majority unless the law or articles set another",
+  "title_he": "מה האסיפה הכללית מחליטה, ובאיזה רוב",
+  "text_he": "לפי חוק החברות, האסיפה הכללית מחליטה בין השאר על שינויים בתקנון, על מינוי רואה החשבון המבקר ועל מיזוג. האסיפה השנתית ממנה את הדירקטורים, אלא אם התקנון קובע דרך אחרת. החלטות האסיפה מתקבלות ברוב רגיל, אלא אם החוק או התקנון קובעים רוב אחר.",
+  "strength": "primary",
+  "dimensions": [
+    "regulator"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "single-shares.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=13",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.13, ss.57, 58",
+      "locator_he": "עמוד 13, סעיפים 57, 58",
+      "page": 13,
+      "quote": "החלטות החברה בענינים האלה יתקבלו באסיפה הכללית",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=14",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.14, s.59",
+      "locator_he": "עמוד 14, סעיף 59",
+      "page": 14,
+      "quote": "האסיפה הכללית השנתית תמנה את הדירקטורים",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=17",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.17, s.85",
+      "locator_he": "עמוד 17, סעיף 85",
+      "page": 17,
+      "quote": "החלטות האסיפה הכללית יתקבלו ברוב רגיל",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=7",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.7, s.20(א)",
+      "locator_he": "עמוד 7, סעיף 20(א)",
+      "page": 7,
+      "quote": "חברה רשאית לשנות את תקנונה בהחלטה שהתקבלה ברוב רגיל באסיפה",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=55",
+      "title": "חוק החברות, התשנ\"ט-1999, as enacted (Knesset)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.55, s.320(א)",
+      "locator_he": "עמוד 55, סעיף 320(א)",
+      "page": 55,
+      "quote": "מיזוג טעון אישורה של האסיפה הכללית בכל אחת מן החברות המתמזגות",
+      "checked": "2026-11-30",
+      "qualifier": "(the law as enacted)"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "SHR OQ7"
+    }
+  ]
+}

@@ -127,5 +127,7 @@
   "secapp.taxes.gov.il": { "publisher": "Israel Tax Authority", "publisher_he": "רשות המסים", "kind": "regulator_page" },
   "misim.gov.il": { "publisher": "Israel Tax Authority", "publisher_he": "רשות המסים", "kind": "regulator_page" },
   "nber.org": { "publisher": "NBER", "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)", "kind": "study" },
-  "repository.arizona.edu": { "publisher": "University of Arizona", "publisher_he": "המאגר של אוניברסיטת אריזונה", "kind": "study" }
+  "repository.arizona.edu": { "publisher": "University of Arizona", "publisher_he": "המאגר של אוניברסיטת אריזונה", "kind": "study" },
+  "rpc.cfainstitute.org": { "publisher": "CFA Institute", "publisher_he": "CFA Institute (המוציא לאור של Financial Analysts Journal)", "kind": "study" },
+  "mdpi-res.com": { "publisher": "MDPI", "publisher_he": "MDPI (המוציא לאור של Journal of Risk and Financial Management)", "kind": "study" }
 }
