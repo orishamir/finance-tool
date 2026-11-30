@@ -1,0 +1,153 @@
+{
+  "id": "PEN-74",
+  "title": "Reg. 33ב: when money in a personal severance fund may move between investment tracks",
+  "title_he": "קופת גמל אישית לפיצויים: מתי הכסף עובר בין מסלולים",
+  "text_he": "לפי תקנה 33ב לכללי מס הכנסה לקופות גמל, עמית שכיר רשאי להעביר כסף ממסלול השקעה למסלול אחר באותה קופה, אבל כסף בקופת גמל אישית לפיצויים עובר רק באישור המעסיק או בידי המעסיק, אלא אם למעסיק אין זכות לקבל אותו. על כספי התגמולים, של העובד ושל המעסיק, התקנה לא מטילה תנאי כזה, והיא לא מבחינה בין מסלול ברירת המחדל למסלולים אחרים. לפי קריאה של האתר, בקופת גמל לקצבה התנאי חל על כספי פיצויים שהופקדו לשנות המס שלפני 2008, כי רק להם יש אישור של קופה אישית לפיצויים. האתר לא מצא אם התנאי חל גם על כספי פיצויים שהופקדו בה מאז.",
+  "strength": "primary",
+  "dimensions": [
+    "transfer-switch-process",
+    "eligibility"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "pension-and-gemel-lekitzba.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=9",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.9 (gazette p.863), reg. 15, reg. 33ב(א)",
+      "locator_he": "עמוד הקובץ 9 (עמוד הרשומות 863), תקנה 15, תקנה 33ב(א)",
+      "page": 9,
+      "quote": "כספים שהופקדו בקופת גמל מסלולית ניתנים להעברה",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=9",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.9 (gazette p.863), reg. 33ב(א)(1)",
+      "locator_he": "עמוד הקובץ 9 (עמוד הרשומות 863), תקנה 33ב(א)(1)",
+      "page": 9,
+      "quote": "ובלבד שהעברת סכומים בקופת גמל אישית לפיצויים תיעשה באישור המעביד",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=10",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.10 (gazette p.864), reg. 33ב(א)(1)",
+      "locator_he": "עמוד הקובץ 10 (עמוד הרשומות 864), תקנה 33ב(א)(1)",
+      "page": 10,
+      "quote": "כן אין למעביד זכות לקבל כספים אלה",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=10",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.10 (gazette p.864), reg. 33ב(א)(2)",
+      "locator_he": "עמוד הקובץ 10 (עמוד הרשומות 864), תקנה 33ב(א)(2)",
+      "page": 10,
+      "quote": "ובלבד שהעברת מרכיב הפיצויים תיעשה לפי פסקה (4)",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=10",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.10 (gazette p.864), reg. 33ב(א)(3)",
+      "locator_he": "עמוד הקובץ 10 (עמוד הרשומות 864), תקנה 33ב(א)(3)",
+      "page": 10,
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6332%2Fheb#page=10",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס' 3), התשס\"ד-2004, קובץ התקנות 6332 (5.8.2004), סריקת רשומות",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.10 (gazette p.864), reg. 33ב(א)(4)",
+      "locator_he": "עמוד הקובץ 10 (עמוד הרשומות 864), תקנה 33ב(א)(4)",
+      "page": 10,
+      "quote": "באישור מעבידו או בידי המעביד, של כספים ממסלול השקעה בקופת גמל אישית לפיצויים",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F6377%2Fheb#page=7",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס׳ 2), התשס\"ה-2005, קובץ התקנות 6377 (17.3.2005)",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (תיקון מס׳ 2), התשס\"ה-2005, קובץ התקנות 6377 (17.3.2005)",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.7 (gazette p.567), reg. 24(1)",
+      "locator_he": "עמוד הקובץ 7 (עמוד הרשומות 567), תקנה 24(1)",
+      "page": 7,
+      "quote": "תחילתה של תקנה 33ב(ב) לתקנות העיקריות",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F7315%2Fheb#page=2",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (הוראת שעה), התשע\"ד-2013, קובץ התקנות 7315 (25.12.2013)",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל), התשכ״ד-1964",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "שר האוצר",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.2 (gazette p.314), reg. 1(2)",
+      "locator_he": "עמוד הקובץ 2 (עמוד הרשומות 314), תקנה 1(2)",
+      "page": 2,
+      "quote": "אחרי תקנה 33ב(ב) לתקנות העיקריות בא",
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F7608%2Fheb#page=4",
+      "title": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל) (הוראת שעה), התשע\"ו-2016, קובץ התקנות 7608 (18.1.2016)",
+      "title_he": "תקנות מס הכנסה (כללים לאישור ולניהול קופות גמל), התשכ״ד-1964",
+      "publisher": "Reshumot (Ministry of Justice)",
+      "publisher_he": "שר האוצר",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.4 (gazette p.632), reg. 1",
+      "locator_he": "עמוד הקובץ 4 (עמוד הרשומות 632), תקנה 1",
+      "page": 4,
+      "quote": "יראו כאילו בתקנה 33ב(ב) לתקנות מס הכנסה",
+      "checked": "2026-11-30"
+    }
+  ],
+  "derived_from": [
+    "PEN-34",
+    "PEN-17",
+    "PF-23"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "PEN OQ36"
+    }
+  ]
+}
