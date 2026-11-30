@@ -1,0 +1,244 @@
+// The fund panel's preview of a typed fund's row (D44, D103): the row the fund list draws once the fund is saved, a name and one figure,
+// and none of the fund's labels; under the checklist only the labels that say what the panel doesn't. The expected row is the list's own,
+// drawn by the fund list (`PairLists`) or the list of an index with no fund (`NoFundLists`) from the same answers saved as a fund, the pair
+// in the receipt the one the page would then set (the person's pick, else the headline of a new run of the view).
+import { createElement } from "react";
+import { describe, expect, it } from "vitest";
+import { draftPriceUnit, fundDraftOf, fundFromDraft, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
+import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, typedGapList, type CustomIndex, type IndexRef } from "../../lib/invest";
+import type { IndicesBundle } from "../../lib/providers";
+import { fundLabels } from "../../lib/labels";
+import { invest as copy } from "../../copy";
+import { FundPreview, panelStateOf, withRuledNotes } from "./custom-entries";
+import type { PagePair, PanelWorld } from "./editors";
+import { NoFundLists } from "./no-fund";
+import { allFunds, pickOfHeadline, type Pick } from "./pair";
+import { NeedList } from "../kit";
+import { bundle, html, lists, plan, shown, t } from "./render-fixtures";
+
+function must<T>(x: T | null | undefined, what: string): T {
+  if (x === null || x === undefined) throw new Error(`no ${what}`);
+  return x;
+}
+const sp500 = must(indexById(bundle, "index-sp500"), "S&P 500");
+const added: CustomIndex = { id: "custom-nikkei", name: "ניקיי", added: t };
+const nikkei = refOfCustom(added);
+
+/** A fund's answers in the panel: bought and registered as `buyAt` and `country` say, accumulating, unhedged and physical, its fee `fixed`. */
+function answers(name: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Omit<FundDraft, "buyAt">> = {}): FundDraft & { buyAt: BuyAt } {
+  return { ...fundDraftOf(null, { buyAt, country }), buyAt, name, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, tracking: "physical", ...more };
+}
+
+/**
+ * A US fund bought in dollars that pays its dividends out, with its unit price: its labels include taxes (on what it pays out, the US estate
+ * tax's question).
+ */
+const start = answers("קרן בדיקה אמריקנית", "us-usd", "US");
+const unit = must(draftPriceUnit(start, "USD"), "unit of its price");
+const draft = { ...start, fixed: 0.03, payout: "distributing" as const, yield: 1.3, perYear: 4 as const, unitPrice: { value: 500, unit } };
+
+/** Where the panel stands: the data before the person's funds, the index, and the indices the person added. */
+interface Page {
+  base: IndicesBundle;
+  index: IndexRef;
+  customs: CustomIndex[];
+}
+const SP: Page = { base: bundle, index: sp500, customs: [] };
+/** An index the person added: every fund on it is theirs, so which one leaves the most is up to the test. */
+const NIKKEI: Page = { base: bundle, index: nikkei, customs: [added] };
+
+const saved = (d: FundDraft & { buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(d, id, page.index.id, t, page.index.exposure?.currency ?? null);
+
+/** The page as it stands before the save: the person's funds in the data, and what stands where the pair goes. */
+function worldOf(page: Page, funds: CustomFund[], pair: PagePair): PanelWorld {
+  const b = withCustomEntries(page.base, funds, page.customs);
+  return { wb: page.base, bundle: b, index: page.index, plan, view: buildInvest({ bundle: b, index: page.index, plan }), customs: page.customs, pair, today: t };
+}
+const HEADLINE: PagePair = { kind: "headline" };
+
+/** A list row's cells as the reader sees them: the row's own element, up to its end. */
+function rowText(markup: string, key: string): string {
+  const at = markup.indexOf(`data-pick-key="${key}"`);
+  if (at < 0) return "";
+  const open = markup.indexOf(">", at) + 1;
+  let depth = 1;
+  const tags = /<(\/?)div\b[^>]*>/g;
+  tags.lastIndex = open;
+  for (let m = tags.exec(markup); m; m = tags.exec(markup)) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return shown(markup.slice(open, m.index));
+  }
+  return shown(markup.slice(open));
+}
+
+/** The preview as the panel draws it on `page`, as the reader sees it; `editing`, the saved fund the panel edits. */
+const preview = (d: FundDraft, world: PanelWorld | null, editing: string | null = null, page: Page = SP) =>
+  rowText(html(createElement(FundPreview, { draft: d, index: page.index, world, editing, today: t })), "custom-fund-preview");
+
+/**
+ * The fund saved, `next` in place of the one of its id among `before` or added, and its row as the page then draws it: in the fund list
+ * against the pair the person picked (`chosen`, while it still has a price) else the headline of a new run of the view, or with no headline
+ * in the list of an index with no fund.
+ */
+function listRow(page: Page, before: CustomFund[], next: CustomFund, chosen: Pick | null = null): string {
+  const b = withCustomEntries(page.base, [...before.filter((f) => f.id !== next.id), next], page.customs);
+  const view = buildInvest({ bundle: b, index: page.index, plan });
+  const stays = chosen && allFunds(view).some((f) => f.rec.id === chosen.fund && "valueN" in (f.byHouse[chosen.house] ?? {}));
+  const pick = stays ? chosen : pickOfHeadline(view);
+  if (!pick) return rowText(html(createElement(NoFundLists, { view, bundle: b, years: plan.years, monthly: plan.monthly, mayaHref: null, beside: false })), next.id);
+  return rowText(lists(view, b, plan, pick, { chosen: !!stays }), next.id);
+}
+
+/** A figure in a row: an amount in shekels, or the word for no difference. */
+const FIGURE = new RegExp(`₪|${copy.lists.funds.same}`);
+
+describe("the fund panel's preview is the row the fund list will draw", () => {
+  it("a fund the receipt's account prices: its name and its figure against the pair in the receipt, as the list's row", () => {
+    const row = listRow(SP, [], saved(draft, "custom-fund-saved"));
+    expect(row).toContain("קרן בדיקה אמריקנית");
+    expect(row).toMatch(FIGURE);
+    expect(preview(draft, worldOf(SP, [], HEADLINE))).toBe(row);
+  });
+
+  it("a fund with no fee typed: its name and why it has no price, as the list's row", () => {
+    const blank = { ...draft, fixed: null };
+    const row = listRow(SP, [], saved(blank, "custom-fund-saved"));
+    expect(row).not.toMatch(FIGURE);
+    expect(preview(blank, worldOf(SP, [], HEADLINE))).toBe(row);
+  });
+
+  it("a hedged fund on the S&P 500, which without its gap to the index has no price: why, as the list's row", () => {
+    const hedged = answers("קרן מגודרת", "tase", "IL", { hedged: true });
+    expect(preview(hedged, worldOf(SP, [], HEADLINE))).toBe(listRow(SP, [], saved(hedged, "custom-fund-saved")));
+  });
+
+  describe("a fund of the other kind than the pair's: its difference over the dollar's range, as the list's row", () => {
+    // the S&P 500 with only its hedged funds collected, so the unhedged funds on it are the person's, in the order their fees make
+    const HEDGED_ONLY: Page = { base: { ...bundle, funds: bundle.funds.filter((f) => f.exposure_id !== sp500.exposure?.id || f.hedged === true) }, index: sp500, customs: [] };
+    const view = buildInvest({ bundle: HEDGED_ONLY.base, index: sp500, plan });
+    const hedgedFund = must(allFunds(view).find((f) => f.best), "a priced hedged fund on the S&P 500");
+    const pick = { house: must(hedgedFund.best, "its best account").providerId, fund: hedgedFund.rec.id };
+    const unhedged = (name: string, fixed: number) => answers(name, "tase", "US", { fixed });
+    const first = saved(unhedged("קרן ראשונה", 0), "custom-fund-first", HEDGED_ONLY);
+
+    it("the first fund of that kind in the list carries the range's \"?\"", () => {
+      const d = unhedged("קרן בדיקה", 0.1);
+      const row = listRow(HEDGED_ONLY, [], saved(d, "custom-fund-saved", HEDGED_ONLY), pick);
+      expect(row).toContain(copy.kinds.between);
+      expect(row).toContain("?");
+      expect(preview(d, worldOf(HEDGED_ONLY, [], { kind: "chosen", pick }))).toBe(row);
+    });
+
+    it("one under another of its kind does not", () => {
+      const d = unhedged("קרן בדיקה", 0.5);
+      const row = listRow(HEDGED_ONLY, [first], saved(d, "custom-fund-saved", HEDGED_ONLY), pick);
+      expect(row).toContain(copy.kinds.between);
+      expect(row).not.toContain("?");
+      expect(preview(d, worldOf(HEDGED_ONLY, [first], { kind: "chosen", pick }))).toBe(row);
+    });
+  });
+
+  describe("the pair after the save, where the person has not picked one: the headline of the view with the fund in it", () => {
+    const head = saved(answers("קרן ראשונה", "us-usd", "US", { fixed: 0.5 }), "custom-fund-head", NIKKEI);
+
+    it("a new fund cheaper than the headline becomes the pair: its row says so in its figure's place", () => {
+      const d = answers("קרן זולה", "us-usd", "US", { fixed: 0.05 });
+      const row = listRow(NIKKEI, [head], saved(d, "custom-fund-saved", NIKKEI));
+      expect(row).toContain(copy.shownPair(false).row);
+      expect(preview(d, worldOf(NIKKEI, [head], HEADLINE), null, NIKKEI)).toBe(row);
+    });
+
+    it("the headline's fund edited dearer: the headline moves to another fund, and its row has its figure against that one", () => {
+      const other = saved(answers("קרן שנייה", "us-usd", "US", { fixed: 1 }), "custom-fund-other", NIKKEI);
+      const dearer = answers("קרן ראשונה", "us-usd", "US", { fixed: 2 });
+      const row = listRow(NIKKEI, [head, other], saved(dearer, head.id, NIKKEI));
+      expect(row).toMatch(FIGURE);
+      expect(preview(dearer, worldOf(NIKKEI, [head, other], HEADLINE), head.id, NIKKEI)).toBe(row);
+    });
+  });
+
+  describe("editing a saved fund", () => {
+    const before = saved(draft, "custom-fund-mine");
+    const view = buildInvest({ bundle: withCustomEntries(bundle, [before]), index: sp500, plan });
+    const pick = { house: must(allFunds(view).find((f) => f.rec.id === before.id)?.best, "its best account").providerId, fund: before.id };
+
+    it("the fund in the receipt, which the person picked: the chosen row, its word in its figure's place", () => {
+      const edited = { ...draft, fixed: 0.05 };
+      const row = listRow(SP, [before], saved(edited, before.id), pick);
+      expect(row).toContain(copy.shownPair(true).row);
+      expect(preview(edited, worldOf(SP, [before], { kind: "chosen", pick }), before.id)).toBe(row);
+    });
+
+    it("the fund in the receipt left with no price: the page falls back to its own pair, and the row says why it has none", () => {
+      const blank = { ...draft, fixed: null };
+      const row = listRow(SP, [before], saved(blank, before.id), pick);
+      expect(row).not.toMatch(FIGURE);
+      expect(preview(blank, worldOf(SP, [before], { kind: "chosen", pick }), before.id)).toBe(row);
+    });
+
+    it("its saved row is not another fund of its name: no words beside the name tell the two apart", () => {
+      const edited = { ...draft, fixed: 0.04 };
+      const row = listRow(SP, [before], saved(edited, before.id));
+      expect(row).not.toContain("·");
+      expect(preview(edited, worldOf(SP, [before], HEADLINE), before.id)).toBe(row);
+    });
+  });
+
+  describe("no pair on the page: an index the person added, with no fund yet", () => {
+    it("its first fund, priced, becomes the pair: its row says so in its figure's place", () => {
+      const d = answers("קרן יפנית", "us-usd", "US");
+      const row = listRow(NIKKEI, [], saved(d, "custom-fund-saved", NIKKEI));
+      expect(row).toContain(copy.shownPair(false).row);
+      expect(preview(d, worldOf(NIKKEI, [], HEADLINE), null, NIKKEI)).toBe(row);
+    });
+
+    it("its first fund with no fee: the list of an index with no fund, which says why", () => {
+      const blank = answers("קרן יפנית", "us-usd", "US", { fixed: null });
+      const row = listRow(NIKKEI, [], saved(blank, "custom-fund-saved", NIKKEI));
+      expect(row).toContain("קרן יפנית");
+      expect(row.length).toBeGreaterThan("קרן יפנית".length);
+      expect(preview(blank, worldOf(NIKKEI, [], HEADLINE), null, NIKKEI)).toBe(row);
+    });
+  });
+
+  describe("where the page will draw no row for it: the name alone, and the page's words for why where it says them", () => {
+    it("the hedge not answered: the fund can't be saved", () => {
+      expect(preview({ ...draft, hedged: null }, worldOf(SP, [], HEADLINE))).toBe("קרן בדיקה אמריקנית");
+    });
+
+    it("a plan that puts in nothing: the page's words for it", () => {
+      expect(preview(draft, worldOf(SP, [], { kind: "nothing" }))).toBe(`קרן בדיקה אמריקנית${copy.empty.title}`);
+    });
+
+    it("the page shows no view yet, or still another index's", () => {
+      expect(preview(draft, null)).toBe("קרן בדיקה אמריקנית");
+      expect(preview(draft, worldOf(NIKKEI, [], HEADLINE))).toBe("קרן בדיקה אמריקנית");
+    });
+  });
+});
+
+describe("the labels under the checklist say only what the panel doesn't", () => {
+  const f = saved(draft, "custom-fund-saved");
+  const rec = recordOfFund(f, "USD");
+  const labelsOf = (r: typeof rec) => fundLabels(r, sp500, optionOfFund(r, sp500.exposure ?? undefined), typedGapList(r, sp500), rulesRate(bundle));
+  const labels = labelsOf(rec);
+
+  it("the preview row shows none of the fund's labels", () => {
+    const text = preview(draft, worldOf(SP, [], HEADLINE));
+    for (const l of labels) expect(text, l.id).not.toContain(l.text);
+  });
+
+  it("the currency it moves with, the tax on what it pays out, the estate tax's and the W-8's questions; not its answers, nor the tax inside the fund", () => {
+    expect(panelStateOf(draft, sp500, t, rulesRate(bundle)).labels.map((l) => l.id)).toEqual(["currency", "tax-distribution", "ask-estate", "ask-w8"]);
+  });
+
+  it("the checklist's item for the tax inside the fund opens the rules its label rests on", () => {
+    // an Irish fund bought in Europe in dollars: the tax inside it is counted in part, which its label says
+    const irish = answers("קרן אירית", "europe-usd", "IE");
+    const tax = must(labelsOf(recordOfFund(saved(irish, "custom-fund-saved"), "USD")).find((l) => l.id.startsWith("tax-fund-dividend")), "the label of the tax inside the fund");
+    if (!("rules" in tax.rests)) throw new Error("the tax label rests on no rules");
+    const needs = withRuledNotes(panelStateOf(irish, sp500, t, rulesRate(bundle)).needs);
+    const markup = html(createElement(NeedList, { items: needs }));
+    expect(markup).toContain(`data-opens="${tax.rests.rules.join(" ")}"`);
+  });
+});

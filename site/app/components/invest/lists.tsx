@@ -21,25 +21,20 @@ import { useMemo, type ReactNode, type RefObject } from "react";
 import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
 import { fmt } from "../../lib/format";
-import { shortFundName } from "../../lib/fund-name";
-import { dollarBound, hasKinds, kindOf, pairValueFigure, tieShareOf, type FundWay, type InvestView, type Reason, type WayPrice } from "../../lib/invest";
+import { kindOf, type FundWay, type InvestView, type Reason, type WayPrice } from "../../lib/invest";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { priced, scaleOf, stretchOf, type Scale, type Stretch } from "../../lib/stretch";
-import { differenceOf, type SiteValue } from "../../lib/value";
-import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, Term, useViewCatches, type SheetPart, type ViewCatches } from "../provenance";
-import { AlsoChanged, Button, Disclosure, HelpMark, MixedName, PickList, StackedLists, StretchBar, StretchChart, Tag, cx, figureFit, type FoldOrder, type ListedRow, type PickRow, type StretchSpot, type StretchTone } from "../kit";
+import type { SiteValue } from "../../lib/value";
+import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, useViewCatches, type ViewCatches } from "../provenance";
+import { AlsoChanged, Button, Disclosure, MixedName, PickList, StackedLists, StretchBar, StretchChart, Tag, cx, type FoldOrder, type ListedRow, type PickRow, type StretchSpot, type StretchTone } from "../kit";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts, type DealTarget, type DeletedDeal } from "./deal-account";
 import { dealIdOf, isDealProviderId } from "../../lib/deal-account/bundle";
 import { feeNameOf } from "../../lib/fee-deal/part-words";
-import { optionClass, reasonText } from "./parts";
+import { chosenWord, crossCell, crossesWith, crossOf, figureCell, fundSubOf, FundRowName, gapCell, gapToPick, kindsShown, listName, noPriceCell, NoPriceWord, pickKeyOf, pricedOrderAt, type Cross } from "./fund-row";
 import { providerName } from "./sections";
-import { pillName } from "./title";
 import { ANCHOR, verdictOf } from "./receipt";
-import { allFunds, inTieSet, labelsOf, pairVerdict, pickHalf, tieFundCount, tieFunds, bestFor, whyNoFundAt, noPriceLine, NoFundWords, type Moved, type OnPick, type Pick, type WhyNone } from "./pair";
-
-/** A fund's name in the lists: without the index's own name where the fund's name holds it (lib/fund-name); the receipt has it whole. */
-export const listName = (view: InvestView, name: string) => shortFundName(name, [pillName(view.index.name), ...(view.index.exposure?.names.he ?? []), ...(view.index.exposure?.names.en ?? []), ...(view.index.custom ? [view.index.custom.name] : [])]);
+import { allFunds, pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type Pick, type WhyNone } from "./pair";
 
 export interface ListsProps {
   view: InvestView;
@@ -93,16 +88,6 @@ export function SideHead({ swatch, title, count }: { swatch: string; title: stri
   );
 }
 
-/** The word on the chosen row, in place of its figure: the receipt's pair's (`invest.shownPair`), in the side's colour. */
-const chosenWord = (chosen: boolean, tone: string) => <span className={cx("text-sm font-semibold whitespace-nowrap", tone)}>{c.shownPair(chosen).row}</span>;
-/** A row's figure: a word and the amount, the amount's cell as wide on every row, so the amounts stand in one column; a size down as a
- * typed plan's digits grow (`figureFit`). */
-export const figureCell = (word: ReactNode, amount: ReactNode, v: number) => (
-  <span className="flex items-baseline justify-end gap-1.5 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
-    {word && <span>{word}</span>}
-    <span className={cx("min-w-[4.75rem] text-start text-sm text-foreground", figureFit(v))}>{amount}</span>
-  </span>
-);
 /** A line under a row (what a deal still misses, a tap's way back), across the row. */
 const underRow = (node: ReactNode) => <span className="col-span-full pt-0.5 pb-1">{node}</span>;
 
@@ -121,22 +106,6 @@ export function AccountName({ view, p, selected, children }: { view: InvestView;
 export function AccountMark({ bundle, p }: { bundle: IndicesBundle; p: InvestView["providers"][number] }) {
   if (p.custom) return <DealEditMark id={p.id} />;
   return bundle.snapshots.some((s) => s.id === p.id && startsDeal(s)) ? <TermsMark id={p.id} house={p.short} /> : null;
-}
-
-/** Why no account prices a fund: a few words, its reason's (`whyCode`) else the general ones, and the full reason they open, else that it cannot be priced. */
-export function fundWhy(f: { reason?: FundWay["reason"]; option: FundWay["option"] }): { word: string; parts: SheetPart[] } {
-  const word = f.reason ? (c.lists.funds.whyCode[f.reason.code] ?? c.lists.funds.why.other) : c.lists.funds.why.other;
-  return { word, parts: [{ text: f.reason ? reasonText(f.reason, optionClass[f.option]) : c.funds.cannot }] };
-}
-
-/** `fundWhy`'s words, which open the full reason. */
-export function FundWhyWord({ f }: { f: FundWay }) {
-  const { word, parts } = fundWhy(f);
-  return (
-    <Term id={[]} name={word} parts={parts}>
-      {word}
-    </Term>
-  );
 }
 
 /**
@@ -238,31 +207,26 @@ export function PairLists(props: ListsProps) {
   const shared = useViewCatches();
   const sp = c.shownPair(chosen);
   const funds = allFunds(view);
-  const kinds = hasKinds(view) && !!bundle.dollarRange;
+  const kinds = kindsShown(view, bundle);
   const range = bundle.dollarRange;
   const fund = funds.find((f) => f.rec.id === pick.fund);
   const pickName = fund?.name ?? pick.fund;
-  const pickKey = c.pair.input(`${sp.name}, ${pickName}`, c.pair.colLeft);
+  const pickKey = pickKeyOf(chosen, pickName);
   const mine = fund ? kindOf(fund.rec) : "unhedged";
-  // a row of the other kind: its difference from the pick runs over the dollar's range (F-94), from the dollar's fall to its rise; each
-  // difference is the row's pair less the pick's at the same end of P-02's range, the two figures its sheet opens. A fund in a foreign
-  // currency other than its index's (`currencyMismatch`) would move with that currency, not the dollar: it is left out, and a pick of one
-  // gives no range
+  // a row of the other kind: its difference from the pick runs over the dollar's range (`crossOf`, F-94; which rows, `crossesWith`)
   const cross = useMemo(() => {
-    const out = new Map<string, { atLo: number; atHi: number; lo: SiteValue; hi: SiteValue }>();
-    if (!kinds || !range || !fund || fund.currencyMismatch) return out;
-    const bound = { lo: dollarBound(bundle, "lo"), hi: dollarBound(bundle, "hi") };
-    const at = (f: { id: string; name: string }, end: "lo" | "hi") => pairValueFigure({ bundle, index: view.index, plan, fundId: f.id, providerId: pick.house, fxChange: range[end], about: f.name, dollarChange: bound[end] });
-    const pLo = at({ id: pick.fund, name: pickName }, "lo"), pHi = at({ id: pick.fund, name: pickName }, "hi");
-    if (!pLo || !pHi) return out;
-    const gap = (v: SiteValue, name: string, p: SiteValue) => differenceOf([c.pair.input(name, c.pair.colLeft), v], [pickKey, p], "F-94", { today, about: sp.diffAbout, round: Math.round });
+    const out = new Map<string, Cross>();
+    if (!fund) return out;
+    const crosses = crossesWith(kinds, fund, pick.house);
+    const at = crossOf({ bundle, index: view.index, plan, pick: { house: pick.house, fund: pick.fund }, pickName, pickKey, today, about: sp.diffAbout });
+    if (!at) return out;
     for (const f of funds) {
-      if (kindOf(f.rec) === mine || f.currencyMismatch || !priced(f.byHouse[pick.house])) continue;
-      const lo = at({ id: f.rec.id, name: f.name }, "lo"), hi = at({ id: f.rec.id, name: f.name }, "hi");
-      if (lo && hi) out.set(f.rec.id, { atLo: (lo.value as number) - (pLo.value as number), atHi: (hi.value as number) - (pHi.value as number), lo: gap(lo, f.name, pLo), hi: gap(hi, f.name, pHi) });
+      if (!crosses(f)) continue;
+      const x = at({ id: f.rec.id, name: f.name });
+      if (x) out.set(f.rec.id, x);
     }
     return out;
-  }, [kinds, range, bundle, view, plan, pick.fund, pick.house, mine, pickName, pickKey, today, sp.diffAbout]); // `funds` and `fund` are left out: they are the view's
+  }, [kinds, bundle, view, plan, pick.fund, pick.house, pickName, pickKey, today, sp.diffAbout]); // `funds` and `fund` are left out: they are the view's
   const house = providerName(view, pick.house);
   const selAt = fund?.byHouse[pick.house];
   if (!fund || !house || !priced(selAt)) return null;
@@ -345,28 +309,11 @@ export function PairLists(props: ListsProps) {
   ]);
 
   // ---------------------------------------------------------------- the funds
-  // before any pick, the page's own fund inside a tie of the cheapest pairs (F-80, P-01) is one of the tied, and every tied fund says so
-  const tieBest = bestFor(view, pick);
-  const theta = tieShareOf(bundle);
-  const tiedFunds = chosen ? [] : tieFunds(view, tieBest, theta);
-  const tieN = chosen ? 0 : tieFundCount(view, tieBest, theta);
-  const markedTie = tieN > 1 && inTieSet(view, tieBest, pick, theta) ? tieN : 0;
-  const tiedHere = (id: string) => markedTie > 0 && tiedFunds.includes(id);
-  // two funds that would show one name: each also says the labels that tell them apart (where it trades, its kind), else its number;
-  // never its tax labels (founder, 2026-11-25)
-  const byName = new Map<string, FundWay[]>();
-  for (const f of funds) byName.set(listName(view, f.name), [...(byName.get(listName(view, f.name)) ?? []), f]);
-  const apart = (f: FundWay): string | null => {
-    const same = byName.get(listName(view, f.name))!;
-    if (same.length < 2) return null;
-    const texts = (x: FundWay) => labelsOf(view, x, bundle).filter((l) => l.family !== "tax").map((l) => l.text);
-    const mineL = texts(f);
-    const differs = mineL.filter((t) => !same.every((x) => texts(x).includes(t)));
-    return differs.length > 0 ? differs.join(" · ") : `${c.pair.colNumber} ${f.number}`;
-  };
+  // what a fund's name says beside it: what tells it from a fund of the same name, and before any pick whether it is one of the tied (`fundSubOf`)
+  const subOf = fundSubOf(view, bundle, funds, pick, chosen);
   const kindRank = (f: FundWay) => (kinds && kindOf(f.rec) === "hedged" ? 1 : 0);
   // each kind: the funds by what is left (`HouseRow.entries`'s order)
-  const pricedAt = (house: string) => funds.filter((f) => priced(f.byHouse[house])).sort((a, b) => kindRank(a) - kindRank(b) || (b.byHouse[house] as WayPrice).valueN - (a.byHouse[house] as WayPrice).valueN);
+  const pricedAt = (house: string) => pricedOrderAt(funds, house, kinds);
   const pricedFunds = pricedAt(pick.house);
   // every order the fund list can take, one per account: a phone's fold holds the tallest rows of any of them, so a pick of an account
   // moves nothing below the list
@@ -399,27 +346,10 @@ export function PairLists(props: ListsProps) {
   const starts = groupStarts(listed);
   const headingOf = (id: string) => (starts.has(id) ? hedgedHeading : null);
   // a fund the person typed: its name in the entered ink and, beside it, the pencil that opens its panel, as a deal's row in the account list
-  const fundName = (f: FundWay, selected: boolean) => {
-    const sub = [apart(f), tiedHere(f.rec.id) ? c.pair.tiedWord : null].filter(Boolean).join(" · ");
-    const typed = isCustomFund(f.rec);
-    const name = (
-      <span className={cx("min-w-0 text-sm [overflow-wrap:anywhere]", selected ? "font-semibold" : "font-medium", typed && "text-entered")}>
-        <MixedName>{listName(view, f.name)}</MixedName>
-        {sub && <span className="text-xs font-normal text-muted-foreground"> · {sub}</span>}
-      </span>
-    );
-    return typed ? (
-      <span className="flex min-w-0 items-center gap-1">
-        {name}
-        <FundEditMark id={f.rec.id} />
-      </span>
-    ) : (
-      name
-    );
-  };
-  // what a fund leaves against the pick, the two as the list writes them (method §13): its word and its order come from it, and a doubt on
-  // either (the site's cautious reading of an open tax index) is the difference's (`differenceOf`)
-  const diff = (f: FundWay, at: WayPrice) => differenceOf([c.pair.input(f.name, c.pair.colLeft), at.value], [pickKey, selAt.value], "F-65", { today, about: sp.diffAbout });
+  const fundName = (f: FundWay, selected: boolean) => (
+    <FundRowName name={listName(view, f.name)} sub={subOf(f)} selected={selected} ink={isCustomFund(f.rec) ? { kind: "typed", mark: <FundEditMark id={f.rec.id} /> } : { kind: "listed" }} />
+  );
+  const pickSide = { key: pickKey, value: selAt.value };
   // each ranked fund's spot in the chosen account's stretch: its pair's value, or, for a fund of the other kind, where its difference from the
   // pair in the receipt runs over the dollar's range (a segment, held inside the scale's ends)
   const spots: Record<string, StretchSpot> = {};
@@ -437,26 +367,13 @@ export function PairLists(props: ListsProps) {
     const at = f.byHouse[pick.house] as WayPrice;
     const selected = f.rec.id === pick.fund;
     const x = cross.get(f.rec.id);
-    const gap = diff(f, at);
-    const n = typeof gap.value === "number" ? gap.value : 0;
-    const figure = selected ? (
-      chosenWord(chosen, "text-chart-by-fund")
-    ) : x && range ? (
-      // the difference over the dollar's range, in place of one amount; what the range is, in the "?" of the first such row
-      <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
-        {c.kinds.between} <Num animate value={x.lo} display={fmt.signedNisWhole} /> {c.kinds.and}
-        <Num animate value={x.hi} display={fmt.signedNisWhole} />
-        {f.rec.id === firstCross && (
-          <>
-            {" "}
-            <HelpMark about={sp.diffAbout} text={`${c.kinds.crossWhy(`${Math.abs(range.lo)}%`, `${range.hi}%`)}.`} />
-          </>
-        )}
-      </span>
-    ) : (
-      // its difference signed, + or −, not in words (founder, 2026-11-25)
-      figureCell(null, <Num animate value={gap} display={(v) => (Math.round(v) === 0 ? c.lists.funds.same : fmt.signedNisWhole(v))} />, n)
-    );
+    const figure = selected
+      ? chosenWord(chosen, "text-chart-by-fund")
+      : x && range
+        ? // what the range is, in the "?" of the first such row
+          crossCell(x, f.rec.id === firstCross ? { about: sp.diffAbout, range } : null)
+        : // its difference signed, + or −, not in words (founder, 2026-11-25)
+          gapCell(gapToPick(f.name, at.value, pickSide, today, sp.diffAbout));
     const typed = isCustomFund(f.rec);
     return {
       key: f.rec.id,
@@ -477,20 +394,7 @@ export function PairLists(props: ListsProps) {
       ),
     };
   };
-  // a fund the chosen account gives no price: grey, why in a few words in the figure's place, which open the full reason and its source (the
-  // fund's own reason where no account prices it, else the account's, as an account's row says it)
-  const greyWord = (f: FundWay) => {
-    const at = f.byHouse[pick.house];
-    if (!at && f.reason) return <FundWhyWord f={f} />;
-    const told = whyNoFundAt(bundle, pick.house, [f]);
-    const code = at && "reason" in at ? at.reason.code : undefined;
-    const word = told.state === "other" && code ? (c.lists.funds.whyCode[code] ?? c.lists.funds.why.other) : c.lists.funds.why[told.state];
-    return (
-      <NoFundWords told={told} name={noPriceLine(bundle, pick.house, f, short)}>
-        {word}
-      </NoFundWords>
-    );
-  };
+  // a fund the chosen account gives no price: grey, why in a few words in the figure's place (`NoPriceWord`)
   const greyRow = (f: FundWay): PickRow => ({
     key: f.rec.id,
     countAs: f.rec.identifiers?.isin ?? f.rec.id,
@@ -505,7 +409,7 @@ export function PairLists(props: ListsProps) {
       <>
         {ruler && <span aria-hidden="true" className="size-[7px]" />}
         {fundName(f, false)}
-        <span className="text-xs text-muted-foreground whitespace-nowrap">{greyWord(f)}</span>
+        {noPriceCell(<NoPriceWord f={f} bundle={bundle} house={pick.house} short={short} />)}
         {!ruler && <span aria-hidden="true" />}
       </>
     ),

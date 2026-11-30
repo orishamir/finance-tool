@@ -13,9 +13,10 @@ import { GROUP_OPTIONS, phoneOnlyValue, type BrokerCell, type FundWay, type Hous
 import type { IndicesBundle } from "../../lib/providers";
 import { IconCopy } from "../icons";
 import { CatchesSaid, Num, useViewCatches } from "../provenance";
-import { Button, Card, DocLink, MixedName, PickList, SourcedTag, StackedLists, Tag, TwoLists, cx, type ListedRow } from "../kit";
+import { Button, Card, DocLink, PickList, SourcedTag, StackedLists, Tag, TwoLists, type ListedRow } from "../kit";
 import { whyNoKindAt, type WhyNone } from "./pair";
-import { AccountMark, AccountName, AccountsFoot, FundWhyWord, Head, SideHead, figureCell, listName, unpricedAccountRow, unpricedOrder, withDeletedLine } from "./lists";
+import { AccountMark, AccountName, AccountsFoot, Head, SideHead, unpricedAccountRow, unpricedOrder, withDeletedLine } from "./lists";
+import { figureCell, FundRowName, FundWhyWord, listName, noPriceCell } from "./fund-row";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { useDealAccounts } from "./deal-account";
 import { ANCHOR } from "./receipt";
@@ -132,15 +133,8 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
       muted: true,
       cells: (
         <>
-          <span className="flex min-w-0 items-center gap-1">
-            <span className={cx("min-w-0 text-sm font-medium [overflow-wrap:anywhere]", mine && "text-entered")}>
-              <MixedName>{listName(view, f.name)}</MixedName>
-            </span>
-            {mine && <FundEditMark id={f.rec.id} />}
-          </span>
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            <FundWhyWord f={f} />
-          </span>
+          <FundRowName name={listName(view, f.name)} selected={false} ink={mine ? { kind: "typed", mark: <FundEditMark id={f.rec.id} /> } : { kind: "listed" }} />
+          {noPriceCell(<FundWhyWord f={f} />)}
         </>
       ),
     };

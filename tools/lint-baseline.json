@@ -442,7 +442,7 @@
    "site/app/components/invest/dollar.tsx": 17,
    "site/app/components/invest/funds.tsx": 2,
    "site/app/components/invest/knobs.tsx": 5,
-   "site/app/components/invest/lists.tsx": 7,
+   "site/app/components/invest/lists.tsx": 6,
    "site/app/components/invest/no-fund.tsx": 1,
    "site/app/components/invest/pair.test.ts": 5,
    "site/app/components/invest/pair.tsx": 12,
