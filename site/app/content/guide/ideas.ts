@@ -2,7 +2,9 @@
 import type { IdeaGuideId } from "../../lib/idea-guides";
 import type { IdeaGuideContent } from "./types";
 import { content as marketIndex } from "./market-index";
+import { content as investmentTrack } from "./investment-track";
 
 export const ideaContent: Record<IdeaGuideId, IdeaGuideContent> = {
   "market-index": marketIndex,
+  "investment-track": investmentTrack,
 };

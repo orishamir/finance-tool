@@ -386,6 +386,8 @@ const OTHER_SENSE: Record<string, readonly string[]> = {
   "guide/kupat-gemel-lehashkaa": ["מהפקדות ומרווח" /* "of deposits and of gain" (מ+רווח), not a spread */, "תוכנית חיסכון <AbroadSaid" /* Italy's PIR, "תוכנית חיסכון לתושבי איטליה", not a bank's savings plan */, "המס הרגיל, עם ריבית" /* interest charged with a tax paid late, not interest earned */, "בשנת המס <AbroadPeriod" /* Britain's tax year, April to April, not Israel's */],
   "guide/keren-hishtalmut": ["מס הכנסה וביטוח לאומי" /* Britain's National Insurance, not Israel's */],
   "guide/market-index": ["ומה הקרן חייבת לפרסם" /* "what the fund must publish", in a card's line, not a taxable fund */],
+  // the provident fund for annuity named beside the provident fund for savings, "קופות גמל לתגמולים ולקצבה": the product, not the payment
+  "guide/investment-track": ["ולקצבה" /* "and for annuity", the product's second half */, "או לקצבה" /* the same in "לתגמולים או לקצבה" */],
   "guide/makam": ["גודל היחידה" /* a trading unit */, "מחיר הקנייה" /* the price paid for a makam (the page and its visual's chart) */, "מדמי ניהול הפיקדון" /* part of a custody fee's name */],
 };
 /**
@@ -416,6 +418,8 @@ interface Use {
   rank: number;
 }
 /** Every use of a row on a page, marked or not, in the order the page shows them. */
+/** The heading of a section (`GuidePart`, `Section`): its `title`, a string or an expression. A callout's title is not a section's. */
+const SECTION_HEADING = /(<(?:GuidePart|Section)\b[^>]*?)\btitle=(?:"[^"\n]*"|\{[^}\n]*\})/g;
 const usesOf = (src: string, rowOf: ReadonlyMap<string, string>, otherSense: readonly string[] = []): Use[] => {
   let s = codeInPlace(src).replace(/termIds\s*[:=]\s*\[[^\]]*\]/g, blankOut);
   const keys = [...s.matchAll(/^ {2}(\w+):/gm)];
@@ -441,6 +445,8 @@ const usesOf = (src: string, rowOf: ReadonlyMap<string, string>, otherSense: rea
     if (row) uses.push({ at, row, marked: true });
     return blankOut(m);
   });
+  // a section's heading names what the section's text says next, which marks the term where it first says it: the heading is not a use
+  s = s.replace(SECTION_HEADING, (m, head: string) => head + blankOut(m.slice(head.length)));
   // `norm` without its trim, so every offset stays the source's
   const normInPlace = (t: string) => t.replace(/[״”“]/g, '"').replace(/[׳’]/g, "'").replace(/־/g, "-");
   // a string a reader sees (a title, a table head or cell, a row's value) is text; only the strings that name things are blanked
@@ -573,6 +579,9 @@ describe("the first use of a term on a page opens its card", () => {
     expect(firstUnmarked(`<p><Link to="/x">קרן סל</Link>, מק״מ</p>`, r)).toEqual(['מק"מ']);
     // a title, a head or a cell is text the reader sees; an id or a key is not
     expect(firstUnmarked(`<Callout title="קרן סל">x</Callout> cells: ["בבורסה"]`, r)).toEqual(["בורסה", "קרן סל"]);
+    // a section's heading is not a use: the section's text marks the term where it first says it
+    expect(firstUnmarked(`<GuidePart title="קרן סל"><p><Term id="קרן סל">קרן סל</Term> וקרן סל</p></GuidePart>`, r)).toEqual([]);
+    expect(firstUnmarked(`<Section level="card" title={"בורסה"}><p>בבורסה</p></Section>`, r)).toEqual(["בורסה"]);
     expect(firstUnmarked(`<Num id="קרן סל" /> { key: "בורסה", head: <Term id="בורסה">בורסה</Term> }`, r)).toEqual([]);
     // a guide's risks come after its what, whatever the file's order
     expect(firstUnmarked(`  risks: () => <p>בבורסה</p>,\n  what: () => <p><Term prefix="ב" id="בורסה">בורסה</Term></p>,\n`, r)).toEqual([]);

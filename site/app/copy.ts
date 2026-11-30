@@ -265,7 +265,7 @@ export const guideIndex = {
     share: { name: "מניה", line: "חלק בבעלות על חברה, ולמה המחיר שלו זז" },
     bond: { name: "איגרת חוב", line: "הלוואה למדינה או לחברה שאפשר למכור, ולמה המחיר שלה זז עם הריבית" },
     index: { name: "מדד", line: "רשימה של מניות או של איגרות חוב, ומספר שמראה בכמה השתנה השווי שלהן" },
-    "investment-track": { name: "מסלול השקעה", line: "במה הכסף בקופה מושקע, ובמה המסלולים שונים זה מזה בסיכון" },
+    "investment-track": { name: "מסלול השקעה", line: "הכללים שקובעים במה מושקע הכסף שלכם בקרן פנסיה, בקופת גמל, בקרן השתלמות או בפוליסת חיסכון" },
   },
   /** Beside an entry whose guide is not written yet. */
   planned: "עוד לא נכתב",
@@ -444,6 +444,40 @@ export const beginnerGuide = {
 export const ideaGuide = {
   pages: {
     "market-index": { explain: "מה זה מדד", name: guideIndex.entries.index.name, lede: guideIndex.entries.index.line },
+    "investment-track": { explain: "מה זה מסלול השקעה", name: guideIndex.entries["investment-track"].name, lede: guideIndex.entries["investment-track"].line },
+  },
+  /**
+   * The track guide's chart (method F-135): for a product and a track name, every track of that name across the companies at its stock
+   * share. The title is a finding, ״<name>״ <product, plural>: from the lowest to the highest share; the line under it counts the tracks.
+   */
+  trackSpread: {
+    products: {
+      "kupat-gemel-lehashkaa": { label: "קופת גמל להשקעה", plural: "בקופות גמל להשקעה" },
+      "keren-hishtalmut": { label: "קרן השתלמות", plural: "בקרנות השתלמות" },
+      "provident-for-annuity": { label: "קופת גמל לתגמולים", plural: "בקופות גמל לתגמולים" },
+    },
+    /** The names as the chart writes them, by F-135's name. */
+    names: { "משולב סחיר": "משולב סחיר", כללי: "כללי", מניות: "מניות", 'אשראי ואג"ח': "אשראי ואג״ח", 'אשראי ואג"ח עם מניות': "אשראי ואג״ח עם מניות" },
+    productLabel: "מוצר",
+    nameLabel: "שם המסלול",
+    title: { from: "מ־", to: "עד", after: "במניות" },
+    /** Under the title: every track of a different company, or some companies with more than one track of the name. */
+    each: { before: "כל נקודה היא מסלול בשם הזה של חברה אחרת,", after: "חברות." },
+    some: { before: "כל נקודה היא מסלול אחד בשם הזה:", tracks: "מסלולים של", after: "חברות, כי לחלק מהחברות יש יותר ממסלול אחד בשם הזה." },
+    axis: "חשיפה למניות, כאחוז מהכסף במסלול",
+    /** What the list sets for each name, on the chart, by F-135's name: its figures go after `before`, the second after `to`, then `after`. */
+    rules: {
+      "משולב סחיר": { before: "הרשימה לא קובעת כמה במניות, רק", after: "לפחות במניות ובאיגרות חוב יחד" },
+      כללי: { before: "לשם הזה הרשימה לא קובעת תמהיל" },
+      מניות: { before: "השם מחייב", to: "עד", after: "במניות" },
+      'אשראי ואג"ח': { before: "הרשימה לא קובעת כמה במניות, רק", after: "לפחות באיגרות חוב, בהלוואות ובפיקדונות" },
+      'אשראי ואג"ח עם מניות': { before: "השם מתיר עד", after: "במניות" },
+    },
+    /** The line the "?" after the stocks name's rule opens (CAT-44): the words that state the rule, and the rest of the sentence. */
+    above100: { stated: "החשיפה למניות כוללת חשיפה דרך נגזרים", after: ", ולכן יכולה לעבור", hundred: "100%" },
+    /** The reading under the chart: a dot picked, or none yet. */
+    reading: { after: "במניות" },
+    noneYet: "געו בנקודה כדי לראות של איזה מסלול היא.",
   },
   /** The index guide's chart (method F-134): a small index the reader builds, each row's weight and change, and what the index did. */
   indexMove: {

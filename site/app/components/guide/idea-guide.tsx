@@ -5,9 +5,10 @@ import { assertNever } from "@finance-tool/schema";
 import { ideaGuide as copy } from "../../copy";
 import type { IdeaGuideContent } from "../../content/guide/types";
 import type { IdeaChartData, IdeaGuideData } from "../../lib/idea-guide.server";
-import { computed } from "../../lib/value";
+import { computed, type SiteValue } from "../../lib/value";
 import { PageShell } from "../shell";
 import { IndexMoveCard } from "../guide-signature/index-move";
+import { TrackSpreadCard } from "../guide-signature/track-spread";
 import { BeginnerFrame, strictFigure } from "./beginner-guide";
 
 export function IdeaGuide({ content, data }: { content: IdeaGuideContent; data: IdeaGuideData }) {
@@ -20,12 +21,14 @@ export function IdeaGuide({ content, data }: { content: IdeaGuideContent; data: 
 }
 
 /** Each idea guide's one chart, from what its data holds for it. */
-function IdeaChart({ chart, today }: { chart: IdeaChartData; today: string }) {
+function IdeaChart({ chart, today, figure }: { chart: IdeaChartData; today: string; figure: (ruleId: string, key: string) => SiteValue }) {
   switch (chart.id) {
     case "market-index":
       return <IndexMoveCard today={today} />;
+    case "investment-track":
+      return <TrackSpreadCard data={chart.spread} today={today} figure={figure} />;
     default:
-      return assertNever(chart.id);
+      return assertNever(chart);
   }
 }
 
@@ -36,5 +39,5 @@ export function IdeaGuideBody({ content, data }: { content: IdeaGuideContent; da
     figure: strictFigure(data.rules, data.today, data.id),
     example: (value: number, unit: Parameters<typeof computed>[1], formula: string) => computed(value, unit, formula, {}, { today: data.today }),
   };
-  return <BeginnerFrame title={page.name} lede={page.lede} explainTitle={page.explain} explain={content.explain(cp)} chart={<IdeaChart chart={data.chart} today={data.today} />} facts={content.facts(cp)} cards={content.deeper} related={data.related} didYouKnow={null} />;
+  return <BeginnerFrame title={page.name} lede={page.lede} explainTitle={page.explain} explain={content.explain(cp)} chart={<IdeaChart chart={data.chart} today={data.today} figure={cp.figure} />} chartPlace={content.chartPlace} facts={content.facts(cp)} cards={content.deeper} related={data.related} didYouKnow={null} />;
 }
