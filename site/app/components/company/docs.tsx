@@ -7,15 +7,18 @@ import type { DocGroup } from "../../lib/company-page";
 import { RuleTitleRow, useProvenanceData } from "../provenance";
 import { GroupHead, RowList, Section } from "../kit";
 
-function Entries({ ids }: { ids: readonly string[] }) {
+/**
+ * A company's entries, a line each under the company's name (its page), so a line names no company.
+ * `idOf`: a line's element id, the entry's own unless the entry stands under another company too (one id names one element).
+ */
+export function Entries({ ids, idOf = (id) => id }: { ids: readonly string[]; idOf?: (id: string) => string }) {
   const data = useProvenanceData();
   const shown = ids.filter((id) => data?.rules[id]);
   if (shown.length === 0) return null;
   return (
     <RowList plain>
       {shown.map((id) => (
-        <li key={id} id={id} className="px-1 target:bg-accent anchor-target">
-          {/* the page is the company's: its own name under each term would only repeat the page's */}
+        <li key={id} id={idOf(id)} className="px-1 target:bg-accent anchor-target">
           <RuleTitleRow id={id} scope={false} className="text-base py-2.5" />
         </li>
       ))}
