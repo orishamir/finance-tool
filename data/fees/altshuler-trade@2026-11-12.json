@@ -785,8 +785,8 @@
     {
       "what": "דף ההטבות: \"קנייה / מכירה קרנות נאמנות אקטיביות וכספיות - פטור\"; \"השקעה חודשית קבועה בהוראת קבע - ללא עלות\"; \"מערכת ALTrade+ ווב ואפליקציה לישראל וחו\"ל - ללא עלות\"",
       "name_he": "קרנות, הוראת קבע ומערכת מסחר בלי עלות",
-      "why": "Advertising on the joining page (library e7f582848e27b188), 'למצטרפים חדשים' and 'בכפוף לתקנון המבצע'; the terms print none of them. Not the reader's case anyway: a tracking fund is not an active or money-market fund.",
-      "why_he": "דף ההטבות מבטיח למצטרפים חדשים קנייה חינם של קרנות אקטיביות וכספיות, הוראת קבע בלי עלות ומערכת מסחר בלי עלות. התעריפון לא כותב אף אחד מאלה, וקרן מחקה מדד היא לא קרן אקטיבית או כספית.",
+      "why": "Advertising on the joining page (library e7f582848e27b188), 'למצטרפים חדשים' and 'בכפוף לתקנון המבצע'; the terms print none of them. Not the reader's case anyway: a tracking fund is not an active or money-market fund. 2026-11-30: the managers list page (https://www.as-invest.co.il/trade/managers_mutual_funds/, library 34c2e500694f8f57, read 2026-11-30) names 13 fund managers 'שהתקשרו עם חבר הבורסה בהסכמי הפצה (\"מנהלים נבחרים\")' and prints no fee; no binding document (the price list, the promotion terms) limits or grants the exemption by manager.",
+      "why_he": "דף ההטבות מבטיח למצטרפים חדשים קנייה חינם של קרנות אקטיביות וכספיות, הוראת קבע בלי עלות ומערכת מסחר בלי עלות. התעריפון לא כותב אף אחד מאלה, וקרן מחקה מדד היא לא קרן אקטיבית או כספית. בדף אחר החברה מפרסמת רשימה של 13 מנהלי קרנות שיש לה איתם ״הסכמי הפצה״, ומכנה אותם ״מנהלים נבחרים״. הדף הזה לא כותב שום עמלה. אף מסמך מחייב לא נותן את הפטור לפי מנהל הקרן, וגם לא מגביל אותו כך.",
       "could_change_price": false
     },
     {
