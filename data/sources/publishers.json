@@ -133,5 +133,6 @@
   "terpconnect.umd.edu": { "publisher": "University of Maryland (the author's page)", "publisher_he": "אוניברסיטת מרילנד (העמוד של המחבר)", "kind": "study" },
   "faculty.haas.berkeley.edu": { "publisher": "UC Berkeley, Haas School of Business (the author's page)", "publisher_he": "אוניברסיטת ברקלי (העמוד של המחבר)", "kind": "study" },
   "wpcarey.asu.edu": { "publisher": "Arizona State University, W. P. Carey School (the author's page)", "publisher_he": "אוניברסיטת אריזונה סטייט (העמוד של המחבר)", "kind": "study" },
-  "www.sebi.gov.in": { "publisher": "Securities and Exchange Board of India (SEBI)", "publisher_he": "הרשות לניירות ערך של הודו (SEBI)", "kind": "study" }
+  "www.sebi.gov.in": { "publisher": "Securities and Exchange Board of India (SEBI)", "publisher_he": "הרשות לניירות ערך של הודו (SEBI)", "kind": "study" },
+  "www.spglobal.com": { "publisher": "S&P Dow Jones Indices", "publisher_he": "S&P Dow Jones Indices", "kind": "study" }
 }
