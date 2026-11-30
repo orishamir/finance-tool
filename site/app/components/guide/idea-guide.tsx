@@ -9,6 +9,7 @@ import { computed, type SiteValue } from "../../lib/value";
 import { PageShell } from "../shell";
 import { IndexMoveCard } from "../guide-signature/index-move";
 import { TrackSpreadCard } from "../guide-signature/track-spread";
+import { FallRiseCard } from "../guide-signature/fall-rise";
 import { BeginnerFrame, strictFigure } from "./beginner-guide";
 
 export function IdeaGuide({ content, data }: { content: IdeaGuideContent; data: IdeaGuideData }) {
@@ -28,6 +29,8 @@ function IdeaChart({ chart, today, figure }: { chart: IdeaChartData; today: stri
       return <IndexMoveCard today={today} />;
     case "investment-track":
       return <TrackSpreadCard data={chart.spread} today={today} figure={figure} />;
+    case "share":
+      return <FallRiseCard today={today} />;
     default:
       return assertNever(chart);
   }

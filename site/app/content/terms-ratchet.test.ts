@@ -259,6 +259,7 @@ const NOT_A_TERM: Record<string, string> = {
   "מסלול ב": "one bank's own name for a track, shown as a name",
   "יחידת המסחר": "explained where it stands: the sentence says the trading unit is one unit",
   'ח"ץ': "the name of a non-tradable government bond series, shown as a name beside who holds it",
+  'בע"מ': "explained where it stands: the share guide's sentence says a company whose name carries it limits its shareholders' liability (SHR-05)",
 };
 
 // Today's leftovers: page -> financial terms it names with no row and no <Term>. Each is a row to write once an official text
@@ -387,6 +388,7 @@ const OTHER_SENSE: Record<string, readonly string[]> = {
   "guide/keren-hishtalmut": ["מס הכנסה וביטוח לאומי" /* Britain's National Insurance, not Israel's */],
   // the provident fund for annuity named beside the provident fund for savings, "קופות גמל לתגמולים ולקצבה": the product, not the payment
   "guide/investment-track": ["ולקצבה" /* "and for annuity", the product's second half */, "או לקצבה" /* the same in "לתגמולים או לקצבה" */],
+  "guide/share": ["בתקנון שלה" /* a company's articles (SHR-05), not a fund's rules */, "הרשות לניירות ערך" /* the name of India's securities regulator, not a security */],
   "guide/makam": ["גודל היחידה" /* a trading unit */, "מחיר הקנייה" /* the price paid for a makam (the page and its visual's chart) */, "מדמי ניהול הפיקדון" /* part of a custody fee's name */],
 };
 /**

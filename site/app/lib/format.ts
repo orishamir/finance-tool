@@ -69,6 +69,8 @@ function compactNisParts(v: number): { num: string; word: string | null } {
  */
 const billions = numberFormat({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nisBillions = (v: number) => `${withMinus(billions.format(v / 1e9))} ${numbers.billion} ₪`;
+/** Billions to one decimal, a trailing zero dropped (`fmt.nisMillionsInBillions`). */
+const billionsOne = numberFormat({ maximumFractionDigits: 1 });
 
 /**
  * A row with a figure in the short form writes its other large figures in it too, from a hundred million up (`0.76 מיליארד ₪`): a smaller
@@ -187,6 +189,12 @@ export const fmt = {
   },
   /** A shekel amount in billions, always with two decimals: `19.14 מיליארד ₪`. */
   nisBillions,
+  /**
+   * An amount in millions of shekels (`nis_millions`) said in billions to one decimal (`21.4 מיליארד ₪` for 21,400, `2.9 מיליארד ₪` for
+   * 2,854): a figure a sentence says about a whole year's market, where the millions' digits are more than the sentence needs. Every figure
+   * of the sentence is written this way, so none reads as more precise than another.
+   */
+  nisMillionsInBillions: (v: number) => `${withMinus(billionsOne.format(v / 1e3))} ${numbers.billion} ₪`,
   /** A whole-shekel amount with its sign (`signed`): `+4,875 ₪`, `−1,524 ₪`, `0 ₪`. */
   signedNisWhole: (v: number, options: SignedOptions = {}) => signed(v, fmt.nisWhole(Math.abs(v)), options),
   /**

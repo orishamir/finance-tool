@@ -75,6 +75,59 @@ describe("the idea guide's route", () => {
   });
 });
 
+describe("the share guide", async () => {
+  const share = await loader({ pattern: "/guide/share" } as Parameters<typeof loader>[0]);
+  const shareContent = ideaContent[share.id];
+  const shareProvenance = { data: { rules: {}, heads: share.heads, figures: share.figures, terms: share.terms, dimensions: share.dimensions, today: share.today } } as ComponentProps<typeof ProvenanceProvider>;
+  const render = (figures: typeof share.figures) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, shareProvenance, createElement(IdeaGuideBody, { content: shareContent, data: { ...share, figures } })))));
+  const html = render(share.figures);
+  const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1").replace(/[\u2066-\u2069]/g, "");
+  // the figures are their own elements, so the words are compared without spaces
+  const bare = (s: string) => s.replace(/\s+/g, "");
+  const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
+
+  it("is titled מניה, with its line and its heading of what it is", () => {
+    expect(share.id).toBe("share");
+    expect(headings[0]).toBe("מניה");
+    expect(text).toContain("חלק בבעלות על חברה, ולמה המחיר שלה זז");
+    expect(headings).toContain("מה זו מניה");
+  });
+
+  it("opens its chart on a fall of 50% from 100 ₪: a rise of 100% to return, 50 ₪ after the fall and 75 ₪ after a rise of 50% (method F-137's worked example)", () => {
+    const question = "אחרי ירידה של 50%, צריך עלייה של 100% כדי לחזור";
+    const at = bare(text).indexOf(bare(question));
+    expect(at).toBeGreaterThan(bare(text).indexOf(bare("מה זו מניה")));
+    expect(at).toBeLessThan(bare(text).indexOf(bare(beginnerGuide.facts)));
+    expect(bare(text)).toContain(bare("מניה שקניתם ב־100 ₪ וירדה ב־50% שווה 50 ₪. עלייה של אותם 50% מחזירה אותה רק ל־75 ₪."));
+  });
+
+  it("states the four facts, each led by its sentence", () => {
+    for (const lead of ["גם מנהלי קרנות כמעט לא מצליחים", "מס על הרווח ועל הדיבידנד", "יותר ממחצית המניות לא הרוויחו בסוף", "מי שבוחר מניות לבד או סוחר בהן כל יום, בדרך כלל מרוויח פחות"]) expect(bare(text)).toContain(bare(lead));
+  });
+
+  it("writes MKT-10's gap in percentage points with its words, never with a percent sign", () => {
+    const gap = share.figures["MKT-10"]?.figures?.gap_one_year;
+    if (!gap || !("value" in gap) || typeof gap.value !== "number") throw new Error("MKT-10 holds gap_one_year, the gap the trading fact reads");
+    expect(bare(text)).toContain(bare(`הרוויחו בממוצע ${fmt.number(gap.value)} נקודות אחוז פחות מהמניות שמכרו`));
+    expect(bare(text)).not.toContain(bare(`${fmt.number(gap.value)}%`));
+  });
+
+  it("says what companies raised and what was traded a day in 2025 in billions of shekels, from SHR-17's millions", () => {
+    const f = share.figures["SHR-17"]?.figures;
+    const raised = f?.raised_2025;
+    const traded = f?.avg_daily_turnover_2025;
+    if (!raised || !traded || !("value" in raised) || !("value" in traded)) throw new Error("SHR-17 holds raised_2025 and avg_daily_turnover_2025");
+    expect(bare(text)).toContain(bare(`כ־${fmt.nisMillionsInBillions(Number(raised.value))}, ובבורסה נסחרו מניות בממוצע ב־${fmt.nisMillionsInBillions(Number(traded.value))} בכל יום מסחר`));
+  });
+
+  it("fails rather than print a gap where a figure of its words is missing", () => {
+    const shr = share.figures["SHR-17"];
+    if (!shr?.figures?.raised_2025) throw new Error("SHR-17 holds raised_2025, the amount the explanation reads");
+    const { raised_2025: _gone, ...rest } = shr.figures;
+    expect(() => render({ ...share.figures, "SHR-17": { ...shr, figures: rest } })).toThrow(/SHR-17:raised_2025/);
+  });
+});
+
 const latestGemel = latestCmaFile("gemelnet") ?? { funds: [] };
 
 describe("the track guide", async () => {

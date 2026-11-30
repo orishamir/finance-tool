@@ -10,13 +10,14 @@ import { proseGuideData } from "./prose-guide.server";
 import { SPREAD_RULES, type TrackSpreadData } from "./track-spread";
 import { trackSpreadData } from "./track-spread.server";
 
-/** What each idea guide's chart reads, by the guide: the index guide's runs on what the reader types; the track guide's on the stored tracks. */
-export type IdeaChartData = { id: "market-index" } | { id: "investment-track"; spread: TrackSpreadData };
+/** What each idea guide's chart reads, by the guide: the index and share guides' run on what the reader sets; the track guide's on the stored tracks. */
+export type IdeaChartData = { id: "market-index" } | { id: "investment-track"; spread: TrackSpreadData } | { id: "share" };
 
 /** A guide's chart data, and the rules its chart's words and figures open beyond the content file's. */
 function chartOf(id: IdeaGuideId): { chart: IdeaChartData; ruleIds: readonly string[] } {
   switch (id) {
     case "market-index":
+    case "share":
       return { chart: { id }, ruleIds: [] };
     case "investment-track":
       return { chart: { id, spread: trackSpreadData() }, ruleIds: SPREAD_RULES };

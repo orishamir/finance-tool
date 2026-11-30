@@ -24,7 +24,6 @@ const chipRank = (id: string) => (indexChipOrder.includes(id) ? indexChipOrder.i
 export const inIndexChipOrder = <T extends { id: string }>(items: readonly T[]): T[] => [...items].sort((a, b) => chipRank(a.id) - chipRank(b.id));
 
 const live = (key: GuideEntryKey, id: string): GuideEntry => ({ key, page: guidePath(id) });
-const planned = (key: GuideEntryKey): GuideEntry => ({ key, page: null });
 
 export const guideList: readonly GuideGroup[] = [
   { id: "soon", kind: "cards", entries: [live("current-account", "current-account"), live("deposit", "bank-deposit"), live("money-market-fund", "money-market-fund-daily"), live("makam", "makam")] },
@@ -33,7 +32,7 @@ export const guideList: readonly GuideGroup[] = [
   // the bond fund's guide is the fund with a set end until the one bond-fund guide is written (D123)
   { id: "market", kind: "cards", entries: [live("brokerage-account", "brokerage-account"), live("funds", "mutual-funds"), live("bond-fund", "limited-bond-fund")] },
   // the bond's guide is the government bond's until the one bond guide is written (D123)
-  { id: "ideas", kind: "cards", entries: [planned("share"), live("bond", "government-bond"), live("index", "market-index"), live("investment-track", "investment-track")] },
+  { id: "ideas", kind: "cards", entries: [live("share", "share"), live("bond", "government-bond"), live("index", "market-index"), live("investment-track", "investment-track")] },
   { id: "indices", kind: "equity-indices" },
 ];
 

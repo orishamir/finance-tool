@@ -41,6 +41,7 @@ export { PickList, figureFit, type ListedRow, type PickRow } from "./pick-list";
 export { StackedLists, StretchBar, StretchChart, TwoLists, type StretchSpot, type StretchTone } from "./stretch";
 export { foldShown, type FoldOrder } from "./pick-list-hold";
 export { PairBars, type PairBarYear } from "./pair-bars";
+export { StepBars } from "./step-bars";
 export { YearBars } from "./year-bars";
 export { YearLabels, durationChart, tickFade, ticksOn, useFadingTicks, useFlip, useGlidingNumbers, useGlidingRows, useGlidingSeries, valueOn, type GlidePoint, type GlideSeries, type GlideTick } from "./chart-glide";
 export { clamp } from "./chart-zoom";

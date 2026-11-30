@@ -103,6 +103,8 @@ export const ownContextGuides: Readonly<Record<string, readonly string[]>> = {
   // an index provider's own rules about its own index (D31), as the index guide says what each index is: S&P's on the S&P 500 and
   // MSCI's on its world indices
   "market-index": ["ETF-37", "ETF-38", "ETF-39", "ETF-40", "ETF-48"],
+  // the exchange's own report of what was raised and traded on it in a year, as the share guide says how little of the trading is new money
+  share: ["SHR-17"],
 };
 
 // ---------------------------------------------------------------- a company's own document

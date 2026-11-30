@@ -324,3 +324,11 @@ describe("a gap in percentage points", () => {
     expect(formatValue(3.3, "percentage_points")).not.toContain("%");
   });
 });
+
+describe("millions of shekels said in billions", () => {
+  it("to one decimal, as a sentence about a year's market says them", () => {
+    expect(fmt.nisMillionsInBillions(21_400)).toBe("21.4 מיליארד ₪");
+    expect(fmt.nisMillionsInBillions(2_854)).toBe("2.9 מיליארד ₪");
+    expect(fmt.nisMillionsInBillions(3_000)).toBe("3 מיליארד ₪");
+  });
+});
