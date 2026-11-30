@@ -44,7 +44,7 @@ const rowExits = (p: ProductRowData, shared: Shared) =>
   shared.breakTerms && !shared.breakAtExits && onlyAtExits(p.breakTerms.penalty, p.exitPoints.exists) ? `${exitsOf(p)}. ${copy.onlyAtExits}.` : exitsOf(p);
 
 /** A savings plan's term: its figure, or "ללא תקופה" where it has none. */
-const Term = ({ p }: { p: ProductRowData }) => {
+const PlanTerm = ({ p }: { p: ProductRowData }) => {
   const said = termWords(p.term);
   return said ? <Num value={p.term} display={said} /> : <>{copy.term.none}</>;
 };
@@ -182,7 +182,7 @@ function SharedBox({ products, shared, known, deposits, one }: { products: reado
   const brkWords = statedKnown(brk, shared.breakRules ?? [], known);
   // a plan's term is a column while the plans differ in it; when they all share one it is said here, "ללא תקופה" as the column says it (a
   // deposit's table has no term column)
-  const term = !deposits && shared.term ? <>{say.term} <Term p={p} />.</> : null;
+  const term = !deposits && shared.term ? <>{say.term} <PlanTerm p={p} />.</> : null;
   const firstParts = [term, shared.rateType ? say.rateType[p.rateType === "variable" ? "variable" : "fixed"] : null, shared.linkage && p.linkage === "none" ? say.unlinked[one ? (deposits ? "deposit" : "plan") : deposits ? "deposits" : "plans"] : null, shared.breakTerms && shared.autoRenew ? <>{brkWords}{say.and.mid}{renew}{say.and.end}</> : shared.breakTerms ? <>{brkWords}.</> : shared.autoRenew ? `${renew}.` : null, shared.exits ? say.exits(exitsOf(p)) : null].filter((x) => x !== null);
   const first = firstParts.length > 0 ? <>{firstParts.map((x, i) => <Fragment key={i}>{i > 0 && " "}{x}</Fragment>)}</> : null;
   const items: { key: string; text: ReactNode; className?: string }[] = [
@@ -249,7 +249,7 @@ function PhoneRow({ row, shared, known, bands, amount, fromOnly, deposits }: { r
   const id = useId();
   // what the computer's columns say of this row and the shared box does not, in the columns' order
   const facts: ReactNode[] = [
-    ...(!deposits && !shared.term ? [<Term key="term" p={p} />] : []),
+    ...(!deposits && !shared.term ? [<PlanTerm key="term" p={p} />] : []),
     ...(!shared.rateType ? [p.rateType === "variable" ? w.deposits.variable : w.deposits.fixed] : []),
     ...(!shared.exits ? [`${copy.labels.exits}: ${rowExits(p, shared)}`] : []),
   ];
@@ -315,7 +315,7 @@ export function BankTable({ kind, products, known, asOf }: { kind: "deposits" | 
   ];
   const cellsOf = (row: TableRow, p: ProductRowData): ReactNode[] => [
     <NameCell row={row} known={known} />,
-    ...(!deposits && !shared.term ? [<Term p={p} />] : []),
+    ...(!deposits && !shared.term ? [<PlanTerm p={p} />] : []),
     ...(!shared.rateType ? [<RateType p={p} />] : []),
     ...(amountColumn ? [<AmountRange min={p.amountMin} max={p.amountMax} edges={p.amountEdges} />] : []),
     ...(bands ? bands.map((b) => { const x = lineAt(row, b.key); return x ? <Rate p={x} /> : <span className={muted}>—</span>; }) : [<Rate p={p} />]),
