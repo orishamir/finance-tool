@@ -1204,7 +1204,10 @@
   },
   {
     "id": "PEN OQ35",
-    "status": "open"
+    "status": "narrowed",
+    "answered_by": [
+      "PF-13"
+    ]
   },
   {
     "id": "PEN OQ36",
