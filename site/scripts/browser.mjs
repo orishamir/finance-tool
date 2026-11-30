@@ -14,8 +14,9 @@ export async function newContext(browser, options = {}) {
 /**
  * Runs in the page before its own scripts. Counts what the page has waiting that will change it soon, which `settled` waits for and a
  * page at rest between two frames does not show: a timer of a second or less (a value that waits for the hand to rest, `useSettled`; a
- * sheet that closes once it has slid away), a fetch still on its way, and a message to a Web Worker not yet answered (the site's workers
- * answer every message once: the index page's, lib/invest-worker.ts). A longer timer (a "copied" that goes after two seconds, an undo
+ * sheet that closes once it has slid away), a fetch still on its way, a message to a Web Worker not yet answered (the site's workers
+ * answer every message once: the index page's, lib/invest-worker.ts), and a message on a MessageChannel not yet delivered (React's next
+ * slice of work: a page measured while it still hydrates shows its pre-rendered charts, drawn at their first width). A longer timer (a "copied" that goes after two seconds, an undo
  * offered for a while) is not waited for.
  */
 function countWaiting() {
@@ -56,7 +57,26 @@ function countWaiting() {
         return super.postMessage(...a);
       }
     };
-  Object.defineProperty(window, "__waiting", { value: () => timers.size + fetching + Math.max(0, owed) });
+  // React's scheduler cuts long work (hydrating a page, a transition) into slices and goes on to the next by posting a message to itself on
+  // a MessageChannel; until the work is done the document does not change, so a page still hydrating looks at rest between two frames
+  let posted = 0;
+  const Channel = window.MessageChannel;
+  if (Channel)
+    window.MessageChannel = class extends Channel {
+      constructor() {
+        super();
+        for (const [from, to] of [[this.port1, this.port2], [this.port2, this.port1]]) {
+          // counted off before the page's own listener runs, which may post the next slice
+          to.addEventListener("message", () => posted--);
+          const post = from.postMessage.bind(from);
+          from.postMessage = (...a) => {
+            posted++;
+            return post(...a);
+          };
+        }
+      }
+    };
+  Object.defineProperty(window, "__waiting", { value: () => timers.size + fetching + Math.max(0, owed) + Math.max(0, posted) });
 }
 
 /**
