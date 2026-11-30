@@ -1,0 +1,107 @@
+{
+  "id": "MKT-10",
+  "title": "Private investors' new picks did worse over the next year than the shares they sold, before costs (research: 10,000 accounts at one US discount broker, 1987–1993; a past record, never a forecast)",
+  "title_he": "המניות שמשקיעים פרטיים קנו הניבו בשנה שאחרי פחות מאלה שמכרו, עוד לפני עמלות",
+  "text_he": "המחקר מוצא שמשקיעים פרטיים יצאו בממוצע נפסדים מהקניות והמכירות שלהם, עוד לפני עלויות המסחר. במחקר של Odean על {MKT-10:accounts} חשבונות שנבחרו באקראי אצל ברוקר אמריקאי אחד, בין 1987 ל־1993, התשואה הממוצעת בשנה שאחרי קנייה של מניה הייתה נמוכה ב־{MKT-10:gap_one_year} מהתשואה הממוצעת בשנה שאחרי מכירה. ההשוואה היא בין כל הקניות לכל המכירות, לפני עמלות ומס. זה מחקר אחד, תיעוד של העבר ולא תחזית.",
+  "figure_names_he": {
+    "accounts": "מספר החשבונות במחקר",
+    "gap_one_year": "ההפרש בתשואה הממוצעת בשנה שאחרי, בין מניה שנקנתה למניה שנמכרה (נקודות אחוז)"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "accounts": {
+      "value": 10000,
+      "unit": "count",
+      "source": {
+        "url": "https://faculty.haas.berkeley.edu/odean/Papers%20current%20versions/DoInvestors.pdf#page=2",
+        "title": "Odean, Do Investors Trade Too Much?, American Economic Review 89(5), 1999",
+        "publisher": "UC Berkeley, Haas School of Business (the author's page)",
+        "strength": "research",
+        "locator": "p.2",
+        "page": 2,
+        "quote": "Ten thousand customer accounts were randomly"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-10"
+      ],
+      "state": "sourced",
+      "notes": "Accounts chosen at random from all accounts active in 1987 at a nationwide US discount broker, with all their trades from January 1987 to December 1993 (pp.2–3)."
+    },
+    "gap_one_year": {
+      "value": 3.3,
+      "unit": "pct",
+      "source": {
+        "url": "https://faculty.haas.berkeley.edu/odean/Papers%20current%20versions/DoInvestors.pdf#page=6",
+        "title": "Odean, Do Investors Trade Too Much?, American Economic Review 89(5), 1999",
+        "publisher": "UC Berkeley, Haas School of Business (the author's page)",
+        "strength": "research",
+        "locator": "p.6, Table 1",
+        "page": 6,
+        "quote": "for the entire sample over a one-year horizon the average return to a purchased security is 3.3 percent lower than the average return to a security sold"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-10"
+      ],
+      "state": "sourced",
+      "notes": "Panel A, all transactions: the average return over the 252 trading days after a purchase less that after a sale, -3.31; a difference of average percent returns, so percentage points; before transaction costs and tax. For purchases within three weeks of a sale (Panel B) the gap was 5.82."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://faculty.haas.berkeley.edu/odean/Papers%20current%20versions/DoInvestors.pdf#page=2",
+      "title": "Odean, Do Investors Trade Too Much?, American Economic Review 89(5), 1999",
+      "publisher": "UC Berkeley, Haas School of Business (the author's page)",
+      "publisher_he": "אוניברסיטת ברקלי (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "quote": "Ten thousand customer accounts were randomly",
+      "checked": "2026-11-30",
+      "note": "(single study at one US broker; the author's copy on his university page, fetched again at its address 2026-11-30, byte-identical to library copy 5b1f69dfa2e91640)"
+    },
+    {
+      "url": "https://faculty.haas.berkeley.edu/odean/Papers%20current%20versions/DoInvestors.pdf#page=3",
+      "title": "Odean, Do Investors Trade Too Much?, American Economic Review 89(5), 1999",
+      "publisher": "UC Berkeley, Haas School of Business (the author's page)",
+      "publisher_he": "אוניברסיטת ברקלי (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "checked": "2026-11-30",
+      "note": "(single study at one US broker; the author's copy on his university page, fetched again at its address 2026-11-30, byte-identical to library copy 5b1f69dfa2e91640)"
+    },
+    {
+      "url": "https://faculty.haas.berkeley.edu/odean/Papers%20current%20versions/DoInvestors.pdf#page=6",
+      "title": "Odean, Do Investors Trade Too Much?, American Economic Review 89(5), 1999",
+      "publisher": "UC Berkeley, Haas School of Business (the author's page)",
+      "publisher_he": "אוניברסיטת ברקלי (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.6",
+      "locator_he": "עמוד 6",
+      "page": 6,
+      "quote": "for the entire sample over a one-year horizon the average return to a purchased security is 3.3 percent lower than the average return to a security sold",
+      "checked": "2026-11-30",
+      "note": "(single study at one US broker; the author's copy on his university page, fetched again at its address 2026-11-30, byte-identical to library copy 5b1f69dfa2e91640)"
+    }
+  ]
+}

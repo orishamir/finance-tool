@@ -12,7 +12,7 @@
 import { Fragment, type ReactNode, type Ref, type RefObject } from "react";
 import { brands, invest as c, site } from "../../copy";
 import { amountShown, fmt, wholeSum } from "../../lib/format";
-import { gapListFor, pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts } from "../../lib/invest";
+import { gapListFor, pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds } from "../../lib/invest";
 import { priced } from "../../lib/stretch";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
@@ -22,7 +22,8 @@ import { computed, differenceOf, ownBy, restated, sumOf, type SiteValue } from "
 import { CatchesSaid, ListCatchMark, Num, ShortRow, shortRow, useViewCatches } from "../provenance";
 import { DocLink, FEE_WORDS_HELP, HeldMark, HelpMark, LabelChip, MixedName, PartFacts, ProductIdLink, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, SourcedTag, Tag, TicketPart, When } from "../kit";
 import { isCustomFund } from "../../lib/custom-entries";
-import { allFunds, GapCell, gapNoteOf, gapStateOf, labelsOf, mayaHrefOf, pairVerdict, phoneOf, totalNoteOf, whole, type Pick } from "./pair";
+import { GapCell, gapNoteOf, gapStateOf, labelsOf, mayaHrefOf, pairVerdict, phoneOf, totalNoteOf, whole } from "./pair";
+import type { Pick } from "../../lib/pair-pick";
 import { OptionTag } from "./parts";
 import { brokerLabels } from "../../lib/labels";
 import { providerName } from "./sections";

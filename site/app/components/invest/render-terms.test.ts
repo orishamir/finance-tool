@@ -6,12 +6,12 @@ import { createElement, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { help, houseAverage, invest, numbers, provenance as provenanceWords, site } from "../../copy";
 import { feesData } from "../../lib/fees.server";
-import { buildInvest, dealOnFunds, hasKinds, knownIndices, type IndexRef } from "../../lib/invest";
+import { buildInvest, dealOnFunds, hasKinds, knownIndices, type IndexRef, allFunds } from "../../lib/invest";
 import { dealProviderId, withDeals } from "../../lib/deal-account/bundle";
 import { houseDeal } from "../../lib/deal-account/house-deal";
 import { dealStore } from "../../lib/fee-deal/store";
 import type { FeesData } from "../../lib/fee-page-data";
-import { allFunds, pickOfHeadline } from "./pair";
+import { pickOfHeadline } from "../../lib/pair-pick";
 import { DealPopup, TermsPopup, type DealWorld } from "./deal-account";
 import { FIXED_AVERAGES, bundle, html, plan, shown, t } from "./render-fixtures";
 

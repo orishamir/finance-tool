@@ -1,0 +1,153 @@
+{
+  "id": "MKT-08",
+  "title": "Most active large-company US share funds earned less than the S&P 500 in 2025, and fewer of 2021's better-half funds stayed in the better half for four more years than chance would leave (research: S&P Dow Jones Indices' own count over US active funds; a past record, never a forecast)",
+  "title_he": "רוב קרנות המניות המנוהלות בארה״ב הרוויחו פחות מהמדד, ומעטות נשארו בחצי הטוב שנה אחרי שנה",
+  "text_he": "המחקר מוצא שהצלחה של קרן מנוהלת בשנה אחת אומרת מעט על השנים שאחריה: לפי הספירה השנתית של S&P Dow Jones Indices, ב־2025 {MKT-08:trailed_index} מקרנות המניות המנוהלות של החברות הגדולות בארה״ב הרוויחו פחות מהמדד של המניות הגדולות שם. מבין {MKT-08:top_half_start} קרנות כאלה שהיו ב־2021 בחצי הטוב, כלומר הרוויחו יותר מחצי מהקרנות האחרות ולא בהכרח יותר מהמדד, רק {MKT-08:stayed_top_half} נשארו בחצי הטוב בכל אחת מארבע השנים שאחרי. אילו זה היה רק מזל, היו נשארות {MKT-08:chance}. זה תיעוד של העבר, לא תחזית.",
+  "figure_names_he": {
+    "trailed_index": "שיעור הקרנות שהרוויחו פחות מהמדד ב־2025",
+    "top_half_start": "מספר הקרנות בחצי הטוב ב־2021",
+    "stayed_top_half": "שיעור הקרנות שנשארו בחצי הטוב ארבע שנים",
+    "chance": "השיעור הצפוי אילו זה היה רק מזל"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "trailed_index": {
+      "value": 79,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.spglobal.com/spdji/en/documents/spiva/spiva-us-year-end-2025.pdf#page=1",
+        "title": "Ganti, Di Gioia, Didio & Flaherty, SPIVA U.S. Scorecard, Year-End 2025",
+        "publisher": "S&P Dow Jones Indices",
+        "strength": "research",
+        "locator": "p.1",
+        "page": 1,
+        "quote": "79% of all active large-cap U.S. equity funds underperformed the S&P 500"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-08"
+      ],
+      "state": "sourced",
+      "notes": "Active large-cap US equity funds against the S&P 500 in calendar 2025; S&P's own count."
+    },
+    "top_half_start": {
+      "value": 334,
+      "unit": "count",
+      "source": {
+        "url": "https://www.spglobal.com/spdji/en/documents/spiva/persistence-scorecard-year-end-2025.pdf#page=5",
+        "title": "Ganti, Di Gioia, Didio & Flaherty, U.S. Persistence Scorecard, Year-End 2025",
+        "publisher": "S&P Dow Jones Indices",
+        "strength": "research",
+        "locator": "p.5",
+        "page": 5,
+        "quote": "Performance Persistence of Domestic Equity Funds over Five Consecutive 12-Month Periods"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-08"
+      ],
+      "state": "sourced",
+      "notes": "Report 2, top half, All Large-Cap Funds: fund count at start (December 2021)."
+    },
+    "stayed_top_half": {
+      "value": 4.5,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.spglobal.com/spdji/en/documents/spiva/persistence-scorecard-year-end-2025.pdf#page=2",
+        "title": "Ganti, Di Gioia, Didio & Flaherty, U.S. Persistence Scorecard, Year-End 2025",
+        "publisher": "S&P Dow Jones Indices",
+        "strength": "research",
+        "locator": "p.2",
+        "page": 2,
+        "quote": "Only 4.5% of the above-median large-cap active equity funds remained persistently above median; if outperformance was purely random, we would expect a rate of 6.25%"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-08"
+      ],
+      "state": "sourced",
+      "notes": "Report highlights; Report 2 (p.5) gives 4.49 for All Large-Cap Funds remaining in the top half at December 2022, 2023, 2024 and 2025. Ranked against other funds, not the index."
+    },
+    "chance": {
+      "value": 6.25,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.spglobal.com/spdji/en/documents/spiva/persistence-scorecard-year-end-2025.pdf#page=2",
+        "title": "Ganti, Di Gioia, Didio & Flaherty, U.S. Persistence Scorecard, Year-End 2025",
+        "publisher": "S&P Dow Jones Indices",
+        "strength": "research",
+        "locator": "p.2",
+        "page": 2,
+        "quote": "Only 4.5% of the above-median large-cap active equity funds remained persistently above median; if outperformance was purely random, we would expect a rate of 6.25%"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-08"
+      ],
+      "state": "sourced",
+      "notes": "S&P's own figure for pure chance: one half in each of four years."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.spglobal.com/spdji/en/documents/spiva/spiva-us-year-end-2025.pdf#page=1",
+      "title": "Ganti, Di Gioia, Didio & Flaherty, SPIVA U.S. Scorecard, Year-End 2025",
+      "publisher": "S&P Dow Jones Indices",
+      "publisher_he": "S&P Dow Jones Indices",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "checked": "2026-11-30"
+    },
+    {
+      "url": "https://www.spglobal.com/spdji/en/documents/spiva/persistence-scorecard-year-end-2025.pdf#page=2",
+      "title": "Ganti, Di Gioia, Didio & Flaherty, U.S. Persistence Scorecard, Year-End 2025",
+      "publisher": "S&P Dow Jones Indices",
+      "publisher_he": "S&P Dow Jones Indices",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "quote": "Only 4.5% of the above-median large-cap active equity funds remained persistently above median; if outperformance was purely random, we would expect a rate of 6.25%",
+      "checked": "2026-11-30",
+      "qualifier": "(a long record: S&P Dow Jones Indices' own count over US active funds; read in a browser, not in the library)"
+    },
+    {
+      "url": "https://www.spglobal.com/spdji/en/documents/spiva/persistence-scorecard-year-end-2025.pdf#page=5",
+      "title": "Ganti, Di Gioia, Didio & Flaherty, U.S. Persistence Scorecard, Year-End 2025",
+      "publisher": "S&P Dow Jones Indices",
+      "publisher_he": "S&P Dow Jones Indices",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "checked": "2026-11-30",
+      "qualifier": "(a long record: S&P Dow Jones Indices' own count over US active funds; read in a browser, not in the library)"
+    }
+  ]
+}

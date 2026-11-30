@@ -129,5 +129,10 @@
   "nber.org": { "publisher": "NBER", "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)", "kind": "study" },
   "repository.arizona.edu": { "publisher": "University of Arizona", "publisher_he": "המאגר של אוניברסיטת אריזונה", "kind": "study" },
   "rpc.cfainstitute.org": { "publisher": "CFA Institute", "publisher_he": "CFA Institute (המוציא לאור של Financial Analysts Journal)", "kind": "study" },
-  "mdpi-res.com": { "publisher": "MDPI", "publisher_he": "MDPI (המוציא לאור של Journal of Risk and Financial Management)", "kind": "study" }
+  "mdpi-res.com": { "publisher": "MDPI", "publisher_he": "MDPI (המוציא לאור של Journal of Risk and Financial Management)", "kind": "study" },
+  "terpconnect.umd.edu": { "publisher": "University of Maryland (the author's page)", "publisher_he": "אוניברסיטת מרילנד (העמוד של המחבר)", "kind": "study" },
+  "faculty.haas.berkeley.edu": { "publisher": "UC Berkeley, Haas School of Business (the author's page)", "publisher_he": "אוניברסיטת ברקלי (העמוד של המחבר)", "kind": "study" },
+  "wpcarey.asu.edu": { "publisher": "Arizona State University, W. P. Carey School (the author's page)", "publisher_he": "אוניברסיטת אריזונה סטייט (העמוד של המחבר)", "kind": "study" },
+  "www.sebi.gov.in": { "publisher": "Securities and Exchange Board of India (SEBI)", "publisher_he": "הרשות לניירות ערך של הודו (SEBI)", "kind": "study" },
+  "www.spglobal.com": { "publisher": "S&P Dow Jones Indices", "publisher_he": "S&P Dow Jones Indices", "kind": "study" }
 }

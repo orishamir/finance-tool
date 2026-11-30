@@ -2,10 +2,11 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { invest } from "../../copy";
-import { buildInvest, indexById, tieShareOf, hasKinds, kindOf } from "../../lib/invest";
+import { buildInvest, indexById, tieShareOf, hasKinds, kindOf, allFunds } from "../../lib/invest";
 import { entered } from "../../lib/value";
 import type { WorkbenchInputs } from "../../lib/providers";
-import { allFunds, crowned, pairVerdict, pickOfHeadline, tieCount, tieFunds, tieSet } from "./pair";
+import { crowned, pairVerdict, tieCount, tieFunds, tieSet } from "./pair";
+import { pickOfHeadline } from "../../lib/pair-pick";
 import { bundle, t, plan, shown, fundRow, html, lists, DollarFor } from "./render-fixtures";
 import { PairReceipt } from "./receipt";
 

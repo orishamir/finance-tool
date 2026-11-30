@@ -8,7 +8,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import { calendarMonthOf } from "@finance-tool/engine";
 import type { FundRecord } from "@finance-tool/schema";
-import { allFunds, pickOfHeadline } from "../components/invest/pair";
+import { pickOfHeadline } from "./pair-pick";
 import { reasonText } from "../components/invest/parts";
 import { PairLists } from "../components/invest/lists";
 import { EditorsContext, type Editors } from "../components/invest/editors";
@@ -22,7 +22,7 @@ import { dealProviderId, withDeals } from "./deal-account/bundle";
 import { dealOfTypedAccount, movedDealId, type MoveContext } from "./deal-account/move";
 import { fundLabels } from "./labels";
 import { baseOf, startingPointsOf } from "./own-account";
-import { buildInvest, gapListFor, indexById, indexSeenBy, optionOfFund, refOfCustom, rulesRate, type WayPrice } from "./invest";
+import { buildInvest, gapListFor, indexById, indexSeenBy, optionOfFund, refOfCustom, rulesRate, type WayPrice, allFunds } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
 import { applyImport, buildStateFile, dropTypedAccounts, replaceState, ensureLoaded, exportCounts, flush, getSnapshot, isEmptyState, readImport, removeCustomFund, removeCustomIndex, resetStore, saveCustomFund, saveCustomIndex, STATE_KEY, stateFileText, type StateV3 } from "./state";
@@ -257,7 +257,7 @@ describe("a fund the person types is priced at the collected houses under its ki
     const onCustom = fundFromDraft({ ...said("il-tracking"), name: "על ניקיי", fixed: 0.3, variable: 0, trustee: 0 }, "custom-fund-nikkei", custom.id, t);
     const v = buildInvest({ bundle: withCustomEntries(bundle, [onCustom], [custom]), index: refOfCustom(custom), plan });
     const f = allFunds(v).find((x) => x.rec.id === onCustom.id)!;
-    expect(v.fundCount).toBe(1);
+    expect(allFunds(v).map((x) => x.rec.id)).toEqual([onCustom.id]);
     // an Israeli fund the person typed on an index not in shekels: whether it is a foreign-investment fund is not known, so it is run under
     // both readings of TXS OQ26 (F-04); at the plan's 2% inflation and a steady currency they differ, and it is priced on the one that leaves
     // less, its figure marked as the site's reading of TXS-14

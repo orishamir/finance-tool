@@ -1,0 +1,167 @@
+{
+  "id": "MKT-13",
+  "title": "In India's equity futures and options, 91% of individual traders lost money over April 2024 to March 2026 (research: the Securities and Exchange Board of India's count over the clients of its top 15 brokers; derivatives, not shares; a past record, never a forecast)",
+  "title_he": "בחוזים עתידיים ובאופציות בהודו, רוב גדול של הסוחרים הפרטיים הפסידו כסף",
+  "text_he": "הרשות לניירות ערך של הודו ספרה, בחשבונות של 15 הברוקרים הגדולים, שבהם בערך {MKT-13:sample_coverage} מהסוחרים הפרטיים, ש־{MKT-13:loss_share} מתוך {MKT-13:traders} סוחרים פרטיים בחוזים עתידיים ובאופציות על מניות ומדדים הפסידו כסף מאפריל 2024 עד מרץ 2026, אחרי עלויות המסחר. אלה חוזים ממונפים ולא מניות. זו ספירה של הרשות בשוק אחד, לא תחזית.",
+  "figure_names_he": {
+    "loss_share": "שיעור הסוחרים הפרטיים שהפסידו כסף אחרי עלויות",
+    "traders": "מספר הסוחרים הפרטיים שסחרו לפחות פעם אחת",
+    "sample_coverage": "שיעור הסוחרים הפרטיים שמחזיקים חשבון אצל 15 הברוקרים במדגם"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "loss_share": {
+      "value": 91.0,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf#page=53",
+        "title": "SEBI, Profitability of Individual Traders in the Equity Derivatives Segment (FY25–FY26), August 2026",
+        "publisher": "Securities and Exchange Board of India (SEBI)",
+        "strength": "research",
+        "locator": "p.53",
+        "page": 53,
+        "quote": "During FY25-FY26, 91.0% of individual traders (111.6 lakh) incurred net losses"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-13"
+      ],
+      "state": "sourced",
+      "notes": "Individual traders in the equity derivatives segment with a net loss over FY25 and FY26 together (April 2024 to March 2026), after transaction costs (p.16); 111.6 lakh of 122.6 lakh. In FY26 alone 87.7% (p.5); before costs 82.1% in FY26 (p.47)."
+    },
+    "traders": {
+      "value": 12260000,
+      "unit": "count",
+      "source": {
+        "url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf#page=53",
+        "title": "SEBI, Profitability of Individual Traders in the Equity Derivatives Segment (FY25–FY26), August 2026",
+        "publisher": "Securities and Exchange Board of India (SEBI)",
+        "strength": "research",
+        "locator": "p.53",
+        "page": 53,
+        "quote": "about 1.226 crore (122.6 lakh) unique individuals traded in the equity derivatives segment at least once"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-13"
+      ],
+      "state": "sourced",
+      "notes": "'about 1.226 crore (122.6 lakh) unique individuals' who traded in the equity derivatives segment at least once in FY25-FY26: 12.26 million."
+    },
+    "sample_coverage": {
+      "value": 90,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf#page=14",
+        "title": "SEBI, Profitability of Individual Traders in the Equity Derivatives Segment (FY25–FY26), August 2026",
+        "publisher": "Securities and Exchange Board of India (SEBI)",
+        "strength": "research",
+        "locator": "p.14",
+        "page": 14,
+        "quote": "The sample covers approximately 90% of all individual traders"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-13"
+      ],
+      "state": "sourced",
+      "notes": "The top 15 brokers' clients, 'approximately 90% of all individual traders'; Sections 5 to 9, which hold the 91.0%, rest on their client data unless the study says otherwise (p.14)."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf#page=53",
+      "title": "SEBI, Profitability of Individual Traders in the Equity Derivatives Segment (FY25–FY26), August 2026",
+      "publisher": "sebi.gov.in",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.53",
+      "locator_he": "עמוד 53",
+      "page": 53,
+      "checked": "2026-11-30",
+      "note": "(single study: a regulator's count over the clients of its top 15 brokers; fetched again at its address 2026-11-30, byte-identical to library copy 23ccc2b6323e9f2f)"
+    },
+    {
+      "url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf#page=14",
+      "title": "SEBI, Profitability of Individual Traders in the Equity Derivatives Segment (FY25–FY26), August 2026",
+      "publisher": "sebi.gov.in",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.14",
+      "locator_he": "עמוד 14",
+      "page": 14,
+      "checked": "2026-11-30",
+      "note": "(single study: a regulator's count over the clients of its top 15 brokers; fetched again at its address 2026-11-30, byte-identical to library copy 23ccc2b6323e9f2f)"
+    },
+    {
+      "url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf#page=16",
+      "title": "SEBI, Profitability of Individual Traders in the Equity Derivatives Segment (FY25–FY26), August 2026",
+      "publisher": "sebi.gov.in",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.16",
+      "locator_he": "עמוד 16",
+      "page": 16,
+      "quote": "For each individual, realised profit and loss was calculated after adjusting for transaction costs",
+      "checked": "2026-11-30",
+      "note": "(single study: a regulator's count over the clients of its top 15 brokers; fetched again at its address 2026-11-30, byte-identical to library copy 23ccc2b6323e9f2f)"
+    },
+    {
+      "url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf#page=15",
+      "title": "SEBI, Profitability of Individual Traders in the Equity Derivatives Segment (FY25–FY26), August 2026",
+      "publisher": "sebi.gov.in",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.15",
+      "locator_he": "עמוד 15",
+      "page": 15,
+      "quote": "Profit/loss has been computed for all contracts expiring during April 01, 2024 to March 31, 2026",
+      "checked": "2026-11-30",
+      "note": "(single study: a regulator's count over the clients of its top 15 brokers; fetched again at its address 2026-11-30, byte-identical to library copy 23ccc2b6323e9f2f)"
+    },
+    {
+      "url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf#page=8",
+      "title": "SEBI, Profitability of Individual Traders in the Equity Derivatives Segment (FY25–FY26), August 2026",
+      "publisher": "sebi.gov.in",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.8",
+      "locator_he": "עמוד 8",
+      "page": 8,
+      "checked": "2026-11-30",
+      "note": "(single study: a regulator's count over the clients of its top 15 brokers; fetched again at its address 2026-11-30, byte-identical to library copy 23ccc2b6323e9f2f)"
+    },
+    {
+      "url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf#page=5",
+      "title": "SEBI, Profitability of Individual Traders in the Equity Derivatives Segment (FY25–FY26), August 2026",
+      "publisher": "sebi.gov.in",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "checked": "2026-11-30",
+      "note": "(single study: a regulator's count over the clients of its top 15 brokers; fetched again at its address 2026-11-30, byte-identical to library copy 23ccc2b6323e9f2f)"
+    }
+  ],
+  "derived_from": [
+    "MKT-12"
+  ]
+}

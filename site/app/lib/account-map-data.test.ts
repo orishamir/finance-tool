@@ -2,11 +2,11 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { bundle, html, lists, plan as fixturePlan, shown } from "../components/invest/render-fixtures";
-import { allFunds, pickOfHeadline } from "../components/invest/pair";
+import { pickOfHeadline } from "./pair-pick";
 import { AccountMapPanel, mapAreas, planShown } from "../components/invest/account-map";
 import { invest, kit as kitCopy } from "../copy";
 import type { AccountMap } from "./account-map";
-import { buildInvest, indexById, providersOfInvest, tieShareOf } from "./invest";
+import { buildInvest, indexById, providersOfInvest, tieShareOf, allFunds } from "./invest";
 import { leftWith, work } from "./invest-work";
 import { p05Range } from "./engine";
 import { priced } from "./stretch";

@@ -1,0 +1,117 @@
+{
+  "id": "MKT-12",
+  "title": "In India in FY23, 71% of individuals who traded shares within the day lost money after costs (research: the Securities and Exchange Board of India's count over the clients of its top 10 brokers; a past record, never a forecast)",
+  "title_he": "בהודו, ב־2022/23, רוב האנשים שסחרו במניות בתוך היום הפסידו כסף אחרי עלויות",
+  "text_he": "הרשות לניירות ערך של הודו ספרה, בחשבונות של 10 הברוקרים הגדולים שבהם היו בערך {MKT-12:broker_coverage} מהאנשים שסחרו במניות בבורסה הלאומית של הודו (NSE), ש־{MKT-12:loss_share} מהאנשים שסחרו במניות ובקרנות סל בתוך היום הפסידו כסף בשנת הכספים 2022/23, אחרי עמלות, אגרות ומסים. ההפסד שנספר הוא הפסד בשנה כולה, לא פיגור אחרי השוק. זו ספירה של הרשות בשוק אחד ובשנה אחת, לא תחזית.",
+  "figure_names_he": {
+    "loss_share": "שיעור הסוחרים בתוך היום שהפסידו כסף אחרי עלויות",
+    "broker_coverage": "שיעור האנשים שסחרו במניות ב־NSE שהיו לקוחות של 10 הברוקרים במדגם"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "loss_share": {
+      "value": 71,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.sebi.gov.in/sebi_data/attachdocs/jul-2024/1721818140715.pdf#page=3",
+        "title": "SEBI, Analysis of Intraday trading by Individuals in Equity Cash Segment, Department of Economic and Policy Analysis, July 2024",
+        "publisher": "Securities and Exchange Board of India (SEBI)",
+        "strength": "research",
+        "locator": "p.3",
+        "page": 3,
+        "quote": "7 out of 10 individual intraday traders (71%) in equity cash segment incurred net losses in FY23"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-12"
+      ],
+      "state": "sourced",
+      "notes": "Individuals (with HUFs and NRIs) who traded listed shares and ETFs within the day in FY23 (April 2022 to March 2023) with a net loss for the year after brokerage, fees, stamp duty, securities transaction tax and GST (p.6); 68.9 lakh intraday traders (Table 1, p.6)."
+    },
+    "broker_coverage": {
+      "value": 86,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.sebi.gov.in/sebi_data/attachdocs/jul-2024/1721818140715.pdf#page=5",
+        "title": "SEBI, Analysis of Intraday trading by Individuals in Equity Cash Segment, Department of Economic and Policy Analysis, July 2024",
+        "publisher": "Securities and Exchange Board of India (SEBI)",
+        "strength": "research",
+        "locator": "p.5",
+        "page": 5,
+        "quote": "Data from these brokers accounted for around 86% of individuals’ count in cash segment at NSE during FY23"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-12"
+      ],
+      "state": "sourced",
+      "notes": "The top 10 brokers by individuals' cash-segment turnover at NSE in FY23; 'around 86%'."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.sebi.gov.in/sebi_data/attachdocs/jul-2024/1721818140715.pdf#page=3",
+      "title": "SEBI, Analysis of Intraday trading by Individuals in Equity Cash Segment, Department of Economic and Policy Analysis, July 2024",
+      "publisher": "sebi.gov.in",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "checked": "2026-11-30",
+      "note": "(single study: a regulator's count over the clients of its top 10 brokers; fetched again at its address 2026-11-30, byte-identical to library copy b630185bdb78d1aa)"
+    },
+    {
+      "url": "https://www.sebi.gov.in/sebi_data/attachdocs/jul-2024/1721818140715.pdf#page=5",
+      "title": "SEBI, Analysis of Intraday trading by Individuals in Equity Cash Segment, Department of Economic and Policy Analysis, July 2024",
+      "publisher": "sebi.gov.in",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "checked": "2026-11-30",
+      "note": "(single study: a regulator's count over the clients of its top 10 brokers; fetched again at its address 2026-11-30, byte-identical to library copy b630185bdb78d1aa)"
+    },
+    {
+      "url": "https://www.sebi.gov.in/sebi_data/attachdocs/jul-2024/1721818140715.pdf#page=6",
+      "title": "SEBI, Analysis of Intraday trading by Individuals in Equity Cash Segment, Department of Economic and Policy Analysis, July 2024",
+      "publisher": "sebi.gov.in",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.6",
+      "locator_he": "עמוד 6",
+      "page": 6,
+      "checked": "2026-11-30",
+      "note": "(single study: a regulator's count over the clients of its top 10 brokers; fetched again at its address 2026-11-30, byte-identical to library copy b630185bdb78d1aa)"
+    },
+    {
+      "url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf#page=8",
+      "title": "SEBI, Profitability of Individual Traders in the Equity Derivatives Segment (FY25–FY26), August 2026",
+      "publisher": "sebi.gov.in",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.8",
+      "locator_he": "עמוד 8",
+      "page": 8,
+      "checked": "2026-11-30",
+      "qualifier": "(single study: a regulator's count over the clients of its top 15 brokers; library copy 23ccc2b6323e9f2f)"
+    }
+  ],
+  "derived_from": [
+    "MKT-13"
+  ]
+}

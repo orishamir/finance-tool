@@ -1,10 +1,11 @@
 // Whole-shekel parts that add up to their rounded sum (wholeParts, F-91), and how a pick of a house moves the fund (repick).
 import { describe, expect, it } from "vitest";
-import { buildInvest, knownIndices } from "../../lib/invest";
+import { buildInvest, knownIndices, allFunds } from "../../lib/invest";
 import type { WorkbenchInputs } from "../../lib/providers";
 import { buildIndicesBundle } from "../../lib/providers.server";
 import { entered } from "../../lib/value";
-import { allFunds, pickOfHeadline, repick } from "./pair";
+import { repick } from "./pair";
+import { pickOfHeadline } from "../../lib/pair-pick";
 import { wholeParts } from "../kit";
 
 describe("wholeParts", () => {

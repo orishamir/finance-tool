@@ -9,7 +9,7 @@ import { isTie, type GapList } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../../copy";
 import { isShekel } from "@finance-tool/schema";
 import { isCustomFund, type FundKind } from "../../lib/custom-entries";
-import { doubtAt, doubtOf, entryRules, tieShareOf, paybackMayLower, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
+import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, paybackMayLower, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import { fundLabels, label, optionLabels, type Label } from "../../lib/labels";
 import { computed, differenceOf, ownBy, type SiteValue } from "../../lib/value";
@@ -20,11 +20,7 @@ import { optionClass, reasonText } from "./parts";
 import { providerName } from "./sections";
 import { sourceHref, withoutCodes, type CitedPlace } from "../../lib/sources";
 import { priced } from "../../lib/stretch";
-
-export interface Pick {
-  house: string;
-  fund: string;
-}
+import { pickOfHeadline, type Pick } from "../../lib/pair-pick";
 
 /** A figure rounded to whole shekels, as the receipt's lines show it: the input of a difference taken between shown figures (F-91). */
 export const whole = (v: SiteValue): SiteValue => ({ ...v, value: Math.round(v.value as number) });
@@ -36,12 +32,6 @@ export function phoneOf(view: InvestView, bundle: IndicesBundle, p: { house: str
   if (!f || !priced(at)) return null;
   return phoneOnlyValue(bundle.snapshots.find((s) => s.id === p.house), f.option, at.venue, providerName(view, p.house)?.short ?? p.house);
 }
-
-/** Every fund on the index, of every option that exists for it. */
-export const allFunds = (view: InvestView): FundWay[] => view.options.filter((o) => o.exists).flatMap((o) => o.funds);
-
-/** The default pick: the cheapest complete way. */
-export const pickOfHeadline = (view: InvestView): Pick | null => (view.headline ? { house: view.headline.providerId, fund: view.headline.fund.rec.id } : null);
 
 /**
  * The cheapest pair to set beside the person's: the headline, unless they picked a currency-hedged fund, which is compared with the best

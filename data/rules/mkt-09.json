@@ -1,0 +1,255 @@
+{
+  "id": "MKT-09",
+  "title": "Most single shares ended their time on the market no higher than they started, and about one US share in five lost 90% or more (research: the author's tables for 71,156 shares worldwide, 1990–2022, and the site's count over his US per-share data, 1926–2025; a past record, never a forecast)",
+  "title_he": "רוב המניות הבודדות לא סיימו את התקופה שלהן בבורסה מעל נקודת ההתחלה",
+  "text_he": "המחקר מוצא שרוב המניות הבודדות, מהחודש הראשון שלהן בנתונים עד האחרון, לא הניבו כלום או הפסידו. בטבלאות של Bessembinder ועמיתיו, שעודכנו עד 2022, {MKT-09:global_not_above_zero} מתוך {MKT-09:global_stocks} מניות בעולם סיימו בתשואה מצטברת שלא עלתה על אפס, והתשואה של המניה האמצעית הייתה {MKT-09:global_median}; בישראל, מנובמבר 1994, כך היה ב־{MKT-09:israel_not_above_zero} מתוך {MKT-09:israel_stocks} מניות. לפי ספירה של האתר בנתונים של אותו חוקר על מניות בארה״ב בין 1926 ל־2025, ל־{MKT-09:us_down_90_or_more} מהמניות נשארה בסוף עשירית או פחות מהסכום שהושקע בהן. זה תיעוד של העבר, לא תחזית: כל מניה נמדדה לאורך התקופה שלה בנתונים, גם אם הייתה קצרה, ומניה שהתקופה שלה נגמרה במיזוג נספרת כמו מניה של חברה שנכשלה.",
+  "figure_names_he": {
+    "global_stocks": "מספר המניות בעולם בטבלאות",
+    "global_above_zero": "שיעור המניות בעולם שהתשואה המצטברת שלהן עלתה על אפס",
+    "global_not_above_zero": "שיעור המניות בעולם שהתשואה המצטברת שלהן לא עלתה על אפס",
+    "global_median": "התשואה המצטברת של המניה האמצעית בעולם",
+    "israel_stocks": "מספר המניות בישראל בטבלאות",
+    "israel_above_zero": "שיעור המניות בישראל שהתשואה המצטברת שלהן עלתה על אפס",
+    "israel_not_above_zero": "שיעור המניות בישראל שהתשואה המצטברת שלהן לא עלתה על אפס",
+    "us_down_90_or_more": "שיעור המניות בארה״ב שנשארה מהן עשירית או פחות מהסכום שהושקע"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "global_stocks": {
+      "value": 71156,
+      "unit": "count",
+      "source": {
+        "url": "https://wpcarey.asu.edu/sites/default/files/2023-04/Updated.Global.Outcomes.1990-2022_Apr2023.xlsx",
+        "title": "Bessembinder, Chen, Choi & Wei, updated global outcomes 1990–2022 (the Financial Analysts Journal 2023 tables re-run to December 2022), the author's spreadsheet, April 2023",
+        "publisher": "Arizona State University, W. P. Carey School (the author's page)",
+        "strength": "research",
+        "locator": "Table 3, Panel D"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-09"
+      ],
+      "state": "sourced",
+      "notes": "Sheet Table3_BHR, block 'Panel D: Lifetime Horizon', row 'Global', column 'N'. Each share over its life within the data, January 1990 (or its market's first month) to December 2022."
+    },
+    "global_above_zero": {
+      "value": 45.19,
+      "unit": "pct",
+      "source": {
+        "url": "https://wpcarey.asu.edu/sites/default/files/2023-04/Updated.Global.Outcomes.1990-2022_Apr2023.xlsx",
+        "title": "Bessembinder, Chen, Choi & Wei, updated global outcomes 1990–2022 (the Financial Analysts Journal 2023 tables re-run to December 2022), the author's spreadsheet, April 2023",
+        "publisher": "Arizona State University, W. P. Carey School (the author's page)",
+        "strength": "research",
+        "locator": "Table 3, Panel D"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-09"
+      ],
+      "state": "sourced",
+      "notes": "Sheet Table3_BHR, block 'Panel D: Lifetime Horizon', row 'Global', column '% > 0', printed as the fraction 0.45186632188431053, shown to two decimals. Whether the returns include dividends, and their currency, the file does not say (ETF OQ56)."
+    },
+    "global_not_above_zero": {
+      "value": 54.8,
+      "unit": "pct",
+      "source": {
+        "url": "https://wpcarey.asu.edu/sites/default/files/2023-04/Updated.Global.Outcomes.1990-2022_Apr2023.xlsx",
+        "title": "Bessembinder, Chen, Choi & Wei, updated global outcomes 1990–2022 (the Financial Analysts Journal 2023 tables re-run to December 2022), the author's spreadsheet, April 2023 (computed by F-136)",
+        "publisher": "Arizona State University, W. P. Carey School (the author's page)",
+        "strength": "research",
+        "locator": "Table 3, Panel D"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-09"
+      ],
+      "state": "computed",
+      "computed_from": {
+        "formula": "F-136",
+        "inputs": {}
+      },
+      "notes": "The site's arithmetic (docs/method.md F-136): 100 × (1 − 0.45186632) = 54.81%, shown to one decimal; 39,003 of 71,156 shares. A share whose return was exactly zero counts as not above. Not the author's statement."
+    },
+    "global_median": {
+      "value": -16.1,
+      "unit": "pct",
+      "source": {
+        "url": "https://wpcarey.asu.edu/sites/default/files/2023-04/Updated.Global.Outcomes.1990-2022_Apr2023.xlsx",
+        "title": "Bessembinder, Chen, Choi & Wei, updated global outcomes 1990–2022 (the Financial Analysts Journal 2023 tables re-run to December 2022), the author's spreadsheet, April 2023",
+        "publisher": "Arizona State University, W. P. Carey School (the author's page)",
+        "strength": "research",
+        "locator": "Table 3, Panel D"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-09"
+      ],
+      "state": "sourced",
+      "notes": "Sheet Table3_BHR, block 'Panel D: Lifetime Horizon', row 'Global', column 'Median', printed as the fraction -0.16097242885523788, shown to one decimal: half the shares had a lifetime return at or below it."
+    },
+    "israel_stocks": {
+      "value": 774,
+      "unit": "count",
+      "source": {
+        "url": "https://wpcarey.asu.edu/sites/default/files/2023-04/Updated.Global.Outcomes.1990-2022_Apr2023.xlsx",
+        "title": "Bessembinder, Chen, Choi & Wei, updated global outcomes 1990–2022 (the Financial Analysts Journal 2023 tables re-run to December 2022), the author's spreadsheet, April 2023",
+        "publisher": "Arizona State University, W. P. Carey School (the author's page)",
+        "strength": "research",
+        "locator": "Table 3, Panel D"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-09"
+      ],
+      "state": "sourced",
+      "notes": "Sheet Table3_BHR, block 'Panel D: Lifetime Horizon', row 'Israel', column 'N'; Israel's data run from November 1994 to December 2022 (sheet Table1_Sum.Stat.by.Mkt, 'First Month' 199411, 'Last Month' 202212)."
+    },
+    "israel_above_zero": {
+      "value": 50.78,
+      "unit": "pct",
+      "source": {
+        "url": "https://wpcarey.asu.edu/sites/default/files/2023-04/Updated.Global.Outcomes.1990-2022_Apr2023.xlsx",
+        "title": "Bessembinder, Chen, Choi & Wei, updated global outcomes 1990–2022 (the Financial Analysts Journal 2023 tables re-run to December 2022), the author's spreadsheet, April 2023",
+        "publisher": "Arizona State University, W. P. Carey School (the author's page)",
+        "strength": "research",
+        "locator": "Table 3, Panel D"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-09"
+      ],
+      "state": "sourced",
+      "notes": "Sheet Table3_BHR, block 'Panel D: Lifetime Horizon', row 'Israel', column '% > 0', printed as the fraction 0.50775193798449614 (393 of 774). In what currency an Israeli share's return is counted, the file does not say (ETF OQ56)."
+    },
+    "israel_not_above_zero": {
+      "value": 49.2,
+      "unit": "pct",
+      "source": {
+        "url": "https://wpcarey.asu.edu/sites/default/files/2023-04/Updated.Global.Outcomes.1990-2022_Apr2023.xlsx",
+        "title": "Bessembinder, Chen, Choi & Wei, updated global outcomes 1990–2022 (the Financial Analysts Journal 2023 tables re-run to December 2022), the author's spreadsheet, April 2023 (computed by F-136)",
+        "publisher": "Arizona State University, W. P. Carey School (the author's page)",
+        "strength": "research",
+        "locator": "Table 3, Panel D"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-09"
+      ],
+      "state": "computed",
+      "computed_from": {
+        "formula": "F-136",
+        "inputs": {}
+      },
+      "notes": "The site's arithmetic (docs/method.md F-136): 100 × (1 − 0.50775194) = 49.22%, shown to one decimal; 381 of 774 shares. Not the author's statement."
+    },
+    "us_down_90_or_more": {
+      "value": 21.9,
+      "unit": "pct",
+      "source": {
+        "url": "https://wpcarey.asu.edu/sites/g/files/litvpz246/files/2026-03/WCandRets.100years_0.xlsx",
+        "title": "Bessembinder, compound buy-and-hold returns and wealth creation by US common stock, CRSP January 1926 to December 2025, the author's spreadsheet, March 2026 (computed by F-136)",
+        "publisher": "Arizona State University, W. P. Carey School (the author's page)",
+        "strength": "research",
+        "locator": "sheet BuyHoldRets.2025, column E"
+      },
+      "checked": "2026-11-30",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-09"
+      ],
+      "state": "computed",
+      "computed_from": {
+        "formula": "F-136",
+        "inputs": {}
+      },
+      "notes": "The site's count (docs/method.md F-136): 6,518 of the 29,754 share rows (rows 2 to 29,755; the author's 'Mean' and 'Median' rows left out) have a cumulative compound buy-and-hold return at or below -0.90, the threshold included; 21.906%, shown to one decimal. Strictly below -0.90 gives 6,485 (21.80%). Not the author's statement."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-11-30",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://wpcarey.asu.edu/sites/default/files/2023-04/Updated.Global.Outcomes.1990-2022_Apr2023.xlsx",
+      "title": "Bessembinder, Chen, Choi & Wei, updated global outcomes 1990–2022 (the Financial Analysts Journal 2023 tables re-run to December 2022), the author's spreadsheet, April 2023",
+      "publisher": "Arizona State University, W. P. Carey School (the author's page)",
+      "publisher_he": "אוניברסיטת אריזונה סטייט (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "Table 3, Panel D",
+      "checked": "2026-11-30",
+      "note": "(a long record across markets; the author's own figures, fetched again at its address 2026-11-30, byte-identical to library copy 92ef5dbe014a72ea)"
+    },
+    {
+      "url": "https://wpcarey.asu.edu/sites/g/files/litvpz246/files/2026-03/WCandRets.100years_0.xlsx",
+      "title": "Bessembinder, compound buy-and-hold returns and wealth creation by US common stock, CRSP January 1926 to December 2025, the author's spreadsheet, March 2026",
+      "publisher": "Arizona State University, W. P. Carey School (the author's page)",
+      "publisher_he": "אוניברסיטת אריזונה סטייט (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "checked": "2026-11-30",
+      "note": "(a long record of one market over a hundred years; the author's own data, fetched again at its address 2026-11-30, byte-identical to library copy cf0ef8304d84e8fd)"
+    },
+    {
+      "url": "https://wpcarey.asu.edu/department-finance/faculty-research/do-stocks-outperform-treasury-bills",
+      "title": "Do stocks outperform Treasury bills? (Bessembinder's research page, W. P. Carey School)",
+      "publisher": "Arizona State University, W. P. Carey School (the author's page)",
+      "publisher_he": "אוניברסיטת אריזונה סטייט (העמוד של המחבר)",
+      "kind": "study",
+      "strength": "research",
+      "checked": "2026-11-30",
+      "qualifier": "(a long record across markets: the author's school page; library copy abf7c9b4938cab25)"
+    }
+  ],
+  "derived_from": [
+    "MKT-04",
+    "MKT-05"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ53"
+    },
+    {
+      "kind": "method",
+      "id": "F-136"
+    },
+    {
+      "kind": "question",
+      "id": "ETF OQ56"
+    }
+  ]
+}
