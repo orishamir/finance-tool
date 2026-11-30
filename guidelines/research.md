@@ -83,6 +83,16 @@ site makes, a number or a sentence, rests on the source for its kind:
    customer of that company is at hand, ask them too.
 8. **A ranking change is its own commit,** with its evidence.
 
+## Keep the results, not the process
+
+- **A research report is a working file.** Once its results are recorded
+  (a rule in the rule base, a price or term in `data/`, an open question, a
+  search that found nothing in the library's `tried.jsonl`), it is deleted.
+  It is never kept in the repository, and nothing links to it.
+- **A record says what is true now:** the fact, the source that owns it
+  with page and quote, and any question still open. It never says how the
+  fact came to be known, what it said before, or why it was once unknown.
+
 ## Which institutions
 
 - Start with the most popular, about 50, and every bank.

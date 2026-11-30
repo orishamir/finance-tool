@@ -85,12 +85,11 @@ and family make saving and investing decisions in Israel.
   records of their day, not rules, except the user lab's `learning-loop.md`
   and `metric.md`. It holds the discovery research behind the product
   (`discovery/`: the four landscapes, which the data-update skill starts
-  from, and the market and tax findings since), the notes the rule base and
-  the price records cite as evidence (the dated files and folders at its
-  top), the glossary's source rows (`glossary/terms/`, which `npm run
+  from, and the market and tax findings since), the glossary's source rows (`glossary/terms/`, which `npm run
   gen:terms` turns into `docs/glossary.md` and `data/terms/`), the user lab
-  (`user-lab/`) and the library (below). Process records (specs,
-  audits, plans and logs) are not kept: what they settled is in the docs,
+  (`user-lab/`) and the library (below). Research reports and process
+  records (specs, audits, plans and logs) are not kept
+  ([research.md](research.md), "Keep the results, not the process"): what they settled is in the docs,
   the rule base and the code. A pointer written `8dd1f013:research/...`, or
   any path into `research/` that is no longer there, opens with
   `git show 8dd1f013:<path>`.
