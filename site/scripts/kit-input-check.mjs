@@ -80,6 +80,9 @@
 //   nested   in the words a rule states on the kit page (`Ruled`), a glossary term or a sourced figure inside them whose tap at 390 with a
 //            finger, click at 1440 with a mouse, or Enter or Space on its focus does not open its own sheet, known by its words (the rule's
 //            card opened instead), and the rule's own words around them that do not open the rule's card; a sheet Escape does not close.
+//   dots     the dot strip (`DotStrip`): a finger's tap at 390 between its two closest dots, nearer one of them, that picks the other or
+//            none; its rule's "?" whose tap does not open its line under the chart, or picks a dot, or whose second tap does not close the
+//            line; and at 1440 Enter on a dot's focus that does not pick it.
 //   chip     at 1440 and 390, an option of a row that chooses one (`ChoiceChips`, `SegmentedControl`) whose box moves or changes size
 //            when another option of the row is chosen (a chosen chip's check that widened it and moved its neighbours). An option planted
 //            to widen when chosen must be caught first.
@@ -137,7 +140,7 @@ const center = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
  */
 export async function kitInputCheck(browser, base, share = [1, 1]) {
   const found = [];
-  const runs = [fieldCheck, earlyCheck, sliderCheck, sheetCheck, sheetLeaveCheck, popoverCheck, throughCheck, stripCheck, sideCheck, backCheck, touchCheck, liftSheetCheck, headerCheck, toolboxCarryCheck, carryStartCheck, partLiftCheck, noticeSheetCheck, chipCheck, regionCheck, nestedCheck];
+  const runs = [fieldCheck, earlyCheck, sliderCheck, sheetCheck, sheetLeaveCheck, popoverCheck, throughCheck, stripCheck, sideCheck, backCheck, touchCheck, liftSheetCheck, headerCheck, toolboxCarryCheck, carryStartCheck, partLiftCheck, noticeSheetCheck, chipCheck, regionCheck, nestedCheck, dotStripCheck];
   for (const run of runs.filter((_, i) => i % share[1] === share[0] - 1)) {
     try {
       found.push(...(await run(browser, base)));
@@ -841,6 +844,67 @@ async function stripCheck(browser, base) {
     if (!reached) found.push("strip: a tap on a link in a folding strip's words lands on the strip's button, not the link");
   }
   await ctx.close();
+  return found;
+}
+
+/** The kit's first dot strip, and the dot its reader has picked (its button pressed), or null. */
+const firstStrip = (page) => page.locator('article[aria-label="DotStrip"] [data-chart="dot-strip"]').first();
+const pickedDot = (chart) => chart.evaluate((c) => c.querySelector('[data-dot][aria-pressed="true"]')?.getAttribute("data-dot") ?? null);
+
+async function dotStripCheck(browser, base) {
+  const found = [];
+  {
+    const { ctx, page } = await open(browser, base, PHONE);
+    const chart = firstStrip(page);
+    if (!(await chart.count())) {
+      await ctx.close();
+      return ["dots: no dot strip on the kit page"];
+    }
+    await chart.scrollIntoViewIfNeeded();
+    const dots = await chart.locator("[data-dot]").evaluateAll((els) =>
+      els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return { id: e.getAttribute("data-dot"), x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      }),
+    );
+    let pair = null;
+    for (const a of dots) for (const b of dots) if (a.id !== b.id && (!pair || Math.hypot(a.x - b.x, a.y - b.y) < pair.d)) pair = { a, b, d: Math.hypot(a.x - b.x, a.y - b.y) };
+    if (!pair || pair.d > 30) found.push("dots: the kit's first dot strip has no two dots within a finger of each other");
+    else {
+      await page.touchscreen.tap(pair.a.x + (pair.b.x - pair.a.x) * 0.3, pair.a.y + (pair.b.y - pair.a.y) * 0.3);
+      await page.evaluate(settled, TIMERS_MS);
+      const picked = await pickedDot(chart);
+      if (picked !== pair.a.id) found.push(`dots: a tap between two close dots, nearer dot ${pair.a.id}, picks ${picked === null ? "none" : `dot ${picked}`}`);
+    }
+    // the rule's "?": its line stands under the chart, beside the strip's box
+    const holder = chart.locator("xpath=..");
+    const mark = chart.locator("button:not([data-dot])").first();
+    if (!(await mark.count())) found.push("dots: the kit's first dot strip has no \"?\" after its rule's words");
+    else {
+      const before = await holder.innerText();
+      const pickedBefore = await pickedDot(chart);
+      const at = center(await mark.boundingBox());
+      await page.touchscreen.tap(at.x, at.y);
+      await page.evaluate(settled, TIMERS_MS);
+      const opened = await holder.innerText();
+      if (opened.length <= before.length) found.push("dots: a tap on the rule's \"?\" does not open its line under the chart");
+      if ((await pickedDot(chart)) !== pickedBefore) found.push("dots: a tap on the rule's \"?\" picks a dot");
+      await page.touchscreen.tap(at.x, at.y);
+      await page.evaluate(settled, TIMERS_MS);
+      if ((await holder.innerText()) !== before) found.push("dots: a second tap on the rule's \"?\" does not close its line");
+    }
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(browser, base, DESK);
+    const chart = firstStrip(page);
+    const dot = chart.locator("[data-dot]").nth(2);
+    await dot.focus();
+    await page.keyboard.press("Enter");
+    await page.evaluate(settled, TIMERS_MS);
+    if ((await pickedDot(chart)) !== (await dot.getAttribute("data-dot"))) found.push("dots: Enter on a dot's focus does not pick it");
+    await ctx.close();
+  }
   return found;
 }
 

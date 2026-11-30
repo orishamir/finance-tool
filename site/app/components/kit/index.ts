@@ -81,6 +81,7 @@ export { TypedPlain } from "./typed-plain";
 export { AddLine, chipAfterAdd, type AddItem } from "./add-line";
 export { ShareChart, ShareStack, SHARE_PLOT, markLabels, shareAt, type ShareGroup, type ShareLayer, type ShareMark, type SharePoint, type ShareZone } from "./share-chart";
 export { AmountLanes, type AmountLane, type AmountLanePart } from "./amount-lanes";
+export { DotStrip, type StripRule } from "./dot-strip";
 export { RangeFields, type RangeWords } from "./range-fields";
 export { amountTick, logAt, logTicks, shareTicks, type LogRange } from "./log-axis";
 export { KindDot, PartChip, PartEdit, focusPartEdit, type PartKind, type PartLift, type PartMark } from "./part-chip";

@@ -102,10 +102,25 @@ interface NamedPoint {
 /**
  * Points inside a guide's explanation that each need a name (D122): a short bold title and one to five plain sentences under it, each in a
  * card, one under the other at any width, so the list fits a narrow column beside a chart. `points` for points in no order (how money goes
- * in, how it comes out); `steps` for moments in order (when tax is paid), each with its number in a circle, the circle of `Step`.
+ * in, how it comes out); `steps` for moments in order (when tax is paid), each with its number in a circle, the circle of `Step`; `pairs` for
+ * many short points in no order (the names of a list), two side by side where the box is 34rem wide or more (a guide's explanation
+ * beside its chart at 1440 is 548 px), each card's words at its top, and a last odd one across both.
  */
-export function PointList({ items, variant = "points", className }: { items: readonly NamedPoint[]; variant?: "points" | "steps"; className?: string }) {
+export function PointList({ items, variant = "points", className }: { items: readonly NamedPoint[]; variant?: "points" | "steps" | "pairs"; className?: string }) {
   const List = variant === "steps" ? "ol" : "ul";
+  if (variant === "pairs")
+    return (
+      <div className={cx("@container max-w-measure", className)}>
+        <ul className="grid grid-cols-1 gap-3 @min-[34rem]:grid-cols-2 @min-[34rem]:[&>li:last-child:nth-child(odd)]:col-span-2">
+          {items.map((it) => (
+            <Card key={it.id} as="li" pad="tight" className="flex flex-col gap-1 min-w-0">
+              <span className="font-semibold">{it.title}</span>
+              <span className="text-muted-foreground">{it.body}</span>
+            </Card>
+          ))}
+        </ul>
+      </div>
+    );
   return (
     <List className={cx("flex flex-col gap-3 max-w-measure", className)}>
       {items.map((it, i) => (

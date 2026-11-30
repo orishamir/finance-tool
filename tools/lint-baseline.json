@@ -108,7 +108,7 @@
    "site/app/content/guide/types.ts": 2,
    "site/app/lib/abroad.ts": 1,
    "site/app/lib/company-focus.ts": 2,
-   "site/app/lib/data.server.ts": 3,
+   "site/app/lib/data.server.ts": 2,
    "site/app/lib/deal-account/plan.ts": 2,
    "site/app/lib/deposit-browser.ts": 2,
    "site/app/lib/documents.server.ts": 2,
