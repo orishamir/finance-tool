@@ -28,6 +28,7 @@ const MAX_COLOURS = 6; // charts.md: at most six colours in one chart; greys (th
 // the guide chart's value line, is measured against the fill under it and reads fine against the page)
 const SEVERITY = { "small-text": "fail", contrast: "warn" };
 const LAB = "http://chart-check.invalid/";
+const REST_MS = 30_000; // how long a page, or a tab panel opened on it, has to come to rest before it is measured
 
 const named = process.argv.slice(2);
 const paths = named.length ? named : defaultPages();
@@ -60,6 +61,10 @@ const KIND = { "cost-stack": ["cost bar", "cost bars"], "split-bar": ["split bar
 let failed = 0;
 for (const width of WIDTHS) {
   for (const r of results[WIDTHS.indexOf(width)]) {
+    for (const what of r.restless) {
+      failed++;
+      console.log(`FAIL  ${r.path} at ${width}: ${what} did not come to rest within ${REST_MS / 1000} s, so its charts were measured on a page still changing`);
+    }
     if (!r.charts.length) {
       if (named.length) { failed++; console.log(`NONE  ${r.path} at ${width}: no chart found (wrong address?)`); }
       continue;
@@ -126,8 +131,10 @@ async function checkPage(page, lab, p, width) {
   await page.goto(server.url.replace(/\/$/, "") + p, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   // an index page's account map is worked out in a worker of its own and comes seconds after the rest, with tabs side by side longer: the
-  // page is measured once every worker has answered
-  await waitSettled(page, 30_000);
+  // page is measured once every worker has answered. A page that does not come to rest fails: what was measured on it may be a page still
+  // hydrating, its charts at their pre-rendered width
+  const restless = [];
+  if (!(await waitSettled(page, REST_MS))) restless.push("the page");
   const found = await page.evaluate(inspect, { MIN_TEXT_PX, MAX_COLOURS, scope: "main" });
   // panels behind tab cards are not in the page until their tab opens (the index page's "לפני שמחליטים"): each closed tab is opened in
   // turn and the charts of its panel alone are added
@@ -137,7 +144,7 @@ async function checkPage(page, lab, p, width) {
     if ((await tab.getAttribute("aria-selected")) === "true") continue;
     // the card's corner: a figure in its middle opens its own sheet
     await tab.click({ position: { x: 12, y: 12 } });
-    await waitSettled(page);
+    if (!(await waitSettled(page, REST_MS))) restless.push(`the tab ${JSON.stringify(await tab.textContent())}`);
     found.push(...(await page.evaluate(inspect, { MIN_TEXT_PX, MAX_COLOURS, scope: `[role=tabpanel][id="${await tab.getAttribute("aria-controls")}"]` })));
   }
   let n = 0;
@@ -149,7 +156,7 @@ async function checkPage(page, lab, p, width) {
     delete c.svg;
     c.svg = true;
   }
-  return { path: p, charts: found };
+  return { path: p, charts: found, restless };
 }
 
 /** measure_svg.js on a page of its own, as check_svg.py builds it (the svg as data, only the two nonce'd scripts run, nothing is fetched). */
