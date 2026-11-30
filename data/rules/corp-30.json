@@ -45,6 +45,7 @@
   ],
   "derived_from": [
     "CORP-24",
+    "REG-33",
     "REG-04"
   ],
   "see_also": [

@@ -70,6 +70,7 @@
   "derived_from": [
     "CORP-01",
     "CORP-08",
-    "SHR-13"
+    "SHR-13",
+    "REG-33"
   ]
 }
