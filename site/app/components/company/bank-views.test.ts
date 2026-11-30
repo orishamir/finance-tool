@@ -31,17 +31,17 @@ const pages = [...new Set(loadDepositTerms().map((d) => d.bank))].flatMap((id) =
 const tables = pages.flatMap((page) => page.groups.filter((g) => bankView(g) === "table").map((g) => ({ bank: page.id, g, known: new Set(Object.keys(page.rules)) })));
 const kindOf = (g: ProductGroup) => (g.wrapperId === "bank-deposit" ? "deposits" : "savings");
 
-/** Each row's part of one view of the table (the phone's rows or the computer's), from its first record's anchor to the next row's, with what
+/** A row's part of one view of the table (the phone's rows or the computer's), from its first record's anchor to the next row's, after what
  *  stands in that view before the first row (over the phone's rows, the box of what every row shares; in the table, its heads). */
-function rowsIn(part: string, rows: readonly TableRow[], where: string): { head: string; body: string }[] {
+function rowsIn(part: string, rows: readonly TableRow[], where: string): (row: TableRow) => string {
   const anchor = (row: TableRow) => part.indexOf(`id="product-${row.lines[0]?.id ?? ""}"`);
   const at = rows.map(anchor).sort((a, b) => a - b);
   expect(at[0], where).toBeGreaterThan(0);
   const head = part.slice(0, at[0]);
-  return rows.map((row) => {
+  return (row) => {
     const from = anchor(row);
-    return { head, body: part.slice(from, at.find((x) => x > from) ?? part.length) };
-  });
+    return head + part.slice(from, at.find((x) => x > from) ?? part.length);
+  };
 }
 
 /**
@@ -56,10 +56,12 @@ function seen(kind: "deposits" | "savings", products: readonly ProductRowData[],
   const cut = html.indexOf("<table");
   const phone = rowsIn(html.slice(0, cut), rows, where);
   const table = rowsIn(html.slice(cut), rows, where);
-  return rows.map((row, i) => {
+  // the computer's view holds what stands over the phone's rows too: the box of what every row shares
+  const box = html.slice(0, html.indexOf('id="product-'));
+  return rows.map((row) => {
     const fold = rowDetail(row, shared, known);
     const folded = fold ? markup(fold.body) : "";
-    return { row, shared, html: phone[i]!.head + phone[i]!.body + folded, table: phone[i]!.head + table[i]!.head + table[i]!.body + folded };
+    return { row, shared, html: phone(row) + folded, table: box + table(row) + folded };
   });
 }
 const all = tables.flatMap((t) => seen(kindOf(t.g), t.g.products, t.known, t.bank, t.g.asOf).map((s) => ({ ...s, t })));
@@ -76,8 +78,9 @@ const find = (id: string) => {
 const groupsOf = (wrapperId: string) => pages.flatMap((page) => page.groups.filter((g) => g.wrapperId === wrapperId));
 const firstOf = (wrapperId: string): { g: ProductGroup; p: ProductRowData } => {
   const g = groupsOf(wrapperId).find((x) => x.products.length > 0);
-  if (!g) throw new Error(`no bank has a ${wrapperId}`);
-  return { g, p: g.products[0]! };
+  const p = g?.products[0];
+  if (!g || !p) throw new Error(`no bank has a ${wrapperId}`);
+  return { g, p };
 };
 /** A fixed unlinked savings plan and deposit: a live record, its linkage set, so the box has a linkage to say. */
 const plan: ProductRowData = { ...firstOf("savings-plan").p, linkage: "none" };
@@ -140,7 +143,7 @@ describe("a bank's products", () => {
     ] as ProductRowData[];
     const rows = seen("savings", plans, new Set<string>(), "two terms");
     expect(rows).toHaveLength(2);
-    for (const s of rows) for (const v of views(s)) expect(text(v.html), `${s.row.key} ${v.on}`).toContain(termSaid(s.row.lines[0]!));
+    for (const s of rows) for (const p of s.row.lines) for (const v of views(s)) expect(text(v.html), `${p.id} ${v.on}`).toContain(termSaid(p));
   });
 });
 describe("a bank's table of deposits or savings plans", () => {
@@ -151,10 +154,9 @@ describe("a bank's table of deposits or savings plans", () => {
   });
 
   it("says each plan's term, in its row or over the table", () => {
-    for (const s of all.filter((x) => kindOf(x.t.g) === "savings")) {
-      const p = s.row.lines[0]!;
-      for (const v of views(s)) expect(joined(v.html), `${p.id} ${v.on}`).toContain(s.shared.term ? `${w.deposits.say.term} ${termSaid(p)}.` : termSaid(p));
-    }
+    for (const s of all.filter((x) => kindOf(x.t.g) === "savings"))
+      for (const p of s.row.lines)
+        for (const v of views(s)) expect(joined(v.html), `${p.id} ${v.on}`).toContain(s.shared.term ? `${w.deposits.say.term} ${termSaid(p)}.` : termSaid(p));
   });
 
   it("shows a tax no rule covers as an open question", () => {
@@ -180,7 +182,7 @@ describe("a bank's table of deposits or savings plans", () => {
         expect(text(s.html), p.id).toContain(`${r4catalogue.labels.exits}: ${said(p)}`);
         // on a computer the exits are a column, its head over the cell, unless the box over the table says them
         expect(text(s.table), p.id).toContain(s.shared.exits ? `${r4catalogue.labels.exits}: ${said(p)}` : r4catalogue.labels.exits);
-        if (!s.shared.exits) expect(text(s.table.slice(s.table.indexOf(`id="product-${s.row.lines[0]!.id}"`))), p.id).toContain(said(p));
+        if (!s.shared.exits) expect(text(s.table.slice(s.table.indexOf(`id="product-${p.id}"`))), p.id).toContain(said(p));
       }
     expect(exitWords({ exists: true, everyMonths: 1, firstMonths: null })).toBe("כל חודש");
     expect(exitWords({ exists: true, everyMonths: 3, firstMonths: null })).toBe("כל 3 חודשים");
