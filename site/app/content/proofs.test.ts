@@ -1,4 +1,4 @@
-// The proofs' Hebrew words (content/proofs.ts) and their entries in docs/method.md section 14 live in two files, so this keeps them in
+// The proofs' Hebrew words (content/proofs.ts) and their entries in docs/method.md sections 14 and 15 live in two files, so this keeps them in
 // step: every id with words has a `**M-nn ` entry and every entry has words; every proof a content file cites has words; an `M-nn` id
 // is a proof's, not a rule's; and its chip and sheet say what the brief of each piece says.
 import { readdirSync, readFileSync, statSync } from "node:fs";
