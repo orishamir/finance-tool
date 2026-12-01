@@ -89,7 +89,7 @@ export function FactList({ items, className }: { items: readonly KeyFact[]; clas
     <div className={cx("@container", className)}>
       <ul className={cx("grid grid-cols-1 gap-x-8 gap-y-3", items.length > 1 && "@2xl:grid-cols-2", FACTS_WIDE[Math.min(items.length, 4)])}>
         {items.map((f) => (
-          <li key={f.id} className="min-w-0 border-t border-border pt-3 text-muted-foreground">
+          <li key={f.id} className="min-w-0 border-t border-border pt-3 text-muted-foreground [&>p+p]:mt-1.5">
             <span className="block font-semibold text-foreground">{f.lead}</span> {f.body}
           </li>
         ))}

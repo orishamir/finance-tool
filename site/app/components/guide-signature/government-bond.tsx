@@ -74,7 +74,7 @@ export function GovernmentBondVisual({ data, today, question }: VisualProps) {
     : null;
   // what a sale today brings against holding to redemption: the gap between the two figures above as they are written (method §13), whose
   // sign says a loss, a gain or the same, and whose size the bracket shows
-  const gap = v ? differenceOf([copy.bond.bars.sell, v.sale], [linked ? copy.bond.bars.holdLinked : copy.bond.bars.hold, v.redeem], "F-25", { today, about: copy.bond.about.diff }) : null;
+  const gap = v ? differenceOf([copy.bond.bars.sell, v.sale], [copy.bond.bars.hold, v.redeem], "F-25", { today, about: copy.bond.about.diff }) : null;
   const signed = typeof gap?.value === "number" ? gap.value : null;
   const diff = gap && signed !== null ? { ...gap, value: Math.abs(signed) } : null;
   const diffLabel = signed === null || signed === 0 ? copy.bond.diffSame : signed < 0 ? copy.bond.diffLoss : copy.bond.diffGain;
@@ -117,7 +117,7 @@ export function GovernmentBondVisual({ data, today, question }: VisualProps) {
           <GainBars
             bars={[
               { key: "sale", label: copy.bond.bars.sell, value: v.sale, tone: "value" },
-              { key: "hold", label: linked ? copy.bond.bars.holdLinked : copy.bond.bars.hold, value: v.redeem, tone: "alt" },
+              { key: "hold", label: copy.bond.bars.hold, value: v.redeem, tone: "alt" },
             ]}
             diff={diff}
             diffLabel={diffLabel}

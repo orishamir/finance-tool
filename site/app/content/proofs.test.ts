@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { provenance as copy } from "../copy";
-import { IdRef, ProofsChip, ProvenanceProvider, idKind } from "../components/provenance";
+import { IdRef, ProofsChip, Proved, ProvenanceProvider, idKind } from "../components/provenance";
 import { SheetContent } from "../components/provenance-sheets";
 import { proofs } from "./proofs";
 
@@ -65,6 +65,16 @@ describe("a proof as a kind of source", () => {
     const line = draw(ProofsChip, { ids: ["M-01", "M-04"] });
     expect(line).toContain(copy.proofChip.many);
     expect(line).not.toMatch(/M-0\d/);
+  });
+  it("words that state a proof show the words, never the code", () => {
+    const words = draw(Proved, { id: "M-04", children: "לאותו סכום" });
+    expect(words).toContain("לאותו סכום");
+    expect(words).not.toContain("M-04");
+  });
+  it("M-04's sheet says it leaves out fees and tax", () => {
+    const html = draw(SheetContent, { item: { kind: "proof", id: "M-04" }, data: { rules: {}, terms: {}, dimensions: {}, today: "2026-11-15" }, headId: "h", descId: "d" });
+    expect(html).toContain(copy.proofSheet.notCovered);
+    expect(html).toContain("עמלות ומס");
   });
   it("a proof's sheet has its title and code, its assumptions, what it leaves out and the link to the proof", () => {
     const html = draw(SheetContent, { item: { kind: "proof", id: "M-01" }, data: { rules: {}, terms: {}, dimensions: {}, today: "2026-11-15" }, headId: "h", descId: "d" });

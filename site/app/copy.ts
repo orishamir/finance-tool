@@ -3964,9 +3964,9 @@ export const guideSignature = {
     shiftUnit: "נקודות אחוז",
     shiftUnitOne: "נקודת אחוז",
     figures: { price: "מחיר ל־100 אם מוכרים היום", change: "שינוי מ־100", makam: "מק״מ, אותו שינוי בריבית" },
-    // a CPI-linked series pays its principal and coupons scaled by the index, up or down (GOV-11, GOV-12: no floor), so the figures are
-    // before the linkage, and nothing is "promised" in shekels
-    bars: { sell: "אם מוכרים היום", hold: "אם מחזיקים עד הפדיון: הקרן חוזרת", holdLinked: "אם מחזיקים עד הפדיון: הקרן, לפני השינוי במדד" },
+    // held to redemption the bond pays its face value; on a CPI-linked series scaled by the index, up or down (GOV-11, GOV-12: no floor),
+    // which the hold line under the bars says
+    bars: { sell: "אם מוכרים היום", hold: "אם מחזיקים עד הפדיון: השווי הנקוב" },
     diffLoss: "ההפרש: במכירה היום תקבלו {gap} פחות",
     diffGain: "ההפרש: במכירה היום תקבלו {gap} יותר",
     /** Where the two amounts, as the page writes them, are the same (method §13): no bracket and no gap. */
@@ -3974,16 +3974,16 @@ export const guideSignature = {
     holdLine: {
       before: "בפדיון מקבלים בחזרה",
       middle: "ובדרך משולמים קופונים של",
-      after: { unlinked: "בסך הכול, כל עוד מחזיקים עד הסוף.", cpi: "בסך הכול, לפני השינוי במדד: בסדרה צמודה הקרן והקופונים עולים או יורדים עם המדד," } as Record<string, string>,
+      after: { unlinked: "בסך הכול, כל עוד מחזיקים עד הסוף.", cpi: "בסך הכול, לפני השינוי במדד: באיגרת צמודה השווי הנקוב והקופונים עולים או יורדים עם המדד," } as Record<string, string>,
       // a linked series only: `stated` is the words that state GOV-12 and TXI-14, no floor at face value (D116)
-      noFloor: { lead: "ויכולים לרדת", stated: "גם מתחת", end: "לסכום הזה." },
+      noFloor: { lead: "ויכולים", stated: "לרדת", end: "גם מתחת לסכום הזה." },
     },
     // `stated` is the words that state BND-04, the longer the duration the more the price moves (D116)
     note: { lead: "מחיר האג״ח זז בכיוון הפוך לריבית, והשינוי", stated: "גדול יותר", rest: "ככל שמשך החיים הממוצע שלה ארוך יותר", before: ". המחיר כאן לפני", term: "עמלה", after: "ומס." },
     linkage: { cpi: "צמודה למדד", unlinked: "לא צמודה" } as Record<string, string>,
     termsLine: { before: "בדוגמה: איגרת ממשלתית", middle: ", וקופון משולם כל" },
     couponLine: { before: "הקופון כאן הוא ההנחה של האתר,", after: "בשנה." },
-    about: { price: "המחיר ל־100 אחרי שינוי הריבית: הערך הנוכחי של הקופונים והקרן שנשארו", change: "השינוי במחיר ביחס ל־100", sale: "מה שמקבלים ממכירה היום, לפני עמלה ומס", redeem: "הקרן שחוזרת בפדיון", coupons: "סכום הקופונים עד הפדיון", makam: "השינוי במחיר מק״מ בשנה באותו שינוי ריבית", diff: "ההפרש בין מכירה היום להחזקה עד הפדיון" },
+    about: { price: "המחיר ל־100 אחרי שינוי הריבית: הערך הנוכחי של הקופונים והשווי הנקוב שנשארו", change: "השינוי במחיר ביחס ל־100", sale: "מה שמקבלים ממכירה היום, לפני עמלה ומס", redeem: "השווי הנקוב שחוזר בפדיון", coupons: "סכום הקופונים עד הפדיון", makam: "השינוי במחיר מק״מ בשנה באותו שינוי ריבית", diff: "ההפרש בין מכירה היום להחזקה עד הפדיון" },
   },
   /** Builder G2: the study fund, the provident fund for investing and the pensions. */
   g2: {

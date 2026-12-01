@@ -199,12 +199,12 @@ describe("the bond guide", async () => {
   });
 
   it("states the three facts, each led by its sentence", () => {
-    for (const lead of ["המס תלוי בהצמדה, לא במי שלווה", "החזקה עד הפדיון לא מבטלת הפסד מעליית ריבית", "לקרן שעוקבת אחרי מדד של איגרות חוב אין פדיון"]) expect(bare(text)).toContain(bare(lead));
+    for (const lead of ["המס תלוי בהצמדה, לא במי שלווה", "אחרי עליית ריבית, להחזיק או למכור מגיע לאותו סכום", "לקרן שעוקבת אחרי מדד של איגרות חוב אין פדיון"]) expect(bare(text)).toContain(bare(lead));
   });
 
   it("writes the tax on a coupon and on a gain from the rules' own rates (TXI-03, TXI-12, TXI-14)", () => {
-    expect(bare(text)).toContain(bare(`משלמים מס הכנסה של ${rate("TXI-03")} מכל הקופון`));
-    expect(bare(text)).toContain(bare(`מס רווחי הון של עד ${rate("TXI-12")} מכל הרווח`));
+    expect(bare(text)).toContain(bare(`משלמים ${rate("TXI-03")} על הקופון`));
+    expect(bare(text)).toContain(bare(`מס רווחי הון של עד ${rate("TXI-12")} על רווח ממכירה או מפדיון`));
     expect(bare(text)).toContain(bare(`משלמים עד ${rate("TXI-14")}`));
   });
 
