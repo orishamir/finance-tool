@@ -2561,7 +2561,7 @@
       "app",
       "statement"
     ],
-    "notes": "Added 2026-11-30 for the share guide (SHR-04). The name and its rule are TASE's index guidelines (part seven, definitions, p.7): \"כמות מניות החברה מאותו סוג הרשומות למסחר בבורסה ושאינן מניות רדומות, מוכפלת בשער הנעילה\"; the explanation follows TASE's terms page (library 0503cf11ff461bb0): \"שוויה הכספי של חברה הנמדד על ידי מכפלת מספר המניות במחיר המניה\". 'Price at the end of the trading day' is the closing price (SHR-03). Add the share guide's id to `where` once it exists.",
+    "notes": "The name and its rule are TASE's index guidelines (part seven, definitions, p.7): \"כמות מניות החברה מאותו סוג הרשומות למסחר בבורסה ושאינן מניות רדומות, מוכפלת בשער הנעילה\"; the explanation follows TASE's terms page (library 0503cf11ff461bb0): \"שוויה הכספי של חברה הנמדד על ידי מכפלת מספר המניות במחיר המניה\". 'Price at the end of the trading day' is the closing price (SHR-03).",
     "id": "shvvy-shvk"
   },
   {
@@ -2587,9 +2587,39 @@
     },
     "where": [
       "app",
-      "statement"
+      "statement",
+      "guide:share"
     ],
-    "notes": "Added 2026-11-30 for the share guide (SHR-07). The first half is TASE's support page (library a04028494b3de515): \"יום המסחר שממנו ואילך נסחר נייר הערך ללא הזכות להטבה ולכן רוכש ניירות הערך מיום זה ואילך כבר לא יהיה זכאי לדיבידנד\". The second half is the base-price annex s.1א(1): the base price is the previous closing price \"פחות סכום הדיבידנד אותו אמור לקבל בעל מניה שהוא קרן נאמנות פטורה\", per share, rounded to the price step (trading guidelines ch. ג' s.3). Whether that amount is before or after tax is SHR OQ11; the explanation does not say. Add the share guide's id to `where` once it exists.",
+    "notes": "The first half is TASE's support page (library a04028494b3de515): \"יום המסחר שממנו ואילך נסחר נייר הערך ללא הזכות להטבה ולכן רוכש ניירות הערך מיום זה ואילך כבר לא יהיה זכאי לדיבידנד\". The second half is the base-price annex s.1א(1): the base price is the previous closing price \"פחות סכום הדיבידנד אותו אמור לקבל בעל מניה שהוא קרן נאמנות פטורה\", per share, rounded to the price step (trading guidelines ch. ג' s.3). Whether that amount is before or after tax is SHR OQ11; the explanation does not say.",
     "id": "yvm-haks"
+  },
+  {
+    "term_he": "דירקטור",
+    "term_source": {
+      "title": "חוק החברות, התשנ\"ט-1999, ס' 1, עמ' 1",
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=1"
+    },
+    "variants_he": [
+      "דירקטורים",
+      "הדירקטורים",
+      "דירקטוריון",
+      "הדירקטוריון"
+    ],
+    "explain_he": "חבר בדירקטוריון של חברה. הדירקטוריון קובע את המדיניות של החברה ומפקח על המנהל הכללי שלה.",
+    "rule_ids": [
+      "SHR-11"
+    ],
+    "source": {
+      "title": "חוק החברות, התשנ\"ט-1999, ס' 92(א), עמ' 19",
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_300163.pdf#page=19",
+      "checked": "2026-12-01",
+      "strength": "primary",
+      "publisher": "Knesset"
+    },
+    "where": [
+      "guide:share"
+    ],
+    "notes": "The name is s.1's definition: \"'דירקטור' - חבר בדירקטוריון של חברה ומי שמשמש בפועל בתפקיד דירקטור, יהא תוארו אשר יהא\" (p.1). The explanation's second sentence is s.92(א): \"הדירקטוריון יתווה את מדיניות החברה ויפקח על ביצוע תפקידי המנהל הכללי ופעולותיו\" (p.19). The general meeting elects the directors (SHR-11).",
+    "id": "dyrktvr"
   }
 ]
