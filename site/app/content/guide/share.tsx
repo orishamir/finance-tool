@@ -147,7 +147,7 @@ export const content: IdeaGuideContent = {
           <Ruled id="MKT-09">
             מחקר על <N v={figure("MKT-09", "global_stocks")} /> מניות בעולם
           </Ruled>
-          , בין <bdi>1990</bdi> ל־<bdi>2022</bdi>, מדד לכל מניה את <Term prefix="ה" id="תשואה">תשואה</Term> המצטברת שלה, מהחודש הראשון שלה בנתוני המחקר ועד החודש האחרון שבו נסחרה, או עד סוף <bdi>2022</bdi>. <N v={figure("MKT-09", "global_not_above_zero")} prefix="ב־" /> מהמניות התשואה הזו <HeldMark words="לא הייתה גבוהה מאפס" mark={<HelpMark tone="caution" about="מה המחקר לא אומר" text={lifetimeCatch} />} />. למניה האמצעית התשואה הייתה <N v={figure("MKT-09", "global_median")} />. בישראל, כך היה <N v={figure("MKT-09", "israel_not_above_zero")} prefix="ב־" /> מהמניות. ולפי ספירה של האתר בנתונים של אותו חוקר, בארצות הברית בין <bdi>1926</bdi> ל־<bdi>2025</bdi>, <N v={figure("MKT-09", "us_down_90_or_more")} prefix="ל־" /> מהמניות נשארה בסוף עשירית או פחות מהסכום שהושקע בהן.
+          , בין <bdi>1990</bdi> ל־<bdi>2022</bdi>, מדד לכל מניה את <Term prefix="ה" id="תשואה">תשואה</Term> המצטברת שלה, בדולרים וכולל דיבידנדים, מהחודש הראשון שלה בנתוני המחקר ועד החודש האחרון שבו נסחרה, או עד סוף <bdi>2022</bdi>. <N v={figure("MKT-09", "global_not_above_zero")} prefix="ב־" /> מהמניות התשואה הזו <HeldMark words="לא הייתה גבוהה מאפס" mark={<HelpMark tone="caution" about="מה עוד כדאי לדעת" text={lifetimeCatch} />} />. למניה האמצעית התשואה הייתה <N v={figure("MKT-09", "global_median")} />. בישראל, כך היה <N v={figure("MKT-09", "israel_not_above_zero")} prefix="ב־" /> מהמניות. ולפי ספירה של האתר בנתונים של אותו חוקר, בארצות הברית בין <bdi>1926</bdi> ל־<bdi>2025</bdi>, <N v={figure("MKT-09", "us_down_90_or_more")} prefix="ל־" /> מהמניות נשארה בסוף עשירית או פחות מהסכום שהושקע בהן.
         </>
       ),
     },
@@ -177,4 +177,4 @@ export const content: IdeaGuideContent = {
 };
 
 /** What the lifetime study (MKT-09) does not say, behind the caution "?" after its first finding; read when the card renders. */
-const lifetimeCatch = "המחקר לא אומר אם התשואה כוללת דיבידנדים, ובאיזה מטבע נמדדו מניות מחוץ לארצות הברית. מניה שהחברה שלה התמזגה או נקנתה נספרת עד החודש האחרון שבו נסחרה, כמו מניה של חברה שנכשלה.";
+const lifetimeCatch = "מניה שהחברה שלה התמזגה או נקנתה נספרת עד החודש האחרון שבו נסחרה, כמו מניה של חברה שנכשלה. גם מניה ישראלית נמדדה בדולרים, לא בשקלים.";

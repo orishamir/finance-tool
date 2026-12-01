@@ -591,7 +591,9 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // falls by the dividend before or after tax (SHR OQ11); the count is unchanged
     // 2026-11-30 one more from the share guide's research records: whether Bessembinder's lifetime returns include dividends, and the
     // currency of the global file's returns (ETF OQ56; MKT-09, F-136)
-    expect(items.length).toBe(480);
+    // 2026-12-01 ETF OQ56 answered and deleted: both of Bessembinder's working papers say the returns include reinvested dividends,
+    // the global one in US dollars (MKT-09)
+    expect(items.length).toBe(479);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);
