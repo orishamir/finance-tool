@@ -33,7 +33,7 @@ export const content: GuideContent = {
         </p>
         <GuidePart title="אם הבנק משלם ריבית">
           <p className="max-w-measure">
-            בנק שמשלם <Term id="ריבית על יתרת זכות">ריבית על יתרת זכות</Term> <Ruled id="BANK-09">חייב להציג</Ruled> את התנאים. בנק שלא משלם חייב לכתוב זאת בטבלת הריביות שלו. הבנק <Ruled id="TXI-08">מנכה מס</Ruled> הכנסה מהריבית שכן משולמת.
+            בנק שמשלם <Term id="ריבית על יתרת זכות">ריבית על יתרת זכות</Term> <Ruled id="BANK-09">חייב להציג</Ruled> את התנאים. בנק שלא משלם חייב לכתוב זאת בטבלת הריביות שלו. הבנק <Ruled id="TXI-08">מנכה מס הכנסה</Ruled> מהריבית שכן משולמת.
           </p>
         </GuidePart>
         <GuidePart title="כמה החשבון עולה">

@@ -71,7 +71,7 @@ export const content: BeginnerGuideContent = {
         id: "fee",
         lead: (
           <>
-            החברה גובה דמי ניהול.
+            החברה גובה <Term id="דמי ניהול">דמי ניהול</Term>.
           </>
         ),
         body: (

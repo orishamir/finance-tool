@@ -137,7 +137,7 @@ export const content: GuideContent = {
     return (
       <>
         <Sentence measure>
-          <Ruled id="TXS-24">רוב</Ruled> הקרנות הכספיות הן <Term id="קרן נאמנות פטורה">קרנות נאמנות פטורות</Term>: הקרן עצמה <Ruled id="TXS-08">לא משלמת</Ruled> מס. אתם משלמים מס רווחי הון <Ruled id="TXS-12">רק בפדיון</Ruled>, של עד {rate ? <Num value={rate} /> : null} <Term prefix="מ" id="רווח הון ריאלי">הרווח הריאלי</Term>, כלומר מהרווח <Ruled id="TXS-09">שמעבר לעליית</Ruled> <Term id="מדד המחירים לצרכן">מדד המחירים לצרכן</Term>.
+          <Ruled id="TXS-24">רוב</Ruled> הקרנות הכספיות הן <Term id="קרן נאמנות פטורה">קרנות נאמנות פטורות</Term>: הקרן עצמה <Ruled id="TXS-08">לא משלמת</Ruled> מס. אתם משלמים מס רווחי הון <Ruled id="TXS-12">רק בפדיון</Ruled>, של עד {rate ? <Num value={rate} /> : null} <Term prefix="מ" id="רווח הון ריאלי">הרווח הריאלי</Term>, כלומר מהרווח <Ruled id="TXS-09">שמעבר</Ruled> לעליית <Term id="מדד המחירים לצרכן">מדד המחירים לצרכן</Term>.
         </Sentence>
         <p className="max-w-measure">
           הבנק או בית ההשקעות מנכים את המס <Term id="ניכוי מס במקור">במקור</Term>. אם הוא נוכה במלואו, <Ruled id="TXS-05">אין צורך</Ruled> בדיווח נפרד על <Term prefix="ה" id="מכירה">מכירה</Term>. <Term id="מס נוסף">מס נוסף</Term> על <Ruled id="TXG-09">הכנסות גבוהות</Ruled>, אם הוא חל, מוסדר בדוח השנתי.

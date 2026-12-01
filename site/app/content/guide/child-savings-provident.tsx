@@ -60,7 +60,7 @@ export const content: GuideContent = {
   ),
   switchLine: (
     <>
-      <Ruled id={["TXK-22", "TXK-04"]}>בלי מס</Ruled> הכנסה, בכל עת: מסלול אחר, או קופה אחרת מהרשימה. <Ruled id="CS-11">לא לבנק</Ruled>. אחרי גיל הפדיון <Ruled id="CS-16">אפשר לעבור</Ruled> לכל קופת גמל להשקעה.
+      <Ruled id={["TXK-22", "TXK-04"]}>בלי מס הכנסה</Ruled>, בכל עת: מסלול אחר, או קופה אחרת מהרשימה. <Ruled id="CS-11">לא לבנק</Ruled>. אחרי גיל הפדיון <Ruled id="CS-16">אפשר לעבור</Ruled> לכל קופת גמל להשקעה.
     </>
   ),
   // the bank kind leaves the guide list (D123) and is reached from here
@@ -103,7 +103,7 @@ export const content: GuideContent = {
         <VariesByCompany ids={[{ rule: "CS-30", companies: ["harel", "altshuler-shaham"] }]} lead="דמי הניהול אחרי הגיל הזה תלויים בחברה" />
       </p>
       <Sentence measure>
-        כסף שלא נמשך ממשיך להתנהל בקופה, אבל <Ruled id="CS-16">אי אפשר</Ruled> להוסיף אליו כסף חדש. אחרי גיל {until ? <Num value={until} /> : null} הילד יכול להעביר אותו לכל <Term id="קופת גמל להשקעה">קופת גמל להשקעה</Term>, גם כזו שלא נועדה לחיסכון לילד, <Ruled id="TXK-04">בלי מס</Ruled> הכנסה.
+        כסף שלא נמשך ממשיך להתנהל בקופה, אבל <Ruled id="CS-16">אי אפשר</Ruled> להוסיף אליו כסף חדש. אחרי גיל {until ? <Num value={until} /> : null} הילד יכול להעביר אותו לכל <Term id="קופת גמל להשקעה">קופת גמל להשקעה</Term>, גם כזו שלא נועדה לחיסכון לילד, <Ruled id="TXK-04">בלי מס הכנסה</Ruled>.
       </Sentence>
     </>
     );
