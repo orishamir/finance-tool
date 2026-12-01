@@ -352,7 +352,6 @@ const OWN_SUBJECT: Record<string, readonly string[]> = {
   "guide/bank-deposit": ["פיקדון"],
   "guide/brokerage-account": ["חשבון ניירות ערך"],
   "guide/current-account": ["חשבון עובר ושב"],
-  "guide/government-bond": ["איגרות חוב ממשלתיות"],
   "guide/ira-hishtalmut": ["קרן השתלמות בניהול אישי"],
   "guide/ira-provident": ["קופת גמל בניהול אישי"],
   "guide/keren-hishtalmut": ["קרן השתלמות"],
@@ -493,8 +492,8 @@ const signatureFiles = (): Record<string, string> => {
   const idx = read(join(SIGNATURE_DIR, "index.tsx"));
   const fileOf = Object.fromEntries([...idx.matchAll(/import \{ (\w+Visual) \} from "\.\/([\w-]+)"/g)].map((m) => [m[1]!, m[2]!]));
   return Object.fromEntries(
-    // a product whose guide is part of another's (guideFolds) has no page for its visual to stand on
-    [...idx.matchAll(/^\s+"?([\w-]+)"?: (\w+Visual),$/gm)].filter((m) => fileOf[m[2]!] && !guideFolds[m[1] ?? ""]).map((m) => [`guide/${m[1]}`, join(SIGNATURE_DIR, `${fileOf[m[2]!]}.tsx`)]),
+    // a product whose guide is part of another (guideFolds) has its visual on the guide it is part of
+    [...idx.matchAll(/^\s+"?([\w-]+)"?: (\w+Visual),$/gm)].filter((m) => fileOf[m[2]!]).map((m) => [`guide/${guideFolds[m[1] ?? ""] ?? m[1]}`, join(SIGNATURE_DIR, `${fileOf[m[2]!]}.tsx`)]),
   );
 };
 /** The words of a path into the guideSignature copy: a string, or an object's strings joined; nothing for a path it cannot follow. */
@@ -547,7 +546,7 @@ describe("the first use of a term on a page opens its card", () => {
     expect(pages.length).toBeGreaterThan(20);
     expect(Object.keys(visuals).length).toBeGreaterThan(7);
     expect(Object.keys(visuals).filter((p) => !pages.some(([q]) => q === p))).toEqual([]);
-    expect(visuals["guide/government-bond"]).toContain(guideSignature.bond.note.before);
+    expect(visuals["guide/bond"]).toContain(guideSignature.bond.note.before);
   });
   it("matches today's leftovers, so the list only shrinks", () => {
     const got = Object.fromEntries(

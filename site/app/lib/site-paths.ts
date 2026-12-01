@@ -10,10 +10,11 @@
 const tail = (search: string, hash: string | undefined): string => `${search}${hash ? `#${hash}` : ""}`;
 
 /**
- * Products whose guide became part of another product's (D123): the general pension fund is explained in the pension fund's guide. Such a
- * product has no guide page of its own, and every link to its guide opens the guide it is part of; its other pages (companies, tracks) stay.
+ * Products whose guide became part of another guide (D123): the general pension fund is explained in the pension fund's guide, and the
+ * government bond in the bond guide (an idea guide). Such a product has no guide page of its own, and every link to its guide opens the
+ * guide it is part of; its other pages (companies, tracks, fees, rules) stay.
  */
-export const guideFolds: Readonly<Record<string, string>> = { "pension-general": "pension-comprehensive" };
+export const guideFolds: Readonly<Record<string, string>> = { "pension-general": "pension-comprehensive", "government-bond": "bond" };
 
 /** The addresses a folded product's guide had, `/guide/<id>` for each id in guideFolds: each opens the guide the product is part of. */
 export const foldedGuidePaths = (): string[] => Object.keys(guideFolds).map((id) => `/guide/${id}`);

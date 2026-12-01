@@ -201,7 +201,8 @@ builders["government-bond"] = (c) => {
     if (face) d.facts.faceValue = face;
     if (min) d.facts.termMin = min;
   }
-  return withRules(d, c.p05.instruments?.[c.id]?.series_rule ?? "GOV-11", "GOV-12", "GOV-16", "GOV-17", "TXI-14", "TXI-25");
+  // BND-04: the note under the bars states it (the longer the duration, the more the price moves)
+  return withRules(d, c.p05.instruments?.[c.id]?.series_rule ?? "GOV-11", "GOV-12", "GOV-16", "GOV-17", "TXI-14", "TXI-25", "BND-04");
 };
 
 // ---------------------------------------------------------------- builder G2: study fund, pensions

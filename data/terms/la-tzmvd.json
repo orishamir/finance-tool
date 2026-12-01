@@ -10,6 +10,9 @@
     "bank-deposit",
     "government-bond"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [
     "אינו צמוד למדד"
   ],

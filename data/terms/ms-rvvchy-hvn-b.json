@@ -14,6 +14,9 @@
     "index-sp500",
     "index-ta125"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [],
   "rule_ids": [
     "TXF-01",

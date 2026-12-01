@@ -53,7 +53,7 @@ const FLOWS = [
   // the fee page's filled deal (layout-check-deal.txt): the chart's size of a trade, and a fee's figure
   ...(dealPath ? [{ name: "the fee page's deal", path: dealPath, slider: 0, field: 0, text: "0.25" }] : []),
   // a guide page whose chart answers a slider and a field
-  { name: "the government bond guide", path: "/guide/government-bond", slider: 0, field: 0, text: "50000" },
+  { name: "the bond guide", path: "/guide/bond", slider: 0, field: 0, text: "50000" },
   // the study fund's beginner guide: its chart's year of withdrawal and the salary it runs on
   { name: "the study fund guide", path: "/guide/keren-hishtalmut", slider: 0, field: 0, text: "15000" },
   // the pension fund's beginner guide: its chart, the comprehensive fund's card, its years slider and the salary it runs on
@@ -119,11 +119,11 @@ console.log(
 process.exit(failed ? 1 : 0);
 
 /**
- * The government bond guide's flow with three faults planted in the page: a key that keeps the page busy for 150 ms, a finger's move that
+ * The bond guide's flow with three faults planted in the page: a key that keeps the page busy for 150 ms, a finger's move that
  * does the same, and a block right above the slider that grows at each move. Returns the kinds of finding the flow did not catch.
  */
 async function selfTest() {
-  const flow = FLOWS.find((f) => f.path === "/guide/government-bond");
+  const flow = FLOWS.find((f) => f.path === "/guide/bond");
   const steps = await runFlow(flow, () => {
     const busy = () => {
       const t = performance.now();

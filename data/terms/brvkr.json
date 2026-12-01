@@ -14,6 +14,9 @@
   "exposure_ids": [
     "index-sp500"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [
     "ברוקראז'"
   ],

@@ -15,7 +15,7 @@ import { loadDepositTerms } from "./instruments.server";
 import { loadInstitutionRegistry } from "./institutions.server";
 import { addTermRules, valueRuleIds } from "./page-rules.server";
 import { depositName, exitNameWords, exitPointsOf, exitWords } from "./deposit-kind";
-import { lumpSumEntered, lumpSumIds, type BreakTerms, type SignatureData } from "./guide-signature";
+import { lumpSumEntered, lumpSumIds, signatureRuleIds, type BreakTerms, type SignatureData } from "./guide-signature";
 import { cmaFeeValue, computed, ownBy, ruleFigure, staleCma, type SiteValue } from "./value";
 import { scanRuleIds } from "./scan-rule-ids.server";
 import { heCollator } from "./format";
@@ -280,9 +280,8 @@ export function buildGuidePage(id: string, extraTermIds: string[] = [], relatedI
   const wordRuleIds = scanRuleIds(`site/app/content/guide/${id}.tsx`, allRules);
   wordRuleIds.forEach((r) => cited.add(r));
   bundle?.rules.forEach((r) => cited.add(r.id));
-  // the rules the visual cites and the ones the other wrappers' runs it shows read (their number sheets list them)
-  signature?.ruleIds.forEach((r) => cited.add(r));
-  for (const b of Object.values(signature?.bundles ?? {})) b.rules.forEach((r) => cited.add(r.id));
+  // the rules the visual cites and the ones the runs it shows read
+  if (signature) signatureRuleIds(signature).forEach((r) => cited.add(r));
   // the managers' range under the fee table (F-105): a lowest rate that is a discount says its period and when it can end earlier (D83)
   const listRange = family === "provident" ? managersFeeRange(record, t) : null;
   if (Object.values(listRange ?? {}).some((r) => r.lowKind === "discount")) ["PF-13", "PF-14"].forEach((r) => cited.add(r));

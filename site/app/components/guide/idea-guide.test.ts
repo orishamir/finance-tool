@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { beginnerGuide, numbers } from "../../copy";
+import { beginnerGuide, guideSignature, numbers } from "../../copy";
 import { ideaContent } from "../../content/guide/ideas";
 import { InputsProvider } from "../../lib/inputs";
 import { loader } from "../../routes/guide-idea";
@@ -17,6 +17,7 @@ import { fallAndRise } from "@finance-tool/engine";
 import { spreadView } from "../../lib/track-spread";
 import { fmt } from "../../lib/format";
 import { latestCmaFile } from "../../lib/data.server";
+import { bondModel } from "../../lib/guide-signature";
 import { rootData } from "../../lib/root.server";
 import { stockExposureShare } from "@finance-tool/engine";
 
@@ -155,6 +156,68 @@ describe("the share guide", async () => {
     if (!shr?.figures?.raised_2025) throw new Error("SHR-17 holds raised_2025, the amount the explanation reads");
     const { raised_2025: _gone, ...rest } = shr.figures;
     expect(() => render({ ...share.figures, "SHR-17": { ...shr, figures: rest } })).toThrow(/SHR-17:raised_2025/);
+  });
+});
+
+describe("the bond guide", async () => {
+  const bond = await loader({ pattern: "/guide/bond" } as Parameters<typeof loader>[0]);
+  const bondContent = ideaContent[bond.id];
+  const bondProvenance = { data: { rules: {}, heads: bond.heads, figures: bond.figures, terms: bond.terms, dimensions: bond.dimensions, today: bond.today } } as ComponentProps<typeof ProvenanceProvider>;
+  const render = (figures: typeof bond.figures) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, bondProvenance, createElement(IdeaGuideBody, { content: bondContent, data: { ...bond, figures } })))));
+  const html = render(bond.figures);
+  const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1").replace(/[\u2066-\u2069]/g, "");
+  const bare = (s: string) => s.replace(/\s+/g, "");
+  const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
+  const rate = (rule: string) => {
+    const v = bond.figures[rule]?.figures?.rate;
+    if (!v || !("value" in v)) throw new Error(`${rule} holds rate, the figure the tax fact reads`);
+    return fmt.pct(Number(v.value));
+  };
+
+  it("is titled איגרת חוב, with its line and its heading of what it is", () => {
+    expect(bond.id).toBe("bond");
+    expect(headings[0]).toBe("איגרת חוב");
+    expect(text).toContain("הלוואה למדינה או לחברה שאפשר למכור, ולמה המחיר שלה זז עם הריבית");
+    expect(headings).toContain("מה זו איגרת חוב");
+  });
+
+  it("shows the government bond's chart, its question once, between the explanation and the facts, saying its example is a government bond", () => {
+    const question = guideSignature.pages["government-bond"]?.question;
+    if (!question) throw new Error("the government bond's visual has its question in guideSignature.pages");
+    const at = text.indexOf(question);
+    expect(at).toBeGreaterThan(text.indexOf("מה זו איגרת חוב"));
+    expect(at).toBeLessThan(text.indexOf(beginnerGuide.facts));
+    expect(text.split(question).length - 1).toBe(1);
+    expect(bare(text)).toContain(bare(guideSignature.bond.termsLine.before));
+    // the chart runs on the government bond's own run, priced at par when rates do not move (F-25)
+    if (bond.chart.id !== "bond") throw new Error("the bond guide's chart data is the bond's");
+    expect(bondModel(bond.chart.signature, { amount: 10000, years: 10, shiftPct: 0 })?.price).toBeCloseTo(100, 9);
+  });
+
+  it("ships the rules its chart's words state, the duration's among them", () => {
+    for (const id of ["BND-04", "GOV-12", "TXI-14"]) expect(bond.heads[id], id).toBeDefined();
+  });
+
+  it("states the three facts, each led by its sentence", () => {
+    for (const lead of ["המס תלוי בהצמדה, לא במי שלווה", "החזקה עד הפדיון לא מבטלת הפסד מעליית ריבית", "לקרן שעוקבת אחרי מדד של איגרות חוב אין פדיון"]) expect(bare(text)).toContain(bare(lead));
+  });
+
+  it("writes the tax on a coupon and on a gain from the rules' own rates (TXI-03, TXI-12, TXI-14)", () => {
+    expect(bare(text)).toContain(bare(`משלמים מס הכנסה של ${rate("TXI-03")} מכל הקופון`));
+    expect(bare(text)).toContain(bare(`מס רווחי הון של עד ${rate("TXI-12")} מכל הרווח`));
+    expect(bare(text)).toContain(bare(`משלמים עד ${rate("TXI-14")}`));
+  });
+
+  it("names the rating company whose scale it describes, as its own (D31)", () => {
+    expect(bond.ownFigures).toEqual({ "CORP-14": "midroog" });
+    expect(text).toContain("מידרוג");
+  });
+
+  it("fails rather than print a gap where a figure of its words is missing", () => {
+    const txi = bond.figures["TXI-03"];
+    if (!txi?.figures?.rate) throw new Error("TXI-03 holds rate, the figure the tax fact reads");
+    const { rate: _gone, ...rest } = txi.figures;
+    expect(() => render({ ...bond.figures, "TXI-03": { ...txi, figures: rest } })).toThrow(/TXI-03:rate/);
   });
 });
 

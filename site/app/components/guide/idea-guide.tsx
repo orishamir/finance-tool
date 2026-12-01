@@ -10,6 +10,7 @@ import { PageShell } from "../shell";
 import { IndexMoveCard } from "../guide-signature/index-move";
 import { TrackSpreadCard } from "../guide-signature/track-spread";
 import { FallRiseCard } from "../guide-signature/fall-rise";
+import { SignatureCard } from "../guide-signature";
 import { BeginnerFrame, strictFigure } from "./beginner-guide";
 
 export function IdeaGuide({ content, data }: { content: IdeaGuideContent; data: IdeaGuideData }) {
@@ -31,6 +32,8 @@ function IdeaChart({ chart, today, figure }: { chart: IdeaChartData; today: stri
       return <TrackSpreadCard data={chart.spread} today={today} figure={figure} />;
     case "share":
       return <FallRiseCard today={today} />;
+    case "bond":
+      return <SignatureCard id={chart.signature.id} data={chart.signature} today={today} />;
     default:
       return assertNever(chart);
   }

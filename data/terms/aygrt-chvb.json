@@ -12,6 +12,9 @@
     "brokerage-account",
     "government-bond"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [
     "אג\"ח"
   ],

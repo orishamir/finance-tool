@@ -32,7 +32,6 @@ const omittedSections: Record<string, readonly string[]> = {
   "savings-plan": ["inout", "cost"],
   "child-savings-bank": ["inout", "cost"],
   makam: ["inout", "cost"],
-  "government-bond": ["inout", "cost"],
   "money-market-fund-daily": ["inout"],
   "money-market-fund-renewable": ["inout"],
   "brokerage-account": ["inout"],

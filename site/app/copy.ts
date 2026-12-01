@@ -329,7 +329,6 @@ export const guide = {
   sectionTitles: {
     "current-account": { use: "כמה כסף להחזיק בעו״ש" },
     makam: { who: "איפה קונים ומי מנפיק" },
-    "government-bond": { who: "איפה קונים ומי מנפיק" },
   } as Record<string, Record<string, string>>,
   exposuresRow: "במה אפשר להשקיע:",
   // D6: on a wrapper's page, the securities bought inside it that have a page of their own (makam, bonds, money-market funds)
@@ -446,6 +445,7 @@ export const ideaGuide = {
     "market-index": { explain: "מה זה מדד", name: guideIndex.entries.index.name, lede: guideIndex.entries.index.line },
     "investment-track": { explain: "מה זה מסלול השקעה", name: guideIndex.entries["investment-track"].name, lede: guideIndex.entries["investment-track"].line },
     share: { explain: "מה זו מניה", name: guideIndex.entries.share.name, lede: guideIndex.entries.share.line },
+    bond: { explain: "מה זו איגרת חוב", name: guideIndex.entries.bond.name, lede: guideIndex.entries.bond.line },
   },
   /**
    * The share guide's chart (method F-137): a price that falls by the percent the reader sets, the rise it needs to return, and where a rise
@@ -3758,7 +3758,8 @@ export const guideSignature = {
     "money-market-fund-daily": { name: "קרן כספית יומית", question: "כמה מהר הכסף חוזר, ומה הוא מרוויח עד אז?", alt: "עו״ש ופיקדון לשנה", altId: "current-account", altLine: "הסולם מראה איפה הקרן עומדת מול עו״ש ומול פיקדון לשנה." },
     makam: { name: "מק״מ", question: "מה קורה אם מוכרים לפני הפדיון?", alt: "פיקדון לשנה", altId: "bank-deposit", altLine: "בפיקדון לשנה היציאה לפני הסוף תלויה בבנק. במק״מ אפשר למכור בכל יום מסחר עד יום המסחר האחרון בסדרה, במחיר של אותו יום." },
     "keren-hishtalmut": { name: "קרן השתלמות", question: "כמה כסף נשאר לכם, ומתי?", alt: "", altId: "", altLine: "" },
-    "government-bond": { name: "אג״ח ממשלתית", question: "מה קורה למחיר כשהריבית זזה?", alt: "מק״מ", altId: "makam", altLine: "הלוואה קצרה לממשלה: כשהריבית זזה, מחיר המק״מ כמעט לא זז." },
+    // shown on the bond guide (an idea guide), whose chart it is: the question only
+    "government-bond": { name: "אג״ח ממשלתית", question: "מה קורה למחיר כשהריבית זזה?", alt: "", altId: "", altLine: "" },
     "pension-comprehensive": { name: "קרן חדשה מקיפה", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לבחור קרן מקיפה או קופת גמל לקצבה עם כיסוי למקרה מוות או נכות. ההבדלים ביניהן כתובים בעמוד." },
     "provident-for-annuity": { name: "תגמולים ואישית לפיצויים", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לקיים כאן את החובה במקום קרן מקיפה, אם יש לו כיסוי למקרה מוות או נכות, באותה קופה או במקום אחר." },
   } as Record<string, { name: string; question: string; alt: string; altId: string; altLine: string }>,
@@ -3980,7 +3981,7 @@ export const guideSignature = {
     // `stated`, after its one-letter prefix, is the words that state BND-04, the longer the duration the more the price moves (D116)
     note: { lead: "מחיר האג״ח זז בכיוון הפוך לריבית,", prefix: "ו", stated: "השינוי גדול יותר ככל שמשך החיים הממוצע שלה ארוך יותר", before: ". המחיר כאן לפני", term: "עמלה", after: "ומס." },
     linkage: { cpi: "צמודה למדד", unlinked: "לא צמודה" } as Record<string, string>,
-    termsLine: { before: "הסדרה", middle: ", וקופון משולם כל" },
+    termsLine: { before: "בדוגמה: איגרת ממשלתית", middle: ", וקופון משולם כל" },
     couponLine: { before: "הקופון כאן הוא ההנחה של האתר,", after: "בשנה." },
     about: { price: "המחיר ל־100 אחרי שינוי הריבית: הערך הנוכחי של הקופונים והקרן שנשארו", change: "השינוי במחיר ביחס ל־100", sale: "מה שמקבלים ממכירה היום, לפני עמלה ומס", redeem: "הקרן שחוזרת בפדיון", coupons: "סכום הקופונים עד הפדיון", makam: "השינוי במחיר מק״מ בשנה באותו שינוי ריבית", diff: "ההפרש בין מכירה היום להחזקה עד הפדיון" },
   },
