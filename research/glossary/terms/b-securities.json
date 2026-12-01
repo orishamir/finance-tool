@@ -2590,7 +2590,7 @@
       "statement",
       "guide:share"
     ],
-    "notes": "The first half is TASE's support page (library a04028494b3de515): \"יום המסחר שממנו ואילך נסחר נייר הערך ללא הזכות להטבה ולכן רוכש ניירות הערך מיום זה ואילך כבר לא יהיה זכאי לדיבידנד\". The second half is the base-price annex s.1א(1): the base price is the previous closing price \"פחות סכום הדיבידנד אותו אמור לקבל בעל מניה שהוא קרן נאמנות פטורה\", per share, rounded to the price step (trading guidelines ch. ג' s.3). Whether that amount is before or after tax is SHR OQ11; the explanation does not say.",
+    "notes": "The first half is TASE's support page (library a04028494b3de515): \"יום המסחר שממנו ואילך נסחר נייר הערך ללא הזכות להטבה ולכן רוכש ניירות הערך מיום זה ואילך כבר לא יהיה זכאי לדיבידנד\". The second half is the base-price annex s.1א(1): the base price is the previous closing price \"פחות סכום הדיבידנד אותו אמור לקבל בעל מניה שהוא קרן נאמנות פטורה\", per share, rounded to the price step (trading guidelines ch. ג' s.3). For an ordinary dividend that is the dividend before tax (TXS-46); the explanation does not say it, since an enterprise-income dividend is unsettled.",
     "id": "yvm-haks"
   },
   {
