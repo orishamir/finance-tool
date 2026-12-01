@@ -57,6 +57,9 @@ export const lumpSumIds = ["bank-deposit"];
 export const lumpSumEntered = { monthly_deposit: 0 } as const;
 
 export const fact = (d: SignatureData, key: string): SiteValue | undefined => d.facts[key];
+
+/** The rules a visual cites: its own, and the ones the runs it shows read (their number sheets list them). */
+export const signatureRuleIds = (d: SignatureData): string[] => [...d.ruleIds, ...Object.values(d.bundles).flatMap((b) => b.rules.map((r) => r.id))];
 export const factNumber = (d: SignatureData, key: string): number | null => {
   const v = d.facts[key]?.value;
   return typeof v === "number" ? v : null;
