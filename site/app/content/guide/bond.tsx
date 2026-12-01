@@ -48,9 +48,11 @@ export const content: IdeaGuideContent = {
       <p>
         {/* a block opens a rule once: GOV-17, on "סחירה", says what tradable and non-tradable mean, so "אי אפשר" after it stays plain; BND-02
             says a sale gets that day's price */}
-        איגרת <Ruled id="GOV-17">סחירה</Ruled> נסחרת <Term prefix="ב" id="בורסה">בורסה</Term>: אפשר לקנות ולמכור אותה במחיר של <Ruled id="BND-02">אותו יום</Ruled>. באיגרת לא סחירה אי אפשר. המחיר בבורסה משתנה מכמה סיבות, למשל שינוי <Ruled id="BND-01">בריבית במשק</Ruled>, <Ruled id="BND-06">
-          ב<Term id="אינפלציה">אינפלציה</Term>
-        </Ruled> או <Ruled id="BND-07">בדירוג</Ruled> של הלווה.
+        איגרת <Ruled id="GOV-17">סחירה</Ruled> נסחרת <Term prefix="ב" id="בורסה">בורסה</Term>: אפשר לקנות ולמכור אותה במחיר של <Ruled id="BND-02">אותו יום</Ruled>. באיגרת לא סחירה אי אפשר. המחיר בבורסה{" "}
+        <Ruled id={["BND-01", "BND-06", "BND-07"]} name="למה המחיר בבורסה משתנה">
+          משתנה מכמה סיבות
+        </Ruled>
+        , למשל שינוי בריבית במשק, ב<Term id="אינפלציה">אינפלציה</Term> או בדירוג של הלווה.
       </p>
       <GuidePart title="למה המחיר זז עם ריבית בנק ישראל">
         <p>
@@ -82,9 +84,7 @@ export const content: IdeaGuideContent = {
       </GuidePart>
       <GuidePart title="איך קונים">
         <p>
-          איגרות חוב שנסחרות בבורסה <Ruled id={["GOV-21", "CORP-23"]}>קונים ומחזיקים</Ruled> <TextLink to={guidePath("brokerage-account")}>בחשבון ניירות ערך</TextLink>, בבנק או אצל ברוקר. אפשר גם להחזיק הרבה איגרות יחד, דרך קרן שמשקיעה <Ruled id="BND-13">באיגרות חוב</Ruled>, למשל <Ruled id="MF-29">
-            <Term id="קרן כספית">קרן כספית</Term>
-          </Ruled>.
+          איגרות חוב שנסחרות בבורסה <Ruled id={["GOV-21", "CORP-23"]}>קונים ומחזיקים</Ruled> <TextLink to={guidePath("brokerage-account")}>בחשבון ניירות ערך</TextLink>, בבנק או אצל ברוקר. אפשר גם להחזיק הרבה איגרות יחד, דרך קרן שמשקיעה <Ruled id={["BND-13", "MF-29"]} name="קרנות שמשקיעות באיגרות חוב">באיגרות חוב</Ruled>, למשל <Term id="קרן כספית">קרן כספית</Term>.
         </p>
       </GuidePart>
     </>
