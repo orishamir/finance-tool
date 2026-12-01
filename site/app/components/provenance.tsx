@@ -1189,6 +1189,19 @@ export function Ruled({ id, prefix, name, children }: { /** The rule or rules th
   );
 }
 
+/**
+ * The words of a sentence that state what math proves (docs/method.md section 14): like `Ruled`, the solid grey underline of a sourced
+ * figure, and a tap opens the proof's sheet (its title, when it holds, what it leaves out). For a proof the words carry, where `ProofsChip`
+ * stands after a sentence. No code: the words, plain.
+ */
+export function Proved({ id, prefix, children }: { /** The proof's id, `M-nn`. */ id: string; prefix?: string; children: ReactNode }) {
+  return (
+    <TapWords item={{ kind: "proof", id }} look="ruled" prefix={prefix}>
+      {children}
+    </TapWords>
+  );
+}
+
 /** Words that state the rules behind them, those the page holds (D116): a figure opens its own rules from its sheet, so a term in words carries them. */
 export const statedKnown = (words: ReactNode, ids: readonly string[], known: ReadonlySet<string>) => <Ruled id={[...new Set(ids)].filter((id) => known.has(id))}>{words}</Ruled>;
 
