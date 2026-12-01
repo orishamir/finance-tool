@@ -46,9 +46,9 @@ export const content: IdeaGuideContent = {
         ]}
       />
       <p>
-        {/* a block opens a rule once: GOV-17 says a non-tradable bond can't be traded, BND-02 that a sale gets that day's price, and CORP-18
-            that bonds trade on the exchange */}
-        איגרת <Ruled id="CORP-18">סחירה</Ruled> נסחרת <Term prefix="ב" id="בורסה">בורסה</Term>: אפשר לקנות ולמכור אותה במחיר של <Ruled id="BND-02">אותו יום</Ruled>. באיגרת לא סחירה <Ruled id="GOV-17">אי אפשר</Ruled>. המחיר בבורסה משתנה מכמה סיבות, למשל שינוי <Ruled id="BND-01">בריבית במשק</Ruled>, <Ruled id="BND-06">
+        {/* a block opens a rule once: GOV-17, on "סחירה", says what tradable and non-tradable mean, so "אי אפשר" after it stays plain; BND-02
+            says a sale gets that day's price */}
+        איגרת <Ruled id="GOV-17">סחירה</Ruled> נסחרת <Term prefix="ב" id="בורסה">בורסה</Term>: אפשר לקנות ולמכור אותה במחיר של <Ruled id="BND-02">אותו יום</Ruled>. באיגרת לא סחירה אי אפשר. המחיר בבורסה משתנה מכמה סיבות, למשל שינוי <Ruled id="BND-01">בריבית במשק</Ruled>, <Ruled id="BND-06">
           ב<Term id="אינפלציה">אינפלציה</Term>
         </Ruled> או <Ruled id="BND-07">בדירוג</Ruled> של הלווה.
       </p>
