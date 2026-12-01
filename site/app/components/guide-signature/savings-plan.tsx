@@ -149,8 +149,7 @@ export function SavingsPlanVisual({ data, today, question }: VisualProps) {
           </p>
         )}
         <p className="text-muted-foreground">
-          {copy.plan.onlyCollected.before} <Ruled prefix={copy.plan.onlyCollected.prefix} id="BANK-28">{copy.plan.onlyCollected.stated}</Ruled>
-          {copy.plan.onlyCollected.after}
+          {copy.plan.onlyCollected.before} <Ruled id="BANK-28">{copy.plan.onlyCollected.stated}</Ruled> {copy.plan.onlyCollected.after}
         </p>
       </div>
     </div>

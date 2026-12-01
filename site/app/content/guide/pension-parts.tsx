@@ -53,10 +53,10 @@ export function LumpSums({ figure }: ContentProps) {
   return (
     <>
       <p className="max-w-measure">
-        בסכום אחד, ולא כקצבה, <Ruled id="PEN-30">אפשר למשוך רק במקרים שהחוק מתיר</Ruled>. אחד מהם: כספי הפיצויים שהמעסיק הפקיד, <Ruled id="PEN-31">כשהעבודה אצלו נגמרה</Ruled> והחוק מזכה אתכם בהם. הם ממוסים כמענק פרישה: <Ruled id="TXP-19">פטורים ממס עד משכורת חודשית אחרונה לכל שנת עבודה</Ruled>, ולא יותר מ־{perYear ? <Num value={perYear} /> : null} לשנת עבודה. מי שמושך אותם בפטור <Ruled id="TXP-15">מקטין את הפטור על הקצבה</Ruled> בהמשך. גם <Ruled id="TXP-17">היוון של הקצבה מותר</Ruled>, בתנאים שבחוק.
+        בסכום אחד, ולא כקצבה, אפשר למשוך <Ruled id="PEN-30">רק במקרים</Ruled> שהחוק מתיר. אחד מהם: כספי הפיצויים שהמעסיק הפקיד, כשהעבודה אצלו <Ruled id="PEN-31">נגמרה</Ruled> והחוק מזכה אתכם בהם. הם ממוסים כמענק פרישה: <Ruled id="TXP-19">פטורים ממס</Ruled> עד משכורת חודשית אחרונה לכל שנת עבודה, ולא יותר מ־{perYear ? <Num value={perYear} /> : null} לשנת עבודה. מי שמושך אותם בפטור <Ruled id="TXP-15">מקטין</Ruled> את הפטור על הקצבה בהמשך. גם היוון של הקצבה <Ruled id="TXP-17">מותר</Ruled>, בתנאים שבחוק.
       </p>
       <p className="max-w-measure">
-        משיכה שהחוק לא מתיר היא <Term id="משיכה שלא כדין">משיכה שלא כדין</Term>, והיא <Ruled id="TXP-18">ממוסה על כל הסכום שמשולם</Ruled>: הגבוה מבין {rate ? <Num value={rate} /> : null} והשיעור השולי. יש חריגים, כמו הוצאות רפואיות גבוהות.
+        משיכה שהחוק לא מתיר היא <Term id="משיכה שלא כדין">משיכה שלא כדין</Term>, והיא ממוסה על <Ruled id="TXP-18">כל הסכום</Ruled> שמשולם: הגבוה מבין {rate ? <Num value={rate} /> : null} והשיעור השולי. יש חריגים, כמו הוצאות רפואיות גבוהות.
       </p>
     </>
   );
@@ -74,7 +74,7 @@ export function EmployerUntaxed({ figure }: ContentProps) {
   const severance = figure("TXP-11", "severance_ceiling");
   return (
     <p className="max-w-measure">
-      <Term id="תגמולי מעסיק">תגמולי המעסיק</Term> <Ruled id="TXP-10">לא ממוסים בהפקדה</Ruled>, עד {pct ? <Num value={pct} /> : null} מהשכר ועד שכר של {ceiling ? <Num value={ceiling} /> : null} בחודש. להפקדת המעסיק <Term prefix="ל" id="מרכיב הפיצויים">מרכיב הפיצויים</Term> <Ruled id="TXP-11">יש תקרה משלה</Ruled>: בכל חודש, הנמוך מבין השכר כפול שיעור ההפקדה המרבי לפיצויים, לבין חלק אחד משנים עשר מ־{severance ? <Num value={severance} /> : null} בשנה.
+      <Term id="תגמולי מעסיק">תגמולי המעסיק</Term> <Ruled id="TXP-10">לא ממוסים</Ruled> בהפקדה, עד {pct ? <Num value={pct} /> : null} מהשכר ועד שכר של {ceiling ? <Num value={ceiling} /> : null} בחודש. להפקדת המעסיק למרכיב הפיצויים יש <Ruled id="TXP-11">תקרה משלה</Ruled>: בכל חודש, הנמוך מבין השכר כפול שיעור ההפקדה המרבי לפיצויים, לבין חלק אחד משנים עשר מ־{severance ? <Num value={severance} /> : null} בשנה.
     </p>
   );
 }

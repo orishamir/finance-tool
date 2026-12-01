@@ -157,7 +157,7 @@ function IndexMove({ kind, rows, start, today, onKind, onRow, onStart, onReset }
         )}
         {kind === "goods" && (
           <>
-            <Ruled id="ETF-127">{copy.goodsRule}</Ruled>{" "}
+            {copy.goodsRule.before} <Ruled id="ETF-127">{copy.goodsRule.stated}</Ruled> {copy.goodsRule.after}{" "}
           </>
         )}
         {copy.example}

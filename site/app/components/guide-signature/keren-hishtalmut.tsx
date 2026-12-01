@@ -427,8 +427,7 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
           {/* F-47 taxes the whole nominal gain, its linkage part too: for an employee that part is the site's reading (TXH-13) */}
           {n.e && (
             <Sentence size="sm">
-              {story.early.linkage.before} <Ruled id="TXH-13">{story.early.linkage.stated}</Ruled>
-              {story.early.linkage.after} <ReadingTag />
+              {story.early.linkage.before} <Ruled id="TXH-13">{story.early.linkage.stated}</Ruled> {story.early.linkage.after} <ReadingTag />
             </Sentence>
           )}
         </div>

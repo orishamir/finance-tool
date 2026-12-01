@@ -108,7 +108,7 @@ export function MoneyMarketDailyVisual({ data, question }: VisualProps) {
                   ) : (
                     <>
                       {copy.ladder.notes.exit.before}
-                      <Num value={noExit} /> {copy.ladder.notes.exit.of} <Num value={deposit.range.count} /> {copy.ladder.notes.exit.after} <Ruled id="BANK-06">{copy.ladder.notes.exit.byBank}</Ruled>
+                      <Num value={noExit} /> {copy.ladder.notes.exit.of} <Num value={deposit.range.count} /> {copy.ladder.notes.exit.after} {copy.ladder.notes.exit.by} <Ruled id="BANK-06">{copy.ladder.notes.exit.byBank}</Ruled>
                       {copy.ladder.notes.exit.end}
                     </>
                   )}
@@ -131,13 +131,13 @@ function WhenNote({ speed, interval }: { speed: Speed; interval: ReturnType<type
   if (speed === "trading-day")
     return (
       <span className="text-sm text-muted-foreground">
-        <Ruled id={["MF-34", "MF-10", "MF-74"]}>{copy.ladder.tradingDay}</Ruled>
+        {copy.ladder.tradingDay.before} <Ruled id={["MF-34", "MF-10", "MF-74"]}>{copy.ladder.tradingDay.stated}</Ruled> {copy.ladder.tradingDay.after}
       </span>
     );
   if (speed === "fixed-dates" && interval)
     return (
       <span className="text-sm text-muted-foreground">
-        {copy.ladder.interval.before} <Num value={interval} display={String(interval.value)} /> <Ruled id="MF-35">{copy.ladder.interval.after}</Ruled>
+        {copy.ladder.interval.before} <Num value={interval} display={String(interval.value)} /> {copy.ladder.interval.unit} <Ruled id="MF-35">{copy.ladder.interval.stated}</Ruled>
       </span>
     );
   return null;
