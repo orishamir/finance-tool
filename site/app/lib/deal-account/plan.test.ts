@@ -115,9 +115,12 @@ describe("F-63 Interactive Brokers converts by its automatic conversion, which c
   const frozen = bundle.fx ? { ...bundle, fx: { ...bundle.fx, date: t, perEur: { ...bundle.fx.perEur, USD: 1.0894, ILS: 3.6069 } } } : bundle;
   const deal = fromHouse("interactive-brokers");
   const b = withDeals(onDealsTerms(frozen, [{ house: "interactive-brokers", deal }], data.kinds).bundle, [deal], data.kinds);
-  const [, p, fxChange] = PLANS.find(([n]) => n === "1,000,000 now, 20 years at 5%, the dollar down 3% a year")!;
+  const named = PLANS.find(([n]) => n === "1,000,000 now, 20 years at 5%, the dollar down 3% a year");
   it("on a fund bought in the United States, the row converts a purchase by the automatic conversion and a sale on the spot line, and leaves to the agora what the deal leaves", () => {
-    const at = (providerId: string) => pairRow({ bundle: b, index: indexById(b, "index-sp500")!, plan: p, fundId: "us-ivv", providerId, fxChange });
+    const index = indexById(b, "index-sp500");
+    if (!named || !index) throw new Error("the plan and the index exist");
+    const [, p, fxChange] = named;
+    const at = (providerId: string) => pairRow({ bundle: b, index, plan: p, fundId: "us-ivv", providerId, fxChange });
     const row = at("interactive-brokers");
     const dealRow = at(dealProviderId("deal-interactive-brokers"));
     if (!row || !dealRow) throw new Error("both rows are priced");
