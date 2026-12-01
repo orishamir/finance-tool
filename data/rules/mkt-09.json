@@ -211,6 +211,7 @@
       "strength": "research",
       "locator": "p.4",
       "locator_he": "עמוד 4",
+      "page": 4,
       "checked": "2026-12-01",
       "qualifier": "(a long record across markets: the method of the study whose tables the global file re-runs)"
     },
@@ -223,6 +224,7 @@
       "strength": "research",
       "locator": "p.9",
       "locator_he": "עמוד 9",
+      "page": 9,
       "checked": "2026-12-01",
       "qualifier": "(a long record across markets: the method of the study whose tables the global file re-runs)"
     },
@@ -235,6 +237,7 @@
       "strength": "research",
       "locator": "p.3",
       "locator_he": "עמוד 3",
+      "page": 3,
       "checked": "2026-12-01",
       "qualifier": "(a long record of one market over a hundred years: the method behind the US file)"
     },
