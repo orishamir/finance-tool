@@ -2,7 +2,7 @@
   "id": "MKT-09",
   "title": "Most single shares ended their time on the market no higher than they started, and about one US share in five lost 90% or more (research: the author's tables for 71,156 shares worldwide, 1990–2022, and the site's count over his US per-share data, 1926–2025; a past record, never a forecast)",
   "title_he": "רוב המניות הבודדות לא סיימו את התקופה שלהן בבורסה מעל נקודת ההתחלה",
-  "text_he": "המחקר מוצא שרוב המניות הבודדות, מהחודש הראשון שלהן בנתונים עד האחרון, לא הניבו כלום או הפסידו. בטבלאות של Bessembinder ועמיתיו, שעודכנו עד 2022, {MKT-09:global_not_above_zero} מתוך {MKT-09:global_stocks} מניות בעולם סיימו בתשואה מצטברת שלא עלתה על אפס, והתשואה של המניה האמצעית הייתה {MKT-09:global_median}; בישראל, מנובמבר 1994, כך היה ב־{MKT-09:israel_not_above_zero} מתוך {MKT-09:israel_stocks} מניות. לפי ספירה של האתר בנתונים של אותו חוקר על מניות בארה״ב בין 1926 ל־2025, ל־{MKT-09:us_down_90_or_more} מהמניות נשארה בסוף עשירית או פחות מהסכום שהושקע בהן. זה תיעוד של העבר, לא תחזית: כל מניה נמדדה לאורך התקופה שלה בנתונים, גם אם הייתה קצרה, ומניה שהתקופה שלה נגמרה במיזוג נספרת כמו מניה של חברה שנכשלה.",
+  "text_he": "המחקר מוצא שרוב המניות הבודדות, מהחודש הראשון שלהן בנתונים עד האחרון, לא הניבו כלום או הפסידו. בטבלאות של Bessembinder ועמיתיו, שעודכנו עד 2022 ומודדות תשואה בדולרים כולל דיבידנדים, {MKT-09:global_not_above_zero} מתוך {MKT-09:global_stocks} מניות בעולם סיימו בתשואה מצטברת שלא עלתה על אפס, והתשואה של המניה האמצעית הייתה {MKT-09:global_median}; בישראל, מנובמבר 1994, כך היה ב־{MKT-09:israel_not_above_zero} מתוך {MKT-09:israel_stocks} מניות. לפי ספירה של האתר בנתונים של אותו חוקר על מניות בארה״ב בין 1926 ל־2025, ל־{MKT-09:us_down_90_or_more} מהמניות נשארה בסוף עשירית או פחות מהסכום שהושקע בהן. זה תיעוד של העבר, לא תחזית: כל מניה נמדדה לאורך התקופה שלה בנתונים, גם אם הייתה קצרה, ומניה שהתקופה שלה נגמרה במיזוג נספרת כמו מניה של חברה שנכשלה.",
   "figure_names_he": {
     "global_stocks": "מספר המניות בעולם בטבלאות",
     "global_above_zero": "שיעור המניות בעולם שהתשואה המצטברת שלהן עלתה על אפס",
@@ -57,7 +57,7 @@
         "MKT-09"
       ],
       "state": "sourced",
-      "notes": "Sheet Table3_BHR, block 'Panel D: Lifetime Horizon', row 'Global', column '% > 0', printed as the fraction 0.45186632188431053, shown to two decimals. Whether the returns include dividends, and their currency, the file does not say (ETF OQ56)."
+      "notes": "Sheet Table3_BHR, block 'Panel D: Lifetime Horizon', row 'Global', column '% > 0', printed as the fraction 0.45186632188431053, shown to two decimals. The returns include reinvested dividends and are in US dollars (the paper's method, MKT-09's sources)."
     },
     "global_not_above_zero": {
       "value": 54.8,
@@ -145,7 +145,7 @@
         "MKT-09"
       ],
       "state": "sourced",
-      "notes": "Sheet Table3_BHR, block 'Panel D: Lifetime Horizon', row 'Israel', column '% > 0', printed as the fraction 0.50775193798449614 (393 of 774). In what currency an Israeli share's return is counted, the file does not say (ETF OQ56)."
+      "notes": "Sheet Table3_BHR, block 'Panel D: Lifetime Horizon', row 'Israel', column '% > 0', printed as the fraction 0.50775193798449614 (393 of 774). An Israeli share's return is counted in US dollars (the paper's method, MKT-09's sources)."
     },
     "israel_not_above_zero": {
       "value": 49.2,
@@ -203,6 +203,42 @@
   "scope": "general",
   "sources": [
     {
+      "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3710251",
+      "title": "Bessembinder, Chen, Choi & Wei, Long-term shareholder returns: Evidence from 64,000 global stocks, the authors' working paper (SSRN 3710251), draft of March 2023",
+      "publisher": "SSRN (the authors' working paper)",
+      "publisher_he": "SSRN (טיוטת המאמר של המחברים)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.4",
+      "locator_he": "עמוד 4",
+      "checked": "2026-12-01",
+      "qualifier": "(a long record across markets: the method of the study whose tables the global file re-runs)"
+    },
+    {
+      "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3710251",
+      "title": "Bessembinder, Chen, Choi & Wei, Long-term shareholder returns: Evidence from 64,000 global stocks, the authors' working paper (SSRN 3710251), draft of March 2023",
+      "publisher": "SSRN (the authors' working paper)",
+      "publisher_he": "SSRN (טיוטת המאמר של המחברים)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.9",
+      "locator_he": "עמוד 9",
+      "checked": "2026-12-01",
+      "qualifier": "(a long record across markets: the method of the study whose tables the global file re-runs)"
+    },
+    {
+      "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6438198",
+      "title": "Bessembinder, One Hundred Years in the U.S. Stock Markets, the author's working paper (SSRN 6438198), draft of September 2026",
+      "publisher": "SSRN (the authors' working paper)",
+      "publisher_he": "SSRN (טיוטת המאמר של המחברים)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "checked": "2026-12-01",
+      "qualifier": "(a long record of one market over a hundred years: the method behind the US file)"
+    },
+    {
       "url": "https://wpcarey.asu.edu/sites/default/files/2023-04/Updated.Global.Outcomes.1990-2022_Apr2023.xlsx",
       "title": "Bessembinder, Chen, Choi & Wei, updated global outcomes 1990–2022 (the Financial Analysts Journal 2023 tables re-run to December 2022), the author's spreadsheet, April 2023",
       "publisher": "Arizona State University, W. P. Carey School (the author's page)",
@@ -240,16 +276,8 @@
   ],
   "see_also": [
     {
-      "kind": "question",
-      "id": "ETF OQ53"
-    },
-    {
       "kind": "method",
       "id": "F-136"
-    },
-    {
-      "kind": "question",
-      "id": "ETF OQ56"
     }
   ]
 }
