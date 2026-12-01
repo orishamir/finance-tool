@@ -1,0 +1,119 @@
+{
+  "id": "MKT-15",
+  "title": "When an investment is expected to earn more than the cash waiting for it, investing the whole sum at once has the highest expected end value of any schedule fixed in advance, and spreading it lowers both that expected value and the spread of outcomes (research: a proof in a peer-reviewed journal, true only under its assumptions)",
+  "title_he": "בהנחות מסוימות, השקעה בבת אחת נותנת את הסכום הצפוי הגבוה ביותר",
+  "text_he": "מתמטית, כשמצפים שההשקעה תרוויח יותר מהריבית על הכסף שמחכה לה, השקעה של כל הסכום בבת אחת נותנת את הסכום הצפוי הגבוה ביותר בסוף התקופה, מכל לוח השקעות שנקבע מראש. Kirkby, Mitra ו־Nguyen הוכיחו זאת בהנחה שהרווח הצפוי מההשקעה לא תלוי במה שקרה למחיר לפני כן, שהכסף שמחכה מרוויח ריבית קבועה ושלוח ההשקעות לא משתנה לפי המחירים, בלי עמלות ובלי מס. באותן הנחות, השקעה בהדרגה מקטינה גם את הסכום הצפוי בסוף וגם את הסיכון, כלומר כמה התוצאה יכולה לסטות ממנו. ההוכחה היא על הממוצע של כל התוצאות האפשריות ולא על כל מקרה, והיא נכונה רק כשההנחות שלה מתקיימות.",
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-02",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://livrepository.liverpool.ac.uk/3085251/1/DCA_V12_R3%20-%20AcceptedVersion.pdf#page=10",
+      "title": "Kirkby, Mitra & Nguyen, An analysis of dollar cost averaging and market timing investment strategies, European Journal of Operational Research 286(3), 2020 (the authors' accepted manuscript, 28 April 2020)",
+      "publisher": "University of Liverpool (repository)",
+      "publisher_he": "המאגר של אוניברסיטת ליברפול",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.10",
+      "locator_he": "עמוד 10",
+      "page": 10,
+      "quote": "If µ > r, so that the risky investment asset offers greater expected returns than the risk free rate, the upper bound is achieved by the lump-sum strategy",
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a peer-reviewed journal; the authors' accepted manuscript on the University of Liverpool's repository; library copy dac7e34fad95bd52)"
+    },
+    {
+      "url": "https://livrepository.liverpool.ac.uk/3085251/1/DCA_V12_R3%20-%20AcceptedVersion.pdf#page=7",
+      "title": "Kirkby, Mitra & Nguyen, An analysis of dollar cost averaging and market timing investment strategies, European Journal of Operational Research 286(3), 2020 (the authors' accepted manuscript, 28 April 2020)",
+      "publisher": "University of Liverpool (repository)",
+      "publisher_he": "המאגר של אוניברסיטת ליברפול",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.7",
+      "locator_he": "עמוד 7",
+      "page": 7,
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a peer-reviewed journal; the authors' accepted manuscript on the University of Liverpool's repository; library copy dac7e34fad95bd52)"
+    },
+    {
+      "url": "https://livrepository.liverpool.ac.uk/3085251/1/DCA_V12_R3%20-%20AcceptedVersion.pdf#page=5",
+      "title": "Kirkby, Mitra & Nguyen, An analysis of dollar cost averaging and market timing investment strategies, European Journal of Operational Research 286(3), 2020 (the authors' accepted manuscript, 28 April 2020)",
+      "publisher": "University of Liverpool (repository)",
+      "publisher_he": "המאגר של אוניברסיטת ליברפול",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a peer-reviewed journal; the authors' accepted manuscript on the University of Liverpool's repository; library copy dac7e34fad95bd52)"
+    },
+    {
+      "url": "https://livrepository.liverpool.ac.uk/3085251/1/DCA_V12_R3%20-%20AcceptedVersion.pdf#page=8",
+      "title": "Kirkby, Mitra & Nguyen, An analysis of dollar cost averaging and market timing investment strategies, European Journal of Operational Research 286(3), 2020 (the authors' accepted manuscript, 28 April 2020)",
+      "publisher": "University of Liverpool (repository)",
+      "publisher_he": "המאגר של אוניברסיטת ליברפול",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.8",
+      "locator_he": "עמוד 8",
+      "page": 8,
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a peer-reviewed journal; the authors' accepted manuscript on the University of Liverpool's repository; library copy dac7e34fad95bd52)"
+    },
+    {
+      "url": "https://livrepository.liverpool.ac.uk/3085251/1/DCA_V12_R3%20-%20AcceptedVersion.pdf#page=2",
+      "title": "Kirkby, Mitra & Nguyen, An analysis of dollar cost averaging and market timing investment strategies, European Journal of Operational Research 286(3), 2020 (the authors' accepted manuscript, 28 April 2020)",
+      "publisher": "University of Liverpool (repository)",
+      "publisher_he": "המאגר של אוניברסיטת ליברפול",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "quote": "we prove that DCA does in fact offer a reduction in variance compared with LS investing, but",
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a peer-reviewed journal; the authors' accepted manuscript on the University of Liverpool's repository; library copy dac7e34fad95bd52)"
+    },
+    {
+      "url": "https://livrepository.liverpool.ac.uk/3085251/1/DCA_V12_R3%20-%20AcceptedVersion.pdf#page=3",
+      "title": "Kirkby, Mitra & Nguyen, An analysis of dollar cost averaging and market timing investment strategies, European Journal of Operational Research 286(3), 2020 (the authors' accepted manuscript, 28 April 2020)",
+      "publisher": "University of Liverpool (repository)",
+      "publisher_he": "המאגר של אוניברסיטת ליברפול",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a peer-reviewed journal; the authors' accepted manuscript on the University of Liverpool's repository; library copy dac7e34fad95bd52)"
+    },
+    {
+      "url": "https://livrepository.liverpool.ac.uk/3085251/1/DCA_V12_R3%20-%20AcceptedVersion.pdf#page=14",
+      "title": "Kirkby, Mitra & Nguyen, An analysis of dollar cost averaging and market timing investment strategies, European Journal of Operational Research 286(3), 2020 (the authors' accepted manuscript, 28 April 2020)",
+      "publisher": "University of Liverpool (repository)",
+      "publisher_he": "המאגר של אוניברסיטת ליברפול",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.14",
+      "locator_he": "עמוד 14",
+      "page": 14,
+      "quote": "both the expected return and variance are monotonically decreasing",
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a peer-reviewed journal; the authors' accepted manuscript on the University of Liverpool's repository; library copy dac7e34fad95bd52)"
+    }
+  ],
+  "derived_from": [
+    "MKT-14",
+    "MKT-16",
+    "MKT-17"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ57"
+    }
+  ]
+}

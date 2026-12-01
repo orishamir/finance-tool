@@ -595,7 +595,9 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // the global one in US dollars (MKT-09)
     // 2026-12-01 one more from the tax answer to SHR OQ11: whether a dividend out of preferred, approved or benefited enterprise
     // income is withheld when paid to an exempt mutual fund (TXS OQ28, TXS-46); SHR OQ11 itself answered and deleted (TXS-46)
-    expect(items.length).toBe(479);
+    // 2026-12-02 two more from the research on investing a sum at once or over months: the older studies and whether a review exists
+    // (ETF OQ57; MKT-14, MKT-15) and the studies of regret and investors' preferences (ETF OQ58; MKT-17)
+    expect(items.length).toBe(481);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);

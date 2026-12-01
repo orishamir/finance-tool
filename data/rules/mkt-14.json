@@ -1,0 +1,253 @@
+{
+  "id": "MKT-14",
+  "title": "Investing a sum all at once ended ahead of spreading it over the next three to six months in about two of every three past one-year periods, in every market studied (research: a fund company's long record across markets, 1976–2022; a past record, never a forecast)",
+  "title_he": "השקעה בבת אחת הסתיימה לרוב ביותר כסף מהשקעה בהדרגה",
+  "text_he": "המחקר מוצא שבעבר, השקעה של סכום בשוק המניות בבת אחת הסתיימה לרוב ביותר כסף מהשקעה של אותו סכום בהדרגה, בחלקים שווים על פני כמה חודשים. בבדיקה של חברת הקרנות Vanguard על מדד המניות העולמי MSCI World בין 1976 ל־2022, השקעה בבת אחת הסתיימה אחרי שנה ביותר כסף מהשקעה בשלושה חלקים בהפרש של חודש ב־{MKT-14:world_ahead} מהתקופות כשהכסף שחיכה לא הרוויח ריבית, וב־{MKT-14:ahead_with_interest} כשהרוויח ריבית של שטרי אוצר אמריקאיים לשלושה חודשים. בשווקים האחרים שנבדקו, ובחלוקה לשלושה עד שישה חודשים, השיעור היה בין {MKT-14:ahead_low} ל־{MKT-14:ahead_high}, ובחציון תיק מניות שהושקע בבת אחת היה אחרי שנה גדול ב־{MKT-14:median_gap}. זו בדיקה של חברת קרנות ולא מחקר שפורסם בכתב עת מדעי, לפני דמי ניהול ומס, והיא תיעוד של העבר ולא תחזית.",
+  "figure_names_he": {
+    "world_ahead": "שיעור התקופות שבהן השקעה בבת אחת הסתיימה ביותר כסף, במדד העולמי",
+    "ahead_low": "השיעור הנמוך ביותר בשווקים שנבדקו",
+    "ahead_high": "השיעור הגבוה ביותר בשווקים שנבדקו",
+    "ahead_with_interest": "השיעור כשהכסף שחיכה הרוויח ריבית",
+    "median_gap": "בכמה גדול התיק בחציון אחרי שנה"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "world_ahead": {
+      "value": 68,
+      "unit": "pct",
+      "source": {
+        "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=3",
+        "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+        "publisher": "The Vanguard Group",
+        "strength": "research",
+        "locator": "p.3",
+        "page": 3,
+        "quote": "LS is a better option than CA, outperforming 68% of the time"
+      },
+      "checked": "2026-12-02",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-14"
+      ],
+      "state": "sourced",
+      "notes": "MSCI World Index, 1976–2022, all equity, wealth after one year in rolling periods, a three-month split, no interest on the uninvested part (Figure 2, p.3)."
+    },
+    "ahead_low": {
+      "value": 61.6,
+      "unit": "pct",
+      "source": {
+        "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=9",
+        "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+        "publisher": "The Vanguard Group",
+        "strength": "research",
+        "locator": "p.9",
+        "page": 9,
+        "quote": "61.6%"
+      },
+      "checked": "2026-12-02",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-14"
+      ],
+      "state": "sourced",
+      "notes": "Figure 6 (Appendix 1): the lowest hit ratio of the lump sum against a three- to six-month split, emerging markets (MSCI Emerging Markets, 1988–2022, USD), three-month split."
+    },
+    "ahead_high": {
+      "value": 73.7,
+      "unit": "pct",
+      "source": {
+        "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=9",
+        "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+        "publisher": "The Vanguard Group",
+        "strength": "research",
+        "locator": "p.9",
+        "page": 9,
+        "quote": "73.7"
+      },
+      "checked": "2026-12-02",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-14"
+      ],
+      "state": "sourced",
+      "notes": "Figure 6 (Appendix 1): the highest hit ratio, the United States (Russell 3000, 1979–2022, USD), six-month split."
+    },
+    "ahead_with_interest": {
+      "value": 65,
+      "unit": "pct",
+      "source": {
+        "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=5",
+        "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+        "publisher": "The Vanguard Group",
+        "strength": "research",
+        "locator": "p.5",
+        "page": 5,
+        "quote": "LS outperforms the 3-month CA strategy 65% of the time for an all-equity portfolio"
+      },
+      "checked": "2026-12-02",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-14"
+      ],
+      "state": "sourced",
+      "notes": "With the uninvested part earning the 3-month US Treasury bill rate."
+    },
+    "median_gap": {
+      "value": 2.2,
+      "unit": "pct",
+      "source": {
+        "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=5",
+        "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+        "publisher": "The Vanguard Group",
+        "strength": "research",
+        "locator": "p.5",
+        "page": 5,
+        "quote": "the 100% equity portfolio wealth after one year is 2.2% higher if invested with LS instead of CA"
+      },
+      "checked": "2026-12-02",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-14"
+      ],
+      "state": "sourced",
+      "notes": "Median wealth a year on, MSCI World all equity: 111,940 against 109,580 per $100,000 (Figure 3, p.4)."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-02",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=3",
+      "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+      "publisher": "The Vanguard Group",
+      "publisher_he": "Vanguard (חברת קרנות)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "quote": "LS is a better option than CA, outperforming 68% of the time",
+      "checked": "2026-12-02",
+      "note": "(a long record across markets, by a fund company: The Vanguard Group's own study, not peer-reviewed; library copy 4af2ba290b24d190)"
+    },
+    {
+      "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=9",
+      "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+      "publisher": "The Vanguard Group",
+      "publisher_he": "Vanguard (חברת קרנות)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.9",
+      "locator_he": "עמוד 9",
+      "page": 9,
+      "quote": "Hit ratio is defined as the outperformance of one strategy against the other after a one-year investment period",
+      "checked": "2026-12-02",
+      "note": "(a long record across markets, by a fund company: The Vanguard Group's own study, not peer-reviewed; library copy 4af2ba290b24d190)"
+    },
+    {
+      "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=5",
+      "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+      "publisher": "The Vanguard Group",
+      "publisher_he": "Vanguard (חברת קרנות)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "checked": "2026-12-02",
+      "note": "(a long record across markets, by a fund company: The Vanguard Group's own study, not peer-reviewed; library copy 4af2ba290b24d190)"
+    },
+    {
+      "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=4",
+      "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+      "publisher": "The Vanguard Group",
+      "publisher_he": "Vanguard (חברת קרנות)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.4",
+      "locator_he": "עמוד 4",
+      "page": 4,
+      "checked": "2026-12-02",
+      "note": "(a long record across markets, by a fund company: The Vanguard Group's own study, not peer-reviewed; library copy 4af2ba290b24d190)"
+    },
+    {
+      "url": "https://openjournals.libs.uga.edu/fsr/article/download/3706/3187#page=9",
+      "title": "Knight & Mandell, Nobody Gains from Dollar Cost Averaging: Analytical, Numerical and Empirical Results, Financial Services Review 2(1), 1992/1993",
+      "publisher": "Financial Services Review (journal archive, University of Georgia)",
+      "publisher_he": "Financial Services Review (הארכיון של כתב העת)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.9",
+      "locator_he": "עמוד 9",
+      "page": 9,
+      "checked": "2026-12-02",
+      "qualifier": "(single study on one market's record; the journal's archive; library copy 74ac5ee115c063b5)"
+    },
+    {
+      "url": "https://openjournals.libs.uga.edu/fsr/article/download/3706/3187#page=8",
+      "title": "Knight & Mandell, Nobody Gains from Dollar Cost Averaging: Analytical, Numerical and Empirical Results, Financial Services Review 2(1), 1992/1993",
+      "publisher": "Financial Services Review (journal archive, University of Georgia)",
+      "publisher_he": "Financial Services Review (הארכיון של כתב העת)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.8",
+      "locator_he": "עמוד 8",
+      "page": 8,
+      "checked": "2026-12-02",
+      "qualifier": "(single study on one market's record; the journal's archive; library copy 74ac5ee115c063b5)"
+    },
+    {
+      "url": "https://www.mdpi.com/1911-8074/19/9/671/pdf#page=1",
+      "title": "Kaur, Dollar-Cost Averaging Versus Lump-Sum Investing in High-Inflation Periods, Journal of Risk and Financial Management 19(9), 671, 2026",
+      "publisher": "mdpi.com",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "quote": "no S&P 500 difference is significant at the 5% level",
+      "checked": "2026-12-02",
+      "qualifier": "(single study on one market's record; the publisher's PDF; library copy 84b4077ce491a578)"
+    },
+    {
+      "url": "https://www.mdpi.com/1911-8074/19/9/671/pdf#page=7",
+      "title": "Kaur, Dollar-Cost Averaging Versus Lump-Sum Investing in High-Inflation Periods, Journal of Risk and Financial Management 19(9), 671, 2026",
+      "publisher": "mdpi.com",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.7",
+      "locator_he": "עמוד 7",
+      "page": 7,
+      "checked": "2026-12-02",
+      "qualifier": "(single study on one market's record; the publisher's PDF; library copy 84b4077ce491a578)"
+    }
+  ],
+  "derived_from": [
+    "MKT-15",
+    "MKT-17"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ57"
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "id": "MKT-16",
+  "title": "Investing an equal sum each time always buys at an average cost below the average price while the price moves, yet adds nothing to the expected return (research: a proof in a peer-reviewed article and in a working paper, true only under its assumptions)",
+  "title_he": "המחיר הממוצע הנמוך של השקעה בסכומים קבועים לא מוסיף רווח צפוי",
+  "text_he": "כשמשקיעים סכום קבוע בכל פעם, קונים יותר יחידות כשהמחיר נמוך ופחות כשהוא גבוה, ולכן המחיר הממוצע ששולם ליחידה נמוך תמיד מהממוצע של המחירים, כל עוד המחיר זז. זו עובדה מתמטית, אבל היא לא מוסיפה רווח צפוי: Smith ו־Artigue מראים שאם הרווח הצפוי מההשקעה הוא אפס, גם הרווח הצפוי מהשקעה בסכומים קבועים הוא אפס. ההשוואה לממוצע המחירים מניחה קנייה של אותו מספר יחידות בכל פעם באותו סכום כולל, ואת זה אפשר לעשות רק אם יודעים את המחירים מראש. ההוכחה מניחה שהשינויים במחיר לא תלויים במה שקרה לפני כן.",
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-02",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://scholarship.claremont.edu/cgi/viewcontent.cgi?article=1020&context=pomona_fac_econ#page=4",
+      "title": "Smith & Artigue, Another Look at Dollar Cost Averaging, The Journal of Investing 27(2), 2018 (the authors' preprint)",
+      "publisher": "Scholarship @ Claremont (Pomona College)",
+      "publisher_he": "המאגר של מכללות קלרמונט",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.4",
+      "locator_he": "עמוד 4",
+      "page": 4,
+      "quote": "the average cost is always less than the average price",
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a peer-reviewed article; the authors' preprint on Scholarship @ Claremont; library copy 136f47576fe59ce2)"
+    },
+    {
+      "url": "https://scholarship.claremont.edu/cgi/viewcontent.cgi?article=1020&context=pomona_fac_econ#page=10",
+      "title": "Smith & Artigue, Another Look at Dollar Cost Averaging, The Journal of Investing 27(2), 2018 (the authors' preprint)",
+      "publisher": "Scholarship @ Claremont (Pomona College)",
+      "publisher_he": "המאגר של מכללות קלרמונט",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.10",
+      "locator_he": "עמוד 10",
+      "page": 10,
+      "quote": "Even though the average cost is less than the average price, if a stock’s expected return is zero, DCA’s expected profit is also zero",
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a peer-reviewed article; the authors' preprint on Scholarship @ Claremont; library copy 136f47576fe59ce2)"
+    },
+    {
+      "url": "https://openaccess.city.ac.uk/id/eprint/6227/1/Dollar%20Cost%20Averaging%2028012015.pdf#page=16",
+      "title": "Hayley, Dollar Cost Averaging: The Role of Cognitive Error (working paper, submitted version of 28 January 2015)",
+      "publisher": "City, University of London (repository)",
+      "publisher_he": "המאגר של City, University of London",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.16",
+      "locator_he": "עמוד 16",
+      "page": 16,
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a working paper not published in a journal; City, University of London's repository; library copy a6449f7e4d1f56a4)"
+    },
+    {
+      "url": "https://openaccess.city.ac.uk/id/eprint/6227/1/Dollar%20Cost%20Averaging%2028012015.pdf#page=11",
+      "title": "Hayley, Dollar Cost Averaging: The Role of Cognitive Error (working paper, submitted version of 28 January 2015)",
+      "publisher": "City, University of London (repository)",
+      "publisher_he": "המאגר של City, University of London",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.11",
+      "locator_he": "עמוד 11",
+      "page": 11,
+      "quote": "But ESA2 can only achieve this if we know future share prices",
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a working paper not published in a journal; City, University of London's repository; library copy a6449f7e4d1f56a4)"
+    },
+    {
+      "url": "https://openaccess.city.ac.uk/id/eprint/6227/1/Dollar%20Cost%20Averaging%2028012015.pdf#page=14",
+      "title": "Hayley, Dollar Cost Averaging: The Role of Cognitive Error (working paper, submitted version of 28 January 2015)",
+      "publisher": "City, University of London (repository)",
+      "publisher_he": "המאגר של City, University of London",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.14",
+      "locator_he": "עמוד 14",
+      "page": 14,
+      "quote": "Thus DCA does not give superior expected returns",
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a working paper not published in a journal; City, University of London's repository; library copy a6449f7e4d1f56a4)"
+    },
+    {
+      "url": "https://openaccess.city.ac.uk/id/eprint/6227/1/Dollar%20Cost%20Averaging%2028012015.pdf#page=17",
+      "title": "Hayley, Dollar Cost Averaging: The Role of Cognitive Error (working paper, submitted version of 28 January 2015)",
+      "publisher": "City, University of London (repository)",
+      "publisher_he": "המאגר של City, University of London",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.17",
+      "locator_he": "עמוד 17",
+      "page": 17,
+      "quote": "will boost expected profits only if asset prices systematically tend to mean",
+      "checked": "2026-12-02",
+      "note": "(single study: a proof in a working paper not published in a journal; City, University of London's repository; library copy a6449f7e4d1f56a4)"
+    }
+  ],
+  "derived_from": [
+    "MKT-15",
+    "MKT-17"
+  ]
+}

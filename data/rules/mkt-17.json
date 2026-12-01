@@ -1,0 +1,242 @@
+{
+  "id": "MKT-17",
+  "title": "What spreading the purchase buys: a narrower range of outcomes in the first year and a better worst case, for a lower median; for a cautious investor, holding less in shares from the start did better still in one long US record (research: single studies, 1926–2022; a past record, never a forecast)",
+  "title_he": "השקעה בהדרגה מצמצמת את טווח התוצאות בשנה הראשונה, ומשלמת על כך בתוצאה נמוכה יותר בדרך כלל",
+  "text_he": "המחקר מוצא שהשקעה בהדרגה מצמצמת את טווח התוצאות בשנה הראשונה: התוצאות הגרועות פחות גרועות, והטובות פחות טובות. בבדיקה של Vanguard על MSCI World בין 1976 ל־2022, מכל 100,000 דולר שהושקעו בתיק מניות נשארו אחרי שנה, בתקופה שרק {MKT-17:tail} מהתקופות הסתיימו גרוע ממנה, {MKT-17:p5_ca} בהשקעה בשלושה חלקים לעומת {MKT-17:p5_ls} בהשקעה בבת אחת, ובתקופה שרק {MKT-17:tail} מהתקופות הסתיימו טוב ממנה, {MKT-17:p95_ca} לעומת {MKT-17:p95_ls}. Brennan, Li ו־Torous מצאו בנתוני ארה״ב בין 1926 ל־2003 שכשמשקללים את הסיכון, השקעה בהדרגה יצאה טובה יותר מהשקעה בבת אחת לכל המשקיעים חוץ מהמוכנים ביותר לסיכון, אבל החזקה קבועה של חצי מהסכום במניות וחצי במזומן מההתחלה יצאה טובה יותר משתיהן. זה תיעוד של העבר, לא תחזית.",
+  "figure_names_he": {
+    "tail": "שיעור התקופות בקצה הגרוע ובקצה הטוב",
+    "p5_ca": "התוצאה בקצה הגרוע בהשקעה בהדרגה",
+    "p5_ls": "התוצאה בקצה הגרוע בהשקעה בבת אחת",
+    "p95_ca": "התוצאה בקצה הטוב בהשקעה בהדרגה",
+    "p95_ls": "התוצאה בקצה הטוב בהשקעה בבת אחת"
+  },
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "figures": {
+    "tail": {
+      "value": 5,
+      "unit": "pct",
+      "source": {
+        "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=4",
+        "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+        "publisher": "The Vanguard Group",
+        "strength": "research",
+        "locator": "p.4",
+        "page": 4,
+        "quote": "5th"
+      },
+      "checked": "2026-12-02",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-17"
+      ],
+      "state": "sourced",
+      "notes": "Figure 3, p.4: the 5th and 95th percentiles of wealth a year on, so 5% of the rolling periods ended below the first and 5% above the second."
+    },
+    "p5_ca": {
+      "value": 85906,
+      "unit": "usd",
+      "source": {
+        "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=4",
+        "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+        "publisher": "The Vanguard Group",
+        "strength": "research",
+        "locator": "p.4",
+        "page": 4,
+        "quote": "85,906"
+      },
+      "checked": "2026-12-02",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-17"
+      ],
+      "state": "sourced",
+      "notes": "Figure 3, p.4: wealth a year on from $100,000, MSCI World 1976–2022, all equity, a three-month split; 5th percentile, cost averaging."
+    },
+    "p5_ls": {
+      "value": 82947,
+      "unit": "usd",
+      "source": {
+        "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=4",
+        "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+        "publisher": "The Vanguard Group",
+        "strength": "research",
+        "locator": "p.4",
+        "page": 4,
+        "quote": "82,947"
+      },
+      "checked": "2026-12-02",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-17"
+      ],
+      "state": "sourced",
+      "notes": "Figure 3, p.4: wealth a year on from $100,000, MSCI World 1976–2022, all equity, a three-month split; 5th percentile, lump sum."
+    },
+    "p95_ca": {
+      "value": 131012,
+      "unit": "usd",
+      "source": {
+        "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=4",
+        "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+        "publisher": "The Vanguard Group",
+        "strength": "research",
+        "locator": "p.4",
+        "page": 4,
+        "quote": "131,012"
+      },
+      "checked": "2026-12-02",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-17"
+      ],
+      "state": "sourced",
+      "notes": "Figure 3, p.4: wealth a year on from $100,000, MSCI World 1976–2022, all equity, a three-month split; 95th percentile, cost averaging."
+    },
+    "p95_ls": {
+      "value": 139453,
+      "unit": "usd",
+      "source": {
+        "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=4",
+        "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+        "publisher": "The Vanguard Group",
+        "strength": "research",
+        "locator": "p.4",
+        "page": 4,
+        "quote": "$139,453"
+      },
+      "checked": "2026-12-02",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "MKT-17"
+      ],
+      "state": "sourced",
+      "notes": "Figure 3, p.4: wealth a year on from $100,000, MSCI World 1976–2022, all equity, a three-month split; 95th percentile, lump sum."
+    }
+  },
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-02",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=4",
+      "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+      "publisher": "The Vanguard Group",
+      "publisher_he": "Vanguard (חברת קרנות)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.4",
+      "locator_he": "עמוד 4",
+      "page": 4,
+      "checked": "2026-12-02",
+      "note": "(a long record across markets, by a fund company: The Vanguard Group's own study, not peer-reviewed; library copy 4af2ba290b24d190)"
+    },
+    {
+      "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=5",
+      "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+      "publisher": "The Vanguard Group",
+      "publisher_he": "Vanguard (חברת קרנות)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "checked": "2026-12-02",
+      "note": "(a long record across markets, by a fund company: The Vanguard Group's own study, not peer-reviewed; library copy 4af2ba290b24d190)"
+    },
+    {
+      "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=7",
+      "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+      "publisher": "The Vanguard Group",
+      "publisher_he": "Vanguard (חברת קרנות)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.7",
+      "locator_he": "עמוד 7",
+      "page": 7,
+      "quote": "investors with significant loss aversion may be better suited for a CA strategy",
+      "checked": "2026-12-02",
+      "note": "(a long record across markets, by a fund company: The Vanguard Group's own study, not peer-reviewed; library copy 4af2ba290b24d190)"
+    },
+    {
+      "url": "https://corporate.vanguard.com/content/dam/corp/research/pdf/cost_averaging_invest_now_or_temporarily_hold_your_cash.pdf#page=2",
+      "title": "Finlay & Zorn, Cost averaging: Invest now or temporarily hold your cash? (Vanguard research, February 2023)",
+      "publisher": "The Vanguard Group",
+      "publisher_he": "Vanguard (חברת קרנות)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "quote": "lowering risk could limit drawdown and the accompanying investor regret in a severe market downturn",
+      "checked": "2026-12-02",
+      "note": "(a long record across markets, by a fund company: The Vanguard Group's own study, not peer-reviewed; library copy 4af2ba290b24d190)"
+    },
+    {
+      "url": "https://www.escholarship.org/uc/item/53p0r65q.pdf#page=5",
+      "title": "Brennan, Li & Torous, Dollar Cost Averaging (the authors' working paper of 24 June 2005; published Review of Finance 9(4), 2005)",
+      "publisher": "escholarship.org",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "checked": "2026-12-02",
+      "note": "(single study on one market's record; the authors' working paper on the University of California's repository; library copy ba435a21973dcd29)"
+    },
+    {
+      "url": "https://scholarship.claremont.edu/cgi/viewcontent.cgi?article=1020&context=pomona_fac_econ#page=20",
+      "title": "Smith & Artigue, Another Look at Dollar Cost Averaging, The Journal of Investing 27(2), 2018 (the authors' preprint)",
+      "publisher": "Scholarship @ Claremont (Pomona College)",
+      "publisher_he": "המאגר של מכללות קלרמונט",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.20",
+      "locator_he": "עמוד 20",
+      "page": 20,
+      "quote": "the LS strategy had the highest average return and the highest standard deviation",
+      "checked": "2026-12-02",
+      "qualifier": "(single study on one market's record; the authors' preprint on Scholarship @ Claremont; library copy 136f47576fe59ce2)"
+    },
+    {
+      "url": "https://scholarship.claremont.edu/cgi/viewcontent.cgi?article=1020&context=pomona_fac_econ#page=19",
+      "title": "Smith & Artigue, Another Look at Dollar Cost Averaging, The Journal of Investing 27(2), 2018 (the authors' preprint)",
+      "publisher": "Scholarship @ Claremont (Pomona College)",
+      "publisher_he": "המאגר של מכללות קלרמונט",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.19",
+      "locator_he": "עמוד 19",
+      "page": 19,
+      "quote": "We looked at the 84 stocks that have been in the Dow Jones Industrial Average",
+      "checked": "2026-12-02",
+      "qualifier": "(single study on one market's record; the authors' preprint on Scholarship @ Claremont; library copy 136f47576fe59ce2)"
+    }
+  ],
+  "derived_from": [
+    "MKT-14",
+    "MKT-15"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ58"
+    }
+  ]
+}

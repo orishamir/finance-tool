@@ -135,5 +135,12 @@
   "wpcarey.asu.edu": { "publisher": "Arizona State University, W. P. Carey School (the author's page)", "publisher_he": "אוניברסיטת אריזונה סטייט (העמוד של המחבר)", "kind": "study" },
   "www.sebi.gov.in": { "publisher": "Securities and Exchange Board of India (SEBI)", "publisher_he": "הרשות לניירות ערך של הודו (SEBI)", "kind": "study" },
   "www.spglobal.com": { "publisher": "S&P Dow Jones Indices", "publisher_he": "S&P Dow Jones Indices", "kind": "study" },
-  "papers.ssrn.com": { "publisher": "SSRN (the authors' working paper)", "publisher_he": "SSRN (טיוטת המאמר של המחברים)", "kind": "study" }
+  "papers.ssrn.com": { "publisher": "SSRN (the authors' working paper)", "publisher_he": "SSRN (טיוטת המאמר של המחברים)", "kind": "study" },
+  "corporate.vanguard.com": { "publisher": "The Vanguard Group", "publisher_he": "Vanguard (חברת קרנות)", "kind": "study" },
+  "openjournals.libs.uga.edu": { "publisher": "Financial Services Review (journal archive, University of Georgia)", "publisher_he": "Financial Services Review (הארכיון של כתב העת)", "kind": "study" },
+  "www.mdpi.com": { "publisher": "MDPI", "publisher_he": "MDPI (המוציא לאור של Journal of Risk and Financial Management)", "kind": "study" },
+  "livrepository.liverpool.ac.uk": { "publisher": "University of Liverpool (repository)", "publisher_he": "המאגר של אוניברסיטת ליברפול", "kind": "study" },
+  "scholarship.claremont.edu": { "publisher": "Scholarship @ Claremont (Pomona College)", "publisher_he": "המאגר של מכללות קלרמונט", "kind": "study" },
+  "openaccess.city.ac.uk": { "publisher": "City, University of London (repository)", "publisher_he": "המאגר של City, University of London", "kind": "study" },
+  "www.escholarship.org": { "publisher": "University of California (eScholarship)", "publisher_he": "המאגר של אוניברסיטת קליפורניה (eScholarship)", "kind": "study" }
 }
