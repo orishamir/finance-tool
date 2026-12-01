@@ -3,7 +3,7 @@
 // F-128 states it does not, each exception proven by its cause: with the cause taken out of the house's record, the two leave the same
 // (exceptions-fixtures.ts). Here on a few indices and two of the plans; plan.deals.deep.test.ts runs every index at every plan.
 import { describe, expect, it } from "vitest";
-import { accountSum, buildInvest, dealOnFunds, dealRunOf, indexById, pairCosts, type InvestView } from "../invest";
+import { accountSum, buildInvest, dealOnFunds, dealRunOf, indexById, pairCosts, pairRow, type InvestView } from "../invest";
 import { receiptAmounts } from "../receipt";
 import { invest as words } from "../../copy";
 import { entered, type SiteValue } from "../value";
@@ -18,7 +18,7 @@ import { feesOnPlan, missingKey, missingOf, planAccount, planDeal, planFees, pla
 import { planCases, yearSpans } from "./plan-cases";
 import { pickLine } from "../fee-deal/reading";
 import { bundle, data, flagsOf, fromHouse, housesBeside, onHouse, onPlan, plan, PLANS, t } from "./plan-fixtures";
-import { leftOn } from "./exceptions-fixtures";
+import { leftOn, onDealsTerms } from "./exceptions-fixtures";
 
 /**
  * The indices the fast run compares on: the Tel Aviv 125 (a fund on the Tel Aviv exchange and an open mutual fund, bought in shekels) and
@@ -106,6 +106,23 @@ describe("F-128 a deal filled from Psagot converts a fund bought abroad at the p
       }
     }
     expect(compared).toBeGreaterThan(0);
+  });
+});
+
+describe("F-63 Interactive Brokers converts by its automatic conversion, which charges nothing, and its row leaves what a deal filled from its list leaves (F-128)", () => {
+  // the exchange rates frozen at the ECB's of 30.11.2026 (units per euro: 3.3109 shekels a dollar), at which the row's best other reading
+  // left more than the free one; re-pin with the data, never to fit
+  const frozen = bundle.fx ? { ...bundle, fx: { ...bundle.fx, date: t, perEur: { ...bundle.fx.perEur, USD: 1.0894, ILS: 3.6069 } } } : bundle;
+  const deal = fromHouse("interactive-brokers");
+  const b = withDeals(onDealsTerms(frozen, [{ house: "interactive-brokers", deal }], data.kinds).bundle, [deal], data.kinds);
+  const [, p, fxChange] = PLANS.find(([n]) => n === "1,000,000 now, 20 years at 5%, the dollar down 3% a year")!;
+  it("on a fund bought in the United States, the row converts a purchase by the automatic conversion and a sale on the spot line, and leaves to the agora what the deal leaves", () => {
+    const at = (providerId: string) => pairRow({ bundle: b, index: indexById(b, "index-sp500")!, plan: p, fundId: "us-ivv", providerId, fxChange });
+    const row = at("interactive-brokers");
+    const dealRow = at(dealProviderId("deal-interactive-brokers"));
+    if (!row || !dealRow) throw new Error("both rows are priced");
+    expect(row.linesUsed).toEqual(expect.arrayContaining(["interactive-brokers-fx-auto-conversion", "interactive-brokers-fx-spot"]));
+    expect(Math.abs(row.real - dealRow.real)).toBeLessThan(0.005);
   });
 });
 

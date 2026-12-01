@@ -373,9 +373,8 @@ function perDollarSpec(l: Line, own: string): { spec: PriceSpec } | { left: Left
 
 /**
  * A conversion line that charges nothing on any conversion it makes: a rate of nothing with no minimum and no flat price, and no spread
- * priced beside it (F-13: a spread with no ceiling is not priced, D65). No other way to convert costs less on any amount, so F-63's cheapest
- * reading of the house converts this way whatever the plan; a line that converts only on a purchase leaves the sale to the line that
- * converts a sale whichever way the house converts (`saleLineOf`), so it still wins.
+ * priced beside it (F-13: a spread with no ceiling is not priced, D65). A house that prints such a way converts that way (F-63,
+ * `freeConversionWay`); a line that converts only on a purchase leaves the sale to the line that converts a sale (`saleLineOf`).
  */
 const convertsFree = (l: Line): boolean =>
   has(l.rate) && l.rate.unit === "pct_of_trade" && l.rate.value === 0 && !has(l.min) && !(l.flat_up_to && has(l.flat_up_to.amount) && l.flat_up_to.amount.value > 0) && !(has(l.spread) && l.spread.value > 0);
@@ -470,6 +469,14 @@ const breadth = (l: Line): number => (l.applies_to.some((a) => a === "all" || a 
 
 /** The lines a house's template reads for a base: its list lines that no plan of a standing order, a recurring plan or a redemption holds, and none set aside. */
 const regular = (l: Line): boolean => l.level === "list" && l.not_ranked === undefined && l.band !== STANDING_ORDER_BAND && l.band !== STANDING_CONVERSION_BAND && l.band !== REDEMPTION_BAND;
+
+/**
+ * F-63: the way to convert a house's list prints that charges nothing on any conversion (`convertsFree`), on a line of its own band that
+ * the template reads (`regular`), for no single currency and not between two foreign currencies (`isFxToFx`): the house converts that way,
+ * its row (invest.ts, `candidates`) and its template alike. Undefined where the list prints no such way.
+ */
+export const freeConversionWay = (snap: Pick<FeesSnapshot, "lines">): Line | undefined =>
+  snap.lines.find((l) => l.base === "fx" && regular(l) && !isFxToFx(l) && l.band !== null && !l.conversion_currency && convertsFree(l));
 
 /** One price of a base for one set of conditions, before the cases are merged: the line, what it prices, its channel, its track. */
 interface Raw {
@@ -724,8 +731,8 @@ export function houseLineValue(snap: FeesSnapshot, base: "trade" | "custody", ch
  * limited to what the house's documents show a person can hold, `onlyWhatCanBeDone`): each base's fee, with its cases where the list prints
  * several prices for it (F-114): the trade fee by what is bought, by the track where the list prints several ways to buy one thing, and by
  * the channel where it prints several; custody by what is held; the conversion by the currency where the list prints one per currency, and
- * the way F-63 converts by (a way that charges nothing on any conversion wins over the standard line, `convertsFree`). Each figure keeps its
- * line's source and date. Every line that fills nothing is listed with why.
+ * the way F-63 converts by (where the house prints a way to convert that charges nothing on any conversion, that way, `freeConversionWay`).
+ * Each figure keeps its line's source and date. Every line that fills nothing is listed with why.
  */
 export function houseTemplate(snap: FeesSnapshot): HouseTemplate {
   return houseTemplateRead(snap).template;
@@ -753,9 +760,9 @@ export function houseTemplateRead(snap: FeesSnapshot, unavailable: readonly Line
       // a conversion between two foreign currencies is not the one a purchase in shekels makes: the shekel line is read (`isFxToFx`)
       for (const l of lines) if (isFxToFx(l)) leave(l, "fx-to-fx");
       lines = lines.filter((l) => !isFxToFx(l));
-      // F-63: a way to convert that charges nothing on any conversion is the cheapest whatever the plan, and the house converts that way;
-      // where it converts only on a purchase, the line that converts a sale prices the sale (`saleLineOf`) and is not another line
-      const free = lines.find((l) => l.band !== null && !l.conversion_currency && convertsFree(l));
+      // F-63: where the house prints a way to convert that charges nothing on any conversion, it converts that way and no other; where it
+      // converts only on a purchase, the line that converts a sale prices the sale (`saleLineOf`) and is not another line
+      const free = freeConversionWay(snap);
       if (free) {
         const sale = saleLineOf(snap, free);
         for (const l of lines) if (l !== free && l !== sale && !l.conversion_currency && (l.channel === null || l.channel === free.channel)) leave(l, "another-line");

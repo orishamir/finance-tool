@@ -11,6 +11,7 @@ import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, type Ad
 import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bundle";
 import { feeIdsOf, missingOf } from "./deal-account/plan";
 import { feeNameOf } from "./fee-deal/part-words";
+import { freeConversionWay } from "./fee-deal/templates";
 import { aliasRows } from "./search-aliases";
 import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-region";
 import { fxRunInput, nisPer } from "./fx";
@@ -402,23 +403,26 @@ interface Cand {
 
 /**
  * The ways to read a snapshot for an option, the cheapest that computes winning (F-63). For a fund bought abroad: one per exchange its tariff
- * names and per pricing plan on that exchange (Interactive Brokers prints Fixed and Tiered for each), each with the standard conversion and
- * with every other way the house converts (a banded conversion line with no currency of its own and no recurring plan: Interactive Brokers'
- * automatic conversion, F-13); then the plain reading. Where the spec reads each exchange (`readsEachExchange`), each reading buys the fund
- * on an exchange (F-65, F-128): one an exchange's line names on that exchange, and the plain reading once on each where the listing changes
- * the account's run (`listingChangesRun`), else once.
+ * names and per pricing plan on that exchange (Interactive Brokers prints Fixed and Tiered for each), each with the way the house converts:
+ * where its list prints a way that charges nothing on any conversion (`freeConversionWay`: Interactive Brokers' automatic conversion, F-13),
+ * that way alone, a sale converting on the line that converts a sale; else the standard conversion and every other way the house converts
+ * (a banded conversion line with no currency of its own and no recurring plan); then the plain reading, converting by that free way where there is one.
+ * Where the spec reads each exchange (`readsEachExchange`), each reading buys the fund on an exchange (F-65, F-128): one an exchange's line
+ * names on that exchange, and the plain reading once on each where the listing changes the account's run (`listingChangesRun`), else once.
  */
 function candidates(ctx: Ctx, s: FeesSnapshot, option: OptionId, spec: Pick<Spec, "place" | "fund" | "cls">): Cand[] {
   if (option !== "abroad") return [{ venue: null }];
   const unknown = readsEachExchange(spec.place);
   const plainEach = unknown && listingChangesRun({ instrumentClass: spec.cls, fund: spec.fund }, accountKindOf(ctx, s));
-  const plain: Cand[] = plainEach ? EXCHANGES.map((v) => ({ venue: null, listing: v })) : [{ venue: null }];
+  // F-63: where the house prints a way that charges nothing on any conversion, it converts that way and no other (`freeConversionWay`)
+  const free = freeConversionWay(s)?.band;
+  const plain: Cand[] = (plainEach ? EXCHANGES.map((v): Cand => ({ venue: null, listing: v })) : [{ venue: null }]).map((c) => (free ? { ...c, band: [free] } : c));
   const trade = s.lines.filter((l) => l.base === "trade" && l.level === "list" && l.applies_to.includes("foreign_securities") && l.band);
-  const ways = [...new Set(s.lines.filter((l) => l.base === "fx" && l.level === "list" && l.band && l.band !== STANDING_CONVERSION_BAND && !l.conversion_currency && l.applies_to.some((a) => a === "foreign_securities" || a === "all")).map((l) => l.band!))];
+  const ways = free ? [free] : [null, ...new Set(s.lines.filter((l) => l.base === "fx" && l.level === "list" && l.band && l.band !== STANDING_CONVERSION_BAND && !l.conversion_currency && l.applies_to.some((a) => a === "foreign_securities" || a === "all")).map((l) => l.band!))];
   const out: Cand[] = [];
   for (const v of EXCHANGES) {
     const plans = [...new Set(trade.filter((l) => venueOfBand(l.band) === v).map((l) => l.band!))];
-    for (const plan of plans) for (const way of [null, ...ways]) out.push({ venue: v, band: way ? [plan, way] : [plan], ...(unknown ? { listing: v } : {}) });
+    for (const plan of plans) for (const way of ways) out.push({ venue: v, band: way ? [plan, way] : [plan], ...(unknown ? { listing: v } : {}) });
   }
   return [...out, ...plain];
 }
