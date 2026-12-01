@@ -485,13 +485,13 @@ export const ideaGuide = {
     /** What the list sets for each name, on the chart, by F-135's name: its figures go after `before`, the second after `to`, then `after`. */
     rules: {
       "משולב סחיר": { before: "הרשימה לא קובעת כמה במניות, רק", after: "לפחות במניות ובאיגרות חוב יחד" },
-      כללי: { before: "לשם הזה הרשימה לא קובעת תמהיל" },
+      כללי: { before: "לשם הזה הרשימה", stated: "לא קובעת", after: "תמהיל" },
       מניות: { before: "השם מחייב", to: "עד", after: "במניות" },
       'אשראי ואג"ח': { before: "הרשימה לא קובעת כמה במניות, רק", after: "לפחות באיגרות חוב, בהלוואות ובפיקדונות" },
       'אשראי ואג"ח עם מניות': { before: "השם מתיר עד", after: "במניות" },
     },
     /** The line the "?" after the stocks name's rule opens (CAT-44): the words that state the rule, and the rest of the sentence. */
-    above100: { stated: "החשיפה למניות כוללת חשיפה דרך נגזרים", after: ", ולכן יכולה לעבור", hundred: "100%" },
+    above100: { before: "החשיפה למניות כוללת חשיפה", stated: "דרך נגזרים", after: ", ולכן יכולה לעבור", hundred: "100%" },
     /** The reading under the chart: a dot picked, or none yet. */
     reading: { after: "במניות" },
     noneYet: "געו בנקודה כדי לראות של איזה מסלול היא.",
@@ -514,7 +514,7 @@ export const ideaGuide = {
     /** Where every weight is zero: no part has a share of the index, so nothing moves it. */
     weightZero: "כל המשקלות הם אפס, ולכן שום דבר לא מזיז את המדד. הזינו משקל גדול מאפס לפחות בשורה אחת.",
     /** Beside the goods (`kind.goods`): the consumer price index is the same sum, as the CBS computes it (ETF-127). */
-    goodsRule: "גם מדד המחירים לצרכן מחושב כך: ממוצע משוקלל של השינוי במחיר של כל מוצר ושירות בסל.",
+    goodsRule: { before: "גם מדד המחירים לצרכן מחושב כך:", stated: "ממוצע משוקלל", after: "של השינוי במחיר של כל מוצר ושירות בסל." },
     /** What each computed figure is, on its sheet. */
     about: { change: "השינוי במדד", points: "השינוי במדד בנקודות", after: "ערך המדד אחרי השינוי" },
   },
@@ -3819,7 +3819,7 @@ export const guideSignature = {
         title: "לא משלמים ריבית",
         nothing: "כלום",
         // `rest.stated` is the words that state BANK-09 (D116)
-        sentence: { one: "כתב בפרסום שלו", many: "כתבו בפרסום שלהם", rest: { before: "את המשפט שבנק ישראל", stated: "דורש מבנק שלא מציע ריבית", after: ":" }, quote: "״לא מוצעת ריבית על יתרת זכות״." },
+        sentence: { one: "כתב בפרסום שלו", many: "כתבו בפרסום שלהם", rest: { before: "את המשפט שבנק ישראל", stated: "דורש", after: "מבנק שלא מציע ריבית:" }, quote: "״לא מוצעת ריבית על יתרת זכות״." },
         printedZero: { mid: "כתב בפרסום ריבית", end: "." },
       },
       /**
@@ -3884,8 +3884,8 @@ export const guideSignature = {
     at: { before: "אחרי", after: "חודשים מתחילת התוכנית" },
     figures: { free: "פנוי לקחת", locked: "עדיין נעול", last: "הכסף נפתח בחודש" },
     // the example runs on Leumi's plan (P-05); other banks' plans are collected too, on terms of their own
-    // `stated`, after its one-letter prefix, is the words that state BANK-28, each bank setting its plan's terms (D116)
-    onlyCollected: { before: "לפי הפרסום של לאומי. האתר אסף תוכניות חיסכון גם מבנקים אחרים,", prefix: "ו", stated: "כל בנק קובע את התנאים של התוכניות שלו", after: "." },
+    // `stated` is the words that state BANK-28, each bank setting its plan's terms (D116)
+    onlyCollected: { before: "לפי הפרסום של לאומי. האתר אסף תוכניות חיסכון גם מבנקים אחרים, וכל בנק", stated: "קובע", after: "את התנאים של התוכניות שלו." },
     lockLine: { before: "בתוכנית של לאומי התקופה היא", middle: "והריבית", after: "בשנה. אין אפשרות שבירה." },
     // Leumi's own terms, quoted in the record's notes (`planEndPlans`, method F-22): one term from the plan's start, a deposit each month up
     // to the month before its end, each deposit's interest from its own date, all of it to the current account at the end
@@ -3901,8 +3901,8 @@ export const guideSignature = {
     caption: "ארבעה מוצרים לפי כמה מהר הכסף חוזר, וריבית כל אחד",
     rows: { "current-account": "עו״ש", "money-market-fund-daily": "קרן כספית יומית", "money-market-fund-renewable": "קרן כספית מתחדשת", "bank-deposit": "פיקדון לשנה" } as Record<string, string>,
     when: { "any-time": "בכל רגע", "trading-day": "תוך יום מסחר", "fixed-dates": "במועדים קבועים", "at-maturity": "בסוף התקופה" } as Record<string, string>,
-    tradingDay: "הוראה עד השעה היעודה, הכסף באותו יום או ביום המסחר הבא",
-    interval: { before: "עד", after: "חודשים בין מועדים" },
+    tradingDay: { before: "הוראה עד השעה היעודה, הכסף", stated: "באותו יום", after: "או ביום המסחר הבא" },
+    interval: { before: "עד", unit: "חודשים", stated: "בין מועדים" },
     thisOne: "המוצר בעמוד",
     // a row whose rate is one bank's own figure names the bank ("פיקדון לשנה של לאומי"), D30/D31
     ofBank: "של",
@@ -3914,7 +3914,7 @@ export const guideSignature = {
       assumption: "הריבית של שתי הקרנות היא הנחה של האתר לפי ריבית בנק ישראל, לא ריבית שפורסמה.",
       // F-86: the count of the collected one-year deposits that cannot be left early, naming none (D30)
       // `byBank` is the words that state BANK-06, breaking a deposit being each bank's term (D116)
-      exit: { before: "פיקדון לשנה: ב־", of: "מתוך", after: "הפיקדונות הרגילים שנאספו אי אפשר למשוך את הכסף לפני סוף התקופה. באחרים אפשר,", byBank: "לפי תנאי הבנק", end: ".", all: "פיקדון לשנה: באף אחד מהפיקדונות הרגילים שנאספו אי אפשר למשוך את הכסף לפני סוף התקופה." },
+      exit: { before: "פיקדון לשנה: ב־", of: "מתוך", after: "הפיקדונות הרגילים שנאספו אי אפשר למשוך את הכסף לפני סוף התקופה. באחרים אפשר,", by: "לפי", byBank: "תנאי הבנק", end: ".", all: "פיקדון לשנה: באף אחד מהפיקדונות הרגילים שנאספו אי אפשר למשוך את הכסף לפני סוף התקופה." },
     },
   },
   makam: {
@@ -3948,13 +3948,13 @@ export const guideSignature = {
       feesAbout: { custody: "דמי ניהול פיקדון ניירות ערך של שנת המס שירדו מהרווח", withAccount: "דמי ניהול פיקדון ניירות ערך ודמי חשבון קבועים של שנת המס שירדו מהרווח" },
     },
     // `stated` is the words that state GOV-06, how the price follows the yield (D116)
-    yieldLine: { stated: "המחיר עולה לפי תשואה", before: "של", after: "בשנה. התשואה היא הנחה של האתר, לא ריבית שפורסמה." },
+    yieldLine: { lead: "המחיר עולה", stated: "לפי תשואה", before: "של", after: "בשנה. התשואה היא הנחה של האתר, לא ריבית שפורסמה." },
     // `price` states GOV-03 (face value at redemption, no interest), `taxed` states TXI-11 (the discount taxed as interest) (D116)
-    redeem: { before: "בפדיון", price: "המחיר הוא 100", mid: ",", taxed: "הניכיון ממוסה כריבית", after: ", ועמלת הפדיון של התעריפון יורדת מהסכום שנפדה." },
+    redeem: { before: "בפדיון המחיר הוא", price: "100", mid: ", הניכיון", taxed: "ממוסה כריבית", after: ", ועמלת הפדיון של התעריפון יורדת מהסכום שנפדה." },
     // F-86: the one-year deposit it is set against, as a range and a count over the collected banks (D30)
     altDeposit: { before: "לעומת זאת פיקדון לשנה, מבין אלה שנאספו, משלם", middle: "בשנה. ב־", of: "מתוך", after: "הפיקדונות האלה אין אפשרות שבירה.", all: "בשנה. באף אחד מהם אין אפשרות שבירה." },
     // `stated` is the words that state the open rule that stops the sale's tax (D116)
-    blocked: { stated: "המס על מכירה לפני הפדיון", after: "עוד לא מחושב." },
+    blocked: { lead: "המס על מכירה", stated: "לפני הפדיון", after: "עוד לא מחושב." },
     about: { buy: "מחיר הקנייה ל־100, בתשואה שהאתר מניח", price: "מחיר המכירה ל־100, בתשואה שהאתר מניח", gain: "הרווח עד היום שבחרתם, לפני מס ועמלות", tax: "המס על הרווח", fees: "עמלות הקנייה, המכירה והפדיון ודמי ניהול פיקדון ניירות ערך, לפי התעריפון שבדוגמה", custody: "דמי ניהול פיקדון ניירות ערך שנגבו עד היום שבחרתם, לפי התעריפון שבדוגמה", net: "מה שנשאר אחרי עמלות ומס" },
   },
   bond: {
@@ -3975,11 +3975,11 @@ export const guideSignature = {
       before: "בפדיון מקבלים בחזרה",
       middle: "ובדרך משולמים קופונים של",
       after: { unlinked: "בסך הכול, כל עוד מחזיקים עד הסוף.", cpi: "בסך הכול, לפני השינוי במדד: בסדרה צמודה הקרן והקופונים עולים או יורדים עם המדד," } as Record<string, string>,
-      // a linked series only: `stated`, after its one-letter prefix, is the words that state GOV-12 and TXI-14, no floor at face value (D116)
-      noFloor: { prefix: "ו", stated: "יכולים לרדת גם מתחת לסכום הזה", end: "." },
+      // a linked series only: `stated` is the words that state GOV-12 and TXI-14, no floor at face value (D116)
+      noFloor: { lead: "ויכולים לרדת", stated: "גם מתחת", end: "לסכום הזה." },
     },
-    // `stated`, after its one-letter prefix, is the words that state BND-04, the longer the duration the more the price moves (D116)
-    note: { lead: "מחיר האג״ח זז בכיוון הפוך לריבית,", prefix: "ו", stated: "השינוי גדול יותר ככל שמשך החיים הממוצע שלה ארוך יותר", before: ". המחיר כאן לפני", term: "עמלה", after: "ומס." },
+    // `stated` is the words that state BND-04, the longer the duration the more the price moves (D116)
+    note: { lead: "מחיר האג״ח זז בכיוון הפוך לריבית, והשינוי", stated: "גדול יותר", rest: "ככל שמשך החיים הממוצע שלה ארוך יותר", before: ". המחיר כאן לפני", term: "עמלה", after: "ומס." },
     linkage: { cpi: "צמודה למדד", unlinked: "לא צמודה" } as Record<string, string>,
     termsLine: { before: "בדוגמה: איגרת ממשלתית", middle: ", וקופון משולם כל" },
     couponLine: { before: "הקופון כאן הוא ההנחה של האתר,", after: "בשנה." },
@@ -4050,7 +4050,7 @@ export const guideSignature = {
         room: { you: "אם תפקידו עוד", employer: "אם המעסיק יפקיד עוד", andEmployer: "והמעסיק עוד", month: "בחודש", year: "בשנה", exempt: "גם הם יקבלו פטור." },
       },
       // `linkage.stated` is the words that state TXH-13, the early withdrawal's tax on the linkage part (D116)
-      early: { noClaim: "בלי בקשת החזר ממס הכנסה נשארים לכם", because: ": הקרן מעבירה", toTax: "למס הכנסה,", and: "ו־", onlyIf: "מהם חוזרים רק אם מבקשים. הסכומים למעלה כוללים את ההחזר.", before: "משיכה אחרי", first: ": לחשבון נכנסים", withheld: ", והקרן מעבירה", stop: "למס הכנסה.", owedBefore: "למס הכנסה. בדוח השנתי משלמים עוד", owed: ", וזה כלול בסכומים למעלה.", rate: "שיעור הניכוי במקור", linkage: { before: "מס ההכנסה כאן", stated: "כולל גם את המס על החלק של הרווח שרק משלים את עליית המחירים", after: ". לא נמצא טקסט שאומר אם אפשר לקבל אותו בחזרה בדוח השנתי, ולכן האתר מחשב אותו." } },
+      early: { noClaim: "בלי בקשת החזר ממס הכנסה נשארים לכם", because: ": הקרן מעבירה", toTax: "למס הכנסה,", and: "ו־", onlyIf: "מהם חוזרים רק אם מבקשים. הסכומים למעלה כוללים את ההחזר.", before: "משיכה אחרי", first: ": לחשבון נכנסים", withheld: ", והקרן מעבירה", stop: "למס הכנסה.", owedBefore: "למס הכנסה. בדוח השנתי משלמים עוד", owed: ", וזה כלול בסכומים למעלה.", rate: "שיעור הניכוי במקור", linkage: { before: "מס ההכנסה כאן", stated: "כולל גם", after: "את המס על החלק של הרווח שרק משלים את עליית המחירים. לא נמצא טקסט שאומר אם אפשר לקבל אותו בחזרה בדוח השנתי, ולכן האתר מחשב אותו." } },
       // one sentence each, beside what it qualifies (guidelines/wording.md "Notes and caveats")
       hints: {
         fee: { before: "ערך התחלתי:", fee: "דמי הניהול", middle: "הממוצעים שנגבו במסלול", number: "מספר", after: "." },
@@ -4125,7 +4125,7 @@ export const guideSignature = {
   },
   pension: {
     // the `stated` parts below are the words that state a rule and open it (D116): here PEN-67, severance deposits in place of severance pay
-    lead: { before: "הפקדה לפנסיה של שכיר מורכבת משלושה חלקים: מה שמנוכה לכם מהמשכורת, מה שהמעסיק מוסיף,", prefix: "ו", stated: "פיצויים שהמעסיק שומר לכם בקרן", after: ". כך זה נראה במשכורת שבחרתם:" },
+    lead: { before: "הפקדה לפנסיה של שכיר מורכבת משלושה חלקים: מה שמנוכה לכם מהמשכורת, מה שהמעסיק מוסיף,", prefix: "ו", stated: "פיצויים", after: "שהמעסיק שומר לכם בקרן. כך זה נראה במשכורת שבחרתם:" },
     // `stated`: TXP-05 and TXP-06, the deduction, beside TXP-02 and TXP-04, the credit on what was not deducted
     selfEmployed: { before: "כאן מוצג שכיר שהמעסיק מפקיד לו. עצמאי מפקיד בעצמו, בלי מעסיק, וההטבה שלו היא", stated: "ניכוי מההכנסה לצד זיכוי", after: ". החישוב לעצמאי עוד לא מוצג כאן." },
     salary: "משכורת ברוטו בחודש",
@@ -4143,9 +4143,9 @@ export const guideSignature = {
     returns: {
       before: "מהחלק שלכם חוזר אליכם",
       after: "בחודש כזיכוי ממס.",
-      when: { before: "המעסיק", stated: "מוריד אותו מהמס שהוא מנכה מהמשכורת רק בשתי דרכים", after: ": רשות המסים הורתה לו לבקשתכם, או שמנהל רשות המסים הודיע למעסיקים שעליהם לתת אותו." },
+      when: { before: "המעסיק מוריד אותו מהמס שהוא מנכה מהמשכורת רק", stated: "בשתי דרכים", after: ": רשות המסים הורתה לו לבקשתכם, או שמנהל רשות המסים הודיע למעסיקים שעליהם לתת אותו." },
       notice: "אם יש היום הודעה כזו על הפקדות לפנסיה, האתר לא מצא בכללים שקרא: שאלה פתוחה",
-      otherwise: { before: "בלי אחת מהשתיים,", stated: "הזיכוי מחושב בדוח השנתי, לפי הטופס השנתי מהמעסיק" },
+      otherwise: { before: "בלי אחת מהשתיים, הזיכוי מחושב", stated: "בדוח השנתי", after: ", לפי הטופס השנתי מהמעסיק." },
     },
     // what the balance assumes, beside the return and inflation (method F-67, "What the visual assumes")
     // the run holds the net outlay fixed in shekels; from 2028 the credit's caps grow (F-119), so the same outlay can buy a larger gross deposit
@@ -4153,14 +4153,14 @@ export const guideSignature = {
     figures: { net: "בפועל יוצא מהכיס שלכם, אחרי הזיכוי", insurance: "דמי הביטוח בקרן הפנסיה", depositFee: "דמי ניהול מההפקדה", balance: "מה שנצבר בקרן אחרי" },
     balanceGap: { "no-fees": "אין חישוב: הסיבה למטה", "no-run": "החישוב לא הצליח עם הערכים האלה" } as Record<string, string>,
     // `stated`: PEN-01 and PEN-03, the extension order's minimum rates
-    ratesLine: { before: "ההפקדות הן", stated: "המינימום לפי צו ההרחבה", colon: ":", middle: "מכם,", severance: "מהמעסיק לתגמולים, ועוד", wage: "מהמעסיק לפיצויים, על שכר של עד", after: "בחודש (השכר הממוצע במשק). בהסכם העבודה שיעורי ההפקדה יכולים להיות גבוהים יותר." },
+    ratesLine: { before: "ההפקדות הן", stated: "המינימום", by: "לפי צו ההרחבה:", middle: "מכם,", severance: "מהמעסיק לתגמולים, ועוד", wage: "מהמעסיק לפיצויים, על שכר של עד", after: "בחודש (השכר הממוצע במשק). בהסכם העבודה שיעורי ההפקדה יכולים להיות גבוהים יותר." },
     // `capped`: TXP-02 and TXP-04, the credit's ceiling from income
-    creditLine: { before: "על ההפקדה שלכם מגיע", term: "זיכוי ממס", middle: "של", after: "מהסכום המזכה,", capped: "עד תקרה שנגזרת מההכנסה", end: "ולפי הנחה של האתר עד גובה המס שאתם משלמים באותה שנה." },
+    creditLine: { before: "על ההפקדה שלכם מגיע", term: "זיכוי ממס", middle: "של", after: "מהסכום המזכה,", capped: "עד תקרה", end: "שנגזרת מההכנסה ולפי הנחה של האתר עד גובה המס שאתם משלמים באותה שנה." },
     beneficiary: { before: "אתם נחשבים", term: "עמית מוטב", middle: "ההפקדות שלכם ושל המעסיק יחד עוברות את הסף של", after: "בשנה, ולכן הזיכוי מחושב לפי הכללים לעמית מוטב." },
     // `stated`: PEN-15, what the insurance cost depends on
-    insuranceNote: { before: "בקרן פנסיה חלק מההפקדה משלם ביטוח למקרה מוות או נכות.", stated: "דמי הביטוח תלויים בגיל ובכיסוי", after: "." },
+    insuranceNote: { before: "בקרן פנסיה חלק מההפקדה משלם ביטוח למקרה מוות או נכות. דמי הביטוח תלויים", stated: "בגיל ובכיסוי", after: "." },
     // `stated`: PEN-35, whether the fund carries insurance cover is the managing company's
-    noInsurance: { before: "אם יש כיסוי ביטוחי בתגמולים ואישית לפיצויים,", stated: "זה תלוי בחברה המנהלת", after: ". החישוב כאן לא מנכה דמי ביטוח: ההפקדה, אחרי דמי הניהול, נכנסת כולה לחיסכון." },
+    noInsurance: { before: "אם יש כיסוי ביטוחי בתגמולים ואישית לפיצויים, זה תלוי", stated: "בחברה המנהלת", after: ". החישוב כאן לא מנכה דמי ביטוח: ההפקדה, אחרי דמי הניהול, נכנסת כולה לחיסכון." },
     feesLine: { before: "דמי הניהול הם הממוצע שהרשות מפרסמת למסלול", balance: "בשנה מהחיסכון", deposit: "ועוד", ofDeposit: "מההפקדה", after: "בפנסיה הנתון הוא של הקרן כולה ולא של המסלול." },
     none: { pension: "קצבת זקנה", fund: "קרן פנסיה", after: "מתחילה לא לפני גיל" },
     todayMoney: "הסכומים בהתחשב באינפלציה",

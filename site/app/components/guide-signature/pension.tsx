@@ -137,8 +137,7 @@ function Inner({ data, today, question, bundle }: VisualProps & { bundle: Bundle
     <SigView question={question} figures={[v.total, ...parts.map((p) => p.value), v.relief, v.net, v.insurance, v.depositFee, v.balance]}>
     <div className="flex flex-col gap-5">
       <p className="max-w-measure">
-        {copy.pension.lead.before} <Ruled prefix={copy.pension.lead.prefix} id="PEN-67">{copy.pension.lead.stated}</Ruled>
-        {copy.pension.lead.after}
+        {copy.pension.lead.before} <Ruled prefix={copy.pension.lead.prefix} id="PEN-67">{copy.pension.lead.stated}</Ruled> {copy.pension.lead.after}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <NumberField
@@ -194,7 +193,7 @@ function Inner({ data, today, question, bundle }: VisualProps & { bundle: Bundle
         <div className="flex flex-col">
           <div className="h-3 border-x-2 border-b-2 border-foreground/60 rounded-b-sm transition-[width] duration-(--duration-chart)" style={{ width: share(model.you) }} />
           <span className="block text-sm text-muted-foreground mt-0.5">
-            {copy.pension.returns.before} <Num value={v.relief} /> {copy.pension.returns.after} {copy.pension.returns.when.before} <Ruled id="TXP-34">{copy.pension.returns.when.stated}</Ruled>{copy.pension.returns.when.after} {copy.pension.returns.notice} <IdRef id="TXP OQ6" end="." /> {copy.pension.returns.otherwise.before} <Ruled id="TXP-02">{copy.pension.returns.otherwise.stated}</Ruled>.
+            {copy.pension.returns.before} <Num value={v.relief} /> {copy.pension.returns.after} {copy.pension.returns.when.before} <Ruled id="TXP-34">{copy.pension.returns.when.stated}</Ruled>{copy.pension.returns.when.after} {copy.pension.returns.notice} <IdRef id="TXP OQ6" end="." /> {copy.pension.returns.otherwise.before} <Ruled id="TXP-02">{copy.pension.returns.otherwise.stated}</Ruled>{copy.pension.returns.otherwise.after}
           </span>
         </div>
       </div>
@@ -220,8 +219,7 @@ function Inner({ data, today, question, bundle }: VisualProps & { bundle: Bundle
       <div className="flex flex-col gap-2 text-sm max-w-measure">
         {employeePct && employerPct && severancePct && avgWage && (
           <p>
-            {copy.pension.ratesLine.before} <Ruled id={["PEN-01", "PEN-03"]}>{copy.pension.ratesLine.stated}</Ruled>
-            {copy.pension.ratesLine.colon} <Num value={employeePct} /> {copy.pension.ratesLine.middle} <Num value={employerPct} /> {copy.pension.ratesLine.severance} <Num value={severancePct} /> {copy.pension.ratesLine.wage} <Num value={avgWage} /> {copy.pension.ratesLine.after}
+            {copy.pension.ratesLine.before} <Ruled id={["PEN-01", "PEN-03"]}>{copy.pension.ratesLine.stated}</Ruled> {copy.pension.ratesLine.by} <Num value={employeePct} /> {copy.pension.ratesLine.middle} <Num value={employerPct} /> {copy.pension.ratesLine.severance} <Num value={severancePct} /> {copy.pension.ratesLine.wage} <Num value={avgWage} /> {copy.pension.ratesLine.after}
           </p>
         )}
         {creditPct && (

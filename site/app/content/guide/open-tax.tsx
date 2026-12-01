@@ -13,7 +13,7 @@ import { Callout, Sentence } from "../../components/kit";
 export const OpenLossOffset = () => (
   <>
     <Sentence measure>
-      כשהיתרה בקופה לא עולה על מה שהופקד בה, <Ruled id="TXK-30">אין על המשיכה מס הכנסה</Ruled>, והחברה המנהלת לא מנכה ממנה דבר במקור. זו קריאה של האתר בפקודת מס הכנסה, לא משפט מפורש בה.
+      כשהיתרה בקופה לא עולה על מה שהופקד בה, <Ruled id="TXK-30">אין</Ruled> על המשיכה מס הכנסה, והחברה המנהלת לא מנכה ממנה דבר במקור. זו קריאה של האתר בפקודת מס הכנסה, לא משפט מפורש בה.
     </Sentence>
     <Callout tone="blocked" className="max-w-measure">
       <span className="font-medium">קיזוז הפסד.</span> לא נמצא מקור שאומר אם משיכה של פחות ממה שהופקד נותנת הפסד שאפשר לקזז מרווח אחר. שאלה פתוחה <IdRef id="TXK OQ10" end="." />

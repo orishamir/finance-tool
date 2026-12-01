@@ -22,7 +22,7 @@ const TICKS = [0, 25, 50, 75, 100, 125] as const;
 /** What the list sets for a name, as the chart draws it (`NAME_RULES`): its words, with the figures of its rule's record in them. */
 function ruleOf(name: SpreadName, figure: (ruleId: string, key: string) => SiteValue): StripRule {
   const r = NAME_RULES[name];
-  const w: { before: string; to?: string; after?: string } = copy.rules[name];
+  const w: { before: string; to?: string; stated?: string; after?: string } = copy.rules[name];
   const said = (values: readonly SiteValue[]) => ({
     text: [w.before, ...values.flatMap((v, i) => [...(i > 0 && w.to ? [w.to] : []), fmt.pct(Number(v.value))]), ...(w.after ? [w.after] : [])].join(" "),
     words: (
@@ -42,7 +42,7 @@ function ruleOf(name: SpreadName, figure: (ruleId: string, key: string) => SiteV
       const [from, to] = [figure(r.rule, r.from), figure(r.rule, r.to)];
       const help = (
         <>
-          <Ruled id={r.help}>{copy.above100.stated}</Ruled>
+          {copy.above100.before} <Ruled id={r.help}>{copy.above100.stated}</Ruled>
           {copy.above100.after} <bdi>{copy.above100.hundred}</bdi>.
         </>
       );
@@ -55,7 +55,15 @@ function ruleOf(name: SpreadName, figure: (ruleId: string, key: string) => SiteV
     case "floor":
       return { kind: "note", ...said([figure(r.rule, r.min)]) };
     case "none":
-      return { kind: "note", text: w.before, words: <Ruled id={r.rule}>{w.before}</Ruled> };
+      return {
+        kind: "note",
+        text: [w.before, w.stated, w.after].filter(Boolean).join(" "),
+        words: (
+          <>
+            {w.before} <Ruled id={r.rule}>{w.stated}</Ruled> {w.after}
+          </>
+        ),
+      };
     default:
       return assertNever(r);
   }

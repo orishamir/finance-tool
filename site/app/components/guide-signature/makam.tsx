@@ -170,7 +170,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
                     copy.makam.taxRedeem
                   ) : (
                     <>
-                      {copy.makam.taxSale.before} <Term id="רווח הון">{copy.makam.taxSale.term}</Term>
+                      {copy.makam.taxSale.before} {copy.makam.taxSale.term}
                     </>
                   )}
                   {(model.atRedemption ? discountRate : gainRate) && (
@@ -208,7 +208,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
           )}
           {model.blocked && (
             <Callout tone="blocked">
-              <Ruled id={model.blocked}>{copy.makam.blocked.stated}</Ruled> {copy.makam.blocked.after}
+              {copy.makam.blocked.lead} <Ruled id={model.blocked}>{copy.makam.blocked.stated}</Ruled> {copy.makam.blocked.after}
             </Callout>
           )}
         </div>
@@ -216,7 +216,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
 
       <div className="flex flex-col gap-2 text-sm max-w-measure">
         <p>
-          <Ruled id="GOV-06">{copy.makam.yieldLine.stated}</Ruled> {copy.makam.yieldLine.before} <Num value={cash} /> {copy.makam.yieldLine.after}
+          {copy.makam.yieldLine.lead} <Ruled id="GOV-06">{copy.makam.yieldLine.stated}</Ruled> {copy.makam.yieldLine.before} <Num value={cash} /> {copy.makam.yieldLine.after}
         </p>
         <p className="text-muted-foreground">
           {copy.makam.redeem.before} <Ruled id="GOV-03">{copy.makam.redeem.price}</Ruled>

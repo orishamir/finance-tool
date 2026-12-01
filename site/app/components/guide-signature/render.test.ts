@@ -121,7 +121,9 @@ describe("the pension visuals", () => {
       expect(text, id).toContain("רשות המסים הורתה לו לבקשתכם");
       expect(text, id).toContain("מנהל רשות המסים הודיע למעסיקים");
       expect(text, id).toContain("אם יש היום הודעה כזו על הפקדות לפנסיה, האתר לא מצא בכללים שקרא");
-      expect(text, id).toContain("בלי אחת מהשתיים, הזיכוי מחושב בדוח השנתי, לפי הטופס השנתי מהמעסיק");
+      // the rule mark ends after "בדוח השנתי", and the tag between it and the comma reads as a space here
+      expect(text, id).toContain("בלי אחת מהשתיים, הזיכוי מחושב בדוח השנתי");
+      expect(text, id).toContain("בדוח השנתי , לפי הטופס השנתי מהמעסיק");
       expect(text, id).not.toContain("אם הוא מגיע כבר עם המשכורת");
     }
   });

@@ -222,7 +222,7 @@ export function CurrentAccountVisual({ data, today, question }: VisualProps) {
                       <div className="flex flex-col gap-2">
                         {noOffer.length > 0 && (
                           <p>
-                            {joinHe(noOffer.map((b) => b.name))} {noOffer.length === 1 ? f.silent.sentence.one : f.silent.sentence.many} {f.silent.sentence.rest.before} <Ruled id="BANK-09">{f.silent.sentence.rest.stated}</Ruled>{f.silent.sentence.rest.after} {f.silent.sentence.quote}
+                            {joinHe(noOffer.map((b) => b.name))} {noOffer.length === 1 ? f.silent.sentence.one : f.silent.sentence.many} {f.silent.sentence.rest.before} <Ruled id="BANK-09">{f.silent.sentence.rest.stated}</Ruled> {f.silent.sentence.rest.after} {f.silent.sentence.quote}
                           </p>
                         )}
                         {printedZero.map((b) => (
