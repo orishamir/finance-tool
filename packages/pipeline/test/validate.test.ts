@@ -593,6 +593,8 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // currency of the global file's returns (ETF OQ56; MKT-09, F-136)
     // 2026-12-01 ETF OQ56 answered and deleted: both of Bessembinder's working papers say the returns include reinvested dividends,
     // the global one in US dollars (MKT-09)
+    // 2026-12-01 one more from the tax answer to SHR OQ11: whether a dividend out of preferred, approved or benefited enterprise
+    // income is withheld when paid to an exempt mutual fund (TXS OQ28, TXS-46); SHR OQ11 itself answered and deleted (TXS-46)
     expect(items.length).toBe(479);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });

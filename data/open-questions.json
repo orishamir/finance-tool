@@ -1570,10 +1570,6 @@
     "status": "open"
   },
   {
-    "id": "SHR OQ11",
-    "status": "open"
-  },
-  {
     "id": "SW OQ2",
     "status": "narrowed",
     "title_he": "האם חוזר ההעברה חל על קופת גמל להשקעה",
@@ -2303,6 +2299,10 @@
     "id": "TXS OQ27",
     "status": "open",
     "title_he": "האם הפטור על הפרשי הצמדה ושער חל גם על קרן נאמנות חייבת"
+  },
+  {
+    "id": "TXS OQ28",
+    "status": "open"
   },
   {
     "id": "TX2 OQ2",
