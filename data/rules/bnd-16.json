@@ -1,0 +1,151 @@
+{
+  "id": "BND-16",
+  "title": "The Bank of Israel rate (ריבית בנק ישראל): the Monetary Committee sets it, it is the basis of the Bank's rates on lending to and deposits from the banks, and the Bank says other rates follow it",
+  "title_he": "ריבית בנק ישראל: מי קובע את הריבית ומה בנק ישראל אומר על השפעתה",
+  "text_he": "לפי חוק בנק ישראל, הוועדה המוניטרית של הבנק מחליטה על הריבית שנקבעת לצורכי המדיניות המוניטרית, ריבית בנק ישראל. לפי בנק ישראל, זו הבסיס לריבית שהוא גובה מהבנקים על הלוואות ולריבית שהוא משלם להם על פיקדונות אצלו, ובמכרזים שלו היא הריבית המרבית על פיקדון והמזערית על הלוואה. בנק ישראל כותב שלפי הריבית שלו נקבעות הריביות שהציבור משלם ומקבל בבנקים על הלוואות ופיקדונות לטווח קצר, ושתשואת המק״מ נגזרת מציפיות השוק לריבית בנק ישראל בטווחים השונים. אלה טענות על התנהגות השוק, ועד שיימצא מחקר הן עמדה של בנק ישראל.",
+  "strength": "primary",
+  "dimensions": [
+    "rate-sensitivity",
+    "regulator"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "bond-behaviour.md",
+  "checked": "2026-12-01",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://boi.org.il/media/5zlppqfu/%D7%A0%D7%95%D7%91%D7%9E%D7%91%D7%A8-2023.pdf#page=1",
+      "title": "בנק ישראל, חטיבת השווקים: חוזר אל התאגידים הבנקאיים, התוכנית המוניטרית לתקופת הנזילות 30/11/2023-03/01/2024 (27.11.2023)",
+      "title_he": "בנק ישראל, חטיבת השווקים: חוזר אל התאגידים הבנקאיים, התוכנית המוניטרית לתקופת הנזילות 30/11/2023-03/01/2024 (27.11.2023)",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "circular",
+      "strength": "primary",
+      "locator": "p.1, s.א",
+      "locator_he": "עמוד 1, סעיף א",
+      "page": 1,
+      "quote": "ריבית מקסימום / מינימום במכרזים",
+      "checked": "2026-12-01",
+      "qualifier": "(dated 27.11.2023; its rates are historical)",
+      "standing": "superseded"
+    },
+    {
+      "url": "https://boi.org.il/roles/monetary-policy/conducting-monetary-policy/",
+      "title": "בנק ישראל: מסגרת המדיניות המוניטרית",
+      "title_he": "בנק ישראל: מסגרת המדיניות המוניטרית",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "quote": "היא הבסיס לריבית שבנק ישראל גובה מהבנקים המסחריים על הנזילות שהוא מעמיד להם ולריבית שהוא משלם לבנקים על פיקדונותיהם אצלו",
+      "checked": "2026-12-01"
+    },
+    {
+      "url": "https://boi.org.il/roles/markets/monetarytools/%D7%A4%D7%A7%D7%93%D7%95%D7%A0%D7%95%D7%AA-%D7%9E%D7%95%D7%A0%D7%99%D7%98%D7%A8%D7%99%D7%99%D7%9D-%D7%94%D7%9C%D7%95%D7%95%D7%90%D7%95%D7%AA-%D7%9E%D7%95%D7%A0%D7%99%D7%98%D7%A8%D7%99%D7%95%D7%AA/",
+      "title": "בנק ישראל: פקדונות מוניטריים/ הלוואות מוניטריות",
+      "title_he": "בנק ישראל: פקדונות מוניטריים/ הלוואות מוניטריות",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "quote": "במכרז על פיקדונות הריבית המרבית היא ריבית בנק ישראל",
+      "checked": "2026-12-01"
+    },
+    {
+      "url": "https://www.boi.org.il/information/bankipedia/centralbank/%D7%A8%D7%99%D7%91%D7%99%D7%AA-%D7%93%D7%A8%D7%99%D7%91%D7%99%D7%AA/",
+      "title": "בנק ישראל: ריבית דריבית (בנקיפדיה)",
+      "title_he": "בנק ישראל: ריבית דריבית (בנקיפדיה)",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "quote": "ריביות הבנקים המסחריים מתבססות על ריבית בנק ישראל",
+      "checked": "2026-12-01",
+      "qualifier": "(the Bank of Israel's view)",
+      "standing": "does-not-answer"
+    },
+    {
+      "url": "https://www.boi.org.il/information/bank-paymnts/savingsandinvestmentproducts/makam/",
+      "title": "בנק ישראל: מק\"ם",
+      "title_he": "בנק ישראל: מק\"ם",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "quote": "נגזרת מציפיות השוק לריבית בנק ישראל בטווחים השונים",
+      "checked": "2026-12-01",
+      "qualifier": "(the Bank of Israel's view)",
+      "standing": "does-not-answer"
+    },
+    {
+      "url": "https://boi.org.il/publications/pressreleases/%D7%94%D7%A4%D7%A2%D7%A8%D7%99%D7%9D-%D7%91%D7%99%D7%9F-%D7%AA%D7%A9%D7%95%D7%90%D7%AA-%D7%94%D7%9E%D7%A7%D7%9D-%D7%9C%D7%A9%D7%A0%D7%94-%D7%9C%D7%91%D7%99%D7%9F-%D7%A8%D7%99%D7%91%D7%99%D7%AA-%D7%91%D7%A0%D7%A7-%D7%99%D7%A9%D7%A8%D7%90%D7%9C/",
+      "title": "בנק ישראל: הפערים בין תשואת המק\"ם לשנה לבין ריבית בנק ישראל (הודעה לעיתונות, 17.9.2003)",
+      "title_he": "בנק ישראל: הפערים בין תשואת המק\"ם לשנה לבין ריבית בנק ישראל (הודעה לעיתונות, 17.9.2003)",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "quote": "משקף בעיקר את הציפיות לשינויים העתידיים בריבית בנק ישראל",
+      "checked": "2026-12-01",
+      "qualifier": "(the Bank of Israel's view, in a release of 17.9.2003)",
+      "standing": "does-not-answer"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/18/law/18_lsr_301176.pdf#page=5",
+      "title": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "title_he": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.5 (gazette p.456), s.15(3)",
+      "locator_he": "עמוד הקובץ 5 (עמוד ספר החוקים 456), סעיף 15(3)",
+      "page": 5,
+      "quote": "החלטת הוועדה על שיעור הריבית הנקבעת לצורכי המדיניות המוניטרית",
+      "checked": "2026-12-01",
+      "qualifier": "(fetched again at its address 2026-12-01, byte-identical to library copy 006654269d3085a9)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/18/law/18_lsr_301176.pdf#page=5",
+      "title": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "title_he": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.5 (gazette p.456), s.18(א)",
+      "locator_he": "עמוד הקובץ 5 (עמוד ספר החוקים 456), סעיף 18(א)",
+      "page": 5,
+      "quote": "יכנס את הוועדה שמונה פעמים בשנה לפחות",
+      "checked": "2026-12-01",
+      "qualifier": "(fetched again at its address 2026-12-01, byte-identical to library copy 006654269d3085a9)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/18/law/18_lsr_301176.pdf#page=11",
+      "title": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "title_he": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.11 (gazette p.462), s.36(4)",
+      "locator_he": "עמוד הקובץ 11 (עמוד ספר החוקים 462), סעיף 36(4)",
+      "page": 11,
+      "quote": "לתת אשראי לתאגידים בנקאיים בתנאים שקבעה הוועדה לעניין זה",
+      "checked": "2026-12-01",
+      "qualifier": "(fetched again at its address 2026-12-01, byte-identical to library copy 006654269d3085a9)"
+    }
+  ],
+  "derived_from": [
+    "BANK-46",
+    "GOV-03",
+    "GOV-26",
+    "BND-06"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "BND OQ6"
+    }
+  ]
+}
