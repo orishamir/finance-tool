@@ -113,7 +113,7 @@ export const content: IdeaGuideContent = {
           <Ruled id={["TXI-03", "TX2-06"]}>
             מס הכנסה של <Num value={figure("TXI-03", "rate")} /> מכל הקופון
           </Ruled>
-          , ועל רווח ממכירה או מפדיון <Term id="מס רווחי הון">מס רווחי הון</Term> <Ruled id={["TXI-12", "TX2-07"]}>של עד <Num value={figure("TXI-12", "rate")} /> מכל הרווח, בלי ניכוי של</Ruled> <Term prefix="ה" id="אינפלציה">אינפלציה</Term>. באיגרת צמודה במלואה למדד, <Ruled id="TXI-05">ההצמדה פטורה ממס, אם היא לא הכנסה מעסק</Ruled>, ועל הריבית ועל הרווח שמעליה <Ruled id={["TXI-14", "TX2-06", "TX2-07"]}>משלמים עד <Num value={figure("TXI-14", "rate")} /></Ruled>. את המס על הקופון <Ruled id="TXI-09">מנכים לפני שהכסף מגיע אליכם</Ruled>.
+          , ועל רווח ממכירה או מפדיון <Term id="מס רווחי הון">מס רווחי הון</Term> <Ruled id={["TXI-12", "TX2-07"]}>של עד <Num value={figure("TXI-12", "rate")} /> מכל הרווח, בלי ניכוי של</Ruled> <Term prefix="ה" id="אינפלציה">אינפלציה</Term>. באיגרת צמודה במלואה למדד, <Ruled id="TXI-05">ההצמדה פטורה ממס, אם היא לא הכנסה מעסק</Ruled>, ועל הריבית ועל הרווח שמעליה <Ruled id="TXI-14">משלמים עד <Num value={figure("TXI-14", "rate")} /></Ruled>. את המס על הקופון <Ruled id="TXI-09">מנכים לפני שהכסף מגיע אליכם</Ruled>.
         </>
       ),
     },
