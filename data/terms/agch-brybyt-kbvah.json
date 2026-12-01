@@ -9,6 +9,9 @@
   "wrapper_ids": [
     "government-bond"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [
     "ממשלתית",
     "ממש\"ק",

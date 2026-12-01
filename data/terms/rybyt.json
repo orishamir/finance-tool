@@ -13,6 +13,9 @@
     "government-bond",
     "makam"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [],
   "rule_ids": [
     "BANK-02",

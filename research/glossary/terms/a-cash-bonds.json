@@ -391,6 +391,7 @@
       "statement",
       "guide:bank-deposit",
       "guide:government-bond",
+      "guide:bond",
       "guide:savings-plan"
     ],
     "notes": "Covers the starting term 'פיקדון צמוד למדד': no official text in the rule base uses that exact phrase; directive 447 writes the linkage value 'צמוד למדד המחירים לצרכן'. Also seen: 'פיקדון שקלי צמוד למדד' (Bank of Jerusalem, BANK-31) and 'צמוד מדד' (Discount, BANK-26). Whether an index fall can cut the principal depends on the product ('הבטחת קרן', BANK-26). For tax only a fully linked asset counts as linked (TXI-04).",
@@ -422,7 +423,8 @@
     "where": [
       "provider-site",
       "guide:bank-deposit",
-      "guide:government-bond"
+      "guide:government-bond",
+      "guide:bond"
     ],
     "notes": "Covers the 'לא צמודה' half of the starting term 'אג\"ח צמודה / לא צמודה' (see also 'אג\"ח בריבית קבועה'). 'אינו צמוד למדד' is the Income Tax Ordinance wording (s.125C(c)). For tax a partly linked asset ('צמוד בחלקו') counts as not linked (TXI-04). In 447 only deposits of a year or more show linkage; shorter types are unlinked in the template (BANK-14).",
     "id": "la-tzmvd"
@@ -1769,7 +1771,8 @@
     "where": [
       "fund-name",
       "guide:brokerage-account",
-      "guide:government-bond"
+      "guide:government-bond",
+      "guide:bond"
     ],
     "notes": "ISA guide pp.10 and 30; the official formula is BND-05. The money-market directive uses the related 'משך חיים ממוצע' (MF-30).",
     "id": "mchm"
@@ -1804,7 +1807,8 @@
       "statement",
       "guide:makam",
       "guide:money-market-fund-daily",
-      "guide:money-market-fund-renewable"
+      "guide:money-market-fund-renewable",
+      "guide:bond"
     ],
     "notes": "Official spellings disagree: the law is 'חוק מילווה קצר מועד' (Nevo); the 2008 fee rules write 'מלווה קצר מועד' (BANK-18); directive 447A and the BoI issue schedule write 'מק\"מ'; the BoI consumer page writes 'מק\"ם'. No interest and no linkage (GOV-03). Term: the BoI consumer page says up to a year, the older general conditions 14 days to 13 months (GOV OQ3).",
     "id": "mkm"
@@ -1891,8 +1895,7 @@
     },
     "where": [
       "app",
-      "statement",
-      "guide:government-bond"
+      "statement"
     ],
     "notes": "No floor in the regulation text: if the index falls below the base index, principal and coupon fall (GOV-12). Older name 'גליל' (separate entry). 'ממשלתית צמודה' is the MoF data wording, 'ממצ\"מ' the Debt Unit report's. Re-cited 2026-11-07 (glossary sweep) from a copy (https://www.nevo.co.il/law_html/law01/999_564.htm) to the official text. Fix pass 2026-11-07: re-pointed from the booklet's p. 1 (its table of contents) to p. 3, where the regulations start (gazette p. 401); the index definition is on p. 4.",
     "id": "agch-mmshltyt-tzmvdh"
@@ -1921,7 +1924,8 @@
     },
     "where": [
       "app",
-      "guide:government-bond"
+      "guide:government-bond",
+      "guide:bond"
     ],
     "notes": "Covers the fixed-rate kind of the starting term 'אג\"ח לא צמודה'. MoF data says 'ממשלתית', the Debt Unit report 'ממש\"ק'; 'ממשלתית שקלית' is only on Wikipedia (secondary). Regulations for this type not found, so face value and coupon frequency are unsourced (GOV OQ4). Older name 'שחר'.",
     "id": "agch-brybyt-kbvah"
@@ -1948,7 +1952,8 @@
     },
     "where": [
       "app",
-      "guide:government-bond"
+      "guide:government-bond",
+      "guide:bond"
     ],
     "notes": "The glossary and the 1999 regulations describe the reference rate differently; which governs current series is open (GOV OQ5). Whether every series is unlinked is unconfirmed (TXI OQ8). Older name 'גילון'.",
     "id": "agch-brybyt-mshtnh"
@@ -1999,8 +2004,7 @@
       "publisher": "משרד האוצר, אגף החשב הכללי"
     },
     "where": [
-      "ad",
-      "guide:government-bond"
+      "ad"
     ],
     "notes": "Only a secondary source (Hebrew Wikipedia) maps 'שחר' to today's fixed-rate shekel bonds; BoI EDGE series codes (SHACHAR) are only codes (GOV-28, GOV OQ12).",
     "id": "shchr"
@@ -2025,8 +2029,7 @@
       "publisher": "משרד האוצר, אגף החשב הכללי"
     },
     "where": [
-      "ad",
-      "guide:government-bond"
+      "ad"
     ],
     "notes": "Only Hebrew Wikipedia maps 'גליל' to today's 'אג\"ח ממשלתית צמודה' (GOV OQ12); BoI EDGE codes (GALIL) sit on CPI-indexed bond series (GOV-19) but are codes, not definitions. The 1980 Galil regulations were seen only as a search result.",
     "id": "glyl"
@@ -2053,8 +2056,7 @@
     },
     "where": [
       "ad",
-      "law",
-      "guide:government-bond"
+      "law"
     ],
     "notes": "The 1999 regulations are primary (Nevo mirror). That 'גילון' is the former name of today's floating-rate series comes only from Wikipedia (GOV OQ12), and which regulation governs current series is open (GOV OQ5). Re-cited 2026-11-07 (glossary sweep) from a copy (https://www.nevo.co.il/law_html/law01/221_031.htm) to the official text.",
     "id": "gylvn-chdsh"
@@ -2106,7 +2108,8 @@
     "where": [
       "app",
       "statement",
-      "guide:government-bond"
+      "guide:government-bond",
+      "guide:bond"
     ],
     "notes": "missing Hebrew spelling in il-finance: the word 'קופון' appears nowhere in the rule base; the files describe the coupon only in English and the 2006 regulations call it interest ('ריבית'). Spelling taken from the starting list, not from a source. Coupon frequency: CPI-linked yearly (GOV-11); floating-rate quarterly under the 1999 regulations (GOV-29); fixed-rate shekel unsourced (GOV OQ4). Re-cited 2026-11-07 (glossary sweep) from a copy (https://www.nevo.co.il/law_html/law01/999_564.htm) to the official text.",
     "id": "kvpvn"
@@ -2143,6 +2146,7 @@
       "statement",
       "guide:brokerage-account",
       "guide:government-bond",
+      "guide:bond",
       "guide:makam",
       "guide:money-market-fund-daily",
       "guide:money-market-fund-renewable"
@@ -2200,6 +2204,7 @@
     "where": [
       "app",
       "guide:government-bond",
+      "guide:bond",
       "guide:makam"
     ],
     "notes": "For makam the BoI uses compound annual yield on a 365-day year (GOV-06); whether bank and TASE screens use the same formula is open (GOV OQ7).",
@@ -2257,6 +2262,7 @@
     "where": [
       "statement",
       "guide:government-bond",
+      "guide:bond",
       "guide:makam"
     ],
     "notes": "The GOV Terms row lists 'שווי נקוב / ערך נקוב (ע.נ.)' against the 2006 regulations and the BoI conditions without saying which source uses which wording; confirm before choosing the heading. For a CPI-linked bond the repayment is the face value adjusted by the index (GOV-11). Term source re-pointed 2026-11-07 (glossary sweep) from a copy to the official text.",
@@ -2282,9 +2288,7 @@
       "strength": "primary",
       "publisher": "Reshumot (Ministry of Justice)"
     },
-    "where": [
-      "guide:government-bond"
-    ],
+    "where": [],
     "notes": "The 2006 regulations use both 'מדד הבסיס' (definition) and 'המדד היסודי' (linkage clause, s.8). A linked deposit agreement must also state its linkage base (BANK-02). Re-cited 2026-11-07 (glossary sweep) from a copy (https://www.nevo.co.il/law_html/law01/999_564.htm) to the official text.",
     "id": "mdd-hbsys"
   },
@@ -2306,9 +2310,7 @@
       "strength": "primary",
       "publisher": "Reshumot (Ministry of Justice)"
     },
-    "where": [
-      "guide:government-bond"
-    ],
+    "where": [],
     "notes": "Buyers after the record date do not get that period's interest (GOV-27). Exact day per the Nevo summary only. Re-cited 2026-11-07 (glossary sweep) from a copy (https://www.nevo.co.il/law_html/law01/999_564.htm) to the official text.",
     "id": "mvad-kvba-lzkavt"
   },
@@ -2338,6 +2340,7 @@
       "guide:bank-deposit",
       "guide:current-account",
       "guide:government-bond",
+      "guide:bond",
       "guide:makam"
     ],
     "notes": "The plain sense rests on the deposit and bond rules; the tax definition (Ordinance s.125C(a), withholding regulations reg. 1) also includes discount fees and non-exempt linkage differentials. Interest is quoted as an annual rate (BANK-04). Re-cited 2026-11-07 (glossary sweep) from a copy (https://www.btl.gov.il/Laws1/02_0103_100269.pdf) to the official text.",
@@ -2588,7 +2591,8 @@
     "where": [
       "provider-site",
       "guide:bank-deposit",
-      "guide:savings-plan"
+      "guide:savings-plan",
+      "guide:bond"
     ]
   },
   {
@@ -2612,7 +2616,8 @@
       "guide:money-market-fund-renewable",
       "guide:pension-comprehensive",
       "guide:pension-general",
-      "guide:savings-plan"
+      "guide:savings-plan",
+      "guide:bond"
     ],
     "notes": "Round 2 (2026-11-07): TASE terms page, library 17421afb2b9b4e5a: \"תשואה היא הרווח או ההפסד על ההשקעה\". The exchange's own glossary; no law defines the word."
   },
@@ -2632,6 +2637,7 @@
       "exposure:index-sp500",
       "guide:brokerage-account",
       "guide:government-bond",
+      "guide:bond",
       "guide:makam",
       "guide:money-market-fund-daily",
       "guide:money-market-fund-renewable"
@@ -2652,6 +2658,7 @@
     },
     "where": [
       "guide:government-bond",
+      "guide:bond",
       "guide:kupat-gemel-lehashkaa"
     ],
     "notes": "Round 2 (2026-11-07): CBS, library 398162e15c65c68d p.2: \"הצמדה: מדד המחירים לצרכן משמש בסיס להצמדה של חוזי שכר ... של חוזים בשוק ההון (כגון: ניירות ערך, תכניות חיסכון והלוואות)\". Rows צמוד מדד and צמוד למדד המחירים לצרכן name the state; this one the act."
@@ -2737,7 +2744,8 @@
       "publisher": "Israel Securities Authority"
     },
     "where": [
-      "guide:money-market-fund-daily"
+      "guide:money-market-fund-daily",
+      "guide:bond"
     ],
     "notes": "ISA guide p.25: mainly in funds holding company bonds; the state stands behind government bonds (GOV-02)."
   },

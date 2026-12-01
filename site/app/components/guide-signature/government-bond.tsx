@@ -1,4 +1,4 @@
-// Government bond (D29): what happens to the price if rates move? One control, "rates change by X percentage points" (minus 3 to
+// The bond guide's chart (D122), on a government bond series: what happens to the price if rates move? One control, "rates change by X percentage points" (minus 3 to
 // plus 3), shows what a sale today would bring against holding to redemption (F-25, `bondPrice`), and
 // the same move on a makam, the short instrument it is set against. The series' terms are the rule P-05 names (GOV-11); the coupon is
 // the site's assumption (P-05 `cash_rate`, D20) and the shift is the person's own.

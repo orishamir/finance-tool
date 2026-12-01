@@ -588,7 +588,8 @@
       "publisher": "Israel Securities Authority"
     },
     "where": [
-      "tier2-page"
+      "tier2-page",
+      "guide:bond"
     ],
     "notes": "Spelling per CORP Terms table (TASE report 2025 pp. 31, 33, 34). The legal term is 'תעודות התחייבות' (separate entry). Unlinked, CPI-linked and FX-linked series exist (CORP-16). Bond funds and ETFs on Tel-Bond indices ('מדדי תל בונד') are tier 1 (CORP-22). Re-cited 2026-11-07 (glossary sweep) from a copy (https://he.wikisource.org/wiki/חוק_ניירות_ערך) to the official text.",
     "id": "agch-kvntzrnyvt"
@@ -685,7 +686,8 @@
       "publisher": "Israel Securities Authority"
     },
     "where": [
-      "tier2-page"
+      "tier2-page",
+      "guide:bond"
     ],
     "notes": "Securities Law s.35ב(א): 'נאמן למחזיקים בתעודות ההתחייבות'. Must apply to open insolvency proceedings 45 days after a missed payment unless holders of three-quarters of the unpaid amount object (CORP-08). The issuer pays the trustee (CORP-05). Re-cited 2026-11-07 (glossary sweep) from a copy (https://he.wikisource.org/wiki/חוק_ניירות_ערך) to the official text. Fix pass 2026-11-07: page added: s. 35ב (p. 38) requires the issuer to appoint a trustee for the holders; the trustee's duties continue on p. 41.",
     "id": "namn-lmchzykym"
@@ -717,7 +719,8 @@
       "publisher": "הכנסת (רשומות)"
     },
     "where": [
-      "tier2-page"
+      "tier2-page",
+      "guide:bond"
     ],
     "notes": "Registration is required by the 2014 law (CORP-13). The 'relative to other Israeli issuers' part is from Midroog's own scale document (institution, CORP-14). Agencies seen: Midroog (scale Aaa.il ... C.il) and S&P Maalot (ilAAA ...); registration of each not confirmed. Variant follows the law's title 'חברות דירוג האשראי'. Copy struck Round 2 (2026-11-07): from Wikisource to the law in the gazette (library fa9319b34e3d00fe, p.2): \"חברת דירוג - חברה העוסקת בדירוג שנרשמה לפי חוק זה\"; the same section defines דירוג \"על פי סולם השוואתי\".",
     "id": "chbrt-dyrvg"

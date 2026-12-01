@@ -10,6 +10,9 @@
     "brokerage-account",
     "government-bond"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [],
   "rule_ids": [
     "BND-04",

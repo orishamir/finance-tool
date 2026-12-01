@@ -4,7 +4,6 @@ import { content as brokerageAccount } from "./brokerage-account";
 import { content as childSavingsBank } from "./child-savings-bank";
 import { content as childSavingsProvident } from "./child-savings-provident";
 import { content as currentAccount } from "./current-account";
-import { content as governmentBond } from "./government-bond";
 import { content as iraHishtalmut } from "./ira-hishtalmut";
 import { content as iraProvident } from "./ira-provident";
 import { content as kerenHishtalmut } from "./keren-hishtalmut";
@@ -26,7 +25,6 @@ export const guideContent: Record<string, GuideContent | BeginnerGuideContent | 
   "child-savings-bank": childSavingsBank,
   "child-savings-provident": childSavingsProvident,
   "current-account": currentAccount,
-  "government-bond": governmentBond,
   "ira-hishtalmut": iraHishtalmut,
   "ira-provident": iraProvident,
   "keren-hishtalmut": kerenHishtalmut,

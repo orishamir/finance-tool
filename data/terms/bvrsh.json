@@ -12,6 +12,9 @@
     "government-bond",
     "makam"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [
     "הבורסה לניירות ערך",
     "הבורסה לניירות ערך בתל אביב",

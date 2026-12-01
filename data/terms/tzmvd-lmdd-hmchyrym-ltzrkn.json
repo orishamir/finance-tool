@@ -12,6 +12,9 @@
     "government-bond",
     "savings-plan"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [
     "צמוד למדד",
     "+ הצמדה למדד"

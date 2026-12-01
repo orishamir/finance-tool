@@ -8,6 +8,9 @@
     "government-bond",
     "kupat-gemel-lehashkaa"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [],
   "rule_ids": [],
   "source": {

@@ -12,6 +12,9 @@
     "money-market-fund-daily",
     "money-market-fund-renewable"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [
     "מק\"ם",
     "מילווה קצר מועד",

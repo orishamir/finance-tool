@@ -7,6 +7,9 @@
   "wrapper_ids": [
     "money-market-fund-daily"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [],
   "rule_ids": [
     "BND-07"

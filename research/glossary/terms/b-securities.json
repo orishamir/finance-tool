@@ -2199,6 +2199,7 @@
       "statement",
       "guide:brokerage-account",
       "guide:government-bond",
+      "guide:bond",
       "guide:makam"
     ],
     "notes": "Glossary sweep 2026-11-07: s. 44לא defines \"בורסה\" and \"מערכת למסחר בניירות ערך\" (a multilateral system matching buy and sell orders by preset rules, without discretion).",
@@ -2257,6 +2258,7 @@
       "ad",
       "guide:brokerage-account",
       "guide:government-bond",
+      "guide:bond",
       "guide:mutual-funds"
     ],
     "notes": "Glossary sweep 2026-11-07: the law's word is \"תעודות התחייבות\" (s. 35א, a claim to money on a set date or condition, no membership or share in the issuer); it leaves out state-issued bonds, which GOV-02 and the row \"איגרות חוב ממשלתיות\" cover. Fix pass 2026-11-07: the clause about the state left the line: s. 35א leaves out certificates the state issues, so the line says only what the section says; the state's bonds have their own row (איגרות חוב ממשלתיות, GOV-02). Round 2 (2026-11-07): the line now says the law's word, \"תעודת התחייבות\" (s.35א speaks of \"תעודות התחייבות\"; no official text read defines \"איגרת חוב\" itself).",
@@ -2394,6 +2396,7 @@
       "exposure:index-sp500",
       "guide:brokerage-account",
       "guide:government-bond",
+      "guide:bond",
       "guide:ira-hishtalmut",
       "guide:ira-provident",
       "guide:makam"
@@ -2442,6 +2445,7 @@
       "exposure:general-track",
       "guide:current-account",
       "guide:government-bond",
+      "guide:bond",
       "guide:keren-hishtalmut",
       "guide:makam",
       "guide:money-market-fund-daily",

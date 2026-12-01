@@ -31,8 +31,7 @@ export const guideList: readonly GuideGroup[] = [
   { id: "own", kind: "cards", entries: [live("kupat-gemel-lehashkaa", "kupat-gemel-lehashkaa"), live("child-savings", "child-savings-provident")] },
   // the bond fund's guide is the fund with a set end until the one bond-fund guide is written (D123)
   { id: "market", kind: "cards", entries: [live("brokerage-account", "brokerage-account"), live("funds", "mutual-funds"), live("bond-fund", "limited-bond-fund")] },
-  // the bond's guide is the government bond's until the one bond guide is written (D123)
-  { id: "ideas", kind: "cards", entries: [live("share", "share"), live("bond", "government-bond"), live("index", "market-index"), live("investment-track", "investment-track")] },
+  { id: "ideas", kind: "cards", entries: [live("share", "share"), live("bond", "bond"), live("index", "market-index"), live("investment-track", "investment-track")] },
   { id: "indices", kind: "equity-indices" },
 ];
 

@@ -26,6 +26,9 @@
     "provident-for-annuity",
     "savings-plan"
   ],
+  "guide_ids": [
+    "bond"
+  ],
   "variants": [],
   "rule_ids": [
     "BANK-26",

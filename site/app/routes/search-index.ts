@@ -119,13 +119,17 @@ export async function loader() {
   const { guideContent } = await import("../content/guide");
   const { ideaContent } = await import("../content/guide/ideas");
   const { exposureContent } = await import("../content/exposure");
-  // a product's guide and an idea guide each ship their terms; an idea guide a term names comes after the products' guides
-  const shipping: ShippedTerms = { ...guideContent, ...ideaContent };
+  // a product's guide and an idea guide each ship their terms; an idea guide a term names comes after the products' guides; a product
+  // whose guide is part of another (guideFolds) ships what that guide ships
+  const own: ShippedTerms = { ...guideContent, ...ideaContent };
+  const shipping: ShippedTerms = { ...own, ...Object.fromEntries(Object.entries(guideFolds).map(([from, into]) => [from, own[into]])) };
   for (const { record: term } of readDirFiles("data/terms", termRecord)) {
     const ownGuides = [...inGuideOrder(wrappers.map((w) => w.id).filter((id) => term.wrapper_ids.some((w) => w === id))), ...(term.guide_ids ?? [])];
     const ownExposures = (term.exposure_ids ?? []).filter((id) => exposures.some((e) => e.id === id));
     const marked = termPage(term.he, ownGuides, ownExposures, shipping, exposureContent);
-    const guide = marked ? marked.guide : ownGuides[0];
+    const first = marked ? marked.guide : ownGuides[0];
+    // the guide the row opens, where the term's product's guide is part of another
+    const guide = first === undefined ? undefined : (guideFolds[first] ?? first);
     const exposure = marked ? marked.exposure : guide ? undefined : ownExposures[0];
     if (!guide && !exposure) continue;
     const page = guide ? (isIdeaGuideId(guide) ? ideaGuide.pages[guide].name : wrappers.find((w) => w.id === guide)!.names.he[0]!) : exposures.find((e) => e.id === exposure)!.names.he[0]!;
