@@ -203,8 +203,8 @@ describe("the bond guide", async () => {
   });
 
   it("writes the tax on a coupon and on a gain from the rules' own rates (TXI-03, TXI-12, TXI-14)", () => {
-    expect(bare(text)).toContain(bare(`משלמים מס של ${rate("TXI-03")} מכל הקופון`));
-    expect(bare(text)).toContain(bare(`מס של עד ${rate("TXI-12")} מכל הרווח`));
+    expect(bare(text)).toContain(bare(`משלמים מס הכנסה של ${rate("TXI-03")} מכל הקופון`));
+    expect(bare(text)).toContain(bare(`מס רווחי הון של עד ${rate("TXI-12")} מכל הרווח`));
     expect(bare(text)).toContain(bare(`משלמים עד ${rate("TXI-14")}`));
   });
 

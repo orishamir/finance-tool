@@ -4,15 +4,12 @@
 // Every sentence that states a rule carries it (Ruled, D116); every figure is a Num from its rule record. The bond of 1,000 ₪ at 4% for five
 // years is arithmetic of its own terms, said to be an example.
 import type { IdeaGuideContent } from "./types";
-import type { SiteValue } from "../../lib/value";
 import { guideIndex } from "../../copy";
 import { Num, Ruled, Term } from "../../components/provenance";
 import { PointList, TextLink } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
 import { entryPage } from "../../lib/guide-list";
 import { guideListPath, guidePath, rulesPath } from "../../lib/site-paths";
-
-const N = ({ v, prefix }: { v: SiteValue; prefix?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} />;
 
 export const content: IdeaGuideContent = {
   explain: () => (
@@ -114,9 +111,9 @@ export const content: IdeaGuideContent = {
         <>
           על הקופון של איגרת לא צמודה, של המדינה או של חברה, משלמים{" "}
           <Ruled id={["TXI-03", "TX2-06"]}>
-            מס של <N v={figure("TXI-03", "rate")} /> מכל הקופון
+            מס הכנסה של <Num value={figure("TXI-03", "rate")} /> מכל הקופון
           </Ruled>
-          , ועל רווח ממכירה או מפדיון <Ruled id={["TXI-12", "TX2-07"]}>מס של עד <N v={figure("TXI-12", "rate")} /> מכל הרווח, בלי ניכוי של</Ruled> <Term prefix="ה" id="אינפלציה">אינפלציה</Term>. באיגרת צמודה במלואה למדד, <Ruled id="TXI-05">ההצמדה פטורה ממס, אם היא לא הכנסה מעסק</Ruled>, ועל הריבית ועל הרווח שמעליה <Ruled id="TXI-14">משלמים עד <N v={figure("TXI-14", "rate")} /></Ruled>. את המס על הקופון <Ruled id="TXI-09">מנכים לפני שהכסף מגיע אליכם</Ruled>.
+          , ועל רווח ממכירה או מפדיון <Term id="מס רווחי הון">מס רווחי הון</Term> <Ruled id={["TXI-12", "TX2-07"]}>של עד <Num value={figure("TXI-12", "rate")} /> מכל הרווח, בלי ניכוי של</Ruled> <Term prefix="ה" id="אינפלציה">אינפלציה</Term>. באיגרת צמודה במלואה למדד, <Ruled id="TXI-05">ההצמדה פטורה ממס, אם היא לא הכנסה מעסק</Ruled>, ועל הריבית ועל הרווח שמעליה <Ruled id="TXI-14">משלמים עד <Num value={figure("TXI-14", "rate")} /></Ruled>. את המס על הקופון <Ruled id="TXI-09">מנכים לפני שהכסף מגיע אליכם</Ruled>.
         </>
       ),
     },
@@ -149,6 +146,6 @@ export const content: IdeaGuideContent = {
     { id: "rules", to: rulesPath({ hash: "BND-01" }), title: "החוקים על איגרות חוב", line: "איך המחיר זז, מה מגן על המחזיקים ומה המס, עם המקור של כל כלל" },
   ],
   relatedEntries: ["share", "brokerage-account", "money-market-fund", "investment-track"],
-  termIds: ["איגרת חוב", "ריבית", "שווי נקוב", "קופון", "פדיון", "בורסה", 'מח"מ', "נקודת אחוז", "תשואה לפדיון", "ברוקר", 'אג"ח קונצרניות', "סיכון אשראי", "חברת דירוג", "נאמן למחזיקים", "רשות ניירות ערך", "צמוד למדד המחירים לצרכן", "מדד המחירים לצרכן", "לא צמוד", 'אג"ח בריבית משתנה', 'אג"ח בריבית קבועה', 'מק"מ', "תשואה", "אינפלציה", "הצמדה", "עמלה"],
+  termIds: ["איגרת חוב", "ריבית", "שווי נקוב", "קופון", "פדיון", "בורסה", 'מח"מ', "נקודת אחוז", "תשואה לפדיון", "ברוקר", 'אג"ח קונצרניות', "סיכון אשראי", "חברת דירוג", "נאמן למחזיקים", "רשות ניירות ערך", "צמוד למדד המחירים לצרכן", "מדד המחירים לצרכן", "לא צמוד", 'אג"ח בריבית משתנה', 'אג"ח בריבית קבועה', 'מק"מ', "תשואה", "אינפלציה", "הצמדה", "עמלה", "מס רווחי הון"],
   termProduct: "government-bond",
 };
