@@ -350,6 +350,7 @@ describe("no page names a financial term that has no row", () => {
 /** The page's own subject: its title is the row, and the page explains it at length, so it does not open its own card. */
 const OWN_SUBJECT: Record<string, readonly string[]> = {
   "guide/bank-deposit": ["פיקדון"],
+  "guide/bond": ["איגרת חוב"],
   "guide/brokerage-account": ["חשבון ניירות ערך"],
   "guide/current-account": ["חשבון עובר ושב"],
   "guide/ira-hishtalmut": ["קרן השתלמות בניהול אישי"],
