@@ -555,7 +555,7 @@
   },
   {
     "id": "ETF OQ33",
-    "status": "open"
+    "status": "narrowed"
   },
   {
     "id": "ETF OQ34",
@@ -646,6 +646,10 @@
   },
   {
     "id": "ETF OQ58",
+    "status": "open"
+  },
+  {
+    "id": "ETF OQ59",
     "status": "open"
   },
   {

@@ -1,0 +1,149 @@
+{
+  "id": "MF-82",
+  "title": "Yalin Lapidot fund 5137492 (2026): its index held 11 bonds on 30.9.2026, the five largest 84.46%, the largest a makam at 56.50%",
+  "title_he": "כמה איגרות נשארו במדד קרוב לסוף: קרן 5137492 של ילין לפידות",
+  "text_he": "לפי הדוח השנתי של ילין לפידות, במדד של קרן 5137492, קרן צמודה שמסתיימת ב־2026, היו ב־{MF-82:index_date} רק {MF-82:holdings} איגרות חוב, וחמש הגדולות שקלו {MF-82:top_five}. הגדולה שבהן היא מק״מ, במשקל {MF-82:makam_share}. ילין לפידות כותבת שריכוז כזה יוצר תלות מהותית בניירות הערך ובמנפיקים האלה ועלול לגרום לתנודתיות גבוהה במחירי היחידות. זה נתון על מדד אחד בתאריך אחד.",
+  "figure_names_he": {
+    "holdings": "איגרות חוב במדד של קרן 5137492, ב־30.9.2026",
+    "top_five": "משקל חמש הגדולות במדד של קרן 5137492, ב־30.9.2026",
+    "makam_share": "משקל המק״מ במדד של קרן 5137492, ב־30.9.2026",
+    "index_date": "תאריך הנתונים על המדד של קרן 5137492"
+  },
+  "strength": "institution",
+  "dimensions": [
+    "liquidity-lockup"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-07-01",
+  "figures": {
+    "holdings": {
+      "value": 11,
+      "unit": "count",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1786001-1787000/P1786002-00.pdf#page=3",
+        "title": "ילין לפידות, דוח שנתי של קרן 5137492, 30.9.2026",
+        "publisher": "ילין לפידות",
+        "strength": "institution",
+        "locator": "p.3",
+        "locator_he": "עמוד 3",
+        "page": 3,
+        "quote": "נכון ליום 30.09.2026 נכללות במדד 11 איגרות חוב בלבד"
+      },
+      "checked": "2026-12-03",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "MF-82"
+      ],
+      "state": "sourced"
+    },
+    "top_five": {
+      "value": 84.46,
+      "unit": "pct",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1786001-1787000/P1786002-00.pdf#page=3",
+        "title": "ילין לפידות, דוח שנתי של קרן 5137492, 30.9.2026",
+        "publisher": "ילין לפידות",
+        "strength": "institution",
+        "locator": "p.3",
+        "locator_he": "עמוד 3",
+        "page": 3,
+        "quote": "משקלן של חמש איגרות החוב הגדולות במדד נכון למועד האמור הינו 84.46%"
+      },
+      "checked": "2026-12-03",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "MF-82"
+      ],
+      "state": "sourced"
+    },
+    "makam_share": {
+      "value": 56.5,
+      "unit": "pct",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1786001-1787000/P1786002-00.pdf#page=3",
+        "title": "ילין לפידות, דוח שנתי של קרן 5137492, 30.9.2026",
+        "publisher": "ילין לפידות",
+        "strength": "institution",
+        "locator": "p.3, table",
+        "locator_he": "עמוד 3, טבלה",
+        "page": 3
+      },
+      "checked": "2026-12-03",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "MF-82"
+      ],
+      "state": "sourced"
+    },
+    "index_date": {
+      "value": "2026-09-30",
+      "unit": "text",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1786001-1787000/P1786002-00.pdf#page=3",
+        "title": "ילין לפידות, דוח שנתי של קרן 5137492, 30.9.2026",
+        "publisher": "ילין לפידות",
+        "strength": "institution",
+        "locator": "p.3",
+        "locator_he": "עמוד 3",
+        "page": 3,
+        "quote": "נכון ליום 30.09.2026 נכללות במדד 11 איגרות חוב בלבד"
+      },
+      "checked": "2026-12-03",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "MF-82"
+      ],
+      "state": "sourced"
+    }
+  },
+  "il_finance_file": "mutual-funds-and-money-market-funds.md",
+  "checked": "2026-12-03",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "yalin-funds",
+      "name_he": "ילין לפידות קרנות נאמנות"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1786001-1787000/P1786002-00.pdf#page=3",
+      "title": "Yalin Lapidot, annual report, fund 5137492, 30.9.2026",
+      "title_he": "דוח שנתי ליום 30 בספטמבר 2026, ״ילין לפידות מחקה (00) quabify אג״ח לפדיון 2026 צמוד״ (5137492)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "ילין לפידות",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "quote": "ריכוזיות כאמור מייצרת חשיפה ותלות מהותית בניירות הערך",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1786001-1787000/P1786002-00.pdf#page=2",
+      "title": "Yalin Lapidot, annual report, fund 5137492, 30.9.2026",
+      "title_he": "דוח שנתי ליום 30 בספטמבר 2026, ״ילין לפידות מחקה (00) quabify אג״ח לפדיון 2026 צמוד״ (5137492)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "ילין לפידות",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "checked": "2026-12-03"
+    }
+  ]
+}

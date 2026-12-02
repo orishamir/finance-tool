@@ -2,7 +2,7 @@
   "id": "MF-75",
   "title": "Yalin Lapidot fund 5137492: how it reaches its end in 2026, payment by 15.1.2027, and no promise to reach the fund's aim",
   "title_he": "איך קרן מגיעה לסוף ועד מתי משלמים: קרן 5137492 של ילין לפידות",
-  "text_he": "לפי הדוח השנתי של קרן 5137492 של ילין לפידות, 2026 היא שנת הפדיון שלה: האיגרות במדד נפדות, וכך הקרן מגיעה לפירוק. כל סדרה שיוצאת מהמדד מוחלפת במק״מ, ביום המסחר האחרון גם המק״מ יוצא, ואחרי סוף השנה המנהל מוכר את מה שנשאר ומחזיק מזומן בשקלים. התשלום לבעלי היחידות במועד הפירוק יהיה לא יאוחר מ־{MF-75:last_payment}. באותו מסמך כתוב שאין בכך התחייבות של מנהל הקרן או הבטחה שלו להשיג את מטרת הקרן.",
+  "text_he": "לפי הדוח השנתי של קרן 5137492 של ילין לפידות, 2026 היא שנת הפדיון שלה: האיגרות במדד נפדות, וכך הקרן מגיעה לפירוק, שעליו המנהל ידווח לקראת סוף השנה. כל סדרה שיוצאת מהמדד מוחלפת במק״מ, ביום המסחר האחרון גם המק״מ יוצא, ואחרי סוף השנה המנהל מוכר את מה שנשאר ומחזיק רק מזומן בשקלים. כל עוד המנהל לא יודיע אחרת, התשלום לבעלי היחידות במועד הפירוק יהיה לא יאוחר מ־{MF-75:last_payment}. באותו מסמך כתוב שאין בכך התחייבות של מנהל הקרן או הבטחה שלו להשיג את מטרת הקרן.",
   "figure_names_he": {
     "last_payment": "המועד האחרון לתשלום, קרן 5137492"
   },
@@ -17,12 +17,12 @@
       "value": "2027-01-15",
       "unit": "text",
       "source": {
-        "url": "https://mayafiles.tase.co.il/rpdf/1629001-1630000/P1629790-00.pdf#page=1",
-        "title": "דוח שנתי של קרן 5137492, 30.9.2024",
+        "url": "https://mayafiles.tase.co.il/rpdf/1786001-1787000/P1786002-00.pdf#page=2",
+        "title": "דוח שנתי של קרן 5137492, 30.9.2026",
         "publisher": "ילין לפידות",
         "strength": "institution"
       },
-      "checked": "2026-11-02",
+      "checked": "2026-12-03",
       "effective_from": null,
       "effective_to": null,
       "tax_year": null,
@@ -34,7 +34,7 @@
     }
   },
   "il_finance_file": "mutual-funds-and-money-market-funds.md",
-  "checked": "2026-11-14",
+  "checked": "2026-12-03",
   "scope": "institution",
   "scope_institutions": [
     {
@@ -44,17 +44,45 @@
   ],
   "sources": [
     {
-      "url": "https://mayafiles.tase.co.il/rpdf/1629001-1630000/P1629790-00.pdf#page=1",
-      "title": "Yalin Lapidot, annual report, fund 5137492, 30.9.2024",
-      "title_he": "דוח שנתי ליום 31.12.2025 של ילין לפידות מחקה (4D) S&P 500",
+      "url": "https://mayafiles.tase.co.il/rpdf/1786001-1787000/P1786002-00.pdf#page=1",
+      "title": "Yalin Lapidot, annual report, fund 5137492, 30.9.2026",
+      "title_he": "דוח שנתי ליום 30 בספטמבר 2026, ״ילין לפידות מחקה (00) quabify אג״ח לפדיון 2026 צמוד״ (5137492)",
       "publisher": "Maya (TASE filings)",
       "publisher_he": "ילין לפידות",
       "kind": "institution_doc",
       "strength": "institution",
-      "locator": "pp.1, 2",
-      "locator_he": "עמודים 1, 2",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
       "page": 1,
-      "checked": "2026-11-01"
+      "quote": "אין באמור לעיל כדי להוות התחייבות מנהל הקרן",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1786001-1787000/P1786002-00.pdf#page=2",
+      "title": "Yalin Lapidot, annual report, fund 5137492, 30.9.2026",
+      "title_he": "דוח שנתי ליום 30 בספטמבר 2026, ״ילין לפידות מחקה (00) quabify אג״ח לפדיון 2026 צמוד״ (5137492)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "ילין לפידות",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "quote": "כל עוד לא יודיע מנהל הקרן אחרת",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1786001-1787000/P1786002-00.pdf#page=3",
+      "title": "Yalin Lapidot, annual report, fund 5137492, 30.9.2026",
+      "title_he": "דוח שנתי ליום 30 בספטמבר 2026, ״ילין לפידות מחקה (00) quabify אג״ח לפדיון 2026 צמוד״ (5137492)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "ילין לפידות",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "checked": "2026-12-03"
     }
   ]
 }
