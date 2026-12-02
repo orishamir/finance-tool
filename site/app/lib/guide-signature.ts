@@ -403,7 +403,9 @@ export function makamModel(d: SignatureData, c: { amount: number; month: number 
   const term = b.terms.makam?.termMonths ?? 12;
   // the yield to redemption is an effective annual rate (F-24)
   const y = cashRateOf(b, { kind: "effective" });
-  const prices = Array.from({ length: term + 1 }, (_, m) => makamPrice(y, (365 * (term - m)) / 12));
+  // the price at month m; the purchase price, at month 0, is the line's start and sets the face value the amount buys
+  const priceAt = (m: number) => makamPrice(y, (365 * (term - m)) / 12);
+  const prices = Array.from({ length: term + 1 }, (_, m) => priceAt(m));
   const month = Math.min(Math.max(c.month, 1), term);
   const run = runAtMonths(b, { amount_now: c.amount, monthly_deposit: 0 }, month);
   if (!run) return null;
@@ -416,7 +418,7 @@ export function makamModel(d: SignatureData, c: { amount: number; month: number 
   // the line's base and fees add up to the gain figure as all three are printed, to the agora: the fees take the rounding (under one agora)
   const agorot = (v: number) => Math.round(v * 100);
   const taxedFees = (run.detail.deductedFees ?? 0) > 0 ? (agorot(gain) - agorot(taxedBase)) / 100 : 0;
-  return { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / prices[0]!, value: run.paidIn + gain, gain, tax, taxedBase, taxedFees, fees, custody: run.fees.custody ?? 0, net: run.nominal, atRedemption, rules: run.rules, blocked: run.outcome.code === "listed-not-ranked" ? run.outcome.reason : null };
+  return { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / priceAt(0), value: run.paidIn + gain, gain, tax, taxedBase, taxedFees, fees, custody: run.fees.custody ?? 0, net: run.nominal, atRedemption, rules: run.rules, blocked: run.outcome.code === "listed-not-ranked" ? run.outcome.reason : null };
 }
 
 // ---------------------------------------------------------------- government bond
