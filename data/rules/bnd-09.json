@@ -9,9 +9,50 @@
   ],
   "likely_to_change": "no",
   "il_finance_file": "bond-behaviour.md",
-  "checked": "2026-11-15",
+  "checked": "2026-12-03",
   "scope": "general",
   "sources": [
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w15014/w15014.pdf#page=2",
+      "title": "Campbell, Shiller & Viceira, Understanding Inflation-Indexed Bond Markets, NBER Working Paper 15014, May 2009",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.2",
+      "locator_he": "עמוד הקובץ 2",
+      "page": 2,
+      "quote": "Low inflation-indexed yields and high short-term volatility of inflation-indexed bond returns do not invalidate the basic case for these bonds, that they provide a safe asset for long-term investors.",
+      "checked": "2026-12-03",
+      "qualifier": "(single study of two markets; the authors' working paper, library copy b62c62cd0a9fb1f8)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w15014/w15014.pdf#page=3",
+      "title": "Campbell, Shiller & Viceira, Understanding Inflation-Indexed Bond Markets, NBER Working Paper 15014, May 2009",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.3",
+      "locator_he": "עמוד הקובץ 3",
+      "page": 3,
+      "checked": "2026-12-03",
+      "qualifier": "(single study of two markets; the authors' working paper, library copy b62c62cd0a9fb1f8)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w15014/w15014.pdf#page=1",
+      "title": "Campbell, Shiller & Viceira, Understanding Inflation-Indexed Bond Markets, NBER Working Paper 15014, May 2009",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.1",
+      "locator_he": "עמוד הקובץ 1",
+      "page": 1,
+      "quote": "An earlier version of the paper was presented at the Brookings Panel on Economic Activity",
+      "checked": "2026-12-03",
+      "qualifier": "(single study of two markets; the authors' working paper, library copy b62c62cd0a9fb1f8)"
+    },
     {
       "url": "https://www.new.isa.gov.il/images/Fittings/isa/asset_library_pic/al_lobby/al_lobby-64186b589b352/080217.pdf#page=26",
       "title": "מדריך למשקיע: קרנות נאמנות (רשות ניירות ערך, ינואר 2017)",
@@ -58,6 +99,14 @@
   "derived_from": [
     "GOV-11",
     "GOV-12",
-    "GOV-13"
+    "GOV-13",
+    "MKT-22",
+    "MKT-23"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ62"
+    }
   ]
 }

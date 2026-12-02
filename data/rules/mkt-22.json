@@ -1,0 +1,159 @@
+{
+  "id": "MKT-22",
+  "title": "Ten-year government bonds and short government bills ended below their start after inflation in about a third of runs whether held one year or ten, while the chance for stocks fell with the holding length (research: single study on a long record across 38 developed countries, 1890–2019, a working paper; a past record, never a forecast)",
+  "title_he": "באיגרות חוב ממשלתיות, הסיכוי להפסיד כוח קנייה כמעט לא קטן כשמחזיקים יותר זמן",
+  "text_he": "המחקר מוצא שבמדינות מפותחות, בין 1890 ל־2019, איגרות חוב ממשלתיות ל־10 שנים ואיגרות ממשלתיות קצרות הסתיימו מתחת לסכום שהושקע, אחרי אינפלציה, בערך בשליש מהמקרים, גם אחרי שנה וגם אחרי 10 שנים. במניות הסיכוי הזה קטן ככל שהחזיקו יותר זמן, ולא נעלם. זו הדמיה שבונה מחדש תקופות מחודשים של העבר, לפני דמי ניהול ומס, ולא תחזית. המחקר לא כולל איגרות צמודות, פיקדונות או איגרת שמוחזקת עד הפדיון, וישראל נכללת בו רק מ־2010.",
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-03",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.paris-december.eu/sites/default/files//papers/2023/4393_scederburg_2023_complete.pdf#page=53",
+      "title": "Anarkulova, Cederburg & O'Doherty, Long-Horizon Losses in Stocks, Bonds, and Bills: Evidence from a Broad Sample of Developed Markets, working paper, 11 November 2022",
+      "publisher": "Paris December Finance Meeting (a conference's copy of the authors' paper)",
+      "publisher_he": "כנס Paris December Finance Meeting (עותק של המאמר שהוגש לכנס)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.53, Table III",
+      "page": 53,
+      "checked": "2026-12-03",
+      "qualifier": "(single study on a long record across 38 countries; a working paper; library copy a3c3b70e0ce51895)"
+    },
+    {
+      "url": "https://www.paris-december.eu/sites/default/files//papers/2023/4393_scederburg_2023_complete.pdf#page=2",
+      "title": "Anarkulova, Cederburg & O'Doherty, Long-Horizon Losses in Stocks, Bonds, and Bills: Evidence from a Broad Sample of Developed Markets, working paper, 11 November 2022",
+      "publisher": "Paris December Finance Meeting (a conference's copy of the authors' paper)",
+      "publisher_he": "כנס Paris December Finance Meeting (עותק של המאמר שהוגש לכנס)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.2",
+      "locator_he": "עמוד הקובץ 2",
+      "page": 2,
+      "checked": "2026-12-03",
+      "qualifier": "(single study on a long record across 38 countries; a working paper; library copy a3c3b70e0ce51895)"
+    },
+    {
+      "url": "https://www.paris-december.eu/sites/default/files//papers/2023/4393_scederburg_2023_complete.pdf#page=21",
+      "title": "Anarkulova, Cederburg & O'Doherty, Long-Horizon Losses in Stocks, Bonds, and Bills: Evidence from a Broad Sample of Developed Markets, working paper, 11 November 2022",
+      "publisher": "Paris December Finance Meeting (a conference's copy of the authors' paper)",
+      "publisher_he": "כנס Paris December Finance Meeting (עותק של המאמר שהוגש לכנס)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.21",
+      "locator_he": "עמוד הקובץ 21",
+      "page": 21,
+      "quote": "those for bonds and bills are more stable across horizons",
+      "checked": "2026-12-03",
+      "qualifier": "(single study on a long record across 38 countries; a working paper; library copy a3c3b70e0ce51895)"
+    },
+    {
+      "url": "https://www.paris-december.eu/sites/default/files//papers/2023/4393_scederburg_2023_complete.pdf#page=17",
+      "title": "Anarkulova, Cederburg & O'Doherty, Long-Horizon Losses in Stocks, Bonds, and Bills: Evidence from a Broad Sample of Developed Markets, working paper, 11 November 2022",
+      "publisher": "Paris December Finance Meeting (a conference's copy of the authors' paper)",
+      "publisher_he": "כנס Paris December Finance Meeting (עותק של המאמר שהוגש לכנס)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.17",
+      "locator_he": "עמוד הקובץ 17",
+      "page": 17,
+      "checked": "2026-12-03",
+      "qualifier": "(single study on a long record across 38 countries; a working paper; library copy a3c3b70e0ce51895)"
+    },
+    {
+      "url": "https://www.paris-december.eu/sites/default/files//papers/2023/4393_scederburg_2023_complete.pdf#page=8",
+      "title": "Anarkulova, Cederburg & O'Doherty, Long-Horizon Losses in Stocks, Bonds, and Bills: Evidence from a Broad Sample of Developed Markets, working paper, 11 November 2022",
+      "publisher": "Paris December Finance Meeting (a conference's copy of the authors' paper)",
+      "publisher_he": "כנס Paris December Finance Meeting (עותק של המאמר שהוגש לכנס)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.8",
+      "locator_he": "עמוד הקובץ 8",
+      "page": 8,
+      "quote": "all returns are measured in the local currency and the local country’s inflation rate determines the adjustment from nominal to real returns",
+      "checked": "2026-12-03",
+      "qualifier": "(single study on a long record across 38 countries; a working paper; library copy a3c3b70e0ce51895)"
+    },
+    {
+      "url": "https://www.paris-december.eu/sites/default/files//papers/2023/4393_scederburg_2023_complete.pdf#page=11",
+      "title": "Anarkulova, Cederburg & O'Doherty, Long-Horizon Losses in Stocks, Bonds, and Bills: Evidence from a Broad Sample of Developed Markets, working paper, 11 November 2022",
+      "publisher": "Paris December Finance Meeting (a conference's copy of the authors' paper)",
+      "publisher_he": "כנס Paris December Finance Meeting (עותק של המאמר שהוגש לכנס)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.11",
+      "locator_he": "עמוד הקובץ 11",
+      "page": 11,
+      "quote": "We assume the bond has exactly ten years to maturity, semiannual coupons",
+      "checked": "2026-12-03",
+      "qualifier": "(single study on a long record across 38 countries; a working paper; library copy a3c3b70e0ce51895)"
+    },
+    {
+      "url": "https://www.paris-december.eu/sites/default/files//papers/2023/4393_scederburg_2023_complete.pdf#page=12",
+      "title": "Anarkulova, Cederburg & O'Doherty, Long-Horizon Losses in Stocks, Bonds, and Bills: Evidence from a Broad Sample of Developed Markets, working paper, 11 November 2022",
+      "publisher": "Paris December Finance Meeting (a conference's copy of the authors' paper)",
+      "publisher_he": "כנס Paris December Finance Meeting (עותק של המאמר שהוגש לכנס)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.12",
+      "locator_he": "עמוד הקובץ 12",
+      "page": 12,
+      "checked": "2026-12-03",
+      "qualifier": "(single study on a long record across 38 countries; a working paper; library copy a3c3b70e0ce51895)"
+    },
+    {
+      "url": "https://www.paris-december.eu/sites/default/files//papers/2023/4393_scederburg_2023_complete.pdf#page=3",
+      "title": "Anarkulova, Cederburg & O'Doherty, Long-Horizon Losses in Stocks, Bonds, and Bills: Evidence from a Broad Sample of Developed Markets, working paper, 11 November 2022",
+      "publisher": "Paris December Finance Meeting (a conference's copy of the authors' paper)",
+      "publisher_he": "כנס Paris December Finance Meeting (עותק של המאמר שהוגש לכנס)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.3",
+      "locator_he": "עמוד הקובץ 3",
+      "page": 3,
+      "checked": "2026-12-03",
+      "qualifier": "(single study on a long record across 38 countries; a working paper; library copy a3c3b70e0ce51895)"
+    },
+    {
+      "url": "https://www.paris-december.eu/sites/default/files//papers/2023/4393_scederburg_2023_complete.pdf#page=48",
+      "title": "Anarkulova, Cederburg & O'Doherty, Long-Horizon Losses in Stocks, Bonds, and Bills: Evidence from a Broad Sample of Developed Markets, working paper, 11 November 2022",
+      "publisher": "Paris December Finance Meeting (a conference's copy of the authors' paper)",
+      "publisher_he": "כנס Paris December Finance Meeting (עותק של המאמר שהוגש לכנס)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.48, Table I",
+      "page": 48,
+      "checked": "2026-12-03",
+      "qualifier": "(single study on a long record across 38 countries; a working paper; library copy a3c3b70e0ce51895)"
+    },
+    {
+      "url": "https://www.paris-december.eu/sites/default/files//papers/2023/4393_scederburg_2023_complete.pdf#page=55",
+      "title": "Anarkulova, Cederburg & O'Doherty, Long-Horizon Losses in Stocks, Bonds, and Bills: Evidence from a Broad Sample of Developed Markets, working paper, 11 November 2022",
+      "publisher": "Paris December Finance Meeting (a conference's copy of the authors' paper)",
+      "publisher_he": "כנס Paris December Finance Meeting (עותק של המאמר שהוגש לכנס)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.55, Table V",
+      "page": 55,
+      "checked": "2026-12-03",
+      "qualifier": "(single study on a long record across 38 countries; a working paper; library copy a3c3b70e0ce51895)"
+    }
+  ],
+  "derived_from": [
+    "MKT-03",
+    "MKT-19",
+    "BND-09"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ64"
+    },
+    {
+      "kind": "question",
+      "id": "ETF OQ62"
+    }
+  ]
+}
