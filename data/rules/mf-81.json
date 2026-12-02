@@ -1,0 +1,64 @@
+{
+  "id": "MF-81",
+  "title": "Altshuler Shaham's renewable fund 1223866: orders only on the 16th of each month, and its warning that the amount paid may differ from the estimate",
+  "title_he": "הקרן המתחדשת של אלטשולר שחם: מועד קבוע ב־16 בכל חודש",
+  "text_he": "בקרן ״אלטשולר שחם (00) כספית מתחדשת חודשי״, מספר בורסה 1223866, המועד הקבוע הוא ה־16 בכל חודש, או יום המסחר האחרון לפניו אם ה־16 הוא לא יום מסחר, ורק בו קונים ופודים יחידות. בתשקיף כתוב שלכן ההשקעה לא נזילה ברמה יומית, ושעלול להיות ״שינוי מהותי לרעה״ בין התמורה המוערכת בזמן הוראת הפדיון לבין מה שמשולם בפועל במועד הפדיון. מנהל הקרן כותב שהוא ״אינו מתחייב להשגת אומדן התשואה הצפויה״.",
+  "strength": "institution",
+  "dimensions": [
+    "liquidity-lockup"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-08-31",
+  "il_finance_file": "mutual-funds-and-money-market-funds.md",
+  "checked": "2026-12-02",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "altshuler-shaham",
+      "name_he": "אלטשולר שחם"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1675001-1676000/P1675900-00.pdf#page=1",
+      "title": "אלטשולר שחם (00) כספית מתחדשת חודשי לפדיון 16/07/2025 (1223866), תשקיף קרן חדשה מיום 2.7.2025",
+      "title_he": "אלטשולר שחם (00) כספית מתחדשת חודשי לפדיון 16/07/2025 (1223866), תשקיף קרן חדשה מיום 2.7.2025",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "quote": "מנהל הקרן אינו מתחייב להשגת אומדן התשואה הצפויה",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1675001-1676000/P1675900-00.pdf#page=3",
+      "title": "אלטשולר שחם (00) כספית מתחדשת חודשי לפדיון 16/07/2025 (1223866), תשקיף קרן חדשה מיום 2.7.2025",
+      "title_he": "אלטשולר שחם (00) כספית מתחדשת חודשי לפדיון 16/07/2025 (1223866), תשקיף קרן חדשה מיום 2.7.2025",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "quote": "שינוי מהותי לרעה בין התמורה המוערכת כתמורה שאמורה להתקבל בגין פדיון היחידות",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1760001-1761000/P1760213-00.pdf#page=17",
+      "title": "Altshuler Shaham main prospectus, fund manager, 31.7.2026",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.17, note 2",
+      "locator_he": "עמוד 17, הערה 2",
+      "page": 17,
+      "quote": "המועד הקבוע בקרן ליצירת ו/או פדיונות יחידות הינו היום ה-16 בכל חודש",
+      "checked": "2026-12-02"
+    }
+  ]
+}

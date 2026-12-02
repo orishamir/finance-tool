@@ -1,0 +1,91 @@
+{
+  "id": "MF-79",
+  "title": "Fixed-date money-market fund: bank deposits that end by the next fixed date, up to all of its assets, and none held on the fixed date",
+  "title_he": "קרן במועדים קבועים: פיקדונות בבנק עד המועד הקבוע",
+  "text_he": "קרן כספית במועדים קבועים יכולה להחזיק פיקדון בבנק לתקופה קבועה מראש, שארוכה מיום אחד ולא ארוכה מהימים שנשארו עד המועד הקבוע הבא. לפי דברי ההסבר של הרשות, פיקדונות כאלה יכולים להיות עד 100% מנכסי הקרן, כי המנהל יכול לתאם את היום שבו הפיקדון נגמר ליום פדיון היחידות. במועד הקבוע עצמו הקרן לא מחזיקה פיקדונות לזמן קצוב, תעודות חוב ונכסים לא רשומים למסחר. בקרן כספית יומית הפיקדונות לזמן קצוב מוגבלים לחלק קטן מהנכסים, ובכל קרן כספית יש גם תקרה לבנק אחד.",
+  "strength": "primary",
+  "dimensions": [
+    "protection",
+    "liquidity-lockup"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-10-01",
+  "il_finance_file": "mutual-funds-and-money-market-funds.md",
+  "checked": "2026-12-02",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.new.isa.gov.il/images/Fittings/isa/asset_library_pic/al_lobby/al_lobby-62bd445f910eb/MoneyMarketFundReg24.pdf#page=28",
+      "title": "הוראה למנהלי קרנות ונאמנים בדבר תנאים שיחולו לגבי קרן כספית (2024)",
+      "title_he": "הוראה למנהלי קרנות ונאמנים בדבר תנאים שיחולו לגבי קרן כספית (2024)",
+      "publisher": "Israel Securities Authority",
+      "publisher_he": "רשות ניירות ערך",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "p.28, s.1.1.1(ז)",
+      "locator_he": "עמוד 28, סעיף 1.1.1(ז)",
+      "page": 28,
+      "quote": "פיקדון בתאגיד בנקאי שלפי תנאי הפקדתו נעשה לתקופה קבועה מראש",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://www.new.isa.gov.il/images/Fittings/isa/asset_library_pic/al_lobby/al_lobby-62bd445f910eb/MoneyMarketFundReg24.pdf#page=13",
+      "title": "הוראה למנהלי קרנות ונאמנים בדבר תנאים שיחולו לגבי קרן כספית (2024)",
+      "title_he": "הוראה למנהלי קרנות ונאמנים בדבר תנאים שיחולו לגבי קרן כספית (2024)",
+      "publisher": "Israel Securities Authority",
+      "publisher_he": "רשות ניירות ערך",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "p.13",
+      "locator_he": "עמוד 13",
+      "page": 13,
+      "quote": "צעד זה מתאפשר בשל יכולתו של מנהל הקרן להתאים את מועד פירעון הפיקדון למועד פדיון היחידות",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://www.new.isa.gov.il/images/Fittings/isa/asset_library_pic/al_lobby/al_lobby-62bd445f910eb/MoneyMarketFundReg24.pdf#page=30",
+      "title": "הוראה למנהלי קרנות ונאמנים בדבר תנאים שיחולו לגבי קרן כספית (2024)",
+      "title_he": "הוראה למנהלי קרנות ונאמנים בדבר תנאים שיחולו לגבי קרן כספית (2024)",
+      "publisher": "Israel Securities Authority",
+      "publisher_he": "רשות ניירות ערך",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "p.30, s.1.3.2(ד)",
+      "locator_he": "עמוד 30, סעיף 1.3.2(ד)",
+      "page": 30,
+      "quote": "במועד הקבוע לפדיון לא יוחזקו בקרן כספית מועדים קבועים הנכסים המנויים בסעיף קטן (א)",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://www.new.isa.gov.il/images/Fittings/isa/asset_library_pic/al_lobby/al_lobby-62bd445f910eb/MoneyMarketFundReg24.pdf#page=30",
+      "title": "הוראה למנהלי קרנות ונאמנים בדבר תנאים שיחולו לגבי קרן כספית (2024)",
+      "title_he": "הוראה למנהלי קרנות ונאמנים בדבר תנאים שיחולו לגבי קרן כספית (2024)",
+      "publisher": "Israel Securities Authority",
+      "publisher_he": "רשות ניירות ערך",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "p.30, s.1.3.3.1",
+      "locator_he": "עמוד 30, סעיף 1.3.3.1",
+      "page": 30,
+      "quote": "לתקנות הנכסים לא תחול על קרן כספית מועדים קבועים",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://www.new.isa.gov.il/images/Fittings/isa/asset_library_pic/al_lobby/al_lobby-62bd445f910eb/MoneyMarketFundReg24.pdf#page=29",
+      "title": "הוראה למנהלי קרנות ונאמנים בדבר תנאים שיחולו לגבי קרן כספית (2024)",
+      "title_he": "הוראה למנהלי קרנות ונאמנים בדבר תנאים שיחולו לגבי קרן כספית (2024)",
+      "publisher": "Israel Securities Authority",
+      "publisher_he": "רשות ניירות ערך",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "p.29, s.1.3.1(ה)",
+      "locator_he": "עמוד 29, סעיף 1.3.1(ה)",
+      "page": 29,
+      "quote": "שיעור פיקדונות לזמן קצוב יחד עם",
+      "checked": "2026-12-02"
+    }
+  ],
+  "derived_from": [
+    "MF-31"
+  ]
+}
