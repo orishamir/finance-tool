@@ -431,7 +431,7 @@
    "site/app/components/guide-signature/index.tsx": 2,
    "site/app/components/guide-signature/keren-hishtalmut.tsx": 3,
    "site/app/components/guide-signature/kit.tsx": 2,
-   "site/app/components/guide-signature/makam.tsx": 9,
+   "site/app/components/guide-signature/makam.tsx": 8,
    "site/app/components/guide-signature/named-bank.test.ts": 9,
    "site/app/components/guide-signature/render.test.ts": 20,
    "site/app/components/guide-signature/savings-plan.tsx": 3,
