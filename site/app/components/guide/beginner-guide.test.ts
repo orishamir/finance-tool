@@ -259,7 +259,7 @@ describe("the makam's beginner guide", async () => {
 
   it("states two facts: the tax, at TXI-11's rate from its record, and the banks' ban on custody", () => {
     // TXI-11 in the rule base: the discount is taxed at 15%
-    expect(text).toContain("המס הוא 15% מהרווח, ומנוכה מראש");
+    expect(text).toContain("מנכים מראש 15% מהרווח");
     expect(text).toContain("בבנק אין דמי ניהול פיקדון על מק״מ");
     expect(text).not.toContain("לא נועל ריבית");
     expect(html.match(/<li[^>]*border-t/g)?.length).toBe(2);

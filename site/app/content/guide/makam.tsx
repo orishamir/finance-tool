@@ -73,16 +73,18 @@ export const content: BeginnerGuideContent = {
         id: "tax",
         lead: (
           <>
-            המס הוא <Num value={rate} /> מהרווח, ומנוכה מראש
+            מנכים מראש <Num value={rate} /> מהרווח
           </>
         ),
         body: (
           <>
-            בין אם מחזיקים עד הפדיון ובין אם מוכרים קודם, משלמים{" "}
-            <Ruled id={["TXI-11", "TXI-12"]}>
-              <Num value={rate} />
+            {/* what is certain in both cases is the withholding: a fixed 15% on the discount at redemption (TXI-11), and 15% withheld from a
+                sale's gain (TXS-05), whose tax is a ceiling (TXI-12), not said here (the founder, 2026-12-02) */}
+            בין אם מחזיקים עד הפדיון ובין אם מוכרים קודם,{" "}
+            <Ruled id={["TXI-11", "TXS-05"]}>
+              מנכים <Num value={rate} />
             </Ruled>{" "}
-            מהרווח, והמס <Ruled id="TXS-05">מנוכה</Ruled> לפני שהכסף מגיע אליכם.
+            מהרווח לפני שהכסף מגיע אליכם.
           </>
         ),
       },
