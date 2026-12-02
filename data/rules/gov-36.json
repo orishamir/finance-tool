@@ -1,0 +1,94 @@
+{
+  "id": "GOV-36",
+  "title": "What becomes of the money paid for makam: the government may use it only to repay the makam, and the Bank of Israel holds it",
+  "title_he": "מה קורה לכסף ששולם על מק״מ",
+  "text_he": "את המק״מ קונים מבנק ישראל, והוא קונה אותו מהממשלה בלבד. לפי החוק, הממשלה לא רשאית להשתמש בכסף שקיבלה על המק״מ אלא כדי לפרוע אותו ולשלם את הריבית עליו. לפי הדוחות הכספיים של בנק ישראל לשנת 2020, הממשלה חייבת להפקיד אצלו את כל התמורה. המק״מ שבידי הציבור רשום כהתחייבות של בנק ישראל, וההפרש בין מחיר המכירה לערך הנקוב נרשם אצלו כהוצאת ריבית.",
+  "strength": "primary",
+  "dimensions": [
+    "protection"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "government-bonds-and-makam.md",
+  "checked": "2026-12-02",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.boi.org.il/media/dtzj34uz/%D7%91%D7%99%D7%90%D7%95%D7%A8%D7%99%D7%9D-%D7%9C%D7%93%D7%95%D7%97%D7%95%D7%AA-%D7%94%D7%9B%D7%A1%D7%A4%D7%99%D7%99%D7%9D.pdf#page=6",
+      "title": "בנק ישראל: ביאורים לדוחות הכספיים, דוחות כספיים לשנת 2020",
+      "title_he": "בנק ישראל: ביאורים לדוחות הכספיים, דוחות כספיים לשנת 2020",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "file p.6, note ט",
+      "page": 6,
+      "quote": "חייבת להפקיד בבנק ישראל את מלוא התמורה מאיגרות החוב",
+      "checked": "2026-12-02",
+      "qualifier": "(dated 2021, for the year 2020)"
+    },
+    {
+      "url": "https://www.boi.org.il/media/dtzj34uz/%D7%91%D7%99%D7%90%D7%95%D7%A8%D7%99%D7%9D-%D7%9C%D7%93%D7%95%D7%97%D7%95%D7%AA-%D7%94%D7%9B%D7%A1%D7%A4%D7%99%D7%99%D7%9D.pdf#page=17",
+      "title": "בנק ישראל: ביאורים לדוחות הכספיים, דוחות כספיים לשנת 2020",
+      "title_he": "בנק ישראל: ביאורים לדוחות הכספיים, דוחות כספיים לשנת 2020",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "file p.17, note 15",
+      "locator_he": "עמוד הקובץ 17, הערה 15",
+      "page": 17,
+      "checked": "2026-12-02",
+      "qualifier": "(dated 2021, for the year 2020)"
+    },
+    {
+      "url": "https://www.boi.org.il/media/3uwnlxd1/%D7%93%D7%95%D7%97%D7%95%D7%AA-%D7%9B%D7%A1%D7%A4%D7%99%D7%99%D7%9D-2025.pdf#page=22",
+      "title": "בנק ישראל: דוחות כספיים לשנת 2025",
+      "title_he": "בנק ישראל: דוחות כספיים לשנת 2025",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.22; p.44, note 5(ה); p.72, note 17",
+      "locator_he": "עמוד 22; עמוד 44, הערה 5(ה); עמוד 72, הערה 17",
+      "page": 22,
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/14/law/14_lsr_211355.PDF",
+      "title": "חוק מילווה קצר מועד (תיקון מס' 7 והוראת שעה), התשנ\"ו-1996 (ספר החוקים 1598)",
+      "title_he": "חוק מילווה קצר מועד (תיקון מס' 7 והוראת שעה), התשנ\"ו-1996 (ספר החוקים 1598)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.1, s.2",
+      "locator_he": "עמוד 1, סעיף 2",
+      "page": 1,
+      "quote": "אלא לשם פרעון המילווה לפי חוק זה או לתשלום הריבית עליו",
+      "checked": "2026-10-31"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/10/law/10_lsr_210160.PDF",
+      "title": "חוק מילווה קצר מועד, התשמ\"ד-1984 (ספר החוקים 1107)",
+      "title_he": "חוק מילווה קצר מועד, התשמ\"ד-1984 (ספר החוקים 1107)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.1, ss.4, 6",
+      "locator_he": "עמוד 1, סעיפים 4, 6",
+      "page": 1,
+      "checked": "2026-10-31"
+    }
+  ],
+  "derived_from": [
+    "GOV-01",
+    "GOV-02"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "GOV OQ15"
+    }
+  ]
+}

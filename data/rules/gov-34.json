@@ -1,0 +1,110 @@
+{
+  "id": "GOV-34",
+  "title": "Bank of Israel: makam is one of its monetary tools, through which it injects or absorbs liquidity",
+  "title_he": "בנק ישראל: המק״מ הוא כלי של המדיניות המוניטרית",
+  "text_he": "בנק ישראל מתאר את המק״מ ככלי של המדיניות המוניטרית: באמצעותו הוא יכול להזרים נזילות למשק או לספוג ממנו נזילות. בדוחות הכספיים שלו המק״מ, יחד עם הפיקדונות של הבנקים אצלו, נקרא ״כלי ספיגה מוניטריים״. לפי החוק, בנק ישראל מוכר וקונה מק״מ כשהנגיד סבור שזה נחוץ למטרות הבנק ולתפקידיו.",
+  "strength": "primary",
+  "dimensions": [
+    "regulator"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-04-30",
+  "il_finance_file": "government-bonds-and-makam.md",
+  "checked": "2026-12-02",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.boi.org.il/media/3uwnlxd1/%D7%93%D7%95%D7%97%D7%95%D7%AA-%D7%9B%D7%A1%D7%A4%D7%99%D7%99%D7%9D-2025.pdf#page=44",
+      "title": "בנק ישראל: דוחות כספיים לשנת 2025",
+      "title_he": "בנק ישראל: דוחות כספיים לשנת 2025",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.44, note 5(ה)",
+      "locator_he": "עמוד 44, הערה 5(ה)",
+      "page": 44,
+      "quote": "ומשמש כאחד הכלים המוניטריים שמפעיל בנק ישראל",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://www.boi.org.il/media/3uwnlxd1/%D7%93%D7%95%D7%97%D7%95%D7%AA-%D7%9B%D7%A1%D7%A4%D7%99%D7%99%D7%9D-2025.pdf#page=18",
+      "title": "בנק ישראל: דוחות כספיים לשנת 2025",
+      "title_he": "בנק ישראל: דוחות כספיים לשנת 2025",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.18",
+      "locator_he": "עמוד 18",
+      "page": 18,
+      "quote": "המשמשים כלי ספיגה מוניטריים לספיגת עודפי נזילות בשוק",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://www.boi.org.il/media/3uwnlxd1/%D7%93%D7%95%D7%97%D7%95%D7%AA-%D7%9B%D7%A1%D7%A4%D7%99%D7%99%D7%9D-2025.pdf#page=56",
+      "title": "בנק ישראל: דוחות כספיים לשנת 2025",
+      "title_he": "בנק ישראל: דוחות כספיים לשנת 2025",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.56",
+      "locator_he": "עמוד 56",
+      "page": 56,
+      "quote": "פעולות של מדיניות מוניטרית מבוצעות בשוק המקומי בעיקר באמצעות פיקדונות והלוואות",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://www.boi.org.il/roles/markets/monetarytools/makam/",
+      "title": "בנק ישראל: מכרזי מק\"ם",
+      "title_he": "בנק ישראל: מכרזי מק\"ם",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "quote": "באמצעותו הוא יכול בנק ישראל להזרים או לספוג נזילות",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://www.boi.org.il/roles/markets/monetarytools/",
+      "title": "בנק ישראל: הכלים ליישום המדיניות המוניטרית",
+      "title_he": "בנק ישראל: הכלים ליישום המדיניות המוניטרית",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "quote": "לשם כך הבנק מפעיל כלים מוניטריים שונים",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://www.boi.org.il/information/bank-paymnts/savingsandinvestmentproducts/makam/",
+      "title": "בנק ישראל: מק\"ם",
+      "title_he": "בנק ישראל: מק\"ם",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "quote": "ככלי לניהול המדיניות המוניטרית",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://boi.org.il/publications/pressreleases/%D7%91%D7%A0%D7%A7-%D7%99%D7%A9%D7%A8%D7%90%D7%9C-%D7%99%D7%A9%D7%AA%D7%9E%D7%A9-%D7%91%D7%9E%D7%A7%D7%9E-%D7%9B%D7%9B%D7%9C%D7%99-%D7%9E%D7%95%D7%A0%D7%99%D7%98%D7%A8%D7%99-%D7%A4%D7%A2%D7%99%D7%9C/",
+      "title": "בנק ישראל: בנק ישראל ישתמש במק\"מ ככלי מוניטרי פעיל (הודעה לעיתונות, 28.2.2007)",
+      "title_he": "בנק ישראל: בנק ישראל ישתמש במק\"מ ככלי מוניטרי פעיל (הודעה לעיתונות, 28.2.2007)",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "quote": "כדי להזרים או לספוג נזילות בהתאם לנסיבות",
+      "checked": "2026-12-02",
+      "qualifier": "(dated 28.2.2007)"
+    }
+  ],
+  "derived_from": [
+    "GOV-01",
+    "GOV-33",
+    "GOV-37",
+    "BND-16"
+  ]
+}

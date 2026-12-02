@@ -1,0 +1,100 @@
+{
+  "id": "GOV-33",
+  "title": "Bank of Israel Law: \"to act as the government's banker\" is one of the Bank's functions (s.4(4)), and s.48 says what it means",
+  "title_he": "חוק בנק ישראל: הבנק משמש בנקאי של הממשלה",
+  "text_he": "לפי חוק בנק ישראל, אחד מתפקידי הבנק הוא ״לשמש בנקאי של הממשלה״, לצד ניהול המדיניות המוניטרית. לפי החוק, בנק ישראל הוא הבנקאי היחיד של הממשלה במטבע ישראלי, והריבית על פיקדונות הממשלה אצלו נקבעת בהסכמה ביניהם. הבנק לא מלווה לממשלה למימון הוצאותיה, גם לא בקניית איגרות חוב שלה בהנפקה, למעט מקדמה זמנית. לפי חוק מילווה קצר מועד, בנק ישראל מוכר מק״מ לציבור וקונה אותו בחזרה כשהנגיד סבור שזה נחוץ למטרות הבנק ולתפקידיו.",
+  "strength": "primary",
+  "dimensions": [
+    "regulator"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "government-bonds-and-makam.md",
+  "checked": "2026-12-02",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://fs.knesset.gov.il/18/law/18_lsr_301176.pdf#page=3",
+      "title": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "title_he": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.3 (gazette p.454), s.4(4)",
+      "locator_he": "עמוד הקובץ 3 (עמוד ספר החוקים 454), סעיף 4(4)",
+      "page": 3,
+      "quote": "לשמש בנקאי של הממשלה",
+      "checked": "2026-12-01",
+      "qualifier": "(fetched again at its address 2026-12-01, byte-identical to library copy 006654269d3085a9)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/18/law/18_lsr_301176.pdf#page=15",
+      "title": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "title_he": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.15 (gazette p.466), s.48(א)",
+      "locator_he": "עמוד הקובץ 15 (עמוד ספר החוקים 466), סעיף 48(א)",
+      "page": 15,
+      "quote": "הבנק יהיה הבנקאי היחיד של הממשלה לעניין פעילותה הבנקאית במטבע ישראלי",
+      "checked": "2026-12-01",
+      "qualifier": "(fetched again at its address 2026-12-01, byte-identical to library copy 006654269d3085a9)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/18/law/18_lsr_301176.pdf#page=15",
+      "title": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "title_he": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.15 (gazette p.466), s.48(ג)",
+      "locator_he": "עמוד הקובץ 15 (עמוד ספר החוקים 466), סעיף 48(ג)",
+      "page": 15,
+      "quote": "שיעור הריבית שישלם הבנק לממשלה על פיקדונותיה בבנק",
+      "checked": "2026-12-01",
+      "qualifier": "(fetched again at its address 2026-12-01, byte-identical to library copy 006654269d3085a9)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/18/law/18_lsr_301176.pdf#page=15",
+      "title": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "title_he": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.15 (gazette p.466), s.49(א)",
+      "locator_he": "עמוד הקובץ 15 (עמוד ספר החוקים 466), סעיף 49(א)",
+      "page": 15,
+      "quote": "הבנק לא ייתן לממשלה הלוואה למימון הוצאותיה",
+      "checked": "2026-12-01",
+      "qualifier": "(fetched again at its address 2026-12-01, byte-identical to library copy 006654269d3085a9)"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/18/law/18_lsr_301176.pdf#page=23",
+      "title": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "title_he": "חוק בנק ישראל, התש\"ע-2010 (ספר החוקים 2237)",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.23 (gazette p.474), s.92",
+      "locator_he": "עמוד הקובץ 23 (עמוד ספר החוקים 474), סעיף 92",
+      "page": 23,
+      "quote": "כדי להשיג את מטרות בנק ישראל ולמלא את תפקידיו",
+      "checked": "2026-12-01",
+      "qualifier": "(fetched again at its address 2026-12-01, byte-identical to library copy 006654269d3085a9)"
+    }
+  ],
+  "derived_from": [
+    "GOV-01"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "GOV OQ16"
+    }
+  ]
+}
