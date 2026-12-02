@@ -28,6 +28,14 @@ professional. Not a bank, not a blog, not a TV financial adviser.
 - **A guide is for reading.** Its prose explains in full, but every
   section has one point, says it first, and leaves out what doesn't serve
   it.
+- **A guide gives an overview, not detail.** It says how the thing works
+  and what follows for the reader. What only a specialist needs (a
+  trustee, how a rating agency is registered, a formula) goes to a deeper
+  page or is left out.
+- **No worked number examples in a guide's prose.** "קניתם ב־10,000 ₪,
+  והמדד עלה ב־3%…" makes the reader keep track of figures instead of the
+  idea. Say the idea in words; the chart is the example, with the
+  reader's own numbers.
 - **"מה זה" opens simply, and the detail comes under it.** Its first
   sentence says what the thing is, in everyday words, even though the line
   under the page title says it in short. The next sentence or two give its
@@ -36,9 +44,12 @@ professional. Not a bank, not a blog, not a TV financial adviser.
   one point each; what only a specialist needs goes behind a "more" line.
   A long section elsewhere on a guide is split the same way.
 
-1. **Conclusion first, then the reason.** "שווה להתמקח: הורדת העמלה לממוצע
+1. **A verdict first, then the reason.** "שווה להתמקח: הורדת העמלה לממוצע
    שווה כ־1,200 ₪ ב־10 שנים." Not the reason first and the verdict at the
-   end.
+   end. An explanation of how something works goes the other way: the
+   cause first, then what follows from it. "כשהריבית עולה, מי שקונה את
+   האיגרת שלכם יכול לקבל ריבית גבוהה יותר במקום אחר, ולכן המחיר שלה
+   יורד."
 2. **One idea per sentence.** If a sentence has "ו" three times, split it.
 3. **Talk about the reader's money**, with their amounts: "נשארים לכם
    4,875 ₪ יותר", not "הקרן משתלמת יותר".
@@ -78,7 +89,13 @@ professional. Not a bank, not a blog, not a TV financial adviser.
 
 - **One term for one idea, across the whole site.** Use the term in the word
   table (copy.md 10.3) and the glossary. The first time a financial term
-  appears on a page, it opens its explanation.
+  appears on a page, it opens its explanation; later on the page it is
+  plain. A page never opens its own subject's card: the page is its
+  explanation.
+- **The technical term, explained, not replaced.** Use the word the reader
+  will meet at the bank or the exchange (קופון, שווי נקוב, מח״מ), and say
+  what it means in everyday words beside it. Don't swap it for a
+  paraphrase.
 - **Full words.** No abbreviations a reader must decode, no process words
   ("Claude", test names). A code the reader needs, such as a fund's number,
   comes with words that say what it is.
