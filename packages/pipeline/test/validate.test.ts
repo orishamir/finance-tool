@@ -597,7 +597,9 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // income is withheld when paid to an exempt mutual fund (TXS OQ28, TXS-46); SHR OQ11 itself answered and deleted (TXS-46)
     // 2026-12-02 two more from the research on investing a sum at once or over months: the older studies and whether a review exists
     // (ETF OQ57; MKT-14, MKT-15) and the studies of regret and investors' preferences (ETF OQ58; MKT-17)
-    expect(items.length).toBe(481);
+    // 2026-12-02 two more from the research for the makam guide: how the government and the Bank of Israel settle makam between them
+    // (GOV OQ15; GOV-36) and the Bank of Israel Law's amendments after 1.1.2025 (GOV OQ16; GOV-33)
+    expect(items.length).toBe(483);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);
