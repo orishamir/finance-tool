@@ -2,14 +2,14 @@
   "id": "MF-15",
   "title": "Minimum investment: generally none",
   "title_he": "סכום מינימלי להשקעה: בדרך כלל אין",
-  "text_he": "לפי מדריך רשות ניירות ערך, ברוב קרנות הנאמנות אין סכום מינימלי להשקעה. עמלת המינימום של המפיץ עצמו יכולה לייקר הוראות קטנות מאוד.",
+  "text_he": "לפי מדריך רשות ניירות ערך, ברוב קרנות הנאמנות אין סכום מינימלי להשקעה. קרן יכולה לקבוע מספר מזערי של יחידות להזמנה, ומסלקת הבורסה רושמת אותו לכל קרן, ״ככל שנקבעו״. עמלת המינימום של המפיץ עצמו יכולה לייקר הוראות קטנות מאוד.",
   "strength": "primary",
   "dimensions": [
     "minimum"
   ],
   "likely_to_change": "no",
   "il_finance_file": "mutual-funds-and-money-market-funds.md",
-  "checked": "2026-10-25",
+  "checked": "2026-12-02",
   "scope": "general",
   "sources": [
     {
@@ -25,6 +25,47 @@
       "page": 21,
       "checked": "2026-10-25",
       "qualifier": "(dated; still linked by the ISA as its full guide)"
+    },
+    {
+      "url": "https://content.tase.co.il/media/t3coscsb/274627.pdf#page=88",
+      "title": "חוקי העזר של מסלקת הבורסה, חלק ב'",
+      "title_he": "חוקי העזר של מסלקת הבורסה לניירות ערך בתל-אביב בע\"מ, חלק ב'",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "p.88, chapter י\"ב s.2ד(2)(ח)",
+      "locator_he": "עמוד 88, פרק י\"ב סעיף 2ד(2)(ח)",
+      "page": 88,
+      "quote": "המספר המזערי והמספר המירבי של יחידות",
+      "checked": "2026-12-02",
+      "qualifier": "(clearing-house rules, update 115 of 11.11.2025)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1753001-1754000/P1753287-00.pdf#page=7",
+      "title": "Meitav main prospectus, fund manager, 7.7.2026",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.7",
+      "locator_he": "עמוד 7",
+      "page": 7,
+      "quote": "מספר יחידות מזערי לרכישה 25,000",
+      "checked": "2026-12-02"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1737001-1738000/P1737042-00.pdf#page=20",
+      "title": "Harel main prospectus, fund manager, 2.5.2026",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.20",
+      "locator_he": "עמוד 20",
+      "page": 20,
+      "quote": "מספר יחידות מזערי להזמנה 25,000",
+      "checked": "2026-12-02"
     }
   ]
 }
