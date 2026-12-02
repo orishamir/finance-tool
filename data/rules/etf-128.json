@@ -1,0 +1,92 @@
+{
+  "id": "ETF-128",
+  "title": "iShares: its own record of its US iBonds ETFs that have ended, the return since launch against the yield at launch",
+  "title_he": "קרנות iBonds אמריקאיות שהגיעו לסוף: התשואה בפועל מול התשואה לפדיון בהקמה, לפי iShares",
+  "text_he": "לפי מסמך שיווקי של iShares, עד דצמבר 2025 הגיעו לסוף 44 קרנות iBonds אמריקאיות שלה. בטבלאות של 33 מהן, התשואה השנתית מההקמה ועד הסוף הייתה בין 0.39 נקודות אחוז פחות ל־0.44 נקודות אחוז יותר מהתשואה לפדיון בהקמה אחרי הוצאות הקרן, חוץ מחמש קרנות של איגרות חוב בתשואה גבוהה, שהשיגו 0.99 עד 3.18 נקודות אחוז פחות וסיימו בשווי יחידה נמוך משווי ההתחלה. iShares כותבת שהנתונים להמחשה בלבד ושאין ערובה שקרנות אחרות ישיגו תוצאות דומות. הנתונים נמדדו מיום ההקמה של כל קרן, לא מיום קנייה מאוחר יותר.",
+  "strength": "institution",
+  "dimensions": [
+    "liquidity-lockup"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-02-28",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-03",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "ishares",
+      "name_he": "iShares"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.ishares.com/us/literature/presentation/ibonds-series-case-study-en-us.pdf#page=1",
+      "title": "iBonds ETF Maturity Case Study and FAQs, December 2025 update",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "quote": "All forty-four iBonds ETFs provided a total return experience that closely approximated holding a portfolio of individual bonds.",
+      "checked": "2026-12-03",
+      "qualifier": "(BlackRock's own marketing material)"
+    },
+    {
+      "url": "https://www.ishares.com/us/literature/presentation/ibonds-series-case-study-en-us.pdf#page=2",
+      "title": "iBonds ETF Maturity Case Study and FAQs, December 2025 update",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "quote": "This culminated in a final distribution of $25.13 to shareholders on December 15th, in line with the closing price on the final day of trading.",
+      "checked": "2026-12-03",
+      "qualifier": "(BlackRock's own marketing material)"
+    },
+    {
+      "url": "https://www.ishares.com/us/literature/presentation/ibonds-series-case-study-en-us.pdf#page=3",
+      "title": "iBonds ETF Maturity Case Study and FAQs, December 2025 update",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "quote": "Investors should receive their proceeds approximately two days after the fund ceases trading",
+      "checked": "2026-12-03",
+      "qualifier": "(BlackRock's own marketing material)"
+    },
+    {
+      "url": "https://www.ishares.com/us/literature/presentation/ibonds-series-case-study-en-us.pdf#page=6",
+      "title": "iBonds ETF Maturity Case Study and FAQs, December 2025 update",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "pp.6 to 8",
+      "locator_he": "עמודים 6 עד 8",
+      "page": 6,
+      "checked": "2026-12-03",
+      "qualifier": "(BlackRock's own marketing material)"
+    },
+    {
+      "url": "https://www.ishares.com/us/literature/presentation/ibonds-series-case-study-en-us.pdf#page=9",
+      "title": "iBonds ETF Maturity Case Study and FAQs, December 2025 update",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.9",
+      "locator_he": "עמוד 9",
+      "page": 9,
+      "quote": "This information should not be relied upon as research",
+      "checked": "2026-12-03",
+      "qualifier": "(BlackRock's own marketing material)"
+    }
+  ]
+}

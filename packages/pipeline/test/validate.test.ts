@@ -599,7 +599,9 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // (ETF OQ57; MKT-14, MKT-15) and the studies of regret and investors' preferences (ETF OQ58; MKT-17)
     // 2026-12-02 two more from the research for the makam guide: how the government and the Bank of Israel settle makam between them
     // (GOV OQ15; GOV-36) and the Bank of Israel Law's amendments after 1.1.2025 (GOV OQ16; GOV-33)
-    expect(items.length).toBe(483);
+    // 2026-12-03 one more from the target-maturity fund records: whether a fund house's own limit on selling a foreign fund in Israel
+    // stops a retail buyer at a foreign broker (ETF OQ59; ETF-81, BRK-70)
+    expect(items.length).toBe(484);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);

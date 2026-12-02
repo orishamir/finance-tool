@@ -2,7 +2,7 @@
   "id": "ETF-80",
   "title": "iShares iBonds UCITS: defined-term funds, redeemed without further notice",
   "title_he": "iShares iBonds: קרנות לתקופה מוגדרת שנפדות בלי הודעה נוספת",
-  "text_he": "בתשקיף iShares V נכתב שהיחידות של המחזיקים במועד הפירעון ייפדו בלי הודעה נוספת ובלי אישור. לפי התשקיף, הקרנות לא מכוונות להחזיר סכום קבוע מראש, והן לא חלופה לפיקדון.",
+  "text_he": "בתשקיף iShares V נכתב שהיחידות של המחזיקים במועד הפירעון ייפדו בלי הודעה נוספת ובלי אישור. לפי התשקיף, הקרנות לא מכוונות להחזיר סכום קבוע מראש, והן לא חלופה לפיקדון. בתשקיפים של iShares V ו־iShares II יש קרנות כאלה על איגרות חוב של חברות, של ממשלת ארצות הברית ושל ממשלת איטליה, ועל איגרות חוב בתשואה גבוהה, עם שנות סיום מ־2025 עד 2037.",
   "strength": "institution",
   "dimensions": [
     "fee-management-balance",
@@ -11,7 +11,7 @@
   ],
   "likely_to_change": "yes",
   "il_finance_file": "etfs-and-index-funds.md",
-  "checked": "2026-11-01",
+  "checked": "2026-12-03",
   "recheck_date": "2027-07-01",
   "scope": "institution",
   "scope_institutions": [
@@ -21,6 +21,43 @@
     }
   ],
   "sources": [
+    {
+      "url": "https://www.ishares.com/gls-download/literature/prospectus/ishares-ii-plc-prospectus-en.pdf#page=10",
+      "title": "iShares II plc prospectus, 21 September 2026",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.10; p.122",
+      "locator_he": "עמוד 10; עמוד 122",
+      "page": 10,
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://www.ishares.com/gls-download/literature/prospectus/ishares-ii-plc-prospectus-en.pdf#page=123",
+      "title": "iShares II plc prospectus, 21 September 2026",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.123",
+      "locator_he": "עמוד 123",
+      "page": 123,
+      "quote": "will have their Shares redeemed without further notice or Shareholder approval",
+      "checked": "2026-11-18"
+    },
+    {
+      "url": "https://www.ishares.com/gls-download/literature/prospectus/ishares-ii-plc-prospectus-en.pdf#page=158",
+      "title": "iShares II plc prospectus, 21 September 2026",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.158",
+      "locator_he": "עמוד 158",
+      "page": 158,
+      "checked": "2026-11-18"
+    },
     {
       "url": "https://mayafiles.tase.co.il/rpdf/1775001-1776000/P1775855-00.pdf#page=10",
       "title": "iShares V plc prospectus, 3.9.2026",
@@ -32,6 +69,43 @@
       "locator_he": "עמודים 10, 19, 154, 155, 188, 189",
       "page": 10,
       "checked": "2026-11-01"
+    },
+    {
+      "url": "https://www.ishares.com/gls-download/literature/fact-sheet/it27-ishares-ibonds-dec-2027-term-treasury-ucits-etf-fund-fact-sheet-en-gb.pdf",
+      "title": "iShares iBonds Dec 2027 Term $ Treasury UCITS ETF, USD (Acc), fact sheet, October 2026",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.ishares.com/gls-download/literature/fact-sheet/26ta-ishares-ibonds-dec-2026-term-italy-govt-bond-ucits-etf-fund-fact-sheet-en-gb.pdf",
+      "title": "iShares iBonds Dec 2026 Term € Italy Govt Bond UCITS ETF, EUR (Acc), fact sheet, October 2026",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.ishares.com/gls-download/literature/fact-sheet/ix28-ishares-ibonds-dec-2028-term-corp-crossover-ucits-etf-fund-fact-sheet-en-gb.pdf",
+      "title": "iShares iBonds Dec 2028 Term € Corp Crossover UCITS ETF, EUR (Acc), fact sheet, October 2026",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.ishares.com/gls-download/literature/fact-sheet/iu28-ishares-ibonds-dec-2028-term-high-yield-corp-ucits-etf-fund-fact-sheet-en-gb.pdf",
+      "title": "iShares iBonds Dec 2028 Term $ High Yield Corp UCITS ETF, USD (Acc), fact sheet, October 2026",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "checked": "2026-12-03",
+      "qualifier": "(BlackRock's own marketing material)"
     },
     {
       "url": "https://www.ishares.com/gls-download/literature/fact-sheet/d28a-ishares-ibonds-dec-2028-term-corp-ucits-etf-fund-fact-sheet-en-de.pdf",
