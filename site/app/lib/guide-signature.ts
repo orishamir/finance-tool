@@ -416,7 +416,7 @@ export function makamModel(d: SignatureData, c: { amount: number; month: number 
   // the line's base and fees add up to the gain figure as all three are printed, to the agora: the fees take the rounding (under one agora)
   const agorot = (v: number) => Math.round(v * 100);
   const taxedFees = (run.detail.deductedFees ?? 0) > 0 ? (agorot(gain) - agorot(taxedBase)) / 100 : 0;
-  return { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / makamPrice(y, (365 * term) / 12), value: run.paidIn + gain, gain, tax, taxedBase, taxedFees, fees, custody: run.fees.custody ?? 0, net: run.nominal, atRedemption, rules: run.rules, blocked: run.outcome.code === "listed-not-ranked" ? run.outcome.reason : null };
+  return { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / prices[0]!, value: run.paidIn + gain, gain, tax, taxedBase, taxedFees, fees, custody: run.fees.custody ?? 0, net: run.nominal, atRedemption, rules: run.rules, blocked: run.outcome.code === "listed-not-ranked" ? run.outcome.reason : null };
 }
 
 // ---------------------------------------------------------------- government bond
