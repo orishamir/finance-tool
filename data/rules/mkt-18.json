@@ -1,0 +1,79 @@
+{
+  "id": "MKT-18",
+  "title": "Whether stocks get less risky with a longer holding depends on what is measured: for an investor who must estimate the expected return, one study finds the yearly variance of US stock returns higher over long horizons than over one year (research: single study, US 1802–2007; a model of past data, never a forecast)",
+  "title_he": "האם מניות פחות מסוכנות בהחזקה ארוכה תלוי במה מודדים",
+  "text_he": "מחקר של Pástor ו־Stambaugh על מניות בארצות הברית מוצא שלמשקיע שלא יודע מהי התשואה הצפויה, הפיזור של התשואה לשנה גדול יותר בהחזקה ארוכה מאשר בהחזקה של שנה. הוא מודד פיזור, ולא את הסיכוי לסיים מתחת לסכום שהושקע. המחברים כותבים שבהנחות אחרות המסקנה עשויה להתהפך. זה מודל על נתוני העבר, לא תחזית.",
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-03",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w14757/w14757.pdf#page=2",
+      "title": "Pástor & Stambaugh, Are Stocks Really Less Volatile in the Long Run?, NBER Working Paper 14757, revised March 2011 (published Journal of Finance 67(2), 2012)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "quote": "find that stocks are substantially more volatile over long horizons from an investor’s perspective",
+      "checked": "2026-12-03",
+      "qualifier": "(single study on one market's record; the authors' working paper; library copy 84fa5300dcb34309)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w14757/w14757.pdf#page=3",
+      "title": "Pástor & Stambaugh, Are Stocks Really Less Volatile in the Long Run?, NBER Working Paper 14757, revised March 2011 (published Journal of Finance 67(2), 2012)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "quote": "the return variance per year at a 50-year horizon is at least 1.3 times higher than the variance at a 1-year horizon",
+      "checked": "2026-12-03",
+      "qualifier": "(single study on one market's record; the authors' working paper; library copy 84fa5300dcb34309)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w14757/w14757.pdf#page=33",
+      "title": "Pástor & Stambaugh, Are Stocks Really Less Volatile in the Long Run?, NBER Working Paper 14757, revised March 2011 (published Journal of Finance 67(2), 2012)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.33",
+      "locator_he": "עמוד 33",
+      "page": 33,
+      "quote": "but it is more than offset by other effects",
+      "checked": "2026-12-03",
+      "qualifier": "(single study on one market's record; the authors' working paper; library copy 84fa5300dcb34309)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w14757/w14757.pdf#page=34",
+      "title": "Pástor & Stambaugh, Are Stocks Really Less Volatile in the Long Run?, NBER Working Paper 14757, revised March 2011 (published Journal of Finance 67(2), 2012)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.34",
+      "locator_he": "עמוד 34",
+      "page": 34,
+      "quote": "we cannot rule out the possibility that our conclusion would be reversed under other priors or modeling choices",
+      "checked": "2026-12-03",
+      "qualifier": "(single study on one market's record; the authors' working paper; library copy 84fa5300dcb34309)"
+    }
+  ],
+  "derived_from": [
+    "MKT-03"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ60"
+    }
+  ]
+}

@@ -653,6 +653,22 @@
     "status": "open"
   },
   {
+    "id": "ETF OQ60",
+    "status": "open"
+  },
+  {
+    "id": "ETF OQ61",
+    "status": "open"
+  },
+  {
+    "id": "ETF OQ62",
+    "status": "open"
+  },
+  {
+    "id": "ETF OQ63",
+    "status": "open"
+  },
+  {
     "id": "FXD OQ1",
     "status": "open"
   },
@@ -1443,6 +1459,10 @@
   },
   {
     "id": "REG OQ28",
+    "status": "open"
+  },
+  {
+    "id": "REG OQ29",
     "status": "open"
   },
   {

@@ -97,6 +97,7 @@
   "irishstatutebook.ie": { "publisher": "Irish Statute Book (Office of the Attorney General)", "publisher_he": "ספר החוקים של אירלנד (Irish Statute Book)", "kind": "law" },
   "ecb.europa.eu": { "publisher": "European Central Bank", "publisher_he": "הבנק המרכזי האירופי", "kind": "regulator_page" },
   "moneysmart.gov.au": { "publisher": "Moneysmart (Australian Securities and Investments Commission)", "publisher_he": "רשות ניירות הערך וההשקעות של אוסטרליה (ASIC), אתר Moneysmart", "kind": "regulator_page" },
+  "files.moneysmart.gov.au": { "publisher": "Moneysmart (Australian Securities and Investments Commission)", "publisher_he": "רשות ניירות הערך וההשקעות של אוסטרליה (ASIC), אתר Moneysmart", "kind": "regulator_page" },
   "getsmarteraboutmoney.ca": { "publisher": "GetSmarterAboutMoney.ca (Ontario Securities Commission)", "publisher_he": "רשות ניירות הערך של אונטריו (OSC), אתר GetSmarterAboutMoney", "kind": "regulator_page" },
   "amf-france.org": { "publisher": "AMF (French markets authority), hosting an ESMA document", "publisher_he": "רשות השווקים הפיננסיים של צרפת (AMF), עותק של מסמך ESMA", "kind": "regulator_page" },
   "analyst.co.il": { "publisher": "Analyst", "publisher_he": "אנליסט", "kind": "circular" },
@@ -142,5 +143,9 @@
   "livrepository.liverpool.ac.uk": { "publisher": "University of Liverpool (repository)", "publisher_he": "המאגר של אוניברסיטת ליברפול", "kind": "study" },
   "scholarship.claremont.edu": { "publisher": "Scholarship @ Claremont (Pomona College)", "publisher_he": "המאגר של מכללות קלרמונט", "kind": "study" },
   "openaccess.city.ac.uk": { "publisher": "City, University of London (repository)", "publisher_he": "המאגר של City, University of London", "kind": "study" },
+  "investor.gov": { "publisher": "Investor.gov (U.S. Securities and Exchange Commission)", "publisher_he": "רשות ניירות הערך האמריקאית (SEC), אתר Investor.gov", "kind": "regulator_page" },
+  "content.csbs.utah.edu": { "publisher": "University of Utah (Jessie X. Fan's research page)", "publisher_he": "אוניברסיטת יוטה (דף המחקר של Jessie X. Fan)", "kind": "study" },
+  "en.idi.org.il": { "publisher": "Israel Democracy Institute", "publisher_he": "המכון הישראלי לדמוקרטיה", "kind": "study" },
+  "escholarship.org": { "publisher": "University of California (eScholarship)", "publisher_he": "המאגר של אוניברסיטת קליפורניה (eScholarship)", "kind": "study" },
   "www.escholarship.org": { "publisher": "University of California (eScholarship)", "publisher_he": "המאגר של אוניברסיטת קליפורניה (eScholarship)", "kind": "study" }
 }

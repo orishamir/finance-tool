@@ -1,0 +1,96 @@
+{
+  "id": "MKT-19",
+  "title": "Short government bills earned about 1% a year after inflation and bank deposits less, close to zero, in 16 rich countries from 1870 to 2015, with long stretches below zero (research: a long record; a past record, never a forecast)",
+  "title_he": "מזומן ופיקדונות כמעט לא הרוויחו מעל האינפלציה לאורך זמן",
+  "text_he": "המחקר מוצא שבמדינות עשירות, לאורך תקופה ארוכה מאוד, איגרות חוב ממשלתיות קצרות הרוויחו בממוצע מעט מאוד מעל האינפלציה, ופיקדונות בבנק עוד פחות, קרוב לאפס. בתקופות של אינפלציה גבוהה הם לא שמרו על כוח הקנייה. ישראל לא נכללת במחקר. זה תיעוד של העבר, לא תחזית.",
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-03",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=45",
+      "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112 (published Quarterly Journal of Economics 134(3), 2019)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.45",
+      "locator_he": "עמוד הקובץ 45",
+      "page": 45,
+      "quote": "real returns on safe assets have been low—on average 1% for bills and 2.5% for bonds—relative to alternative investments",
+      "checked": "2026-12-03",
+      "qualifier": "(a long record across 16 countries; the authors' working paper, library copy d03b0690a82dc3cd)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=15",
+      "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112 (published Quarterly Journal of Economics 134(3), 2019)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.15",
+      "locator_he": "עמוד הקובץ 15",
+      "page": 15,
+      "checked": "2026-12-03",
+      "qualifier": "(a long record across 16 countries; the authors' working paper, library copy d03b0690a82dc3cd)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=9",
+      "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112 (published Quarterly Journal of Economics 134(3), 2019)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.9, note 9",
+      "locator_he": "עמוד הקובץ 9, הערה 9",
+      "page": 9,
+      "checked": "2026-12-03",
+      "qualifier": "(a long record across 16 countries; the authors' working paper, library copy d03b0690a82dc3cd)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=9",
+      "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112 (published Quarterly Journal of Economics 134(3), 2019)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.9",
+      "locator_he": "עמוד הקובץ 9",
+      "page": 9,
+      "checked": "2026-12-03",
+      "qualifier": "(a long record across 16 countries; the authors' working paper, library copy d03b0690a82dc3cd)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w24112/w24112.pdf#page=46",
+      "title": "Jordà, Knoll, Kuvshinov, Schularick & Taylor, The Rate of Return on Everything, 1870–2015, NBER Working Paper 24112 (published Quarterly Journal of Economics 134(3), 2019)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.46",
+      "locator_he": "עמוד הקובץ 46",
+      "page": 46,
+      "quote": "In France, real bill returns have been negative when averaged over the full sample",
+      "checked": "2026-12-03",
+      "qualifier": "(a long record across 16 countries; the authors' working paper, library copy d03b0690a82dc3cd)"
+    }
+  ],
+  "derived_from": [
+    "BND-09",
+    "BANK-66",
+    "MKT-02"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ51"
+    },
+    {
+      "kind": "question",
+      "id": "ETF OQ63"
+    }
+  ]
+}

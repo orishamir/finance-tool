@@ -29,6 +29,45 @@
       "qualifier": "(library copy)"
     },
     {
+      "url": "https://www.investors.isa.gov.il/nav-index/nav-bar/getting-started",
+      "title": "צעדים ראשונים בהשקעות (רשות ניירות ערך, 7 במאי 2026)",
+      "title_he": "צעדים ראשונים בהשקעות (רשות ניירות ערך, 7 במאי 2026)",
+      "publisher": "Israel Securities Authority",
+      "publisher_he": "רשות ניירות ערך",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "quote": "אם תצטרכו את הכסף בטווח של כמה חודשים עד שנה, ייתכן שכדאי לכם לשקול להשאיר אותו בתוכנית חיסכון כלשהי, ולא להשקיע אותו בשוק ההון",
+      "checked": "2026-12-03",
+      "qualifier": "(the ISA's view; read in headless Chromium: a JavaScript page; library copy 83315eb303842281)",
+      "standing": "does-not-answer"
+    },
+    {
+      "url": "https://www.investor.gov/additional-resources/general-resources/publications-research/info-sheets/beginners-guide-asset",
+      "title": "Beginners’ Guide to Asset Allocation, Diversification, and Rebalancing (Investor.gov, SEC)",
+      "publisher": "Investor.gov (U.S. Securities and Exchange Commission)",
+      "publisher_he": "רשות ניירות הערך האמריקאית (SEC), אתר Investor.gov",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "quote": "investing solely in cash investments may be appropriate for short-term financial goals",
+      "checked": "2026-12-03",
+      "qualifier": "(foreign regulator's view; library 67981d55f3737e93)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://files.moneysmart.gov.au/media/hmefp4sl/starting-to-invest.pdf#page=1",
+      "title": "Moneysmart factsheet, Starting to invest (ASIC, last updated March 2022)",
+      "publisher": "Moneysmart (Australian Securities and Investments Commission)",
+      "publisher_he": "רשות ניירות הערך וההשקעות של אוסטרליה (ASIC), אתר Moneysmart",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "checked": "2026-12-03",
+      "qualifier": "(foreign regulator's view; library 1bc9519da5d5c9ae)",
+      "standing": "foreign-view"
+    },
+    {
       "url": "https://www.getsmarteraboutmoney.ca/invest/investment-products/bonds/3-factors-that-affect-bond-prices/",
       "title": "Factors that affect bond prices and how to monitor them (GetSmarterAboutMoney.ca, Ontario Securities Commission)",
       "publisher": "GetSmarterAboutMoney.ca (Ontario Securities Commission)",
@@ -43,7 +82,15 @@
   ],
   "derived_from": [
     "PEN-17",
+    "MKT-03",
+    "MKT-18",
     "BND-02",
     "BND-08"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ62"
+    }
   ]
 }
