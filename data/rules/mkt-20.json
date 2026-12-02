@@ -1,0 +1,101 @@
+{
+  "id": "MKT-20",
+  "title": "Households with liquid savings came through money shocks better than those without, and savings were what people drew on first; the studies are observational and mostly American, and none compares a current account, a deposit and a fund (research: single studies; never a forecast)",
+  "title_he": "חיסכון נזיל עזר למשקי בית לעבור זעזוע כספי",
+  "text_he": "מחקרים שעקבו אחרי משקי בית מוצאים שמי שהיה לו כסף נזיל נפגע פחות מהוצאה לא צפויה, ושגישה לכרטיס אשראי לא הגנה באותה מידה. אלה מחקרי תצפית, רובם בארצות הברית, והם לא מוכיחים סיבה ותוצאה. אף מחקר שנקרא לא משווה בין עו״ש, פיקדון וקרן כספית.",
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-03",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w17072/w17072.pdf#page=2",
+      "title": "Lusardi, Schneider & Tufano, Financially Fragile Households: Evidence and Implications, NBER Working Paper 17072, May 2011",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "quote": "evidence of a “pecking order” of coping methods in which savings appears to be first in the ordering",
+      "checked": "2026-12-03",
+      "qualifier": "(single study, a survey in eight countries; the authors' working paper; library copy 4a0f2f1027dba9ad)"
+    },
+    {
+      "url": "https://escholarship.org/content/qt4k43h4c0/qt4k43h4c0.pdf#page=2",
+      "title": "Ruberton, Gladstone & Lyubomirsky, How Your Bank Balance Buys Happiness: The Importance of “Cash on Hand” to Life Satisfaction, Emotion 16(5), 2016",
+      "publisher": "University of California (eScholarship)",
+      "publisher_he": "המאגר של אוניברסיטת קליפורניה (eScholarship)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.2",
+      "locator_he": "עמוד 2",
+      "page": 2,
+      "quote": "Individuals with higher liquid wealth were found to have more positive perceptions of their financial well-being",
+      "checked": "2026-12-03",
+      "qualifier": "(single study, observational; the University of California's repository; library copy a8159397f20fb3bb)"
+    },
+    {
+      "url": "https://escholarship.org/content/qt4k43h4c0/qt4k43h4c0.pdf#page=5",
+      "title": "Ruberton, Gladstone & Lyubomirsky, How Your Bank Balance Buys Happiness: The Importance of “Cash on Hand” to Life Satisfaction, Emotion 16(5), 2016",
+      "publisher": "University of California (eScholarship)",
+      "publisher_he": "המאגר של אוניברסיטת קליפורניה (eScholarship)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "checked": "2026-12-03",
+      "qualifier": "(single study, observational; the University of California's repository; library copy a8159397f20fb3bb)"
+    },
+    {
+      "url": "https://escholarship.org/content/qt4k43h4c0/qt4k43h4c0.pdf#page=6",
+      "title": "Ruberton, Gladstone & Lyubomirsky, How Your Bank Balance Buys Happiness: The Importance of “Cash on Hand” to Life Satisfaction, Emotion 16(5), 2016",
+      "publisher": "University of California (eScholarship)",
+      "publisher_he": "המאגר של אוניברסיטת קליפורניה (eScholarship)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "p.6",
+      "locator_he": "עמוד 6",
+      "page": 6,
+      "quote": "our correlational data do not permit causal inferences",
+      "checked": "2026-12-03",
+      "qualifier": "(single study, observational; the University of California's repository; library copy a8159397f20fb3bb)"
+    },
+    {
+      "url": "https://doi.org/10.1007/s11205-021-02828-y",
+      "title": "Bufe, Roll, Kondratjeva, Skees & Grinstein-Weiss, Financial Shocks and Financial Well-Being: What Builds Resiliency in Lower-Income Households?, Social Indicators Research 161(1), 2022 (Europe PMC full text PMC8528660)",
+      "title_he": "Financial Shocks and Financial Well-Being: What Builds Resiliency in Lower-Income Households? (Social Indicators Research, 2022)",
+      "publisher": "Social Indicators Research (Springer, open access)",
+      "publisher_he": "כתב העת Social Indicators Research (גישה פתוחה)",
+      "kind": "study",
+      "strength": "research",
+      "quote": "liquid assets can help attenuate the impact of shocks on household financial well-being",
+      "checked": "2026-12-03",
+      "qualifier": "(single study, observational; library copy b35c6c353df5efc3)"
+    },
+    {
+      "url": "https://en.idi.org.il/articles/58352",
+      "title": "Survey of the Financial Situation of Workers During the Iron Swords War (Israel Democracy Institute, 13.2.2025)",
+      "publisher": "Israel Democracy Institute",
+      "publisher_he": "המכון הישראלי לדמוקרטיה",
+      "kind": "study",
+      "strength": "research",
+      "quote": "28% of respondents say that their households have no liquid funds at all",
+      "checked": "2026-12-03",
+      "qualifier": "(single study, a survey of 1,236 workers; library copy ff3aa8a279bc5376)"
+    }
+  ],
+  "derived_from": [
+    "MKT-21"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ61"
+    }
+  ]
+}

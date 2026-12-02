@@ -1,0 +1,171 @@
+{
+  "id": "BANK-66",
+  "title": "Where Israeli households kept their safe shekel money at the end of 2024: 86% in deposits and current accounts, 36% of household deposits in current accounts, most of which pay no interest (Bank of Israel statistics)",
+  "title_he": "איפה שמרו משקי הבית בישראל את הכסף הסולידי שלהם בסוף 2024",
+  "text_he": "לפי בנק ישראל, בסוף 2024 רוב הכסף הסולידי השקלי של משקי הבית, {BANK-66:share_deposits_current}, היה בפיקדונות ובעו״ש. {BANK-66:share_current_accounts} מהפיקדונות של משקי הבית היו בעו״ש, שברובו לא משלם ריבית. רק {BANK-66:mmf_accounts} חשבונות של משקי בית החזיקו בקרנות כספיות שקליות.",
+  "figure_names_he": {
+    "share_deposits_current": "החלק של פיקדונות ועו״ש מהכסף הסולידי השקלי של משקי הבית",
+    "share_current_accounts": "החלק של העו״ש מהפיקדונות השקליים של משקי הבית",
+    "mmf_accounts": "מספר החשבונות של משקי בית שמחזיקים קרנות כספיות שקליות"
+  },
+  "strength": "primary",
+  "dimensions": [],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-06-30",
+  "figures": {
+    "share_deposits_current": {
+      "value": 86,
+      "unit": "pct",
+      "source": {
+        "url": "https://boi.org.il/media/tz0ka5tj/household_investments.pdf#page=3",
+        "title": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+        "publisher": "Bank of Israel",
+        "strength": "primary",
+        "locator": "p.3",
+        "page": 3,
+        "quote": "פיקדונות הבנקים וחשבונות העו\"ש נותרו הרכיב העיקרי בהשקעות הסולידיות של משקי הבית"
+      },
+      "checked": "2026-12-03",
+      "effective_from": "2024-12-31",
+      "effective_to": "2024-12-31",
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "BANK-66"
+      ],
+      "state": "sourced",
+      "notes": "Bank deposits and current accounts as a share of households' safe shekel holdings (time deposits, current accounts, shekel money-market funds and makam), NIS 728 billion in all, end of 2024; the text prints about 86%."
+    },
+    "share_current_accounts": {
+      "value": 36,
+      "unit": "pct",
+      "source": {
+        "url": "https://boi.org.il/media/tz0ka5tj/household_investments.pdf#page=10",
+        "title": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+        "publisher": "Bank of Israel",
+        "strength": "primary",
+        "locator": "p.10",
+        "page": 10,
+        "quote": "שמרביתם לא נושאים ריבית"
+      },
+      "checked": "2026-12-03",
+      "effective_from": "2024-12-31",
+      "effective_to": "2024-12-31",
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "BANK-66"
+      ],
+      "state": "sourced",
+      "notes": "Current accounts as a share of NIS 623 billion of household shekel deposits, current accounts included, December 2024; most pay no interest."
+    },
+    "mmf_accounts": {
+      "value": 366000,
+      "unit": "count",
+      "source": {
+        "url": "https://boi.org.il/media/tz0ka5tj/household_investments.pdf#page=5",
+        "title": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+        "publisher": "Bank of Israel",
+        "strength": "primary",
+        "locator": "p.5",
+        "page": 5,
+        "quote": "קרנות כספיות שקליות"
+      },
+      "checked": "2026-12-03",
+      "effective_from": "2024-12-31",
+      "effective_to": "2024-12-31",
+      "tax_year": null,
+      "update_rule": "fixed in document",
+      "rule_ids": [
+        "BANK-66"
+      ],
+      "state": "sourced",
+      "notes": "Household securities accounts holding shekel money-market funds at the end of 2024 (the text prints about 366 thousand), against about 4 million household accounts with deposits or a credit balance."
+    }
+  },
+  "il_finance_file": "bank-current-account-deposits.md",
+  "checked": "2026-12-03",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://boi.org.il/media/tz0ka5tj/household_investments.pdf#page=3",
+      "title": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+      "title_he": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "quote": "פיקדונות הבנקים וחשבונות העו״ש נותרו הרכיב העיקרי בהשקעות הסולידיות של משקי הבית",
+      "checked": "2026-12-03",
+      "qualifier": "(library copy c6d516f0a22bd9fb; the English edition, library copy 765d8f705fb2090c, prints the same figures)"
+    },
+    {
+      "url": "https://boi.org.il/media/tz0ka5tj/household_investments.pdf#page=10",
+      "title": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+      "title_he": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.10",
+      "locator_he": "עמוד 10",
+      "page": 10,
+      "quote": "שמרביתם לא נושאים ריבית",
+      "checked": "2026-12-03",
+      "qualifier": "(library copy c6d516f0a22bd9fb; the English edition, library copy 765d8f705fb2090c, prints the same figures)"
+    },
+    {
+      "url": "https://boi.org.il/media/tz0ka5tj/household_investments.pdf#page=11",
+      "title": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+      "title_he": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.11",
+      "locator_he": "עמוד 11",
+      "page": 11,
+      "quote": "למשקי בית עם יתרת זכות",
+      "checked": "2026-12-03",
+      "qualifier": "(library copy c6d516f0a22bd9fb; the English edition, library copy 765d8f705fb2090c, prints the same figures)"
+    },
+    {
+      "url": "https://boi.org.il/media/tz0ka5tj/household_investments.pdf#page=5",
+      "title": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+      "title_he": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "quote": "דרישה שמגבילה את הגישה להשקעות אלה",
+      "checked": "2026-12-03",
+      "qualifier": "(library copy c6d516f0a22bd9fb; the English edition, library copy 765d8f705fb2090c, prints the same figures)"
+    },
+    {
+      "url": "https://boi.org.il/media/tz0ka5tj/household_investments.pdf#page=1",
+      "title": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+      "title_he": "בנק ישראל, מבט סטטיסטי 2024: השקעות משקי הבית באפיקי השקעה סולידיים לטווח קצר",
+      "publisher": "Bank of Israel",
+      "publisher_he": "בנק ישראל",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "quote": "קרנות כספיות שקליות ומק״מ",
+      "checked": "2026-12-03",
+      "qualifier": "(library copy c6d516f0a22bd9fb; the English edition, library copy 765d8f705fb2090c, prints the same figures)"
+    }
+  ],
+  "derived_from": [
+    "MKT-19",
+    "BANK-15",
+    "BANK-20"
+  ]
+}

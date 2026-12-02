@@ -601,7 +601,11 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // (GOV OQ15; GOV-36) and the Bank of Israel Law's amendments after 1.1.2025 (GOV OQ16; GOV-33)
     // 2026-12-03 one more from the target-maturity fund records: whether a fund house's own limit on selling a foreign fund in Israel
     // stops a retail buyer at a foreign broker (ETF OQ59; ETF-81, BRK-70)
-    expect(items.length).toBe(484);
+    // 2026-12-03 five more from the research on which kind of holding fits which goal: Bodie, Samuelson and Siegel not read (ETF OQ60;
+    // MKT-18), what the emergency-savings research does not cover (ETF OQ61; MKT-20, MKT-21), no record of bonds' or bills' chance of a
+    // loss by holding length (ETF OQ62), no long Israeli real-return series (ETF OQ63), and whether a website is "כלי התקשורת" under the
+    // Investment Advice Law (REG OQ29; REG-39)
+    expect(items.length).toBe(489);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);
