@@ -147,5 +147,7 @@
   "content.csbs.utah.edu": { "publisher": "University of Utah (Jessie X. Fan's research page)", "publisher_he": "אוניברסיטת יוטה (דף המחקר של Jessie X. Fan)", "kind": "study" },
   "en.idi.org.il": { "publisher": "Israel Democracy Institute", "publisher_he": "המכון הישראלי לדמוקרטיה", "kind": "study" },
   "escholarship.org": { "publisher": "University of California (eScholarship)", "publisher_he": "המאגר של אוניברסיטת קליפורניה (eScholarship)", "kind": "study" },
-  "www.escholarship.org": { "publisher": "University of California (eScholarship)", "publisher_he": "המאגר של אוניברסיטת קליפורניה (eScholarship)", "kind": "study" }
+  "www.escholarship.org": { "publisher": "University of California (eScholarship)", "publisher_he": "המאגר של אוניברסיטת קליפורניה (eScholarship)", "kind": "study" },
+  "paris-december.eu": { "publisher": "Paris December Finance Meeting (a conference's copy of the authors' paper)", "publisher_he": "כנס Paris December Finance Meeting (עותק של המאמר שהוגש לכנס)", "kind": "study" },
+  "boiwebrepec.azurefd.net": { "publisher": "Bank of Israel, Research Department (its RePEc file host)", "publisher_he": "בנק ישראל, חטיבת המחקר", "kind": "study" }
 }

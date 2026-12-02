@@ -1,0 +1,79 @@
+{
+  "id": "MKT-23",
+  "title": "Israel's own record, 1971–2010: stocks' average yearly return after inflation was far above that of CPI-linked government bonds and swung far more from year to year (research: a single descriptive table for one country, in a Bank of Israel discussion paper; yearly averages, not outcomes by holding length; a past record, never a forecast)",
+  "title_he": "בישראל בין 1971 ל־2010, מניות הרוויחו בממוצע הרבה יותר מאיגרות חוב צמודות, וגם השתנו הרבה יותר",
+  "text_he": "לפי טבלה במאמר של שני חוקרים בבנק ישראל, בין 1971 ל־2010 התשואה הממוצעת בשנה על מניות בישראל, אחרי אינפלציה, הייתה גבוהה בהרבה מזו של איגרות חוב ממשלתיות צמודות, והיא גם השתנתה משנה לשנה הרבה יותר. אלה ממוצעים של שנים בודדות, לא מה שהצטבר למי שהחזיק כמה שנים, ולא הסיכוי להפסיד. הדעות במאמר הן של החוקרים, לא של בנק ישראל. זה תיעוד של העבר, לא תחזית.",
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-03",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://boiwebrepec.azurefd.net/RePEc/boi/wpaper/WP_2013.03.pdf#page=17",
+      "title": "Borenstein & Elkayam, The equity premium in a small open economy, and an application to Israel, Bank of Israel Discussion Paper 2013.03, January 2013",
+      "publisher": "Bank of Israel, Research Department (its RePEc file host)",
+      "publisher_he": "בנק ישראל, חטיבת המחקר",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.17, Table 1",
+      "locator_he": "עמוד הקובץ 17, טבלה 1",
+      "page": 17,
+      "checked": "2026-12-03",
+      "qualifier": "(single study, a descriptive table for one country; read as page images; library copy 272377062de7d1c5)"
+    },
+    {
+      "url": "https://boiwebrepec.azurefd.net/RePEc/boi/wpaper/WP_2013.03.pdf#page=16",
+      "title": "Borenstein & Elkayam, The equity premium in a small open economy, and an application to Israel, Bank of Israel Discussion Paper 2013.03, January 2013",
+      "publisher": "Bank of Israel, Research Department (its RePEc file host)",
+      "publisher_he": "בנק ישראל, חטיבת המחקר",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.16",
+      "locator_he": "עמוד הקובץ 16",
+      "page": 16,
+      "quote": "During that period, the average yearly real return on stocks was 12.73 percent, while the real return on one year governments bonds was 3.34 percent",
+      "checked": "2026-12-03",
+      "qualifier": "(single study, a descriptive table for one country; read as page images; library copy 272377062de7d1c5)"
+    },
+    {
+      "url": "https://boiwebrepec.azurefd.net/RePEc/boi/wpaper/WP_2013.03.pdf#page=16",
+      "title": "Borenstein & Elkayam, The equity premium in a small open economy, and an application to Israel, Bank of Israel Discussion Paper 2013.03, January 2013",
+      "publisher": "Bank of Israel, Research Department (its RePEc file host)",
+      "publisher_he": "בנק ישראל, חטיבת המחקר",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.16, note 21",
+      "locator_he": "עמוד הקובץ 16, הערה 21",
+      "page": 16,
+      "checked": "2026-12-03",
+      "qualifier": "(single study, a descriptive table for one country; read as page images; library copy 272377062de7d1c5)"
+    },
+    {
+      "url": "https://boiwebrepec.azurefd.net/RePEc/boi/wpaper/WP_2013.03.pdf#page=1",
+      "title": "Borenstein & Elkayam, The equity premium in a small open economy, and an application to Israel, Bank of Israel Discussion Paper 2013.03, January 2013",
+      "publisher": "Bank of Israel, Research Department (its RePEc file host)",
+      "publisher_he": "בנק ישראל, חטיבת המחקר",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.1",
+      "locator_he": "עמוד הקובץ 1",
+      "page": 1,
+      "quote": "Any views expressed in the Discussion Paper Series are those of the authors and do not necessarily reflect those of the Bank of Israel",
+      "checked": "2026-12-03",
+      "qualifier": "(single study, a descriptive table for one country; read as page images; library copy 272377062de7d1c5)"
+    }
+  ],
+  "derived_from": [
+    "MKT-03",
+    "MKT-19",
+    "MKT-22"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ63"
+    }
+  ]
+}

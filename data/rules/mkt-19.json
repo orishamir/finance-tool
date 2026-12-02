@@ -81,7 +81,9 @@
   "derived_from": [
     "BND-09",
     "BANK-66",
-    "MKT-02"
+    "MKT-02",
+    "MKT-22",
+    "MKT-23"
   ],
   "see_also": [
     {

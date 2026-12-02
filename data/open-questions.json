@@ -662,10 +662,20 @@
   },
   {
     "id": "ETF OQ62",
-    "status": "open"
+    "status": "narrowed",
+    "answered_by": [
+      "MKT-22"
+    ]
   },
   {
     "id": "ETF OQ63",
+    "status": "narrowed",
+    "answered_by": [
+      "MKT-23"
+    ]
+  },
+  {
+    "id": "ETF OQ64",
     "status": "open"
   },
   {
