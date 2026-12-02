@@ -432,6 +432,8 @@ export const beginnerGuide = {
     "kupat-gemel-lehashkaa": { explain: "מה זו קופת גמל להשקעה" },
     // named as the guide list names it; the line under the name is the makam term's explanation, as the approved drawing has it
     makam: { explain: "מה זה מק״מ", name: guideIndex.entries.makam.name },
+    // one guide for the daily and the renewable money-market fund (D123): named, and introduced, as the guide list names it
+    "money-market-fund-daily": { explain: "מה זו קרן כספית", name: guideIndex.entries["money-market-fund"].name, lede: guideIndex.entries["money-market-fund"].line },
     // one guide for the comprehensive and the general fund (D123): it is named, and its lede is, as the guide list names it
     "pension-comprehensive": { explain: "מה זו קרן פנסיה", name: guideIndex.entries.pension.name, lede: guideIndex.entries.pension.line },
   },
@@ -3902,7 +3904,8 @@ export const guideSignature = {
     caption: "ארבעה מוצרים לפי כמה מהר הכסף חוזר, וריבית כל אחד",
     rows: { "current-account": "עו״ש", "money-market-fund-daily": "קרן כספית יומית", "money-market-fund-renewable": "קרן כספית מתחדשת", "bank-deposit": "פיקדון לשנה" } as Record<string, string>,
     when: { "any-time": "בכל רגע", "trading-day": "תוך יום מסחר", "fixed-dates": "במועדים קבועים", "at-maturity": "בסוף התקופה" } as Record<string, string>,
-    tradingDay: { before: "הוראה עד השעה היעודה, הכסף", stated: "באותו יום", after: "או ביום המסחר הבא" },
+    // `hour` is the designated hour's glossary term, first met on the money-market fund's page here
+    tradingDay: { before: "הוראה עד", hour: "השעה היעודה", mid: ", הכסף", stated: "באותו יום", after: "או ביום המסחר הבא" },
     interval: { before: "עד", unit: "חודשים", stated: "בין מועדים" },
     thisOne: "המוצר בעמוד",
     // a row whose rate is one bank's own figure names the bank ("פיקדון לשנה של לאומי"), D30/D31

@@ -131,7 +131,8 @@ function WhenNote({ speed, interval }: { speed: Speed; interval: ReturnType<type
   if (speed === "trading-day")
     return (
       <span className="text-sm text-muted-foreground">
-        {copy.ladder.tradingDay.before} <Ruled id={["MF-34", "MF-10", "MF-74"]}>{copy.ladder.tradingDay.stated}</Ruled> {copy.ladder.tradingDay.after}
+        {copy.ladder.tradingDay.before} <Term id="השעה היעודה">{copy.ladder.tradingDay.hour}</Term>
+        {copy.ladder.tradingDay.mid} <Ruled id={["MF-34", "MF-10", "MF-74"]}>{copy.ladder.tradingDay.stated}</Ruled> {copy.ladder.tradingDay.after}
       </span>
     );
   if (speed === "fixed-dates" && interval)

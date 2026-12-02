@@ -10,11 +10,18 @@
 const tail = (search: string, hash: string | undefined): string => `${search}${hash ? `#${hash}` : ""}`;
 
 /**
- * Products whose guide became part of another guide (D123): the general pension fund is explained in the pension fund's guide, and the
- * government bond in the bond guide (an idea guide). Such a product has no guide page of its own, and every link to its guide opens the
- * guide it is part of; its other pages (companies, tracks, fees, rules) stay.
+ * Products whose guide became part of another guide (D123): the general pension fund is explained in the pension fund's guide, the
+ * government bond in the bond guide (an idea guide), and the renewable money-market fund in the money-market fund's guide. Such a product
+ * has no guide page of its own, and every link to its guide opens the guide it is part of; its other pages (companies, tracks, fees,
+ * rules) stay.
  */
-export const guideFolds: Readonly<Record<string, string>> = { "pension-general": "pension-comprehensive", "government-bond": "bond" };
+export const guideFolds: Readonly<Record<string, string>> = { "pension-general": "pension-comprehensive", "government-bond": "bond", "money-market-fund-renewable": "money-market-fund-daily" };
+
+/**
+ * A folded product (guideFolds) explained in a section of its own on the guide it is part of: that section's anchor, where its old
+ * address and every link to its guide land. A product explained across the guide, with no section of its own, is not listed.
+ */
+export const guideFoldSections: Readonly<Record<string, string>> = { "money-market-fund-renewable": "renewable" };
 
 /** The addresses a folded product's guide had, `/guide/<id>` for each id in guideFolds: each opens the guide the product is part of. */
 export const foldedGuidePaths = (): string[] => Object.keys(guideFolds).map((id) => `/guide/${id}`);
@@ -22,8 +29,11 @@ export const foldedGuidePaths = (): string[] => Object.keys(guideFolds).map((id)
 /** The guide list, `/guide`, at one of its groups (`#<group id>`). */
 export const guideListPath = ({ hash }: { hash?: string } = {}): string => `/guide${tail("", hash)}`;
 
-/** A guide page, `/guide/<id>`: a product's id, or a guide of its own (`limited-bond-fund`, `mutual-funds`); a folded product's opens the guide it is part of. */
-export const guidePath = (id: string, { hash }: { hash?: string } = {}): string => `/guide/${guideFolds[id] ?? id}${tail("", hash)}`;
+/**
+ * A guide page, `/guide/<id>`: a product's id, or a guide of its own (`limited-bond-fund`, `mutual-funds`); a folded product's opens the
+ * guide it is part of, at the product's own section where it has one (guideFoldSections) and the caller names no other place.
+ */
+export const guidePath = (id: string, { hash }: { hash?: string } = {}): string => `/guide/${guideFolds[id] ?? id}${tail("", hash ?? guideFoldSections[id])}`;
 
 /** An exposure's own page, `/exposure/<id>` (an exposure folded into a security's guide has none: `exposureHref` picks). */
 export const exposurePath = (id: string): string => `/exposure/${id}`;

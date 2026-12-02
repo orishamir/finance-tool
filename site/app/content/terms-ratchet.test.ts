@@ -358,8 +358,8 @@ const OWN_SUBJECT: Record<string, readonly string[]> = {
   "guide/keren-hishtalmut": ["קרן השתלמות"],
   "guide/kupat-gemel-lehashkaa": ["קופת גמל להשקעה"],
   "guide/makam": ['מק"מ'],
-  "guide/money-market-fund-daily": ["קרן כספית"],
-  "guide/money-market-fund-renewable": ["קרן כספית מתחדשת"],
+  // one guide for the daily and the renewable fund (D123): the renewable fund is explained in a section of its own
+  "guide/money-market-fund-daily": ["קרן כספית", "קרן כספית מתחדשת"],
   "guide/mutual-funds": ["קרן נאמנות"],
   "guide/pension-comprehensive": ["קרן פנסיה", "קרן חדשה מקיפה"],
   "guide/provident-for-annuity": ["תגמולים ואישית לפיצויים"],
@@ -380,7 +380,6 @@ const AMBIGUOUS: Record<string, string> = {
 /** Phrases on a page where a row's spelling carries another sense, blanked before the scan, each checked to be on its page. */
 const OTHER_SENSE: Record<string, readonly string[]> = {
   "guide/mutual-funds": ["הקרן מחקה מדד" /* "the fund tracks an index": a verb, not the row */, "מחיר קנייה ומחיר מכירה" /* a market maker's quotes */, "״דמי ניהול פיקדון״" /* the houses' price-list line, quoted by its printed name */],
-  "guide/money-market-fund-renewable": ["המרווח בין מועדים" /* the interval between dates, not a rate's spread */],
   "guide/money-market-fund-daily": ["מהר הכסף" /* "how fast the money" (comes back), in the visual's caption, not the service הר הכסף */],
   "exposure/index-sp500": ["תשואה כוללת נטו" /* the name of one version of the index, beside its gross twin */, "שווי שוק של לפחות" /* S&P's market-cap floor in dollars, not TASE's market value the row explains */, "משווי השוק הזמין" /* S&P's float-adjusted market value */, "שווי השוק של מניותיה שבידי הציבור" /* the same, as each company's weight */],
   // the note on other countries (D114) speaks of other states' products and taxes, not the Israeli ones the rows explain

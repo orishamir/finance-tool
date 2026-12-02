@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { brands, guideIndex } from "../copy";
 import { guideList, indexChipOrder } from "./guide-list";
 import { prerenderPaths } from "./paths.server";
-import { foldedGuidePaths, guideFolds, guidePath } from "./site-paths";
+import { foldedGuidePaths, guideFoldSections, guideFolds, guidePath } from "./site-paths";
 import { loadProducts } from "./data.server";
 import { loadExposures } from "./instruments.server";
 import { loader as listLoader } from "../routes/guide-index";
@@ -80,12 +80,13 @@ describe("a folded guide's old address (guideFolds, D123)", () => {
     for (const id of folded) expect(paths.has(`/guide/${id}`), id).toBe(true);
   });
 
-  it("throws a permanent redirect to that guide, which the build writes as a page that leads on at once", async () => {
+  it("throws a permanent redirect to that guide, at the product's own section where it has one, which the build writes as a page that leads on at once", async () => {
     for (const [id, into] of Object.entries(guideFolds)) {
       const moved: unknown = await guideLoader({ params: { id } } as never).catch((r: unknown) => r);
       if (!(moved instanceof Response)) throw new Error(`${id}: the loader returned instead of throwing a redirect`);
       expect(moved.status, id).toBe(301);
-      expect(moved.headers.get("Location"), id).toBe(`/guide/${into}`);
+      const section = guideFoldSections[id];
+      expect(moved.headers.get("Location"), id).toBe(`/guide/${into}${section ? `#${section}` : ""}`);
       expect(paths.has(`/guide/${into}`), into).toBe(true);
     }
   });

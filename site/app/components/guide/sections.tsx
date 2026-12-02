@@ -135,11 +135,12 @@ export function GuideSection({ id, title, children, className }: { id: string; t
 
 /**
  * A part of a guide section under a small heading of its own, so a long section reads in short pieces (guidelines/wording.md): the
- * section's opening paragraphs come before the first part, and each part says one thing.
+ * section's opening paragraphs come before the first part, and each part says one thing. `id` makes the part a target of in-page links
+ * (a folded product's own section, `guideFoldSections`).
  */
-export function GuidePart({ title, children }: { title: string; children: ReactNode }) {
+export function GuidePart({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <Section as="div" level="card" heading="h3" gap="snug" title={title}>
+    <Section id={id} as="div" level="card" heading="h3" gap="snug" title={title}>
       {children}
     </Section>
   );
