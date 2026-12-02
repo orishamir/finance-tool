@@ -389,7 +389,7 @@ const OTHER_SENSE: Record<string, readonly string[]> = {
   // the provident fund for annuity named beside the provident fund for savings, "קופות גמל לתגמולים ולקצבה": the product, not the payment
   "guide/investment-track": ["ולקצבה" /* "and for annuity", the product's second half */, "או לקצבה" /* the same in "לתגמולים או לקצבה" */],
   "guide/share": ["בתקנון שלה" /* a company's articles (SHR-05), not a fund's rules */, "הרשות לניירות ערך" /* the name of India's securities regulator, not a security */],
-  "guide/makam": ["גודל היחידה" /* a trading unit */, "מחיר הקנייה" /* the price paid for a makam (the page and its visual's chart) */, "מדמי ניהול הפיקדון" /* part of a custody fee's name */],
+  "guide/makam": ["בנק ישראל מנפיק" /* the verb, the Bank of Israel issues a series, not the issuer */, "אין דמי ניהול פיקדון על" /* the custody fee's short name in its fact's lead, not a fund's management fee or a bank deposit */],
 };
 /**
  * A row's plural in construct counts as the row without a FORMS line: קרנות חוץ on three pages and עמלות

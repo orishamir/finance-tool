@@ -218,3 +218,69 @@ describe("the pension fund's beginner guide (D123: the comprehensive and the gen
     expect(trackBrowserPath("pension-general")).toBe("/tracks/pension-general");
   });
 });
+
+describe("the makam's beginner guide", async () => {
+  const id = "makam";
+  const data = await loader({ params: { id } } as Parameters<typeof loader>[0]);
+  if (data.kind !== "beginner") throw new Error("the makam's guide is a beginner guide");
+  const content = beginnerContent(id);
+  if (!content) throw new Error("the makam's content is of the beginner shape");
+  const provenance = { data: { rules: {}, heads: data.heads, figures: data.figures, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
+  const page = (figures: typeof data.figures) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data, figures })))));
+  const html = page(data.figures);
+  const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1");
+  const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
+
+  it("is named as the guide list names it", () => {
+    expect(data.name).toBe(guideIndex.entries.makam.name);
+  });
+
+  it("shows its parts in the drawing's order, with no ״הידעת?״", () => {
+    const order = [content.titles.explain, "מי משלם", "כמה מרוויחים", "למה המחיר כמעט לא זז עם הריבית", "לא צמוד למדד", "איך קונים", beginnerGuide.facts, beginnerGuide.deeper, beginnerGuide.related];
+    expect(headings.filter((h) => order.includes(h))).toEqual(order);
+    expect(headings).not.toContain(beginnerGuide.didYouKnow);
+  });
+
+  it("heads its chart with the chart's own question alone, after the explanation and before the facts", () => {
+    const question = guideSignature.pages[id]?.question;
+    if (!question) throw new Error("the makam's chart has a question");
+    const at = text.indexOf(question);
+    expect(at).toBeGreaterThan(text.indexOf(content.titles.explain));
+    expect(at).toBeLessThan(text.indexOf(beginnerGuide.facts));
+    expect(text.split(question).length - 1).toBe(1);
+  });
+
+  it("shows the chart in the reader's shekels: what was paid, the face value at redemption and the worth on the sale day, no price per 100", () => {
+    expect(text).toContain(guideSignature.makam.chart.paid);
+    expect(text).toContain(guideSignature.makam.chart.face);
+    expect(text).toContain(guideSignature.makam.figures.value);
+    expect(text).not.toContain("ל־100");
+  });
+
+  it("states two facts: the tax, at TXI-11's rate from its record, and the banks' ban on custody", () => {
+    // TXI-11 in the rule base: the discount is taxed at 15%
+    expect(text).toContain("מנכים מראש 15% מהרווח");
+    expect(text).toContain("בבנק אין דמי ניהול פיקדון על מק״מ");
+    expect(text).not.toContain("לא נועל ריבית");
+    expect(html.match(/<li[^>]*border-t/g)?.length).toBe(2);
+  });
+
+  it("fails rather than print a sentence with a gap where the tax rate its facts read is missing", () => {
+    const { "TXI-11": _txi11, ...withoutRate } = data.figures;
+    expect(() => page(withoutRate)).toThrow(/TXI-11/);
+  });
+
+  it("leaves the product guide's sections to the deeper pages", () => {
+    for (const s of guideCopy.sections) expect(headings, s.title).not.toContain(s.title);
+    expect(headings).not.toContain(guideWorth.title);
+  });
+
+  it("opens its fee page and its rules, the bond and the securities account from its words, and the four guides beside it with their names", () => {
+    for (const href of [dealPagePath({ wrapper: id }), rulesPath({ product: id }), guidePath("bond"), guidePath("brokerage-account"), guidePath("money-market-fund-daily"), guidePath("bank-deposit")]) expect(html, href).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
+    expect(data.related.map((r) => r.label)).toEqual(["איגרת חוב", "קרן כספית", "פיקדון", "חשבון ניירות ערך"]);
+  });
+
+  it("ships the head of every rule its words state", () => {
+    for (const r of ["GOV-01", "GOV-02", "GOV-03", "GOV-04", "GOV-06", "GOV-22", "GOV-23", "GOV-26", "BRK-32", "BND-01", "BND-02", "BND-04", "BND-09", "BND-16", "TXI-11", "TXI-12", "TXS-05", "BRK-17", "BANK-18"]) expect(data.heads[r], r).toBeDefined();
+  });
+});

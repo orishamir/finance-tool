@@ -448,7 +448,7 @@ describe("a term's row opens a page that ships it (a ratchet)", () => {
   const opensAlone = new Set<string>([
     "term:alvt-shntyt-tzpvyh", "term:amyt-atzmay-224a", "term:amyt-la-mbvtch", "term:amyt-shkyr-ee56", "term:arbvt-hmdynh",
     "term:arkt-bytvch", "term:avshh-shvk", "term:aychvd-chshbvnvt", "term:aygrvt-chvb-mmshltyvt", "term:aygrvt-chvb-myvadvt", "term:aykvl",
-    "term:bal-mnyvt-mhvty", "term:bnk-yshral", "term:byt-hshkavt", "term:bytvch-chyym-kbvtzty", "term:chlvkt-rvvchym",
+    "term:bal-mnyvt-mhvty", "term:bytvch-chyym-kbvtzty", "term:chlvkt-rvvchym",
     "term:chshbvn-nyyrvt-ark", "term:chshbvn-rdvm", "term:chvskym-hmadypym-sykvn-bynvny", "term:chvskym-hmadypym-sykvn-mvat",
     "term:chyskvn-lkl-yld-bbnk", "term:chytvm-rpvay", "term:dmy-bytvch-lavmy", "term:dmy-nyhvl-mchyskvn", "term:dmy-nykyvn-e",
     "term:dvch-shnty-mpvrt", "term:dyn-vchshbvn-rbavny-lamyt", "term:dyn-vchshbvn-shnty-lamyt", "term:gml-lhshkah", "term:gvp-mvsdy",
@@ -475,7 +475,7 @@ describe("a term's row opens a page that ships it (a ratchet)", () => {
     "term:pnsyyt-chvbh-latzmaym", "term:pnyvt-htzybvr", "term:pry", "term:pryym-pchvt", "term:ptvr-mhgsht-dvch",
     "term:ptvr-mms-al-hktzbh-hmzkh", "term:pykdvn", "term:pykdvn-lzmn-ktzvb", "term:pykdvn-yvmy", "term:rshvt-hmsym", "term:rtzp-ktzbh",
     "term:rtzp-pytzvyym", "term:rvvch-hvn-b", "term:rvvch-nvmynly", "term:ryaly", "term:rybyt-mtvamt-shntyt", "term:shar-chlypyn",
-    "term:shayrym", "term:shkbvt-hms-bkrn-hshtlmvt", "term:shkr-kvba", "term:shkr-mbvtch", "term:shkr-mmvtza-bmshk", "term:shnt-hms",
+    "term:shayrym", "term:shkbvt-hms-bkrn-hshtlmvt", "term:shkr-kvba", "term:shkr-mbvtch", "term:shkr-mmvtza-bmshk",
     "term:shvvy-hvgn-ayndyktyby", "term:shvvy-ms", "term:shyavr-hms-hshvly", "term:shyavr-ms-kbva", "term:shyavr-ms-mrby",
     "term:skvm-aynpltzyvny-b", "term:skvm-aynpltzyvny-e", "term:skvm-ktzbh-mzary", "term:smkvt-larvb",
     "term:sykvn-aynpltzyh", "term:sykvn-nzylvt", "term:sykvn-rybyt", "term:symn-kryah", "term:ta-35", "term:ta-90", "term:tagyd-bnkay",

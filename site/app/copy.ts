@@ -328,7 +328,6 @@ export const guide = {
   /** A section whose usual title does not fit this guide. */
   sectionTitles: {
     "current-account": { use: "כמה כסף להחזיק בעו״ש" },
-    makam: { who: "איפה קונים ומי מנפיק" },
   } as Record<string, Record<string, string>>,
   exposuresRow: "במה אפשר להשקיע:",
   // D6: on a wrapper's page, the securities bought inside it that have a page of their own (makam, bonds, money-market funds)
@@ -431,6 +430,8 @@ export const beginnerGuide = {
   pages: {
     "keren-hishtalmut": { explain: "מה זו קרן השתלמות" },
     "kupat-gemel-lehashkaa": { explain: "מה זו קופת גמל להשקעה" },
+    // named as the guide list names it; the line under the name is the makam term's explanation, as the approved drawing has it
+    makam: { explain: "מה זה מק״מ", name: guideIndex.entries.makam.name },
     // one guide for the comprehensive and the general fund (D123): it is named, and its lede is, as the guide list names it
     "pension-comprehensive": { explain: "מה זו קרן פנסיה", name: guideIndex.entries.pension.name, lede: guideIndex.entries.pension.line },
   },
@@ -3922,10 +3923,11 @@ export const guideSignature = {
     sell: "מתי מוכרים?",
     marker: "מוכרים אחרי",
     unit: "חודשים מהקנייה",
-    chart: { aria: "גרף: מחיר המק״מ עולה לאורך השנה עד 100 בפדיון", par: "100 בפדיון", buy: "מחיר הקנייה" },
+    // the line is what the holding is worth each month, in the reader's shekels: from what was paid to the face value at redemption
+    chart: { aria: "גרף: שווי המק״מ שלכם עולה לאורך השנה, מהסכום ששילמתם עד השווי הנקוב בפדיון", face: "בפדיון:", paid: "שילמתם" },
     atRedemption: "בפדיון",
     atSale: "אם מוכרים אחרי",
-    figures: { price: "מחיר ל־100", gain: "רווח עד עכשיו", fees: "עמלות", net: "נשאר לכם" },
+    figures: { value: "שווי ביום המכירה", gain: "רווח עד עכשיו", fees: "עמלות", net: "נשאר לכם" },
     feesWhose: { before: "לפי התעריפון של", middle: ", כי מבין", after: "הבנקים ובתי ההשקעות שנאספו, התעריפון הזה משאיר הכי הרבה בתוכנית לדוגמה. אצל האחרים העמלה שונה.", tied: "מבין הבנקים ובתי ההשקעות שנאספו, התעריפון הזה שקול לתעריפון של", tiedGap: "ההפרש קטן מסף התיקו של האתר," },
     taxSale: { before: "מס על", term: "רווח הון" },
     taxRedeem: "מס על הניכיון",
@@ -3941,7 +3943,8 @@ export const guideSignature = {
       // lower the tax on the discount is open (TX2 OQ11)
       redeemFees: "המס הוא {rate} מ־{base}: הניכיון. החישוב מניח ש{kind} משולמים במכירת חלק מהמק״מ. הוא מוריד אותם רק מהרווח על החלקים שנמכרו, שהוא כאן {fees}. עוד לא ברור אם היתרה מקטינה את המס על הניכיון: שאלה פתוחה.",
       // the fees the year's capital gains are reduced by (TXS-06): custody, and the account's fixed fee where the house charges one
-      kind: { custody: "דמי ניהול פיקדון ניירות ערך", withAccount: "דמי ניהול פיקדון ניירות ערך ודמי חשבון קבועים" },
+      // custody alone, or custody and (ו) the account's fixed fee: each the glossary term it is, opened in the line
+      kind: { custody: "דמי ניהול פיקדון ניירות ערך", account: "דמי חשבון קבועים" },
       redeem: "המס הוא {rate} מ־{base}: הניכיון.",
       about: { base: "הסכום שהמס מחושב עליו", fees: "דמי ניהול פיקדון ניירות ערך של שנת המס שירדו מהרווח. התקנות מתירות לנכות אותם מרווח ממכירת ניירות ערך באותה שנה." },
       /** The taxed fees' head line by what the house charges (the `kind` above): custody alone, or custody and the account's fixed fee. */
@@ -3950,12 +3953,12 @@ export const guideSignature = {
     // `stated` is the words that state GOV-06, how the price follows the yield (D116)
     yieldLine: { lead: "המחיר עולה", stated: "לפי תשואה", before: "של", after: "בשנה. התשואה היא הנחה של האתר, לא ריבית שפורסמה." },
     // `price` states GOV-03 (face value at redemption, no interest), `taxed` states TXI-11 (the discount taxed as interest) (D116)
-    redeem: { before: "בפדיון המחיר הוא", price: "100", mid: ", הניכיון", taxed: "ממוסה כריבית", after: ", ועמלת הפדיון של התעריפון יורדת מהסכום שנפדה." },
+    redeem: { before: "בפדיון מקבלים את", price: "השווי הנקוב", mid: ", הניכיון", taxed: "ממוסה כריבית", after: ", ועמלת הפדיון של התעריפון יורדת מהסכום שנפדה." },
     // F-86: the one-year deposit it is set against, as a range and a count over the collected banks (D30)
-    altDeposit: { before: "לעומת זאת פיקדון לשנה, מבין אלה שנאספו, משלם", middle: "בשנה. ב־", of: "מתוך", after: "הפיקדונות האלה אין אפשרות שבירה.", all: "בשנה. באף אחד מהם אין אפשרות שבירה." },
+    altDeposit: { before: "לעומת זאת", deposit: "פיקדון", year: "לשנה, מבין אלה שנאספו, משלם", middle: "בשנה. ב־", of: "מתוך", after: "הפיקדונות האלה אין אפשרות שבירה.", all: "בשנה. באף אחד מהם אין אפשרות שבירה." },
     // `stated` is the words that state the open rule that stops the sale's tax (D116)
     blocked: { lead: "המס על מכירה", stated: "לפני הפדיון", after: "עוד לא מחושב." },
-    about: { buy: "מחיר הקנייה ל־100, בתשואה שהאתר מניח", price: "מחיר המכירה ל־100, בתשואה שהאתר מניח", gain: "הרווח עד היום שבחרתם, לפני מס ועמלות", tax: "המס על הרווח", fees: "עמלות הקנייה, המכירה והפדיון ודמי ניהול פיקדון ניירות ערך, לפי התעריפון שבדוגמה", custody: "דמי ניהול פיקדון ניירות ערך שנגבו עד היום שבחרתם, לפי התעריפון שבדוגמה", net: "מה שנשאר אחרי עמלות ומס" },
+    about: { face: "השווי הנקוב שהסכום קונה במחיר הקנייה, לפני עמלת הקנייה, בתשואה שהאתר מניח. זה מה שהמק״מ שווה בפדיון", value: "מה שהמק״מ שווה ביום שבחרתם, לפני עמלות ומס, בתשואה שהאתר מניח: מה ששילמתם ועוד הרווח עד אז", gain: "הרווח עד היום שבחרתם, לפני מס ועמלות", tax: "המס על הרווח", fees: "עמלות הקנייה, המכירה והפדיון ודמי ניהול פיקדון ניירות ערך, לפי התעריפון שבדוגמה", custody: "דמי ניהול פיקדון ניירות ערך שנגבו עד היום שבחרתם, לפי התעריפון שבדוגמה", net: "מה שנשאר אחרי עמלות ומס" },
   },
   bond: {
     amount: "סכום",

@@ -89,7 +89,7 @@ export interface BeginnerGuideContent {
   facts: (p: BeginnerProps) => KeyFact[];
   /** The cards under "רוצים להעמיק?", in order; a card whose page the product does not have is left out. */
   deeper: readonly DeeperCard[];
-  /** The guides under "כדאי להכיר גם". */
+  /** The guides under "כדאי להכיר גם": a product's id, or an idea guide's (lib/idea-guides.ts). */
   relatedIds: string[];
   /** The exposure pages the explanation's words link (`exposure`), among those the product can hold: D123 keeps the general track linked from the guides it belongs to. */
   exposureIds?: readonly string[];
@@ -156,8 +156,6 @@ export interface GuideContent {
   termIds: string[];
   /** On a guide whose chart runs one amount (`lumpSumIds`), the line under the chart's example that says where money paid in every month goes. */
   lumpNote?: ReactNode;
-  /** A line under the chart's example where the run does something the product's own terms may not allow (makam: a purchase with every monthly deposit, below the exchange's minimum order). */
-  chartNote?: (p: ContentProps) => ReactNode;
   /** Prose under the fee table: how the costs are charged and what limits them. */
   cost?: (p: ContentProps) => ReactNode;
   /** Anything after the tax steps (a blocked route, a note). */

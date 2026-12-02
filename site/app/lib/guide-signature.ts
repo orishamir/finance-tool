@@ -359,6 +359,15 @@ export interface MakamModel {
   prices: number[];
   /** Price at the sale month. */
   price: number;
+  /** What was paid: the run's one amount. */
+  paid: number;
+  /**
+   * The face value `paid` buys at the purchase price, `paid × 100 / prices[0]`, before the purchase commission: what the holding is worth
+   * at redemption, the top of its value line (`paid × prices[m] / prices[0]` at month m, the prices in the reader's shekels).
+   */
+  face: number;
+  /** What the holding is worth at the sale month before fees and tax: `paid + gain`, so the two figures differ by the gain as printed. */
+  value: number;
   /** The gain before fees and tax, from the engine run (sale gain, or the discount at redemption). */
   gain: number;
   tax: number;
@@ -407,7 +416,7 @@ export function makamModel(d: SignatureData, c: { amount: number; month: number 
   // the line's base and fees add up to the gain figure as all three are printed, to the agora: the fees take the rounding (under one agora)
   const agorot = (v: number) => Math.round(v * 100);
   const taxedFees = (run.detail.deductedFees ?? 0) > 0 ? (agorot(gain) - agorot(taxedBase)) / 100 : 0;
-  return { term, yieldPct: y * 100, prices, price: prices[month]!, gain, tax, taxedBase, taxedFees, fees, custody: run.fees.custody ?? 0, net: run.nominal, atRedemption, rules: run.rules, blocked: run.outcome.code === "listed-not-ranked" ? run.outcome.reason : null };
+  return { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / prices[0]!, value: run.paidIn + gain, gain, tax, taxedBase, taxedFees, fees, custody: run.fees.custody ?? 0, net: run.nominal, atRedemption, rules: run.rules, blocked: run.outcome.code === "listed-not-ranked" ? run.outcome.reason : null };
 }
 
 // ---------------------------------------------------------------- government bond

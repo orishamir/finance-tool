@@ -6,7 +6,8 @@ import { companyTermRule, isSecurity, type DepositTerms, type ExposureRecord, ty
 import { buildHishtalmutTerms, exposureFolds, loadExposures, loadFunds } from "./instruments.server";
 import { minDiscountMonths, pricedLine, providentLists, providentTerms } from "./provident-lists.server";
 import { shortName } from "./providers";
-import { guideBlocks, guideSignature, r4catalogue, signatureFacts } from "../copy";
+import { guideBlocks, guideSignature, ideaGuide, r4catalogue, signatureFacts } from "../copy";
+import { isIdeaGuideId } from "./idea-guides";
 import { collectRuleIds, loadChecklistRows, loadCma, loadCmaFees, loadFees, loadParameters, loadRules, loadTerms, loadProducts, today, type TermRow } from "./data.server";
 import { runTimeline, type Bundle, type Timeline } from "./engine";
 import { guideInstrumentBundle, familyOf, rulesTouched } from "./guide-signature-bundle.server";
@@ -309,11 +310,14 @@ export function buildGuidePage(id: string, extraTermIds: string[] = [], relatedI
     .map((e) => ({ id: e.id, name: e.names.he[0] ?? e.id, href: folds[e.id] ? guidePath(folds[e.id]!) : exposurePath(e.id) }));
 
   const wrappers = loadProducts();
+  // a related guide is a product's, named as its record, or an idea guide (no record behind it), named as the guide list names it
   const related = (relatedIds ?? record.transfer_routes.map((r) => r.to))
     .filter((to, i, a) => to !== id && a.indexOf(to) === i)
-    .map((to) => wrappers.find((w) => w.id === to))
-    .filter((w): w is ProductRecord => !!w)
-    .map((w) => ({ href: guidePath(w.id), label: w.names.he[0]! }))
+    .flatMap((to) => {
+      if (isIdeaGuideId(to)) return [{ href: guidePath(to), label: ideaGuide.pages[to].name }];
+      const w = wrappers.find((x) => x.id === to);
+      return w ? [{ href: guidePath(w.id), label: w.names.he[0]! }] : [];
+    })
     // two products whose guides are one (guideFolds, D123) give one chip, to that guide, not two
     .filter((r, i, a) => r.href !== guidePath(id) && a.findIndex((x) => x.href === r.href) === i);
   // the record's rules for where it is held speak of every wrapper it names, so the sentence that opens them names them all

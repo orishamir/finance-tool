@@ -426,6 +426,19 @@ describe("makam", () => {
       }
     }
   });
+  // the chart is in the reader's shekels: a year's series bought at 100 / 1.0325 per 100 face (F-24 at 365 days) gives 103.25 of face per
+  // 100 paid, and the holding's worth on the sale day is what was paid plus the gain, so the two figures differ by the gain as printed
+  it("values the holding in shekels: the face value the amount buys, and what was paid plus the gain on the sale day", () => {
+    for (const amount of [0, 1_000, 10_000, 123_456]) {
+      for (const month of [1, 6, 12]) {
+        const m = makamModel(d, { amount, month });
+        if (!m) throw new Error(`the makam model runs for ${amount} at ${month}`);
+        expect(m.paid, `${amount} at ${month}`).toBe(amount);
+        expect(m.face, `${amount} at ${month}`).toBeCloseTo(amount * 1.0325, 9);
+        expect(m.value - m.paid, `${amount} at ${month}`).toBeCloseTo(m.gain, 9);
+      }
+    }
+  });
   it("reads a cash rate quoted as effective as the yield to redemption, an effective annual rate (F-24, F-60)", () => {
     const m = makamModel(withEffectiveCash(d, "makam"), { amount: 10000, month: 6 })!;
     expect(m.yieldPct).toBeCloseTo(3.25, 12);

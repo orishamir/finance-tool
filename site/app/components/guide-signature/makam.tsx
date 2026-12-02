@@ -1,6 +1,7 @@
-// Makam (D29): what happens if I sell before redemption? The price climbing to 100 at the assumed yield (P-05, labelled the site's
-// assumption), a draggable "sell after N months" marker, and at the marker the price, the gain so far, the tax on it and what is left,
-// all from an engine run of the makam ledger (F-24 with the tariff's commissions and the sale tax of TXI-12, or TXI-11 at redemption).
+// Makam (D29): what happens if I sell before redemption? What the reader's holding is worth each month, from what they paid to the face
+// value at redemption, at the assumed yield (P-05, labelled the site's assumption): the price curve of F-24 in the reader's shekels. A
+// draggable "sell after N months" marker, and at the marker the holding's worth, the gain so far, the tax on it and what is left, all from
+// an engine run of the makam ledger (F-24 with the tariff's commissions and the sale tax of TXI-12, or TXI-11 at redemption).
 import { area, line } from "d3-shape";
 import { scaleLinear } from "d3-scale";
 import { useMemo, useState } from "react";
@@ -42,6 +43,8 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   const m = Math.min(term, Math.max(1, month ?? Math.round(term / 2)));
   const model = useMemo(() => makamModel(data, { amount: inputs.amount, month: m }), [data, inputs.amount, m]);
   const plotW = width - 8;
+  // the line is the holding's worth in shekels, the price times what was paid over the purchase price: one scale, so it is drawn on the
+  // prices, and only its labels are in shekels (what was paid, and the face value at redemption)
   const prices = model?.prices ?? [];
   const lo = prices.length ? Math.floor(prices[0]! * 2) / 2 : 96;
   const x = scaleLinear().domain([0, term]).range([0, plotW]);
@@ -53,8 +56,8 @@ export function MakamVisual({ data, today, question }: VisualProps) {
 
   const amountIn = inputSite(bundle, "amount_now", inputs.amount, inputs.source.amount, today, copy.common.inputNames.amount);
   const sale = typed(m, "months", today, copy.makam.marker);
-  // the series' term sets the price curve (F-24, GOV-23): the prices list it beside the yield
-  const priceIn: Record<string, SiteValue> = { [copy.common.inputNames.assumption]: cash, ...termOf(bundle) };
+  // the series' term sets the price curve (F-24, GOV-23): the face value lists it beside the yield and the amount it is bought with
+  const priceIn: Record<string, SiteValue> = { [copy.common.inputNames.amount]: amountIn, [copy.common.inputNames.assumption]: cash, ...termOf(bundle) };
   // the run's own inputs: the amount, the yield, the sale month and every line of the tariff it ran on (termInputs); the tax rate only on the tax and what is left
   const runInputs: Record<string, SiteValue> = { [copy.common.inputNames.amount]: amountIn, [copy.common.inputNames.assumption]: cash, [copy.makam.marker]: sale, ...termInputs(bundle) };
   const taxRate = model?.atRedemption ? (discountRate ? { [copy.makam.taxRedeem]: discountRate } : {}) : gainRate ? { [`${copy.makam.taxSale.before} ${copy.makam.taxSale.term}`]: gainRate } : {};
@@ -65,8 +68,8 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   const tax = ["taxDuring", "taxAtExit"] as const;
   const v = model
     ? {
-        buy: figure(prices[0]!, "index_points", "F-24", priceIn, today, copy.makam.about.buy),
-        price: figure(model.price, "index_points", "F-24", { ...priceIn, [copy.makam.marker]: sale }, today, copy.makam.about.price),
+        face: figure(model.face, "nis", "F-24", priceIn, today, copy.makam.about.face),
+        value: figure(model.value, "nis", "F-24", runInputs, today, copy.makam.about.value),
         gain: figure(model.gain, "nis", "F-24", runInputs, today, copy.makam.about.gain),
         tax: figure(model.tax, "nis", model.atRedemption ? "F-24" : "F-40", taxInputs, today, copy.makam.about.tax, rulesOfRun(model.rules, tax)),
         // the commissions, custody and the account's fixed fee of the run, with the redemption's commission (F-24)
@@ -80,7 +83,18 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   // the tax's base under the figures, one height in all four cases (a sale or a redemption, with the year's fees deducted or without): the
   // base and the fees add up to the gain figure as printed, so all three keep their agorot
   const tb = copy.makam.taxBase;
-  const taxLine = (t: string, rate: NonNullable<typeof gainRate>) => v && <Sentence size="sm" tone="muted" t={t} vars={{ rate: <Num value={rate} />, base: <Num value={v.base} />, fees: <Num value={v.taxedFees} />, kind: bundle.terms.tariff?.monthlyFee ? tb.kind.withAccount : tb.kind.custody, year: <Term prefix="ב" id="שנת המס">{copy.makam.taxBase.year}</Term> }} />;
+  const custodyTerm = <Term id="דמי ניהול פיקדון ניירות ערך">{tb.kind.custody}</Term>;
+  const kind = bundle.terms.tariff?.monthlyFee ? (
+    <>
+      {custodyTerm}{" "}
+      <Term prefix="ו" id="דמי חשבון קבועים">
+        {tb.kind.account}
+      </Term>
+    </>
+  ) : (
+    custodyTerm
+  );
+  const taxLine = (t: string, rate: NonNullable<typeof gainRate>) => v && <Sentence size="sm" tone="muted" t={t} vars={{ rate: <Num value={rate} />, base: <Num value={v.base} />, fees: <Num value={v.taxedFees} />, kind, year: <Term prefix="ב" id="שנת המס">{copy.makam.taxBase.year}</Term> }} />;
   const taxText = model?.atRedemption ? (model.taxedFees > 0 ? tb.redeemFees : tb.redeem) : model && model.taxedFees > 0 ? tb.fees : tb.sale;
   const feesLine = (withCustody: boolean) =>
     v &&
@@ -122,8 +136,8 @@ export function MakamVisual({ data, today, question }: VisualProps) {
           <span className="text-sm font-medium">{copy.makam.sell}</span>
           <div ref={box} className="relative w-full" dir="ltr" style={{ height: HEIGHT + 18 }}>
             <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={copy.makam.chart.aria} className="block select-none">
-              <line x1={0} x2={plotW} y1={y(100)} y2={y(100)} className="stroke-chart-grid" strokeWidth="1" />
-              <line x1={0} x2={plotW} y1={y(prices[0]!)} y2={y(prices[0]!)} className="stroke-chart-baseline" strokeWidth="1.5" strokeDasharray="5 4" />
+              <line x1={0} x2={plotW} y1={y(100)} y2={y(100)} className="stroke-chart-baseline" strokeWidth="1.5" strokeDasharray="5 4" />
+              <line x1={0} x2={plotW} y1={y(prices[0]!)} y2={y(prices[0]!)} className="stroke-chart-grid" strokeWidth="1" />
               <path d={gain(pts.slice(0, m + 1)) ?? ""} className="fill-chart-net" fillOpacity="0.25" />
               <path d={curve(pts) ?? ""} fill="none" className="stroke-chart-net" strokeWidth="2.5" strokeLinejoin="round" />
               <line x1={0} x2={plotW} y1={HEIGHT - BOTTOM} y2={HEIGHT - BOTTOM} className="stroke-chart-axis" strokeWidth="1" />
@@ -136,10 +150,10 @@ export function MakamVisual({ data, today, question }: VisualProps) {
               <MarkerMark x={x(m)} y1={TOP - 6} y2={HEIGHT - BOTTOM + 2} />
             </svg>
             <span className="absolute text-xs text-chart-text whitespace-nowrap" dir="rtl" style={{ right: 0, top: y(100) - 17 }}>
-              {copy.makam.chart.par}
+              {copy.makam.chart.face} <Num value={v.face} />
             </span>
             <span className="absolute text-xs text-chart-text whitespace-nowrap" dir="rtl" style={{ right: 0, top: y(prices[0]!) - 19 }}>
-              {copy.makam.chart.buy} <Num value={v.buy} />
+              {copy.makam.chart.paid} <Num value={amountIn} />
             </span>
             <span className="absolute text-xs text-chart-text whitespace-nowrap" dir="rtl" style={{ right: 0, top: HEIGHT }}>
               {copy.makam.unit}
@@ -157,8 +171,8 @@ export function MakamVisual({ data, today, question }: VisualProps) {
             {m >= term ? copy.makam.atRedemption : <>{copy.makam.atSale} <InputSlot>{fmt.months(m)}</InputSlot></>}:
           </p>
           <StatRow cols={4}>
-            <Stat label={copy.makam.figures.price}>
-              <Num value={v.price} />
+            <Stat label={copy.makam.figures.value}>
+              <Num value={v.value} />
             </Stat>
             <Stat label={copy.makam.figures.gain} tone="net">
               <Num value={v.gain} />
@@ -170,7 +184,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
                     copy.makam.taxRedeem
                   ) : (
                     <>
-                      {copy.makam.taxSale.before} {copy.makam.taxSale.term}
+                      {copy.makam.taxSale.before} <Term id="רווח הון">{copy.makam.taxSale.term}</Term>
                     </>
                   )}
                   {(model.atRedemption ? discountRate : gainRate) && (
@@ -225,7 +239,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
         </p>
         {depositLo && depositHi && depositCount && noExit && (
           <p>
-            {copy.makam.altDeposit.before}{" "}
+            {copy.makam.altDeposit.before} <Term id="פיקדון">{copy.makam.altDeposit.deposit}</Term> {copy.makam.altDeposit.year}{" "}
             <span className="inline-block">
               <Num value={depositLo} /> {copy.common.rangeTo} <Num value={depositHi} />
             </span>{" "}
