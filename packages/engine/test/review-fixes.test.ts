@@ -349,7 +349,7 @@ describe("foreign funds on TASE (TXF-04)", () => {
       term: "tax-index",
       index: "fx",
       currency: "USD",
-      source: { url: rec.tax_ruling.source.url, title: rec.tax_ruling.source.title, publisher: rec.tax_ruling.source.publisher, strength: "institution" },
+      source: { url: rec.tax_ruling.source.url, title: rec.tax_ruling.source.title, publisher: rec.tax_ruling.source.publisher, strength: "institution", document: "prospectus-annex" },
       page: 17,
       quote: "בסיס המדד",
       checked: "2026-11-25",
