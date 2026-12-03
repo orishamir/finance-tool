@@ -60,11 +60,18 @@ export const coversOther = (s: StackedSheet | null): boolean => {
   return i > 0 && !isWindow(layers[i - 1]);
 };
 
-/** Whether `s` is open over a window, which shows behind it: its backdrop dims that window whatever its own look leaves undimmed. */
-export const overWindow = (s: StackedSheet | null): boolean => {
+/**
+ * The nearest window under `s`, anywhere below it (a sheet that took another's place over a window is still over it): it shows behind `s`,
+ * so `s`'s backdrop dims it whatever its own look leaves undimmed, and a card beside its anchor is placed within it.
+ */
+export const windowUnder = (s: StackedSheet | null): HTMLDialogElement | null => {
   const i = at(s);
-  return i > 0 && isWindow(layers[i - 1]);
+  for (let j = i - 1; j >= 0; j--) if (isWindow(layers[j])) return layers[j]?.dialog ?? null;
+  return null;
 };
+
+/** Whether `s` is open over a window, anywhere below it. */
+export const overWindow = (s: StackedSheet | null): boolean => windowUnder(s) !== null;
 
 /**
  * The sheet open over `el`, a part of the page or of a window: the top layer, when it does not hold `el`. A window that holds `el` is not
@@ -96,12 +103,13 @@ export function pushSheet(s: StackedSheet): void {
 }
 
 /**
- * A close request reached `s` while it is already leaving (a second Escape or Back during its closing animation): it is meant for the layer
- * under it, which closes too.
+ * A close request reached `s` while it is already leaving (a second Escape or Back during its closing animation): it is meant for the sheet
+ * under it, which closes too. A window under it stays: it closes only by its own X, or by a close request when it is the top layer itself,
+ * so a quick second request never loses what was typed in it.
  */
 export function closeUnder(s: StackedSheet): void {
-  const i = at(s);
-  if (i > 0) layers[i - 1]?.close();
+  const under = layers[at(s) - 1];
+  if (under && !isWindow(under)) under.close();
 }
 
 /**
