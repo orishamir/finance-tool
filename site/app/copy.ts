@@ -604,8 +604,10 @@ export const provenance = {
       /** TXS-14, D119: the fund's document naming it a foreign-investment fund, and the principal currency the site's reading runs it on. */
       "foreign-investment-fund": foreignInvestmentFundStated,
     } satisfies { [T in FundStatement["term"]]: (st: Extract<FundStatement, { term: T }>) => string },
-    /** A stated tax index's annex, linked at its page; a document naming the fund a foreign-investment fund is linked by its own title, which names the page. */
+    /** A fund statement's document, linked at its page, named by what it is (`statementDocName`), never its full citation. */
     statementDoc: (title: string, page: number) => `${title}, עמוד ${page}`,
+    /** What a statement's document is: the fund's report, else its document. */
+    statementDocName: { report: "הדוח של הקרן", other: "המסמך של הקרן" },
     /** In the sheet a list's or a view's mark opens, over the catches every calculated figure there carries. */
     listCatch: { column: "נכון לכל המספרים שהאתר חישב בעמודה הזו.", list: "נכון לכל המספרים שהאתר חישב כאן." } as Record<"column" | "list", string>,
     /** The same, over the catches only some of them carry: what those figures are, by their names there, never their values. */

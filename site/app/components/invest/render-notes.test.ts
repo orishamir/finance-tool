@@ -50,7 +50,7 @@ beforeAll(async () => {
   });
   words = await import("../../copy");
   const f = await import("./render-fixtures");
-  range = f.bundle.dollarRange;
+  range = f.bundle.dollarRange ?? null;
   feeWordsNone = (await import("../kit")).FEE_WORDS_HELP.none;
   const { entered } = await import("../../lib/value");
   const { CatchesSaid } = await import("../provenance");

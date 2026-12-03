@@ -6,7 +6,7 @@ import { documentsPath, rulesPath } from "../lib/site-paths";
 import { Link, useLocation } from "react-router";
 import { assertNever, type RuleRecord } from "@finance-tool/schema";
 import { foreignInvestmentFundIndex, type FundStatement } from "@finance-tool/engine";
-import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
+import { system, buttons, computedInputs, flags as flagCopy, invest as investCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
 import { spanWords } from "../lib/rule-row";
 import { figureRows, fillSlot, missingSlot, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
@@ -917,16 +917,19 @@ function Statements({ statements }: { statements: readonly FundStatement[] }) {
 }
 
 /**
- * A fund statement by the term it states: its sentence, and its document linked at the page: a stated tax index's annex at the page the
- * statement names (D84); a document naming the fund a foreign-investment fund by the record's own source, whose address opens at the page and
- * whose title names it (D119, data-schema §3.5).
+ * A fund statement by the term it states: its sentence, and its document linked at the page, named by what it is and that page: a stated
+ * tax index's annex at the page the statement names (D84); a document naming the fund a foreign-investment fund by the record's own
+ * source, whose address opens at the page (D119, data-schema §3.5).
  */
 function statementShown(st: FundStatement): { sentence: string; href: string; doc: string } {
+  // the document by what it is, at its page, as a link's name: its title is a full citation, quote and all
+  const name = investCopy.chosen.isReport(st.source.title) ? copy.computed.statementDocName.report : copy.computed.statementDocName.other;
+  const at = (page: number | undefined) => (page === undefined ? name : copy.computed.statementDoc(name, page));
   switch (st.term) {
     case "tax-index":
-      return { sentence: copy.computed.statement["tax-index"](st), href: sourceHref({ url: st.source.url, page: st.page }), doc: copy.computed.statementDoc(st.source.title, st.page) };
+      return { sentence: copy.computed.statement["tax-index"](st), href: sourceHref({ url: st.source.url, page: st.page }), doc: at(st.page) };
     case "foreign-investment-fund":
-      return { sentence: copy.computed.statement["foreign-investment-fund"](st), href: sourceHref({ url: st.source.url }), doc: st.source.title };
+      return { sentence: copy.computed.statement["foreign-investment-fund"](st), href: sourceHref({ url: st.source.url }), doc: at(pageOfUrl(st.source.url)) };
     default:
       return assertNever(st);
   }

@@ -216,8 +216,17 @@ describe("a fund's own statement a figure rests on", () => {
     const out = sheetOf(computed(1, "nis", "F-65", { a: sourced(1) }, { today, flags: ["G-14"], statements: [statement] }));
     expect(out).toContain(provenance.computed.statements);
     expect(out).toContain(provenance.computed.statement["tax-index"](statement));
-    expect(out).toContain(provenance.computed.statementDoc("נספח מס", 7));
+    // the document by what it is, at its page, never its full citation
+    expect(out).toContain(provenance.computed.statementDoc(provenance.computed.statementDocName.other, 7));
+    expect(out).not.toContain("נספח מס");
     expect(out).toContain("1.10.2026");
+  });
+  it("a report naming the fund a foreign-investment fund is named as the fund's report at the page its address opens, never by its citation", () => {
+    const title = "דוח שנתי 'קרן לדוגמה', עמ' 1, 'מאפיינים עיקריים של הקרן': 'הקרן היא קרן להשקעות חוץ'";
+    const fif = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=1", title, publisher: "x", strength: "institution" }, checked: "2026-10-01" } as const;
+    const out = sheetOf(computed(1, "nis", "F-65", { a: sourced(1) }, { today, flags: ["G-14"], statements: [fif] }));
+    expect(out).toContain(provenance.computed.statementDoc(provenance.computed.statementDocName.report, 1));
+    expect(out).not.toContain("מאפיינים עיקריים");
   });
 });
 
