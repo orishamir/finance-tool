@@ -17,7 +17,8 @@ import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { monthlyMinimum, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
-import { computed, differenceOf, ownBy, restated, sumOf, type SiteValue } from "../../lib/value";
+import { computed, differenceOf, numberOf, ownBy, restated, sumOf, type SiteValue } from "../../lib/value";
+import { nisPer } from "../../lib/fx";
 import { catchesOf, CatchesSaid, ListCatchMark, Num, partsAlsoIn, repeatedCatches, ShortRow, shortRow, useCatchPlace, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
 import { DocLink, FEE_WORDS_HELP, HeldMark, HelpMark, LabelChip, MixedName, PartFacts, ProductIdLink, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, SourcedTag, Tag, TicketPart, When } from "../kit";
 import { isCustomFund } from "../../lib/custom-entries";
@@ -338,7 +339,7 @@ function accountLineName(l: AccountLine): string {
 }
 
 /** The words under an account line: a deal's fee as the deal prices it, a price list's line at its rate; none under the remainder. */
-function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInputs; pick: Pick; dealApi: ReturnType<typeof useDealAccounts> }): ReactNode {
+function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInputs; pick: Pick; dealApi: ReturnType<typeof useDealAccounts>; /** Shekels a unit of a currency, as the run reads it (F-84). */ nisPer: (code: string) => number | null }): ReactNode {
   switch (l.kind) {
     case "deal": {
       const words = at.dealApi?.feeWords(at.pick.house, at.pick.fund, l.fee) ?? null;
@@ -348,7 +349,7 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
       const words = rateWords(l.line, at.pc.priced, at.plan.monthly);
       if (!words) return null;
       // where the monthly buy pays the minimum, a line under the rate says so, with the price list's figure
-      const min = l.line === "trade" ? monthlyMinimum(words, at.plan.monthly) : null;
+      const min = l.line === "trade" ? monthlyMinimum(at.pc.priced, at.plan.monthly, at.nisPer) : null;
       return (
         <>
           <RateLine words={words} house={at.pc.priced.house} />
@@ -418,7 +419,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const accountParts = (
     <CatchesSaid catches={said.linesShared}>
       {shown.accountLines.map(({ l, name, value }) => {
-        const sub = accountLineSub(l, { pc, plan, pick, dealApi });
+        const sub = accountLineSub(l, { pc, plan, pick, dealApi, nisPer: (code) => (bundle.fx ? numberOf(nisPer(bundle.fx, code, today)) : null) });
         // the remainder is no one fee: its "?" says where it comes from
         const label = l.kind === "remainder" ? <HeldMark words={name} mark={<HelpMark about={name} text={c.pair.remainderAbout} />} /> : name;
         return <ReceiptLine key={l.key} size="sm" label={label} value={<Num value={value} display={minus(l.amount)} />} sub={sub ?? undefined} />;

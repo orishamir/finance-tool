@@ -1374,12 +1374,12 @@ function wayPrice(ctx: Ctx, p: Extract<Priced, { kind: "ok" }>, providerId: stri
 }
 
 /** The record's lines a run priced at the list's own level, and the current account it counted (`PairCosts.priced`). */
-function pricedLines(ctx: Ctx, s: FeesSnapshot, row: ComparedProvider): PairCosts["priced"] {
+function pricedLines(ctx: Ctx, s: FeesSnapshot, row: ComparedProvider, spec: Spec): PairCosts["priced"] {
   const entered = row.feeState === "entered";
   const listed = new Set(row.lineSources.filter((x) => x.level === "list").map((x) => x.lineId));
   const lines = entered ? [] : row.linesUsed.flatMap((id) => { const l = scoped(s).lines.find((x) => x.id === id); return l && listed.has(id) ? [l] : []; });
   const counted = row.byType.some((x) => x.line === "account");
-  return { lines, currentAccount: !entered && counted ? (currentAccountOf(ctx, s) ?? null) : null, house: s.provider.name_he, entered };
+  return { lines, currentAccount: !entered && counted ? (currentAccountOf(ctx, s) ?? null) : null, house: s.provider.name_he, entered, currency: spec.currency?.code ?? "ILS" };
 }
 
 // ---------------------------------------------------------------- funds
@@ -1717,7 +1717,7 @@ export interface PairCosts {
    * priced at the list's own level, the bank's current account where the run counts one, and the house's name for their source. `entered`:
    * the prices are the person's (an account they typed or built on a house), so no line is the list's.
    */
-  priced: { lines: FeesSnapshot["lines"]; currentAccount: FeesSnapshot["current_account"] | null; house: string; entered: boolean };
+  priced: { lines: FeesSnapshot["lines"]; currentAccount: FeesSnapshot["current_account"] | null; house: string; entered: boolean; /** The currency the fund is traded in, as the run buys it (a price list's sum "in the trade's currency" is in it, F-12). */ currency: string };
 }
 
 /** The deposits' caveat: the monthly deposit rises with prices each month (A-04 "constant real", F-05), which the plan's card says once. */
@@ -1855,7 +1855,7 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }
     // X reads the plan and the rate alone: no fund cost, no distribution, no account (its run's rules are a tax's, which X is before)
     baseValue: computed(base, "nis", "F-91", inputsOfRun(ctx, { spec: fs.spec, costsOff: true }), { today: ctx.bundle.today, about: copy.pair.baseAbout }),
     units: unitsOf(row.run),
-    priced: pricedLines(ctx, s, row),
+    priced: pricedLines(ctx, s, row, fs.spec),
   };
 }
 

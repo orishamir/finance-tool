@@ -11,7 +11,7 @@ type Line = FeesSnapshot["lines"][number];
 const src = { url: "https://example.org/list.pdf", title: "תעריפון", publisher: "בית", strength: "institution" as const };
 const fig = (value: number | null, unit: string) => ({ value, unit, source: src, checked: "2026-11-01", effective_from: null, effective_to: null, tax_year: null, update_rule: "provider-set", state: "sourced", notes: null }) as unknown as NonNullable<Line["rate"]>;
 const line = (over: Partial<Line> & Pick<Line, "base" | "rate">): Line => ({ id: `l-${over.base}-${over.band ?? ""}`, applies_to: ["all"], level: "list", min: null, max: null, period: null, channel: null, band: null, names: { tariff: [] }, ...over }) as unknown as Line;
-const priced = (lines: Line[], extra: Partial<PairCosts["priced"]> = {}): PairCosts["priced"] => ({ lines, currentAccount: null, house: "בית", entered: false, ...extra });
+const priced = (lines: Line[], extra: Partial<PairCosts["priced"]> = {}): PairCosts["priced"] => ({ lines, currentAccount: null, house: "בית", entered: false, currency: "ILS", ...extra });
 
 describe("a fee's rate as the price list prints it (the receipt's account lines)", () => {
   it("a trade line: its share of each trade and its minimum", () => {
@@ -94,21 +94,33 @@ describe("on the collected price lists", () => {
 });
 
 describe("the minimum the monthly buy pays (A-28: one buy a month; F-12: the rate times the buy below the minimum)", () => {
-  const trade = (min: NonNullable<Line["rate"]>, extra: Line[] = []) => rateWords("trade", priced([line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min }), ...extra]), 500);
+  const list = (min: NonNullable<Line["rate"]>, extra: Line[] = [], more: Partial<PairCosts["priced"]> = {}) => priced([line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min }), ...extra], more);
+  // F-84's rate the run holds: 3.7 ₪ a dollar, and none for the euro
+  const rates = (code: string) => (code === "USD" ? 3.7 : null);
   it("500 ₪ a month at 0.1% is 0.50 ₪, under a 26 ₪ minimum: the minimum is paid on every buy", () => {
-    expect(monthlyMinimum(trade(fig(26, "nis_per_trade")), 500)?.value).toBe(26);
+    expect(monthlyMinimum(list(fig(26, "nis_per_trade")), 500, rates)?.value).toBe(26);
   });
   it("30,000 ₪ a month at 0.1% is 30 ₪, over a 26 ₪ minimum: no line", () => {
-    expect(monthlyMinimum(rateWords("trade", priced([line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min: fig(26, "nis_per_trade") })]), 30_000), 30_000)).toBeNull();
+    expect(monthlyMinimum(list(fig(26, "nis_per_trade")), 30_000, rates)).toBeNull();
   });
-  it("a minimum in dollars is read at the month's rate, which these words do not hold: no line", () => {
-    expect(monthlyMinimum(trade(fig(1.7, "usd_per_trade")), 500)).toBeNull();
+  it("a minimum in dollars is read at the dollar's rate the run holds: 1.70 $ is 6.29 ₪, over 0.50 ₪ and under 10 ₪", () => {
+    expect(monthlyMinimum(list(fig(1.7, "usd_per_trade")), 500, rates)?.value).toBe(1.7);
+    expect(monthlyMinimum(list(fig(1.7, "usd_per_trade")), 10_000, rates)).toBeNull();
+  });
+  it("a minimum in the trade's currency is in the currency the fund is traded in; with no rate held for a currency, no line", () => {
+    expect(monthlyMinimum(list(fig(2.5, "trade_ccy_per_trade"), [], { currency: "USD" }), 500, rates)?.value).toBe(2.5);
+    expect(monthlyMinimum(list(fig(2.5, "trade_ccy_per_trade"), [], { currency: "ILS" }), 3000, rates)).toBeNull();
+    expect(monthlyMinimum(list(fig(2, "eur")), 500, rates)).toBeNull();
   });
   it("a buy by standing order is priced on its own line: a standing order with no minimum pays none", () => {
     const standing = line({ base: "trade", rate: fig(0, "pct_of_trade"), band: STANDING_ORDER_BAND });
-    expect(monthlyMinimum(trade(fig(26, "nis_per_trade"), [standing]), 500)).toBeNull();
+    expect(monthlyMinimum(list(fig(26, "nis_per_trade"), [standing]), 500, rates)).toBeNull();
+  });
+  it("a standing order with a minimum of its own: the buy pays that one, not the regular line's", () => {
+    const standing = line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min: fig(5, "nis_per_trade"), band: STANDING_ORDER_BAND });
+    expect(monthlyMinimum(list(fig(26, "nis_per_trade"), [standing]), 500, rates)?.value).toBe(5);
   });
   it("no monthly deposit: no line", () => {
-    expect(monthlyMinimum(trade(fig(26, "nis_per_trade")), 0)).toBeNull();
+    expect(monthlyMinimum(list(fig(26, "nis_per_trade")), 0, rates)).toBeNull();
   });
 });

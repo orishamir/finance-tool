@@ -247,6 +247,12 @@ describe("what the total rests on is a line under it, and what a price leaves ou
   });
 });
 
+describe("the trade line says where the monthly buy pays the price list's minimum, in the currency the list prints it", () => {
+  it("Interactive Brokers' minimum in dollars, read at the dollar's rate the run holds, and Leumi's in shekels", () => {
+    for (const k of ["world ticket", "leumi ticket"]) expect(shownText(k), k).toContain(words.invest.rate.monthlyMin.before);
+  });
+});
+
 describe("what holds for the chosen fund in the whole calculation is a line at the foot of its part", () => {
   it("no fund's spread is collected: the fund's part says the calculation takes none, on the ticket, and under the fund list's title on a phone", () => {
     for (const k of ["world ticket", "leumi ticket", "world lists", "leumi lists"]) expect(drawn[k]?.html, k).toContain(words.invest.pair.spreadNone);
