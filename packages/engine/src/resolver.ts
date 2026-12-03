@@ -132,8 +132,6 @@ export interface RuleBook {
    * recorded with the book's.
    */
   inYear(year: number): RuleBook;
-  /** F-119: the calendar years after a freeze in which an indexed figure was read (method G-36), in order. */
-  indexedYears(): number[];
   /**
    * F-119, method G-36: whether a figure read for a year after its freeze went into a number of the run: its read is a use that changed its
    * part, read directly or looked at and then taken (`took`). A figure only looked at, such as a surtax threshold no income reaches or the
@@ -173,7 +171,6 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
   const runYear = Number(ctx.runDate.slice(0, 4));
   const used = new Map<string, UsedRule>();
   const extraLabels: Label[] = [];
-  const indexed = new Set<number>();
   // the uses through which a figure was read for a year after its freeze: G-36 holds where one of them changed its part
   const indexedUses = new Set<RuleUse>();
   const profileUsed = new Set<ProfileInput>();
@@ -243,10 +240,7 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
     const move = yearlyMoveOf(v.update_rule);
     if (move === null || !movesBy(move, runYear, year)) return amount;
     if (!years) throw new Error(`F-119/F-120: ${id} ${name} is read for ${year}, after the year it was read for, and the run gave its book no inflation (RunYears)`);
-    if (move.kind === "frozen") {
-      indexed.add(year);
-      indexedUses.add(use);
-    }
+    if (move.kind === "frozen") indexedUses.add(use);
     if (years.inflation >= 0) return amountInYear(move, amount, runYear, year, years.inflation);
     const open = openReadingOf(move, id);
     if (!open) throw new BlockedError(id, undefined, "G-38");
@@ -337,7 +331,6 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
       return [...best.values()];
     },
     inYear: (year) => bookFor(runYear + (years?.startsAfter ?? 0) + year - 1, at),
-    indexedYears: () => [...indexed].sort((a, b) => a - b),
     indexedChanged: () => [...indexedUses].some((u) => u.changed),
     profile(input) {
       profileUsed.add(input);

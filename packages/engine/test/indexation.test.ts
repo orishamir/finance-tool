@@ -55,7 +55,11 @@ describe("F-119 in the rule book", () => {
     expect(book.inYear(4).amount("TXH-08", "self_employed_benefited")).toBeCloseTo(20_566 * 1.02 ** 2, 6);
     // linked to the average wage: held at its 2026 figure (G-36)
     expect(book.inYear(9).amount("TXP-03", "threshold")).toBe(book.amount("TXP-03", "threshold"));
-    expect(book.indexedYears()).toEqual([2028, 2029, 2030]);
+    // amounts s.120ב moves were read for years after the freeze, each into a figure (G-36); read through 2027 alone, none was
+    expect(book.indexedChanged()).toBe(true);
+    const frozen = ruleBook(ctx, { inflation: 0.02 });
+    frozen.inYear(2).amount("TXG-09", "threshold");
+    expect(frozen.indexedChanged()).toBe(false);
   });
   it("refuses an indexed figure when the run gave no inflation, and reads every figure as before in the run's own year", () => {
     const bare = ruleBook(ctx);
@@ -296,7 +300,7 @@ describe("F-120 an amount linked to the CPI every 1 January", () => {
   it("serves KGL-03's ceiling in a later year, and flags no G-36; at a falling CPI it is an open reading (KGL OQ15)", () => {
     const book = ruleBook(ctx, { inflation: 0.025 });
     expect(book.inYear(2).amount("KGL-03", "ceiling")).toBeCloseTo(83_641 * 1.025, 6);
-    expect(book.indexedYears()).toEqual([]);
+    expect(book.indexedChanged()).toBe(false);
     expect(() => ruleBook(ctx, { inflation: -0.01 }).inYear(3).amount("KGL-03", "ceiling")).toThrow(OpenReadingError);
     expect(ruleBook({ ...ctx, readings: { "KGL OQ15": "lower" } }, { inflation: -0.01 }).inYear(3).amount("KGL-03", "ceiling")).toBeCloseTo(83_641 * 0.99 ** 2, 6);
     expect(ruleBook({ ...ctx, readings: { "KGL OQ15": "hold" } }, { inflation: -0.01 }).inYear(3).amount("KGL-03", "ceiling")).toBe(83_641);
