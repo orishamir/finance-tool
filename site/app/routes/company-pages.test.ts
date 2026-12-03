@@ -47,10 +47,8 @@ const words = (html: string) =>
 describe("a bank's overview of its current account", () => {
   const fact = companyPage.overviewFact;
   // the banks whose current-account records all print a rate of 0, none of them in doubt
-  const byBank = Map.groupBy(
-    loadDepositTerms().filter((d) => d.wrapper_id === "current-account"),
-    (d) => d.bank,
-  );
+  const byBank = new Map<string, ReturnType<typeof loadDepositTerms>>();
+  for (const d of loadDepositTerms()) if (d.wrapper_id === "current-account") byBank.set(d.bank, [...(byBank.get(d.bank) ?? []), d]);
   const none = [...byBank].filter(([, ds]) => ds.every((d) => d.rate_offered.value === 0 && !d.doubt_he)).map(([bank]) => bank);
   it("says the bank pays no interest, with no condition to qualify for, where every record prints 0 (Hapoalim, Massad, Mizrahi-Tefahot)", async () => {
     expect(none).toEqual(expect.arrayContaining(["hapoalim", "massad", "mizrahi-tefahot"]));
@@ -61,7 +59,7 @@ describe("a bank's overview of its current account", () => {
     }
   });
   it("keeps a rate above 0 as its figure", async () => {
-    const paying = [...byBank].find(([, ds]) => ds.some((d) => (d.rate_offered.value ?? 0) > 0))![0];
+    const paying = [...byBank].find(([, ds]) => ds.some((d) => typeof d.rate_offered.value === "number" && d.rate_offered.value > 0))![0];
     expect(words(await draw(`/companies/${paying}`))).not.toContain(fact.noInterest);
   });
 });
