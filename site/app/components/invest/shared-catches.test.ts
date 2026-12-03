@@ -7,7 +7,7 @@ import { feesData } from "../../lib/fees.server";
 import { dealOnFunds, indexById, pairCosts } from "../../lib/invest";
 import { dealProviderId, withDeals } from "../../lib/deal-account/bundle";
 import { houseDeal } from "../../lib/deal-account/house-deal";
-import { computed, differenceOf, fundOrigin, houseOrigin, type SiteValue } from "../../lib/value";
+import { computed, differenceOf, fundOrigin, houseOrigin, onlyFrom, type SiteValue } from "../../lib/value";
 import { catchesOf, type Catch } from "../provenance";
 import { bundle, plan, t } from "./render-fixtures";
 
@@ -59,6 +59,27 @@ describe("a difference of two figures", () => {
     const own = differenceOf(["א", run(100, { fund: "f", house: "a", words: "ספק." })], ["ב", run(80, { fund: "f", house: "b", words: "ספק." })], "F-65", { today: t, about: "פער", labels: [{ code: "unknown-exchange", ruleId: "ETF-95", account: true }] });
     expect(own.doubt).toBeTruthy();
     expect(own.doubtRules).toEqual(["ETF-95"]);
+  });
+});
+
+describe("a difference with a side that left a fund's catches out", () => {
+  // what is left on a deal keeps what comes from its account alone (`onlyFrom`); the house's figure on the same fund still carries the fund's
+  const fromAccount = (house: string) => (o: string) => o === houseOrigin(house);
+  const ofHouse = (house: string) => computed(80, "nis", "F-08", { a: src }, { today: t, flags: ["G-36", { code: "BRK-OQ25", account: {} }], origin: { fund: "f", house } });
+  it("a plain difference carries neither the fund's doubt nor its flags from the other side, and keeps the house's own", () => {
+    const left = onlyFrom(run(100, { fund: "f", house: "deal", words: "ספק." }), fromAccount("deal"));
+    const house = { ...ofHouse("h"), doubt: "ספק.", doubtRules: ["TXF-04"], doubtParts: [{ kind: "reading" as const, words: "ספק.", line: "ספק.", ruleId: "TXF-04" }] };
+    const withFundDoubt = { ...house, origins: { ...house.origins, "doubt:reading|TXF-04": [fundOrigin("f")] } };
+    for (const [a, b] of [[left, withFundDoubt], [withFundDoubt, left]] as const) {
+      const d = gap(a, b);
+      expect(d.doubt).toBeUndefined();
+      expect(d.flags).toEqual(["BRK-OQ25"]);
+      expect(d.labels ?? []).toEqual([]);
+    }
+  });
+  it("keeps a catch from another fund, which the side that left out its own fund's never carried", () => {
+    const left = onlyFrom(run(100, { fund: "f", house: "deal" }), fromAccount("deal"));
+    expect(gap(left, run(80, { fund: "g", house: "h" })).flags).toEqual(["TXS-18"]);
   });
 });
 

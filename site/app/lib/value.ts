@@ -105,6 +105,12 @@ export interface SiteValue extends ValueObject {
    */
   origins?: Readonly<Record<string, readonly string[]>>;
   /**
+   * The places (`origins`) whose catches the figure was made to leave out (`onlyFrom`: what is left on a deal, which compares accounts on
+   * one fund, leaves the fund's). A difference with it as a side leaves them out of the other side too (`sharedOff`): the side without
+   * them does not set the two apart, it says them nowhere.
+   */
+  droppedFrom?: readonly string[];
+  /**
    * The run's flags about the account's cost (BANK-35: from a date the cost can be lower) on a figure of what is left, which that cost
    * lowers: said with their words for what is left (copy `FlagWords`' `left`), the cost's direction turned. Never carried to a figure worked
    * out from it.
@@ -594,17 +600,22 @@ export function differenceOf(a: readonly [name: string, value: SiteValue], b: re
  * A difference between two options carries no catch both sides carry from the same place (`sharedKeys`): it does not set them apart, and a
  * fact the same for every option, which changes no choice, is for the step-by-step explanation alone (design.md). A catch only one side
  * carries, or both from different places (two funds' readings, two records' doubts in the same words), stays, and so does a doubt of the
- * difference's own.
+ * difference's own. Nor does it carry a catch from a place either side was made to leave out (`droppedFrom`): what is left on a deal, which
+ * leaves the fund's catches, less the house's figure on the same fund, keeps none of that fund's from the house's side.
  */
 function sharedOff(v: SiteValue, inputs: Record<string, SiteValue>, a: SiteValue, b: SiteValue): SiteValue {
   const shared = sharedKeys(a, b);
-  if (shared.size === 0) return v;
+  const dropped = new Set([...(a.droppedFrom ?? []), ...(b.droppedFrom ?? [])]);
+  if (shared.size === 0 && dropped.size === 0) return v;
+  // from a place a side left out: every origin said, and each one left out there
+  const leftOutBy = (from: readonly string[] | undefined) => !!from?.length && !from.includes(UNSAID) && from.every((o) => dropped.has(o));
   // what it carries from its sides alone: a catch of its own, from elsewhere, stays
-  const gone = new Set([...shared].filter((k) => !k.startsWith("doubt:") && sameOrigins(v.origins?.[k], a.origins?.[k])));
+  const gone = new Set(catchKeysOf(v).filter((k) => !k.startsWith("doubt:") && ((shared.has(k) && sameOrigins(v.origins?.[k], a.origins?.[k])) || leftOutBy(v.origins?.[k]))));
   let out = withoutKeys(v, gone);
-  // a doubt the difference carries from its sides (`plain`) is theirs less the parts both hold from the same fund; its own stays
+  // a doubt the difference carries from its sides (`plain`) is theirs less the parts both hold from the same place and those from a place a
+  // side left out; its own stays
   if (v.doubtFrom) {
-    const units = Object.entries(inputs).flatMap(([name, x]) => doubtUnits(x).filter((u) => !shared.has(u.key)).map((u) => ({ ...u, name })));
+    const units = Object.entries(inputs).flatMap(([name, x]) => doubtUnits(x).filter((u) => !shared.has(u.key) && !leftOutBy(x.origins?.[u.key])).map((u) => ({ ...u, name })));
     const { doubt: _doubt, doubtRules: _rules, doubtFrom: _from, ...rest } = out;
     const rules = [...new Set(units.flatMap((u) => u.rules))];
     out = units.length === 0 ? rest : { ...rest, doubt: [...new Set(units.map((u) => u.words))].join(" "), ...(rules.length ? { doubtRules: rules } : {}), doubtFrom: [...new Set(units.map((u) => u.name))] };
@@ -714,7 +725,9 @@ export function onlyFrom(v: SiteValue, keep: (origin: string) => boolean): SiteV
     const from = v.origins?.[k];
     return !!from?.length && !from.includes(UNSAID) && !from.some(keep);
   }));
-  return withoutKeys(v, gone);
+  const dropped = new Set([...(v.droppedFrom ?? []), ...Object.values(v.origins ?? {}).flat().filter((o) => o !== UNSAID && !keep(o))]);
+  const out = withoutKeys(v, gone);
+  return dropped.size ? { ...out, droppedFrom: [...dropped] } : out;
 }
 
 /** `v` without the catches of the keys in `gone`, a doubt of its own kept in the parts left. */
@@ -749,7 +762,7 @@ function withoutKeys(v: SiteValue, gone: ReadonlySet<string>): SiteValue {
 }
 
 /** What a figure says of its catches beyond its number (`withCatchesOf`): each field a catch's mark or sheet reads. */
-const CATCH_FIELDS = ["weakest", "rulesUsed", "statements", "labels", "doubt", "doubtRules", "doubtParts", "doubtFrom", "stale", "flags", "flagMonths", "costFlags", "origins", "caveat", "leftOut"] as const satisfies readonly (keyof SiteValue)[];
+const CATCH_FIELDS = ["weakest", "rulesUsed", "statements", "labels", "doubt", "doubtRules", "doubtParts", "doubtFrom", "stale", "flags", "flagMonths", "costFlags", "origins", "droppedFrom", "caveat", "leftOut"] as const satisfies readonly (keyof SiteValue)[];
 
 /**
  * `v`, its number, formula, inputs and working its own, with what it says of its catches taken from `from` alone (its strength, the rules it
