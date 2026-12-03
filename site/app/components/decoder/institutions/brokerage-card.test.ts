@@ -18,6 +18,7 @@ import { ProvenanceProvider } from "../../provenance";
 import { FIXED_AVERAGES, shown } from "../../invest/render-fixtures";
 import type { TermsHouse } from "../../../lib/fee-page-data";
 import { BrokerageGroupCard } from "./brokerage-card";
+import { fullWords } from "../../kit/group-prices";
 import { loadTermsCode } from "./terms-code";
 import { accountOf, type InstitutionKind, type TariffCardData } from "./types";
 import type { FeesSnapshot, RuleRecord } from "@finance-tool/schema";
@@ -181,5 +182,21 @@ describe("the can-buy rows on a company's card", () => {
     expect(doubt?.rules).toBeUndefined();
     expect(out).toContain(`>${card.canBuy.state.unknown}<`);
     expect(card.canBuy.state.unknown).toBe("לא ברור");
+  });
+});
+
+describe("the group prices on a company's card", () => {
+  it("open each group's full words from its short ones, with who it is for and until when and on what conditions: Pepper's joining offer", () => {
+    const snap = latestSnapshots().find((s) => s.id === "pepper")!;
+    const { out } = render("pepper", undefined, snap.groups);
+    const entries = snap.groups?.entries ?? [];
+    expect(entries.length).toBeGreaterThan(0);
+    for (const e of entries) {
+      const short = (e.who_short_he ?? e.name_he).replace(/"/g, "&quot;");
+      expect(out).toMatch(new RegExp(`class="term"[^>]*>(?:<[^>]+>)*${short}<`));
+      const parts = fullWords(e);
+      expect(parts.map((p) => p.text)).toEqual([e.who_he, e.ends_he]);
+      expect(parts[0]!.doc?.title).toBe(e.who_source.title);
+    }
   });
 });
