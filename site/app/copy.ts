@@ -1355,8 +1355,9 @@ export const flags: Record<string, string> = {
   "G-09": "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד.",
   // F-25 leaves out the accrued interest a purchase between coupon dates pays, a payment the method assumes; its tax is open (TXI OQ5, method G-10)
   "G-10": "כשקונים אג״ח בין שני מועדי תשלום של ריבית, האתר מניח שמשלמים למוכר גם את הריבית שהצטברה מאז התשלום הקודם. החישוב לא כולל את הסכום הזה. עוד לא ברור איך הוא ממוסה.",
-  // F-40 takes the real gain at no less than zero and carries no loss (method G-07)
-  "G-07": "הרווח הריאלי כאן שלילי. החישוב לא מקזז הפסדים מרווחים אחרים ולא מעביר אותם לשנים הבאות. לכן אם יש כאן הפסד שאפשר לקזז, הוא לא מופיע בחישוב.",
+  // F-40 takes the real gain at no less than zero and carries no loss; F-24 sets a makam year's loss against that year's discounts and
+  // carries the rest nowhere, so the year with the loss may not be the exit's (method G-07)
+  "G-07": "באחת משנות החישוב הרווח הריאלי ממכירה שלילי. את מה שנשאר ממנו החישוב לא מקזז מרווחים אחרים שלכם ולא מעביר לשנים הבאות. לכן אם יש כאן הפסד שאפשר לקזז, הוא לא מופיע בחישוב.",
   // a loss carried from an earlier leg offset the gain (TXS-18; circular 10/2025 s.4.3: a return for both years)
   "TXS-18": "הפסד משנים קודמות קוזז כאן מהרווח. הפסד כזה עובר לשנים הבאות רק אם הגשתם דוח שנתי לשנה שבה היה ההפסד, וגם לשנה שבה מקזזים אותו.",
   // F-24: a makam held to redemption, its discount taxed as interest (TXI-11) with the purchase and redemption commissions left out; whether a

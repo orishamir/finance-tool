@@ -684,7 +684,7 @@ def s06_s07():
         f'| 2 | Sale price of series 2 after 6 months at the unchanged 3.9% yield: N_remaining/365 taken as 0.5 (grid) | {L("GOV-06")}; Q22 | price {f6(ps)} |\n'
         f'| 3 | Gross sale value; sell commission max(20, 0.1%) | {L("BRK-16")} | gross {f2(gross)}, commission {f2(cs)} |\n'
         f'| 4 | Sale before redemption: capital gain at up to 15%, whole gain treated as real; the cost is series 2\'s price paid plus its purchase commission, and the consideration is the sale price less the sale commission (form 1325) | {L("TXI-12", "TXS-03", "TXS-06")} | gain {f2(gain)}, tax {f2(t2)} |\n'
-        f'| 5 | Interest/capital split of the sale price is open but both are 15% | {L("TXI-12")} (TXI OQ3, OQ5) | no effect |\n\n'
+        f'| 5 | Interest/capital split of the sale price is open (TXI OQ3, OQ5). Both parts are at 15%; under a split the commissions come off the capital part, and what they take beyond it is a capital loss of the year set against the interest part through the return | {L("TXI-12", "TXI-17")} | no effect on the tax |\n\n'
         + table(['Series', 'Trade value', 'Commissions', 'Face', 'Discount / gain', 'Tax 15%', 'Cash'], rows)
         + f'\n\nResult: V_T = {f2(b["V"])}; real V_T/I_18 = {f2(b["real_V"])}; fees {f2(b["fees"])}; tax {f2(b["tax"])}.'
     )

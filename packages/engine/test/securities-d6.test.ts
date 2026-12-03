@@ -78,18 +78,45 @@ describe("makam custody follows the account's member (F-14)", () => {
         // every gain of the run: what it paid out, plus its tax and fees, less what was paid in, less the commissions the capital gains
         // count (TXS-06): the sale's own, and the purchase commissions of the paper sold, slices included
         const lossUnused = r.detail.lossUnused ?? Number.NaN;
+        const lossOffset = r.detail.lossOffset ?? Number.NaN;
         const gain = r.nominal + r.taxAtExit + r.taxDuring + fees - r.paidIn - (r.detail.commissionsInGains ?? Number.NaN);
         expect(r.detail.saleGain! + r.detail.sliceGain! + r.detail.taxedDiscount!).toBeCloseTo(gain, 6);
-        // a year whose gains the commissions make a loss leaves it unused (G-07)
-        expect(Math.max(0, r.detail.taxedGain!) + r.detail.deductedFees! + r.detail.taxedDiscount! - lossUnused).toBeCloseTo(gain, 6);
-        if (lossUnused > 0) expect(r.flags.map((f) => f.code)).toContain("G-07");
-        // the commissions counted are the run's commissions less the purchase commissions of the paper redeemed (G-39)
-        expect(r.detail.commissionsInGains).toBeLessThanOrEqual(r.fees.trade + 1e-9);
+        // a year whose gains the commissions make a loss sets it against the year's discounts (TXI-17) and leaves the rest unused (G-07)
+        expect(Math.max(0, r.detail.taxedGain!) + r.detail.deductedFees! + r.detail.taxedDiscount! - lossOffset - lossUnused).toBeCloseTo(gain, 6);
+        expect(r.flags.some((f) => f.code === "G-07")).toBe(lossUnused > 0);
+        // with no redemption every commission of the run is in a capital gain: the purchase's in the cost, the sale's off the consideration
+        // (TXS-06); with one, the commissions counted are the run's less those of the paper redeemed (G-39)
+        if (months < 12) expect(r.detail.commissionsInGains).toBeCloseTo(r.fees.trade, 9);
+        else expect(r.detail.commissionsInGains).toBeLessThanOrEqual(r.fees.trade + 1e-9);
         if (memberKind === "bank" && monthlyFee === 0) expect(r.detail.sliceGain).toBe(0);
         else expect(r.detail.sliceGain).toBeGreaterThan(0);
         if (r.detail.sliceGain! > 0) expect(r.rules.map((x) => x.id)).toEqual(expect.arrayContaining(["TXI-12", "TXS-06"]));
       }
     }
+  });
+
+  // TXI-17: a capital loss of a tax year is set against interest on securities of the same year, a makam's discount included, through the
+  // annual return. Monthly deposits for 13 months, sold at month 13: the exit year holds month 13's redemption (the series bought in month 2)
+  // and the sale of eleven series, each a few months old, whose 20 NIS minimum sale commissions are more than their gains.
+  it("sets a year's capital loss against that year's discount at the discount's rate, and flags G-07 only for what is left", () => {
+    const input: MakamInput = { ...base, goal: { amountNow: 0, monthly: 1_000, months: 13 }, tariff: { buy: { rate: 0.001, min: 1 }, sell: { rate: 0.001, min: 20 } } };
+    const r = runMakam(input, ctx);
+    const loss = -r.detail.saleGain!;
+    expect(loss).toBeGreaterThan(0);
+    // the exit year's discount is the one redemption of month 13: 1,000 less the 1 NIS commission, bought at 100 / 1.039
+    const discount = (999 * 1.039 - 999);
+    expect(r.detail.lossOffset).toBeCloseTo(Math.min(loss, discount), 9);
+    expect(r.detail.lossUnused).toBeCloseTo(Math.max(0, loss - discount), 9);
+    expect(r.flags.some((f) => f.code === "G-07")).toBe(loss > discount);
+    expect(r.rules.map((x) => x.id)).toContain("TXI-17");
+    // the tax back is the discount's 15% on the part the loss covers, and with A-14 off nothing is set against the discount
+    const none = runMakam({ ...input, profile: { refundClaimed: false } }, ctx);
+    expect(none.detail.lossOffset).toBe(0);
+    expect(none.detail.lossUnused).toBeCloseTo(loss, 9);
+    expect(none.taxDuring - r.taxDuring).toBeCloseTo(0.15 * r.detail.lossOffset!, 9);
+    expect(r.nominal - none.nominal).toBeCloseTo(0.15 * r.detail.lossOffset!, 9);
+    expect(none.flags.map((f) => f.code)).toContain("G-07");
+    expect(none.rules.map((x) => x.id)).not.toContain("TXI-17");
   });
 
   it("a year with no sale owes nothing on its slices: the year's fees are more than the slices' gain", () => {
