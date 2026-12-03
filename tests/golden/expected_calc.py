@@ -439,8 +439,9 @@ def kgl_exit(res, path, T):
     amount and the base never exceeds the gains withdrawn (a reading, added 2026-10-26).
     The money indexed is what each deposit put into the account after its deposit fee (method F-08 step 2: the basis is
     A_m = D_m × (1 − φ_dep) where there is no trade), as the engine has it; the rule base has no text on whether a deposit
-    fee is part of the principal that comes out untaxed (TXK-05, TXK-26), so the method's choice, the conservative one,
-    stands (added 2026-11-07 with S56, the first scenario here with a deposit fee on this exit; no earlier one moves)."""
+    fee is part of the principal that comes out untaxed (TXK-05, TXK-26), and method F-44 leaves it out, a choice that can
+    make the tax high, never low (added 2026-11-07 with S56, the first scenario here with a deposit fee on this exit; no
+    earlier one moves)."""
     dep_sum = sum(a for a, _, _ in res['deposits'])
     base = res.get('basis', [(a, j) for a, j, _ in res['deposits']])
     indexed = sum(a * path.I(T) / path.I(j) if path.I(T) >= path.I(j) else a for a, j in base)
@@ -668,7 +669,7 @@ def s06_s07():
         f'| 1 | Price per 100 face = 100 / (1 + y)^(N/365), N = 365 days | {L("GOV-06")} | {f6(a["p"])} |\n'
         f'| 2 | Buy at issue: trade value V and commission c with V + c = cash, c = max(20, 0.1% × V) (commission is a % of the trade) | {L("BRK-16")}; tariff from the scenario | see table |\n'
         f'| 3 | No custody fee on makam at a bank | {L("BRK-17", "BANK-18")} | 0 |\n'
-        f'| 4 | At redemption the discount (face − price paid) is interest, taxed and withheld at 15%. Purchase commission is not deducted (no rule allows it) | {L("TXI-01", "TXI-11", "TXI-09")} | see table |\n'
+        f'| 4 | At redemption the discount (face − price paid) is interest, taxed and withheld at 15%. Purchase commission is not deducted (no rule says either way; G-39) | {L("TXI-01", "TXI-11", "TXI-09")} | see table |\n'
         f'| 5 | Net proceeds buy the next 365-day series; no sale commission at redemption (scenario) | {L("GOV-23")} | see table |\n'
         f'| 6 | 15% used; the 2025 guide\'s 20% line conflicts (flag) | {L("TXI-11")} (TXI OQ3) | flag |\n\n'
         + table(['Series', 'Trade value', 'Commission', 'Face', 'Discount', 'Tax 15%', 'Cash at redemption'], rows)
