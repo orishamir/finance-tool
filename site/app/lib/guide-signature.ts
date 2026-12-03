@@ -375,9 +375,9 @@ export interface MakamModel {
    * What the tax is the rate of, from the run (so a reader can redo it): on a sale, the capital gain (the sale's and the slices sold to pay
    * custody) less the year's custody and account fees (TXS-06); at redemption, the discount (TXI-11). The capital gains count the
    * commissions of the paper sold, the sale's own and the purchase's (`taxedCommissions`, TXS-06); the discount counts none (G-39).
-   * `taxedFees` is what those fees took off the capital gains (at redemption, the slices' own gain, which they cover), so `taxedBase +
-   * taxedCommissions + taxedFees` is `gain`, unless the commissions are more than the gain: then nothing is taxed or deducted, and
-   * `commissionsAboveGain` says so.
+   * `taxedFees` is what those fees took off the capital gains (at redemption, the slices' own gain, which they cover). Both are the run's own
+   * figures, so `taxedBase + taxedCommissions + taxedFees` is `gain` wherever no year's capital gains are a loss; where the commissions are
+   * more than the gain, nothing is taxed or deducted, and `commissionsAboveGain` says so.
    */
   taxedBase: number;
   taxedCommissions: number;
@@ -419,17 +419,21 @@ export function makamModel(d: SignatureData, c: { amount: number; month: number 
   // a year's fees above the gain leave nothing to tax (the tax is on max(0, gain), ledgers/common.ts)
   const taxedBase = Math.max(0, (atRedemption ? run.detail.taxedDiscount : run.detail.taxedGain) ?? 0);
   const gain = run.nominal + tax + fees - run.paidIn;
-  // the line's base, commissions and fees add up to the gain figure as all are printed, to the agora: one of them takes the rounding (under
-  // one agora)
-  const agorot = (v: number) => Math.round(v * 100);
   // a sale whose capital gains, before the year's fees, are a loss: the commissions they count took more than the gain (G-07)
   const commissionsAboveGain = !atRedemption && (run.detail.taxedGain ?? 0) + (run.detail.exitYearFees ?? 0) < 0;
-  // the commissions take the rounding where the gain counts any (and they add up to it), else the fees do, where the year's fees were deducted
-  const deducted = (run.detail.deductedFees ?? 0) > 0;
+  // the run's own figures, not the gain less the rest, which would take in a loss of another year (`lossOffset`, `lossUnused`). As printed, to
+  // the agora, the base, commissions and fees add up to the gain wherever the run's figures do: the commissions take the rounding where the
+  // gain counts any, else the fees, where some were deducted, and only the rounding (at most one and a half agorot)
+  const agorot = (v: number) => Math.round(v * 100);
   const commissions = run.detail.commissionsInGains ?? 0;
-  const roundsInCommissions = commissions > 0 && !commissionsAboveGain;
-  const taxedFees = !deducted ? 0 : roundsInCommissions ? agorot(run.detail.deductedFees ?? 0) / 100 : (agorot(gain) - agorot(taxedBase)) / 100;
-  const taxedCommissions = roundsInCommissions ? (agorot(gain) - agorot(taxedBase) - agorot(taxedFees)) / 100 : agorot(commissions) / 100;
+  const deducted = run.detail.deductedFees ?? 0;
+  // what the gain leaves for one figure once the base and the other are printed, where that is the figure up to the rounding
+  const printed = (v: number, other: number) => {
+    const rest = (agorot(gain) - agorot(taxedBase) - agorot(other)) / 100;
+    return !commissionsAboveGain && v > 0 && Math.abs(rest - v) <= 0.015 + 1e-9 ? rest : agorot(v) / 100;
+  };
+  const taxedFees = commissions > 0 ? agorot(deducted) / 100 : printed(deducted, 0);
+  const taxedCommissions = commissions > 0 ? printed(commissions, taxedFees) : 0;
   return { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / priceAt(0), value: run.paidIn + gain, gain, tax, taxedBase, taxedCommissions, taxedFees, commissionsAboveGain, fees, custody: run.fees.custody ?? 0, net: run.nominal, atRedemption, rules: run.rules, blocked: run.outcome.code === "listed-not-ranked" ? run.outcome.reason : null };
 }
 
