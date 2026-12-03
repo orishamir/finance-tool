@@ -4,7 +4,7 @@
 // with it in place (the fast tests share their modules).
 import { createElement, type ReactElement } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { Catch } from "../provenance";
+import type { Catch, CatchPlace } from "../provenance";
 
 type Mark = { about: string; kind: string; parts: string[] };
 
@@ -19,9 +19,17 @@ function partsOf(c: Catch): string[] {
 
 const INDICES = ["index-sp500", "index-msci-acwi"];
 const VIEWS = ["receipt", "ticket", "lists"] as const;
+/**
+ * A fund the person typed on the S&P 500 with a collected record's facts (Invesco's, data/funds/), its gap entered against the net index:
+ * as one figure, and year by year; each picked at the account that leaves the most with it.
+ */
+const TYPED = ["figure", "years"] as const;
+const INVESCO = "ie00b3ycgj38";
 
 describe("the index page says each catch once in a view", () => {
   const drawn: Record<string, Mark[]> = {};
+  /** The parts of the catches A-07's figure carries: the collected record's, and the typed fund's in each form of its gap. */
+  const a07: Record<string, string[]> = {};
   beforeAll(async () => {
     const marks: Mark[] = [];
     vi.resetModules();
@@ -56,6 +64,43 @@ describe("the index page says each catch once in a view", () => {
       drawn[`${id} receipt`] = draw(createElement(PairReceipt, at));
       drawn[`${id} ticket`] = draw(createElement(PairReceipt, { ...at, layout: "ticket" }));
       drawn[`${id} lists`] = draw(createElement(PairLists, { ...at, livePlan: f.plan, today: f.t, onPick: () => undefined, moved: null }));
+    }
+    // a typed fund with an entered net gap, picked: what its figures carry, and its A-07 beside the collected record's own
+    {
+      const { fundDraftOf, fundFromDraft, withCustomEntries } = await import("../../lib/custom-entries");
+      const { withCent } = await import("../../lib/typed-fund-fixtures");
+      const { allFunds, gapListFor, reportGapFigure } = await import("../../lib/invest");
+      const { catchesOf } = await import("../provenance");
+      const invesco = f.bundle.funds.find((r) => r.id === INVESCO);
+      const fee = invesco?.fees.fixed_management?.value;
+      if (!invesco?.tracking_record || typeof fee !== "number") throw new Error(`${INVESCO}: its record with its years and its fee is in the collected data`);
+      const years = invesco.tracking_record.years;
+      const mean = years.reduce((a, y) => a + (y.fund_pct - y.tracking_pct), 0) / years.length;
+      const place: CatchPlace = { today: f.t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
+      const a07Parts = (b: typeof f.bundle, rec: (typeof f.bundle.funds)[number]) => {
+        const g = reportGapFigure(b, rec, gapListFor(b, rec));
+        if (!g) throw new Error(`${rec.id}: an A-07 from its gap`);
+        return catchesOf(g.value, place).flatMap(partsOf);
+      };
+      a07.collected = a07Parts(f.bundle, invesco);
+      for (const form of TYPED) {
+        const gap = form === "figure" ? { gap: mean } : { gapForm: "years" as const, gapRows: years.map((y) => ({ year: y.year, fund: y.fund_pct, index: y.tracking_pct })) };
+        const draft = withCent({ ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, name: `typed ${form}`, fixed: fee, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, indexVersion: "net" as const, ...gap }, "USD");
+        const typed = fundFromDraft(draft, `custom-fund-${form}`, "index-sp500", f.t, "USD");
+        const b = withCustomEntries(f.bundle, [typed]);
+        const index = indexById(b, "index-sp500");
+        const rec = b.funds.find((r) => r.id === typed.id);
+        if (!index || !rec) throw new Error("the typed fund is on the S&P 500");
+        a07[form] = a07Parts(b, rec);
+        const view = buildInvest({ bundle: b, index, plan: f.plan });
+        const way = allFunds(view).find((x) => x.rec.id === typed.id);
+        const house = Object.entries(way?.byHouse ?? {}).flatMap(([h, w]) => ("valueN" in w ? [[h, w.valueN] as const] : [])).sort((x, y) => y[1] - x[1])[0]?.[0];
+        if (!house) throw new Error(`the typed fund (${form}) is priced at some account`);
+        const at = { view, bundle: b, plan: f.plan, pick: { house, fund: typed.id }, chosen: true };
+        drawn[`typed ${form} receipt`] = draw(createElement(PairReceipt, at));
+        drawn[`typed ${form} ticket`] = draw(createElement(PairReceipt, { ...at, layout: "ticket" }));
+        drawn[`typed ${form} lists`] = draw(createElement(PairLists, { ...at, livePlan: f.plan, today: f.t, onPick: () => undefined, moved: null }));
+      }
     }
     // an index with no fund: a typed one, and each collected index that has none
     const noFund = [refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: f.t }), ...knownIndices(f.bundle).filter((i) => !buildInvest({ bundle: f.bundle, index: i, plan: f.plan }).options.some((o) => o.exists && o.funds.length > 0))];
@@ -103,6 +148,17 @@ describe("the index page says each catch once in a view", () => {
         const said = (drawn[`${id} ${v}`] ?? []).flatMap((m) => m.parts.map((p) => (v === "lists" ? placed(m, p) : p)));
         expect(said.filter((part, i) => said.indexOf(part) !== i)).toEqual([]);
       });
+  for (const form of TYPED)
+    for (const v of VIEWS)
+      it(`a typed fund with its gap entered as ${form === "figure" ? "one figure" : "years"} against the net index, the ${v}: no part of a catch is said by two caution marks${v === "lists" ? " on one row" : ""}`, () => {
+        const marks = drawn[`typed ${form} ${v}`] ?? [];
+        expect(marks.length, "the view draws marks").toBeGreaterThan(0);
+        const said = marks.flatMap((m) => m.parts.map((p) => (v === "lists" ? placed(m, p) : p)));
+        expect(said.filter((part, i) => said.indexOf(part) !== i)).toEqual([]);
+      });
+  it("a typed fund's A-07 from a gap entered against the net index carries the catches of the collected record whose facts it has, no more and no fewer", () => {
+    for (const form of TYPED) expect(a07[form], form).toEqual(a07.collected);
+  });
   it("the deal's popup says no part of a catch twice, and no figure there carries what rests on the fund it holds fixed (TXF-11)", () => {
     const said = (drawn.deal ?? []).flatMap((m) => m.parts);
     expect(said.filter((part, i) => said.indexOf(part) !== i)).toEqual([]);
