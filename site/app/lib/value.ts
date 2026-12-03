@@ -31,7 +31,7 @@ export interface SiteValue extends ValueObject {
   own?: string;
   /**
    * A doubt about this very figure, in Hebrew: the record's own (a bank's `doubt_he`), or the site's cautious readings the figure rests on
-   * (`readingDoubtOf`). A sourced figure shows on an amber tint with the caution icon, a computed one with its caution "?", and its sheet says the doubt. It is the
+   * (`readingDoubtOf`). A sourced figure shows on an amber tint with the caution icon, a computed one with its catch's mark, and its sheet says the doubt. It is the
    * value's own, so every place that shows the figure warns.
    */
   doubt?: string;
@@ -49,7 +49,7 @@ export interface SiteValue extends ValueObject {
   rulesUsed?: { id: string; strength: Strength }[];
   /**
    * A fund's own statements a computed value rests on (`FundStatement`: the tax index its annex states, D84; the document naming it a
-   * foreign-investment fund, D119): they count in its strength, and the sheet its caution "?" opens names each as the fund's, with its
+   * foreign-investment fund, D119): they count in its strength, and the sheet its catch's mark opens names each as the fund's, with its
    * document (provenance-sheets `Statements`).
    */
   statements?: readonly FundStatement[];

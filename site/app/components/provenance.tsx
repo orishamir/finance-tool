@@ -402,7 +402,7 @@ function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): Si
 }
 
 /**
- * A catch a calculated figure carries: what to know before trusting it, which its caution "?" opens (`catchesOf`). A calculated figure shows
+ * A catch a calculated figure carries: what to know before trusting it, which its catch's mark opens (`catchesOf`). A calculated figure shows
  * nothing else of where it came from. Each catch holds what its sheet says, so a sheet can say catches that several figures share.
  * - `ahead`: it takes effect after the page's date;
  * - `doubt`: its own doubt (`SiteValue.doubt`), with the rules it rests on and the inputs it is carried from;
@@ -515,8 +515,8 @@ function catchParts(catches: readonly Catch[], keep: (part: string) => boolean):
 }
 
 /**
- * The catches two or more of several figures carry (each figure's `catchesOf`), to say once for them all, by one caution "?" at the head of
- * their view, list or column (`ListCatchMark`), and to leave out of each figure's own "?" (`CatchesSaid`); a catch only one figure carries
+ * The catches two or more of several figures carry (each figure's `catchesOf`), to say once for them all, by one mark at the head of
+ * their view, list or column (`ListCatchMark`), and to leave out of each figure's own mark (`CatchesSaid`); a catch only one figure carries
  * stays on that figure. A part may hold for some of the figures and not all, so each catch keeps the figures that carry it (`of`, their
  * places in `each`), or null where every figure does; the parts the same figures carry go together, those more figures carry first.
  */
@@ -558,7 +558,7 @@ export interface ViewCatches {
 export const NO_VIEW_CATCHES: ViewCatches = { catches: [], of: [] };
 
 /**
- * The figures inside leave out of their own "?" the catches said once around them, in the head of their column or above their list
+ * The figures inside leave out of their own mark the catches said once around them, in the head of their column or above their list
  * (`ListCatchMark`); a figure left with no catch has no "?". Nested, the outer ones stay said. No sheet inherits it (Sheet.tsx).
  */
 export function CatchesSaid({ catches, children }: { catches: readonly Catch[]; children?: ReactNode }) {
@@ -599,7 +599,7 @@ export function useCatchPlace(): (figure: boolean) => CatchPlace {
 
 /**
  * The catches two or more figures of one view, list or column carry where they stand (`repeatedCatches` over each one's `catchesOf`): for it
- * to say once (`ListCatchMark`) and to leave out of each figure's own "?" (`CatchesSaid`). Only calculated figures count, each once however
+ * to say once (`ListCatchMark`) and to leave out of each figure's own mark (`CatchesSaid`). Only calculated figures count, each once however
  * many times the view shows it; `figure`: every one of them is at figure size; `around`: the catches a view around them says already, which
  * they leave out (`CatchesSaid` of a view that holds this one).
  */
@@ -655,7 +655,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
 /**
  * The caution "?" that says once the catches several figures carry (`useViewCatches`): in the head of their column, as a column's shared
  * mark stands in its head (D60), or after the words that head a view or a list. It opens their sheet, under `name`, what the figures are,
- * each catch with the figures it holds for; nothing where they share none. The figures inside its `CatchesSaid` leave them out of their own "?".
+ * each catch with the figures it holds for; nothing where they share none. The figures inside its `CatchesSaid` leave them out of their own mark.
  */
 export function ListCatchMark({ said, name, scope, className }: { said: ViewCatches; name: string; /** Where the figures stand: a table's column, or a view, a list or a set of lines. */ scope: "column" | "list"; className?: string }) {
   if (said.catches.length === 0) return null;
@@ -665,7 +665,7 @@ export function ListCatchMark({ said, name, scope, className }: { said: ViewCatc
 /**
  * The provenance number. A sourced or entered figure is a button holding the formatted value in an isolating span, its marks before the
  * digits, never between a number and the unit word that follows it; a tap opens where it comes from. A calculated figure is plain text, with
- * a caution "?" after it only where it carries a catch (`catchesOf`).
+ * a catch's mark after it only where it carries a catch (`catchesOf`).
  */
 export function Num({ value: given, size = "inline", display, animate, className, prefix, exact, fullWord, name, wrap, figure: figureKey }: NumProps) {
   const ownPage = useContext(OwnCompanyCtx);
@@ -730,7 +730,7 @@ export function Num({ value: given, size = "inline", display, animate, className
   );
   // a maqaf lead before a figure said in words ("תעריפון מ־" before "נובמבר 2025") writes its letter on the word: "מנובמבר 2025" (copy.md 10)
   const led = (figure: ReactElement): ReactElement => (prefix ? <span className="whitespace-nowrap">{typeof prefix === "string" ? joinLead(prefix, text) : prefix}{figure}</span> : figure);
-  // a calculated figure is plain text in the ink around it: it opens nothing, and only a catch it carries shows, as a caution "?" held to
+  // a calculated figure is plain text in the ink around it: it opens nothing, and only a catch it carries shows, as a catch's mark held to
   // its last digit, which opens what the catch is (`catchesOf`)
   if (value.state === "computed") {
     const catches = catchesOf(value, catchPlace(size === "figure"));

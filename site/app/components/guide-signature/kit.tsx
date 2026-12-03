@@ -127,7 +127,7 @@ export interface VisualProps {
 
 /**
  * A visual as one view (design.md, Number states): its question, the card's title, then what it draws. A catch two or more of its figures
- * carry is said once, by one caution "?" after the question, and left out of each figure's own "?"; a catch one figure carries stays on it.
+ * carry is said once, by one mark after the question, and left out of each figure's own mark; a catch one figure carries stays on it.
  * `figures`: every calculated figure the visual shows (a headline one at figure size), each once; or `said`, what they share, where the
  * visual works it out itself (to count the room a "?" takes inside it).
  */
@@ -142,7 +142,7 @@ export function SigView({ question, figures = [], said: given, children }: { que
   );
 }
 
-/** A visual's question, the card's title, with the caution "?" its figures share held to its last word. */
+/** A visual's question, the card's title, with the catch's mark its figures share held to its last word. */
 export function SigQuestion({ question, mark }: { question: string; mark?: ReactNode }) {
   return <p className="text-lg font-semibold max-w-measure">{mark ? <HeldMark words={question} mark={mark} /> : question}</p>;
 }

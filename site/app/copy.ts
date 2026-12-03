@@ -605,7 +605,7 @@ export const provenance = {
     } satisfies { [T in FundStatement["term"]]: (st: Extract<FundStatement, { term: T }>) => string },
     /** A stated tax index's annex, linked at its page; a document naming the fund a foreign-investment fund is linked by its own title, which names the page. */
     statementDoc: (title: string, page: number) => `${title}, עמוד ${page}`,
-    /** In the sheet a list's or a view's caution "?" opens, over the catches every calculated figure there carries. */
+    /** In the sheet a list's or a view's mark opens, over the catches every calculated figure there carries. */
     listCatch: { column: "נכון לכל המספרים שהאתר חישב בעמודה הזו.", list: "נכון לכל המספרים שהאתר חישב כאן." } as Record<"column" | "list", string>,
     /** The same, over the catches only some of them carry: what those figures are, by their names there, never their values. */
     listCatchOf: (names: string) => `חל על ${names}.`,
@@ -3762,7 +3762,7 @@ export const documents = {
  */
 export const guideSignature = {
   indexTitle: "מה מייחד",
-  /** What the caution "?" after a visual's question says things about, its spoken name and its sheet's title: the figures the visual calculated. */
+  /** What the mark after a visual's question says things about, its spoken name and its sheet's title: the figures the visual calculated. */
   viewFigures: "המספרים בחישוב הזה",
   titleBefore: "מה מייחד", // without "את" ("מה מייחד קרן כספית מתחדשת")
   pages: {
@@ -5017,7 +5017,7 @@ export const invest = {
   pair: {
     paidIn: "הפקדתם",
     paidInAbout: "סך ההפקדות",
-    /** The deposits' caveat, which their caution "?" opens: A-04 "constant real" (F-05), which their sum rests on where there is a monthly deposit. */
+    /** The deposits' caveat, which their mark opens: A-04 "constant real" (F-05), which their sum rests on where there is a monthly deposit. */
     paidInCaveat: "בהנחה שההפקדה החודשית עולה עם האינפלציה, כך שבהתחשב בה היא אותו סכום בכל חודש.",
     /** What was paid in, each deposit in the shekels of its own month (F-05): the receipt's first line. */
     paidInNominalAbout: "סך ההפקדות, כל אחת בשקלים של החודש שבו היא מופקדת",

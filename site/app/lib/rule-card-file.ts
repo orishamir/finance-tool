@@ -6,7 +6,7 @@ import { ruleRecord, type RuleRecord } from "@finance-tool/schema";
 /**
  * What a chip and a card's heading need of a rule the page does not hold in full: its title as the page shows it (`ruleTitle`, its
  * slots filled), its strength (an open question heads its card so), who it applies to (the chip's company, the card's tag), and the site's
- * reading of it in words (`reading_he`), which a figure's caution "?" says above its title where the figure rests on that reading.
+ * reading of it in words (`reading_he`), which the sheet of a figure's "~" says above its title where the figure rests on that reading.
  */
 export const ruleHead = z.object({
   id: ruleRecord.shape.id,
