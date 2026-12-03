@@ -513,7 +513,19 @@ export function differenceOf(a: readonly [name: string, value: SiteValue], b: re
   const value = n === null ? null : (options.round ?? ((x: number) => x))(n);
   const unit = options.unit ?? av.unit;
   const shown = same ? undefined : (options.working ?? (value !== null && addsUp([[1, av], [-1, bv]], value, unit) ? ({ kind: "difference", from: an, less: bn } as const) : undefined));
-  return plain(computed(value, unit, formula, { [an]: av, [bk]: bv }, { ...options, working: undefined, ...(shown ? { working: shown } : {}) }), { [an]: av, [bk]: bv });
+  return sharedOff(plain(computed(value, unit, formula, { [an]: av, [bk]: bv }, { ...options, working: undefined, ...(shown ? { working: shown } : {}) }), { [an]: av, [bk]: bv }), av, bv);
+}
+
+/**
+ * A difference between two options carries no catch both sides carry the same way: it does not set them apart, and a fact the same for
+ * every option, which changes no choice, is for the step-by-step explanation alone (design.md). A plain difference already leaves its
+ * sides' readings and flags to their own sheets (`sheetReadings`, `sheetFlags`); what it carries of them is their doubt, which goes where
+ * both sides hold the same one. A doubt only one side holds, or two that differ, stays.
+ */
+function sharedOff(v: SiteValue, a: SiteValue, b: SiteValue): SiteValue {
+  if (!a.doubt || a.doubt !== b.doubt) return v;
+  const { doubt: _doubt, doubtRules: _rules, doubtParts: _parts, doubtFrom: _from, ...rest } = v;
+  return rest;
 }
 
 /** What a figure says of its catches beyond its number (`withCatchesOf`): each field a catch's mark or sheet reads. */

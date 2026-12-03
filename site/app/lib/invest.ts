@@ -1975,12 +1975,18 @@ export function dealOnFunds(a: InvestArgs & { fundIds: readonly string[]; provid
     // a fee of the deal is what was paid on it carried to the horizon (F-128, F-91 `carriedParts`), with what the fees leave together apart,
     // as the pair's receipt lists it; what is left is the whole run
     const deal = ctx.bundle.deals?.byId[s.id];
+    // the deal's figures compare accounts on one fund, which the deal's page holds fixed: what rests on the fund or the plan (the site's
+    // reading of the fund's tax, its own statements, the doubt of a reading it cannot apply, the run's flags on what is left: the trade
+    // commissions the tax leaves out, the credit points, the brackets from 2028) is the same for every account and deal there, sets none apart
+    // and changes no choice, so it is no catch of theirs (design.md: such a fact is for the step-by-step explanation). A fee of the deal keeps
+    // what its own price leaves out (`costFlags`), which sets the deal apart; what is left, built from the fees the page shows, says none of
+    // theirs again. The rules the run read stay
     const of = (tax: RunReads["tax"]) => (n: number, about: string, fee?: string) =>
       computed(n, "nis", "F-128", inputsOfRun(ctx, { ...reads, tax }), {
         today: ctx.bundle.today,
         ...(tax === "after"
-          ? { rules: rulesOf(row, "all"), statements: statementsOf(row), flags: leftFlags(row), labels: labelsOf(row, fs.spec) }
-          : { rules: rulesOf(row, carriedParts(ACCOUNT_LINES, paysOut(fs.spec))), labels: row.run.labels.filter(beforeExitTax), ...(fee !== undefined && feeIsAccount(deal, fee) ? { flags: costFlags(row) } : {}) }),
+          ? { rules: rulesOf(row, "all") }
+          : { rules: rulesOf(row, carriedParts(ACCOUNT_LINES, paysOut(fs.spec))), ...(fee !== undefined && feeIsAccount(deal, fee) ? { flags: costFlags(row) } : {}) }),
         about,
       });
     out.set(fundId, { kind: "ok", valueN: row.real, byFee, accountCost: row.horizonCostBeforeTax, reach: row.run.dealReach ?? [], figure: of(undefined), left: of("after"), listing: got.listing });

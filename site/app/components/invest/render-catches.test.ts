@@ -63,6 +63,20 @@ describe("the index page says each catch once in a view", () => {
       const view = buildInvest({ bundle: f.bundle, index, plan: f.plan });
       for (const beside of [false, true]) drawn[`no fund ${index.id} ${beside ? "beside" : "stacked"}`] = draw(createElement(NoFundLists, { view, bundle: f.bundle, years: f.plan.years, monthly: f.plan.monthly, mayaHref: null, beside }));
     }
+    // the deal's popup on an accumulating foreign fund in Tel Aviv: its fee blocks, its rank and what it leaves, with no tax line in sight
+    {
+      const { DealPopup } = await import("./deal-account");
+      const { feesData } = await import("../../lib/fees.server");
+      const { houseDeal } = await import("../../lib/deal-account/house-deal");
+      const { hasKinds } = await import("../../lib/invest");
+      const index = indexById(f.bundle, "index-sp500");
+      const data = feesData();
+      const first = houseDeal("house:psagot", data, f.t);
+      if (!index || !first) throw new Error("the S&P 500 index and Psagot's deal are in the collected data");
+      const view = buildInvest({ bundle: f.bundle, index, plan: f.plan });
+      const world = { bundle: f.bundle, index, plan: f.plan, view, pick: { house: "psagot", fund: "1183441" }, kinds: hasKinds(view) && !!f.bundle.dollarRange };
+      drawn.deal = draw(createElement(DealPopup, { data, today: f.t, saved: [], writable: true, first, world, headId: "deal", onDeleted: () => undefined }));
+    }
     if (process.env.CATCH_DUMP) (await import("node:fs")).writeFileSync(process.env.CATCH_DUMP, JSON.stringify(drawn, null, 1));
     vi.doUnmock("../kit/help-mark");
     vi.resetModules();
@@ -77,6 +91,11 @@ describe("the index page says each catch once in a view", () => {
         const said = (drawn[`${id} ${v}`] ?? []).flatMap((m) => m.parts.map((p) => (v === "lists" ? placed(m, p) : p)));
         expect(said.filter((part, i) => said.indexOf(part) !== i)).toEqual([]);
       });
+  it("the deal's popup says no part of a catch twice, and no figure there carries what rests on the fund it holds fixed (TXF-11)", () => {
+    const said = (drawn.deal ?? []).flatMap((m) => m.parts);
+    expect(said.filter((part, i) => said.indexOf(part) !== i)).toEqual([]);
+    expect(said.filter((p) => p.includes("TXF-11"))).toEqual([]);
+  });
   it("an index with no fund: its lists say no part of a catch twice", () => {
     const views = Object.keys(drawn).filter((k) => k.startsWith("no fund "));
     expect(views.length).toBeGreaterThan(0);
