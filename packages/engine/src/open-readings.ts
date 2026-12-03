@@ -16,7 +16,7 @@ export type FallReadingId = "lower" | "hold" | "carry";
  * (`principal`), a TASE foreign fund's own currency's exchange rate (`fx`), or the CPI.
  */
 export type TaxIndexReadingId = "principal" | "fx" | "cpi";
-/** The two ends of A-11 for a fund the site does not know (method F-107, "One reading, or two ends"). */
+/** The two ends of A-11 (method F-107, "One reading, or two ends"). */
 export type InsideTaxReadingId = "low" | "high";
 export type ReadingId = FallReadingId | TaxIndexReadingId | InsideTaxReadingId;
 
@@ -90,9 +90,9 @@ export interface TaxIndexOpenReading extends OpenReadingBase {
 }
 
 /**
- * A-11 at two ends (method F-107, F-133): met by a fund the site does not know (`NotKnown`) whose inside tax the rules bound but do not settle.
- * Its readings are the two ends; a split takes the cautious one, and its label carries both ends and why there are two (`ends`), so the
- * figure's doubt can say them.
+ * A-11 at two ends (method F-107, F-133): met by any fund, collected or typed, whose inside tax the rules bound but do not settle. Its
+ * readings are the two ends; a split takes the cautious one, and its label carries both ends and why there are two (`ends`), so the figure's
+ * doubt can say them.
  */
 export interface InsideTaxOpenReading extends OpenReadingBase {
   kind: "inside-tax";
@@ -177,6 +177,24 @@ export function readingLabelRules(netDeductionRules: readonly string[]): string[
 /** The open reading that covers a figure of rule `ruleId` moving by `move` at a falling CPI, or null. */
 export function openReadingOf(move: YearlyMove, ruleId: string): FallOpenReading | null {
   return openReadings.find((o): o is FallOpenReading => o.kind === "fall" && o.covers.move === move.kind && (!o.covers.rules || o.covers.rules.includes(ruleId))) ?? null;
+}
+
+/**
+ * The label a cautious case's split puts on the run (`CautiousLabel`): A-11's two ends with why; a tax-index case's rule with what the site
+ * does not know of the fund, which it is met only for.
+ */
+function cautiousLabelOf(e: OpenReadingError): CautiousLabel {
+  const o = e.open;
+  switch (o.kind) {
+    case "inside-tax":
+      return { code: "cautious", ruleId: o.ruleId, ends: o.ends };
+    case "tax-index":
+    case "fall":
+      if (!e.notKnown) throw new Error(`${o.question} takes the cautious reading only for a fund the site does not know; it was met for one it knows (RuleBook.taxIndex)`);
+      return { code: "cautious", ruleId: o.ruleId, notKnown: e.notKnown };
+    default:
+      return assertNever(o);
+  }
 }
 
 /** The reading a run is under for each question it met (`RunContext.readings`); null stops the run on the question. */
@@ -338,8 +356,8 @@ export function acrossReadings<R extends { flags: Flag[]; labels?: Label[]; rule
   /**
    * What a split between the readings of the case `e` met does, decided before they are explored: under `stop`, a split makes the run with
    * the question stopping it; under `cautious`, the reading that leaves the holder less stands (`cautiousAcross`). Each gives null where the
-   * readings agree. A cautious case met for a fund the site knows is a broken invariant: such a fund takes the site's reading
-   * (`RuleBook.taxIndex`), and its label would have no `notKnown` to say.
+   * readings agree. A cautious tax-index case met for a fund the site knows is a broken invariant: such a fund takes the site's reading
+   * (`RuleBook.taxIndex`), and its label would have no `notKnown` to say; A-11's two ends are met by any fund, and their label says the ends.
    */
   const splitOf = (e: OpenReadingError, chosen: ReadingChoice): ((results: readonly R[], first: R) => R | null) => {
     const q = e.open.question;
@@ -347,8 +365,7 @@ export function acrossReadings<R extends { flags: Flag[]; labels?: Label[]; rule
       case "stop":
         return (results, first) => (results.every((r) => sameResult(r, first, fields)) ? null : explore({ ...chosen, [q]: null }));
       case "cautious": {
-        if (!e.notKnown) throw new Error(`${q} takes the cautious reading only for a fund the site does not know; it was met for one it knows (RuleBook.taxIndex)`);
-        const label: CautiousLabel = { code: "cautious", ruleId: e.open.ruleId, notKnown: e.notKnown, ...(e.open.kind === "inside-tax" ? { ends: e.open.ends } : {}) };
+        const label = cautiousLabelOf(e);
         return (results) => cautiousAcross(results, fields, label);
       }
       default:

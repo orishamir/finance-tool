@@ -233,11 +233,13 @@ describe("a fund the person types is priced at the collected houses under its ki
     const typed = allFunds(v).find((x) => x.rec.id === f.id);
     const figures = Object.values(typed?.byHouse ?? {}).filter((x): x is WayPrice => "valueN" in x);
     expect(figures.length).toBeGreaterThan(0);
-    // its way of following not said, the tax inside it is not counted, as for a collected foreign fund whose way is not known (F-107): no
-    // doubt of its own beside TXF-04's
+    // its way of following not said, the tax inside it is at the cautious end of two, as for a collected fund whose way is not recorded
+    // (F-107): that doubt stands beside TXF-04's, each with its own rule
     for (const at of figures) {
-      expect(at.value.doubt).toBe(numbers.readingDoubt["TXF-04"]?.documents?.text);
-      expect(at.value.doubtRules).toEqual(["TXF-04"]);
+      expect(at.value.doubt).toContain(must(numbers.readingDoubt["TXF-04"]?.documents?.text, "TXF-04's doubt"));
+      expect(at.value.doubtParts?.map((d) => d.words).some((w) => w.includes(numbers.insideTaxDoubt["way-not-said"].text("", "", "whole").slice(-40)))).toBe(true);
+      // the Irish row's rule holds the two ends open (F-107), beside TXF-04's
+      expect([...(at.value.doubtRules ?? [])].sort()).toEqual(["TXF-04", "TXF-54"]);
     }
   });
 

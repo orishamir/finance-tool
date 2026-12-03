@@ -77,10 +77,13 @@ describe("invest page computation", () => {
         const priced = Object.values(f.byHouse).flatMap((w) => ("valueN" in w ? [w] : []));
         expect(priced.length, f.rec.id).toBeGreaterThan(0);
         for (const w of priced) {
-          // the site's reading, said in the figure's sheet: no doubt on the figure, and TXF-08 among the rules it rests on
+          // the site's reading, said in the figure's sheet: no doubt of it on the figure, and TXF-08 among the rules it rests on; the one doubt
+          // a US fund may carry is the tax inside it at two ends, where its record does not say how it follows its index (F-107)
           expect(w.value.labels, f.rec.id).toContainEqual({ code: "reading", ruleId: "TXF-08" });
-          expect(w.value.doubt, f.rec.id).toBeUndefined();
-          expect(w.value.labels?.some((l) => l.code === "cautious"), f.rec.id).toBe(false);
+          const ends = (w.value.labels ?? []).filter((l) => l.code === "cautious" && "ends" in l && l.ends);
+          expect(w.value.labels?.filter((l) => l.code === "cautious").length ?? 0, f.rec.id).toBe(ends.length);
+          if (ends.length > 0) expect(f.rec.replication?.method ?? null, f.rec.id).toBeNull();
+          expect(w.value.doubtRules ?? [], f.rec.id).toEqual(ends.map((l) => l.ruleId));
         }
       }
     }
@@ -288,8 +291,9 @@ describe("invest page computation", () => {
         named++;
         // the site's reading, tagged in the sheet, no doubt; the document that names the fund one is the fund's statement, at its page
         expect(at.value.labels, f.rec.id).toContainEqual({ code: "reading", ruleId: "TXS-14" });
-        expect(at.value.labels?.some((l) => l.code === "cautious"), f.rec.id).toBe(false);
-        expect(at.value.doubt, f.rec.id).toBeUndefined();
+        // no cautious reading of TXS-14, and no doubt but the tax inside it at two ends, where what it holds does not say it (F-107)
+        expect(at.value.labels?.some((l) => l.code === "cautious" && !("ends" in l && l.ends)), f.rec.id).toBe(false);
+        expect(at.value.doubtRules ?? [], f.rec.id).toEqual((at.value.labels ?? []).flatMap((l) => (l.code === "cautious" && "ends" in l && l.ends ? [l.ruleId] : [])));
         expect(at.value.statements, f.rec.id).toEqual([{ term: "foreign-investment-fund", currency: status.value, source: status.source, checked: status.checked }]);
         // the account's cost before tax reads no tax index: no statement, no label of TXS-14
         expect(at.cost.statements, f.rec.id).toBeUndefined();
@@ -312,11 +316,13 @@ describe("invest page computation", () => {
     for (const at of priced) {
       // what is left rests on the exit tax: the site's cautious reading, for a fund whose documents it did not read, with its doubt
       expect(at.value.labels).toContainEqual({ code: "cautious", ruleId: "TXS-14", notKnown: "documents" });
-      // the tax inside the fund, whose way of following is not said, is not counted, as for a collected Israeli fund whose way is not
-      // known (F-107): no doubt of its own beside TXS-14's
-      expect(at.value.doubt).toBe(numbers.readingDoubt["TXS-14"]?.documents?.text);
-      // the account's cost before tax reads no tax index: no doubt of TXS-14, no label of it, no statement
-      expect(at.cost.doubt).toBeUndefined();
+      // the tax inside the fund, whose way of following is not said, is at the cautious end of two, as for a collected Israeli fund whose
+      // way is not recorded (F-107): its doubt stands beside TXS-14's, on the Israeli row's rule
+      expect(at.value.doubt).toContain(numbers.readingDoubt["TXS-14"]?.documents?.text);
+      expect([...(at.value.doubtRules ?? [])].sort()).toEqual(["TXF-57", "TXS-14"]);
+      // the account's cost before tax reads no tax index: no doubt of TXS-14, no label of it, no statement; the tax inside the fund's two
+      // ends stand in it
+      expect(at.cost.doubtRules).toEqual(["TXF-57"]);
       expect(at.cost.labels?.some((l) => l.ruleId === "TXS-14") ?? false).toBe(false);
       expect(at.cost.statements).toBeUndefined();
     }
@@ -1012,8 +1018,10 @@ describe("an Israeli fund that may be measured by a principal currency (F-04, TX
     const funds = base.options.flatMap((o) => o.funds).filter((x) => x.rec.domicile === "IL" && x.best);
     const namedOne = funds.filter((x) => typeof x.rec.tax_status.foreign_investment_fund?.value === "string");
     expect(namedOne.length).toBeGreaterThan(0);
-    for (const f of namedOne) expect(f.best?.value.doubt, f.rec.id).toBeUndefined();
-    for (const f of funds.filter((x) => x.rec.tax_status.foreign_investment_fund?.value === null)) expect(f.best?.value.doubtRules, f.rec.id).toEqual(["TXS-14"]);
+    // the one other doubt such a fund may carry is the tax inside it at two ends, where what it holds does not say it (F-107)
+    const insideEnds = (f: (typeof funds)[number]) => (f.best?.value.labels ?? []).flatMap((l) => (l.code === "cautious" && "ends" in l && l.ends ? [l.ruleId] : []));
+    for (const f of namedOne) expect(f.best?.value.doubtRules ?? [], f.rec.id).toEqual(insideEnds(f));
+    for (const f of funds.filter((x) => x.rec.tax_status.foreign_investment_fund?.value === null)) expect(f.best?.value.doubtRules, f.rec.id).toEqual(["TXS-14", ...insideEnds(f)]);
   });
   it("where the dollar moves as prices do (A-03 = A-02), both readings agree: the twins are ranked, each at the value of the fund they copy", () => {
     const view = buildInvest({ bundle: twins, index: sp, plan: plan(), assumptions: { fxChange: 2 } });

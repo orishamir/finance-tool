@@ -329,9 +329,13 @@ export function sheetReading(v: Pick<SiteValue, "labels" | "plain" | "computed_f
   return sheetReadings(v).length > 0;
 }
 
-/** The readings (`reading` and `cautious` labels) a figure's sheet tags, by the rule each reads: as `sheetReading`, a plain difference or sum keeps only those no input carries. */
+/**
+ * The readings (`reading` and `cautious` labels) a figure's sheet tags, by the rule each reads: as `sheetReading`, a plain difference or sum
+ * keeps only those no input carries. A-11's two ends (a cautious label with `ends`) are no reading of the site's: what they rest on is not
+ * known, which their doubt says, with its own kind and rule (`readingDoubtOf`).
+ */
 export function sheetReadings(v: Pick<SiteValue, "labels" | "plain" | "computed_from">): SiteLabel[] {
-  const readings = (v.labels ?? []).filter((l) => l.code === "reading" || l.code === "cautious");
+  const readings = (v.labels ?? []).filter((l) => l.code === "reading" || (l.code === "cautious" && !l.ends));
   if (!v.plain) return readings;
   const key = (l: SiteLabel) => `${l.code} ${l.ruleId}`;
   const carried = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => (x.labels ?? []).map(key)));

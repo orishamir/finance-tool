@@ -131,15 +131,26 @@ export interface RuleLabel {
 /**
  * The site's cautious reading of an open case (method §13, `SplitPolicy` "cautious"): its readings split, and the run took the one that
  * leaves the holder less, so the figure is the site's conclusion and a page marks it on the figure itself. `ruleId` is the case's rule, which
- * may be open. `notKnown`: what the site does not know of the fund the case is met for, beside the open law (`NotKnown`); a fund whose own
- * documents the site read takes its own reading and meets no such case (D119).
+ * may be open. A tax-index case is met only for a fund the site does not know, and says what it does not know of it (`notKnown`); a fund
+ * whose own documents the site read takes its own reading and meets no such case (D119). A-11's two ends (method F-107) are met by any fund
+ * whose case has them, and say both ends and why.
  */
-export interface CautiousLabel {
+export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel;
+
+/** A tax-index case's cautious reading, met for a fund the site does not know (`notKnown`). */
+export interface TaxIndexCautiousLabel {
   code: "cautious";
   ruleId: string;
   notKnown: NotKnown;
-  /** A-11's two ends where the case is the inside tax (method F-107), so the figure's doubt says both and why. */
-  ends?: InsideTaxEndsLabel;
+  ends?: never;
+}
+
+/** A-11 at two ends (method F-107), met for any fund whose case has them: its two ends and why, which the figure's doubt says. */
+export interface InsideTaxCautiousLabel {
+  code: "cautious";
+  ruleId: string;
+  ends: InsideTaxEndsLabel;
+  notKnown?: never;
 }
 
 /**
@@ -150,9 +161,15 @@ export type InsideTaxParts = "whole" | "part" | "region";
 
 /**
  * Why A-11 has two ends (method F-107, "One reading, or two ends"): `region`, the companies of an index the person added are known only by
- * its region, so which of its countries' accepted rates their dividends bear is not known.
+ * its region, so which of its countries' accepted rates their dividends bear is not known; or what the fund holds does not say what it
+ * bears, with no years against a net index to show it: `futures`, a futures fund, since no rule says what dividend tax a futures price
+ * holds; `mixed`, a fund of co-equal parts; `way-not-said`, a fund the person typed whose way of following they did not say;
+ * `way-not-recorded`, a collected fund whose record does not say it.
  */
-export type InsideTaxWhy = "region";
+export type InsideTaxWhy = "region" | CautiousWay;
+
+/** Why a fund's A-11 is taken at the cautious end of what the rules allow it, from what it holds (`InsideTaxWhy`). */
+export type CautiousWay = "futures" | "mixed" | "way-not-said" | "way-not-recorded";
 
 /** A-11 at its two ends, fractions of the fund a year, why there are two, and what of the index they are on. */
 export interface InsideTaxEndsLabel {

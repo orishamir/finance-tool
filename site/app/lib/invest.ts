@@ -1101,7 +1101,7 @@ function partInputs(exposure: ReturnType<typeof exposureOf>, t: InsideTax): Reco
  */
 function insideTaxInput(ctx: Ctx, r: RunReads, rec: FundRecord): Record<string, SiteValue> {
   const t = r.spec?.fund.drag?.insideTax;
-  const v = t ? insideTaxFigure(ctx.bundle, exposureOf(ctx, rec), t, r.spec?.fund.notKnown) : null;
+  const v = t ? insideTaxFigure(ctx.bundle, exposureOf(ctx, rec), t) : null;
   return v ? { [copy.pair.fundInputs.insideTax]: v } : {};
 }
 
@@ -1118,10 +1118,10 @@ function netRuleProvider(bundle: Pick<IndicesBundle, "rules">, netRule: string):
 /**
  * A-11 as a figure, for a case the run counts by F-107 or F-133, with the rates and the index's yield and share it multiplies: the index
  * page's sheets list it, and a guide's terms block shows it. At two ends it is the cautious end, with a doubt that says both and why (method
- * F-107, "One reading, or two ends"), `notKnown` being what the run says the site does not know of the fund. Null where it is 0 or the case
+ * F-107, "One reading, or two ends"). Null where it is 0 or the case
  * has nothing of the fund's own: its years carry it all (`none`, F-133 (b)), or the record's own figure is its fee line's (`own`, F-107 (a)).
  */
-export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, exposure: ReturnType<typeof exposureOf>, t: InsideTax, notKnown: Spec["fund"]["notKnown"]): SiteValue | null {
+export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, exposure: ReturnType<typeof exposureOf>, t: InsideTax): SiteValue | null {
   if (t.basis.kind === "none" || t.basis.kind === "own") return null;
   const reads = ruleRates(bundle);
   const ends = insideTaxEnds(t, reads.rate);
@@ -1137,8 +1137,8 @@ export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, 
   const single = !two && rateName !== undefined && moreRates.length === 0 && t.parts.length === 1;
   const sym = formula === "F-107" ? String.raw`\rho_p` : String.raw`\tau_p`;
   const working = single ? ({ kind: "formula", entry: formula, line: 0, symbols: { [rateName]: sym, ...Object.fromEntries(Object.keys(parts).map((k) => [k, k === w.usWeight ? "s_p" : "y_p"])) } } as const) : undefined;
-  // the cautious label the run gives the two ends (method F-107), with what the run says the site does not know of the fund
-  const doubt = { labels: two && ends.open && notKnown ? [{ code: "cautious" as const, ruleId: ends.open.rule, notKnown, ends: { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts } }] : [] };
+  // the cautious label the run gives the two ends (method F-107)
+  const doubt = { labels: two && ends.open ? [{ code: "cautious" as const, ruleId: ends.open.rule, ends: { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts } }] : [] };
   const value = (two ? ends.high : ends.low) * 100;
   const about = formula === "F-133" && t.netRule ? w.insideTaxNetAbout(netRuleProvider(bundle, t.netRule)) : w.insideTaxAbout;
   return computed(Math.round(value * 1000) / 1000, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about, ...(working ? { working } : {}) });

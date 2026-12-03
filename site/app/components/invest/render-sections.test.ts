@@ -558,7 +558,9 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     // a sheet as a page shows it, with the rule records its chips name
     const rules = loadRules();
     const withRules = (el: React.ReactElement) => renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data: { ...data, rules } } as never, el)));
-    const named = allFunds(sp).filter((f) => f.rec.domicile === "IL" && typeof f.rec.tax_status.foreign_investment_fund?.value === "string" && f.byHouse[pick.house] && "valueN" in f.byHouse[pick.house]!);
+    // a fund whose inside tax is at two ends carries that doubt of its own (F-107), so is not among those that wear none
+    const twoEnds = (v: SiteValue) => (v.labels ?? []).some((l) => l.code === "cautious" && "ends" in l && !!l.ends);
+    const named = allFunds(sp).filter((f) => { const at = f.byHouse[pick.house]; return f.rec.domicile === "IL" && typeof f.rec.tax_status.foreign_investment_fund?.value === "string" && !!at && "valueN" in at && !twoEnds(at.value); });
     const cases = [{ id: "1183441", rule: "TXF-04" }, ...named.map((f) => ({ id: f.rec.id, rule: "TXS-14" }))];
     expect(named.length).toBeGreaterThan(0);
     for (const { id, rule } of cases) {

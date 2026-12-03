@@ -438,7 +438,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
       // the record's own figure, where it holds one, is the case's own basis (F-107 (a)), not a withholding charged beside it
       delete drag.foreignWithholding;
       const read = { rules: Object.values(src.rules), exposures: loadExposures(), today: src.today };
-      const tax = insideTaxFigure(read, exposureRec, inside, fund.notKnown);
+      const tax = insideTaxFigure(read, exposureRec, inside);
       if (tax) feeValues.fundInsideTax = tax;
       // the A-07 from the fund's reports under its own label, which names the years it rests on, as the indices page's sheets list it
       const gap = inside.years ? reportGapFigure(read, rec, list) : null;

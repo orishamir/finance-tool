@@ -427,8 +427,9 @@ export function securitiesStopOf(input: SecuritiesInput, ctx: RunContext): Secur
  */
 /**
  * A-11 and A-07 as the run charges them (method F-107, F-133): the fund's case at its ends, read from the rules (the record's own figure
- * is the case `own` where its years against a net index are set against it); with no case, the record's own withholding, if any. A fund the site does not know whose case has two ends meets the open reading of A-11 (`insideTaxReading`):
- * the run is made at each end and the one that leaves the holder less stands (`acrossReadings`). A-07 is F-133 (b)'s where the case has
+ * is the case `own` where its years against a net index are set against it); with no case, the record's own withholding, if any. A fund
+ * whose case has two ends, collected or typed, meets the open reading of A-11 (`insideTaxReading`): the run is made at each end and the one
+ * that leaves the holder less stands (`acrossReadings`). A-07 is F-133 (b)'s where the case has
  * years against a net index, else the drag's own.
  */
 function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook, ctx: RunContext): { withheld: number; tracking: number; formulas: string[]; flags: string[] } {
@@ -440,10 +441,9 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   let withheld = ends.low;
   if (ends.low !== ends.high) {
     if (!ends.open) throw new Error("A-11 has two ends and no rule that holds them open");
-    if (fund.notKnown !== "documents") throw new Error("A-11 has two ends for a fund whose documents the site read; such a fund runs on the accepted rate (method F-107)");
     const open = insideTaxReading(ends.open.rule, { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts });
     const choice = ctx.readings?.[open.question];
-    if (choice === undefined) throw new OpenReadingError(open, fund.notKnown);
+    if (choice === undefined) throw new OpenReadingError(open);
     if (choice === null) throw new Error(`${open.question} has no reading that stops the run`);
     withheld = choice === "high" ? ends.high : ends.low;
   }

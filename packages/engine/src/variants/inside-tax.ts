@@ -3,7 +3,7 @@
 // (site/app/lib/labels.ts), so a fund is never counted one way and labelled another.
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { heldDividendTax, netDeduction, type RatedPart } from "../formulas/inside-tax.ts";
-import type { InsideTaxParts, InsideTaxWhy } from "../result.ts";
+import type { CautiousWay, InsideTaxParts, InsideTaxWhy } from "../result.ts";
 import { fundCountryOf, type FundCountry } from "./fund-country.ts";
 
 /** The company countries whose own rates the rule base has read (TXF-53), each a figure name of the rules in F-107's table. */
@@ -152,12 +152,17 @@ export const INSIDE_TAX_FLAGS: readonly string[] = [
  * - `net`: a swap fund with no years, read as paying the net index, bears its deduction (F-133 (a)): the fund's own statement where its
  *   own document names the net index as its tracking asset (`fund`), the person's answer for a fund they typed (`entered`), else the
  *   site's reading;
+ * - `cautious`: a fund with no years against a net index whose holdings do not say what it bears (`CautiousWay`), at two ends, 0 and the
+ *   most the rules allow it, ranked at the high end: the swap's side, the net index's deduction where it is known, else the highest of its
+ *   countries' own rates (TXF-53); and, where it may hold the shares (`fund`, a mixed fund or one whose way is not said), F-107 (b)'s rate
+ *   for its country where that is more;
  * - `none`: 0, where its years carry what it bore (F-133 (b)).
  */
 export type InsideTaxBasis =
   | { kind: "held"; fund: FundCountry; ends: "accepted" | "both" }
   | { kind: "own"; rate: number }
   | { kind: "net"; statement: "fund" | "entered" | "reading" }
+  | { kind: "cautious"; why: CautiousWay; fund: FundCountry | null }
   | { kind: "none" };
 
 /** A-11 as the run counts it: its basis, the index parts it rests on, the index's net rule, and F-133 (b)'s years where they apply. */
@@ -172,11 +177,11 @@ export interface InsideTax {
 
 /**
  * Why a fund's inside tax is not counted, each said by its own label: a US fund that keeps its income (TXF-50); a swap, futures or mixed
- * fund the method has no deduction for (a collected one on an index whose net deduction is not known, mixed or collected futures with no
- * years, an index with no part whose yield the site holds); a collected fund whose way of following is not recorded; an index with no part
- * whose yield the site holds; a fund of a country F-107 has no row for.
+ * fund on an index with no part whose yield the site holds, or a swap fund on one whose net deduction is not known; a fund that holds the
+ * shares, or may, on an index with no part whose yield the site holds; a fund of a country F-107 has no row for that holds the shares, or
+ * may.
  */
-export type NotCounted = "us-keeps" | "synthetic" | "some-shares" | "no-parts" | "domicile";
+export type NotCounted = "us-keeps" | "synthetic" | "no-parts" | "domicile";
 
 /**
  * The case a fund is in (method A-11, F-107, F-133): its record's own figure or published gap stands; A-11 is counted (`InsideTax`);
@@ -227,28 +232,30 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
   if (fund.withholding !== null) return { kind: "own-figure" };
   if (keeps) return notCounted("us-keeps");
   if (years.gross) return { kind: "gap-gross" };
+  // what the fund holds does not say what it bears: the cautious end of what the rules allow it, so a fund that says less of itself is
+  // never ranked better than one that holds the shares (research.md step 6)
+  const cautious = (why: CautiousWay, c: FundCountry | null): InsideTaxCase => counted({ kind: "cautious", why, fund: c });
   switch (fund.replication) {
-    // co-equal parts such as swaps and futures, or the shares and synthetic options: with no years against a net index whose deduction is
-    // known, not counted for the same reason as a swap or futures fund
+    // co-equal parts such as swaps and futures, or the shares and synthetic options: what its swap or futures deduct, or what it bears on
+    // the shares it may hold
     case "mixed":
-      return country ? notCounted("synthetic") : notCounted("domicile");
-    // what a swap or futures deduct is the index's, whatever the fund's country (TXS-41, F-133 (a)); where the index's net deduction is not
-    // known (an added index), or for a futures fund, no rule says it, and it is not counted
+      if (!country) return notCounted("domicile");
+      return parts.length === 0 ? notCounted("synthetic") : cautious("mixed", country);
+    // what a swap deducts is the index's, whatever the fund's country (TXS-41, F-133 (a)); where the index's net deduction is not known (an
+    // added index), no rule says it, and it is not counted
     case "swap":
-    case "futures": {
-      if (parts.length === 0 || !netRule || fund.replication === "futures") return notCounted("synthetic");
+      if (parts.length === 0 || !netRule) return notCounted("synthetic");
       return counted({ kind: "net", statement: fund.tracksNet ? (fund.typed ? "entered" : "fund") : "reading" });
-    }
+    // no rule says what dividend tax a futures price holds, whatever the fund's country
+    case "futures":
+      return parts.length === 0 ? notCounted("synthetic") : cautious("futures", null);
     case "physical":
       if (!country) return notCounted("domicile");
       return parts.length === 0 ? notCounted("no-parts") : counted(heldBasis(country));
-    case null: {
+    // a way not said by the person, or not recorded: it may hold the shares, or follow the index through a swap or futures
+    case null:
       if (!country) return notCounted("domicile");
-      if (parts.length === 0) return notCounted("no-parts");
-      // a US fund that pays out bears no US tax on its US companies however it follows its index (TXF-56); its other parts as it holds them
-      if (country === "us") return counted(heldBasis(country));
-      return notCounted("some-shares");
-    }
+      return parts.length === 0 ? notCounted("no-parts") : cautious(fund.typed ? "way-not-said" : "way-not-recorded", country);
     default:
       return assertNever(fund.replication);
   }
@@ -273,8 +280,8 @@ export type RateOf = (rule: string, figure: string) => number;
 
 /**
  * Whether no fund bears a tax on the dividends of an added index's place (method F-107, "On an index the person added"): every country's
- * own rate is 0, the most any foreign fund bears there (TXF-53), so every cell of (b) and a swap or futures fund's high end are 0 too,
- * whatever the yield.
+ * own rate is 0, the most any foreign fund bears there (TXF-53), so every cell of (b) and the high end of a fund at the cautious end are 0
+ * too, whatever the yield.
  */
 export const placeBearsNothing = (place: AddedPlace, rate: RateOf): boolean => placeCountries(place).every((c) => rate(DOMESTIC, c) === 0);
 
@@ -327,6 +334,38 @@ function deductionOf(netRule: string, parts: readonly DividendPart[], rate: Rate
   );
 }
 
+/**
+ * The highest domestic rate (TXF-53) over each part's countries, times its yield and share: the most a fund bears on an index whose net
+ * deduction is not known, the swap's side of a fund at the cautious end there (F-107).
+ */
+const domesticHigh = (parts: readonly DividendPart[], rate: RateOf): number =>
+  heldDividendTax(parts.map((p) => ({ rate: Math.max(...p.countries.map((c) => rate(DOMESTIC, c))), yield: p.yield, weight: p.weight })));
+
+/**
+ * A fund at the cautious end (F-107, `cautious`): 0, a price that holds the dividends before tax, and the most the rules allow it, the
+ * greater of the swap's side (F-133's `D` where the index's net deduction is known, else the highest domestic rate) and, where it may hold
+ * the shares, F-107 (b)'s rate for its country. The rule of its open case: the net index's, or TXF-53's, for a futures fund; its row's for
+ * one that may hold the shares.
+ */
+function cautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { kind: "cautious" }>, rate: RateOf): InsideTaxEnds {
+  const region = t.parts.some((p) => p.countries.length > 1);
+  const deduction = t.netRule ? deductionOf(t.netRule, t.parts, rate) : undefined;
+  const swap = deduction ?? domesticHigh(t.parts, rate);
+  const held = b.fund ? heldEnds(b.fund, t.parts, region, rate) : null;
+  const high = Math.max(swap, held?.high ?? 0);
+  const fromHeld = held !== null && held.high > swap;
+  const rule = b.fund ? INSIDE_TAX_ROWS[b.fund].rule : (t.netRule ?? DOMESTIC);
+  return {
+    low: 0,
+    high,
+    ...(high > 0 ? { open: { rule, why: b.why, parts: partsScope(t) } } : {}),
+    cites: ["TXS-41", ...(held?.cites ?? [])],
+    flags: fromHeld ? held.flags : region ? [REGION_FLAG] : [],
+    formulas: deduction === undefined ? ["F-107"] : held ? ["F-107", "F-133"] : ["F-133"],
+    ...(deduction === undefined ? {} : { deduction }),
+  };
+}
+
 const needNet = (t: InsideTax): string => {
   if (!t.netRule) throw new Error(`F-133: ${t.basis.kind} reads the net index's deduction, and the index has none known`);
   return t.netRule;
@@ -354,6 +393,8 @@ export function insideTaxEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
       const d = deductionOf(needNet(t), t.parts, rate);
       return { low: d, high: d, cites: ["TXS-41"], flags: [], formulas: ["F-133"], deduction: d };
     }
+    case "cautious":
+      return cautiousEnds(t, b, rate);
     default:
       return assertNever(b);
   }

@@ -68,7 +68,6 @@ type LabelId =
   | "tax-fund-dividend-net"
   | "tax-fund-dividend-net-reading"
   | "tax-fund-dividend-range"
-  | "tax-fund-dividend-tracking"
   | "tax-fund-dividend-us-fund"
   | "tax-fund-dividend-il-fund"
   | "tax-fund-dividend-domicile"
@@ -154,7 +153,6 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend-need-index": { icon: "badgePercent", tone: "caution", rules: ["TXF-16", "TXF-53"] },
   "tax-fund-dividend-israel": { icon: "badgePercent", tone: "open", rules: ["TXF-53", "TXF-57"] },
   "tax-fund-dividend-place": { icon: "badgePercent", tone: "open", rules: ["TXF-53"] },
-  "tax-fund-dividend-tracking": { icon: "badgePercent", tone: "open", rules: ["TXF-54", "TXF-53", "TXF-16"] },
   "tax-fund-dividend-us-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-56", "TXF-53", "TXF-16"] },
   "tax-fund-dividend-il-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-57", "TXF-53", "TXF-16"] },
   "tax-fund-dividend-domicile": { icon: "badgePercent", tone: "open", rules: ["TXF-53", "TXF-16"] },
@@ -247,7 +245,6 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "tax-fund-dividend-net": "tax",
   "tax-fund-dividend-net-reading": "tax",
   "tax-fund-dividend-range": "tax",
-  "tax-fund-dividend-tracking": "tax",
   "tax-fund-dividend-us-fund": "tax",
   "tax-fund-dividend-il-fund": "tax",
   "tax-fund-dividend-domicile": "tax",
@@ -395,7 +392,6 @@ export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend-need-index": "fill",
   "tax-fund-dividend-israel": "not-counted",
   "tax-fund-dividend-place": "not-counted",
-  "tax-fund-dividend-tracking": "not-counted",
   "tax-fund-dividend-us-fund": "not-counted",
   "tax-fund-dividend-il-fund": "not-counted",
   "tax-fund-dividend-domicile": "not-counted",
@@ -519,6 +515,9 @@ function countedLabel(t: InsideTax, rate: RateOf, rec: FundRecord, gap: Compared
       return b.statement === "fund" ? "tax-fund-dividend-net" : b.statement === "entered" ? "tax-fund-dividend-net-entered" : "tax-fund-dividend-net-reading";
     case "held":
       return "tax-fund-dividend";
+    // at the cautious end its two ends always differ where its high end is above 0
+    case "cautious":
+      return "tax-fund-dividend-range";
     case "none":
     case "own":
       throw new Error(`an inside tax of kind ${b.kind} is counted through its years`);
@@ -543,14 +542,12 @@ function notCountedLabel(why: NotCounted, rec: FundRecord, index: IndexRef, bear
       return typedNeed(index, bearsNothing) ?? "tax-fund-dividend-swap";
     case "domicile":
       return "tax-fund-dividend-domicile";
-    case "some-shares":
     case "no-parts":
-      // a US fund on an index of US companies alone bears nothing however it follows it (TXF-56), whatever else the index lacks
-      if (country === "us" && onlyUsCompanies(index)) return null;
+      // a US fund that holds the shares of an index of US companies alone bears nothing on them (TXF-56), whatever else the index lacks
+      if (country === "us" && rec.replication?.method === "physical" && onlyUsCompanies(index)) return null;
       if (typedNeed(index, bearsNothing)) return typedNeed(index, bearsNothing);
       if (country === "israel") return "tax-fund-dividend-il-fund";
       if (country === "us") return "tax-fund-dividend-us-fund";
-      if (why === "some-shares") return "tax-fund-dividend-tracking";
       return index.custom ? TYPED_NO_PART[typedDividendTax(index.custom, bearsNothing)] : "tax-fund-dividend-left-out";
     default:
       return assertNever(why);
