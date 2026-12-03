@@ -4,7 +4,8 @@
 import {
   beneficiaryRelief,
   calendarMonthOf,
-  reliefFlags,
+  reliefReadings,
+  floorOnlyReadings,
   creditPointsMayLower,
   pointsFloor,
   reachesTie,
@@ -37,7 +38,7 @@ import type { RuleRecord, ValueObject } from "@finance-tool/schema";
 import { bundleContext, paidInToday, type Bundle } from "./engine";
 import type { SignatureData } from "./guide-signature";
 import { factNumber } from "./guide-signature";
-import { entered as enteredValue, p05Units } from "./value";
+import { entered as enteredValue, p05Units, type FlagIn } from "./value";
 
 export type Employment = "employee" | "self-employed";
 
@@ -269,11 +270,12 @@ export interface PensionModel {
   total: number;
   /**
    * The yearly relief on the person's own deposit (F-31 credit, or F-32 with a deduction for a beneficiary member), and per month. The
-   * credit is capped at the year's tax (TXP-01, TXP OQ20); `flags` are the open readings it rests on (`reliefFlags`: TXP-OQ20), and G-23
+   * credit is capped at the year's tax (TXP-01, TXP OQ20); `flags` are the open readings it rests on (`reliefReadings`: TXP-OQ20), and G-23
    * where valuing it against the tax less the credit points every resident has would lower it by at least P-01 of itself (method G-23),
+   * with the readings only that lower value rests on, in their floor wording (`floorOnlyReadings`),
    * and `labels` how the rules it read must be labelled, as a run's (D10).
    */
-  relief: { formula: "F-31" | "F-32"; beneficiary: boolean; yearly: number; monthly: number; credit: number; deductionValue: number; flags: string[]; labels: Label[] };
+  relief: { formula: "F-31" | "F-32"; beneficiary: boolean; yearly: number; monthly: number; credit: number; deductionValue: number; flags: FlagIn[]; labels: Label[] };
   /** What the person's own deposit costs after the relief, per month. */
   netYou: number;
   /** F-53: the insurance cost inside the fund per month at A-17, or null when A-17 is not entered (or the product has none). */
@@ -332,8 +334,8 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
     const pointsCut = creditPointsMayLower(r) && reachesTie(bundle, r.relief - atFloor.relief, r.relief);
     // a fall the floor's capped credit makes rests on the cautious reading that the part above the year's tax is lost (TXP OQ20), where the
     // person's own cap did not bind
-    const floorReadings = pointsCut ? reliefFlags(atFloor).filter((code) => !reliefFlags(r).includes(code)) : [];
-    const relief = { formula: r.formula, beneficiary, yearly: r.relief, monthly: r.relief / 12, credit: r.credit / 12, deductionValue: r.deductionValue / 12, flags: [...(pointsCut ? ["G-23"] : []), ...reliefFlags(r), ...floorReadings], labels: book.labels() };
+    const floorReadings = pointsCut ? floorOnlyReadings(reliefReadings(atFloor), reliefReadings(r)) : [];
+    const relief = { formula: r.formula, beneficiary, yearly: r.relief, monthly: r.relief / 12, credit: r.credit / 12, deductionValue: r.deductionValue / 12, flags: [...(pointsCut ? ["G-23"] : []), ...reliefReadings(r).map((x) => x.code), ...floorReadings], labels: book.labels() };
     const total = you + employer + severance;
     const hasInsurance = id !== "provident-for-annuity";
     const relieved = { wage, rates, you, employer, severance, total, relief, netYou: you - relief.monthly };
@@ -372,7 +374,7 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
           // the line's balance is before the salary tax, so a flag that tax may be lower (G-23's `tax`) is not on it. The balance adds the
           // two, so G-23 on the own run's relief is tested against the balance (method §13, `creditPointsOnSum`)
           const nominal = own.nominal + (line.detail.grossBalance ?? line.nominal);
-          const flags = [...withoutCreditPoints(own.flags, [own]), ...creditPointsOnSum([own], ctx, nominal), ...line.flags.filter((f) => f.form !== "tax")];
+          const flags = [...withoutCreditPoints(own.flags), ...creditPointsOnSum([own], ctx, nominal), ...line.flags.filter((f) => f.form !== "tax")];
           const labels = [...new Map([...own.labels, ...line.labels].map((l) => [`${l.code} ${l.ruleId}`, l])).values()];
           balance = { real: nominal / index, years: c.years, flags, labels, rules: mergedRules([own, line]) };
           for (const u of [...own.rules, ...line.rules]) used.add(u.id);

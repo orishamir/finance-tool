@@ -1455,8 +1455,16 @@ export const flags: Record<string, FlagWords> = {
     formLines: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר." },
   },
   // F-31, F-32: the s.45A credit is capped at the year's tax, the rest lost on the cautious reading (TXP-01, TXP OQ20); that tax leaves out
-  // credit points, which G-23 says (method G-23)
-  "TXP-OQ20": { kind: "reading", line: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר.", text: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר. הזיכוי נספר עד גובה מס ההכנסה שלכם באותה שנה. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות." },
+  // credit points, which G-23 says (method G-23). `floor`: only the relief at the 2¼-point floor is capped, so the figure counts the whole
+  // credit and only G-23's possible fall rests on the reading; on a reading that refunds or carries the part above the tax, the credit at the
+  // floor would not fall (method G-23 (a), `ReliefReading.atFloor`)
+  "TXP-OQ20": {
+    kind: "reading",
+    line: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר.",
+    text: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר. הזיכוי נספר עד גובה מס ההכנסה שלכם באותה שנה. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות.",
+    forms: { floor: "אם החוק מחזיר את החלק של הזיכוי שמעל המס, ההטבה כאן יורדת פחות, או לא יורדת בכלל. הסכום כאן כולל את כל הזיכוי, אבל עם נקודות הזיכוי שלכם המס יכול להיות נמוך מהזיכוי. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות, ולכן חישב שהחלק הזה הולך לאיבוד." },
+    formLines: { floor: "אם החוק מחזיר את החלק של הזיכוי שמעל המס, ההטבה כאן יורדת פחות, או לא יורדת בכלל." },
+  },
   "CS-18": { kind: "assumption", line: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר.", text: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר. הם חושבו לפי התקרה שבתקנות, ובקופה שלכם השיעור יכול להיות נמוך ממנה." }, // the child-savings fee after 21 runs on CS-18's cap unless the person enters a rate (F-54)
   "TXK-06": { kind: "assumption", line: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה.", text: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה. המס כאן הוא מה שהחברה המנהלת מנכה במקור, {TXK-26:withholding_on_gains} מהרווח הריאלי, כי בחישוב הזה לא מגישים דוח או בקשה. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם על הרווח." }, // F-44 applies the brackets (F-42); the flag marks only a run with the refund not claimed (A-14 off). The manager withholds 25% of the gains (TXK-26, Tax Authority file 856), so the flat rate is what is withheld, not an upper bound
   "TXK-26": { kind: "assumption", line: "בלי דוח שנתי או בקשת החזר מס, המס יכול להיות גבוה מהסכום כאן, שהוא המס אחרי ההחזר.", text: "בלי דוח שנתי או בקשת החזר מס, המס יכול להיות גבוה מהסכום כאן, שהוא המס אחרי ההחזר. החברה המנהלת מנכה במקור {TXK-26:withholding_on_gains} מהרווח הריאלי. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם, ועל חלק הרווח שהמדרגה שלו נמוכה מזה מקבלים את ההפרש בחזרה אחרי הדוח." }, // the kupat gemel lehashkaa exit from 60 settles against the manager's withholding (TXK-26), not G-21 (a bank's or TASE member's withholding). That withholding is 25% of the gains (Tax Authority file 856), the maximum rate of TXK-06, so no part is above it

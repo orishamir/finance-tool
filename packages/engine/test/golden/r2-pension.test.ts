@@ -227,7 +227,9 @@ describe("F-31, F-32, F-53, F-49 pension (S27, S28, S29)", () => {
     // TXP OQ20, which only its run at the floor rests on; the caps grown from 2028 raise no flag (method G-36)
     expect(g23Keys(r)).toEqual(["G-23"]);
     expect(flagCodes(r)).toContain("TXP-OQ20");
-    expect(r.creditPoints?.floor?.readings).toEqual(["TXP-OQ20"]);
+    // in its floor wording: the run's own credit is whole, and only the fall at the floor rests on the reading
+    expect(r.flags.filter((f) => f.code === "TXP-OQ20")).toEqual([expect.objectContaining({ code: "TXP-OQ20", form: "floor" })]);
+    expect(r.creditPoints?.floor?.readings).toEqual([{ code: "TXP-OQ20", form: "floor" }]);
     expect(flagCodes(r)).not.toContain("G-36");
     // 2026-10-25 scope pass: PEN-15 now rests on the CMA standard pension bylaw and the Codex, not on one fund's bylaws, so no institution label.
     expect(labelOf(r, "PEN-15")).toBeUndefined();
@@ -379,7 +381,8 @@ describe("S30 provident fund for annuity, same money as S27", () => {
     // G-23 on the relief and TXP OQ20 as S27: the credit's cap binds at the floor of credit points
     expect(g23Keys(r)).toEqual(["G-23"]);
     expect(flagCodes(r)).toContain("TXP-OQ20");
-    expect(r.creditPoints?.floor?.readings).toEqual(["TXP-OQ20"]);
+    expect(r.flags.filter((f) => f.code === "TXP-OQ20")).toEqual([expect.objectContaining({ code: "TXP-OQ20", form: "floor" })]);
+    expect(r.creditPoints?.floor?.readings).toEqual([{ code: "TXP-OQ20", form: "floor" }]);
     // 2028's credit and from 2029's, as S27's: 35% × (7% × 116,400 × 1.02 − 7,200) = 388.84, and 35% × (7% × 120,000 − 7,200) = 420
     expect(r.years[2]!.credit).toBeCloseTo(388.836, 6);
     expect(r.years[3]!.relief).toBeCloseTo(420, 6);

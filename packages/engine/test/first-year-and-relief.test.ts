@@ -2,7 +2,7 @@
 // relief at the brackets (F-31, F-32, G-23). Figures worked by hand in the comments, from the 2026 figures of TXH-05, TXH-08, TXG-02,
 // TXP-02, TXP-03 and TXP-05.
 import { describe, expect, it } from "vitest";
-import { beneficiaryRelief, creditPointsMayLower, limitStanding, reliefFlags, ruleBook, runPension, runProvident, taxAtBrackets, type PensionInput, type ProvidentInput } from "../src/index.ts";
+import { beneficiaryRelief, creditPointsMayLower, limitStanding, reliefReadings, ruleBook, runPension, runProvident, taxAtBrackets, type PensionInput, type ProvidentInput } from "../src/index.ts";
 import { loadRules } from "./golden/harness.ts";
 
 const ctx = { rules: loadRules(), runDate: "2026-11-14" };
@@ -102,7 +102,7 @@ describe("a deduction or credit valued at the brackets", () => {
     expect(creditPointsMayLower({ relief: 0, creditCap: { tax: 100, binds: false, gap: "G-23" } })).toBe(false);
     // a tax that is no bracket tax leaves nothing out
     expect(creditPointsMayLower({ relief: 30, creditCap: { tax: 100, binds: false, gap: null } })).toBe(false);
-    expect(reliefFlags({ creditCap: { tax: 100, binds: true, gap: "G-23" } })).toEqual(["TXP-OQ20"]);
-    expect(reliefFlags({ creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual([]);
+    expect(reliefReadings({ creditCap: { tax: 100, binds: true, gap: "G-23" } }).map((x) => x.code)).toEqual(["TXP-OQ20"]);
+    expect(reliefReadings({ creditCap: { tax: 100, binds: false, gap: "G-23" } }).map((x) => x.code)).toEqual([]);
   });
 });

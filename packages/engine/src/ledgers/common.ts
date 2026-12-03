@@ -112,10 +112,12 @@ export function flagLeftOut(tally: Tally, a: { lower: number; indexAtExit: numbe
 }
 
 /**
- * The open readings a relief at the floor of credit points may rest on: the credit capped at the year's tax less the points, its part above
- * it lost only on the cautious reading (TXP-01, TXP OQ20).
+ * Method G-23: how far apart two grosses of one tax year found by F-30 may be and still be one deposit (`equalNetOutlay` reads a linear
+ * piece off its two end points, so two reliefs equal up to the order of their sums give grosses a small fraction of this apart). A run whose
+ * every year buys the same deposit at the floor of credit points as without it leaves the same, and is not made again: what it would leave
+ * less, a millionth of a shekel a year grown to the exit, stays below `ROUNDING`.
  */
-const FLOOR_READINGS: readonly string[] = ["TXP-OQ20"];
+export const SAME_GROSS = 1e-6;
 
 /**
  * A noise floor, half an agora nominal at the exit: two runs or two tax computations in full-precision arithmetic that differ only by how
@@ -194,8 +196,7 @@ export function pointsUnusedTogether(taxes: readonly PointsTax[]): number {
 export function creditPointsOnSum(runs: readonly Pick<RunResult, "nominal" | "creditPoints">[], ctx: Pick<RunContext, "tieThreshold">, left = runs.reduce((a, r) => a + r.nominal, 0)): Flag[] {
   const fall = runs.reduce((a, r) => a + (r.creditPoints?.floor ? r.nominal - r.creditPoints.floor.nominal : 0), 0);
   const unused = pointsUnusedTogether(runs.flatMap((r) => r.creditPoints?.taxes ?? []));
-  const readings = [...new Set(runs.flatMap((r) => r.creditPoints?.floor?.readings ?? []))];
-  return [...(reachesTie(ctx, fall, left) ? [{ code: "G-23" }, ...readings.map((code) => ({ code }))] : []), ...(reachesTie(ctx, unused, left) ? [{ code: "G-23", form: "tax" as const }] : [])];
+  return [...(reachesTie(ctx, fall, left) ? [{ code: "G-23" }, ...floorReadingsOf(runs)] : []), ...(reachesTie(ctx, unused, left) ? [{ code: "G-23", form: "tax" as const }] : [])];
 }
 
 /**
@@ -205,17 +206,21 @@ export function creditPointsOnSum(runs: readonly Pick<RunResult, "nominal" | "cr
 export function creditPointsOnRelief(runs: readonly Pick<RunResult, "detail" | "creditPoints">[], ctx: Pick<RunContext, "tieThreshold">): Flag[] {
   const relief = runs.reduce((a, r) => a + (r.detail.reliefToday ?? 0), 0);
   const fall = runs.reduce((a, r) => a + (r.creditPoints?.floor ? (r.detail.reliefToday ?? 0) - (r.creditPoints.floor.detail.reliefToday ?? 0) : 0), 0);
-  const readings = [...new Set(runs.flatMap((r) => r.creditPoints?.floor?.readings ?? []))];
-  return reachesTie(ctx, fall, relief) ? [{ code: "G-23" }, ...readings.map((code) => ({ code }))] : [];
+  return reachesTie(ctx, fall, relief) ? [{ code: "G-23" }, ...floorReadingsOf(runs)] : [];
+}
+
+/** The readings the runs at the floor rest on and their own runs do not (`CreditPoints.floor`), each once, in its floor wording. */
+function floorReadingsOf(runs: readonly Pick<RunResult, "creditPoints">[]): Flag[] {
+  return [...new Map(runs.flatMap((r) => r.creditPoints?.floor?.readings ?? []).map((f) => [flagKey(f), f])).values()];
 }
 
 /**
- * A run's flags without G-23 in either wording and the readings only its run at the floor rests on (`CreditPoints.floor`), for a figure that
- * tests G-23 against itself (`creditPointsOnSum`).
+ * Flags without G-23 in either wording and the readings only a run at the floor rests on, which carry their floor wording
+ * (`ReliefReading.atFloor`) and are raised only with G-23, for a figure that tests G-23 against itself (`creditPointsOnSum`). A reading a
+ * run's own relief rests on keeps its own wording, and stays, whichever run of the figure raised it.
  */
-export function withoutCreditPoints<F extends Pick<Flag, "code">>(flags: readonly F[], runs: readonly Pick<RunResult, "creditPoints">[]): F[] {
-  const floorOnly = new Set(runs.flatMap((r) => r.creditPoints?.floor?.readings ?? []));
-  return flags.filter((f) => f.code !== "G-23" && !floorOnly.has(f.code));
+export function withoutCreditPoints<F extends Pick<Flag, "code" | "form">>(flags: readonly F[]): F[] {
+  return flags.filter((f) => f.code !== "G-23" && f.form !== "floor");
 }
 
 /** Records on the run's book that the person's income changed a figure (`RunResult.profileUsed`), where the profile holds one. */
@@ -502,15 +507,14 @@ export class Tally {
 
   /**
    * Method G-23, the relief side: the same run made with its relief at the floor of credit points, kept for the result (`CreditPoints.floor`),
-   * with the open readings its relief rests on that this run's does not (`floorReadings`).
+   * with `readings`, the open readings its relief rests on that this run's does not, in their floor wording (`floorOnlyReadings`).
    */
-  floorRun(run: Pick<RunResult, "nominal" | "detail" | "flags">) {
-    const readings = run.flags.filter((f) => FLOOR_READINGS.includes(f.code) && !this.flags.some((g) => g.code === f.code)).map((f) => f.code);
-    this.creditPoints = { taxes: this.creditPoints?.taxes ?? [], floor: { nominal: run.nominal, detail: run.detail, readings } };
+  floorRun(run: Pick<RunResult, "nominal" | "detail">, readings: readonly Flag[] = []) {
+    this.creditPoints = { taxes: this.creditPoints?.taxes ?? [], floor: { nominal: run.nominal, detail: run.detail, readings: [...readings] } };
   }
 
   /** The open readings the run at the floor rests on that this run does not (`CreditPoints.floor`): a G-23 its fall raises rests on them too. */
-  floorReadings(): readonly string[] {
+  floorReadings(): readonly Flag[] {
     return this.creditPoints?.floor?.readings ?? [];
   }
 

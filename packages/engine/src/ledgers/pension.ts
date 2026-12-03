@@ -2,7 +2,7 @@
 // F-32), the provident-family ledger (F-27, F-11, F-15, F-16), the insurance cost (F-53) and the exit, which
 // is blocked (F-49, G-03; F-48 is not built yet). The employer's deposits run through the same ledger as a separate
 // line (F-52, B2).
-import { creditPointsMayLower, reliefFlags, deductionValue, grossForYear, pointsFloor, spreadReliefByYear, taxAtBrackets, taxLessPoints, type PensionRelief, type ReliefResult } from "../formulas/deposit-side.ts";
+import { creditPointsMayLower, deductionValue, floorOnlyReadings, grossForYear, lookingOnly, pointsFloor, reliefReadings, spreadReliefByYear, taxAtBrackets, taxLessPoints, type PensionRelief, type ReliefReading, type ReliefResult } from "../formulas/deposit-side.ts";
 import { blockedWrapperExit, type BlockedExit } from "../formulas/blocked-exit.ts";
 import { balanceFee, depositFee, discountEnd, feeForMonth, type Discount } from "../formulas/fees.ts";
 import { insuranceCost } from "../formulas/insurance.ts";
@@ -10,7 +10,7 @@ import { annualToMonthly, contributions, cpiPath, taxYearOf, type Goal } from ".
 import { MissingRuleError, ruleBook, type RuleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, type ResultFields, type Outcome, type RunContext, type RunResult } from "../result.ts";
-import { lookedAt, reachesTie, Tally, taxedBeside, type Profile } from "./common.ts";
+import { lookedAt, reachesTie, SAME_GROSS, Tally, taxedBeside, type Profile } from "./common.ts";
 
 export type PensionWrapper = "pension-comprehensive" | "pension-general" | "provident-for-annuity";
 
@@ -211,7 +211,7 @@ function commonFlags(book: RuleBook, tally: Tally, input: PensionInput) {
  * The pension and provident-for-annuity run, own money. F-30 turns the person's net outlay into the gross
  * deposit year by year, with the relief of F-31 (employee credit) or F-32 (beneficiary member, self-employed);
  * the credit is worth at most the year's tax (TXP-01, TXP OQ20), a tax without credit points, so a year whose credit that tax caps
- * (`creditCap.binds`) flags TXP-OQ20 (`reliefFlags`), and the run flags G-23 where the same run with the relief at the floor of the credit
+ * (`creditCap.binds`) flags TXP-OQ20 (`reliefReadings`), and the run flags G-23 where the same run with the relief at the floor of the credit
  * points every resident has leaves at least P-01 less (method G-23); the ledger of F-27 with F-11, F-15, F-16 and F-53 gives the balance. The exit is an annuity whose value
  * needs conversion factors, so it is blocked (F-49, G-03): the run returns the gross balance at the horizon, the flag and the rule IDs,
  * and the wrapper is listed, not ranked (B3). `paidIn` is the person's net outlay; the gross deposits and the
@@ -247,8 +247,11 @@ function runPensionUnder(input: PensionInput, ctx: RunContext, floor = false): P
 
   const years: YearRelief[] = [];
   const working: PensionResult["working"] = { years: [] };
-  // G-23: whether a year's relief rests on a tax at the brackets that credit points could lower
+  // G-23: whether some year's relief at the floor of credit points buys a different deposit, so the run at the floor can leave less; and
+  // the open readings the person's relief and the floor's rest on, each over every year
   let pointsMayLower = false;
+  const ownReadings: ReliefReading[] = [];
+  const floorReadings: ReliefReading[] = [];
   const gross = spreadReliefByYear(C, first, taxYearOf, (year, netYear) => {
     const facts: PensionRelief = { taxableIncome: income, insuredIncome: insured, existingOwn, employer: 12 * employerMonth, businessIncome: !employee };
     // F-119: each tax year's caps, floor and brackets; the credit is capped at the year's tax, which leaves out credit points (G-23).
@@ -258,10 +261,18 @@ function runPensionUnder(input: PensionInput, ctx: RunContext, floor = false): P
     const points = pointsFloor(ofYear);
     const brackets = ofYear.peek.brackets("TXG-02", "brackets");
     const r = grossForYear(ofYear, facts, netYear, floor ? taxLessPoints(brackets, points) : taxAtBrackets(brackets));
-    if (creditPointsMayLower(r.relief)) pointsMayLower = true;
+    if (!floor && creditPointsMayLower(r.relief)) {
+      // the same year at the floor, its reads only looked at: where it buys the same deposit, the run at the floor is this run, and is not made
+      const low = grossForYear(lookingOnly(ofYear), facts, netYear, taxLessPoints(brackets, points));
+      if (Math.abs(low.gross - r.gross) > SAME_GROSS) pointsMayLower = true;
+      floorReadings.push(...reliefReadings(low.relief));
+    }
     if (r.relief.formula === "F-32" || r.relief.creditCap.binds) ofYear.took("TXG-02");
     if (r.gap) tally.flag("TXP-03");
-    for (const code of reliefFlags(r.relief)) tally.flag(code);
+    for (const reading of reliefReadings(r.relief)) {
+      ownReadings.push(reading);
+      tally.flag(reading.code);
+    }
     // A-30: a yearly cap reached in the run date's tax year, which the run starts with none of its new money deposited: part of the year's
     // new money gets neither the deduction nor the credit, or the credit is cut to the year's tax
     if (year === 1 && first > 1 && (r.relief.creditCap.binds || r.relief.credited + r.relief.deduction < r.gross - 1e-6)) tally.flag("A-30", 1);
@@ -288,12 +299,12 @@ function runPensionUnder(input: PensionInput, ctx: RunContext, floor = false): P
   if (pointsMayLower && !floor) {
     const low = runPensionUnder(input, ctx, true);
     lookedAt(book.on("relief"), low.rules);
-    tally.floorRun(low);
+    // the floor's credit, capped at the tax less the points, falls only on the cautious reading that the part above the year's tax is lost
+    // (TXP-01, TXP OQ20), so a fall it bounds rests on that reading too, where the person's own run's cap did not bind
+    tally.floorRun(low, floorOnlyReadings(floorReadings, ownReadings));
     if (reachesTie(ctx, out.balance - low.nominal, out.balance)) {
       tally.flag("G-23");
-      // the floor's credit, capped at the tax less the points, falls only on the cautious reading that the part above the year's tax is lost
-      // (TXP-01, TXP OQ20), so a fall it bounds rests on that reading too, where the person's own run's cap did not bind
-      for (const code of tally.floorReadings()) tally.flag(code);
+      for (const f of tally.floorReadings()) tally.flag(f.code, undefined, undefined, f.form);
     }
   }
 

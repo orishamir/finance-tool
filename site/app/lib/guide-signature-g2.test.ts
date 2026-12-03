@@ -8,7 +8,8 @@ import { productContent } from "../content/guide";
 import { calendarMonthOf, ruleBook, runInputs, runPlanned, taxYearOf } from "@finance-tool/engine";
 import { buildGuidePage } from "./guide.server";
 import { fact } from "./guide-signature";
-import { entered as enteredValue } from "./value";
+import { computed, entered as enteredValue } from "./value";
+import { catchesOf, catchSentence } from "../components/provenance";
 import { runTimeline } from "./engine";
 import { hishtalmutTerms, pensionModel, runWith, studyRange, studyStanding, studyYear, studyYears, taxedAfterLock, waitFigures } from "./guide-signature-g2";
 import { signatureRegistry } from "../components/guide-signature";
@@ -224,7 +225,17 @@ describe("pensions", () => {
     // cap cuts the whole credit, which is lost only on TXP OQ20's cautious reading, so the fall rests on it too
     const m = pensionModel(comp, "pension-comprehensive", { salary: 4000, years: 10, insurancePct: null })!;
     expect(m.relief.monthly).toBeCloseTo(0.35 * m.you, 9);
-    expect(m.relief.flags).toEqual(["G-23", "TXP-OQ20"]);
+    expect(m.relief.flags).toEqual(["G-23", { code: "TXP-OQ20", form: "floor" }]);
+    // the relief counts the whole credit, so TXP OQ20 says that only the fall rests on the reading, not that a part was left out
+    const today = comp.bundles["pension-comprehensive"]?.runDate;
+    if (!today) throw new Error("the pension's visual has its bundle");
+    const said = catchesOf(computed(m.relief.yearly, "nis", "F-31", {}, { today, flags: m.relief.flags }), { today, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v })
+      .map((c) => catchSentence(c, null))
+      .join(" ");
+    const words = flags["TXP-OQ20"];
+    if (!words || words.kind === "date") throw new Error("TXP-OQ20 has its words");
+    expect(said).toContain(words.formLines?.floor ?? "the floor wording's line");
+    expect(said).not.toContain(words.line);
   });
   it("lets the engine's F-30 find the same gross deposit, so the balance is the ledger's", () => {
     const annuity = page("provident-for-annuity").signature!;
@@ -265,7 +276,8 @@ describe("pensions", () => {
     // on 5,000 a month the year's tax, 6,000, is under the points: the relief and the balance both carry it, and the floor's cap that cuts
     // the credit (TXP OQ20)
     const low = pensionModel(annuity, "provident-for-annuity", { salary: 5000, years: 10, insurancePct: null });
-    expect(low?.relief.flags).toEqual(["G-23", "TXP-OQ20"]);
+    expect(low?.relief.flags).toEqual(["G-23", { code: "TXP-OQ20", form: "floor" }]);
+    expect(low?.balance?.flags).toContainEqual(expect.objectContaining({ code: "TXP-OQ20", form: "floor" }));
     expect(low?.balance?.flags.map((f) => f.code)).toContain("G-23");
     expect(balance.flags.map((f) => f.code)).not.toContain("G-36");
     // each as the run records it, a code with the month it applies from where the run gives one, so the figure can keep that month

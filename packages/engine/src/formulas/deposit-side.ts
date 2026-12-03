@@ -2,6 +2,7 @@
 // where a wrapper returns part of a deposit as tax relief, these formulas find the gross deposit whose net
 // cost is the outlay. Every figure is read from the rule bundle by rule ID and tax year.
 import type { Bracket, RuleBook } from "../resolver.ts";
+import type { Flag, FlagForm } from "../result.ts";
 
 /** Income tax on `income` by a schedule of bands (TXG-02 for personal-effort income). */
 export function incomeTax(brackets: readonly Bracket[], income: number): number {
@@ -145,13 +146,39 @@ function cappedCredit(rate: number, creditedAll: number, creditedExisting: numbe
 }
 
 /**
- * The open readings a deposit's relief rests on, as the run flags them: TXP-OQ20 where the credit's cap bound, so that the part of the credit
- * above the year's tax is lost on the cautious reading and the relief is smaller than the uncapped credit. Where it did not bind, that reading
- * changes nothing and raises nothing (design.md, "Say a catch only where it earns it"). G-23, that credit points could lower the relief, is
- * the run's, from the run made with the relief at the floor (`pointsFloor`).
+ * An open reading a deposit's relief rests on (method §13): `code`, the flag a run whose own relief rests on it raises, and `atFloor`, the
+ * wording that flag takes where only the relief at the floor of credit points rests on it (method G-23 (a)): the person's figure then
+ * counts the whole relief and leaves nothing out, and only the fall G-23 bounds rests on the reading.
  */
-export function reliefFlags(r: Pick<ReliefResult, "creditCap">): string[] {
-  return r.creditCap.binds ? ["TXP-OQ20"] : [];
+export interface ReliefReading {
+  code: string;
+  atFloor: FlagForm;
+}
+
+/**
+ * TXP OQ20: the credit is worth at most the year's tax, the part above it lost on the cautious reading (TXP-01). Where only the floor's cap
+ * binds, the fall at the floor rests on that reading: on a reading that refunds or carries the part above the tax, the credit would not fall.
+ */
+const CREDIT_ABOVE_TAX: ReliefReading = { code: "TXP-OQ20", atFloor: "floor" };
+
+/**
+ * The open readings a deposit's relief rests on: TXP OQ20 where the credit's cap bound, so that the part of the credit above the year's tax
+ * is lost on the cautious reading and the relief is smaller than the uncapped credit. Where it did not bind, that reading changes nothing
+ * and raises nothing (design.md, "Say a catch only where it earns it"). G-23, that credit points could lower the relief, is the run's, from
+ * the run made with the relief at the floor (`pointsFloor`).
+ */
+export function reliefReadings(r: Pick<ReliefResult, "creditCap">): ReliefReading[] {
+  return r.creditCap.binds ? [CREDIT_ABOVE_TAX] : [];
+}
+
+/**
+ * Method G-23 (a): the readings the relief at the floor of credit points rests on and the person's own does not (`own`), each as the flag a
+ * G-23 its fall raises carries beside it, in the reading's floor wording (`ReliefReading.atFloor`).
+ */
+export function floorOnlyReadings(atFloor: readonly ReliefReading[], own: readonly ReliefReading[]): Flag[] {
+  const codes = new Set(own.map((o) => o.code));
+  const only = new Map(atFloor.filter((r) => !codes.has(r.code)).map((r) => [r.code, r]));
+  return [...only.values()].map((r) => ({ code: r.code, form: r.atFloor }));
 }
 
 /**
@@ -352,7 +379,7 @@ export function grossForYear(book: RuleBook, p: PensionRelief, netYear: number, 
 }
 
 /** `book` with every read only looked at (`peek`) and nothing taken: a trial whose reads change no number. */
-function lookingOnly(book: RuleBook): RuleBook {
+export function lookingOnly(book: RuleBook): RuleBook {
   return { ...book, ...book.peek, took: () => {} };
 }
 

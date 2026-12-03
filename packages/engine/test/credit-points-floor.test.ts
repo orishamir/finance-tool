@@ -13,7 +13,7 @@ import {
   pointsFloor,
   pointsUnused,
   pointsUnusedTogether,
-  reliefFlags,
+  reliefReadings,
   ruleBook,
   runPension,
   runProvident,
@@ -57,7 +57,7 @@ describe("a relief of 0 has nothing for the points to lower", () => {
     expect(r.relief).toBeCloseTo(0, 9);
     expect(creditPointsMayLower(r)).toBe(false);
     // the credit the cap cuts is still TXP OQ20's: were the part above the tax refunded, the new money would get its 77
-    expect(reliefFlags(r)).toEqual(["TXP-OQ20"]);
+    expect(reliefReadings(r).map((x) => x.code)).toEqual(["TXP-OQ20"]);
   });
   it("a credit valued at the brackets is above 0 and may be lowered", () => {
     const r = employeeCredit(book, { taxableIncome: 60_000, insuredIncome: 60_000, existingOwn: 0, employer: 7_500 }, 3_600, taxAtBrackets(brackets));

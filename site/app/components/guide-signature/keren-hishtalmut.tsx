@@ -159,7 +159,7 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
   // (`onTaxFigure`). G-23 is tested against the runs' sum, not each run's own (`StudyMarks`)
   const marks = picked.slice ? picked.marks : null;
   const ranValue = (value: number, about: string, isTax: boolean, rules: ReturnType<typeof rulesOfRun>, formula = "F-96", inputs = common) => {
-    const flags = [...withoutCreditPoints(picked.runs.flatMap((r) => r.flags), picked.runs), ...(marks?.left ?? [])].filter((f) => (isTax ? onTaxFigure(f) : true));
+    const flags = [...withoutCreditPoints(picked.runs.flatMap((r) => r.flags)), ...(marks?.left ?? [])].filter((f) => (isTax ? onTaxFigure(f) : true));
     return computed(value, "nis", formula, inputs, { today, about, rules, flags, labels: picked.runs.flatMap((r) => r.labels) });
   };
   // the year picked as one bar: what went in, the return before fees, and what a loss, the fees and the tax took (F-96)

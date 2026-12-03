@@ -9,7 +9,7 @@ import { annualToMonthly, contributions, cpiPath, taxYearOf, type Goal } from ".
 import { BlockedError, RecordInputError, ruleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, type ResultFields, type Outcome, type RunContext, type RunResult } from "../result.ts";
-import { exitTax, lookedAt, otherIncomeOf, reachesSixty, reachesTie, sixtyLowered, surtaxOn, Tally, taxedBeside, unlessBlocked, type Profile } from "./common.ts";
+import { exitTax, lookedAt, otherIncomeOf, reachesSixty, reachesTie, SAME_GROSS, sixtyLowered, surtaxOn, Tally, taxedBeside, unlessBlocked, type Profile } from "./common.ts";
 
 export interface ProvidentInput {
   wrapper: "kupat-gemel-lehashkaa" | "keren-hishtalmut";
@@ -226,7 +226,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
   let reliefTotal = 0;
   let reliefToday = 0;
   let deductionCap = 0;
-  let deducted = false;
+  let floorDiffers = false;
   if (!kgl && hish?.employment === "self-employed" && !employerMoney) {
     if (profile.annualIncome === undefined) {
       throw new RecordInputError("profile.annualIncome is missing: a self-employed study fund's deduction (TXH-05, F-30) needs the person's income");
@@ -239,30 +239,37 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
       // what a deduction of `x` saves in a tax year (TXH-05, F-30): the year's tax at the brackets on the income less the same on the income
       // less `x`; at the floor (G-23), each of the two less the credit points every resident has, which are looked at in every year with a
       // deduction so a page ships them whatever the plan
-      const deductionSaves = (ofYear: typeof relief) => {
+      const deductionSaves = (ofYear: typeof relief, atPoints: boolean) => {
         const brackets = ofYear.brackets("TXG-02", "brackets");
         const atFloor = taxLessPoints(brackets, pointsFloor(ofYear));
-        return (x: number) => (floor ? atFloor.on(income) - atFloor.on(income - x) : deductionValue(brackets, income, x));
+        return (x: number) => (atPoints ? atFloor.on(income) - atFloor.on(income - x) : deductionValue(brackets, income, x));
       };
-      // F-119: each tax year's ceiling and brackets; the ceiling, an amount s.120ב moves, is looked at and taken where it is below the income
-      const grossOfYear = (y: number, netYear: number) => {
+      // F-119: each tax year's ceiling and brackets; the ceiling, an amount s.120ב moves, is looked at and taken where it is below the income.
+      // `atPoints` at the floor of credit points, whose year reads the same rules as the person's
+      const grossOfYear = (y: number, netYear: number, atPoints = floor) => {
         const ofYear = relief.inYear(y);
         const ceiling = ofYear.peek.amount("TXH-05", "income_ceiling");
         if (income > ceiling) ofYear.took("TXH-05");
         const cap = ofYear.rate("TXH-05", "deduction_pct") * Math.min(income, ceiling);
-        const saves = deductionSaves(ofYear);
+        const saves = deductionSaves(ofYear, atPoints);
         const gross = equalNetOutlay(netYear, (d) => saves(Math.min(d, cap)));
         // A-30: the deduction's yearly cap reached in the run date's tax year, which the run starts with nothing deposited in
-        if (y === 1 && gross > cap + 1e-6) firstYearCapBinds = true;
+        if (atPoints === floor && y === 1 && gross > cap + 1e-6) firstYearCapBinds = true;
         return gross;
       };
-      grossDeposits = spreadReliefByYear(outlay, first, taxYearOf, grossOfYear);
+      grossDeposits = spreadReliefByYear(outlay, first, taxYearOf, (y, netYear) => grossOfYear(y, netYear));
       // F-97: that whole year grossed up for the tax back at the run date's year's cap and brackets
-      const savesNow = deductionSaves(relief);
-      fullYearGross = equalNetOutlay(fullYearNet, (d) => savesNow(Math.min(d, deductionCap)));
+      const fullYearAt = (atPoints: boolean) => {
+        const saves = deductionSaves(relief, atPoints);
+        return equalNetOutlay(fullYearNet, (d) => saves(Math.min(d, deductionCap)));
+      };
+      fullYearGross = fullYearAt(floor);
       // G-23: the deduction (TXH-05) is valued at the brackets, which leave out the person's credit points, so it may be smaller; the run
-      // with it at the floor bounds it, below
-      deducted = grossDeposits.some((d, m) => d > (C[m] ?? 0) + 1e-9);
+      // with it at the floor bounds it, below, where at the floor some year's deposits, or F-97's whole year, are other than the person's
+      if (!floor && grossDeposits.some((d, m) => d > (C[m] ?? 0) + 1e-9)) {
+        const atFloor = spreadReliefByYear(outlay, first, taxYearOf, (y, netYear) => grossOfYear(y, netYear, true));
+        floorDiffers = Math.abs(fullYearAt(true) - fullYearGross) > SAME_GROSS || atFloor.some((d, m) => Math.abs(d - (grossDeposits[m] ?? 0)) > SAME_GROSS);
+      }
       formulas.push("F-30");
     }
   }
@@ -604,7 +611,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
   // G-23 on the relief: the same run with the deduction valued at the floor of the credit points every resident has, its gross deposits
   // grown through the ledger as F-30's are; raised where what it leaves falls by at least P-01 of what this run leaves (method G-23, §13),
   // and kept for a figure built from it to test against itself (`creditPointsOnSum`, F-97's room and over)
-  if (deducted && !floor) {
+  if (floorDiffers && !floor) {
     const low = runProvidentUnder(input, ctx, true);
     lookedAt(book.on("relief"), low.rules);
     tally.floorRun(low);

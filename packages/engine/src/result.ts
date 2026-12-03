@@ -82,8 +82,9 @@ export interface Flag {
   /**
    * Which of its line's wordings the flag takes, where its line has more than one: G-20's `unread`, where the house's documents were not read
    * for what its computation counts (an account typed by hand, or a house whose record names no search, `gain_tax.searched_in`); G-23's
-   * `tax`, where credit points could lower a tax the run charges, against its own wording, where they could lower the relief on a deposit.
-   * A run raises a flag once in each wording.
+   * `tax`, where credit points could lower a tax the run charges, against its own wording, where they could lower the relief on a deposit;
+   * an open reading's `floor` (`ReliefReading.atFloor`), where only the relief at the floor of credit points rests on it, so only G-23's
+   * possible fall does. A run raises a flag once in each wording that is a flag of its own (`flagKey`).
    */
   form?: FlagForm;
   /**
@@ -110,29 +111,35 @@ export interface PointsTax {
  * Method G-23's bounds of a run, which a figure built from several runs tests against itself (`creditPointsOnSum`, §13): `taxes`, the
  * run's taxes the points could lower; `floor`, where the run's relief rests on a tax at the brackets, the same run with the relief valued at
  * the floor of credit points (`taxLessPoints`): what it leaves, nominal at the exit, its named figures (`RunResult.detail`), and the open
- * readings its relief rests on that the run's own does not (TXP-OQ20 where only the floor's cap binds), which a G-23 its fall raises carries.
+ * readings its relief rests on that the run's own does not, each in its floor wording (TXP-OQ20's `floor` where only the floor's cap binds,
+ * `floorOnlyReadings`), which a G-23 its fall raises carries.
  */
 export interface CreditPoints {
   taxes: PointsTax[];
-  floor?: { nominal: number; detail: Record<string, number>; readings: string[] };
+  floor?: { nominal: number; detail: Record<string, number>; readings: Flag[] };
 }
 
 /** The wordings a flag's line may take beside its own (`Flag.form`). */
-export type FlagForm = "unread" | "tax";
+export type FlagForm = "unread" | "tax" | "floor";
 
 /**
- * Which flag a raise is, for keeping each once: its code, and its wording where that wording says the opposite of its own and so is a flag
- * of its own (G-23's `tax`, a tax that may be lower, beside its own, a relief that may be lower). G-20's `unread` says the same in other words:
- * one flag.
+ * Whether a wording is a flag of its own beside its code's own wording, because it says something else (`flagKey`): G-23's `tax`, a tax that
+ * may be lower, beside its own, a relief that may be lower; a reading's `floor`, that only G-23's fall rests on it, beside its own, that the
+ * figure leaves a part out. G-20's `unread` says the same as its own in other words: one flag.
  */
+const OWN_FLAG: Record<FlagForm, boolean> = { unread: false, tax: true, floor: true };
+
+const isFlagForm = (s: string | undefined): s is FlagForm => s === "unread" || s === "tax" || s === "floor";
+
+/** Which flag a raise is, for keeping each once: its code, and its wording where that wording is a flag of its own (`OWN_FLAG`). */
 export function flagKey(f: Pick<Flag, "code" | "form">): string {
-  return f.form === "tax" ? `${f.code} ${f.form}` : f.code;
+  return f.form !== undefined && OWN_FLAG[f.form] ? `${f.code} ${f.form}` : f.code;
 }
 
 /** The flag a key names (`flagKey`): its code, and the wording the key holds where it holds one. */
 export function flagOfKey(key: string): Pick<Flag, "code" | "form"> {
   const [code = key, form] = key.split(" ");
-  return form === "tax" ? { code, form } : { code };
+  return isFlagForm(form) && OWN_FLAG[form] ? { code, form } : { code };
 }
 
 /**
