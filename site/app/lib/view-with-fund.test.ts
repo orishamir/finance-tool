@@ -9,7 +9,7 @@ import type { IndicesBundle, WorkbenchInputs } from "./providers";
 import { withDeals } from "./deal-account/bundle";
 import { data, fromHouse } from "./deal-account/plan-fixtures";
 import type { FeeDeal } from "./fee-deal/model";
-import { entered } from "./value";
+import { entered, fundOrigin } from "./value";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
@@ -50,11 +50,15 @@ function pageData(page: Page, funds: readonly CustomFund[]): IndicesBundle {
   return page.deals.length > 0 ? withDeals(typed, page.deals, data.kinds) : typed;
 }
 
-/** A copy of `x` with every string `from` read as `to`: the fund the panel previews under its own id, named as the fund saved. */
+/**
+ * A copy of `x` with every string `from` read as `to`, and the origin of a catch from that fund (`fundOrigin`) as the other's: the fund the
+ * panel previews under its own id, named as the fund saved.
+ */
 function renamed<T>(x: T, from: string, to: string): T {
   const seen = new Map<object, unknown>();
   const walk = (v: unknown): unknown => {
     if (v === from) return to;
+    if (v === fundOrigin(from)) return fundOrigin(to);
     if (!v || typeof v !== "object") return v;
     const kept = seen.get(v);
     if (kept) return kept;

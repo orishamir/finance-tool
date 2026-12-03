@@ -1,9 +1,10 @@
 // The receipt, with its account and fund parts, rendered on the collected data (part of render.test.ts, which says why it is split).
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { help, invest, numbers } from "../../copy";
+import { feeDeal, help, invest, numbers } from "../../copy";
 import { fmt } from "../../lib/format";
-import { fundDraftOf, fundFromDraft, withCustomEntries } from "../../lib/custom-entries";
+import { fundDraftOf, fundFromDraft, isCustomFund, withCustomEntries } from "../../lib/custom-entries";
+import { companyLinks } from "../../lib/institutions.server";
 import { PairLists } from "./lists";
 import { termsLeftOut } from "./deal-account";
 import { asideLines, buildInvest, indexById, kindOf, pairCostsKept, type InvestView, allFunds } from "../../lib/invest";
@@ -59,6 +60,22 @@ describe("the receipt", () => {
     expect(text).not.toContain(w.rate.per.trade);
     expect(shown(html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false, layout: "ticket" })))).toContain(w.rate.per.trade);
   });
+  it("the trade line says the minimum where the run placed every monthly order at it: Interactive Brokers and Leumi on the S&P 500 at 400 ₪ a month", () => {
+    for (const at of [{ house: "interactive-brokers", fund: "ie00b3ycgj38" }, { house: "leumi", fund: "5139282" }]) {
+      const text = shown(html(createElement(PairReceipt, { view, bundle, plan, pick: at, chosen: true, layout: "ticket" })));
+      expect(text, at.house).toContain(w.rate.monthlyBound.min.before);
+      expect(text, at.house).toContain(w.rate.monthlyBound.min.all);
+      expect(text, at.house).not.toContain(w.rate.monthlyBound.cap.before);
+    }
+  });
+  it("a cap the price list does not say wins over its minimum is said as the site's reading of it (F-12): Excellence on a US fund on MSCI ACWI", () => {
+    const index = indexById(bundle, "index-msci-acwi");
+    if (!index) throw new Error("the MSCI ACWI index is in the collected data");
+    const acwi = buildInvest({ bundle, index, plan });
+    const text = shown(html(createElement(PairReceipt, { view: acwi, bundle, plan, pick: { house: "excellence", fund: "us-acwi" }, chosen: true, layout: "ticket" })));
+    expect(text).toContain(w.rate.monthlyBound.cap.before);
+    expect(text).toContain(feeDeal.cases.parts.notes.capRead);
+  });
   it("carries no verdict of its own: the headline above the lists says it, for the page's pair and for a pick that is not the cheapest", () => {
     const own = shown(html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false })));
     for (const said of [w.pair.cheapestStar, w.pair.yours]) expect(own).not.toContain(said);
@@ -93,7 +110,7 @@ describe("the receipt", () => {
   it("a fund bought abroad: the account's charges say what their price leaves out; an Israeli fund's say nothing", () => {
     const abroad = allFunds(view).find((f) => f.option === "abroad");
     if (!abroad) throw new Error("the page's index has a fund bought abroad");
-    expect(leftOutOf(view, bundle, { house: pick.house, fund: abroad.rec.id }).account).toEqual(w.pair.abroadLeftOut);
+    expect(leftOutOf(view, bundle, { house: pick.house, fund: abroad.rec.id }).account).toMatchObject(w.pair.abroadLeftOut);
     const index = indexById(bundle, "index-ta125");
     if (!index) throw new Error("the TA-125 index is collected");
     const ta = buildInvest({ bundle, index, plan });
@@ -520,12 +537,24 @@ describe("a catch two or more of the account's lines carry is taken off them onl
 
 describe("the fund's document is named by what it is and who published it", () => {
   const w = invest.chosen;
-  it("its manager's report, prospectus or the like by its kind", () => {
-    expect(fundDocName({ url: "https://mayafiles.tase.co.il/x.pdf", publisher: "מיטב קרנות נאמנות בע\"מ", document: "annual-report" }, "מיטב קרנות נאמנות בע\"מ", undefined)).toBe(w.fundDoc["annual-report"]);
-    expect(fundDocName({ url: "https://mayafiles.tase.co.il/x.pdf", publisher: "אלטשולר שחם", document: "prospectus" }, "אלטשולר שחם", undefined)).toBe(w.fundDoc.prospectus);
+  const companies = companyLinks();
+  const feeSource = (id: string) => {
+    const rec = bundle.funds.find((f) => f.id === id);
+    const src = rec && !isCustomFund(rec) ? rec.fees.fixed_management?.source : undefined;
+    if (!src) throw new Error(`${id}: a collected fund with its fee's source`);
+    return src;
+  };
+  it("its manager's report, prospectus or the like by its kind, its manager known by the registry's own documents, never by its name", () => {
+    // BlackRock's factsheet on ishares.com, its manager written "BlackRock (fund: iShares V plc)"
+    expect(fundDocName(feeSource("ie00b6r52259"), companies, undefined)).toBe(w.fundDoc.factsheet);
+    // Altshuler Shaham's annual report filed on Maya, its publisher written with an en dash
+    expect(fundDocName(feeSource("1223866"), companies, undefined)).toBe(w.fundDoc["annual-report"]);
+    // every collected fund's fee is read from its manager's own document
+    const misnamed = bundle.funds.filter((f) => !isCustomFund(f) && !!f.fees.fixed_management?.source).filter((f) => fundDocName(feeSource(f.id), companies, undefined).startsWith(w.fundDocBy.other("").trim()));
+    expect(misnamed.map((f) => f.id)).toEqual([]);
   });
   it("a web page by its publisher, and another company's document by that company, in Hebrew where the site knows the name", () => {
-    expect(fundDocName({ url: "https://www.as-invest.co.il/x", publisher: "אלטשולר שחם", document: "web-page" }, "אלטשולר שחם", undefined)).toBe(w.fundDocBy["web-page"]("אלטשולר שחם"));
-    expect(fundDocName({ url: "https://www.leumi.co.il/x", publisher: "Bank Leumi le-Israel B.M.", document: "factsheet" }, "אלטשולר שחם", { "leumi.co.il": "בנק לאומי" })).toBe(w.fundDocBy.other("בנק לאומי"));
+    expect(fundDocName({ url: "https://www.as-invest.co.il/x", title: "x", publisher: "אלטשולר שחם", document: "web-page" }, companies, undefined)).toBe(w.fundDocBy["web-page"]("אלטשולר שחם"));
+    expect(fundDocName({ url: "https://www.leumi.co.il/x", title: "x", publisher: "Bank Leumi le-Israel B.M.", document: "factsheet" }, companies, { "leumi.co.il": "בנק לאומי" })).toBe(w.fundDocBy.other("בנק לאומי"));
   });
 });

@@ -4,7 +4,7 @@ import { bracketTaxOnTopSlice, surtax } from "../formulas/exit-tax.ts";
 import { buyWithCash, type Commission, type TradeTerms } from "../formulas/fees.ts";
 import { lastMonthOfTaxYear, taxYearOf } from "../formulas/time.ts";
 import { BlockedError, type RuleBook } from "../resolver.ts";
-import { emptyFees, type FeeType, type Flag, type FundStatement, type MonthPoint, type Outcome, type RunResult } from "../result.ts";
+import { emptyFees, type AccountFlag, type FeeType, type Flag, type FundStatement, type MonthPoint, type Outcome, type RunResult } from "../result.ts";
 
 /** The taxpayer inputs (A-12 to A-14). */
 export interface Profile {
@@ -265,6 +265,12 @@ export class Tally {
 
   flag(code: string, month?: number) {
     if (!this.flags.some((f) => f.code === code)) this.flags.push(month === undefined ? { code } : { code, month });
+  }
+
+  /** `flag`, for a flag that rests on the account rather than the fund, the plan or the law alone (`Flag.account`). */
+  accountFlag(code: string, month: number | undefined, account: AccountFlag) {
+    this.flag(code, month);
+    this.flags = this.flags.map((f) => (f.code === code ? { ...f, account } : f));
   }
 
   point(month: number, index: number, balance: number) {

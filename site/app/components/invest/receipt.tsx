@@ -9,17 +9,19 @@
 // up to the total in the middle. Below 1280 px it is paper above the lists with the middle's lines only, each part (the same facts and
 // lines) behind a tap on its name; its stub at the screen's foot keeps what is left in sight and leads back to it.
 import { Fragment, type ReactNode, type Ref, type RefObject } from "react";
-import { brands, invest as c, site } from "../../copy";
+import { brands, feeDeal, invest as c, site } from "../../copy";
+import { CAP_READ } from "../../lib/fee-deal/templates";
 import { amountShown, fmt, wholeSum } from "../../lib/format";
 import { gapListFor, pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds } from "../../lib/invest";
 import { priced } from "../../lib/stretch";
-import { assertNever, type FundDocument, type FundRecord } from "@finance-tool/schema";
+import { assertNever, filingHosts, isOwnDocument, type FundDocument, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { monthlyBound, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
 import { computed, differenceOf, ownBy, restated, sumOf, type LeftOut, type SiteValue } from "../../lib/value";
 import { catchesOf, CatchesSaid, ListCatchMark, Num, partsAlsoIn, repeatedCatches, ShortRow, shortRow, useCatchPlace, useProvenanceData, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
 import { hostOf } from "../../lib/source-label";
+import type { CompanyLink } from "../../lib/scope";
 import { DocLink, FEE_WORDS_HELP, HeldMark, HelpMark, LabelChip, MixedName, PartFacts, ProductIdLink, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, SourcedTag, Tag, TicketPart, When } from "../kit";
 import { isCustomFund } from "../../lib/custom-entries";
 import { GapCell, gapNoteOf, gapStateOf, labelsOf, mayaHrefOf, pairVerdict, phoneOf, steadyOf, whole } from "./pair";
@@ -247,14 +249,17 @@ function AccountRefs({ view, bundle, pick }: { view: InvestView; bundle: Indices
  * list, its document), and only the receipt's fund part shows it.
  */
 /**
- * What the fund's document is, by its kind (`source.document`): the fund's report, prospectus or the like where its manager published it; a
- * web page, or a document another company published, by its publisher, in Hebrew where the site knows the name (`publishersHe`).
+ * What the fund's document is, by its kind (`source.document`): the fund's report, prospectus or the like where a fund manager published it;
+ * a web page, or a document another company published (a bank's page on the fund), by its publisher, in Hebrew where the site knows the
+ * name (`publishersHe`). Who published it is read off the registry's own documents (`isOwnDocument`, by host or filing name), never the
+ * names; a filing of a filer the registry does not list is the fund's own, since a fund's reports are filed by its manager.
  */
-export function fundDocName(doc: { url: string; publisher: string; document?: FundDocument | undefined }, manager: string | undefined, publishersHe: Record<string, string> | undefined): string {
+export function fundDocName(doc: { url: string; title: string; publisher: string; document?: FundDocument | undefined }, companies: Record<string, CompanyLink> | undefined, publishersHe: Record<string, string> | undefined): string {
   const host = hostOf(doc.url);
   const publisher = (host ? publishersHe?.[host] : undefined) ?? doc.publisher;
-  const own = !!manager && (doc.publisher.startsWith(manager) || manager.startsWith(doc.publisher));
   if (doc.document === "web-page") return c.chosen.fundDocBy["web-page"](publisher);
+  const owners = Object.values(companies ?? {}).filter((co) => !!co.docs && isOwnDocument(doc, co.docs));
+  const own = owners.length > 0 ? owners.some((co) => co.managesFunds) : !!host && filingHosts.has(host);
   if (!own) return c.chosen.fundDocBy.other(publisher);
   return doc.document ? c.chosen.fundDoc[doc.document] : c.chosen.fundDocOther;
 }
@@ -262,6 +267,7 @@ export function fundDocName(doc: { url: string; publisher: string; document?: Fu
 /** The fund's number, opening its page, and its own document: on the ticket beside the part's caption, in a sheet among its details. */
 function FundRefs({ fund }: { fund: FundWay }) {
   const publishersHe = useProvenanceData()?.publishersHe;
+  const companies = useProvenanceData()?.companies;
   const doc = isCustomFund(fund.rec) ? null : (fund.rec.fees.fixed_management?.source ?? null);
   if (!fund.number && !doc) return null;
   return (
@@ -273,7 +279,7 @@ function FundRefs({ fund }: { fund: FundWay }) {
       )}
       {doc && (
         <DocLink look="inline" source={doc}>
-          {fundDocName(doc, fund.rec.manager, publishersHe)}
+          {fundDocName(doc, companies, publishersHe)}
         </DocLink>
       )}
     </span>
@@ -362,7 +368,8 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
     case "list": {
       const words = rateWords(l.line, at.pc.priced, at.plan.monthly);
       if (!words) return null;
-      // where most of the run's monthly orders paid the line's minimum or its cap, a line under the rate says so, with the price list's figure
+      // where most of the run's monthly orders paid the line's minimum, its cap or its one sum, a line under the rate says so, with the price
+      // list's figure; a cap the price list does not say wins over its minimum is the site's reading of it (`CAP_READ`, F-12), said as such
       const bound = l.line === "trade" ? monthlyBound(at.pc.priced, at.plan.monthly, at.pc.monthlyOrders) : null;
       const said = bound ? c.rate.monthlyBound[bound.kind] : null;
       return (
@@ -371,6 +378,7 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
           {bound && said && (
             <span className="block text-xs text-muted-foreground">
               {said.before} <Num value={ownBy({ ...bound.figure } as SiteValue, at.pc.priced.house)} /> {bound.all ? said.all : said.some(bound.count, bound.of)}
+              {bound.kind === "cap" && CAP_READ.has(at.pick.house) && ` ${feeDeal.cases.parts.notes.capRead}.`}
             </span>
           )}
         </>
@@ -551,11 +559,14 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
  * What the account's and the fund's charges leave out, said on each (`SiteValue.leftOut`): for a fund bought abroad, the charges of others
  * the account's price leaves out; for the fund, what its labels say its cost leaves out (`LabelSay` "fund-cost").
  */
+/** What a fund bought abroad leaves out of the account's price: the charges of others it does not hold (`leftOutOf`). */
+const ABROAD_LEFT_OUT = "abroad-charges";
+
 export function leftOutOf(view: InvestView, bundle: IndicesBundle, pick: Pick): { account?: LeftOut; fund?: LeftOut } {
   const fund = allFunds(view).find((f) => f.rec.id === pick.fund);
   if (!fund) return {};
   const cost = labelsOf(view, fund, bundle).flatMap((l) => (l.say === "fund-cost" && l.cost ? [l.cost] : []));
-  return { ...(fund.option === "abroad" ? { account: c.pair.abroadLeftOut } : {}), ...(cost.length ? { fund: { text: cost.map((x) => x.text).join(" "), line: cost.map((x) => x.line).join(" ") } } : {}) };
+  return { ...(fund.option === "abroad" ? { account: { id: ABROAD_LEFT_OUT, ...c.pair.abroadLeftOut } } : {}), ...(cost.length ? { fund: { id: cost.map((x) => x.id).join("+"), text: cost.map((x) => x.text).join(" "), line: cost.map((x) => x.line).join(" ") } } : {}) };
 }
 
 /** Each pair's receipt figures (`receiptFigures`), kept per priced pair, which is itself kept per plan (`pairCostsKept`). */

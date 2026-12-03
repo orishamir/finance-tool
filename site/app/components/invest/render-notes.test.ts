@@ -106,8 +106,6 @@ beforeAll(async () => {
 }, 120_000);
 
 const said = (k: string) => (drawn[k]?.marks ?? []).flatMap((m) => m.parts);
-/** The text a view shows, its tags left out. */
-const shownText = (k: string) => (drawn[k]?.html ?? "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"');
 /** `x`, or a failure that says what was missing. */
 function must<T>(x: T | null | undefined, what: string): T {
   if (x === null || x === undefined) throw new Error(`missing: ${what}`);
@@ -303,15 +301,6 @@ describe("what the total rests on is a line under it, and what a price leaves ou
   });
 });
 
-describe("the trade line says what the monthly buys paid only where the run's own orders say it", () => {
-  it("a line of the minimum or the cap stands only on a pair whose run placed most monthly orders at it", () => {
-    for (const k of ["world ticket", "leumi ticket"]) {
-      const text = shownText(k);
-      const said = [words.invest.rate.monthlyBound.min.before, words.invest.rate.monthlyBound.cap.before].filter((w) => text.includes(w));
-      expect(said.length, k).toBeLessThanOrEqual(1);
-    }
-  });
-});
 
 describe("what holds for the chosen fund in the whole calculation is a line at the foot of its part", () => {
   it("no fund's spread is collected: the fund's part says the calculation takes none, on the ticket, and under the fund list's title on a phone", () => {

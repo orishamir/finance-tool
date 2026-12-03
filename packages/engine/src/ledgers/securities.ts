@@ -12,7 +12,7 @@ import { promotedDrag } from "../formulas/fund-promotion.ts";
 import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../resolver.ts";
 import { acrossReadings, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
 import { memoRun } from "../run-memo.ts";
-import { RUN_RESULT_FIELDS, readsStatedIndex, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
+import { RUN_RESULT_FIELDS, readsStatedIndex, type AccountFlag, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
 import { exitTax, Tally, unlessBlocked, yearlySurtax, type Profile } from "./common.ts";
 import { indexedCost, LotQueue } from "./lots.ts";
 import { dealCharges, scaled, type Charged, type DealAccount, type MonthActivity } from "./deal-account.ts";
@@ -472,6 +472,9 @@ function securitiesLedger(input: SecuritiesInput, ctx: RunContext): RunResult {
 }
 
 /** F-128: the most runs a deal account charged within a month's orders or trading takes to settle them. */
+/** BANK-35's flag rests on the account's current account (F-102): a page says it on that charge and on what is left. */
+const CURRENT_ACCOUNT: AccountFlag = { charge: "current_account" };
+
 const ACTIVITY_RUNS = 6;
 
 /**
@@ -667,7 +670,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   if (unitBuy) formulas.push("F-109");
   let waitingNis = 0;
   let waitingHeld = 0;
-  const wait = { monthly: 0, placed: 0, skipped: 0, atMinimum: 0, capped: 0 };
+  const wait = { monthly: 0, placed: 0, skipped: 0, atMinimum: 0, capped: 0, fixed: 0 };
 
   // a flat price for a small trade (F-12), in shekels, or Infinity where the line has none
   const flatOf = (l: Commission | undefined, fxRateNow: number) => (l?.flatUpTo ? l.flatUpTo.amount * sumRate(l, "flatUpTo", fxRateNow) : Infinity);
@@ -763,6 +766,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       // F-12: the bound that set the monthly order's commission, for the page's line on what the monthly buys paid
       if (chosen.bound === "min") wait.atMinimum++;
       if (chosen.bound === "cap") wait.capped++;
+      if (chosen.bound === "fixed") wait.fixed++;
     }
     if (chosen.trade <= 0) return;
     tally.fee("fx", chosen.fx);
@@ -813,7 +817,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
           assertNever(withheld);
       }
       // A distribution at a foreign broker is not withheld in Israel: its advance is due by 30 April of the next year (TXF-21).
-      if (atForeignBroker) tally.flag("TXF-21");
+      if (atForeignBroker) tally.accountFlag("TXF-21", undefined, {});
     } else {
       israeliDistRate = during.rate("TXS-10", "rate");
     }
@@ -859,7 +863,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
         for (let m = capMonth; m <= T; m++) {
           if ((tariffAt(m).currentAccount ?? 0) > cap.value) {
             book.on("fees", "account").peek.amount("BANK-35", "account_fee_up_to_2_actions");
-            tally.flag("BANK-35", m);
+            tally.accountFlag("BANK-35", m, CURRENT_ACCOUNT);
             break;
           }
         }
@@ -932,7 +936,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
         // G-32: in the exit tax year it may be a custody fee the sale gain is reduced by (TXS-06), which the rule base does not settle
         if (taxYearOf(m, first) === taxYearOf(T, first) && !eventInExitYear) {
           eventInExitYear = true;
-          tally.flag("G-32", m);
+          tally.accountFlag("G-32", m, { charge: "corporate_event" });
         }
       }
     }
@@ -949,7 +953,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     // F-102 with BANK-35 on a deal: the first month from the cap's start whose current account is charged above the cap for 0 to 2 actions
     if (dc && accountCap && m >= accountCap.from && dc.accountMonthly(m, units * nav - manager) > accountCap.value) {
       book.on("fees", "account").peek.amount("BANK-35", "account_fee_up_to_2_actions");
-      tally.flag("BANK-35", m);
+      tally.accountFlag("BANK-35", m, CURRENT_ACCOUNT);
       accountCap = null;
     }
     const dealSums = sumsAsked && mmfFree ? { ...sumsAsked, custody: { total: 0, parts: [] } } : sumsAsked;
@@ -1052,7 +1056,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   const unitDetail: Record<string, number> = unitBuy ? { wholeUnits: 1, unitPrice: unitBuy.price, cashLeft: waitingNis + heldAtExit } : {};
   // A-28, F-12, F-109: the monthly purchases, those placed and those whose cash waited, and of those placed, the ones whose commission was the
   // line's minimum or its cap, by a house's price list (a deal's orders are its own, F-128)
-  const orderDetail: Record<string, number> = { monthlyBuys: wait.monthly, monthlyOrders: wait.placed, monthlySkipped: wait.skipped, ...(dc ? {} : { monthlyAtMinimum: wait.atMinimum, monthlyCapped: wait.capped }) };
+  const orderDetail: Record<string, number> = { monthlyBuys: wait.monthly, monthlyOrders: wait.placed, monthlySkipped: wait.skipped, ...(dc ? {} : { monthlyAtMinimum: wait.atMinimum, monthlyCapped: wait.capped, monthlyFixed: wait.fixed }) };
   // F-128: the months each of a deal's fees was charged within its steps, out of the run as data for the page's marks
   const reached = (r: RunResult): RunResult => (dc ? { ...r, dealReach: dc.reach() } : r);
 
@@ -1114,9 +1118,10 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       if (step.value.settledByReturn) tally.flag("G-21");
     } else outcome = step.outcome;
     if (realGain < 0) tally.flag("G-07");
-    tally.flag("G-20");
+    // G-20: the commissions the tax leaves out are the account's own
+    tally.accountFlag("G-20", undefined, {});
     // A sale at a foreign broker is not withheld in Israel: the gain is reported, and its advance paid, by 31 July and 31 January (TXF-22).
-    if (atForeignBroker) tally.flag("TXF-22");
+    if (atForeignBroker) tally.accountFlag("TXF-22", undefined, {});
   }
 
   return reached(tally.result(book, {

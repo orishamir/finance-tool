@@ -4569,6 +4569,7 @@ export const invest = {
     monthlyBound: {
       min: { before: "המינימום של", all: "חל על כל קנייה חודשית.", some: (count: number, of: number) => `חל על ${count} מתוך ${of} הקניות החודשיות שבוצעו.` },
       cap: { before: "התקרה של", all: "מהקנייה חלה על כל קנייה חודשית.", some: (count: number, of: number) => `מהקנייה חלה על ${count} מתוך ${of} הקניות החודשיות שבוצעו.` },
+      fixed: { before: "מחיר קבוע של", all: "לכל קנייה חודשית.", some: (count: number, of: number) => `לקנייה, על ${count} מתוך ${of} הקניות החודשיות שבוצעו.` },
     },
   },
 

@@ -66,6 +66,18 @@ export type RuleUse = { changed: boolean; figures: string[] } & (
 export interface Flag {
   code: string;
   month?: number;
+  /**
+   * Set where the flag rests on the account (its house's price list, its deal, or its kind of house) rather than on the fund, the plan or
+   * the law alone, so it can set one account apart from another: a page keeps it where it compares accounts on one fund. `charge` is the
+   * account's own charge it is about, by the deal's fee kind, so a page says it on that charge too: the current account (F-102, BANK-35),
+   * the custodian's charge per corporate event (F-103, G-32).
+   */
+  account?: AccountFlag;
+}
+
+/** What makes a flag the account's (`Flag.account`). */
+export interface AccountFlag {
+  charge?: "current_account" | "corporate_event";
 }
 
 /** How a number that rests on a rule must be labelled (D10): what a rule's use says of it (`RuleLabel`), or the site's cautious reading of an open case (`CautiousLabel`). */
