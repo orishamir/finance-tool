@@ -168,8 +168,12 @@ What goes on a page is his call. When he asks for a change, build it this way:
 
   Check web-features before using anything newer.
 - **A sheet:**
-  - only one is open at a time;
-  - a term or rule tapped inside it replaces its content, with a way back;
+  - only one sheet is shown at a time, except over a large window you
+    work in (the deal editor): a sheet opened from it opens on top, with
+    the window dimmed behind it, and closing the sheet returns to the
+    window as it was;
+  - a term or rule tapped inside a sheet replaces its content, with a way
+    back;
   - its X and the phone's Back both close it: Back as the browser's close
     request for a modal `<dialog>` (as Escape is), never through a history
     entry;
