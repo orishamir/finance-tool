@@ -5109,7 +5109,7 @@ export const invest = {
       amount: "סכום היום",
       monthly: "הפקדה חודשית",
       /** Under the monthly deposit's tile: it rises with prices each month (A-04), which every figure the deposits reach rests on. */
-      monthlyCaption: "עולה כל חודש עם המחירים.",
+      monthlyCaption: "עולה כל חודש עם האינפלציה.",
       years: "שנים",
       ret: "תשואה בשנה",
       /** The fifth tile, the yearly inflation the plan's figures are in today's money by (A-02). */
