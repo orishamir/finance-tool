@@ -2177,18 +2177,19 @@ export function pricedVariable(rec: FundRecord, list: GapList, today: string): {
 }
 
 /**
- * F-92 (b) The fund's cost of a report that prints only the positive variable fees may be lower than the site's where A-07 is floored at 0.
- * Above the floor, with the variable fee averaged over the same years as A-07, the fee charged cancels out of the forward cost (A-07 is
- * measured after it), so a fee paid back and not printed changes nothing (the sentence stood on 1165844 too, whose A-07 is 2.62).
- * Over other years (a rate changed, a year without its fees) it does not cancel, and the sentence stays.
+ * F-92 (b) What a fee paid back to a fund and not printed (a report that prints only the positive variable fees) can do to the site's cost
+ * of it: `lower` where A-07 is floored at 0, where the fee paid back would have lowered the cost; `either` where the variable fee is
+ * averaged over other years than A-07 (a rate changed, a year without its fees), where it does not cancel and can move the cost either way;
+ * null above the floor over the same years, where the fee charged cancels out of the forward cost (A-07 is measured after it), so a fee
+ * paid back and not printed changes nothing (the sentence stood on 1165844 too, whose A-07 is 2.62).
  */
-export function paybackMayLower(rec: FundRecord, list: GapList): boolean {
+export function paybackMayLower(rec: FundRecord, list: GapList): "lower" | "either" | null {
   const a07 = a07FromReports(rec, list);
-  if (a07 === null) return false;
-  if (a07 === 0) return true;
+  if (a07 === null) return null;
+  if (a07 === 0) return "lower";
   const t = rec.tracking_record;
   const priced = t ? variableForwardYears(t.years, t.variable_rate_since) : null;
-  return priced?.length !== comparedYears(t, list)?.length;
+  return priced?.length !== comparedYears(t, list)?.length ? "either" : null;
 }
 
 
