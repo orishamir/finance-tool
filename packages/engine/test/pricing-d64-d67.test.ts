@@ -293,7 +293,8 @@ describe("flags and records of F-102 and F-103 (finance review 2)", () => {
           market: { grossReturn: 0.06, inflation: 0.02, returnIn: "instrument", fxChange: 0 },
           fund: { kind: "foreign-fund", drag: {}, domicile: "ireland", distribution: { yield: 0.02, perYear: 4 } },
           tariff: { currency: { code: "USD", startRate: 3.7 }, fx: 0, perDividend: { amount: 50, in: "instrument" as const } },
-          profile: {},
+          // an income whose tax uses every credit point every resident has, so no G-23 bound stands beside G-32's (method §13)
+          profile: { annualIncome: 144_000 },
         },
         ctx,
       );

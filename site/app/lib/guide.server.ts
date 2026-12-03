@@ -1,6 +1,6 @@
 // Builds the data of one guide page at build time (design-spec 2): the wrapper record, its rule figures,
 // the engine bundle and its first run on P-05, the terms and the companies that offer it.
-import { breakCount, listFeeRange, oneYearDeposits, pending as pendingFormulaReleases, type P05Input } from "@finance-tool/engine";
+import { breakCount, listFeeRange, oneYearDeposits, pending as pendingFormulaReleases, tieThreshold, type P05Input } from "@finance-tool/engine";
 import { exposurePath, guidePath } from "./site-paths";
 import { companyTermRule, isSecurity, type DepositTerms, type ExposureRecord, type RuleRecord, type ProductRecord } from "@finance-tool/schema";
 import { buildHishtalmutTerms, exposureFolds, loadExposures, loadFunds } from "./instruments.server";
@@ -248,7 +248,7 @@ export function buildGuidePage(id: string, extraTermIds: string[] = [], relatedI
         }
       }
       if (missing.length === 0) {
-        const draft: Bundle = { record, p05, terms, feeValues, rules: Object.values(allRules), runDate: t };
+        const draft: Bundle = { record, p05, terms, feeValues, rules: Object.values(allRules), runDate: t, tieThreshold: tieThreshold(parameters) };
         const probe = runTimeline(draft, { entered: {}, age: null });
         if (probe.kind === "failed") {
           console.log(`[guide] ${id}: no timeline: the run stops (${probe.message})`);

@@ -13,7 +13,7 @@ import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../reso
 import { acrossReadings, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
 import { memoRun } from "../run-memo.ts";
 import { RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
-import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, reachesTie, takeCounted, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
+import { boundsRaised, exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, takeCounted, taxedBeside, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 import { indexedCost, LotQueue, lotsAsCounted, type Lot } from "./lots.ts";
 import { dealCharges, scaled, type Charged, type DealAccount, type MonthActivity } from "./deal-account.ts";
 
@@ -960,6 +960,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       foreignTax += t.foreign;
       israeliDistTax += t.israeli;
       tally.taxDuring += t.foreign + t.israeli;
+      // G-23: the Israeli tax on the distribution, which unused credit points could lower; not the tax withheld abroad
+      tally.capitalTax(taxYearOf(m, first), t.israeli, taxedBeside(during, profile, m, first));
       // the year's taxable distributions, for the surtax (TXG-09); a taxable fund's are exempt to the holder (TXS-11), so they are none
       if (fund.kind !== "money-market-taxable" && !providentWrapper) distThisYear += dist;
       buy(t.net, m, m, false);
@@ -1217,13 +1219,17 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (atForeignBroker) tally.accountFlag("TXF-22", undefined, {});
   }
 
-  // G-20 and G-32 each bound how much lower the exit tax could be, so how much more is left: each is raised where the two together reach
-  // P-01 of what is left (method §13). G-32 is the account's (its price list's charge) and moves the exit tax, not the charge's own cost
+  // G-20, G-23 and G-32 each bound how much lower a tax could be, so how much more is left (method §13). G-32 is the account's (its price list's charge) and moves the exit tax, not the charge's own cost
   const left = proceeds - exit.tax - surtaxAtExit;
   const g20 = taxAllCounted !== null ? exit.tax - taxAllCounted : 0;
   const g32 = taxEventsOff !== null ? exit.tax - taxEventsOff : 0;
-  if (reachesTie(ctx, g32, g20, left)) tally.accountFlag("G-32", eventMonth, {});
-  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: g20, left, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read, beside: g32 });
+  // G-23: the credit points every resident has that the tax on the person's income leaves unused could lower the tax on the gain and the
+  // distributions. G-20, G-23 and G-32 are tested together, never past the run's Israeli tax, which the three bound (method §13)
+  tally.capitalTax(taxYearOf(T, first), exit.capitalGainsTax, taxedBeside(exitTaxes, profile, T, first));
+  const raised = boundsRaised(ctx, { g20: Math.max(0, g20), g23: tally.pointsUnused(exitTaxes, profile), g32: Math.max(0, g32) }, left, tally.taxDuring - foreignTax + exit.tax);
+  if (raised.g23) tally.flag("G-23", undefined, undefined, "tax");
+  if (raised.g32) tally.accountFlag("G-32", eventMonth, {});
+  if (taxAllCounted !== null && raised.g20) flagLeftOut(tally, { lower: g20, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read });
   return reached(tally.result(book, {
     exitMonth: T,
     nominal: proceeds - exit.tax - surtaxAtExit,

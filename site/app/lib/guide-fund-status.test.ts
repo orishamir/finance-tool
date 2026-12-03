@@ -1,6 +1,7 @@
 // A representative fund whose status as a foreign-investment fund is not known (TXS-14, F-04, method §13): the guides run it under both
 // readings of TXS OQ26, and a plan whose two readings give different taxes runs on the one that leaves less (method §13).
 import { describe, expect, it } from "vitest";
+import { tieThreshold } from "@finance-tool/engine";
 import { loadFees, loadParameters, loadProducts, loadRules, today } from "./data.server";
 import { runTimeline } from "./engine";
 import { buildInstrumentTerms, loadFunds } from "./instruments.server";
@@ -36,7 +37,7 @@ describe("a representative fund whose status as a foreign-investment fund is not
   it("runs the guide's example on the reading that leaves less where the two split, as a fund named one runs on its currency alone and a fund known not to be one on the CPI alone", () => {
     const timeline = (value: string | false | null) => {
       const { terms, feeValues } = termsOf(value);
-      return runTimeline({ record, p05, terms, feeValues, rules: Object.values(loadRules()), runDate }, { entered: {}, age: null });
+      return runTimeline({ record, p05, terms, feeValues, rules: Object.values(loadRules()), runDate, tieThreshold: tieThreshold(loadParameters()) }, { entered: {}, age: null });
     };
     const open = timeline(null);
     expect(open.kind).toBe("ok");

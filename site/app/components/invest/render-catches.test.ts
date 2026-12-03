@@ -1,6 +1,6 @@
 // The index page says each catch once (design.md, "Say a catch only where it earns it"): the receipt says each part of a catch by one
-// mark, the account list says in a line under its head what most rows carry and on a row only what sets it apart, at most half its rows
-// marked, and a plain difference or sum of figures in sight draws none. Rendered on the collected data with a CatchMark that records what each mark opens: the modules are loaded afresh
+// mark, the account list says each row's own catches by that row's one mark and draws no mark at its head, and a plain difference or sum of
+// figures in sight draws none. Rendered on the collected data with a CatchMark that records what each mark opens: the modules are loaded afresh
 // with it in place (the fast tests share their modules).
 import { createElement, type ReactElement } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -30,7 +30,8 @@ describe("the index page says each catch once in a view", () => {
       const { useUnseen } = await import("../kit/longest-case");
       const CatchMark: typeof real.CatchMark = (props) => {
         const item = props.item;
-        if (!useUnseen()) marks.push({ about: props.about, kind: item.kind, parts: (item.kind === "catch" || item.kind === "list-catch" ? item.catches : []).flatMap(partsOf) });
+        const catches = item.kind === "catch" || item.kind === "list-catch" ? item.catches : [];
+        if (!useUnseen()) marks.push({ about: props.about, kind: item.kind, parts: catches.flatMap(partsOf) });
         return real.CatchMark(props);
       };
       return { ...real, CatchMark };
@@ -94,9 +95,9 @@ describe("the index page says each catch once in a view", () => {
     vi.resetModules();
   }, 120_000);
 
-  // a list says a catch that sets some rows apart on each row it touches (design.md, "Say a catch only where it earns it"), so there a part
-  // is said once for each row, by its mark or by a line under the head
-  const placed = (m: Mark, part: string) => (m.kind === "list-catch" ? `the head's lines: ${part}` : `${m.about}: ${part}`);
+  // a list says each row's catches by that row's own mark (design.md, Number states: "One mark per figure"), so there a part is said once
+  // for each row
+  const placed = (m: Mark, part: string) => `${m.about}: ${part}`;
   for (const id of INDICES)
     for (const v of VIEWS)
       it(`${id}, the ${v}: no part of a catch is said by two caution marks${v === "lists" ? " on one row" : ""}`, () => {
@@ -119,8 +120,8 @@ describe("the index page says each catch once in a view", () => {
     // the price list's open question on the house's line is the account's own
     expect(israel).toContain("flag BRK-OQ25");
     const zero = drawn["deal one-zero"] ?? [];
-    // the custodian's charge per dividend, with G-20 beside it, reaches P-01 of what is left (method §13): said once, on what is left
-    expect(zero.filter((m) => m.parts.includes("flag G-32")).length).toBe(1);
+    // the custodian's charge per dividend is below P-01 of what is left, and G-20 reaches it alone, so G-32 does not ride on it (method §13)
+    expect(zero.filter((m) => m.parts.includes("flag G-32")).length).toBe(0);
     expect(zero.flatMap((m) => m.parts).filter((p) => p === "flag TXF-27")).toEqual([]);
   });
   it("an index with no fund: its lists say no part of a catch twice", () => {
@@ -131,11 +132,7 @@ describe("the index page says each catch once in a view", () => {
       expect(said.filter((part, i) => said.indexOf(part) !== i), k).toEqual([]);
     }
   });
-  it("the accounts' list says on a row only what its lines under the head do not say", () => {
-    for (const id of INDICES) {
-      const marks = drawn[`${id} lists`] ?? [];
-      const lines = new Set(marks.filter((m) => m.kind === "list-catch").flatMap((m) => m.parts));
-      expect(marks.filter((m) => m.kind === "catch").flatMap((m) => m.parts.filter((p) => lines.has(p))), id).toEqual([]);
-    }
+  it("the accounts' list draws no mark at its head: each catch is on the rows that carry it", () => {
+    for (const id of INDICES) expect((drawn[`${id} lists`] ?? []).filter((m) => m.kind === "list-catch"), id).toEqual([]);
   });
 });

@@ -4,7 +4,7 @@
 // check's (tests/golden/expected_calc.py), never the engine's; golden() confirms each one is printed in its scenario.
 import { describe, expect, it } from "vitest";
 import { memberKindOf, runProvident, runSecurities, type RunResult, type SecuritiesInput } from "../../src/index.ts";
-import { context, golden } from "./harness.ts";
+import { context, g23Keys, golden, pointsBound } from "./harness.ts";
 
 const ctx = context();
 const flagCodes = (r: RunResult) => r.flags.map((f) => f.code);
@@ -36,7 +36,10 @@ describe("Part E: follow-ups of 2026-10-26", () => {
     g.value("real", r.real, 89_412.65);
     g.value("balance fees", r.fees.balance, 3_638.76);
     g.value("direct expenses", r.fees.direct, 454.85);
+    // what the other income of 60,000 leaves unused of the 2¼ credit points could take part of the exit's tax off (method G-23)
+    g.value("G-23 bound", pointsBound(r), 1_036.4);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     // The manager withholds 20% (TXK-26) and the final tax is settled in the return: flagged as TXK-26, not G-21 (a bank's withholding).
     expect(flagCodes(r)).toContain("TXK-26");
     expect(flagCodes(r)).not.toContain("G-21");
@@ -85,7 +88,9 @@ describe("Part E: follow-ups of 2026-10-26", () => {
     g.value("tax at exit", r.taxAtExit, 7_701.36);
     g.value("nominal", r.nominal, 119_473.5);
     g.value("real", r.real, 105_597.17);
+    g.value("G-23 bound", pointsBound(r), 7_036.4);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     expect(r.detail.realGain!).toBeLessThanOrEqual(r.detail.nominalGain!);
     // A TASE foreign fund takes the exchange rate as its index as a reading of TXF-04, which gives the run nothing to read, not under TXF-03
     // (which sends such a fund to TXF-04).
@@ -105,6 +110,8 @@ describe("Part E: follow-ups of 2026-10-26", () => {
     expect(r.detail.fallDisallowed!).toBeGreaterThan(0);
     // the bank's withholding counts no custody (G-20), so the fall leaves no loss to flag: no G-07
     expect(flagCodes(r)).not.toContain("G-07");
+    // no tax, so nothing for the credit points to take off: no G-23
+    expect(g23Keys(r)).toEqual([]);
   });
 
   // S53 reads 2028 to 2030 at a falling CPI: the exit's surtax threshold, and the kupat gemel lehashkaa's yearly ceiling, are open readings
@@ -126,7 +133,9 @@ describe("Part E: follow-ups of 2026-10-26", () => {
     g.value("tax at exit", r.taxAtExit, 4_929.34);
     g.value("nominal", r.nominal, 147_483.4);
     g.value("real", r.real, 155_084.06);
+    g.value("G-23 bound", pointsBound(r), 4_929.34);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
   });
 
   it("S53 (b) kupat gemel lehashkaa under CPI deflation: the base is the nominal gain, labelled a reading", () => {
@@ -139,7 +148,9 @@ describe("Part E: follow-ups of 2026-10-26", () => {
     g.value("tax at exit", r.taxAtExit, 5_415.98);
     g.value("nominal", r.nominal, 153_233.7);
     g.value("real", r.real, 161_130.71);
+    g.value("G-23 bound", pointsBound(r), 5_415.98);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     expect(labelOf(r, "TXK-07")).toBe("reading");
   });
 
@@ -163,6 +174,7 @@ describe("Part E: follow-ups of 2026-10-26", () => {
     g.value("real gain", r.detail.realGain, 145.61);
     g.value("tax at exit", r.taxAtExit, 36.4);
     g.done();
+    expect(g23Keys(r)).toEqual([]);
     expect(ruleIds(r)).not.toContain("BANK-18");
   });
 

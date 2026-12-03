@@ -1,0 +1,254 @@
+{
+  "id": "1201656",
+  "names": {
+    "en": [],
+    "he": [
+      "ילין לפידות סל (4D) S&P 500"
+    ],
+    "tase": [
+      "1201656"
+    ]
+  },
+  "identifiers": {
+    "isin": "IL0012016569",
+    "tase_number": "1201656",
+    "cusip": null,
+    "ticker": {
+      "TASE_he": "ילינ.ס1"
+    }
+  },
+  "manager": "ילין לפידות - ניהול קרנות נאמנות בע\"מ",
+  "domicile": "IL",
+  "legal_form": "קרן סגורה, קרן סל (Israeli ETF under the Joint Investment Trust Law 1994); קרן בלתי מוגבלת בניירות ערך חוץ; units of 1 ₪ par value; units first offered to the public on 29.01.2024. Trustee: יובנק חברה לנאמנות בע\"מ. REPLICATION: swap: mainly unfunded swaps on the tracking asset (annual report https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723806-00.pdf, p. 2, 'הדרך שבה הקרן תנוהל': 'בכוונת מנהל הקרן ליצור חשיפה לנכס המעקב בעיקר באמצעות עסקאות החלף שאינן במימון על נכס המעקב'; read 2026-10-25).",
+  "exposure_id": "index-sp500",
+  "currency": "NIS",
+  "trading_currency_on_tase": "NIS",
+  "distribution_policy": "accumulating",
+  "tax_status": {
+    "il_fund_tax_track": "exempt",
+    "foreign_investment_fund": {
+      "value": false,
+      "unit": "text",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723806-00.pdf#page=1",
+        "title": "דוח שנתי 'ילין לפידות סל (4D) S&P 500' (מספר בורסה 1201656), תאריך הדוח 31 דצמבר 2025, ילין לפידות - ניהול קרנות נאמנות בע\"מ, עמ' 1, 'מאפיינים עיקריים של הקרן': 'מסלול המס: פטורה'",
+        "publisher": "ילין לפידות - ניהול קרנות נאמנות בע\"מ",
+        "strength": "institution",
+        "document": "annual-report"
+      },
+      "checked": "2026-11-25",
+      "effective_from": "2025-12-31",
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "TXS-14"
+      ],
+      "state": "sourced",
+      "notes": "Not a foreign-investment fund, as its manager reports it: page 1 of the annual report, under 'מאפיינים עיקריים של הקרן', gives the tax track ('מסלול המס: פטורה') and does not state the status, which the annual-report regulations make that heading state, with the principal currency, for a fund that has it (reg. 7(8), TXS-14; KT 7646, 2016). Its tax index is the CPI (TXS-14). Read 2026-11-25; until then the record held null, since no rule in the rule base required the report to state it. Yalin Lapidot's main prospectus of 20.12.2025 (https://mayafiles.tase.co.il/rpdf/1709001-1710000/P1709452-00.pdf#page=27) gives 'פטורה' for this fund, while the same column names the status for the manager's fund that has it (5140678, https://mayafiles.tase.co.il/rpdf/1709001-1710000/P1709452-00.pdf#page=24: 'פטורה*, קרן להשקעות חוץ (מטבע עיקרי: דולר ארה\"ב)')."
+    }
+  },
+  "fees": {
+    "fixed_management": {
+      "value": 0,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723806-00.pdf",
+        "title": "דוח שנתי 'ילין לפידות סל (4D) S&P 500' (מספר בורסה 1201656), תאריך הדוח 31 דצמבר 2025, ילין לפידות - ניהול קרנות נאמנות בע\"מ (Maya filing 1723806, PDF), עמ' 1 'שכר מנהל הקרן' ופרק ההוצאות שנפרעו מנכסי הקרן",
+        "publisher": "ילין לפידות - ניהול קרנות נאמנות בע\"מ",
+        "strength": "institution",
+        "document": "annual-report"
+      },
+      "checked": "2026-10-24",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "MF-16"
+      ],
+      "state": "sourced",
+      "notes": "Fixed management fee (דמי ניהול קבועים): p. 1 'שכר מנהל הקרן: 0% מהשווי הנקי השנתי הממוצע של נכסי הקרן' (footnote 6: the manager committed to the ISA outline not to raise its pay during a calendar year; it may raise it on 01.01.2027). Expense table: fixed management fee 0.00% in 2025 and in 29.01.2024 to 31.12.2024. Main prospectus published on Magna on 14.12.2025, reference 2025-03-099273 (not opened; Magna returns 403 to scripts). ISIN IL0012016569 and the TASE symbol 'ילינ.ס1' were read on TASE's security page (https://market.tase.co.il/he/market_data/security/1201656/major_data, fields 'ISIN' and 'סימול', read in Chrome on 2026-10-24); the annual report prints neither. The Maya fund page shows no data for ETFs."
+    },
+    "trustee": {
+      "value": 0.02,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723806-00.pdf",
+        "title": "דוח שנתי 'ילין לפידות סל (4D) S&P 500' (מספר בורסה 1201656), תאריך הדוח 31 דצמבר 2025, ילין לפידות - ניהול קרנות נאמנות בע\"מ (Maya filing 1723806, PDF), עמ' 1 'שכר הנאמן' ופרק ההוצאות שנפרעו מנכסי הקרן",
+        "publisher": "ילין לפידות - ניהול קרנות נאמנות בע\"מ",
+        "strength": "institution"
+      },
+      "checked": "2026-10-24",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "MF-20"
+      ],
+      "state": "sourced",
+      "notes": "Trustee fee (שכר נאמן): p. 1 '0.02% מהשווי הנקי השנתי הממוצע של נכסי הקרן'; expense table 0.02% in 2025 (0.018% for the 2024 partial period)."
+    },
+    "variable_management": {
+      "value": 0.3,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723806-00.pdf",
+        "title": "דוח שנתי 'ילין לפידות סל (4D) S&P 500' (מספר בורסה 1201656), תאריך הדוח 31 דצמבר 2025, ילין לפידות - ניהול קרנות נאמנות בע\"מ (Maya filing 1723806, PDF), עמ' 1 'דמי ניהול משתנים' ופרק ההוצאות שנפרעו מנכסי הקרן",
+        "publisher": "ילין לפידות - ניהול קרנות נאמנות בע\"מ",
+        "strength": "institution"
+      },
+      "checked": "2026-10-24",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-14"
+      ],
+      "state": "sourced",
+      "notes": "Variable management fee rate (שיעור דמי ניהול משתנים): p. 1 '0.30%' (footnote 7: the manager may change the rate on 01.01.2027). Expense table: variable management fee 0.30% paid in 2025 and 0.06% in 29.01.2024 to 31.12.2024; total expenses 0.32% in 2025."
+    },
+    "tracking_difference_12m": {
+      "value": null,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723806-00.pdf",
+        "title": "דוח שנתי 'ילין לפידות סל (4D) S&P 500' (מספר בורסה 1201656), תאריך הדוח 31 דצמבר 2025, ילין לפידות - ניהול קרנות נאמנות בע\"מ (Maya filing 1723806, PDF), פרק 'תשואות, סטיות תקן ונתוני השוואה', 2025",
+        "publisher": "ילין לפידות - ניהול קרנות נאמנות בע\"מ",
+        "strength": "institution"
+      },
+      "checked": "2026-10-24",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-08",
+        "ETF-09"
+      ],
+      "state": "sourced",
+      "empty_because": "not-collected",
+      "notes": "Not printed as one number. For 2025 the report prints the fund's price return 2.64% (standard deviation 18.96) against the tracking asset (S&P 500 100%, דולר ארה\"ב 100%) 2.61% (standard deviation 20.57); for 29.01.2024 to 31.12.2024: 19.86% against 19.88%. The difference is not computed here (data-update rule). Added 2026-10-25: the third-party page the report points to (chart.bursagraph.co.il / fundscenter.co.il, 'Funds Center' by Guideline) publishes the 12-month tracking difference under ETF-07(e); the figure is not collected."
+    },
+    "median_spread": {
+      "value": null,
+      "unit": "pct_of_trade",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723806-00.pdf",
+        "title": "דוח שנתי 'ילין לפידות סל (4D) S&P 500' (מספר בורסה 1201656), תאריך הדוח 31 דצמבר 2025, ילין לפידות - ניהול קרנות נאמנות בע\"מ (Maya filing 1723806, PDF), עמ' 1 'הפרשים שבין שווי היחידה למחירה בבורסה'",
+        "publisher": "ילין לפידות - ניהול קרנות נאמנות בע\"מ",
+        "strength": "institution"
+      },
+      "checked": "2026-10-24",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-07"
+      ],
+      "state": "sourced",
+      "empty_because": "not-collected",
+      "notes": "No median bid-ask spread is printed. The report prints the differences between unit value and exchange price in 2025: range -5.46% to 9.42%, average -0.08% (in points: -302.61 to 504.48, average -5.094), a premium/discount measure (ETF-06). Spread data is published elsewhere (ETF-07; the report points to chart.bursagraph.co.il, a third-party page, not read). Creation fee 0.30% and redemption fee 0.30% on direct orders through a TASE member (p. 1)."
+    },
+    "fund_level_withholding_drag": {
+      "value": null,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723806-00.pdf",
+        "title": "דוח שנתי 'ילין לפידות סל (4D) S&P 500' (מספר בורסה 1201656), תאריך הדוח 31 דצמבר 2025, ילין לפידות - ניהול קרנות נאמנות בע\"מ (Maya filing 1723806, PDF), פרק מדיניות ההשקעות (חשיפה דרך נגזרים)",
+        "publisher": "ילין לפידות - ניהול קרנות נאמנות בע\"מ",
+        "strength": "institution"
+      },
+      "checked": "2026-10-24",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [],
+      "state": "sourced",
+      "empty_because": "not-collected",
+      "notes": "Not collected: no computation is made here and the report prints no withholding figure; any dividend-withholding drag sits inside the pricing of the instruments the fund uses and is not published as a rate."
+    }
+  },
+  "dimensions": {
+    "fund-tax-track": "covered",
+    "fee-management-balance": "covered:MF-16",
+    "distribution-policy": "covered",
+    "currency": "covered",
+    "fee-trade": "covered",
+    "protection": "covered"
+  },
+  "prospectus": {
+    "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723806-00.pdf",
+    "date": "2025-12-14"
+  },
+  "exposure_code": "4D",
+  "distribution_fee_type": "3",
+  "creation_redemption_fee_category": "0.30%",
+  "replication": {
+    "method": "swap",
+    "source": {
+      "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723806-00.pdf",
+      "page": 2,
+      "checked": "2026-10-25"
+    }
+  },
+  "tracking_record": {
+    "years": [
+      {
+        "year": 2025,
+        "fund_pct": 2.64,
+        "tracking_pct": 2.61,
+        "fees_charged": {
+          "fixed": 0.0,
+          "variable": 0.3,
+          "trustee": 0.02
+        }
+      }
+    ],
+    "years_printed": [
+      2025
+    ],
+    "source": {
+      "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723806-00.pdf",
+      "title": "דוח שנתי 'ילין לפידות סל (4D) S&P 500' (מספר בורסה 1201656), תאריך הדוח 31 דצמבר 2025, ילין לפידות - ניהול קרנות נאמנות בע\"מ (Maya filing 1723806, PDF), פרק 'תשואות, סטיות תקן ונתוני השוואה', 2025",
+      "publisher": "ילין לפידות - ניהול קרנות נאמנות בע\"מ",
+      "strength": "institution"
+    },
+    "page": 7,
+    "fees_page": 9,
+    "changes_page": 8,
+    "variable_rate_since": null,
+    "checked": "2026-11-07",
+    "benchmark": {
+      "name": "S&P 500 (SPTR500N)",
+      "dividends": "net",
+      "page": 2
+    }
+  },
+  "snapshot": "2026-12-04",
+  "share_price": {
+    "value": 6825,
+    "unit": "agorot",
+    "source": {
+      "url": "https://market.tase.co.il/he/market_data/security/1201656/major_data",
+      "title": "עמוד נייר הערך 'ילין לפידות סל (4D) S&P 500' (מספר בורסה 1201656) באתר הבורסה לניירות ערך בתל אביב, 'נתונים עיקריים', 'שער אחרון (באגורות)'",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "strength": "primary",
+      "quote": "שער אחרון (באגורות) 6,825 נכון ל- 03/12/2026"
+    },
+    "checked": "2026-12-04",
+    "effective_from": "2026-12-03",
+    "effective_to": null,
+    "tax_year": null,
+    "update_rule": "market",
+    "rule_ids": [],
+    "state": "sourced",
+    "notes": "F-109, D94: TASE's own last price for the security, 6,825 agorot (ETF-92: TASE quotes a unit in agorot), as of the trading day 03/12/2026, from the security's page, section 'נתונים עיקריים', field 'שער אחרון (באגורות)'. The page is drawn by scripts and answers a script with no text, so no copy of it is filed in the library.",
+    "notes_he": "המחיר האחרון של יחידה בבורסה בתל אביב, באגורות כפי שהבורסה מפרסמת אותו. המחיר משתנה בכל יום מסחר."
+  }
+}
