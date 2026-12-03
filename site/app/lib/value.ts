@@ -28,9 +28,13 @@ export interface DoubtPart {
   ruleId: string;
 }
 
-/** An assumption a figure rests on (`SiteValue.caveat`): the method's id that states it, and its one Hebrew sentence. */
+/**
+ * An assumption a figure rests on (`SiteValue.caveat`): the method's id that states it, which of that id's assumptions it is where the id
+ * states more than one (`form`: F-92's `lower` and `either`), and its one Hebrew sentence.
+ */
 export interface Caveat {
   id: string;
+  form?: string;
   text: string;
   /** What it does to the reader's money in one short sentence, which a list's line says in place of a mark (`catchSentence`). */
   line: string;
@@ -140,7 +144,7 @@ export interface SiteValue extends ValueObject {
    * An assumption the figure's value rests on, in one Hebrew sentence, that the reader should know before trusting it (a variable rate taken
    * as it stands today): a catch of its own, which a calculated figure's caution "?" opens (provenance `catchesOf`). It is the figure's
    * own, never carried to a figure worked out from it. Not `notes`, which also holds working notes in English and a source's attribution.
-   * `id` is the method's assumption, formula or rule it states (A-04, F-92, CAT-44), by which, with its words (one id can state two assumptions: F-92's `lower` and `either`), a place that says it already leaves it out.
+   * `id` is the method's assumption, formula or rule it states (A-04, F-92, CAT-44), by which, with its `form`, a place that says it already leaves it out, whatever its words.
    */
   caveat?: Caveat;
   /**
