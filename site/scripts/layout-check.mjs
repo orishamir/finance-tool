@@ -1018,7 +1018,8 @@ async function steadyCheck(dealPath, cellAt, lift) {
 
 /**
  * Plants one failure of each kind on the kit page at 320 × 568 and runs the check on it: a block 600 px wide, a "?" pushed onto a line of its
- * own, a long term in a 160 px column, and the caution callout of a doubted figure's sheet pushed below the sheet's fold. Returns the checks that did not catch theirs.
+ * own, a long term in a 160 px column, the caution callout of a doubted figure's sheet pushed below the sheet's fold, and the first kind's
+ * chip and line of a calculated figure's catch sheet pushed below it too. Returns the checks that did not catch theirs.
  */
 async function selfTest() {
   const ctx = await newContext(browser, { viewport: { width: SHEET_WIDTH, height: HEIGHT[SHEET_WIDTH] }, colorScheme: "dark", hasTouch: true, isMobile: true });
@@ -1100,6 +1101,19 @@ async function selfTest() {
     });
   }
   if (!(await page.evaluate(warningsOutOfSight)).length) missed.push("warning");
+  await page.keyboard.press("Escape");
+  await page.evaluate(settled);
+  const catchMark = page.locator("main button[data-catch]").first();
+  if (await catchMark.count()) {
+    await catchMark.scrollIntoViewIfNeeded();
+    await catchMark.click();
+    await page.evaluate(settled);
+    await page.evaluate(() => {
+      const part = [...document.querySelectorAll("dialog")].find((d) => d.open)?.querySelector("[data-kind]");
+      if (part) part.before(Object.assign(document.createElement("div"), { style: "height:2000px" }));
+    });
+  }
+  if (!(await page.evaluate(warningsOutOfSight)).some((h) => h.kind)) missed.push("catch sheet");
   await ctx.close();
   // a table that scrolls sideways beside a side list, and a side list folded over its content, planted on the kit page at 1440
   const wide = await newContext(browser, { viewport: { width: 1440, height: 800 }, colorScheme: "dark" });
@@ -1331,8 +1345,8 @@ async function checkPage(page, path, width) {
   }
   if (width === SHEET_WIDTH) {
     const n = await page.evaluate((max) => {
-      // the first figures that carry a doubt or a lock, and the caution "?" of calculated figures with a catch (`data-catch`), in page order,
-      // of those a reader can see: a folded row is laid out unseen (visibility: hidden) so its height can be measured, and a figure in it
+      // the first figures that carry a doubt or a lock, and the marks of calculated figures with a catch (`data-catch`: the "~", the "*" or
+      // the clock), in page order, of those a reader can see: a folded row is laid out unseen (visibility: hidden) so its height can be measured, and a figure in it
       // cannot be tapped
       const figs = [...document.querySelectorAll("main button.num-doubt, main button.num:has(svg.text-blocked), main button[data-catch]")].filter((b) => b.checkVisibility({ visibilityProperty: true }));
       figs.slice(0, max).forEach((b, i) => b.setAttribute("data-layout-check", String(i)));
@@ -1350,7 +1364,7 @@ async function checkPage(page, path, width) {
       await page.evaluate(settled); // the sheet slides up
       const hidden = await page.evaluate(warningsOutOfSight);
       opened++;
-      // a caution "?", drawn and so without text, is named by what it is about
+      // a catch's mark, drawn and so without text, is named by what it is about
       const text = (await fig.innerText()).trim();
       const name = text === "?" || text === "" ? ((await fig.getAttribute("aria-label")) ?? text) : text;
       for (const h of hidden) findings.push({ check: "warning", id: h.title.slice(0, 12), detail: `the sheet of ${name} shows "${h.title}" only after scrolling (its top ${h.top} px, the sheet shows to ${h.bottom} px)` });
@@ -1604,18 +1618,27 @@ function lonelyMarks() {
   return out;
 }
 
-// Runs in the page. In the open sheet, every caution or blocked callout whose title line starts below what the sheet shows without
-// scrolling (less the "יש עוד למטה" bar at its bottom).
+// Runs in the page. In the open sheet, what it opens with falls below what the sheet shows without scrolling (less the "יש עוד למטה" bar
+// at its bottom): a catch's sheet's first kind's part (`data-kind`) whose chip and first line are not both in sight, and every caution or
+// blocked callout whose title line is not.
 function warningsOutOfSight() {
   const sheet = [...document.querySelectorAll("dialog")].find((d) => d.open);
   if (!sheet) return [];
   const box = sheet.getBoundingClientRect();
   const bottom = Math.min(box.bottom, innerHeight) - 48;
   const out = [];
+  const said = (el) => el.innerText.trim().replace(/\s+/g, " ").slice(0, 40);
+  const first = sheet.querySelector("[data-kind]");
+  if (first) {
+    // the chip, then the first part under it: its first line ends about a line below its top
+    const line = first.children[1] ?? first;
+    const r = line.getBoundingClientRect();
+    if (r.top + 24 > bottom) out.push({ kind: first.dataset.kind, title: said(first), top: Math.round(first.getBoundingClientRect().top), bottom: Math.round(bottom) });
+  }
   for (const note of sheet.querySelectorAll('[role="note"]')) {
     if (!/\bbg-(caution|blocked)-subtle\b/.test(note.className)) continue;
     const r = note.getBoundingClientRect();
-    if (r.top + 24 > bottom) out.push({ title: note.innerText.trim().replace(/\s+/g, " ").slice(0, 40), top: Math.round(r.top), bottom: Math.round(bottom) });
+    if (r.top + 24 > bottom) out.push({ title: said(note), top: Math.round(r.top), bottom: Math.round(bottom) });
   }
   return out;
 }

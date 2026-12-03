@@ -45,7 +45,7 @@ describe("a representative fund whose status as a foreign-investment fund is not
     if (open.kind === "ok") {
       expect(open.flags).not.toContain("TXS-OQ26");
       expect(open.labels).toContainEqual({ code: "cautious", ruleId: "TXS-14", notKnown: "status" });
-      expect(computed(1, "nis", "F-67", {}, { today: runDate, labels: open.labels }).doubt).toBe(numbers.readingDoubt["TXS-14"]?.status);
+      expect(computed(1, "nis", "F-67", {}, { today: runDate, labels: open.labels }).doubt).toBe(numbers.readingDoubt["TXS-14"]?.status?.text);
     }
     // a fund whose documents name the dollar its principal currency runs on it alone, the site's reading of TXS OQ26 (D119): its timeline
     // carries the reading on TXS-14, with no cautious label and no flag of the question, so a guide figure on the exit tax wears no doubt

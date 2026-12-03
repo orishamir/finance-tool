@@ -174,7 +174,7 @@ describe("a fund the person types is priced at the collected houses under its ki
     expect(at.valueN).toBeCloseTo(EXPECTED.cheapAbroad, 1);
     expect(at.value.labels).toContainEqual({ code: "reading", ruleId: "TXF-11" });
     // the reading makes no doubt: the figure's only doubt is that the fund's exchange and country were not given (F-65)
-    expect(at.value.doubt).toBe(invest.customEntries.exchangeUnknownDoubt);
+    expect(at.value.doubt).toBe(invest.customEntries.exchangeUnknownDoubt.text);
   });
 
   it("a fund typed as US-domiciled and distributing is priced on the site's reading that its distribution is a dividend, its figures tagged with it, as a collected one's are (F-20, D85)", () => {
@@ -238,7 +238,7 @@ describe("a fund the person types is priced at the collected houses under its ki
     const usYield = must(sp.exposure?.us_dividends?.yield.value, "the S&P 500's dividend yield") as number;
     const high = (must(ruleFigure(must(bundle.rules.find((r) => r.id === "TXF-53"), "TXF-53"), "us", t)?.value, "TXF-53 us") as number / 100) * usYield;
     for (const at of figures) {
-      expect(at.value.doubt).toBe(`${numbers.insideTaxDoubt.way(fmt.pctNonZero(0), fmt.pctNonZero(high), "whole")} ${numbers.readingDoubt["TXF-04"]?.documents}`);
+      expect(at.value.doubt).toBe(`${numbers.insideTaxDoubt.way.text(fmt.pctNonZero(0), fmt.pctNonZero(high), "whole")} ${numbers.readingDoubt["TXF-04"]?.documents?.text}`);
       expect(at.value.doubtRules).toEqual(["TXF-54", "TXF-04"]);
     }
   });
@@ -265,7 +265,7 @@ describe("a fund the person types is priced at the collected houses under its ki
     expect(f.best?.valueN).toBeGreaterThan(0);
     expect(f.best?.value.doubtRules).toEqual(["TXS-14"]);
     // the site read none of its documents, and its doubt says so
-    expect(f.best?.value.doubt).toBe(numbers.readingDoubt["TXS-14"]?.documents);
+    expect(f.best?.value.doubt).toBe(numbers.readingDoubt["TXS-14"]?.documents?.text);
     // where the currency moves as prices do, the readings agree: it is ranked, and is the page's headline
     const agree = buildInvest({ bundle: withCustomEntries(bundle, [onCustom], [custom]), index: refOfCustom(custom), plan, assumptions: { fxChange: 2 } });
     expect(allFunds(agree).find((x) => x.rec.id === onCustom.id)?.best?.valueN).toBeGreaterThan(0);
@@ -408,8 +408,8 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     const held = priceOf(fundFromDraft({ ...abroadDraft, country: "IE", tracking: "physical" }, "custom-fund-ie-ends", "index-sp500", t));
     const tax = must((held.best?.value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[invest.pair.fundInputs.insideTax], "the tax inside the fund");
     expect(tax.value).toBeCloseTo(high, 3);
-    expect(tax.doubt).toBe(numbers.insideTaxDoubt.claim(fmt.pctNonZero(low), fmt.pctNonZero(high), "whole"));
-    expect(held.best?.value.doubt).toContain(numbers.insideTaxDoubt.claim(fmt.pctNonZero(low), fmt.pctNonZero(high), "whole"));
+    expect(tax.doubt).toBe(numbers.insideTaxDoubt.claim.text(fmt.pctNonZero(low), fmt.pctNonZero(high), "whole"));
+    expect(held.best?.value.doubt).toContain(numbers.insideTaxDoubt.claim.text(fmt.pctNonZero(low), fmt.pctNonZero(high), "whole"));
   });
 
   it("an Irish fund said to hold the shares runs with the US tax on their dividends (F-107), and its figure's sheet lists it", () => {

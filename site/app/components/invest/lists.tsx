@@ -58,7 +58,7 @@ export interface ListsProps {
 
 /**
  * A list's figure column named at its end; the items' column has no name, since the side's title above already says what they are. A catch
- * two or more rows' figures carry is said once, by a caution "?" after the name (`said`, `ListCatchMark`).
+ * two or more rows' figures carry is said once, by a catch's mark after the name (`said`, `ListCatchMark`).
  */
 export function Head({ figure, lead, said = NO_VIEW_CATCHES }: { figure: string; lead?: ReactNode; said?: ViewCatches }) {
   // `lead`: a heading on the head's own row, at its start, level with the figure's name

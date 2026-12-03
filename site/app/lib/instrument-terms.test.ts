@@ -107,7 +107,7 @@ describe("buildInstrumentTerms: a deposit's exit points", () => {
     expect(said(9)).toBe("G-34");
     expect(said(36)).toBe(""); // the plan's end
     // and the note has its sentence on the page
-    expect(flagWords["G-34"]).toMatch(/תחנת יציאה/);
+    expect(flagWords["G-34"]?.text).toMatch(/תחנת יציאה/);
   });
 });
 

@@ -23,7 +23,7 @@ const COPY_NOTES: Record<string, string> = {
   "invest.pair.paidInCaveat": copy.invest.pair.paidInCaveat,
   "trackBrowser.yield.emptyNote": `${copy.trackBrowser.yield.emptyNote.before}5${copy.trackBrowser.yield.emptyNote.after}`,
   "trackBrowser.assets.emptyNote": copy.trackBrowser.assets.emptyNote,
-  ...Object.fromEntries(Object.entries(copy.flags).map(([code, text]) => [`flags.${code}`, text])),
+  ...Object.fromEntries(Object.entries(copy.flags).map(([code, { text }]) => [`flags.${code}`, text])),
 };
 
 /** By flaw, the notes above still allowed it. */
@@ -84,7 +84,7 @@ const TALK_LEFTOVERS: string[] = [
   "kit.gallery.uses.StepTag",
   "kit.gallery.uses.TypedPlain",
   "notCovered.institution.after",
-  "numbers.readingDoubt.TXS-14.status",
+  "numbers.readingDoubt.TXS-14.status.text",
   "rulesFront.claim.companiesNone",
   "signatureFacts.brokerCount",
   "sourceBlock.legendLine",

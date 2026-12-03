@@ -89,7 +89,7 @@ export function loadRules(): Record<string, RuleRecord> {
  * (`namedShipment`), so the flag's figure is the record's and never "—".
  */
 export function flagSlotRecords(all: Record<string, RuleRecord> = loadRules()): Record<string, RuleRecord> {
-  const ids = new Set(Object.values(flagCopy).flatMap((t) => parseAnswer(t).flatMap((p) => (p.kind === "slot" ? [p.id] : []))));
+  const ids = new Set(Object.values(flagCopy).flatMap(({ text }) => parseAnswer(text).flatMap((p) => (p.kind === "slot" ? [p.id] : []))));
   return Object.fromEntries([...ids].filter((id) => all[id]).map((id) => [id, all[id]!]));
 }
 

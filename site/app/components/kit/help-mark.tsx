@@ -12,15 +12,21 @@
 // figure is not), where the label stays as it is; the colour is said again by the sheet's own words, and its spoken name is a catch's, as
 // `CatchMark`'s is.
 // `note` draws "!" instead of "?": what it opens is not what the label means but a fact added to the figure (what a total rests on).
-// `CatchMark` is the same caution "?" after a calculated figure that carries a catch (provenance `catchesOf`): it opens the catch's sheet.
+// `CatchMark` is the mark after a calculated figure that carries a catch (provenance `catchesOf`), by the catch's kind for the reader
+// (lib/reader-kind.ts): a grey "*" for an assumption, an amber "~" for something uncertain, a grey clock for a date; it opens the catch's
+// sheet, whose parts each start with their kind's chip (`KindChip`). A "?" is an outlined circle: it explains a word. A catch's mark is a
+// filled one, in its kind's fill and ink, the same as its chip's, so a mark that says a figure has a catch never reads as a word's "?".
+// Every mark has the same size and 44 px target (`.help-mark`), so the layout check keeps each beside its words.
 import type { ReactNode } from "react";
 import { help as copy } from "../../copy";
-import { useOpen, type Item } from "../provenance";
+import { markOf, markOfKind, type ChipDate, type DatedKind, type MarkKind, type ReaderKind } from "../../lib/reader-kind";
+import { kindParts, useOpen, type Item } from "../provenance";
 import { cx } from "./cx";
+import { When } from "./when";
 
-/** The mark's own circle, the same in every "?" and "!". */
-const MarkDot = ({ children }: { children: ReactNode }) => (
-  <span aria-hidden="true" className="inline-flex items-center justify-center size-3.5 rounded-full border border-current/40 text-[0.625rem] font-medium leading-none">
+/** The mark's own circle, the same size in every mark: outlined for a "?" and a "!", filled for a catch's mark (`fill`, its kind's). */
+const MarkDot = ({ fill, children }: { fill?: string; children: ReactNode }) => (
+  <span aria-hidden="true" className={cx("inline-flex items-center justify-center size-3.5 rounded-full text-[0.625rem] font-medium leading-none", fill ?? "border border-current/40")}>
     {children}
   </span>
 );
@@ -33,6 +39,39 @@ const QuestionGlyph = () => (
     <path d="M12 20.2h.01" />
   </svg>
 );
+
+/** The "~" of something uncertain, drawn as a line for the same reason as the "?". */
+const UncertainGlyph = () => (
+  <svg viewBox="0 0 24 24" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3.5 14.5c1.8-3.4 4.6-4 7.4-2.2s5.6 2.4 9.6-2.3" />
+  </svg>
+);
+
+/** The "*" of an assumption: three strokes through one point, drawn for the same reason as the "?". */
+const AssumptionGlyph = () => (
+  <svg viewBox="0 0 24 24" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true">
+    <path d="M12 4.5v15M5.5 8.25l13 7.5M5.5 15.75l13-7.5" />
+  </svg>
+);
+
+/** A clock, its face and two hands: on the mark's filled circle and on the chip's fill alike, the face is what makes it read as a clock. */
+const ClockGlyph = () => (
+  <svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M12 7v5l3.5 2.2" />
+  </svg>
+);
+
+/**
+ * Each catch mark's glyph, ink and fill, which its mark and its kind's chip share: the uncertain one in the caution role, its words and
+ * glyph in `caution` on `caution-subtle`; an assumption and a date in the muted ink on the `secondary` grey, which stands off a card and a
+ * sheet alike.
+ */
+const catchMarks: Record<MarkKind, { glyph: () => ReactNode; tone: "caution" | undefined; fill: string }> = {
+  uncertain: { glyph: UncertainGlyph, tone: "caution", fill: "bg-caution-subtle" },
+  assumption: { glyph: AssumptionGlyph, tone: undefined, fill: "bg-secondary" },
+  date: { glyph: ClockGlyph, tone: undefined, fill: "bg-secondary" },
+};
 
 /** A bare mark's look: the 44 px target around a small circle, in the muted or the caution role. */
 const markLook = (tone: "caution" | undefined) => cx("help-mark tap-wide inline-flex items-center justify-center align-middle shrink-0 rounded-full", tone === "caution" ? "text-caution hover:text-caution-foreground" : "text-muted-foreground hover:text-foreground");
@@ -78,20 +117,52 @@ export function HelpMark({ term, about, lead, text, rules, words, tone, note, cl
 }
 
 /**
- * The caution "?" after a calculated figure that carries a catch: it opens the catch's sheet (`item`, a provenance "catch" item), which says
- * only what the catch is. The figure holds it on its line, so it never stands alone (provenance `Num`). The same mark says once the catches
- * two or more figures of a view, a list or a column carry, at its head (a "list-catch" item, provenance `ListCatchMark`).
- * `data-catch` names the kinds of catch it opens, and `data-catch-list` marks a list's, for the scripts that count them over the built pages.
+ * The mark after a calculated figure that carries a catch: it opens the catch's sheet (`item`, a provenance "catch" item), which says only
+ * what the catch is. One mark per figure: of catches of several kinds, the uncertain "~", else the assumption "*", else the clock
+ * (`markOf`), and the sheet says each under its own kind's chip. The figure holds it on its line, so it never stands alone (provenance
+ * `Num`). The same mark says once the catches two or more figures of a view, a list or a column carry, at its head (a "list-catch" item,
+ * provenance `ListCatchMark`). `data-catch` names the kinds of catch it opens, `data-kinds` their kinds for the reader, `data-catch-mark`
+ * the mark drawn, and `data-catch-list` marks a list's, for the scripts that count them over the built pages.
  */
 export function CatchMark({ item, about, className }: { item: Item; /** What the figure is (its `about`, else its text), or what the list's figures are: the button's spoken name. */ about: string; className?: string }) {
   const open = useOpen();
   const catches = item.kind === "catch" || item.kind === "list-catch" ? item.catches : [];
+  const kinds = [...new Set(catches.flatMap(kindParts).map((p) => p.kind))];
+  const mark = catchMarks[markOf(kinds) ?? "uncertain"];
+  const Glyph = mark.glyph;
   return (
-    <button type="button" aria-label={copy.catchLabel.replace("{about}", about)} data-catch={catches.length ? [...new Set(catches.map((c) => c.kind))].join(" ") : undefined} data-catch-list={item.kind === "list-catch" ? "" : undefined} onClick={(e) => open(item, e.currentTarget)} className={cx(markLook("caution"), className)}>
-      <MarkDot>
-        <QuestionGlyph />
+    <button
+      type="button"
+      aria-label={copy.catchLabel.replace("{about}", about)}
+      data-catch={catches.length ? [...new Set(catches.map((c) => c.kind))].join(" ") : undefined}
+      data-kinds={kinds.length ? kinds.join(" ") : undefined}
+      data-catch-mark={markOf(kinds) ?? undefined}
+      data-catch-list={item.kind === "list-catch" ? "" : undefined}
+      onClick={(e) => open(item, e.currentTarget)}
+      className={cx(markLook(mark.tone), className)}
+    >
+      <MarkDot fill={mark.fill}>
+        <Glyph />
       </MarkDot>
     </button>
+  );
+}
+
+/**
+ * The chip that heads each part of a catch's sheet: a pill in its mark's fill, with the kind's glyph and the kind in words in its mark's
+ * ink ("בהנחה ש…", "קריאה של האתר", "לא ידוע", a weak source's strength: "לפי החברה", "מקור משני"), or for a dated kind its date with the
+ * words before it ("מ־", "לא עודכן מאז "), so the kind is said by a glyph and a word, never by colour alone.
+ */
+export function KindChip(props: { kind: Exclude<ReaderKind, DatedKind> } | { kind: DatedKind; /** The date the chip says in place of a kind. */ date: ChipDate }) {
+  const mark = catchMarks[markOfKind(props.kind)];
+  const Glyph = mark.glyph;
+  return (
+    <span className={cx("inline-flex w-fit max-w-full items-center gap-1 rounded-[6px] px-2 py-px text-xs font-medium tabular-nums", mark.fill, mark.tone === "caution" ? "text-caution" : "text-muted-foreground")}>
+      <span aria-hidden="true" className="inline-flex shrink-0 [&_svg]:size-2.5">
+        <Glyph />
+      </span>
+      {"date" in props ? <When iso={props.date.iso} lead={props.date.lead} /> : copy.kindChip[props.kind]}
+    </span>
   );
 }
 

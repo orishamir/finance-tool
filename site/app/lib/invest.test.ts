@@ -317,9 +317,9 @@ describe("invest page computation", () => {
       // what is left rests on the exit tax: the site's cautious reading, for a fund whose documents it did not read, with its doubt
       expect(at.value.labels).toContainEqual({ code: "cautious", ruleId: "TXS-14", notKnown: "documents" });
       // beside it, the tax inside the fund, whose way of following is not said: 0 to TXF-53's 30% of the S&P 500's yield (F-107)
-      expect(at.value.doubt).toBe(`${numbers.insideTaxDoubt.way(fmt.pctNonZero(0), fmt.pctNonZero(insideHigh), "whole")} ${numbers.readingDoubt["TXS-14"]?.documents}`);
+      expect(at.value.doubt).toBe(`${numbers.insideTaxDoubt.way.text(fmt.pctNonZero(0), fmt.pctNonZero(insideHigh), "whole")} ${numbers.readingDoubt["TXS-14"]?.documents?.text}`);
       // the account's cost before tax reads no tax index: no doubt of TXS-14, no label of it, no statement; the tax inside the fund's stays
-      expect(at.cost.doubt).toBe(numbers.insideTaxDoubt.way(fmt.pctNonZero(0), fmt.pctNonZero(insideHigh), "whole"));
+      expect(at.cost.doubt).toBe(numbers.insideTaxDoubt.way.text(fmt.pctNonZero(0), fmt.pctNonZero(insideHigh), "whole"));
       expect(at.cost.labels?.some((l) => l.ruleId === "TXS-14") ?? false).toBe(false);
       expect(at.cost.statements).toBeUndefined();
     }
@@ -997,7 +997,7 @@ describe("an Israeli fund that may be measured by a principal currency (F-04, TX
     expect(n?.doubt).toBeUndefined();
     // the documents do not settle whether it is one: the doubt says so, with the rule beside it
     const u = at(view, unknown);
-    expect(u.best?.value.doubt).toBe(numbers.readingDoubt["TXS-14"]?.status);
+    expect(u.best?.value.doubt).toBe(numbers.readingDoubt["TXS-14"]?.status?.text);
     expect(u.best?.value.doubtRules).toEqual(["TXS-14"]);
     // the CPI is one of its two readings, and the fund it copies is measured by the CPI alone: at every house, never more than that fund
     for (const [house, x] of Object.entries(u.byHouse)) {

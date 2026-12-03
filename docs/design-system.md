@@ -23,7 +23,7 @@ No financial figure appears here. Where a component shows a number, it shows a v
 
 | # | Principle | From |
 |---|---|---|
-| V1 | **Provenance is the visual language.** A sourced number and one you entered show it, and one tap shows where it came from; a computed number is plain text, and shows only a catch it carries, as a caution "?" after it. Stale, secondary-source and blocked states are visible in place, never only in a footnote. | guidelines/design.md, D3, D7, D10 |
+| V1 | **Provenance is the visual language.** A sourced number and one you entered show it, and one tap shows where it came from; a computed number is plain text, and shows only a catch it carries, as one mark after it by the catch's kind: a grey "*" for an assumption, an amber "~" for something uncertain, a grey clock for a date. Stale, secondary-source and blocked states are visible in place, never only in a footnote. | guidelines/design.md, D3, D7, D10 |
 | V2 | **Both screen sizes.** Every screen is checked at 1440 px and 390 px before it goes live. Touch targets at least 44 px. Nothing depends on hover. | guidelines/design.md, product.md §2, K7 |
 | V3 | **Right to left throughout.** Layout, reading order, disclosure and navigation flow from the right. Exceptions: every chart axis runs left to right, not only time (gap 8.6, guidelines/charts.md), and so does every slider, like a chart's time axis (guidelines/design.md, "Fields"), while a bar inside a table row may grow from the right with its Hebrew text; numbers, identifiers and Latin names are isolated left-to-right runs. | guidelines/project.md, guidelines/design.md, architecture 3.5 |
 | V4 | **Inputs sit next to the result they change.** The inputs a graph or a page's result uses are on the same page, each editable there; a computed number itself is plain and does not list them. | product.md §2 "interactive by default", K8 |
@@ -67,7 +67,7 @@ fields and controls.
 | State | Hue | What says it besides colour | Icon (Lucide) |
 |---|---|---|---|
 | sourced | grey | a solid 1 px underline | `FileText` |
-| computed | the ink around it | nothing: plain text that opens nothing; a catch it carries is a caution "?" after it (3.2) | |
+| computed | the ink around it | nothing: plain text that opens nothing; a catch it carries is a mark after it by its kind, "*", "~" or a clock (3.2) | |
 | entered by you | blue | the number's own ink, with no highlight behind it and no underline, wherever it stands (not a chart field's value, below); the "entered" tag keeps its own fill | `Pencil` |
 
 **A chart field's value is plain** (guidelines/charts.md, "A field's starting value is a default"): plain wherever it shows, in the
@@ -256,7 +256,7 @@ gentle transition instead of a jump; a list keeps one height across the states a
 | A list whose order changes with a pick in another list | A phone's fold holds the tallest rows it can show in any order the list can take, so a pick in the other list moves nothing below it | `PickList` `orders` |
 | A list sorted or filtered again | The rows that stay slide to their new places and the new ones fade in; the list never fades or redraws as a whole | `useFlip` |
 
-**A mark is never alone on a line.** A small mark before or after words (a "?", a caution icon, a lock, a link's arrow) is held to the
+**A mark is never alone on a line.** A small mark before or after words (a "?", "*", "~" or clock mark, a caution icon, a lock, a link's arrow) is held to the
 nearest word (`LeadTail`, `MarkHead`); a figure holds its own icons. Punctuation is held the same way: a full stop, a comma or a closing
 bracket stays on the line of the word, chip or figure before it, and an opening bracket on the line of what it opens. A chip in text takes
 no brackets, being its own frame: "פרטים ." and "( פרטים )." read as stray marks (kit guard 20). **Nothing out of line, nothing cut.**
@@ -269,7 +269,7 @@ blank gap kept for a rare case (guidelines/design.md, "Little movement"). `tools
 ### 2.6 Shape, elevation, focus, motion
 
 - **Radius:** `rounded-full` only for what is round by nature (radio dots, the switch and its knob, slider thumbs, round icon buttons,
-  dots, thin bars and lines, the "?" circle, step numbers).
+  dots, thin bars and lines, a mark's circle, step numbers).
 - **Chips:** a thing you tap has a soft fill and no outline, one step lighter under a computer's pointer, nothing that depends on the
   hover. A chosen chip is marked by more than its colour: a check before its words (the guide pages' section strip, which marks where
   the reader is rather than a choice, has no check). A chip with no border that still needs an edge takes a dashed outline inside its
@@ -360,7 +360,7 @@ mark beside a link is a text tag, not an icon.
 - No internal code in a line the reader reads: a rule's (`KGL-02`), a parameter's (`P-05`), a formula's (`F-21`) or a method
   assumption's (`A-01`). The words carry it: the words of a sentence that state a rule open its card (`Ruled`, D116); a row that is the
   rule itself has the rule's title as its link; a formula's or a parameter's chip says its name; an open question's says "פרטים". A code
-  stands only inside a rule's own card or sheet (its heading "id · title", D25), on the rules page, where a code typed in the field opens
+  stands only inside a rule's own card or sheet (whose heading is the title alone, the code kept in `data-rule`), on the rules page, where a code typed in the field opens
   its rule, and in addresses and anchors. The site search still finds a rule by its code. `site/scripts/rule-codes.mjs` fails the build
   on a code shown outside those places.
 - The wording of every fixed label is in `docs/copy.md` and `site/app/copy.ts`.
@@ -398,8 +398,22 @@ Called for by the standing rule "every number traces to a source", D3, D7, D10, 
 - A sourced or entered figure in headline size carries a state tag below it, because a headline number deserves its label in words; a
   computed one carries none.
 - **A computed figure is plain** (`num-plain`): text in the ink around it, no button, no line under it, no tint; its display rounding,
-  counting, short billions, size, sign and lead words stay. A catch it carries (`catchesOf`) is a caution "?" (`CatchMark`, the look of
-  `HelpMark` with `tone="caution"`) right after its last digit, held on that line, with a 44 px tap area; it is the figure's only mark.
+  counting, short billions, size, sign and lead words stay. A catch it carries (`catchesOf`) is a mark (`CatchMark`, the size and 44 px
+  tap area of `HelpMark`) right after its last digit, held on that line; it is the figure's only mark. The mark is the catch's kind for the
+  reader (`kindParts`, lib/reader-kind.ts): a grey "*" for an assumption the figure rests on; an amber "~" for something uncertain, the
+  site's own reading of the law, what is not known (open law, missing data, a part left out, a source that contradicts itself), a weak
+  source, or what the figure rests on not updated since a date (it may have changed since); a grey clock for a date the figure changes on. A catch's mark is a filled circle, the "~" in `caution` on `caution-subtle`, the "*" and the clock in
+  `muted-foreground` on `secondary` (which stands off a card and a sheet alike), while the "?" of a word stays an outlined circle: a mark
+  that says a figure has a catch never reads as one that says what a word means. Each glyph is drawn as a shape, as the "?" is, since a
+  mark stands inside charts at 13 px. A figure of several kinds shows one mark, the "~" over the "*" over the clock (`markOf`), and its
+  sheet says each kind. The kinds: a caveat is an assumption; a reading is the site's reading; a calculated figure's doubt is a cautious
+  pick, each one's kind written beside its words (copy.ts `numbers.readingDoubt`, `numbers.insideTaxDoubt`,
+  `invest.customEntries.exchangeUnknownDoubt`): the site's reading of an open case, or not known where what the person did not enter or an
+  open question decides it; an open source is not known; a weak source is its strength, said by its one word ("לפי
+  החברה", "מקור משני", copy.md 1), since its figure is known, from a weaker source; staleness is uncertain, its chip the date it was last
+  updated; not in force yet is the clock's date; each engine flag's kind is written beside its words (copy.ts `flags`,
+  a required field, so a new flag can't come without one); a fund's statement of its tax index is an assumption, and one naming it a
+  foreign-investment fund rests on the site's reading.
   The catches: not in force yet; its own doubt; its caveat (`SiteValue.caveat`: an assumption its value rests on, in one sentence, such as
   a variable rate taken as it stands today, or a fund report that prints only the positive variable fees; a field of its own, never `notes`,
   which also holds English working notes and a source's attribution, and never carried to a figure worked out from it); a secondary source,
@@ -410,10 +424,10 @@ Called for by the standing rule "every number traces to a source", D3, D7, D10, 
   for the step-by-step explanation of a page's main result.
 - **A catch two or more figures of one view carry is said once** (`useViewCatches`, `CatchesSaid`, `ListCatchMark`). Where two or more
   calculated figures of a view (a guide's visual: its cards, its chart and the lines under it), a table's column, a list's figure column or
-  a set of lines carry the same catch, one caution "?" says it: after the view's title (a guide visual's question, `SigView`), in the
+  a set of lines carry the same catch, one mark says it, by the same kinds: after the view's title (a guide visual's question, `SigView`), in the
   column's head, as a column's shared mark stands in its head (D60), or after the words above a set of lines (the receipt's title, the
-  account's charges). Its sheet says each catch under the figures it holds for, by their names there (a row's account, a line's name) or as
-  they are written, or that it holds for all of them. The figures inside leave it out of their own "?", and one left with no catch has none.
+  account's charges). Its sheet says each catch under what the figures it holds for are, by their names there (a row's account, a line's
+  name) or their `about`, never their values, or that it holds for all of them. The figures inside leave it out of their own mark, and one left with no catch has none.
   A flag and a rule read are each a catch of their own, so a flag only one figure carries stays on it. One figure shares nothing. The kit's
   `ChartTable` does it for a column given its `figures`; a view or a list builds its figures' catches with `useViewCatches`, each figure once,
   and wraps them in `CatchesSaid`. No sheet inherits it.
@@ -479,18 +493,21 @@ Called for by the standing rule "every number traces to a source", D3, D7, D10, 
   the absence. An open value is unchanged. A figure not in force yet says its first day once, in the
   caution line, with no "from" row beside it.
 - **A computed figure's catch sheet** (the "catch" item) is a card. It heads with the figure in plain ink alone, with no line saying what
-  it is (the "?" says only what is arguable about the figure), then says only its catches, each as a sourced figure's sheet says it, in this order: the line of a figure not in force yet; the doubt's callout
-  with the rules it rests on (`doubtRules`), naming the doubted inputs where it carries theirs (`doubtFrom`); the weak inputs, each by its
-  name with its figure, which opens its own sheet with its source, under a line by strength, and the strength's callout for a secondary
-  or open one, or for a weakness no input carries; the stale line; one callout of its flags, each with its code, so its first line stands
-  where the smallest phone's sheet shows it; the site's-reading tag, then each
-  rule it reads: why it is a reading (the rule's `reading_he`, data-schema §3.1, unless the doubt or a fund's statement in the same sheet
-  says it), then its title; its caveat, in a caution callout after the doubt. Then the fund's own statements it rests on
+  it is (the mark says only what is arguable about the figure), then says only its catches, each kind under its chip (`KindChip`, the
+  kind's glyph and its words on its mark's fill, in its mark's ink: "בהנחה ש…", "קריאה של האתר", "לא ידוע", "לפי החברה", "מקור משני"; a
+  stale part's chip is "לא עודכן מאז" and the date, in the "~"'s ink, a part not in force yet's is "מ־" and the date, in the clock's), the
+  kind of the mark first (reading, not known, a weak source's strength, stale, assumption, date: lib/reader-kind.ts, every kind once, so
+  none can drop out of a sheet), each part in the catches' order: a figure not in force yet, what that
+  means; each doubt in words, under its own kind's chip, with the rules it rests on; the
+  weak inputs, each by its name with its figure, which opens its own sheet with its source, under a line by strength, and the strength's
+  callout for a secondary or open one, or for a weakness no input carries, a weak one's with its line alone, since its chip names it; how often a stale source is updated; each flag's words, with
+  no code (the code stays in `data-flag`); each rule the site reads: why it is a reading (the rule's `reading_he`, data-schema §3.1,
+  unless the doubt or a fund's statement in the same sheet says it), then its title; its caveat; the fund's own statements it rests on
   (D84, D119), each said as the fund's, its document linked at the page and the day the site read it, since nothing else on the page names
   them. Then the way to the rules, as every sheet has. No formula, no inputs, no rules the calculation read, no note and no state tag: the
   step-by-step explanation of a page's main result is to come, kept apart (lib/working.ts and each figure's `working` are kept for it). The
-  sheet a list's "?" opens heads with what the figures are and a line that it holds for each of them, then says the shared catches the same
-  way.
+  sheet a list's mark opens heads with what the figures are and a line that it holds for each of them, then says the shared catches the
+  same way, each followed by what the figures it holds for are where it does not hold for all.
 - **An obliged figure's sheet** (`ObligedSheet`) heads with the figure in the sourced ink and what it is, then its catches, then each source
   its inputs come from, once, with the date of the figures read from it, and then the line its terms require, which no place leaves out.
 - **A source opens where it says it.** A link to a cited source opens at the cited words: a web page by text fragment, a PDF at its page
@@ -891,7 +908,10 @@ in the kit fits is added to the kit.
   terms are the bank's.
 - `HelpMark`: a "?" beside a head or a label, only where its card says what the label leaves out; `tone="caution"` where what it opens
   holds a catch about the figure, `note` ("!") where it opens a fact added to the figure rather than the label's meaning.
-- `CatchMark`: the caution "?" after a computed figure that carries a catch, drawn by `Num` only (3.2); it opens the figure's catch sheet. The same mark says once what two or more figures of a view, a list or a column carry (`ListCatchMark`, 3.2), after the view's title, in a column's head or after the words above the list.
+- `CatchMark`: the mark after a computed figure that carries a catch, by its kind (a grey "*", an amber "~", a grey clock; one per figure,
+  3.2), drawn by `Num` only; it opens the figure's catch sheet. The same mark says once what two or more figures of a view, a list or a column carry (`ListCatchMark`, 3.2), after the view's title, in a column's head or after the words above the list.
+- `KindChip`: the chip that heads each kind's part of a catch's sheet: a pill in its mark's fill with the kind's glyph and its words (a
+  weak source's strength in its one word), or for a dated kind its date with the words before it, which a dated chip can't be without.
 - `MixedName`: every fund, house or manager name, and every document title or other text from the data, inside Hebrew text (`DocLink`
   draws a title with it); a plain `<bdi>` takes its direction from the first letter and is right only for a name known to be Latin or a
   number (a ratchet, and the layout check's `direction` check on the built pages).
@@ -1222,7 +1242,7 @@ several products of one kind (tracks, funds, deposits, accounts):
 - **A column of one number state carries its mark in the head (D60).** Where every figure in a column is sourced, the column head word
   carries the sourced underline and one line above the list says what it means; the cells stay plain and still open their source when
   tapped. A cell whose state differs keeps its own mark; entered numbers keep their blue, flags keep their icon. A column of computed
-  figures has no state mark in its head: they are plain wherever they stand; a catch all of them carry is its head's caution "?" (3.2). Every column that holds a figure has a head.
+  figures has no state mark in its head: they are plain wherever they stand; a catch all of them carry is its head's mark (3.2). Every column that holds a figure has a head.
 - **A very long list opens folded.** A list of over a hundred products under their companies (the track browser) starts with each company
   as one row, its count and its money, the first open so the reader sees what a row holds; on a phone each product under an open company
   is one line (`ProductPhoneFold`). A search or a chosen filter shows its matches open, with nothing to open. Opening a company moves only

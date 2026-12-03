@@ -230,7 +230,7 @@ describe("differenceOf and sumOf", () => {
   it("a difference wears the doubt of either figure it is worked out from", () => {
     const cautious = computed(900, "nis", "F-65", {}, { today, labels: [{ code: "cautious", ruleId: "TXF-04", notKnown: "documents" }] });
     const plain = computed(800, "nis", "F-65", {}, { today });
-    expect(cautious.doubt).toBe(numbers.readingDoubt["TXF-04"]?.documents);
+    expect(cautious.doubt).toBe(numbers.readingDoubt["TXF-04"]?.documents?.text);
     for (const d of [differenceOf(["א", cautious], ["ב", plain], "F-65", { today }), differenceOf(["א", plain], ["ב", cautious], "F-65", { today })]) {
       expect(d.doubt).toBe(cautious.doubt);
       expect(d.doubtRules).toEqual(["TXF-04"]);
@@ -266,9 +266,9 @@ describe("the doubt of the site's cautious reading (method §13)", () => {
   });
   it("takes the words for what the label says the site does not know, and wears no doubt for a rule's own reading", () => {
     const of = (label: Label) => computed(1, "nis", "F-65", {}, { today, labels: [label] });
-    expect(of({ code: "cautious", ruleId: "TXS-14", notKnown: "status" }).doubt).toBe(numbers.readingDoubt["TXS-14"]?.status);
-    expect(of({ code: "cautious", ruleId: "TXS-14", notKnown: "documents" }).doubt).toBe(numbers.readingDoubt["TXS-14"]?.documents);
-    expect(of({ code: "cautious", ruleId: "TXF-04", notKnown: "documents" }).doubt).toBe(numbers.readingDoubt["TXF-04"]?.documents);
+    expect(of({ code: "cautious", ruleId: "TXS-14", notKnown: "status" }).doubt).toBe(numbers.readingDoubt["TXS-14"]?.status?.text);
+    expect(of({ code: "cautious", ruleId: "TXS-14", notKnown: "documents" }).doubt).toBe(numbers.readingDoubt["TXS-14"]?.documents?.text);
+    expect(of({ code: "cautious", ruleId: "TXF-04", notKnown: "documents" }).doubt).toBe(numbers.readingDoubt["TXF-04"]?.documents?.text);
     expect(of({ code: "reading", ruleId: "TXF-04" }).doubt).toBeUndefined();
     expect(of({ code: "reading", ruleId: "TXS-14" }).doubt).toBeUndefined();
   });

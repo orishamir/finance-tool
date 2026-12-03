@@ -685,7 +685,7 @@ describe("a reading is the site's reading, not a secondary source", () => {
     expect(gap.doubt).toBeTruthy();
     expect(catchesOf(gap, place).map((c) => c.kind)).not.toContain("doubt");
     const sheet = (value: SiteValue) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value, catches: catchesOf(value, place), exact: false, data, headId: "h", descId: "d" })))).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, "");
-    expect(sheet(doubted)).toContain(numbers.readingDoubt["TXS-14"]?.status ?? "the words");
+    expect(sheet(doubted)).toContain(numbers.readingDoubt["TXS-14"]?.status?.text ?? "the words");
   });
   // A file that carries a run's flags into a figure carries its labels too, or the reading never reaches the sheet. Leftovers by name;
   // the list only shrinks. The timeline gathers flags over every year's run into one set; its labels would need the same per year.
