@@ -145,13 +145,13 @@ function cappedCredit(rate: number, creditedAll: number, creditedExisting: numbe
 }
 
 /**
- * The open readings a deposit's relief rests on, as the run flags them: TXP-OQ20 where the credit's cap bound (the part above the tax is lost
- * on the cautious reading), and wherever a credit is given against a tax that leaves out credit points (`YearTax.gap`), which may be lower
- * than the tax counted. That tax leaving them out raises no flag of its own (method G-23).
+ * The open readings a deposit's relief rests on, as the run flags them: TXP-OQ20 where the credit's cap bound, so that the part of the credit
+ * above the year's tax is lost on the cautious reading and the relief is smaller than the uncapped credit. Where it did not bind, the reading
+ * changes nothing and raises nothing (design.md, "Say a catch only where it earns it"). The tax it caps at leaves out credit points (method
+ * G-23), which raises no flag of its own.
  */
-export function reliefFlags(r: Pick<ReliefResult, "credit" | "creditCap">): string[] {
-  const credit = r.creditCap.gap !== null && r.credit > 0;
-  return credit || r.creditCap.binds ? ["TXP-OQ20"] : [];
+export function reliefFlags(r: Pick<ReliefResult, "creditCap">): string[] {
+  return r.creditCap.binds ? ["TXP-OQ20"] : [];
 }
 
 /**

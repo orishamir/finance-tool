@@ -94,8 +94,8 @@ describe("F-32 the new money's credit is the year's capped credit with it less t
 });
 
 describe("a deduction or credit valued at the brackets without credit points (method G-23)", () => {
-  it("raises no flag for a deduction with no credit, and TXP-OQ20 for a credit", () => {
-    expect(reliefFlags({ credit: 0, creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual([]);
-    expect(reliefFlags({ credit: 10, creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual(["TXP-OQ20"]);
+  it("raises TXP-OQ20 only where the credit's cap binds, and nothing for the credit points", () => {
+    expect(reliefFlags({ creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual([]);
+    expect(reliefFlags({ creditCap: { tax: 100, binds: true, gap: "G-23" } })).toEqual(["TXP-OQ20"]);
   });
 });

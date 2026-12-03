@@ -25,13 +25,13 @@ describe("F-31: the credit is capped at the year's tax", () => {
     expect(reliefFlags(r)).toEqual(["TXP-OQ20"]);
   });
 
-  it("a credit below the tax is unchanged, and still flagged, since the tax leaves out credit points", () => {
+  it("a credit below the tax is unchanged, and raises nothing: the cap does not bind", () => {
     // Salary 10,000 a month, 6% already deposited through work (S27): headroom 7% x 116,400 - 7,200 = 948, credit 331.80.
     const r = employeeCredit(book, { taxableIncome: 120_000, insuredIncome: 120_000, existingOwn: 7_200, employer: 15_000 }, 3_600, tax);
     expect(r.credited).toBeCloseTo(948, 9);
     expect(r.credit).toBeCloseTo(331.8, 9);
     expect(r.creditCap.binds).toBe(false);
-    expect(reliefFlags(r)).toEqual(["TXP-OQ20"]);
+    expect(reliefFlags(r)).toEqual([]);
   });
 
   it("deposits already made through work use the tax first", () => {
@@ -108,7 +108,7 @@ describe("F-30 follows the capped credit", () => {
     expect(y.gross).toBeCloseTo(3_600 / 0.65, 6);
     expect(y.credit).toBeCloseTo(0.35 * (3_600 / 0.65), 6);
     expect(r.working.years[0]!.creditCap.binds).toBe(false);
-    expect(r.flags.map((f) => f.code)).toContain("TXP-OQ20");
+    expect(r.flags.map((f) => f.code)).not.toContain("TXP-OQ20");
     expect(r.flags.map((f) => f.code)).not.toContain("G-23");
   });
 });
