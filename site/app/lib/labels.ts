@@ -3,7 +3,7 @@
 // a sourced fact or an open rule; it never praises. A label shows on every row it is true of, even when every row has it
 // ; its colour is its family's (the kit's LabelChip).
 import type { FundRecord } from "@finance-tool/schema";
-import { coversIndex, dividendsOf, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type GapList, type InsideTax, type InsideTaxCase, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
+import { comparedGapOf, coversIndex, dividendsOf, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type ComparedGap, type GapList, type InsideTax, type InsideTaxCase, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
@@ -60,6 +60,12 @@ type LabelId =
   | "tax-fund-dividend-israel"
   | "tax-fund-dividend-place"
   | "tax-fund-dividend-years"
+  | "tax-fund-dividend-swap-years"
+  | "tax-fund-dividend-entered"
+  | "tax-fund-dividend-swap-entered"
+  | "tax-fund-dividend-entered-unsure"
+  | "tax-fund-dividend-swap-entered-unsure"
+  | "tax-fund-dividend-swap-range"
   | "tax-fund-dividend-gap"
   | "tax-fund-dividend-net"
   | "tax-fund-dividend-net-reading"
@@ -132,6 +138,14 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend-part": { icon: "badgePercent", tone: "open", rules: ["TXF-16", "TXF-54", "TXF-53"] },
   // on part of the index, what the net index deducts outside it is not counted against the years (F-133 (b)); on the whole, nothing is left out
   "tax-fund-dividend-years": { icon: "badgePercent", tone: { part: "open", whole: "neutral" }, rules: ["TXF-60", "TXF-16"], ofNetIndex: true, say: { part: "fund-cost", whole: "none" } },
+  "tax-fund-dividend-swap-years": { icon: "badgePercent", tone: { part: "open", whole: "neutral" }, rules: ["ETF-53", "TXS-41"], ofNetIndex: true, say: { part: "fund-cost", whole: "none" } },
+  // F-92 (a): a typed fund's gap the person entered against the net index stands where a record's years would
+  "tax-fund-dividend-entered": { icon: "badgePercent", tone: { part: "open", whole: "neutral" }, rules: ["TXF-60", "TXF-16"], ofNetIndex: true, say: { part: "fund-cost", whole: "none" } },
+  "tax-fund-dividend-swap-entered": { icon: "badgePercent", tone: { part: "open", whole: "neutral" }, rules: ["ETF-53", "TXS-41"], ofNetIndex: true, say: { part: "fund-cost", whole: "none" } },
+  // the same with the index's version not said, read as the net one, the reading that leaves the holder less (ETF-10: the version is the fund's own statement)
+  "tax-fund-dividend-entered-unsure": { icon: "badgePercent", tone: "caution", rules: ["ETF-10", "TXF-60", "TXF-16"], ofNetIndex: true },
+  "tax-fund-dividend-swap-entered-unsure": { icon: "badgePercent", tone: "caution", rules: ["ETF-10", "ETF-53", "TXS-41"], ofNetIndex: true },
+  "tax-fund-dividend-swap-range": { icon: "badgePercent", tone: "caution", rules: ["TXS-41", "TXF-53"] },
   "tax-fund-dividend-gap": { icon: "badgePercent", tone: "neutral", rules: ["ETF-44", "TXF-57"], say: "none" },
   "tax-fund-dividend-net": { icon: "badgePercent", tone: "neutral", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
   "tax-fund-dividend-net-reading": { icon: "badgePercent", tone: "caution", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
@@ -229,6 +243,12 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "tax-fund-dividend-israel": "tax",
   "tax-fund-dividend-place": "tax",
   "tax-fund-dividend-years": "tax",
+  "tax-fund-dividend-swap-years": "tax",
+  "tax-fund-dividend-entered": "tax",
+  "tax-fund-dividend-swap-entered": "tax",
+  "tax-fund-dividend-entered-unsure": "tax",
+  "tax-fund-dividend-swap-entered-unsure": "tax",
+  "tax-fund-dividend-swap-range": "tax",
   "tax-fund-dividend-gap": "tax",
   "tax-fund-dividend-net": "tax",
   "tax-fund-dividend-net-reading": "tax",
@@ -364,6 +384,12 @@ export type DividendTaxLabelId = Extract<RuleLabelId, `tax-fund-dividend${string
 export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend": "counted",
   "tax-fund-dividend-years": "counted",
+  "tax-fund-dividend-swap-years": "counted",
+  "tax-fund-dividend-entered": "counted",
+  "tax-fund-dividend-swap-entered": "counted",
+  "tax-fund-dividend-entered-unsure": "reading",
+  "tax-fund-dividend-swap-entered-unsure": "reading",
+  "tax-fund-dividend-swap-range": "range",
   "tax-fund-dividend-gap": "counted",
   "tax-fund-dividend-net": "counted",
   "tax-fund-dividend-net-reading": "reading",
@@ -422,14 +448,13 @@ function typedNeed(index: IndexRef, bearsNothing: BearsNothing): DividendTaxLabe
  * dividends from its record or from what the person said of it, and the fund's years compared on the list the run compares them on
  * (`gapListFor`, F-92 (d)).
  */
-function dividendTaxCaseOf(rec: FundRecord, index: IndexRef, list: GapList): InsideTaxCase {
+function dividendTaxCaseOf(rec: FundRecord, index: IndexRef, list: GapList): InsideTaxCase & { gap?: ComparedGap["kind"] } {
   const dividends = index.custom ? dividendsOfTyped(index.custom) : index.exposure ? dividendsOf(index.exposure) : undefined;
-  return insideTaxCaseOf(rec, {
-    dividends,
-    list,
-    typed: isCustomFund(rec),
-    published: typeof rec.fees.tracking_difference_12m?.value === "number",
-  });
+  const published = typeof rec.fees.tracking_difference_12m?.value === "number";
+  const c = insideTaxCaseOf(rec, { dividends, list, typed: isCustomFund(rec), published });
+  // what the case's years are: a record's, or the gap a person entered for a fund they typed (F-92 (a)), which its label names
+  const gap = published ? undefined : comparedGapOf(rec, list)?.kind;
+  return gap ? { ...c, gap } : c;
 }
 
 /**
@@ -456,14 +481,14 @@ export function dividendTaxChip(rec: FundRecord, index: IndexRef, list: GapList,
  * parts are. A label of the net index on a case that reads no net rule is a broken invariant: its words would speak of a deduction the
  * site has no rule for.
  */
-function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): { id: DividendTaxLabelId; net?: { rule: string; scope: LabelScope } } | null {
+function labelOfCase(c: InsideTaxCase & { gap?: ComparedGap["kind"] }, rec: FundRecord, index: IndexRef, rate: RateOf): { id: DividendTaxLabelId; net?: { rule: string; scope: LabelScope } } | null {
   const id = labelIdOfCase(c, rec, index, rate);
   if (!id || !labelDefs[id].ofNetIndex) return id ? { id } : null;
   if (c.kind !== "counted" || !c.tax.netRule) throw new Error(`label ${id} speaks of the net index, and the fund ${rec.id}'s case reads no net deduction rule for ${index.id}`);
   return { id, net: { rule: c.tax.netRule, scope: partsScope(c.tax) === "part" ? "part" : "whole" } };
 }
 
-function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): DividendTaxLabelId | null {
+function labelIdOfCase(c: InsideTaxCase & { gap?: ComparedGap["kind"] }, rec: FundRecord, index: IndexRef, rate: RateOf): DividendTaxLabelId | null {
   switch (c.kind) {
     // only an Irish fund's figure of its own speaks of a tax the run counts; any other fund counted so has nothing left out to say
     case "own-figure":
@@ -471,7 +496,7 @@ function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate:
     case "gap-gross":
       return "tax-fund-dividend-gap";
     case "counted":
-      return countedLabel(c.tax, rate);
+      return countedLabel(c.tax, rate, rec, c.gap);
     case "not-counted":
       return notCountedLabel(c.why, rec, index, (p) => placeBearsNothing(p, rate));
     default:
@@ -487,13 +512,20 @@ function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate:
  * deducts outside those parts where they leave some of it out; a held fund on its whole index. A case on the whole index that bears nothing
  * at either end leaves nothing out: a US fund on US companies (TXF-56), a place whose every rate is 0 (TXF-53), a yield typed as nothing.
  */
-function countedLabel(t: InsideTax, rate: RateOf): DividendTaxLabelId | null {
-  if (t.years) return "tax-fund-dividend-years";
+function countedLabel(t: InsideTax, rate: RateOf, rec: FundRecord, gap: ComparedGap["kind"] | undefined): DividendTaxLabelId | null {
+  // what the index the fund follows pays, not a tax the fund pays: a swap or futures fund's, said apart from a fund that holds the shares
+  const synthetic = rec.replication?.method === "swap" || rec.replication?.method === "futures" || rec.replication?.method === "mixed";
+  if (t.years && gap === "entered") {
+    const unsure = rec.entered_gap?.dividends === "unsure";
+    if (synthetic) return unsure ? "tax-fund-dividend-swap-entered-unsure" : "tax-fund-dividend-swap-entered";
+    return unsure ? "tax-fund-dividend-entered-unsure" : "tax-fund-dividend-entered";
+  }
+  if (t.years) return synthetic ? "tax-fund-dividend-swap-years" : "tax-fund-dividend-years";
   const b = t.basis;
   if (b.kind === "held" && !coversIndex(t)) return b.fund === "us" ? "tax-fund-dividend-us-fund" : "tax-fund-dividend-part";
   const ends = insideTaxEnds(t, rate);
   if (ends.high === 0) return null;
-  if (ends.low !== ends.high) return "tax-fund-dividend-range";
+  if (ends.low !== ends.high) return b.kind === "futures-net" || b.kind === "synthetic-domestic" ? "tax-fund-dividend-swap-range" : "tax-fund-dividend-range";
   switch (b.kind) {
     case "net":
       return b.statement === "fund" ? "tax-fund-dividend-net" : "tax-fund-dividend-net-reading";

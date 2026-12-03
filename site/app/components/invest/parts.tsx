@@ -43,6 +43,8 @@ export function reasonText(r: Reason, cls: string): string {
       return w.noHedgeRecord;
     case "no-hedge-entered":
       return w.noHedgeEntered;
+    case "hedge-gap-apart":
+      return w.hedgeGapApart;
     case "payout-unknown":
       return w.payoutUnknown;
     case "fee-unknown":

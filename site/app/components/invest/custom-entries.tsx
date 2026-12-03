@@ -8,9 +8,9 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, NAME_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, GAP_DIVIDENDS, GAP_MAX, NAME_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type GapDividends, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
-import type { RateOf } from "@finance-tool/engine";
+import { comparedGapOf, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
 import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, typedGapList, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import { isoToday } from "../../lib/state";
@@ -24,7 +24,7 @@ import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { aboveZeroCheck, Button, ChoiceChips, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
+import { aboveZeroCheck, Button, ChoiceChips, HelpMark, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
 
 const c = root.customEntries;
 
@@ -164,6 +164,8 @@ export function FundEditMark({ id }: { id: string }) {
 // ---------------------------------------------------------------- the panel
 
 const pctCheck = percentCheck();
+/** A tracking difference: below zero where the fund did worse than its index (F-92 (a)). */
+const gapCheck = percentCheck({ min: -GAP_MAX, max: GAP_MAX });
 const UNSURE = "unsure";
 
 /**
@@ -233,14 +235,29 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
     if (country) out.push(item("country", country.state, country.note));
   }
   if (asksHedge(index)) out.push(item("hedge", d.hedged === null ? "missing" : "done"));
-  // the gap to the index (A-07) and the spread on each trade (A-08) are not asked: zero in the run, so not counted, never done (D56); a
-  // hedged fund's cost is mostly its gap, so without one it has no price (F-92 (c))
-  out.push(d.hedged === true ? item("gap", "missing", w.gap) : item("gap", "left-out", w.notEntered, w.without.gap));
+  out.push(gapNeed(rec, seen, gaps));
+  // the spread on each trade (A-08) is not asked: zero in the run, so not counted, never done (D56)
   if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered, w.without.spread));
   // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
   // end said under it; part or none is left out
   if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}), ...(taxRules ? { rules: taxRules } : {}) });
   return out;
+}
+
+/**
+ * The gap to the index (A-07, F-92): entered and compared, done; entered against an index F-92 (d) does not compare it on, or not entered, not counted (D56), and a hedged fund,
+ * whose cost is mostly its gap, has no price without one (F-92 (c)).
+ */
+function gapNeed(rec: FundRecord | null, seen: IndexRef, gaps: readonly string[]): Need {
+  const w = c.needs;
+  const item = (state: NeedState, note?: string, without?: string): Need => ({ id: "gap", text: w.items.gap, state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
+  if (gaps.includes("no-hedge-entered")) return item("missing", w.gap);
+  if (gaps.includes("hedge-gap-apart")) return item("missing", w.gapApart);
+  const entered = rec?.entered_gap;
+  if (!rec || !entered) return item("left-out", w.notEntered, w.without.gap);
+  if (!comparedGapOf(rec, typedGapList(rec, seen))) return item("left-out", w.gapApart, w.without.gap);
+  // a version not said is read as net, which the dividend tax's item says (`DIVIDEND_TAX_COUNTS` "reading")
+  return item("done");
 }
 
 /**
@@ -309,17 +326,19 @@ export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, r
 }
 
 /**
- * Where the calculation stands: a missing item leaves the fund with no price; else its price leaves out what is not counted, which is never
- * nothing, since the gap to the index is not asked (`needsOf`).
+ * Where the calculation stands: a missing item leaves the fund with no price; else its price leaves out what is not counted, where
+ * anything is (`withoutOf`), or nothing.
  */
-type PanelStatus = "left-out" | "missing";
-const statusOf = (needs: readonly NeedItem[]): PanelStatus => (needs.some((x) => x.state === "missing") ? "missing" : "left-out");
+type PanelStatus = "left-out" | "missing" | "complete";
+const statusOf = (needs: readonly Need[]): PanelStatus => (needs.some((x) => x.state === "missing") ? "missing" : withoutOf(needs).length > 0 ? "left-out" : "complete");
 
 /** The status in words, in full beside the checklist and short in a phone's bar: what a price leaves out, by name. */
 export function statusWords(status: PanelStatus, without: readonly string[], needs: readonly Need[]): { full: string; short: string } {
   switch (status) {
     case "missing":
       return { full: c.status.missing, short: c.statusShort.missing };
+    case "complete":
+      return { full: c.status.complete, short: c.statusShort.complete };
     case "left-out":
       return { full: c.status.leftOut(c.listWords([...without])), short: needs.find((x) => x.state === "fill")?.short ?? (needs.some((x) => x.id === "dividendTax" && x.state === "left-out") ? c.statusShort.dividendTax : c.statusShort.notEntered) };
     default:
@@ -653,6 +672,16 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
         <Question id={`${ids}-tracking`} text={c.ask.tracking}>
           <ChoiceChips ids={[...TRACKINGS, UNSURE]} labels={{ ...c.trackingNames, [UNSURE]: c.unsure }} value={draft.tracking ?? UNSURE} onChange={(v) => set("tracking", v === UNSURE ? null : (v as FundTracking))} ariaLabel={c.ask.tracking} look={{ [UNSURE]: "unsure" }} wrap />
         </Question>
+        {/* F-92 (a): the gap entered, and, once one is, how the index it is measured against counts dividends, which F-133 (b) reads */}
+        <div className="flex flex-col gap-3">
+          <NumberField label={w.gap} mark={<HelpMark about={c.gapWhere.about} text={c.gapWhere.text} rules={["ETF-08", "ETF-09", "ETF-10"]} />} unit="pct_per_year" value={draft.gap} isEntered={draft.gap !== null} validate={gapCheck} onCommit={(n) => set("gap", n)} onReset={() => set("gap", null)} hint={c.gapHint} signed optional />
+          {draft.gap !== null && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm">{w.gapDividends}</span>
+              <ChoiceChips ids={GAP_DIVIDENDS} labels={c.gapDividendsNames} value={draft.gapDividends} onChange={(v) => set("gapDividends", v as GapDividends)} ariaLabel={w.gapDividends} look={{ unsure: "unsure" }} wrap />
+            </div>
+          )}
+        </div>
         {asksHedge(index) && (
           <Question id={`${ids}-hedge`} text={c.ask.hedged} after={errors.includes("hedged-none") && <p className="text-xs text-destructive">{c.errors["hedged-none"]}</p>}>
             <ChoiceChips

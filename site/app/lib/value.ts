@@ -286,8 +286,18 @@ export interface ExchangeLabel {
   account: true;
 }
 
-/** A label a figure on the site carries: the engine's (`Label`) or the site's own cautious reading of a fund's exchange (`ExchangeLabel`). */
-export type SiteLabel = Label | ExchangeLabel;
+/**
+ * F-92 (a): the site's cautious reading of a gap a person entered for a typed fund without saying how its index counts dividends: read
+ * against the net index, the reading that leaves the holder less (`ruleId`, ETF-10: which version of an index a fund tracks is its own
+ * statement). The A-07 worked out from that gap carries it, and so its doubt.
+ */
+export interface GapReadingLabel {
+  code: "gap-as-net";
+  ruleId: string;
+}
+
+/** A label a figure on the site carries: the engine's (`Label`), or the site's own cautious reading of a fund's exchange (`ExchangeLabel`) or of the index an entered gap is measured against (`GapReadingLabel`). */
+export type SiteLabel = Label | ExchangeLabel | GapReadingLabel;
 
 /**
  * The doubt a figure carries for the labels it rests on, each cautious reading's words in order, with each case's rule beside them: the
@@ -301,6 +311,7 @@ function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValu
   const doubts: DoubtPart[] = [];
   for (const l of labels ?? []) {
     if (l.code === "unknown-exchange") doubts.push({ ...words(invest.customEntries.exchangeUnknownDoubt), ruleId: l.ruleId });
+    if (l.code === "gap-as-net") doubts.push({ ...words(invest.customEntries.gapAsNetDoubt), ruleId: l.ruleId });
     if (l.code !== "cautious") continue;
     // A-11 at two ends (method F-107): both ends and why there are two, with the rule of the case beside them
     if (l.ends) {

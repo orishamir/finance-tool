@@ -5,14 +5,14 @@
 // from its index.
 import { mayaFundHref } from "../../lib/sources";
 import { type ReactNode } from "react";
-import { isTie, type GapList } from "@finance-tool/engine";
+import { comparedGapOf, isTie, type GapList } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../../copy";
 import { isShekel } from "@finance-tool/schema";
 import { isCustomFund, type FundKind } from "../../lib/custom-entries";
 import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, unprintedPaybackMove, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import { chipsEveryFundCarries, fundLabels, label, optionLabels, type Label } from "../../lib/labels";
-import { computed, differenceOf, ownBy, type SiteValue } from "../../lib/value";
+import { computed, differenceOf, numberOf, ownBy, type SiteValue } from "../../lib/value";
 import { fmt } from "../../lib/format";
 import { Num, Ruled, Term, type SheetPart } from "../provenance";
 import { fill } from "../kit";
@@ -396,11 +396,15 @@ export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): L
   ...(f.currencyMismatch ? [label("currency-mismatch", f.rec.currency)] : []),
 ];
 
-/** What a fund's gap cell shows (F-92): a compared gap against a net or gross index, years not compared, or no years. */
-export type GapState = "net" | "gross" | "unstated" | "gross-apart" | "none";
+/**
+ * What a fund's gap cell shows (F-92): a compared gap against a net or gross index, years not compared, or no years; for a fund the person
+ * typed, the gap they entered (`entered`, F-92 (a)), or, against an index F-92 (d) does not compare it on, "gross-apart".
+ */
+export type GapState = "net" | "gross" | "unstated" | "gross-apart" | "none" | "entered";
 
 /** F-92 (d) the state of one fund's cell on its list; "gross-apart": a gross index the fund is not fairly measured against there. */
 export function gapStateOf(rec: FundWay["rec"], list: GapList): GapState {
+  if (rec.entered_gap) return comparedGapOf(rec, list) ? "entered" : "gross-apart";
   if (gapUnstated(rec, list)) return rec.tracking_record!.benchmark.dividends === "gross" ? "gross-apart" : "unstated";
   if (!gapOf(rec, list) || !rec.fees.tracking_difference_12m) return "none";
   return rec.tracking_record!.benchmark.dividends === "gross" ? "gross" : "net";
@@ -474,6 +478,18 @@ export function GapCell({ rec, today, list }: { rec: FundWay["rec"]; today: stri
   const note = (words: string) => <span className="text-muted-foreground">{words}</span>;
   // F-92 (d): an index of unstated kind, or a gross one the fund is not fairly measured against on this list: no gap stands beside the others
   if (state === "unstated" || state === "gross-apart") return note(c.kinds.gapUnstated);
+  // F-92 (a): the gap the person entered, in their ink, with the index's version they said it is measured against
+  if (state === "entered" && rec.entered_gap) {
+    const e = rec.entered_gap;
+    return (
+      <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+        <span className="font-semibold">
+          <Num value={e.gap as SiteValue} display={fmt.signedPct(numberOf(e.gap) ?? 0, 2)} />
+        </span>
+        <span className="text-xs text-muted-foreground whitespace-nowrap">{c.kinds.gapEnteredWord[e.dividends]}</span>
+      </span>
+    );
+  }
   const g = gapOf(rec, list);
   const val = gapValue(rec, list, today);
   // "no full year" is what an Israeli fund's annual report says; a foreign fund's years were not read yet, which says nothing about its age;

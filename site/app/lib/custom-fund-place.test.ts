@@ -313,7 +313,7 @@ describe("what the person says of an index they added feeds F-107, and the label
   it("a fund that does not hold the shares, on an index the person added, runs at two ends: 0 and the region's highest domestic rate times the yield (F-107)", () => {
     const f = fundAt("europe-usd", "IE", { tracking: "swap" }, "custom-us", "custom-fund-swap");
     const index: CustomIndex = { id: "custom-us", name: "US", added: t, region: "us", dividendYield: yieldTyped };
-    expect(dividendTaxLabel(must(withCustomEntries(bundle, [f], [index]).funds.at(-1), "the record"), refOfCustom(index))).toBe("tax-fund-dividend-range");
+    expect(dividendTaxLabel(must(withCustomEntries(bundle, [f], [index]).funds.at(-1), "the record"), refOfCustom(index))).toBe("tax-fund-dividend-swap-range");
   });
   it("a swap or futures fund on an added index in a region with a rule but no yield typed asks for the yield, as a fund that holds the shares does", () => {
     for (const tracking of ["swap", "futures"] as const) {
@@ -380,7 +380,7 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
   it("a fund bought abroad whose country is not said, holding the shares or maybe: not counted", () => {
     for (const tracking of ["physical", null] as const) expect(labelOn(tracked("abroad", "unsure", tracking))).toBe("tax-fund-dividend-domicile");
     // what a futures fund's price deducts is the index's, whatever its country: 0 to the S&P 500's net deduction (F-107, F-133)
-    expect(labelOn(tracked("abroad", "unsure", "futures"))).toBe("tax-fund-dividend-range");
+    expect(labelOn(tracked("abroad", "unsure", "futures"))).toBe("tax-fund-dividend-swap-range");
   });
 
   it("a US fund that pays out its income bears none on US companies, and may on any other's (TXF-56)", () => {
