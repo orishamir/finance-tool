@@ -3,11 +3,12 @@
 // the account and the fund leave there; then what the inflation takes from that on the way to today's money, the state (F-91) in today's
 // money, and what is left, written so that the lines add up as a reader adds them: paid in + added − account − fund − waiting − inflation − tax = left. Each figure is
 // its own rounding where it can be; the rounding that makes them agree goes to the cost lines only, the account's to its own lines (its total
-// is the account's fees, `accountFees`).
+// is the account's fees, `accountFees`). What no single line of the account explains (F-91's remainder) is shared among its lines in
+// proportion to their size (`withJoint`), so the lines add up to the account's fees with no line of the remainder's own.
 import { fmt } from "./format";
 import { wholeParts } from "./whole-parts";
 import type { PairCosts } from "./invest";
-import type { SiteValue } from "./value";
+import { restated, type SiteValue } from "./value";
 
 export interface ReceiptAmounts {
   paidIn: number;
@@ -63,13 +64,29 @@ function amountsAt(pc: PairCosts, scale: number, paidInGiven: number): ReceiptAm
   const left = Math.round((pc.left.value as number) * scale);
   const account = Math.round(pc.accountFees * scale);
   const waiting = Math.round(pc.waitingN * scale);
-  // the account's own lines: a deal's own fees where it is priced by a deal (F-128), else the tariff's lines
-  const own = pc.dealLines ?? pc.account;
-  const lines = wholeParts([...own.map((l) => of(l.cost)), pc.interaction * scale], account);
+  // the account's own lines: a deal's own fees where it is priced by a deal (F-128), else the tariff's lines, each with its share of the
+  // remainder where it can take one, else the remainder after them
+  const joint = withJoint(pc);
+  const lines = joint ? [...wholeParts(joint.map((x) => x * scale), account), 0] : wholeParts([...ownLines(pc).map((l) => of(l.cost)), pc.interaction * scale], account);
   // a tax under half a shekel (zero, or the engine's float dust around it) takes no rounding: the shekel the whole figures leave goes to the
   // fund, so a zero tax never reads "+1 ₪"
   const [fund, tax] = wholeParts([of(pc.fund), of(pc.tax)], base - left - waiting - account, [true, Math.abs(of(pc.tax)) >= 0.5]);
   return { paidIn, added: base - paidIn, tax: tax!, account, accountLines: lines.slice(0, -1), remainder: lines.at(-1)!, fund: fund!, waiting, left, gain: left - paidIn };
+}
+
+/** The account's own lines: a deal's own fees where it is priced by a deal (F-128), else the price list's. */
+const ownLines = (pc: PairCosts) => pc.dealLines ?? pc.account;
+
+/**
+ * The account's lines with F-91's remainder shared among them in proportion to their size (F-91, "the receipt's account lines"), in
+ * today's money: each `line × fees / Σ line`, so they add up to the account's fees. Null where no share can be taken: no line, a line under
+ * zero, or lines that come to nothing.
+ */
+export function withJoint(pc: PairCosts): number[] | null {
+  const own = ownLines(pc).map((l) => (typeof l.cost.value === "number" ? l.cost.value : Number.NaN));
+  const sum = own.reduce((a, x) => a + x, 0);
+  if (own.length === 0 || own.some((x) => !Number.isFinite(x) || x < 0) || !(sum > 0)) return null;
+  return own.map((x) => x + (pc.interaction * x) / sum);
 }
 
 /**
@@ -81,7 +98,10 @@ export type AccountLine =
   | { kind: "list"; key: string; line: PairCosts["account"][number]["line"]; cost: SiteValue; amount: number }
   | { kind: "remainder"; key: "remainder"; cost: SiteValue; amount: number };
 
-/** The account's lines in the receipt's order, each with its share of `r.account` (the remainder only where it is not zero). */
+/**
+ * The account's lines in the receipt's order, each with its share of `r.account` (the remainder only where it is not zero); a line's figure
+ * holds its share of the remainder where the lines take it (`withJoint`).
+ */
 export function accountLinesOf(pc: PairCosts, r: ReceiptAmounts): AccountLine[] {
   // `r.accountLines` holds one whole figure for each of the lines, in their order (`amountsAt`)
   const amount = (i: number): number => {
@@ -89,9 +109,11 @@ export function accountLinesOf(pc: PairCosts, r: ReceiptAmounts): AccountLine[] 
     if (n === undefined) throw new Error(`accountLinesOf: the receipt has no whole figure for the account's line ${i}`);
     return n;
   };
+  const joint = withJoint(pc);
+  const cost = (v: SiteValue, i: number): SiteValue => (joint ? restated(v, joint[i] ?? 0) : v);
   const own: AccountLine[] = pc.dealLines
-    ? pc.dealLines.map((l, i) => ({ kind: "deal", key: l.fee, fee: l.fee, name: l.name, cost: l.cost, amount: amount(i) }))
-    : pc.account.map((l, i) => ({ kind: "list", key: l.line, line: l.line, cost: l.cost, amount: amount(i) }));
+    ? pc.dealLines.map((l, i) => ({ kind: "deal", key: l.fee, fee: l.fee, name: l.name, cost: cost(l.cost, i), amount: amount(i) }))
+    : pc.account.map((l, i) => ({ kind: "list", key: l.line, line: l.line, cost: cost(l.cost, i), amount: amount(i) }));
   return r.remainder !== 0 ? [...own, { kind: "remainder", key: "remainder", cost: pc.remainder, amount: r.remainder }] : own;
 }
 

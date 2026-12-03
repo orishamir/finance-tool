@@ -29,6 +29,25 @@ describe("the receipt's lines add up as a reader adds them", () => {
   }
 });
 
+describe("the account's remainder is shared among its lines in proportion to their size (F-91, the receipt's rounding)", () => {
+  for (const [index, years, monthly] of [["index-sp500", 10, 500], ["index-ta125", 25, 0], ["index-ta125", 20, 500]] as const) {
+    it(`${index}, ${years} years, ${monthly} a month: no remainder of its own where a line is above zero, and each line within a shekel of its share`, () => {
+      const pcs = allPricedPairs(bundle, index, { years, monthly });
+      expect(pcs.some((pc) => Math.abs(pc.interaction) >= 1), "a pair whose remainder is a shekel or more").toBe(true);
+      for (const pc of pcs) {
+        const where = `${pc.providerId} ${pc.fundId}`;
+        const own = (pc.dealLines ?? pc.account).map((l) => l.cost.value as number);
+        const sum = own.reduce((a, x) => a + x, 0);
+        if (!(sum > 0) || own.some((x) => x < 0)) continue;
+        const r = receiptAmounts(pc);
+        expect(r.remainder, where).toBe(0);
+        // a line's share: what it costs, times the account's fees over what the lines cost alone
+        own.forEach((x, i) => expect(Math.abs((r.accountLines[i] ?? Number.NaN) - (x * pc.accountFees) / sum), `${where} line ${i}`).toBeLessThan(1));
+      }
+    });
+  }
+});
+
 describe("in whole units the receipt writes the fees charged as fees and the waiting cash on its own line (F-91, F-109)", () => {
   // the S&P 500 page's plan, 10,000 ₪ now and 500 ₪ a month for 10 years, at a fall and at a rise
   for (const returnPct of [-5, 7]) {
