@@ -88,13 +88,20 @@ function NameCell({ row, known }: { row: TableRow; known: ReadonlySet<string> })
 }
 
 /**
+ * Whether a row says that its rate's date is after the day the site read it (`copy.asOfAfterRead`). It does not: the row's own "בתוקף מ־"
+ * date says when the rate holds, and a day between the read and that date changes no choice (design.md, "Say a catch only where it earns
+ * it"). The tag's words and its place stay for a page that may need them.
+ */
+const SAYS_READ_BEFORE_DATE: boolean = false;
+
+/**
  * The rest of what is known about one deposit, folded under its row: the bank's conditions, its other names, whatever about a break, a
  * renewal or the tax the shared box does not say, the bank's own words, a doubt, a late or stale date. Null when there is nothing.
  */
 export function rowDetail(row: TableRow, shared: Shared, known: ReadonlySet<string>): { body: ReactNode; marks: FoldMark[]; label: string } | null {
   const p = row.lines[0]!;
   const doubts = [...new Set(row.lines.map((x) => x.doubt).filter((x): x is string => !!x))];
-  const late = row.lines.some((x) => x.asOfAfterRead);
+  const late = SAYS_READ_BEFORE_DATE && row.lines.some((x) => x.asOfAfterRead);
   const note = !!p.conditions && !p.currentAccount && !shared.conditions;
   // a break in words carries its rules; the tax is a figure, which opens its own (D116)
   const extras: { key: string; label: string; value: ReactNode }[] = [

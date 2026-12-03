@@ -19,15 +19,15 @@ import { loadTermsCode } from "../components/decoder/institutions/terms-code";
 import { Num, NumAfter, OwnCompanyPage, StaleSaid } from "../components/provenance";
 import { PageShell } from "../components/shell";
 import { CompanyTracks } from "../components/tracks/company-browser";
-import { CapLead, type ProductCaps } from "../components/tracks/list";
-import { assetsText, buildProductView, feeRangeOf, tracksPhrase, type ProductView, type TbData } from "../lib/track-browser";
+import { CapLead, ChildFeeWords, type ProductCaps } from "../components/tracks/list";
+import { assetsText, buildProductView, CHILD_SAVINGS, feeRangeOf, tracksPhrase, type ProductView, type TbData } from "../lib/track-browser";
 import { Callout, Card, Disclosure, FeeWordsNote, TariffDate, When, gershayim, MixedName } from "../components/kit";
 import { CompanyTemplate, type CompanyPart } from "../components/company/template";
 import { Overview, OverviewTable, type OverviewHeads, type OverviewTableRow } from "../components/company/overview";
 import { MoreDocs, ProductDocs, docCount } from "../components/company/docs";
 import { accountSections } from "../components/decoder/institutions/sections";
 import { accountOf, hasFees, type TariffCardData } from "../components/decoder/institutions/types";
-import { CAPS_FROM_AGE, addressId, currentEntry, entryIds, splitDocGroups } from "../lib/company-page";
+import { addressId, capsFromAge, currentEntry, entryIds, splitDocGroups } from "../lib/company-page";
 import { companyTermsAnchor } from "../lib/scope";
 import { labelRules } from "../lib/label-rests";
 import type { SiteValue } from "../lib/value";
@@ -113,14 +113,10 @@ export async function loader({ params }: Route.LoaderArgs) {
   // the product's legal caps (its wrapper record's fee_caps, sourced to the regulations), for the line under its list
   // and, where they bind only from an age, that age as its rule's figure (CAPS_FROM_AGE)
   const capsRules = loadRules();
-  const capsFrom = (id: string): SiteValue | null => {
-    const at = CAPS_FROM_AGE[id];
-    return ((at && capsRules[at.rule]?.figures?.[at.figure]) ?? null) as SiteValue | null;
-  };
   const caps = Object.fromEntries(
     browser.products.map((p) => {
       const c = wrapperCaps.get(p.id);
-      const from = capsFrom(p.id);
+      const from = capsFromAge(capsRules, p.id, t)?.age;
       return [p.id, c ? { ...c, ...(from ? { from } : {}) } : null];
     }),
   );
@@ -151,7 +147,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const helpTerms = Object.fromEntries(terms.filter((x) => helpNames.has(x.he)).map((x) => [x.he, x]));
   const helpRuleIds = Object.values(helpTerms).flatMap((x) => x.ruleIds).filter((id) => allRules[id]);
   // and the rules the browser's figures name (their sheets), as on the tracks page
-  const browserRuleIds = ["PF-06", "PF-10", ...templateRuleIds(browser), ...browser.products.flatMap((p) => (CAPS_FROM_AGE[p.id] ? [CAPS_FROM_AGE[p.id]!.rule] : []))].filter((id) => allRules[id]);
+  const browserRuleIds = ["PF-06", "PF-10", ...templateRuleIds(browser), ...browser.products.flatMap((p) => capsFromAge(allRules, p.id, t)?.rule ?? [])].filter((id) => allRules[id]);
   // and the rules the figures of the track list, the caps and the fund lists name (their sheets' chips)
   const valueIds = valueRuleIds([browser, caps, funds]).filter((id) => allRules[id]);
   const termRules = { ...brokerage?.rules, ...Object.fromEntries([...termGroups.flatMap((g) => g.ids), ...labelRuleIds, ...helpRuleIds, ...browserRuleIds, ...valueIds].map((id) => [id, allRules[id]!])) };
@@ -285,15 +281,24 @@ function ManagerCompany({ data }: { data: CompanyData }) {
         count: tracksPhrase(v.tracks.length),
         assets: assets && (typeof assets.value === "number" ? <Num value={assets} display={assetsText(assets.value)} /> : <Num value={assets} />),
         fees: fees ? (
-          <span className="whitespace-nowrap">
-            <Num value={fees.low} />
-            {fees.high.value !== fees.low.value && (
+          <>
+            <span className="whitespace-nowrap">
+              <Num value={fees.low} />
+              {fees.high.value !== fees.low.value && (
+                <>
+                  {" "}
+                  {w.overviewLine.to} <Num value={fees.high} />
+                </>
+              )}
+            </span>
+            {/* a child-savings fee is what members past National Insurance's age paid, over the whole track (CS OQ9), as its track page says */}
+            {v.id === CHILD_SAVINGS && (
               <>
                 {" "}
-                {w.overviewLine.to} <Num value={fees.high} />
+                <ChildFeeWords age={data.caps[v.id]?.from} />
               </>
             )}
-          </span>
+          </>
         ) : (
           "—"
         ),

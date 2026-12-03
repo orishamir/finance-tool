@@ -131,10 +131,10 @@ export function pairAfter(address: PickAddress | null, view: InvestView, way: Fu
 
 /**
  * Where the row of the fund `way` in the view with it (`view`) shows its difference over the dollar's range against the pair after the save
- * (`pairAfter`), as the fund list draws it (F-94): the figure, and whether the range's "?" stands on it, the first such row in the list's
- * order at the pair's account; null where its row shows one amount or none. `bundle` holds the fund; `today` is the list's day.
+ * (`pairAfter`), as the fund list draws it (F-94); null where its row shows one amount or none. `bundle` holds the fund; `today` is the
+ * list's day.
  */
-export function crossAfter(a: { bundle: IndicesBundle; plan: WorkbenchInputs; view: InvestView; way: FundWay; address: PickAddress | null; editing: string | null; today: string }): { x: Cross; first: boolean } | null {
+export function crossAfter(a: { bundle: IndicesBundle; plan: WorkbenchInputs; view: InvestView; way: FundWay; address: PickAddress | null; editing: string | null; today: string }): { x: Cross } | null {
   const { bundle, view, way } = a;
   const pair = pairAfter(a.address, view, way, a.editing);
   if (!pair || pair.pick.fund === way.rec.id) return null;
@@ -147,6 +147,5 @@ export function crossAfter(a: { bundle: IndicesBundle; plan: WorkbenchInputs; vi
   const crossAt = crossOf({ bundle, index: view.index, plan: a.plan, pick, pickName: pickFund.name, pickKey: pickKeyOf(chosen, pickFund.name), today: a.today, about: c.shownPair(chosen).diffAbout });
   const x = crossAt?.({ id: way.rec.id, name: way.name });
   if (!crossAt || !x) return null;
-  const first = pricedOrderAt(funds, pick.house, kinds).find((g) => g.rec.id !== pick.fund && crosses(g) && (g === way || !!crossAt({ id: g.rec.id, name: g.name })));
-  return { x, first: first === way };
+  return { x };
 }

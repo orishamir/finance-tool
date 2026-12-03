@@ -1,5 +1,7 @@
 // The company page's parts (components/company/): which of the company's document entries belong to which of its products, and which part of
 // the page an address's `#id` lands in. Pure.
+import type { RuleFigures } from "./rule-card-file";
+import { ruleFigure, type SiteValue } from "./value";
 
 export interface DocGroup {
   key: string;
@@ -34,6 +36,17 @@ const DOC_PRODUCTS: Record<string, readonly string[]> = {
 export const CAPS_FROM_AGE: Readonly<Record<string, { rule: string; figure: string }>> = {
   "child-savings-provident": { rule: "CS-18", figure: "nii_pays_until_age" },
 };
+
+/**
+ * The age from which a product's legal fee caps bind (`CAPS_FROM_AGE`), as its rule's figure (`ruleFigure`), with that rule's id; null
+ * where the caps bind from the start, or the rule holds no such figure. A child-savings fee's words and caution "?" read the same age.
+ */
+export function capsFromAge(rules: Readonly<Record<string, RuleFigures>>, productId: string, today: string): { rule: string; age: SiteValue } | null {
+  const at = CAPS_FROM_AGE[productId];
+  const rule = at ? rules[at.rule] : undefined;
+  const age = at && rule ? ruleFigure(rule, at.figure, today) : null;
+  return at && age ? { rule: at.rule, age } : null;
+}
 
 /**
  * The groups by product (only the page's products), and those that belong to none of them. An entry a product record names stands only

@@ -35,7 +35,8 @@
         "url": "https://fund-docs.vanguard.com/SandP_500_UCITS_ETF_USD_Accumulating_9694_EU_INT_UK_EN.pdf#page=1",
         "title": "Vanguard S&P 500 UCITS ETF USD Accumulating, factsheet at 30 September 2026, p. 1: 'Ongoing Charges Figure 0.07%' (library be6b56d18242118d)",
         "publisher": "Vanguard (Vanguard Funds plc)",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "factsheet"
       },
       "checked": "2026-10-31",
       "effective_from": null,

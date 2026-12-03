@@ -34,7 +34,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1737001-1738000/P1737042-00.pdf#page=25",
         "title": "תשקיף עיקרי הראל קרנות נאמנות, 2 במאי 2026, עמ' 25, שורת 'הראל מחקה (4A) S&P 500 - מנוטרלת מט\"ח' (מספר בורסה 5127527), עמודת 'קרן חייבת/ פטורה ומאפייני מס מיוחדים': 'פטורה'",
         "publisher": "הראל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "prospectus"
       },
       "checked": "2026-11-22",
       "effective_from": "2026-05-02",
@@ -56,7 +57,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1725001-1726000/P1725343-00.pdf",
         "title": "דוח שנתי 'הראל מחקה (4A) S&P 500 - מנוטרלת מט\"ח' / 'Harel Htf (4A) S&P 500 Currency-Hedged' (מספר בורסה 5127527), תאריך הדוח 31 בדצמבר 2025, הראל קרנות נאמנות בע\"מ (Maya filing 1725343, PDF, linked from the fund's Maya page as 'דו\"ח שנתי של הקרן'), עמ' 1 'שכר מנהל הקרן' ופרק ההוצאות שנפרעו מנכסי הקרן",
         "publisher": "הראל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-24",
       "effective_from": null,

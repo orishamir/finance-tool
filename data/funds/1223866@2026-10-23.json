@@ -33,7 +33,8 @@
         "url": "https://www.as-invest.co.il/interstedin/קרנות-נאמנות/קרנות-כספיות/",
         "title": "אלטשולר שחם בית השקעות, עמוד 'קרנות כספיות - קרן נאמנות כספית' (טבלת שם הקרן / מספר ני\"ע)",
         "publisher": "אלטשולר שחם",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "web-page"
       },
       "checked": "2026-10-23",
       "effective_from": null,

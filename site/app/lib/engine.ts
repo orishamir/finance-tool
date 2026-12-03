@@ -216,7 +216,7 @@ export function p05Value(p05: ParameterRecord, key: P05Input): SiteValue {
   if (replaced?.includes(key)) return { ...inputs[key] };
   return {
     ...inputs[key],
-    parameter: { rationale: p05.rationale, rationaleHe: p05.rationale_he ?? null },
+    parameter: { rationale: p05.rationale, rationaleHe: p05.rationale_he ?? null, methodId: p05.method_id },
   };
 }
 
@@ -259,7 +259,7 @@ export function p05Range(p05: ParameterRecord, group: "sliders" | "ranges", key:
   // the schema parsed the record (a slider's is `sliderRange`, data-schema §3.2): every field but a slider's `segments` is a value object
   const ends = g as Record<string, ValueObject>;
   const values: Record<string, SiteValue> = {};
-  for (const [k, v] of Object.entries(ends)) if (k !== "segments") values[k] = { ...v, parameter: { rationale: p05.rationale, rationaleHe: p05.rationale_he ?? null } };
+  for (const [k, v] of Object.entries(ends)) if (k !== "segments") values[k] = { ...v, parameter: { rationale: p05.rationale, rationaleHe: p05.rationale_he ?? null, methodId: p05.method_id } };
   const min = ends.min!.value as number;
   const max = ends.max!.value as number;
   const segs = (g.segments as { to?: ValueObject; step: ValueObject }[] | undefined)?.map((s) => ({ to: s.to ? (s.to.value as number) : max, step: s.step.value as number }));

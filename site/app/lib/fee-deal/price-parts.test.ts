@@ -305,6 +305,20 @@ describe("the templates", () => {
     expect(ceilingOf(firstPrice(readDeal(JSON.parse(JSON.stringify(deal)))?.fees[0]))).toBe(true);
     expect(ceilingOf(firstPrice((await throughLink(deal))?.fees[0]))).toBe(true);
   });
+  it("note the site's reading of a cap whose line's documents say nothing on it or the minimum (cap_over_min, F-12), whatever account carries the line", () => {
+    const tradeNotes = (snap: Parameters<typeof houseTemplate>[0]) => houseTemplate(snap).fees.filter((f) => f.kind === "trade").flatMap((f) => [...(f.stages ?? []), ...(f.cases ?? []).flatMap((c) => c.stages)].flatMap((st) => (st.price as { notes?: readonly string[] }).notes ?? []));
+    const of = (id: string) => {
+      const snap = latestSnapshots().find((x) => x.id === id);
+      if (!snap) throw new Error(`${id} is a collected house`);
+      return snap;
+    };
+    expect(tradeNotes(of("interactive-israel"))).toContain("capRead");
+    // an account typed on a house's list (F-101) is the house's record under the account's own id: its lines say it all the same
+    expect(tradeNotes({ ...of("excellence"), id: "custom-broker-on-excellence" })).toContain("capRead");
+    // a bank whose words cap the minimum (BRK-67) says nothing of a reading
+    expect(of("leumi").lines.some((l) => l.base === "trade" && l.cap)).toBe(true);
+    expect(tradeNotes(of("leumi"))).not.toContain("capRead");
+  });
   it("carry a conversion's open questions on its price, which say them beside its figure, as a trade's do, and none on its spread", () => {
     const line = latestSnapshots().find((x) => x.id === "meitav-trade")?.lines.find((l) => l.base === "fx" && l.level === "list");
     expect(line).toBeDefined();

@@ -7,14 +7,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { RuleRecord } from "@finance-tool/schema";
-import { numbers, provenance, r4catalogue } from "../copy";
+import { numbers, provenance, r4catalogue, rule as ruleCopy } from "../copy";
 import { taxWord } from "../lib/deposit-kind";
 import { loadRules } from "../lib/data.server";
 import { fmt } from "../lib/format";
 import { ruleTitle } from "../lib/rule-title";
 import { ruleFigure, type SiteValue } from "../lib/value";
 import { ProvenanceProvider, valueItem, type ProvenanceData } from "./provenance";
-import { RuleDetail, ValueSheet } from "./provenance-sheets";
+import { RuleCard, RuleDetail, ValueSheet } from "./provenance-sheets";
 
 const today = "2026-11-26";
 const all = loadRules();
@@ -137,12 +137,37 @@ describe("a figure's head, as the figure was tapped", () => {
   });
 });
 
-describe("a figure's way out", () => {
-  it("leads to where its one rule is listed, at that rule; a figure of several rules to all of them", () => {
-    const html = wrap(createElement(ValueSheet, { value: sourced(15, { rule_ids: ["TXI-03"] }), exact: false, data, headId: "h", descId: "d" })).split("<dialog")[0] ?? "";
-    expect(html).toContain('href="/rules#TXI-03"');
-    const many = wrap(createElement(ValueSheet, { value: sourced(0.71, { rule_ids: ["CAT-36", "CAT-37"] }), exact: false, data, headId: "h", descId: "d" })).split("<dialog")[0] ?? "";
-    expect(many).toContain('href="/rules"');
+describe("a figure's way out leads only to a place that holds what the sheet is about", () => {
+  const html = (v: SiteValue, d: ProvenanceData = data) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data: d } as never, createElement(ValueSheet, { value: v, exact: false, data: d, headId: "h", descId: "d" })))).split("<dialog")[0] ?? "";
+  it("a figure of one rule: where that rule is listed, at that rule", () => {
+    expect(html(sourced(15, { rule_ids: ["TXI-03"] }))).toContain('href="/rules#TXI-03"');
+  });
+  it("a figure of one rule the page holds no head of: that rule's card on the rules page, as the rule's own card leads", () => {
+    const html1 = html(sourced(15, { rule_ids: ["ETF-11"] }));
+    expect(html1).toContain('href="/rules#ETF-11"');
+    expect(html1).not.toContain('href="/rules"');
+  });
+  it("a figure of several rules: none, since the sheet names each, and never all the rules", () => {
+    const many = html(sourced(0.71, { rule_ids: ["CAT-36", "CAT-37"] }));
+    expect(many).not.toContain('href="/rules"');
+    expect(many).not.toMatch(/href="\/rules[?"]/);
+  });
+  it("a site parameter the parameters page shows: its card there; one it does not show: none", () => {
+    expect(html(sourced(0.5, { parameter: { rationale: "x", methodId: "P-01" } }))).toContain('href="/parameters#P-01"');
+    expect(html(sourced(0.5, { parameter: { rationale: "x", methodId: "P-99" } }))).not.toContain("/parameters");
+  });
+  it("a figure read from a company's own document: that company's entry; a figure of no rule and no company: none", () => {
+    const withCompany: ProvenanceData = { ...data, companies: { leumi: { name: "לאומי", href: "/companies/leumi", hasPage: true, docs: { own_hosts: ["example.org"] } as never } } };
+    expect(html(sourced(3), withCompany)).toContain('href="/companies/leumi"');
+    const bare = html(sourced(3));
+    expect(bare).not.toContain("/rules");
+    expect(bare).not.toContain("/companies");
+  });
+  it("a rule the page holds no record of: its card on the rules page, which holds every rule", () => {
+    const card = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(RuleCard, { id: "ETF-11", data })));
+    expect(card).toContain(ruleCopy.noText);
+    expect(card).toContain('href="/rules#ETF-11"');
+    expect(card).not.toContain('href="/rules"');
   });
 });
 

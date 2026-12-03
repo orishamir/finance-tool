@@ -4,7 +4,7 @@
 import { currencyExposureShare, stockExposureShare } from "@finance-tool/engine";
 import { cmaAbout, company as copy } from "../copy";
 import { fmt } from "./format";
-import { compactFee, computed, expandFee, staleCma, templateRow, type CompactFee, type SiteValue } from "./value";
+import { compactFee, computed, expandFee, staleCma, templateRow, type Caveat, type CompactFee, type SiteValue } from "./value";
 import type { ValueObject } from "@finance-tool/schema";
 
 /** A track's amounts of data-schema 3.13 `holdings`, NIS millions at the period end. */
@@ -70,9 +70,13 @@ function shareNote(value: number | null, reported: boolean): string | undefined 
   return undefined;
 }
 
-/** A share above 100% says why exposure can pass the assets (CAT-44), as a caveat, so its "?" shows it; at or below, nothing. */
-function shareCaveat(value: number | null): string | undefined {
-  return value !== null && value > 100 ? copy.stock.above100 : undefined;
+/** A share as the page shows it: a whole percent, one decimal under 1% so a small exposure does not read as none. */
+const shownShare = (pct: number): number => (pct > 0 && pct < 1 ? Math.round(pct * 10) / 10 : Math.round(pct));
+
+/** A share shown above 100% says why exposure can pass the assets (CAT-44), as a caveat, so its "?" shows it; one shown at 100% or below,
+ *  nothing, so the sentence never stands under a figure of 100%. */
+function shareCaveat(value: number | null): Caveat | undefined {
+  return value !== null && shownShare(value) > 100 ? { id: "CAT-44", ...copy.stock.above100 } : undefined;
 }
 
 /**
@@ -109,8 +113,7 @@ export function exposureShares(c: CompactHoldings | null, template: HoldingsTemp
  */
 export function shareText(v: SiteValue): string {
   if (typeof v.value !== "number") return v.notes === copy.stock.noteNoAssets ? copy.stock.noAssets : copy.stock.missing;
-  const pct = v.value;
-  return fmt.pct(pct > 0 && pct < 1 ? Math.round(pct * 10) / 10 : Math.round(pct));
+  return fmt.pct(shownShare(v.value));
 }
 
 /** The share a bar draws, 0 to 1 (a figure above 100% fills the bar; its number says how much). Null draws an empty bar. */

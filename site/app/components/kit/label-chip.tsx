@@ -149,10 +149,12 @@ export function LabelChip({ label, still = false, words = false }: { label: Labe
   );
 }
 
-export function LabelRow({ labels, className, still }: { labels: Label[]; className?: string; /** See LabelChip. */ still?: boolean }) {
+/** A row of labels. `lead`: words before them, in the muted line's ink, for a row said once for many products (a line under a list). */
+export function LabelRow({ labels, className, still, lead }: { labels: Label[]; className?: string; /** See LabelChip. */ still?: boolean; lead?: string }) {
   if (labels.length === 0) return null;
   return (
-    <span className={cx("flex flex-wrap gap-1.5", className)}>
+    <span className={cx("flex flex-wrap gap-1.5", lead && "items-center", className)}>
+      {lead && <span className="text-xs text-muted-foreground">{lead}</span>}
       {labels.map((l) => (
         <LabelChip key={l.id} label={l} still={still} />
       ))}

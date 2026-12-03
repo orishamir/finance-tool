@@ -76,9 +76,6 @@ export function figure(value: number, unit: SiteValue["unit"], formula: string, 
   return computed(value, unit, formula, inputs, { today, about, rules, ...(flags.length ? { flags } : {}), ...(labels.length ? { labels: [...labels] } : {}) });
 }
 
-/** A tax figure leaves out the flags that are about another figure of its run (the fee flags), as the timeline does. */
-export const notFeeFlag = (code: string) => code !== "G-14" && code !== "PF-13";
-
 /**
  * What a bundle's run reads from its terms: each fee line, the term and every other number the guide's terms block names, under that
  * block's name (a regulator's average with its year), as the timeline lists them, and the direct expenses. A figure from the run lists

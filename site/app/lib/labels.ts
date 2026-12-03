@@ -10,6 +10,7 @@ import type { IndexRef, OptionId, ProviderInfo } from "./invest";
 import { assertNever, isShekel } from "@finance-tool/schema";
 import { dividendsOfTyped, typedDividendTax, type BearsNothing, type TypedDividendTax } from "./index-region";
 import { isCustomFund, type FundKind } from "./custom-entries";
+import type { LeftOut } from "./value";
 
 /** The engine's fund kind for an option's funds (F-04). */
 const OPTION_KIND = { "il-tracking": "israeli-fund", "il-etf": "israeli-fund", "tase-foreign": "tase-foreign-fund", abroad: "foreign-fund" } as const satisfies Record<OptionId, string>;
@@ -97,7 +98,14 @@ type LabelScope = "whole" | "part";
  * net version deducts (F-133, the exposure's `net_deduction_rule`), and rests on that rule beside its `rules`. Its words, and its tone where
  * it gives one per scope, are by what of the index the case's parts are (`LabelScope`).
  */
-type LabelDef = { icon: IconDef; rules: string[] } & ({ tone: LabelTone; ofNetIndex?: never } | { tone: LabelTone | Record<LabelScope, LabelTone>; ofNetIndex: true });
+type LabelDef = { icon: IconDef; rules: string[] } & ({ tone: LabelTone; ofNetIndex?: never; say?: LabelSay } | { tone: LabelTone | Record<LabelScope, LabelTone>; ofNetIndex: true; say?: LabelSay | Record<LabelScope, LabelSay> });
+
+/**
+ * Where the index page's receipt says a label of its fund (design.md, "Say a catch only where it earns it"): as a chip (the default); on
+ * the fund's charges, as what that figure leaves out (`Label.cost`, its words), where the label is a catch on the fund's cost; or not on the
+ * receipt, where it is how the site counts the fund's own tax the same way whichever account holds it, and changes no choice.
+ */
+type LabelSay = "chip" | "fund-cost" | "none";
 
 /** Structure only: the words are in copy.ts. */
 export const labelDefs: Record<RuleLabelId, LabelDef> = {
@@ -126,8 +134,8 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend-left-out": { icon: "badgePercent", tone: "open", rules: ["TXF-16"] },
   "tax-fund-dividend-part": { icon: "badgePercent", tone: "open", rules: ["TXF-16", "TXF-54", "TXF-53"] },
   // on part of the index, what the net index deducts outside it is not counted against the years (F-133 (b)); on the whole, nothing is left out
-  "tax-fund-dividend-years": { icon: "badgePercent", tone: { part: "open", whole: "neutral" }, rules: ["TXF-60", "TXF-16"], ofNetIndex: true },
-  "tax-fund-dividend-gap": { icon: "badgePercent", tone: "neutral", rules: ["ETF-44", "TXF-57"] },
+  "tax-fund-dividend-years": { icon: "badgePercent", tone: { part: "open", whole: "neutral" }, rules: ["TXF-60", "TXF-16"], ofNetIndex: true, say: { part: "fund-cost", whole: "none" } },
+  "tax-fund-dividend-gap": { icon: "badgePercent", tone: "neutral", rules: ["ETF-44", "TXF-57"], say: "none" },
   "tax-fund-dividend-net": { icon: "badgePercent", tone: "neutral", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
   "tax-fund-dividend-net-reading": { icon: "badgePercent", tone: "caution", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
   "tax-fund-dividend-range": { icon: "badgePercent", tone: "caution", rules: ["TXF-53", "TXF-54", "TXF-57"] },
@@ -143,7 +151,8 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend-us-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-56", "TXF-53", "TXF-16"] },
   "tax-fund-dividend-il-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-57", "TXF-53", "TXF-16"] },
   "tax-fund-dividend-domicile": { icon: "badgePercent", tone: "open", rules: ["TXF-53", "TXF-16"] },
-  "tax-distribution": { icon: "percent", tone: "neutral", rules: ["TXF-08", "TXS-10"] },
+  // the receipt's tax line names the tax on each distribution
+  "tax-distribution": { icon: "percent", tone: "neutral", rules: ["TXF-08", "TXS-10"], say: "none" },
   "tax-on-sale-ruling": { icon: "gavel", tone: "neutral", rules: ["TXF-11"] },
   "pays-accumulating": { icon: "piggy", tone: "neutral", rules: ["MF-49"] },
   "pays-distributing": { icon: "handCoins", tone: "neutral", rules: ["MF-49"] },
@@ -151,7 +160,7 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "ask-tax-service": { icon: "receipt", tone: "caution", rules: ["BRK-36", "TXF-22"] },
   "ask-estate": { icon: "scroll", tone: "caution", rules: ["TXF-27"] },
   "risk-unsupervised": { icon: "eyeOff", tone: "caution", rules: ["BRK-06", "ETF-24"] },
-  "ask-w8": { icon: "fileSignature", tone: "neutral", rules: ["TXF-12", "TXF-13"] },
+  "ask-w8": { icon: "fileSignature", tone: "neutral", rules: ["TXF-12", "TXF-13", "TXF-18", "TXF-19"] },
   unavailable: { icon: "ban", tone: "caution", rules: ["BRK-64", "BRK-65", "BRK-82"] },
 };
 
@@ -183,6 +192,10 @@ export interface Label {
   /** The label's family, which picks its chip's colour. */
   family: keyof typeof c.labelFamilies | "deposit";
   rests: LabelRests;
+  /** Where the index page's receipt says it (`LabelSay`); a chip where absent. */
+  say?: LabelSay;
+  /** Where it is said on the fund's charges: what that figure leaves out, its money first (`SiteValue.leftOut`). */
+  cost?: LeftOut;
 }
 
 /** A label that rests on rules: every label but one made from a fund's statement. */
@@ -250,7 +263,7 @@ export function label(id: RuleLabelId, arg?: string, index?: string): RuleLabel 
   if (def.ofNetIndex) throw new Error(`label ${id} speaks of the net index: it is made with its scope and the index's net rule (netIndexLabel)`);
   const words = c.labels[id] as { text: string | ((ccy: string, index: string) => string); explain: string | ((ccy: string, index: string) => string) };
   const say = (w: string | ((ccy: string, index: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD"), currencyWord(index ?? "USD")) : w);
-  return { id, text: say(words.text), explain: say(words.explain), icon: def.icon === "sign" ? signOf(arg ?? "USD") : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: def.rules } };
+  return { id, text: say(words.text), explain: say(words.explain), icon: def.icon === "sign" ? signOf(arg ?? "USD") : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: def.rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
 /**
@@ -261,9 +274,12 @@ export function label(id: RuleLabelId, arg?: string, index?: string): RuleLabel 
 function netIndexLabel(id: RuleLabelId, scope: LabelScope, netRule: string | null): RuleLabel {
   const def = labelDefs[id];
   if (!def.ofNetIndex) throw new Error(`label ${id} does not speak of the net index`);
-  const words = c.labels[id] as { text: string; explain: Record<LabelScope, string> };
+  const words = c.labels[id] as { text: string; explain: Record<LabelScope, string>; cost?: Partial<Record<LabelScope, Omit<LeftOut, "id">>> };
   const tone = typeof def.tone === "string" ? def.tone : def.tone[scope];
-  return { id, text: words.text, explain: words.explain[scope], icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone, family: familyOf[id], rests: { rules: netRule ? [netRule, ...def.rules] : def.rules } };
+  const said = def.say === undefined || typeof def.say === "string" ? def.say : def.say[scope];
+  const cost = said === "fund-cost" ? words.cost?.[scope] : undefined;
+  if (said === "fund-cost" && !cost) throw new Error(`label ${id} is said on the fund's charges for ${scope}, and copy.ts gives it no words there (labels.${id}.cost)`);
+  return { id, text: words.text, explain: words.explain[scope], icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone, family: familyOf[id], rests: { rules: netRule ? [netRule, ...def.rules] : def.rules }, ...(said ? { say: said } : {}), ...(cost ? { cost: { id: `label:${id}`, ...cost } } : {}) };
 }
 
 /**
@@ -374,6 +390,18 @@ export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend-il-fund": "not-counted",
   "tax-fund-dividend-domicile": "not-counted",
 } as const satisfies Record<DividendTaxLabelId, "counted" | "reading" | "range" | "part" | "fill" | "not-counted">;
+
+/**
+ * The chips of the tax inside a fund that every fund in a list carries alike, decided from the list as built (one label list per fund):
+ * such a chip changes no choice between them (design.md, "Say a catch only where it earns it"), so the list says it once, in a line under
+ * it, and no fund's row or receipt carries it. A list of one fund has nothing to compare, and keeps its chip.
+ */
+export function chipsEveryFundCarries(lists: readonly (readonly Label[])[]): Label[] {
+  const [first, ...rest] = lists;
+  if (!first || rest.length === 0) return [];
+  const same = (a: Label, b: Label) => a.id === b.id && a.text === b.text && a.explain === b.explain;
+  return first.filter((l) => Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id) && (l.say ?? "chip") === "chip" && rest.every((ls) => ls.some((x) => same(x, l))));
+}
 
 /**
  * On an index the person added whose dividends give no part, by what they said of it (`typedDividendTax`): what it lacks, or that no rule

@@ -9,7 +9,6 @@ import { abroadPlaces } from "../components/guide/abroad";
 import { AbroadNote } from "../components/kit";
 import { abroadWords } from "../content/guide";
 import { ValueSheet } from "../components/provenance-sheets";
-import { provenance as provenanceCopy } from "../copy";
 import { abroadView } from "./abroad";
 import { loadAbroad, loadRules } from "./data.server";
 import { ruleFigure } from "./value";
@@ -64,7 +63,7 @@ describe("the note on other countries", () => {
     expect(kupat.filter((p) => html(createElement("p", null, p.body)).includes('class="ruled"')).map((p) => p.id)).toEqual(["gb", "us"]);
   });
 
-  it("ends a foreign fact's sheet at its own page, with no link to the Israeli rules, and keeps that link on any other figure's sheet", () => {
+  it("ends a foreign fact's sheet at its own page, with no link to the Israeli rules, as any figure's sheet with no rule, parameter or company behind it", () => {
     const view = abroadView(loadAbroad("kupat-gemel-lehashkaa")!);
     const gb = view.countries[0]!;
     if (!gb.found) throw new Error("Britain is found");
@@ -72,8 +71,9 @@ describe("the note on other countries", () => {
     const sheet = (value: typeof gb.facts.deposit_limit) => html(createElement(ValueSheet, { value: value!, exact: false, data, headId: "h", descId: "d" }));
     const foreign = sheet(gb.facts.deposit_limit);
     expect(foreign).toContain("gov.uk");
-    expect(foreign).not.toContain(provenanceCopy.allRulesOf);
-    expect(sheet({ ...gb.facts.deposit_limit!, foreign: undefined })).toContain(provenanceCopy.allRulesOf);
+    expect(foreign).not.toContain(data.rulesOf.href);
+    expect(foreign).not.toContain("/rules");
+    expect(sheet({ ...gb.facts.deposit_limit!, foreign: undefined })).not.toContain("/rules");
   });
 
   it("writes a figure the law prints with decimals as it prints them, and an amount in its own currency", () => {

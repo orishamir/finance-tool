@@ -4,7 +4,7 @@ import { denominationIndex, foreignInvestmentFundIndex, openReadings, type FundS
 import type { RuleRecord } from "@finance-tool/schema";
 import { numbers } from "../copy";
 import { figureRows } from "./figure-slots";
-import { asParameter, compactFee, computed, figureStale, figureYear, depositFeeNoneByRule, differenceOf, entered, sumOf, expandFee, isParameter, isWeak, ownBy, ownEach, recheckStale, ruleFigure, sheetFlags, sheetReading, sheetRules, staleCma, staleCmaFee, strengthOf, templateRow, type SiteValue } from "./value";
+import { asParameter, compactFee, computed, houseOrigin, onlyFrom, figureStale, figureYear, depositFeeNoneByRule, differenceOf, entered, sumOf, expandFee, isParameter, isWeak, ownBy, ownEach, recheckStale, ruleFigure, sheetFlags, sheetReading, sheetRules, staleCma, staleCmaFee, strengthOf, templateRow, type SiteValue } from "./value";
 
 const fig = (strength: SiteValue["source"]["strength"], extra: Partial<SiteValue> = {}): SiteValue => ({
   value: 0.24,
@@ -127,21 +127,21 @@ describe("a figure computed from figures on a reading carries the reading (D119,
     }
   });
   it("a plain difference or sum's sheet leaves out a flag an input carries, which that input's own sheet says, and keeps a flag of its own", () => {
-    const flagged = computed(100, "nis", "F-80", {}, { today, flags: ["G-07", { code: "G-23", month: 14 }] });
+    const flagged = computed(100, "nis", "F-80", {}, { today, flags: ["G-07", { code: "TXS-18", month: 14 }] });
     const other = fig("primary", { value: 50, unit: "nis" });
-    for (const v of [differenceOf(["a", flagged], ["b", other], "F-80", { today, flags: ["G-36"] }), sumOf({ a: flagged, b: other }, "F-91", { today, flags: ["G-36"] })]) {
+    for (const v of [differenceOf(["a", flagged], ["b", other], "F-80", { today, flags: ["G-10"] }), sumOf({ a: flagged, b: other }, "F-91", { today, flags: ["G-10"] })]) {
       // the figure still carries every flag, with its month, for whatever is computed from it
-      expect(v.flags).toEqual(expect.arrayContaining(["G-07", "G-23", "G-36"]));
-      expect(v.flagMonths?.["G-23"]).toBe(14);
-      expect(sheetFlags(v)).toEqual(["G-36"]);
+      expect(v.flags).toEqual(expect.arrayContaining(["G-07", "TXS-18", "G-10"]));
+      expect(v.flagMonths?.["TXS-18"]).toBe(14);
+      expect(sheetFlags(v)).toEqual(["G-10"]);
       const input = (v.computed_from?.inputs as Record<string, SiteValue> | undefined)?.a;
       if (!input) throw new Error("the figure lost its input a");
-      expect(sheetFlags(input)).toEqual(["G-07", "G-23"]);
+      expect(sheetFlags(input)).toEqual(["G-07", "TXS-18"]);
     }
     // a reading of its own, which no input carries, keeps the tag on a plain difference
     expect(sheetReading(differenceOf(["a", flagged], ["b", other], "F-80", { today, labels: [{ code: "reading", ruleId: "TXF-04" }] }))).toBe(true);
     // a figure that is not a plain difference or sum says every flag it carries
-    expect(sheetFlags(computed(1, "nis", "F-80", { a: flagged }, { today }))).toEqual(["G-07", "G-23"]);
+    expect(sheetFlags(computed(1, "nis", "F-80", { a: flagged }, { today }))).toEqual(["G-07", "TXS-18"]);
   });
   it("keeps its own options first and carries each once; carries no cautious label, whose doubt only a plain difference or sum carries", () => {
     const both = computed(1, "nis", "F-80", { a: onReading, b: { ...onReading } }, { today, labels: [{ code: "derived", ruleId: "X-1" }] });
@@ -381,6 +381,22 @@ describe("computed() carries the inputs' staleness and flags, and a plain sum th
     expect(sumOf({ s: both, c: computed(1, "nis", "F-1", {}, { today }) }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 115 });
     const gap = differenceOf(["a", run1(100, 40)], ["b", run2], "F-91", { today });
     expect(sumOf({ gap, c: run1(5, 40) }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 40 });
+  });
+  it("a flag a figure leaves out leaves its amount, run and form with it; a difference between two accounts' runs keeps G-20 with no amount", () => {
+    const at = (house: string, amount: number, run: number) => computed(100 + amount, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount, run, form: "unread", account: {} }, { code: "TXF-OQ7", amount: 9, run }], origin: { fund: "f", house } });
+    const kept = onlyFrom(at("a", 40, 1), (o) => o === houseOrigin("a"));
+    expect(kept.flags).toEqual(["G-20"]);
+    expect(kept.flagAmounts).toEqual({ "G-20": 40 });
+    expect(Object.keys(kept.flagRuns ?? {})).toEqual(["G-20"]);
+    const none = onlyFrom(at("a", 40, 1), () => false);
+    expect(none.flags).toBeUndefined();
+    expect(none.flagAmounts).toBeUndefined();
+    expect(none.flagRuns).toBeUndefined();
+    expect(none.flagForms).toBeUndefined();
+    const gap = differenceOf(["a", at("a", 40, 1)], ["b", at("b", 75, 2)], "F-91", { today });
+    expect(gap.flags).toContain("G-20");
+    expect(gap.flagAmounts?.["G-20"]).toBeUndefined();
+    expect(gap.flagForms).toEqual({ "G-20": "unread" });
   });
 });
 

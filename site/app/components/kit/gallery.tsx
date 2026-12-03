@@ -853,13 +853,13 @@ function CatchStates({ today }: { today: string }) {
   const weak = computed(1900, "nis", "F-08", { [g.sampleAbout]: weakInput }, { today, about: g.sampleAbout });
   const flagged = computed(2100, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-14"] });
   const carried = differenceOf([g.sample.barA, flagged], [g.sample.barB, s.sourced], "F-08", { today, about: g.sample.diff });
-  const caveated = computed(1700, "nis", "F-21", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, caveat: g.sample.caveat });
+  const caveated = computed(1700, "nis", "F-21", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, caveat: { id: "F-21", ...g.sample.caveat } });
   const obliged: SiteValue = { ...computed(3.62, "nis", "F-84", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout }), obligation: g.sample.obligation };
-  const column = [1, 2, 3].map((i) => computed(100 * i, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: i === 3 ? ["G-14", "G-23"] : ["G-14"] }));
-  const assumed = computed(1300, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-23"] });
+  const column = [1, 2, 3].map((i) => computed(100 * i, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: i === 3 ? ["G-14", "TXS-18"] : ["G-14"] }));
+  const assumed = computed(1300, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["TXS-18"] });
   const read = computed(1400, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, labels: [{ code: "reading", ruleId: "TXF-08" }] });
   const dated = computed(1600, "nis", "F-08", { [g.sampleAbout]: s.stale }, { today, about: g.sampleAbout });
-  const twoKinds = computed(1800, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-14", "G-23"] });
+  const twoKinds = computed(1800, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-14", "TXS-18"] });
   return (
     <Grid>
       <State label="no catch: plain digits in the ink around them, nothing to tap">
@@ -925,7 +925,7 @@ function CatchStates({ today }: { today: string }) {
 function ViewCatchState({ today }: { today: string }) {
   const s = samples(today);
   const at = (n: number, flags: string[]) => computed(n, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags });
-  const [a, b, c] = [at(100, ["G-14", "G-23"]), at(200, ["G-14"]), at(300, ["G-27"])];
+  const [a, b, c] = [at(100, ["G-14", "TXS-18"]), at(200, ["G-14"]), at(300, ["G-27"])];
   const said = useViewCatches()([a, b, c]);
   return (
     <div className="flex flex-col gap-2 text-sm">
@@ -1354,12 +1354,12 @@ function Fields({ today }: { today: string }) {
             ]}
           />
         </State>
-        <State label={'layout="tiles": a tap on a tile opens its slider over the page; two then three in a narrow box'}>
+        <State label={'layout="tiles": a tap on a tile opens its slider over the page; two then three in a narrow box; a caption under a number'}>
           <div className="max-w-sm">
             <KnobStrip
               layout="tiles"
               knobs={[
-                { id: "money", label: g.sample.money, unit: "nis", value: money, start: 10_000, scale: MONEY_SCALE, isEntered: money !== 10_000, validate: nonNegativeCheck, onCommit: (n) => setMoney(n), onReset: () => setMoney(10_000) },
+                { id: "money", label: g.sample.money, unit: "nis", value: money, start: 10_000, scale: MONEY_SCALE, isEntered: money !== 10_000, validate: nonNegativeCheck, onCommit: (n) => setMoney(n), onReset: () => setMoney(10_000), caption: g.sample.hint },
                 { id: "money2", label: g.sample.money, unit: "nis", value: money2, start: 10_000, scale: MONEY_SCALE, isEntered: money2 !== 10_000, validate: nonNegativeCheck, onCommit: (n) => setMoney2(n), onReset: () => setMoney2(10_000) },
                 { id: "years", label: g.sample.range, unit: "years", unitInLabel: true, value: years, start: 10, scale: YEARS_SCALE, isEntered: years !== 10, validate: (n) => (n < 1 || n > 40 ? g.sample.error : null), onCommit: (n) => setYears(n), onReset: () => setYears(10), inputMode: "numeric" },
                 { id: "pct", label: g.sample.percent, unit: "pct_per_year", value: pct, start: 5, scale: PCT_SCALE, isEntered: pct !== 5, validate: () => null, onCommit: (n) => setPct(n), onReset: () => setPct(5) },
@@ -2116,7 +2116,7 @@ function Lists({ today, statements }: { today: string; statements: readonly TaxI
         </State>
       </Demo>
       <Demo name="GroupPriceRows" use={g.uses.GroupPrices}>
-        <State label={'on the house\'s own page: the same rows, each group\'s name under its short words, a line of where the words stand, and with headHelp what "names no fund" means as the "?" beside "מה זול יותר" instead of a note under the rows'} wide>
+        <State label={'on the house\'s own page: the same rows, each group\'s name under its short words, which open its full words (who, until when and on what conditions, each with its document), a line of where the words stand, and with headHelp what "names no fund" means as the "?" beside "מה זול יותר" instead of a note under the rows'} wide>
           <GroupPriceRows entries={sampleGroups()} sources headHelp />
         </State>
       </Demo>

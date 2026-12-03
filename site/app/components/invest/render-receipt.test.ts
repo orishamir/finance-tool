@@ -1,19 +1,21 @@
 // The receipt, with its account and fund parts, rendered on the collected data (part of render.test.ts, which says why it is split).
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { help, invest, numbers } from "../../copy";
+import { feeDeal, help, invest, numbers } from "../../copy";
 import { fmt } from "../../lib/format";
-import { fundDraftOf, fundFromDraft, withCustomEntries } from "../../lib/custom-entries";
+import { fundDraftOf, fundFromDraft, isCustomFund, withCustomEntries } from "../../lib/custom-entries";
+import { companyLinks } from "../../lib/institutions.server";
 import { PairLists } from "./lists";
 import { termsLeftOut } from "./deal-account";
 import { asideLines, buildInvest, indexById, kindOf, pairCostsKept, type InvestView, allFunds } from "../../lib/invest";
 import { receiptAmounts, receiptChain } from "../../lib/receipt";
-import { ANCHOR, PairReceipt, PairStub, addedOf, inflationOf, leftOf, nominalOf, taxOf } from "./receipt";
-import { asideParts, labelsOf, pairVerdict, steadyOf, totalNoteOf } from "./pair";
+import { ANCHOR, PairReceipt, PairStub, addedOf, fundDocName, inflationOf, leftOf, leftOutOf, nominalOf, receiptFigures, receiptSays, taxOf } from "./receipt";
+import { catchesOf, withoutParts, type CatchPlace } from "../provenance";
+import { asideParts, labelsOf, pairVerdict, steadyOf } from "./pair";
 import { pickOfHeadline } from "../../lib/pair-pick";
 import { stretchesOf } from "../../lib/stretch";
 import { bundle, plan, shown, html, inHost, nisIn, fundRow, t } from "./render-fixtures";
-import { entered, type SiteValue } from "../../lib/value";
+import { computed, entered, sumOf, type SiteValue } from "../../lib/value";
 import type { IndicesBundle } from "../../lib/providers";
 import type { GroupEntry, GroupPrice } from "@finance-tool/schema";
 import { planOf } from "../../lib/receipt-fixtures";
@@ -58,6 +60,37 @@ describe("the receipt", () => {
     expect(text).not.toContain(w.rate.per.trade);
     expect(shown(html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false, layout: "ticket" })))).toContain(w.rate.per.trade);
   });
+  it("the trade line says the minimum where the run placed every monthly order at it: Interactive Brokers and Leumi on the S&P 500 at 400 ₪ a month", () => {
+    for (const at of [{ house: "interactive-brokers", fund: "ie00b3ycgj38" }, { house: "leumi", fund: "5139282" }]) {
+      const text = shown(html(createElement(PairReceipt, { view, bundle, plan, pick: at, chosen: true, layout: "ticket" })));
+      expect(text, at.house).toContain(w.rate.monthlyBound.min.before);
+      expect(text, at.house).toContain(w.rate.monthlyBound.min.all);
+      expect(text, at.house).not.toContain(w.rate.monthlyBound.cap.before);
+    }
+  });
+  it("a cap the price list does not say wins over its minimum is said as the site's reading of it (F-12): Excellence on a US fund on MSCI ACWI", () => {
+    const index = indexById(bundle, "index-msci-acwi");
+    if (!index) throw new Error("the MSCI ACWI index is in the collected data");
+    const acwi = buildInvest({ bundle, index, plan });
+    const text = shown(html(createElement(PairReceipt, { view: acwi, bundle, plan, pick: { house: "excellence", fund: "us-acwi" }, chosen: true, layout: "ticket" })));
+    expect(text).toContain(w.rate.monthlyBound.cap.before);
+    expect(text).toContain(feeDeal.cases.parts.notes.capRead);
+  });
+  it("the cap's note follows the record of the line priced (cap_over_min): Interactive Israel's says it, a bank's under BRK-67 does not", () => {
+    // at 100 ₪ a month the cap sets every order's commission at both: Interactive Israel's 2% on a US fund, Leumi's on a Tel Aviv fund
+    const small = { ...plan, monthly: 100, values: { ...plan.values, monthly: entered(100, "nis_per_month", t) } };
+    const acwiIndex = indexById(bundle, "index-msci-acwi");
+    const spIndex = indexById(bundle, "index-sp500");
+    if (!acwiIndex || !spIndex) throw new Error("the MSCI ACWI and S&P 500 indices are in the collected data");
+    const acwi = buildInvest({ bundle, index: acwiIndex, plan: small });
+    const ii = shown(html(createElement(PairReceipt, { view: acwi, bundle, plan: small, pick: { house: "interactive-israel", fund: "us-acwi" }, chosen: true, layout: "ticket" })));
+    expect(ii).toContain(w.rate.monthlyBound.cap.before);
+    expect(ii).toContain(feeDeal.cases.parts.notes.capRead);
+    const sp = buildInvest({ bundle, index: spIndex, plan: small });
+    const leumi = shown(html(createElement(PairReceipt, { view: sp, bundle, plan: small, pick: { house: "leumi", fund: "5139282" }, chosen: true, layout: "ticket" })));
+    expect(leumi).toContain(w.rate.monthlyBound.cap.before);
+    expect(leumi).not.toContain(feeDeal.cases.parts.notes.capRead);
+  });
   it("carries no verdict of its own: the headline above the lists says it, for the page's pair and for a pick that is not the cheapest", () => {
     const own = shown(html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false })));
     for (const said of [w.pair.cheapestStar, w.pair.yours]) expect(own).not.toContain(said);
@@ -77,26 +110,28 @@ describe("the receipt", () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(raw).toContain("border-chart-by-fund");
   });
-  it("the total has a \"!\" saying the dollar is assumed to hold still only where the figure rests on the dollar, and no mark elsewhere", () => {
+  it("under the total a line says the dollar is assumed to hold still only where the figure rests on the dollar, and the total has no mark", () => {
+    const steady = `${w.pair.steadyIn(invest.currencies.USD ?? "")}.`;
     const leftMark = `aria-label="${help.noteLabel.replace("{about}", w.receipt.left)}"`;
     const sp = html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false }));
-    expect(sp).toContain(leftMark);
+    expect(shown(sp)).toContain(steady);
+    expect(sp).not.toContain(leftMark);
     expect(steadyOf(view, bundle, pick.fund)).toBe(w.pair.steadyIn(invest.currencies.USD ?? ""));
     const ta = buildInvest({ bundle, index: indexById(bundle, "index-ta125")!, plan });
     const p = pickOfHeadline(ta)!;
     const out = html(createElement(PairReceipt, { view: ta, bundle, plan, pick: p, chosen: false }));
-    expect(out).not.toContain(leftMark);
+    expect(shown(out)).not.toContain(steady);
   });
-  it("the total's \"!\" also says what a fund bought abroad leaves out of its price, and an Israeli fund's says nothing", () => {
+  it("a fund bought abroad: the account's charges say what their price leaves out; an Israeli fund's say nothing", () => {
     const abroad = allFunds(view).find((f) => f.option === "abroad");
     if (!abroad) throw new Error("the page's index has a fund bought abroad");
-    expect(totalNoteOf(view, bundle, abroad.rec.id)).toContain(w.pair.abroadShort);
+    expect(leftOutOf(view, bundle, { house: pick.house, fund: abroad.rec.id }).account).toMatchObject(w.pair.abroadLeftOut);
     const index = indexById(bundle, "index-ta125");
     if (!index) throw new Error("the TA-125 index is collected");
     const ta = buildInvest({ bundle, index, plan });
     const headline = pickOfHeadline(ta);
     if (!headline) throw new Error("the TA-125 page has a headline pair");
-    expect(totalNoteOf(ta, bundle, headline.fund)).toBeNull();
+    expect(leftOutOf(ta, bundle, headline).account).toBeUndefined();
   });
   it("the run's index at the horizon and its deposits as paid are F-03's and F-05's, which take the chain to the horizon's shekels", () => {
     const pc = pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house });
@@ -402,7 +437,7 @@ describe("the lists beside the receipt", () => {
     expect(out).not.toContain('data-chart="cost-stack"');
     const from = out.indexOf('aria-checked="true"');
     expect(from).toBeGreaterThan(0);
-    expect(shown(out)).toContain(w.lists.colLeft);
+    expect(shown(out)).toContain(w.lists.accounts.head);
     // no star and no open-question line on any row
     expect(shown(out)).not.toContain("*");
   });
@@ -416,11 +451,11 @@ describe("the lists beside the receipt", () => {
     const order = stretches.map((s) => ({ s, at: out.indexOf(`data-pick-key="${s.house}"`) })).filter((x) => x.at > 0).sort((a, b) => a.at - b.at);
     expect(order.length).toBeGreaterThan(2);
     for (let i = 1; i < order.length; i++) expect(order[i - 1]!.s.best).toBeGreaterThanOrEqual(order[i]!.s.best);
-    // an account not chosen says "up to" its best, in whole shekels
+    // an account not chosen says its best in whole shekels, with no word before it: the column's head says it is with the cheapest fund there
     const second = order.find((x) => x.s.house !== pick.house)!;
     const row = fundRow(out, second.s.house).replace(/[\u2066-\u2069\u200e\u200f]/g, "").replace(/\u00a0/g, " ");
     const best = funds.find((f) => f.rec.id === second.s.bestFund)!.byHouse[second.s.house] as { value: unknown; valueN: number };
-    expect(row).toContain(w.lists.accounts.upTo);
+    expect(row).not.toContain("עד");
     expect(row).toContain(`${Math.round(best.valueN).toLocaleString("en-US")} ₪`);
     expect((out.match(/data-stretch-bar=""/g) ?? []).length).toBeGreaterThanOrEqual(order.length);
   });
@@ -483,5 +518,58 @@ describe("the receipt's large figures in one form (a phone mixed \"101.33 מיל
     const large = figures.filter((b) => [...b.matchAll(/(\d{1,3}(?:,\d{3})+) ₪/g)].some((m) => Number((m[1] ?? "").replace(/,/g, "")) >= 1e8));
     expect(large.length).toBeGreaterThan(1);
     for (const b of large) expect(b, b).toContain(numbers.billion);
+  });
+});
+
+describe("a catch two or more of the account's lines carry is taken off them only where the account's charges carry it (receiptSays)", () => {
+  const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
+  const caveat = { id: "F-21", text: "החישוב לפי הריבית של היום.", line: "החישוב לפי הריבית של היום." };
+  const src = { value: 1, unit: "nis", state: "sourced", checked: t, effective_from: null, effective_to: null, update_rule: "market", source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "primary" } } as unknown as SiteValue;
+  const line = (n: number, more: { caveat?: typeof caveat; flags?: string[] }) => computed(n, "nis", "F-91", { a: src }, { today: t, about: `line ${n}`, ...more });
+  const ta125 = indexById(bundle, "index-ta125");
+  const pc = ta125 && pairCostsKept({ bundle, index: ta125, plan, fundId: "1148808", providerId: "leumi" });
+  if (!pc) throw new Error("Leumi no longer prices the TA-125 fund 1148808: pick another pair");
+  const base = receiptFigures(pc, invest.pair.who.account, t);
+  const [first] = base.accountLines;
+  if (!first) throw new Error("Leumi's receipt has no account line");
+  const with2 = (a: SiteValue, b: SiteValue) => {
+    const charges = nominalOf(pc, sumOf({ a, b }, "F-91", { today: t, about: "fees" }), invest.receipt.parts.account, t);
+    return { ...base, account: charges, accountLines: [a, b].map((value) => ({ ...first, value })) };
+  };
+  it("a caveat the two lines share, which no sum carries, stays on each line", () => {
+    const shown = with2(line(10, { caveat }), line(20, { caveat }));
+    const said = receiptSays(shown, place);
+    expect(said.linesShared).toEqual([]);
+    for (const x of shown.accountLines) expect(withoutParts(catchesOf(x.value, place), said.linesShared).map((c) => c.kind)).toContain("caveat");
+  });
+  it("a flag the two lines share, which the charges carry, is said on the charges and left off the lines", () => {
+    const shown = with2(line(10, { flags: ["G-14"] }), line(20, { flags: ["G-14"] }));
+    const said = receiptSays(shown, place);
+    expect(said.linesShared).toEqual([{ kind: "flags", codes: ["G-14"] }]);
+    expect(said.account.some((c) => c.kind === "flags" && c.codes.includes("G-14"))).toBe(true);
+  });
+});
+
+describe("the fund's document is named by what it is and who published it", () => {
+  const w = invest.chosen;
+  const companies = companyLinks();
+  const feeSource = (id: string) => {
+    const rec = bundle.funds.find((f) => f.id === id);
+    const src = rec && !isCustomFund(rec) ? rec.fees.fixed_management?.source : undefined;
+    if (!src) throw new Error(`${id}: a collected fund with its fee's source`);
+    return src;
+  };
+  it("its manager's report, prospectus or the like by its kind, its manager known by the registry's own documents, never by its name", () => {
+    // BlackRock's factsheet on ishares.com, its manager written "BlackRock (fund: iShares V plc)"
+    expect(fundDocName(feeSource("ie00b6r52259"), companies, undefined)).toBe(w.fundDoc.factsheet);
+    // Altshuler Shaham's annual report filed on Maya, its publisher written with an en dash
+    expect(fundDocName(feeSource("1223866"), companies, undefined)).toBe(w.fundDoc["annual-report"]);
+    // every collected fund's fee is read from its manager's own document
+    const misnamed = bundle.funds.filter((f) => !isCustomFund(f) && !!f.fees.fixed_management?.source).filter((f) => fundDocName(feeSource(f.id), companies, undefined).startsWith(w.fundDocBy.other("").trim()));
+    expect(misnamed.map((f) => f.id)).toEqual([]);
+  });
+  it("a web page by its publisher, and another company's document by that company, in Hebrew where the site knows the name", () => {
+    expect(fundDocName({ url: "https://www.as-invest.co.il/x", title: "x", publisher: "אלטשולר שחם", document: "web-page" }, companies, undefined)).toBe(w.fundDocBy["web-page"]("אלטשולר שחם"));
+    expect(fundDocName({ url: "https://www.leumi.co.il/x", title: "x", publisher: "Bank Leumi le-Israel B.M.", document: "factsheet" }, companies, { "leumi.co.il": "בנק לאומי" })).toBe(w.fundDocBy.other("בנק לאומי"));
   });
 });

@@ -33,7 +33,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723932-00.pdf#page=1",
         "title": "דוח שנתי 'הראל מחקה (4D) S&P 500' / 'Harel Htf (4D) S&P 500' (מספר בורסה 5129275), תאריך הדוח 31 בדצמבר 2025, הראל קרנות נאמנות בע\"מ, עמ' 1, 'מאפיינים עיקריים של הקרן': 'הקרן היא \"קרן נאמנות להשקעות חוץ\", כהגדרתה בתקנות מס הכנסה (חישוב סכום אינפלציוני במכירת יחידה בקרן נאמנות), התשס\"ג-2003, ושער המטבע העיקרי שלה הוא: דולר של ארה\"ב'",
         "publisher": "הראל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-11-22",
       "effective_from": "2025-12-31",
@@ -55,7 +56,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723932-00.pdf",
         "title": "דוח שנתי 'הראל מחקה (4D) S&P 500' / 'Harel Htf (4D) S&P 500' (מספר בורסה 5129275), תאריך הדוח 31 בדצמבר 2025, הראל קרנות נאמנות בע\"מ (Maya filing 1723932, PDF), עמ' 1 'שכר מנהל הקרן' ופרק ההוצאות שנפרעו מנכסי הקרן",
         "publisher": "הראל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-24",
       "effective_from": null,

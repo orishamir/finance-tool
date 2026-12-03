@@ -31,7 +31,7 @@ import { slimParts } from "../../lib/fee-deal/case-words";
 import type { PartWords } from "../../lib/fee-deal/part-words";
 import type { DealRead } from "../../lib/fee-deal/deal-read";
 import { amountWords, formatValue } from "../../lib/format";
-import { computed, differenceOf, type SiteValue } from "../../lib/value";
+import { computed, differenceOf, onlyFrom, type SiteValue } from "../../lib/value";
 import { Num, ProvenanceProvider, useProvenanceData, type ProvenanceData } from "../provenance";
 import { dealStore, rememberOpen, without } from "../../lib/fee-deal/store";
 import { DEAL_PATH } from "../../lib/site-paths";
@@ -313,7 +313,7 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; de
   // each fee's whole shekels as the receipt writes them on the same pair (`accountLinesOf`), so a fee reads the same in both places
   const wholeByFee = useMemo(() => {
     const pc = fundId && at?.kind === "ok" ? pairCosts({ bundle: settled, index: world.index, plan: world.plan, fundId, providerId }) : null;
-    return pc ? new Map(accountLinesOf(pc, receiptAmounts(pc)).flatMap((l) => (l.kind === "deal" ? [[l.fee, l.amount] as const] : []))) : null;
+    return pc ? new Map(accountLinesOf(pc, receiptAmounts(pc), settled.today).flatMap((l) => (l.kind === "deal" ? [[l.fee, l.amount] as const] : []))) : null;
   }, [settled, world.index, world.plan, fundId, providerId, at?.kind]);
   const listing = at?.listing;
   const run = useMemo(() => (fundId ? dealRunOf({ bundle: settled, index: world.index, plan: world.plan, fundId, listing }) : null), [settled, world.index, world.plan, fundId, listing]);
@@ -359,7 +359,8 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; de
   // the tiles' figures, each computed from the run with its formula (F-128): what is left, the place, the difference from the house's row
   const okAt = at?.kind === "ok" ? at : null;
   const leftFig = tiles?.left !== null && tiles?.left !== undefined && okAt ? okAt.left(tiles.left, w.tiles.leftAbout) : null;
-  const placeFig = tiles?.place ? computed(tiles.place.k, "count", "F-128", leftFig ? { [w.tiles.leftAbout]: leftFig } : {}, { today: world.bundle.today, about: w.tiles.placeAbout(tiles.place.of) }) : null;
+  // the place is read off what is left, in sight beside it, which says its catches: the place says none of them again
+  const placeFig = tiles?.place ? onlyFrom(computed(tiles.place.k, "count", "F-128", leftFig ? { [w.tiles.leftAbout]: leftFig } : {}, { today: world.bundle.today, about: w.tiles.placeAbout(tiles.place.of) }), () => false) : null;
   const diffFig = leftFig && tiles?.house && house ? differenceOf([w.tiles.leftAbout, leftFig], [w.tiles.houseAbout(house.short), tiles.house.value], "F-128", { today: world.bundle.today, about: w.tiles.diffAbout, round: Math.round, signed: true }) : null;
   const leftNum = leftFig && <Num value={leftFig} display={(n) => fmt.nisWhole(n)} />;
   const placeNum = placeFig && tiles?.place && <Num value={placeFig} display={() => w.tiles.placeValue(tiles.place!.k, tiles.place!.of)} />;

@@ -84,11 +84,11 @@ interface WayAsk extends ViewAsk {
 
 /**
  * A fund the person is typing priced at every account (`fundWayAt`), and where its row in the fund list will show its difference over the
- * dollar's range against the pair the page will then show (F-94, `crossAfter`), that figure and whether the range's "?" stands on it.
+ * dollar's range against the pair the page will then show (F-94, `crossAfter`).
  */
 export interface WayAnswer {
   way: FundWay;
-  cross: { x: Cross; first: boolean } | null;
+  cross: { x: Cross } | null;
 }
 
 /** F-131's answer: the map, or none, where no account prices the fund. */

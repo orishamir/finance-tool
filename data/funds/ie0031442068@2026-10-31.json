@@ -35,7 +35,8 @@
         "url": "https://www.ishares.com/gls-download/literature/fact-sheet/iusa-ishares-core-s-p-500-ucits-etf-usd-dist-fund-fact-sheet-en-gb.pdf#page=1",
         "title": "iShares Core S&P 500 UCITS ETF USD (Dist), factsheet, data at 05-Oct-2026, p. 1: 'Total Expense Ratio : 0.07%' (library 42f663b2cc0e8cc1)",
         "publisher": "BlackRock (iShares plc)",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "factsheet"
       },
       "checked": "2026-10-31",
       "effective_from": null,
