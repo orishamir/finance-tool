@@ -462,15 +462,20 @@ export function gapValue(rec: FundWay["rec"], list: GapList, today: string): Sit
 /** The note under the gap column: a sentence for each state the list shows and none for the others. */
 export function gapNoteOf(recs: readonly FundWay["rec"][], states: readonly GapState[]): string {
   const israeliNone = (i: number) => states[i] === "none" && recs[i]!.domicile === "IL" && !isCustomFund(recs[i]!);
+  // a fund the person typed: its states are said in their own words
+  const typedAt = (i: number) => {
+    const r = recs[i];
+    return r !== undefined && isCustomFund(r);
+  };
   return c.funds.gapNote({
     kind: gapKindOf(states),
-    unstated: states.filter((x, i) => x === "unstated" && !isCustomFund(recs[i]!)).length,
+    unstated: states.filter((x, i) => x === "unstated" && !typedAt(i)).length,
     grossApart: states.includes("gross-apart"),
     funds: states.length,
     noYear: states.filter((_, i) => israeliNone(i)).length,
     notCollected: states.filter((x, i) => x === "none" && !israeliNone(i) && !isCustomFund(recs[i]!)).length,
     typed: states.filter((x, i) => x === "none" && isCustomFund(recs[i]!)).length,
-    typedUnstated: states.filter((x, i) => x === "unstated" && isCustomFund(recs[i]!)).length,
+    typedUnstated: states.filter((x, i) => x === "unstated" && typedAt(i)).length,
   });
 }
 
