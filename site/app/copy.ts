@@ -1446,12 +1446,13 @@ export const flags: Record<string, FlagWords> = {
   // relief at most at the tax that is left (for a credit, TXP OQ20's cautious reading), so the relief can be lower. Raised where the 2¼ points
   // TXG-36 counts for a resident (s.34, s.36) would lower the figure by P-01; a person with more points can lose more. `tax`: the points the
   // tax on the person's income leaves unused come off the year's whole tax, the tax a run charges included (TXG-05), so it can be lower; tax
-  // already withheld comes back only through a return or form 0135 (TXG-25); raised where they would leave P-01 more (method G-23)
+  // withheld without them comes back through a return or form 0135 (TXG-25), and payroll gives them month by month (TXG-36), so F-52's
+  // salary tax is withheld without them only where they were not given; raised where they would leave P-01 more (method G-23)
   "G-23": {
     kind: "assumption",
     line: "ההטבה במס כאן יכולה להיות נמוכה יותר.",
-    text: "ההטבה במס כאן יכולה להיות נמוכה יותר. בחישוב של האתר ההטבה לא גדולה מהמס שלכם, והוא חישב את המס בלי {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, שנספרות בחישוב המס של תושב ישראל. עם נקודות נוספות, למשל לאישה או להורה, היא יכולה לרדת עוד, והאתר לא יודע כמה נקודות יש לכם.",
-    forms: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר. האתר חישב אותו בלי {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, שנספרות בחישוב המס של תושב ישראל, ומה שהמס על שאר ההכנסה שלכם לא ניצל מהן יכול לרדת גם מהמס כאן. האתר לא יודע כמה נקודות יש לכם, ומס שכבר נוכה במקור חוזר רק בדוח שנתי או בבקשה להחזר מס בטופס 0135." },
+    text: "ההטבה במס כאן יכולה להיות נמוכה יותר. בחישוב של האתר ההטבה לא גדולה מהמס שלכם, והוא חישב את המס בלי {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, שנספרות בחישוב המס של תושב ישראל. עם נקודות נוספות, למשל לאישה או בעד ילדים, היא יכולה לרדת עוד, והאתר לא יודע כמה נקודות יש לכם.",
+    forms: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר. האתר חישב אותו בלי {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, שנספרות בחישוב המס של תושב ישראל, ומה שהמס על שאר ההכנסה שלכם לא ניצל מהן יכול לרדת גם מהמס כאן. האתר לא יודע כמה נקודות יש לכם, ואת המס שכבר נוכה במקור בלי הנקודות האלה אפשר לקבל בחזרה בדוח שנתי או בבקשה להחזר מס בטופס 0135." },
     formLines: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר." },
   },
   // F-31, F-32: the s.45A credit is capped at the year's tax, the rest lost on the cautious reading (TXP-01, TXP OQ20); that tax leaves out
