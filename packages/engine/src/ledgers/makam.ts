@@ -262,6 +262,8 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
       const surtax = yearlySurtax(during, profile, interestThisYear + (m === T && held.length > 0 ? 0 : taxedThisYear), year);
       tally.taxDuring += surtax;
       if (surtax > 0) {
+        // the surtax is settled through the return, never withheld (TXG-11, G-21)
+        tally.flag("G-21", m);
         if (m === T) cashAtExit -= surtax;
         else {
           const rest = surtax - orders.pay(surtax);

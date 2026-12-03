@@ -152,6 +152,8 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
       const surtax = yearlySurtax(during, profile, couponsThisYear, taxYearOf(m, first));
       tally.taxDuring += surtax;
       if (surtax > 0) {
+        // the surtax is settled through the return, never withheld (TXG-11, G-21)
+        tally.flag("G-21", m);
         if (m < T) lots = removeFifo(lots, Math.min(surtax / price(m), lots.reduce((s, l) => s + l.units, 0)));
         else couponCashAtExit -= surtax;
       }

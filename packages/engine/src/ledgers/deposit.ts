@@ -264,6 +264,8 @@ function runDepositUnder(input: DepositInput, ctx: RunContext): RunResult {
       tally.taxDuring += surtax - refund;
       rolled += refund;
       surtaxDue += surtax;
+      // the surtax is settled through the return, never withheld (TXG-11, G-21)
+      if (surtax > 0) tally.flag("G-21", m);
       yearTaxable = yearIncome = yearWithheld = 0;
     }
     // F-43: the surtax leaves the deposit the way the year's refund comes in, netted into what rolls over, at the first roll from the year's

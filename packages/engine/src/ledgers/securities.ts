@@ -1021,6 +1021,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
         // year's distributions it is on were reinvested in units, so they hold it); at the horizon, off the sale's cash, as a bond's does
         const surtax = yearlySurtax(surtaxDuring, profile, distThisYear, taxYearOf(m, first));
         tally.taxDuring += surtax;
+        // the surtax is settled through the return, never withheld (TXG-11, G-21)
+        if (surtax > 0) tally.flag("G-21", m);
         if (m === T) surtaxAtExit = surtax;
         else if (surtax > 0 && units > 0) {
           lots.removeFifo(Math.min(surtax / nav, units));

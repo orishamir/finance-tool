@@ -29,6 +29,9 @@ function holds(run: (profile: Profile) => RunResult) {
   const drop = beforeLaterTax(base) - beforeLaterTax(high);
   expect(drop).toBeCloseTo(surtax * growth, 6);
   expect(drop).toBeGreaterThan(surtax);
+  // settled through the return, never withheld (TXG-11): the run says so from the year's close
+  expect(high.flags).toContainEqual(expect.objectContaining({ code: "G-21" }));
+  expect(base.flags.map((f) => f.code)).not.toContain("G-21");
 }
 
 describe("the surtax during the run is paid out of the account (F-43)", () => {
