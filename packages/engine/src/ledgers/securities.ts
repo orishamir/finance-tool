@@ -7,7 +7,7 @@ import { gapFromNet } from "../formulas/inside-tax.ts";
 import { insideTaxEnds, type InsideTax } from "../variants/inside-tax.ts";
 import { DISTRIBUTION_WITHHOLDING, taxesInFeeOf, type ForeignFundCountry } from "../variants/fund-country.ts";
 import { distributionTax } from "../formulas/holding-tax.ts";
-import { annualToMonthly, closesTaxYear, contributions, cpiPath, fxPath, monthOfDate, taxYearOf, type Goal } from "../formulas/time.ts";
+import { annualToMonthly, closesTaxYear, contributions, cpiAt, cpiPath, fxPath, monthOfDate, taxYearOf, type Goal } from "../formulas/time.ts";
 import { promotedDrag } from "../formulas/fund-promotion.ts";
 import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../resolver.ts";
 import { acrossReadings, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
@@ -1183,7 +1183,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (atForeignBroker) tally.flag("TXF-22");
   }
 
-  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: exit.tax - taxAllCounted, left: proceeds - exit.tax - surtaxAtExit, indexAtExit: I[T]!, exitMonth: T, read: counted.read });
+  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: exit.tax - taxAllCounted, left: proceeds - exit.tax - surtaxAtExit, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read });
   return reached(tally.result(book, {
     exitMonth: T,
     nominal: proceeds - exit.tax - surtaxAtExit,

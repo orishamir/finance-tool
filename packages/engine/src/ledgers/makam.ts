@@ -2,7 +2,7 @@
 // commissions, F-14 custody where the account's member may charge it, and the F-40 exit for a sale before redemption.
 import { custodyFee, fixedFee, saleCommission, tradeCommission, type Commission, type Custody } from "../formulas/fees.ts";
 import { makamPrice } from "../formulas/holding-tax.ts";
-import { closesTaxYear, contributions, cpiPath, taxYearOf, type Goal } from "../formulas/time.ts";
+import { closesTaxYear, contributions, cpiAt, cpiPath, taxYearOf, type Goal } from "../formulas/time.ts";
 import { BlockedError, ruleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, stampRun, type Outcome, type RunContext, type RunResult } from "../result.ts";
@@ -318,7 +318,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
   if (leftOut && !blocked) {
     const all = runMakamUnder({ ...input, gainTax: { by: "self" } }, ctx);
     lookedAt(book.on("taxAtExit"), all.rules);
-    if (all.outcome.code === "eligible") flagLeftOut(tally, ctx, { lower: all.nominal - nominal, left: nominal, indexAtExit: I[T]!, exitMonth: T, read: counted.read });
+    if (all.outcome.code === "eligible") flagLeftOut(tally, ctx, { lower: all.nominal - nominal, left: nominal, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read });
   }
 
   return tally.result(book, {

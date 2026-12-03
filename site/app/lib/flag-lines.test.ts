@@ -14,9 +14,11 @@ describe("the flag lines", () => {
 
 describe("each line says what its rule says", () => {
   it("G-20: what the run could leave more, not known, effect first, the law unclear on the commissions, the fees on an approval not found, and a wording for a house not read (TXS-06, TXS OQ12, reg. 8)", () => {
-    const g20 = flags["G-20"]!;
+    const g20 = flags["G-20"];
+    const unread = g20?.forms?.unread;
+    if (!g20 || unread === undefined) throw new Error("G-20 has no line, or no wording for a house the site did not read");
     expect(g20.kind).toBe("not-known");
-    for (const text of [g20.text, g20.forms!.unread!]) {
+    for (const text of [g20.text, unread]) {
       expect(text.startsWith("יכול להישאר לכם יותר{amount}, ")).toBe(true);
       expect(text).toContain("החוק לא אומר בבירור");
       expect(text).not.toContain("קריאה של האתר");
@@ -27,9 +29,9 @@ describe("each line says what its rule says", () => {
       expect(text.split(/[.:]\s/).length).toBeLessThanOrEqual(3);
     }
     expect(g20.text).toContain("שהאתר לא מצא במסמכים של החברה");
-    expect(g20.forms!.unread).toContain("האתר לא בדק");
-    expect(g20.forms!.unread).not.toContain("לא מצא במסמכים");
-    expect(flagLine("G-20", "unread")).toBe(g20.forms!.unread);
+    expect(unread).toContain("האתר לא בדק");
+    expect(unread).not.toContain("לא מצא במסמכים");
+    expect(flagLine("G-20", "unread")).toBe(unread);
     expect(flagLine("G-20", undefined)).toBe(g20.text);
     const shown = withRunAmount(g20.text, 1234);
     expect(shown).not.toContain(RUN_AMOUNT);

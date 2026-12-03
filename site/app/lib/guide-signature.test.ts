@@ -409,9 +409,9 @@ describe("makam", () => {
     const atRedemption = runAtMonths(d.bundles["makam"]!, { amount_now: 10000, monthly_deposit: 0 }, 12)!;
     expect(redeem.taxedBase).toBeCloseTo(atRedemption.detail.taxedDiscount!, 9);
     // the house withholds and counts no custody (G-20): the slices sold to pay it were taxed at their sales, at the same 15%
-    expect(redeem.taxedSlices).toBeCloseTo(atRedemption.detail.taxedAtSlices!, 2);
+    expect(redeem.taxedSlices).toBeCloseTo(atRedemption.detail.taxedAtSlices ?? Number.NaN, 2);
     expect(redeem.taxedSlices).toBeGreaterThan(0);
-    expect(redeem.tax).toBeCloseTo(0.15 * (redeem.taxedBase + atRedemption.detail.taxedAtSlices!), 9);
+    expect(redeem.tax).toBeCloseTo(0.15 * (redeem.taxedBase + (atRedemption.detail.taxedAtSlices ?? Number.NaN)), 9);
   });
   // "15% of 154.96 ₪, the gain less 6.07 ₪" did not add up to the gain of 161.10 ₪
   // shown, because the gain on the slices sold for custody was in the gain and in no tax. The tax line's base and fees add up to the gain

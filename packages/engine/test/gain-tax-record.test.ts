@@ -8,7 +8,8 @@ import { gainTaxOfRecord } from "../src/providers/workbench.ts";
 const dir = new URL("../../../data/fees/", import.meta.url);
 /** A house's latest record. */
 const latest = (id: string) => {
-  const name = readdirSync(dir).filter((f) => f.startsWith(`${id}@`)).sort().at(-1)!;
+  const name = readdirSync(dir).filter((f) => f.startsWith(`${id}@`)).sort().at(-1);
+  if (name === undefined) throw new Error(`no record of ${id} in data/fees`);
   return JSON.parse(readFileSync(new URL(name, dir), "utf8"));
 };
 

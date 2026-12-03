@@ -5,6 +5,10 @@ import { runMakam, type MakamInput } from "../src/ledgers/makam.ts";
 import { context } from "./golden/harness.ts";
 
 const ctx = context();
+function must<T>(v: T | null | undefined, what: string): T {
+  if (v === null || v === undefined) throw new Error(`missing: ${what}`);
+  return v;
+}
 const base: MakamInput = {
   goal: { amountNow: 100_000, monthly: 0, months: 24 },
   market: { inflation: 0.03 },
@@ -69,8 +73,8 @@ describe("makam custody follows the account's member (F-14)", () => {
     expect(bank.taxAtExit).toBeCloseTo(0.15 * bank.detail.saleGain!, 9);
     // at a house that withholds and counts no fee, the year's slices were withheld on at their sales: the exit's tax is the year's less that
     const withheld = runMakam({ ...sold, memberKind: "non-bank", gainTax: undefined }, ctx);
-    expect(withheld.detail.taxedGain).toBeCloseTo(withheld.detail.saleGain! + withheld.detail.exitYearSliceGain!, 9);
-    expect(withheld.taxAtExit).toBeCloseTo(0.15 * withheld.detail.saleGain!, 9);
+    expect(withheld.detail.taxedGain).toBeCloseTo(must(withheld.detail.saleGain, "the sale's gain") + must(withheld.detail.exitYearSliceGain, "the exit year's slices' gain"), 9);
+    expect(withheld.taxAtExit).toBeCloseTo(0.15 * must(withheld.detail.saleGain, "the sale's gain"), 9);
   });
 
   // 2026-11-07 (an independent check): custody is paid by selling a slice of the paper, and each slice is a sale before redemption, so its own
@@ -91,14 +95,14 @@ describe("makam custody follows the account's member (F-14)", () => {
         expect(r.detail.saleGain! + r.detail.sliceGain! + r.detail.taxedDiscount!).toBeCloseTo(gain, 6);
         // each year: its gains above its counted fees are taxed (at the exit, or at its slices' sales), its fees take the rest, and a loss is
         // left unused (G-07): no discount takes it (F-24)
-        expect(Math.max(0, r.detail.taxedGain!) + r.detail.taxedAtSlices! + r.detail.deductedFees! + r.detail.taxedDiscount! - lossUnused).toBeCloseTo(gain, 6);
+        expect(Math.max(0, must(r.detail.taxedGain, "the taxed gain")) + must(r.detail.taxedAtSlices, "the slices' taxed gain") + must(r.detail.deductedFees, "the fees deducted") + must(r.detail.taxedDiscount, "the taxed discount") - lossUnused).toBeCloseTo(gain, 6);
         expect(r.flags.some((f) => f.code === "G-07")).toBe(lossUnused > 0);
         // where the person reports, the fees always cover a year's slices; where the house withholds and counts none, they are taxed
         if (gainTax) expect(r.detail.taxedAtSlices).toBe(0);
         else {
           // every slice's gain, less the exit year's where an exit sale takes it into the exit's base
           const soldAtExit = r.detail.taxedGain !== 0 || r.detail.saleGain !== 0;
-          expect(r.detail.taxedAtSlices).toBeCloseTo(r.detail.sliceGain! - (soldAtExit ? r.detail.exitYearSliceGain! : 0), 6);
+          expect(r.detail.taxedAtSlices).toBeCloseTo(must(r.detail.sliceGain, "the slices' gain") - (soldAtExit ? must(r.detail.exitYearSliceGain, "the exit year's slices' gain") : 0), 6);
         }
         // with no redemption every commission of the run is in a capital gain: the purchase's in the cost, the sale's off the consideration
         // (TXS-06); with one, the commissions counted are the run's less those of the paper redeemed (G-39). A run whose series all mature
@@ -109,7 +113,7 @@ describe("makam custody follows the account's member (F-14)", () => {
         if (memberKind === "bank" && monthlyFee === 0) expect(r.detail.sliceGain).toBe(0);
         else expect(r.detail.sliceGain).toBeGreaterThan(0);
         if (r.detail.sliceGain! > 0) expect(r.rules.map((x) => x.id)).toEqual(expect.arrayContaining(["TXI-12"]));
-        if (r.detail.deductedFees! > 0 || r.detail.commissionsInGains! > 0) expect(r.rules.map((x) => x.id)).toContain("TXS-06");
+        if (must(r.detail.deductedFees, "the fees deducted") > 0 || must(r.detail.commissionsInGains, "the commissions in the gains") > 0) expect(r.rules.map((x) => x.id)).toContain("TXS-06");
       }
     }
   });
@@ -127,7 +131,7 @@ describe("makam custody follows the account's member (F-14)", () => {
     expect(r.flags.map((f) => f.code)).toContain("G-07");
     expect(r.rules.map((x) => x.id)).not.toContain("TXI-17");
     // the discount's tax is the rate on the whole discount, and A-14 changes nothing
-    expect(r.taxDuring).toBeCloseTo(0.15 * r.detail.taxedDiscount!, 9);
+    expect(r.taxDuring).toBeCloseTo(0.15 * must(r.detail.taxedDiscount, "the taxed discount"), 9);
     const none = runMakam({ ...input, profile: { refundClaimed: false } }, ctx);
     expect(none.nominal).toBeCloseTo(r.nominal, 9);
   });
@@ -143,14 +147,14 @@ describe("makam custody follows the account's member (F-14)", () => {
   it("where the house withholds and counts no fee, each slice's gain is withheld on at its sale, and the slice pays that tax too (TXS-05, G-20)", () => {
     const one = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank" }, ctx);
     const self = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank", gainTax: { by: "self" } }, ctx);
-    expect(one.detail.taxedAtSlices).toBeCloseTo(one.detail.sliceGain!, 9);
-    expect(one.taxDuring).toBeCloseTo(0.15 * (one.detail.taxedDiscount! + one.detail.sliceGain!), 9);
+    expect(one.detail.taxedAtSlices).toBeCloseTo(must(one.detail.sliceGain, "the slices' gain"), 9);
+    expect(one.taxDuring).toBeCloseTo(0.15 * (must(one.detail.taxedDiscount, "the taxed discount") + must(one.detail.sliceGain, "the slices' gain")), 9);
     // the slices sell more paper than the fees alone, by that tax: the run leaves less than the one whose fees come off
-    expect(one.detail.sliceGain).toBeGreaterThan(self.detail.sliceGain!);
+    expect(one.detail.sliceGain).toBeGreaterThan(must(self.detail.sliceGain, "the slices' gain where the person reports"));
     expect(one.nominal).toBeLessThan(self.nominal);
     // the run says so where the bound reaches P-01 of what is left; this one's, under it, a run with no threshold says
     const bound = self.nominal - one.nominal;
-    expect(bound / one.nominal).toBeLessThan(ctx.tieThreshold!);
+    expect(bound / one.nominal).toBeLessThan(must(ctx.tieThreshold, "the tie threshold"));
     expect(one.flags.map((f) => f.code)).not.toContain("G-20");
     const noThreshold = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank" }, { rules: ctx.rules, runDate: ctx.runDate });
     expect(noThreshold.flags.map((f) => f.code)).toContain("G-20");

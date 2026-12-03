@@ -391,7 +391,8 @@ function amountsOf(flagRuns: Record<string, Record<string, number>>, combine: "o
   const out: Record<string, number> = {};
   for (const [code, byRun] of Object.entries(flagRuns)) {
     const each = Object.values(byRun);
-    if (each.length === 1) out[code] = each[0]!;
+    const [only, ...more] = each;
+    if (only !== undefined && more.length === 0) out[code] = only;
     else if (combine === "sum") out[code] = each.reduce((t, n) => t + n, 0);
   }
   return Object.keys(out).length ? { flagAmounts: out } : {};
