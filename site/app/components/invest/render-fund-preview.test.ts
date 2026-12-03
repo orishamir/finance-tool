@@ -313,8 +313,8 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
   });
 
   it("the checklist's item for the tax inside the fund opens the rules its label rests on", () => {
-    // an Irish fund bought in Europe in dollars: the tax inside it is counted in part, which its label says
-    const irish = answers("קרן אירית", "europe-usd", "IE");
+    // an Irish fund bought in Europe in dollars whose way of following is not said: the tax inside it is not counted, which its label says
+    const irish = answers("קרן אירית", "europe-usd", "IE", { tracking: null });
     const tax = must(labelsOf(recordOfFund(saved(irish, "custom-fund-saved"), "USD")).find((l) => l.id.startsWith("tax-fund-dividend")), "the label of the tax inside the fund");
     if (!("rules" in tax.rests)) throw new Error("the tax label rests on no rules");
     const needs = withRuledNotes(panelStateOf(irish, sp500, t, rulesRate(bundle)).needs);

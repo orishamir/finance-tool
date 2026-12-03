@@ -6,7 +6,6 @@ import { buildIndicesBundle } from "./providers.server";
 import { fundDraftOf, fundFromDraft, withCustomEntries } from "./custom-entries";
 import type { WorkbenchInputs } from "./providers";
 import { differenceOf, entered, sheetRules, type SiteValue } from "./value";
-import { fmt } from "./format";
 import { ACCOUNT_LINES, FUND_LINES } from "./run-rules";
 import { feesData } from "./fees.server";
 import { houseDeal } from "./deal-account/house-deal";
@@ -310,16 +309,14 @@ describe("invest page computation", () => {
     const f = v.options.flatMap((o) => o.funds).find((x) => x.rec.id === "custom-fund-typed");
     const priced = f ? Object.values(f.byHouse).filter((x): x is Extract<typeof x, { value: SiteValue }> => "value" in x) : [];
     expect(priced.length).toBeGreaterThan(0);
-    const usYield = need(ix.exposure?.us_dividends?.yield.value, "the S&P 500's yield") as number;
-    const usRate = need(b.rules.find((r) => r.id === "TXF-53")?.figures?.us as { value: number } | undefined, "TXF-53's US rate").value;
-    const insideHigh = (usRate / 100) * usYield;
     for (const at of priced) {
       // what is left rests on the exit tax: the site's cautious reading, for a fund whose documents it did not read, with its doubt
       expect(at.value.labels).toContainEqual({ code: "cautious", ruleId: "TXS-14", notKnown: "documents" });
-      // beside it, the tax inside the fund, whose way of following is not said: 0 to TXF-53's 30% of the S&P 500's yield (F-107)
-      expect(at.value.doubt).toBe(`${numbers.insideTaxDoubt.way.text(fmt.pctNonZero(0), fmt.pctNonZero(insideHigh), "whole")} ${numbers.readingDoubt["TXS-14"]?.documents?.text}`);
-      // the account's cost before tax reads no tax index: no doubt of TXS-14, no label of it, no statement; the tax inside the fund's stays
-      expect(at.cost.doubt).toBe(numbers.insideTaxDoubt.way.text(fmt.pctNonZero(0), fmt.pctNonZero(insideHigh), "whole"));
+      // the tax inside the fund, whose way of following is not said, is not counted, as for a collected Israeli fund whose way is not
+      // known (F-107): no doubt of its own beside TXS-14's
+      expect(at.value.doubt).toBe(numbers.readingDoubt["TXS-14"]?.documents?.text);
+      // the account's cost before tax reads no tax index: no doubt of TXS-14, no label of it, no statement
+      expect(at.cost.doubt).toBeUndefined();
       expect(at.cost.labels?.some((l) => l.ruleId === "TXS-14") ?? false).toBe(false);
       expect(at.cost.statements).toBeUndefined();
     }

@@ -1,7 +1,7 @@
 // F-92 to F-94 (2026-10-29): a fund's gap to its index from its reports, the dollar against the shekel from month-end rates, and where
 // two results meet. Expected figures are the reports' own numbers worked through each formula's definition.
 import { describe, expect, it } from "vitest";
-import { comparedYears, enteredBenchmark, gapOverPeriod, firstFullYear, shortfallBeyondFees, shortfallOfGap, gapListOf, gapToIndex, incomeUntaxed, kindRecord, stretchRange, trackingBeyondFees, variableForward, yearlyChanges } from "../src/index.ts";
+import { comparedYears, gapOverPeriod, firstFullYear, shortfallBeyondFees, shortfallOfGap, gapListOf, gapToIndex, incomeUntaxed, kindRecord, stretchRange, trackingBeyondFees, variableForward, yearlyChanges } from "../src/index.ts";
 
 // Harel's hedged S&P 500 fund 5127527, annual report 31.12.2025: fund against the index in dollars
 const hedged = [
@@ -241,15 +241,10 @@ describe("F-92 (a), (b) a gap entered for a typed fund", () => {
       expect(shortfallOfGap(mean, fees)).toBeCloseTo(shortfallBeyondFees(years, fees) ?? Number.NaN, 12);
     }
   });
-  it("from the fund's and its index's returns over one period, is their difference over the period's years", () => {
-    // a fund up 80.0% over 5 years against its index's 81.5%: 1.5 points behind over 5 years, 0.3 a year behind
-    expect(gapOverPeriod(80, 81.5, 5)).toBeCloseTo(-0.3, 12);
+  it("from the fund's and its index's returns over one period, is the difference of the two compounded yearly returns", () => {
+    // 1.08^5 = 1.4693280768, 1.07^5 = 1.4025517307: a fund up 46.93280768% over 5 years against 40.25517307% is one point a year ahead
+    expect(gapOverPeriod(46.93280768, 40.25517307, 5)).toBeCloseTo(1, 6);
     expect(gapOverPeriod(12.4, 12.1, 1)).toBeCloseTo(0.3, 12);
     expect(gapOverPeriod(10, 9, 0)).toBeNull();
-  });
-  it("is read against the index the person named, and against the net one where they were not sure", () => {
-    expect(enteredBenchmark({ gap: 0, dividends: "net" })).toBe("net");
-    expect(enteredBenchmark({ gap: 0, dividends: "gross" })).toBe("gross");
-    expect(enteredBenchmark({ gap: 0, dividends: "unsure" })).toBe("net");
   });
 });

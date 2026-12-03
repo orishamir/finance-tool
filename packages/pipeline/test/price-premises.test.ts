@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { checkAdvertising, checkByAmount, checkDiscountLines, checkFlatPrices, checkFundEnteredGap, checkFundExchange, checkFundTickerExchange, checkSharePrice, checkGroupValues, checkGroupWords, checkLinesUnderCap, checkPricePremises } from "../src/validate.ts";
+import { checkAdvertising, checkByAmount, checkDiscountLines, checkFlatPrices, checkFundEnteredTracking, checkFundExchange, checkFundTickerExchange, checkSharePrice, checkGroupValues, checkGroupWords, checkLinesUnderCap, checkPricePremises } from "../src/validate.ts";
 
 const dir = fileURLToPath(new URL("../../../data/fees", import.meta.url));
 type Line = { id: string; base: string; applies_to: string[]; [k: string]: unknown };
@@ -412,10 +412,10 @@ describe("a flat price for a small order or conversion (F-12, F-13)", () => {
   });
 });
 
-describe("the gap a person entered for a fund they typed (F-92 (a))", () => {
+describe("what a person said of a typed fund's benchmark and gap (F-92 (a))", () => {
   it("is refused on a collected record, whose gap is its years", () => {
-    expect(checkFundEnteredGap({})).toEqual([]);
+    expect(checkFundEnteredTracking({})).toEqual([]);
     const gap = { value: 0.1, unit: "pct_per_year", source: { url: "local", title: "הזנתם", publisher: "אתם", strength: "entered" }, checked: "2026-12-01", effective_from: null, effective_to: null, update_rule: "provider-set", state: "entered" } as const;
-    expect(checkFundEnteredGap({ entered_gap: { gap, dividends: "net" } })[0]).toMatch(/typed fund's only/);
+    expect(checkFundEnteredTracking({ entered_tracking: { benchmark: "net", gap } })[0]).toMatch(/typed fund's only/);
   });
 });

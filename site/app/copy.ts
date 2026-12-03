@@ -58,18 +58,6 @@ const taxIndexUnknownDoubt = {
   text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן, ולכן המס חושב בשתי הדרכים, והמספר כאן לפי הדרך שמשאירה לכם פחות.",
 } as const satisfies { kind: DoubtKind; line: string; text: string };
 
-/**
- * The doubt of a typed fund's inside tax at two ends where the fund follows its index by a swap, futures or both (`numbers.insideTaxDoubt`
- * `futures` and `synthetic`): both ends, the run on the high one (method F-107, "One reading, or two ends"); the fund holds no shares, and
- * what its swap or futures deduct is set by their terms, which no rule reads (F-107, "A fund on a swap or futures"; TXS-41). The two ends
- * are the site's reading, which the sheet's chip says.
- */
-const insideTaxDerivative = {
-  kind: "reading",
-  line: insideTaxLine,
-  text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן לא מחזיקה את המניות, ולא ידוע כמה מהמס הזה נמצא במה שהעסקה או החוזים העתידיים שלה משלמים לה.`,
-} as const satisfies { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string };
-
 /** A name's gender and number, which the words after it agree with: masculine, feminine, and each plural. */
 export type NameForm = "m" | "f" | "mp" | "fp";
 
@@ -162,9 +150,6 @@ export const numbers = {
    */
   insideTaxDoubt: {
     claim: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי בשאלה אם המדינות של החברות במדד מקבלות את הבקשה של הקרן לשיעור מופחת${parts === "region" ? ", וגם באילו מדינות החברות במדד שהוספתם" : ""}. את הקרן הזו הזנתם, כך שהמסמכים שלה לא באתר.` },
-    futures: insideTaxDerivative,
-    synthetic: insideTaxDerivative,
-    way: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} לא הזנתם אם הקרן מחזיקה את המניות או עוקבת אחרי המדד בעסקה או בחוזים עתידיים, והמס שונה בין הדרכים. אפשר לבחור את הדרך בעריכת הקרן.` },
   } satisfies Record<InsideTaxWhy, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
   yes: "כן",
   no: "לא",
@@ -4704,6 +4689,7 @@ export const invest = {
         "no-fund-rate": "אין חשבון שמחשב אותה",
         "no-hedge-record": "חסר הפער מהמדד",
         "no-hedge-entered": "חסר הפער מהמדד",
+        "hedge-version-unknown": "לא ידועה גרסת המדד",
         "hedge-gap-apart": "הפער מול מדד ברוטו",
         "payout-unknown": "לא ידוע אם צוברת",
         "fee-unknown": "חסרים דמי ניהול",
@@ -4994,9 +4980,14 @@ export const invest = {
       gapFund: "תשואת הקרן בתקופה (Cumulative)",
       gapIndex: "תשואת המדד באותה תקופה",
       gapYears: "אורך התקופה בשנים",
-      gapFromReturns: "הפרש העקיבה בשנה: תשואת הקרן פחות תשואת המדד באותה תקופה, חלקי מספר השנים בה",
-      /** The question beside it: how the index that gap is measured against counts dividends. */
-      gapDividends: "מול איזו גרסה של המדד?",
+      gapFromReturns: "הפרש העקיבה בשנה: התשואה של הקרן בשנה פחות התשואה של המדד בשנה, כשכל אחת מהתשואות המצטברות נפרשת על שנות התקופה בריבית דריבית",
+      /** The third way: the fund's and its index's return each calendar year, as its own table prints them. */
+      gapRowYear: "שנה",
+      gapRowFundShort: "תשואת הקרן",
+      gapRowIndexShort: "תשואת המדד",
+      gapRowFund: (year: number) => `תשואת הקרן ב־${year}`,
+      gapRowIndex: (year: number) => `תשואת המדד ב־${year}`,
+      gapFromYears: "הפרש העקיבה בשנה: הממוצע של תשואת הקרן פחות תשואת המדד בכל שנה שהזנתם",
     },
     /**
      * Each question's "?": what the answer changes for the reader's money, then where to find it: justETF's line by the words it prints
@@ -5010,13 +5001,15 @@ export const invest = {
       israeliFees: { about: "דמי הניהול ושכר הנאמן", text: "דמי הניהול ושכר הנאמן יורדים מהכסף שלכם כל שנה. איפה מוצאים: במסמכים של הקרן עצמה, בתשקיף ובדוח השנתי שלה. דמי ניהול משתנים יש רק בחלק מהקרנות המחקות." },
       payout: { about: "מה הקרן עושה עם הדיבידנדים", text: "קרן שמחלקת משלמת לכם את הדיבידנדים, ומהם יורד מס בכל חלוקה. קרן שצוברת משקיעה אותם מחדש, ומס משלמים רק כשמוכרים. איפה מוצאים: ב־justETF, בשורה Distribution policy: Accumulating (צוברת) או Distributing (מחלקת)." },
       yield: { about: "תשואת החלוקה", text: "כמה הקרן מחלקת בשנה, באחוזים ממחיר היחידה: מזה יורד המס בכל חלוקה. איפה מוצאים: ב־justETF, בשורה Current dividend yield, ותדירות החלוקה בשורה Distribution frequency (למשל Quarterly: 4 פעמים בשנה)." },
-      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות משלמת מס על הדיבידנדים שלהן. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד, ולרוב את גרסת הנטו שלו. איפה מוצאים: ב־justETF, בשורה Replication: Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף (Unfunded swap או Swap-based)." },
+      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות משלמת מס על הדיבידנדים שלהן. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד, ולרוב את גרסת הנטו שלו. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication: Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף (Unfunded swap או Swap-based)." },
+      indexVersion: { about: "גרסת המדד", text: "למדד יש גרסת נטו, שמחשבת את הדיבידנדים אחרי מס, וגרסת ברוטו, שמחשבת אותם לפני מס. קרן שעוקבת בעסקת החלף אחרי גרסת הנטו מקבלת את תשואת המדד אחרי שהמס הזה כבר ירד ממנה. הפרש עקיבה נכלל בחישוב רק כשידוע מול איזו גרסה הוא נמדד. איפה מוצאים: ב־justETF, בשורה Index מופיע שם המדד. אם כתוב בו Net, למשל S&P 500 Net Total Return, זו גרסת הנטו. אם השם לא אומר, הגרסה כתובה בדף המידע של הקרן (Factsheet)." },
       hedged: { about: "נטרול שער המטבע", text: "קרן מנוטרלת לא זזה עם שער המטבע מול השקל, אבל לרוב מפגרת יותר אחרי המדד. איפה מוצאים: ב־justETF, בשורה Currency hedged: Yes או No. בקרן ישראלית, בקוד שבסוגריים בשם הקרן: התו השני הוא החשיפה למטבע חוץ, ו־0 אומר שאין חשיפה, כלומר מנוטרלת." },
       unitPrice: { about: "מחיר יחידה", text: "עם מחיר, החישוב קונה יחידות שלמות, והכסף שלא מספיק ליחידה מחכה. איפה מוצאים: המחיר של יחידה אחת בבורסה שבה קונים, במטבע שבו היא נסחרת. בבורסה בתל אביב המחיר מופיע באגורות." },
     },
     /** Beside each label of a typed fund in its panel: the answer that gave it (custom-entries.tsx `reasonOf`). */
     labelBecause: {
       tracking: "כי עניתם איך הקרן עוקבת אחרי המדד.",
+      indexVersion: "כי עניתם מול איזו גרסה של המדד הקרן נמדדת.",
       payout: "כי עניתם מה הקרן עושה עם הדיבידנדים.",
       hedged: "כי עניתם שהקרן מנטרלת את שער המטבע.",
       notHedged: "כי עניתם שהקרן לא מנטרלת את שער המטבע.",
@@ -5037,14 +5030,20 @@ export const invest = {
      */
     gapWhere: {
       about: "הפרש עקיבה",
-      text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. קרן שפיגרה עולה לכם את הפיגור הזה כל שנה, מעבר לדמי הניהול. איפה מוצאים: במסמכים של הקרן עצמה, בדף המידע (Factsheet) או במסמך המידע המרכזי (KID), ובקרן ישראלית בדוח השנתי, שמשווה את תשואת הקרן לנכס המעקב שלה. אם מופיע שם הפרש עקיבה (Tracking difference), מזינים אותו. אחרת בוחרים ״תשואת הקרן ותשואת המדד״, ומזינים את שתי התשואות המצטברות על אותה תקופה ואת אורכה בשנים, וההפרש בשנה מחושב מהן. נטו או ברוטו: אותו מסמך נותן את שם המדד. ״Net״ בשם, למשל S&P 500 Net Total Return, הוא נטו.",
+      text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. קרן שפיגרה עולה לכם את הפיגור הזה כל שנה, מעבר לדמי הניהול. איפה מוצאים: במסמכים של הקרן עצמה, בדף המידע (Factsheet) או במסמך המידע המרכזי (KID), ובקרן ישראלית בדוח השנתי, שמשווה את תשואת הקרן לנכס המעקב שלה. אם מופיע שם הפרש עקיבה (Tracking difference), מזינים אותו. אם מופיעות התשואה המצטברת של הקרן ושל המדד על אותה תקופה, בוחרים ״תשואות על תקופה״ ומזינים את שתיהן ואת אורך התקופה בשנים. אם מופיעה טבלה של תשואות לפי שנה, בוחרים ״תשואות לפי שנה״ ומזינים כל שנה. ההפרש בשנה מחושב מהן.",
     },
-    gapDividendsNames: { net: "נטו", gross: "ברוטו", unsure: "לא בטוח" } as Record<string, string>,
+    indexVersionNames: { net: "נטו (Net)", gross: "ברוטו (Gross)", unsure: "לא בטוח" } as Record<string, string>,
     /** How the fund's document prints its gap: the figure itself, or the two returns over one period. */
     gapFormAsk: "מה מופיע במסמך של הקרן?",
     /** Under the period's length when it is no length, or longer than the form takes (custom-entries.ts `PERIOD_YEARS_MAX`). */
     periodYearsError: "הזינו מספר שנים גדול מאפס, עד 50.",
-    gapFormNames: { difference: "הפרש עקיבה", returns: "תשואת הקרן ותשואת המדד" } as Record<string, string>,
+    gapFormNames: { difference: "הפרש עקיבה", returns: "תשואות על תקופה", years: "תשואות לפי שנה" } as Record<string, string>,
+    /** The yearly rows: the line that adds one, the bin of one, the first choice of a row's year, and under rows that name a year twice. */
+    gapRowsLead: "עוד שנה מהטבלה",
+    gapRowAdd: "הוספת שנה",
+    gapRowRemove: "הסרת השנה",
+    gapRowYearNone: "בחרו שנה",
+    gapRowsTwice: "כל שנה מופיעה פעם אחת. ההפרש לא יחושב עד שתתקנו.",
     /**
      * After that hint, for a country that charges the fund itself a tax its yearly fee already holds (the engine's `COUNTRY_FUND_TAX`), by
      * the tax's name: the sentence that says so, its stated words opening the tax's rule (the subscription tax's is TXF-65's, the method's
@@ -5060,6 +5059,7 @@ export const invest = {
       countryWhere: "שתי האותיות הראשונות של ה־ISIN",
       payout: "מה הקרן עושה עם הדיבידנדים? (Distribution policy)",
       tracking: "איך הקרן עוקבת אחרי המדד? (Replication)",
+      indexVersion: "מול איזו גרסה של המדד הקרן נמדדת? (Index)",
       hedged: "האם הקרן מנטרלת את שער המטבע? (Currency hedged)",
     },
     buyGroups: { israel: "בישראל", abroad: "בחו״ל" },
@@ -5075,7 +5075,7 @@ export const invest = {
       israeliIndex: "על מדד של חברות ישראליות מחושבות כאן רק קרנות ישראליות, כלומר קרנות הרשומות בישראל.",
     },
     payoutNames: { accumulating: "צוברת אותם (Acc)", distributing: "מחלקת דיבידנד (Dist)" } as Record<string, string>,
-    trackingNames: { physical: "מחזיקה את המניות (Physical)", swap: "עסקת החלף (Synthetic)", futures: "חוזים עתידיים" } as Record<string, string>,
+    trackingNames: { physical: "מחזיקה את המניות (Physical)", swap: "עסקת החלף (Synthetic)", futures: "חוזים עתידיים (Futures)", mixed: "שילוב (Mixed)" } as Record<string, string>,
     hedgedNames: { no: "לא (No)", yes: "כן, מנוטרלת (Yes)", shekel: "המדד בשקלים" } as Record<string, string>,
     unsure: "לא בטוח",
     perYearNames: { "1": "פעם בשנה", "2": "פעמיים", "4": "4 פעמים", "12": "כל חודש" } as Record<string, string>,
@@ -5102,9 +5102,6 @@ export const invest = {
         "tax-fund-dividend-israel": "אין כלל לשיעור המס שישראל מנכה מדיבידנד לקרן זרה.",
         "tax-fund-dividend-place": "לא ידוע באיזו מדינה החברות במדד, או שהאתר עוד לא קרא את שיעורי המס של המדינה שלהן.",
         "tax-fund-dividend-range": "החישוב לפי הקצה שמשאיר לכם פחות.",
-        "tax-fund-dividend-swap-range": "החישוב לפי הקצה שמשאיר לכם פחות.",
-        "tax-fund-dividend-entered-unsure": "החישוב לפי גרסת הנטו של המדד, שמשאירה לכם פחות.",
-        "tax-fund-dividend-swap-entered-unsure": "החישוב לפי גרסת הנטו של המדד, שמשאירה לכם פחות.",
         "tax-fund-dividend-net-reading": "החישוב לפי גרסת הנטו של המדד, בקריאה של האתר.",
         "tax-fund-dividend-tracking": "לא ידוע אם הקרן מחזיקה את המניות.",
         "tax-fund-dividend-us-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לארה״ב, אם הקרן מחזיקה כאלה.",
@@ -5123,6 +5120,8 @@ export const invest = {
       gap: "בקרן מנוטרלת רוב העלות היא הפער מהמדד. הזינו את הפרש העקיבה כדי לחשב אותה.",
       /** Under a gap entered against a gross index on a list F-92 (d) does not compare it on. */
       gapApart: "הפער נמדד מול גרסת הברוטו של המדד, והאתר לא משווה אותו לפער מול גרסת הנטו.",
+      /** Under a gap entered where the index's version is not said: F-92 (d) compares no such gap. */
+      gapVersion: "לא ידוע מול איזו גרסה של המדד נמדד הפער, ולכן הוא לא נכלל בחישוב. בחרו נטו או ברוטו בשאלה על גרסת המדד.",
     },
     /** The status over the buttons, and its short form in a phone's bar. */
     status: { leftOut: (what: string) => `אפשר לחשב את הקרן, בלי ${what}.`, missing: "הקרן תופיע בלי מחיר עד שיושלם מה שחסר.", complete: "אפשר לחשב את הקרן." },
@@ -5138,8 +5137,6 @@ export const invest = {
     notTyped: "לא הוזן",
     /** The doubt of what a typed fund bought abroad leaves at an account, where its exchange is not known (F-65): the site's cautious reading the page adds as a label (invest.ts `EXCHANGE_READING`, `labelsOf`), which value.ts `readingDoubtOf` turns into this doubt; what was not entered is not known. */
     exchangeUnknownDoubt: { kind: "not-known", line: "בפועל יכול להישאר לכם יותר בחשבון הזה.", text: "בפועל יכול להישאר לכם יותר בחשבון הזה. לא הזנתם באיזו בורסה הקרן נסחרת, ולכן כל חשבון מחושב בבורסה שמשאירה לכם פחות אצלו, בארה״ב או באירופה. חשבון שיש לו מחיר רק באחת מהן מופיע בלי מחיר. אפשר לבחור בורסה בעריכת הקרן." } satisfies { kind: DoubtKind; line: string; text: string },
-    /** The doubt of A-07 from a gap a typed fund was entered with, its index's version not said (F-92 (a)): the site's cautious reading (value.ts `GapReadingLabel`). */
-    gapAsNetDoubt: { kind: "not-known", line: "בפועל העלות של הקרן יכולה להיות נמוכה יותר.", text: "בפועל העלות של הקרן יכולה להיות נמוכה יותר. לא אמרתם מול איזו גרסה של המדד נמדד הפרש העקיבה שהזנתם, ולכן החישוב מניח את גרסת הנטו, שמשאירה לכם פחות. הגרסה כתובה בשם המדד במסמכים של הקרן." } satisfies { kind: DoubtKind; line: string; text: string },
     enteredWord: "הזנתם",
     yearlyWord: "שנתיים",
     kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", "tase-unknown": "קרן בבורסה בתל אביב שלא ידוע אם היא ישראלית", abroad: "קרן שנקנית בחו״ל" } as Record<string, string>,
@@ -5521,7 +5518,7 @@ export const invest = {
     /** a fund the person typed: the site reads no report of it, so its gap is not something still to collect (D105) */
     gapTyped: "לא נבדק",
     /** Beside a gap the person entered for a typed fund (F-92 (a)): the index's version they said it is measured against; not said, read as net. */
-    gapEnteredWord: { net: "הזנתם · מול נטו", gross: "הזנתם · מול ברוטו", unsure: "הזנתם · נחשב מול נטו" } as Record<"net" | "gross" | "unsure", string>,
+    gapEnteredWord: { net: "הזנתם · מול נטו", gross: "הזנתם · מול ברוטו" } as Record<"net" | "gross", string>,
     /** F-92 (d): years not compared: an index of unstated kind, or a gross one beside a net one or off TA-35, TA-90 and TA-125 or on a fund that is not exempt */
     gapUnstated: "לא מושווה",
     /** the column's head and the gap sheet's title: the kind of index every compared gap on the list is measured against */
@@ -5729,6 +5726,7 @@ export const invest = {
     noHedgeRecord: "אי אפשר לחשב: בדוח השנתי של הקרן עוד אין שנה מלאה, ובקרנות המנוטרלות שבנתוני האתר רוב העלות היא הפער מהמדד, מעבר לדמי הניהול.",
     noHedgeEntered: "אי אפשר לחשב: בקרנות המנוטרלות שבנתוני האתר רוב העלות היא הפער מהמדד, מעבר לדמי הניהול. אפשר להזין את הפער בעריכת הקרן.",
     /** A hedged typed fund whose gap was entered against a gross index, which F-92 (d) compares only on TA-35, TA-90 and TA-125. */
+    hedgeVersionUnknown: "אי אפשר לחשב: לא ידוע מול איזו גרסה של המדד נמדד הפער שהזנתם, נטו או ברוטו, והאתר לא משווה פער כזה. בקרן מנוטרלת רוב העלות היא הפער מהמדד. אפשר לבחור את הגרסה בעריכת הקרן.",
     hedgeGapApart: "אי אפשר לחשב: הפער שהזנתם נמדד מול גרסת הברוטו של המדד, והאתר לא משווה פער כזה לפער של קרנות שנמדדות מול גרסת הנטו. בקרן מנוטרלת רוב העלות היא הפער מהמדד.",
     payoutUnknown: "אי אפשר לחשב: לא צוין אם הקרן צוברת או מחלקת, והמס תלוי בזה.",
     /** A fund the person typed with a fee left empty (D56). */
@@ -5802,15 +5800,12 @@ export const invest = {
     "tax-fund-dividend-entered": { text: "מס דיבידנד בקרן: לפי מה שהזנתם", explain: { part: "המס שהקרן משלמת על הדיבידנדים כבר בהפרש העקיבה שהזנתם, שנמדד מול גרסת הנטו של המדד. גרסת הנטו מנכה מכל דיבידנד את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה, וקרן שמשלמת פחות מקדימה אותה בהפרש. החישוב לוקח את ההפרש שהזנתם, ומוסיף לו את מה שגרסת הנטו מנכה מהחלק האמריקני של המדד, פחות המס שהקרן עצמה משלמת עליו לפי החישוב. כך המס נכלל פעם אחת. מה שגרסת הנטו מנכה מהדיבידנדים של החברות מחוץ לארה״ב לא נספר נגד ההפרש: עלויות של הקרן עד הסכום הזה לא נכללות, ולכן העלות שלה יכולה להיות גבוהה ממה שמוצג כאן.", whole: "המס שהקרן משלמת על הדיבידנדים כבר בהפרש העקיבה שהזנתם, שנמדד מול גרסת הנטו של המדד. גרסת הנטו מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה, וקרן שמשלמת פחות מקדימה אותה בהפרש. החישוב לוקח את ההפרש שהזנתם, ומוסיף לו את מה שגרסת הנטו מנכה מהדיבידנדים במדד, פחות המס שהקרן עצמה משלמת עליהם לפי החישוב. כך המס נכלל פעם אחת." }, cost: { part: { text: "העלות של הקרן יכולה להיות גבוהה יותר: עלויות שלה, עד מה שגרסת הנטו של המדד מנכה מהדיבידנדים של החברות מחוץ לארה״ב, לא נכללות.", line: "העלות של הקרן יכולה להיות גבוהה יותר." } } },
     /** The same for a swap, futures or mixed fund: what its swap pays leaves part of the dividends out. */
     "tax-fund-dividend-swap-entered": { text: "העסקה משלמת מדד נטו: לפי מה שהזנתם", explain: { part: "מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד, והפרש העקיבה שהזנתם נמדד מול גרסת הנטו, ולכן הניכוי כבר בו. החישוב לוקח את ההפרש שהזנתם ומוסיף לו את מה שגרסת הנטו מנכה מהחלק האמריקני של המדד, כך שהניכוי נספר פעם אחת. מה שגרסת הנטו מנכה מהדיבידנדים של החברות מחוץ לארה״ב לא נספר נגד ההפרש: עלויות של הקרן עד הסכום הזה לא נכללות, ולכן העלות שלה יכולה להיות גבוהה ממה שמוצג כאן.", whole: "מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד, והפרש העקיבה שהזנתם נמדד מול גרסת הנטו, ולכן הניכוי כבר בו. החישוב לוקח את ההפרש שהזנתם ומוסיף לו את מה שגרסת הנטו מנכה מהדיבידנדים במדד, כך שהניכוי נספר פעם אחת." }, cost: { part: { text: "העלות של הקרן יכולה להיות גבוהה יותר: עלויות שלה, עד מה שגרסת הנטו של המדד מנכה מהדיבידנדים של החברות מחוץ לארה״ב, לא נכללות.", line: "העלות של הקרן יכולה להיות גבוהה יותר." } } },
-    /** A gap entered with the index's version not said: read against the net one, the reading that leaves the holder less (F-92 (a)). */
-    "tax-fund-dividend-entered-unsure": { text: "מס דיבידנד בקרן: לפי מה שהזנתם, כנטו", explain: { part: "בפועל העלות של הקרן יכולה להיות נמוכה יותר. לא אמרתם מול איזו גרסה של המדד נמדד הפרש העקיבה שהזנתם, ולכן החישוב מניח את גרסת הנטו, שמשאירה לכם פחות: הוא מוסיף להפרש את מה שגרסת הנטו מנכה מהחלק האמריקני של המדד, פחות המס שהקרן עצמה משלמת עליו לפי החישוב. אם ההפרש נמדד מול גרסת הברוטו, המס כבר בתוכו. הגרסה כתובה בשם המדד במסמכים של הקרן.", whole: "בפועל העלות של הקרן יכולה להיות נמוכה יותר. לא אמרתם מול איזו גרסה של המדד נמדד הפרש העקיבה שהזנתם, ולכן החישוב מניח את גרסת הנטו, שמשאירה לכם פחות: הוא מוסיף להפרש את מה שגרסת הנטו מנכה מהדיבידנדים במדד, פחות המס שהקרן עצמה משלמת עליהם לפי החישוב. אם ההפרש נמדד מול גרסת הברוטו, המס כבר בתוכו. הגרסה כתובה בשם המדד במסמכים של הקרן." } },
-    "tax-fund-dividend-swap-entered-unsure": { text: "העסקה משלמת מדד נטו: לפי מה שהזנתם", explain: { part: "בפועל העלות של הקרן יכולה להיות נמוכה יותר. לא אמרתם מול איזו גרסה של המדד נמדד הפרש העקיבה שהזנתם, ולכן החישוב מניח את גרסת הנטו, שמשאירה לכם פחות: הוא מוסיף להפרש את מה שגרסת הנטו מנכה מהחלק האמריקני של המדד. אם ההפרש נמדד מול גרסת הברוטו, הניכוי כבר בתוכו. הגרסה כתובה בשם המדד במסמכים של הקרן.", whole: "בפועל העלות של הקרן יכולה להיות נמוכה יותר. לא אמרתם מול איזו גרסה של המדד נמדד הפרש העקיבה שהזנתם, ולכן החישוב מניח את גרסת הנטו, שמשאירה לכם פחות: הוא מוסיף להפרש את מה שגרסת הנטו מנכה מהדיבידנדים במדד. אם ההפרש נמדד מול גרסת הברוטו, הניכוי כבר בתוכו. הגרסה כתובה בשם המדד במסמכים של הקרן." } },
-    /** A typed swap or futures fund at two ends (F-107: a futures price, 0 to the net index's deduction; an added index, 0 to the highest domestic rate). */
-    "tax-fund-dividend-swap-range": { text: "העסקה או החוזים: ניכוי כטווח", explain: "מה שהקרן מקבלת מהעסקה או מהחוזים יכול להשאיר בחוץ חלק מהדיבידנדים של המדד, ולא ידוע כמה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף או בחוזים עתידיים. החישוב נעשה בשני הקצוות, בלי ניכוי ועם הניכוי הגבוה, והסכום שמופיע הוא של הקצה שמשאיר לכם פחות. סימן השאלה ליד הסכום ושורת המס בקבלה מראים את שני הקצוות." },
     /** An Israeli fund on TA-35, TA-90 or TA-125 with yearly records against the gross index: its tax is in its gap (F-133 (c)). */
     "tax-fund-dividend-gap": { text: "מס דיבידנד בקרן: בתוך הפער", explain: "הקרן מודדת את עצמה מול גרסת הברוטו של המדד, שמשקיעה מחדש כל דיבידנד לפני מס. לכן כל מס שהקרן שילמה על הדיבידנדים, למשל על מניה זרה שבמדד, כבר נמצא בפער שלה מהמדד בשנים שהדוחות שלה מראים, והחישוב כולל אותו דרך הפער." },
     /** A collected swap fund with no years, read as paying its net index (F-133 (a)). */
     "tax-fund-dividend-net": { text: "העסקה משלמת מדד נטו", explain: { part: "מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף. לפי המסמכים שלה, היא מודדת את עצמה מול גרסת הנטו של המדד. גם קרנות החלף של אי.בי.אי., קסם, MTF ומור מודדות את עצמן כך, לפי הדוחות שלהן. גרסת הנטו של המדד מנכה מכל דיבידנד את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. החישוב כולל את הניכוי הזה על החלק האמריקני של המדד. לפי המסמכים של Invesco על קרן ה־S&P 500 שלה, העסקה יכולה להניח ניכוי נמוך מזה של המדד, ואז העלות של הקרן נמוכה ממה שמוצג כאן. מה שגרסת הנטו מנכה מהחברות מחוץ לארה״ב לא נכלל, ולכן העלות של הקרן יכולה גם להיות גבוהה ממה שמוצג כאן.", whole: "מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף. לפי המסמכים שלה, היא מודדת את עצמה מול גרסת הנטו של המדד. גם קרנות החלף של אי.בי.אי., קסם, MTF ומור מודדות את עצמן כך, לפי הדוחות שלהן. גרסת הנטו של המדד מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. החישוב כולל את הניכוי הזה. לפי המסמכים של Invesco על קרן ה־S&P 500 שלה, העסקה יכולה להניח ניכוי נמוך מזה של המדד, ואז העלות של הקרן נמוכה ממה שמוצג כאן." } },
+    /** A swap fund the person typed with no gap, whose net index is their answer (F-133 (a)), as a collected fund's own document says it. */
+    "tax-fund-dividend-net-entered": { text: "העסקה משלמת מדד נטו: לפי מה שהזנתם", explain: { part: "מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף, ולפי מה שהזנתם היא נמדדת מול גרסת הנטו שלו. גרסת הנטו מנכה מכל דיבידנד את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. החישוב כולל את הניכוי הזה על החלק האמריקני של המדד. לפי המסמכים של Invesco על קרן ה־S&P 500 שלה, העסקה יכולה להניח ניכוי נמוך מזה של המדד, ואז העלות של הקרן נמוכה ממה שמוצג כאן. מה שגרסת הנטו מנכה מהחברות מחוץ לארה״ב לא נכלל, ולכן העלות של הקרן יכולה גם להיות גבוהה ממה שמוצג כאן.", whole: "מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף, ולפי מה שהזנתם היא נמדדת מול גרסת הנטו שלו. גרסת הנטו מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. החישוב כולל את הניכוי הזה. לפי המסמכים של Invesco על קרן ה־S&P 500 שלה, העסקה יכולה להניח ניכוי נמוך מזה של המדד, ואז העלות של הקרן נמוכה ממה שמוצג כאן." } },
     /** A swap fund the person typed on a collected index with a known net deduction: the site's reading that its swap pays the net index (F-133 (a)). */
     "tax-fund-dividend-net-reading": { text: "העסקה משלמת מדד נטו: לפי קריאת האתר", explain: { part: "מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן עוקבת אחרי המדד בעסקת החלף. לפי הדוחות שלהן, קרנות החלף של אי.בי.אי., קסם, MTF ומור מודדות את עצמן מול גרסת הנטו של המדד, וכך גם קרן ה־S&P 500 של Invesco לפי המסמכים שלה. גרסת הנטו של המדד מנכה מכל דיבידנד את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. על הקרן הזו אין באתר מסמך שאומר מול איזו גרסה של המדד היא נמדדת, ולכן זו קריאה של האתר: החישוב כולל את הניכוי של גרסת הנטו על החלק האמריקני של המדד. לפי המסמכים של Invesco על קרן ה־S&P 500 שלה, העסקה יכולה להניח ניכוי נמוך מזה של המדד, ואז העלות של הקרן נמוכה ממה שמוצג כאן. מה שגרסת הנטו מנכה מהחברות מחוץ לארה״ב לא נכלל, ולכן העלות של הקרן יכולה גם להיות גבוהה ממה שמוצג כאן.", whole: "מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן עוקבת אחרי המדד בעסקת החלף. לפי הדוחות שלהן, קרנות החלף של אי.בי.אי., קסם, MTF ומור מודדות את עצמן מול גרסת הנטו של המדד, וכך גם קרן ה־S&P 500 של Invesco לפי המסמכים שלה. גרסת הנטו של המדד מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. על הקרן הזו אין באתר מסמך שאומר מול איזו גרסה של המדד היא נמדדת, ולכן זו קריאה של האתר: החישוב כולל את הניכוי של גרסת הנטו. לפי המסמכים של Invesco על קרן ה־S&P 500 שלה, העסקה יכולה להניח ניכוי נמוך מזה של המדד, ואז העלות של הקרן נמוכה ממה שמוצג כאן." } },
     /** A typed fund whose inside tax has two ends: the list shows the cautious end, its "?" and receipt both (method F-107). */

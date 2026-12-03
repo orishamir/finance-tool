@@ -122,27 +122,25 @@ export function shortfallBeyondFees(years: readonly GapYear[], fees: number): nu
 }
 
 /**
- * F-92 (a) A gap the person entered for a fund they typed (D44): `G`, percent a year after every cost the fund bore, positive where the fund
- * did better than its index, and how they said that index counts dividends.
+ * F-92 (a) What a person said of a fund they typed that a record's `tracking_record` says: how the index it measures itself against counts
+ * dividends (`unstated` where they were not sure), and its gap `G` to that index, percent a year after every cost the fund bore, null where
+ * they gave none.
  */
-export interface EnteredGap {
-  gap: number;
-  dividends: "net" | "gross" | "unsure";
+export interface EnteredTracking {
+  benchmark: TrackingRecordLike["benchmark"]["dividends"];
+  gap: number | null;
 }
 
 /**
  * F-92 (a) A typed fund's gap from the fund's and its index's cumulative returns over one period its own document prints, percent, and the
- * period's length in years: `G = (U − T) / n`, percent a year. Null for a period of no length.
+ * period's length in years, each annualised by compounding: `G = ((1 + U)^(1/n) − (1 + T)^(1/n)) × 100`, percent a year. Null for a period
+ * of no length.
  */
 export function gapOverPeriod(fundPct: number, indexPct: number, years: number): number | null {
-  return years > 0 ? (fundPct - indexPct) / years : null;
+  if (years <= 0) return null;
+  const yearly = (pct: number) => Math.pow(1 + pct / 100, 1 / years);
+  return (yearly(fundPct) - yearly(indexPct)) * 100;
 }
-
-/**
- * F-92 (a) The benchmark an entered gap is read against: as said, and "not sure" as net, the reading that leaves the holder less (a gap
- * read against a net index is raised by its deduction, F-133 (b), so it never charges less than the same figure read against a gross one).
- */
-export const enteredBenchmark = (g: EnteredGap): "net" | "gross" => (g.dividends === "gross" ? "gross" : "net");
 
 /**
  * F-92 (b) for an entered gap: the shortfall beyond the fees, before its floor, `−G/100 − c`, with `c` today's listed fees as a fraction, as

@@ -398,13 +398,15 @@ export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): L
 
 /**
  * What a fund's gap cell shows (F-92): a compared gap against a net or gross index, years not compared, or no years; for a fund the person
- * typed, the gap they entered (`entered`, F-92 (a)), or, against an index F-92 (d) does not compare it on, "gross-apart".
+ * typed, the gap they entered (`entered`, F-92 (a)), or, as for a record's years, "unstated" where they did not say the index's version
+ * and "gross-apart" against a gross index F-92 (d) does not compare it on.
  */
 export type GapState = "net" | "gross" | "unstated" | "gross-apart" | "none" | "entered";
 
 /** F-92 (d) the state of one fund's cell on its list; "gross-apart": a gross index the fund is not fairly measured against there. */
 export function gapStateOf(rec: FundWay["rec"], list: GapList): GapState {
-  if (rec.entered_gap) return comparedGapOf(rec, list) ? "entered" : "gross-apart";
+  const e = rec.entered_tracking;
+  if (e?.gap) return comparedGapOf(rec, list) ? "entered" : e.benchmark === "gross" ? "gross-apart" : "unstated";
   if (gapUnstated(rec, list)) return rec.tracking_record!.benchmark.dividends === "gross" ? "gross-apart" : "unstated";
   if (!gapOf(rec, list) || !rec.fees.tracking_difference_12m) return "none";
   return rec.tracking_record!.benchmark.dividends === "gross" ? "gross" : "net";
@@ -479,14 +481,14 @@ export function GapCell({ rec, today, list }: { rec: FundWay["rec"]; today: stri
   // F-92 (d): an index of unstated kind, or a gross one the fund is not fairly measured against on this list: no gap stands beside the others
   if (state === "unstated" || state === "gross-apart") return note(c.kinds.gapUnstated);
   // F-92 (a): the gap the person entered, in their ink, with the index's version they said it is measured against
-  if (state === "entered" && rec.entered_gap) {
-    const e = rec.entered_gap;
+  const e = rec.entered_tracking;
+  if (state === "entered" && e?.gap && e.benchmark !== "unstated") {
     return (
       <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
         <span className="font-semibold">
           <Num value={e.gap as SiteValue} display={fmt.signedPct(numberOf(e.gap) ?? 0, 2)} />
         </span>
-        <span className="text-xs text-muted-foreground whitespace-nowrap">{c.kinds.gapEnteredWord[e.dividends]}</span>
+        <span className="text-xs text-muted-foreground whitespace-nowrap">{c.kinds.gapEnteredWord[e.benchmark]}</span>
       </span>
     );
   }

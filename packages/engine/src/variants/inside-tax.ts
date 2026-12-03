@@ -151,24 +151,18 @@ export const INSIDE_TAX_FLAGS: readonly string[] = [
 
 /**
  * What A-11 is for a fund the run counts it for, at one end or two:
- * - `held`: it holds the shares and bears F-107 (b)'s rates, at the accepted rate (`accepted`, a collected fund) or at both ends (a typed one);
+ * - `held`: it holds the shares and bears F-107 (b)'s rates, at the accepted rate (`accepted`, every fund on an index whose countries are
+ *   known), or at both ends where a part is a region whose countries' shares are not known (an index the person added, `heldBasisOf`);
  * - `own`: the record's own figure (F-107 (a)), a fraction a year, set against its years against a net index by F-133 (b);
  * - `net`: a swap fund with no years, read as paying the net index, bears its deduction (F-133 (a)): the fund's own statement where its
- *   own document names the net index as its tracking asset, else the site's reading;
- * - `futures-net`: a typed futures fund on a collected index, 0 to the net index's deduction;
- * - `synthetic-domestic`: a typed swap or futures fund on an index whose net deduction is not known (one the person added),
- *   0 to the highest domestic rate over each part's countries;
- * - `way-not-known`: a typed fund whose way of following was not said, the widest of `held` and its swap reading (`net`, or the highest
- *   domestic rate, `domestic`);
+ *   own document names the net index as its tracking asset (`fund`), the person's answer for a fund they typed (`entered`), else the
+ *   site's reading;
  * - `none`: 0, where its years carry what it bore (F-133 (b)).
  */
 export type InsideTaxBasis =
   | { kind: "held"; fund: FundCountry; ends: "accepted" | "both" }
   | { kind: "own"; rate: number }
-  | { kind: "net"; statement: "fund" | "reading" }
-  | { kind: "futures-net" }
-  | { kind: "synthetic-domestic" }
-  | { kind: "way-not-known"; fund: FundCountry; swap: "net" | "domestic" }
+  | { kind: "net"; statement: "fund" | "entered" | "reading" }
   | { kind: "none" };
 
 /** A-11 as the run counts it: its basis, the index parts it rests on, the index's net rule, and F-133 (b)'s years where they apply. */
@@ -204,9 +198,9 @@ export interface InsideTaxFund {
   withholding: number | null;
   /** The record holds a published 12-month gap (A-11 (2)). */
   publishedGap: boolean;
-  /** The fund's own document names a net index as its tracking asset (`tracking_record.benchmark.dividends`, with years or none). */
+  /** The fund's own document names a net index as its tracking asset (`tracking_record.benchmark.dividends`, with years or none), or, for a fund the person typed, they said so (`entered_tracking.benchmark`). */
   tracksNet: boolean;
-  /** The site read none of the fund's documents: a fund the person typed (D44). */
+  /** The site read none of the fund's documents: a fund the person typed (D44), whose net index, where it measures against one, is their answer. */
   typed: boolean;
 }
 
@@ -225,15 +219,14 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
   const keeps = country === "us" && fund.distribution !== "distributing";
   const counted = (basis: InsideTaxBasis, extra: Pick<InsideTax, "years"> = {}): InsideTaxCase => ({ kind: "counted", tax: { basis, parts, ...(netRule ? { netRule } : {}), ...extra } });
   const notCounted = (why: NotCounted): InsideTaxCase => ({ kind: "not-counted", why });
-  const heldBasis = (c: FundCountry): InsideTaxBasis => ({ kind: "held", fund: c, ends: fund.typed ? "both" : "accepted" });
-  // F-133 (b): years against a net index whose deduction is known, whatever way the fund follows it; w is the record's own figure where it
-  // holds one (F-107 (a)), else F-107 (b)'s where F-107 applies, at its one reading, the accepted rate: the gap, a record's years or one a
-  // person entered for a fund they typed (F-92 (a)), carries the rest, so a typed fund runs as a collected one with the same facts (F-107,
-  // "One reading, or two ends")
+  const heldBasis = (c: FundCountry): InsideTaxBasis => heldBasisOf(c, parts);
+  // F-133 (b): years against a net index whose deduction is known, whatever way the fund follows it, a record's years or a gap a person
+  // entered for a fund they typed (F-92 (a)); w is the record's own figure where it holds one (F-107 (a)), else F-107 (b)'s where F-107
+  // applies
   if (years.net && netRule && parts.length > 0) {
     if (fund.withholding !== null) return counted({ kind: "own", rate: fund.withholding }, { years: years.net });
     const held = fund.replication === "physical" && country !== undefined && !keeps;
-    return counted(held ? { kind: "held", fund: country, ends: "accepted" } : { kind: "none" }, { years: years.net });
+    return counted(held ? heldBasis(country) : { kind: "none" }, { years: years.net });
   }
   // F-107 (a): with no such years, the record's own figure stands for the fund
   if (fund.withholding !== null) return { kind: "own-figure" };
@@ -245,13 +238,11 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
     case "mixed":
       return country ? notCounted("synthetic") : notCounted("domicile");
     // what a swap or futures deduct is the index's, whatever the fund's country (TXS-41, F-133 (a)); where the index's net deduction is not
-    // known (an added index), a typed fund runs at 0 to the highest domestic rate, and a collected one is not counted
+    // known (an added index), or for a futures fund, no rule says it, and it is not counted
     case "swap":
     case "futures": {
-      if (parts.length === 0) return notCounted("synthetic");
-      if (!netRule) return fund.typed ? counted({ kind: "synthetic-domestic" }) : notCounted("synthetic");
-      if (fund.replication === "swap") return counted({ kind: "net", statement: fund.tracksNet && !fund.typed ? "fund" : "reading" });
-      return fund.typed ? counted({ kind: "futures-net" }) : notCounted("synthetic");
+      if (parts.length === 0 || !netRule || fund.replication === "futures") return notCounted("synthetic");
+      return counted({ kind: "net", statement: fund.tracksNet ? (fund.typed ? "entered" : "fund") : "reading" });
     }
     case "physical":
       if (!country) return notCounted("domicile");
@@ -260,14 +251,20 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
       if (!country) return notCounted("domicile");
       if (parts.length === 0) return notCounted("no-parts");
       // a US fund that pays out bears no US tax on its US companies however it follows its index (TXF-56); its other parts as it holds them
-      if (country === "us" && !fund.typed) return counted(heldBasis(country));
-      if (!fund.typed) return notCounted("some-shares");
-      return counted({ kind: "way-not-known", fund: country, swap: netRule ? "net" : "domestic" });
+      if (country === "us") return counted(heldBasis(country));
+      return notCounted("some-shares");
     }
     default:
       return assertNever(fund.replication);
   }
 }
+
+/**
+ * F-107 "One reading, or two ends": a fund that holds the shares bears (b)'s accepted rate, one reading for a collected fund and a typed one
+ * alike, flagged with its row's open question; on an index whose part is a region (one the person added), whose countries' shares are
+ * not known, both ends, since the reading of the claim does not settle which countries the dividends come from.
+ */
+export const heldBasisOf = (fund: FundCountry, parts: readonly DividendPart[]): InsideTaxBasis => ({ kind: "held", fund, ends: parts.some((p) => p.countries.length > 1) ? "both" : "accepted" });
 
 /** Whether a case's parts are the whole index: their shares add up to one (an index of US companies, or an added index's region). */
 export const coversIndex = (t: Pick<InsideTax, "parts">): boolean => Math.abs(t.parts.reduce((a, p) => a + p.weight, 0) - 1) < 1e-9;
@@ -334,10 +331,6 @@ function deductionOf(netRule: string, parts: readonly DividendPart[], rate: Rate
   );
 }
 
-/** The highest domestic rate (TXF-53) over each part's countries, times its yield and share: the high end of a typed swap or futures fund on an index whose net deduction is not known. */
-const domesticHigh = (parts: readonly DividendPart[], rate: RateOf): number =>
-  heldDividendTax(parts.map((p) => ({ rate: Math.max(...p.countries.map((c) => rate(DOMESTIC, c))), yield: p.yield, weight: p.weight })));
-
 const needNet = (t: InsideTax): string => {
   if (!t.netRule) throw new Error(`F-133: ${t.basis.kind} reads the net index's deduction, and the index has none known`);
   return t.netRule;
@@ -364,32 +357,6 @@ export function insideTaxEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
     case "net": {
       const d = deductionOf(needNet(t), t.parts, rate);
       return { low: d, high: d, cites: ["TXS-41"], flags: [], formulas: ["F-133"], deduction: d };
-    }
-    case "futures-net": {
-      const netRule = needNet(t);
-      const d = deductionOf(netRule, t.parts, rate);
-      return { low: 0, high: d, ...(d > 0 ? { open: { rule: netRule, why: "futures" as const, parts: partsScope(t) } } : {}), cites: ["TXS-41"], flags: [], formulas: ["F-133"], deduction: d };
-    }
-    case "synthetic-domestic": {
-      // where the highest domestic rate is 0 there is one figure, 0, and nothing open
-      const high = domesticHigh(t.parts, rate);
-      return { low: 0, high, ...(high > 0 ? { open: { rule: DOMESTIC, why: "synthetic" as const, parts: partsScope(t) } } : {}), cites: ["TXS-41"], flags: t.parts.some((p) => p.countries.length > 1) ? [REGION_FLAG] : [], formulas: ["F-107"] };
-    }
-    case "way-not-known": {
-      const held = heldEnds(b.fund, t.parts, true, rate);
-      const swap = b.swap === "net" ? deductionOf(needNet(t), t.parts, rate) : null;
-      // the least of the low ends is a futures fund's 0, a price that holds the dividends before tax; the greatest of the high ends
-      const low = Math.min(held.low, 0);
-      const high = Math.max(held.high, swap ?? domesticHigh(t.parts, rate));
-      return {
-        low,
-        high,
-        ...(low !== high ? { open: { rule: INSIDE_TAX_ROWS[b.fund].rule, why: "way" as const, parts: partsScope(t) } } : {}),
-        cites: ["TXS-41", ...held.cites],
-        flags: held.flags,
-        formulas: swap === null ? ["F-107"] : ["F-107", "F-133"],
-        ...(swap === null ? {} : { deduction: swap }),
-      };
     }
     default:
       return assertNever(b);

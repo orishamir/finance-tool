@@ -7,7 +7,7 @@ import { gershayim } from "./format";
 import { BlockedError, comparedGapOf, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, cellRates, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { invest as copy } from "../copy";
-import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, type AddedIndexCurrency, type FundKind } from "./custom-entries";
+import { addedIndexCurrency, customFundGaps, hedgeGapOf, isCustomFund, kindNotKnown, type AddedIndexCurrency, type FundKind } from "./custom-entries";
 import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bundle";
 import { feeIdsOf, missingOf } from "./deal-account/plan";
 import { feeNameOf } from "./fee-deal/part-words";
@@ -17,7 +17,7 @@ import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-re
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
 import { LINE_BASE } from "./rate-words";
-import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type ExchangeLabel, type GapReadingLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
+import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
 import { joinNames, scopeCompanies } from "./scope";
@@ -177,6 +177,7 @@ export type Reason =
   | { code: "no-hedge-record" }
   | { code: "no-hedge-entered" }
   /** A hedged fund the person typed whose gap they entered against an index F-92 (d) does not compare it on (a gross one). */
+  | { code: "hedge-version-unknown" }
   | { code: "hedge-gap-apart" }
   | { code: "payout-unknown" }
   | { code: "fee-unknown" }
@@ -1306,21 +1307,18 @@ function listedFeeInputs(rec: FundRecord): Record<string, SiteValue> {
 
 /**
  * A-07 from the gap the person entered for a typed fund (F-92 (a), (b)): the gap less today's listed fees, floored at 0, or F-133 (b)'s, raised
- * by the net index's deduction less the fund's own counted tax; with the gap as entered and the fees among its inputs. Where the person did
- * not say how the index counts dividends the gap is read against the net one (`enteredBenchmark`), the site's cautious reading, which the
- * figure's doubt says.
+ * by the net index's deduction less the fund's own counted tax; with the gap as entered and the fees among its inputs. A gap whose index's
+ * version the person did not say is not compared (F-92 (d)), so never comes here.
  */
 function enteredGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">, rec: FundRecord, list: GapList, gap: ComparedGap & { kind: "entered" }, a07: number): { label: string; value: SiteValue } {
   const w = copy.pair.fundInputs;
-  const entered = rec.entered_gap;
-  if (!entered) throw new Error(`F-92 (a): ${rec.id}'s entered gap comes from its entered_gap`);
-  const inputs: Record<string, SiteValue> = { [w.enteredGap]: entered.gap as SiteValue, ...listedFeeInputs(rec) };
+  const entered = rec.entered_tracking?.gap;
+  if (!entered) throw new Error(`F-92 (a): ${rec.id}'s entered gap comes from its entered_tracking`);
+  const inputs: Record<string, SiteValue> = { [w.enteredGap]: entered as SiteValue, ...listedFeeInputs(rec) };
   const raised = raisedGap(bundle, rec, list, gap);
-  // the version not said, read as net: the cautious reading of ETF-10 (which version a fund tracks is its own statement)
-  const labels: GapReadingLabel[] = entered.dividends === "unsure" ? [{ code: "gap-as-net", ruleId: "ETF-10" }] : [];
   const value = raised
-    ? computed(Math.round(raised.value * 100 * 1000) / 1000, "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today: bundle.today, rules: raised.rules, labels, about: w.beyondNetEnteredAbout(raised.provider) })
-    : computed(Math.round(a07 * 100 * 1000) / 1000, "pct_per_year", "F-92", inputs, { today: bundle.today, labels, about: w.beyondEnteredAbout });
+    ? computed(Math.round(raised.value * 100 * 1000) / 1000, "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today: bundle.today, rules: raised.rules, about: w.beyondNetEnteredAbout(raised.provider) })
+    : computed(Math.round(a07 * 100 * 1000) / 1000, "pct_per_year", "F-92", inputs, { today: bundle.today, about: w.beyondEnteredAbout });
   return { label: w.beyond([]), value };
 }
 
@@ -1455,7 +1453,7 @@ function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; mismatch: boolean } 
   // a hedged fund's cost is mostly beyond its fees (F-92 (c)): with no compared gap (no year in its report, or none F-92 (d) compares; for
   // a fund the person typed, no gap entered that F-92 (d) compares) and no published figure it is not priced, never priced at A-07 = 0
   const list = gapListFor(ctx.bundle, rec);
-  if (rec.hedged === true && !comparedGapOf(rec, list) && typeof rec.fees.tracking_difference_12m?.value !== "number") return { reason: { code: isCustomFund(rec) ? (rec.entered_gap ? "hedge-gap-apart" : "no-hedge-entered") : "no-hedge-record" } };
+  if (rec.hedged === true && !comparedGapOf(rec, list) && typeof rec.fees.tracking_difference_12m?.value !== "number") return { reason: { code: isCustomFund(rec) ? hedgeGapOf(rec.entered_tracking) : "no-hedge-record" } };
   const run = fundRun(subject, exposure, ctx.plan.grossReturn, ctx.assumptions, ctx.bundle.fx, list);
   if ("kind" in run) return { reason: run.kind === "need-rate" ? { code: "need-rate", currency: run.currency } : run.kind === "need-yield" ? { code: "need-yield" } : { code: "fund-type" } };
   const spec: Spec = { fund: run.fund, market: run.market, ...(run.currency ? { currency: run.currency } : {}), cls: subject.instrumentClass, place: placeOf(rec, subject.instrumentClass) };
@@ -2071,12 +2069,13 @@ export const kindOf = (rec: FundRecord): Kind => (rec.hedged === true ? "hedged"
 
 /**
  * F-92 (d): the list a fund is compared on, the funds on its index: whether its Israeli income is exempt on an index the method compares
- * gross (an exempt Israeli fund on TA-35, TA-90 or TA-125, by name) and the other funds' benchmarks. A typed fund has no years, so no
- * other fund's list reads it; a gap entered for it (F-92 (a)) is compared on its own list as a record's years are.
+ * gross (an exempt Israeli fund on TA-35, TA-90 or TA-125, by name) and the other funds' benchmarks, of the funds the site collected only:
+ * a fund the person typed is never another fund's peer, so it changes no other fund's figure, and a gap entered for it (F-92 (a)) is
+ * compared on its own list as a record's years are.
  */
 export function gapListFor(bundle: Pick<IndicesBundle, "funds" | "exposures">, rec: FundRecord): GapList {
   const index = bundle.exposures.find((e) => e.id === rec.exposure_id);
-  return gapListOf(rec, index, bundle.funds.filter((f) => f.exposure_id === rec.exposure_id));
+  return gapListOf(rec, index, bundle.funds.filter((f) => f.exposure_id === rec.exposure_id && !isCustomFund(f)));
 }
 
 /**

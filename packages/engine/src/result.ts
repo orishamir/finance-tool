@@ -152,7 +152,7 @@ export type InsideTaxParts = "whole" | "part" | "region";
 export interface InsideTaxEndsLabel {
   low: number;
   high: number;
-  why: "claim" | "futures" | "synthetic" | "way";
+  why: "claim";
   parts: InsideTaxParts;
 }
 

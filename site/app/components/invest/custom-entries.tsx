@@ -8,7 +8,7 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, draftHasGap, fundErrors, fundFromDraft, GAP_DIVIDENDS, GAP_FORMS, GAP_MAX, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type GapDividends, type GapForm, type PerYear } from "../../lib/custom-entries";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, GAP_FORMS, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
 import { comparedGapOf, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
@@ -24,7 +24,7 @@ import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { aboveZeroCheck, Button, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
+import { aboveZeroCheck, AddLine, Button, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
 
 const c = root.customEntries;
 
@@ -262,18 +262,19 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
 }
 
 /**
- * The gap to the index (A-07, F-92): entered and compared, done; entered against an index F-92 (d) does not compare it on, or not entered, not counted (D56), and a hedged fund,
- * whose cost is mostly its gap, has no price without one (F-92 (c)).
+ * The gap to the index (A-07, F-92): entered and compared, done; not entered, or entered against an index whose version is not said or
+ * against a gross one F-92 (d) does not compare it on, not counted (D56), and a hedged fund, whose cost is mostly its gap, has no price
+ * then (F-92 (c)).
  */
 function gapNeed(rec: FundRecord | null, seen: IndexRef, gaps: readonly string[]): Need {
   const w = c.needs;
   const item = (state: NeedState, note?: string, without?: string): Need => ({ id: "gap", text: w.items.gap, state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
   if (gaps.includes("no-hedge-entered")) return item("missing", w.gap);
+  if (gaps.includes("hedge-version-unknown")) return item("missing", w.gapVersion);
   if (gaps.includes("hedge-gap-apart")) return item("missing", w.gapApart);
-  const entered = rec?.entered_gap;
-  if (!rec || !entered) return item("left-out", w.notEntered, w.without.gap);
-  if (!comparedGapOf(rec, typedGapList(rec, seen))) return item("left-out", w.gapApart, w.without.gap);
-  // a version not said is read as net, which the dividend tax's item says (`DIVIDEND_TAX_COUNTS` "reading")
+  const entered = rec?.entered_tracking;
+  if (!rec || !entered?.gap) return item("left-out", w.notEntered, w.without.gap);
+  if (!comparedGapOf(rec, typedGapList(rec, seen))) return item("left-out", entered.benchmark === "unstated" ? w.gapVersion : w.gapApart, w.without.gap);
   return item("done");
 }
 
@@ -544,7 +545,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
       <div className="grid gap-6 border-t border-border pt-4 @4xl/fund:grid-cols-[minmax(0,1fr)_22rem] @4xl/fund:gap-8">
         <div className="flex flex-col gap-4 min-w-0">
           {index.custom && <IndexLine index={index.custom} lacks={indexLacks(index.custom, bearsNothingIn(data))} editId={indexEditId} onEdit={onEditIndex} />}
-          <FundQuestions draft={draft} set={set} setMany={setMany} index={index} currencyOfIndex={currencyOfIndex} errors={errors} />
+          <FundQuestions draft={draft} set={set} setMany={setMany} index={index} currencyOfIndex={currencyOfIndex} errors={errors} today={today} />
           <div className="@4xl/fund:hidden">{actions("bar")}</div>
         </div>
         <aside className="hidden @4xl/fund:flex flex-col gap-5 self-start sticky top-0 min-w-0">
@@ -607,7 +608,7 @@ function Question({ id, text, aside, children, after }: { id: string; text: Reac
   );
 }
 
-function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: { draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; currencyOfIndex: string | null; errors: EntryError[] }) {
+function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors, today }: { draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; currencyOfIndex: string | null; errors: EntryError[]; today: string }) {
   const ids = useId();
   const w = c.fields;
   // an Israeli fund has its fixed and variable fees and the trustee's; a foreign one its one yearly charge, and one whose kind is not known
@@ -694,7 +695,8 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
         <Question id={`${ids}-tracking`} text={asked(c.ask.tracking, c.where.tracking, ["ETF-11", "ETF-53"])}>
           <ChoiceChips ids={[...TRACKINGS, UNSURE]} labels={{ ...c.trackingNames, [UNSURE]: c.unsure }} value={draft.tracking ?? UNSURE} onChange={(v) => set("tracking", v === UNSURE ? null : (v as FundTracking))} ariaLabel={c.ask.tracking} look={{ [UNSURE]: "unsure" }} wrap />
         </Question>
-        <GapQuestion draft={draft} set={set} />
+        <IndexVersionQuestion id={`${ids}-index-version`} draft={draft} set={set} />
+        <GapQuestion id={`${ids}-gap`} draft={draft} set={set} today={today} />
         {asksHedge(index) && (
           <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12"])} after={errors.includes("hedged-none") && <p className="text-xs text-destructive">{c.errors["hedged-none"]}</p>}>
             <ChoiceChips
@@ -713,38 +715,65 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
 }
 
 /**
- * F-92 (a): the fund's gap to its index, as its own document prints it, the tracking difference itself or the fund's and its index's
- * returns over one period; and, once it is typed, how that index counts dividends, which F-133 (b) reads.
+ * F-133 (a), F-92 (d): how the index the fund measures itself against counts dividends, asked on its own, since a swap fund's deduction
+ * reads it with no gap typed; not answered and "not sure" are one answer, which the record holds as unstated.
  */
-function GapQuestion({ draft, set }: { draft: FundDraft; set: SetDraft }) {
+function IndexVersionQuestion({ id, draft, set }: { id: string; draft: FundDraft; set: SetDraft }) {
+  return (
+    <Question id={id} text={asked(c.ask.indexVersion, c.where.indexVersion, ["ETF-10", "ETF-40"])}>
+      <ChoiceChips ids={INDEX_VERSIONS} labels={c.indexVersionNames} value={draft.indexVersion ?? UNSURE} onChange={(v) => set("indexVersion", v as IndexVersion)} ariaLabel={c.ask.indexVersion} look={{ [UNSURE]: "unsure" }} wrap />
+    </Question>
+  );
+}
+
+/**
+ * F-92 (a): the fund's gap to its index, as its own document prints it: the tracking difference itself, the fund's and its index's returns
+ * over one period, or the two returns year by year.
+ */
+function GapQuestion({ id, draft, set, today }: { id: string; draft: FundDraft; set: SetDraft; today: string }) {
   const w = c.fields;
   const r = draft.gapReturns;
   const setReturn = (k: keyof FundDraft["gapReturns"], v: number | null) => set("gapReturns", { ...r, [k]: v });
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">
-          {c.gapFormAsk} <HelpMark about={c.gapWhere.about} text={c.gapWhere.text} rules={["ETF-08", "ETF-09", "ETF-10"]} />
-        </span>
+    <Question id={id} text={asked(c.gapFormAsk, c.gapWhere, ["ETF-08", "ETF-09"])}>
+      <div className="flex flex-col gap-3">
         <ChoiceChips ids={GAP_FORMS} labels={c.gapFormNames} value={draft.gapForm} onChange={(v) => set("gapForm", v as GapForm)} ariaLabel={c.gapFormAsk} wrap />
-      </div>
-      {draft.gapForm === "difference" ? (
-        <NumberField label={w.gap} unit="pct_per_year" value={draft.gap} isEntered={draft.gap !== null} validate={gapCheck} onCommit={(n) => set("gap", n)} onReset={() => set("gap", null)} hint={c.gapHint} signed optional />
-      ) : (
-        <div className="@container">
-          <div className="grid gap-4 @xl:grid-cols-3">
-            <NumberField label={w.gapFund} unit="pct" value={r.fund} isEntered={r.fund !== null} validate={periodReturnCheck} onCommit={(n) => setReturn("fund", n)} onReset={() => setReturn("fund", null)} signed optional />
-            <NumberField label={w.gapIndex} unit="pct" value={r.index} isEntered={r.index !== null} validate={periodReturnCheck} onCommit={(n) => setReturn("index", n)} onReset={() => setReturn("index", null)} signed optional />
-            <NumberField label={w.gapYears} unit="years" value={r.years} isEntered={r.years !== null} validate={periodYearsCheck} onCommit={(n) => setReturn("years", n)} onReset={() => setReturn("years", null)} inputMode="decimal" optional />
+        {draft.gapForm === "difference" && <NumberField label={w.gap} unit="pct_per_year" value={draft.gap} isEntered={draft.gap !== null} validate={gapCheck} onCommit={(n) => set("gap", n)} onReset={() => set("gap", null)} hint={c.gapHint} signed optional />}
+        {draft.gapForm === "returns" && (
+          <div className="@container">
+            <div className="grid gap-4 @xl:grid-cols-3">
+              <NumberField label={w.gapFund} unit="pct" value={r.fund} isEntered={r.fund !== null} validate={periodReturnCheck} onCommit={(n) => setReturn("fund", n)} onReset={() => setReturn("fund", null)} signed optional />
+              <NumberField label={w.gapIndex} unit="pct" value={r.index} isEntered={r.index !== null} validate={periodReturnCheck} onCommit={(n) => setReturn("index", n)} onReset={() => setReturn("index", null)} signed optional />
+              <NumberField label={w.gapYears} unit="years" value={r.years} isEntered={r.years !== null} validate={periodYearsCheck} onCommit={(n) => setReturn("years", n)} onReset={() => setReturn("years", null)} inputMode="decimal" optional />
+            </div>
           </div>
+        )}
+        {draft.gapForm === "years" && <GapRows rows={draft.gapRows} onChange={(rows) => set("gapRows", rows)} today={today} />}
+      </div>
+    </Question>
+  );
+}
+
+/** F-92 (a)'s years as the fund's own table prints them: a row each, the year and the fund's and its index's return that year. */
+function GapRows({ rows, onChange, today }: { rows: readonly DraftGapRow[]; onChange: (rows: readonly DraftGapRow[]) => void; today: string }) {
+  const w = c.fields;
+  // the calendar years a fund's table can print, the latest first: from `GAP_ROW_FIRST_YEAR` to the one before this one
+  const last = Number(today.slice(0, 4)) - 1;
+  const years = Array.from({ length: last - GAP_ROW_FIRST_YEAR + 1 }, (_, i) => String(last - i)).map((y) => ({ id: y, name: y }));
+  const setRow = (k: number, row: DraftGapRow) => onChange(rows.map((x, i) => (i === k ? row : x)));
+  const twice = !gapRowsDistinct(rows);
+  return (
+    <div className="@container flex flex-col gap-2">
+      {rows.map((row, k) => (
+        <div key={k} className="grid items-end gap-x-3 gap-y-2 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <SelectField label={w.gapRowYear} options={years} value={row.year === null ? null : String(row.year)} onChange={(y) => setRow(k, { ...row, year: y === null ? null : Number(y) })} none={c.gapRowYearNone} wide />
+          <NumberField label={w.gapRowFundShort} unit="pct" value={row.fund} isEntered={row.fund !== null} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, fund: n })} onReset={() => setRow(k, { ...row, fund: null })} signed optional />
+          <NumberField label={w.gapRowIndexShort} unit="pct" value={row.index} isEntered={row.index !== null} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, index: n })} onReset={() => setRow(k, { ...row, index: null })} signed optional />
+          {rows.length > 1 ? <RemoveButton label={c.gapRowRemove} tabIndex={0} onRemove={() => onChange(rows.filter((_, i) => i !== k))} /> : <span />}
         </div>
-      )}
-      {draftHasGap(draft) && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm">{w.gapDividends}</span>
-          <ChoiceChips ids={GAP_DIVIDENDS} labels={c.gapDividendsNames} value={draft.gapDividends} onChange={(v) => set("gapDividends", v as GapDividends)} ariaLabel={w.gapDividends} look={{ unsure: "unsure" }} wrap />
-        </div>
-      )}
+      ))}
+      {twice && <p className="text-xs text-destructive">{c.gapRowsTwice}</p>}
+      {rows.length < GAP_ROWS_MAX && <AddLine lead={c.gapRowsLead} items={[{ id: "row", label: c.gapRowAdd, usual: true }]} onAdd={() => onChange([...rows, EMPTY_GAP_ROW])} />}
     </div>
   );
 }

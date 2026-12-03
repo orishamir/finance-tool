@@ -3209,9 +3209,17 @@
       ],
       "additionalProperties": false
     },
-    "entered_gap": {
+    "entered_tracking": {
       "type": "object",
       "properties": {
+        "benchmark": {
+          "type": "string",
+          "enum": [
+            "net",
+            "gross",
+            "unstated"
+          ]
+        },
         "gap": {
           "type": "object",
           "properties": {
@@ -3533,19 +3541,10 @@
             "state"
           ],
           "additionalProperties": false
-        },
-        "dividends": {
-          "type": "string",
-          "enum": [
-            "net",
-            "gross",
-            "unsure"
-          ]
         }
       },
       "required": [
-        "gap",
-        "dividends"
+        "benchmark"
       ],
       "additionalProperties": false
     },
