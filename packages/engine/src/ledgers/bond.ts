@@ -68,13 +68,17 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
   // Units are 100-NIS face amounts at the issue index; price per unit is 100 × I_m for a linked series.
   const price = (m: number) => (linked ? I[m]! : 1);
   let lots: Lot[] = [];
+  // TXS-06: a purchase commission went into a lot's cost, so the rule changes the gain at the sale
+  let commissionInCost = false;
   const orders = new OrderCash(tariff.buy, { fxRate: 1 });
   const buy = (cash: number, m: number, eventIndex: number) => {
     const { trade, commission } = orders.buy(cash);
     // an order its cash cannot pay is not placed: the cash waits for the next one (F-12, F-25)
     if (!(trade > 0)) return;
     tally.fee("trade", commission);
-    lots.push({ units: trade / price(m), basis: trade, index: eventIndex });
+    // the order's commission is part of the lot's cost (TXS-06)
+    lots.push({ units: trade / price(m), basis: trade + commission, index: eventIndex });
+    if (commission > 0) commissionInCost = true;
   };
 
   const detail: Record<string, number> = {};
@@ -138,7 +142,7 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     tally.point(m, I[m]!, lots.reduce((s, l) => s + l.units, 0) * price(m) + orders.waiting);
   }
 
-  // F-09 exit: consideration is the gross sale value; the exit-year custody fees are deducted once (TXS-06).
+  // F-09 exit: the consideration is the sale's value less its commission, and the exit-year custody fees are deducted once (TXS-06).
   const units = lots.reduce((s, l) => s + l.units, 0);
   const gross = units * price(T);
   const commission = saleCommission(tariff.sell, gross, { fxRate: 1 });
@@ -146,15 +150,15 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
   // A CPI-linked bond is a real-basis security: each lot indexed by I_T / I_lot, and when the CPI fell its
   // inflationary amount is zero and the part of a nominal loss equal to the fall is not allowable (TXS-02; F-09). The exit
   // year's fees come off after that cap (TXS-06); whether they sit inside the nominal loss the cap limits is an open reading (G-07).
-  const adjusted = linked ? indexedCost(lots, I[T]!, price(T)) : undefined;
+  const consideration = gross - commission;
+  const adjusted = linked ? indexedCost(lots, I[T]!, gross > 0 ? (price(T) * consideration) / gross : 0) : undefined;
   const gain = adjusted
-    ? gross - adjusted.indexed - exitYearFees + adjusted.fallDisallowed
-    : gross - lots.reduce((s, l) => s + l.basis, 0) - exitYearFees;
+    ? consideration - adjusted.indexed - exitYearFees + adjusted.fallDisallowed
+    : consideration - lots.reduce((s, l) => s + l.basis, 0) - exitYearFees;
   if (adjusted) atExit.cite("TXS-02");
   // a run in which every order waited holds no bond at T: nothing is sold, so no gain, no loss and no exit tax
   const sells = lots.length > 0;
   if (sells && gain < 0) tally.flag("G-07");
-  if (sells) tally.flag("G-20");
   const exitRule = linked ? "TXI-14" : "TXI-12";
   const exit = !sells ? undefined : unlessBlocked(() =>
     linked
@@ -168,7 +172,7 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     // on the run's one CPI path every coupon's index is below its lot's base index exactly when the CPI falls
     if (linked && input.market.inflation < 0) during.took("TXI-25");
   }
-  if (sells && exitYearFees > 0) atExit.took("TXS-06");
+  if (sells && (exitYearFees > 0 || commission > 0 || commissionInCost)) atExit.took("TXS-06");
   if ((exit?.value?.capitalGainsTax ?? 0) > 0) atExit.took(exitRule);
   if (exit?.value?.settledByReturn) tally.flag("G-21");
   const taxAtExit = exit?.value?.tax ?? 0;

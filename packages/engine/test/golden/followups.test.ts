@@ -81,10 +81,10 @@ describe("Part E: follow-ups of 2026-10-26", () => {
   it("S52 (a) TASE foreign fund when the shekel strengthens: the real gain is the nominal gain (TXS-02, TXF OQ10)", () => {
     const r = runSecurities(s52(0.06), fxCtx);
     const g = golden("S52");
-    g.value("real gain", r.detail.realGain, 30_052.89);
-    g.value("tax at exit", r.taxAtExit, 7_513.22);
-    g.value("nominal", r.nominal, 119_661.64);
-    g.value("real", r.real, 105_763.45);
+    g.value("real gain", r.detail.realGain, 29_379.96);
+    g.value("tax at exit", r.taxAtExit, 7_344.99);
+    g.value("nominal", r.nominal, 119_829.87);
+    g.value("real", r.real, 105_912.14);
     g.done();
     expect(r.detail.realGain!).toBeLessThanOrEqual(r.detail.nominalGain!);
     // A TASE foreign fund takes the exchange rate as its index as a reading of TXF-04, which gives the run nothing to read, not under TXF-03
@@ -120,11 +120,11 @@ describe("Part E: follow-ups of 2026-10-26", () => {
   it("S53 (a) Israeli ETF under CPI deflation: the inflationary amount is zero", () => {
     const r = runSecurities(s53a, ctx);
     const g = golden("S53");
-    g.value("nominal gain", r.detail.nominalGain, 19_717.36);
-    g.value("real gain", r.detail.realGain, 18_862.65);
-    g.value("tax at exit", r.taxAtExit, 4_715.66);
-    g.value("nominal", r.nominal, 147_697.08);
-    g.value("real", r.real, 155_308.75);
+    g.value("nominal gain", r.detail.nominalGain, 17_705.75);
+    g.value("real gain", r.detail.realGain, 16_858.59);
+    g.value("tax at exit", r.taxAtExit, 4_214.65);
+    g.value("nominal", r.nominal, 148_198.09);
+    g.value("real", r.real, 155_835.59);
     g.done();
   });
 

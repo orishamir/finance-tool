@@ -32,7 +32,6 @@ const NOTE_LEFTOVERS: Partial<Record<NoteFlaw, string[]>> = {
     "flags.BANK-35",
     "flags.G-03",
     "flags.G-16",
-    "flags.G-20",
     "flags.G-23",
     "flags.G-32",
     "flags.G-36",

@@ -12,12 +12,6 @@ describe("the flag lines", () => {
 });
 
 describe("each line says what its rule says", () => {
-  it("G-20: leaving commissions out of the gain is the site's choice, beside form 1325, which counts them (TXS-06)", () => {
-    expect(flags["G-20"]).toContain("בחירה של האתר");
-    expect(flags["G-20"]).toContain("1325");
-    expect(flags["G-20"]).not.toContain("לא נמצא מקור");
-  });
-
   it("G-39: a makam's commissions against its discount at redemption are not in the rule base, with no claim the tax is high", () => {
     expect(flags["G-39"]).toContain("דמי הניכיון");
     expect(flags["G-39"]).not.toContain("1325");

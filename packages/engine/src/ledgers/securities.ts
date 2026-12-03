@@ -411,10 +411,10 @@ export function securitiesStopOf(input: SecuritiesInput, ctx: RunContext): Secur
 
 /**
  * F-08 Month step for fund units. Each contribution is one order: FX fee, then trade value plus commission;
- * bought at the ask, so the lot's cost is the price paid. Distributions are taxed and the net reinvested as
+ * bought at the ask, so the lot's cost is the price paid and its commission (TXS-06). Distributions are taxed and the net reinvested as
  * a new lot; custody and account fees are paid by removing units oldest first.
  * F-09 Exit at T. Sold at the bid; the real gain over the lots is taxed, less the exit year's custody and
- * account fees (TXS-06); commissions and FX fees are not in the basis (G-20).
+ * account fees (TXS-06); the sale's commission comes off the consideration (TXS-06), and no FX fee is in the cost or off it (G-20).
  * F-10 Gross growth less drag: units grow at `g − δ/12`, δ the fund's own annual costs.
  * F-23 Money-market fund: daily (g = A-20, labelled proxy, MF-34) or renewable (g = A-24 net of fees,
  * exit on the last fixed date, MF-35, MF-37).
@@ -659,6 +659,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   };
   // room for every lot the run can buy (the amount now, each month's orders and a distribution's), so the lists never grow
   const lots = new LotQueue(2 + T * ((input.ordersPerMonth ?? 1) + 1));
+  // TXS-06: a purchase commission went into a lot's cost, so the rule changes the gain at a taxed exit
+  let commissionInCost = false;
   // F-109: whole units. The unit's price in shekels moves with the fund's value per unit (`nav`, 1 at the start). Cash an order leaves waits in
   // two pockets: shekels not yet converted (`waitingNis`), and the fund's currency a distribution left (`waitingHeld`, in that currency), which
   // the next order spends without converting it again.
@@ -744,7 +746,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       byFee({ total: placed.cost, parts: placed.parts });
       const value = navBought(placed.trade, spread);
       tally.fee("spread", placed.trade - value);
-      lots.push(value / nav, placed.trade, J ? J[eventMonth]! : Number.NaN);
+      // the order's commission is part of the lot's cost (TXS-06); its conversion fee is not (G-20)
+      lots.push(value / nav, placed.trade + placed.commission, J ? J[eventMonth]! : Number.NaN);
+      if (placed.commission > 0) commissionInCost = true;
       return;
     }
     const standingLine = standing ? (at.buyStanding ?? at.buy) : at.buy;
@@ -766,7 +770,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     tally.fee("trade", chosen.commission);
     const value = navBought(chosen.trade, spread);
     tally.fee("spread", chosen.trade - value);
-    lots.push(value / nav, chosen.trade, J ? J[eventMonth]! : Number.NaN);
+    // the order's commission is part of the lot's cost (TXS-06); its conversion fee is not (G-20)
+    lots.push(value / nav, chosen.trade + chosen.commission, J ? J[eventMonth]! : Number.NaN);
+    if (chosen.commission > 0) commissionInCost = true;
   };
   /** F-109: the cash waiting in the account in month m, in shekels at the month's rate. */
   const waiting = (m: number) => waitingNis + waitingHeld * fxRate(m);
@@ -1014,8 +1020,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   if (accountCharged) formulas.push("F-102");
   if (eventCharged) formulas.push("F-103");
 
-  // F-09 exit: sold at the bid; commission and FX fee paid out of them, each at most what it is charged on; consideration is the gross
-  // sale value (G-20); the exit year's custody and account fees are deducted from the gain once (TXS-06).
+  // F-09 exit: sold at the bid; commission and FX fee paid out of them, each at most what it is charged on; the consideration is the sale
+  // value less its commission (TXS-06), not less the conversion's fee (G-20); the exit year's custody and account fees are deducted from
+  // the gain once (TXS-06).
   const value = lots.totalUnits() * nav;
   const gross = value * (1 - spread);
   tally.fee("spread", value - gross);
@@ -1059,9 +1066,11 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   // carries, or, where its annex states none, the site's reading of TXF-04, which its `reading` or `cautious` label says; no rule for either
   // (D84). The exit year's fees are deducted after the fall's cap (TXS-06); whether they sit inside the nominal loss the cap limits is an
   // open reading (G-07).
-  const adjusted = indexedCost(lotsLeft, J[T]!, nav * (1 - spread));
-  const realGain = gross - adjusted.indexed - exitYearFees + adjusted.fallDisallowed;
-  const nominalGain = gross - cost;
+  // the consideration is the sale's value less its commission (TXS-06), each unit's share of it alike
+  const consideration = gross - commission;
+  const adjusted = indexedCost(lotsLeft, J[T]!, gross > 0 ? (nav * (1 - spread) * consideration) / gross : 0);
+  const realGain = consideration - adjusted.indexed - exitYearFees + adjusted.fallDisallowed;
+  const nominalGain = consideration - cost;
   // the exit year's fees off the gain are looked at, and taken where a taxed exit had any; the real gain's rule and the index's are looked at,
   // and taken only on an exit that taxes the real gain, not on one exempt for another reason (a wrapper's, a taxable fund's holder)
   exitTaxes.peek.cite("TXS-02");
@@ -1104,11 +1113,10 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (step.value) {
       exit = step.value;
       if (step.value.capitalGainsTax > 0) exitTaxes.took(exitRule);
-      if (exitYearFees > 0) exitTaxes.took("TXS-06");
+      if (exitYearFees > 0 || commission > 0 || commissionInCost) exitTaxes.took("TXS-06");
       if (step.value.settledByReturn) tally.flag("G-21");
     } else outcome = step.outcome;
     if (realGain < 0) tally.flag("G-07");
-    tally.flag("G-20");
     // A sale at a foreign broker is not withheld in Israel: the gain is reported, and its advance paid, by 31 July and 31 January (TXF-22).
     if (atForeignBroker) tally.flag("TXF-22");
   }

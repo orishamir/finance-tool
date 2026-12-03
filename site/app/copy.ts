@@ -1359,8 +1359,6 @@ export const flags: Record<string, string> = {
   "G-07": "הרווח הריאלי כאן שלילי. החישוב לא מקזז הפסדים מרווחים אחרים ולא מעביר אותם לשנים הבאות. לכן אם יש כאן הפסד שאפשר לקזז, הוא לא מופיע בחישוב.",
   // a loss carried from an earlier leg offset the gain (TXS-18; circular 10/2025 s.4.3: a return for both years)
   "TXS-18": "הפסד משנים קודמות קוזז כאן מהרווח. הפסד כזה עובר לשנים הבאות רק אם הגשתם דוח שנתי לשנה שבה היה ההפסד, וגם לשנה שבה מקזזים אותו.",
-  // F-08 and F-09 leave commissions and conversion fees out of the gain, the method's choice; form 1325 puts transaction commissions into cost and proceeds (TXS-06, method G-20)
-  "G-20": "עמלות הקנייה והמכירה ועמלות המרת המטבע לא הופחתו מהרווח בחישוב המס. זו בחירה של האתר. בטופס הדוח על רווח הון מניירות ערך (טופס 1325) רשות המסים מכניסה את עמלות הקנייה והמכירה לעלות ולתמורה. לכן המס כאן יכול להיות מעט גבוה מדי.",
   // F-24: a makam held to redemption, its discount taxed as interest (TXI-11) with the purchase and redemption commissions left out; whether a
   // commission lowers that discount is not in the rule base (nearest: TX2 OQ11, on fees as a capital loss) (method G-39)
   "G-39": "החישוב לא הפחית את עמלות הקנייה והפדיון של המק״ם מדמי הניכיון שחויבו במס בפדיון. האתר עוד לא מצא במקורות אם עמלה מקטינה את דמי הניכיון החייבים במס.",
@@ -3942,14 +3940,19 @@ export const guideSignature = {
       fees: "המס הוא {rate} מ־{base}: הרווח עד עכשיו פחות {fees} של {kind} ששולמו {year} של המכירה.",
       year: "שנת המס",
       sale: "המס הוא {rate} מ־{base}: הרווח עד עכשיו.",
+      // a sale's capital gain counts the commissions of the paper sold, the sale's and the purchase's (TXS-06: form 1325 puts them into cost
+      // and proceeds); with the year's fees deducted too, or with commissions above the gain, which leave nothing to tax
+      commissions: "המס הוא {rate} מ־{base}: הרווח עד עכשיו פחות {commissions} של {trade}.",
+      commissionsFees: "המס הוא {rate} מ־{base}: הרווח עד עכשיו פחות {commissions} של {trade}, ופחות {fees} של {kind} ששולמו {year} של המכירה.",
+      commissionsAbove: "אין מס על המכירה: {trade}, {commissions}, גבוהות מהרווח עד עכשיו.",
       // what the run does, not the law: custody paid by selling paper is the method's model (F-24), and whether the year's leftover fees
       // lower the tax on the discount is open (TX2 OQ11)
       redeemFees: "המס הוא {rate} מ־{base}: הניכיון. החישוב מניח ש{kind} משולמים במכירת חלק מהמק״מ. הוא מוריד אותם רק מהרווח על החלקים שנמכרו, שהוא כאן {fees}. עוד לא ברור אם היתרה מקטינה את המס על הניכיון: שאלה פתוחה.",
       // the fees the year's capital gains are reduced by (TXS-06): custody, and the account's fixed fee where the house charges one
       // custody alone, or custody and (ו) the account's fixed fee: each the glossary term it is, opened in the line
-      kind: { custody: "דמי ניהול פיקדון ניירות ערך", account: "דמי חשבון קבועים" },
+      kind: { custody: "דמי ניהול פיקדון ניירות ערך", account: "דמי חשבון קבועים", trade: "עמלות הקנייה והמכירה" },
       redeem: "המס הוא {rate} מ־{base}: הניכיון.",
-      about: { base: "הסכום שהמס מחושב עליו", fees: "דמי ניהול פיקדון ניירות ערך של שנת המס שירדו מהרווח. התקנות מתירות לנכות אותם מרווח ממכירת ניירות ערך באותה שנה." },
+      about: { base: "הסכום שהמס מחושב עליו", commissions: "עמלות הקנייה והמכירה של המק״מ שנמכר, שירדו מהרווח. רשות המסים מכניסה אותן לעלות ולתמורה בחישוב רווח הון מניירות ערך.", fees: "דמי ניהול פיקדון ניירות ערך של שנת המס שירדו מהרווח. התקנות מתירות לנכות אותם מרווח ממכירת ניירות ערך באותה שנה." },
       /** The taxed fees' head line by what the house charges (the `kind` above): custody alone, or custody and the account's fixed fee. */
       feesAbout: { custody: "דמי ניהול פיקדון ניירות ערך של שנת המס שירדו מהרווח", withAccount: "דמי ניהול פיקדון ניירות ערך ודמי חשבון קבועים של שנת המס שירדו מהרווח" },
     },

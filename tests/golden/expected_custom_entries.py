@@ -55,7 +55,8 @@ def run(trade_rate, trade_min, custody_year, custody_min, fx_rate, monthly_fee, 
         trade = cash
         for _ in range(100):
             trade = cash - commission(trade, trade_rate, trade_min, trade_max)
-        lots.append([trade / nav, trade, J[event]])
+        # TXS-06: the purchase commission is part of the cost (form 1325); the conversion fee is not
+        lots.append([trade / nav, cash, J[event]])
 
     exit_year_fees = 0.0
     for m in range(1, T + 1):
@@ -88,7 +89,8 @@ def run(trade_rate, trade_min, custody_year, custody_min, fx_rate, monthly_fee, 
     sell = commission(gross, trade_rate, trade_min, trade_max)
     fx = fx_rate * (gross - sell) if foreign else 0.0
     indexed = sum(lot[1] * J[T] / lot[2] for lot in lots)
-    gain = gross - indexed - exit_year_fees
+    # TXS-06: the consideration is the sale less its commission (form 1325)
+    gain = gross - sell - indexed - exit_year_fees
     tax = tax_rate * max(0.0, gain)
     return (gross - sell - fx - tax) / I[T]
 

@@ -2,7 +2,7 @@
 
 export interface Lot {
   units: number;
-  /** Nominal cost, the price paid including the half-spread (TXG-12); commissions excluded (G-20). */
+  /** Nominal cost: the price paid including the half-spread (TXG-12), and the purchase commission (TXS-06); no conversion fee (G-20). */
   basis: number;
   /** Tax index J at purchase: CPI or the exchange rate (F-03, F-04). */
   index: number;
@@ -133,7 +133,8 @@ export class LotQueue {
  *   the part equal to the fall, `basis × (1 − J_T / J_i)`, is not allowable and only the rest can be offset (example 4;
  *   the Supreme Court in ע"א 3555/15 מוזס, para 26).
  * The real gain over the lots is then `consideration − indexed + fallDisallowed` (less the exit year's fees, TXS-06), so a
- * falling index never makes it larger than the nominal gain. `unitValue` is one unit's consideration at the sale.
+ * falling index never makes it larger than the nominal gain. `unitValue` is one unit's consideration at the sale: its share of the sale's
+ * value less the sale's commission (TXS-06).
  */
 export function indexedCost(lots: readonly Lot[], indexAtSale: number, unitValue: number): { indexed: number; fallDisallowed: number; fell: boolean } {
   let indexed = 0;

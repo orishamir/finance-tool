@@ -166,9 +166,9 @@ const EXPECTED = {
   account_runs_out: { account: 20.0, custody: 0.0, left: 0.0, trade: 0.0 },
   dividends_24: { custody: 1480.0, fx: 392.7085267985702, left: 96161.55487248652, taxDuring: 1965.7366007149062 },
   dividends_run_out: { custody: 398.3938375, fx: 0.0, left: 0.0, taxDuring: 1.6061625000000002 },
-  grown_account: { account: 660.0, nominal: 96300.1463367122, real: 78999.6613250505, taxAtExit: 4801.722402510033 },
+  grown_account: { account: 660.0, nominal: 96493.42781320059, real: 79158.2194556851, taxAtExit: 4608.440926021654 },
   grown_events: { custody: 5342.63488697252, nominal: 56536.10843436653, real: 51206.49527689073, taxAtExit: 2695.782983509735, taxDuring: 1031.0821939146194 },
-  grown_no_account: { account: 0.0, nominal: 97093.27437561426, real: 79650.30256334713, taxAtExit: 4867.686099144981 },
+  grown_no_account: { account: 0.0, nominal: 97286.918641651, real: 79809.15830777094, taxAtExit: 4674.041833108239 },
   grown_no_events: { custody: 1705.6400918414527, nominal: 60489.36945767228, real: 54787.085584998495, taxAtExit: 2886.8986317136396, taxDuring: 1067.0253937075088 },
 };
 

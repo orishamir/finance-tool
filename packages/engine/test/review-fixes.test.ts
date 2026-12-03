@@ -481,32 +481,38 @@ it("raises the US estate-tax flag only when the dollar value is known (TXF-27)",
 });
 
 describe("flags the method asks for", () => {
-  it("G-20 on every exit that leaves commissions out of the basis", () => {
-    expect(codes(runSecurities(fund({ fund: { kind: "israeli-fund", drag: { management: 0.0007 } } }), ctx))).toContain("G-20");
+  it("every exit counts its commissions in the cost and off the consideration (TXS-06, form 1325), and makam's redemption flags G-39", () => {
+    // no return, no inflation, no fund cost: the units sell for what they cost, so the gain is the two commissions, a loss
+    const flat = runSecurities(fund({ market: { grossReturn: 0, inflation: 0 }, fund: { kind: "israeli-fund", drag: {} } }), ctx);
+    expect(flat.fees.trade).toBeGreaterThan(0);
+    expect(flat.detail.nominalGain).toBeCloseTo(-flat.fees.trade, 6);
+    // an unlinked bond bought and sold at par, its coupons bought back: the gain is every commission paid, with no custody line
     const bond = runBond(
       {
         goal: { amountNow: 10_000, monthly: 500, months: 24 },
         market: { inflation: 0.02 },
         bond: { coupon: 0.0375, linkage: "unlinked", couponEveryMonths: 12 },
-        tariff: { buy: { rate: 0.002, min: 30 } },
+        tariff: { buy: { rate: 0.002, min: 30 }, sell: { rate: 0.002, min: 30 } },
         profile: {},
       },
       ctx,
     );
-    expect(codes(bond)).toEqual(expect.arrayContaining(["G-20", "G-10"]));
+    expect(bond.detail.gain).toBeCloseTo(-bond.fees.trade, 6);
+    expect(codes(bond)).toContain("G-10");
     const makam = runMakam(
       { goal: { amountNow: 10_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 } } },
       ctx,
     );
-    // the series bought in month 1 is redeemed in month 12: its purchase commission is left out of the taxed discount (G-39), not a gain
+    // the series bought in month 1 is redeemed in month 12: its purchase commission is left out of the taxed discount (G-39)
     expect(codes(makam)).toContain("G-39");
-    expect(codes(makam)).not.toContain("G-20");
-    // held past the horizon, the series is sold: the commission is left out of the gain (G-20, form 1325 under TXS-06)
-    const sold = runMakam(
-      { goal: { amountNow: 10_000, monthly: 0, months: 6 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 } } },
-      ctx,
-    );
-    expect(codes(sold)).toContain("G-20");
+    // held past the horizon, the series is sold: the 20 NIS minimum buys 9,980 of paper, whose gain is its share of the sale less 9,980
+    // and the commission (TXS-06), against the same run with no commission
+    const sale = (buy?: { rate: number; min: number }) =>
+      runMakam({ goal: { amountNow: 10_000, monthly: 0, months: 6 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: buy ? { buy } : {} }, ctx);
+    const sold = sale({ rate: 0.001, min: 20 });
+    const free = sale();
+    expect(sold.fees.trade).toBe(20);
+    expect(sold.detail.saleGain).toBeCloseTo((9_980 / 10_000) * ((free.detail.saleGain ?? Number.NaN) + 10_000) - 9_980 - 20, 6);
     expect(codes(sold)).not.toContain("G-39");
   });
 

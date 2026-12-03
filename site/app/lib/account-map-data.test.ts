@@ -206,7 +206,8 @@ describe("the plan on the default S&P 500 plan", () => {
         const st = map.stretches[axis];
         const ups = [sw?.dir === "up" ? sw.at : null, st?.dir === "up" ? st.hi : null, map.changes[axis].even, map.changes[axis].band].filter((v): v is number => v !== null);
         for (const v of ups) {
-          if (v <= near) expect(1.5 * v, `${what} ${axis}: ${v} within 5×`).toBeLessThanOrEqual(end);
+          // the axis runs past it with room, up to the end the plan's axes may reach (the sliders' reach, or the plan with room past it)
+          if (v <= near) expect(Math.min(1.5 * v, map.limits[axis]), `${what} ${axis}: ${v} within 5×`).toBeLessThanOrEqual(end);
         }
         // a switch past the axis's end lies past five times the plan
         if (sw && sw.at > end) expect(sw.at, `${what} ${axis}: a switch past the axis lies past 5×`).toBeGreaterThan(near);

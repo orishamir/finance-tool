@@ -255,10 +255,11 @@ def marginal_rate(x, sched=BRK60):
 
 # --------------------------------------------------------------------------
 # Securities ledger (brokerage, IRA): units, FIFO lots, NAV price in NIS.
-# Basis = price paid incl. the half-spread; commission is a % of the trade; fees
-# paid from the holding take their units' basis with them; consideration = gross
-# sale value; same-year custody/management fees deducted once (TXS-06).
-# Decided by the founder 2026-10-22 (D3, all four parts).
+# Basis = price paid incl. the half-spread, plus the purchase commission; commission
+# is a % of the trade; fees paid from the holding take their units' basis with them;
+# consideration = gross sale value less the sale commission (form 1325 puts
+# transaction commissions into cost and proceeds, TXS-06); FX fees are in neither;
+# same-year custody/management fees deducted once (TXS-06). D3 in workings.md.
 # --------------------------------------------------------------------------
 
 class Sec:
@@ -295,7 +296,7 @@ class Sec:
         units = v / (self.P * (1.0 + self.spread))
         self.fees['trade'] += c
         self.fees['spread'] += v - units * self.P
-        self.lots.append([units, v, self.J(m)])
+        self.lots.append([units, v + c, self.J(m)])
 
     def grow(self, g_m):
         self.fees['fund'] += self.value() * self.delta / 12.0
@@ -350,14 +351,16 @@ class Sec:
         spread_cost = self.units() * self.P * self.spread
         c = comm_of(gross, self.comm)
         fxfee = self.fx * (gross - c)
-        per_lot = [lot_real(l[0] * self.P * (1.0 - self.spread), l[1], l[2], jt) for l in self.lots]
-        nominal_gain = gross - sum(l[1] for l in self.lots) - ded
+        cons = gross - c  # TXS-06: form 1325's consideration is net of the sale's commission
+        share = cons / gross if gross > 0 else 0.0
+        per_lot = [lot_real(l[0] * self.P * (1.0 - self.spread) * share, l[1], l[2], jt) for l in self.lots]
+        nominal_gain = cons - sum(l[1] for l in self.lots) - ded
         real = sum(per_lot) - ded
         neg_lots = sum(1 for x in per_lot if x < 0)
         proceeds = gross - c - fxfee
         tax = rate * max(0.0, real)
         out = {
-            'gross_or_B': gross,
+            'gross_or_B': gross, 'consideration': cons,
             'exit_commission': c, 'exit_spread': spread_cost, 'exit_fx': fxfee,
             'deductible_exit_year': ded, 'nominal_gain': nominal_gain, 'real_gain': real,
             'tax': tax, 'V': proceeds - tax, 'neg_real_lots': neg_lots, 'I_T': self.path.I(m),
@@ -436,8 +439,8 @@ def kgl_exit(res, path, T):
     amount and the base never exceeds the gains withdrawn (a reading, added 2026-10-26).
     The money indexed is what each deposit put into the account after its deposit fee (method F-08 step 2: the basis is
     A_m = D_m × (1 − φ_dep) where there is no trade), as the engine has it; the rule base has no text on whether a deposit
-    fee is part of the principal that comes out untaxed (TXK-05, TXK-26), so the method's choice, the conservative one of
-    G-20, stands (added 2026-11-07 with S56, the first scenario here with a deposit fee on this exit; no earlier one moves)."""
+    fee is part of the principal that comes out untaxed (TXK-05, TXK-26), so the method's choice, the conservative one,
+    stands (added 2026-11-07 with S56, the first scenario here with a deposit fee on this exit; no earlier one moves)."""
     dep_sum = sum(a for a, _, _ in res['deposits'])
     base = res.get('basis', [(a, j) for a, j, _ in res['deposits']])
     indexed = sum(a * path.I(T) / path.I(j) if path.I(T) >= path.I(j) else a for a, j in base)
@@ -481,6 +484,8 @@ AFTER = {
 
 # The date each scenario's independent check was last recomputed; the rest stand from 2026-10-22.
 CHECKED = {sid: '2026-11-14' for sid in ('S10', 'S25', 'S27', 'S29', 'S30', 'S34', 'S36', 'S53')}
+# 2026-12-03: commissions in the cost and off the consideration (TXS-06, form 1325; method F-08, F-09, G-20)
+CHECKED.update({sid: '2026-12-03' for sid in ('S07', 'S08', 'S09', 'S10', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S34', 'S35', 'S36', 'S38', 'S43', 'S44', 'S45', 'S47', 'S50', 'S52', 'S53')})
 
 
 def section(sid, title, status, body, expected):
@@ -642,7 +647,7 @@ def makam_run(cash, y, path, sell_after_months=None):
         gross = face2 * ps / 100.0
         cs = comm_of(gross, spec)
         fees += cs
-        gain = gross - v2
+        gain = gross - cs - (v2 + c2)  # TXS-06: both commissions, in the cost and off the consideration
         t2 = 0.15 * max(0.0, gain)
         taxes += t2
         final = gross - cs - t2
@@ -678,13 +683,13 @@ def s06_s07():
         f'| 1 | Series 1 as S06 | {L("GOV-06", "TXI-11")} | see table |\n'
         f'| 2 | Sale price of series 2 after 6 months at the unchanged 3.9% yield: N_remaining/365 taken as 0.5 (grid) | {L("GOV-06")}; Q22 | price {f6(ps)} |\n'
         f'| 3 | Gross sale value; sell commission max(20, 0.1%) | {L("BRK-16")} | gross {f2(gross)}, commission {f2(cs)} |\n'
-        f'| 4 | Sale before redemption: capital gain at up to 15%, whole gain treated as real; consideration is the sale price (no rule deducts the sale commission) | {L("TXI-12", "TXS-03")} | gain {f2(gain)}, tax {f2(t2)} |\n'
+        f'| 4 | Sale before redemption: capital gain at up to 15%, whole gain treated as real; the cost is series 2\'s price paid plus its purchase commission, and the consideration is the sale price less the sale commission (form 1325) | {L("TXI-12", "TXS-03", "TXS-06")} | gain {f2(gain)}, tax {f2(t2)} |\n'
         f'| 5 | Interest/capital split of the sale price is open but both are 15% | {L("TXI-12")} (TXI OQ3, OQ5) | no effect |\n\n'
         + table(['Series', 'Trade value', 'Commissions', 'Face', 'Discount / gain', 'Tax 15%', 'Cash'], rows)
         + f'\n\nResult: V_T = {f2(b["V"])}; real V_T/I_18 = {f2(b["real_V"])}; fees {f2(b["fees"])}; tax {f2(b["tax"])}.'
     )
     section('S07', 'Makam sold before redemption', 'computed', body,
-            f'Real V_T/I_T = {f2(b["real_V"])}; nominal V_T = {f2(b["V"])}; fees: trade {f2(b["fees"])}, custody 0; tax during {f2(a["steps"][0][5])} (series 1 discount); tax at exit {f2(t2)} (15% of the sale gain; sale commission not deducted, D3 decided). Subject to Q22 (days to redemption at the sale).')
+            f'Real V_T/I_T = {f2(b["real_V"])}; nominal V_T = {f2(b["V"])}; fees: trade {f2(b["fees"])}, custody 0; tax during {f2(a["steps"][0][5])} (series 1 discount); tax at exit {f2(t2)} (15% of the sale gain, both commissions counted, TXS-06). Subject to Q22 (days to redemption at the sale).')
     return a
 
 
@@ -705,7 +710,7 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None):
     def buy(c, m):
         v, cm = solve_buy(c, spec)
         fees['trade'] += cm
-        lots.append([v / price(m), v, path.I(m)])
+        lots.append([v / price(m), v + cm, path.I(m)])  # TXS-06: the purchase commission is in the cost
 
     def take(amount, m):
         year = (m - 1) // 12 + 1
@@ -742,10 +747,11 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None):
     c = comm_of(gross, spec)
     fees['trade'] += c
     ded = deductible[year]
+    cons = gross - c  # TXS-06: the consideration is net of the sale's commission
     if linked:
-        real = sum(lot_real(l[0] * price(T), l[1], l[2], path.I(T)) for l in lots) - ded
+        real = sum(lot_real(l[0] * price(T) * cons / gross, l[1], l[2], path.I(T)) for l in lots) - ded
     else:
-        real = gross - sum(l[1] for l in lots) - ded
+        real = cons - sum(l[1] for l in lots) - ded
     tax_exit = rate_exit * max(0.0, real)
     V = gross - c - tax_exit + last_coupon_net
     return {'V': V, 'real_V': V / path.I(T), 'fees': dict(fees), 'tax_during': tax_during,
@@ -911,9 +917,9 @@ def etf_steps(delta_txt, comm_txt, cust_txt, spread_txt, index_txt, extra=''):
         f'| 1 | Gross return of the exposure g = (1 + r_g)^(1/12) − 1 (A-01 entered) | method A-01 (input) | — |\n'
         f'| 2 | Fund costs inside the price, δ/12 a month: {delta_txt} | {L("ETF-13", "ETF-14", "MF-16")} | — |\n'
         f'| 3 | Each contribution is one order: trade value V and commission c with V + c = cash, c = {comm_txt} | {L("BRK-16")} | — |\n'
-        f'| 4 | Bought at the ask: NAV × (1 + half-spread {spread_txt}); the price paid is the cost basis (commission excluded, G-20) | {L("ETF-06", "ETF-07", "TXG-12")} | — |\n'
+        f'| 4 | Bought at the ask: NAV × (1 + half-spread {spread_txt}); the price paid plus the commission is the cost basis | {L("ETF-06", "ETF-07", "TXG-12", "TXS-06")} | — |\n'
         f'| 5 | Custody {cust_txt} of market value at each quarter end, taken from the holding (units leave FIFO with their cost) | {L("BRK-16")}; convention C9 | — |\n'
-        f'| 6 | Exit: sell at the bid, commission on the gross sale; consideration = gross sale value | {L("BRK-16", "TXG-12")} | — |\n'
+        f'| 6 | Exit: sell at the bid, commission on the gross sale; consideration = gross sale value less the commission | {L("BRK-16", "TXG-12", "TXS-06")} | — |\n'
         f'| 7 | Real gain per lot = sale value − cost × J_T/J_buy, index J = {index_txt}; FIFO; exit-year custody (and management) fees deducted once | {L("TXS-06", "TXG-12", "TXS-02")} | — |\n'
         f'| 8 | Tax 25% of the real gain, withheld by the bank (under 60: 25% binds) | {L("TXS-13", "TXS-09", "TXS-05", "TXG-08")} | — |\n'
         + extra
@@ -1862,9 +1868,10 @@ def s52():
     # The same lots without the rule, for the record: cost indexed by X_T/X_buy whichever way X moved.
     def unfloored(sec, out):
         jt = sec.path.X(60)
-        return sum(l[0] * sec.P - l[1] * jt / l[2] for l in sec.lots) - out['deductible_exit_year']
+        share = out['consideration'] / out['gross_or_B']
+        return sum(l[0] * sec.P * share - l[1] * jt / l[2] for l in sec.lots) - out['deductible_exit_year']
     ua, ub = unfloored(sa, oa), unfloored(sb, ob)
-    nom_a = oa['gross_or_B'] - sum(l[1] for l in sa.lots)
+    nom_a = oa['consideration'] - sum(l[1] for l in sa.lots)
     cost_b = sum(l[1] for l in sb.lots)
     fall_b = sum(l[1] * (1 - sb.path.X(60) / l[2]) for l in sb.lots)
     body = (
@@ -1872,7 +1879,7 @@ def s52():
         f'| 1 | As S16 (TASE foreign fund, 90% test met, so the exchange rate is the index) with the shekel strengthening: f = −3% a year, X_60 = {f6(pa.X(60))} | {L("TXF-04")} | — |\n'
         f'| 2 | (a) r_g 6% in shekels: each lot\'s inflationary amount would be negative; it is 0, so the real gain is the nominal gain, less the exit-year custody {f2(oa["deductible_exit_year"])} | {L("TXS-02", "TXF-04")} | nominal gain {f2(nom_a)}, real gain {f2(oa["real_gain"])} (without the rule {f2(ua)}) |\n'
         f'| 3 | (a) Tax 25% of that gain | {L("TXF-02", "TXS-09")} | {f2(oa["tax"])} |\n'
-        f'| 4 | (b) r_g −1% in shekels: the sale ends in a nominal loss of {f2(cost_b - ob["gross_or_B"])}, smaller than the part caused by the fall, {f2(fall_b)}; that part is not allowable, so no loss is left beyond the exit-year custody, and no tax | {L("TXS-02", "TXF-04")} | real gain {f2(ob["real_gain"])} (without the rule {f2(ub)}, which would have been taxed) |\n'
+        f'| 4 | (b) r_g −1% in shekels: the sale ends in a nominal loss of {f2(cost_b - ob["consideration"])}, smaller than the part caused by the fall, {f2(fall_b)}; that part is not allowable, so no loss is left beyond the exit-year custody, and no tax | {L("TXS-02", "TXF-04")} | real gain {f2(ob["real_gain"])} (without the rule {f2(ub)}, which would have been taxed) |\n'
         f'| 5 | (b) Tax | {L("TXF-02")} | {f2(ob["tax"])} |\n\n'
         + f'(a) V_T {f2(oa["V"])}, real {f2(oa["real_V"])}; fees: {fees_line(sa, oa)}.  \n'
         + f'(b) V_T {f2(ob["V"])}, real {f2(ob["real_V"])}; fees: {fees_line(sb, ob)}.'
@@ -1887,7 +1894,7 @@ def s53():
     sched = kgl_schedule(60, 20000.0, 2000.0, pk)
     res = run_provident(60, sched, 0.06, pk, direct=0.0010, balfee=lambda m: 0.008)
     ex = kgl_exit(res, pk, 60)
-    nom = out['gross_or_B'] - sum(l[1] for l in sec.lots)
+    nom = out['consideration'] - sum(l[1] for l in sec.lots)
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
         f'| 1 | (a) As S14 (Israeli ETF, CPI index) with π = −1%: monthly 2,000 × I_m, so contributions fall with the index; I_60 = {f6(path.I(60))} | method A-04; {L("TXS-14")} | — |\n'

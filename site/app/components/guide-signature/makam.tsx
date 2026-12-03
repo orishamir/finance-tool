@@ -76,12 +76,15 @@ export function MakamVisual({ data, today, question }: VisualProps) {
         fees: figure(model.fees, "nis", "F-24", runInputs, today, copy.makam.about.fees, rulesOfRun(model.rules, ["fees"])),
         net: figure(model.net, "nis", "F-24", taxInputs, today, copy.makam.about.net, rulesOfRun(model.rules, "all")),
         base: figure(model.taxedBase, "nis", model.atRedemption ? "F-24" : "F-40", runInputs, today, copy.makam.taxBase.about.base, rulesOfRun(model.rules, tax)),
+        // the commissions the sale's capital gain counted (TXS-06), only the rule that counts them
+        commissions: figure(model.taxedCommissions, "nis", "F-09", runInputs, today, copy.makam.taxBase.about.commissions, rulesOfRun(model.rules, "all").filter((r) => r.id === "TXS-06")),
         taxedFees: figure(model.taxedFees, "nis", "F-09", runInputs, today, copy.makam.taxBase.feesAbout[bundle.terms.tariff?.monthlyFee ? "withAccount" : "custody"], rulesOfRun(model.rules, "all").filter((r) => r.id === "TXS-06")),
         custody: figure(model.custody, "nis", "F-14", runInputs, today, copy.makam.about.custody, rulesOfRun(model.rules, [{ part: "fees", lines: ["custody"] }])),
       }
     : null;
-  // the tax's base under the figures, one height in all four cases (a sale or a redemption, with the year's fees deducted or without): the
-  // base and the fees add up to the gain figure as printed, so all three keep their agorot
+  // the tax's base under the figures, one height in every case (a sale, with its commissions and the year's fees deducted or without, or
+  // commissions above the gain; a redemption, with the year's fees deducted or without): the base, the commissions and the fees add up to
+  // the gain figure as printed, so all keep their agorot
   const tb = copy.makam.taxBase;
   const custodyTerm = <Term id="דמי ניהול פיקדון ניירות ערך">{tb.kind.custody}</Term>;
   const kind = bundle.terms.tariff?.monthlyFee ? (
@@ -94,8 +97,14 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   ) : (
     custodyTerm
   );
-  const taxLine = (t: string, rate: NonNullable<typeof gainRate>) => v && <Sentence size="sm" tone="muted" t={t} vars={{ rate: <Num value={rate} />, base: <Num value={v.base} />, fees: <Num value={v.taxedFees} />, kind, year: <Term prefix="ב" id="שנת המס">{copy.makam.taxBase.year}</Term> }} />;
-  const taxText = model?.atRedemption ? (model.taxedFees > 0 ? tb.redeemFees : tb.redeem) : model && model.taxedFees > 0 ? tb.fees : tb.sale;
+  const trade = <Term id="עמלת קנייה ומכירה">{tb.kind.trade}</Term>;
+  const taxLine = (t: string, rate: NonNullable<typeof gainRate>) => v && <Sentence size="sm" tone="muted" t={t} vars={{ rate: <Num value={rate} />, base: <Num value={v.base} />, commissions: <Num value={v.commissions} />, trade, fees: <Num value={v.taxedFees} />, kind, year: <Term prefix="ב" id="שנת המס">{copy.makam.taxBase.year}</Term> }} />;
+  const saleText = (m: NonNullable<typeof model>) => {
+    if (m.commissionsAboveGain) return tb.commissionsAbove;
+    if (m.taxedCommissions > 0) return m.taxedFees > 0 ? tb.commissionsFees : tb.commissions;
+    return m.taxedFees > 0 ? tb.fees : tb.sale;
+  };
+  const taxText = !model ? tb.sale : model.atRedemption ? (model.taxedFees > 0 ? tb.redeemFees : tb.redeem) : saleText(model);
   const feesLine = (withCustody: boolean) =>
     v &&
     model && (
@@ -205,7 +214,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
             </Stat>
           </StatRow>
           {gainRate && discountRate && (
-            <LongestCase cases={[taxLine(tb.fees, gainRate), taxLine(tb.sale, gainRate), taxLine(tb.redeemFees, discountRate), taxLine(tb.redeem, discountRate)]}>
+            <LongestCase cases={[taxLine(tb.commissionsFees, gainRate), taxLine(tb.commissions, gainRate), taxLine(tb.commissionsAbove, gainRate), taxLine(tb.fees, gainRate), taxLine(tb.sale, gainRate), taxLine(tb.redeemFees, discountRate), taxLine(tb.redeem, discountRate)]}>
               {!model.blocked && taxLine(taxText, model.atRedemption ? discountRate : gainRate)}
             </LongestCase>
           )}

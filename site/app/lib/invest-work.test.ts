@@ -71,8 +71,13 @@ describe("the account map's prices are kept between maps (F-131, lib/map-surface
     const price = leftWith(bundle, index, at(12_000), fund);
     const fresh = accountMap({ leftAt: (a, m, h) => (read.add(`${a}|${m}`), price(a, m, h)), order: providersOfInvest(bundle).map((s) => s.id), theta: tieShareOf(bundle), plan: { amount: 12_000, monthly: plan.monthly }, reach: { amount: slider("amount_now"), monthly: slider("monthly_deposit") } });
     expect(moved).toEqual({ kind: "map", map: fresh });
-    // fewer than half of its points are new
-    expect(mapCache().points - kept).toBeLessThan(read.size / 2);
+    // the points it reads that the map before read too come from the kept prices: only the others are new
+    const readBefore = new Set<string>();
+    const priceBefore = leftWith(bundle, index, at(10_000), fund);
+    accountMap({ leftAt: (a, m, h) => (readBefore.add(`${a}|${m}`), priceBefore(a, m, h)), order: providersOfInvest(bundle).map((s) => s.id), theta: tieShareOf(bundle), plan: { amount: 10_000, monthly: plan.monthly }, reach: { amount: slider("amount_now"), monthly: slider("monthly_deposit") } });
+    const shared = [...read].filter((p) => readBefore.has(p)).length;
+    expect(shared).toBeGreaterThan(0);
+    expect(mapCache().points - kept).toBe(read.size - shared);
   });
 });
 

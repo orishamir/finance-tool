@@ -59,7 +59,7 @@ describe("makam custody follows the account's member (F-14)", () => {
     expect(broker.detail.exitYearSliceGain).toBeGreaterThan(0);
     expect(broker.detail.taxedGain).toBeCloseTo(broker.detail.saleGain! + broker.detail.exitYearSliceGain! - broker.detail.exitYearFees!, 9);
     expect(broker.taxAtExit).toBeCloseTo(0.15 * broker.detail.taxedGain!, 9);
-    // at a bank nothing is deducted: the base is the sale's gain, and the sale commission does not reduce it (G-20)
+    // at a bank nothing is deducted: the base is the sale's gain, which counts the sale's and the purchase's commissions (TXS-06)
     expect(bank.detail.exitYearFees).toBe(0);
     expect(bank.detail.taxedGain).toBeCloseTo(bank.detail.saleGain!, 9);
     expect(bank.taxAtExit).toBeCloseTo(0.15 * bank.detail.saleGain!, 9);
@@ -75,10 +75,16 @@ describe("makam custody follows the account's member (F-14)", () => {
       for (const memberKind of ["bank", "non-bank"] as const) {
         const r = runMakam({ ...base, goal: { ...base.goal, ...shape, months }, memberKind, tariff: { ...base.tariff, monthlyFee, sell: { rate: 0.001, min: 20 } } }, ctx);
         const fees = Object.values(r.fees).reduce((a, b) => a + b, 0);
-        // every gain of the run: what it paid out, plus its tax and fees, less what was paid in
-        const gain = r.nominal + r.taxAtExit + r.taxDuring + fees - r.paidIn;
+        // every gain of the run: what it paid out, plus its tax and fees, less what was paid in, less the commissions the capital gains
+        // count (TXS-06): the sale's own, and the purchase commissions of the paper sold, slices included
+        const lossUnused = r.detail.lossUnused ?? Number.NaN;
+        const gain = r.nominal + r.taxAtExit + r.taxDuring + fees - r.paidIn - (r.detail.commissionsInGains ?? Number.NaN);
         expect(r.detail.saleGain! + r.detail.sliceGain! + r.detail.taxedDiscount!).toBeCloseTo(gain, 6);
-        expect(Math.max(0, r.detail.taxedGain!) + r.detail.deductedFees! + r.detail.taxedDiscount!).toBeCloseTo(gain, 6);
+        // a year whose gains the commissions make a loss leaves it unused (G-07)
+        expect(Math.max(0, r.detail.taxedGain!) + r.detail.deductedFees! + r.detail.taxedDiscount! - lossUnused).toBeCloseTo(gain, 6);
+        if (lossUnused > 0) expect(r.flags.map((f) => f.code)).toContain("G-07");
+        // the commissions counted are the run's commissions less the purchase commissions of the paper redeemed (G-39)
+        expect(r.detail.commissionsInGains).toBeLessThanOrEqual(r.fees.trade + 1e-9);
         if (memberKind === "bank" && monthlyFee === 0) expect(r.detail.sliceGain).toBe(0);
         else expect(r.detail.sliceGain).toBeGreaterThan(0);
         if (r.detail.sliceGain! > 0) expect(r.rules.map((x) => x.id)).toEqual(expect.arrayContaining(["TXI-12", "TXS-06"]));
@@ -122,7 +128,8 @@ describe("F-24: a redemption pays the tariff's line that names it (2026-10-31)",
     const paid = runMakam({ ...plan, tariff: { ...plan.tariff, redeem: flat } }, ctx);
     expect(paid.fees.trade - without.fees.trade).toBeCloseTo(4 * (120 - 11), 6);
     expect(paid.nominal).toBeLessThan(without.nominal);
-    expect(paid.flags.map((f) => f.code)).toContain("G-20");
+    // the redemption's commission does not reduce the taxed discount, and the run says so
+    expect(paid.flags.map((f) => f.code)).toContain("G-39");
   });
   it("is charged on the face value redeemed, and does not reduce the tax on the discount", () => {
     const one = { goal: { amountNow: 100_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.0325 }, tariff: {} } satisfies MakamInput;
