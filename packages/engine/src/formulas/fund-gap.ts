@@ -53,10 +53,17 @@ export interface GapList {
  */
 export function comparedYears(record: TrackingRecordLike | undefined, list?: GapList): readonly GapYear[] | null {
   if (!record || record.years.length === 0) return null;
-  const kind = record.benchmark.dividends;
-  if (kind === "net") return record.years;
-  if (kind === "gross" && list?.untaxed && list.peers.every((p) => !p || p.benchmark.dividends === "gross")) return record.years;
-  return null;
+  return benchmarkCompared(record.benchmark.dividends, list) ? record.years : null;
+}
+
+/**
+ * F-92 (d) Whether a gap against an index that counts dividends this way is compared on its list: a net one always; a gross one where the
+ * fund is an exempt Israeli fund on TA-35, TA-90 or TA-125 (`untaxed`) and every other fund with years on the list measures against a
+ * gross series too (a peer with no year compares against nothing); an unstated one never.
+ */
+export function benchmarkCompared(dividends: TrackingRecordLike["benchmark"]["dividends"], list?: GapList): boolean {
+  if (dividends === "net") return true;
+  return dividends === "gross" && !!list?.untaxed && list.peers.every((p) => !p || p.years.length === 0 || p.benchmark.dividends === "gross");
 }
 
 /** What `incomeUntaxed` and `gapListOf` read of a fund record. */

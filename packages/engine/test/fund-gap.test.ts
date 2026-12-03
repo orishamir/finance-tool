@@ -193,6 +193,8 @@ describe("F-92 (d) the years a gap rests on", () => {
     expect(comparedYears(gross, { untaxed: true, peers: [gross, undefined, gross] })).toBe(years);
     // a fund with no years compares against nothing, so it does not stop the others
     expect(comparedYears(gross, { untaxed: true, peers: [] })).toBe(years);
+    // nor does a record that names a net benchmark and holds no full year: "every other fund with years" (F-92 (d))
+    expect(comparedYears(gross, { untaxed: true, peers: [gross, { years: [], benchmark: { name: "S&P 500 - NTR", dividends: "net" } }] })).toBe(years);
   });
   it("takes none against a gross index without the list, when the fund pays tax on the dividends, or beside a fund measured against a net or unstated index", () => {
     expect(comparedYears(gross)).toBeNull();
