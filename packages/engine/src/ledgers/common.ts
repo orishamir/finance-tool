@@ -291,8 +291,9 @@ export class Tally {
     // engine has no input for the person's credit points (who gets how many is out of the rule base's scope). So a run that
     // charges Israeli tax says that no credit was applied, rather than assume silently that none is left over.
     if (this.taxDuring + r.taxAtExit - (r.detail?.foreignTax ?? 0) > 0) this.flag("G-23");
-    // G-36: an amount s.120ב moves was read for a year after its freeze (F-119), which TXG open question 16 keeps from being exact
-    if (book.indexedYears().length > 0) this.flag("G-36");
+    // G-36: an amount s.120ב moves, read for a year after its freeze (F-119), went into a figure: TXG open question 16 keeps it from being
+    // exact. One only looked at (a threshold no income reaches, brackets a flat rate never used) leaves the figures as they are.
+    if (book.indexedChanged()) this.flag("G-36");
     return {
       exitMonth: r.exitMonth,
       nominal: r.nominal,

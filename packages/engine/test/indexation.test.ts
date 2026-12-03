@@ -7,10 +7,12 @@ import { acrossReadings, fallReadings, mergedFlags, mergedLabels, OpenReadingErr
 import { runProvident } from "../src/ledgers/provident.ts";
 import { runPension } from "../src/ledgers/pension.ts";
 import { runSecurities } from "../src/ledgers/securities.ts";
+import { runDeposit } from "../src/ledgers/deposit.ts";
 import { PROVIDENT_RESULT_FIELDS } from "../src/ledgers/provident.ts";
 import { EMPLOYER_LINE_FIELDS, PENSION_RESULT_FIELDS } from "../src/ledgers/pension.ts";
 import { RUN_RESULT_FIELDS, type Label, type Outcome, type ResultFields } from "../src/result.ts";
 import { context } from "./golden/harness.ts";
+import { s23, s23Hishtalmut } from "./rule-uses-runs.ts";
 
 const ctx = context(); // run date 2026-10-23: grid year 1 is 2026
 
@@ -349,5 +351,46 @@ describe("F-119 in a run", () => {
     expect(r.flags.map((f) => f.code)).toContain("G-36");
     // an exit in 2027 reads the frozen figure: no flag
     expect(s36(24).flags.map((f) => f.code)).not.toContain("G-36");
+  });
+});
+
+describe("G-36 only where an amount s.120ב moves, read for a year after its freeze, went into a figure (F-119)", () => {
+  const codes = (r: { flags: { code: string }[] }) => r.flags.map((f) => f.code);
+  it("is raised on an early keren hishtalmut withdrawal whose gains are taxed at the brackets of 2029", () => {
+    // 48 months on the January grid: the withdrawal is in grid year 4, 2029, its gains taxed at TXG-02's brackets of that year (F-47)
+    const r = runProvident({ ...s23, goal: { ...s23.goal, months: 48 }, hishtalmut: { ...s23Hishtalmut, earlyWithdrawal: true } }, ctx);
+    expect(r.detail.earlyTaxOnGains).toBeGreaterThan(0);
+    expect(codes(r)).toContain("G-36");
+  });
+  it("is not raised on a capital gain taxed at the flat 25% with no age, whose surtax threshold of 2030 no income reaches", () => {
+    const r = runSecurities(
+      { goal: { amountNow: 100_000, monthly: 0, months: 60 }, market: { grossReturn: 0.06, inflation: 0.025 }, fund: { kind: "israeli-fund", drag: { management: 0.001 } }, tariff: {}, profile: {} },
+      ctx,
+    );
+    expect(r.taxAtExit).toBeGreaterThan(0);
+    expect(r.detail.surtax).toBe(0);
+    expect(codes(r)).not.toContain("G-36");
+  });
+  it("is not raised on a current account at 0%, which owes no tax", () => {
+    const r = runDeposit(
+      { goal: { amountNow: 30_000, monthly: 0, months: 60 }, market: { inflation: 0.025 }, deposit: { kind: "current-account", rate: 0, termMonths: 1, linkage: "unlinked" }, profile: {} },
+      ctx,
+    );
+    expect(r.taxDuring + r.taxAtExit).toBe(0);
+    expect(codes(r)).not.toContain("G-36");
+  });
+  it("is raised where the surtax threshold of a year after the freeze is met (S36's run, as above)", () => {
+    const r = runSecurities(
+      {
+        goal: { amountNow: 2_000_000, monthly: 0, months: 36 },
+        market: { grossReturn: 0.08, inflation: 0.02 },
+        fund: { kind: "israeli-fund", drag: { management: 0.008, variable: 0.003, trustee: 0.000085 }, halfSpread: 0.0005 },
+        tariff: { buy: { rate: 0.003, min: 25 }, sell: { rate: 0.003, min: 25 }, custody: { rate: 0.0015, min: 15, everyMonths: 3 } },
+        profile: { otherIncome: 600_000 },
+      },
+      ctx,
+    );
+    expect(r.detail.surtax).toBeGreaterThan(0);
+    expect(codes(r)).toContain("G-36");
   });
 });

@@ -134,6 +134,12 @@ export interface RuleBook {
   inYear(year: number): RuleBook;
   /** F-119: the calendar years after a freeze in which an indexed figure was read (method G-36), in order. */
   indexedYears(): number[];
+  /**
+   * F-119, method G-36: whether a figure read for a year after its freeze went into a number of the run: its read is a use that changed its
+   * part, read directly or looked at and then taken (`took`). A figure only looked at, such as a surtax threshold no income reaches or the
+   * brackets of a tax the run charges at a flat rate, changed nothing.
+   */
+  indexedChanged(): boolean;
   /** Records that the person's age or income changed what the run computed (A-12): a rule it brings in applied. */
   profile(input: ProfileInput): void;
   /** The profile inputs `profile` recorded, in a fixed order. */
@@ -168,6 +174,8 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
   const used = new Map<string, UsedRule>();
   const extraLabels: Label[] = [];
   const indexed = new Set<number>();
+  // the uses through which a figure was read for a year after its freeze: G-36 holds where one of them changed its part
+  const indexedUses = new Set<RuleUse>();
   const profileUsed = new Set<ProfileInput>();
 
   /** Where a book's reads go: the part of the result and the fee line, part null on the root book. */
@@ -231,11 +239,14 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
    * covers stops on its rule at a fall, naming G-38: its rule's text speaks of a rise, no open question names the case, and the method has
    * no reading of its own (F-120).
    */
-  function inYearOf(id: string, name: string, v: ValueObject, amount: number, year: number): number {
+  function inYearOf(id: string, name: string, v: ValueObject, amount: number, year: number, use: RuleUse): number {
     const move = yearlyMoveOf(v.update_rule);
     if (move === null || !movesBy(move, runYear, year)) return amount;
     if (!years) throw new Error(`F-119/F-120: ${id} ${name} is read for ${year}, after the year it was read for, and the run gave its book no inflation (RunYears)`);
-    if (move.kind === "frozen") indexed.add(year);
+    if (move.kind === "frozen") {
+      indexed.add(year);
+      indexedUses.add(use);
+    }
     if (years.inflation >= 0) return amountInYear(move, amount, runYear, year, years.inflation);
     const open = openReadingOf(move, id);
     if (!open) throw new BlockedError(id, undefined, "G-38");
@@ -266,7 +277,7 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
         const v = current(id, name, f, use);
         if ((v.currency ?? "NIS") !== (currency ?? "NIS")) throw new MissingRuleError(id, `${name} in ${currency ?? "NIS"}`);
         const n = numeric(id, name, v);
-        return PERCENT_UNITS.has(v.unit) ? n : inYearOf(id, name, v, n, taxYear);
+        return PERCENT_UNITS.has(v.unit) ? n : inYearOf(id, name, v, n, taxYear, use);
       },
       fact(id, name) {
         const { f, use } = figure(id, name, at, changed);
@@ -277,7 +288,7 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
         if (!Array.isArray(f)) throw new MissingRuleError(id, `${name} as brackets`);
         return (f as { up_to: ValueObject; rate: ValueObject }[]).map((b) => {
           const bound = current(id, name, b.up_to, use);
-          const upTo = typeof bound.value === "number" ? inYearOf(id, name, bound, bound.value, taxYear) : null;
+          const upTo = typeof bound.value === "number" ? inYearOf(id, name, bound, bound.value, taxYear, use) : null;
           return { upTo, rate: numeric(id, name, current(id, name, b.rate, use)) };
         });
       },
@@ -327,6 +338,7 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
     },
     inYear: (year) => bookFor(runYear + (years?.startsAfter ?? 0) + year - 1, at),
     indexedYears: () => [...indexed].sort((a, b) => a - b),
+    indexedChanged: () => [...indexedUses].some((u) => u.changed),
     profile(input) {
       profileUsed.add(input);
     },
