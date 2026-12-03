@@ -86,7 +86,7 @@ Exercises F-25 linked (TXI-14, GOV-11, GOV-12), F-03.
 Exercises GOV-12 both directions and G-07 (no loss).
 - As S09 with π = −1% for the whole horizon.
 - Expected: _(founder)_ with the flag "real loss not carried, G-07"; the deflation treatment, first expected as an open flag, is TXI-25 since 2026-10-31.
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S10): Real V_T/I_T = 102,622.17; nominal V_T = 99,574.19; fees: trade 456.34, custody 1,190.84; tax during 1,403.43 (25% of the reduced coupons, TXI-25); tax at exit 0.00; flag "real loss not carried, G-07". The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S10): Real V_T/I_T = 102,622.17; nominal V_T = 99,574.19; fees: trade 456.34, custody 1,190.84; tax during 1,403.43 (25% of the reduced coupons, TXI-25); tax at exit 0.00; no loss is left, so no G-07; flag "the tax could be lower", G-20, by up to 115.21 in today's money. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17.
 
 ### S11 Daily money-market fund at a bank
 Exercises F-23 daily branch (A-20 proxy, MF-34), F-10 drag, F-12 zero commission at a bank (MF-26), BRK-17 no custody, F-44 exit 25% real (TXS-12), FIFO lots (TXS-06).
@@ -379,7 +379,7 @@ Exercises F-44 with F-42 (TXK-06, TXG-04, TXG-07; the withholding and its settle
 Exercises F-09 and F-40 with a falling index (TXS-02, TXF-04: a TASE foreign fund takes the exchange rate under TXF-04, not TXF-03), G-07.
 - As S16 with f = −3% for the whole horizon; (a) r_g 6%, (b) r_g −1% (a nominal loss smaller than the currency's fall).
 - Expected: _(founder)_: (a) the real gain no larger than the nominal gain; (b) no tax and no allowable loss.
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S52): (a) r_g 6%: nominal gain 30,805.42; real gain 30,805.42 (the inflationary amount is 0, not negative; without the rule it would be 44,473.20); tax at exit 7,701.36; V_T 119,473.50, real 105,597.17. (b) r_g −1%: real gain 0.00 (the nominal loss is smaller than the fall, so none of it is allowable; without the rule 7,554.80); tax at exit 0.00; V_T 90,367.21, real 79,871.45; flag "real loss not carried, G-07".
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S52): (a) r_g 6%: nominal gain 30,805.42; real gain 30,805.42 (the inflationary amount is 0, not negative; without the rule it would be 44,473.20); tax at exit 7,701.36; V_T 119,473.50, real 105,597.17. (b) r_g −1%: real gain 0.00 (the nominal loss is smaller than the fall, so none of it is allowable; without the rule 7,554.80); tax at exit 0.00; V_T 90,367.21, real 79,871.45; no loss is left, so no G-07.
 
 ### S53 Israeli ETF and kupat gemel lehashkaa under CPI deflation
 Exercises F-09 and F-40 (TXS-02), F-44 (TXK-05, TXK-07) with π < 0.
@@ -397,7 +397,7 @@ Exercises F-54 after 21 (CS-18, CS-30), F-50.
 Exercises F-14 at a non-bank member (BRK-17, MF-26), F-23, F-09.
 - As S11 at a TASE member that is not a bank, whose tariff charges custody of 0.1% a quarter with no minimum on money-market units.
 - Expected: _(founder)_: the custody paid and its effect on the value.
-  - Independent check, 2026-10-22 (steps in [workings.md](workings.md), section S55): Real V_T/I_T = 73,596.37; nominal V_T = 78,078.39; fees: fund (δ) 231.41, trade 0, custody 525.11; tax at exit 36.40 (25% of real gain 145.61).
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S55): Real V_T/I_T = 73,596.37; nominal V_T = 78,078.39; fees: fund (δ) 231.41, trade 0, custody 525.11; tax at exit 36.40 (25% of real gain 145.61).
 
 ---
 

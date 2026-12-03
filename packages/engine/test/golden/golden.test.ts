@@ -243,9 +243,11 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("custody", r.fees.custody, 1_190.84);
     g.value("tax during", r.taxDuring, 1_403.43);
     g.value("tax at exit", r.taxAtExit, 0);
+    // the bank's withholding counts no commission, so the fall leaves no loss (no G-07); counted, the commissions would make one in nominal
+    // terms after the fall's cap, which the exit year's coupon would take through the return (TXI-17 (a)), so the tax carries G-20 with
+    // that coupon tax as its bound, in today's money
+    g.value("G-20 bound", r.flags.find((f) => f.code === "G-20")?.amount ?? 0, 115.21);
     g.done();
-    // the bank's withholding counts no custody, so the fall leaves no loss (no G-07); counted, the commissions and custody would make one,
-    // which the exit year's coupons would take through the return (TXI-17 (a)), so the tax carries G-20
     expect(flagCodes(r)).not.toContain("G-07");
     expect(flagCodes(r)).toContain("G-20");
     expect(flagCodes(r)).toContain("TXG-OQ17");

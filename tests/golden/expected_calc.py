@@ -255,7 +255,7 @@ def marginal_rate(x, sched=BRK60):
 
 # --------------------------------------------------------------------------
 # Who computes the tax on a sale decides what its gain counts beside the price (TXS-06,
-# TXS-47, TXS open question 12): (purchase commission in the cost, sale commission
+# TXS open question 12, method G-20): (purchase commission in the cost, sale commission
 # off the consideration, the exit year's custody and the account's periodic fee off
 # the gain). A person who reports it in the return counts every item (form 1325,
 # reg. 6(a)); a bank or TASE member that withholds counts what its own documents
@@ -507,8 +507,8 @@ AFTER = {
 
 # The date each scenario's independent check was last recomputed; the rest stand from 2026-10-22.
 CHECKED = {sid: '2026-11-14' for sid in ('S10', 'S25', 'S27', 'S29', 'S30', 'S34', 'S36', 'S53')}
-# 2026-12-03: the commissions the gain counts, by who computes the tax on the sale (TXS-06, TXS-47; method F-08, F-09, G-20)
-CHECKED.update({sid: '2026-12-03' for sid in ('S07', 'S08', 'S09', 'S10', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S34', 'S35', 'S36', 'S38', 'S43', 'S44', 'S45', 'S47', 'S50', 'S52', 'S53')})
+# 2026-12-03: the commissions and fees the gain counts, by who computes the tax on the sale (TXS-06, TXS OQ12; method F-08, F-09, G-20)
+CHECKED.update({sid: '2026-12-03' for sid in ('S07', 'S08', 'S09', 'S10', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S34', 'S35', 'S36', 'S38', 'S43', 'S44', 'S45', 'S47', 'S50', 'S52', 'S53', 'S55')})
 
 
 def section(sid, title, status, body, expected):
@@ -707,7 +707,7 @@ def s06_s07():
         f'| 1 | Series 1 as S06 | {L("GOV-06", "TXI-11")} | see table |\n'
         f'| 2 | Sale price of series 2 after 6 months at the unchanged 3.9% yield: N_remaining/365 taken as 0.5 (grid) | {L("GOV-06")}; Q22 | price {f6(ps)} |\n'
         f'| 3 | Gross sale value; sell commission max(20, 0.1%) | {L("BRK-16")} | gross {f2(gross)}, commission {f2(cs)} |\n'
-        f'| 4 | Sale before redemption: capital gain at up to 15%, whole gain treated as real; the cost is series 2\'s price paid and the consideration the sale price: the bank withholds, and no document of the bank confirms that its withholding counts a commission (G-20) | {L("TXI-12", "TXS-03", "TXS-06", "TXS-47")} (TXS OQ12) | gain {f2(gain)}, tax {f2(t2)} |\n'
+        f'| 4 | Sale before redemption: capital gain at up to 15%, whole gain treated as real; the cost is series 2\'s price paid and the consideration the sale price: the bank withholds, and no document of the bank confirms that its withholding counts a commission (G-20) | {L("TXI-12", "TXS-03", "TXS-06")}, TXS OQ12; method G-20 (TXS OQ12) | gain {f2(gain)}, tax {f2(t2)} |\n'
         f'| 5 | Interest/capital split of the sale price is open but both are 15% | {L("TXI-12")} (TXI OQ3, OQ5) | no effect |\n\n'
         + table(['Series', 'Trade value', 'Commissions', 'Face', 'Discount / gain', 'Tax 15%', 'Cash'], rows)
         + f'\n\nResult: V_T = {f2(b["V"])}; real V_T/I_18 = {f2(b["real_V"])}; fees {f2(b["fees"])}; tax {f2(b["tax"])}.'
@@ -777,21 +777,27 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
     fees['trade'] += c
     ded = deductible[year]
     cons = gross - (c if counts[1] else 0.0)  # TXS-06: less the sale's commission where counted
+    nominal = cons - sum(cost(l) for l in lots)
     if linked:
-        real = sum(lot_real(l[0] * price(T) * cons / gross, cost(l), l[2], path.I(T)) for l in lots) - ded
+        before = sum(lot_real(l[0] * price(T) * cons / gross, cost(l), l[2], path.I(T)) for l in lots)
     else:
-        real = cons - sum(cost(l) for l in lots) - ded
+        before = nominal
+    # TXS-06: the year's fees come off the gain only up to it; fees past it as a loss are open (s.92(א)(5), TX2 OQ11)
+    real = before - min(ded, max(0.0, before))
     tax_exit = rate_exit * max(0.0, real)
-    # TXI-17 (a): a loss is set against the same bond's coupons of the exit year through the return (A-14),
+    # a capital loss is measured in nominal terms only, after the fall's cap (TXS-02; circular 10/2025 s.2.1), none under an agora
+    loss = max(0.0, -max(before, nominal))
+    loss = 0.0 if loss < 0.005 else loss
+    # TXI-17 (a): the loss is set against the same bond's coupons of the exit year through the return (A-14),
     # their tax on the part it covers coming back
     exit_coupon = sum(cp for (mm, cp, tx) in coupons if (mm - 1) // 12 + 1 == year)
-    offset = min(-real, exit_coupon) if real < 0 else 0.0
+    offset = min(loss, exit_coupon)
     back = coupon_tax * offset
     tax_during -= back
     V = gross - c - tax_exit + last_coupon_net + back
     return {'V': V, 'real_V': V / path.I(T), 'fees': dict(fees), 'tax_during': tax_during,
             'tax_exit': tax_exit, 'real_gain': real, 'coupons': coupons, 'gross': gross,
-            'exit_comm': c, 'ded': ded, 'face': face, 'loss_offset': offset}
+            'exit_comm': c, 'ded': ded, 'face': face, 'loss': loss, 'loss_offset': offset}
 
 
 def s08_s09_s10():
@@ -805,7 +811,7 @@ def s08_s09_s10():
         f'| 3 | Coupon on an unlinked bond: 15% of the nominal coupon, withheld | {L("TXI-15", "TXI-03", "TXI-09")} | see table |\n'
         f'| 4 | Net coupons at months 12 and 24 bought back at 100 (new lots, commission min 30); the month-36 coupon is paid out | method F-25 convention; {L("BRK-16")} | — |\n'
         f'| 5 | Custody 0.1% of market value per quarter, min 10, taken from the holding (units leave with their cost) | {L("BRK-16")}; convention C9 | Σ {f2(r8["fees"]["custody"])} |\n'
-        f'| 6 | Exit: sold at 100 (A-27 = 0); gain on unlinked bond taxed at up to 15%, whole gain real; exit-year custody fees deducted from the gain | {L("TXI-12", "TXS-03", "TXS-06")} | gain {f2(r8["real_gain"])} → tax {f2(r8["tax_exit"])} |\n\n'
+        f'| 6 | Exit: sold at 100 (A-27 = 0); gain on unlinked bond taxed at up to 15%, whole gain real; the bank\'s withholding counts no commission and no exit-year custody (TXS OQ12, method G-20) | {L("TXI-12", "TXS-03", "TXS-06")} | gain {f2(r8["real_gain"])} → tax {f2(r8["tax_exit"])} |\n\n'
         + table(['Year', 'Coupon', 'Tax 15%'], rows)
         + f'\n\nResult: V_T = {f2(r8["V"])}; real V_T/I_36 = {f2(r8["real_V"])}; fees: trade {f2(r8["fees"]["trade"])}, custody {f2(r8["fees"]["custody"])}; tax during {f2(r8["tax_during"])}; tax at exit {f2(r8["tax_exit"])}.'
     )
@@ -821,7 +827,7 @@ def s08_s09_s10():
         f'| 3 | Coupon = 1.9% × face × I_m; taxed at 25% as real interest on a fully linked asset (linkage of principal exempt) | {L("TXI-14", "TXI-05", "TXI-02", "TXI-09")} | see table |\n'
         f'| 4 | Net coupons at months 12, 24 reinvested at 100 × I_m | {L("BRK-16")} | — |\n'
         f'| 5 | Custody as S08 on market value | {L("BRK-16")} | Σ {f2(r9["fees"]["custody"])} |\n'
-        f'| 6 | Exit: real gain per lot = sale value − cost × I_36/I_buy, less exit-year custody (TXS-06); up to 25% | {L("TXI-14", "TXG-12", "TXS-06")} | real gain {f2(r9["real_gain"])} → tax {f2(r9["tax_exit"])} |\n\n'
+        f'| 6 | Exit: real gain per lot = sale value − cost × I_36/I_buy; the bank\'s withholding counts no commission and no exit-year custody (TXS OQ12, method G-20); up to 25% | {L("TXI-14", "TXG-12", "TXS-06")} | real gain {f2(r9["real_gain"])} → tax {f2(r9["tax_exit"])} |\n\n'
         + table(['Year', 'Indexed coupon', 'Tax 25%'], rows)
         + f'\n\nResult: V_T = {f2(r9["V"])}; real {f2(r9["real_V"])}; fees: trade {f2(r9["fees"]["trade"])}, custody {f2(r9["fees"]["custody"])}; tax during {f2(r9["tax_during"])}; tax at exit {f2(r9["tax_exit"])}.  \n'
         'Reading used in step 3: the whole indexed coupon is "profit above the rise in the index" (TXI-05 guide wording); the rule base does not split linkage on the coupon itself.'
@@ -831,18 +837,23 @@ def s08_s09_s10():
 
     pm = Path(-0.01)
     r10 = bond_run(36, 100000.0, 0.019, pm, True, 0.25)
+    # G-20: the same run with every commission and the exit-year custody counted, as where the person reports the gain: the commissions
+    # make a loss, which the exit year's coupons take through the return (TXI-17 (a)), so the tax could be lower by their tax on it
+    r10all = bond_run(36, 100000.0, 0.019, pm, True, 0.25, counts=SELF)
+    g20_10 = (r10['tax_exit'] + r10['tax_during']) - (r10all['tax_exit'] + r10all['tax_during'])
     rows = [[m // 12, f2(cp), f2(tx)] for m, cp, tx in r10['coupons']]
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
         f'| 1 | π = −1%: principal and coupon are reduced with the index, no floor | {L("GOV-12", "GOV-11")} | I_36 = {f6(pm.I(36))} |\n'
         f'| 2 | The reduced coupon is still taxed in full at 25%; interest and linkage are separate incomes (Supreme Court, applied here by analogy from an FX-linked deposit) | {L("TXI-25", "TXI-14")} | tax during {f2(r10["tax_during"])} |\n'
         f'| 3 | The negative linkage on the principal is not offset: a positive linkage would have been exempt | {L("TXI-25", "TXI-05")} | no loss carried |\n'
-        f'| 4 | Exit at indexed par: the CPI fell, so each lot\'s inflationary amount is 0 and its nominal loss counts only beyond the fall, which here takes it all; the exit-year custody is the only loss left → no exit tax | {L("TXS-02", "TXI-12", "TXS-17")} | gain {f2(r10["real_gain"])}, tax at exit {f2(r10["tax_exit"])} |\n\n'
+        f'| 4 | Exit at indexed par: the CPI fell, so each lot\'s inflationary amount is 0 and its nominal loss counts only beyond the fall, which here takes it all, and the bank\'s withholding counts no commission and no exit-year custody (TXS OQ12, method G-20) → no loss and no exit tax | {L("TXS-02", "TXI-12", "TXS-17")} | gain {f2(r10["real_gain"])}, tax at exit {f2(r10["tax_exit"])} |\n'
+        f'| 5 | Counted, as where the person reports the gain, the commissions would leave a loss in nominal terms after the fall\'s cap of {f2(r10all["loss"])}, set against the year-3 coupon through the return (TXI-17 (a)): the tax could be lower by up to {f2(g20_10)}, {f2(g20_10 / pm.I(36))} in today\'s money | {L("TXI-17", "TXS-02")}; method G-20 | flag G-20 |\n\n'
         + table(['Year', 'Indexed coupon', 'Tax 25%'], rows)
         + f'\n\nResult: V_T = {f2(r10["V"])}; real {f2(r10["real_V"])}; fees: trade {f2(r10["fees"]["trade"])}, custody {f2(r10["fees"]["custody"])}.'
     )
     section('S10', 'CPI-linked bond under deflation', 'computed', body,
-            f'Real V_T/I_T = {f2(r10["real_V"])}; nominal V_T = {f2(r10["V"])}; fees: trade {f2(r10["fees"]["trade"])}, custody {f2(r10["fees"]["custody"])}; tax during {f2(r10["tax_during"])} (25% of the reduced coupons, TXI-25); tax at exit {f2(r10["tax_exit"])}; flag "real loss not carried, G-07". The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17.')
+            f'Real V_T/I_T = {f2(r10["real_V"])}; nominal V_T = {f2(r10["V"])}; fees: trade {f2(r10["fees"]["trade"])}, custody {f2(r10["fees"]["custody"])}; tax during {f2(r10["tax_during"])} (25% of the reduced coupons, TXI-25); tax at exit {f2(r10["tax_exit"])}; no loss is left, so no G-07; flag "the tax could be lower", G-20, by up to {f2(g20_10 / pm.I(36))} in today\'s money. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17.')
     return r8
 
 
@@ -952,10 +963,10 @@ def etf_steps(delta_txt, comm_txt, cust_txt, spread_txt, index_txt, extra=''):
         f'| 1 | Gross return of the exposure g = (1 + r_g)^(1/12) − 1 (A-01 entered) | method A-01 (input) | — |\n'
         f'| 2 | Fund costs inside the price, δ/12 a month: {delta_txt} | {L("ETF-13", "ETF-14", "MF-16")} | — |\n'
         f'| 3 | Each contribution is one order: trade value V and commission c with V + c = cash, c = {comm_txt} | {L("BRK-16")} | — |\n'
-        f'| 4 | Bought at the ask: NAV × (1 + half-spread {spread_txt}); the price paid is the cost basis. The bank withholds the tax, and no document of the bank confirms that its withholding counts a commission, so the gain counts none (G-20) | {L("ETF-06", "ETF-07", "TXG-12", "TXS-06", "TXS-47")} (TXS OQ12) | — |\n'
+        f'| 4 | Bought at the ask: NAV × (1 + half-spread {spread_txt}); the price paid is the cost basis. The bank withholds the tax, and no document of the bank confirms that its withholding counts a commission, so the gain counts none (G-20) | {L("ETF-06", "ETF-07", "TXG-12", "TXS-06")}, TXS OQ12; method G-20 (TXS OQ12) | — |\n'
         f'| 5 | Custody {cust_txt} of market value at each quarter end, taken from the holding (units leave FIFO with their cost) | {L("BRK-16")}; convention C9 | — |\n'
         f'| 6 | Exit: sell at the bid, commission on the gross sale; consideration = gross sale value (no commission off it, as step 4) | {L("BRK-16", "TXG-12", "TXS-06")} | — |\n'
-        f'| 7 | Real gain per lot = sale value − cost × J_T/J_buy, index J = {index_txt}; FIFO; exit-year custody (and management) fees deducted once | {L("TXS-06", "TXG-12", "TXS-02")} | — |\n'
+        f'| 7 | Real gain per lot = sale value − cost × J_T/J_buy, index J = {index_txt}; FIFO; the exit year\'s custody and account fees deducted once where the gain counts them, and the banks here withhold and confirm none (TXS OQ12, method G-20) | {L("TXS-06", "TXG-12", "TXS-02")} | — |\n'
         f'| 8 | Tax 25% of the real gain, withheld by the bank (under 60: 25% binds) | {L("TXS-13", "TXS-09", "TXS-05", "TXG-08")} | — |\n'
         + extra
     )
@@ -1332,7 +1343,7 @@ def s34_s35_s36_s38():
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
         f'| 1 | Ledger as S08 with 300,000 for 60 months, π 2.5% | as S08 | — |\n'
         f'| 2 | Coupons: 15% on unlinked interest is a fixed rate, not reduced at 60 (statute wording "of 15%"; the guide\'s maximum-rate list omits these fields) | {L("TXI-03", "TXG-07", "TXG-08", "TXI-19")} (TXI OQ9) | tax during {f2(r35["tax_during"])} |\n'
-        f'| 3 | Capital gain at sale: at par, so ≤ 0 after exit-year custody; no tax. (The rate for unlinked bond gains is worded "not exceeding 15%" — whether 60+ brackets reduce it is open, TXG OQ10 — no effect here) | {L("TXI-12", "TXS-03")} | {f2(r35["real_gain"])} |\n'
+        f'| 3 | Capital gain at sale: at par, so 0: the bank\'s withholding counts no commission and no custody (TXS OQ12, method G-20); no tax. (The rate for unlinked bond gains is worded "not exceeding 15%" — whether 60+ brackets reduce it is open, TXG OQ10 — no effect here) | {L("TXI-12", "TXS-03")} | {f2(r35["real_gain"])} |\n'
     )
     section('S35', 'Exit at 60 holding an unlinked bond (fixed 15% unchanged)', 'computed', body,
             f'Real V_T/I_T = {f2(r35["real_V"])}; nominal V_T = {f2(r35["V"])}; fees: trade {f2(r35["fees"]["trade"])}, custody {f2(r35["fees"]["custody"])}; tax during {f2(r35["tax_during"])} (15% fixed on coupons, unchanged at 60); tax at exit 0 (gain {f2(r35["real_gain"])}). Subject to D4, D12, Q2.')
@@ -1386,7 +1397,7 @@ def s34_s35_s36_s38():
     cost_r = o_ns['real_V'] - o_s['real_V']
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
-        f'| 1 | (a) Moving from fund A to fund B is a sale: tax on A\'s real gain at month 36 (year-3 custody deducted), commission and spread out, net proceeds buy B (same fees as S14) | {L("TXS-21", "TXS-09", "TXS-06", "BRK-16")} | tax at switch {f2(tsw)} |\n'
+        f'| 1 | (a) Moving from fund A to fund B is a sale: tax on A\'s real gain at month 36 (the bank\'s withholding counts no year-3 custody, TXS OQ12, method G-20), commission and spread out, net proceeds buy B (same fees as S14) | {L("TXS-21", "TXS-09", "TXS-06", "BRK-16")} | tax at switch {f2(tsw)} |\n'
         f'| 2 | Cost of switching = V_T(no switch) − V_T(switch), real | method F-66 (output definition) | {f2(cost_r)} |\n'
         f'| 3 | (b) A track switch inside a kupat gemel lehashkaa is not a withdrawal and not taxed; no fee in the regulation; a fee rise is permitted but not automatic | {L("TXK-04", "PF-23", "PF-14")} | cost 0 |\n'
         f'| 4 | (b) 100,000 now exceeds the 83,641 annual ceiling: only 83,641 is accepted and 16,359 routed (D12) — the switching cost is 0 either way | {L("KGL-02", "KGL-03")} | note (Q23) |\n'
@@ -1912,15 +1923,15 @@ def s52():
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
         f'| 1 | As S16 (TASE foreign fund, 90% test met, so the exchange rate is the index) with the shekel strengthening: f = −3% a year, X_60 = {f6(pa.X(60))} | {L("TXF-04")} | — |\n'
-        f'| 2 | (a) r_g 6% in shekels: each lot\'s inflationary amount would be negative; it is 0, so the real gain is the nominal gain, less the exit-year custody {f2(oa["deductible_exit_year"])} | {L("TXS-02", "TXF-04")} | nominal gain {f2(nom_a)}, real gain {f2(oa["real_gain"])} (without the rule {f2(ua)}) |\n'
+        f'| 2 | (a) r_g 6% in shekels: each lot\'s inflationary amount would be negative; it is 0, so the real gain is the nominal gain (the bank\'s withholding counts no exit-year custody, TXS OQ12, method G-20) | {L("TXS-02", "TXF-04")} | nominal gain {f2(nom_a)}, real gain {f2(oa["real_gain"])} (without the rule {f2(ua)}) |\n'
         f'| 3 | (a) Tax 25% of that gain | {L("TXF-02", "TXS-09")} | {f2(oa["tax"])} |\n'
-        f'| 4 | (b) r_g −1% in shekels: the sale ends in a nominal loss of {f2(cost_b - ob["consideration"])}, smaller than the part caused by the fall, {f2(fall_b)}; that part is not allowable, so no loss is left beyond the exit-year custody, and no tax | {L("TXS-02", "TXF-04")} | real gain {f2(ob["real_gain"])} (without the rule {f2(ub)}, which would have been taxed) |\n'
+        f'| 4 | (b) r_g −1% in shekels: the sale ends in a nominal loss of {f2(cost_b - ob["consideration"])}, smaller than the part caused by the fall, {f2(fall_b)}; that part is not allowable, so no loss is left, and no tax | {L("TXS-02", "TXF-04")} | real gain {f2(ob["real_gain"])} (without the rule {f2(ub)}, which would have been taxed) |\n'
         f'| 5 | (b) Tax | {L("TXF-02")} | {f2(ob["tax"])} |\n\n'
         + f'(a) V_T {f2(oa["V"])}, real {f2(oa["real_V"])}; fees: {fees_line(sa, oa)}.  \n'
         + f'(b) V_T {f2(ob["V"])}, real {f2(ob["real_V"])}; fees: {fees_line(sb, ob)}.'
     )
     section('S52', 'TASE foreign fund when the shekel strengthens', 'computed', body,
-            f'(a) r_g 6%: nominal gain {f2(nom_a)}; real gain {f2(oa["real_gain"])} (the inflationary amount is 0, not negative; without the rule it would be {f2(ua)}); tax at exit {f2(oa["tax"])}; V_T {f2(oa["V"])}, real {f2(oa["real_V"])}. (b) r_g −1%: real gain {f2(ob["real_gain"])} (the nominal loss is smaller than the fall, so none of it is allowable; without the rule {f2(ub)}); tax at exit {f2(ob["tax"])}; V_T {f2(ob["V"])}, real {f2(ob["real_V"])}; flag "real loss not carried, G-07".')
+            f'(a) r_g 6%: nominal gain {f2(nom_a)}; real gain {f2(oa["real_gain"])} (the inflationary amount is 0, not negative; without the rule it would be {f2(ua)}); tax at exit {f2(oa["tax"])}; V_T {f2(oa["V"])}, real {f2(oa["real_V"])}. (b) r_g −1%: real gain {f2(ob["real_gain"])} (the nominal loss is smaller than the fall, so none of it is allowable; without the rule {f2(ub)}); tax at exit {f2(ob["tax"])}; V_T {f2(ob["V"])}, real {f2(ob["real_V"])}; no loss is left, so no G-07.')
 
 
 def s53():
@@ -1933,7 +1944,7 @@ def s53():
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
         f'| 1 | (a) As S14 (Israeli ETF, CPI index) with π = −1%: monthly 2,000 × I_m, so contributions fall with the index; I_60 = {f6(path.I(60))} | method A-04; {L("TXS-14")} | — |\n'
-        f'| 2 | (a) Each lot was bought at a higher CPI than at the sale: its inflationary amount is 0, so the real gain is the nominal gain, less the exit-year custody {f2(out["deductible_exit_year"])} | {L("TXS-02", "TXG-12", "TXS-06")} | nominal {f2(nom)}, real {f2(out["real_gain"])} |\n'
+        f'| 2 | (a) Each lot was bought at a higher CPI than at the sale: its inflationary amount is 0, so the real gain is the nominal gain (the bank\'s withholding counts no exit-year custody, TXS OQ12, method G-20) | {L("TXS-02", "TXG-12", "TXS-06")} | nominal {f2(nom)}, real {f2(out["real_gain"])} |\n'
         f'| 3 | (a) Tax 25% | {L("TXS-13", "TXS-09")} | {f2(out["tax"])} |\n'
         f'| 4 | (b) As S20 (kupat gemel lehashkaa) with π = −1%: with a falling CPI there is no gain equal to linkage, so each deposit counts at its amount and the base is the nominal gain (reading of s.3(ה4)(3) with s.9(13)) | {L("TXK-05", "TXK-07")} | real gain {f2(ex["real_gain"])} = nominal {f2(ex["nominal_gain"])} |\n'
         f'| 5 | (b) Tax 25% | {L("TXK-07")} | {f2(ex["tax25real"])} |\n\n'
@@ -1995,7 +2006,7 @@ def s55():
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
         f'| 1 | As S11 (daily money-market fund, BoI 3.25% as the proxy, δ 0.18%) at a TASE member that is not a bank | {L("MF-34", "MF-16")} | — |\n'
         f'| 2 | A bank may not charge custody on money-market units; that ban binds banks only, and the distribution-fee regulations leave out an investment marketer, so no rule limits a non-bank member\'s custody: its tariff line applies (scenario: 0.1% a quarter, no minimum; regulators report it is customarily waived, which is practice, not a term) | {L("BRK-17", "MF-26", "MF-27")} | custody {f2(sec.fees["custody"])} |\n'
-        f'| 3 | Custody is paid by removing units oldest first; the exit-year custody is deducted from the gain once | {L("TXS-06")} | deducted {f2(out["deductible_exit_year"])} |\n'
+        f'| 3 | Custody is paid by removing units oldest first; the member withholds, and no document of it confirms that its withholding counts the exit-year custody, so none is deducted from the gain | {L("TXS-06")}, TXS OQ12; method G-20 | deducted {f2(out["deductible_exit_year"])} |\n'
         f'| 4 | Exit: 25% of the real gain | {L("TXS-12", "TXS-09")} | real gain {f2(out["real_gain"])} → tax {f2(out["tax"])} |\n\n'
         + year_table(snaps)
         + f'\n\nResult: V_T = {f2(out["V"])}; real {f2(out["real_V"])}.'
