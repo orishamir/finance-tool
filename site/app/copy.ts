@@ -39,7 +39,7 @@ export function currencyWord(code: string): string {
 const insideTaxRange = (low: string, high: string, parts: InsideTaxParts): string =>
   `${parts === "part" ? "המס על הדיבידנדים של המניות האמריקניות בתוך הקרן" : "המס על הדיבידנדים בתוך הקרן"} ${parts === "region" ? "יכול להיות שונה מזה שבחישוב. במדינות שיש עליהן כלל באתר הוא" : "יכול להיות נמוך יותר, ויישאר לכם יותר. הוא"} ${low} עד ${high} בשנה, והחישוב לפי ${high}, הקצה שמשאיר לכם פחות.`;
 
-/** What the tax inside a fund at two ends does to the reader's money in one short sentence, for a list's line (`DoubtPart.line`). */
+/** What the tax inside a fund at two ends does to the reader's money in one short sentence (`DoubtPart.line`). */
 const insideTaxLine = (parts: InsideTaxParts): string =>
   `${parts === "part" ? "המס על הדיבידנדים של המניות האמריקניות בתוך הקרן" : "המס על הדיבידנדים בתוך הקרן"} ${parts === "region" ? "יכול להיות שונה מזה שבחישוב." : "יכול להיות נמוך יותר, ויישאר לכם יותר."}`;
 
@@ -641,8 +641,8 @@ export const provenance = {
     /** What a statement's document is: the fund's report, else its document. */
     statementDocName: { report: "הדוח של הקרן", other: "המסמך של הקרן" },
     /**
-     * What a reading does to the money, said first in the sheet of a figure that rests on it, before the rule's own reason (`ReadingPart`),
-     * and in a list's line that says it (`catchSentence`). TXF-11: the run taxes an accumulating foreign fund at sale only, on the site's
+     * What a reading does to the money, said first in the sheet of a figure that rests on it, before the rule's own reason (`ReadingPart`).
+     * TXF-11: the run taxes an accumulating foreign fund at sale only, on the site's
      * reading (the securities ledger's reading label).
      */
     readingEffect: {
@@ -662,19 +662,6 @@ export const provenance = {
     listCatchOf: (names: string) => `חל על ${names}.`,
     /** The same, where the figures that carry it have no name there to say. */
     listCatchSome: "חל על חלק מהמספרים כאן.",
-    /** A line under a list's head that says what more than half its rows carry (`ListCatchLines`): where it holds, then what it says first. */
-    listLineOf: (where: string, said: string) => `${where}: ${said}`,
-    /**
-     * What such a line says of a catch with no words of its own (`catchSentence`): a source's strength, a stale figure, an open rule, and a
-     * reading whose rule's record says no reason.
-     */
-    listLine: {
-      reading: "המספר נשען על קריאה של האתר.",
-      "not-known": "יש במספר חלק שלא ידוע.",
-      institution: "המספר נשען על מספר לפי החברה.",
-      secondary: "המספר נשען על מקור משני.",
-      stale: "המספר נשען על נתון שלא עודכן.",
-    } satisfies Partial<Record<ReaderKind, string>>,
     /** In the sheet of a calculated figure whose sources' terms require a line beside it (the ECB's rates): over its sources, and the date of the figures it was calculated from. */
     obliged: { sources: "מחושב מהנתונים של", dated: "הנתונים מיום" },
   },
@@ -1383,8 +1370,7 @@ export interface RuleFigureRef {
 }
 
 /**
- * A flag's words: its kind for the reader, its note (`text`), and `line`, what it does to the reader's money in one short sentence, which a
- * list's line under its head says in place of a mark (`catchSentence`).
+ * A flag's words: its kind for the reader, its note (`text`), and `line`, what it does to the reader's money in one short sentence.
  */
 export type FlagWords = (
   /** `forms`: the other wordings of its text, by the flag's `Flag.form` (G-20's `unread`), each with the same line. */
@@ -4675,7 +4661,7 @@ export const invest = {
       head: "נשאר בסוף, עם הקרן הזולה שם",
       /** What a row's figure is, under it in its catch's sheet: the account, with the fund the figure is of. */
       rowName: (house: string, fund: string) => `${house}, עם ${fund}`,
-      /** A line under the head says where a catch more than half the rows carry holds (`accountsWhere`): every account, or every account but some, by name. */
+      /** The head's sheet opens each catch more than half the rows carry with where it holds (`accountsWhere`): every account, or every account but some, by name. */
       lineAll: "בכל החשבונות",
       lineExcept: "בכל החשבונות חוץ",
       /** The same where the chosen account, which the receipt speaks for, does not carry it: the other accounts, or the other accounts but some. */
@@ -4683,12 +4669,10 @@ export const invest = {
       lineOthersExcept: "בשאר החשבונות חוץ",
       /** Between a kind of house it holds for and the few of its accounts it does not hold for. */
       lineInExcept: "חוץ",
-      /** Where a line holds for every account of one kind, or of some kinds, and for no other (`accountsWhere`), by the house's class. */
+      /** Where a catch holds for every account of one kind, or of some kinds, and for no other (`accountsWhere`), by the house's class. */
       lineIn: { bank: "בבנקים", broker: "בבתי ההשקעות", foreign_broker: "אצל הברוקרים הזרים" } as Record<string, string>,
-      /** Where it holds for a few accounts, before their names. */
+      /** Where it holds for accounts named one by one, before their names. */
       lineAt: "ב־",
-      /** Where it holds for more than half the accounts, no kind of house fits and they are too many to name: their names are in its sheet. */
-      lineMost: "ברוב החשבונות",
     },
     /** The funds' side: a fund is a spot inside the chosen account's stretch. */
     funds: {

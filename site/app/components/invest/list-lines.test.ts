@@ -1,10 +1,9 @@
-// Where a list says what its rows carry (`listCatches`) and where a line says it holds in an account list (`accountsWhere`): the half cap is
-// each catch's own, a line never names the chosen row, and a kind of house is named before the houses are.
+// Where a list says what its rows carry (`listCatches`) and where a catch of its head holds in an account list (`accountsWhere`): the half
+// cap is each catch's own, the head never names the chosen row nor says one row's amount or wording for others, and a kind of house is
+// named before the houses are.
 import { describe, expect, it } from "vitest";
 import { invest } from "../../copy";
-import { catchesOf, catchSentence, listCatches, type Catch, type ProvenanceData } from "../provenance";
-import { flagSlotRecords } from "../../lib/data.server";
-import { data as fixtureData } from "./render-fixtures";
+import { catchesOf, listCatches, type Catch } from "../provenance";
 import { accountsWhere } from "./lists";
 import { bundle, plan, t } from "./render-fixtures";
 import { allFunds, buildInvest, indexById, leftWithCost } from "../../lib/invest";
@@ -58,31 +57,54 @@ describe("listCatches", () => {
   });
 });
 
+describe("listCatches says of the rows it names only what is true of each", () => {
+  const g20 = (amount: number, unread: boolean): Catch => ({ kind: "flags", codes: ["G-20"], amounts: { "G-20": amount }, ...(unread ? { forms: { "G-20": "unread" as const } } : {}) });
+  it("rows that carry a flag at different amounts: the head says it with no amount", () => {
+    const rows = [{ name: "a", catches: [g20(890, true)] }, { name: "b", catches: [g20(551, true)] }, { name: "c", catches: [] }];
+    expect(listCatches(rows, []).lines).toEqual([{ catches: [{ kind: "flags", codes: ["G-20"], forms: { "G-20": "unread" } }], holds: [{ name: "a" }, { name: "b" }], except: [{ name: "c" }], outside: null }]);
+  });
+  it("rows that carry it at one amount: the head keeps it", () => {
+    const rows = [{ name: "a", catches: [g20(551, false)] }, { name: "b", catches: [g20(551, false)] }];
+    expect(listCatches(rows, []).lines[0]?.catches).toEqual([g20(551, false)]);
+  });
+  it("rows that word it differently: one line per wording, each holding for the rows that word it so, with no amount where the rows' differ", () => {
+    const rows = [{ name: "a", catches: [g20(890, true)] }, { name: "b", catches: [g20(551, false)] }, { name: "c", catches: [g20(922, false)] }];
+    expect(listCatches(rows, []).lines).toEqual([
+      { catches: [{ kind: "flags", codes: ["G-20"], forms: { "G-20": "unread" } }], holds: [{ name: "a" }], except: [{ name: "b" }, { name: "c" }], outside: null },
+      { catches: [{ kind: "flags", codes: ["G-20"] }], holds: [{ name: "b" }, { name: "c" }], except: [{ name: "a" }], outside: null },
+    ]);
+  });
+  it("the chosen row's amount and wording, which the view around says, neither split the rows it names nor take away their amount", () => {
+    const rows = [{ name: "chosen", catches: [g20(890, true)], mark: false }, { name: "a", catches: [g20(551, false)] }, { name: "b", catches: [g20(551, false)] }];
+    expect(listCatches(rows, []).lines).toEqual([{ catches: [g20(551, false)], holds: [{ name: "a" }, { name: "b" }], except: [], outside: null }]);
+  });
+});
+
 describe("accountsWhere", () => {
   const bank = (name: string) => ({ name, group: "bank" });
   const broker = (name: string) => ({ name, group: "broker" });
   const foreign = (name: string) => ({ name, group: "foreign_broker" });
   const line = (holds: { name: string; group?: string }[], except: { name: string; group?: string }[], outside: { name: string; group?: string } | null = null) => accountsWhere({ catches: [], holds, except, outside });
   it("every account", () => {
-    expect(line([bank("א"), broker("ב")], []).words).toBe(words.lineAll);
+    expect(line([bank("א"), broker("ב")], [])).toBe(`${words.lineAll}.`);
   });
   it("every account of one kind and no other names the kind", () => {
-    expect(line([bank("א"), bank("ב"), bank("ג"), bank("ד")], [broker("ה"), foreign("Z")]).words).toBe(words.lineIn.bank);
+    expect(line([bank("א"), bank("ב"), bank("ג"), bank("ד")], [broker("ה"), foreign("Z")])).toBe(`${words.lineIn.bank}.`);
   });
   it("every account of two kinds and no other names both", () => {
-    const at = line([bank("א"), bank("ב"), broker("ג"), broker("ד")], [foreign("Z"), foreign("Y")]).words;
+    const at = line([bank("א"), bank("ב"), broker("ג"), broker("ד")], [foreign("Z"), foreign("Y")]);
     expect(at).toContain(words.lineIn.bank);
     expect(at).toContain(words.lineIn.broker);
   });
   it("kinds with a few accounts the line does not hold for: the kinds, but those accounts by name", () => {
-    const at = line([bank("א"), bank("ב"), broker("ג"), broker("ד")], [bank("ה"), foreign("Z")]).words;
+    const at = line([bank("א"), bank("ב"), broker("ג"), broker("ד")], [bank("ה"), foreign("Z")]);
     expect(at).toContain(words.lineIn.bank);
     expect(at).toContain(words.lineInExcept);
     expect(at).toContain("ה");
     expect(at).not.toContain("Z");
   });
   it("where the kinds it holds for are every kind, every account but up to three, by name", () => {
-    const at = line([bank("א"), bank("ב"), broker("ג"), foreign("Y")], [bank("ה"), foreign("Z")]).words;
+    const at = line([bank("א"), bank("ב"), broker("ג"), foreign("Y")], [bank("ה"), foreign("Z")]);
     expect(at.startsWith(words.lineExcept)).toBe(true);
     expect(at).toContain("ה");
     expect(at).toContain("Z");
@@ -90,44 +112,28 @@ describe("accountsWhere", () => {
   it("never covers a chosen account that does not carry the catch: the other accounts, in each form", () => {
     const ib = foreign("IB");
     // every other account
-    expect(line([bank("א"), broker("ב")], [], ib).words).toBe(words.lineOthers);
+    expect(line([bank("א"), broker("ב")], [], ib)).toBe(`${words.lineOthers}.`);
     // a kind the chosen one is of is not named for it: the other accounts but the few, or by name
-    const kindOfChosen = line([foreign("Y"), foreign("Z")], [bank("א"), bank("ב"), bank("ג"), bank("ד")], ib).words;
-    expect(kindOfChosen).not.toBe(words.lineIn.foreign_broker);
+    const kindOfChosen = line([foreign("Y"), foreign("Z")], [bank("א"), bank("ב"), bank("ג"), bank("ד")], ib);
+    expect(kindOfChosen).not.toBe(`${words.lineIn.foreign_broker}.`);
     expect(kindOfChosen).not.toContain("IB");
     // a kind the chosen one is not of stays named
-    expect(line([bank("א"), bank("ב")], [broker("ג")], ib).words).toBe(words.lineIn.bank);
+    expect(line([bank("א"), bank("ב")], [broker("ג")], ib)).toBe(`${words.lineIn.bank}.`);
     // every other account but a few, where the kinds it holds for are every kind
-    const except = line([bank("א"), bank("ב"), foreign("Y"), broker("ד")], [foreign("Z"), bank("ה")], ib).words;
+    const except = line([bank("א"), bank("ב"), foreign("Y"), broker("ד")], [foreign("Z"), bank("ה")], ib);
     expect(except.startsWith(words.lineOthersExcept)).toBe(true);
     expect(except).not.toContain("IB");
   });
-  it("too many to name either way: most accounts, the names in the sheet", () => {
-    const holds = ["א", "ב", "ג", "ד", "ה"].map(bank);
-    const except = ["ו", "ז", "ח", "ט"].map(bank);
+  it("too many to name either way: the accounts it holds for, by name", () => {
+    const holds = ["אלון", "ברוש", "גפן", "דקל", "הדס"].map(bank);
+    const except = ["ורד", "זית", "חצב", "טופח"].map(bank);
     const at = line(holds, except);
-    expect(at.words).toBe(words.lineMost);
-    for (const h of holds) expect(at.lead).toContain(h.name);
+    for (const h of holds) expect(at).toContain(h.name);
+    for (const e of except) expect(at).not.toContain(e.name);
   });
 });
 
-describe("catchSentence", () => {
-  const data = { ...fixtureData, rules: flagSlotRecords() } as unknown as ProvenanceData;
-  it("says a dated flag on what is left by its own words for it, its first sentence, its date written", () => {
-    const said = catchSentence({ kind: "dated-flag", code: "BANK-35", from: "2027-07", left: true }, data);
-    expect(said).toContain("אפשר לשלם פחות");
-    expect(said).not.toContain("{");
-    expect(said.endsWith(".")).toBe(true);
-    expect(said.slice(0, -1)).not.toContain(". ");
-  });
-  it("says a reading by what it does to the money where the site words it", () => {
-    // the effect is the site's own words, so the rule's record is not needed for it
-    expect(catchSentence({ kind: "reading", rules: ["TXF-04"] }, data)).toBe(catchSentence({ kind: "reading", rules: ["TXF-04"] }, null));
-    expect(catchSentence({ kind: "reading", rules: ["TXF-04"] }, data)).toContain("יכול להיות שונה");
-  });
-});
-
-describe("every catch an account row of the index page carries has its own words for a list's line", () => {
+describe("every catch an account row of the index page carries has its own words for a sheet", () => {
   it("each flag, reading and other catch on what every priced pair of every index leaves", () => {
     const place = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v: Parameters<typeof catchesOf>[0]) => v, dateOf: () => null };
     const missing = new Set<string>();

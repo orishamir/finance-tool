@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Catch } from "../provenance";
 import type { WorkbenchInputs } from "../../lib/providers";
 
-type Mark = { about: string; list: boolean; parts: string[]; /** A flag about the account's cost said in its words for what is left. */ left: boolean };
+type Mark = { about: string; list: boolean; parts: string[]; /** A flag about the account's cost said in its words for what is left. */ left: boolean; /** A list head's mark: where each part holds, the words that open it in the sheet. */ at: Record<string, string> };
 
 /** The parts of a catch as the test tells them apart: each flag, each rule read and each statement alone, any other catch by its kind and words. */
 function partsOf(c: Catch): string[] {
@@ -49,7 +49,8 @@ beforeAll(async () => {
     const CatchMark: typeof real.CatchMark = (props) => {
       const item = props.item;
       const catches = item.kind === "catch" || item.kind === "list-catch" ? item.catches : [];
-      if (!useUnseen()) marks.push({ about: props.about, list: item.kind === "list-catch", parts: catches.flatMap(partsOf), left: catches.some((c) => (c.kind === "flags" || c.kind === "dated-flag") && !!c.left) });
+      const at = item.kind === "list-catch" ? Object.fromEntries(catches.flatMap((c, i) => partsOf(c).map((p) => [p, item.at?.[i] ?? ""]))) : {};
+      if (!useUnseen()) marks.push({ about: props.about, list: item.kind === "list-catch", parts: catches.flatMap(partsOf), left: catches.some((c) => (c.kind === "flags" || c.kind === "dated-flag") && !!c.left), at });
       return real.CatchMark(props);
     };
     const HelpMark: typeof real.HelpMark = (props) => {
@@ -190,23 +191,30 @@ function listRows(k: string, anchor: string): string[][] {
       }),
     );
 }
-/** The lines under a list's head as drawn: each line's text, its tags left out. */
-const lineTexts = (k: string) => [...(drawn[k]?.html ?? "").matchAll(/data-list-line="">([\s\S]*?)<\/span><\/span>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"'));
+/** Where the list head's marks of a drawn state say each part holds: the words that open it in their sheets. */
+const leads = (k: string) => (drawn[k]?.marks ?? []).filter((m) => m.list).flatMap((m) => Object.entries(m.at));
+/** The words that open `part` in the account list head's sheet. */
+const leadOf = (k: string, part: (p: string) => boolean) => leads(k).filter(([p]) => part(p)).map(([, at]) => at);
 
-describe("the account list marks a row only where the mark sets it apart, and says what more than half its rows carry in a line under its head", () => {
-  it("the head carries no mark: what more than half the rows carry is a line of words under it, its mark at the line's end", () => {
+describe("the account list marks a row only where the mark sets it apart, and says what more than half its rows carry by one mark at its head", () => {
+  it("the head carries one mark at the end of the figure column's name, and no catch's sentence in sight", () => {
     const html = drawn["world lists"]?.html ?? "";
-    const head = html.slice(0, html.indexOf("data-pick-key"));
-    expect(head).toContain(words.invest.lists.accounts.head);
-    const lines = [...head.matchAll(/data-list-line="">([\s\S]*?)<\/span><\/span>/g)].map((m) => m[1] ?? "");
-    expect(lines.length).toBeGreaterThan(0);
-    for (const l of lines) expect(l.indexOf("data-catch-list"), l).toBeGreaterThan(l.indexOf(": "));
+    // from the accounts' title to the first row's tag
+    const head = html.slice(html.indexOf(words.invest.lists.accounts.title), html.lastIndexOf("<", html.indexOf("data-pick-key")));
+    const name = head.indexOf(words.invest.lists.accounts.head);
+    expect(name).toBeGreaterThan(-1);
+    expect(head.match(/data-catch-list/g)).toHaveLength(1);
+    expect(head.indexOf("data-catch-list")).toBeGreaterThan(name);
+    // nothing in sight after the column's name but the mark: no line of words under it
+    expect(head.slice(name + words.invest.lists.accounts.head.length).replace(/<[^>]+>/g, "").trim()).toBe("");
+    // every lead of its sheet says where its catch holds, none the line for every figure
+    expect(leads("world lists").length).toBeGreaterThan(0);
+    for (const [part, at] of leads("world lists")) expect(at, part).toMatch(/^ב.*\.$/);
   });
-  it("a reading more than half the rows rest on (TXF-04) is a line that says what it does to the money and where it holds, on no row", () => {
+  it("a reading more than half the rows rest on (TXF-04) is said by the head's mark, led by where it holds, on no row", () => {
     expect(where("world lists", "reading TXF-04").filter((a) => a !== words.invest.lists.accounts.head)).toEqual([]);
     expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes("reading TXF-04"))).toHaveLength(1);
-    const effect = must(words.provenance.computed.readingEffect["TXF-04"], "TXF-04's effect");
-    const [line, ...more] = lineTexts("world lists").filter((l) => l.includes(effect));
+    const [line, ...more] = leadOf("world lists", (p) => p === "reading TXF-04");
     expect(more).toEqual([]);
     // where it holds: the kinds of house it holds for but the few it does not, by name; the chosen one, Interactive Brokers, carries TXF-11
     // and not TXF-04, so no words cover it, and it is never named
@@ -214,32 +222,30 @@ describe("the account list marks a row only where the mark sets it apart, and sa
     expect(line).toContain(`${words.invest.lists.accounts.lineInExcept} מ`);
     expect(line).not.toContain(words.invest.lists.accounts.lineIn.foreign_broker);
     expect(line).not.toContain("Interactive Brokers");
-    // the line says the catch, not its kind
-    expect(line).not.toContain(words.provenance.computed.listLine.reading);
   });
-  it("no line names the chosen account", () => {
+  it("no lead of the head's sheet names the chosen account", () => {
     for (const [name, [, house]] of Object.entries(STATES)) {
       const short = house === "interactive-brokers" ? "Interactive Brokers" : house === "leumi" ? "לאומי" : house === "psagot" ? "פסגות" : "אינטראקטיב ישראל";
-      for (const l of lineTexts(`${name} lists`)) expect(l, name).not.toContain(short);
+      for (const [, l] of leads(`${name} lists`)) expect(l, name).not.toContain(short);
     }
   });
-  it("what the receipt says of the chosen pair is no mark on the chosen row: where other rows carry it, it is on them, or a line where more than half do", () => {
+  it("what the receipt says of the chosen pair is no mark on the chosen row: where other rows carry it, it is on them, or the head's mark where more than half do", () => {
     // the treaty (TXF-OQ7) on Interactive Israel's row, the one other row that carries it
     expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes("flag TXF-OQ7"))).toEqual([]);
     expect(where("world lists", "flag TXF-OQ7").some((a) => a.startsWith("אינטראקטיב ישראל, "))).toBe(true);
-    // TXF-11's reading, which most rows carry, a line naming where it holds
+    // TXF-11's reading, which most rows carry, said by the head's mark with where it holds
     expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes("reading TXF-11"))).toHaveLength(1);
     expect((drawn["world lists"]?.marks ?? []).filter((m) => !m.list && m.parts.includes("reading TXF-11"))).toEqual([]);
     // no row is named by the chosen pair's account
     expect((drawn["world lists"]?.marks ?? []).filter((m) => m.about.startsWith("Interactive Brokers, "))).toEqual([]);
   });
-  it("July 2027's cap on a bank's current account, which Leumi's receipt says of Leumi and most rows carry, is a line for the banks in words for what is left, on no row", () => {
+  it("July 2027's cap on a bank's current account, which Leumi's receipt says of Leumi and most rows carry, is said by the head's mark for the banks in words for what is left, on no row", () => {
     const rows = (drawn["leumi lists"]?.marks ?? []).filter((m) => !m.list && m.parts.some((p) => p.startsWith("dated BANK-35 ")));
     expect(rows).toEqual([]);
     const lines = (drawn["leumi lists"]?.marks ?? []).filter((m) => m.list && m.parts.some((p) => p.startsWith("dated BANK-35 ")));
     expect(lines).toHaveLength(1);
     expect(lines.every((m) => m.left)).toBe(true);
-    const line = lineTexts("leumi lists").find((l) => l.includes("2027"));
+    const [line] = leadOf("leumi lists", (p) => p.startsWith("dated BANK-35 "));
     expect(line?.startsWith(words.invest.lists.accounts.lineIn.bank ?? "")).toBe(true);
     expect(line).not.toContain("לאומי");
   });
@@ -253,7 +259,7 @@ describe("the account list marks a row only where the mark sets it apart, and sa
     expect(row).toMatch(new RegExp(`^אינטראקטיב ישראל, ${words.invest.lists.accounts.rowName("", "").slice(2)}`));
   });
   for (const name of Object.keys(STATES))
-    it(`${name}: no one catch marks more than half of a list's rows, and none is both a line and a row's mark`, () => {
+    it(`${name}: no one catch marks more than half of a list's rows, and none is both said at the head and a row's mark`, () => {
       const lined = new Set((drawn[`${name} lists`]?.marks ?? []).filter((m) => m.list).flatMap((m) => m.parts));
       for (const anchor of ["accounts", "funds"]) {
         const rows = listRows(`${name} lists`, anchor);
@@ -262,7 +268,7 @@ describe("the account list marks a row only where the mark sets it apart, and sa
         for (const parts of rows) for (const p of new Set(parts)) counts.set(p, (counts.get(p) ?? 0) + 1);
         for (const [part, n] of counts) {
           expect(n * 2, `${anchor}: ${part} on ${n} of ${rows.length} rows`).toBeLessThanOrEqual(rows.length);
-          expect(lined.has(part), `${anchor}: ${part} is a line and a row's mark`).toBe(false);
+          expect(lined.has(part), `${anchor}: ${part} is said at the head and is a row's mark`).toBe(false);
         }
       }
     });

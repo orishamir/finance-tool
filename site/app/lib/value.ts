@@ -23,7 +23,7 @@ export interface Staleness {
 export interface DoubtPart {
   kind: DoubtKind;
   words: string;
-  /** What it does to the reader's money in one short sentence, which a list's line says in place of a mark (`catchSentence`). */
+  /** What it does to the reader's money in one short sentence. */
   line: string;
   ruleId: string;
 }
@@ -39,13 +39,13 @@ export interface Caveat {
   id: string;
   form?: CaveatForm;
   text: string;
-  /** What it does to the reader's money in one short sentence, which a list's line says in place of a mark (`catchSentence`). */
+  /** What it does to the reader's money in one short sentence. */
   line: string;
 }
 
 /**
- * What a figure's own price leaves out (`SiteValue.leftOut`): what it is (`id`, by which a place says it once), its words, and its `line` for a
- * list's line, as a caveat's.
+ * What a figure's own price leaves out (`SiteValue.leftOut`): what it is (`id`, by which a place says it once), its words, and its `line`, as a
+ * caveat's.
  */
 export interface LeftOut {
   id: string;

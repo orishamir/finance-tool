@@ -118,8 +118,8 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
     }),
     ...missing.map(({ h, told }) => unpricedAccountRow({ view, p: h.provider, told, reason: h.reason, pick: null, openDeal: dealApi?.open })),
   ];
-  // a catch more than half the accounts' charges carry is a line under the list's head, saying where it holds; one that sets some apart is
-  // on each of them (`listCatches`)
+  // a catch more than half the accounts' charges carry is the list head's mark, whose sheet says where it holds; one that sets some apart
+  // is on each of them (`listCatches`)
   const place = placeAt(false);
   const accountCatches = listCatches(
     [...ok.map((h) => ({ name: h.provider.short, group: h.provider.providerClass, catches: h.generic.cost ? catchesOf(place.onPage(h.generic.cost), place) : null })), ...missing.map(({ h }) => ({ name: h.provider.short, group: h.provider.providerClass, catches: null }))],
