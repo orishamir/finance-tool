@@ -4926,8 +4926,8 @@ export const invest = {
       "no-current-account": "בעמוד הזה לא סופרים חשבון עובר ושב.",
       banned: "לפי הכללים, עמלה כזאת לא נגבית כאן.",
     } as Record<string, string>,
-    /** What a fee took on the plan, as its figure's sheet says (F-128). */
-    feeCostAbout: (fee: string) => `העלות של ${fee} בתוכנית, בהתחשב באינפלציה`,
+    /** What a fee took on the plan, as its figure's sheet says (F-128): the fee's name first, so no name ("עלות לכל אירוע חברה") doubles a word around it. */
+    feeCostAbout: (fee: string) => `${fee}: כמה זה עולה בתוכנית, בהתחשב באינפלציה`,
     /** The pick bar: what only the person knows (a track, a condition of their own), then what the plan sets itself. */
     readFor: "קוראים את העסקה בשביל",
     /** The pick bar on a phone, one line under the strip. */
