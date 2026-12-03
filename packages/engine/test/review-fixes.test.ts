@@ -637,6 +637,15 @@ describe("flags the method asks for", () => {
     expect(g20(left)?.amount).toBeCloseTo((left.taxAtExit - counted.taxAtExit) / atExit(left), 2);
   });
 
+  it("a flag raised again keeps the earliest month any raise named, as G-21 at the age-60 brackets and then at a year's surtax (TXG-11)", () => {
+    const t = new Tally();
+    t.flag("G-21");
+    t.flag("G-21", 24);
+    t.flag("G-21", 12);
+    t.flag("G-21");
+    expect(t.flags).toEqual([{ code: "G-21", month: 12 }]);
+  });
+
   it("G-20 is raised only from an agora: two computations that differ by rounding raise nothing", () => {
     const at = (lower: number, read = true) => {
       const t = new Tally();

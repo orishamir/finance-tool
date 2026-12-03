@@ -357,8 +357,15 @@ export class Tally {
     if (!this.statements.includes(statement)) this.statements.push(statement);
   }
 
+  /** Raises a flag once; a later raise with a month gives it the earliest month any raise named (a raise with none names no month). */
   flag(code: string, month?: number, amount?: number, form?: FlagForm) {
-    if (!this.flags.some((f) => f.code === code)) this.flags.push({ code, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
+    const i = this.flags.findIndex((f) => f.code === code);
+    if (i < 0) {
+      this.flags.push({ code, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
+      return;
+    }
+    const seen = this.flags[i]!;
+    if (month !== undefined && (seen.month === undefined || month < seen.month)) this.flags[i] = { ...seen, month };
   }
 
   point(month: number, index: number, balance: number) {
