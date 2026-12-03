@@ -163,4 +163,20 @@ describe("a window the person works in", () => {
     expect(w.dialog.open).toBe(true);
     expect(focuses.get(mark)).toHaveBeenCalled();
   });
+
+  it("is not the sheet over a part of it: only a sheet open over the part, not holding it, is", () => {
+    const columns = {};
+    const w = win(opener(), [columns]);
+    stack.pushSheet(w);
+    w.dialog.showModal();
+    expect(stack.sheetOver(columns as Element)).toBeNull();
+    const menu = sheet();
+    stack.pushSheet(menu);
+    menu.dialog.showModal();
+    expect(stack.sheetOver(columns as Element)).toBe(menu.dialog);
+    menu.dialog.close();
+    stack.dropSheet(menu);
+    expect(stack.sheetOver(columns as Element)).toBeNull();
+    expect(stack.sheetOver(null)).toBeNull();
+  });
 });

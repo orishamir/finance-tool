@@ -67,6 +67,15 @@ export const overWindow = (s: StackedSheet | null): boolean => {
 };
 
 /**
+ * The sheet open over `el`, a part of the page or of a window: the top layer, when it does not hold `el`. A window that holds `el` is not
+ * over it, so a change made from a sheet's menu waits for that sheet to close, never for the window around the part it changes.
+ */
+export function sheetOver(el: Element | null): HTMLDialogElement | null {
+  const top = layers.at(-1);
+  return top && el && !top.dialog.contains(el) ? top.dialog : null;
+}
+
+/**
  * A layer opens. A sheet shown until now is read for what it keeps and closed as a dialog, so it gets no close request while covered; a
  * window stays open under it.
  */
