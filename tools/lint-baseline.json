@@ -700,7 +700,7 @@
    "site/app/lib/value.test.ts": 4,
    "site/app/lib/whole-parts.ts": 4,
    "site/app/routes/companies.tsx": 2,
-   "site/app/routes/company.tsx": 7,
+   "site/app/routes/company.tsx": 6,
    "site/app/routes/documents.tsx": 1,
    "site/app/routes/guide.tsx": 4,
    "site/app/routes/invest.tsx": 1,

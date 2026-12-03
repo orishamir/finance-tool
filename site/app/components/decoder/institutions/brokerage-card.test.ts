@@ -162,7 +162,7 @@ describe("a custody maximum with two scopes", () => {
   const data = { rules: {}, terms: {}, dimensions: {}, today: TODAY };
   /** One bound alone, in a section of its own, without the provider's sheet beside it. */
   const draw = (el: typeof Bound | typeof PhoneBound, l: TariffLineRow) => {
-    const out = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement("section", null, createElement(el, { l, side: "max" })) })));
+    const out = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement("section", null, createElement(el, { l, side: "max" })))));
     return /<section>([\s\S]*)<\/section>/.exec(out)?.[1] ?? "";
   };
   /** Its words as the reader sees them, each element's words apart. */

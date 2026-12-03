@@ -89,7 +89,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const childAge = child?.age ?? null;
   // and the rules the two fee averages name (what the average is, its year), so their chips carry their titles
   const feeRules = [...new Set([fees.balance, fees.deposit].flatMap((v) => v.rule_ids ?? []))];
-  const citedRules = Object.fromEntries([...cited, ...[...exposureRules, ...feeRules].flatMap((id) => (rules[id] ? [rules[id]] : [])), ...(child && rules[child.rule] ? [rules[child.rule]!] : [])].map((r) => [r.id, r]));
+  const citedRules = Object.fromEntries([...cited, ...[...exposureRules, ...feeRules, ...(child ? [child.rule] : [])].flatMap((id) => (rules[id] ? [rules[id]] : []))].map((r) => [r.id, r]));
   // names the catalogue gives this track alone (a fund-level or programme-level name is not this track's name)
   const catalog = loadCatalog();
   const owner = institutionCompanies(catalog, cma.tracks);
