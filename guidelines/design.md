@@ -116,6 +116,11 @@ What goes on a page is his call. When he asks for a change, build it this way:
     date). The grey "?" stays for what a word, a column or a legend means.
     A page's main result instead opens one explanation of its whole
     calculation, step by step, with the reader's numbers.
+
+    **A mark stands in place of its words.** Where a mark says a catch,
+    its sentence is not also written beside it; the sentence is in the
+    mark's sheet. A catch said in words in sight (a line under a result,
+    a list's head) carries no mark beside those words.
   - Entered by the person: blue ink, with no highlight behind it (the
     "entered" tag keeps its own). Not a chart's
     field: its default and what the reader types in it are plain numbers
