@@ -14,7 +14,7 @@ import { amountShown, fmt, wholeSum } from "../../lib/format";
 import { gapListFor, pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds } from "../../lib/invest";
 import { priced } from "../../lib/stretch";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { feeAbsent, startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
+import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { monthlyMinimum, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
 import { computed, differenceOf, ownBy, restated, sumOf, type SiteValue } from "../../lib/value";
@@ -97,8 +97,7 @@ function feeRows(rec: FundRecord, bundle: IndicesBundle, today: string) {
   const items = fundFeeItems(rec, { inline: true, priced: pricedVariable(rec, gapListFor(bundle, rec), today), today });
   const noted = rec.domicile !== "IL" && !isCustomFund(rec) ? items.find((it) => it.missing)?.id : undefined;
   // what "אין" says, and what "עוד לא נאסף" says only where a fee says it
-  const notCollected = items.some((it) => it.missing && (it.id === "fixed_management" || it.id === "variable_management" || it.id === "trustee") && !feeAbsent(rec, it.id));
-  const help = notCollected ? FEE_WORDS_HELP.text : FEE_WORDS_HELP.none;
+  const help = items.some((it) => it.notCollected) ? FEE_WORDS_HELP.text : FEE_WORDS_HELP.none;
   return items.map((it) => (
     <ReceiptLine
       key={it.id}
