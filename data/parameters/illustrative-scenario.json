@@ -92,17 +92,17 @@
       "unit": "pct_per_year",
       "state": "sourced",
       "source": {
-        "url": "https://www.boi.org.il/publications/pressreleases/21-10-26b/",
-        "title": "בנק ישראל, הודעה לעיתונות 21.10.2026: הוועדה המוניטרית החליטה להותיר את הריבית ללא שינוי ברמה של 3.25%",
+        "url": "https://www.boi.org.il/publications/pressreleases/23-11-26/",
+        "title": "בנק ישראל, הודעה לעיתונות 23.11.2026: הוועדה המוניטרית החליטה ב-23/11/2026 להותיר את הריבית ללא שינוי ברמה של 3.25%",
         "publisher": "Bank of Israel",
         "strength": "primary"
       },
-      "checked": "2026-10-26",
+      "checked": "2026-12-03",
       "effective_from": null,
       "effective_to": null,
       "update_rule": "market",
-      "notes": "The Bank of Israel's policy rate, quoted as one published figure (D20 as amended 2026-10-26, D22). The site's assumption for cash-like options (money-market fund, makam, government bond), not their own yield: the Bank of Israel's published makam and bond yields are not shown (D20); a daily money-market fund tracks it less its costs (MF-34). The bank deposit and the current account run on their banks' published rates. Next decision 23.11.2026 (the press release's last line); recheck then.",
-      "rationale_he": "ריבית בנק ישראל, כפי שבנק ישראל פרסם בהחלטת הריבית מ־21.10.2026. זו ההנחה של האתר לקרן כספית, למק״מ ולאג״ח ממשלתית, ולא התשואה של כל אחד מהם: את התשואות שבנק ישראל מפרסם למק״מ ולאג״ח ממשלתיות האתר לא מציג. קרן כספית יומית נעה לפי ריבית בנק ישראל בניכוי העלויות שלה. פיקדון בבנק ועו״ש מחושבים לפי הריבית שהבנק פרסם. אפשר להזין ריבית אחרת."
+      "notes": "The Bank of Israel's policy rate, quoted as one published figure (D20 as amended 2026-10-26, D22). The site's assumption for cash-like options (money-market fund, makam, government bond), not their own yield: the Bank of Israel's published makam and bond yields are not shown (D20); a daily money-market fund tracks it less its costs (MF-34). The bank deposit and the current account run on their banks' published rates. Next decision 04.01.2027 (the press release's last line, \"החלטת המדיניות המוניטרית הבאה תתפרסם ביום שני, ה-04.01.2027\"; the Bank of Israel's calendar of decision dates for 2027 to April 2028, https://www.boi.org.il/bank-of-israel/2027-2028-interest-rate-dates/, lists 04/01/2027, rate in effect from 07/01/2027); recheck then.",
+      "rationale_he": "ריבית בנק ישראל, כפי שבנק ישראל פרסם בהחלטת הריבית מ־23.11.2026. זו ההנחה של האתר לקרן כספית, למק״מ ולאג״ח ממשלתית, ולא התשואה של כל אחד מהם: את התשואות שבנק ישראל מפרסם למק״מ ולאג״ח ממשלתיות האתר לא מציג. קרן כספית יומית נעה לפי ריבית בנק ישראל בניכוי העלויות שלה. פיקדון בבנק ועו״ש מחושבים לפי הריבית שהבנק פרסם. אפשר להזין ריבית אחרת."
     },
     "annual_income": {
       "value": 144000,
