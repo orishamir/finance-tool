@@ -48,6 +48,11 @@
 - For a page that refuses scripts, tell researchers that FlareSolverr runs on
   this machine (`docker start flaresolverr`, then `http://localhost:8191`);
   the rest of how they get past a bot check is up to them.
+- Tell builders how to wait for the machine: run one build or full test
+  run at a time, and wait only on `tools/busy.sh` (`until [ "$(bash
+  tools/busy.sh)" -lt 2 ]; do sleep 15; done`). Never wait on `pgrep -f`
+  or `ps | grep` for a build's name: the waiting loop's own command line
+  holds that name, so it finds itself and waits forever.
 - Builders and code reviewers run on Opus 5.5 at medium effort; the strict
   guidelines and the checks carry what more effort would add. A finance
   review (the finance-reviewer, the finance-sweeper) runs at xhigh. Every
@@ -127,6 +132,10 @@
 
 - Report as [working-with-the-founder.md](working-with-the-founder.md) says,
   under "How to report".
+- Before saying an agent is running, look at what it last did (its
+  transcript's last command and when). One that has done nothing for
+  20 minutes is stuck until shown otherwise: find why, unstick it, and
+  say so.
 
 ## 7. When the founder reports a flaw
 
