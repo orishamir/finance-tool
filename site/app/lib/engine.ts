@@ -17,7 +17,9 @@ import {
   mergedRules,
   type InstrumentTerms,
   type Label,
+  type Flag,
   type P05Input,
+  type RunContext,
   type RunResult,
   type UsedRule,
 } from "@finance-tool/engine";
@@ -36,6 +38,8 @@ export interface Bundle {
   feeLabels?: Record<string, string>;
   rules: RuleRecord[];
   runDate: string;
+  /** P-01 as a fraction: a doubt a run bounds below it raises no flag (G-20, `RunContext.tieThreshold`). */
+  tieThreshold?: number;
   /**
    * The run rests on a choice over the collected records, which the terms block says with how many were compared: an account on the tariff
    * that leaves the plan the most (F-80), a deposit on the middle of those that cannot be broken (F-86).
@@ -62,6 +66,8 @@ export interface YearPoint {
   detail: Record<string, number>;
   /** The age and income that year's run rested on (`RunResult.profileUsed`): its sheets list each only there. */
   profileUsed: RunResult["profileUsed"];
+  /** The year's own flags whose words hold its run's figure (`Flag.amount`): said on that year's figures with it, never carried to another year. */
+  amountFlags: Flag[];
   /** The rules that year's run read, with how it used each (`UsedRule.uses`): each figure of the year lists those of its own parts. */
   rules: UsedRule[];
 }
@@ -72,6 +78,7 @@ interface TimelineResult {
   years: YearPoint[];
   /** The rules of every year's run, their uses merged (`mergedRules`): a use changed in any year is changed. */
   rules: UsedRule[];
+  /** The flags of every year's run, except those whose words hold a year's own figure (`YearPoint.amountFlags`). */
   flags: string[];
   /** The labels of every year's run, one per rule, the strongest any gives it: the site's cautious reading among them makes the doubt of a figure that rests on the exit tax. */
   labels: Label[];
@@ -135,6 +142,9 @@ export function paidInToday(run: { paidIn: number; series: readonly { month: num
   return total;
 }
 
+/** The context a bundle's runs are made in: its rules and day, and P-01 where it carries it. */
+export const bundleContext = (bundle: Pick<Bundle, "rules" | "runDate" | "tieThreshold">): RunContext => ({ rules: bundle.rules, runDate: bundle.runDate, ...(bundle.tieThreshold !== undefined ? { tieThreshold: bundle.tieThreshold } : {}) });
+
 export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
   try {
     const entered: Partial<Record<P05Input, ValueObject>> = {};
@@ -143,7 +153,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
     }
     const profile = inputs.age === null ? {} : { ageAtStart: inputs.age };
     const plan = runInputs(bundle.record, [bundle.p05], bundle.terms, { entered, profile, scenarioIncome: true, firstMonth: calendarMonthOf(bundle.runDate) });
-    const ctx = { rules: bundle.rules, runDate: bundle.runDate };
+    const ctx = bundleContext(bundle);
     const horizon = plan.input.goal.months / 12;
     const years: YearPoint[] = [];
     const flags = new Set<string>();
@@ -173,9 +183,12 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
         index: last.index,
         detail: run.detail,
         profileUsed: run.profileUsed,
+        amountFlags: run.flags.filter((f) => f.amount !== undefined),
         rules: run.rules,
       });
-      run.flags.forEach((f) => flags.add(f.code));
+      run.flags.forEach((f) => {
+        if (f.amount === undefined) flags.add(f.code);
+      });
       runs.push(run);
     }
     return { kind: "ok", horizon, years, rules: mergedRules(runs), flags: [...flags], labels: mergedLabels(runs), enteredReturn: "A-01" in entered };

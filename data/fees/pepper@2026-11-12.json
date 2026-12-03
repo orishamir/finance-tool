@@ -1048,6 +1048,13 @@
     }
   ],
   "price_for_he": "לקוחות פפר",
+  "gain_tax": {
+    "computed_by": "withholder",
+    "rule_ids": [
+      "TXS-05"
+    ],
+    "counts": []
+  },
   "left_out": [
     {
       "what": "כל קרן על מדד",

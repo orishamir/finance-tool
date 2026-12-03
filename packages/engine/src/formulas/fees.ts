@@ -175,7 +175,8 @@ export function paidOutOf(amount: number, charge: number): number {
 
 /**
  * F-09 The commission on a sale of `gross`, paid out of the proceeds: `min(G, fee_trade(G))`. It takes at most the proceeds, so a sale at or
- * below the line's minimum (or its flat price) leaves nothing, never less, before the exit tax, which the method's conservative choice does not lower by sale costs (G-20).
+ * below the line's minimum (or its flat price) leaves nothing, never less, before the exit tax; the commission comes off the sale's
+ * consideration for that tax (TXS-06), so a sale it takes whole has no gain.
  */
 export function saleCommission(line: Commission | undefined, gross: number, terms: TradeTerms): number {
   return paidOutOf(gross, tradeCommission(line, gross, terms));

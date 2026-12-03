@@ -12,6 +12,11 @@ export interface RunContext {
   runDate: string;
   /** The reading of each open question a run is made under (`acrossReadings` sets it; method §13). Absent for a run not yet evaluated. */
   readings?: ReadingChoice;
+  /**
+   * P-01 as a fraction (`tieThreshold`): a doubt a run can bound, smaller than this share of what is left, changes no choice and raises no
+   * flag (method G-20, §13). Absent, such a flag is raised wherever its bound is above 0.
+   */
+  tieThreshold?: number;
 }
 
 /** Fee types as reported (F-61 breaks totals down by these). Nominal NIS, summed over the run. */
@@ -66,6 +71,33 @@ export type RuleUse = { changed: boolean; figures: string[] } & (
 export interface Flag {
   code: string;
   month?: number;
+  /** The run's own figure the flag's words hold (the `{amount}` slot in copy.ts), in today's shekels at the run's exit (F-06). */
+  amount?: number;
+  /**
+   * Which run raised a flag with an amount (`stampRun`): a figure built from several figures keeps one amount for one run's flag, and adds
+   * the amounts of different runs' where it adds the runs (method G-20).
+   */
+  run?: number;
+  /**
+   * Which of its line's wordings the flag takes, where its line has more than one: G-20's `unread`, where the house's documents were not read
+   * for what its computation counts (an account typed by hand, or a house whose record names no search, `gain_tax.searched_in`).
+   */
+  form?: FlagForm;
+}
+
+/** The wordings a flag's line may take beside its own (`Flag.form`). */
+export type FlagForm = "unread";
+
+/**
+ * Gives the flags with an amount of one run's result the run's own number (`Flag.run`), read off what the run left, its tax at the exit and
+ * its exit month, so two runs that give the same figures carry the same number and compare equal; a result with none is returned as it is.
+ */
+export function stampRun<R extends { flags: readonly Flag[]; exitMonth: number; nominal: number; taxAtExit: number }>(r: R): R {
+  if (!r.flags.some((f) => f.amount !== undefined)) return r;
+  // FNV-1a over the three figures as written
+  let run = 0x811c9dc5;
+  for (const ch of `${r.exitMonth}|${r.nominal}|${r.taxAtExit}`) run = Math.imul(run ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  return { ...r, flags: r.flags.map((f) => (f.amount === undefined ? f : { ...f, run })) };
 }
 
 /** How a number that rests on a rule must be labelled (D10): what a rule's use says of it (`RuleLabel`), or the site's cautious reading of an open case (`CautiousLabel`). */
@@ -134,7 +166,7 @@ export const labelWeight: Record<Label["code"], number> = {
  */
 export const RUN_FLAG_CODES: readonly string[] = [
   "A-30", "BANK-35", "G-03", "G-07", "G-09", "G-10", "G-12", "G-13", "G-14", "G-16", "G-20", "G-21", "G-23", "G-27", "G-32",
-  "G-34", "G-36", "G-39", "KGL-OQ15", "PEN-08", "PEN-OQ7", "PF-13", "PF-OQ18", "TXF-21", "TXF-22", "TXF-27", "TXF-OQ10", "TXF-OQ29", "TXF-OQ30", "TXF-OQ7", "TXG-OQ17", "TXK-06", "TXK-26",
+  "G-34", "G-36", "G-39", "KGL-OQ15", "PEN-08", "PEN-OQ7", "PF-13", "PF-OQ18", "TXF-21", "TXF-22", "TXF-27", "TXF-OQ10", "TXF-OQ29", "TXF-OQ30", "TXF-OQ7", "TXG-OQ17", "TXK-06", "TXK-26", "TXK-OQ7",
   "TXP-03", "TXP-11", "TXP-OQ20", "TXS-18", "TXS-OQ24", "TXS-OQ26",
 ];
 

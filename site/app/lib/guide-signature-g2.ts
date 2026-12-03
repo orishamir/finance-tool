@@ -27,7 +27,7 @@ import {
   type UsedRule,
 } from "@finance-tool/engine";
 import type { RuleRecord, ValueObject } from "@finance-tool/schema";
-import { paidInToday, type Bundle } from "./engine";
+import { bundleContext, paidInToday, type Bundle } from "./engine";
 import type { SignatureData } from "./guide-signature";
 import { factNumber } from "./guide-signature";
 import { entered as enteredValue, p05Units } from "./value";
@@ -50,7 +50,7 @@ export function runWithResult(bundle: Bundle, entered: Partial<Record<P05Input, 
     for (const [key, value] of Object.entries(entered) as [P05Input, number][]) if (Number.isFinite(value)) e[key] = enteredValue(value, p05Units[key], bundle.runDate);
     const plan = runInputs(bundle.record, [bundle.p05], over.terms ?? bundle.terms, { entered: e, profile: over.profile ?? {}, scenarioIncome: true, firstMonth: calendarMonthOf(bundle.runDate) });
     const stepped = { ...plan, input: { ...plan.input, goal: { ...plan.input.goal, months } } } as typeof plan;
-    return { run: runPlanned(stepped, { rules: bundle.rules, runDate: bundle.runDate }) };
+    return { run: runPlanned(stepped, bundleContext(bundle)) };
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) };
   }
@@ -333,7 +333,7 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
         else {
           // a salary-based deposit stays the same in nominal terms, as the employer's line does (F-52)
           plan.input.goal.contributions = "nominal";
-          const ctx = { rules: bundle.rules, runDate: bundle.runDate };
+          const ctx = bundleContext(bundle);
           const own = runPlanned(plan, ctx);
           const line = employerLinePension(plan.input, ctx);
           const index = own.series[own.series.length - 1]!.index;

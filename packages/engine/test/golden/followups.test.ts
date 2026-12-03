@@ -81,10 +81,10 @@ describe("Part E: follow-ups of 2026-10-26", () => {
   it("S52 (a) TASE foreign fund when the shekel strengthens: the real gain is the nominal gain (TXS-02, TXF OQ10)", () => {
     const r = runSecurities(s52(0.06), fxCtx);
     const g = golden("S52");
-    g.value("real gain", r.detail.realGain, 30_052.89);
-    g.value("tax at exit", r.taxAtExit, 7_513.22);
-    g.value("nominal", r.nominal, 119_661.64);
-    g.value("real", r.real, 105_763.45);
+    g.value("real gain", r.detail.realGain, 30_805.42);
+    g.value("tax at exit", r.taxAtExit, 7_701.36);
+    g.value("nominal", r.nominal, 119_473.5);
+    g.value("real", r.real, 105_597.17);
     g.done();
     expect(r.detail.realGain!).toBeLessThanOrEqual(r.detail.nominalGain!);
     // A TASE foreign fund takes the exchange rate as its index as a reading of TXF-04, which gives the run nothing to read, not under TXF-03
@@ -97,13 +97,14 @@ describe("Part E: follow-ups of 2026-10-26", () => {
   it("S52 (b) a nominal loss smaller than the currency's fall: none of it is allowable, and no tax", () => {
     const r = runSecurities(s52(-0.01), fxCtx);
     const g = golden("S52");
-    g.value("real gain", r.detail.realGain, -548.57);
+    g.value("real gain", r.detail.realGain, 0);
     g.value("tax at exit", r.taxAtExit, 0);
     g.value("nominal", r.nominal, 90_367.21);
     g.value("real", r.real, 79_871.45);
     g.done();
     expect(r.detail.fallDisallowed!).toBeGreaterThan(0);
-    expect(flagCodes(r)).toContain("G-07");
+    // the bank's withholding counts no custody (G-20), so the fall leaves no loss to flag: no G-07
+    expect(flagCodes(r)).not.toContain("G-07");
   });
 
   // S53 reads 2028 to 2030 at a falling CPI: the exit's surtax threshold, and the kupat gemel lehashkaa's yearly ceiling, are open readings
@@ -121,10 +122,10 @@ describe("Part E: follow-ups of 2026-10-26", () => {
     const r = runSecurities(s53a, ctx);
     const g = golden("S53");
     g.value("nominal gain", r.detail.nominalGain, 19_717.36);
-    g.value("real gain", r.detail.realGain, 18_862.65);
-    g.value("tax at exit", r.taxAtExit, 4_715.66);
-    g.value("nominal", r.nominal, 147_697.08);
-    g.value("real", r.real, 155_308.75);
+    g.value("real gain", r.detail.realGain, 19_717.36);
+    g.value("tax at exit", r.taxAtExit, 4_929.34);
+    g.value("nominal", r.nominal, 147_483.4);
+    g.value("real", r.real, 155_084.06);
     g.done();
   });
 
@@ -155,12 +156,12 @@ describe("Part E: follow-ups of 2026-10-26", () => {
       ctx,
     );
     const g = golden("S55");
-    g.value("real", r.real, 73_630.68);
-    g.value("nominal", r.nominal, 78_114.79);
+    g.value("real", r.real, 73_596.37);
+    g.value("nominal", r.nominal, 78_078.39);
     g.value("fund", r.fees.fund, 231.41);
     g.value("custody", r.fees.custody, 525.11);
-    g.value("real gain", r.detail.realGain, -145.27);
-    g.value("tax at exit", r.taxAtExit, 0);
+    g.value("real gain", r.detail.realGain, 145.61);
+    g.value("tax at exit", r.taxAtExit, 36.4);
     g.done();
     expect(ruleIds(r)).not.toContain("BANK-18");
   });

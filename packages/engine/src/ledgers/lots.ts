@@ -2,8 +2,10 @@
 
 export interface Lot {
   units: number;
-  /** Nominal cost, the price paid including the half-spread (TXG-12); commissions excluded (G-20). */
+  /** Nominal cost: the price paid including the half-spread (TXG-12); no commission and no conversion fee (G-20). */
   basis: number;
+  /** The purchase commission paid on the lot, its share where units left: in its cost where the gain's computation counts it (TXS-06, F-09). */
+  commission: number;
   /** Tax index J at purchase: CPI or the exchange rate (F-03, F-04). */
   index: number;
 }
@@ -22,7 +24,7 @@ export function removeFifo(lots: readonly Lot[], units: number): Lot[] {
       left -= lot.units;
     } else {
       const share = (lot.units - left) / lot.units;
-      out.push({ units: lot.units - left, basis: lot.basis * share, index: lot.index });
+      out.push({ units: lot.units - left, basis: lot.basis * share, commission: lot.commission * share, index: lot.index });
       left = 0;
     }
   }
@@ -35,13 +37,14 @@ export const totalUnits = (lots: readonly Lot[]) => lots.reduce((s, l) => s + l.
  * The lots of one run, oldest first, kept in place: `removeFifo` and `totalUnits` over a list that only grows at its end and is taken from
  * its start. A fee paid by selling units each month copied every lot left, which over 40 years of monthly purchases made a run's lot work
  * grow with the square of its months; here a lot sold whole moves the start past it, and the lot sold in part is changed where it stands.
- * The figures sit in three arrays of numbers rather than an object per lot, so the sum each month reads them in a row and a month makes no
+ * The figures sit in arrays of numbers rather than an object per lot, so the sum each month reads them in a row and a month makes no
  * object to throw away, and a sum carries on from the last one while only purchases were added. Each sum and each lot's figures are worked out as the two functions above work them, in the same order, so a run's
  * numbers are the same to the bit (a Float64Array holds any number exactly, -0 and NaN included).
  */
 export class LotQueue {
   private units: Float64Array;
   private basis: Float64Array;
+  private commission: Float64Array;
   private index: Float64Array;
   private head = 0;
   private end = 0;
@@ -55,10 +58,11 @@ export class LotQueue {
     const n = Math.max(64, Math.min(capacity, 4096) | 0);
     this.units = new Float64Array(n);
     this.basis = new Float64Array(n);
+    this.commission = new Float64Array(n);
     this.index = new Float64Array(n);
   }
 
-  push(units: number, basis: number, index: number): void {
+  push(units: number, basis: number, commission: number, index: number): void {
     if (this.end === this.units.length) {
       const grow = (a: Float64Array) => {
         const b = new Float64Array(a.length * 2);
@@ -67,10 +71,12 @@ export class LotQueue {
       };
       this.units = grow(this.units);
       this.basis = grow(this.basis);
+      this.commission = grow(this.commission);
       this.index = grow(this.index);
     }
     this.units[this.end] = units;
     this.basis[this.end] = basis;
+    this.commission[this.end] = commission;
     this.index[this.end] = index;
     this.end++;
   }
@@ -90,6 +96,7 @@ export class LotQueue {
         const share = (lotUnits - left) / lotUnits;
         u[i] = lotUnits - left;
         this.basis[i] = this.basis[i]! * share;
+        this.commission[i] = this.commission[i]! * share;
         left = 0;
       }
     }
@@ -118,13 +125,16 @@ export class LotQueue {
   /** The lots left, oldest first. */
   lots(): Lot[] {
     const out: Lot[] = [];
-    for (let i = this.head; i < this.end; i++) out.push({ units: this.units[i]!, basis: this.basis[i]!, index: this.index[i]! });
+    for (let i = this.head; i < this.end; i++) out.push({ units: this.units[i]!, basis: this.basis[i]!, commission: this.commission[i]!, index: this.index[i]! });
     return out;
   }
 }
 
+/** F-09: the lots as a gain counts them, each purchase commission in its cost where the computation counts it (TXS-06). */
+export const lotsAsCounted = (lots: readonly Lot[], purchase: boolean): readonly Lot[] => (purchase ? lots.map((l) => ({ ...l, basis: l.basis + l.commission, commission: 0 })) : lots);
+
 /**
- * F-09 with F-40: the cost of the lots at a sale in month T, indexed per lot by `J_T / J_i`, and the part of a
+ * F-09 with F-40: the cost of the lots at a sale in month T (`basis`, as `lotsAsCounted` gives it), indexed per lot by `J_T / J_i`, and the part of a
  * nominal loss that the fall of the index makes not allowable. Each lot is its own purchase:
  * - the index rose (`J_T ≥ J_i`): the adjusted cost is `basis × J_T / J_i` (TXG-12) and the inflationary amount above
  *   the basis is exempt (TXG-13);
@@ -133,7 +143,8 @@ export class LotQueue {
  *   the part equal to the fall, `basis × (1 − J_T / J_i)`, is not allowable and only the rest can be offset (example 4;
  *   the Supreme Court in ע"א 3555/15 מוזס, para 26).
  * The real gain over the lots is then `consideration − indexed + fallDisallowed` (less the exit year's fees, TXS-06), so a
- * falling index never makes it larger than the nominal gain. `unitValue` is one unit's consideration at the sale.
+ * falling index never makes it larger than the nominal gain. `unitValue` is one unit's consideration at the sale: its share of the sale's
+ * value, less its share of the sale's commission where the computation counts it (TXS-06).
  */
 export function indexedCost(lots: readonly Lot[], indexAtSale: number, unitValue: number): { indexed: number; fallDisallowed: number; fell: boolean } {
   let indexed = 0;

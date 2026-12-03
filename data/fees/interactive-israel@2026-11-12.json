@@ -524,6 +524,13 @@
     }
   ],
   "price_for_he": "כל לקוח",
+  "gain_tax": {
+    "computed_by": "withholder",
+    "rule_ids": [
+      "BRK-36"
+    ],
+    "counts": []
+  },
   "left_out": [
     {
       "what": "מסחר בבורסת תל אביב: עמלה 0.06% מינימום 10 ILS, ועמלת אחזקה 0.08%",

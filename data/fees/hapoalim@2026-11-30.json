@@ -1392,6 +1392,53 @@
     }
   ],
   "price_for_he": "לקוח רגיל, בלי הטבה לקבוצה",
+  "gain_tax": {
+    "computed_by": "withholder",
+    "rule_ids": [
+      "TXS-05"
+    ],
+    "counts": [
+      {
+        "item": "sale_commission",
+        "rule_ids": [
+          "TXS-47"
+        ],
+        "source": {
+          "url": "https://www.bankhapoalim.co.il/he/capital-market/tax-simulator-terms",
+          "title": "בנק הפועלים: תנאי השימוש – סימולטור מס בניירות ערך",
+          "checked": "2026-12-03",
+          "quote": "כגון דמי ניהול חשבון, עמלות מכירה, עמלות משמרת, עמלות ברוקר וכיוב' ואלה יובאו בחשבון רק בחישוב הקובע לחיוב"
+        }
+      },
+      {
+        "item": "custody_fee",
+        "rule_ids": [
+          "TXS-47"
+        ],
+        "source": {
+          "url": "https://www.bankhapoalim.co.il/he/capital-market/tax-simulator-terms",
+          "title": "בנק הפועלים: תנאי השימוש – סימולטור מס בניירות ערך",
+          "checked": "2026-12-03",
+          "quote": "כגון דמי ניהול חשבון, עמלות מכירה, עמלות משמרת, עמלות ברוקר וכיוב' ואלה יובאו בחשבון רק בחישוב הקובע לחיוב"
+        }
+      },
+      {
+        "item": "account_fee",
+        "rule_ids": [
+          "TXS-47"
+        ],
+        "source": {
+          "url": "https://www.bankhapoalim.co.il/he/capital-market/tax-simulator-terms",
+          "title": "בנק הפועלים: תנאי השימוש – סימולטור מס בניירות ערך",
+          "checked": "2026-12-03",
+          "quote": "כגון דמי ניהול חשבון, עמלות מכירה, עמלות משמרת, עמלות ברוקר וכיוב' ואלה יובאו בחשבון רק בחישוב הקובע לחיוב"
+        }
+      }
+    ],
+    "searched_in": [
+      "TXS-47"
+    ]
+  },
   "left_out": [
     {
       "what": "מחיר מופחת בערוץ ישיר למניות בחוץ לארץ: 0.30% בארצות הברית ו-0.50% מחוצה לה, מינימום 20 דולר, מקסימום 7,000 דולר",
