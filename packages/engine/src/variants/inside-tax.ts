@@ -3,7 +3,7 @@
 // (site/app/lib/labels.ts), so a fund is never counted one way and labelled another.
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { heldDividendTax, netDeduction, type RatedPart } from "../formulas/inside-tax.ts";
-import type { InsideTaxEndsLabel, InsideTaxParts } from "../result.ts";
+import type { InsideTaxParts, InsideTaxWhy } from "../result.ts";
 import { fundCountryOf, type FundCountry } from "./fund-country.ts";
 
 /** The company countries whose own rates the rule base has read (TXF-53), each a figure name of the rules in F-107's table. */
@@ -72,9 +72,6 @@ const claim = (low: FigureRef, c: CompanyCountry, question: string): Cell => ({ 
 const domesticBy = (c: CompanyCountry, rule: string): Cell => ({ ...domestic(c), settledBy: rule });
 const starred = (c: CompanyCountry, question: string): Cell => ({ ...domestic(c), question });
 
-/** Whether a cell's two ends differ: its low end is a lower rate the fund obtains where its claim is accepted. */
-const claims = (c: Cell): boolean => c.low[0] !== c.high[0] || c.low[1] !== c.high[1];
-
 /**
  * F-107 (b)'s table, each fund country's row with its rule and a cell per company country, every rate a figure of a rule in `data/rules/`.
  * A cell whose low end the rule base leaves at the domestic rate (a treaty not read) is the domestic rate at both ends; where the table
@@ -135,11 +132,8 @@ export const INSIDE_TAX_ROWS: Record<FundCountry, { rule: string; cells: Record<
   },
 };
 
-/** F-107 (b)'s cell for a fund of this country on a company country's dividends: its rate at each end, fractions of the dividend. */
-export function cellRates(fund: FundCountry, country: CompanyCountry, rate: RateOf): { low: number; high: number } {
-  const c = INSIDE_TAX_ROWS[fund].cells[country];
-  return { low: rate(...c.low), high: rate(...c.high) };
-}
+/** F-107 (b)'s cell for a fund of this country on a company country's dividends: its rate where the fund's claim is accepted, a fraction of the dividend. */
+export const acceptedRate = (fund: FundCountry, country: CompanyCountry, rate: RateOf): number => rate(...INSIDE_TAX_ROWS[fund].cells[country].low);
 
 /** The flag of a figure bounded over a region's countries: countries the rule base has not read are outside its bounds (G-44). */
 const REGION_FLAG = "TXF-OQ29";
@@ -151,8 +145,9 @@ export const INSIDE_TAX_FLAGS: readonly string[] = [
 
 /**
  * What A-11 is for a fund the run counts it for, at one end or two:
- * - `held`: it holds the shares and bears F-107 (b)'s rates, at the accepted rate (`accepted`, every fund on an index whose countries are
- *   known), or at both ends where a part is a region whose countries' shares are not known (an index the person added, `heldBasisOf`);
+ * - `held`: it holds the shares and bears F-107 (b)'s rates where its claim is accepted, one figure (`accepted`, every fund on an index whose
+ *   countries are known), or at both ends where a part is a region whose countries' shares are not known (an index the person added,
+ *   `heldBasisOf`), the least and the greatest of those countries' accepted rates;
  * - `own`: the record's own figure (F-107 (a)), a fraction a year, set against its years against a net index by F-133 (b);
  * - `net`: a swap fund with no years, read as paying the net index, bears its deduction (F-133 (a)): the fund's own statement where its
  *   own document names the net index as its tracking asset (`fund`), the person's answer for a fund they typed (`entered`), else the
@@ -262,7 +257,8 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
 /**
  * F-107 "One reading, or two ends": a fund that holds the shares bears (b)'s accepted rate, one reading for a collected fund and a typed one
  * alike, flagged with its row's open question; on an index whose part is a region (one the person added), whose countries' shares are
- * not known, both ends, since the reading of the claim does not settle which countries the dividends come from.
+ * not known, both ends, the least and the greatest of its countries' accepted rates, since which countries the dividends come from is not
+ * known.
  */
 export const heldBasisOf = (fund: FundCountry, parts: readonly DividendPart[]): InsideTaxBasis => ({ kind: "held", fund, ends: parts.some((p) => p.countries.length > 1) ? "both" : "accepted" });
 
@@ -282,9 +278,6 @@ export type RateOf = (rule: string, figure: string) => number;
  */
 export const placeBearsNothing = (place: AddedPlace, rate: RateOf): boolean => placeCountries(place).every((c) => rate(DOMESTIC, c) === 0);
 
-/** Why a fund's A-11 has two ends, which the doubt on its figure says (method F-107, "One reading, or two ends"). */
-export type InsideTaxWhy = InsideTaxEndsLabel["why"];
-
 /** A-11 at each end, the rules it rests on, the open questions its accepted rate leaves, and the net index's deduction where read. */
 export interface InsideTaxEnds {
   low: number;
@@ -299,7 +292,11 @@ export interface InsideTaxEnds {
   deduction?: number;
 }
 
-/** F-107 (b) on each part: the least accepted rate and the greatest high rate over its countries, times its yield and share. */
+/**
+ * F-107 (b) on each part, every cell at its accepted rate: the least and, at two ends, the greatest over its countries, times its yield and
+ * share. Every end is a rate with the fund's claim accepted, so the questions that hold each claim open stand on the figure, and a region's
+ * countries not read add its own.
+ */
 function heldEnds(fund: FundCountry, parts: readonly DividendPart[], both: boolean, rate: RateOf): { low: number; high: number; flags: string[]; cites: string[] } {
   const row = INSIDE_TAX_ROWS[fund].cells;
   const flags = new Set<string>();
@@ -308,13 +305,12 @@ function heldEnds(fund: FundCountry, parts: readonly DividendPart[], both: boole
   const high: RatedPart[] = [];
   for (const p of parts) {
     const cells = p.countries.map((c) => row[c]);
+    const accepted = cells.map((c) => rate(...c.low));
     for (const c of cells) if (c.settledBy) cites.add(c.settledBy);
-    low.push({ rate: Math.min(...cells.map((c) => rate(...c.low))), yield: p.yield, weight: p.weight });
-    if (both) high.push({ rate: Math.max(...cells.map((c) => rate(...c.high))), yield: p.yield, weight: p.weight });
+    low.push({ rate: Math.min(...accepted), yield: p.yield, weight: p.weight });
+    if (both) high.push({ rate: Math.max(...accepted), yield: p.yield, weight: p.weight });
     if (p.countries.length > 1) flags.add(REGION_FLAG);
-    // at the accepted rate alone, the questions that hold each claim open stand on the figure; at two ends the cautious label says them. A
-    // starred cell's question stands on its figure at either end, which is its one rate
-    else for (const c of cells) if (c.question && (!both || !claims(c))) flags.add(c.question);
+    for (const c of cells) if (c.question) flags.add(c.question);
   }
   const w = heldDividendTax(low);
   return { low: w, high: both ? heldDividendTax(high) : w, flags: [...flags], cites: [...cites] };
@@ -352,7 +348,7 @@ export function insideTaxEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
       // a case at two ends open (its cautious label)
       const rule = INSIDE_TAX_ROWS[b.fund].rule;
       const cites = [...(b.fund === "israel" ? ["TXS-41"] : []), ...e.cites];
-      return withYears({ low: e.low, high: e.high, ...(e.low !== e.high ? { open: { rule, why: "claim" as const, parts: partsScope(t) } } : {}), cites, flags: e.flags, formulas: ["F-107"] });
+      return withYears({ low: e.low, high: e.high, ...(e.low !== e.high ? { open: { rule, why: "region" as const, parts: partsScope(t) } } : {}), cites, flags: e.flags, formulas: ["F-107"] });
     }
     case "net": {
       const d = deductionOf(needNet(t), t.parts, rate);

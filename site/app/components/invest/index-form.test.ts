@@ -46,38 +46,41 @@ describe("where the companies are", () => {
 });
 
 describe("what a fund on the index can be counted for, as the form is typed (F-107)", () => {
-  it("MSCI Europe at 3.1%: Luxembourg, Irish and Israeli funds 0% to 1.085% a year, wide because the share of each country is not known", () => {
+  it("MSCI Europe at 3.1%: each fund country's two ends with its claim accepted, wide because the share of each country is not known; a Luxembourg fund 0% to 1.085% a year", () => {
     const { items, standing } = reachOf(bundle, europe);
-    const held = items.find((x) => x.id === "held-luxembourg-ireland-israel");
-    expect(held?.state).toBe("range");
-    // the UK withholds nothing, Switzerland's own 35% is the high end (F-107 (b), TXF-53)
-    const high = rateOf("TXF-53", "ch") * 0.031;
-    expect(noteOf(held)).toContain(`0% עד ${pct(high)}`);
-    expect(noteOf(held)).toContain(copy.indexForm.countries.uk);
-    expect(noteOf(held)).toContain(`${copy.indexForm.countries.ch} עד ${fmt.pctPrinted(rateOf("TXF-53", "ch") * 100)}`);
-    expect(noteOf(held)).toContain("הקצה הגבוה");
-    // a US fund's dearest European country is Germany (F-107 (b))
-    const us = items.find((x) => x.id === "held-us");
-    expect(noteOf(us)).toContain(pct(rateOf("TXF-53", "de") * 0.031));
-    expect(noteOf(us)).toContain(copy.indexForm.countries.de);
+    // a Luxembourg fund: the UK withholds nothing, and Switzerland's own 35% stands for it by Luxembourg's list (F-107 (b), TXF-55)
+    const lu = items.find((x) => x.id === "held-luxembourg");
+    expect(lu?.state).toBe("range");
+    expect(noteOf(lu)).toContain(`0% עד ${pct(rateOf("TXF-53", "ch") * 0.031)}`);
+    expect(noteOf(lu)).toContain(copy.indexForm.countries.uk);
+    expect(noteOf(lu)).toContain(`${copy.indexForm.countries.ch} ${fmt.pctPrinted(rateOf("TXF-53", "ch") * 100)}`);
+    expect(noteOf(lu)).toContain("הקצה הגבוה");
+    // Irish, Israeli and US funds: the dearest European country with their claim accepted is Switzerland's 15%, the same ends for all three
+    // (TXF-54, TXF-56, TXF-57)
+    const others = items.find((x) => x.id === "held-ireland-israel-us");
+    expect(others?.state).toBe("range");
+    expect(noteOf(others)).toContain(`0% עד ${pct(rateOf("TXF-54", "ch_accepted") * 0.031)}`);
+    expect(rateOf("TXF-57", "ch_accepted")).toBe(rateOf("TXF-54", "ch_accepted"));
+    expect(rateOf("TXF-56", "ch")).toBe(rateOf("TXF-54", "ch_accepted"));
     expect(items.find((x) => x.id === "us-keeps")?.state).toBe("left-out");
     expect(standing).toBe("range");
   });
 
-  it("the Russell 2000 (the US) and MSCI World: each fund country's range from the engine", () => {
+  it("the Russell 2000 (the US) and MSCI World: each fund country as the run reads it, one figure on one country and two ends on a region", () => {
     const us = reachOf(bundle, { region: "us", dividendYield: y31 });
-    // an Irish fund: the treaty's rate where its claim is accepted (TXF-16), the US's own where not; the range is that claim
+    // an Irish fund: the treaty's rate, its claim accepted (TXF-16), one figure as for a collected fund
     const ie = us.items.find((x) => x.id.startsWith("held-") && x.id.includes("ireland"));
-    expect(noteOf(ie)).toContain(`${pct(rateOf("TXF-16", "irish_fund_us_dividend_treaty_rate") * 0.031)} עד ${pct(rateOf("TXF-53", "us") * 0.031)}`);
-    expect(noteOf(ie)).toContain(copy.indexForm.countries.us);
+    expect(ie?.state).toBe("done");
+    expect(ie?.text).toContain(pct(rateOf("TXF-16", "irish_fund_us_dividend_treaty_rate") * 0.031));
     // a Luxembourg fund: the US's own rate, settled by Luxembourg's list (TXF-55), one figure
     expect(us.items.find((x) => x.id.startsWith("held-") && x.id.includes("luxembourg"))?.state).toBe("done");
+    expect(us.standing).toBe("counted");
     const world = reachOf(bundle, { region: "world", dividendYield: y31 });
     expect(world.items.find((x) => x.id.startsWith("held-") && x.id.includes("ireland"))?.state).toBe("range");
     expect(world.standing).toBe("range");
   });
 
-  it("one country read, the Nikkei 225's Japan at 2%: Luxembourg and Irish funds one figure, Japan's own rate; a US fund the range of its treaty claim", () => {
+  it("one country read, the Nikkei 225's Japan at 2%: every fund one figure, its claim accepted; Luxembourg and Irish funds Japan's own rate, a US fund the treaty's", () => {
     const { items, standing } = reachOf(bundle, { region: "country", country: "jp", dividendYield: entered(2, "pct_per_year", t) });
     const own = rateOf("TXF-53", "jp") * 0.02;
     const lu = items.find((x) => x.id.startsWith("held-") && x.id.includes("luxembourg"));
@@ -85,12 +88,9 @@ describe("what a fund on the index can be counted for, as the form is typed (F-1
     expect(lu?.text).toContain(pct(own));
     expect(lu?.id).toContain("ireland");
     const us = items.find((x) => x.id === "held-us");
-    expect(us?.state).toBe("range");
-    expect(noteOf(us)).toContain(`${pct(rateOf("TXF-56", "jp_treaty") * 0.02)} עד ${pct(own)}`);
-    expect(noteOf(us)).toContain(copy.indexForm.countries.jp);
-    // narrow: no word of the mix of countries
-    expect(noteOf(us)).not.toContain("כמה מהמדד בכל מדינה");
-    expect(standing).toBe("range");
+    expect(us?.state).toBe("done");
+    expect(us?.text).toContain(pct(rateOf("TXF-56", "jp_treaty") * 0.02));
+    expect(standing).toBe("counted");
   });
 
   it("with no yield or no place, says what to enter, and that until then nothing is counted", () => {

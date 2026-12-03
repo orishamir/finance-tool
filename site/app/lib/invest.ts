@@ -4,7 +4,7 @@
 // exchange rates are the ECB's (D26). Nothing is chosen for the person (D27): an index is always an argument.
 import { rankByValue } from "./rank";
 import { gershayim } from "./format";
-import { BlockedError, comparedGapOf, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, cellRates, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
+import { BlockedError, comparedGapOf, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, acceptedRate, heldBasisOf, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { invest as copy } from "../copy";
 import { addedIndexCurrency, customFundGaps, hedgeGapOf, isCustomFund, kindNotKnown, type AddedIndexCurrency, type FundKind } from "./custom-entries";
@@ -1147,7 +1147,7 @@ export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, 
 /** The fund countries F-107 has a row for, in the order the index form says them. */
 const REACH_FUNDS = ["luxembourg", "ireland", "israel", "us"] as const satisfies readonly FundCountry[];
 
-/** A company country's rate on a dividend for a fund, at one end of F-107 (b)'s cell: a fraction of the dividend. */
+/** A company country's rate on a dividend for a fund, F-107 (b)'s cell with the fund's claim accepted: a fraction of the dividend. */
 interface CountryRate {
   country: CompanyCountry;
   rate: number;
@@ -1155,9 +1155,8 @@ interface CountryRate {
 
 /**
  * The tax inside funds of some countries on an index the person added (method F-107), one figure or two ends, fractions of the fund a
- * year; with the company country whose dividend loses least for them at the low end and the one whose loses most at the high (F-107
- * (b)'s cells over the place's countries), which say why a region's range is wide; `one` where the place is one country, whose range is
- * only its cell's open claim.
+ * year; with the company country whose dividend loses least for them and the one whose loses most (F-107 (b)'s cells over the place's
+ * countries, each with the fund's claim accepted), which say why a region's range is wide.
  */
 export interface AddedReach {
   funds: FundCountry[];
@@ -1165,14 +1164,13 @@ export interface AddedReach {
   high: number;
   least: CountryRate;
   most: CountryRate;
-  one: boolean;
 }
 
 /**
  * What the tax inside a fund on an index the person added comes to, by the fund's country (method F-107), for the index form: for a fund
- * that holds the shares and the person typed, the case `insideTaxOf` gives it, so at two ends; a US fund as one that pays out, since one
- * that keeps its income is not counted (TXF-50). Countries whose ends and extremes are the same stand together. Null where no part is
- * counted (the index lacks its yield or its place, or no rule reaches its place).
+ * that holds the shares, the case `insideTaxOf` gives it (`heldBasisOf`), one figure on one country and two ends on a region; a US fund as
+ * one that pays out, since one that keeps its income is not counted (TXF-50). Countries whose ends and extremes are the same stand together.
+ * Null where no part is counted (the index lacks its yield or its place, or no rule reaches its place).
  */
 export function addedIndexReach(bundle: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): AddedReach[] | null {
   const d = dividendsOfTyped(facts);
@@ -1182,14 +1180,14 @@ export function addedIndexReach(bundle: Pick<IndicesBundle, "rules" | "today">, 
   const parts = dividendPartsOf(d);
   const out: AddedReach[] = [];
   for (const fund of REACH_FUNDS) {
-    const { low, high } = insideTaxEnds({ basis: { kind: "held", fund, ends: "both" }, parts }, rate);
-    // each country of the place alone, its cell at both ends, as a rate on the dividend
-    const cells = countries.map((country) => ({ country, ...cellRates(fund, country, rate) }));
+    const { low, high } = insideTaxEnds({ basis: heldBasisOf(fund, parts), parts }, rate);
+    // each country of the place alone, its cell with the fund's claim accepted, as a rate on the dividend
+    const cells = countries.map((country) => ({ country, rate: acceptedRate(fund, country, rate) }));
     const [first, ...more] = cells;
     if (!first) throw new Error("F-107: an added index's place has no country");
-    const least = more.reduce((a, x) => (x.low < a.low ? x : a), first);
-    const most = more.reduce((a, x) => (x.high > a.high ? x : a), first);
-    const r: AddedReach = { funds: [fund], low, high, least: { country: least.country, rate: least.low }, most: { country: most.country, rate: most.high }, one: countries.length === 1 };
+    const least = more.reduce((a, x) => (x.rate < a.rate ? x : a), first);
+    const most = more.reduce((a, x) => (x.rate > a.rate ? x : a), first);
+    const r: AddedReach = { funds: [fund], low, high, least, most };
     const same = out.find((x) => Math.abs(x.low - r.low) < 1e-12 && Math.abs(x.high - r.high) < 1e-12 && x.least.country === r.least.country && x.most.country === r.most.country);
     if (same) same.funds.push(fund);
     else out.push(r);

@@ -149,7 +149,7 @@ export const numbers = {
    * way the person did not enter is not known, and where the two ends are the site's own, they are its reading.
    */
   insideTaxDoubt: {
-    claim: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי בשאלה אם המדינות של החברות במדד מקבלות את הבקשה של הקרן לשיעור מופחת${parts === "region" ? ", וגם באילו מדינות החברות במדד שהוספתם" : ""}. את הקרן הזו הזנתם, כך שהמסמכים שלה לא באתר.` },
+    region: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי באילו מדינות החברות במדד שהוספתם: האתר יודע רק את האזור שלהן. בשני הקצוות המדינות מקבלות את הבקשה של הקרן לשיעור מופחת.` },
   } satisfies Record<InsideTaxWhy, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
   yes: "כן",
   no: "לא",
@@ -4529,15 +4529,13 @@ export const invest = {
       /** For a fund that holds the index's shares: a swap or futures fund bears what its swap or futures deduct (F-107). */
       held: (places: string[]) => `המס על הדיבידנדים בתוך קרן ${places.join(" או ")}, כשהיא מחזיקה את המניות`,
       figure: (v: string) => `${v} מהקרן בשנה`,
-      /** At two ends on one country: both, and that the range is whether that country accepts the fund's claim (F-107's table). */
-      claim: (low: string, high: string, country: string) => `${low} עד ${high} מהקרן בשנה. הטווח: אם ${country} מקבלת את הבקשה של הקרן לשיעור המופחת.`,
       /**
        * At two ends on a region: both, and why the range is wide: the site does not know the index's share in each country, from the
-       * country whose dividend loses least (its rate null where it loses nothing) to the one whose loses most for this fund (F-107's table),
-       * and the list ranks by the high end.
+       * country whose dividend loses least (its rate null where it loses nothing) to the one whose loses most for this fund, each with the
+       * fund's claim to a lower rate accepted (F-107's table), and the list ranks by the high end.
        */
       mix: (low: string, high: string, least: { country: string; rate: string | null }, most: { country: string; rate: string }) =>
-        `${low} עד ${high} מהקרן בשנה. הטווח רחב כי האתר לא יודע כמה מהמדד בכל מדינה: דיבידנד מ${least.country} ${least.rate === null ? "לא מאבד כלום" : `מאבד ${least.rate}`} בתוך הקרן, ומ${most.country} עד ${most.rate}. הקרנות ברשימה לפי הקצה הגבוה. מס ממדינות שהאתר עוד לא קרא את השיעורים שלהן לא בטווח.`,
+        `${low} עד ${high} מהקרן בשנה. הטווח רחב כי האתר לא יודע כמה מהמדד בכל מדינה: דיבידנד מ${least.country} ${least.rate === null ? "לא מאבד כלום" : `מאבד ${least.rate}`} בתוך הקרן, ומ${most.country} ${most.rate}, כשהמדינה מקבלת את הבקשה של הקרן לשיעור מופחת. הקרנות ברשימה לפי הקצה הגבוה. מס ממדינות שהאתר עוד לא קרא את השיעורים שלהן לא בטווח.`,
       usKeeps: "המס בתוך קרן אמריקנית שצוברת",
       usKeepsNote: "היא משלמת מס על הכנסה שהיא שומרת, והאתר לא יודע כמה היא שומרת.",
       /** Where no rule reaches the index's place: Israeli companies, or another place (G-44). */

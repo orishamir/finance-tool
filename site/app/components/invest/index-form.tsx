@@ -49,14 +49,14 @@ function factsOf(saved: IndexFacts | null, draft: Pick<IndexDraft, "region" | "c
  */
 const bearsNothingOf = (data: IndexFormData | null): BearsNothing => (data ? bearsNothingIn(data) : () => false);
 
-/** A fund-country group's line in the reach: one figure, or two ends with why (a region's mix, or one country's open claim). */
+/** A fund-country group's line in the reach: one figure, or a region's two ends with why (the mix of its countries). */
 function heldItem(g: AddedReach): NeedItem {
   const w = c.reach;
   const id = `held-${g.funds.join("-")}`;
   const text = w.held(g.funds.map((x) => w.places[x]));
   const pct = (x: number) => fmt.pctNonZero(x * 100);
   if (g.low === g.high) return { id, text: `${text}: ${w.figure(pct(g.low))}`, state: "done" };
-  const note = g.one ? w.claim(pct(g.low), pct(g.high), c.countries[g.least.country]) : w.mix(pct(g.low), pct(g.high), { country: c.countries[g.least.country], rate: g.least.rate > 0 ? fmt.pctPrinted(g.least.rate * 100) : null }, { country: c.countries[g.most.country], rate: fmt.pctPrinted(g.most.rate * 100) });
+  const note = w.mix(pct(g.low), pct(g.high), { country: c.countries[g.least.country], rate: g.least.rate > 0 ? fmt.pctPrinted(g.least.rate * 100) : null }, { country: c.countries[g.most.country], rate: fmt.pctPrinted(g.most.rate * 100) });
   return { id, text, state: "range", note };
 }
 

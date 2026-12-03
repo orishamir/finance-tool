@@ -65,17 +65,21 @@ describe("F-107 the tax a fund bears on what it receives from its index", () => 
     expect(heldDividendTax([{ rate: 0.15, yield: 0.0113, weight: 1 }])).toBeCloseTo(0.001695, 12);
     expect(heldDividendTax([{ rate: 0.15, yield: 0.0113, weight: 0.7277 }, { rate: 0.35, yield: 0.03, weight: 0.1 }])).toBeCloseTo(0.15 * 0.0113 * 0.7277 + 0.35 * 0.03 * 0.1, 12);
   });
-  it("reads each fund country's row from the rule files: the method's worked ends, % a year", () => {
+  it("reads each fund country's row from the rule files: the method's worked rates, the claim accepted and the table's domestic end, % a year", () => {
     const held = (fund: "ireland" | "luxembourg" | "us" | "israel", parts: InsideTax["parts"]) => insideTaxEnds({ basis: { kind: "held", fund, ends: "both" }, parts }, rate);
+    // the table's other end, the company country's own rate where the claim is refused (F-107 (b)), which no run charges
+    const refused = (fund: "ireland" | "israel", parts: InsideTax["parts"]) => heldDividendTax(parts.map((p) => ({ rate: rate(...INSIDE_TAX_ROWS[fund].cells[must(p.countries[0], "a country")].high), yield: p.yield, weight: p.weight })));
     const ie = held("ireland", worldUs);
     expect(pct(ie.low)).toBeCloseTo(0.123345, 6);
-    expect(pct(ie.high)).toBeCloseTo(0.24669, 6);
+    // one country: both ends are its one accepted rate (F-107, "On an index the person added")
+    expect(ie.high).toBe(ie.low);
+    expect(pct(refused("ireland", worldUs))).toBeCloseTo(0.24669, 6);
     expect(pct(held("ireland", acwiUs).low)).toBeCloseTo(0.109548, 5);
-    expect(pct(held("ireland", acwiUs).high)).toBeCloseTo(0.219096, 5);
+    expect(pct(refused("ireland", acwiUs))).toBeCloseTo(0.219096, 5);
     expect(pct(held("ireland", sp500Us).low)).toBeCloseTo(0.1695, 6);
-    expect(pct(held("ireland", sp500Us).high)).toBeCloseTo(0.339, 6);
+    expect(pct(refused("ireland", sp500Us))).toBeCloseTo(0.339, 6);
     expect(pct(held("israel", sp500Us).low)).toBeCloseTo(0.2825, 6);
-    expect(pct(held("israel", sp500Us).high)).toBeCloseTo(0.339, 6);
+    expect(pct(refused("israel", sp500Us))).toBeCloseTo(0.339, 6);
     // Luxembourg's US rate is settled at 30% by its own list (TXF-55): one figure, no open end
     const lu = held("luxembourg", sp500Us);
     expect(pct(lu.low)).toBeCloseTo(0.339, 6);
@@ -84,14 +88,25 @@ describe("F-107 the tax a fund bears on what it receives from its index", () => 
     // a US fund bears none on its US companies (TXF-56)
     expect(held("us", sp500Us).high).toBe(0);
   });
-  it("bounds an added index's region over the countries read: an Irish fund on Europe at a 3% yield, 0 to 1.05% a year, flagged TXF-OQ29", () => {
-    const e = insideTaxEnds({ basis: { kind: "held", fund: "ireland", ends: "both" }, parts: [{ countries: REGION_COUNTRIES.europe, yield: 0.03, weight: 1 }] }, rate);
+  it("bounds an added index's region over the countries read, each with the fund's claim accepted: an Irish fund on Europe at a 3% yield, 0 to 0.45% a year, flagged TXF-OQ29", () => {
+    const region = (fund: "ireland" | "luxembourg" | "us" | "israel", r: keyof typeof REGION_COUNTRIES) => insideTaxEnds({ basis: { kind: "held", fund, ends: "both" }, parts: [{ countries: REGION_COUNTRIES[r], yield: 0.03, weight: 1 }] }, rate);
+    const e = region("ireland", "europe");
     expect(e.low).toBe(0);
-    expect(pct(e.high)).toBeCloseTo(1.05, 9);
+    expect(pct(e.high)).toBeCloseTo(0.15 * 3, 9);
     expect(e.flags).toContain("TXF-OQ29");
-    // a US fund's dearest European country is Germany's 26.375% (F-107's table)
-    const us = insideTaxEnds({ basis: { kind: "held", fund: "us", ends: "both" }, parts: [{ countries: REGION_COUNTRIES.world, yield: 0.03, weight: 1 }] }, rate);
-    expect(pct(us.high)).toBeCloseTo(0.26375 * 3, 9);
+    expect(e.open).toEqual({ rule: "TXF-54", why: "region", parts: "region" });
+    // the method's table: the whole world's dearest accepted rate for an Irish or an Israeli fund is Canada's 25%; a Luxembourg fund's is
+    // Switzerland's 35%, which its own list settles (TXF-55); a US fund's 15%, in Europe and the world alike
+    expect(pct(region("ireland", "world").high)).toBeCloseTo(0.25 * 3, 9);
+    expect(pct(region("israel", "europe").high)).toBeCloseTo(0.15 * 3, 9);
+    expect(pct(region("israel", "world").high)).toBeCloseTo(0.25 * 3, 9);
+    expect(pct(region("luxembourg", "europe").high)).toBeCloseTo(0.35 * 3, 9);
+    expect(pct(region("luxembourg", "world").high)).toBeCloseTo(0.35 * 3, 9);
+    expect(pct(region("us", "europe").high)).toBeCloseTo(0.15 * 3, 9);
+    expect(pct(region("us", "world").high)).toBeCloseTo(0.15 * 3, 9);
+    for (const f of ["ireland", "luxembourg", "us", "israel"] as const) for (const r of ["europe", "world"] as const) expect(region(f, r).low, `${f} ${r}`).toBe(0);
+    // the claim accepted at both ends, each claim's question stands on the figure: an Israeli fund on the world, the US row's and Canada's
+    expect(region("israel", "world").flags).toEqual(expect.arrayContaining(["TXS-OQ24", "TXF-OQ30", "TXF-OQ29"]));
   });
   it("reads an added index of one country read as that country's cell: Japan at a 2% yield, Luxembourg and Irish funds 15.315% × y, a US fund 10% × y, its claim accepted", () => {
     const japan: AddedDividends = { source: "added", place: { country: "jp" }, yield: 0.02 };
@@ -179,7 +194,7 @@ describe("two ends", () => {
     expect(partsScope({ parts: [{ countries: REGION_COUNTRIES.europe, yield: 0.03, weight: 1 }] })).toBe("region");
     expect(partsScope({ parts: worldUs })).toBe("part");
     expect(partsScope({ parts: sp500Us })).toBe("whole");
-    expect(insideTaxEnds({ basis: { kind: "held", fund: "ireland", ends: "both" }, parts: worldUs }, rate).open).toEqual({ rule: "TXF-54", why: "claim", parts: "part" });
+    expect(insideTaxEnds({ basis: { kind: "held", fund: "ireland", ends: "both" }, parts: [{ countries: REGION_COUNTRIES.world, yield: 0.03, weight: 1 }] }, rate).open).toEqual({ rule: "TXF-54", why: "region", parts: "region" });
   });
   it("carry the doubt that holds them open exactly where the low end differs from the high", () => {
     const fundCountries = ["ireland", "luxembourg", "us", "israel"] as const;

@@ -148,11 +148,17 @@ export interface CautiousLabel {
  */
 export type InsideTaxParts = "whole" | "part" | "region";
 
-/** A-11 at its two ends, fractions of the fund a year, why there are two (the case's `InsideTaxWhy`), and what of the index they are on. */
+/**
+ * Why A-11 has two ends (method F-107, "One reading, or two ends"): `region`, the companies of an index the person added are known only by
+ * its region, so which of its countries' accepted rates their dividends bear is not known.
+ */
+export type InsideTaxWhy = "region";
+
+/** A-11 at its two ends, fractions of the fund a year, why there are two, and what of the index they are on. */
 export interface InsideTaxEndsLabel {
   low: number;
   high: number;
-  why: "claim";
+  why: InsideTaxWhy;
   parts: InsideTaxParts;
 }
 

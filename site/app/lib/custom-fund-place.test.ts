@@ -227,9 +227,12 @@ describe("what the person says of an index they added feeds F-107, and the label
 
   // the three indices an added index must stand for: the Russell 2000 (ארה״ב), MSCI Europe (אירופה) and MSCI World (כל העולם)
   it("an Irish fund holding the shares of an added index in Europe or the whole world, at a typed 3.1%, runs at F-107 (b)'s two ends, ranked at the high one; in the US, at the one treaty rate", () => {
-    // the ends over each region's countries (F-107, "On an index the person added"), from the rule files: the least low rate and the greatest high
-    const lows = { europe: [0], world: [0] };
-    const highs = { europe: ratesOf([["TXF-53", "ch"]]), world: ratesOf([["TXF-53", "ch"]]) };
+    // the ends over each region's countries (F-107, "On an index the person added"), from the rule files: the least and the greatest rate
+    // with the fund's claim accepted
+    const europe: [string, string][] = [["TXF-53", "uk"], ["TXF-54", "ch_accepted"], ["TXF-54", "fr_accepted"], ["TXF-54", "de_accepted"], ["TXF-53", "nl"]];
+    const world: [string, string][] = [...europe, ["TXF-16", "irish_fund_us_dividend_treaty_rate"], ["TXF-53", "jp"], ["TXF-53", "ca"]];
+    const lows = { europe: ratesOf(europe), world: ratesOf(world) };
+    const highs = lows;
     const us = run({ id: "custom-us-31", name: "us", added: t, region: "us", dividendYield: europeYield });
     expect(us.label).toBe("tax-fund-dividend");
     expect(must(us.inputs[words.insideTax], "F-107's figure").value).toBeCloseTo(must(ratesOf([["TXF-16", "irish_fund_us_dividend_treaty_rate"]])[0], "TXF-16") * 0.031 * 100, 3);
@@ -413,9 +416,8 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
   });
   it("the \"?\" of a fund's two ends asks which countries an added index's companies are in only on an added index", () => {
     const d = numbers.insideTaxDoubt;
-    expect(d.claim.text("0.1%", "0.3%", "region")).toContain("במדד שהוספתם");
-    expect(d.claim.text("0.1%", "0.3%", "whole")).not.toContain("במדד שהוספתם");
-    expect(d.claim.text("0.1%", "0.3%", "part")).toContain("המניות האמריקניות");
+    expect(d.region.text("0.1%", "0.3%", "region")).toContain("במדד שהוספתם");
+    expect(d.region.text("0.1%", "0.3%", "part")).toContain("המניות האמריקניות");
   });
 
   it("an Israeli fund on the S&P 500 is counted where it holds the shares, not where it does not say, and on a swap at the net index's deduction on the site's reading (F-107, F-133 (a)); on an index of Israeli companies, which may hold foreign shares (ETF-44), it is not counted (TXF-57)", () => {
