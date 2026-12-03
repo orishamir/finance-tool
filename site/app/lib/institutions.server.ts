@@ -221,10 +221,9 @@ const cardRuleIds = (s: FeesSnapshot) => [
 function lineRow(l: FeeLine, t: string, snapshot: string, owner: string, tariffUrl: string): TariffLineRow {
   const docOf = (u: string) => u.replace(/#.*$/, "");
   /** Where a figure of the line stands: its document, the page of a PDF, the words of a web page; `tariff` when it is the record's own price list. */
-  const whereOf = (v: ValueObject): TariffLineRow["where"] => {
-    const src = v.source as { url?: string; title?: string; page?: number; fragment?: TextFragment };
-    return src.url && src.title ? { url: src.url, title: src.title, ...(src.page ? { page: src.page } : {}), ...(src.fragment ? { fragment: src.fragment } : {}), tariff: docOf(src.url) === docOf(tariffUrl) } : null;
-  };
+  const placeOf = (src: { url?: string; title?: string; page?: number; fragment?: TextFragment }): TariffLineRow["where"] =>
+    src.url && src.title ? { url: src.url, title: src.title, ...(src.page ? { page: src.page } : {}), ...(src.fragment ? { fragment: src.fragment } : {}), tariff: docOf(src.url) === docOf(tariffUrl) } : null;
+  const whereOf = (v: ValueObject): TariffLineRow["where"] => placeOf(v.source as { url?: string; title?: string; page?: number; fragment?: TextFragment });
   // a spread the documents do not limit is said so, never shown as zero (D56)
   const spread = l.base !== "fx" || l.spread === undefined ? null : l.spread === null || l.spread.value === null ? ("not_limited" as const) : site(l.spread, t, snapshot, owner);
   return {
@@ -239,7 +238,8 @@ function lineRow(l: FeeLine, t: string, snapshot: string, owner: string, tariffU
     period: l.period,
     min: l.min ? site(l.min, t, snapshot, owner) : null,
     max: l.max ? site(l.max, t, snapshot, owner) : null,
-    maxPer: l.max ? (l.max_per ?? null) : null,
+    // the scope's words stand in another document where the record names one: they link to it
+    maxScope: l.max && l.max_per ? { per: l.max_per, where: l.max_per_source ? placeOf(l.max_per_source) : null } : null,
     maxDeposit: l.max_deposit ? site(l.max_deposit, t, snapshot, owner) : null,
     ...(l.open_questions ? { questions: [...l.open_questions] } : {}),
     where: whereOf(l.rate),

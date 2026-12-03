@@ -28,9 +28,21 @@ const baseDesc = (b: string) => (guideBlocks.fees as Record<string, { base?: str
 const classWord = (c: string) => (copy.instrumentClasses as Record<string, string>)[c] ?? null;
 const classWords = (classes: string[]) => classes.map(classWord).filter((x): x is string => !!x).join(", ");
 
+/** What a custody maximum applies to, in words, linked to the document that says it where that is not the one the maximum quotes. */
+function ScopeWords({ scope }: { scope: NonNullable<TariffLineRow["maxScope"]> }) {
+  const words = copy.card.maxScope[scope.per];
+  return scope.where ? (
+    <DocLink source={scope.where} look="inline">
+      {words}
+    </DocLink>
+  ) : (
+    <>{words}</>
+  );
+}
+
 /** A bound's word after its amount: a trade's bounds are each trade's, a monthly one says so, a custody maximum says what it applies to; an unknown bound ("לא ידוע") has none. */
-const boundWord = (l: TariffLineRow, v: SiteValue, side: "min" | "max") =>
-  v.value === null ? null : side === "max" && l.maxPer ? copy.card.maxScope[l.maxPer] : l.base === "trade" || /per_trade$/.test(v.unit) ? copy.card.perTrade : /per_month$/.test(v.unit) ? copy.card.period.month : null;
+const boundWord = (l: TariffLineRow, v: SiteValue, side: "min" | "max"): ReactNode =>
+  v.value === null ? null : side === "max" && l.maxScope ? <ScopeWords scope={l.maxScope} /> : l.base === "trade" || /per_trade$/.test(v.unit) ? copy.card.perTrade : /per_month$/.test(v.unit) ? copy.card.period.month : null;
 /** The price's word: its period, or "להעברה" for a fee per transfer, "למניה" for a price per share. */
 const priceWord = (l: TariffLineRow) => (l.period ? copy.card.period[l.period] : /per_transfer$/.test(l.rate.unit) ? copy.card.perTransfer : /per_share$/.test(l.rate.unit) ? copy.card.perShare : null);
 
@@ -74,14 +86,42 @@ const figure = (id: string, value: SiteValue, word: string | null, inline?: bool
 /** The kinds whose bounds matter: a percentage of a trade, a holding or a conversion with no printed bound charges none, and says so; the other kinds have none to print. */
 const bounded = (l: TariffLineRow) => /^pct_/.test(l.rate.unit) && (l.base === "trade" || l.base === "custody" || l.base === "fx");
 
-/** A custody maximum on the whole deposit, printed beside a maximum on each security: its amount and the words that say so. */
-const depositMax = (l: TariffLineRow, inline?: boolean) => (l.maxDeposit ? { id: "maxDeposit", figure: <Num value={l.maxDeposit} size={inline ? "inline" : "cell"} />, word: copy.card.maxScope.deposit } : null);
+/**
+ * A bound's figures, each with its word, `lead` before the first (a phone's "מקסימום"). A custody line that prints a maximum on each
+ * security and one on the whole deposit has one maximum with two scopes: the deposit's follows, "·" before it, so it never reads as a
+ * figure of its own.
+ */
+const boundItems = (l: TariffLineRow, side: "min" | "max", v: SiteValue, lead?: ReactNode) => [
+  {
+    id: side,
+    figure: (
+      <>
+        {lead}
+        <Num value={v} size="cell" />
+      </>
+    ),
+    word: boundWord(l, v, side),
+  },
+  ...(side === "max" && l.maxDeposit
+    ? [
+        {
+          id: "maxDeposit",
+          figure: (
+            <>
+              <span className="text-muted-foreground">·</span>
+              <Num value={l.maxDeposit} size="cell" />
+            </>
+          ),
+          word: copy.card.maxScope.deposit,
+        },
+      ]
+    : []),
+];
 
-function Bound({ l, side }: { l: TariffLineRow; side: "min" | "max" }) {
+/** A bound in the table, under its column's head: its figures one under the other. */
+export function Bound({ l, side }: { l: TariffLineRow; side: "min" | "max" }) {
   const v = l[side];
-  const deposit = side === "max" ? depositMax(l) : null;
-  if (v && deposit) return <ProductFigures items={[{ id: side, figure: <Num value={v} size="cell" />, word: boundWord(l, v, side) }, deposit]} />;
-  if (v) return figure(side, v, boundWord(l, v, side));
+  if (v) return <ProductFigures items={boundItems(l, side, v)} />;
   return <span className="text-sm text-muted-foreground">{bounded(l) ? copy.card.noBound[side] : "—"}</span>;
 }
 
@@ -109,20 +149,17 @@ function FlatFigure({ l, inline }: { l: TariffLineRow; inline?: boolean }) {
   return <ProductFigures inline={inline} items={[{ id: "flat", figure: <Num value={l.flat.amount} size="cell" />, word }]} />;
 }
 
-/** A bound on a phone, where no head names it: "מינימום 27.00 ₪ לפעולה"; nothing where the kind has none. */
-function PhoneBound({ l, side }: { l: TariffLineRow; side: "min" | "max" }) {
+/**
+ * A bound on a phone, where no head names it: "מינימום 27.00 ₪ לפעולה", its word held to its first figure; a second scope of a maximum
+ * wraps whole after it. Nothing where the kind has none.
+ */
+export function PhoneBound({ l, side }: { l: TariffLineRow; side: "min" | "max" }) {
   const v = l[side];
   if (!v) return bounded(l) ? <span className="text-muted-foreground">{copy.card.noBound[side]}</span> : null;
-  const deposit = side === "max" ? depositMax(l, true) : null;
   return (
-    <>
-      <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-        <span className="text-muted-foreground">{copy.card.bounds[side]}</span>
-        {figure(side, v, boundWord(l, v, side), true)}
-      </span>
-      {/* the maximum on the whole deposit, its own item of the line, so it wraps whole */}
-      {deposit && <ProductFigures inline items={[deposit]} />}
-    </>
+    <span className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+      <ProductFigures inline items={boundItems(l, side, v, <span className="text-muted-foreground">{copy.card.bounds[side]}</span>)} />
+    </span>
   );
 }
 
