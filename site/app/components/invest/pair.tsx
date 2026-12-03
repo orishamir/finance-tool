@@ -464,12 +464,13 @@ export function gapNoteOf(recs: readonly FundWay["rec"][], states: readonly GapS
   const israeliNone = (i: number) => states[i] === "none" && recs[i]!.domicile === "IL" && !isCustomFund(recs[i]!);
   return c.funds.gapNote({
     kind: gapKindOf(states),
-    unstated: states.filter((x) => x === "unstated").length,
+    unstated: states.filter((x, i) => x === "unstated" && !isCustomFund(recs[i]!)).length,
     grossApart: states.includes("gross-apart"),
     funds: states.length,
     noYear: states.filter((_, i) => israeliNone(i)).length,
     notCollected: states.filter((x, i) => x === "none" && !israeliNone(i) && !isCustomFund(recs[i]!)).length,
     typed: states.filter((x, i) => x === "none" && isCustomFund(recs[i]!)).length,
+    typedUnstated: states.filter((x, i) => x === "unstated" && isCustomFund(recs[i]!)).length,
   });
 }
 

@@ -12,7 +12,7 @@ import { unprintedPaybackMove, phoneOnlyValue, pricedVariable, buildInvest, doub
 import { fundDraftOf, fundFromDraft, withCustomEntries } from "../../lib/custom-entries";
 import { EditorsContext } from "./editors";
 import { brokerLabels, fundLabels, optionLabels } from "../../lib/labels";
-import type { SiteValue } from "../../lib/value";
+import { entered, type SiteValue } from "../../lib/value";
 import { Fees } from "./funds";
 import { reasonText } from "./parts";
 import { NoFundCall, NoFundLists } from "./no-fund";
@@ -406,6 +406,13 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
       const noteT = gapNoteOf([typed], ["none"]);
       expect(noteT, domicile).toContain(`״${invest.kinds.gapTyped}״`);
       expect(noteT, domicile).not.toContain(`״${invest.kinds.gapNotCollected}״`);
+      // a gap typed with the index's version not said: not compared, and the note says the person did not say it, not that the site found
+      // no document
+      const unsaid = { ...typed, entered_tracking: { benchmark: "unstated" as const, gap: entered(-0.5, "pct_per_year", today) } };
+      expect(gapStateOf(unsaid, gapListFor(bundle, unsaid)), domicile).toBe("unstated");
+      const noteU = gapNoteOf([unsaid], ["unstated"]);
+      expect(noteU, domicile).toContain("ליד קרן שהזנתם");
+      expect(noteU, domicile).not.toContain("האתר לא מצא מסמך");
     }
   });
   it("a foreign fund's gap is measured against the benchmark its own documents name, and none stands where the kind of index is unstated (F-92 (d))", () => {

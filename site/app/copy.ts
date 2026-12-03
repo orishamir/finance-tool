@@ -5444,7 +5444,7 @@ export const invest = {
      * the index is not counted as a gain. `unstated`: how many funds' index is of no stated kind; `grossApart`: a
      * gross index not compared on this list; `kind` null: no fund on the list has a compared gap, and the column is left out.
      */
-    gapNote: ({ kind, unstated, grossApart, funds, noYear, notCollected, typed = 0 }: { kind: "net" | "gross" | "mixed" | null; unstated: number; grossApart: boolean; funds: number; noYear: number; notCollected: number; typed?: number }) =>
+    gapNote: ({ kind, unstated, grossApart, funds, noYear, notCollected, typed = 0, typedUnstated = 0 }: { kind: "net" | "gross" | "mixed" | null; unstated: number; grossApart: boolean; funds: number; noYear: number; notCollected: number; typed?: number; typedUnstated?: number }) =>
       [
         kind
           ? "בכמה הקרן, אחרי כל העלויות שלה, הקדימה (+) או פיגרה (−) אחרי המדד שלה: בשנה המלאה שבדוח של הקרן, או בממוצע לשנה כשבדוח יש כמה שנים מלאות."
@@ -5472,6 +5472,7 @@ export const invest = {
         noYear > 0 ? "״אין שנה מלאה״: בדוח השנתי של הקרן עוד אין שנה קלנדרית מלאה להשוות למדד." : null,
         notCollected > 0 ? `״${emptyWords.notCollected}״: האתר עוד לא קרא את התשואות של הקרן ושל המדד שלה.` : null,
         typed > 0 ? "״לא נבדק״: לקרן שהזנתם האתר לא קורא דוח שנתי, ולכן הוא לא יודע את הפער שלה מהמדד. אפשר להזין את הפרש העקיבה שלה בעריכת הקרן." : null,
+        typedUnstated > 0 ? "״לא מושווה״ ליד קרן שהזנתם: לא ידוע מול איזו גרסה של המדד נמדד הפרש העקיבה שהזנתם, נטו או ברוטו. אפשר לבחור את הגרסה בעריכת הקרן." : null,
       ]
         .filter(Boolean)
         .join(" "),
