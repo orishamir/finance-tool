@@ -152,7 +152,8 @@ export function GroupPriceRows({ entries, sources, className, headHelp }: { entr
                 const own = cx(i < b.entries.length - 1 || sources ? "border-b-0 pb-1" : undefined, i > 0 && "pt-1");
                 return (
                   <tr key={e.name_he}>
-                    <td className={cx("[overflow-wrap:anywhere]", own)}>
+                    {/* a group's words wrap in the narrow column, opening its full words or not */}
+                    <td className={cx("[overflow-wrap:anywhere] [&_.term]:whitespace-normal", own)}>
                       <Who e={e} full={sources} />
                       {sources && e.who_short_he && e.who_short_he !== e.name_he && <span className="block text-xs text-muted-foreground"><MixedName>{e.name_he}</MixedName></span>}
                     </td>
