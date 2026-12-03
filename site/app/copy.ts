@@ -1386,10 +1386,6 @@ export const flags: Record<string, FlagWords> = {
   // TXF OQ10 (TXF-04), beside a figure both give
   "TXF-OQ10": { kind: "not-known", line: "לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן.", text: "לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן. בתוכנית הזו שתי הדרכים נותנות אותו מס רווחי הון." },
   "G-14": { kind: "not-known", line: "בפועל יכול להישאר לכם פחות.", text: "בפועל יכול להישאר לכם פחות. הקופה מורידה מהכסף גם הוצאות ישירות, בנוסף לדמי הניהול, וההוצאות של המסלול עוד לא נאספו ולא נכללו בחישוב." },
-  // F-119: an s.120ב amount read for a year after its freeze; TXG OQ16 (the rounding, the CPI readings, the unrounded 2024 amount) keeps it from being exact
-  // the person's income stays as entered (A-12, A-13), and the figures linked to the average wage stay at 2026's (method G-36); a fall of the CPI is TXG OQ17,
-  // run under each of its readings (method §13)
-  "G-36": { kind: "not-known", line: "מ־2028 המס כאן יכול להיות שונה במעט.", text: "מ־2028 החישוב מעלה כל שנה את מדרגות המס, את הסף של המס הנוסף ואת הסכומים שהחוק הקפיא עד 2027 בהטבות על ההפקדות. הוא מעלה אותם לפי האינפלציה שבחישוב. ההכנסה שלכם נשארת בחישוב כפי שהזנתם, ולכן עם השנים חלק גדול יותר ממנה נופל במדרגות הנמוכות. סכומים שצמודים לשכר הממוצע נשארים כמו ב־2026, כי אין בחישוב הנחה על השינוי בשכר הממוצע. לא ידוע איך רשות המסים תעגל את הסכומים ולפי אילו מדדים, ולכן הסכומים המדויקים יכולים להיות שונים במעט. גם לא ידוע אם הסכומים יורדים כשהמדד יורד. באינפלציה שלילית החישוב נעשה בכל אחת מהאפשרויות, ואם התוצאות שונות, אין חישוב לשנים שאחרי 2027." },
   // an open reading every reading of which gave the same run (method §13, `acrossReadings`): F-119 at a falling CPI (TXG OQ17)
   "TXG-OQ17": { kind: "not-known", line: "הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה.", text: "הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה. המדד יורד בחישוב הזה. החוק לא אומר מה ירידה כזו עושה מ־2028 למדרגות המס ולסכומים שהוקפאו עד 2027: אם הם יורדים, נשארים כמו שהיו, או שהירידה מתקזזת מעלייה מאוחרת יותר. החישוב נעשה בכל אחת מהדרכים, ובכולן יצא אותו סכום." },
   // the same for F-120 at a falling CPI: KGL-03's yearly ceiling (KGL OQ15)
@@ -1402,10 +1398,8 @@ export const flags: Record<string, FlagWords> = {
   "PF-13": { kind: "assumption", line: "ההנחה בדמי הניהול יכולה להסתיים מוקדם יותר, {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות או כשמושכים או מעבירים כסף, ואז יישאר לכם פחות.", text: "ההנחה בדמי הניהול יכולה להסתיים מוקדם יותר, {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות או כשמושכים או מעבירים כסף, ואז יישאר לכם פחות. בחישוב היא נמשכת {PF-13:min_discount_years}, התקופה הקצרה ביותר שחוזר רשות שוק ההון מתיר, גם אם החברה כתבה תקופה קצרה יותר." },
   // D87, now the cautious reading (guidelines/research.md step 6): one deposit and no more, the run ends the discount after six months (PF OQ18)
   "PF-OQ18": { kind: "reading", line: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר.", text: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר. בחישוב היא מסתיימת {PF-14:months_after_deposits_stop} אחרי ההפקדה, כי חוזר של רשות שוק ההון מתיר להעלות דמי ניהול {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות. האתר לא מצא אם זה חל על מי שהפקיד פעם אחת בלבד." },
-  // any figure valued at the brackets (a tax, a relief, a room, a line of the timeline): TXG-05, with the cases it names where credit points are limited; method G-23 names the input it would need
-  "G-23": { kind: "assumption", line: "בשנה שבה המס שלכם נמוך, למשל בשנה בלי משכורת, הסכום כאן יכול להיות שונה.", text: "בשנה שבה המס שלכם נמוך, למשל בשנה בלי משכורת, הסכום כאן יכול להיות שונה. נקודות זיכוי מקטינות את כל המס של השנה, גם את המס על רווחים ועל ריבית, אבל יש כמה מקרים, שרשות המסים מונה, שבהם הן מוגבלות. החישוב לא לוקח בחשבון את נקודות הזיכוי שלכם, כי האתר לא יודע כמה יש לכם." },
   // F-31, F-32: the s.45A credit is capped at the year's tax, the rest lost on the cautious reading (TXP-01, TXP OQ20); that tax leaves out
-  // credit points, which G-23's line beside it says (method G-23)
+  // credit points, which the site does not say (method G-23)
   "TXP-OQ20": { kind: "reading", line: "אם המס שאתם משלמים באותה שנה נמוך מהזיכוי, תקבלו פחות מהסכום כאן.", text: "אם המס שאתם משלמים באותה שנה נמוך מהזיכוי, תקבלו פחות מהסכום כאן. הזיכוי הוא עד גובה מס ההכנסה שלכם באותה שנה. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות, ולכן החלק הזה לא נספר." },
   "CS-18": { kind: "assumption", line: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר.", text: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר. הם חושבו לפי התקרה שבתקנות, ובקופה שלכם השיעור יכול להיות נמוך ממנה." }, // the child-savings fee after 21 runs on CS-18's cap unless the person enters a rate (F-54)
   "TXK-06": { kind: "assumption", line: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה.", text: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה. המס כאן הוא מה שהחברה המנהלת מנכה במקור, {TXK-26:withholding_on_gains} מהרווח הריאלי, כי בחישוב הזה לא מגישים דוח או בקשה. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם על הרווח." }, // F-44 applies the brackets (F-42); the flag marks only a run with the refund not claimed (A-14 off). The manager withholds 25% of the gains (TXK-26, Tax Authority file 856), so the flat rate is what is withheld, not an upper bound
@@ -5045,8 +5039,6 @@ export const invest = {
         none: "בתוכנית הזאת הם לא משנים כלום.",
         sixty: (saleAge: number, rate: string) => `בתוכנית הזאת המכירה בגיל ${saleAge}, ולכן המס נמוך מ־${rate}.`,
         surtax: "בתוכנית הזאת ההכנסה יחד עם הרווח עוברת את הסף, ולכן נוסף מס יסף.",
-        /** After what they do: the credit points the tax leaves out, which every figure taxed here rests on (TXG-05, the flag G-23). */
-        creditPoints: "בשנה שבה המס שלכם נמוך, למשל בשנה בלי משכורת, המס כאן יכול להיות נמוך יותר. החישוב לא מוריד ממנו את נקודות הזיכוי שלכם, כי האתר לא יודע כמה יש לכם.",
       },
       changes: {
         title: "מה הכי משנה את מה שיישאר לכם",

@@ -287,12 +287,11 @@ export class Tally {
       formulas: string[];
     },
   ): RunResult {
-    // G-23: credit points come off the whole computed tax, special-rate income included (TXG-05), but the
-    // engine has no input for the person's credit points (who gets how many is out of the rule base's scope). So a run that
-    // charges Israeli tax says that no credit was applied, rather than assume silently that none is left over.
-    if (this.taxDuring + r.taxAtExit - (r.detail?.foreignTax ?? 0) > 0) this.flag("G-23");
-    // G-36: an amount s.120ב moves was read for a year after its freeze (F-119), which TXG open question 16 keeps from being exact
-    if (book.indexedYears().length > 0) this.flag("G-36");
+    // G-23: credit points come off the whole computed tax, special-rate income included (TXG-05), but the engine has no input for the
+    // person's credit points (who gets how many is out of the rule base's scope), so none is applied. The run raises no flag for it: the
+    // site says nothing of it (method G-23).
+    // G-36: an amount s.120ב moves read for a year after its freeze (F-119) is not exact (TXG open question 16); the run raises no flag
+    // for it, and the site says nothing of it (method G-36)
     return {
       exitMonth: r.exitMonth,
       nominal: r.nominal,

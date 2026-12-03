@@ -132,8 +132,6 @@ export interface RuleBook {
    * recorded with the book's.
    */
   inYear(year: number): RuleBook;
-  /** F-119: the calendar years after a freeze in which an indexed figure was read (method G-36), in order. */
-  indexedYears(): number[];
   /** Records that the person's age or income changed what the run computed (A-12): a rule it brings in applied. */
   profile(input: ProfileInput): void;
   /** The profile inputs `profile` recorded, in a fixed order. */
@@ -167,7 +165,6 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
   const runYear = Number(ctx.runDate.slice(0, 4));
   const used = new Map<string, UsedRule>();
   const extraLabels: Label[] = [];
-  const indexed = new Set<number>();
   const profileUsed = new Set<ProfileInput>();
 
   /** Where a book's reads go: the part of the result and the fee line, part null on the root book. */
@@ -235,7 +232,6 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
     const move = yearlyMoveOf(v.update_rule);
     if (move === null || !movesBy(move, runYear, year)) return amount;
     if (!years) throw new Error(`F-119/F-120: ${id} ${name} is read for ${year}, after the year it was read for, and the run gave its book no inflation (RunYears)`);
-    if (move.kind === "frozen") indexed.add(year);
     if (years.inflation >= 0) return amountInYear(move, amount, runYear, year, years.inflation);
     const open = openReadingOf(move, id);
     if (!open) throw new BlockedError(id, undefined, "G-38");
@@ -326,7 +322,6 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
       return [...best.values()];
     },
     inYear: (year) => bookFor(runYear + (years?.startsAfter ?? 0) + year - 1, at),
-    indexedYears: () => [...indexed].sort((a, b) => a - b),
     profile(input) {
       profileUsed.add(input);
     },

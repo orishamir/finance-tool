@@ -108,8 +108,7 @@ function Inner({ data, today, question, bundle }: VisualProps & { bundle: Bundle
   const depositRules = rulesOfRun(model.used, ["deposit"]);
   const reliefRules = rulesOfRun(model.used, ["relief"]);
   const m = (value: number, about: string, inputs: Record<string, SiteValue>) => figure(value, "nis", "F-67", inputs, today, about, depositRules);
-  // the relief carries its open readings: the credit capped at the year's tax (TXP OQ20) and that tax, and any deduction, at the brackets
-  // without credit points (G-23)
+  // the relief carries its open readings: the credit capped at the year's tax (TXP OQ20)
   const reliefFigure = (value: number, about: string) => computed(value, "nis", model.relief.formula, reliefIn, { today, about, rules: reliefRules, flags: model.relief.flags, labels: model.relief.labels });
   const you = m(model.you, copy.pension.about.you, youIn);
   const relief = reliefFigure(model.relief.monthly, copy.pension.about.relief);

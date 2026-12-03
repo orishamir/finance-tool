@@ -127,21 +127,21 @@ describe("a figure computed from figures on a reading carries the reading (D119,
     }
   });
   it("a plain difference or sum's sheet leaves out a flag an input carries, which that input's own sheet says, and keeps a flag of its own", () => {
-    const flagged = computed(100, "nis", "F-80", {}, { today, flags: ["G-20", { code: "G-23", month: 14 }] });
+    const flagged = computed(100, "nis", "F-80", {}, { today, flags: ["G-20", { code: "G-21", month: 14 }] });
     const other = fig("primary", { value: 50, unit: "nis" });
-    for (const v of [differenceOf(["a", flagged], ["b", other], "F-80", { today, flags: ["G-36"] }), sumOf({ a: flagged, b: other }, "F-91", { today, flags: ["G-36"] })]) {
+    for (const v of [differenceOf(["a", flagged], ["b", other], "F-80", { today, flags: ["G-10"] }), sumOf({ a: flagged, b: other }, "F-91", { today, flags: ["G-10"] })]) {
       // the figure still carries every flag, with its month, for whatever is computed from it
-      expect(v.flags).toEqual(expect.arrayContaining(["G-20", "G-23", "G-36"]));
-      expect(v.flagMonths?.["G-23"]).toBe(14);
-      expect(sheetFlags(v)).toEqual(["G-36"]);
+      expect(v.flags).toEqual(expect.arrayContaining(["G-20", "G-21", "G-10"]));
+      expect(v.flagMonths?.["G-21"]).toBe(14);
+      expect(sheetFlags(v)).toEqual(["G-10"]);
       const input = (v.computed_from?.inputs as Record<string, SiteValue> | undefined)?.a;
       if (!input) throw new Error("the figure lost its input a");
-      expect(sheetFlags(input)).toEqual(["G-20", "G-23"]);
+      expect(sheetFlags(input)).toEqual(["G-20", "G-21"]);
     }
     // a reading of its own, which no input carries, keeps the tag on a plain difference
     expect(sheetReading(differenceOf(["a", flagged], ["b", other], "F-80", { today, labels: [{ code: "reading", ruleId: "TXF-04" }] }))).toBe(true);
     // a figure that is not a plain difference or sum says every flag it carries
-    expect(sheetFlags(computed(1, "nis", "F-80", { a: flagged }, { today }))).toEqual(["G-20", "G-23"]);
+    expect(sheetFlags(computed(1, "nis", "F-80", { a: flagged }, { today }))).toEqual(["G-20", "G-21"]);
   });
   it("keeps its own options first and carries each once; carries no cautious label, whose doubt only a plain difference or sum carries", () => {
     const both = computed(1, "nis", "F-80", { a: onReading, b: { ...onReading } }, { today, labels: [{ code: "derived", ruleId: "X-1" }] });

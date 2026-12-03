@@ -25,7 +25,7 @@ export function deductionValue(brackets: readonly Bracket[], income: number, ded
  * The person's income tax for one tax year before the s.45A credit. It is what a s.47 deduction saves and what the
  * credit is worth at most: the credit takes the year's tax down to zero and no further, and the rest is lost (TXP-01,
  * the cautious reading of TXP OQ20). `on(taxable)` is the tax on a taxable income. `gap` names what the figure leaves
- * out: "G-23" when it is the tax at the brackets without the person's credit points, which the engine has no input
+ * out: method G-23 when it is the tax at the brackets without the person's credit points, which the engine has no input
  * for, so it is an upper bound on the tax and a credit capped at it may be larger than the credit the person gets.
  */
 export interface YearTax {
@@ -121,14 +121,13 @@ function cappedCredit(rate: number, creditedAll: number, creditedExisting: numbe
 }
 
 /**
- * The open readings a deposit's relief rests on, as the run flags them. G-23 wherever a deduction or a credit is valued against a tax that
- * leaves out credit points: the person's tax may be lower than the tax counted, and the relief with it. TXP-OQ20 where the credit's cap bound
- * (the part above the tax is lost on the cautious reading), and wherever a credit is given against such a tax.
+ * The open readings a deposit's relief rests on, as the run flags them: TXP-OQ20 where the credit's cap bound (the part above the tax is lost
+ * on the cautious reading), and wherever a credit is given against a tax that leaves out credit points (`YearTax.gap`), which may be lower
+ * than the tax counted. That tax leaving them out raises no flag of its own (method G-23).
  */
-export function reliefFlags(r: Pick<ReliefResult, "credit" | "creditCap" | "deductionValue">): string[] {
-  const valued = r.creditCap.gap !== null;
-  const credit = valued && r.credit > 0;
-  return [...(valued && (credit || r.deductionValue > 0) ? [r.creditCap.gap!] : []), ...(credit || r.creditCap.binds ? ["TXP-OQ20"] : [])];
+export function reliefFlags(r: Pick<ReliefResult, "credit" | "creditCap">): string[] {
+  const credit = r.creditCap.gap !== null && r.credit > 0;
+  return credit || r.creditCap.binds ? ["TXP-OQ20"] : [];
 }
 
 /**

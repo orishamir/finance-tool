@@ -50,8 +50,4 @@ describe("each line says what its rule says", () => {
     expect(flags["TXF-27"]?.text).toContain("נאמנות");
     expect(flags["TXF-27"]?.text).toContain("קריאה של האתר");
   });
-
-  it("G-23 excepts the cases TXG-05 names where credit points are limited", () => {
-    expect(flags["G-23"]?.text).toContain("מוגבלות");
-  });
 });

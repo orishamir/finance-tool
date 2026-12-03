@@ -855,11 +855,11 @@ function CatchStates({ today }: { today: string }) {
   const carried = differenceOf([g.sample.barA, flagged], [g.sample.barB, s.sourced], "F-08", { today, about: g.sample.diff });
   const caveated = computed(1700, "nis", "F-21", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, caveat: { id: "F-21", ...g.sample.caveat } });
   const obliged: SiteValue = { ...computed(3.62, "nis", "F-84", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout }), obligation: g.sample.obligation };
-  const column = [1, 2, 3].map((i) => computed(100 * i, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: i === 3 ? ["G-14", "G-23"] : ["G-14"] }));
-  const assumed = computed(1300, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-23"] });
+  const column = [1, 2, 3].map((i) => computed(100 * i, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: i === 3 ? ["G-14", "G-21"] : ["G-14"] }));
+  const assumed = computed(1300, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-21"] });
   const read = computed(1400, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, labels: [{ code: "reading", ruleId: "TXF-08" }] });
   const dated = computed(1600, "nis", "F-08", { [g.sampleAbout]: s.stale }, { today, about: g.sampleAbout });
-  const twoKinds = computed(1800, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-14", "G-23"] });
+  const twoKinds = computed(1800, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-14", "G-21"] });
   return (
     <Grid>
       <State label="no catch: plain digits in the ink around them, nothing to tap">
@@ -925,7 +925,7 @@ function CatchStates({ today }: { today: string }) {
 function ViewCatchState({ today }: { today: string }) {
   const s = samples(today);
   const at = (n: number, flags: string[]) => computed(n, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags });
-  const [a, b, c] = [at(100, ["G-14", "G-23"]), at(200, ["G-14"]), at(300, ["G-27"])];
+  const [a, b, c] = [at(100, ["G-14", "G-21"]), at(200, ["G-14"]), at(300, ["G-27"])];
   const said = useViewCatches()([a, b, c]);
   return (
     <div className="flex flex-col gap-2 text-sm">

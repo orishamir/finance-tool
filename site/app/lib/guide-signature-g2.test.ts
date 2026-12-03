@@ -148,9 +148,6 @@ describe("study fund", () => {
     expect(st.per).toBe("year");
     expect(st.over[0]).toBe(0);
     expect(st.room[0]).toBeCloseTo(946, 6);
-    // the room holds the 1,620 back, valued at the brackets without credit points: the figure carries G-23; an employee's month holds none
-    expect(st.flags).toEqual(["G-23"]);
-    expect(studyStanding(d, employee, studyYears(d, employee, 12))!.flags).toEqual([]);
   });
   it("has no tax after the lock on an own deposit above the limit that earned less than prices rose", () => {
     const low = { ...employee, income: 10000, ownMonthly: 500, employerMonthly: 500, returnPct: 1 };
@@ -221,11 +218,11 @@ describe("pensions", () => {
     expect(mid.relief.monthly).toBeCloseTo((0.35 * 0.07 * 116400) / 12, 6); // credited up to 7% of the eligible income (TXP-02)
     expect(mid.netYou).toBeCloseTo(mid.you - mid.relief.monthly, 9);
   });
-  it("caps the credit at the year's tax, a tax without credit points, and carries the flags that say so (TXP-01, TXP OQ20, G-23)", () => {
+  it("caps the credit at the year's tax, a tax without credit points, and carries the flag that says so (TXP-01, TXP OQ20); the credit points raise none (method G-23)", () => {
     // the deposit is 6% of the salary, so 35% of it stays far below the 10% first band: the cap does not bind, the flags stand
     const m = pensionModel(comp, "pension-comprehensive", { salary: 4000, years: 10, insurancePct: null })!;
     expect(m.relief.monthly).toBeCloseTo(0.35 * m.you, 9);
-    expect(m.relief.flags).toEqual(["G-23", "TXP-OQ20"]);
+    expect(m.relief.flags).toEqual(["TXP-OQ20"]);
   });
   it("lets the engine's F-30 find the same gross deposit, so the balance is the ledger's", () => {
     const annuity = page("provident-for-annuity").signature!;
@@ -255,10 +252,13 @@ describe("pensions", () => {
     for (let m0 = first2028; m0 <= 120; m0++) expect(run.deposits[m0]).toBeGreaterThan(m.you);
     expect(run.detail.grossDeposits).toBeGreaterThan(m.you * 12 * 10);
     expect(m.balance!.real).toBeGreaterThan(0);
-    // the balance carries what its runs rest on: the caps grown from 2028 (G-36) and the credit at a tax without credit points (TXP OQ20, G-23)
+    // the balance carries what its runs rest on: the credit at a tax without credit points (TXP OQ20); the credit points and the caps
+    // grown from 2028 raise no flag (methods G-23, G-36)
     const balance = m.balance;
     if (!balance) throw new Error("the model has no balance");
-    expect(balance.flags.map((f) => f.code)).toEqual(expect.arrayContaining(["G-36", "TXP-OQ20", "G-23"]));
+    expect(balance.flags.map((f) => f.code)).toContain("TXP-OQ20");
+    expect(balance.flags.map((f) => f.code)).not.toContain("G-23");
+    expect(balance.flags.map((f) => f.code)).not.toContain("G-36");
     // each as the run records it, a code with the month it applies from where the run gives one, so the figure can keep that month
     for (const f of balance.flags) expect(typeof f, String(f.code)).toBe("object");
   });

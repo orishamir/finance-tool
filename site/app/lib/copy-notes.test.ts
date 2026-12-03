@@ -40,7 +40,6 @@ const COPY_NOTES: Record<string, string> = {
 const NOTE_LEFTOVERS: Partial<Record<NoteFlaw, string[]>> = {
   "too-long": [
     "flags.G-20",
-    "flags.G-36",
     "flags.KGL-OQ15",
     "flags.TXG-OQ17",
   ],

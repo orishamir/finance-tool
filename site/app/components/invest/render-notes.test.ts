@@ -119,13 +119,8 @@ describe("the plan's card says what every figure rests on, and no figure says it
   it("the monthly deposit's tile says under its number that it rises with prices", () => {
     expect(drawn.plan?.html).toContain(words.invest.plan.knobs.monthlyCaption);
   });
-  it("the tax row's \"?\" says the credit points the tax leaves out", () => {
-    const tax = (drawn.plan?.helps ?? []).find((h) => h.about === words.invest.plan.knobs.tax.about);
-    expect(tax?.text).toContain(words.invest.plan.knobs.tax.creditPoints);
-  });
-  it("no figure of the receipt or the lists carries the credit points or the deposits' rise with prices", () => {
+  it("no figure of the receipt or the lists carries the deposits' rise with prices", () => {
     for (const k of VIEWS) {
-      expect(said(k), k).not.toContain("flag G-23");
       expect(said(k).filter((p) => p.startsWith("caveat ")), k).toEqual([]);
     }
   });

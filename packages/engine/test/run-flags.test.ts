@@ -39,7 +39,7 @@ describe("RUN_FLAG_CODES", () => {
     }
     // only F-49 flags its open questions in a run (pension.ts); F-45 is the formula registry's alone
     for (const q of blockedWrapperExit("F-49", 0).openQuestions) raised.add(q);
-    for (const code of ["G-23", "TXP-OQ20"]) raised.add(code); // reliefFlags
+    raised.add("TXP-OQ20"); // reliefFlags
     for (const o of openReadings) raised.add(readingFlag(o.question)); // acrossReadings
     expect([...raised].sort()).toEqual([...RUN_FLAG_CODES].sort());
   });
