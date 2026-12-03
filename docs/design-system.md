@@ -401,14 +401,17 @@ Called for by the standing rule "every number traces to a source", D3, D7, D10, 
   counting, short billions, size, sign and lead words stay. A catch it carries (`catchesOf`) is a mark (`CatchMark`, the size and 44 px
   tap area of `HelpMark`) right after its last digit, held on that line; it is the figure's only mark. The mark is the catch's kind for the
   reader (`kindParts`, lib/reader-kind.ts): a grey "*" for an assumption the figure rests on; an amber "~" for something uncertain, the
-  site's own reading of the law, what is not known (open law, missing data, a part left out, a source that contradicts itself) or a weak
-  source; a grey clock for a date. A catch's mark is a filled circle, the "~" in `caution` on `caution-subtle`, the "*" and the clock in
+  site's own reading of the law, what is not known (open law, missing data, a part left out, a source that contradicts itself), a weak
+  source, or what the figure rests on not updated since a date (it may have changed since); a grey clock for a date the figure changes on. A catch's mark is a filled circle, the "~" in `caution` on `caution-subtle`, the "*" and the clock in
   `muted-foreground` on `secondary` (which stands off a card and a sheet alike), while the "?" of a word stays an outlined circle: a mark
   that says a figure has a catch never reads as one that says what a word means. Each glyph is drawn as a shape, as the "?" is, since a
   mark stands inside charts at 13 px. A figure of several kinds shows one mark, the "~" over the "*" over the clock (`markOf`), and its
-  sheet says each kind. The kinds: a caveat is an assumption; a doubt (a calculated figure's is the site's cautious reading of an open
-  case) and a reading are the site's reading; an open source is not known; a weak source is its strength, said by its one word ("לפי
-  החברה", "מקור משני", copy.md 1), since its figure is known, from a weaker source; not in force yet and staleness are dates; each engine flag's kind is written beside its words (copy.ts `flags`,
+  sheet says each kind. The kinds: a caveat is an assumption; a reading is the site's reading; a calculated figure's doubt is a cautious
+  pick, each one's kind written beside its words (copy.ts `numbers.readingDoubt`, `numbers.insideTaxDoubt`,
+  `invest.customEntries.exchangeUnknownDoubt`): the site's reading of an open case, or not known where what the person did not enter or an
+  open question decides it; an open source is not known; a weak source is its strength, said by its one word ("לפי
+  החברה", "מקור משני", copy.md 1), since its figure is known, from a weaker source; staleness is uncertain, its chip the date it was last
+  updated; not in force yet is the clock's date; each engine flag's kind is written beside its words (copy.ts `flags`,
   a required field, so a new flag can't come without one); a fund's statement of its tax index is an assumption, and one naming it a
   foreign-investment fund rests on the site's reading.
   The catches: not in force yet; its own doubt; its caveat (`SiteValue.caveat`: an assumption its value rests on, in one sentence, such as
@@ -492,9 +495,10 @@ Called for by the standing rule "every number traces to a source", D3, D7, D10, 
 - **A computed figure's catch sheet** (the "catch" item) is a card. It heads with the figure in plain ink alone, with no line saying what
   it is (the mark says only what is arguable about the figure), then says only its catches, each kind under its chip (`KindChip`, the
   kind's glyph and its words on its mark's fill, in its mark's ink: "בהנחה ש…", "קריאה של האתר", "לא ידוע", "לפי החברה", "מקור משני"; a
-  date's chip is the date, "לא עודכן מאז" or "מ־" before it), the kind of the mark first (reading, not known, a weak source's strength,
-  assumption, date), each part in the catches' order: a figure not in force yet, what that
-  means; the doubt in words with the rules it rests on (`doubtRules`), naming the doubted inputs where it carries theirs (`doubtFrom`); the
+  stale part's chip is "לא עודכן מאז" and the date, in the "~"'s ink, a part not in force yet's is "מ־" and the date, in the clock's), the
+  kind of the mark first (reading, not known, a weak source's strength, stale, assumption, date: lib/reader-kind.ts, every kind once, so
+  none can drop out of a sheet), each part in the catches' order: a figure not in force yet, what that
+  means; each doubt in words, under its own kind's chip, with the rules it rests on; the
   weak inputs, each by its name with its figure, which opens its own sheet with its source, under a line by strength, and the strength's
   callout for a secondary or open one, or for a weakness no input carries, a weak one's with its line alone, since its chip names it; how often a stale source is updated; each flag's words, with
   no code (the code stays in `data-flag`); each rule the site reads: why it is a reading (the rule's `reading_he`, data-schema §3.1,
@@ -907,7 +911,7 @@ in the kit fits is added to the kit.
 - `CatchMark`: the mark after a computed figure that carries a catch, by its kind (a grey "*", an amber "~", a grey clock; one per figure,
   3.2), drawn by `Num` only; it opens the figure's catch sheet. The same mark says once what two or more figures of a view, a list or a column carry (`ListCatchMark`, 3.2), after the view's title, in a column's head or after the words above the list.
 - `KindChip`: the chip that heads each kind's part of a catch's sheet: a pill in its mark's fill with the kind's glyph and its words (a
-  weak source's strength in its one word), or a date.
+  weak source's strength in its one word), or for a dated kind its date with the words before it, which a dated chip can't be without.
 - `MixedName`: every fund, house or manager name, and every document title or other text from the data, inside Hebrew text (`DocLink`
   draws a title with it); a plain `<bdi>` takes its direction from the first letter and is right only for a name known to be Latin or a
   number (a ratchet, and the layout check's `direction` check on the built pages).

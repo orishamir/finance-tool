@@ -566,7 +566,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     // no note of the open index anywhere on the lists
     const text = shown(raw);
     expect(text).not.toContain(invest.reasons.ruleOpen["TXF-04"]);
-    for (const words of Object.values(numbers.readingDoubt).flatMap((w) => Object.values(w))) expect(text).not.toContain(words);
+    for (const words of Object.values(numbers.readingDoubt).flatMap((w) => Object.values(w).map((d) => d.text))) expect(text).not.toContain(words);
   });
   it("an accumulating foreign fund whose annex reports no ruling is ranked like any fund: in the ranked list with its spot and no mark, its sheet tagging the site's reading of TXF-11; nothing on the page says a fund is not ranked (D120, G-18)", () => {
     const index = indexById(bundle, "index-sp500");

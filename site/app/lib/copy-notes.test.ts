@@ -84,7 +84,7 @@ const TALK_LEFTOVERS: string[] = [
   "kit.gallery.uses.StepTag",
   "kit.gallery.uses.TypedPlain",
   "notCovered.institution.after",
-  "numbers.readingDoubt.TXS-14.status",
+  "numbers.readingDoubt.TXS-14.status.text",
   "rulesFront.claim.companiesNone",
   "signatureFacts.brokerCount",
   "sourceBlock.legendLine",

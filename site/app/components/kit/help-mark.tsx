@@ -19,9 +19,10 @@
 // Every mark has the same size and 44 px target (`.help-mark`), so the layout check keeps each beside its words.
 import type { ReactNode } from "react";
 import { help as copy } from "../../copy";
-import { markOf, markOfKind, type MarkKind, type ReaderKind } from "../../lib/reader-kind";
+import { markOf, markOfKind, type ChipDate, type DatedKind, type MarkKind, type ReaderKind } from "../../lib/reader-kind";
 import { kindParts, useOpen, type Item } from "../provenance";
 import { cx } from "./cx";
+import { When } from "./when";
 
 /** The mark's own circle, the same size in every mark: outlined for a "?" and a "!", filled for a catch's mark (`fill`, its kind's). */
 const MarkDot = ({ fill, children }: { fill?: string; children: ReactNode }) => (
@@ -120,8 +121,8 @@ export function HelpMark({ term, about, lead, text, rules, words, tone, note, cl
  * what the catch is. One mark per figure: of catches of several kinds, the uncertain "~", else the assumption "*", else the clock
  * (`markOf`), and the sheet says each under its own kind's chip. The figure holds it on its line, so it never stands alone (provenance
  * `Num`). The same mark says once the catches two or more figures of a view, a list or a column carry, at its head (a "list-catch" item,
- * provenance `ListCatchMark`). `data-catch` names the kinds of catch it opens, `data-kinds` their kinds for the reader, `data-mark` the
- * mark drawn, and `data-catch-list` marks a list's, for the scripts that count them over the built pages.
+ * provenance `ListCatchMark`). `data-catch` names the kinds of catch it opens, `data-kinds` their kinds for the reader, `data-catch-mark`
+ * the mark drawn, and `data-catch-list` marks a list's, for the scripts that count them over the built pages.
  */
 export function CatchMark({ item, about, className }: { item: Item; /** What the figure is (its `about`, else its text), or what the list's figures are: the button's spoken name. */ about: string; className?: string }) {
   const open = useOpen();
@@ -135,7 +136,7 @@ export function CatchMark({ item, about, className }: { item: Item; /** What the
       aria-label={copy.catchLabel.replace("{about}", about)}
       data-catch={catches.length ? [...new Set(catches.map((c) => c.kind))].join(" ") : undefined}
       data-kinds={kinds.length ? kinds.join(" ") : undefined}
-      data-mark={markOf(kinds) ?? undefined}
+      data-catch-mark={markOf(kinds) ?? undefined}
       data-catch-list={item.kind === "list-catch" ? "" : undefined}
       onClick={(e) => open(item, e.currentTarget)}
       className={cx(markLook(mark.tone), className)}
@@ -149,18 +150,18 @@ export function CatchMark({ item, about, className }: { item: Item; /** What the
 
 /**
  * The chip that heads each part of a catch's sheet: a pill in its mark's fill, with the kind's glyph and the kind in words in its mark's
- * ink ("בהנחה ש…", "קריאה של האתר", "לא ידוע", a weak source's strength: "לפי החברה", "מקור משני"), or for a date the date itself (`date`,
- * a `When`), so the kind is said by a glyph and a word, never by colour alone.
+ * ink ("בהנחה ש…", "קריאה של האתר", "לא ידוע", a weak source's strength: "לפי החברה", "מקור משני"), or for a dated kind its date with the
+ * words before it ("מ־", "לא עודכן מאז "), so the kind is said by a glyph and a word, never by colour alone.
  */
-export function KindChip({ kind, date }: { kind: ReaderKind; /** A date's words: what a date chip says in place of a kind. */ date?: ReactNode }) {
-  const mark = catchMarks[markOfKind[kind]];
+export function KindChip(props: { kind: Exclude<ReaderKind, DatedKind> } | { kind: DatedKind; /** The date the chip says in place of a kind. */ date: ChipDate }) {
+  const mark = catchMarks[markOfKind(props.kind)];
   const Glyph = mark.glyph;
   return (
     <span className={cx("inline-flex w-fit max-w-full items-center gap-1 rounded-[6px] px-2 py-px text-xs font-medium tabular-nums", mark.fill, mark.tone === "caution" ? "text-caution" : "text-muted-foreground")}>
       <span aria-hidden="true" className="inline-flex shrink-0 [&_svg]:size-2.5">
         <Glyph />
       </span>
-      {kind === "date" ? date : copy.kindChip[kind]}
+      {"date" in props ? <When iso={props.date.iso} lead={props.date.lead} /> : copy.kindChip[props.kind]}
     </span>
   );
 }

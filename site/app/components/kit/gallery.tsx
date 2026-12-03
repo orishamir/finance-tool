@@ -2,7 +2,7 @@
 // in one place; not in the menu, not in the search, noindex. Every number on it is a labelled example.
 import { useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { brands, companyFocus, computedInputs, dealCases as caseWords, feeDeal as dealWords, guideBlocks, formulaKeys, formulaNames, invest as investWords, kit as copy, provenance as provenanceWords, rulesFront, trackBrowser } from "../../copy";
+import { brands, companyFocus, computedInputs, dealCases as caseWords, feeDeal as dealWords, guideBlocks, formulaKeys, formulaNames, help as helpWords, invest as investWords, kit as copy, provenance as provenanceWords, rulesFront, trackBrowser } from "../../copy";
 import type { SiteValue } from "../../lib/value";
 import { asField, computed, differenceOf, entered } from "../../lib/value";
 import { digitsFor, headText, keyOfLine, withValues, type FormulaWorking } from "../../lib/working";
@@ -881,14 +881,15 @@ function CatchStates({ today }: { today: string }) {
       <State label="catches of two kinds on one figure: one mark, the uncertain '~' over the '*'; the sheet says each under its chip">
         <p className="text-sm"><Num value={twoKinds} /></p>
       </State>
-      <State label="KindChip: the chip that heads each part of a catch's sheet, a pill in its mark's fill with the kind's glyph and its words; a weak source's chip is its strength's word; a date's chip is the date">
+      <State label="KindChip: the chip that heads each part of a catch's sheet, a pill in its mark's fill with the kind's glyph and its words; a weak source's chip is its strength's word; a date's chip is the date, after 'not updated since' for a figure that may have changed (the '~') or 'from' for a date it changes on (the clock)">
         <span className="flex flex-wrap gap-2">
           <KindChip kind="assumption" />
           <KindChip kind="reading" />
           <KindChip kind="not-known" />
           <KindChip kind="institution" />
           <KindChip kind="secondary" />
-          <KindChip kind="date" date={<When iso={today} lead={provenanceWords.stale.before + " "} />} />
+          <KindChip kind="stale" date={{ iso: today, lead: `${provenanceWords.stale.before} ` }} />
+          <KindChip kind="date" date={{ iso: today, lead: helpWords.aheadFrom }} />
         </span>
       </State>
       <State label="a narrow column: the mark stays on the line of the figure's last digit">

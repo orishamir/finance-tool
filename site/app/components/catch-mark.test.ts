@@ -7,15 +7,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { flags, help, numbers, provenance, strength } from "../copy";
+import { flags, help, invest, numbers, provenance, strength } from "../copy";
 import { computed, differenceOf, ratioOf, sumOf, type SiteValue } from "../lib/value";
 import { nisPer, type FxSnapshot } from "../lib/fx";
 import { interestOn, type DbOffer } from "../lib/deposit-browser";
 import { depositBrowser } from "../copy";
-import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, ProvenanceProvider, catchesOf, repeatedCatches, useViewCatches, type CatchPlace, type ViewCatches } from "./provenance";
+import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, ProvenanceProvider, catchesOf, repeatedCatches, useViewCatches, type Catch, type CatchPlace, type ViewCatches } from "./provenance";
 import { CatchSheet, SheetContent } from "./provenance-sheets";
 import { ChartTable } from "./kit";
-import { HelpMark, KindChip, ToggleMark } from "./kit/help-mark";
+import { CatchMark, HelpMark, KindChip, ToggleMark } from "./kit/help-mark";
+import { KIND_ORDER, type ReaderKind } from "../lib/reader-kind";
 import type { ForeignInvestmentFundStatement, TaxIndexStatement } from "@finance-tool/engine";
 
 const today = "2026-11-28";
@@ -127,7 +128,7 @@ describe("the catch sheet", () => {
     const alone = readSheet(computed(1, "nis", "F-04", {}, { today, labels: [{ code: "reading", ruleId: "TXS-14" }] }));
     expect(alone).toContain(whyFif);
     expect(alone.indexOf(whyFif)).toBeLessThan(alone.indexOf("איזה מדד מודד"));
-    const doubted = words(wrapWith(createElement(CatchSheet, { value: computed(1, "nis", "F-04", {}, { today }), catches: [{ kind: "doubt", doubt: "ספק במילים.", rules: ["TXS-14"] }, { kind: "reading", rules: ["TXS-14"] }], exact: false, data: readData as never, headId: "h", descId: "d" }), readData));
+    const doubted = words(wrapWith(createElement(CatchSheet, { value: computed(1, "nis", "F-04", {}, { today }), catches: [{ kind: "doubt", parts: [{ kind: "reading", words: "ספק במילים.", ruleId: "TXS-14" }] }, { kind: "reading", rules: ["TXS-14"] }], exact: false, data: readData as never, headId: "h", descId: "d" }), readData));
     expect(doubted).toContain("ספק במילים.");
     expect(doubted).not.toContain(whyFif);
   });
@@ -248,13 +249,16 @@ describe("a calculated figure whose sources' terms require a line beside them (t
 describe("the mark after a figure, by its catches' kind for the reader", () => {
   const flagged = (...codes: string[]) => computed(1500, "nis", "F-08", { a: sourced(1000) }, { today, about: "מה נשאר", flags: codes });
   const stale = computed(1500, "nis", "F-08", { a: sourced(1000, { stale: { since: "2026-01-01", cadence: "monthly" } }) }, { today, about: "מה נשאר" });
-  const markOf = (html: string) => /data-mark="([^"]+)"/.exec(html)?.[1];
+  const markOf = (html: string) => /data-catch-mark="([^"]+)"/.exec(html)?.[1];
+  // a calculated figure never comes into force after the page's date itself, so the clock's catch is given to the mark as a sheet's catch
+  const marked = (catches: Catch[]) => wrap(createElement(CatchMark, { item: { kind: "catch", value: flagged(), catches }, about: "מה נשאר" }));
+  const ahead = marked([{ kind: "ahead", from: "2027-07-01" }]);
   const glyphOf = (html: string) => /<svg[\s\S]*?<\/svg>/.exec(html.slice(html.indexOf("<button")))?.[0];
   it("is the '*' for an assumption, the '~' for something uncertain, the clock for a date, each its own drawing and none the '?'", () => {
     const assumption = wrap(createElement(Num, { value: flagged("G-23") }));
     const notKnown = wrap(createElement(Num, { value: flagged("G-14") }));
     const reading = wrap(createElement(Num, { value: computed(1, "nis", "F-08", {}, { today, labels: [{ code: "reading", ruleId: "TXF-08" }] }) }));
-    const date = wrap(createElement(Num, { value: stale }));
+    const date = ahead;
     expect([assumption, notKnown, reading, date].map(markOf)).toEqual(["assumption", "uncertain", "uncertain", "date"]);
     const question = glyphOf(renderToStaticMarkup(createElement(ToggleMark, { onToggle: () => undefined })));
     const glyphs = [assumption, notKnown, date].map(glyphOf);
@@ -270,10 +274,21 @@ describe("the mark after a figure, by its catches' kind for the reader", () => {
     expect(html).toMatch(/data-kinds="[^"]*not-known/);
     expect(html).toMatch(/data-kinds="[^"]*assumption/);
   });
+  it("is the '~' for a figure that rests on what was not updated since a date: the clock is only for a date it changes on", () => {
+    const html = wrap(createElement(Num, { value: stale }));
+    expect(markOf(html)).toBe("uncertain");
+    expect(html).toContain('data-kinds="stale"');
+    expect(glyphOf(html)).toBe(glyphOf(wrap(createElement(Num, { value: flagged("G-14") }))));
+  });
+  it("is the '*' over the clock for a figure of both kinds", () => {
+    const html = marked([{ kind: "ahead", from: "2027-07-01" }, { kind: "caveat", text: "החישוב לפי הריבית של היום." }]);
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(markOf(html)).toBe("assumption");
+  });
   // the drawing's look: a catch's mark is a filled circle in its kind's fill and ink, the word's "?" an outlined one
   const circleOf = (html: string) => /<button[^>]*class="([^"]*)"[^>]*>\s*<span aria-hidden="true" class="([^"]*)"/.exec(html);
   it("is a filled circle: the '~' in the caution ink on the caution fill, the '*' and the clock in the muted ink on a grey fill, and none outlined", () => {
-    const [uncertain, assumption, date] = [flagged("G-14"), flagged("G-23"), stale].map((v) => circleOf(wrap(createElement(Num, { value: v }))));
+    const [uncertain, assumption, date] = [...[flagged("G-14"), flagged("G-23")].map((v) => wrap(createElement(Num, { value: v }))), ahead].map(circleOf);
     expect(uncertain?.[1]).toMatch(/(^|\s)text-caution(\s|$)/);
     expect(uncertain?.[2]).toMatch(/(^|\s)bg-caution-subtle(\s|$)/);
     for (const m of [assumption, date]) {
@@ -313,7 +328,7 @@ describe("the catch sheet's kind chips", () => {
     expect(second).not.toContain(help.kindChip["not-known"]);
     // and the mark is still the amber "~"
     const mark = wrap(createElement(Num, { value: computed(1500, "nis", "F-08", { "עמלת קנייה": company(25) }, { today, about: "מה נשאר" }), size: "figure" }));
-    expect(mark).toContain('data-mark="uncertain"');
+    expect(mark).toContain('data-catch-mark="uncertain"');
   });
   it("say an open source is not known", () => {
     const open = words(wrap(createElement(CatchSheet, { value: computed(1, "nis", "F-08", { a: sourced(1) }, { today }), catches: [{ kind: "open" }], exact: false, data, headId: "h", descId: "d" })));
@@ -341,6 +356,49 @@ describe("the catch sheet's kind chips", () => {
     expect(out.indexOf(flags["G-14"]?.text ?? "none")).toBeLessThan(assumption);
     expect(assumption).toBeLessThan(out.indexOf(flags["G-23"]?.text ?? "none"));
   });
+  it("head a doubt by its kind: the site's cautious reading under the reading's chip, what the person did not enter under 'not known'", () => {
+    const groupsOf = (v: SiteValue) => [...wrap(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data, headId: "h", descId: "d" })).matchAll(/data-kind="([^"]+)"/g)].map((m) => m[1]);
+    const read = { code: "cautious", ruleId: "TXS-14", notKnown: "status" } as const;
+    const entered = { code: "unknown-exchange", ruleId: "ETF-95" } as const;
+    // each doubt's opening words: a sheet sets the digits in its words apart
+    const readSays = (numbers.readingDoubt["TXS-14"]?.status?.text ?? "none").slice(0, 30);
+    const enteredSays = invest.customEntries.exchangeUnknownDoubt.text.slice(0, 30);
+    const alone = sheetOf(computed(1, "nis", "F-65", {}, { today, labels: [read] }));
+    expect(alone.indexOf(help.kindChip.reading)).toBeGreaterThanOrEqual(0);
+    expect(alone.indexOf(help.kindChip.reading)).toBeLessThan(alone.indexOf(readSays));
+    expect(groupsOf(computed(1, "nis", "F-65", {}, { today, labels: [read] }))).toEqual(["reading"]);
+    // the chip says it is the site's reading, so its words do not say it again
+    expect(alone).not.toContain("זו קריאה של האתר, לא מקור");
+    const missing = sheetOf(computed(1, "nis", "F-65", {}, { today, labels: [entered] }));
+    expect(missing.indexOf(help.kindChip["not-known"])).toBeGreaterThanOrEqual(0);
+    expect(missing.indexOf(help.kindChip["not-known"])).toBeLessThan(missing.indexOf(enteredSays));
+    expect(groupsOf(computed(1, "nis", "F-65", {}, { today, labels: [entered] }))).toEqual(["not-known"]);
+    expect(wrap(createElement(Num, { value: computed(1, "nis", "F-65", {}, { today, labels: [entered] }) }))).toContain('data-kinds="not-known"');
+    // both on one figure: each under its own chip, the reading first
+    const both = sheetOf(computed(1, "nis", "F-65", {}, { today, labels: [entered, read] }));
+    const at = [help.kindChip.reading, readSays, help.kindChip["not-known"], enteredSays].map((x) => both.indexOf(x));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+  it("say a date the figure changes on after 'from' in the clock's grey, and the date what it rests on was last updated after 'not updated since' in the '~''s amber", () => {
+    const html = wrap(createElement(CatchSheet, { value: computed(1, "nis", "F-08", { a: sourced(1) }, { today }), catches: [{ kind: "ahead", from: "2027-07-01" }, { kind: "stale", stale: { since: "2026-01-01" } }], exact: false, data, headId: "h", descId: "d" }));
+    const out = words(html);
+    expect(out).toMatch(new RegExp(`${help.aheadFrom}\\s*01\\.07\\.2027`));
+    expect(out).toContain(`${provenance.stale.before} 01.01.2026`);
+    // the '~' kinds come before the clock
+    expect(out.indexOf("01.01.2026")).toBeLessThan(out.indexOf("01.07.2027"));
+    const chipOf = (kind: string) => new RegExp(`data-kind="${kind}">\\s*<span class="([^"]*)"`).exec(html)?.[1];
+    expect(chipOf("stale")).toMatch(/(^|\s)bg-caution-subtle(\s|$)/);
+    expect(chipOf("date")).toMatch(/(^|\s)bg-secondary(\s|$)/);
+  });
+  it("head a fund's statement by the term it states: a stated tax index as an assumption, a document naming a foreign-investment fund as the site's reading", () => {
+    const index: TaxIndexStatement = { term: "tax-index", index: "cpi", page: 7, quote: "x", source: { url: "https://example.org/annex.pdf", title: "נספח מס", publisher: "x", strength: "institution" }, checked: "2026-10-01" };
+    const fif: ForeignInvestmentFundStatement = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=3", title: "דוח שנתי", publisher: "x", strength: "institution" }, checked: "2026-10-01" };
+    const out = sheetOf(computed(1, "nis", "F-65", { a: sourced(1) }, { today, statements: [index, fif] }));
+    const at = [help.kindChip.reading, provenance.computed.statement["foreign-investment-fund"](fif), help.kindChip.assumption, provenance.computed.statement["tax-index"](index)].map((x) => out.indexOf(x));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
   it("leave every flag's code out of the words and keep it in a data attribute", () => {
     const html = wrap(createElement(CatchSheet, { value: computed(1, "nis", "F-08", { a: sourced(1) }, { today }), catches: [{ kind: "flags", codes: ["G-14", "G-23", "TXF-OQ7"] }], exact: false, data, headId: "h", descId: "d" }));
     for (const code of ["G-14", "G-23", "TXF-OQ7"]) {
@@ -366,5 +424,33 @@ describe("a list's sheet", () => {
     expect(sheet).toContain(provenance.computed.listCatchOf("מס רווחי הון ודמי ניהול"));
     expect(sheet).toContain(provenance.computed.listCatchOf("מס רווחי הון ועמלות"));
     for (const value of ["66,513", "17,825", "5,000"]) expect(sheet).not.toContain(value);
+  });
+  it("says a catch holds for some of the figures where those it holds for have no name", () => {
+    const flagSays = (code: string) => flags[code]?.text ?? code;
+    const sheet = words(wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "הקבלה", scope: "list", catches: [{ kind: "flags", codes: ["G-14"] }, { kind: "flags", codes: ["G-23"] }], of: [null, []] }, data, headId: "h", descId: "d" })));
+    expect(sheet.split(provenance.computed.listCatchSome)).toHaveLength(2);
+    expect(sheet.indexOf(flagSays("G-23"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatchSome));
+    expect(sheet.indexOf(flagSays("G-14"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatch.list));
+  });
+});
+
+describe("the order of a sheet's kinds", () => {
+  it("holds every kind for the reader once", () => {
+    const every = [...(Object.keys(help.kindChip) as ReaderKind[]), "date", "stale"];
+    expect([...KIND_ORDER].sort()).toEqual([...new Set(every)].sort());
+    expect(new Set(KIND_ORDER).size).toBe(KIND_ORDER.length);
+  });
+  it("leaves no part of any kind out of a sheet, and heads them in its order", () => {
+    const catches: Catch[] = [
+      { kind: "ahead", from: "2027-07-01" },
+      { kind: "caveat", text: "החישוב לפי הריבית של היום." },
+      { kind: "stale", stale: { since: "2026-01-01" } },
+      { kind: "weak", strength: "secondary", inputs: [] },
+      { kind: "open" },
+      { kind: "weak", strength: "institution", inputs: [] },
+      { kind: "reading", rules: ["TXF-08"] },
+    ];
+    const html = wrap(createElement(CatchSheet, { value: computed(1, "nis", "F-08", { a: sourced(1) }, { today }), catches, exact: false, data, headId: "h", descId: "d" }));
+    expect([...html.matchAll(/data-kind="([^"]+)"/g)].map((m) => m[1])).toEqual([...KIND_ORDER]);
   });
 });

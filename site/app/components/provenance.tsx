@@ -6,13 +6,13 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useS
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord } from "@finance-tool/schema";
-import { flags as flagCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy } from "../copy";
-import type { ReaderKind, WeakStrength } from "../lib/reader-kind";
+import { flags as flagCopy, help as helpCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy } from "../copy";
+import type { ChipDate, DatedKind, ReaderKind, WeakStrength } from "../lib/reader-kind";
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
 import { fmt, formatValue, joinLead, SHORT_IN_ROW, shortBillions } from "../lib/format";
 import type { FundStatement } from "@finance-tool/engine";
-import { isOpenValue, isParameter, isWeak, ownBy, sheetFlags, sheetReadings, statementKey, strengthOf, type SiteValue, type Staleness, type Strength } from "../lib/value";
+import { isOpenValue, isParameter, isWeak, ownBy, sheetFlags, sheetReadings, statementKey, strengthOf, type SiteValue, type DoubtPart, type Staleness, type Strength } from "../lib/value";
 import type { TermRow } from "../lib/data.server";
 import { IconAlert, IconClock, IconDrillIn, IconFile, IconLock, IconPencil } from "./icons";
 import { CatchesSaidCtx, OwnCompanyCtx, Sheet, StaleSaidCtx } from "./Sheet";
@@ -405,7 +405,7 @@ function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): Si
  * A catch a calculated figure carries: what to know before trusting it, which its catch's mark opens (`catchesOf`). A calculated figure shows
  * nothing else of where it came from. Each catch holds what its sheet says, so a sheet can say catches that several figures share.
  * - `ahead`: it takes effect after the page's date;
- * - `doubt`: its own doubt (`SiteValue.doubt`), with the rules it rests on and the inputs it is carried from;
+ * - `doubt`: its cautious readings' doubt (`SiteValue.doubtParts`), each in words with its kind for the reader and the rule it rests on;
  * - `caveat`: an assumption its value rests on (`SiteValue.caveat`);
  * - `weak`: it rests on a secondary source, or, at figure size, on a company's document out of its own context, with the inputs that do,
  *   by their key (in a line or a cell each such input says its own source where it stands);
@@ -416,7 +416,7 @@ function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): Si
  */
 export type Catch =
   | { kind: "ahead"; from: string }
-  | { kind: "doubt"; doubt: string; rules: readonly string[]; from?: readonly string[] }
+  | { kind: "doubt"; parts: readonly DoubtPart[] }
   | { kind: "caveat"; text: string }
   | { kind: "weak"; strength: WeakStrength; inputs: readonly (readonly [key: string, input: SiteValue])[] }
   | { kind: "open" }
@@ -430,27 +430,26 @@ export type Catch =
  * A fund statement's kind for the reader: a stated tax index is the fund's own word, which the calculation takes as it stands (an
  * assumption); a document naming the fund a foreign-investment fund is run on the site's reading of TXS OQ26 (`statementReads`).
  */
-const statementKind: { [T in FundStatement["term"]]: ReaderKind } = { "tax-index": "assumption", "foreign-investment-fund": "reading" };
+const statementKind: { [T in FundStatement["term"]]: Exclude<ReaderKind, DatedKind> } = { "tax-index": "assumption", "foreign-investment-fund": "reading" };
 
-/** A part of a catch of one kind for the reader (`kindParts`). */
-export interface KindPart {
-  kind: ReaderKind;
-  part: Catch;
-}
+/** A part of a catch of one kind for the reader (`kindParts`); a dated kind's part carries the date its chip says. */
+export type KindPart = { kind: Exclude<ReaderKind, DatedKind>; part: Catch } | { kind: DatedKind; part: Catch; date: ChipDate };
 
 /**
- * A catch split by its kind for the reader (lib/reader-kind.ts), each part a catch of its own: a date it takes effect or was last updated
- * on; the site's reading of the rules it names, and a calculated figure's doubt, which is the site's cautious reading of an open case
- * (lib/value.ts `readingDoubtOf`); an assumption it rests on (its caveat); a weak source, by its strength; what is not known, an open
- * source; each flag by the kind its copy names (a code with no copy is not known); each fund statement by the term it states
- * (`statementKind`).
+ * A catch split by its kind for the reader (lib/reader-kind.ts), each part a catch of its own: a date it takes effect on, with that date;
+ * what it rests on not updated since a date, with that date; the site's reading of the rules it names; a calculated figure's doubt, each
+ * cautious reading's by the kind its copy names (lib/value.ts `readingDoubtOf`); an assumption it rests on (its caveat); a weak source, by
+ * its strength; what is not known, an open source; each flag by the kind its copy names (a code with no copy is not known); each fund
+ * statement by the term it states (`statementKind`).
  */
 export function kindParts(c: Catch): KindPart[] {
   switch (c.kind) {
     case "ahead":
+      return [{ kind: "date", part: c, date: { iso: c.from, lead: helpCopy.aheadFrom } }];
     case "stale":
-      return [{ kind: "date", part: c }];
+      return [{ kind: "stale", part: c, date: { iso: c.stale.since, lead: `${copy.stale.before} ` } }];
     case "doubt":
+      return [...new Set(c.parts.map((d) => d.kind))].map((kind) => ({ kind, part: { kind: "doubt", parts: c.parts.filter((d) => d.kind === kind) } }));
     case "reading":
       return [{ kind: "reading", part: c }];
     case "caveat":
@@ -477,7 +476,7 @@ function partsOf(c: Catch): string[] {
     case "ahead":
       return [`ahead ${c.from}`];
     case "doubt":
-      return [["doubt", c.doubt, c.rules.join(" "), (c.from ?? []).join(" ")].join("|")];
+      return [["doubt", ...c.parts.map((d) => `${d.kind} ${d.ruleId} ${d.words}`)].join("|")];
     case "caveat":
       return [`caveat ${c.text}`];
     case "weak":
@@ -639,7 +638,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   const out: Catch[] = [];
   const from = place.aheadSaid ? null : startsAfter(v, place.today);
   if (from) out.push({ kind: "ahead", from });
-  if (v.doubt) out.push({ kind: "doubt", doubt: v.doubt, rules: v.doubtRules ?? [], ...(v.doubtFrom ? { from: v.doubtFrom } : {}) });
+  if (v.doubtParts?.length) out.push({ kind: "doubt", parts: v.doubtParts });
   if (v.caveat) out.push({ kind: "caveat", text: v.caveat });
   const strength = strengthOf(v);
   if (isWeak(v) && (strength === "secondary" || (strength === "institution" && place.figure))) out.push({ kind: "weak", strength, inputs: inputs.filter(([, x]) => isWeak(x)) });

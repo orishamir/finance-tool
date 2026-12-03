@@ -2,10 +2,10 @@
 // Figures never appear here: a `{…}` place in copy.md is filled by a Num on the page.
 import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, SourceStanding } from "@finance-tool/schema";
-import type { ChangeKind, CompanyCountry, CountryTaxName, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
+import type { ChangeKind, CompanyCountry, CountryTaxName, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, InsideTaxWhy, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { IndexRegion } from "./lib/index-region";
-import type { FlagKind, ReaderKind } from "./lib/reader-kind";
+import type { DatedKind, DoubtKind, FlagKind, ReaderKind } from "./lib/reader-kind";
 
 /**
  * F-04, D84: the tax index a Tel Aviv foreign fund's own annex states under its ruling, said as the fund's statement and not a rule: the
@@ -111,29 +111,30 @@ export const numbers = {
    * site does not know the fund well enough to apply its own reading, its readings split, and the run took the one that leaves less (method
    * §13, product D119). Its sheet opens the rule beside it. One text for each thing the site may not know of the fund (the engine's
    * `NotKnown`): `status`, its documents do not say whether it is a foreign-investment fund; `documents`, the person typed the fund and the
-   * site read none of them.
+   * site read none of them. Each with its kind for the reader (lib/reader-kind.ts `DoubtKind`), whose chip heads it in the catch's sheet.
    */
   readingDoubt: {
     "TXF-04": {
-      documents: "אין נוסח רשמי שאומר לפי איזה מדד מחשבים את מס רווחי ההון כשמוכרים קרן חוץ שנסחרת בתל אביב. את הקרן הזו הזנתם, והאתר לא קרא את המסמכים שלה, כך שגם לא ידוע מה הנספח הישראלי לתשקיף שלה אומר על כך. לכן האתר חישב את מס רווחי ההון פעמיים, לפי שער המטבע של הקרן ולפי מדד המחירים לצרכן, ומציג את החישוב שמשאיר פחות כסף. זו קריאה של האתר, לא מקור.",
+      documents: { kind: "reading", text: "אין נוסח רשמי שאומר לפי איזה מדד מחשבים את מס רווחי ההון כשמוכרים קרן חוץ שנסחרת בתל אביב. את הקרן הזו הזנתם, והאתר לא קרא את המסמכים שלה, כך שגם לא ידוע מה הנספח הישראלי לתשקיף שלה אומר על כך. לכן האתר חישב את מס רווחי ההון פעמיים, לפי שער המטבע של הקרן ולפי מדד המחירים לצרכן, ומציג את החישוב שמשאיר פחות כסף." },
     },
     "TXS-14": {
-      status: "לא ידוע אם הקרן הזו היא קרן נאמנות להשקעות חוץ: המסמכים שלה שהאתר קרא לא אומרים. בקרן כזו הרווח נמדד מול שער המטבע העיקרי שלה, אם התקנות מ־2003 שקובעות זאת עדיין בתוקף, וגם על זה אין נוסח רשמי. בקרן אחרת הרווח נמדד מול מדד המחירים לצרכן. לכן האתר חישב את מס רווחי ההון פעמיים, לפי שער המטבע שהמדד מחושב בו ולפי מדד המחירים לצרכן, ומציג את החישוב שמשאיר פחות כסף. זו קריאה של האתר, לא מקור.",
-      documents: "את הקרן הזו הזנתם, והאתר לא קרא את המסמכים שלה, כך שלא ידוע אם היא קרן נאמנות להשקעות חוץ. בקרן כזו הרווח נמדד מול שער המטבע העיקרי שלה, אם התקנות מ־2003 שקובעות זאת עדיין בתוקף, וגם על זה אין נוסח רשמי. בקרן אחרת הרווח נמדד מול מדד המחירים לצרכן. לכן האתר חישב את מס רווחי ההון פעמיים, לפי שער המטבע שהמדד מחושב בו ולפי מדד המחירים לצרכן, ומציג את החישוב שמשאיר פחות כסף. זו קריאה של האתר, לא מקור.",
+      status: { kind: "reading", text: "לא ידוע אם הקרן הזו היא קרן נאמנות להשקעות חוץ: המסמכים שלה שהאתר קרא לא אומרים. בקרן כזו הרווח נמדד מול שער המטבע העיקרי שלה, אם התקנות מ־2003 שקובעות זאת עדיין בתוקף, וגם על זה אין נוסח רשמי. בקרן אחרת הרווח נמדד מול מדד המחירים לצרכן. לכן האתר חישב את מס רווחי ההון פעמיים, לפי שער המטבע שהמדד מחושב בו ולפי מדד המחירים לצרכן, ומציג את החישוב שמשאיר פחות כסף." },
+      documents: { kind: "reading", text: "את הקרן הזו הזנתם, והאתר לא קרא את המסמכים שלה, כך שלא ידוע אם היא קרן נאמנות להשקעות חוץ. בקרן כזו הרווח נמדד מול שער המטבע העיקרי שלה, אם התקנות מ־2003 שקובעות זאת עדיין בתוקף, וגם על זה אין נוסח רשמי. בקרן אחרת הרווח נמדד מול מדד המחירים לצרכן. לכן האתר חישב את מס רווחי ההון פעמיים, לפי שער המטבע שהמדד מחושב בו ולפי מדד המחירים לצרכן, ומציג את החישוב שמשאיר פחות כסף." },
     },
-  } as Record<string, Partial<Record<NotKnown, string>>>,
+  } as Record<string, Partial<Record<NotKnown, { kind: DoubtKind; text: string }>>>,
   /**
    * The doubt of a figure that rests on a typed fund's inside tax at two ends (method F-107, "One reading, or two ends", lib/value.ts
    * `readingDoubtOf`): both ends as percents of the fund a year, what of the index they are on (the engine's `InsideTaxParts`: the whole
    * index, its US shares alone, or an added index whose companies' countries are known only by region), and why there are two, by the
-   * engine's `InsideTaxWhy`.
+   * engine's `InsideTaxWhy`, each with its kind for the reader (lib/reader-kind.ts `DoubtKind`): an open question about the countries or a
+   * way the person did not enter is not known, and where the two ends are the site's own, they are its reading.
    */
   insideTaxDoubt: {
-    claim: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הוא תלוי בשאלה אם המדינות של החברות במדד מקבלות את הבקשה של הקרן לשיעור מופחת${parts === "region" ? ", וגם באילו מדינות החברות במדד שהוספתם" : ""}. את הקרן הזו הזנתם, והאתר לא קרא את המסמכים שלה. לכן החישוב לפי ${high}, הקצה שמשאיר לכם פחות.`,
-    futures: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בחוזים עתידיים, ואין כלל שאומר כמה מס על הדיבידנדים נמצא במחיר שלהם. שני הקצוות הם קריאה של האתר: אפס, או עד מה שגרסת הנטו של המדד מנכה. לכן החישוב לפי ${high}, הקצה שמשאיר לכם פחות.`,
-    synthetic: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן לא מחזיקה את המניות, ולא ידוע מה העסקה או החוזים שלה מנכים מהדיבידנדים במדד הזה. שני הקצוות הם קריאה של האתר: אפס, או עד השיעור הגבוה ביותר מבין המדינות שהאתר קרא את השיעור שלהן. לכן החישוב לפי ${high}, הקצה שמשאיר לכם פחות.`,
-    way: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} לא הזנתם אם הקרן מחזיקה את המניות או עוקבת אחרי המדד בעסקה או בחוזים עתידיים, והמס שונה בין הדרכים. לכן החישוב לפי ${high}, הקצה שמשאיר לכם פחות. אפשר לבחור את הדרך בעריכת הקרן.`,
-  },
+    claim: { kind: "not-known", text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הוא תלוי בשאלה אם המדינות של החברות במדד מקבלות את הבקשה של הקרן לשיעור מופחת${parts === "region" ? ", וגם באילו מדינות החברות במדד שהוספתם" : ""}. את הקרן הזו הזנתם, והאתר לא קרא את המסמכים שלה. לכן החישוב לפי ${high}, הקצה שמשאיר לכם פחות.` },
+    futures: { kind: "reading", text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בחוזים עתידיים, ואין כלל שאומר כמה מס על הדיבידנדים נמצא במחיר שלהם. שני הקצוות הם קריאה של האתר: אפס, או עד מה שגרסת הנטו של המדד מנכה. לכן החישוב לפי ${high}, הקצה שמשאיר לכם פחות.` },
+    synthetic: { kind: "reading", text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן לא מחזיקה את המניות, ולא ידוע מה העסקה או החוזים שלה מנכים מהדיבידנדים במדד הזה. שני הקצוות הם קריאה של האתר: אפס, או עד השיעור הגבוה ביותר מבין המדינות שהאתר קרא את השיעור שלהן. לכן החישוב לפי ${high}, הקצה שמשאיר לכם פחות.` },
+    way: { kind: "not-known", text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} לא הזנתם אם הקרן מחזיקה את המניות או עוקבת אחרי המדד בעסקה או בחוזים עתידיים, והמס שונה בין הדרכים. לכן החישוב לפי ${high}, הקצה שמשאיר לכם פחות. אפשר לבחור את הדרך בעריכת הקרן.` },
+  } satisfies Record<InsideTaxWhy, { kind: DoubtKind; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
   yes: "כן",
   no: "לא",
   /** values the rule records write as English words, shown in Hebrew */
@@ -1775,8 +1776,8 @@ export const help = {
   /** The mark after a calculated figure that carries a catch (kit CatchMark). */
   catchLabel: "מה צריך לדעת על {about}",
   /** The chip that heads each part of a catch's sheet, by the catch's kind for the reader (kit KindChip): a weak source's is its strength's
-   *  one word (docs/copy.md 1); a date's chip is its date. */
-  kindChip: { assumption: "בהנחה ש…", reading: "קריאה של האתר", "not-known": "לא ידוע", institution: strength.institution.label, secondary: strength.secondary.label } satisfies Record<Exclude<ReaderKind, "date">, string>,
+   *  one word (docs/copy.md 1); a dated kind's chip is its date, after `aheadFrom` or `provenance.stale.before`. */
+  kindChip: { assumption: "בהנחה ש…", reading: "קריאה של האתר", "not-known": "לא ידוע", institution: strength.institution.label, secondary: strength.secondary.label } satisfies Record<Exclude<ReaderKind, DatedKind>, string>,
   /** A date chip's lead before the day a figure comes into force: "מ־01.01.2028". */
   aheadFrom: "מ־",
 };
@@ -4913,8 +4914,8 @@ export const invest = {
     },
     /** A fee of a typed fund left empty, where its figure would stand. */
     notTyped: "לא הוזן",
-    /** The doubt of what a typed fund bought abroad leaves at an account, where its exchange is not known (F-65): the site's cautious reading the page adds as a label (invest.ts `EXCHANGE_READING`, `labelsOf`), which value.ts `readingDoubtOf` turns into this doubt. */
-    exchangeUnknownDoubt: "לא הזנתם באיזו בורסה הקרן נסחרת. לכן כל חשבון מחושב בבורסה שמשאירה לכם פחות אצלו, בארה״ב או באירופה. חשבון שיש לו מחיר רק באחת משתי הבורסות מופיע בלי מחיר. אפשר לבחור בורסה בעריכת הקרן.",
+    /** The doubt of what a typed fund bought abroad leaves at an account, where its exchange is not known (F-65): the site's cautious reading the page adds as a label (invest.ts `EXCHANGE_READING`, `labelsOf`), which value.ts `readingDoubtOf` turns into this doubt; what was not entered is not known. */
+    exchangeUnknownDoubt: { kind: "not-known", text: "לא הזנתם באיזו בורסה הקרן נסחרת. לכן כל חשבון מחושב בבורסה שמשאירה לכם פחות אצלו, בארה״ב או באירופה. חשבון שיש לו מחיר רק באחת משתי הבורסות מופיע בלי מחיר. אפשר לבחור בורסה בעריכת הקרן." } satisfies { kind: DoubtKind; text: string },
     enteredWord: "הזנתם",
     yearlyWord: "שנתיים",
     kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", "tase-unknown": "קרן בבורסה בתל אביב שלא ידוע אם היא ישראלית", abroad: "קרן שנקנית בחו״ל" } as Record<string, string>,

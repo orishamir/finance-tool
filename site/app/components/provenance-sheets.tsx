@@ -6,7 +6,7 @@ import { documentsPath, rulesPath } from "../lib/site-paths";
 import { Link, useLocation } from "react-router";
 import { assertNever, type RuleRecord } from "@finance-tool/schema";
 import { foreignInvestmentFundIndex, type FundStatement } from "@finance-tool/engine";
-import { system, buttons, computedInputs, flags as flagCopy, help as helpCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
+import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
 import { spanWords } from "../lib/rule-row";
 import { figureRows, fillSlot, missingSlot, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
@@ -24,7 +24,7 @@ import { Card, CompanyLinks, DocLink, GroupHead, KindChip, PrintedText, StatRow,
 import { companyLinksOf, generalOnly, isGeneral, isNotRule, isOwnSourceOf, joinNames, listedCompanies, noCompanyAnchor, ownDocCompanies, sameCompanies, scopeCompanies, tagCompanies, pageScope, pageView, sourceCompany, sourcesForPage, type OwnDocs } from "../lib/scope";
 import type { FigureKey, SheetPart } from "./provenance";
 import { CloseCtx, DataCtx, IdRef, pageCompaniesOf, IdText, InsideSheetCtx, Num, ReadingTag, RuleRef, RuleTitleList, RuleTitleRow, StateTag, StrengthLabel, TitleRow, TodayCtx, headOf, idKind, kindParts, openQuestionOf, questionOf, ruleOf, scopeTag, startsAfter, textDir, useOpen, type Item, type KindPart, type ProvenanceData, type Catch } from "./provenance";
-import { KIND_ORDER, type ReaderKind, type WeakStrength } from "../lib/reader-kind";
+import { KIND_ORDER, type WeakStrength } from "../lib/reader-kind";
 import { proofOf } from "../content/proofs";
 import { companyEntryHref } from "../lib/company-page";
 
@@ -757,35 +757,32 @@ function FlagLines({ codes, data }: { codes: readonly string[]; data: Provenance
 /** A catch's part in a sheet (`kindParts`), with what the figures it holds for are, in a list's sheet where it does not hold for all (`on`). */
 type SheetPartOf = KindPart & { on?: string };
 
-/** The parts of one kind under one chip; a date's parts, each under its own. */
-type KindGroup = { key: string; kind: ReaderKind; parts: SheetPartOf[] };
+/** The parts under one chip: of one kind, or one dated part, whose chip is its date. */
+type KindGroup = { key: string; head: SheetPartOf; parts: SheetPartOf[] };
 
 /**
  * The parts of a sheet's catches under their kinds' chips (`KindChip`): the kinds in their order (`KIND_ORDER`), each with its parts in
- * the catches' order, so the kind of the mark it was opened from comes first; a date's chip is its date, so each date part has its own.
+ * the catches' order, so the kind of the mark it was opened from comes first; a dated kind's chip is its date, so each such part has its own.
  */
 function kindGroups(parts: readonly SheetPartOf[]): KindGroup[] {
   return KIND_ORDER.flatMap((kind): KindGroup[] => {
     const of = parts.filter((p) => p.kind === kind);
-    if (of.length === 0) return [];
-    return kind === "date" ? of.map((p, i) => ({ key: `date ${i}`, kind, parts: [p] })) : [{ key: kind, kind, parts: of }];
+    const [first] = of;
+    if (!first) return [];
+    return "date" in first ? of.map((p, i) => ({ key: `${kind} ${i}`, head: p, parts: [p] })) : [{ key: kind, head: first, parts: of }];
   });
 }
 
-/** What a date part's chip says: the day a figure comes into force, or the day what it rests on was last updated. */
-function dateWords(c: Catch): ReactNode {
-  if (c.kind === "ahead") return <When iso={c.from} lead={helpCopy.aheadFrom} />;
-  if (c.kind === "stale") return <When iso={c.stale.since} lead={`${copy.stale.before} `} />;
-  return null;
-}
+/** A group's chip: its kind's words, or a dated part's date. */
+const chipOf = (p: KindPart) => ("date" in p ? <KindChip kind={p.kind} date={p.date} /> : <KindChip kind={p.kind} />);
 
 /** A sheet's catches, each kind under its chip, then its parts (`CatchPart`), each followed by what the figures it holds for are in a list's sheet. */
 function KindParts({ parts, data, said }: { parts: readonly SheetPartOf[]; data: ProvenanceData; said: ReadonlySet<string> }) {
   return (
     <>
       {kindGroups(parts).map((g) => (
-        <div key={g.key} className="flex flex-col items-start gap-1.5" data-kind={g.kind}>
-          <KindChip kind={g.kind} date={g.kind === "date" && g.parts[0] ? dateWords(g.parts[0].part) : undefined} />
+        <div key={g.key} className="flex flex-col items-start gap-1.5" data-kind={g.head.kind}>
+          {chipOf(g.head)}
           {g.parts.map((p, i) => (
             <div key={i} className="flex flex-col gap-1 self-stretch">
               <CatchPart c={p.part} data={data} said={said} />
@@ -944,12 +941,12 @@ const statementReads: { [T in FundStatement["term"]]: string | null } = { "tax-i
 
 /**
  * The rules whose reading another part of the same sheet already says why, so the reading's part leaves their `reading_he` out: a doubt
- * says its cautious readings in words with their rules (`doubtRules`), and a fund's statement says its own (`statementReads`).
+ * says its cautious readings in words, each with its rule (`DoubtPart`), and a fund's statement says its own (`statementReads`).
  */
 function readingsSaid(catches: readonly Catch[]): ReadonlySet<string> {
   return new Set(
     catches.flatMap((c) => {
-      if (c.kind === "doubt") return c.rules;
+      if (c.kind === "doubt") return c.parts.map((d) => d.ruleId);
       if (c.kind === "statements") return c.statements.flatMap((st) => statementReads[st.term] ?? []);
       return [];
     }),
@@ -989,8 +986,8 @@ function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: Re
     case "doubt":
       return (
         <div className="flex flex-col gap-1.5 text-sm">
-          {c.from ? `${copy.computed.doubtedInputs} ${c.from.map(inputName).join(" · ")}` : <PrintedText text={c.doubt} />}
-          {c.rules.length > 0 && <RuleTitleList ids={c.rules} />}
+          <PrintedText text={c.parts.map((d) => d.words).join(" ")} />
+          <RuleTitleList ids={[...new Set(c.parts.map((d) => d.ruleId))]} />
         </div>
       );
     case "caveat":
