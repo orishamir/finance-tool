@@ -1443,7 +1443,7 @@ export const flags: Record<string, FlagWords> = {
   // lower, by up to all of it; the site has no input for the person's points (method G-23)
   "G-23": { kind: "assumption", line: "ההטבה במס כאן יכולה להיות נמוכה יותר.", text: "ההטבה במס כאן יכולה להיות נמוכה יותר. נקודות זיכוי מורידות את המס שלכם בכל שנה, וההטבה לא יכולה להיות גדולה מהמס שנשאר. האתר לא יודע כמה נקודות זיכוי יש לכם, ולכן חישב את ההטבה בלעדיהן." },
   // F-31, F-32: the s.45A credit is capped at the year's tax, the rest lost on the cautious reading (TXP-01, TXP OQ20); that tax leaves out
-  // credit points, which the site does not say (method G-23)
+  // credit points, which G-23 says (method G-23)
   "TXP-OQ20": { kind: "reading", line: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר.", text: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר. הזיכוי נספר עד גובה מס ההכנסה שלכם באותה שנה. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות." },
   "CS-18": { kind: "assumption", line: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר.", text: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר. הם חושבו לפי התקרה שבתקנות, ובקופה שלכם השיעור יכול להיות נמוך ממנה." }, // the child-savings fee after 21 runs on CS-18's cap unless the person enters a rate (F-54)
   "TXK-06": { kind: "assumption", line: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה.", text: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה. המס כאן הוא מה שהחברה המנהלת מנכה במקור, {TXK-26:withholding_on_gains} מהרווח הריאלי, כי בחישוב הזה לא מגישים דוח או בקשה. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם על הרווח." }, // F-44 applies the brackets (F-42); the flag marks only a run with the refund not claimed (A-14 off). The manager withholds 25% of the gains (TXK-26, Tax Authority file 856), so the flat rate is what is withheld, not an upper bound
@@ -1595,6 +1595,8 @@ export const computedInputs = {
   paidIn: "סך ההפקדות",
   realGain: "רווח ריאלי",
   taxRate: "שיעור המס",
+  /** A makam's tax on its discount at each redemption (TXI-11, method G-09), named on the timeline's tax wherever the run charged it. */
+  discountTaxRate: "מס על הניכיון",
   /** The timeline's tax as an input of what is left: the whole of it, along the way and at the exit, as the figure it opens is named. */
   taxTotal: "כל המס",
   fees: "דמי ניהול",

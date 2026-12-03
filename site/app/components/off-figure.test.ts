@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { flags, r4catalogue } from "../copy";
+import { flagCard, flags, r4catalogue } from "../copy";
 import { sharedFacts } from "../lib/bank-table";
 import type { ProductRowData } from "./decoder/institutions/types";
 import { computed, sheetFlags, stepSentences, type SiteValue } from "../lib/value";
@@ -36,7 +36,9 @@ describe("a card kept off the figures", () => {
       expect(sheetFlags(flagged(code))).toEqual([]);
       expect(catchesOf(flagged(code), place)).toEqual([]);
       expect(markOf(flagged(code))).not.toContain("<button");
-      expect(Object.values(flags).some((w) => w.said === said && w.text.length > 0)).toBe(true);
+      // the card that says it (`flagCard`) is kept off the figures that way, and its words are in copy.ts
+      expect(flags[flagCard(code)]?.said).toBe(said);
+      expect(flags[flagCard(code)]?.text.length).toBeGreaterThan(0);
     });
   }
   it("G-21 says under the receipt's tax line that the tax is the one after the annual return, once however often it is raised", () => {
