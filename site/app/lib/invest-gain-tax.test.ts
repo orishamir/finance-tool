@@ -1,0 +1,218 @@
+// G-20 on the index page (method F-09, G-20): each house's run is computed as the house's own record says who computes the tax on a sale
+// and what its gain counts (`gain_tax`), so the bound G-20 carries is that house's own, the same run with every item counted against this
+// run, and the receipt's tax line carries it where the run raised it. Read off every fund's run at every house (`FundWay.byHouse`), on a grid
+// of plans, at the indices the page opens most.
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it } from "vitest";
+import { flags as flagCopy } from "../copy";
+import { CatchSheet } from "../components/provenance-sheets";
+import { Num, ProvenanceProvider, catchesOf, type CatchPlace } from "../components/provenance";
+import { taxOf } from "../components/invest/receipt";
+import { allFunds, buildInvest, indexById, pairCostsKept, tieShareOf, type InvestView, type WayPrice } from "./invest";
+import { buildIndicesBundle } from "./providers.server";
+import type { BundleSnapshot, IndicesBundle, WorkbenchInputs } from "./providers";
+import { entered } from "./value";
+
+const bundle = buildIndicesBundle();
+const t = bundle.today;
+const theta = tieShareOf(bundle);
+
+/** A plan as the page runs it: every bank's row counts its current account (D64), the rate and inflation of the site's example (P-05). */
+const planOf = (amount: number, monthly: number, years: number): WorkbenchInputs => ({
+  amountNow: amount, monthly, years, grossReturn: 0.07, inflation: 0.02, age: null, income: null, currentAccounts: true,
+  values: { amount: entered(amount, "nis", t), monthly: entered(monthly, "nis_per_month", t), years: entered(years, "years", t), returnV: entered(7, "pct_per_year", t), inflation: entered(2, "pct_per_year", t) },
+});
+/** The page's own plan (P-05: 10,000 ₪, 500 ₪ a month, 10 years), a small monthly one with nothing now, and a sum with no deposits. */
+const PLANS = { default: planOf(10000, 500, 10), small: planOf(0, 200, 5), lump: planOf(10000, 0, 10) } as const;
+const INDICES = ["index-sp500", "index-ta125"] as const;
+
+const refOf = (b: IndicesBundle, index: string) => {
+  const ref = indexById(b, index);
+  if (!ref) throw new Error(`${index}: no such index in the collected data`);
+  return ref;
+};
+const viewOf = (b: IndicesBundle, index: string, plan: WorkbenchInputs): InvestView => buildInvest({ bundle: b, index: refOf(b, index), plan });
+/** A value a map holds for a key the test put there. */
+function got<K, V>(m: ReadonlyMap<K, V>, k: K): V {
+  const v = m.get(k);
+  if (v === undefined) throw new Error(`no entry for ${String(k)}`);
+  return v;
+}
+
+/** Every priced run on the view: each fund at each house. */
+function runsOf(view: InvestView): { house: string; fund: string; way: WayPrice }[] {
+  return allFunds(view).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, way]) => ("valueN" in way ? [{ house, fund: f.rec.id, way }] : [])));
+}
+
+const g20 = (way: Pick<WayPrice, "value">): number | undefined => (way.value.flags?.includes("G-20") ? (way.value.flagAmounts?.["G-20"] ?? NaN) : undefined);
+const snapOf = (b: IndicesBundle, id: string): BundleSnapshot => {
+  const s = b.snapshots.find((x) => x.id === id);
+  if (!s) throw new Error(`${id}: no such house in the collected data`);
+  return s;
+};
+
+const views = new Map<string, InvestView>();
+const viewAt = (index: string, plan: keyof typeof PLANS): InvestView => {
+  const key = `${index} ${plan}`;
+  let v = views.get(key);
+  if (!v) views.set(key, (v = viewOf(bundle, index, PLANS[plan])));
+  return v;
+};
+
+describe("G-20 on the index page, on a grid of plans", () => {
+  for (const index of INDICES)
+    for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
+      it(`${index}, the ${plan} plan: never at Interactive Brokers, where the person reports and every item counts`, () => {
+        const at = runsOf(viewAt(index, plan)).filter((r) => r.house === "interactive-brokers");
+        for (const r of at) expect(g20(r.way), `${r.fund}`).toBeUndefined();
+      });
+
+      it(`${index}, the ${plan} plan: raised only at P-01 of what is left or more, with an amount`, () => {
+        for (const r of runsOf(viewAt(index, plan))) {
+          const amount = g20(r.way);
+          if (amount === undefined) continue;
+          expect(amount, `${r.house} ${r.fund}`).toBeGreaterThan(0);
+          // the engine compares the bound with what is left before either is rounded to the agora
+          expect(amount, `${r.house} ${r.fund}`).toBeGreaterThanOrEqual(theta * r.way.valueN - 0.01);
+        }
+      });
+
+      it(`${index}, the ${plan} plan: worded as not checked only where the house's documents were not read for it`, () => {
+        for (const r of runsOf(viewAt(index, plan))) {
+          if (g20(r.way) === undefined) continue;
+          const read = (snapOf(bundle, r.house).gain_tax?.searched_in?.length ?? 0) > 0;
+          expect(r.way.value.flagForms?.["G-20"], `${r.house} ${r.fund}`).toBe(read ? undefined : "unread");
+        }
+      });
+
+      it(`${index}, the ${plan} plan: each house's bound is its own, so houses whose accounts cost differently give different bounds`, () => {
+        for (const f of allFunds(viewAt(index, plan))) {
+          const bounds = Object.entries(f.byHouse).flatMap(([house, way]) => {
+            const amount = "valueN" in way ? g20(way) : undefined;
+            return "valueN" in way && amount !== undefined ? [{ house, amount, cost: way.accountCost }] : [];
+          });
+          for (const a of bounds)
+            for (const b of bounds) if (a.house < b.house && Math.abs(a.cost - b.cost) > 1) expect(a.amount, `${f.rec.id}: ${a.house} and ${b.house}`).not.toBe(b.amount);
+        }
+      });
+    }
+
+  it("the default plan has bounds to compare: G-20 is raised at several houses on each index", () => {
+    for (const index of INDICES) expect(new Set(runsOf(viewAt(index, "default")).filter((r) => g20(r.way) !== undefined).map((r) => r.house)).size).toBeGreaterThan(3);
+  });
+
+  it("a bank with a high minimum commission carries G-20, worded on its own documents, on the small monthly plan", () => {
+    const leumi = viewAt("index-ta125", "small").houses.find((h) => h.provider.id === "leumi")?.best?.price;
+    if (!leumi) throw new Error("Leumi prices no fund on the TA-125 on the small plan");
+    expect(g20(leumi)).toBeGreaterThan(0);
+    expect(leumi.value.flagForms?.["G-20"]).toBeUndefined();
+  });
+});
+
+describe("a house whose record confirms an item never has that item in its bound", () => {
+  /** The bundle with Hapoalim's record counting these items in the gain, on the same source, and nothing else changed. */
+  const hapoalimCounting = (items: readonly string[]): IndicesBundle => {
+    const own = snapOf(bundle, "hapoalim");
+    const g = own.gain_tax;
+    if (!g || g.computed_by !== "withholder" || !g.counts[0]) throw new Error("Hapoalim's record names no item its withholding counts");
+    const source = g.counts[0];
+    const counts = items.map((item) => ({ ...source, item: item as typeof source.item }));
+    return { ...bundle, snapshots: bundle.snapshots.map((s) => (s.id === "hapoalim" ? { ...s, gain_tax: { ...g, counts } } : s)) };
+  };
+  const confirmed = (snapOf(bundle, "hapoalim").gain_tax?.counts ?? []).map((c) => c.item);
+  const ALL = ["purchase_commission", "sale_commission", "custody_fee", "account_fee"];
+
+  it("Hapoalim confirms its sale commission, custody and account fee, and leaves its purchase commission out", () => {
+    expect([...confirmed].sort()).toEqual(["account_fee", "custody_fee", "sale_commission"]);
+  });
+
+  for (const index of INDICES)
+    for (const plan of ["default", "small"] as const)
+      it(`${index}, the ${plan} plan: Hapoalim's bound is its purchase commission alone`, () => {
+        const ways = (b: IndicesBundle) => new Map(runsOf(viewOf(b, index, PLANS[plan])).filter((r) => r.house === "hapoalim").map((r) => [r.fund, r.way]));
+        const asRecorded = new Map(runsOf(viewAt(index, plan)).filter((r) => r.house === "hapoalim").map((r) => [r.fund, r.way]));
+        const none = ways(hapoalimCounting([]));
+        const all = ways(hapoalimCounting(ALL));
+        let raised = 0;
+        for (const [fund, way] of asRecorded) {
+          const bound = g20(way);
+          // with every item counted nothing is left out: the bound as recorded is what the purchase commission alone takes
+          expect(g20(got(all, fund)), fund).toBeUndefined();
+          if (bound === undefined) continue;
+          raised += 1;
+          // counting none of them adds what the confirmed items take to the bound, so they were not in it
+          const wider = g20(got(none, fund));
+          expect(wider, fund).toBeGreaterThan(bound);
+        }
+        expect(raised).toBeGreaterThan(0);
+      });
+});
+
+describe("the receipt's tax line carries G-20 where the run raised it, and only there", () => {
+  const data = { rules: {}, terms: {}, dimensions: {}, today: t };
+  const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
+  const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const sheetOf = (index: string, plan: keyof typeof PLANS, house: string, fund: string) => {
+    const pc = pairCostsKept({ bundle, index: refOf(bundle, index), plan: PLANS[plan], fundId: fund, providerId: house });
+    if (!pc) throw new Error(`${house} prices no ${fund}`);
+    const tax = taxOf(pc);
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: tax, catches: catchesOf(tax, place), exact: false, data: data as never, headId: "h", descId: "d" }))));
+    return { tax, html, text: words(html) };
+  };
+  // the words of G-20's line after its amount, as the sheet writes them for a house whose documents were read
+  const after = (flagCopy["G-20"]?.text.split("{amount}")[1] ?? "").trim();
+
+  it("for a bank on the small plan, the tax figure's sheet says G-20 with the run's own amount", () => {
+    const leumi = viewAt("index-ta125", "small").houses.find((h) => h.provider.id === "leumi")?.best;
+    if (!leumi?.price) throw new Error("Leumi prices no fund on the TA-125 on the small plan");
+    const { tax, html, text } = sheetOf("index-ta125", "small", "leumi", leumi.fund.rec.id);
+    expect(tax.flagAmounts?.["G-20"]).toBe(leumi.price.value.flagAmounts?.["G-20"]);
+    expect(html).toContain('data-flag="G-20"');
+    expect(after.length).toBeGreaterThan(60);
+    expect(text).toContain(after.slice(0, 60));
+  });
+
+  it("at Interactive Brokers the tax figure carries no G-20, whatever else its mark opens", () => {
+    for (const index of INDICES) {
+      const ib = viewAt(index, "default").houses.find((h) => h.provider.id === "interactive-brokers")?.best;
+      if (!ib?.price) continue;
+      const { tax, html } = sheetOf(index, "default", "interactive-brokers", ib.fund.rec.id);
+      expect(tax.flags ?? []).not.toContain("G-20");
+      expect(html).not.toContain('data-flag="G-20"');
+    }
+  });
+
+  it("on every house's best pair of the default and small plans, the tax line carries G-20 exactly where the row does, with its amount", () => {
+    for (const index of INDICES)
+      for (const plan of ["default", "small"] as const)
+        for (const h of viewAt(index, plan).houses) {
+          const way = h.best?.price;
+          if (!h.best || !way) continue;
+          const pc = pairCostsKept({ bundle, index: refOf(bundle, index), plan: PLANS[plan], fundId: h.best.fund.rec.id, providerId: h.provider.id });
+          if (!pc) continue;
+          expect(pc.tax.flagAmounts?.["G-20"], `${index} ${plan} ${h.provider.id}`).toBe(way.value.flagAmounts?.["G-20"]);
+          expect(pc.tax.flagForms?.["G-20"], `${index} ${plan} ${h.provider.id}`).toBe(way.value.flagForms?.["G-20"]);
+        }
+  });
+
+  it("beside the site's reading of a foreign fund's tax, G-20 shares the figure's one amber mark, and its sheet says both, the reading first", () => {
+    const pair = runsOf(viewAt("index-sp500", "default")).find((r) => {
+      if (g20(r.way) === undefined) return false;
+      const pc = pairCostsKept({ bundle, index: refOf(bundle, "index-sp500"), plan: PLANS.default, fundId: r.fund, providerId: r.house });
+      return !!pc && catchesOf(taxOf(pc), place).some((c) => c.kind === "reading");
+    });
+    if (!pair) throw new Error("no house's run on the S&P 500 carries G-20 beside a reading on its tax");
+    const { tax, html } = sheetOf("index-sp500", "default", pair.house, pair.fund);
+    const kinds = catchesOf(tax, place).map((c) => c.kind);
+    expect(kinds).toEqual(expect.arrayContaining(["flags", "reading"]));
+    // one mark after the figure opens them both
+    const figure = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(Num, { value: tax }))));
+    const marks = [...figure.matchAll(/data-kinds="([^"]*)" data-catch-mark="([^"]*)"/g)];
+    expect(marks.map((m) => m[2])).toEqual(["uncertain"]);
+    expect((marks[0]?.[1] ?? "").split(" ")).toEqual(expect.arrayContaining(["not-known", "reading"]));
+    expect(html.indexOf('data-kind="reading"')).toBeGreaterThanOrEqual(0);
+    expect(html.indexOf('data-kind="reading"')).toBeLessThan(html.indexOf('data-flag="G-20"'));
+  });
+});
