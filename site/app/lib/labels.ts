@@ -103,7 +103,7 @@ type LabelDef = { icon: IconDef; rules: string[] } & ({ tone: LabelTone; ofNetIn
  * the fund's charges, as what that figure leaves out (`Label.cost`, its words), where the label is a catch on the fund's cost; or not on the
  * receipt, where it is how the site counts the fund's own tax the same way whichever account holds it, and changes no choice.
  */
-export type LabelSay = "chip" | "fund-cost" | "none";
+type LabelSay = "chip" | "fund-cost" | "none";
 
 /** Structure only: the words are in copy.ts. */
 export const labelDefs: Record<RuleLabelId, LabelDef> = {

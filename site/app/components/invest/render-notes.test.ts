@@ -66,7 +66,7 @@ beforeAll(async () => {
   const { LabelSheetHost } = await import("../kit");
   // the page's data holds the records its flags read, the date a dated flag changes on among them (`flagSlotRecords`)
   const data = { ...f.data, rules: flagSlotRecords() };
-  const html = (el: ReactElement) => renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(LabelSheetHost, null, el) })));
+  const html = (el: ReactElement) => renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(LabelSheetHost, null, el))));
   // the page's plan: every bank's row counts its current account (D64), and an income is entered
   const plan: WorkbenchInputs = { ...f.plan, amountNow: 10000, monthly: 500, income: 144000, currentAccounts: true, values: { ...f.plan.values, amount: entered(10000, "nis", f.t), monthly: entered(500, "nis_per_month", f.t), income: entered(144000, "nis", f.t) } };
   const draw = (el: ReactElement): Drawn => {
@@ -91,6 +91,11 @@ beforeAll(async () => {
 }, 120_000);
 
 const said = (k: string) => (drawn[k]?.marks ?? []).flatMap((m) => m.parts);
+/** `x`, or a failure that says what was missing. */
+function must<T>(x: T | null | undefined, what: string): T {
+  if (x === null || x === undefined) throw new Error(`missing: ${what}`);
+  return x;
+}
 const VIEWS = Object.keys(STATES).flatMap((s) => ["paper", "ticket", "lists"].map((v) => `${s} ${v}`));
 
 describe("the plan's card says what every figure rests on, and no figure says it again", () => {
@@ -128,12 +133,12 @@ describe("a catch is said once, on the line it concerns, one mark per figure", (
     const parts = said("leumi ticket").filter((p) => p.includes("BANK-35"));
     expect(parts).toHaveLength(1);
     expect(parts[0]).toMatch(/^dated BANK-35 \d{4}-\d{2}/);
-    expect(where("leumi ticket", parts[0]!)).toEqual([words.invest.receipt.nominal.about(words.invest.pair.lines.account!)]);
+    expect(where("leumi ticket", must(parts[0], "the cap's part"))).toEqual([words.invest.receipt.nominal.about(must(words.invest.pair.lines.account, "the current account's line name"))]);
   });
   it("on paper, where the account's part is a line, the cap's clock is on that line", () => {
     const parts = said("leumi paper").filter((p) => p.includes("BANK-35"));
     expect(parts).toHaveLength(1);
-    expect(where("leumi paper", parts[0]!)).toEqual([words.invest.receipt.nominal.about(words.invest.receipt.parts.account)]);
+    expect(where("leumi paper", must(parts[0], "the cap's part"))).toEqual([words.invest.receipt.nominal.about(words.invest.receipt.parts.account)]);
   });
 });
 
@@ -186,8 +191,8 @@ describe("what holds for the chosen fund in the whole calculation is a line at t
 
 describe("a \"?\" explains only what its words can't, and a fact true for a group is a line at its head", () => {
   it("the hedged funds' group says at its head what their difference runs over, and no row carries a \"?\" for it", () => {
-    expect(range, "the collected data holds the dollar's range").not.toBeNull();
-    const line = words.invest.kinds.crossLine(`${Math.abs(range!.lo)}%`, `${range!.hi}%`);
+    const r = must(range, "the collected data's dollar range");
+    const line = words.invest.kinds.crossLine(`${Math.abs(r.lo)}%`, `${r.hi}%`);
     expect(drawn["psagot lists"]?.html).toContain(line);
     expect((drawn["psagot lists"]?.helps ?? []).filter((h) => h.about === words.invest.shownPair(true).diffAbout)).toEqual([]);
   });

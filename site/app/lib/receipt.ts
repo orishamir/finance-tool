@@ -82,7 +82,7 @@ const ownLines = (pc: PairCosts) => pc.dealLines ?? pc.account;
  * today's money: each `line × fees / Σ line`, so they add up to the account's fees. Null where no share can be taken: no line, a line under
  * zero, or lines that come to nothing.
  */
-export function withJoint(pc: PairCosts): number[] | null {
+function withJoint(pc: PairCosts): number[] | null {
   const own = ownLines(pc).map((l) => (typeof l.cost.value === "number" ? l.cost.value : Number.NaN));
   const sum = own.reduce((a, x) => a + x, 0);
   if (own.length === 0 || own.some((x) => !Number.isFinite(x) || x < 0) || !(sum > 0)) return null;
