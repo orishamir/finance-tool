@@ -334,7 +334,9 @@ describe("invest page computation", () => {
     const at = f.byHouse.psagot!;
     if (!("value" in at)) throw new Error("Psagot prices 1159250");
     // the account's fees: its whole part (F-91) less what the cash waiting for a whole unit did (F-109), as the receipt writes them
-    expect(Math.round(at.accountCost)).toBe(2_751);
+    // (with custody's units sold as sales for tax, the run pays that tax during it, and the account's part holds the growth it would have
+    // earned, F-08 step 5, F-91)
+    expect(Math.round(at.accountCost)).toBe(2_856);
     // what it rests on: that nothing is taxed before the sale (TXF-11, the fund's own ruling), and the fund's US tax (TXF-16), which the
     // input of that tax lists and opens, so the figure itself does not list it again; never TXF-04, whose place the annex's own statement
     // takes, named as the fund's, its page linked
@@ -585,13 +587,13 @@ describe("a bank's current account on the indices page (D64, F-102)", () => {
 
   it("re-sorts the list where the gap is smaller than the account (evidence: 8dd1f013:research/audit/2026-11-06-indices-pricing)", () => {
     const order = (v: typeof before) => v.houses.filter((h) => h.best?.price).sort((a, b) => b.best!.price!.valueN - a.best!.price!.valueN).map((h) => h.provider.id);
-    // Yahav's current account (4 shekels) is the cheapest of the banks': over ten years it passes Hapoalim, whose withholding counts its own
-    // fees and so leaves more before the accounts are counted (G-20, TXS-47); over twenty the gain that lead makes is more than the account
+    // Massad's current account (6.30 shekels) is cheaper than Mizrahi-Tefahot's (6.80): over ten years Mizrahi-Tefahot leaves a few shekels
+    // more before the accounts are counted, and Massad passes it once they are
     const tenYears = (over: Partial<WorkbenchInputs>): WorkbenchInputs => ({ ...plan(over), years: 10, values: { ...plan(over).values, years: entered(10, "years", t) } });
     const before10 = buildInvest({ bundle, index: sp, plan: tenYears({}) });
     const counted10 = buildInvest({ bundle, index: sp, plan: tenYears({ currentAccounts: true }) });
-    expect(order(before10).indexOf("hapoalim")).toBeLessThan(order(before10).indexOf("yahav"));
-    expect(order(counted10).indexOf("yahav")).toBeLessThan(order(counted10).indexOf("hapoalim"));
+    expect(order(before10).indexOf("mizrahi-tefahot")).toBeLessThan(order(before10).indexOf("massad"));
+    expect(order(counted10).indexOf("massad")).toBeLessThan(order(counted10).indexOf("mizrahi-tefahot"));
     expect(order(counted).indexOf("ibi")).toBeLessThan(order(counted).indexOf("discount"));
     expect(counted.headline!.providerId).toBe(before.headline!.providerId);
     expect(counted10.headline!.providerId).toBe(before10.headline!.providerId);
