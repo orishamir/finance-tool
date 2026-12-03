@@ -23,12 +23,17 @@ const smallPlan: WorkbenchInputs = {
   values: { ...defaultPlan.values, amount: entered(0, "nis", bundle.today), monthly: entered(500, "nis_per_month", bundle.today) },
 };
 
-/** A cheap Tel Aviv line, a middling one, a dear one, and a fund bought abroad, each with its unit price collected. */
+/**
+ * A cheap Tel Aviv line of a foreign fund, a middling one, a dear one, a fund bought abroad, and two Israeli ETFs priced at TASE's last price:
+ * the dearest of the collected ones (85,470 agorot) and a cheap one (476.9 agorot); each with its unit price collected.
+ */
 const FUNDS = [
   { id: "1183441", about: "Invesco S&P 500, Tel Aviv line" },
   { id: "1159235", about: "iShares MSCI ACWI, Tel Aviv line" },
   { id: "1159243", about: "iShares NASDAQ 100, Tel Aviv line" },
   { id: "ie00b5bmr087", about: "iShares Core S&P 500, bought abroad" },
+  { id: "1146505", about: "Kesem NASDAQ 100, an Israeli ETF" },
+  { id: "1144336", about: "Tachlit MSCI ACWI hedged, an Israeli ETF" },
 ] as const;
 const FACTORS = [0.8, 1.2] as const;
 /**
