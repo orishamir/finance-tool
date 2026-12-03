@@ -24,6 +24,12 @@
 //            that one, or two quick Escapes that leave one open; a close request the page may not refuse on the top of two sheets (its
 //            cancel not cancelable, the browser closing the dialog itself) that closes the other too, or brings it back only after the top
 //            one's closing would have played; sheets that add history entries.
+//   window   with the sheets' motion played, at 390 by a finger and at 1440 by a mouse: the kit's window the person works in
+//            (`kind="window"`, as the deal editor's popup), a value typed in its field and its body scrolled, then the "?" inside it
+//            tapped: the window closing or hidden under the sheet that opens, taking a press meant for the sheet's backdrop, or left
+//            undimmed behind it (a card's own clear backdrop on a computer); Escape or the sheet's X that closes the window too, leaves
+//            its field's value or its scroll changed, or does not put the focus back on the "?"; a further Escape that does not close the
+//            window with the focus back on what opened it.
 //   sheet link / search sheet   a page the router opens from inside a sheet (a link in a rule's sheet on the kit page; the phone's search
 //            sheet on a guide page, a word typed and Enter opening another guide page, so the frame and its sheets stay mounted) that keeps
 //            a sheet open, adds more than one history entry, or that one Back does not leave for the page under the sheet, with no sheet
@@ -140,7 +146,7 @@ const center = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
  */
 export async function kitInputCheck(browser, base, share = [1, 1]) {
   const found = [];
-  const runs = [fieldCheck, earlyCheck, sliderCheck, sheetCheck, sheetLeaveCheck, popoverCheck, throughCheck, stripCheck, sideCheck, backCheck, touchCheck, liftSheetCheck, headerCheck, toolboxCarryCheck, carryStartCheck, partLiftCheck, noticeSheetCheck, chipCheck, regionCheck, nestedCheck, dotStripCheck];
+  const runs = [fieldCheck, earlyCheck, sliderCheck, sheetCheck, windowCheck, sheetLeaveCheck, popoverCheck, throughCheck, stripCheck, sideCheck, backCheck, touchCheck, liftSheetCheck, headerCheck, toolboxCarryCheck, carryStartCheck, partLiftCheck, noticeSheetCheck, chipCheck, regionCheck, nestedCheck, dotStripCheck];
   for (const run of runs.filter((_, i) => i % share[1] === share[0] - 1)) {
     try {
       found.push(...(await run(browser, base)));
@@ -559,6 +565,103 @@ async function sheetCheck(browser, base) {
   }
   if ((await entries()) !== before || !(await page.evaluate(() => location.pathname.endsWith("/kit")))) found.push("sheet: opening and closing sheets adds history entries or leaves the page");
   await ctx.close();
+  return found;
+}
+
+/**
+ * A window the person works in, with a sheet opened from inside it (the kit's demo of the deal editor's popup), at 390 by a finger and at
+ * 1440 by a mouse: the window stays open and shown under the sheet, dimmed and taking no press, and closing the sheet (Escape, its X)
+ * returns to it as it was, the focus on the "?" that opened the sheet.
+ */
+async function windowCheck(browser, base) {
+  const found = [];
+  for (const [where, options] of [["390", MOVING_PHONE], ["1440", MOVING_DESK]]) {
+    const { ctx, page } = await open(browser, base, options);
+    const press = (loc) => (where === "390" ? loc.tap() : loc.click());
+    const say = (what) => found.push(`window at ${where}: ${what}`);
+    const opened = () => page.evaluate(() => [...document.querySelectorAll("dialog")].filter((d) => d.open).length);
+    const still = async () => {
+      await page.waitForFunction(() => !document.querySelector("dialog[data-closing]") && document.getAnimations().every((a) => a.playState !== "running"), null, { timeout: 3000 });
+      await page.evaluate(settled, TIMERS_MS);
+    };
+    const opener = page.locator('article[aria-label="Sheet"] button').first();
+    await opener.scrollIntoViewIfNeeded();
+    await press(opener);
+    await page.locator("dialog[open]").waitFor({ timeout: 3000 });
+    await still();
+    const winId = await page.locator("dialog[open]").evaluate((d) => [...document.querySelectorAll("dialog")].indexOf(d));
+    const win = page.locator("dialog").nth(winId);
+    const box = win.locator("input.field-input").first();
+    const mark = win.locator("button.help-mark").first();
+    await press(box);
+    await box.press("ControlOrMeta+a");
+    await page.keyboard.type("2500");
+    await page.keyboard.press("Enter");
+    const typed = await box.inputValue();
+    // the window's body scrolled so the "?" stands in its middle, clear of the floating buttons at its top
+    await mark.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.evaluate(settled, TIMERS_MS);
+    const scrolled = await win.evaluate((d) => d.querySelector(".sheet-body").scrollTop);
+    if (scrolled < 1) say("the window's body does not scroll, so its scroll is not checked");
+    const sheetOpens = async () => {
+      await press(mark);
+      await page.waitForFunction(() => [...document.querySelectorAll("dialog")].filter((d) => d.open).length >= 2, null, { timeout: 3000 }).catch(() => undefined);
+      await still();
+    };
+    await sheetOpens();
+    // the sheet over the window: the open dialog that is not the window
+    const topId = await page.evaluate((w) => [...document.querySelectorAll("dialog")].findIndex((d, i) => d.open && i !== w), winId);
+    if (topId < 0) say('the "?" in the window opens no sheet over it');
+    else if (!(await win.evaluate((d) => d.open && d.checkVisibility()))) say(`the window is closed or hidden under the sheet opened from it (${await opened()} open)`);
+    else {
+      const top = page.locator("dialog").nth(topId);
+      // the window takes no press while the sheet is over it: a press on a point of the window outside the sheet lands on the sheet's backdrop
+      const under = await page.evaluate(
+        ([w, t]) => {
+          const all = document.querySelectorAll("dialog");
+          const W = all[w].getBoundingClientRect();
+          const T = all[t].getBoundingClientRect();
+          const inT = (x, y) => x >= T.left && x <= T.right && y >= T.top && y <= T.bottom;
+          const xs = [W.left + 20, W.left + W.width / 2, W.right - 20];
+          const ys = [W.top + 20, W.top + W.height / 2, W.bottom - 20];
+          const point = xs.flatMap((x) => ys.map((y) => [x, y])).find(([x, y]) => !inT(x, y));
+          if (!point) return null;
+          const at = document.elementFromPoint(point[0], point[1]);
+          return { window: !!at && at.closest("dialog") === all[w], tag: at?.tagName.toLowerCase() ?? "nothing" };
+        },
+        [winId, topId],
+      );
+      if (!under) say("the sheet over the window covers all of it, so whether the window takes a press is not checked");
+      else if (under.window) say(`the window takes a press while a sheet is open over it (a ${under.tag} of the window under the pointer)`);
+      const dim = await top.evaluate((d) => {
+        const c = getComputedStyle(d, "::backdrop").backgroundColor;
+        const m = c.match(/[\d.]+/g)?.map(Number) ?? [];
+        return c === "transparent" ? 0 : (m.length === 4 ? m[3] : m.length === 3 ? 1 : 0);
+      });
+      if (!(dim > 0)) say("the window behind the sheet opened from it is not dimmed (the sheet's backdrop is clear)");
+      for (const [how, close] of [
+        ["Escape", () => page.keyboard.press("Escape")],
+        ["the sheet's X", () => press(top.locator(".sheet-head button").last())],
+      ]) {
+        if (how !== "Escape") await sheetOpens();
+        await close();
+        await still();
+        if (!(await win.evaluate((d) => d.open && d.checkVisibility()))) say(`${how} on the sheet over the window closes the window too`);
+        else {
+          if ((await opened()) !== 1) say(`after ${how} on the sheet over the window, ${await opened()} dialogs are open`);
+          if ((await box.inputValue()) !== typed) say(`after ${how}, the window's field holds "${await box.inputValue()}", not "${typed}"`);
+          const at = await win.evaluate((d) => d.querySelector(".sheet-body").scrollTop);
+          if (Math.abs(at - scrolled) > 1) say(`after ${how}, the window is scrolled to ${at} px, not the ${scrolled} px it was left at`);
+          if (!(await mark.evaluate((el) => el === document.activeElement))) say(`after ${how}, the focus is not on the "?" that opened the sheet`);
+        }
+      }
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => ![...document.querySelectorAll("dialog")].some((d) => d.open), null, { timeout: 3000 }).catch(() => say("a further Escape does not close the window"));
+    await still();
+    if (!(await opener.evaluate((el) => el === document.activeElement))) say("after the window closes, the focus is not on what opened it");
+    await ctx.close();
+  }
   return found;
 }
 
