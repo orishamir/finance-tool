@@ -17,7 +17,8 @@ import { compare, differing, fig, houses, movedBundle, on, plan, readBack, type 
  * exit charged the same; every line but the trade fee and the conversion the same; the trade fee's gap, to the cent, the price per unit on
  * the `n` units sold at the exit's rate against the start's, each above the typed minimum and under the line's cap (`n` the run's
  * `exitGross / exitUnitPrice`); the conversion's gap, to the cent, the line's price on the proceeds less what the commission's gap adds to
- * them (`exactConversion`); and the value's gap those two at the exit, with the tax the same.
+ * them (`exactConversion`); the real gain's gap the trade fee's, since the sale's commission comes off its consideration (F-09, TXS-06), and
+ * the tax's gap the exit's rate on it; and the value's gap those two fees at the exit less that tax.
  */
 function statedDollarGap(a: CustomBroker, r: Row, p: WorkbenchInputs, fxChange: number, perturb?: (row: ComparedProvider) => ComparedProvider): string | null {
   if (!r.abroad || r.before === null || r.after === null || r.after <= r.before) return "not a row abroad where the deal leaves more";
@@ -55,7 +56,13 @@ function statedDollarGap(a: CustomBroker, r: Row, p: WorkbenchInputs, fxChange: 
   if (exact === null) return "the house's conversion at the exit is not one line and spread, so its gap is not known here";
   if (!(Math.abs(fx - exact) <= 0.005)) return `the conversion's gap is ${fx}, where the house's price on the two sums gives ${exact}`;
   const exitIndex = before.run.series.at(-1)?.index ?? Number.NaN;
-  if (!(Math.abs(after.run.real - before.run.real - (trade + fx) / exitIndex) <= 0.01 && Math.abs(after.run.taxAtExit - before.run.taxAtExit) <= 1e-6)) return `the gap is not the exit's fees alone: ${after.run.real - before.run.real} against ${(trade + fx) / exitIndex}, tax ${before.run.taxAtExit} ${after.run.taxAtExit}`;
+  const gainGap = (after.run.detail.realGain ?? Number.NaN) - (before.run.detail.realGain ?? Number.NaN);
+  if (!(Math.abs(gainGap - trade) <= 1e-6)) return `the real gain's gap is ${gainGap}, where the trade fee's gap off the consideration gives ${trade}`;
+  // the exit's tax at its one rate, the real gain's share of it (no surtax, no brackets at this plan)
+  const taxGap = after.run.taxAtExit - before.run.taxAtExit;
+  const rate = before.run.taxAtExit / (before.run.detail.realGain ?? Number.NaN);
+  if (!(Math.abs(taxGap - rate * trade) <= 1e-6)) return `the tax's gap is ${taxGap}, where the exit's rate ${rate} on the trade fee's gap gives ${rate * trade}`;
+  if (!(Math.abs(after.run.real - before.run.real - (trade + fx - taxGap) / exitIndex) <= 0.01)) return `the gap is not the exit's fees less their tax: ${after.run.real - before.run.real} against ${(trade + fx - taxGap) / exitIndex}`;
   return null;
 }
 
