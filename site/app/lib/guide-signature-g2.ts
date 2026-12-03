@@ -39,6 +39,7 @@ import { bundleContext, paidInToday, type Bundle } from "./engine";
 import type { SignatureData } from "./guide-signature";
 import { factNumber } from "./guide-signature";
 import { entered as enteredValue, p05Units, type FlagIn } from "./value";
+import { onTaxFigure } from "./run-rules";
 
 export type Employment = "employee" | "self-employed";
 
@@ -147,6 +148,20 @@ interface StudyMarks {
 export type StudyYear = { slice: StudySlice; gap: null; runs: RunResult[]; marks: StudyMarks } | { slice: null; gap: HishtalmutGap; runs: [] };
 
 const marksOf = (study: Bundle, runs: readonly RunResult[]): StudyMarks => ({ left: creditPointsOnSum(runs, study), relief: creditPointsOnRelief(runs, study) });
+
+/** A figure of a year's story built from its runs: a tax, what is left, or a part of what is left that is neither (the fees, the gain or loss). */
+export type StudyFigure = "tax" | "left" | "part";
+
+/** What each figure keeps of the flags: a tax only what moves a tax (`onTaxFigure`), a part no tax wording, which says a tax may be lower. */
+const KEPT_ON: Record<StudyFigure, (f: Flag) => boolean> = { tax: onTaxFigure, left: () => true, part: (f) => f.form !== "tax" };
+
+/**
+ * The flags a figure of a year's story carries: the runs' own without G-23 (`withoutCreditPoints`), and G-23 as tested against the runs' sum
+ * (`StudyMarks.left`, method §13), each kept where it moves that figure (`KEPT_ON`).
+ */
+export function studyFigureFlags(runs: readonly RunResult[], marks: StudyMarks | null, figure: StudyFigure): Flag[] {
+  return [...withoutCreditPoints(runs.flatMap((r) => r.flags)), ...(marks?.left ?? [])].filter(KEPT_ON[figure]);
+}
 
 /**
  * One withdrawal's story (F-96). An employee's own and employer's money are two runs of F-27, each with its own limit (TXH-08, TXH-01): the

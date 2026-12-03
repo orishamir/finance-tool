@@ -7,8 +7,8 @@ import { trackPath } from "../../lib/site-paths";
 import { guideSignature as copy } from "../../copy";
 import { fmt } from "../../lib/format";
 import { fact } from "../../lib/guide-signature";
-import { earlySettlement, mergedRules, withoutCreditPoints, type EarlySettlement, type RunResult } from "@finance-tool/engine";
-import { studyRange, studyStanding, studyYears, taxedAfterLock, waitFigures, type Employment, type StudyStanding, type StudyStoryCase } from "../../lib/guide-signature-g2";
+import { earlySettlement, mergedRules, type EarlySettlement, type RunResult } from "@finance-tool/engine";
+import { studyFigureFlags, studyRange, studyStanding, studyYears, taxedAfterLock, waitFigures, type Employment, type StudyFigure, type StudyStanding, type StudyStoryCase } from "../../lib/guide-signature-g2";
 import { p05Number, p05Range, p05Value, type Bundle } from "../../lib/engine";
 import { useInputs } from "../../lib/inputs";
 import { asField, computed, differenceOf, ratioOf, type SiteValue } from "../../lib/value";
@@ -16,7 +16,7 @@ import { amountCheck, DotLine, InputSlot, LongestCase, MixedName, NumberField, P
 import { CatchesSaid, Num, ReadingTag, Ruled, Term, catchesOf, saidAround, useCatchPlace, useViewCatches, type ViewFigure } from "../provenance";
 import { text } from "./g2-parts";
 import { figure, Gap, inputSite, SigAmountField, SigView, termInputs, useSigInputs, typed, type VisualProps } from "./kit";
-import { onTaxFigure, rulesOfRun, salaryTaxOnly, withoutSalaryTax, type RunParts } from "../../lib/run-rules";
+import { rulesOfRun, salaryTaxOnly, withoutSalaryTax, type RunParts } from "../../lib/run-rules";
 
 const YEARS = 12;
 const story = copy.hishtalmut.story;
@@ -155,13 +155,11 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
   const nis = (value: number, about: string, inputs: Record<string, SiteValue> = common, ran: ReturnType<typeof rulesOfRun> = []) => figure(value, "nis", "F-96", inputs, today, about, ran);
   // what was paid in is the deposits in today's money (F-106, A-04): no rule decides it
   const paidValue = (value: number, about: string, inputs: Record<string, SiteValue>) => figure(value, "nis", "F-106", inputs, today, about);
-  // what a run qualifies travels with what comes out of it: the deposits are plain, the tax leaves the fee and relief flags behind
-  // (`onTaxFigure`). G-23 is tested against the runs' sum, not each run's own (`StudyMarks`)
+  // what a run qualifies travels with what comes out of it: the deposits are plain, and each figure keeps the flags that move it
+  // (`studyFigureFlags`). G-23 is tested against the runs' sum, not each run's own (`StudyMarks`)
   const marks = picked.slice ? picked.marks : null;
-  const ranValue = (value: number, about: string, isTax: boolean, rules: ReturnType<typeof rulesOfRun>, formula = "F-96", inputs = common) => {
-    const flags = [...withoutCreditPoints(picked.runs.flatMap((r) => r.flags)), ...(marks?.left ?? [])].filter((f) => (isTax ? onTaxFigure(f) : true));
-    return computed(value, "nis", formula, inputs, { today, about, rules, flags, labels: picked.runs.flatMap((r) => r.labels) });
-  };
+  const ranValue = (value: number, about: string, kind: StudyFigure, rules: ReturnType<typeof rulesOfRun>, formula = "F-96", inputs = common) =>
+    computed(value, "nis", formula, inputs, { today, about, rules, flags: studyFigureFlags(picked.runs, marks, kind), labels: picked.runs.flatMap((r) => r.labels) });
   // the year picked as one bar: what went in, the return before fees, and what a loss, the fees and the tax took (F-96)
   const partValue = (part: PileBarPart): SiteValue | null => {
     if (!slice) return null;
@@ -176,8 +174,8 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
     if (part === "own" || (part === "extra" && isEmployee)) return paidValue(value, about, part === "own" ? ownIn : extraIn);
     // a self-employed person's tax back carries G-23 where the points every resident has move it by P-01 of itself (`StudyMarks`)
     if (part === "extra") return figure(value, "nis", "F-96", extraIn, today, about, PART_RULES.extra(picked.runs), marks?.relief ?? []);
-    if (part === "salary") return ranValue(value, about, true, PART_RULES.salary(picked.runs), "F-96", salaryTaxIn);
-    return ranValue(value, about, part === "tax", PART_RULES[part](picked.runs));
+    if (part === "salary") return ranValue(value, about, "tax", PART_RULES.salary(picked.runs), "F-96", salaryTaxIn);
+    return ranValue(value, about, part === "tax" ? "tax" : "part", PART_RULES[part](picked.runs));
   };
   const SIGN: Record<PileBarPart, 1 | -1 | 0> = { own: 0, extra: 1, gain: 1, loss: -1, fees: -1, salary: -1, tax: -1 };
   const partNumber = (part: PileBarPart, compact: boolean) => {
@@ -188,7 +186,7 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
     const v = partValue(part);
     return !!v && catchesOf(v, saidAround(catchPlace(false), viewSaid.catches)).length > 0;
   };
-  const leftValue = slice ? ranValue(slice.net, story.about.left, false, ofRuns(picked.runs, "all")) : null;
+  const leftValue = slice ? ranValue(slice.net, story.about.left, "left", ofRuns(picked.runs, "all")) : null;
   const ownValue = slice ? paidValue(slice.own, story.about.own, ownIn) : null;
   // what the multiple is of: the person's deposits, and an employee's employer's too, so the employer's money is not counted as growth
   const paidShown = slice && ownValue ? (isEmployee ? { n: slice.own + slice.extra, name: story.inputs.paid, value: paidValue(slice.own + slice.extra, story.about.paid, { ...ownIn, ...extraIn }) } : { n: slice.own, name: story.bar.own, value: ownValue }) : null;
@@ -228,7 +226,7 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
   const head = story.head;
   const lockYearsWords = <bdi>{fmt.years(lock)}</bdi>;
   // from the lock's year on, the second card is the tax at the year picked, and the year before the lock's end's where it had one
-  const taxValue = slice && year >= lock ? ranValue(slice.tax, story.about.tax, true, ofRuns(picked.runs, ["taxDuring", "taxAtExit"])) : null;
+  const taxValue = slice && year >= lock ? ranValue(slice.tax, story.about.tax, "tax", ofRuns(picked.runs, ["taxDuring", "taxAtExit"])) : null;
   const taxBeforeValue = slice && year >= lock && slice.tax < 1 && beforeLock && beforeLock.tax >= 1 ? nis(beforeLock.tax, story.about.taxBefore, lockIn, ofRuns(runsAt(lock - 1), ["taxDuring", "taxAtExit"])) : null;
   const secondCard = !slice
     ? null
@@ -392,7 +390,7 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
   };
   const settlementInputs = { ...common, ...(withheld ? { [story.early.rate]: withheld } : {}) };
   // the figures an early withdrawal's line shows (F-98): what comes in first, what the fund withholds, and what comes back or is still owed
-  const earlyValue = (value: number, about: string) => ranValue(value, about, true, exitOf(picked.runs), "F-98", settlementInputs);
+  const earlyValue = (value: number, about: string) => ranValue(value, about, "tax", exitOf(picked.runs), "F-98", settlementInputs);
   const earlyValues = (e: EarlySettlement) => ({ first: earlyValue(e.first, story.about.first), withheld: earlyValue(e.withheld, story.about.withheld), back: e.back >= 1 ? earlyValue(e.back, story.about.back) : null, owed: e.back < 1 && e.owed >= 1 ? earlyValue(e.owed, story.about.owed) : null });
   const earlyLine = (e: EarlySettlement) => {
     const ev = earlyValues(e);

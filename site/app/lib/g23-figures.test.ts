@@ -6,7 +6,8 @@ import { catchesOf, catchSentence } from "../components/provenance";
 import { flags as flagCopy } from "../copy";
 import { buildGuidePage } from "./guide.server";
 import { factNumber } from "./guide-signature";
-import { studyYear } from "./guide-signature-g2";
+import { studyFigureFlags, studyYear } from "./guide-signature-g2";
+import type { RunResult } from "@finance-tool/engine";
 import { runTimeline } from "./engine";
 import { computed } from "./value";
 
@@ -51,5 +52,21 @@ describe("a figure carrying both of G-23's wordings", () => {
     if (!words || words.kind === "date") throw new Error("G-23 has its words");
     expect(said).toContain(words.line);
     expect(said).toContain(words.formLines?.tax ?? "the tax wording's line");
+  });
+});
+
+describe("G-23's tax wording goes only on a tax and on what is left (`studyFigureFlags`)", () => {
+  // two runs' flags as a ledger leaves them, and the marks tested against their sum: both of G-23's wordings
+  const runs = [{ flags: [{ code: "G-23" }, { code: "G-14" }] }, { flags: [{ code: "G-23", form: "tax" as const }, { code: "G-21" }] }] as unknown as RunResult[];
+  const marks = { left: [{ code: "G-23" }, { code: "G-23", form: "tax" as const }], relief: [] };
+  const keys = (figure: "tax" | "left" | "part") => studyFigureFlags(runs, marks, figure).map((f) => (f.form ? `${f.code} ${f.form}` : f.code));
+  it("the fees, the gain and the loss: the relief's G-23 and the runs' own flags, no tax wording", () => {
+    expect(keys("part")).toEqual(["G-14", "G-21", "G-23"]);
+  });
+  it("what is left: both wordings", () => {
+    expect(keys("left")).toEqual(["G-14", "G-21", "G-23", "G-23 tax"]);
+  });
+  it("a tax: the tax wording and what moves a tax, not the relief's flags or the fees'", () => {
+    expect(keys("tax")).toEqual(["G-21", "G-23 tax"]);
   });
 });
