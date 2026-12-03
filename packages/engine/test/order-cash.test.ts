@@ -163,6 +163,7 @@ describe("the makam and bond runs charge the account's monthly fee out of the wa
     expect(r.nominal).toBeCloseTo(6, 9);
     const codes = r.flags.map((f) => f.code);
     expect(codes).not.toContain("G-07");
+    expect(codes).not.toContain("G-20");
     expect(r.taxAtExit).toBe(0);
   });
 });

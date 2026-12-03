@@ -649,6 +649,13 @@
     }
   ],
   "price_for_he": "לקוח רגיל, בלי הטבה לקבוצה",
+  "gain_tax": {
+    "computed_by": "withholder",
+    "rule_ids": [
+      "TXS-05"
+    ],
+    "counts": []
+  },
   "left_out": [
     {
       "what": "מסלולי ONE ו-ONE PLUS",

@@ -774,6 +774,13 @@
     }
   ],
   "price_for_he": "לקוח ישיר של הברוקר",
+  "gain_tax": {
+    "computed_by": "self",
+    "rule_ids": [
+      "TXF-22"
+    ],
+    "counts": []
+  },
   "left_out": [
     {
       "what": "מסלול IBKR Lite",

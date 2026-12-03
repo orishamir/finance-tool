@@ -176,6 +176,29 @@ export const byAmountEntry = z.strictObject({
   note: z.string().optional(),
 });
 
+/**
+ * Who computes the capital gains tax on a sale in an account at the house, and the trade commissions its computation is confirmed to count
+ * (method F-09, G-20; data-schema 3.6). `computed_by`: `withholder` where the house withholds it as a bank or TASE member (TXS-05) or under
+ * a service of its own (BRK-36); `self` where the person reports it in the annual return, at a foreign broker that withholds no Israeli tax
+ * (TXF-22), which counts both commissions (form 1325, TXS-06), so it carries no `counts`. `rule_ids`: the rules that say who computes it.
+ * `counts`: each commission the house's own document says its withholding counts in the gain, with its words (TXS-47); a withholder with
+ * none counts none, the cautious reading of TXS open question 12.
+ */
+export const gainTax = z
+  .strictObject({
+    computed_by: z.enum(["withholder", "self"]),
+    rule_ids: ruleIds.min(1),
+    counts: z.array(z.strictObject({ commission: z.enum(["purchase", "sale"]), rule_ids: ruleIds.min(1), source: quotedSource })),
+  })
+  .superRefine((g, ctx) => {
+    if (g.computed_by === "self" && g.counts.length > 0) ctx.addIssue({ code: "custom", path: ["counts"], message: "a person who reports counts both commissions (TXS-06): `self` carries no counts" });
+    const seen = new Set<string>();
+    for (const [i, c] of g.counts.entries()) {
+      if (seen.has(c.commission)) ctx.addIssue({ code: "custom", path: ["counts", i, "commission"], message: `the ${c.commission} commission is counted twice` });
+      seen.add(c.commission);
+    }
+  });
+
 /** A group price's place in a document: its page or sheet row, and the document's own words there. */
 export const groupSource = z.strictObject({
   url: z.string().min(1),
@@ -418,6 +441,8 @@ export const feesSnapshot = z.strictObject({
   by_amount: z.array(byAmountEntry).optional(),
   /** Who pays the prices on this record: required of a bank's or broker's record by the data check. */
   price_for_he: z.string().min(1).optional(),
+  /** F-09, G-20: who computes the tax on a sale at the house, and the commissions it is confirmed to count; required of a bank's or broker's latest record by the data check. */
+  gain_tax: gainTax.optional(),
   /**
    * What the documents hold that this record does not use, and why; empty means nothing was found. `why` is the working note. `why_he` is
    * the same reason in plain Hebrew for the reader, and `could_change_price` says whether leaving it out can make what some reader pays

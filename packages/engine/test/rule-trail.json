@@ -6,7 +6,7 @@
   "S05 current account": ["TXG-09", "TXG-10", "TXI-03"],
   "current account at 0%": ["TXG-09", "TXG-10", "TXI-03"],
   "S06 makam rolled": ["BRK-17", "TXG-09", "TXG-10", "TXI-11"],
-  "S07 makam sold": ["BRK-17", "TXG-09", "TXG-10", "TXI-11", "TXI-12", "TXS-06"],
+  "S07 makam sold": ["BRK-17", "TXG-09", "TXG-10", "TXI-11", "TXI-12"],
   "makam at a non-bank member": ["BRK-52", "TXG-09", "TXG-10", "TXI-11", "TXI-12", "TXS-06"],
   "S08 unlinked bond": ["TXG-09", "TXG-10", "TXI-03", "TXI-12", "TXI-15", "TXS-03", "TXS-06"],
   "S09 linked bond": ["TXG-04", "TXG-09", "TXG-10", "TXI-05", "TXI-14", "TXI-25", "TXS-02", "TXS-06"],
