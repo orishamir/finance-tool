@@ -1,6 +1,6 @@
 // What a calculation needs, as a form fills it: each item with its state and, where it is not done, what that leaves (`NeedList`); and on a
 // narrow box the form's foot, which says where the calculation stands in one line, opens the list over it, and holds the save (`NeedBar`).
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { kit as copy } from "../../copy";
 import { IconAlert, IconCheck, IconChevronUp, IconInfo, IconMinus } from "../icons";
 import { Button } from "./button";
@@ -34,11 +34,16 @@ const MARK: Record<NeedState, { icon: ReactNode; tone: string }> = {
   "stand-in": { icon: <IconInfo size={14} />, tone: "text-caution-foreground" },
 };
 
+/** Inside a `NeedBar`'s open list: closes it, so the question an item leads to is not under the list. */
+const CloseList = createContext<(() => void) | null>(null);
+
 /**
  * The items, one under the other: a mark of its state in its colour, the item, and under one that is not done the word of its state with
- * what it leaves, so the state is said in words too. An item not done that the form asks (`go`) is its way there.
+ * what it leaves, so the state is said in words too. An item not done that the form asks (`go`) is its way there, and in a `NeedBar` it
+ * closes the bar's list on the way.
  */
 export function NeedList({ items }: { items: readonly NeedItem[] }) {
+  const close = useContext(CloseList);
   return (
     <ul className="flex flex-col gap-2.5">
       {items.map((x) => (
@@ -49,7 +54,13 @@ export function NeedList({ items }: { items: readonly NeedItem[] }) {
           <span className="flex flex-col gap-0.5 min-w-0 text-sm">
             {x.go && x.state !== "done" ? (
               <span>
-                <Button variant="inline" onClick={x.go}>
+                <Button
+                  variant="inline"
+                  onClick={() => {
+                    close?.();
+                    x.go?.();
+                  }}
+                >
                   {x.text}
                 </Button>
               </span>
@@ -78,7 +89,11 @@ export function NeedBar({ status, listLabel, list, action }: { status: ReactNode
   const [open, setOpen] = useState(false);
   return (
     <div className="sticky bottom-0 z-(--z-sticky) flex flex-col gap-2 border-t border-border bg-popover pt-2 pb-3">
-      {open && <div className="max-h-[50dvh] overflow-y-auto py-2">{list}</div>}
+      {open && (
+        <div className="max-h-[50dvh] overflow-y-auto py-2">
+          <CloseList.Provider value={() => setOpen(false)}>{list}</CloseList.Provider>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="text-sm min-w-0">{status}</span>
         <Button variant="quiet" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-1 text-sm">

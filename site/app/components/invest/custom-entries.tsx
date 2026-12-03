@@ -322,7 +322,7 @@ export const withRuledNotes = (needs: readonly Need[]): Need[] => needs.map((x) 
  * The question of the form each checklist item is given in, by the end of its id (`Question`'s, or the fees' box): the tax inside the fund
  * turns on how the fund follows its index.
  */
-const QUESTION_OF: Partial<Record<string, string>> = { place: "buy", fee: "fee", unitPrice: "unit-price", payout: "payout", yield: "payout", country: "country", hedge: "hedge", gap: "gap", dividendTax: "tracking" };
+const QUESTION_OF: Partial<Record<string, string>> = { place: "buy", fee: "fee", unitPrice: "unit-price", payout: "payout", yield: "yield", country: "country", hedge: "hedge", gap: "gap", dividendTax: "tracking" };
 
 /**
  * The day a draft's unit price was entered: the saved fund's, where the draft keeps its price (`fundFromDraft` keeps its date then), else
@@ -334,11 +334,16 @@ export function unitPriceDate(fund: CustomFund | null, d: FundDraft, today: stri
   return saved && saved.unit === d.unitPrice.unit && saved.value === d.unitPrice.value ? saved.checked : today;
 }
 
-/** Where a question's answers start: the first control after its words (a `Question`'s line holds its "?" first), or in the box itself. */
+/**
+ * Where a question's answers start: the first control after its words (a `Question`'s line holds its "?" first), or in the box itself,
+ * focused and brought to the middle of what scrolls, clear of a phone's bar at its foot (`NeedBar`).
+ */
 function goToQuestion(id: string) {
   const at = document.getElementById(id);
   const answers = at?.tagName === "P" ? at.nextElementSibling : at;
-  answers?.querySelector<HTMLElement>("input, select, button")?.focus();
+  const control = answers?.querySelector<HTMLElement>("input, select, button");
+  control?.focus({ preventScroll: true });
+  control?.scrollIntoView({ block: "center" });
 }
 
 /** The checklist with the way to its question on each item not done that the form asks, by the panel's id (`ids`). */
@@ -733,7 +738,7 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
           text={asked(c.ask.payout, c.where.payout, ["TXS-10", "TXF-10"])}
           after={
             draft.payout === "distributing" && (
-              <div className="flex flex-col gap-3">
+              <div id={`${ids}-yield`} className="flex flex-col gap-3">
                 <NumberField label={w.yield} mark={whereMark(c.where.yield)} unit="pct_per_year" value={draft.yield} isEntered={draft.yield !== null} validate={pctCheck} onCommit={(n) => set("yield", n)} onReset={() => set("yield", null)} optional />
                 <div className="flex flex-col gap-1.5">
                   <span className="text-sm">{asked(w.perYear, c.where.perYear)}</span>
@@ -816,15 +821,25 @@ function GapRows({ rows, onChange, today }: { rows: readonly DraftGapRow[]; onCh
   const last = lastGapYear(today);
   const years = Array.from({ length: last - GAP_ROW_FIRST_YEAR + 1 }, (_, i) => String(last - i)).map((y) => ({ id: y, name: y }));
   const setRow = (k: number, row: DraftGapRow) => onChange(rows.map((x, i) => (i === k ? row : x)));
+  // each row's own key, kept while rows above it are removed, so a row's fields keep what is typed in them; rows read in from outside
+  // take new ones
+  const made = useRef(0);
+  const keys = useRef<number[]>([]);
+  while (keys.current.length < rows.length) keys.current.push(made.current++);
+  keys.current.length = rows.length;
+  const remove = (k: number) => {
+    keys.current.splice(k, 1);
+    onChange(rows.filter((_, i) => i !== k));
+  };
   const twice = !gapRowsDistinct(rows);
   return (
     <div className="@container flex flex-col gap-2">
       {rows.map((row, k) => (
-        <div key={k} className="grid items-end gap-x-3 gap-y-2 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <div key={keys.current[k]} className="grid items-end gap-x-3 gap-y-2 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
           <SelectField label={w.gapRowYear} options={years} value={row.year === null ? null : String(row.year)} onChange={(y) => setRow(k, { ...row, year: y === null ? null : Number(y) })} none={c.gapRowYearNone} wide />
           <NumberField label={w.gapRowFundShort} unit="pct" value={row.fund} isEntered={row.fund !== null} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, fund: n })} onReset={() => setRow(k, { ...row, fund: null })} signed optional />
           <NumberField label={w.gapRowIndexShort} unit="pct" value={row.index} isEntered={row.index !== null} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, index: n })} onReset={() => setRow(k, { ...row, index: null })} signed optional />
-          {rows.length > 1 ? <RemoveButton label={c.gapRowRemove} tabIndex={0} onRemove={() => onChange(rows.filter((_, i) => i !== k))} /> : <span />}
+          {rows.length > 1 ? <RemoveButton label={c.gapRowRemove} tabIndex={0} onRemove={() => remove(k)} /> : <span />}
         </div>
       ))}
       {twice && <p className="text-xs text-destructive">{c.gapRowsTwice}</p>}

@@ -378,4 +378,21 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
                 }
     expect(shownLabels).toBeGreaterThan(0);
   });
+
+  it("the yield's item leads to the yield's field, and each item's way leads to a question of its own id", () => {
+    // what the way asks the page for, read off a stand-in document (the tests run with none)
+    const asked: string[] = [];
+    const doc = globalThis as { document?: unknown };
+    const before = doc.document;
+    doc.document = { getElementById: (id: string) => (asked.push(id), null) };
+    try {
+      const d = { ...answers("קרן", "europe-usd", "IE", { payout: "distributing" }), yield: null };
+      const item = must(withQuestionWay(panelStateOf(d, sp500, t, bundle).needs, "panel").find((x) => x.id === "yield"), "the yield's item");
+      expect(item.state).toBe("missing");
+      item.go?.();
+      expect(asked).toEqual(["panel-yield"]);
+    } finally {
+      doc.document = before;
+    }
+  });
 });
