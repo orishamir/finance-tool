@@ -662,6 +662,19 @@ export const provenance = {
     listCatchOf: (names: string) => `חל על ${names}.`,
     /** The same, where the figures that carry it have no name there to say. */
     listCatchSome: "חל על חלק מהמספרים כאן.",
+    /** The line under a list's head that says what every row carries alike (`ListCatchLine`): the list's words for all its rows, then what it says. */
+    listLineOf: (every: string, said: string) => `${every}: ${said}`,
+    /**
+     * What such a line says of a catch with no words of its own (`catchSentence`): a source's strength, a stale figure, an open rule, and a
+     * reading whose rule's record says no reason.
+     */
+    listLine: {
+      reading: "המספר נשען על קריאה של האתר.",
+      "not-known": "יש במספר חלק שלא ידוע.",
+      institution: "המספר נשען על מספר לפי החברה.",
+      secondary: "המספר נשען על מקור משני.",
+      stale: "המספר נשען על נתון שלא עודכן.",
+    } satisfies Partial<Record<ReaderKind, string>>,
     /** In the sheet of a calculated figure whose sources' terms require a line beside it (the ECB's rates): over its sources, and the date of the figures it was calculated from. */
     obliged: { sources: "מחושב מהנתונים של", dated: "הנתונים מיום" },
   },
@@ -4682,18 +4695,8 @@ export const invest = {
       head: "נשאר בסוף, עם הקרן הזולה שם",
       /** What a row's figure is, under it in its catch's sheet: the account, with the fund the figure is of. */
       rowName: (house: string, fund: string) => `${house}, עם ${fund}`,
-      /** The head's sheet opens each catch more than half the rows carry with where it holds (`accountsWhere`): every account, or every account but some, by name. */
+      /** The words for every account, before what the line under the head says every account carries alike (`ListCatchLine`). */
       lineAll: "בכל החשבונות",
-      lineExcept: "בכל החשבונות חוץ",
-      /** The same where the chosen account, which the receipt speaks for, does not carry it: the other accounts, or the other accounts but some. */
-      lineOthers: "בשאר החשבונות",
-      lineOthersExcept: "בשאר החשבונות חוץ",
-      /** Between a kind of house it holds for and the few of its accounts it does not hold for. */
-      lineInExcept: "חוץ",
-      /** Where a catch holds for every account of one kind, or of some kinds, and for no other (`accountsWhere`), by the house's class. */
-      lineIn: { bank: "בבנקים", broker: "בבתי ההשקעות", foreign_broker: "אצל הברוקרים הזרים" } as Record<string, string>,
-      /** Where it holds for accounts named one by one, before their names. */
-      lineAt: "ב־",
     },
     /** The funds' side: a fund is a spot inside the chosen account's stretch. */
     funds: {

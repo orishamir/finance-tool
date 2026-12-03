@@ -1,12 +1,12 @@
 // The index page says each catch once (design.md, "Say a catch only where it earns it"): the receipt says each part of a catch by one
-// mark, the account list says by one mark at its head what most rows carry and on a row only what sets it apart, at most half its rows
-// marked, and a plain difference or sum of figures in sight draws none. Rendered on the collected data with a CatchMark that records what each mark opens: the modules are loaded afresh
+// mark, the account list says each row's own catches by that row's one mark and draws no mark at its head, and a plain difference or sum of
+// figures in sight draws none. Rendered on the collected data with a CatchMark that records what each mark opens: the modules are loaded afresh
 // with it in place (the fast tests share their modules).
 import { createElement, type ReactElement } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Catch } from "../provenance";
 
-type Mark = { about: string; kind: string; parts: string[]; /** A list head's mark: for each part, where it holds, the words that open it in the sheet. */ leads: string[] };
+type Mark = { about: string; kind: string; parts: string[] };
 
 /** The parts of a catch as the test tells them apart: each flag, each rule read and each statement alone, any other catch whole. */
 function partsOf(c: Catch): string[] {
@@ -31,8 +31,7 @@ describe("the index page says each catch once in a view", () => {
       const CatchMark: typeof real.CatchMark = (props) => {
         const item = props.item;
         const catches = item.kind === "catch" || item.kind === "list-catch" ? item.catches : [];
-        const leads = catches.flatMap((c, i) => partsOf(c).map(() => (item.kind === "list-catch" ? (item.at?.[i] ?? "") : "")));
-        if (!useUnseen()) marks.push({ about: props.about, kind: item.kind, parts: catches.flatMap(partsOf), leads });
+        if (!useUnseen()) marks.push({ about: props.about, kind: item.kind, parts: catches.flatMap(partsOf) });
         return real.CatchMark(props);
       };
       return { ...real, CatchMark };
@@ -96,14 +95,13 @@ describe("the index page says each catch once in a view", () => {
     vi.resetModules();
   }, 120_000);
 
-  // a list says a catch that sets some rows apart on each row it touches (design.md, "Say a catch only where it earns it"), so there a part
-  // is said once for each row, by its mark or once for the rows it holds for by the head's mark, which may say it in one wording for some rows
-  // and in another for others, each led by where it holds
-  const placed = (m: Mark, part: string, i: number) => (m.kind === "list-catch" ? `the head: ${part} ${m.leads[i] ?? ""}` : `${m.about}: ${part}`);
+  // a list says each row's catches by that row's own mark (design.md, Number states: "One mark per figure"), so there a part is said once
+  // for each row
+  const placed = (m: Mark, part: string) => `${m.about}: ${part}`;
   for (const id of INDICES)
     for (const v of VIEWS)
       it(`${id}, the ${v}: no part of a catch is said by two caution marks${v === "lists" ? " on one row" : ""}`, () => {
-        const said = (drawn[`${id} ${v}`] ?? []).flatMap((m) => m.parts.map((p, i) => (v === "lists" ? placed(m, p, i) : p)));
+        const said = (drawn[`${id} ${v}`] ?? []).flatMap((m) => m.parts.map((p) => (v === "lists" ? placed(m, p) : p)));
         expect(said.filter((part, i) => said.indexOf(part) !== i)).toEqual([]);
       });
   it("the deal's popup says no part of a catch twice, and no figure there carries what rests on the fund it holds fixed (TXF-11)", () => {
@@ -134,11 +132,7 @@ describe("the index page says each catch once in a view", () => {
       expect(said.filter((part, i) => said.indexOf(part) !== i), k).toEqual([]);
     }
   });
-  it("the accounts' list says on a row only what its head's mark does not say", () => {
-    for (const id of INDICES) {
-      const marks = drawn[`${id} lists`] ?? [];
-      const lines = new Set(marks.filter((m) => m.kind === "list-catch").flatMap((m) => m.parts));
-      expect(marks.filter((m) => m.kind === "catch").flatMap((m) => m.parts.filter((p) => lines.has(p))), id).toEqual([]);
-    }
+  it("the accounts' list draws no mark at its head: each catch is on the rows that carry it", () => {
+    for (const id of INDICES) expect((drawn[`${id} lists`] ?? []).filter((m) => m.kind === "list-catch"), id).toEqual([]);
   });
 });
