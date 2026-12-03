@@ -1,0 +1,53 @@
+// F-43: the surtax on a year's income during the run leaves the account at the year's close, the way its fees are paid (securities and
+// bond: units removed oldest first; makam: the waiting cash, then a slice of the series held) and its refunds come in (a deposit: netted
+// into what rolls over). So with other income above the threshold, what the run leaves falls by that surtax and by what it would have
+// earned there to the horizon.
+import { describe, expect, it } from "vitest";
+import { runBond, runDeposit, runMakam, runSecurities, type RunResult } from "../src/index.ts";
+import type { Profile } from "../src/ledgers/common.ts";
+import { context } from "./golden/harness.ts";
+
+const ctx = context();
+const rich: Profile = { otherIncome: 2_000_000 };
+// a year's close at month 12 and the horizon a month later, so the first year's surtax has a month to grow, and all tax after it is paid
+// at the horizon
+const goal = { amountNow: 1_000_000, monthly: 0, months: 13 };
+const at = (r: RunResult, m: number) => r.series.find((p) => p.month === m)!;
+/** What the run leaves before every tax paid after the first year's close: each of those is paid at the horizon. */
+const beforeLaterTax = (r: RunResult) => r.nominal + r.taxAtExit + r.taxDuring - at(r, 12).taxDuring;
+
+function holds(run: (profile: Profile) => RunResult) {
+  const base = run({});
+  const high = run(rich);
+  // the first year's surtax, all of it taken out of the account at its close
+  const surtax = at(high, 12).taxDuring - at(base, 12).taxDuring;
+  expect(surtax).toBeGreaterThan(0);
+  expect(at(base, 12).balance - at(high, 12).balance).toBeCloseTo(surtax, 6);
+  // at the horizon the account is short of that surtax and what it would have earned in the account since
+  const growth = beforeLaterTax(base) / at(base, 12).balance;
+  expect(growth).toBeGreaterThan(1);
+  const drop = beforeLaterTax(base) - beforeLaterTax(high);
+  expect(drop).toBeCloseTo(surtax * growth, 6);
+  expect(drop).toBeGreaterThan(surtax);
+}
+
+describe("the surtax during the run is paid out of the account (F-43)", () => {
+  it("a securities account, on its fund's yearly distribution", () => {
+    holds((profile) =>
+      runSecurities({ goal, market: { grossReturn: 0.06, inflation: 0.02 }, fund: { kind: "israeli-fund", drag: {}, distribution: { yield: 0.04, perYear: 1 } }, tariff: {}, profile }, ctx),
+    );
+  });
+
+  it("a government bond, on its coupons", () => {
+    // sold at par, a bond earns only its coupons: the next is paid in month 24, and nothing grows from it to the horizon a month later
+    holds((profile) => runBond({ goal: { ...goal, months: 25 }, market: { inflation: 0.02 }, bond: { coupon: 0.05, linkage: "unlinked", couponEveryMonths: 12 }, tariff: {}, profile }, ctx));
+  });
+
+  it("a makam, on its discounts", () => {
+    holds((profile) => runMakam({ goal, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: {}, profile }, ctx));
+  });
+
+  it("a deposit, on its interest, netted into what rolls over", () => {
+    holds((profile) => runDeposit({ goal, market: { inflation: 0.02 }, deposit: { rate: 0.04, termMonths: 12, linkage: "unlinked" }, profile }, ctx));
+  });
+});

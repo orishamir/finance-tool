@@ -136,7 +136,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
     deductedFees += Math.min(fees, Math.max(0, gains));
     lossUnused += Math.max(0, -gains);
   };
-  // A slice of each series held, sold to pay `fromSeries` of `heldValue` (F-14, F-17). A slice is a sale before redemption: its own gain is a capital gain
+  // A slice of each series held, sold to pay `fromSeries` of `heldValue` (F-14, F-17, F-43). A slice is a sale before redemption: its own gain is a capital gain
   // of the month's tax year (TXI-12), withheld at the sale where it is above what the year's fees the computation counts take off the year's
   // gains (TXS-05, TXS-06), so the slice also pays that tax.
   const sellSlice = (fromSeries: number, heldValue: number, year: number) => {
@@ -256,8 +256,20 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
       const year = taxYearOf(m, first);
       // F-43: the year's discounts and, before the exit year, its capital gains above its fees, which a year's surtax is on
       const taxedThisYear = Math.max(0, gainsThisYear - feesThisYear);
-      tally.taxDuring += yearlySurtax(during, profile, interestThisYear + (m === T && held.length > 0 ? 0 : taxedThisYear), year);
-      // a year with no exit sale has its gains taxed at its slices' sales
+      // the year's surtax leaves the account at the year's close: out of the cash waiting for the next order, then a slice of the series
+      // held, as the fees are paid; at the horizon, out of what is left. The surtax slice's own gain joins the year's gains, taxed at its
+      // sale, and its surtax is not worked out again (F-43)
+      const surtax = yearlySurtax(during, profile, interestThisYear + (m === T && held.length > 0 ? 0 : taxedThisYear), year);
+      tally.taxDuring += surtax;
+      if (surtax > 0) {
+        if (m === T) cashAtExit -= surtax;
+        else {
+          const rest = surtax - orders.pay(surtax);
+          const heldValue = held.reduce((v, s) => v + (s.face * price(Math.max(0, s.maturity - m))) / 100, 0);
+          if (rest > 0 && heldValue > 0) sellSlice(Math.min(rest, heldValue), heldValue, year);
+        }
+      }
+      // a year with no exit sale has its gains taxed at its slices' sales, the surtax's slice among them
       if (!(m === T && held.length > 0)) taxedAtSlices += Math.max(0, gainsThisYear - feesThisYear);
       closeYear(gainsThisYear, feesThisYear);
       interestThisYear = gainsThisYear = feesThisYear = withheldThisYear = 0;

@@ -1014,7 +1014,16 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     }
 
     if (closesTaxYear(m, T, first)) {
-      if (distThisYear > 0) tally.taxDuring += yearlySurtax(surtaxDuring, profile, distThisYear, taxYearOf(m, first));
+      if (distThisYear > 0) {
+        // F-43: the year's surtax leaves the account at the year's close as its fees do, by removing units at NAV, oldest lot first; the
+        // year's distributions it is on were reinvested in units, so they hold it
+        const surtax = yearlySurtax(surtaxDuring, profile, distThisYear, taxYearOf(m, first));
+        tally.taxDuring += surtax;
+        if (surtax > 0 && units > 0) {
+          lots.removeFifo(Math.min(surtax / nav, units));
+          units = lots.totalUnits();
+        }
+      }
       if (m === T) exitYearDist = distThisYear;
       distThisYear = 0;
     }

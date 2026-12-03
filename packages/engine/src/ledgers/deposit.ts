@@ -174,6 +174,8 @@ function runDepositUnder(input: DepositInput, ctx: RunContext): RunResult {
   const applyTxi20 = !isCurrentAccount && profile.annualIncome !== undefined;
   const refundClaimed = profile.refundClaimed !== false;
   let deductionUsed = 0;
+  // F-43: the surtax of a closed year not yet taken out of the deposit
+  let surtaxDue = 0;
   let totalInterest = 0;
   let yearTaxable = 0;
   let yearIncome = 0;
@@ -258,9 +260,18 @@ function runDepositUnder(input: DepositInput, ctx: RunContext): RunResult {
       if (owed.atBrackets) tally.flag("G-21");
       const refund = refundClaimed ? yearWithheld - owed.tax : 0;
       if (yearWithheld - refund > 0) taxed = true;
-      tally.taxDuring += yearlySurtax(during, profile, yearTaxable - deduction, taxYearOf(m, first)) - refund;
+      const surtax = yearlySurtax(during, profile, yearTaxable - deduction, taxYearOf(m, first));
+      tally.taxDuring += surtax - refund;
       rolled += refund;
+      surtaxDue += surtax;
       yearTaxable = yearIncome = yearWithheld = 0;
+    }
+    // F-43: the surtax leaves the deposit the way the year's refund comes in, netted into what rolls over, at the first roll from the year's
+    // close that holds it; with no roll left before the horizon, off what the deposit pays out there
+    if (surtaxDue > 0 && (rolled > 0 || m === T)) {
+      const net = m === T ? surtaxDue : Math.min(surtaxDue, rolled);
+      rolled -= net;
+      surtaxDue -= net;
     }
     if (m < T) {
       if (rolled !== 0) open.push({ principal: rolled, baseIndex: I[m]!, startMonth: m + 1, paidNet: 0 });

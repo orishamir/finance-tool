@@ -146,7 +146,14 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
           else couponCashAtExit += refund;
         }
       }
-      tally.taxDuring += yearlySurtax(during, profile, couponsThisYear, taxYearOf(m, first));
+      // F-43: the year's surtax leaves the account when the year's refund comes in, by removing units oldest first as its fees do; at the
+      // horizon, off the cash the bond's sale leaves
+      const surtax = yearlySurtax(during, profile, couponsThisYear, taxYearOf(m, first));
+      tally.taxDuring += surtax;
+      if (surtax > 0) {
+        if (m < T) lots = removeFifo(lots, Math.min(surtax / price(m), lots.reduce((s, l) => s + l.units, 0)));
+        else couponCashAtExit -= surtax;
+      }
       if (m === T) {
         exitYearCoupons = couponsThisYear;
         exitYearCouponTax = withheldThisYear - refund;
