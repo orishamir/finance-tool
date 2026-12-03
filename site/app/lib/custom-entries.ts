@@ -140,11 +140,13 @@ type EnteredGapAnswer = { kind: "difference"; value: ValueObject } | { kind: "re
 export type GapForm = EnteredGapAnswer["kind"];
 export const GAP_FORMS: readonly GapForm[] = ["difference", "returns", "years"];
 /**
- * The largest gap a fund can be entered with, either way, percent a year; the largest return over a period, percent; the longest period,
- * years; the most yearly rows, and the earliest year one may hold.
+ * The largest gap a fund can be entered with or worked out to, either way, percent a year; the largest return over a period, percent; the
+ * shortest period, a year, as F-92 (a) takes full years only, and the longest, years; the most yearly rows, and the earliest year one may
+ * hold.
  */
 export const GAP_MAX = 100;
 export const PERIOD_RETURN_MAX = 10_000;
+export const PERIOD_YEARS_MIN = 1;
 export const PERIOD_YEARS_MAX = 50;
 export const GAP_ROWS_MAX = 30;
 export const GAP_ROW_FIRST_YEAR = 1950;
@@ -408,8 +410,9 @@ function placeOf(kind: FundKind, exchange: FundExchange | null, tradesIn: unknow
 }
 
 /**
- * A saved gap (`EnteredGapAnswer`): a tracking difference within `GAP_MAX` either way, two returns over a period of some length, or up to
- * `GAP_ROWS_MAX` years each named once with two returns; else null.
+ * A saved gap (`EnteredGapAnswer`): a tracking difference within `GAP_MAX` either way, two returns over a period of at least a year, or up
+ * to `GAP_ROWS_MAX` years each named once, each over before its returns were typed, with two returns; and a gap worked out from the returns
+ * within `GAP_MAX` either way (`periodGap`, `yearsGap`); else null.
  */
 function gapFrom(raw: unknown): EnteredGapAnswer | null {
   if (!isObj(raw)) return null;
@@ -420,8 +423,8 @@ function gapFrom(raw: unknown): EnteredGapAnswer | null {
   if (raw.kind === "returns") {
     const fund = figure(raw.fund, "pct", PERIOD_RETURN_MAX, -100);
     const index = figure(raw.index, "pct", PERIOD_RETURN_MAX, -100);
-    const years = figure(raw.years, "years", PERIOD_YEARS_MAX);
-    return fund && index && years && years.value !== 0 ? { kind: "returns", fund, index, years } : null;
+    const years = figure(raw.years, "years", PERIOD_YEARS_MAX, PERIOD_YEARS_MIN);
+    return fund && index && years && periodGap(fund.value as number, index.value as number, years.value as number) !== null ? { kind: "returns", fund, index, years } : null;
   }
   if (raw.kind !== "years" || !Array.isArray(raw.rows) || raw.rows.length === 0 || raw.rows.length > GAP_ROWS_MAX) return null;
   const rows: GapRow[] = [];
@@ -429,11 +432,27 @@ function gapFrom(raw: unknown): EnteredGapAnswer | null {
     if (!isObj(r) || !Number.isInteger(r.year) || (r.year as number) < GAP_ROW_FIRST_YEAR || rows.some((x) => x.year === r.year)) return null;
     const fund = figure(r.fund, "pct", PERIOD_RETURN_MAX, -100);
     const index = figure(r.index, "pct", PERIOD_RETURN_MAX, -100);
-    if (!fund || !index) return null;
+    if (!fund || !index || (r.year as number) > lastGapYear(fund.checked) || (r.year as number) > lastGapYear(index.checked)) return null;
     rows.push({ year: r.year as number, fund, index });
   }
-  return { kind: "years", rows };
+  return yearsGap(rows.map((r) => ({ year: r.year, fund_pct: r.fund.value as number, tracking_pct: r.index.value as number }))) === null ? null : { kind: "years", rows };
 }
+
+/** The last calendar year a fund's table can print on a day: the one before it (F-92 (a) takes full years only). */
+export const lastGapYear = (day: string): number => Number(day.slice(0, 4)) - 1;
+
+/**
+ * F-92 (a): the gap worked out from the fund's and its index's returns over a period, compounded to a year (`gapOverPeriod`); null over a
+ * period shorter than a year, and where it comes out beyond `GAP_MAX` either way, or not a number, which no fund's gap is.
+ */
+export function periodGap(fundPct: number, indexPct: number, years: number): number | null {
+  return years < PERIOD_YEARS_MIN ? null : withinGap(gapOverPeriod(fundPct, indexPct, years));
+}
+
+/** F-92 (a): the mean of the yearly gaps (`gapToIndex`); null with no year, and where it comes out beyond `GAP_MAX` either way. */
+const yearsGap = (years: readonly GapYear[]): number | null => withinGap(gapToIndex(years));
+
+const withinGap = (pct: number | null): number | null => (pct !== null && Number.isFinite(pct) && Math.abs(pct) <= GAP_MAX ? pct : null);
 
 /** A saved answer on the index's version (`IndexVersion`); else absent, as one saved before the question. */
 const indexVersionFrom = (raw: unknown): IndexVersion | undefined => INDEX_VERSIONS.find((v) => v === raw);
@@ -450,14 +469,14 @@ function gapValueOf(g: EnteredGapAnswer, today: string): ValueObject {
       return g.value;
     case "returns": {
       const [u, t, n] = [numberOf(g.fund), numberOf(g.index), numberOf(g.years)];
-      const pct = u === null || t === null || n === null ? null : gapOverPeriod(u, t, n);
-      if (pct === null) throw new Error("F-92 (a): a saved gap's returns and period are numbers, the period above zero (gapFrom)");
+      const pct = u === null || t === null || n === null ? null : periodGap(u, t, n);
+      if (pct === null) throw new Error("F-92 (a): a saved gap's returns and period are numbers, the period at least a year and the gap within GAP_MAX (gapFrom)");
       return computed(pct, "pct_per_year", "F-92", { [w.gapFund]: asSite(g.fund), [w.gapIndex]: asSite(g.index), [w.gapYears]: asSite(g.years) }, { today, about: w.gapFromReturns });
     }
     case "years": {
       const years = g.rows.map((r) => ({ year: r.year, fund_pct: numberOf(r.fund), tracking_pct: numberOf(r.index) }));
-      const pct = years.every((y): y is GapYear => y.fund_pct !== null && y.tracking_pct !== null) ? gapToIndex(years) : null;
-      if (pct === null) throw new Error("F-92 (a): a saved gap's yearly returns are numbers, at least one year (gapFrom)");
+      const pct = years.every((y): y is GapYear => y.fund_pct !== null && y.tracking_pct !== null) ? yearsGap(years) : null;
+      if (pct === null) throw new Error("F-92 (a): a saved gap's yearly returns are numbers, at least one year, the gap within GAP_MAX (gapFrom)");
       const inputs = Object.fromEntries(g.rows.flatMap((r) => [[w.gapRowFund(r.year), asSite(r.fund)], [w.gapRowIndex(r.year), asSite(r.index)]]));
       return computed(pct, "pct_per_year", "F-92", inputs, { today, about: w.gapFromYears });
     }
@@ -556,27 +575,42 @@ const rowTyped = (r: DraftGapRow): r is { year: number; fund: number; index: num
 export const gapRowsDistinct = (rows: readonly DraftGapRow[]): boolean => new Set(rows.map((r) => r.year).filter((y) => y !== null)).size === rows.filter((r) => r.year !== null).length;
 
 /**
- * The gap a draft saves, in the form it is asked in; none where that form is not wholly typed. Of the yearly rows, the ones wholly typed,
- * where each names a different year.
+ * The gap a draft saves, in the form it is asked in; none where that form is not wholly typed, or what it gives is no gap (`draftGapBeyond`).
+ * Of the yearly rows, the ones wholly typed, where each names a different year from `GAP_ROW_FIRST_YEAR` to the last that is over.
  */
 function gapOfDraft(d: FundDraft, today: string): EnteredGapAnswer | null {
   const w = c.fields;
+  if (draftGapBeyond(d, today)) return null;
   switch (d.gapForm) {
     case "difference":
-      return d.gap === null ? null : { kind: "difference", value: entered(d.gap, "pct_per_year", today, w.gap) };
+      return d.gap === null || Math.abs(d.gap) > GAP_MAX ? null : { kind: "difference", value: entered(d.gap, "pct_per_year", today, w.gap) };
     case "returns": {
       const r = d.gapReturns;
-      if (r.fund === null || r.index === null || r.years === null || r.years <= 0) return null;
+      if (r.fund === null || r.index === null || r.years === null || r.years < PERIOD_YEARS_MIN || r.years > PERIOD_YEARS_MAX) return null;
       return { kind: "returns", fund: entered(r.fund, "pct", today, w.gapFund), index: entered(r.index, "pct", today, w.gapIndex), years: entered(r.years, "years", today, w.gapYears) };
     }
     case "years": {
       const rows = d.gapRows.filter(rowTyped);
-      if (rows.length === 0 || !gapRowsDistinct(d.gapRows)) return null;
+      if (rows.length === 0 || !gapRowsDistinct(d.gapRows) || rows.some((r) => r.year < GAP_ROW_FIRST_YEAR || r.year > lastGapYear(today))) return null;
       return { kind: "years", rows: rows.map((r) => ({ year: r.year, fund: entered(r.fund, "pct", today, w.gapRowFund(r.year)), index: entered(r.index, "pct", today, w.gapRowIndex(r.year)) })) };
     }
     default:
       return assertNever(d.gapForm);
   }
+}
+
+/**
+ * Whether a draft's returns, wholly typed in the form it is asked in, work out to no gap: over a period of at least a year, or year by year,
+ * beyond `GAP_MAX` either way (`periodGap`, `yearsGap`); the panel says so under them, and the draft saves no gap.
+ */
+export function draftGapBeyond(d: FundDraft, today: string): boolean {
+  if (d.gapForm === "returns") {
+    const r = d.gapReturns;
+    return r.fund !== null && r.index !== null && r.years !== null && r.years >= PERIOD_YEARS_MIN && periodGap(r.fund, r.index, r.years) === null;
+  }
+  if (d.gapForm !== "years") return false;
+  const rows = d.gapRows.filter(rowTyped).filter((r) => r.year >= GAP_ROW_FIRST_YEAR && r.year <= lastGapYear(today));
+  return rows.length > 0 && yearsGap(rows.map((r) => ({ year: r.year, fund_pct: r.fund, tracking_pct: r.index }))) === null;
 }
 
 /** The kind a draft makes, or null before the first question is answered. */

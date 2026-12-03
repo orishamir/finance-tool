@@ -8,7 +8,7 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, GAP_FORMS, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftGapBeyond, draftKind, draftPriceUnit, lastGapYear, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, GAP_FORMS, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
 import { comparedGapOf, type GapList, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
@@ -172,8 +172,8 @@ const pctCheck = percentCheck();
 const gapCheck = percentCheck({ min: -GAP_MAX, max: GAP_MAX });
 /** A return over a period: no fund loses more than all of it. */
 const periodReturnCheck = percentCheck({ min: -100, max: PERIOD_RETURN_MAX });
-/** A period's length, above zero. */
-const periodYearsCheck = (n: number) => (n <= 0 || n > PERIOD_YEARS_MAX ? c.periodYearsError : null);
+/** A period's length, at least a year (F-92 (a) takes full years only). */
+const periodYearsCheck = (n: number) => (n < PERIOD_YEARS_MIN || n > PERIOD_YEARS_MAX ? c.periodYearsError : null);
 const UNSURE = "unsure";
 
 /**
@@ -794,6 +794,7 @@ function GapQuestion({ id, draft, set, today }: { id: string; draft: FundDraft; 
           </div>
         )}
         {draft.gapForm === "years" && <GapRows rows={draft.gapRows} onChange={(rows) => set("gapRows", rows)} today={today} />}
+        {draftGapBeyond(draft, today) && <p className="text-xs text-destructive">{c.gapBeyond}</p>}
       </div>
     </Question>
   );
@@ -803,7 +804,7 @@ function GapQuestion({ id, draft, set, today }: { id: string; draft: FundDraft; 
 function GapRows({ rows, onChange, today }: { rows: readonly DraftGapRow[]; onChange: (rows: readonly DraftGapRow[]) => void; today: string }) {
   const w = c.fields;
   // the calendar years a fund's table can print, the latest first: from `GAP_ROW_FIRST_YEAR` to the one before this one
-  const last = Number(today.slice(0, 4)) - 1;
+  const last = lastGapYear(today);
   const years = Array.from({ length: last - GAP_ROW_FIRST_YEAR + 1 }, (_, i) => String(last - i)).map((y) => ({ id: y, name: y }));
   const setRow = (k: number, row: DraftGapRow) => onChange(rows.map((x, i) => (i === k ? row : x)));
   const twice = !gapRowsDistinct(rows);

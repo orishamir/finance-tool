@@ -5046,8 +5046,10 @@ export const invest = {
     indexVersionNames: { net: "נטו (Net)", gross: "ברוטו (Gross)", unsure: "לא בטוח" } as Record<string, string>,
     /** How the fund's document prints its gap: the figure itself, or the two returns over one period. */
     gapFormAsk: "מה מופיע במסמך של הקרן?",
-    /** Under the period's length when it is no length, or longer than the form takes (custom-entries.ts `PERIOD_YEARS_MAX`). */
-    periodYearsError: "הזינו מספר שנים גדול מאפס, עד 50.",
+    /** Under the period's length when it is under a year, as F-92 (a) takes full years only, or longer than the form takes (custom-entries.ts `PERIOD_YEARS_MIN`, `PERIOD_YEARS_MAX`). */
+    periodYearsError: "הזינו תקופה של שנה לפחות, עד 50 שנים.",
+    /** Under returns that work out to a gap beyond 100% a year either way (custom-entries.ts `GAP_MAX`, `draftGapBeyond`): no fund's gap is that. */
+    gapBeyond: "מהתשואות האלה יוצא פער של יותר מ־100% בשנה, ואין קרן עם פער כזה. ההפרש לא יחושב עד שתתקנו.",
     gapFormNames: { difference: "הפרש עקיבה", returns: "תשואות על תקופה", years: "תשואות לפי שנה" } as Record<string, string>,
     /** The yearly rows: the line that adds one, the bin of one, the first choice of a row's year, and under rows that name a year twice. */
     gapRowsLead: "עוד שנה מהטבלה",
