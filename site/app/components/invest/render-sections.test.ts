@@ -8,7 +8,7 @@ import { taxIndexStatementOf } from "@finance-tool/engine";
 import { invest, numbers, provenance } from "../../copy";
 import { fmt } from "../../lib/format";
 import { feeAbsent } from "../../lib/providers";
-import { paybackMayLower, phoneOnlyValue, pricedVariable, buildInvest, doubtOf, gapListFor, indexById, knownIndices, refOfCustom, kindOf, rulesRate, allFunds } from "../../lib/invest";
+import { unprintedPaybackMove, phoneOnlyValue, pricedVariable, buildInvest, doubtOf, gapListFor, indexById, knownIndices, refOfCustom, kindOf, rulesRate, allFunds } from "../../lib/invest";
 import { fundDraftOf, fundFromDraft, withCustomEntries } from "../../lib/custom-entries";
 import { EditorsContext } from "./editors";
 import { brokerLabels, fundLabels, optionLabels } from "../../lib/labels";
@@ -760,7 +760,7 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
       const v = gapValue(f, list, t);
       if (!v) continue;
       said[f.id] = sheetOf(v).includes(words);
-      expect(said[f.id], f.id).toBe(!!f.tracking_record!.variable_positive_only && paybackMayLower(f, list) !== null);
+      expect(said[f.id], f.id).toBe(!!f.tracking_record!.variable_positive_only && unprintedPaybackMove(f, list) !== null);
     }
     expect(bundle.funds.filter((f) => f.tracking_record?.variable_positive_only).map((f) => f.id).sort()).toEqual(["1165810", "1165844"]);
     // both cases, by name: 1165810 is floored (its shortfall is within its fees) and says it; 1165844 falls 2.62 points short beyond its
@@ -770,7 +770,7 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
     // the floored one says its cost can be lower; one over other years than its gap's would say it can differ either way (F-92 (b))
     const floored = bundle.funds.find((f) => f.id === "1165810");
     if (!floored) throw new Error("1165810 is a collected fund");
-    expect(paybackMayLower(floored, gapListFor(bundle, floored))).toBe("lower");
+    expect(unprintedPaybackMove(floored, gapListFor(bundle, floored))).toBe("lower");
   });
   it("on every compared record: the head's words open the row's, and one year is named in both", () => {
     let one = 0, many = 0;

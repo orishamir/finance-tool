@@ -2178,13 +2178,13 @@ export function pricedVariable(rec: FundRecord, list: GapList, today: string): {
 }
 
 /**
- * F-92 (b) What a fee paid back to a fund and not printed (a report that prints only the positive variable fees) can do to the site's cost
- * of it: `lower` where A-07 is floored at 0, where the fee paid back would have lowered the cost; `either` where the variable fee is
+ * F-92 (b) Which way a fee paid back to a fund and not printed (a report that prints only the positive variable fees) can move the site's
+ * cost of it: `lower` where A-07 is floored at 0, where the fee paid back would have lowered the cost; `either` where the variable fee is
  * averaged over other years than A-07 (a rate changed, a year without its fees), where it does not cancel and can move the cost either way;
  * null above the floor over the same years, where the fee charged cancels out of the forward cost (A-07 is measured after it), so a fee
  * paid back and not printed changes nothing (the sentence stood on 1165844 too, whose A-07 is 2.62).
  */
-export function paybackMayLower(rec: FundRecord, list: GapList): "lower" | "either" | null {
+export function unprintedPaybackMove(rec: FundRecord, list: GapList): "lower" | "either" | null {
   const a07 = a07FromReports(rec, list);
   if (a07 === null) return null;
   if (a07 === 0) return "lower";

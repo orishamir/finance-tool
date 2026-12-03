@@ -9,7 +9,7 @@ import { isTie, type GapList } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../../copy";
 import { isShekel } from "@finance-tool/schema";
 import { isCustomFund, type FundKind } from "../../lib/custom-entries";
-import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, paybackMayLower, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
+import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, unprintedPaybackMove, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import { chipsEveryFundCarries, fundLabels, label, optionLabels, type Label } from "../../lib/labels";
 import { computed, differenceOf, ownBy, type SiteValue } from "../../lib/value";
@@ -445,7 +445,7 @@ export function gapValue(rec: FundWay["rec"], list: GapList, today: string): Sit
   const lead = c.kinds.gapLead(state, israeli ? c.kinds.currencyIn.ILS! : (c.kinds.currencyIn[rec.currency] ?? c.kinds.currencyInOther), israeli, g.years);
   // Mor's footnote, a caveat of the gap, only where A-07 is floored at 0: above the floor the variable fee charged cancels out of the
   // forward cost (F-92 (b))
-  const positiveOnly = rec.tracking_record.variable_positive_only ? paybackMayLower(rec, list) : null;
+  const positiveOnly = rec.tracking_record.variable_positive_only ? unprintedPaybackMove(rec, list) : null;
   // the head says what the row says, in full ("בשנה" alone hid how many years): one year is that year's
   // difference, "ב־2025"; more years, the yearly mean and how many, "בשנה · 3 שנים"
   const year = rec.tracking_record.years[0]?.year;
