@@ -1,11 +1,13 @@
 // A company's pages as the build draws them: a bank's overview says a current account that pays no interest pays none, with no condition
-// to qualify for.
+// to qualify for; a self-directed (IRA) track links to its own product's list of tracks.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createStaticHandler, createStaticRouter, Outlet, StaticRouterProvider, type RouteObject } from "react-router";
 import { describe, expect, it } from "vitest";
 import { InputsProvider } from "../lib/inputs";
+import { loadCma } from "../lib/data.server";
 import { loadDepositTerms } from "../lib/instruments.server";
+import { trackBrowserPath, trackPath } from "../lib/site-paths";
 import { companyPage } from "../copy";
 import CompanyPage, { loader as companyLoader } from "./company";
 import TrackPage, { loader as trackLoader } from "./track";
@@ -58,5 +60,18 @@ describe("a bank's overview of its current account", () => {
   it("keeps a rate above 0 as its figure", async () => {
     const paying = [...byBank].find(([, ds]) => ds.some((d) => (d.rate_offered.value ?? 0) > 0))![0];
     expect(words(await draw(`/companies/${paying}`))).not.toContain(fact.noInterest);
+  });
+});
+
+describe("a self-directed track's page", () => {
+  it("links to its own product's list of tracks, not the ordinary product's", async () => {
+    const tracks = loadCma().tracks.filter((t) => t.selfDirected);
+    const one = [...new Map(tracks.map((t) => [t.selfDirected, t])).values()];
+    expect(one.map((t) => t.selfDirected).sort()).toEqual(["ira-hishtalmut", "ira-provident"]);
+    for (const t of one) {
+      const html = await draw(trackPath(t.companyId, t.fundId));
+      expect(html, t.name).toContain(`href="${trackBrowserPath(t.selfDirected!)}"`);
+      expect(html, t.name).not.toContain(`href="${trackBrowserPath(t.wrapperId!)}"`);
+    }
   });
 });

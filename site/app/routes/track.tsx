@@ -14,7 +14,7 @@ import { Callout, Card, FeeNum, GemelNetLink, HeldMark, HelpMark, KeyValueList, 
 import { feeYear, type SiteValue } from "../lib/value";
 import { compactHoldings, exposureShares, holdingsTemplate, type ExposureShares, type Holdings } from "../lib/track-exposure";
 import { trackLabels } from "../lib/track-labels";
-import { HELP_TERMS } from "../lib/track-browser";
+import { HELP_TERMS, trackProductIds } from "../lib/track-browser";
 import { fmt } from "../lib/format";
 
 /** F-87 and F-88 for one track; null when its data file has no amounts. */
@@ -31,11 +31,11 @@ export async function loader({ params }: Route.LoaderArgs) {
   const track = cma.tracks.find((t) => t.companyId === params.id && String(t.fundId) === params.fund);
   if (!track) throw new Response("Not found", { status: 404 });
   const others = cma.tracks.filter((t) => t.companyId === track.companyId && t.name === track.name && t.fundId !== track.fundId);
-  // the product the site has a guide and checks for: a self-directed (IRA) fund's own (lib/self-directed.ts), else its regulator type's;
-  // the tracks page lists it under its regulator type either way
+  // the product the site has a guide, checks and a list of tracks for: a self-directed (IRA) fund's own (lib/self-directed.ts), else its
+  // regulator type's; the list is the product's where the tracks page has one for it
   const wrappers = loadWrappers();
   const wrapper = wrappers.find((w) => w.id === (track.selfDirected ?? track.wrapperId)) ?? null;
-  const listedIn = wrappers.find((w) => w.id === track.wrapperId) ?? null;
+  const listedIn = wrapper && trackProductIds.includes(wrapper.id) ? wrapper : null;
   const rules = loadRules();
   // the fund's company (D30): its fund's page lists the general rules and this company's terms, never another
   // company's, and a record that names several companies shows this one's part
