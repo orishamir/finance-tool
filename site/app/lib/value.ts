@@ -94,6 +94,12 @@ export interface SiteValue extends ValueObject {
    */
   caveat?: string;
   /**
+   * What the figure leaves out, in one Hebrew sentence that opens with what that means for the reader's money (a fund bought abroad: the
+   * charges of third parties and authorities): a catch of its own, what is not known, which its mark opens (provenance `catchesOf`). It is
+   * the figure's own, never carried to a figure worked out from it.
+   */
+  leftOut?: string;
+  /**
    * What the value is, in one line: under the figure in a sourced or entered figure's sheet and an obliged figure's, and the spoken name of a
    * calculated figure's caution "?", whose sheet heads with the figure alone and says only what is arguable about it.
    */

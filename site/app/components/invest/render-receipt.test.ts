@@ -8,8 +8,8 @@ import { PairLists } from "./lists";
 import { termsLeftOut } from "./deal-account";
 import { asideLines, buildInvest, indexById, kindOf, pairCostsKept, type InvestView, allFunds } from "../../lib/invest";
 import { receiptAmounts, receiptChain } from "../../lib/receipt";
-import { ANCHOR, PairReceipt, PairStub, addedOf, inflationOf, leftOf, nominalOf, taxOf } from "./receipt";
-import { asideParts, labelsOf, pairVerdict, steadyOf, totalNoteOf } from "./pair";
+import { ANCHOR, PairReceipt, PairStub, addedOf, inflationOf, leftOf, leftOutOf, nominalOf, taxOf } from "./receipt";
+import { asideParts, labelsOf, pairVerdict, steadyOf } from "./pair";
 import { pickOfHeadline } from "../../lib/pair-pick";
 import { stretchesOf } from "../../lib/stretch";
 import { bundle, plan, shown, html, inHost, nisIn, fundRow, t } from "./render-fixtures";
@@ -77,26 +77,28 @@ describe("the receipt", () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(raw).toContain("border-chart-by-fund");
   });
-  it("the total has a \"!\" saying the dollar is assumed to hold still only where the figure rests on the dollar, and no mark elsewhere", () => {
+  it("under the total a line says the dollar is assumed to hold still only where the figure rests on the dollar, and the total has no mark", () => {
+    const steady = `${w.pair.steadyIn(invest.currencies.USD ?? "")}.`;
     const leftMark = `aria-label="${help.noteLabel.replace("{about}", w.receipt.left)}"`;
     const sp = html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false }));
-    expect(sp).toContain(leftMark);
+    expect(shown(sp)).toContain(steady);
+    expect(sp).not.toContain(leftMark);
     expect(steadyOf(view, bundle, pick.fund)).toBe(w.pair.steadyIn(invest.currencies.USD ?? ""));
     const ta = buildInvest({ bundle, index: indexById(bundle, "index-ta125")!, plan });
     const p = pickOfHeadline(ta)!;
     const out = html(createElement(PairReceipt, { view: ta, bundle, plan, pick: p, chosen: false }));
-    expect(out).not.toContain(leftMark);
+    expect(shown(out)).not.toContain(steady);
   });
-  it("the total's \"!\" also says what a fund bought abroad leaves out of its price, and an Israeli fund's says nothing", () => {
+  it("a fund bought abroad: the account's charges say what their price leaves out; an Israeli fund's say nothing", () => {
     const abroad = allFunds(view).find((f) => f.option === "abroad");
     if (!abroad) throw new Error("the page's index has a fund bought abroad");
-    expect(totalNoteOf(view, bundle, abroad.rec.id)).toContain(w.pair.abroadShort);
+    expect(leftOutOf(view, bundle, { house: pick.house, fund: abroad.rec.id }).account).toBe(w.pair.abroadLeftOut);
     const index = indexById(bundle, "index-ta125");
     if (!index) throw new Error("the TA-125 index is collected");
     const ta = buildInvest({ bundle, index, plan });
     const headline = pickOfHeadline(ta);
     if (!headline) throw new Error("the TA-125 page has a headline pair");
-    expect(totalNoteOf(ta, bundle, headline.fund)).toBeNull();
+    expect(leftOutOf(ta, bundle, headline).account).toBeUndefined();
   });
   it("the run's index at the horizon and its deposits as paid are F-03's and F-05's, which take the chain to the horizon's shekels", () => {
     const pc = pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house });

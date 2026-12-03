@@ -34,7 +34,7 @@ import { feeNameOf } from "../../lib/fee-deal/part-words";
 import { chosenWord, crossCell, figureCell, fundSubOf, FundRowName, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { crossesWith, crossOf, kindRank, kindsShown, pickKeyOf, pricedOrderAt, type Cross, type Pick } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { ANCHOR, receiptFigures, receiptSays, verdictOf } from "./receipt";
+import { ANCHOR, leftOutOf, receiptFigures, receiptSays, verdictOf } from "./receipt";
 import { pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type WhyNone } from "./pair";
 
 export interface ListsProps {
@@ -303,7 +303,7 @@ export function PairLists(props: ListsProps) {
   // what the receipt above says of the chosen pair is not said again on a row; a catch every row carries is said once, in the head, and
   // one that sets some rows apart on each row it touches
   const verdict = pairVerdict(view, bundle, livePlan, pick, chosen);
-  const receiptSaid = verdict.pc ? receiptSays(receiptFigures(verdict.pc, verdict.taxName, today), placeAt(false)).all : [];
+  const receiptSaid = verdict.pc ? receiptSays(receiptFigures(verdict.pc, verdict.taxName, today, leftOutOf(view, bundle, pick)), placeAt(false)).all : [];
   const headLeft = ruler ? null : verdict.pc?.left;
   const shown = shared(
     [

@@ -337,13 +337,6 @@ export function steadyOf(view: InvestView, bundle: IndicesBundle, fund: string):
   return moves ? c.pair.steadyIn(currencyWord(moves)) : c.pair.steadyIndexCurrency;
 }
 
-/** The "!" beside the total: the dollar held still where the figure rests on it, and for a fund bought abroad what its price leaves out. */
-export function totalNoteOf(view: InvestView, bundle: IndicesBundle, fund: string): string | null {
-  const abroad = allFunds(view).find((f) => f.rec.id === fund)?.option === "abroad";
-  const sayings = [steadyOf(view, bundle, fund), abroad ? c.pair.abroadShort : null].filter((x): x is string => !!x);
-  return sayings.length === 0 ? null : sayings.map((x) => (x.endsWith(".") ? x : `${x}.`)).join(" ");
-}
-
 // ---------------------------------------------------------------- the accounts' prices left out
 
 /** A left-out price's minimum as its price list prints it, in shekels or dollars; null where it prints none in either. */

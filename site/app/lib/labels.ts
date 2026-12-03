@@ -96,7 +96,14 @@ type LabelScope = "whole" | "part";
  * net version deducts (F-133, the exposure's `net_deduction_rule`), and rests on that rule beside its `rules`. Its words, and its tone where
  * it gives one per scope, are by what of the index the case's parts are (`LabelScope`).
  */
-type LabelDef = { icon: IconDef; rules: string[] } & ({ tone: LabelTone; ofNetIndex?: never } | { tone: LabelTone | Record<LabelScope, LabelTone>; ofNetIndex: true });
+type LabelDef = { icon: IconDef; rules: string[] } & ({ tone: LabelTone; ofNetIndex?: never; say?: LabelSay } | { tone: LabelTone | Record<LabelScope, LabelTone>; ofNetIndex: true; say?: LabelSay | Record<LabelScope, LabelSay> });
+
+/**
+ * Where the index page's receipt says a label of its fund (design.md, "Say a catch only where it earns it"): as a chip (the default); on
+ * the fund's charges, as what that figure leaves out (`Label.cost`, its words), where the label is a catch on the fund's cost; or not on the
+ * receipt, where it is how the site counts the fund's own tax the same way whichever account holds it, and changes no choice.
+ */
+export type LabelSay = "chip" | "fund-cost" | "none";
 
 /** Structure only: the words are in copy.ts. */
 export const labelDefs: Record<RuleLabelId, LabelDef> = {
@@ -123,8 +130,8 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend-left-out": { icon: "badgePercent", tone: "open", rules: ["TXF-16"] },
   "tax-fund-dividend-part": { icon: "badgePercent", tone: "open", rules: ["TXF-16", "TXF-54", "TXF-53"] },
   // on part of the index, what the net index deducts outside it is not counted against the years (F-133 (b)); on the whole, nothing is left out
-  "tax-fund-dividend-years": { icon: "badgePercent", tone: { part: "open", whole: "neutral" }, rules: ["TXF-60", "TXF-16"], ofNetIndex: true },
-  "tax-fund-dividend-gap": { icon: "badgePercent", tone: "neutral", rules: ["ETF-44", "TXF-57"] },
+  "tax-fund-dividend-years": { icon: "badgePercent", tone: { part: "open", whole: "neutral" }, rules: ["TXF-60", "TXF-16"], ofNetIndex: true, say: { part: "fund-cost", whole: "none" } },
+  "tax-fund-dividend-gap": { icon: "badgePercent", tone: "neutral", rules: ["ETF-44", "TXF-57"], say: "none" },
   "tax-fund-dividend-net": { icon: "badgePercent", tone: "neutral", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
   "tax-fund-dividend-net-reading": { icon: "badgePercent", tone: "caution", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
   "tax-fund-dividend-range": { icon: "badgePercent", tone: "caution", rules: ["TXF-53", "TXF-54", "TXF-57"] },
@@ -140,7 +147,8 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend-us-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-56", "TXF-53", "TXF-16"] },
   "tax-fund-dividend-il-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-57", "TXF-53", "TXF-16"] },
   "tax-fund-dividend-domicile": { icon: "badgePercent", tone: "open", rules: ["TXF-53", "TXF-16"] },
-  "tax-distribution": { icon: "percent", tone: "neutral", rules: ["TXF-08", "TXS-10"] },
+  // the receipt's tax line names the tax on each distribution
+  "tax-distribution": { icon: "percent", tone: "neutral", rules: ["TXF-08", "TXS-10"], say: "none" },
   "tax-on-sale-ruling": { icon: "gavel", tone: "neutral", rules: ["TXF-11"] },
   "pays-accumulating": { icon: "piggy", tone: "neutral", rules: ["MF-49"] },
   "pays-distributing": { icon: "handCoins", tone: "neutral", rules: ["MF-49"] },
@@ -180,6 +188,10 @@ export interface Label {
   /** The label's family, which picks its chip's colour. */
   family: keyof typeof c.labelFamilies | "deposit";
   rests: LabelRests;
+  /** Where the index page's receipt says it (`LabelSay`); a chip where absent. */
+  say?: LabelSay;
+  /** Where it is said on the fund's charges: what that figure leaves out, its money first (`SiteValue.leftOut`). */
+  cost?: string;
 }
 
 /** A label that rests on rules: every label but one made from a fund's statement. */
@@ -242,7 +254,7 @@ export function label(id: RuleLabelId, arg?: string): RuleLabel {
   if (def.ofNetIndex) throw new Error(`label ${id} speaks of the net index: it is made with its scope and the index's net rule (netIndexLabel)`);
   const words = c.labels[id] as { text: string | ((ccy: string) => string); explain: string | ((ccy: string) => string) };
   const say = (w: string | ((ccy: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD")) : w);
-  return { id, text: say(words.text), explain: say(words.explain), icon: def.icon === "sign" ? signOf(arg ?? "USD") : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: def.rules } };
+  return { id, text: say(words.text), explain: say(words.explain), icon: def.icon === "sign" ? signOf(arg ?? "USD") : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: def.rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
 /**
@@ -253,9 +265,12 @@ export function label(id: RuleLabelId, arg?: string): RuleLabel {
 function netIndexLabel(id: RuleLabelId, scope: LabelScope, netRule: string | null): RuleLabel {
   const def = labelDefs[id];
   if (!def.ofNetIndex) throw new Error(`label ${id} does not speak of the net index`);
-  const words = c.labels[id] as { text: string; explain: Record<LabelScope, string> };
+  const words = c.labels[id] as { text: string; explain: Record<LabelScope, string>; cost?: Partial<Record<LabelScope, string>> };
   const tone = typeof def.tone === "string" ? def.tone : def.tone[scope];
-  return { id, text: words.text, explain: words.explain[scope], icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone, family: familyOf[id], rests: { rules: netRule ? [netRule, ...def.rules] : def.rules } };
+  const said = def.say === undefined || typeof def.say === "string" ? def.say : def.say[scope];
+  const cost = said === "fund-cost" ? words.cost?.[scope] : undefined;
+  if (said === "fund-cost" && !cost) throw new Error(`label ${id} is said on the fund's charges for ${scope}, and copy.ts gives it no words there (labels.${id}.cost)`);
+  return { id, text: words.text, explain: words.explain[scope], icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone, family: familyOf[id], rests: { rules: netRule ? [netRule, ...def.rules] : def.rules }, ...(said ? { say: said } : {}), ...(cost ? { cost } : {}) };
 }
 
 /**

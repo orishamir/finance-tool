@@ -408,6 +408,7 @@ function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): Si
  * - `ahead`: it takes effect after the page's date;
  * - `doubt`: its cautious readings' doubt (`SiteValue.doubtParts`), each in words with its kind for the reader and the rule it rests on;
  * - `caveat`: an assumption its value rests on (`SiteValue.caveat`);
+ * - `left-out`: what it leaves out (`SiteValue.leftOut`);
  * - `weak`: it rests on a secondary source, or, at figure size, on a company's document out of its own context, with the inputs that do,
  *   by their key (in a line or a cell each such input says its own source where it stands);
  * - `open`: it rests on an open rule;
@@ -419,6 +420,7 @@ export type Catch =
   | { kind: "ahead"; from: string }
   | { kind: "doubt"; parts: readonly DoubtPart[] }
   | { kind: "caveat"; text: string }
+  | { kind: "left-out"; text: string }
   | { kind: "weak"; strength: WeakStrength; inputs: readonly (readonly [key: string, input: SiteValue])[] }
   | { kind: "open" }
   | { kind: "stale"; stale: Staleness }
@@ -457,6 +459,8 @@ export function kindParts(c: Catch): KindPart[] {
       return [{ kind: "reading", part: c }];
     case "caveat":
       return [{ kind: "assumption", part: c }];
+    case "left-out":
+      return [{ kind: "not-known", part: c }];
     case "weak":
       return [{ kind: c.strength, part: c }];
     case "open":
@@ -491,6 +495,8 @@ function partsOf(c: Catch): string[] {
       return [["doubt", ...c.parts.map((d) => `${d.kind} ${d.ruleId} ${d.words}`)].join("|")];
     case "caveat":
       return [`caveat ${c.text}`];
+    case "left-out":
+      return [`left-out ${c.text}`];
     case "weak":
       return [`weak ${c.strength}|${c.inputs.map(([k, x]) => `${k}=${String(x.value)}@${x.source.url}`).join(" ")}`];
     case "open":
@@ -670,6 +676,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   if (from) out.push({ kind: "ahead", from });
   if (v.doubtParts?.length) out.push({ kind: "doubt", parts: v.doubtParts });
   if (v.caveat) out.push({ kind: "caveat", text: v.caveat });
+  if (v.leftOut) out.push({ kind: "left-out", text: v.leftOut });
   const strength = strengthOf(v);
   if (isWeak(v) && (strength === "secondary" || (strength === "institution" && place.figure))) out.push({ kind: "weak", strength, inputs: inputs.filter(([, x]) => isWeak(x)) });
   if (strength === "open" || isOpenValue(v)) out.push({ kind: "open" });

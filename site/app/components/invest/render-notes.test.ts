@@ -15,6 +15,7 @@ function partsOf(c: Catch): string[] {
   if (c.kind === "reading") return c.rules.map((r) => `reading ${r}`);
   if (c.kind === "statements") return c.statements.map((st) => `statement ${st.term}`);
   if (c.kind === "caveat") return [`caveat ${c.text}`];
+  if (c.kind === "left-out") return [`left-out ${c.text}`];
   return [c.kind];
 }
 
@@ -144,5 +145,30 @@ describe("the account list says on each row what sets it apart, and in its head 
   it("Interactive Israel's row says its minimum fee's currency, its sheet named by the row: the account with its fund", () => {
     const [row] = where("world lists", "flag BRK-OQ25");
     expect(row).toMatch(new RegExp(`^אינטראקטיב ישראל, ${words.invest.lists.accounts.rowName("", "").slice(2)}`));
+  });
+});
+
+describe("what the total rests on is a line under it, and what a price leaves out is on the charges it leaves it out of", () => {
+  for (const layout of ["paper", "ticket"]) {
+    it(`${layout}: the total says under it that the dollar holds still, with no mark beside it`, () => {
+      const steady = `${words.invest.pair.steadyIn(words.invest.currencies.USD ?? "")}.`;
+      expect(drawn[`world ${layout}`]?.html).toContain(steady);
+      expect((drawn[`world ${layout}`]?.helps ?? []).filter((h) => h.note)).toEqual([]);
+    });
+    it(`${layout}: a fund bought abroad: what the account's price leaves out is on the account's charges`, () => {
+      const on = words.invest.receipt.nominal.about(words.invest.receipt.parts.account);
+      expect(where(`world ${layout}`, `left-out ${words.invest.pair.abroadLeftOut}`)).toEqual([on]);
+    });
+    it(`${layout}: what MSCI World's net index deducts outside the US, which the fund's cost leaves out, is on the fund's charges beside the treaty, one mark`, () => {
+      const fundLine = words.invest.receipt.nominal.about(words.invest.receipt.parts.fund);
+      const marks = (drawn[`world ${layout}`]?.marks ?? []).filter((m) => m.about === fundLine);
+      expect(marks).toHaveLength(1);
+      expect(marks[0]?.parts).toContain("flag TXF-OQ7");
+      expect(marks[0]?.parts.some((p) => p.startsWith("left-out "))).toBe(true);
+    });
+  }
+  it("the fund's part shows no chip of how its inside tax is counted, and Leumi's none", () => {
+    for (const k of ["world ticket", "leumi ticket"]) expect(drawn[k]?.html, k).not.toContain(words.invest.labels["tax-fund-dividend-gap"].text);
+    expect(drawn["world ticket"]?.html).not.toContain(words.invest.labels["tax-fund-dividend-years"].text);
   });
 });

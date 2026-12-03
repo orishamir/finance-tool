@@ -991,6 +991,7 @@ function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: Re
         </div>
       );
     case "caveat":
+    case "left-out":
       return (
         <p className="text-sm">
           <PrintedText text={c.text} />
