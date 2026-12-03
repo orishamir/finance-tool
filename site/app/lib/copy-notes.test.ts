@@ -21,6 +21,7 @@ const COPY_NOTES: Record<string, string> = {
   "depositBrowser.interest.variableNote": copy.depositBrowser.interest.variableNote,
   "invest.kinds.gapPositiveOnly": copy.invest.kinds.gapPositiveOnly,
   "invest.pair.paidInCaveat": copy.invest.pair.paidInCaveat,
+  "company.stock.above100": copy.company.stock.above100,
   "trackBrowser.yield.emptyNote": `${copy.trackBrowser.yield.emptyNote.before}5${copy.trackBrowser.yield.emptyNote.after}`,
   "trackBrowser.assets.emptyNote": copy.trackBrowser.assets.emptyNote,
   ...Object.fromEntries(Object.entries(copy.flags).map(([code, { text }]) => [`flags.${code}`, text])),
@@ -29,21 +30,10 @@ const COPY_NOTES: Record<string, string> = {
 /** By flaw, the notes above still allowed it. */
 const NOTE_LEFTOVERS: Partial<Record<NoteFlaw, string[]>> = {
   "too-long": [
-    "flags.BANK-35",
-    "flags.G-03",
-    "flags.G-16",
     "flags.G-20",
-    "flags.G-23",
-    "flags.G-32",
     "flags.G-36",
     "flags.KGL-OQ15",
-    "flags.PF-OQ18",
-    "flags.TXF-22",
-    "flags.TXF-27",
-    "flags.TXF-OQ7",
     "flags.TXG-OQ17",
-    "flags.TXK-26",
-    "flags.TXP-OQ20",
   ],
 };
 
@@ -84,7 +74,6 @@ const TALK_LEFTOVERS: string[] = [
   "kit.gallery.uses.StepTag",
   "kit.gallery.uses.TypedPlain",
   "notCovered.institution.after",
-  "numbers.readingDoubt.TXS-14.status.text",
   "rulesFront.claim.companiesNone",
   "signatureFacts.brokerCount",
   "sourceBlock.legendLine",

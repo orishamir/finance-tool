@@ -41,8 +41,9 @@ describe("flag slots", () => {
     // to the rate at each exit point, so the sum may be lower or higher: the sentence says "different", and names no bank's term as
     // the product's.
     expect(flags["G-34"]?.text).toMatch(/^הסכום שמקבלים יכול להיות שונה מהסכום כאן, כי בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים, /);
-    // "יש כסף", not "חלק מהכסף": in a run of one sum all the money is in the open deposit
-    expect(flags["G-16"]?.text).toMatch(/^בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים\. /);
+    // the money first, with its direction (guidelines/wording.md "Notes and caveats"), then why; "יש כסף", not "חלק מהכסף": in a run
+    // of one sum all the money is in the open deposit
+    expect(flags["G-16"]?.text).toMatch(/^הסכום כאן יכול להיות גבוה ממה שאפשר למשוך בסוף התקופה\. יש אז כסף בפיקדון שעוד לא הסתיים, /);
     // that the money leaves at the exit point is what the run assumes, said as an assumption, not as a fact; "מושכים", since
     // "נמשך" beside a deposit that has not ended reads as "lasts"
     expect(flags["G-34"]?.text).toContain("החישוב מניח שמושכים אותו אז בתחנת יציאה");
