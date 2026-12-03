@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as figureNames from "../src/checks/figure-names.ts";
 import * as figureTitles from "../src/checks/figure-titles.ts";
+import * as ruleReading from "../src/checks/rule-reading.ts";
 import * as ruleRecords from "../src/checks/rule-records.ts";
 import * as silences from "../src/checks/silences.ts";
 import * as working from "../src/checks/working.ts";
@@ -37,6 +38,23 @@ describe("rule-records", () => {
       expect.stringMatching(/^TXS-96 \(missing-record\): named at fees\/zz#\/a /),
       expect.stringMatching(/^KH-98 \(missing-record\): named at instruments\/wrappers\/zz# /),
     ]);
+  });
+});
+
+describe("rule-reading", () => {
+  it("fails a rule a run can label as a reading whose record does not say why, a named one and a net-deduction rule an exposure names", () => {
+    expect(ruleReading.name).toBe("rule-reading");
+    const messages = run(ruleReading.check, {
+      "rules/txf-11.json": { id: "TXF-11" },
+      "rules/etf-98.json": { id: "ETF-98" },
+      "instruments/exposures/zz.json": { net_deduction_rule: "ETF-98" },
+    });
+    expect(messages).toEqual([expect.stringMatching(/^ETF-98 \(no-reading\): /), expect.stringMatching(/^TXF-11 \(no-reading\): /)]);
+    expect(run(ruleReading.check, { "rules/txf-11.json": { id: "TXF-11", reading_he: "אין נוסח רשמי. האתר מניח כך." }, "rules/etf-98.json": { id: "ETF-98" } })).toEqual([]);
+  });
+  it("fails a reading that names a figure, by its slot or typed in digits", () => {
+    expect(run(ruleReading.check, { "rules/txf-11.json": { id: "TXF-11", reading_he: "המס הוא {TXF-08:rate}." } })).toEqual([expect.stringMatching(/^TXF-11: reading_he carries a figure slot/)]);
+    expect(run(ruleReading.check, { "rules/txf-08.json": { id: "TXF-08", reading_he: "המס הוא 25%.", figures: { rate: vo() } } })).toEqual([expect.stringMatching(/^TXF-08: reading_he types the figure rate/)]);
   });
 });
 

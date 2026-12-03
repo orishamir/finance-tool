@@ -14,7 +14,7 @@ import { depositBrowser } from "../copy";
 import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, ProvenanceProvider, catchesOf, repeatedCatches, type CatchPlace } from "./provenance";
 import { CatchSheet, SheetContent } from "./provenance-sheets";
 import { ChartTable } from "./kit";
-import type { TaxIndexStatement } from "@finance-tool/engine";
+import type { ForeignInvestmentFundStatement, TaxIndexStatement } from "@finance-tool/engine";
 
 const today = "2026-11-28";
 const data = { rules: {}, terms: {}, dimensions: {}, today };
@@ -25,6 +25,14 @@ const sourced = (value: number, more: Partial<SiteValue> = {}): SiteValue => ({ 
 const company = (value: number) => sourced(value, { source: { url: "https://example.org/list.pdf", title: "תעריפון", publisher: "בנק", strength: "institution" } });
 const kinds = (v: SiteValue, at: Partial<CatchPlace> = {}) => catchesOf(v, { ...place, ...at }).map((c) => c.kind);
 const sheetOf = (v: SiteValue, at: Partial<CatchPlace> = {}) => words(wrap(createElement(CatchSheet, { value: v, catches: catchesOf(v, { ...place, ...at }), exact: false, data, headId: "h", descId: "d" })));
+
+// rule records with the site's reading in words (`reading_he`), as a page holds them: the catch sheet says each one's reason before its title
+const why = "אין משפט רשמי על קרן צוברת. האתר מניח שהמס רק במכירה.";
+const whyFif = "אין נוסח רשמי על התקנות. האתר קורא אותן כבתוקף.";
+const record = (id: string, title_he: string, reading_he?: string) => ({ id, title: id, title_he, ...(reading_he ? { reading_he } : {}), strength: "primary", dimensions: [], likely_to_change: "no", il_finance_file: "x.md", checked: today, scope: "general" });
+const readData = { ...data, rules: { "TXF-11": record("TXF-11", "מחזיק רגיל ממוסה רק במכירה", why), "TXF-08": record("TXF-08", "דיבידנד מחברות זרות"), "TXS-14": record("TXS-14", "איזה מדד מודד את הרווח", whyFif) } };
+const wrapWith = (el: ReturnType<typeof createElement>, d: object) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data: d } as never, el))).split("<dialog")[0] ?? "";
+const readSheet = (v: SiteValue) => words(wrapWith(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: readData as never, headId: "h", descId: "d" }), readData));
 
 describe("a calculated figure on the page", () => {
   it("with no catch is plain text: no button, nothing to tap", () => {
@@ -74,10 +82,10 @@ describe("a calculated figure's catches", () => {
 });
 
 describe("the catch sheet", () => {
-  it("heads with the figure and what it is, then says only the catch", () => {
+  it("heads with the figure alone, then says only the catch", () => {
     const out = sheetOf(computed(1500, "nis", "F-08", { "ההפקדה": sourced(1000) }, { today, about: "מה נשאר בסוף", flags: ["G-14"] }));
     expect(out).toContain("1,500");
-    expect(out).toContain("מה נשאר בסוף");
+    expect(out).not.toContain("מה נשאר בסוף");
     expect(out).toContain(flags["G-14"]);
     expect(out).toContain("G-14");
     expect(out).not.toContain("ההפקדה");
@@ -97,6 +105,28 @@ describe("the catch sheet", () => {
   it("tags the site's reading with the rule it reads", () => {
     const out = sheetOf(computed(1, "nis", "F-08", {}, { today, labels: [{ code: "reading", ruleId: "TXF-08" }] }));
     expect(out).toContain(numbers.reading);
+  });
+  it("says why each rule is a reading, after the tag and before the rule's title, where its record says why", () => {
+    const out = readSheet(computed(1, "nis", "F-08", {}, { today, labels: [{ code: "reading", ruleId: "TXF-11" }, { code: "reading", ruleId: "TXF-08" }] }));
+    expect(out.indexOf(numbers.reading)).toBeGreaterThanOrEqual(0);
+    expect(out.indexOf(numbers.reading)).toBeLessThan(out.indexOf(why));
+    expect(out.indexOf(why)).toBeLessThan(out.indexOf("מחזיק רגיל ממוסה רק במכירה"));
+    // a rule whose record says no reason keeps its title alone
+    expect(out).toContain("דיבידנד מחברות זרות");
+    expect(out.split(why)).toHaveLength(2);
+  });
+  it("leaves out the reason another part of the sheet already says: a fund's statement that says the reading, a doubt that names the rule", () => {
+    const fif: ForeignInvestmentFundStatement = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=3", title: "דוח שנתי", publisher: "x", strength: "institution" }, checked: "2026-10-01" };
+    const stated = readSheet(computed(1, "nis", "F-04", {}, { today, labels: [{ code: "reading", ruleId: "TXS-14" }], statements: [fif] }));
+    expect(stated).toContain(provenance.computed.statement["foreign-investment-fund"](fif));
+    expect(stated).toContain("איזה מדד מודד");
+    expect(stated).not.toContain(whyFif);
+    const alone = readSheet(computed(1, "nis", "F-04", {}, { today, labels: [{ code: "reading", ruleId: "TXS-14" }] }));
+    expect(alone).toContain(whyFif);
+    expect(alone.indexOf(whyFif)).toBeLessThan(alone.indexOf("איזה מדד מודד"));
+    const doubted = words(wrapWith(createElement(CatchSheet, { value: computed(1, "nis", "F-04", {}, { today }), catches: [{ kind: "doubt", doubt: "ספק במילים.", rules: ["TXS-14"] }, { kind: "reading", rules: ["TXS-14"] }], exact: false, data: readData as never, headId: "h", descId: "d" }), readData));
+    expect(doubted).toContain("ספק במילים.");
+    expect(doubted).not.toContain(whyFif);
   });
 });
 
@@ -168,6 +198,11 @@ describe("a catch two or more figures of a view, a list or a column carry", () =
     const whole = words(wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "דמי ניהול", scope: "column", catches: said.catches, of: [null, null] }, data, headId: "h", descId: "d" })));
     expect(whole.split(provenance.computed.listCatch.column)).toHaveLength(2);
     expect(whole.indexOf(provenance.computed.listCatch.column)).toBeLessThan(whole.indexOf(flagSays("G-14")));
+  });
+  it("says a reading's reason in the list's sheet too, before the rule's title", () => {
+    const sheet = words(wrapWith(createElement(SheetContent, { item: { kind: "list-catch", name: "מס רווחי הון", scope: "column", catches: [{ kind: "reading", rules: ["TXF-11"] }], of: [null] }, data: readData as never, headId: "h", descId: "d" }), readData));
+    expect(sheet.indexOf(numbers.reading)).toBeLessThan(sheet.indexOf(why));
+    expect(sheet.indexOf(why)).toBeLessThan(sheet.indexOf("מחזיק רגיל ממוסה רק במכירה"));
   });
 });
 

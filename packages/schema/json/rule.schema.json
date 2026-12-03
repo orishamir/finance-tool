@@ -1507,6 +1507,10 @@
       "type": "string",
       "minLength": 1
     },
+    "reading_he": {
+      "type": "string",
+      "minLength": 1
+    },
     "figure_names_he": {
       "type": "object",
       "propertyNames": {

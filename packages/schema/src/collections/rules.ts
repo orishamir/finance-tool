@@ -93,6 +93,12 @@ export const ruleRecord = z
     /** Hebrew title for lists and cards; the English `title` stays the fallback. */
     title_he: z.string().min(1).optional(),
     text_he: z.string().min(1).optional(),
+    /**
+     * The site's own reading of the rule, where a figure can rest on one (the engine's or the site's `reading` label): one or two plain
+     * Hebrew sentences saying what the site found no official text to state and what it takes in its place, written by hand from what the rule base
+     * records as the reading. The caution "?" of a figure that rests on the reading says it above the rule's title (data-schema §3.1).
+     */
+    reading_he: z.string().min(1).optional(),
     /** Figure key to Hebrew name, for the rule card. */
     figure_names_he: z.record(z.string(), z.string().min(1)).optional(),
     /** Who it applies to (D30), extracted from the `- Scope:` line of the rule base (data-schema §3.1, spec 2026-10-25-rules-scope §1). */

@@ -229,6 +229,7 @@ export interface RuleCard {
   file: string;
   title_he?: string;
   text_he?: string;
+  reading_he?: string;
   scope?: string;
   figures?: Record<string, unknown>;
   figure_names_he?: Record<string, unknown>;

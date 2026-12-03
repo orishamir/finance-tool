@@ -989,11 +989,23 @@ export function placeFigures(figures: unknown): { figures: unknown; moved: numbe
 
 const OWN_KEYS = ["scope", "scope_institutions", "scope_settle", "sources", "sources_missing_reason", "derived_from", "examples", "see_also"];
 
-/** Removes the keys this script wrote from the text of a record (they are always last, at two-space indent), then appends the new ones. */
+/**
+ * Removes the keys this script wrote from the text of a record (it writes them last, at two-space indent), then appends the new ones. A
+ * key written by hand (`text_he`, `reading_he`) is kept wherever it stands, one found after the script's keys moving up before them.
+ */
 export function writeKeys(text: string, add: Record<string, unknown>): string {
   let body = text;
+  const own = new Set(OWN_KEYS);
   const cut = [...body.matchAll(/,\n  "(scope|scope_institutions|scope_settle|sources|sources_missing_reason|derived_from|examples|see_also)":/g)].flatMap((m) => (m.index === undefined ? [] : [m.index]));
-  if (cut.length > 0) body = body.slice(0, Math.min(...cut)) + body.slice(body.lastIndexOf("\n}"));
+  if (cut.length > 0) {
+    const from = Math.min(...cut);
+    const end = body.lastIndexOf("\n}");
+    // the record's top-level entries from the script's first key on, each ",\n  "key": value", keeping those it did not write
+    const tail = body.slice(from, end);
+    const starts = [...tail.matchAll(/,\n {2}"([^"]+)":/g)];
+    const kept = starts.flatMap((m, i) => (own.has(m[1] ?? "") ? [] : [tail.slice(m.index, starts[i + 1]?.index ?? tail.length)]));
+    body = body.slice(0, from) + kept.join("") + body.slice(end);
+  }
   const close = body.lastIndexOf("}");
   const head = body.slice(0, close).replace(/\s+$/, "");
   const tail = body.slice(close);
