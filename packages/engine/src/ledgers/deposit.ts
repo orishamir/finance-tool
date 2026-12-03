@@ -244,17 +244,15 @@ function runDepositUnder(input: DepositInput, ctx: RunContext): RunResult {
       rolled += indexed + interest - tax + d.paidNet;
     }
     if (closesTaxYear(m, T, first)) {
+      // F-119: the year's own amounts
+      const ofYear = during.inYear(taxYearOf(m, first));
       const deduction = applyTxi20
-        ? Math.min(
-            yearTaxable,
-            // F-119: the year's own amounts
-            lowIncomeDeduction(profile.annualIncome! + yearIncome, during.inYear(taxYearOf(m, first)).peek.amount("TXI-20", "favoured_ceiling"), during.inYear(taxYearOf(m, first)).peek.amount("TXI-20", "deduction")),
-          )
+        ? Math.min(yearTaxable, lowIncomeDeduction(profile.annualIncome! + yearIncome, ofYear.peek.amount("TXI-20", "favoured_ceiling"), ofYear.peek.amount("TXI-20", "deduction")))
         : 0;
       deductionUsed += deduction;
       if (deduction > 0) {
         book.profile("income");
-        during.took("TXI-20");
+        ofYear.took("TXI-20");
       }
       const owed = linked ? maxRateTax(during, profile, m, yearTaxable - deduction, rate, first) : { tax: rate * (yearTaxable - deduction), atBrackets: false };
       if (owed.atBrackets) tally.flag("G-21");

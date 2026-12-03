@@ -231,10 +231,12 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
       const relief = book.on("relief");
       deductionCap = relief.rate("TXH-05", "deduction_pct") * Math.min(income, relief.amount("TXH-05", "income_ceiling"));
       const outlay = C.map((c, m) => (m === 0 || (m <= goal.months && due(m)) ? c : 0));
-      // F-119: each tax year's ceiling and brackets
+      // F-119: each tax year's ceiling and brackets; the ceiling, an amount s.120ב moves, is looked at and taken where it is below the income
       const grossOfYear = (y: number, netYear: number) => {
         const ofYear = relief.inYear(y);
-        const cap = ofYear.rate("TXH-05", "deduction_pct") * Math.min(income, ofYear.amount("TXH-05", "income_ceiling"));
+        const ceiling = ofYear.peek.amount("TXH-05", "income_ceiling");
+        if (income > ceiling) ofYear.took("TXH-05", "income_ceiling");
+        const cap = ofYear.rate("TXH-05", "deduction_pct") * Math.min(income, ceiling);
         const brackets = ofYear.brackets("TXG-02", "brackets");
         const gross = equalNetOutlay(netYear, (d) => deductionValue(brackets, income, Math.min(d, cap)));
         // A-30: the deduction's yearly cap reached in the run date's tax year, which the run starts with nothing deposited in
@@ -288,6 +290,8 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
   // the limits that cut a deposit (a part of it above them goes to the excess), each taken on the deposit after the loop, on the exit's tax
   // where the excess is taxed, and on the salary tax where the employer's money above its limit is taxed (F-52)
   const limitsCut = new Set<string>();
+  // F-119: the tax years whose self-employed benefited amount (TXH-08), each its own year's, cut a deposit
+  const yearlyLimitCutIn = new Set<number>();
   let salaryCapCut = false;
 
   const deposit = (amount: number, eventMonth: number, outlay = amount) => {
@@ -331,7 +335,10 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
       if (limit <= left) {
         limitsCut.add(shareRule);
         if (capBinds(eventMonth)) limitsCut.add("TXH-02");
-      } else limitsCut.add("TXH-08");
+      } else {
+        limitsCut.add("TXH-08");
+        yearlyLimitCutIn.add(taxYearOf(eventMonth, first));
+      }
     }
     if (employerOver > 1e-6) {
       limitsCut.add("TXH-01");
@@ -407,6 +414,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
   if (balanceCapCut) book.on("fees", "balance").took(balanceRule);
   if (ceilingCut) for (const id of ["KGL-02", "KGL-03", "KGL-04"]) book.on("deposit").took(id);
   for (const id of limitsCut) onDeposit.took(id);
+  for (const y of yearlyLimitCutIn) onDeposit.inYear(y).took("TXH-08", "self_employed_benefited");
   if (salaryCapCut) salaryTax.took("TXH-02");
   if (oneDeposit) tally.flag("PF-OQ18");
   // A-30: the run's first tax year holds only the months from the run date, and a yearly cap reached in it assumes nothing was deposited
@@ -447,8 +455,9 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
       formulas.push("F-42");
       if (profile.refundClaimed === false) tally.flag("TXK-06");
       else {
-        incomeTax = bracketTaxOnTopSlice(otherIncomeOf(profile), Math.max(0, real), exit.inYear(taxYearOf(T, first)).peek.brackets("TXG-04", "brackets"), realRate);
-        sixtyLowered(exit, profile, incomeTax, flatTax, ["TXG-04", "TXG-07"]);
+        const ofYear = exit.inYear(taxYearOf(T, first));
+        incomeTax = bracketTaxOnTopSlice(otherIncomeOf(profile), Math.max(0, real), ofYear.peek.brackets("TXG-04", "brackets"), realRate);
+        sixtyLowered(ofYear, profile, incomeTax, flatTax, ["TXG-04", "TXG-07"]);
         // the 25% withheld is settled by the annual return to the tax above: it sets no figure, and the flag says the settlement
         exit.peek.cite("TXK-26");
         tally.flag("TXK-26");
@@ -498,7 +507,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
         refundClaimed,
         workBrackets: exit.inYear(exitYear).peek.brackets(workRule, "brackets"),
       });
-      if (employerDeposits > 0 && refundClaimed) exit.took(workRule);
+      if (employerDeposits > 0 && refundClaimed) exit.inYear(exitYear).took(workRule);
       // the employer's deposits taxed here are the benefited ones, which the limits that cut a deposit capped: those limits set the tax
       // either way, as work income or as the withholding's base. All gains are taxed whatever the limit, so own money takes none.
       if (employerDeposits > 0) for (const id of limitsCut) exit.took(id);
