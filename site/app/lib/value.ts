@@ -76,8 +76,13 @@ export interface SiteValue extends ValueObject {
   flags?: string[];
   /** The run month each flag first applies from, by its code, where the engine found one (`Flag.month`): a flag with none applies throughout. */
   flagMonths?: Record<string, number>;
-  /** The run's own figure each flag's words hold (`Flag.amount`, a `{amount}` in copy.ts), by its code, in today's shekels: the largest given. */
+  /**
+   * The run's own figure each flag's words hold (`Flag.amount`, a `{amount}` in copy.ts), by its code, in today's shekels: for one run, the
+   * largest it gives; for a sum of several runs' figures, the sum of each run's; none for any other figure of several runs (`flagRuns`).
+   */
   flagAmounts?: Record<string, number>;
+  /** The figure each flag's words hold by the run that raised it (`Flag.run`, "" for a flag with no run), the largest each run gives, by its code. */
+  flagRuns?: Record<string, Record<string, number>>;
   /**
    * A plain difference, sum or multiple of figures on the page (`differenceOf`, `sumOf`, `ratioOf`): it adds no rule of its own, so its sheet
    * names none, and it carries no catch (provenance `catchesOf`); each of its inputs opens its own rules, statements and warnings from its row.
@@ -325,7 +330,13 @@ function carriedFromInputs(inputs: Record<string, SiteValue>) {
     }
     statements.push(...(input.statements ?? []));
     if (input.stale && (!stale || input.stale.since < stale.since)) stale = input.stale;
-    for (const code of input.flags ?? []) flags.push({ code, ...(input.flagMonths?.[code] !== undefined ? { month: input.flagMonths[code] } : {}), ...(input.flagAmounts?.[code] !== undefined ? { amount: input.flagAmounts[code] } : {}) });
+    for (const code of input.flags ?? []) {
+      const month = input.flagMonths?.[code] !== undefined ? { month: input.flagMonths[code] } : {};
+      // an input whose figure holds no amount for the flag (a difference between two runs) passes none on
+      const runs = input.flagAmounts?.[code] === undefined ? [] : Object.entries(input.flagRuns?.[code] ?? {});
+      if (runs.length === 0) flags.push({ code, ...month });
+      for (const [run, amount] of runs) flags.push({ code, ...month, amount, ...(run === "" ? {} : { run: Number(run) }) });
+    }
   }
   return { labels, rules, statements, stale, flags };
 }
@@ -342,21 +353,41 @@ function withMore<T>(own: readonly T[] | undefined, more: readonly T[], key: (x:
 export type FlagIn = string | Flag;
 
 /**
- * Flags by code, each once, in order, with the earliest month given for it and the largest figure its words hold: the value's `flags`,
- * `flagMonths` and `flagAmounts`.
+ * Flags by code, each once, in order, with the earliest month given for it and the largest figure its words hold from each run that raised
+ * it: the value's `flags`, `flagMonths`, `flagRuns` and, where one run raised it, `flagAmounts` (`amountsOf`).
  */
-function flagsOf(list: readonly FlagIn[]): Pick<SiteValue, "flags" | "flagMonths" | "flagAmounts"> {
+function flagsOf(list: readonly FlagIn[]): Pick<SiteValue, "flags" | "flagMonths" | "flagAmounts" | "flagRuns"> {
   const months = new Map<string, number | undefined>();
-  const amounts = new Map<string, number>();
+  const runs = new Map<string, Record<string, number>>();
   for (const f of list) {
-    const { code, month, amount } = typeof f === "string" ? { code: f, month: undefined, amount: undefined } : f;
-    if (amount !== undefined) amounts.set(code, Math.max(amount, amounts.get(code) ?? amount));
+    const { code, month, amount, run } = typeof f === "string" ? { code: f, month: undefined, amount: undefined, run: undefined } : f;
+    if (amount !== undefined) {
+      const byRun = runs.get(code) ?? {};
+      const key = run === undefined ? "" : String(run);
+      byRun[key] = Math.max(amount, byRun[key] ?? amount);
+      runs.set(code, byRun);
+    }
     const seen = months.get(code);
     // a flag given once with no month applies throughout, so no month is kept
     months.set(code, !months.has(code) ? month : seen === undefined || month === undefined ? undefined : Math.min(seen, month));
   }
   const flagMonths = Object.fromEntries([...months].filter((e): e is [string, number] => e[1] !== undefined));
-  return { flags: [...months.keys()], ...(Object.keys(flagMonths).length ? { flagMonths } : {}), ...(amounts.size ? { flagAmounts: Object.fromEntries(amounts) } : {}) };
+  const flagRuns = Object.fromEntries(runs);
+  return { flags: [...months.keys()], ...(Object.keys(flagMonths).length ? { flagMonths } : {}), ...(runs.size ? { flagRuns, ...amountsOf(flagRuns, "one") } : {}) };
+}
+
+/**
+ * The figure each flag's words hold, from what each run gives (`flagRuns`): one run's own; where several runs raised it, their sum for a
+ * figure that adds the runs (`sumOf`, "sum"), and none for any other, whose figure is no run's (a difference between two ways).
+ */
+function amountsOf(flagRuns: Record<string, Record<string, number>>, combine: "one" | "sum"): Pick<SiteValue, "flagAmounts"> {
+  const out: Record<string, number> = {};
+  for (const [code, byRun] of Object.entries(flagRuns)) {
+    const each = Object.values(byRun);
+    if (each.length === 1) out[code] = each[0]!;
+    else if (combine === "sum") out[code] = each.reduce((t, n) => t + n, 0);
+  }
+  return Object.keys(out).length ? { flagAmounts: out } : {};
 }
 
 /** The options a computed value takes (`computed`). */
@@ -519,7 +550,11 @@ export function sumOf(parts: Record<string, SiteValue>, formula: string, options
   const value = n === null ? null : (options.round ?? ((x: number) => x))(n);
   const unit = options.unit ?? list[0]?.unit ?? "nis";
   const shown = options.working ?? (value !== null && addsUp(list.map((p) => [1, p] as const), value, unit) ? ({ kind: "sum", parts: Object.keys(parts) } as const) : undefined);
-  return plain(computed(value, unit, formula, parts, { ...options, ...(shown ? { working: shown } : {}) }), parts);
+  const v = plain(computed(value, unit, formula, parts, { ...options, ...(shown ? { working: shown } : {}) }), parts);
+  if (!v.flagRuns) return v;
+  // a sum of several runs' figures holds what each run's flag says of its own (`amountsOf`)
+  const { flagAmounts: _one, ...rest } = v;
+  return { ...rest, ...amountsOf(v.flagRuns, "sum") };
 }
 
 /**

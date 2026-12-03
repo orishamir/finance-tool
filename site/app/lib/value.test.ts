@@ -357,6 +357,22 @@ describe("computed() carries the inputs' staleness and flags, and a plain sum th
     expect(sumOf({ a, b }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 75 });
     expect(computed(3, "nis", "F-1", {}, { today, flags: ["G-14"] }).flagAmounts).toBeUndefined();
   });
+  it("holds one run's figure once, adds different runs' in a sum and holds none in a difference between them (Flag.run, G-20)", () => {
+    const run1 = (value: number, amount: number) => computed(value, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount, run: 1 }] });
+    const run2 = computed(500, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount: 75, run: 2 }] });
+    // two figures of one run: the run's largest, never added
+    expect(sumOf({ a: run1(100, 40), b: run1(200, 40) }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 40 });
+    expect(differenceOf(["a", run1(300, 40)], ["b", run1(100, 30)], "F-91", { today }).flagAmounts).toEqual({ "G-20": 40 });
+    // two runs: a sum adds each run's, a difference holds none, and a figure built on the sum keeps the sum
+    const both = sumOf({ a: run1(100, 40), b: run2 }, "F-91", { today });
+    expect(both.flagAmounts).toEqual({ "G-20": 115 });
+    expect(both.flags).toEqual(["G-20"]);
+    expect(differenceOf(["a", run1(100, 40)], ["b", run2], "F-91", { today }).flagAmounts).toBeUndefined();
+    expect(differenceOf(["a", run1(100, 40)], ["b", run2], "F-91", { today }).flags).toEqual(["G-20"]);
+    expect(sumOf({ s: both, c: computed(1, "nis", "F-1", {}, { today }) }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 115 });
+    const gap = differenceOf(["a", run1(100, 40)], ["b", run2], "F-91", { today });
+    expect(sumOf({ gap, c: run1(5, 40) }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 40 });
+  });
 });
 
 describe("strengthOf has no default of its own", () => {
