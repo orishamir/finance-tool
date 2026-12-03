@@ -60,14 +60,15 @@ describe("F-87 and F-88 on the site", () => {
   });
 
   it("the sentence follows the figure the reader sees: a share shown as 100% has none, one shown above it has it", () => {
+    const shown = (v: SiteValue | null | undefined) => (v ? shareText(v) : null);
     for (const exposure of [100.2, 100.49]) {
-      const s = stock(100, exposure)!;
-      expect(shareText(s)).toBe(shareText({ ...s, value: 100 }));
-      expect(s.caveat).toBeUndefined();
+      const s = stock(100, exposure);
+      expect(shown(s)).toBe(s && shareText({ ...s, value: 100 }));
+      expect(s?.caveat).toBeUndefined();
     }
-    const over = stock(100, 100.6)!;
-    expect(shareText(over)).toBe(shareText({ ...over, value: 101 }));
-    expect(over.caveat).toBe(copy.stock.above100);
+    const over = stock(100, 100.6);
+    expect(shown(over)).toBe(over && shareText({ ...over, value: 101 }));
+    expect(over?.caveat).toBe(copy.stock.above100);
   });
 
   it("a share with no figure names no rule", () => {

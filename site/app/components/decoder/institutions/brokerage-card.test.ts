@@ -150,17 +150,17 @@ describe("the brokerage pages whose list fills no deal", () => {
   });
   it("Pepper's custody maximum says what it applies to, with the maximum on the whole deposit beside it, as its record holds them", () => {
     const { part, text } = render("pepper");
-    const snap = latestSnapshots().find((s) => s.id === "pepper")!;
-    const custody = snap.lines.filter((l) => l.level === "list" && l.base === "custody" && l.max);
+    const snap = latestSnapshots().find((s) => s.id === "pepper");
+    const custody = (snap?.lines ?? []).flatMap((l) => (l.level === "list" && l.base === "custody" && l.max && l.max_per ? [{ l, max: l.max, per: l.max_per }] : []));
     expect(custody.length).toBeGreaterThan(0);
-    const sum = (n: number) => `${n.toLocaleString("en-US")} ₪`;
-    for (const l of custody) {
-      const row = part.tariff.lines.find((r) => r.id === l.id)!;
-      expect(row.maxPer).toBe(l.max_per);
-      expect(row.maxDeposit?.value ?? null).toBe(l.max_deposit?.value ?? null);
-      const plainText = text.replace(/[\u2066-\u2069\u200e\u200f]/g, "");
-      expect(plainText).toContain(`${sum(l.max!.value as number)}${card.maxScope[l.max_per!]}`);
-      if (l.max_deposit) expect(plainText).toContain(`${sum(l.max_deposit.value as number)}${card.maxScope.deposit}`);
+    const sum = (n: unknown) => `${Number(n).toLocaleString("en-US")} ₪`;
+    const plainText = text.replace(/[\u2066-\u2069\u200e\u200f]/g, "");
+    for (const { l, max, per } of custody) {
+      const row = part.tariff.lines.find((r) => r.id === l.id);
+      expect(row?.maxPer).toBe(per);
+      expect(row?.maxDeposit?.value ?? null).toBe(l.max_deposit?.value ?? null);
+      expect(plainText).toContain(`${sum(max.value)}${card.maxScope[per]}`);
+      if (l.max_deposit) expect(plainText).toContain(`${sum(l.max_deposit.value)}${card.maxScope.deposit}`);
     }
   });
 });
@@ -187,16 +187,16 @@ describe("the can-buy rows on a company's card", () => {
 
 describe("the group prices on a company's card", () => {
   it("open each group's full words from its short ones, with who it is for and until when and on what conditions: Pepper's joining offer", () => {
-    const snap = latestSnapshots().find((s) => s.id === "pepper")!;
-    const { out } = render("pepper", undefined, snap.groups);
-    const entries = snap.groups?.entries ?? [];
+    const groups = latestSnapshots().find((s) => s.id === "pepper")?.groups;
+    const { out } = render("pepper", undefined, groups);
+    const entries = groups?.entries ?? [];
     expect(entries.length).toBeGreaterThan(0);
     for (const e of entries) {
       const short = (e.who_short_he ?? e.name_he).replace(/"/g, "&quot;");
       expect(out).toMatch(new RegExp(`class="term"[^>]*>(?:<[^>]+>)*${short}<`));
-      const parts = fullWords(e);
-      expect(parts.map((p) => p.text)).toEqual([e.who_he, e.ends_he]);
-      expect(parts[0]!.doc?.title).toBe(e.who_source.title);
+      const [who, ends] = fullWords(e);
+      expect([who?.text, ends?.text]).toEqual([e.who_he, e.ends_he]);
+      expect(who?.doc?.title).toBe(e.who_source.title);
     }
   });
 });

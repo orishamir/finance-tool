@@ -38,9 +38,10 @@ describe("rowPills", () => {
   it("names each figure as its record does, so a base amount in the law reads as one and not as this year's figure (KGL-02, REG-08)", () => {
     for (const r of Object.values(all)) for (const p of rowPills(r, "2026-11-28")) expect(p.name, r.id).toBeTruthy();
     for (const id of ["KGL-02", "REG-08"]) {
-      const r = all[id]!;
-      const [key] = Object.keys(r.figures!);
-      expect(rowPills(r, "2026-11-28")[0]?.name).toBe(r.figure_names_he![key!]);
+      const r = all[id];
+      const names = Object.values(r?.figure_names_he ?? {});
+      expect(names.length, id).toBe(1);
+      expect(r ? rowPills(r, "2026-11-28").map((p) => p.name) : null, id).toEqual(names);
     }
   });
 });

@@ -59,28 +59,30 @@ describe("a bank's overview of its current account", () => {
     }
   });
   it("keeps a rate above 0 as its figure", async () => {
-    const paying = [...byBank].find(([, ds]) => ds.some((d) => typeof d.rate_offered.value === "number" && d.rate_offered.value > 0))![0];
-    expect(words(await draw(`/companies/${paying}`))).not.toContain(fact.noInterest);
+    const paying = [...byBank].find(([, ds]) => ds.some((d) => typeof d.rate_offered.value === "number" && d.rate_offered.value > 0))?.[0];
+    expect(paying).toBeTruthy();
+    expect(words(await draw(`/companies/${paying ?? ""}`))).not.toContain(fact.noInterest);
   });
 });
 
 describe("a self-directed track's page", () => {
   it("links to its own product's list of tracks, not the ordinary product's", async () => {
-    const tracks = loadCma().tracks.filter((t) => t.selfDirected);
-    const one = [...new Map(tracks.map((t) => [t.selfDirected, t])).values()];
-    expect(one.map((t) => t.selfDirected).sort()).toEqual(["ira-hishtalmut", "ira-provident"]);
-    for (const t of one) {
+    const one = new Map<string, { t: ReturnType<typeof loadCma>["tracks"][number]; ordinary: string }>();
+    for (const t of loadCma().tracks) if (t.selfDirected && t.wrapperId && !one.has(t.selfDirected)) one.set(t.selfDirected, { t, ordinary: t.wrapperId });
+    expect([...one.keys()].sort((a, b) => a.localeCompare(b))).toEqual(["ira-hishtalmut", "ira-provident"]);
+    for (const [own, { t, ordinary }] of one) {
       const html = await draw(trackPath(t.companyId, t.fundId));
-      expect(html, t.name).toContain(`href="${trackBrowserPath(t.selfDirected!)}"`);
-      expect(html, t.name).not.toContain(`href="${trackBrowserPath(t.wrapperId!)}"`);
+      expect(html, t.name).toContain(`href="${trackBrowserPath(own)}"`);
+      expect(html, t.name).not.toContain(`href="${trackBrowserPath(ordinary)}"`);
     }
   });
 });
 
 describe("a child-savings fee in a company's overview", () => {
   it("says it is over the whole track, with the track page's caution \"?\", and no other product's fee does", async () => {
-    const t = loadCma().tracks.find((x) => x.wrapperId === CHILD_SAVINGS)!;
-    const html = await draw(companyPath(t.companyId));
+    const t = loadCma().tracks.find((x) => x.wrapperId === CHILD_SAVINGS);
+    expect(t).toBeTruthy();
+    const html = await draw(companyPath(t?.companyId ?? ""));
     const caution = `aria-label="${help.catchLabel.replace("{about}", trackBrowser.childFee.about)}"`;
     const said = words(html).match(new RegExp(`[\\d.]+% ${trackWords.feeOver21}`, "g")) ?? [];
     expect(said.length).toBeGreaterThan(0);
