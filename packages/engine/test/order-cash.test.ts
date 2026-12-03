@@ -128,8 +128,10 @@ describe("the makam and bond runs charge the account's monthly fee out of the wa
     expect(r.fees.trade).toBeCloseTo(10, 9);
     expect(r.nominal).toBeCloseTo(11, 9);
     expect(r.series[1]!.balance).toBeCloseTo(7, 9);
-    // the fee the cash paid is among the exit year's fees, as the securities run counts it (TXS-06)
-    expect(r.detail.exitYearFees).toBeCloseTo(3, 9);
+    // the fee the cash paid is among the exit year's fees, as the securities run counts it (TXS-06), where the gain's computation counts
+    // fees: the person's own does; a house that withholds and confirms none counts none (G-20)
+    expect(runMakam(makam({ tariff: { buy: line, monthlyFee: 1 }, gainTax: { by: "self" } }), ctx).detail.exitYearFees).toBeCloseTo(3, 9);
+    expect(r.detail.exitYearFees).toBe(0);
   });
 
   it("makam with no order placed: the waiting cash pays every month's fee", () => {
@@ -152,8 +154,12 @@ describe("the makam and bond runs charge the account's monthly fee out of the wa
     expect(r.fees.fixed).toBeCloseTo(3, 9);
     expect(r.nominal).toBeCloseTo(11, 9);
     expect(r.series[1]!.balance).toBeCloseTo(7, 9);
-    expect(r.detail.exitYearFees).toBeCloseTo(3, 9);
     expect(r.taxAtExit).toBe(0);
+    // the year's fees come off the gain where its computation counts them (TXS-06, G-20)
+    expect(r.detail.exitYearFees).toBe(0);
+    const own = runBond(bond({ tariff: { buy: line, monthlyFee: 1 }, gainTax: { by: "self" } }), ctx);
+    expect(own.detail.exitYearFees).toBeCloseTo(3, 9);
+    expect(own.taxAtExit).toBe(0);
   });
 
   it("bond with no order placed: nothing is sold at the horizon, so no loss is flagged and no exit tax is reckoned", () => {

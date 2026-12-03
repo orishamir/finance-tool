@@ -11,7 +11,7 @@ import { type ChipDate, type DatedKind, type ReaderKind, type WeakStrength } fro
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
 import { fmt, formatValue, joinLead, SHORT_IN_ROW, shortBillions } from "../lib/format";
-import type { FundStatement } from "@finance-tool/engine";
+import type { FlagForm, FundStatement } from "@finance-tool/engine";
 import { isOpenValue, isParameter, isWeak, ownBy, sheetFlags, sheetReadings, statementKey, strengthOf, type SiteValue, type Caveat, type DoubtPart, type LeftOut, type Staleness, type Strength } from "../lib/value";
 import type { TermRow } from "../lib/data.server";
 import { IconAlert, IconClock, IconDrillIn, IconFile, IconLock, IconPencil } from "./icons";
@@ -424,8 +424,11 @@ export type Catch =
   | { kind: "weak"; strength: WeakStrength; inputs: readonly (readonly [key: string, input: SiteValue])[] }
   | { kind: "open" }
   | { kind: "stale"; stale: Staleness }
-  /** `left`: flags about the account's cost on a figure of what is left (`SiteValue.costFlags`), said in their words for it. */
-  | { kind: "flags"; codes: readonly string[]; left?: true }
+  /**
+   * `left`: flags about the account's cost on a figure of what is left (`SiteValue.costFlags`), said in their words for it; `amounts`: the
+   * run's own figure each flag's words hold, by code (`SiteValue.flagAmounts`); `forms`: the wording each takes (`SiteValue.flagForms`).
+   */
+  | { kind: "flags"; codes: readonly string[]; left?: true; amounts?: Readonly<Record<string, number>>; forms?: Readonly<Record<string, FlagForm>> }
   /** An engine flag that says the date its figure changes on (copy.ts `FlagWords` of kind "date"), with that date. */
   | { kind: "dated-flag"; code: string; from: string; left?: true }
   | { kind: "reading"; rules: readonly string[] }
@@ -467,8 +470,11 @@ export function kindParts(c: Catch): KindPart[] {
     case "open":
       return [{ kind: "not-known", part: c }];
     case "flags":
-      // a dated flag whose date the page could not read is what is not known (`catchesOf`)
-      return c.codes.map((code) => ({ kind: wordKindOf(code), part: { ...c, codes: [code] } }));
+      // a dated flag whose date the page could not read is what is not known (`catchesOf`); each part keeps its own flag's figure and wording
+      return c.codes.map((code) => {
+        const { amounts, forms, ...rest } = c;
+        return { kind: wordKindOf(code), part: { ...rest, codes: [code], ...(amounts?.[code] !== undefined ? { amounts: { [code]: amounts[code] } } : {}), ...(forms?.[code] !== undefined ? { forms: { [code]: forms[code] } } : {}) } };
+      });
     case "dated-flag":
       return [{ kind: "date", part: c, date: { iso: c.from, lead: helpCopy.aheadFrom } }];
     case "statements":
@@ -694,7 +700,8 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
     });
     const turned = left ? ({ left: true } as const) : {};
     const plainCodes = dated.filter((d) => !d.from).map((d) => d.code);
-    if (plainCodes.length > 0) out.push({ kind: "flags", codes: plainCodes, ...turned });
+    const said = left ? {} : { ...(v.flagAmounts ? { amounts: v.flagAmounts } : {}), ...(v.flagForms ? { forms: v.flagForms } : {}) };
+    if (plainCodes.length > 0) out.push({ kind: "flags", codes: plainCodes, ...turned, ...said });
     for (const d of dated) if (d.from) out.push({ kind: "dated-flag", code: d.code, from: d.from, ...turned });
   };
   flagsOf(sheetFlags(v), false);

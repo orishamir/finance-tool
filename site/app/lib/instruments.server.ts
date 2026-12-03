@@ -5,7 +5,7 @@
 import { paysAtPlanEnd } from "./plan-end";
 import { computedInputs, invest as investCopy } from "../copy";
 import { exposurePath, guidePath } from "./site-paths";
-import { dividendsOf, fundOf, gapListOf, interestCalcOf, variableForwardYears, memberKindOf, recordDistribution, saleOnlyRulingOf, REDEMPTION_BAND, STANDING_ORDER_BAND, type InstrumentTerms } from "@finance-tool/engine";
+import { dividendsOf, fundOf, gainTaxOfRecord, gapListOf, interestCalcOf, variableForwardYears, memberKindOf, recordDistribution, saleOnlyRulingOf, REDEMPTION_BAND, STANDING_ORDER_BAND, type InstrumentTerms } from "@finance-tool/engine";
 import { feeAbsent, instrumentClassOf } from "./providers";
 import {
   catalogEntry,
@@ -208,6 +208,8 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
     // F-14: the member's kind decides custody on money-market units; the money-market funds are modelled at a bank (MF-26, BRK-17)
     const member = isMmf ? undefined : memberOf(src, spec.tariff);
     if (tariff && member) terms.memberKind = member;
+    const gainTax = isMmf ? undefined : gainTaxAt(src, spec.tariff);
+    if (tariff && gainTax) terms.gainTax = gainTax;
     if (wrapperId === "ira-hishtalmut") {
       const managerFee = buildIraFee(wrapperId, spec, src, missing, feeValues);
       if (managerFee !== null) terms.ira = { managerFee, clockStartMonth: 0 };
@@ -218,6 +220,8 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
     // F-14: a bank may not charge custody on makam (BRK-17); P-05's tariff names its provider, whose class says which it is
     const member = memberOf(src, spec.tariff);
     if (tariff && member) terms.memberKind = member;
+    const gainTax = gainTaxAt(src, spec.tariff);
+    if (tariff && gainTax) terms.gainTax = gainTax;
     // The series term is optional (GOV-23): read from the rule P-05 names, else the ledger's default.
     if (spec.series_rule) {
       const term = figure(src, spec.series_rule, "term_months");
@@ -229,6 +233,8 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
   } else {
     const tariff = buildTariff(wrapperId, "bond", spec, src, missing, feeValues);
     if (tariff) terms.tariff = tariff;
+    const gainTax = gainTaxAt(src, spec.tariff);
+    if (tariff && gainTax) terms.gainTax = gainTax;
     if (!spec.series_rule) missing.push(`${wrapperId}: P-05 instruments names no series_rule (GOV rule for linkage and coupon dates)`);
     else if (!src.rules[spec.series_rule]) missing.push(`${wrapperId}: data/rules/ has no record "${spec.series_rule}"`);
     else {
@@ -281,6 +287,12 @@ export function buildHishtalmutTerms(wrapperId: string, spec: InstrumentSpec | u
 function memberOf(src: InstrumentSources, provider: string | undefined): InstrumentTerms["memberKind"] | undefined {
   const snap = provider ? latestOf(provider, src.fees) : undefined;
   return snap ? memberKindOf(snap.provider.class) : undefined;
+}
+
+/** F-09, G-20: who computes the tax on a sale at the tariff's house, as its record says. */
+function gainTaxAt(src: InstrumentSources, provider: string | undefined): InstrumentTerms["gainTax"] | undefined {
+  const snap = provider ? latestOf(provider, src.fees) : undefined;
+  return snap ? gainTaxOfRecord(snap) : undefined;
 }
 
 function figure(src: InstrumentSources, ruleId: string, name: string): SiteValue | null {

@@ -367,7 +367,7 @@ function employerLinePensionUnder(input: PensionInput, ctx: RunContext): Pension
   let depositTax = 0;
   // F-119: the brackets of each year the excess is paid in, taken only where there is an excess to tax
   for (const [y, x] of perYear) depositTax += deductionValue(salaryTax.inYear(y).peek.brackets("TXG-02", "brackets"), 12 * salary + x, x);
-  if (excessMonthly > 0) salaryTax.took("TXG-02");
+  if (excessMonthly > 0) for (const y of perYear.keys()) salaryTax.inYear(y).took("TXG-02");
 
   const exit = blockedWrapperExit("F-49", out.balance);
   if (exit.gap) tally.flag(exit.gap);

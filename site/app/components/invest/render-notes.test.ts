@@ -239,7 +239,7 @@ describe("the account list marks a row only where the mark sets it apart, and sa
     const lines = (drawn["leumi lists"]?.marks ?? []).filter((m) => m.list && m.parts.some((p) => p.startsWith("dated BANK-35 ")));
     expect(lines).toHaveLength(1);
     expect(lines.every((m) => m.left)).toBe(true);
-    const [line] = lineTexts("leumi lists");
+    const line = lineTexts("leumi lists").find((l) => l.includes("2027"));
     expect(line?.startsWith(words.invest.lists.accounts.lineIn.bank ?? "")).toBe(true);
     expect(line).not.toContain("לאומי");
   });

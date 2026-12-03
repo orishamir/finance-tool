@@ -230,7 +230,7 @@ export function buildInstrumentBundle(
   const shown = common ? Object.fromEntries(Object.entries(built.feeValues).filter(([k]) => k !== "linkage")) : built.feeValues;
   // a common ceiling is already the bank's that prints it (accountBanks), not the bank P-05 names
   const feeValues = { ...Object.fromEntries(Object.entries(shown).map(([k, v]) => [k, ownOf(v, k)])), ...(ceiling ? { balanceCeiling: common ? ceiling : ownOf(ceiling, "balanceCeiling") } : {}) };
-  const draft: Bundle = { record, p05: runP05, terms, feeValues, ...(Object.keys(built.feeLabels).length > 0 ? { feeLabels: built.feeLabels } : {}), rules: Object.values(allRules), runDate: t };
+  const draft: Bundle = { record, p05: runP05, terms, feeValues, ...(Object.keys(built.feeLabels).length > 0 ? { feeLabels: built.feeLabels } : {}), rules: Object.values(allRules), runDate: t, tieThreshold: tieThreshold(loadParameters()) };
   const probe = runTimeline(draft, { entered: {}, age: null });
   if (probe.kind === "failed") {
     console.log(`[guide] ${record.id}: no timeline: the run stops (${probe.message})`);

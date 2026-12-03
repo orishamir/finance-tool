@@ -5,6 +5,10 @@ import { runMakam, type MakamInput } from "../src/ledgers/makam.ts";
 import { context } from "./golden/harness.ts";
 
 const ctx = context();
+function must<T>(v: T | null | undefined, what: string): T {
+  if (v === null || v === undefined) throw new Error(`missing: ${what}`);
+  return v;
+}
 const base: MakamInput = {
   goal: { amountNow: 100_000, monthly: 0, months: 24 },
   market: { inflation: 0.03 },
@@ -39,18 +43,22 @@ describe("makam custody follows the account's member (F-14)", () => {
     expect(broker.rules.map((r) => r.id)).not.toContain("BRK-17");
   });
 
-  it("a sale before redemption deducts the exit year's custody from the gain once (TXS-06)", () => {
-    const sold = { ...base, goal: { ...base.goal, months: 18 }, tariff: { ...base.tariff, sell: { rate: 0.001, min: 20 } } };
+  it("a sale before redemption deducts the exit year's custody from the gain once, where the gain's computation counts it (TXS-06, G-20)", () => {
+    const sold = { ...base, goal: { ...base.goal, months: 18 }, tariff: { ...base.tariff, sell: { rate: 0.001, min: 20 } }, gainTax: { by: "self" } } as const;
     const broker = runMakam({ ...sold, memberKind: "non-bank" }, ctx);
     const bank = runMakam({ ...sold, memberKind: "bank" }, ctx);
     expect(broker.taxAtExit).toBeLessThan(bank.taxAtExit);
     expect(broker.rules.map((r) => r.id)).toContain("TXS-06");
+    // a house that withholds and confirms no fee deducts none (the cautious reading of TXS OQ12)
+    const withheld = runMakam({ ...sold, memberKind: "non-bank", gainTax: undefined }, ctx);
+    expect(withheld.detail.exitYearFees).toBe(0);
+    expect(withheld.detail.deductedFees).toBe(0);
   });
 
   // 2026-11-07 (a fresh reader of the makam guide): 15% of the gain shown was not the tax shown, because the tax is on the gain less
   // the exit year's custody. The run now says its base, so the page can show it.
   it("the run states the taxed base: the sale's gain less the exit year's fees, and the tax is the rate on it", () => {
-    const sold = { ...base, goal: { ...base.goal, months: 18 }, tariff: { ...base.tariff, sell: { rate: 0.001, min: 20 } } };
+    const sold = { ...base, goal: { ...base.goal, months: 18 }, tariff: { ...base.tariff, sell: { rate: 0.001, min: 20 } }, gainTax: { by: "self" } } as const;
     const broker = runMakam({ ...sold, memberKind: "non-bank" }, ctx);
     const bank = runMakam({ ...sold, memberKind: "bank" }, ctx);
     expect(broker.detail.exitYearFees).toBeGreaterThan(0);
@@ -59,43 +67,101 @@ describe("makam custody follows the account's member (F-14)", () => {
     expect(broker.detail.exitYearSliceGain).toBeGreaterThan(0);
     expect(broker.detail.taxedGain).toBeCloseTo(broker.detail.saleGain! + broker.detail.exitYearSliceGain! - broker.detail.exitYearFees!, 9);
     expect(broker.taxAtExit).toBeCloseTo(0.15 * broker.detail.taxedGain!, 9);
-    // at a bank nothing is deducted: the base is the sale's gain, and the sale commission does not reduce it (G-20)
+    // at a bank nothing is deducted: the base is the sale's gain, which counts the sale's and the purchase's commissions (TXS-06)
     expect(bank.detail.exitYearFees).toBe(0);
     expect(bank.detail.taxedGain).toBeCloseTo(bank.detail.saleGain!, 9);
     expect(bank.taxAtExit).toBeCloseTo(0.15 * bank.detail.saleGain!, 9);
+    // at a house that withholds and counts no fee, the year's slices were withheld on at their sales: the exit's tax is the year's less that
+    const withheld = runMakam({ ...sold, memberKind: "non-bank", gainTax: undefined }, ctx);
+    expect(withheld.detail.taxedGain).toBeCloseTo(must(withheld.detail.saleGain, "the sale's gain") + must(withheld.detail.exitYearSliceGain, "the exit year's slices' gain"), 9);
+    expect(withheld.taxAtExit).toBeCloseTo(0.15 * must(withheld.detail.saleGain, "the sale's gain"), 9);
   });
 
   // 2026-11-07 (an independent check): custody is paid by selling a slice of the paper, and each slice is a sale before redemption, so its own
-  // gain is a capital gain of its tax year (TXI-12) that the year's custody comes off (TXS-06). Before, it was taxed nowhere, and the page's
-  // gain and the tax's base differed by a few agorot.
+  // gain is a capital gain of its tax year (TXI-12), less the year's custody where the gain's computation counts it (TXS-06), withheld at the
+  // slice's sale where the house withholds.
   it("the gain on the slices sold for custody is counted: with the fees deducted it adds up to every gain of the run, in each case", () => {
     // a lump sum and monthly deposits, a year that starts in month 1 or in month 7, with and without the account's monthly fee
     const shapes = [{}, { monthly: 1_000, firstMonth: 7 }] as const;
     for (const months of [6, 12, 13, 18, 24, 30]) for (const shape of shapes) for (const monthlyFee of [0, 15]) {
-      for (const memberKind of ["bank", "non-bank"] as const) {
-        const r = runMakam({ ...base, goal: { ...base.goal, ...shape, months }, memberKind, tariff: { ...base.tariff, monthlyFee, sell: { rate: 0.001, min: 20 } } }, ctx);
+      // the person reporting the gain counts every item (TXS-06); a house that withholds and confirms none counts none (G-20)
+      for (const memberKind of ["bank", "non-bank"] as const) for (const gainTax of [{ by: "self" }, undefined] as const) {
+        const r = runMakam({ ...base, goal: { ...base.goal, ...shape, months }, memberKind, tariff: { ...base.tariff, monthlyFee, sell: { rate: 0.001, min: 20 } }, ...(gainTax ? { gainTax } : {}) }, ctx);
         const fees = Object.values(r.fees).reduce((a, b) => a + b, 0);
-        // every gain of the run: what it paid out, plus its tax and fees, less what was paid in
-        const gain = r.nominal + r.taxAtExit + r.taxDuring + fees - r.paidIn;
+        // every gain of the run: what it paid out, plus its tax and fees, less what was paid in, less the commissions the capital gains
+        // count (TXS-06): the sale's own, and the purchase commissions of the paper sold, slices included
+        const lossUnused = r.detail.lossUnused ?? Number.NaN;
+        const gain = r.nominal + r.taxAtExit + r.taxDuring + fees - r.paidIn - (r.detail.commissionsInGains ?? Number.NaN);
         expect(r.detail.saleGain! + r.detail.sliceGain! + r.detail.taxedDiscount!).toBeCloseTo(gain, 6);
-        expect(Math.max(0, r.detail.taxedGain!) + r.detail.deductedFees! + r.detail.taxedDiscount!).toBeCloseTo(gain, 6);
+        // each year: its gains above its counted fees are taxed (at the exit, or at its slices' sales), its fees take the rest, and a loss is
+        // left unused (G-07): no discount takes it (F-24)
+        expect(Math.max(0, must(r.detail.taxedGain, "the taxed gain")) + must(r.detail.taxedAtSlices, "the slices' taxed gain") + must(r.detail.deductedFees, "the fees deducted") + must(r.detail.taxedDiscount, "the taxed discount") - lossUnused).toBeCloseTo(gain, 6);
+        expect(r.flags.some((f) => f.code === "G-07")).toBe(lossUnused > 0);
+        // where the person reports, the fees always cover a year's slices; where the house withholds and counts none, they are taxed
+        if (gainTax) expect(r.detail.taxedAtSlices).toBe(0);
+        else {
+          // every slice's gain, less the exit year's where an exit sale takes it into the exit's base
+          const soldAtExit = r.detail.taxedGain !== 0 || r.detail.saleGain !== 0;
+          expect(r.detail.taxedAtSlices).toBeCloseTo(must(r.detail.sliceGain, "the slices' gain") - (soldAtExit ? must(r.detail.exitYearSliceGain, "the exit year's slices' gain") : 0), 6);
+        }
+        // with no redemption every commission of the run is in a capital gain: the purchase's in the cost, the sale's off the consideration
+        // (TXS-06); with one, the commissions counted are the run's less those of the paper redeemed (G-39). A run whose series all mature
+        // within the horizon (12 months and more, a lump sum bought in month 1) redeems one
+        if (!gainTax) expect(r.detail.commissionsInGains).toBe(0);
+        else if (months < 12) expect(r.detail.commissionsInGains).toBeCloseTo(r.fees.trade, 9);
+        else expect(r.detail.commissionsInGains).toBeLessThan(r.fees.trade);
         if (memberKind === "bank" && monthlyFee === 0) expect(r.detail.sliceGain).toBe(0);
         else expect(r.detail.sliceGain).toBeGreaterThan(0);
-        if (r.detail.sliceGain! > 0) expect(r.rules.map((x) => x.id)).toEqual(expect.arrayContaining(["TXI-12", "TXS-06"]));
+        if (r.detail.sliceGain! > 0) expect(r.rules.map((x) => x.id)).toEqual(expect.arrayContaining(["TXI-12"]));
+        if (must(r.detail.deductedFees, "the fees deducted") > 0 || must(r.detail.commissionsInGains, "the commissions in the gains") > 0) expect(r.rules.map((x) => x.id)).toContain("TXS-06");
       }
     }
   });
 
-  it("a year with no sale owes nothing on its slices: the year's fees are more than the slices' gain", () => {
-    const one = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank" }, ctx);
+  // TXI-17 sets a securities loss against interest on securities of the same year, but whether a makam's discount is such interest is open
+  // (TXI open question 21): the run sets no loss against a discount, the cautious side (F-24). Monthly deposits for 13 months, sold at month
+  // 13: the sale of eleven series, each a few months old, whose 20 NIS minimum sale commissions are more than their gains, where the person
+  // reports the gain and counts them (TXS-06).
+  it("sets no year's capital loss against that year's discount, and flags it as unused (G-07)", () => {
+    const input: MakamInput = { ...base, goal: { amountNow: 0, monthly: 1_000, months: 13 }, tariff: { buy: { rate: 0.001, min: 1 }, sell: { rate: 0.001, min: 20 } }, gainTax: { by: "self" } };
+    const r = runMakam(input, ctx);
+    const loss = -(r.detail.saleGain ?? Number.NaN);
+    expect(loss).toBeGreaterThan(0);
+    expect(r.detail.lossUnused).toBeCloseTo(loss, 9);
+    expect(r.flags.map((f) => f.code)).toContain("G-07");
+    expect(r.rules.map((x) => x.id)).not.toContain("TXI-17");
+    // the discount's tax is the rate on the whole discount, and A-14 changes nothing
+    expect(r.taxDuring).toBeCloseTo(0.15 * must(r.detail.taxedDiscount, "the taxed discount"), 9);
+    const none = runMakam({ ...input, profile: { refundClaimed: false } }, ctx);
+    expect(none.nominal).toBeCloseTo(r.nominal, 9);
+  });
+
+  it("a year with no sale owes nothing on its slices where the fees come off: the year's fees are more than the slices' gain", () => {
+    const one = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank", gainTax: { by: "self" } }, ctx);
     expect(one.detail.sliceGain).toBeGreaterThan(0);
     expect(one.detail.sliceGain).toBeLessThan(one.fees.custody);
     expect(one.detail.deductedFees).toBeCloseTo(one.detail.sliceGain!, 9);
     expect(one.taxDuring).toBeCloseTo(0.15 * one.detail.taxedDiscount!, 9);
   });
 
-  it("at redemption the run states the discount taxed, and the tax is the rate on it (TXI-11)", () => {
+  it("where the house withholds and counts no fee, each slice's gain is withheld on at its sale, and the slice pays that tax too (TXS-05, G-20)", () => {
     const one = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank" }, ctx);
+    const self = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank", gainTax: { by: "self" } }, ctx);
+    expect(one.detail.taxedAtSlices).toBeCloseTo(must(one.detail.sliceGain, "the slices' gain"), 9);
+    expect(one.taxDuring).toBeCloseTo(0.15 * (must(one.detail.taxedDiscount, "the taxed discount") + must(one.detail.sliceGain, "the slices' gain")), 9);
+    // the slices sell more paper than the fees alone, by that tax: the run leaves less than the one whose fees come off
+    expect(one.detail.sliceGain).toBeGreaterThan(must(self.detail.sliceGain, "the slices' gain where the person reports"));
+    expect(one.nominal).toBeLessThan(self.nominal);
+    // the run says so where the bound reaches P-01 of what is left; this one's, under it, a run with no threshold says
+    const bound = self.nominal - one.nominal;
+    expect(bound / one.nominal).toBeLessThan(must(ctx.tieThreshold, "the tie threshold"));
+    expect(one.flags.map((f) => f.code)).not.toContain("G-20");
+    const noThreshold = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank" }, { rules: ctx.rules, runDate: ctx.runDate });
+    expect(noThreshold.flags.map((f) => f.code)).toContain("G-20");
+  });
+
+  it("at redemption the run states the discount taxed, and the tax is the rate on it (TXI-11)", () => {
+    const one = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank", gainTax: { by: "self" } }, ctx);
     expect(one.detail.taxedGain).toBe(0);
     expect(one.detail.taxedDiscount).toBeGreaterThan(0);
     expect(one.taxDuring).toBeCloseTo(0.15 * one.detail.taxedDiscount!, 9);
@@ -122,7 +188,8 @@ describe("F-24: a redemption pays the tariff's line that names it (2026-10-31)",
     const paid = runMakam({ ...plan, tariff: { ...plan.tariff, redeem: flat } }, ctx);
     expect(paid.fees.trade - without.fees.trade).toBeCloseTo(4 * (120 - 11), 6);
     expect(paid.nominal).toBeLessThan(without.nominal);
-    expect(paid.flags.map((f) => f.code)).toContain("G-20");
+    // the redemption's commission does not reduce the taxed discount, and the run says so
+    expect(paid.flags.map((f) => f.code)).toContain("G-39");
   });
   it("is charged on the face value redeemed, and does not reduce the tax on the discount", () => {
     const one = { goal: { amountNow: 100_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.0325 }, tariff: {} } satisfies MakamInput;

@@ -6,11 +6,11 @@ import { documentsPath, parametersPath, rulesPath } from "../lib/site-paths";
 import { isShownParameter } from "../lib/parameter-pages";
 import { Link, useLocation } from "react-router";
 import { assertNever, isOwnDocument, type RuleRecord } from "@finance-tool/schema";
-import { foreignInvestmentFundIndex, type FundStatement } from "@finance-tool/engine";
+import { foreignInvestmentFundIndex, type FlagForm, type FundStatement } from "@finance-tool/engine";
 import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
 import { spanWords } from "../lib/rule-row";
-import { figureRows, fillSlot, missingSlot, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
+import { figureRows, fillSlot, flagLine, missingSlot, withRunAmount, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
 import { fmt } from "../lib/format";
 import { headText } from "../lib/working";
 import { hasHebrew, mostlyHebrew } from "../lib/source-label";
@@ -741,12 +741,13 @@ function StaleLine({ stale }: { stale: Staleness }) {
 
 /**
  * The engine's flags on a figure, each its words, whose {ID:figure} slots are the rule's figure from the page's records or those its cards
- * point at. The code is no reader's word: it stays in `data-flag`, for the scripts and tests that find a flag.
+ * point at, and whose `{amount}` is the run's own figure (`amounts`). The code is no reader's word: it stays in `data-flag`, for the scripts
+ * and tests that find a flag.
  */
-function FlagLines({ codes, left = false, data }: { codes: readonly string[]; /** Flags about the account's cost on a figure of what is left: their words for it. */ left?: boolean; data: ProvenanceData }) {
+function FlagLines({ codes, left = false, amounts, forms, data }: { codes: readonly string[]; /** Flags about the account's cost on a figure of what is left: their words for it. */ left?: boolean; amounts?: Readonly<Record<string, number>> | undefined; forms?: Readonly<Record<string, FlagForm>> | undefined; data: ProvenanceData }) {
   const words = (code: string) => {
     const w = flagCopy[code];
-    return (left && w?.kind === "date" ? w.left : undefined) ?? w?.text ?? copy.flagOther;
+    return withRunAmount((left && w?.kind === "date" ? w.left : undefined) ?? flagLine(code, forms?.[code]) ?? copy.flagOther, amounts?.[code]);
   };
   return (
     <>
@@ -1018,7 +1019,7 @@ function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: Re
     case "stale":
       return c.stale.cadence ? <p className="text-sm">{`${copy.stale.middle} ${copy.stale.cadence[c.stale.cadence]}.`}</p> : null;
     case "flags":
-      return <FlagLines codes={c.codes} left={!!c.left} data={data} />;
+      return <FlagLines codes={c.codes} left={!!c.left} amounts={c.amounts} forms={c.forms} data={data} />;
     case "dated-flag":
       return <FlagLines codes={[c.code]} left={!!c.left} data={data} />;
     case "reading":

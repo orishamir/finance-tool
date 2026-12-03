@@ -78,13 +78,18 @@ describe("keepRuns (the tests)", () => {
 });
 
 describe("what keeps two runs apart", () => {
-  it("another rules array, run date, readings, ledger or input", () => {
+  it("another rules array, run date, readings, tie threshold, ledger or input", () => {
     keepRuns(100);
     const c = counted();
     const base = memoRun("k", ctx, { a: 1 }, c.run);
     expect(memoRun("k", { ...ctx, rules: [] }, { a: 1 }, c.run)).not.toBe(base);
     expect(memoRun("k", { ...ctx, runDate: "2026-11-21" }, { a: 1 }, c.run)).not.toBe(base);
     expect(memoRun("k", { ...ctx, readings: { q: "lower" } }, { a: 1 }, c.run)).not.toBe(base);
+    // G-20's catch is raised only from P-01 of what is left: a run under another threshold may carry another catch
+    const atTie = memoRun("k", { ...ctx, tieThreshold: 0.005 }, { a: 1 }, c.run);
+    expect(atTie).not.toBe(base);
+    expect(memoRun("k", { ...ctx, tieThreshold: 0.01 }, { a: 1 }, c.run)).not.toBe(atTie);
+    expect(memoRun("k", { ...ctx, tieThreshold: 0.005 }, { a: 1 }, c.run)).toBe(atTie);
     expect(memoRun("other", ctx, { a: 1 }, c.run)).not.toBe(base);
     expect(memoRun("k", ctx, { a: 2 }, c.run)).not.toBe(base);
     expect(memoRun("k", ctx, { a: 1 }, c.run)).toBe(base);

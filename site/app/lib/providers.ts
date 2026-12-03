@@ -4,7 +4,7 @@
 // state. Pure: no storage; the bundle is fetched once.
 import type { DealsInBundle } from "./deal-account/bundle";
 import type { Missing } from "./deal-account/plan";
-import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, type AddedDividends, type GapList, type RunContext } from "@finance-tool/engine";
+import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, tieThreshold, type AddedDividends, type GapList, type RunContext } from "@finance-tool/engine";
 import { isoCurrency, isShekel, isTaseForeignLine, type ExposureRecord, type FeesSnapshot, type FundListFile, type FundRecord, type ParameterRecord, type RuleRecord } from "@finance-tool/schema";
 import { nisPerNumber, type FxHistory, type FxSnapshot } from "./fx";
 import { withoutLtd } from "./company-name";
@@ -415,5 +415,6 @@ export function providersOf(bundle: Pick<IndicesBundle, "snapshots">, wrapperId:
 }
 
 export function ruleContext(bundle: IndicesBundle): RunContext {
-  return { rules: bundle.rules, runDate: bundle.today };
+  // P-01: a doubt a run bounds below it raises no flag (G-20)
+  return { rules: bundle.rules, runDate: bundle.today, tieThreshold: tieThreshold([bundle.p01]) };
 }

@@ -1,0 +1,239 @@
+{
+  "id": "TXS-47",
+  "title": "Seven houses' own pages on commissions and fees in the gain they withhold on: Hapoalim counts the sale commission and account-management, custody and broker fees; Discount measures the net consideration against the gross cost; Leumi's example leaves commissions out \"for the example\"; Leumi's other tax pages, Mizrahi Tefahot, Meitav Trade, Mercantile and Excellence say nothing of them",
+  "title_he": "מה שבעה בנקים ובתי השקעות כותבים על עמלות בחישוב המס שהם מנכים במכירת ניירות ערך",
+  "text_he": "מבין שבעה בנקים ובתי השקעות, רק אחד כותב בעמודי המס שלו שחישוב המס שהוא מנכה במכירת ניירות ערך מביא בחשבון עמלות מכירה, עמלות משמרת, עמלות ברוקר ודמי ניהול חשבון, בלי להזכיר את עמלת הקנייה. בנק אחר כותב שהרווח הוא ההפרש בין ״התמורה נטו״ לבין ״העלות ברוטו״ בלי להסביר מה הן כוללות, ובנק שלישי מחשב את הדוגמה שלו בלי עמלות, ״לצורך הדוגמא״. בשאר עמודי המס שלהם אין מילה על עמלות או דמי ניהול בחישוב הרווח. אלה דברי כל אחד מהם על הדרך שלו, ורוב העמודים כותבים שהם לא מחייבים את מי שכתב אותם או שאין להסתמך עליהם.",
+  "strength": "institution",
+  "dimensions": [
+    "tax-at-exit",
+    "fee-trade",
+    "fee-custody"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-06-01",
+  "il_finance_file": "tax-securities-israeli.md",
+  "checked": "2026-12-03",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "hapoalim",
+      "name_he": "בנק הפועלים"
+    },
+    {
+      "id": "discount",
+      "name_he": "בנק דיסקונט"
+    },
+    {
+      "id": "leumi",
+      "name_he": "בנק לאומי"
+    },
+    {
+      "id": "mizrahi-tefahot",
+      "name_he": "בנק מזרחי טפחות"
+    },
+    {
+      "id": "meitav-trade",
+      "name_he": "מיטב טרייד"
+    },
+    {
+      "id": "mercantile",
+      "name_he": "בנק מרכנתיל דיסקונט"
+    },
+    {
+      "id": "excellence",
+      "name_he": "אקסלנס"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.bankhapoalim.co.il/he/capital-market/tax-simulator-terms",
+      "title": "בנק הפועלים: תנאי השימוש – סימולטור מס בניירות ערך",
+      "title_he": "בנק הפועלים: תנאי השימוש – סימולטור מס בניירות ערך",
+      "publisher": "Bank Hapoalim",
+      "publisher_he": "בנק הפועלים",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "ואלה יובאו בחשבון רק בחישוב הקובע לחיוב",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.bankhapoalim.co.il/he/capital-market/tax-simulator",
+      "title": "בנק הפועלים: סימולטור מס בניירות ערך",
+      "title_he": "בנק הפועלים: סימולטור מס בניירות ערך",
+      "publisher": "Bank Hapoalim",
+      "publisher_he": "בנק הפועלים",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "את סכומי המס שינוכו מחשבונכם בעת מכירת ני״ע",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.discountbank.co.il/private/savings-investments/securities-taxation/updates/",
+      "title": "דיסקונט: מיסוי ניירות ערך, עדכונים",
+      "title_he": "דיסקונט: מיסוי ניירות ערך, עדכונים",
+      "publisher": "Discount Bank",
+      "publisher_he": "בנק דיסקונט",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "בין התמורה נטו ששולמה בשקלים",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.leumi.co.il/he/fifo-investment-inventory",
+      "title": "בנק לאומי, שוק ההון בלאומי: שיטת ניהול מלאי ניירות ערך FIFO",
+      "title_he": "בנק לאומי, שוק ההון בלאומי: שיטת ניהול מלאי ניירות ערך FIFO",
+      "publisher": "Bank Leumi",
+      "publisher_he": "בנק לאומי",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "לצורך הדוגמא נניח כי אין אינפלציה ועמלות",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.leumi.co.il/he/capital-market-tax-reform",
+      "title": "בנק לאומי, שוק ההון בלאומי: רקע",
+      "title_he": "בנק לאומי, שוק ההון בלאומי: רקע",
+      "publisher": "Bank Leumi",
+      "publisher_he": "בנק לאומי",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "על הבנק חלה חובת ניכוי מס במקור מפעילות לקוחותיו בשוק ההון",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.leumi.co.il/he/tax-deduction",
+      "title": "בנק לאומי, שוק ההון בלאומי: ניכוי מס במקור מפעילות בניירות ערך",
+      "title_he": "בנק לאומי, שוק ההון בלאומי: ניכוי מס במקור מפעילות בניירות ערך",
+      "publisher": "Bank Leumi",
+      "publisher_he": "בנק לאומי",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "שיעורי המס המנוכים במקור על ידי הבנק לפי אפיקי ההשקעה השונים",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.leumi.co.il/he/offset-losses",
+      "title": "בנק לאומי, שוק ההון בלאומי: קיזוז הפסדים",
+      "title_he": "בנק לאומי, שוק ההון בלאומי: קיזוז הפסדים",
+      "publisher": "Bank Leumi",
+      "publisher_he": "בנק לאומי",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "ניתן לבצע קיזוז כנגד הכנסות מריבית / דמי ניכיון ו/או דיבידנד מני״ע ששיעור המס בגינם אינו עולה על 25%",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.leumi.co.il/he/tax-optimization",
+      "title": "בנק לאומי, שוק ההון בלאומי: מהלך אופטימיזציה בניכוי המס על פעילות בניירות ערך",
+      "title_he": "בנק לאומי, שוק ההון בלאומי: מהלך אופטימיזציה בניכוי המס על פעילות בניירות ערך",
+      "publisher": "Bank Leumi",
+      "publisher_he": "בנק לאומי",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "וזאת בהתאם לכללים שנקבעו ע״י רשות המיסים",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.leumi.co.il/he/purchase-rate-tax",
+      "title": "בנק לאומי, שוק ההון בלאומי: ני\"ע ישראלים (למעט אג\"ח ומק\"מ)",
+      "title_he": "בנק לאומי, שוק ההון בלאומי: ני\"ע ישראלים (למעט אג\"ח ומק\"מ)",
+      "publisher": "Bank Leumi",
+      "publisher_he": "בנק לאומי",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "ייחשב שער הקנייה כממוצע שלושת ימי המסחר האחרונים שלפני ה-01/01/03",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.mizrahi-tefahot.co.il/faq/867/",
+      "title": "בנק מזרחי טפחות: הפקת אישור ניכוי מס במקור - טופס 867",
+      "title_he": "בנק מזרחי טפחות: הפקת אישור ניכוי מס במקור - טופס 867",
+      "publisher": "Mizrahi Tefahot Bank",
+      "publisher_he": "בנק מזרחי טפחות",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "האישור כולל את סכום ההכנסה והמס שנוכה בחשבון בגין הכנסות מפיקדונות ומניירות ערך",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.meitav.co.il/trade/capital_market_guide/capital_market_tax/",
+      "title": "מיטב טרייד: מס רווחי הון - המדריך למשקיע בשוק ההון",
+      "title_he": "מיטב טרייד: מס רווחי הון - המדריך למשקיע בשוק ההון",
+      "publisher": "Meitav Trade",
+      "publisher_he": "מיטב טרייד",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "גביית מס מתרחשת כתוצאה מאירוע מס בלבד",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.meitav.co.il/trade/financial_info/stock-exchange-tax-return/",
+      "title": "מיטב טרייד: מס על רווחי הון בבורסה: כך תחשבו תשלומים ותזכו בהחזרים",
+      "title_he": "מיטב טרייד: מס על רווחי הון בבורסה: כך תחשבו תשלומים ותזכו בהחזרים",
+      "publisher": "Meitav Trade",
+      "publisher_he": "מיטב טרייד",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "לפי חוקי מס הכנסה גובים רק על הרווח הריאלי, בניכוי הרווח האינפלציוני",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.mercantile.co.il/private/investments-savings/taxation/securities-taxation/",
+      "title": "מרכנתיל: כדאי לדעת - מיסוי בניירות ערך",
+      "title_he": "מרכנתיל: כדאי לדעת - מיסוי בניירות ערך",
+      "publisher": "Mercantile Discount Bank",
+      "publisher_he": "בנק מרכנתיל דיסקונט",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "חלה עליו חובת ניכוי מס במקור מפעילות הלקוחות בשוק ההון",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.xnes.co.il/trading/tax/",
+      "title": "אקסלנס טרייד: טיפול פרסונלי בהחזרי המס",
+      "title_he": "אקסלנס טרייד: טיפול פרסונלי בהחזרי המס",
+      "publisher": "Excellence",
+      "publisher_he": "אקסלנס",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "ניכוי המס במקור בבנקים ובבתי ההשקעות לא לוקח בחשבון גורמים חשובים",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.xnes.co.il/trading/tax-simulator/",
+      "title": "אקסלנס טרייד: סימולטור מס רווחי הון באפליקציה",
+      "title_he": "אקסלנס טרייד: סימולטור מס רווחי הון באפליקציה",
+      "publisher": "Excellence",
+      "publisher_he": "אקסלנס",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "ונועד לאפשר לסוחרים עצמאיים לתכנן את פעילות המסחר שלהם מראש",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.xnes.co.il/academy/trading/capital-gains-taxation/",
+      "title": "אקסלנס טרייד: מס רווח הון בבורסה: כמה תשלמו על הרווחים?",
+      "title_he": "אקסלנס טרייד: מס רווח הון בבורסה: כמה תשלמו על הרווחים?",
+      "publisher": "Excellence",
+      "publisher_he": "אקסלנס",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "טופס 867 מרכז עבורכם בצורה מרוכזת את נתוני המס מפעילות בשוק ההון",
+      "checked": "2026-12-03"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TXS OQ12"
+    },
+    {
+      "kind": "question",
+      "id": "TXS OQ5"
+    },
+    {
+      "kind": "question",
+      "id": "TXI OQ22"
+    }
+  ]
+}

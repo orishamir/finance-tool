@@ -406,22 +406,39 @@ describe("makam", () => {
     expect(sale.taxedBase).toBeCloseTo(run.detail.taxedGain!, 9);
     expect(sale.tax).toBeCloseTo(0.15 * sale.taxedBase, 9);
     const redeem = makamModel(d, { amount: 10000, month: 12 })!;
-    expect(redeem.taxedBase).toBeCloseTo(runAtMonths(d.bundles["makam"]!, { amount_now: 10000, monthly_deposit: 0 }, 12)!.detail.taxedDiscount!, 9);
-    expect(redeem.tax).toBeCloseTo(0.15 * redeem.taxedBase, 9);
+    const atRedemption = runAtMonths(d.bundles["makam"]!, { amount_now: 10000, monthly_deposit: 0 }, 12)!;
+    expect(redeem.taxedBase).toBeCloseTo(atRedemption.detail.taxedDiscount!, 9);
+    // the house withholds and counts no custody (G-20): the slices sold to pay it were taxed at their sales, at the same 15%
+    expect(redeem.taxedSlices).toBeCloseTo(atRedemption.detail.taxedAtSlices ?? Number.NaN, 2);
+    expect(redeem.taxedSlices).toBeGreaterThan(0);
+    expect(redeem.tax).toBeCloseTo(0.15 * (redeem.taxedBase + (atRedemption.detail.taxedAtSlices ?? Number.NaN)), 9);
   });
   // "15% of 154.96 ₪, the gain less 6.07 ₪" did not add up to the gain of 161.10 ₪
   // shown, because the gain on the slices sold for custody was in the gain and in no tax. The tax line's base and fees add up to the gain
-  // figure as all three are printed, to the agora, at every month and amount.
-  it("the tax line's base plus the fees deducted is the gain shown, to the agora", () => {
+  // figure as all three are printed, to the agora, at every month and amount. A sale's capital gain counts its commissions (TXS-06), which
+  // the line prints too; where they are more than the gain, nothing is taxed, and the line says that instead.
+  it("the tax line's base plus the commissions and the fees deducted is the gain shown, to the agora", () => {
     const agorot = (v: number) => Math.round(v * 100);
     for (const amount of [1_000, 10_000, 123_456, 1_000_000]) {
       for (let month = 1; month <= 12; month++) {
         const m = makamModel(d, { amount, month })!;
-        expect(agorot(m.taxedBase) + agorot(m.taxedFees), `${amount} at ${month}`).toBe(agorot(m.gain));
-        expect(Math.abs(m.taxedFees - (m.gain - m.taxedBase)), `${amount} at ${month}`).toBeLessThan(0.01);
-        // the two lines above hold by construction (the fees are the gain less the base, rounded): the fees printed must also be what the
-        // run deducted, or a base that drops the slices' gain would hide in the fees figure
         const run = runAtMonths(d.bundles["makam"]!, { amount_now: amount, monthly_deposit: 0 }, month)!;
+        // the commissions printed are the run's, but for the rounding they take of three figures printed to the agora (at most 1.5 agorot)
+        expect(Math.abs(m.taxedCommissions - (run.detail.commissionsInGains ?? Number.NaN)), `${amount} at ${month}`).toBeLessThanOrEqual(0.015 + 1e-9);
+        if (m.commissionsAboveGain) {
+          expect(m.taxedBase, `${amount} at ${month}`).toBe(0);
+          expect(m.taxedFees, `${amount} at ${month}`).toBe(0);
+          expect(m.taxedCommissions, `${amount} at ${month}`).toBeGreaterThan(m.gain);
+          // the sale's capital gains are a loss: no tax at the exit, and the loss is flagged as unused (G-07), no discount taking it (F-24)
+          expect(run.taxAtExit, `${amount} at ${month}`).toBe(0);
+          expect(run.flags.map((f) => f.code), `${amount} at ${month}`).toContain("G-07");
+          expect(run.detail.lossUnused, `${amount} at ${month}`).toBeGreaterThan(0);
+          continue;
+        }
+        expect(agorot(m.taxedBase) + agorot(m.taxedSlices) + agorot(m.taxedCommissions) + agorot(m.taxedFees), `${amount} at ${month}`).toBe(agorot(m.gain));
+        expect(Math.abs(m.taxedFees - (m.gain - m.taxedBase - m.taxedSlices - m.taxedCommissions)), `${amount} at ${month}`).toBeLessThan(0.01);
+        // the two lines above hold by construction (the commissions, or with none the fees, are the gain less the rest, rounded): the fees
+        // printed must also be what the run deducted, or a base that drops the slices' gain would hide in the fees figure
         expect(Math.abs(m.taxedFees - run.detail.deductedFees!), `${amount} at ${month}`).toBeLessThan(0.01);
       }
     }

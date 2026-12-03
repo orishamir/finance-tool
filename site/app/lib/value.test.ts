@@ -127,21 +127,21 @@ describe("a figure computed from figures on a reading carries the reading (D119,
     }
   });
   it("a plain difference or sum's sheet leaves out a flag an input carries, which that input's own sheet says, and keeps a flag of its own", () => {
-    const flagged = computed(100, "nis", "F-80", {}, { today, flags: ["G-20", { code: "G-21", month: 14 }] });
+    const flagged = computed(100, "nis", "F-80", {}, { today, flags: ["G-07", { code: "G-21", month: 14 }] });
     const other = fig("primary", { value: 50, unit: "nis" });
     for (const v of [differenceOf(["a", flagged], ["b", other], "F-80", { today, flags: ["G-10"] }), sumOf({ a: flagged, b: other }, "F-91", { today, flags: ["G-10"] })]) {
       // the figure still carries every flag, with its month, for whatever is computed from it
-      expect(v.flags).toEqual(expect.arrayContaining(["G-20", "G-21", "G-10"]));
+      expect(v.flags).toEqual(expect.arrayContaining(["G-07", "G-21", "G-10"]));
       expect(v.flagMonths?.["G-21"]).toBe(14);
       expect(sheetFlags(v)).toEqual(["G-10"]);
       const input = (v.computed_from?.inputs as Record<string, SiteValue> | undefined)?.a;
       if (!input) throw new Error("the figure lost its input a");
-      expect(sheetFlags(input)).toEqual(["G-20", "G-21"]);
+      expect(sheetFlags(input)).toEqual(["G-07", "G-21"]);
     }
     // a reading of its own, which no input carries, keeps the tag on a plain difference
     expect(sheetReading(differenceOf(["a", flagged], ["b", other], "F-80", { today, labels: [{ code: "reading", ruleId: "TXF-04" }] }))).toBe(true);
     // a figure that is not a plain difference or sum says every flag it carries
-    expect(sheetFlags(computed(1, "nis", "F-80", { a: flagged }, { today }))).toEqual(["G-20", "G-21"]);
+    expect(sheetFlags(computed(1, "nis", "F-80", { a: flagged }, { today }))).toEqual(["G-07", "G-21"]);
   });
   it("keeps its own options first and carries each once; carries no cautious label, whose doubt only a plain difference or sum carries", () => {
     const both = computed(1, "nis", "F-80", { a: onReading, b: { ...onReading } }, { today, labels: [{ code: "derived", ruleId: "X-1" }] });
@@ -349,6 +349,35 @@ describe("computed() carries the inputs' staleness and flags, and a plain sum th
     expect(s.flagMonths).toEqual({ "BANK-35": 3 });
     // a flag given once with no month applies throughout
     expect(computed(3, "nis", "F-1", { a, c: computed(1, "nis", "F-1", {}, { today, flags: ["BANK-35"] }) }, { today }).flagMonths).toBeUndefined();
+  });
+  it("keeps the figure an engine flag's words hold, the largest given for its code, and carries it to a figure built on it (G-20)", () => {
+    const a = computed(1, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount: 40 }, "G-14"] });
+    const b = computed(2, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount: 75 }] });
+    expect(a.flagAmounts).toEqual({ "G-20": 40 });
+    expect(sumOf({ a, b }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 75 });
+    expect(computed(3, "nis", "F-1", {}, { today, flags: ["G-14"] }).flagAmounts).toBeUndefined();
+  });
+  it("keeps the wording an engine flag names (Flag.form) and carries it to a figure built on it (G-20 unread)", () => {
+    const a = computed(1, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount: 40, run: 1, form: "unread" }] });
+    expect(a.flagForms).toEqual({ "G-20": "unread" });
+    expect(sumOf({ a, b: computed(2, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount: 5, run: 2 }] }) }, "F-91", { today }).flagForms).toEqual({ "G-20": "unread" });
+    expect(computed(1, "nis", "F-1", {}, { today, flags: ["G-14"] }).flagForms).toBeUndefined();
+  });
+  it("holds one run's figure once, adds different runs' in a sum and holds none in a difference between them (Flag.run, G-20)", () => {
+    const run1 = (value: number, amount: number) => computed(value, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount, run: 1 }] });
+    const run2 = computed(500, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount: 75, run: 2 }] });
+    // two figures of one run: the run's largest, never added
+    expect(sumOf({ a: run1(100, 40), b: run1(200, 40) }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 40 });
+    expect(differenceOf(["a", run1(300, 40)], ["b", run1(100, 30)], "F-91", { today }).flagAmounts).toEqual({ "G-20": 40 });
+    // two runs: a sum adds each run's, a difference holds none, and a figure built on the sum keeps the sum
+    const both = sumOf({ a: run1(100, 40), b: run2 }, "F-91", { today });
+    expect(both.flagAmounts).toEqual({ "G-20": 115 });
+    expect(both.flags).toEqual(["G-20"]);
+    expect(differenceOf(["a", run1(100, 40)], ["b", run2], "F-91", { today }).flagAmounts).toBeUndefined();
+    expect(differenceOf(["a", run1(100, 40)], ["b", run2], "F-91", { today }).flags).toEqual(["G-20"]);
+    expect(sumOf({ s: both, c: computed(1, "nis", "F-1", {}, { today }) }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 115 });
+    const gap = differenceOf(["a", run1(100, 40)], ["b", run2], "F-91", { today });
+    expect(sumOf({ gap, c: run1(5, 40) }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 40 });
   });
 });
 

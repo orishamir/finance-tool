@@ -4,7 +4,8 @@ import { bracketTaxOnTopSlice, surtax } from "../formulas/exit-tax.ts";
 import { buyWithCash, type Commission, type TradeTerms } from "../formulas/fees.ts";
 import { lastMonthOfTaxYear, taxYearOf } from "../formulas/time.ts";
 import { BlockedError, type RuleBook } from "../resolver.ts";
-import { emptyFees, type AccountFlag, type FeeType, type Flag, type FundStatement, type MonthPoint, type Outcome, type RunResult } from "../result.ts";
+import { emptyFees, type AccountFlag, type FeeType, type Flag, type FlagForm, type FundStatement, type MonthPoint, type Outcome, type RunContext, type RunResult } from "../result.ts";
+import { assertNever } from "@finance-tool/schema";
 
 /** The taxpayer inputs (A-12 to A-14). */
 export interface Profile {
@@ -22,6 +23,94 @@ export interface Profile {
 
 export const otherIncomeOf = (p: Profile) => p.otherIncome ?? p.annualIncome ?? 0;
 
+/**
+ * What a computation of a capital gain may count beside the price (TXS-06): the purchase commission in the cost, the sale's off the
+ * consideration (form 1325 notes 3 and 5), and the custody (F-14) and the account's periodic fee (F-17) of the sale's tax year off the gain
+ * (reg. 6(א)).
+ */
+export type GainItem = "purchase" | "sale" | "custody" | "account";
+
+export const GAIN_ITEMS: readonly GainItem[] = ["purchase", "sale", "custody", "account"];
+
+/**
+ * Who computes the capital gains tax on a sale in the account, which decides what its gain counts (method F-09, G-20). `self`: the person,
+ * in the annual return, where no Israeli tax is withheld (form 1325 and reg. 6(א), TXS-06), counting every item. `withholder`: a bank or TASE
+ * member withholding it (TXS-05), counting each item its own documents say it counts, with the rules that record them (`counts`, TXS-47), and
+ * no item they do not say, the cautious reading of TXS open question 12 (guidelines/research.md step 6).
+ */
+export type GainTax =
+  | { by: "self" }
+  | {
+      by: "withholder";
+      counts: Partial<Record<GainItem, readonly string[]>>;
+      /**
+       * Whether the house's documents were read for what its computation counts (its record's `gain_tax.searched_in`), so an item they do
+       * not name was not found there; absent, they were not read (an account typed by hand, or a house whose record names no search).
+       */
+      read?: boolean;
+    };
+
+/** A house that withholds and whose documents confirm no item in the gain: every run whose house is not known is run so. */
+export const WITHHELD_NOTHING_CONFIRMED: GainTax = { by: "withholder", counts: {} };
+
+/** The gain's computation of a run that names none: the person's own where the account is at a foreign broker, else a withholder's that confirms nothing. */
+export const gainTaxOf = (given: GainTax | undefined, broker?: "israeli" | "foreign"): GainTax => given ?? (broker === "foreign" ? { by: "self" } : WITHHELD_NOTHING_CONFIRMED);
+
+/** F-09: whether a computation counts each item in the gain, and the rules a withholder's counting of each rests on (none for `self`, whose counting is TXS-06's). */
+export type GainCounted = Record<GainItem, boolean> & { rules: Partial<Record<GainItem, readonly string[]>>; read: boolean };
+
+/** Every item counted, as the person's own computation counts them (TXS-06). */
+export const ALL_COUNTED: GainCounted = { purchase: true, sale: true, custody: true, account: true, rules: {}, read: true };
+
+/** F-09: what a computation counts in the gain. */
+export function gainCounted(g: GainTax): GainCounted {
+  switch (g.by) {
+    case "self":
+      return ALL_COUNTED;
+    case "withholder":
+      return { purchase: g.counts.purchase !== undefined, sale: g.counts.sale !== undefined, custody: g.counts.custody !== undefined, account: g.counts.account !== undefined, rules: g.counts, read: g.read === true };
+    default:
+      return assertNever(g);
+  }
+}
+
+/**
+ * F-09, method §13: the rules a withholder's counting rests on, of each item that went into the gain (`entered`), read and taken on the exit's
+ * book, so a figure resting on a house's own words carries that rule's strength (an institution's, TXS-47).
+ */
+export function takeCounted(book: RuleBook, counted: GainCounted, entered: Partial<Record<GainItem, boolean>>): void {
+  for (const item of GAIN_ITEMS) {
+    if (!counted[item] || !entered[item]) continue;
+    for (const id of counted.rules[item] ?? []) {
+      book.cite(id);
+      book.took(id);
+    }
+  }
+}
+
+/**
+ * G-20: the rules a computation made on a book of its own read (the same run with every item counted), looked at on the run's `book`, so the
+ * rules a run lists hold every rule it reads and a bundle built from them can run it again (method §13).
+ */
+export function lookedAt(book: RuleBook, used: readonly { id: string }[]): void {
+  for (const u of used) book.peek.cite(u.id);
+}
+
+/**
+ * G-20: how much more the run could leave had the computation counted every item it leaves out: `lower`, the tax as computed less the tax
+ * with every item counted, surtax and the age-60 brackets included (nominal, at the exit). Rounded to the agora, so the rounding of two
+ * computations raises nothing. Raised as G-20, in today's shekels (`÷ I_T`, then rounded to the agora), where it is above 0 and at least P-01
+ * of what is left (`ctx.tieThreshold`): a smaller doubt changes no choice (method §13).
+ */
+export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">, a: { lower: number; left: number; indexAtExit: number; exitMonth: number; read: boolean }): void {
+  const amount = Math.round((a.lower / a.indexAtExit) * 100) / 100;
+  if (!(amount > 0)) return;
+  if (a.lower < (ctx.tieThreshold ?? 0) * Math.max(0, a.left)) return;
+  // the words say the site did not check where the house's documents were not read for it (`GainTax.read`)
+  // the commissions the tax leaves out are the account's own
+  tally.accountFlag("G-20", a.exitMonth, {}, amount, a.read ? undefined : "unread");
+}
+
 /** Records on the run's book that the person's income changed a figure (`RunResult.profileUsed`), where the profile holds one. */
 function incomeUsed(book: RuleBook, p: Profile): void {
   if (otherIncomeOf(p) > 0) book.profile("income");
@@ -29,8 +118,9 @@ function incomeUsed(book: RuleBook, p: Profile): void {
 
 /**
  * Records that the age-60 brackets (F-42) lowered a tax below the flat rate: the run rests on the age, which brought them in, and on the
- * income, above which the slice starts, and the rules that bring them in (`took`, on the book given) changed the number. Brackets that give
- * the flat rate (an income above the 20% band, a gain of nothing, A-14 off) change nothing, and are not recorded.
+ * income, above which the slice starts, and the rules that bring them in (`took`, on the book given: the book of the tax year whose
+ * brackets were read, `inYear`) changed the number. Brackets that give the flat rate (an income above the 20% band, a gain of nothing,
+ * A-14 off) change nothing, and are not recorded.
  */
 export function sixtyLowered(book: RuleBook, profile: Profile, tax: number, flat: number, rules: readonly string[]): void {
   if (tax >= flat - 1e-9) return;
@@ -65,36 +155,41 @@ export function maxRateTax(book: RuleBook, profile: Profile, month: number, inco
   book.peek.cite("TXS-23");
   book.peek.cite("TXG-07");
   // F-119: the brackets of the tax year the income falls in
-  const brackets = bracketTaxOnTopSlice(otherIncomeOf(profile), Math.max(0, income), book.inYear(taxYearOf(month, firstMonth)).peek.brackets("TXG-04", "brackets"), rate);
+  const ofYear = book.inYear(taxYearOf(month, firstMonth));
+  const brackets = bracketTaxOnTopSlice(otherIncomeOf(profile), Math.max(0, income), ofYear.peek.brackets("TXG-04", "brackets"), rate);
   const tax = profile.refundClaimed === false ? withheld : brackets;
-  sixtyLowered(book, profile, tax, withheld, ["TXG-04", "TXS-23", "TXG-07"]);
+  sixtyLowered(ofYear, profile, tax, withheld, ["TXG-04", "TXS-23", "TXG-07"]);
   return { tax, withheld, atBrackets: true };
 }
 
 /**
  * F-43 Surtax owed because of `income` in tax year `year` of the run's grid (`taxYearOf`), in which `alreadyThisYear` of special-rate
  * income from the same run has been received: the surtax on the total less the surtax on what came before, at that year's threshold (F-119).
- * TXG-09 and TXG-10 are looked at (`peek`) and taken on the book given only where the part the caller uses (`use`) is above 0: TXG-09 for
- * the general surtax, TXG-10 for the one on capital income.
+ * TXG-09 and TXG-10 are looked at (`peek`) and taken on the year's book where the part the caller uses (`use`) is above 0: TXG-09 for the
+ * general surtax, TXG-10 for the one on capital income. A threshold indexed past its freeze also went into the figure where the part is 0
+ * at it but above 0 at the threshold as read for the run's own year, the frozen one: it is taken then too (G-36).
  */
 export function surtaxOn(book: RuleBook, profile: Profile, income: number, alreadyThisYear: number, year: number, markIncome = true, use: "both" | "general" | "onCapital" = "both") {
-  const ofYear = book.inYear(year).peek;
-  const at = (x: number) =>
-    surtax(
-      otherIncomeOf(profile),
-      x,
-      profile.otherCapitalIncome ?? 0,
-      { rate: ofYear.rate("TXG-09", "rate"), threshold: ofYear.amount("TXG-09", "threshold") },
-      { rate: ofYear.rate("TXG-10", "rate"), threshold: ofYear.amount("TXG-10", "threshold") },
-    );
-  const before = at(Math.max(0, alreadyThisYear));
-  const after = at(Math.max(0, alreadyThisYear) + Math.max(0, income));
-  const general = after.general - before.general;
-  const onCapital = after.onCapital - before.onCapital;
+  const ofYear = book.inYear(year);
+  const part = (reads: RuleBook["peek"]) => {
+    const at = (x: number) =>
+      surtax(
+        otherIncomeOf(profile),
+        x,
+        profile.otherCapitalIncome ?? 0,
+        { rate: reads.rate("TXG-09", "rate"), threshold: reads.amount("TXG-09", "threshold") },
+        { rate: reads.rate("TXG-10", "rate"), threshold: reads.amount("TXG-10", "threshold") },
+      );
+    const before = at(Math.max(0, alreadyThisYear));
+    const after = at(Math.max(0, alreadyThisYear) + Math.max(0, income));
+    return { general: after.general - before.general, onCapital: after.onCapital - before.onCapital };
+  };
+  const { general, onCapital } = part(ofYear.peek);
   // a caller whose `profile` holds an income it made up (F-47's 12 × salary) says so with `markIncome` and records the person's own itself
   if (markIncome && general + onCapital > 0) incomeUsed(book, profile);
-  if (use !== "onCapital" && general > 0) book.took("TXG-09");
-  if (use !== "general" && onCapital > 0) book.took("TXG-10");
+  const frozen = ofYear.taxYear === book.taxYear ? { general, onCapital } : part(book.peek);
+  if (use !== "onCapital" && (general > 0 || frozen.general > 0)) ofYear.took("TXG-09");
+  if (use !== "general" && (onCapital > 0 || frozen.onCapital > 0)) ofYear.took("TXG-10");
   return { general, onCapital };
 }
 
@@ -137,7 +232,7 @@ export function yearlySurtax(book: RuleBook, profile: Profile, incomeInYear: num
 /**
  * Runs the exit-tax step. If a rule it needs is open (a rule of strength open, an open question whose readings split, a method gap), the
  * tax is not charged and `outcome` lists the run, not ranked, on that rule, with the question or the gap where one stopped it. The run
- * then returns its value before the exit tax, and its notes on what came before the sale (G-07, G-20) stand. No ranking reads that value:
+ * then returns its value before the exit tax, and its notes on what came before the sale (G-07) stand. No ranking reads that value:
  * the provider workbench does not compare such a run (F-118 is not built), the timeline stops on one an open question or a gap stopped
  * (F-119), and the makam guide shows it beside a line saying the tax on a sale before redemption is not computed.
  */
@@ -263,13 +358,20 @@ export class Tally {
     if (!this.statements.includes(statement)) this.statements.push(statement);
   }
 
-  flag(code: string, month?: number) {
-    if (!this.flags.some((f) => f.code === code)) this.flags.push(month === undefined ? { code } : { code, month });
+  /** Raises a flag once; a later raise with a month gives it the earliest month any raise named (a raise with none names no month). */
+  flag(code: string, month?: number, amount?: number, form?: FlagForm) {
+    const i = this.flags.findIndex((f) => f.code === code);
+    const seen = this.flags[i];
+    if (seen === undefined) {
+      this.flags.push({ code, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
+      return;
+    }
+    if (month !== undefined && (seen.month === undefined || month < seen.month)) this.flags[i] = { ...seen, month };
   }
 
   /** `flag`, for a flag that rests on the account rather than the fund, the plan or the law alone (`Flag.account`). */
-  accountFlag(code: string, month: number | undefined, account: AccountFlag) {
-    this.flag(code, month);
+  accountFlag(code: string, month: number | undefined, account: AccountFlag, amount?: number, form?: FlagForm) {
+    this.flag(code, month, amount, form);
     this.flags = this.flags.map((f) => (f.code === code ? { ...f, account } : f));
   }
 

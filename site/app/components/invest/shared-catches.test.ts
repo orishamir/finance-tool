@@ -84,11 +84,12 @@ describe("the deal's figures keep what comes from the account", () => {
     if (at?.kind !== "ok") throw new Error(`${house}'s deal prices ${fund}`);
     return { deal, at };
   };
-  it("Interactive Israel on an Irish fund: what is left keeps the price list's open question (BRK-OQ25) and the commissions its tax leaves out (G-20), and no figure the fund's inside tax's (TXF-OQ7)", () => {
+  it("Interactive Israel on an Irish fund: what is left keeps the price list's open question (BRK-OQ25), and no figure the fund's inside tax's (TXF-OQ7)", () => {
     const { deal, at } = dealAt("interactive-israel", "ie00b6r52259");
     expect(must(pairCosts({ bundle, index: must(acwi), plan, fundId: "ie00b6r52259", providerId: "interactive-israel" })).left.flags).toContain("TXF-OQ7");
     const left = at.left(100000, "נשאר");
-    expect(left.flags).toEqual(expect.arrayContaining(["BRK-OQ25", "G-20"]));
+    // G-20 is raised only where what it bounds reaches P-01 of what is left (method G-20), which this plan's does not
+    expect(left.flags).toEqual(expect.arrayContaining(["BRK-OQ25"]));
     for (const v of [left, ...deal.fees.map((f) => at.figure(-100, "עמלה", f.id))]) expect(v.flags ?? [], v.about).not.toContain("TXF-OQ7");
   });
   it("One Zero on a US fund: the custodian's charge per dividend (G-32) is on that fee's cost, and not on what is left, which adds the fees up", () => {

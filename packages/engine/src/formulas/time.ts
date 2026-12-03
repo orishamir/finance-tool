@@ -84,6 +84,13 @@ export function cpiPath(annualInflation: number, months: number): number[] {
   return path;
 }
 
+/** `I_m` read from a path `cpiPath` gave, which holds every month from 0 to the run's last. */
+export function cpiAt(path: readonly number[], month: number): number {
+  const index = path[month];
+  if (index === undefined) throw new Error(`F-03: the CPI path holds months 0 to ${path.length - 1}, not ${month}`);
+  return index;
+}
+
 /**
  * F-04 Exchange-rate path. `X_0 = 1`; `X_m = X_{m−1} × (1 + f)^(1/12)` (A-03). For a foreign-currency
  * security held directly it replaces `I` as the tax index (TXF-03), and so it does for a TASE foreign fund whose own annex states its main

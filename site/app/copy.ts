@@ -2,7 +2,7 @@
 // Figures never appear here: a `{…}` place in copy.md is filled by a Num on the page.
 import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, FundDocument, SourceStanding } from "@finance-tool/schema";
-import type { ChangeKind, CompanyCountry, CountryTaxName, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, InsideTaxWhy, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
+import type { ChangeKind, CompanyCountry, CountryTaxName, FlagForm, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, InsideTaxWhy, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { IndexRegion } from "./lib/index-region";
 import type { DatedKind, DoubtKind, FlagKind, ReaderKind } from "./lib/reader-kind";
@@ -583,6 +583,8 @@ export const values = {
 export const provenance = {
   /** A "{ID:figure.from}" slot whose figure gives no start date: it holds from now, as the run reads it from its first month ("מהיום"). */
   fromNoDate: "היום",
+  /** A flag's own figure (`Flag.amount`) in its words' `{amount}`, after the effect it bounds; a flag with no figure leaves the place empty. */
+  runAmount: (n: string) => `, עד כ־${n}`,
   /** A Maya citation inside a Hebrew source title, said in Hebrew: the data's "(Maya filing 1725200, PDF)" read backwards in a Hebrew line. */
   maya: { filing: "דיווח במאיה", published: "פורסם", fundPage: "דף הקרן במאיה", maya: "מאיה" },
   sourced: {
@@ -1382,13 +1384,17 @@ export interface RuleFigureRef {
  * list's line under its head says in place of a mark (`catchSentence`).
  */
 export type FlagWords =
-  | { kind: FlagKind; line: string; text: string }
+  /** `forms`: the other wordings of its text, by the flag's `Flag.form` (G-20's `unread`), each with the same line. */
+  | { kind: FlagKind; line: string; text: string; forms?: Partial<Record<FlagForm, string>> }
   /** `left`: where it is a flag about the account's cost, its words on a figure of what is left, which a lower cost raises (`SiteValue.costFlags`), and `leftLine` their line. */
-  | { kind: "date"; on: RuleFigureRef; line: string; text: string; left?: string; leftLine?: string };
+  | { kind: "date"; on: RuleFigureRef; line: string; text: string; left?: string; leftLine?: string; forms?: undefined };
 
 /** What each engine flag means, in one line (method.md §12; copy.md 3.8), and its kind for the reader (`FlagWords`). */
 export const flags: Record<string, FlagWords> = {
   // F-107 at TXF-16's rate, which a fund obtains only if it passes the treaty's limitation-on-benefits article (TXF OQ7, method G-33)
+  // F-51, F-20: a US fund's dividends inside an IRA, withheld at the 30% with no treaty (TXF-13), since whether an exempt Israeli provident
+  // fund is a resident the treaty's 25% reaches is open (TXK OQ7, TXK-18)
+  "TXK-OQ7": { kind: "not-known", line: "יכול להישאר לכם יותר.", text: "יכול להישאר לכם יותר. החישוב הניח שארה״ב מנכה 30% מהדיבידנד של הקרן בתוך ה־IRA, השיעור למי שלא נהנה מאמנת המס. לא ברור אם קופת גמל ישראלית נהנית מהאמנה עם ארה״ב, שבה השיעור נמוך יותר, והאתר לא מצא על זה מסמך." },
   // F-12 at Interactive Israel's European minimum, 2.5 in the trade's currency, beside its collection sentence (BRK OQ25)
   "BRK-OQ25": { kind: "not-known", line: "עמלת המינימום בקנייה ובמכירה יכולה להיות בפועל שונה מזו שכאן.", text: "עמלת המינימום בקנייה ובמכירה יכולה להיות בפועל שונה מזו שכאן. היא חושבה לפי 2.5 במטבע העסקה, כלשון התעריפון. אותו עמוד אומר גם שהעמלה נגבית במטבע הראשי של הבורסה, ולא אומר איך זה מתיישב עם מינימום בעסקה בדולרים." },
   // F-107: a rate a country's treaty or law gives a fund, where it is not settled that this fund obtains it, or a region bounded only over
@@ -1437,12 +1443,24 @@ export const flags: Record<string, FlagWords> = {
   "G-09": { kind: "assumption", line: "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד.", text: "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד." },
   // F-25 leaves out the accrued interest a purchase between coupon dates pays, a payment the method assumes; its tax is open (TXI OQ5, method G-10)
   "G-10": { kind: "not-known", line: "הסכום כאן לא כולל את הריבית שהצטברה מאז התשלום הקודם.", text: "הסכום כאן לא כולל את הריבית שהצטברה מאז התשלום הקודם. כשקונים אג״ח בין שני מועדי תשלום של ריבית, האתר מניח שמשלמים אותה גם למוכר. לא ברור איך הסכום הזה ממוסה." },
-  // F-40 takes the real gain at no less than zero and carries no loss (method G-07)
-  "G-07": { kind: "not-known", line: "הרווח הריאלי כאן שלילי.", text: "הרווח הריאלי כאן שלילי. החישוב לא מקזז הפסדים מרווחים אחרים ולא מעביר אותם לשנים הבאות. לכן אם יש כאן הפסד שאפשר לקזז, הוא לא מופיע בחישוב." },
+  // F-40 takes the real gain at no less than zero and carries no loss; F-25 sets a government bond's loss at the sale against the same bond's
+  // coupons of the exit year (TXI-17 (a)) and carries the rest nowhere; F-24 sets a makam year's loss against no discount (TXI OQ22) and
+  // carries it nowhere, so the year with the loss may not be the exit's (method G-07)
+  "G-07": { kind: "not-known", line: "באחת משנות החישוב הרווח הריאלי ממכירה שלילי.", text: "באחת משנות החישוב הרווח הריאלי ממכירה שלילי. את מה שנשאר ממנו החישוב לא מקזז מרווחים אחרים שלכם ולא מעביר לשנים הבאות. לכן אם יש כאן הפסד שאפשר לקזז, הוא לא מופיע בחישוב." },
   // a loss carried from an earlier leg offset the gain (TXS-18; circular 10/2025 s.4.3: a return for both years)
   "TXS-18": { kind: "assumption", line: "בלי דוח שנתי לשנה שבה היה ההפסד ולשנה שבה מקזזים אותו, המס יכול להיות גבוה מהסכום כאן.", text: "בלי דוח שנתי לשנה שבה היה ההפסד ולשנה שבה מקזזים אותו, המס יכול להיות גבוה מהסכום כאן. החישוב קיזז מהרווח הפסד משנים קודמות, והפסד כזה עובר לשנים הבאות רק אם הגשתם דוח שנתי לשתי השנים." },
-  // F-08 and F-09 leave commissions and conversion fees out of the gain, the method's choice; form 1325 puts transaction commissions into cost and proceeds (TXS-06, method G-20)
-  "G-20": { kind: "assumption", line: "המס כאן יכול להיות מעט גבוה מדי, ויישאר לכם מעט יותר.", text: "עמלות הקנייה והמכירה ועמלות המרת המטבע לא הופחתו מהרווח בחישוב המס. זו בחירה של האתר. בטופס הדוח על רווח הון מניירות ערך (טופס 1325) רשות המסים מכניסה את עמלות הקנייה והמכירה לעלות ולתמורה. לכן המס כאן יכול להיות מעט גבוה מדי." },
+  // F-09, F-24, F-25 at a withholding house: the purchase and sale commissions and the exit year's custody and account fees its own
+  // documents do not say it counts are left out of the gain, the cautious reading of TXS OQ12. Whether the withholder counts the transaction
+  // commissions is not settled: the chain of references to s.88 has a gap at the repealed s.105יא and no Tax Authority text says it (TXS-06,
+  // TXS OQ12 (a)); the fees it deducts only with the Director's approval, not found (reg. 8, TXS OQ12 (b)). `{amount}` is the run's bound, what the run could leave more (a makam's is a difference in what is left, the others' in the
+  // tax, which the money left moves by), raised only from P-01 of what is left (method G-20). `unread`: the house's documents were not read
+  // for it, or the account was typed by hand (`Flag.form`)
+  "G-20": {
+    kind: "not-known",
+    line: "יכול להישאר לכם יותר, כי החישוב לא הוריד מהרווח עמלות ודמי ניהול חשבון.",
+    text: "יכול להישאר לכם יותר{amount}, כי החישוב לא הוריד מהרווח עמלות, דמי משמרת ודמי ניהול חשבון שהאתר לא מצא במסמכים של החברה שהיא מורידה כשהיא מנכה את המס. החוק לא אומר בבירור אם מי שמנכה את המס צריך להוריד מהרווח את עמלות הקנייה והמכירה, והאתר לא מצא מסמך של רשות המסים שאומר את זה. את דמי המשמרת ודמי ניהול החשבון התקנות מאפשרות לו להוריד רק באישור של רשות המסים, והאתר לא מצא אישור כזה.",
+    forms: { unread: "יכול להישאר לכם יותר{amount}, כי החישוב לא הוריד מהרווח עמלות, דמי משמרת ודמי ניהול חשבון, והאתר לא בדק אם החברה מורידה אותם כשהיא מנכה את המס. החוק לא אומר בבירור אם מי שמנכה את המס צריך להוריד מהרווח את עמלות הקנייה והמכירה, והאתר לא מצא מסמך של רשות המסים שאומר את זה. את דמי המשמרת ודמי ניהול החשבון התקנות מאפשרות לו להוריד רק באישור של רשות המסים, והאתר לא מצא אישור כזה." },
+  },
   // F-24: a makam held to redemption, its discount taxed as interest (TXI-11) with the purchase and redemption commissions left out; whether a
   // commission lowers that discount is not in the rule base (nearest: TX2 OQ11, on fees as a capital loss) (method G-39)
   "G-39": { kind: "not-known", line: "המס כאן חושב על כל דמי הניכיון של המק״ם, בלי להפחית מהם את עמלות הקנייה והפדיון.", text: "המס כאן חושב על כל דמי הניכיון של המק״ם, בלי להפחית מהם את עמלות הקנייה והפדיון. האתר לא מצא במקורות אם עמלה מקטינה את דמי הניכיון החייבים במס." },
@@ -4043,14 +4061,22 @@ export const guideSignature = {
       fees: "המס הוא {rate} מ־{base}: הרווח עד עכשיו פחות {fees} של {kind} ששולמו {year} של המכירה.",
       year: "שנת המס",
       sale: "המס הוא {rate} מ־{base}: הרווח עד עכשיו.",
+      // a sale's capital gain counts the commissions of the paper sold, the sale's and the purchase's (TXS-06: form 1325 puts them into cost
+      // and proceeds); with the year's fees deducted too, or with commissions above the gain, which leave nothing to tax
+      commissions: "המס הוא {rate} מ־{base}: הרווח עד עכשיו פחות {commissions} של {trade}.",
+      commissionsFees: "המס הוא {rate} מ־{base}: הרווח עד עכשיו פחות {commissions} של {trade}, ופחות {fees} של {kind} ששולמו {year} של המכירה.",
+      commissionsAbove: "אין מס {gain} על המכירה: {trade}, {commissions}, גבוהות מהרווח עד עכשיו.",
       // what the run does, not the law: custody paid by selling paper is the method's model (F-24), and whether the year's leftover fees
       // lower the tax on the discount is open (TX2 OQ11)
       redeemFees: "המס הוא {rate} מ־{base}: הניכיון. החישוב מניח ש{kind} משולמים במכירת חלק מהמק״מ. הוא מוריד אותם רק מהרווח על החלקים שנמכרו, שהוא כאן {fees}. עוד לא ברור אם היתרה מקטינה את המס על הניכיון: שאלה פתוחה.",
       // the fees the year's capital gains are reduced by (TXS-06): custody, and the account's fixed fee where the house charges one
       // custody alone, or custody and (ו) the account's fixed fee: each the glossary term it is, opened in the line
-      kind: { custody: "דמי ניהול פיקדון ניירות ערך", account: "דמי חשבון קבועים" },
+      kind: { custody: "דמי ניהול פיקדון ניירות ערך", account: "דמי חשבון קבועים", trade: "עמלות הקנייה והמכירה" },
       redeem: "המס הוא {rate} מ־{base}: הניכיון.",
-      about: { base: "הסכום שהמס מחושב עליו", fees: "דמי ניהול פיקדון ניירות ערך של שנת המס שירדו מהרווח. התקנות מתירות לנכות אותם מרווח ממכירת ניירות ערך באותה שנה." },
+      // the slices sold to pay the fees are sales: where the house withholds and the site found no word that it takes the fees off their
+      // gain, the gain is taxed at each sale (F-24, G-20)
+      redeemSlices: "המס הוא {rate} מ־{base}: הניכיון, ועוד {rate} מ־{slices}: הרווח על החלקים שנמכרו כדי לשלם {kind}. החברה מנכה את המס הזה כשהיא מוכרת אותם.",
+      about: { slices: "הרווח על חלקי המק״מ שנמכרו כדי לשלם את הדמים, שהמס עליו נוכה כשנמכרו", base: "הסכום שהמס מחושב עליו", commissions: "עמלות הקנייה והמכירה של המק״מ שנמכר, שירדו מהרווח. רשות המסים מוסיפה את עמלת הקנייה לעלות ומנכה את עמלת המכירה מהתמורה בחישוב רווח הון מניירות ערך.", fees: "דמי ניהול פיקדון ניירות ערך של שנת המס שירדו מהרווח. התקנות מתירות לנכות אותם מרווח ממכירת ניירות ערך באותה שנה." },
       /** The taxed fees' head line by what the house charges (the `kind` above): custody alone, or custody and the account's fixed fee. */
       feesAbout: { custody: "דמי ניהול פיקדון ניירות ערך של שנת המס שירדו מהרווח", withAccount: "דמי ניהול פיקדון ניירות ערך ודמי חשבון קבועים של שנת המס שירדו מהרווח" },
     },

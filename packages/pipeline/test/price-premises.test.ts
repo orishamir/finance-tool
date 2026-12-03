@@ -38,7 +38,7 @@ describe("what a ranked price rests on", () => {
     expect(found.sort()).toEqual([...LEFTOVERS].sort());
   });
   const groups = { state: "no_mention", entries: [] };
-  const base = { provider: { class: "bank" }, current_account: { monthly_minimum: { value: 5.3, unit: "nis_per_month", source: { quote: "5.30 בפיקוח" } } }, price_for_he: "לקוח רגיל", left_out: [], groups, lines: [{ base: "trade", applies_to: ["etf_units"] }] };
+  const base = { provider: { class: "bank" }, current_account: { monthly_minimum: { value: 5.3, unit: "nis_per_month", source: { quote: "5.30 בפיקוח" } } }, price_for_he: "לקוח רגיל", gain_tax: { computed_by: "withholder" }, left_out: [], groups, lines: [{ base: "trade", applies_to: ["etf_units"] }] };
   const entry = (quote: string, available: boolean | "unknown" = true) => ({ applies_to: ["etf_units"], available, source: { quote } });
   it("asks a bank for its current account's monthly cost, and no other house (D64)", () => {
     const named = { ...base, availability: [entry("מניות, אגרות חוב וקרנות סל")] };
@@ -50,6 +50,14 @@ describe("what a ranked price rests on", () => {
     // a counted minimum quotes its price list; a free account may not
     expect(checkPricePremises({ ...named, current_account: { monthly_minimum: { value: 5.3, unit: "nis_per_month", source: {} } } })[0]).toMatch(/source\.quote/);
     expect(checkPricePremises({ ...named, current_account: { monthly_minimum: { value: 0, unit: "nis_per_month", source: {} } } })).toEqual([]);
+  });
+  it("asks a bank or broker who computes the tax on a sale there, and an Israeli one to withhold it (G-20, TXS-05)", () => {
+    const named = { ...base, availability: [entry("מניות, אגרות חוב וקרנות סל")] };
+    const { gain_tax: _, ...none } = named;
+    expect(checkPricePremises(none)[0]).toMatch(/^gain_tax: a bank's or broker's record says who computes/);
+    expect(checkPricePremises({ ...named, gain_tax: { computed_by: "self" } })[0]).toMatch(/^gain_tax: an Israeli bank or TASE member withholds/);
+    const { current_account: __, ...foreign } = named;
+    expect(checkPricePremises({ ...foreign, provider: { class: "foreign_broker" }, gain_tax: { computed_by: "self" } })).toEqual([]);
   });
   it("asks each thing a price leaves out for its short name (D106)", () => {
     const named = { ...base, availability: [entry("מניות, אגרות חוב וקרנות סל")] };

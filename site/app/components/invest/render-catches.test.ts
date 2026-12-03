@@ -116,9 +116,8 @@ describe("the index page says each catch once in a view", () => {
     const israel = (drawn["deal interactive-israel"] ?? []).flatMap((m) => m.parts);
     // the inside tax's open question is the Irish fund's, the same at every account: said nowhere in the popup
     expect(israel.filter((p) => p.includes("TXF-OQ7"))).toEqual([]);
-    // the price list's open question on the house's line, and the commissions the tax leaves out, are the account's own
+    // the price list's open question on the house's line is the account's own
     expect(israel).toContain("flag BRK-OQ25");
-    expect(israel).toContain("flag G-20");
     const zero = drawn["deal one-zero"] ?? [];
     // the custodian's charge per dividend is said on that fee's own cost, and on nothing that adds the fees up
     expect(zero.filter((m) => m.parts.includes("flag G-32")).length).toBe(1);

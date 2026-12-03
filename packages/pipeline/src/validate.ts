@@ -574,6 +574,7 @@ interface PremiseSnapshot {
   current_account?: { monthly_minimum: { value: unknown; unit: string; source?: { quote?: string } } };
   missing?: boolean;
   price_for_he?: string;
+  gain_tax?: { computed_by: string };
   left_out?: unknown[];
   lines: FlatLineLike[];
   availability?: {
@@ -962,6 +963,9 @@ export function checkPricePremises(snap: PremiseSnapshot): string[] {
   if (!["bank", "broker", "foreign_broker"].includes(snap.provider.class) || snap.missing) return [];
   const out: string[] = [];
   if (!snap.price_for_he) out.push("price_for_he: a bank's or broker's record says who pays its prices");
+  // F-09, G-20: who computes the tax on a sale there decides the commissions its gain counts; an Israeli bank or member withholds (TXS-05)
+  if (!snap.gain_tax) out.push("gain_tax: a bank's or broker's record says who computes the tax on a sale there and the commissions it is confirmed to count (data-schema 3.6)");
+  else if (snap.provider.class !== "foreign_broker" && snap.gain_tax.computed_by !== "withholder") out.push("gain_tax: an Israeli bank or TASE member withholds the tax on a sale (TXS-05), so computed_by is withholder");
   if (!snap.left_out) out.push("left_out: a bank's or broker's record lists what its documents hold that it does not use; empty means nothing was found");
   // the pages list each thing under its short name (D106): a latest record names every one
   for (const [i, e] of (snap.left_out ?? []).entries()) if (!(e as { name_he?: unknown }).name_he) out.push(`left_out[${i}]: a thing the price leaves out has a short name for the reader (name_he)`);

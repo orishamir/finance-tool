@@ -55,6 +55,8 @@ export interface InstrumentTerms {
   /** Tariff lines (F-12 to F-17). */
   tariff?: SecuritiesInput["tariff"];
   broker?: SecuritiesInput["broker"];
+  /** F-09, G-20: who computes the tax on a sale at the tariff's house, from its record (data-schema 3.6, `gain_tax`). */
+  gainTax?: SecuritiesInput["gainTax"];
   /** F-14: whether the account's member is a bank, where the custody ban on makam and money-market units binds (BRK-17). */
   memberKind?: SecuritiesInput["memberKind"];
   /** A-03 and the currency the return is quoted in; A-03 for a foreign-investment fund's principal currency (F-04). */
@@ -114,9 +116,9 @@ const termKeys: Record<Family, { required: (keyof InstrumentTerms)[]; optional: 
   provident: { required: ["fees"], optional: [] },
   pension: { required: ["fees", "pension"], optional: ["insurance"] },
   deposit: { required: ["deposit"], optional: [] },
-  securities: { required: ["fund", "tariff"], optional: ["broker", "currency", "memberKind"] },
-  makam: { required: ["tariff"], optional: ["makam", "memberKind"] },
-  bond: { required: ["bond", "tariff"], optional: [] },
+  securities: { required: ["fund", "tariff"], optional: ["broker", "currency", "memberKind", "gainTax"] },
+  makam: { required: ["tariff"], optional: ["makam", "memberKind", "gainTax"] },
+  bond: { required: ["bond", "tariff"], optional: ["gainTax"] },
 };
 
 /** Fields of each nested term; any other field (a rate, a yield) would override P-05, so it is an error. */
@@ -128,6 +130,7 @@ const nestedKeys: Partial<Record<keyof InstrumentTerms, string[]>> = {
   deposit: ["termMonths", "linkage", "balanceCeiling", "exitFirstMonth", "exitEveryMonths", "termDays", "interestCalc", "interestPaidOut", "planEnd"],
   currency: ["returnIn", "fxChange", "principalFxChange"],
   ira: ["managerFee", "clockStartMonth"],
+  gainTax: ["by", "counts", "read"],
   makam: ["termMonths"],
   bond: ["linkage", "couponEveryMonths"],
 };
@@ -226,15 +229,16 @@ export function runInputs(
       const input: SecuritiesInput = { goal, market: { grossReturn, inflation, ...t.currency }, fund: t.fund!, tariff: t.tariff!, profile };
       if (t.broker) input.broker = t.broker;
       if (t.memberKind) input.memberKind = t.memberKind;
+      if (t.gainTax) input.gainTax = t.gainTax;
       if (t.ira) input.wrapper = { kind: "ira-hishtalmut", ...t.ira };
       return { run: "runSecurities", input };
     }
     case "makam":
       // the yield to redemption is an effective annual rate (F-24)
-      return { run: "runMakam", input: { goal, market: { inflation }, makam: { yield: cashRateIn(cashRate, rateBasis, { kind: "effective" }), ...t.makam }, tariff: t.tariff!, ...(t.memberKind ? { memberKind: t.memberKind } : {}), profile } };
+      return { run: "runMakam", input: { goal, market: { inflation }, makam: { yield: cashRateIn(cashRate, rateBasis, { kind: "effective" }), ...t.makam }, tariff: t.tariff!, ...(t.memberKind ? { memberKind: t.memberKind } : {}), ...(t.gainTax ? { gainTax: t.gainTax } : {}), profile } };
     case "bond":
       // the coupon is paid every `couponEveryMonths` months at its share of the annual coupon (F-25)
-      return { run: "runBond", input: { goal, market: { inflation }, bond: { coupon: cashRateIn(cashRate, rateBasis, { kind: "coupon", perYear: 12 / t.bond!.couponEveryMonths }), ...t.bond! }, tariff: t.tariff!, profile } };
+      return { run: "runBond", input: { goal, market: { inflation }, bond: { coupon: cashRateIn(cashRate, rateBasis, { kind: "coupon", perYear: 12 / t.bond!.couponEveryMonths }), ...t.bond! }, tariff: t.tariff!, ...(t.gainTax ? { gainTax: t.gainTax } : {}), profile } };
     default:
       return assertNever(family);
   }
