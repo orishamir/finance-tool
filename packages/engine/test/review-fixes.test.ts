@@ -627,9 +627,10 @@ describe("flags the method asks for", () => {
       flagLeftOut(t, {}, { lower, left: 1_000, indexAtExit: 1.1, exitMonth: 12 });
       return t.flags;
     };
-    expect(at(0.004)).toEqual([]);
+    // in today's shekels (÷ 1.1), then to the agora: 0.0045 is no agora, 0.0059 one
+    expect(at(0.005)).toEqual([]);
     expect(at(1e-9)).toEqual([]);
-    expect(at(0.006)).toEqual([{ code: "G-20", month: 12, amount: 0.01 / 1.1 }]);
+    expect(at(0.0065)).toEqual([{ code: "G-20", month: 12, amount: 0.01 }]);
   });
 
   it("the exit year's custody and account fees come off the gain only where the computation counts them, and a house's own words carry its rule's strength (TXS-06, TXS-47, G-20)", () => {

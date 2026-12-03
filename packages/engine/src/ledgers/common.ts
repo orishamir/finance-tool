@@ -88,15 +88,15 @@ export function lookedAt(book: RuleBook, used: readonly { id: string }[]): void 
 
 /**
  * G-20: how much more the run could leave had the computation counted every item it leaves out: `lower`, the tax as computed less the tax
- * with every item counted, surtax and the age-60 brackets included (nominal, at the exit). Rounded to the agora first, so the rounding of two
- * computations raises nothing. Raised as G-20, in today's shekels (`÷ I_T`), where it is at least P-01 of what is left (`ctx.tieThreshold`):
- * a smaller doubt changes no choice (method §13).
+ * with every item counted, surtax and the age-60 brackets included (nominal, at the exit). Rounded to the agora, so the rounding of two
+ * computations raises nothing. Raised as G-20, in today's shekels (`÷ I_T`, then rounded to the agora), where it is above 0 and at least P-01
+ * of what is left (`ctx.tieThreshold`): a smaller doubt changes no choice (method §13).
  */
 export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">, a: { lower: number; left: number; indexAtExit: number; exitMonth: number }): void {
-  const lower = Math.round(a.lower * 100) / 100;
-  if (!(lower > 0)) return;
-  if (lower < (ctx.tieThreshold ?? 0) * Math.max(0, a.left)) return;
-  tally.flag("G-20", a.exitMonth, lower / a.indexAtExit);
+  const amount = Math.round((a.lower / a.indexAtExit) * 100) / 100;
+  if (!(amount > 0)) return;
+  if (a.lower < (ctx.tieThreshold ?? 0) * Math.max(0, a.left)) return;
+  tally.flag("G-20", a.exitMonth, amount);
 }
 
 /** Records on the run's book that the person's income changed a figure (`RunResult.profileUsed`), where the profile holds one. */
