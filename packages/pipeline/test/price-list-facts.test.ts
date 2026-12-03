@@ -31,6 +31,21 @@ describe("a minimum in the trade's currency (§3.6a item 1)", () => {
   });
 });
 
+describe("a cap with nothing on whether it or the minimum wins (§3.6a item 8)", () => {
+  const ii = snap("interactive-israel@2026-11-12");
+  const us = () => line(ii, "interactive-israel-buy-sell-us");
+  it("the records pass, and Interactive Israel's US cap says it", () => {
+    expect(us().cap_over_min).toBe("unstated");
+    expect(checkLineFacts(us(), true)).toEqual([]);
+  });
+  it("fails on a line with no cap, or no minimum, or no trade line", () => {
+    const { cap: _cap, ...noCap } = us();
+    expect(checkLineFacts(noCap, true).join()).toMatch(/cap_over_min belongs/);
+    expect(checkLineFacts({ ...us(), min: null }, true).join()).toMatch(/cap_over_min belongs/);
+    expect(checkLineFacts({ ...us(), base: "custody" }, true).join()).toMatch(/cap_over_min belongs/);
+  });
+});
+
 describe("a custody maximum's scope (§3.6a item 2)", () => {
   const leumi = snap("leumi@2026-11-12");
   it("the records pass", () => expect(checkLineFacts(line(leumi, "leumi-custody-israel"), true)).toEqual([]));

@@ -397,9 +397,9 @@ function answeredRow({ draft: d, world, ask }: PreviewAsked, answer: WayAnswer |
   const pickPrice = pickFund?.byHouse[pick.house];
   if (!pickFund || !priced(pickPrice)) throw new Error(`the pair ${pick.fund} at ${pick.house} has no price in the view it was read from`);
   const about = root.shownPair(chosen).diffAbout;
-  // a fund of the other kind: its difference over the dollar's range (F-94), the range's "?" on the first such row only, as the list puts it
+  // a fund of the other kind: its difference over the dollar's range (F-94), what the range is said at the head of those rows, as the list puts it
   const range = bundle.dollarRange;
-  if (cross && range) return { kind: "priced", ...named, sub, figure: crossCell(cross.x, cross.first ? { about, range } : null) };
+  if (cross && range) return { kind: "priced", ...named, sub, figure: crossCell(cross.x) };
   return { kind: "priced", ...named, sub, figure: gapCell(gapToPick(way.name, at.value, { key: pickKeyOf(chosen, pickFund.name), value: pickPrice.value }, world.today, about)) };
 }
 

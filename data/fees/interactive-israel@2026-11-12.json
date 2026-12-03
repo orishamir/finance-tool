@@ -103,6 +103,7 @@
         "state": "sourced",
         "notes": "'עמלת מקסימום במניות ארה\"ב הינה 2% משווי העסקה'. The tariff does not say what applies when the cap is below the minimum (at IBKR the cap wins); at 400 NIS a trade the 2% cap is about USD 2.56, so it does not bite. Commission = min(cap x trade, max(minimum, rate x shares))."
       },
+      "cap_over_min": "unstated",
       "period": null,
       "channel": null,
       "band": "מניות ותעודות סל הנסחרות בארה\"ב",
@@ -524,6 +525,13 @@
     }
   ],
   "price_for_he": "כל לקוח",
+  "gain_tax": {
+    "computed_by": "withholder",
+    "rule_ids": [
+      "BRK-36"
+    ],
+    "counts": []
+  },
   "left_out": [
     {
       "what": "מסחר בבורסת תל אביב: עמלה 0.06% מינימום 10 ILS, ועמלת אחזקה 0.08%",

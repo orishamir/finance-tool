@@ -336,6 +336,7 @@ export function validateData(ctx: ValidationContext): Problem[] {
   const currencies = exposureCurrencies(files, ctx.dataDir);
   checkForeignInvestmentFunds(files, ctx.dataDir, currencies, report);
   checkLegalStructures(files, ctx.dataDir, report);
+  checkFundDocuments(files, ctx.dataDir, report);
   checkStatedTaxIndex(files, ctx.dataDir, currencies, report);
   checkPinnedRules(files, ctx.dataDir, ruleRecords, report);
   checkNetDeductionRules(files, ctx.dataDir, ruleRecords, report);
@@ -573,6 +574,7 @@ interface PremiseSnapshot {
   current_account?: { monthly_minimum: { value: unknown; unit: string; source?: { quote?: string } } };
   missing?: boolean;
   price_for_he?: string;
+  gain_tax?: { computed_by: string };
   left_out?: unknown[];
   lines: FlatLineLike[];
   availability?: {
@@ -961,6 +963,9 @@ export function checkPricePremises(snap: PremiseSnapshot): string[] {
   if (!["bank", "broker", "foreign_broker"].includes(snap.provider.class) || snap.missing) return [];
   const out: string[] = [];
   if (!snap.price_for_he) out.push("price_for_he: a bank's or broker's record says who pays its prices");
+  // F-09, G-20: who computes the tax on a sale there decides the commissions its gain counts; an Israeli bank or member withholds (TXS-05)
+  if (!snap.gain_tax) out.push("gain_tax: a bank's or broker's record says who computes the tax on a sale there and the commissions it is confirmed to count (data-schema 3.6)");
+  else if (snap.provider.class !== "foreign_broker" && snap.gain_tax.computed_by !== "withholder") out.push("gain_tax: an Israeli bank or TASE member withholds the tax on a sale (TXS-05), so computed_by is withholder");
   if (!snap.left_out) out.push("left_out: a bank's or broker's record lists what its documents hold that it does not use; empty means nothing was found");
   // the pages list each thing under its short name (D106): a latest record names every one
   for (const [i, e] of (snap.left_out ?? []).entries()) if (!(e as { name_he?: unknown }).name_he) out.push(`left_out[${i}]: a thing the price leaves out has a short name for the reader (name_he)`);
@@ -1690,6 +1695,21 @@ function checkLegalStructures(files: string[], dataDir: string, report: (file: s
     const rec = parseJson(readFileSync(file, "utf8")).value as Partial<Pick<FundRecord, "domicile" | "legal_structure">> | undefined;
     if (rec?.domicile === "IL" && rec.legal_structure !== undefined)
       report(file, "legal_structure: a foreign fund's form, which decides whether its distribution's tax is settled (F-20); an Israeli fund's record leaves it out");
+  }
+}
+
+/**
+ * data-schema §4 item 24: a fund record's sources a page names by what the document is ("הדוח של הקרן"), never by its full title, say
+ * what it is (`source.document`): the management fee's, the foreign-investment fund status's and the tax ruling's.
+ */
+function checkFundDocuments(files: string[], dataDir: string, report: (file: string, message: string) => void) {
+  for (const file of files) {
+    const rel = relative(dataDir, file).split(/[\\/]/).join("/");
+    if (!/^funds\/[^/@]+@[^/]+\.json$/.test(rel)) continue;
+    const rec = parseJson(readFileSync(file, "utf8")).value as Partial<Pick<FundRecord, "fees" | "tax_status" | "tax_ruling">> | undefined;
+    const named = { "fees.fixed_management": rec?.fees?.fixed_management, "tax_status.foreign_investment_fund": rec?.tax_status?.foreign_investment_fund, tax_ruling: rec?.tax_ruling };
+    for (const [path, at] of Object.entries(named))
+      if (at?.source && at.source.document === undefined) report(file, `${path}.source.document: a fund's document is named by what it is (annual-report, prospectus, prospectus-annex, factsheet, key-information, web-page), never by its title (data-schema §4 item 24)`);
   }
 }
 

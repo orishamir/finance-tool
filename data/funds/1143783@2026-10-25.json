@@ -34,7 +34,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1753001-1754000/P1753287-00.pdf#page=49",
         "title": "תשקיף עיקרי מיטב קרנות נאמנות, 7 ביולי 2026, עמ' 49, שורת 'תכלית סל (40) ת\"א 90' (מספר בורסה 1143783), עמודת 'מיסוי': 'פטורה'",
         "publisher": "מיטב קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "prospectus"
       },
       "checked": "2026-11-22",
       "effective_from": "2026-07-07",
@@ -56,7 +57,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1772001-1773000/P1772601-00.pdf",
         "title": "דוח שנתי 'תכלית סל (40) ת\"א 90' (מספר בורסה 1143783), תאריך הדוח 30 ביוני 2026, מיטב קרנות נאמנות בע\"מ (Maya filing 1772601, PDF), עמ' 1 'שכר מנהל הקרן' / 'דמי ניהול קבועים'",
         "publisher": "מיטב קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-25",
       "effective_from": null,

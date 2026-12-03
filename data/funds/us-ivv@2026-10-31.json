@@ -33,7 +33,8 @@
         "url": "https://www.ishares.com/us/literature/fact-sheet/ivv-ishares-core-s-p-500-etf-fund-fact-sheet-en-us.pdf#page=1",
         "title": "iShares Core S&P 500 ETF (IVV), fact sheet as of June 30, 2026, p. 1: 'Expense Ratio 0.03%' (library d3b9d8ac355f1dcf)",
         "publisher": "BlackRock (iShares)",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "factsheet"
       },
       "checked": "2026-10-31",
       "effective_from": null,

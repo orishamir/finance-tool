@@ -101,6 +101,38 @@ export function tradeCommission(line: Commission | undefined, amount: number, te
 }
 
 /**
+ * F-12: which of the line's bounds sets the commission on a trade of `amount`, as `tradeCommission` applies them: `cap`, a share of the
+ * trade that lowers the commission below what the rest makes it, which wins over the minimum; `fixed`, a line of one sum per trade (no
+ * rate and no part per unit, its minimum its maximum where it has one: F-114 reads it as a sum per action), which is no minimum; `min`, the
+ * minimum, where the rate and the per-unit parts come to less; null where neither binds (or the line has a flat price for small trades,
+ * which is neither).
+ */
+export function commissionBound(line: Commission | undefined, amount: number, terms: TradeTerms): "min" | "cap" | "fixed" | null {
+  if (!line || amount <= 0) return null;
+  const k = (sum: CommissionSum) => sumRate(line, sum, terms.fxRate);
+  if (line.flatUpTo && amount <= line.flatUpTo.upTo * k("flatUpTo")) return null;
+  const fee = tradeCommission(line, amount, terms);
+  if (line.cap !== undefined && fee < tradeCommission({ ...line, cap: undefined }, amount, terms) - 1e-9) return "cap";
+  if (isFixedSum(line)) return "fixed";
+  if (line.min !== undefined && Math.abs(fee - tradeCommission({ ...line, min: undefined }, amount, terms)) > 1e-9 && fee >= line.min * k("min") - 1e-9) return "min";
+  return null;
+}
+
+/**
+ * A line of one sum per trade: no rate and no part per unit, its minimum its maximum where it has one, the same sum in one currency (F-114,
+ * "פיקס 12$"): 12 dollars beside 12 shekels is two sums.
+ */
+const isFixedSum = (line: Commission): boolean =>
+  line.rate === 0 &&
+  line.min !== undefined &&
+  line.min > 0 &&
+  (line.max === undefined || (line.max === line.min && sumCurrency(line, "max") === sumCurrency(line, "min"))) &&
+  !line.perShare &&
+  !line.perCurrencyUnit &&
+  !line.perShareAbove &&
+  !line.flatUpTo;
+
+/**
  * F-12 on a buy: the cash pays for the trade and its commission, `cash = V + fee_trade(V)`. Solved by
  * fixed-point iteration, which converges because the commission grows far more slowly than the trade.
  * A cash at or below the commission on the smallest trade (the line's minimum, where no cap lowers it; a flat
@@ -175,7 +207,8 @@ export function paidOutOf(amount: number, charge: number): number {
 
 /**
  * F-09 The commission on a sale of `gross`, paid out of the proceeds: `min(G, fee_trade(G))`. It takes at most the proceeds, so a sale at or
- * below the line's minimum (or its flat price) leaves nothing, never less, before the exit tax, which the method's conservative choice does not lower by sale costs (G-20).
+ * below the line's minimum (or its flat price) leaves nothing, never less, before the exit tax; the commission comes off the sale's
+ * consideration for that tax (TXS-06), so a sale it takes whole has no gain.
  */
 export function saleCommission(line: Commission | undefined, gross: number, terms: TradeTerms): number {
   return paidOutOf(gross, tradeCommission(line, gross, terms));

@@ -1,7 +1,7 @@
 // data/terms/deposits/: deposit and savings-plan product terms. docs/data-schema.md §3.7.
 // Strict: a field the schema does not name is an error.
 import { z } from "zod";
-import { isoDate, source, valueObject, wrapperId } from "../value.ts";
+import { citedPlace, isoDate, source, valueObject, wrapperId } from "../value.ts";
 
 /**
  * The tax a deposit's interest bears (docs/data-schema.md 3.7): `unlinked_15`, 15% fixed on the whole nominal interest (TXI-03), for any
@@ -139,6 +139,12 @@ export const depositTerms = z.strictObject({
    */
   conditions_he: z.string().min(1).optional(),
   /**
+   * The bank's printed statement that it offers no interest on the product, in place of a rate (BANK-09: under directive 447 a bank that
+   * pays no current-account interest shows "לא מוצעת ריבית על יתרת זכות בחשבון"): where it prints it, its own words and the day it was
+   * read. `rate_offered` is then 0, which records that statement, not a printed figure. Absent where the bank prints a rate.
+   */
+  no_interest: source.extend({ ...citedPlace, quote: z.string().min(1).max(240), checked: isoDate }).optional(),
+  /**
    * What sets the deposit apart from the bank's plain deposit of its term and kind, as the bank's own table or terms print it (F-86 reads
    * one plain deposit per bank): a campaign product, a deposit through a closed-system account (the money comes only from and returns only
    * to the person's account at another bank, BANK-21; who may open one is the bank's own term), a deposit only for people who join the bank, until a date it prints, interest paid during the term instead of at
@@ -156,6 +162,8 @@ export const depositTerms = z.strictObject({
   snapshot: isoDate,
   source,
 })
+  // a bank that prints that it offers no interest pays none: its rate is recorded as 0
+  .refine((d) => d.no_interest === undefined || d.rate_offered.value === 0, { message: "a record whose bank prints that it offers no interest (no_interest) holds a rate_offered of 0", path: ["rate_offered", "value"] })
   // an exit point is a day inside the term: a first one at the term's end or after it is the maturity, or a misread figure. A term
   // in days is set against the first in months by the average month (365.25 / 12 days), a term in years by twelve months a year.
   .refine(

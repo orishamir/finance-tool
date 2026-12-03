@@ -4,13 +4,13 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { paidInAsEntered, type P05Input } from "@finance-tool/engine";
 import type { ParameterRecord } from "@finance-tool/schema";
-import { buttons, computedInputs as ci, flags, guide as copy, guideBlocks, invest as investCopy, provenance as provCopy, system, values as valuesCopy } from "../../copy";
+import { buttons, computedInputs as ci, flagCard, flags, guide as copy, guideBlocks, invest as investCopy, provenance as provCopy, system, values as valuesCopy } from "../../copy";
 import { p05Number, p05Range, p05Value, runTimeline, type Bundle, type Timeline as TimelineData, type YearPoint } from "../../lib/engine";
 import { fmt, nisShown } from "../../lib/format";
 import { useInputs, type Employment } from "../../lib/inputs";
 import { useOwnRates } from "../../lib/own-rate";
 import { p05Units, asField, computed, entered as enteredValue, feeLabel, feeYear, ruleFigure, type SiteValue } from "../../lib/value";
-import { rulesOfRun, withoutSalaryTax } from "../../lib/run-rules";
+import { onTaxFigure, rulesOfRun, withoutSalaryTax } from "../../lib/run-rules";
 import { paidInWorking } from "../../lib/working";
 import { lumpSumEntered, type CashRateRange } from "../../lib/guide-signature";
 import { TimelineChart, type ChartPoint, type Marker } from "../chart/TimelineChart";
@@ -144,6 +144,9 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       if (key === "balanceCeiling") ceilingInput[name] = v;
     }
     const taxRate = feeRule("TXK-07", "rate");
+    // a makam's discount is taxed at TXI-11's rate at each redemption: where the run charged it (G-09), the tax names that rate, which is
+    // how the figure says what G-09 would, with no mark of its own
+    const discountRate = timeline.flags.includes("G-09") ? feeRule("TXI-11", "rate") : null;
     const yearValues = (p: YearPoint) => {
       const yearText = p.year === 0 ? copy.readout.today : `${copy.readout.year} ${p.year}`;
       // what was paid in, in today's money: each deposit deflated at its own month (F-06), which gives back the deposit as entered, so that
@@ -186,10 +189,11 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
         // in today's money each month's tax is deflated at its own month's index, so the figure reads the inflation too
         taxInputs[ci.inflation] = inputs[ci.inflation]!;
       }
+      if (discountRate) taxInputs[ci.discountTaxRate] = discountRate;
       Object.assign(taxInputs, profile);
       // the tax is F-67's two series together, what the run takes during it and at its exit, so it is named as that total, not by the exit's
       // formula; the salary's tax on an employer's deposit above its limit is not in those series (`withoutSalaryTax`), what is left holds it
-      const tax = computed(p.taxReal, "nis", "F-67", taxInputs, { today, rules: rulesOfRun(withoutSalaryTax(p.rules), ["taxDuring", "taxAtExit"]), flags: timeline.flags.filter((f) => f !== "G-14" && f !== "PF-13"), labels: timeline.labels, about: `${ci.about.taxTotal} ${p.year}` });
+      const tax = computed(p.taxReal, "nis", "F-67", taxInputs, { today, rules: rulesOfRun(withoutSalaryTax(p.rules), ["taxDuring", "taxAtExit"]), flags: [...timeline.flags.filter(onTaxFigure), ...p.amountFlags], labels: timeline.labels, about: `${ci.about.taxTotal} ${p.year}` });
       const net = computed(p.real, "nis", "F-67", { ...yearInputs, ...profile, [bundle.terms.tariff ? ci.feesTariff : ci.fees]: fees, [ci.taxTotal]: tax }, { today, rules: rulesOfRun(p.rules, "all"), flags: timeline.flags, labels: timeline.labels, about: p.year === horizonYears ? (bundle.terms.tariff ? ci.about.headlineTariff : ci.about.headline) : `${ci.about.net} ${p.year}` });
       return { yearText, contributions, fees, tax, net };
     };
@@ -385,7 +389,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
           <Callout tone="blocked">
             {timeline.gap ? (
               <>
-                {copy.blockedGapBand} <RuleRef id={timeline.ruleId} /> {flags[timeline.gap]?.text ?? ""}
+                {copy.blockedGapBand} <RuleRef id={timeline.ruleId} /> {flags[flagCard(timeline.gap)]?.text ?? ""}
               </>
             ) : (
               <>

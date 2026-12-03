@@ -210,8 +210,8 @@ function commonFlags(book: RuleBook, tally: Tally, input: PensionInput) {
 /**
  * The pension and provident-for-annuity run, own money. F-30 turns the person's net outlay into the gross
  * deposit year by year, with the relief of F-31 (employee credit) or F-32 (beneficiary member, self-employed);
- * the credit is worth at most the year's tax (TXP-01, TXP OQ20), a tax without credit points (G-23), so a year with a credit
- * flags both; the ledger of F-27 with F-11, F-15, F-16 and F-53 gives the balance. The exit is an annuity whose value
+ * the credit is worth at most the year's tax (TXP-01, TXP OQ20), a tax without credit points, so a year with a credit or a deduction flags
+ * G-23 and a year whose credit that tax caps (`creditCap.binds`) flags TXP-OQ20 (`reliefFlags`); the ledger of F-27 with F-11, F-15, F-16 and F-53 gives the balance. The exit is an annuity whose value
  * needs conversion factors, so it is blocked (F-49, G-03): the run returns the gross balance at the horizon, the flag and the rule IDs,
  * and the wrapper is listed, not ranked (B3). `paidIn` is the person's net outlay; the gross deposits and the
  * relief are in `detail`. The monthly deposit ceiling of a comprehensive fund (PEN-08) is flagged when
@@ -367,9 +367,7 @@ function employerLinePensionUnder(input: PensionInput, ctx: RunContext): Pension
   let depositTax = 0;
   // F-119: the brackets of each year the excess is paid in, taken only where there is an excess to tax
   for (const [y, x] of perYear) depositTax += deductionValue(salaryTax.inYear(y).peek.brackets("TXG-02", "brackets"), 12 * salary + x, x);
-  if (excessMonthly > 0) salaryTax.took("TXG-02");
-  // G-23: that tax is at the brackets, which leave out the person's credit points
-  if (depositTax > 0) tally.flag("G-23");
+  if (excessMonthly > 0) for (const y of perYear.keys()) salaryTax.inYear(y).took("TXG-02");
 
   const exit = blockedWrapperExit("F-49", out.balance);
   if (exit.gap) tally.flag(exit.gap);

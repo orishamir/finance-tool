@@ -261,7 +261,8 @@
         "rule_ids": [],
         "state": "sourced",
         "notes": "'עמלת מקסימום 2% משווי העסקה', printed under the line's three tracks, so read as the line's ceiling on each. The tariff does not say what applies when it is below a minimum; the engine lets the cap win, as Interactive Brokers prints."
-      }
+      },
+      "cap_over_min": "unstated"
     },
     {
       "id": "excellence-buy-sell-foreign-us-fixed",
@@ -359,7 +360,8 @@
         "rule_ids": [],
         "state": "sourced",
         "notes": "'עמלת מקסימום 2% משווי העסקה', printed under the line's three tracks, so read as the line's ceiling on each. The tariff does not say what applies when it is below a minimum; the engine lets the cap win, as Interactive Brokers prints."
-      }
+      },
+      "cap_over_min": "unstated"
     },
     {
       "id": "excellence-buy-sell-foreign-non-us",
@@ -666,6 +668,16 @@
     }
   ],
   "price_for_he": "לקוח רגיל, בלי הטבה לקבוצה",
+  "gain_tax": {
+    "computed_by": "withholder",
+    "rule_ids": [
+      "TXS-05"
+    ],
+    "counts": [],
+    "searched_in": [
+      "TXS-47"
+    ]
+  },
   "left_out": [
     {
       "what": "דף ההצטרפות lp.xnes.co.il/trade: \"80% מעמלות הבנקים\" ו\"ללא עמלת אי-ביצוע, ללא עמלת מט\"ח וללא דמי משמרת\"",

@@ -96,8 +96,11 @@ describe("F-32 the new money's credit is the year's capped credit with it less t
 });
 
 describe("G-23 on any deduction or credit valued at the brackets", () => {
-  it("flags a deduction with no credit", () => {
+  it("flags a deduction or a credit valued at a bracket tax, and TXP-OQ20 only where the credit's cap binds", () => {
     expect(reliefFlags({ credit: 0, deductionValue: 50, creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual(["G-23"]);
     expect(reliefFlags({ credit: 0, deductionValue: 0, creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual([]);
+    expect(reliefFlags({ credit: 30, deductionValue: 0, creditCap: { tax: 100, binds: true, gap: "G-23" } })).toEqual(["G-23", "TXP-OQ20"]);
+    // a tax that is no bracket tax leaves nothing out
+    expect(reliefFlags({ credit: 30, deductionValue: 0, creditCap: { tax: 100, binds: false, gap: null } })).toEqual([]);
   });
 });

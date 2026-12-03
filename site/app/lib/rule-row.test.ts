@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { firstSentence, openPart, rowPills, rowSource, spanWords } from "./rule-row";
 import { loadRules } from "./data.server";
+import type { RuleRecord } from "@finance-tool/schema";
 
 const all = loadRules();
 
@@ -23,17 +24,22 @@ describe("firstSentence", () => {
 describe("rowPills", () => {
   it("leaves out a figure the record keeps for another rule (TXH-09 stores TXH-10's three years)", () => {
     const r = all["TXH-09"]!;
-    expect(rowPills(r, "2026-11-28")).toEqual([{ text: "6", word: "שנים" }]);
+    expect(rowPills(r, "2026-11-28")).toEqual([{ name: expect.any(String), text: "6", word: "שנים" }]);
   });
   it("never shows a word, a yes or no, or a count as a pill; one or two years or months are said in words", () => {
     for (const r of Object.values(all)) for (const p of rowPills(r, "2026-11-28")) expect(p.text).toMatch(/\d|^(שנה|שנתיים|חודש|חודשיים)$/);
   });
   it("says a year as a year, never \"1 שנים\" (ETF-38's wait after removal)", () => {
-    expect(rowPills(all["ETF-38"]!, "2026-11-28")).toContainEqual({ text: "שנה", word: null });
+    expect(rowPills(all["ETF-38"]!, "2026-11-28")).toContainEqual(expect.objectContaining({ text: "שנה", word: null }));
     expect(spanWords(1, "years")).toBe("שנה");
     expect(spanWords(2, "months")).toBe("חודשיים");
     expect(spanWords(3, "years")).toBeNull();
     expect(spanWords(1, "days")).toBeNull();
+  });
+  it("names a figure in its pill where its name fits a chip, up to four words, and leaves a longer name to the rule's card", () => {
+    const figure = (value: number) => ({ value, unit: "nis", source: { url: "https://example.org", title: "t", publisher: "p", strength: "primary" }, checked: "2026-10-25", effective_from: null, effective_to: null, update_rule: "fixed in law", state: "sourced" });
+    const rule = { id: "X-01", checked: "2026-10-25", recheck_date: null, figures: { base: figure(70000), four: figure(5), long: figure(200000), bare: figure(9) }, figure_names_he: { base: "תקרת הבסיס בחוק", four: "סכום אחד שני שלישי", long: "הון עצמי מינימלי של חברה בעלת רישיון" } } as unknown as RuleRecord;
+    expect(rowPills(rule, "2026-11-28").map((p) => p.name)).toEqual(["תקרת הבסיס בחוק", "סכום אחד שני שלישי", null, null]);
   });
 });
 

@@ -1,7 +1,7 @@
 // The person's securities-account deals in the indices bundle (decisions 1 and 2 of the deal-on-indices design, F-128): each saved deal is
 // an account the page lists by itself, as a fee record with no lines (what every list, card and receipt already reads of an account) and
 // the deal itself, which the run prices as a deal account (`DealProvider`), never a copy of it.
-import type { DealProvider, DealRun } from "@finance-tool/engine";
+import { gainTaxOfRecord, type DealProvider, type DealRun } from "@finance-tool/engine";
 import type { FeesSnapshot } from "@finance-tool/schema";
 import type { FeeDeal } from "../fee-deal/model";
 import type { DealKind } from "../fee-deal/kinds";
@@ -103,5 +103,7 @@ export function dealProviderOf(bundle: IndicesBundle, s: BundleSnapshot, ctx: Pi
     saved: s.snapshot,
     account: (run: DealRun) => planAccount(deal, run, plan),
     ...(house?.by_amount ? { byAmount: house.by_amount } : {}),
+    // F-09, G-20: the tax on a sale is computed as at the house the deal was filled from; a deal from none, as its class says
+    ...(house ? { gainTax: gainTaxOfRecord(house) } : {}),
   };
 }

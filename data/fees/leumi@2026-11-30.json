@@ -1476,6 +1476,16 @@
     }
   ],
   "price_for_he": "לקוח רגיל, בלי הטבה לקבוצה",
+  "gain_tax": {
+    "computed_by": "withholder",
+    "rule_ids": [
+      "TXS-05"
+    ],
+    "counts": [],
+    "searched_in": [
+      "TXS-47"
+    ]
+  },
   "left_out": [
     {
       "what": "לקוחות ישיר לאומי: החזר 20% מעמלות מסוימות",

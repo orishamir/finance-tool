@@ -2,14 +2,15 @@
 // card, a term's card, an open question, a statement math proves, and the cards the rules page lays out. A script apart from the figures and chips
 // (provenance.tsx `loadSheets`), fetched while the page hydrates (entry.client.tsx), so a page shows itself without waiting for it.
 import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { documentsPath, rulesPath } from "../lib/site-paths";
+import { documentsPath, parametersPath, rulesPath } from "../lib/site-paths";
+import { isShownParameter } from "../lib/parameter-pages";
 import { Link, useLocation } from "react-router";
-import { assertNever, type RuleRecord } from "@finance-tool/schema";
-import { foreignInvestmentFundIndex, type FundStatement } from "@finance-tool/engine";
+import { assertNever, isOwnDocument, type RuleRecord } from "@finance-tool/schema";
+import { foreignInvestmentFundIndex, type FlagForm, type FundStatement } from "@finance-tool/engine";
 import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
 import { spanWords } from "../lib/rule-row";
-import { figureRows, fillSlot, missingSlot, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
+import { figureRows, fillSlot, flagLine, missingSlot, withRunAmount, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
 import { fmt } from "../lib/format";
 import { headText } from "../lib/working";
 import { hasHebrew, mostlyHebrew } from "../lib/source-label";
@@ -311,8 +312,8 @@ export function SheetContent({ item, data: page, headId, descId }: { item: Item;
       {item.kind === "rules" && <RulesListSheet ids={item.ids} name={item.name} headId={headId} />}
       {item.kind === "term" && <TermCard id={item.id} data={data} headId={headId} />}
       {item.kind === "terms" && <TermsSheet ids={item.ids} name={item.name} lead={item.lead} rules={item.rules} parts={item.parts} data={data} headId={headId} />}
-      {item.kind === "catch" && <CatchSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} data={data} headId={headId} descId={descId} />}
-      {item.kind === "list-catch" && <ListCatchSheet name={item.name} scope={item.scope} catches={item.catches} of={item.of} data={data} headId={headId} descId={descId} />}
+      {item.kind === "catch" && <CatchSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} name={item.name} data={data} headId={headId} descId={descId} />}
+      {item.kind === "list-catch" && <ListCatchSheet name={item.name} scope={item.scope} lead={item.lead} catches={item.catches} of={item.of} data={data} headId={headId} descId={descId} />}
       {item.kind === "obliged" && <ObligedSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} data={data} headId={headId} descId={descId} />}
       {item.kind === "question" && <QuestionSheet id={item.id} data={data} headId={headId} />}
       {item.kind === "proof" && <ProofSheet id={item.id} headId={headId} />}
@@ -740,14 +741,19 @@ function StaleLine({ stale }: { stale: Staleness }) {
 
 /**
  * The engine's flags on a figure, each its words, whose {ID:figure} slots are the rule's figure from the page's records or those its cards
- * point at. The code is no reader's word: it stays in `data-flag`, for the scripts and tests that find a flag.
+ * point at, and whose `{amount}` is the run's own figure (`amounts`). The code is no reader's word: it stays in `data-flag`, for the scripts
+ * and tests that find a flag.
  */
-function FlagLines({ codes, data }: { codes: readonly string[]; data: ProvenanceData }) {
+function FlagLines({ codes, left = false, amounts, forms, data }: { codes: readonly string[]; /** Flags about the account's cost on a figure of what is left: their words for it. */ left?: boolean; amounts?: Readonly<Record<string, number>> | undefined; forms?: Readonly<Record<string, FlagForm>> | undefined; data: ProvenanceData }) {
+  const words = (code: string) => {
+    const w = flagCopy[code];
+    return withRunAmount((left && w?.kind === "date" ? w.left : undefined) ?? flagLine(code, forms?.[code]) ?? copy.flagOther, amounts?.[code]);
+  };
   return (
     <>
       {codes.map((code) => (
         <p key={code} className="text-sm" data-flag={code}>
-          <SlottedText text={flagCopy[code]?.text ?? copy.flagOther} source={data} />
+          <SlottedText text={words(code)} source={data} />
         </p>
       ))}
     </>
@@ -795,26 +801,32 @@ function KindParts({ parts, data, said }: { parts: readonly SheetPartOf[]; data:
   );
 }
 
-/** Every sheet's way out: the rules of the page's product, or all rules; a fact of another country's product has no Israeli rules behind it. */
-function AllRulesLink({ value, data }: { value?: SiteValue; data: ProvenanceData }) {
-  if (value?.foreign) return null;
-  return data.rulesOf ? (
-    <LinkButton to={data.rulesOf.href}>
-      {copy.allRulesOf} {data.rulesOf.name}
-    </LinkButton>
-  ) : (
-    <LinkButton to="/rules">{buttons.allRules}</LinkButton>
-  );
-}
-
 /**
- * A sourced or entered figure's way out: where its one rule is listed (`CardFoot`: the rules page at the rule, or the company's entry); a
- * figure of several rules, or of none, to the rules of the page's product, or all rules.
+ * A sourced or entered figure's way out, only to a place that holds what the sheet is about: where its one rule is listed (`CardFoot`: the
+ * rules page at the rule, or the company's entry); a site parameter's card on the parameters page, where that page shows it; the entry of
+ * the company whose own document the figure was read from. Nothing otherwise: a figure of several rules names each on the sheet, and an
+ * entered figure, a fact of another country's product or a figure of no company's document has no page of its own behind it.
  */
 function FigureFoot({ value, data }: { value: SiteValue; data: ProvenanceData }) {
+  const close = useContext(CloseCtx);
+  const here = pageOfHref(useLocation().pathname);
+  if (value.foreign) return null;
   const ids = value.rule_ids ?? [];
-  const only = ids.length === 1 && !value.foreign ? headOf(data, ids[0]!) : undefined;
-  return only ? <CardFoot rule={only} data={data} /> : <AllRulesLink value={value} data={data} />;
+  const [one, ...more] = ids;
+  if (one !== undefined && more.length === 0) {
+    // a rule the page holds no head of: its card on the rules page, as its own card's way out says (`RuleOnRulesPage`)
+    const only = headOf(data, one);
+    return only ? <CardFoot rule={only} data={data} /> : <RuleOnRulesPage id={one} />;
+  }
+  if (ids.length > 0) return null;
+  const methodId = value.parameter?.methodId;
+  if (methodId && isShownParameter(methodId)) {
+    const to = `${parametersPath}#${methodId}`;
+    return pageOfHref(to) === here ? null : <LinkButton to={to} onClick={close}>{copy.parameter.onPage}</LinkButton>;
+  }
+  const company = value.state === "sourced" ? Object.values(data.companies ?? {}).find((c) => !!c.docs && isOwnDocument(value.source, c.docs)) : undefined;
+  if (company && pageOfHref(company.href) !== here) return <LinkButton to={company.href} onClick={close}>{scopeWords.allAt.replace("{name}", company.name)}</LinkButton>;
+  return null;
 }
 
 /**
@@ -822,12 +834,11 @@ function FigureFoot({ value, data }: { value: SiteValue; data: ProvenanceData })
  * (provenance `catchesOf`, as the figure's place decided them), each under its kind's chip (`KindParts`), the fund's own statements it
  * rests on among them, and the way to the rules. The weak inputs are named, each with its figure, which opens its own sheet with its source.
  */
-export function CatchSheet({ value, catches, exact, display, data, headId, descId }: { value: SiteValue; catches: readonly Catch[]; exact: boolean; display?: string; data: ProvenanceData; headId: string; descId: string }) {
+export function CatchSheet({ value, catches, exact, display, name, data, headId, descId }: { value: SiteValue; catches: readonly Catch[]; exact: boolean; display?: string; /** What the figure is where it stands among others (a list's row), under it. */ name?: string; data: ProvenanceData; headId: string; descId: string }) {
   return (
     <div className="flex flex-col gap-3.5">
-      <FigureHead value={value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={false} />
+      <FigureHead value={name ? { ...value, about: name } : value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={!!name} />
       <KindParts parts={catches.flatMap(kindParts)} data={data} said={readingsSaid(catches)} />
-      <AllRulesLink value={value} data={data} />
     </div>
   );
 }
@@ -838,7 +849,7 @@ export function CatchSheet({ value, catches, exact, display, data, headId, descI
  * figures are is named under it (under each flag, for a flag), never their values; where every catch holds for all of them, one line
  * under the title says so. Then the way to the rules.
  */
-function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { name: string; scope: "column" | "list"; catches: readonly Catch[]; of: readonly (readonly string[] | null)[]; data: ProvenanceData; headId: string; descId: string }) {
+function ListCatchSheet({ name, scope, lead, catches, of, data, headId, descId }: { name: string; scope: "column" | "list"; lead?: string | undefined; catches: readonly Catch[]; of: readonly (readonly string[] | null)[]; data: ProvenanceData; headId: string; descId: string }) {
   const all = of.every((who) => !who);
   const onLine = (who: readonly string[] | null | undefined) => (!who ? copy.computed.listCatch[scope] : who.length ? copy.computed.listCatchOf(joinNames(who)) : copy.computed.listCatchSome);
   const parts = catches.flatMap((c, i) => kindParts(c).map((p): SheetPartOf => (all ? p : { ...p, on: onLine(of[i]) })));
@@ -846,10 +857,9 @@ function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { na
     <div className="flex flex-col gap-3.5">
       <header className="flex flex-col gap-1">
         <h2 id={headId} className="text-lg font-semibold">{name}</h2>
-        {all && <p id={descId} className="text-sm text-muted-foreground">{copy.computed.listCatch[scope]}</p>}
+        {all && <p id={descId} className="text-sm text-muted-foreground">{lead ?? copy.computed.listCatch[scope]}</p>}
       </header>
       <KindParts parts={parts} data={data} said={readingsSaid(catches)} />
-      <AllRulesLink data={data} />
     </div>
   );
 }
@@ -886,7 +896,6 @@ function ObligedSheet({ value, catches, exact, display, data, headId, descId }: 
         </div>
       )}
       <p className="text-sm text-muted-foreground" data-obligation="">{value.obligation}</p>
-      <AllRulesLink value={value} data={data} />
     </div>
   );
 }
@@ -917,16 +926,19 @@ function Statements({ statements }: { statements: readonly FundStatement[] }) {
 }
 
 /**
- * A fund statement by the term it states: its sentence, and its document linked at the page: a stated tax index's annex at the page the
- * statement names (D84); a document naming the fund a foreign-investment fund by the record's own source, whose address opens at the page and
- * whose title names it (D119, data-schema §3.5).
+ * A fund statement by the term it states: its sentence, and its document linked at the page, named by what it is and that page: a stated
+ * tax index's annex at the page the statement names (D84); a document naming the fund a foreign-investment fund by the record's own
+ * source, whose address opens at the page (D119, data-schema §3.5).
  */
 function statementShown(st: FundStatement): { sentence: string; href: string; doc: string } {
+  // the document by what it is, at its page, as a link's name: its title is a full citation, quote and all
+  const name = st.source.document === "annual-report" ? copy.computed.statementDocName.report : copy.computed.statementDocName.other;
+  const at = (page: number | undefined) => (page === undefined ? name : copy.computed.statementDoc(name, page));
   switch (st.term) {
     case "tax-index":
-      return { sentence: copy.computed.statement["tax-index"](st), href: sourceHref({ url: st.source.url, page: st.page }), doc: copy.computed.statementDoc(st.source.title, st.page) };
+      return { sentence: copy.computed.statement["tax-index"](st), href: sourceHref({ url: st.source.url, page: st.page }), doc: at(st.page) };
     case "foreign-investment-fund":
-      return { sentence: copy.computed.statement["foreign-investment-fund"](st), href: sourceHref({ url: st.source.url }), doc: st.source.title };
+      return { sentence: copy.computed.statement["foreign-investment-fund"](st), href: sourceHref({ url: st.source.url }), doc: at(pageOfUrl(st.source.url)) };
     default:
       return assertNever(st);
   }
@@ -954,8 +966,9 @@ function readingsSaid(catches: readonly Catch[]): ReadonlySet<string> {
 }
 
 /**
- * The site's reading a figure rests on, under its kind's chip: each rule read, its reason first where its record says one (`reading_he`,
- * carried in its head) and no other part of the sheet says it (`said`), then the rule's title, which opens its card.
+ * The site's reading a figure rests on, under its kind's chip: each rule read, what it does to the money first where the site words it
+ * (`readingEffect`), its reason where its record says one (`reading_he`, carried in its head) and no other part of the sheet says it
+ * (`said`), then the rule's title, which opens its card.
  */
 function ReadingPart({ rules, data, said }: { rules: readonly string[]; data: ProvenanceData; said: ReadonlySet<string> }) {
   return (
@@ -963,8 +976,10 @@ function ReadingPart({ rules, data, said }: { rules: readonly string[]; data: Pr
       <ul className="flex flex-col self-stretch">
         {rules.map((id) => {
           const reason = said.has(id) ? undefined : headOf(data, id)?.reading;
+          const effect = copy.computed.readingEffect[id];
           return (
             <li key={id} className="border-t border-border first:border-t-0">
+              {effect && <p className="text-sm font-medium pt-2">{effect}</p>}
               {reason && <p className="text-sm pt-2">{reason}</p>}
               <RuleTitleRow id={id} />
             </li>
@@ -991,6 +1006,7 @@ function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: Re
         </div>
       );
     case "caveat":
+    case "left-out":
       return (
         <p className="text-sm">
           <PrintedText text={c.text} />
@@ -1003,7 +1019,9 @@ function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: Re
     case "stale":
       return c.stale.cadence ? <p className="text-sm">{`${copy.stale.middle} ${copy.stale.cadence[c.stale.cadence]}.`}</p> : null;
     case "flags":
-      return <FlagLines codes={c.codes} data={data} />;
+      return <FlagLines codes={c.codes} left={!!c.left} amounts={c.amounts} forms={c.forms} data={data} />;
+    case "dated-flag":
+      return <FlagLines codes={[c.code]} left={!!c.left} data={data} />;
     case "reading":
       return <ReadingPart rules={c.rules} data={data} said={said} />;
     case "statements":
@@ -1309,7 +1327,10 @@ function ShownRuleTitle({ rule, slots }: { rule: RuleRecord; slots: SlotSource }
   return t.english ? <bdi dir="ltr">{t.text}</bdi> : <>{t.text}</>;
 }
 
-/** The card of a rule that has no record (none in data/rules, or none the page holds or has the head of): its code, and that its text is not written. */
+/**
+ * The card of a rule the page holds no record or head of: its code, that this page does not hold its text, and the way to its card on the
+ * rules page, which holds every rule and sends a company's term on to where that term is listed. A code that is no rule has no card there.
+ */
 function NoRecordCard({ id, headId }: { id: string; headId?: string }) {
   return (
     <div data-code-ok className="flex flex-col gap-2">
@@ -1317,8 +1338,24 @@ function NoRecordCard({ id, headId }: { id: string; headId?: string }) {
         <bdi dir="ltr" className="slashed-zero">{id}</bdi>
       </h2>
       <p className="text-sm text-muted-foreground">{ruleCopy.noText}</p>
-      <LinkButton to="/rules">{ruleCopy.all}</LinkButton>
+      <RuleOnRulesPage id={id} />
     </div>
+  );
+}
+
+/**
+ * The way to a rule's card on the rules page, for a rule the page holds no record or head of: that page holds every rule and sends a
+ * company's term on to where that term is listed. None for a code that is no rule, or on the rules page itself.
+ */
+function RuleOnRulesPage({ id }: { id: string }) {
+  const close = useContext(CloseCtx);
+  const here = pageOfHref(useLocation().pathname);
+  const to = rulesPath({ hash: id });
+  if (isNotRule(id) || pageOfHref(to) === here) return null;
+  return (
+    <LinkButton to={to} onClick={close}>
+      {ruleCopy.all}
+    </LinkButton>
   );
 }
 

@@ -26,6 +26,8 @@ export const DEEP_TOPICS = ["deals", "fees", "tax", "data", "pages"] as const;
  */
 const PROPERTY_FILES = FILES.map((f) => f.replace(/\*\.test\.ts$/, "*.property.test.ts"));
 const PROPERTY_RUNS = { fast: 25, deep: 1000 };
+/** A deep test's limit: a sweep's time on GitHub's runner beside the other deep files, with room; the fast run keeps `testTimeout`. */
+const DEEP_TIMEOUT = 120_000;
 
 export default defineConfig({
   test: {
@@ -36,8 +38,10 @@ export default defineConfig({
         extends: true,
         test: { name: "fast", include: FILES, exclude: [...defaultExclude, ...DEEP_TOPICS.map((topic) => `**/*.${topic}.deep.test.ts`)] },
       },
-      ...DEEP_TOPICS.map((topic) => ({ extends: true as const, test: { name: `deep:${topic}`, include: FILES.map((f) => f.replace(/\*\.test\.ts$/, `*.${topic}.deep.test.ts`)) } })),
-      { extends: true, test: { name: "deep:properties", include: PROPERTY_FILES, provide: { propertyRuns: PROPERTY_RUNS.deep } } },
+      // a deep file is a sweep too slow for every change (every fund of every index over 30 years, whole account maps): on GitHub's runner,
+      // beside the other deep files, one test takes from 17 s to past 30 s, so a deep topic has a limit of its own (`DEEP_TIMEOUT`)
+      ...DEEP_TOPICS.map((topic) => ({ extends: true as const, test: { name: `deep:${topic}`, include: FILES.map((f) => f.replace(/\*\.test\.ts$/, `*.${topic}.deep.test.ts`)), testTimeout: DEEP_TIMEOUT } })),
+      { extends: true, test: { name: "deep:properties", include: PROPERTY_FILES, provide: { propertyRuns: PROPERTY_RUNS.deep }, testTimeout: DEEP_TIMEOUT } },
     ],
     env: { TZ: ZONE },
     provide: { propertyRuns: PROPERTY_RUNS.fast },

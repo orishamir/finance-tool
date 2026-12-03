@@ -33,7 +33,8 @@
         "url": "https://fund-docs.vanguard.com/F0968.pdf#page=1",
         "title": "Vanguard S&P 500 ETF (VOO), fact sheet as of September 30, 2026, p. 1: 'Expense ratio 0.03%' (library e96f5ad4c4aee46c)",
         "publisher": "Vanguard",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "factsheet"
       },
       "checked": "2026-10-31",
       "effective_from": null,

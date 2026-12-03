@@ -53,7 +53,6 @@ describe("F-119 in the rule book", () => {
     expect(book.inYear(4).amount("TXH-08", "self_employed_benefited")).toBeCloseTo(20_566 * 1.02 ** 2, 6);
     // linked to the average wage: held at its 2026 figure (G-36)
     expect(book.inYear(9).amount("TXP-03", "threshold")).toBe(book.amount("TXP-03", "threshold"));
-    expect(book.indexedYears()).toEqual([2028, 2029, 2030]);
   });
   it("refuses an indexed figure when the run gave no inflation, and reads every figure as before in the run's own year", () => {
     const bare = ruleBook(ctx);
@@ -291,10 +290,9 @@ describe("F-120 an amount linked to the CPI every 1 January", () => {
     expect(cpiLinkedAmount(83_641, 2026, 2027, 0.025)).toBeCloseTo(85_732.025, 6);
     expect(cpiLinkedAmount(83_641, 2026, 2029, 0.025)).toBeCloseTo(90_072.21, 1);
   });
-  it("serves KGL-03's ceiling in a later year, and flags no G-36; at a falling CPI it is an open reading (KGL OQ15)", () => {
+  it("serves KGL-03's ceiling in a later year; at a falling CPI it is an open reading (KGL OQ15)", () => {
     const book = ruleBook(ctx, { inflation: 0.025 });
     expect(book.inYear(2).amount("KGL-03", "ceiling")).toBeCloseTo(83_641 * 1.025, 6);
-    expect(book.indexedYears()).toEqual([]);
     expect(() => ruleBook(ctx, { inflation: -0.01 }).inYear(3).amount("KGL-03", "ceiling")).toThrow(OpenReadingError);
     expect(ruleBook({ ...ctx, readings: { "KGL OQ15": "lower" } }, { inflation: -0.01 }).inYear(3).amount("KGL-03", "ceiling")).toBeCloseTo(83_641 * 0.99 ** 2, 6);
     expect(ruleBook({ ...ctx, readings: { "KGL OQ15": "hold" } }, { inflation: -0.01 }).inYear(3).amount("KGL-03", "ceiling")).toBe(83_641);
@@ -342,12 +340,11 @@ describe("F-119 in a run", () => {
       },
       ctx,
     );
-  it("taxes the exit year's surtax above that year's threshold, and flags G-36 when a year after the freeze is read", () => {
+  it("taxes the exit year's surtax above that year's threshold, and raises no flag when a year after the freeze is read (method G-36)", () => {
     const r = s36(36);
     // workings S36: 3% of 600,000 + 292,128.70 − 735,991.20 = 156,137.50, 4,684.12
     expect(r.detail.surtax).toBeCloseTo(0.03 * (600_000 + (r.detail.realGain as number) - 735_991.2), 6);
-    expect(r.flags.map((f) => f.code)).toContain("G-36");
-    // an exit in 2027 reads the frozen figure: no flag
-    expect(s36(24).flags.map((f) => f.code)).not.toContain("G-36");
+    expect(r.flags.map((f) => f.code)).not.toContain("G-36");
   });
 });
+

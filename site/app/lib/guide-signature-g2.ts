@@ -27,7 +27,7 @@ import {
   type UsedRule,
 } from "@finance-tool/engine";
 import type { RuleRecord, ValueObject } from "@finance-tool/schema";
-import { paidInToday, type Bundle } from "./engine";
+import { bundleContext, paidInToday, type Bundle } from "./engine";
 import type { SignatureData } from "./guide-signature";
 import { factNumber } from "./guide-signature";
 import { entered as enteredValue, p05Units } from "./value";
@@ -50,7 +50,7 @@ export function runWithResult(bundle: Bundle, entered: Partial<Record<P05Input, 
     for (const [key, value] of Object.entries(entered) as [P05Input, number][]) if (Number.isFinite(value)) e[key] = enteredValue(value, p05Units[key], bundle.runDate);
     const plan = runInputs(bundle.record, [bundle.p05], over.terms ?? bundle.terms, { entered: e, profile: over.profile ?? {}, scenarioIncome: true, firstMonth: calendarMonthOf(bundle.runDate) });
     const stepped = { ...plan, input: { ...plan.input, goal: { ...plan.input.goal, months } } } as typeof plan;
-    return { run: runPlanned(stepped, { rules: bundle.rules, runDate: bundle.runDate }) };
+    return { run: runPlanned(stepped, bundleContext(bundle)) };
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) };
   }
@@ -250,7 +250,7 @@ export interface PensionModel {
   total: number;
   /**
    * The yearly relief on the person's own deposit (F-31 credit, or F-32 with a deduction for a beneficiary member), and per month. The
-   * credit is capped at the year's tax (TXP-01, TXP OQ20); `flags` are the open readings it rests on (`reliefFlags`: G-23 and TXP-OQ20),
+   * credit is capped at the year's tax (TXP-01, TXP OQ20); `flags` are the open readings it rests on (`reliefFlags`: TXP-OQ20),
    * and `labels` how the rules it read must be labelled, as a run's (D10).
    */
   relief: { formula: "F-31" | "F-32"; beneficiary: boolean; yearly: number; monthly: number; credit: number; deductionValue: number; flags: string[]; labels: Label[] };
@@ -298,7 +298,7 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
     const severance = rates.severance * wage;
     const income = 12 * c.salary;
     const facts = { taxableIncome: income, insuredIncome: income, existingOwn: 0, employer: 12 * (employer + severance) };
-    // the year's tax before the credit, which caps it, leaves out credit points (G-23); the brackets change an F-31 credit only where that
+    // the year's tax before the credit, which caps it, leaves out credit points (method G-23); the brackets change an F-31 credit only where that
     // cap binds, and value every F-32 deduction and cap, as the pension ledger takes them (F-30)
     const tax = taxAtBrackets(reliefBook.peek.brackets("TXG-02", "brackets"));
     const beneficiary = 12 * you + facts.employer >= reliefBook.peek.amount("TXP-03", "threshold");
@@ -333,12 +333,12 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
         else {
           // a salary-based deposit stays the same in nominal terms, as the employer's line does (F-52)
           plan.input.goal.contributions = "nominal";
-          const ctx = { rules: bundle.rules, runDate: bundle.runDate };
+          const ctx = bundleContext(bundle);
           const own = runPlanned(plan, ctx);
           const line = employerLinePension(plan.input, ctx);
           const index = own.series[own.series.length - 1]!.index;
           // what is in the fund: the employer line's balance before the salary tax on any TXP-10 excess, which the salary pays (F-52)
-          // the balance rests on what both runs rest on: their flags (G-36 from 2028, the credit's TXP-OQ20 and G-23, and the rest) and labels
+          // the balance rests on what both runs rest on: their flags (the credit's TXP-OQ20 and the rest) and labels
           // each flag with the month its run found it from; a figure keeps the earliest (`computed`)
           const flags = [...own.flags, ...line.flags];
           const labels = [...new Map([...own.labels, ...line.labels].map((l) => [`${l.code} ${l.ruleId}`, l])).values()];

@@ -11,7 +11,7 @@ import { feeLines, withoutFeeLine, type FeeLine } from "../fees/materiality.ts";
 import type { Commission, ConversionPrice, Custody, SizeStep } from "../formulas/fees.ts";
 import { perUnitOf } from "../formulas/deal.ts";
 import type { Goal } from "../formulas/time.ts";
-import type { Profile } from "../ledgers/common.ts";
+import { WITHHELD_NOTHING_CONFIRMED, type GainItem, type GainTax, type Profile } from "../ledgers/common.ts";
 import { checkTariffPeriods, hasUnitPrice, memberKindOf, runSecurities, type Fund, type SaleConversionPrice, type SecuritiesInput } from "../ledgers/securities.ts";
 import type { DealAccount } from "../ledgers/deal-account.ts";
 import { stoppedOnRule } from "../open-readings.ts";
@@ -123,6 +123,30 @@ export interface DealProvider {
   account: (run: DealRun) => DealAccount | DealUnpriced;
   /** F-109: a house's record of the listings it sells by amount, where the deal is that house's account; with none every order is whole units. */
   byAmount?: FeesSnapshot["by_amount"];
+  /** F-09, G-20: who computes the tax on a sale at the deal's house, from its record (`gainTaxOfRecord`); with none, as its class says. */
+  gainTax?: GainTax;
+}
+
+/** A record's gain item (data-schema 3.6, `gain_tax.counts`) as a run counts it (`GainItem`). */
+const GAIN_ITEM_OF: Record<NonNullable<FeesSnapshot["gain_tax"]>["counts"][number]["item"], GainItem> = {
+  purchase_commission: "purchase",
+  sale_commission: "sale",
+  custody_fee: "custody",
+  account_fee: "account",
+};
+
+/**
+ * F-09, G-20: who computes the tax on a sale at a house, and what its gain counts beside the price, as its record says (`gain_tax`, data-schema
+ * 3.6). A record with none (an account the person typed) is read by its class: the person's own return at a foreign broker (TXF-22), else
+ * a withholder that confirms no item, the cautious reading of TXS open question 12.
+ */
+export function gainTaxOfRecord(snapshot: { provider: Pick<FeesSnapshot["provider"], "class">; gain_tax?: FeesSnapshot["gain_tax"] }): GainTax {
+  const g = snapshot.gain_tax;
+  if (!g) return snapshot.provider.class === "foreign_broker" ? { by: "self" } : WITHHELD_NOTHING_CONFIRMED;
+  if (g.computed_by === "self") return { by: "self" };
+  const counts: Partial<Record<GainItem, readonly string[]>> = {};
+  for (const c of g.counts) counts[GAIN_ITEM_OF[c.item]] = c.rule_ids;
+  return { by: "withholder", counts, ...(g.searched_in?.length ? { read: true } : {}) };
 }
 
 /** The id a current account's source takes among a tariff's `lineSources` (F-102): it is the snapshot's, not one of its lines. */
@@ -973,6 +997,7 @@ interface ReadyProvider {
   built: TariffBuild;
   memberKind: NonNullable<SecuritiesInput["memberKind"]>;
   ways: SecuritiesInput["wholeUnits"][];
+  gainTax: GainTax;
 }
 
 /**
@@ -1023,7 +1048,7 @@ function prepareProvider(input: WorkbenchInput, given: ProviderInput): ReadyProv
   const memberKind = memberKindOf(s.provider.class);
   // F-109: whole units; a house that sells the fund's listing by amount is priced on the way that leaves more
   try {
-    return { kind: "ready", base, level: p.level, built, memberKind, ways: unitWaysAt(input, s, built.tariff) };
+    return { kind: "ready", base, level: p.level, built, memberKind, ways: unitWaysAt(input, s, built.tariff), gainTax: gainTaxOfRecord(s) };
   } catch (e) {
     if (e instanceof Unusable) return notComparable(unusableRow(e));
     throw e;
@@ -1056,7 +1081,7 @@ function prepareDeal(input: WorkbenchInput, runFund: Fund, d: DealProvider): Rea
   // F-12: the open questions the deal's prices rest on are flagged on its run, as a house's lines' are
   const built: TariffBuild = { tariff, linesUsed: [], lineSources: [], noLine: [], notModelled: [], averagesApplied: 0, strengths: [], flags: [...new Set(account.flags ?? [])], standingAside: [] };
   const rates = Object.fromEntries(Object.entries(input.fx ?? {}).filter(([c]) => c !== own));
-  return { kind: "ready", base, level: "entered", deal: { ...account, rates: { ...rates, ...account.rates } }, built, memberKind: memberKindOf(d.providerClass), ways: unitWaysAt(input, { by_amount: d.byAmount ?? [] }, tariff) };
+  return { kind: "ready", base, level: "entered", deal: { ...account, rates: { ...rates, ...account.rates } }, built, memberKind: memberKindOf(d.providerClass), ways: unitWaysAt(input, { by_amount: d.byAmount ?? [] }, tariff), gainTax: d.gainTax ?? gainTaxOfRecord({ provider: { class: d.providerClass } }) };
 }
 
 /** The currencies a deal's sums are in (F-112): its bounds, flat prices, sums per action or per unit, third parties' sums and steps, the dollar of a sum per dollar converted, and the steps of what the plan sets (F-128). */
@@ -1087,9 +1112,10 @@ function preparedAll(input: WorkbenchInput, runFund: Fund): (ReadyProvider | Not
 
 /** F-63's input for one run of the fund: the goal over `months`, at a tariff, a member kind and a way of buying (F-109); a deal account's deal (F-128). */
 function planOf(input: WorkbenchInput, runFund: Fund) {
-  return (tariff: SecuritiesInput["tariff"], months: number, memberKind?: SecuritiesInput["memberKind"], wholeUnits?: SecuritiesInput["wholeUnits"], deal?: DealAccount): SecuritiesInput => {
+  return (tariff: SecuritiesInput["tariff"], months: number, memberKind?: SecuritiesInput["memberKind"], wholeUnits?: SecuritiesInput["wholeUnits"], deal?: DealAccount, gainTax?: GainTax): SecuritiesInput => {
     const p: SecuritiesInput = { goal: { ...input.goal, months }, market: input.market, fund: runFund, tariff, profile: input.profile };
     if (deal) p.deal = deal;
+    if (gainTax) p.gainTax = gainTax;
     if (input.broker) p.broker = input.broker;
     if (memberKind) p.memberKind = memberKind;
     if (input.behaviour?.ordersPerMonth !== undefined) p.ordersPerMonth = input.behaviour.ordersPerMonth;
@@ -1138,11 +1164,11 @@ export function providerWorkbench(input: WorkbenchInput, ctx: RunContext): Provi
       rows.push(ready);
       continue;
     }
-    const { base, level, built, memberKind, ways, deal } = ready;
+    const { base, level, built, memberKind, ways, deal, gainTax } = ready;
     let units = ways[0];
-    let run = runSecurities(plan(built.tariff, horizon, memberKind, units, deal), ctx);
+    let run = runSecurities(plan(built.tariff, horizon, memberKind, units, deal, gainTax), ctx);
     for (const w of ways.slice(1)) {
-      const other = runSecurities(plan(built.tariff, horizon, memberKind, w, deal), ctx);
+      const other = runSecurities(plan(built.tariff, horizon, memberKind, w, deal, gainTax), ctx);
       if (other.real > run.real) [units, run] = [w, other];
     }
     const stopped = stoppedBeforeComparing([noneT, run]);
@@ -1150,8 +1176,8 @@ export function providerWorkbench(input: WorkbenchInput, ctx: RunContext): Provi
       rows.push({ ...base, kind: "not-comparable", reason: { code: "rule-open", ...stopped } });
       continue;
     }
-    const planF = { run: "runSecurities", input: plan(built.tariff, horizon, memberKind, units, deal) } as const;
-    const run12 = runSecurities(plan(built.tariff, 12, memberKind, units, deal), ctx);
+    const planF = { run: "runSecurities", input: plan(built.tariff, horizon, memberKind, units, deal, gainTax) } as const;
+    const run12 = runSecurities(plan(built.tariff, 12, memberKind, units, deal, gainTax), ctx);
     const total = noneT.real - run.real;
     // F-61's split takes a whole run per fee line, and a page that ranks every fund at every house reads it for few: run when first read.
     const split = once(() => {

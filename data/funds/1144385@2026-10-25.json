@@ -34,7 +34,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1730001-1731000/P1730830-00.pdf#page=1",
         "title": "דוח שנתי 'תכלית סל (4D) S&P 500' (מספר בורסה 1144385), תאריך הדוח 31 בדצמבר 2025, מיטב קרנות נאמנות בע\"מ, עמ' 1, 'מאפיינים עיקריים של הקרן': 'הקרן היא קרן להשקעות חוץ (מטבע עיקרי) שהמטבע העיקרי שלה הוא: דולר ארה\"ב'",
         "publisher": "מיטב קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-11-22",
       "effective_from": "2025-12-31",
@@ -56,7 +57,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1730001-1731000/P1730830-00.pdf",
         "title": "דוח שנתי 'תכלית סל (4D) S&P 500' (מספר בורסה 1144385), תאריך הדוח 31 בדצמבר 2025, מיטב קרנות נאמנות בע\"מ (Maya filing 1730830, PDF), עמ' 1 'שכר מנהל הקרן' / 'דמי ניהול קבועים'",
         "publisher": "מיטב קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-25",
       "effective_from": null,

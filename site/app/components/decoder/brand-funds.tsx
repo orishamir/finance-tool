@@ -6,6 +6,7 @@ import type { BrandFundRow, FundKind } from "../../lib/brands.server";
 import type { SiteValue } from "../../lib/value";
 import { fmt } from "../../lib/format";
 import { IconDrillIn } from "../icons";
+import { chipsEveryFundCarries } from "../../lib/labels";
 import { FeeFigure, FundFeesHead, FundFeesPhoneHelp, LabelRow, LabelSheetHost, MixedName, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, TextLink, type ProductColumn } from "../kit";
 
 const c = copy.funds;
@@ -55,6 +56,9 @@ export function BrandFundList({ funds, kind }: { funds: BrandFundRow[]; kind: Fu
     { id: "fees", head: <FundFeesHead />, width: 12 },
   ];
   const withFollows = columns.some((col) => col.id === "follows");
+  // a chip of the tax inside a fund that every fund in the table carries alike is one line under it, on no row (`chipsEveryFundCarries`)
+  const shared = chipsEveryFundCarries(funds.map((f) => f.labels));
+  const own = (f: BrandFundRow) => f.labels.filter((l) => !shared.some((x) => x.id === l.id));
   return (
     <LabelSheetHost>
       <FundFeesPhoneHelp />
@@ -76,7 +80,7 @@ export function BrandFundList({ funds, kind }: { funds: BrandFundRow[]; kind: Fu
                     </span>
                   )}
                   <Follows f={f} phone />
-                  <LabelRow labels={f.labels} className="pt-0.5" />
+                  <LabelRow labels={own(f)} className="pt-0.5" />
                   <span className="text-sm text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
                     {c.phoneFees} <Fees f={f} inline />
                   </span>
@@ -87,7 +91,7 @@ export function BrandFundList({ funds, kind }: { funds: BrandFundRow[]; kind: Fu
                   <span className="font-medium">
                     <MixedName>{f.name}</MixedName>
                   </span>
-                  <LabelRow labels={f.labels} />
+                  <LabelRow labels={own(f)} />
                 </span>,
                 <NumberLink f={f} />,
                 ...(withFollows ? [<Follows f={f} />] : []),
@@ -97,6 +101,7 @@ export function BrandFundList({ funds, kind }: { funds: BrandFundRow[]; kind: Fu
           ],
         }))}
       />
+      <LabelRow labels={shared} lead={invest.lists.funds.allCarry} className="mt-2" />
     </LabelSheetHost>
   );
 }

@@ -6,7 +6,7 @@
 // typed), the answer is null and the receipt shows the amount with no rate under it.
 import { REDEMPTION_BAND, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, type FeeLine } from "@finance-tool/engine";
 import type { FeesSnapshot } from "@finance-tool/schema";
-import type { PairCosts } from "./invest";
+import type { MonthlyOrders, PairCosts } from "./invest";
 
 type SnapLine = FeesSnapshot["lines"][number];
 type Figure = NonNullable<SnapLine["rate"]>;
@@ -31,7 +31,7 @@ export interface RateWords {
 }
 
 /** The record's base for each line of the account's cost; a line with none (the current account) is read apart. */
-const BASE: Partial<Record<FeeLine, SnapLine["base"]>> = { trade: "trade", custody: "custody", fx: "fx", fixed: "fixed_period" };
+export const LINE_BASE: Partial<Record<FeeLine, SnapLine["base"]>> = { trade: "trade", custody: "custody", fx: "fx", fixed: "fixed_period" };
 
 const num = (v: Figure | null | undefined): v is Figure => !!v && typeof v.value === "number";
 /** A bound printed: null and a value of null are no bound (the engine reads them so). */
@@ -125,6 +125,9 @@ function fixedParts(l: SnapLine): RatePart[] | null {
 
 const PARTS: Record<string, (l: SnapLine) => RatePart[] | null> = { trade: tradeParts, custody: custodyParts, fx: fxParts, fixed_period: fixedParts };
 
+/** A standing order's line, or a recurring plan's conversion line: what a monthly buy is priced on where the house prints one. */
+const isStanding = (l: SnapLine) => l.band === STANDING_ORDER_BAND || l.band === STANDING_CONVERSION_BAND;
+
 /**
  * The rate of one line of the account's cost, as the price list prints it, from the lines the run priced; null where it cannot be said
  * plainly. `monthly`: the plan's monthly deposit; at 0 no purchase runs on a standing order, so that line is not said.
@@ -137,12 +140,11 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
     const m = priced.currentAccount?.monthly_minimum;
     return num(m) && m.unit === "nis_per_month" ? [{ standing: false, parts: [{ kind: "rate", value: m, per: "month" }] }] : null;
   }
-  const base = BASE[line];
+  const base = LINE_BASE[line];
   if (!base) return null;
   const lines = priced.lines.filter((l) => l.base === base);
   // a redemption line prices another kind of sale (makam): which of the two a sale ran on is not said by the lines alone
   if (lines.some((l) => l.band === REDEMPTION_BAND)) return null;
-  const isStanding = (l: SnapLine) => l.band === STANDING_ORDER_BAND || l.band === STANDING_CONVERSION_BAND;
   const regular = lines.filter((l) => !isStanding(l));
   const standing = monthly > 0 ? lines.filter(isStanding) : [];
   if (regular.length !== 1 || standing.length > 1) return null;
@@ -155,4 +157,40 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
     out.push({ standing: isStanding(l), parts });
   }
   return out;
+}
+
+/**
+ * What the monthly buys paid on the trade line where the run says most of them paid one of the line's bounds (A-28, F-12, F-109): the bound
+ * that set the commission on more than half the orders the run placed on one line, the line each month's order was priced on (the standing
+ * order's or the regular one, as the run chose it), its figure as the price list prints it on that line (`rateWords`). The cap where it
+ * did (it wins over the minimum), the line's one sum per trade where it is such a line (F-114 reads it as a sum per action, no minimum),
+ * else the minimum. `all`: every month's buy went out and paid it; otherwise how many of the orders placed did. Null where no bound on one
+ * line set most orders' commission, where the run placed none or kept no count (a deal's orders), or where the line prints no such bound.
+ */
+export interface MonthlyBound {
+  kind: "min" | "cap" | "fixed";
+  figure: Figure;
+  /** The price list's line the figure is printed on, as the run priced it: what its record says of the bound (`cap_over_min`) is said beside it. */
+  line: SnapLine;
+  all: boolean;
+  count: number;
+  of: number;
+}
+
+export function monthlyBound(priced: PairCosts["priced"], monthly: number, orders: MonthlyOrders | null): MonthlyBound | null {
+  if (monthly <= 0 || !orders || orders.placed <= 0) return null;
+  const words = rateWords("trade", priced, monthly) ?? [];
+  const counted = { cap: "capped", fixed: "fixed", min: "atMinimum" } as const;
+  for (const kind of ["cap", "fixed", "min"] as const) {
+    for (const w of words) {
+      const all = orders[counted[kind]];
+      const count = w.standing ? orders.standing[counted[kind]] : all - orders.standing[counted[kind]];
+      if (count * 2 <= orders.placed) continue;
+      // a sum per trade is printed as the line's minimum (and its maximum), its rate nothing
+      const figure = w.parts.find((p) => p.kind === (kind === "fixed" ? "min" : kind))?.value;
+      const line = priced.lines.find((l) => l.base === "trade" && isStanding(l) === w.standing);
+      return figure && line ? { kind, figure, line, all: orders.skipped === 0 && count === orders.buys, count, of: orders.placed } : null;
+    }
+  }
+  return null;
 }

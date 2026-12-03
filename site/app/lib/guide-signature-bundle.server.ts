@@ -109,8 +109,8 @@ export function accountBanks(records: DepositTerms[]): AccountBank[] {
       ...(typeof r.interest_calc?.periods_per_year?.value === "number" ? { periodsPerYear: r.interest_calc.periods_per_year.value } : {}),
       balanceConditions: (r.balance_conditions ?? []).map((c) => ({ measure: c.measure, bound: c.bound, inclusive: c.inclusive, value: ownBy({ ...c.value } as SiteValue, name) })),
       until: r.rate_offered.effective_to,
-      // the record's notes quote the sentence a bank prints when it offers no interest ("לא מוצעת ריבית על יתרת זכות")
-      noOffer: /לא מוצעת ריבית/.test(r.rate_offered.notes ?? ""),
+      // the bank prints that it offers no interest (BANK-09), in the record's `no_interest`
+      noOffer: !!r.no_interest,
     });
   }
   return banks;
@@ -230,7 +230,7 @@ export function buildInstrumentBundle(
   const shown = common ? Object.fromEntries(Object.entries(built.feeValues).filter(([k]) => k !== "linkage")) : built.feeValues;
   // a common ceiling is already the bank's that prints it (accountBanks), not the bank P-05 names
   const feeValues = { ...Object.fromEntries(Object.entries(shown).map(([k, v]) => [k, ownOf(v, k)])), ...(ceiling ? { balanceCeiling: common ? ceiling : ownOf(ceiling, "balanceCeiling") } : {}) };
-  const draft: Bundle = { record, p05: runP05, terms, feeValues, ...(Object.keys(built.feeLabels).length > 0 ? { feeLabels: built.feeLabels } : {}), rules: Object.values(allRules), runDate: t };
+  const draft: Bundle = { record, p05: runP05, terms, feeValues, ...(Object.keys(built.feeLabels).length > 0 ? { feeLabels: built.feeLabels } : {}), rules: Object.values(allRules), runDate: t, tieThreshold: tieThreshold(loadParameters()) };
   const probe = runTimeline(draft, { entered: {}, age: null });
   if (probe.kind === "failed") {
     console.log(`[guide] ${record.id}: no timeline: the run stops (${probe.message})`);

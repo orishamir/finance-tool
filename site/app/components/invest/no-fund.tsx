@@ -12,7 +12,7 @@ import { isCustomFund } from "../../lib/custom-entries";
 import { GROUP_OPTIONS, phoneOnlyValue, type BrokerCell, type FundWay, type HouseRow, type InvestView, type OptionId } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { IconCopy } from "../icons";
-import { CatchesSaid, Num, useViewCatches } from "../provenance";
+import { catchesOf, CatchesSaid, listCatches, Num, useCatchPlace } from "../provenance";
 import { Button, Card, DocLink, PickList, SourcedTag, StackedLists, Tag, TwoLists, type ListedRow } from "../kit";
 import { whyNoKindAt, type WhyNone } from "./pair";
 import { AccountMark, AccountName, AccountsFoot, Head, SideHead, unpricedAccountRow, unpricedOrder, withDeletedLine } from "./lists";
@@ -84,7 +84,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
   beside: boolean;
 }) {
   const dealApi = useDealAccounts();
-  const shared = useViewCatches();
+  const placeAt = useCatchPlace();
   const ok = pricedOrder(view);
   // then the ones that price no kind of fund, in the pair page's order
   const missing = unpricedOrder(
@@ -118,8 +118,13 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
     }),
     ...missing.map(({ h, told }) => unpricedAccountRow({ view, p: h.provider, told, reason: h.reason, pick: null, openDeal: dealApi?.open })),
   ];
-  // a catch two or more accounts' charges carry is said once, in the list's head, with the accounts it holds for
-  const accountCatches = shared(ok.map((h) => h.generic.cost && { value: h.generic.cost, name: h.provider.short }));
+  // a catch more than half the accounts' charges carry is a line under the list's head, saying where it holds; one that sets some apart is
+  // on each of them (`listCatches`)
+  const place = placeAt(false);
+  const accountCatches = listCatches(
+    [...ok.map((h) => ({ name: h.provider.short, group: h.provider.providerClass, catches: h.generic.cost ? catchesOf(place.onPage(h.generic.cost), place) : null })), ...missing.map(({ h }) => ({ name: h.provider.short, group: h.provider.providerClass, catches: null }))],
+    [],
+  );
 
   // ---------------------------------------------------------------- the funds
   // a fund the person typed that prices nowhere keeps its row, with why
@@ -146,13 +151,13 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
     startHead: <SideHead swatch="bg-chart-by-account" title={c.lists.accounts.title} count={view.providers.length} />,
     startList: (
       <div>
-        <CatchesSaid catches={accountCatches.catches}>
+        <CatchesSaid catches={accountCatches.hidden}>
           <PickList
             look="read"
             label={c.pair.listLabelAccounts}
             anchor={ANCHOR.accounts}
             columns={columns}
-            head={<Head figure={c.pair.colCharges(years)} said={accountCatches} {...(oneKind ? { lead: <span>{c.typeTags[oneKind]}</span> } : {})} />}
+            head={<Head figure={c.pair.colCharges(years)} lines={accountCatches.lines} {...(oneKind ? { lead: <span>{c.typeTags[oneKind]}</span> } : {})} />}
             rows={withDeletedLine(accountRows, dealApi?.deleted, ok.length)}
           />
         </CatchesSaid>

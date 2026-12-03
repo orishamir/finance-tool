@@ -17,10 +17,14 @@ import { feeDeal, help, houseAverage, invest, provenance as provenanceWords, r4c
 import { ProvenanceProvider } from "../../provenance";
 import { FIXED_AVERAGES, shown } from "../../invest/render-fixtures";
 import type { TermsHouse } from "../../../lib/fee-page-data";
-import { BrokerageGroupCard } from "./brokerage-card";
+import { BrokerageGroupCard, Bound, PhoneBound } from "./brokerage-card";
+import { fullWords } from "../../kit/group-prices";
 import { loadTermsCode } from "./terms-code";
-import { accountOf, type InstitutionKind, type TariffCardData } from "./types";
-import type { RuleRecord } from "@finance-tool/schema";
+import { accountOf, type InstitutionKind, type TariffCardData, type TariffLineRow } from "./types";
+import type { SiteValue } from "../../../lib/value";
+import type { FeesSnapshot, RuleRecord } from "@finance-tool/schema";
+
+type TariffGroups = FeesSnapshot["groups"];
 
 // the house's terms' code, a script of its own, loaded before the render as a company page's loader does
 beforeAll(async () => {
@@ -44,13 +48,13 @@ function partOf(id: string): { kind: InstitutionKind; tariff: TariffCardData; ru
 const NONE_HELD = { rules: new Set<string>(), pointed: new Set<string>() };
 
 /** The part as the server draws it, with the house's terms where its latest list fills a deal, less the rules the page holds already. */
-const render = (id: string, house?: (h: TermsHouse) => TermsHouse) => {
+const render = (id: string, house?: (h: TermsHouse) => TermsHouse, groups?: TariffGroups) => {
   const part = partOf(id);
   const filled = houseTermsData(id, TODAY, { rules: new Set(Object.keys(part.rules)), pointed: new Set() });
   const terms = filled && house ? { ...filled, house: house(filled.house) } : filled;
   const data = { rules: part.rules, terms: {}, dimensions: {}, today: TODAY };
   const { tariff, fees } = accountOf(part.tariff, terms);
-  const out = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(BrokerageGroupCard, { id, tariff, fees, kind: part.kind }) })));
+  const out = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(BrokerageGroupCard, { id, tariff, fees, kind: part.kind, groups: groups ?? null }) })));
   return { part, terms, out, text: shown(out) };
 };
 
@@ -147,6 +151,57 @@ describe("the brokerage pages whose list fills no deal", () => {
   });
 });
 
+describe("a custody maximum with two scopes", () => {
+  const src = { url: "https://example.org/tariff.pdf", title: "תעריפון", publisher: "p", strength: "institution" } as const;
+  const value = (v: number, unit: SiteValue["unit"]): SiteValue => ({ value: v, unit, source: src, checked: "2026-11-14", effective_from: null, effective_to: null, update_rule: "provider-set", state: "sourced" });
+  const sheet = { url: "https://market.tase.co.il/he/market_data/trading_fees", title: "מחשבון עמלות מסחר", tariff: false };
+  const line = (over: Partial<TariffLineRow> = {}): TariffLineRow => ({
+    id: "house-custody-israel", base: "custody", classes: [], channel: null, band: null, fxToFx: false, distribution: false, rate: value(0.15, "pct_of_balance_per_period"), period: "quarter",
+    min: null, max: value(3700, "nis"), maxScope: { per: "security", where: null }, maxDeposit: value(11500, "nis"), where: null, flat: null, spread: null, ...over,
+  });
+  const data = { rules: {}, terms: {}, dimensions: {}, today: TODAY };
+  /** One bound alone, in a section of its own, without the provider's sheet beside it. */
+  const draw = (el: typeof Bound | typeof PhoneBound, l: TariffLineRow) => {
+    const out = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement("section", null, createElement(el, { l, side: "max" })))));
+    return /<section>([\s\S]*)<\/section>/.exec(out)?.[1] ?? "";
+  };
+  /** Its words as the reader sees them, each element's words apart. */
+  const words = (out: string) => shown(out.replace(/></g, "> <")).replace(/[\u2066-\u2069\u200e\u200f]/g, "").replace(/\s+/g, " ").trim();
+  it("reads as one maximum in the table, the deposit's after the security's with \"·\" between", () => {
+    expect(words(draw(Bound, line()))).toBe(`3,700 ₪ ${card.maxScope.security} · 11,500 ₪ ${card.maxScope.deposit}`);
+  });
+  it("reads as one maximum on a phone, led once by \"מקסימום\"", () => {
+    expect(words(draw(PhoneBound, line()))).toBe(`${card.bounds.max} 3,700 ₪ ${card.maxScope.security} · 11,500 ₪ ${card.maxScope.deposit}`);
+  });
+  it("keeps a lone maximum with its scope, and says where the list does not say what it applies to", () => {
+    expect(words(draw(Bound, line({ maxScope: { per: "deposit", where: null }, maxDeposit: null })))).toBe(`3,700 ₪ ${card.maxScope.deposit}`);
+    expect(words(draw(PhoneBound, line({ maxScope: { per: "unstated", where: null }, maxDeposit: null })))).toBe(`${card.bounds.max} 3,700 ₪ ${card.maxScope.unstated}`);
+  });
+  it("links the scope's words to the document that says them, where that is not the one the maximum quotes", () => {
+    const linked = (out: string) => [...out.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({ href: /href="([^"]*)"/.exec(m[1] ?? "")?.[1], words: words(m[2] ?? "") }));
+    for (const el of [Bound, PhoneBound]) {
+      expect(linked(draw(el, line({ maxScope: { per: "deposit", where: sheet }, maxDeposit: null })))).toContainEqual({ href: sheet.url, words: card.maxScope.deposit });
+      expect(linked(draw(el, line({ maxScope: { per: "deposit", where: null }, maxDeposit: null })))).toEqual([]);
+    }
+  });
+});
+
+describe("a house's custody lines", () => {
+  it("carry what each maximum applies to, with the document that says it where the record names one, and the deposit's own maximum", () => {
+    const snaps = new Map(latestSnapshots().map((s) => [s.id, s]));
+    for (const id of institutionIds()) {
+      const rows = buildInstitution(id)?.tariff?.lines ?? [];
+      for (const l of snaps.get(id)?.lines ?? []) {
+        const row = rows.find((r) => r.id === l.id);
+        if (!row || !l.max) continue;
+        expect(row.maxScope?.per ?? null, l.id).toBe(l.max_per ?? null);
+        expect(row.maxScope?.where?.url ?? null, l.id).toBe(l.max_per_source?.url ?? null);
+        expect(row.maxDeposit?.value ?? null, l.id).toBe(l.max_deposit?.value ?? null);
+      }
+    }
+  });
+});
+
 describe("the can-buy rows on a company's card", () => {
   it("Interactive Brokers' \"no\" on Tel Aviv opens its rule, which the page holds", () => {
     const { part, out } = render("interactive-brokers");
@@ -164,5 +219,37 @@ describe("the can-buy rows on a company's card", () => {
     expect(doubt?.rules).toBeUndefined();
     expect(out).toContain(`>${card.canBuy.state.unknown}<`);
     expect(card.canBuy.state.unknown).toBe("לא ברור");
+  });
+});
+
+describe("the group prices on a company's card", () => {
+  /** The words of each element whose role is a button (words that open a sheet are a span with that role), as the reader sees them. */
+  const buttons = (out: string) =>
+    [...out.matchAll(/<(button|span)\b[^>]*\brole="button"[^>]*>|<button\b[^>]*>/g)].map((m) => {
+      const tag = m[0].startsWith("<button") ? "button" : "span";
+      // the element's own markup, to its matching close
+      let depth = 1;
+      let at = (m.index ?? 0) + m[0].length;
+      const from = at;
+      const step = new RegExp(`<${tag}\\b|</${tag}>`, "g");
+      step.lastIndex = at;
+      for (let t = step.exec(out); t && depth > 0; t = step.exec(out)) {
+        depth += t[0].startsWith("</") ? -1 : 1;
+        at = t.index;
+      }
+      return shown(out.slice(from, at)).replace(/[\u2066-\u2069\u200e\u200f]/g, "").trim();
+    });
+  it("open each group's full words from its short ones, with who it is for and until when and on what conditions", () => {
+    const groups = latestSnapshots().find((s) => s.groups)?.groups;
+    expect(groups).toBeTruthy();
+    const house = latestSnapshots().find((s) => s.groups === groups)?.id ?? "";
+    const { out } = render(house, undefined, groups);
+    const tapped = buttons(out);
+    for (const e of groups?.entries ?? []) {
+      expect(tapped).toContain(e.who_short_he ?? e.name_he);
+      const [who, ends] = fullWords(e);
+      expect([who?.text, ends?.text]).toEqual([e.who_he, e.ends_he]);
+      expect(who?.doc?.title).toBe(e.who_source.title);
+    }
   });
 });

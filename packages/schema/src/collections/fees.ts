@@ -56,6 +56,12 @@ export const feeLine = z.strictObject({
   max: feeValue.nullable(),
   /** S2: a cap as a share of the trade value (unit `pct_of_trade`): commission = min(cap x trade, max(min, rate x base)). */
   cap: feeValue.optional(),
+  /**
+   * data-schema §3.6a item 8: the line's documents print its `cap` beside a minimum, or a sum per trade, with nothing on which of the two wins
+   * (Excellence's 2%, BRK-76; Interactive Israel's 2%, BRK-40). F-12 lets the cap win all the same, which is then the site's reading, and a
+   * page says so beside a price the cap set. Absent, the documents say the cap wins (BRK-42, BRK-67).
+   */
+  cap_over_min: z.literal("unstated").optional(),
   /** F-12: a flat price for an order up to a sum; a larger order pays the line's rate, minimum and maximum. */
   flat_up_to: z.strictObject({ amount: feeValue, up_to: feeValue }).optional(),
   spread: feeValue.nullable().optional(),
@@ -175,6 +181,41 @@ export const byAmountEntry = z.strictObject({
   source: z.strictObject({ url: z.string().min(1), title: z.string().min(1), checked: isoDate, page: z.number().int().positive().optional(), quote: z.string().min(1).max(240), fragment: textFragment.optional() }),
   note: z.string().optional(),
 });
+
+/**
+ * What a computation of the capital gain on a sale may count beside the price: the trade's own commissions in the cost and off the
+ * consideration (TXS-06, form 1325 notes 3 and 5), and the management and custody fees of the sale's tax year off the gain (TXS-06, reg. 6(א)).
+ * `account_fee` is the account's periodic management fee (method F-17, "דמי ניהול חשבון"), `custody_fee` its custody (F-14).
+ */
+export const gainItem = z.enum(["purchase_commission", "sale_commission", "custody_fee", "account_fee"]);
+
+/**
+ * Who computes the capital gains tax on a sale in an account at the house, and what its computation is confirmed to count beside the price
+ * (method F-09, G-20; data-schema 3.6). `computed_by`: `withholder` where the house withholds it as a bank or TASE member (TXS-05) or under
+ * a service of its own (BRK-36); `self` where the person reports it in the annual return, at a foreign broker that withholds no Israeli tax
+ * (TXF-22), which counts every item (form 1325 and reg. 6(א), TXS-06), so it carries no `counts`. `rule_ids`: the rules that say who
+ * computes it. `counts`: each item the house's own document says its withholding counts, with its words and the rule that records them
+ * (TXS-47); a withholder counts no item it does not list, the cautious reading of TXS open question 12. `searched_in`: the rules that record
+ * a search of the house's documents for what its withholding counts (TXS-47 lists the pages read); absent where they were not searched, so
+ * an empty `counts` with it is a house found silent and without it a house not yet read.
+ */
+export const gainTax = z
+  .strictObject({
+    computed_by: z.enum(["withholder", "self"]),
+    rule_ids: ruleIds.min(1),
+    counts: z.array(z.strictObject({ item: gainItem, rule_ids: ruleIds.min(1), source: quotedSource })),
+    searched_in: ruleIds.min(1).optional(),
+  })
+  .superRefine((g, ctx) => {
+    if (g.computed_by === "self" && g.counts.length > 0) ctx.addIssue({ code: "custom", path: ["counts"], message: "a person who reports counts every item (TXS-06): `self` carries no counts" });
+    if (g.computed_by === "self" && g.searched_in) ctx.addIssue({ code: "custom", path: ["searched_in"], message: "a person who reports is no house searched for what it withholds on: `self` carries no searched_in" });
+    if (g.counts.length > 0 && !g.searched_in) ctx.addIssue({ code: "custom", path: ["searched_in"], message: "a house whose documents say what it counts was searched: name the rule that records it" });
+    const seen = new Set<string>();
+    for (const [i, c] of g.counts.entries()) {
+      if (seen.has(c.item)) ctx.addIssue({ code: "custom", path: ["counts", i, "item"], message: `${c.item} is counted twice` });
+      seen.add(c.item);
+    }
+  });
 
 /** A group price's place in a document: its page or sheet row, and the document's own words there. */
 export const groupSource = z.strictObject({
@@ -418,6 +459,8 @@ export const feesSnapshot = z.strictObject({
   by_amount: z.array(byAmountEntry).optional(),
   /** Who pays the prices on this record: required of a bank's or broker's record by the data check. */
   price_for_he: z.string().min(1).optional(),
+  /** F-09, G-20: who computes the tax on a sale at the house, and the commissions it is confirmed to count; required of a bank's or broker's latest record by the data check. */
+  gain_tax: gainTax.optional(),
   /**
    * What the documents hold that this record does not use, and why; empty means nothing was found. `why` is the working note. `why_he` is
    * the same reason in plain Hebrew for the reader, and `could_change_price` says whether leaving it out can make what some reader pays
