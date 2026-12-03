@@ -3964,7 +3964,7 @@ export const guideSignature = {
       // and proceeds); with the year's fees deducted too, or with commissions above the gain, which leave nothing to tax
       commissions: "המס הוא {rate} מ־{base}: הרווח עד עכשיו פחות {commissions} של {trade}.",
       commissionsFees: "המס הוא {rate} מ־{base}: הרווח עד עכשיו פחות {commissions} של {trade}, ופחות {fees} של {kind} ששולמו {year} של המכירה.",
-      commissionsAbove: "אין מס רווח הון על המכירה: {trade}, {commissions}, גבוהות מהרווח עד עכשיו.",
+      commissionsAbove: "אין מס {gain} על המכירה: {trade}, {commissions}, גבוהות מהרווח עד עכשיו.",
       // what the run does, not the law: custody paid by selling paper is the method's model (F-24), and whether the year's leftover fees
       // lower the tax on the discount is open (TX2 OQ11)
       redeemFees: "המס הוא {rate} מ־{base}: הניכיון. החישוב מניח ש{kind} משולמים במכירת חלק מהמק״מ. הוא מוריד אותם רק מהרווח על החלקים שנמכרו, שהוא כאן {fees}. עוד לא ברור אם היתרה מקטינה את המס על הניכיון: שאלה פתוחה.",
