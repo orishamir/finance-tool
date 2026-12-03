@@ -552,8 +552,9 @@ describe("flags the method asks for", () => {
     expect(withCustody.detail.loss).toBeGreaterThan(0);
     expect(withCustody.detail.loss).toBeLessThanOrEqual(withCustody.fees.trade);
     expect(withCustody.detail.gain).toBeCloseTo(-(withCustody.detail.loss ?? Number.NaN), 6);
+    // an income whose tax uses every credit point every resident has, so no G-23 bound stands beside G-39's (method §13)
     const makam = runMakam(
-      { goal: { amountNow: 10_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 } } },
+      { goal: { amountNow: 10_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 } }, profile: { annualIncome: 144_000 } },
       ctx,
     );
     // the series bought in month 1 is redeemed in month 12: its purchase commission is left out of the taxed discount (G-39), whose 15% of
@@ -594,8 +595,9 @@ describe("flags the method asks for", () => {
     const sale = runSecurities(small({ by: "withholder", counts: { sale: ["TXS-47"] } }), theta);
     expect(g20(sale)?.amount).toBeCloseTo((sale.taxAtExit - counted.taxAtExit) / atExit(sale), 2);
     // under P-01 of what is left, no catch: one order of 100,000 leaves out 0.3% twice, a bound near 0.15% of the amount
-    const big = runSecurities(fund({ fund: { kind: "israeli-fund", drag: {} } }), theta);
-    const bigCounted = runSecurities(fund({ fund: { kind: "israeli-fund", drag: {} }, gainTax: { by: "self" } }), theta);
+    // an income whose tax uses every credit point every resident has, so no G-23 bound stands beside G-20's (method §13)
+    const big = runSecurities(fund({ fund: { kind: "israeli-fund", drag: {} }, profile: { annualIncome: 144_000 } }), theta);
+    const bigCounted = runSecurities(fund({ fund: { kind: "israeli-fund", drag: {} }, gainTax: { by: "self" }, profile: { annualIncome: 144_000 } }), theta);
     expect((big.taxAtExit - bigCounted.taxAtExit) / big.nominal).toBeGreaterThan(0);
     expect((big.taxAtExit - bigCounted.taxAtExit) / big.nominal).toBeLessThan(0.005);
     expect(g20(big)).toBeUndefined();

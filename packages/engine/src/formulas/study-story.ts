@@ -51,7 +51,8 @@ export interface LimitStanding {
   firstOverYear: number | null;
   /**
    * The flags `over` and `room` carry: G-23 where they hold a tax valued at the brackets, which leave out the person's credit points (a
-   * self-employed person's whole year grossed up for the tax back, `detail.fullYearRelief`).
+   * self-employed person's whole year grossed up for the tax back, `detail.fullYearRelief`), and a run that holds it raised G-23 on its
+   * relief: the same run with the deduction at the floor of the credit points every resident has leaves at least P-01 less (method G-23).
    */
   flags: string[];
 }
@@ -65,7 +66,7 @@ export function limitStanding(runs: readonly RunResult[]): LimitStanding {
     room: runs.map((r) => (yearly ? r.detail.roomYear : r.detail.roomMonthly) ?? 0),
     per: yearly ? "year" : "month",
     firstOverYear: months.length ? Math.ceil(Math.min(...months) / 12) : null,
-    flags: yearly && runs.some((r) => (r.detail.fullYearRelief ?? 0) > 0) ? ["G-23"] : [],
+    flags: yearly && runs.some((r) => (r.detail.fullYearRelief ?? 0) > 0 && r.flags.some((f) => f.code === "G-23" && f.form === undefined)) ? ["G-23"] : [],
   };
 }
 

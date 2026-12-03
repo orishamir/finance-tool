@@ -2,7 +2,7 @@
 // relief at the brackets (F-31, F-32, G-23). Figures worked by hand in the comments, from the 2026 figures of TXH-05, TXH-08, TXG-02,
 // TXP-02, TXP-03 and TXP-05.
 import { describe, expect, it } from "vitest";
-import { beneficiaryRelief, limitStanding, reliefFlags, ruleBook, runPension, runProvident, taxAtBrackets, type PensionInput, type ProvidentInput } from "../src/index.ts";
+import { beneficiaryRelief, creditPointsMayLower, limitStanding, reliefFlags, ruleBook, runPension, runProvident, taxAtBrackets, type PensionInput, type ProvidentInput } from "../src/index.ts";
 import { loadRules } from "./golden/harness.ts";
 
 const ctx = { rules: loadRules(), runDate: "2026-11-14" };
@@ -27,12 +27,13 @@ describe("F-97 a self-employed person's standing is a whole tax year's", () => {
       expect(s.per).toBe("year");
       expect(s.room[0]).toBeCloseTo(946, 6);
       expect(s.over[0]).toBe(0);
-      // the room holds the 1,620 back, valued at the brackets without the person's credit points
-      expect(s.flags).toEqual(["G-23"]);
+      // the room holds the 1,620 back, valued at the brackets without the person's credit points; the year's tax, 25,392, less the 6,534 of
+      // the points every resident has still covers it, so at the floor the deduction is worth the same and no G-23 is raised
+      expect(s.flags).toEqual([]);
     }
   });
-  it("flags the deduction valued at the brackets (G-23)", () => {
-    expect(codes(runProvident(self(11), ctx))).toContain("G-23");
+  it("raises no G-23 where the tax left after the points every resident has still covers the deduction's value", () => {
+    expect(codes(runProvident(self(11), ctx))).not.toContain("G-23");
   });
 });
 
@@ -95,12 +96,13 @@ describe("F-32 the new money's credit is the year's capped credit with it less t
   });
 });
 
-describe("G-23 on any deduction or credit valued at the brackets", () => {
-  it("flags a deduction or a credit valued at a bracket tax, and TXP-OQ20 only where the credit's cap binds", () => {
-    expect(reliefFlags({ credit: 0, deductionValue: 50, creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual(["G-23"]);
-    expect(reliefFlags({ credit: 0, deductionValue: 0, creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual([]);
-    expect(reliefFlags({ credit: 30, deductionValue: 0, creditCap: { tax: 100, binds: true, gap: "G-23" } })).toEqual(["G-23", "TXP-OQ20"]);
+describe("a deduction or credit valued at the brackets", () => {
+  it("may be lowered by credit points wherever it is above 0 against a bracket tax, and flags TXP-OQ20 only where the credit's cap binds", () => {
+    expect(creditPointsMayLower({ relief: 50, creditCap: { tax: 100, binds: false, gap: "G-23" } })).toBe(true);
+    expect(creditPointsMayLower({ relief: 0, creditCap: { tax: 100, binds: false, gap: "G-23" } })).toBe(false);
     // a tax that is no bracket tax leaves nothing out
-    expect(reliefFlags({ credit: 30, deductionValue: 0, creditCap: { tax: 100, binds: false, gap: null } })).toEqual([]);
+    expect(creditPointsMayLower({ relief: 30, creditCap: { tax: 100, binds: false, gap: null } })).toBe(false);
+    expect(reliefFlags({ creditCap: { tax: 100, binds: true, gap: "G-23" } })).toEqual(["TXP-OQ20"]);
+    expect(reliefFlags({ creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual([]);
   });
 });

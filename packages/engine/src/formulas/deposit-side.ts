@@ -145,25 +145,53 @@ function cappedCredit(rate: number, creditedAll: number, creditedExisting: numbe
 }
 
 /**
- * The open readings a deposit's relief rests on, as the run flags them: G-23 where credit points could lower it (`creditPointsMayLower`), and
- * TXP-OQ20 where the credit's cap bound, so that the part of the credit above the year's tax is lost on the cautious reading and the relief
- * is smaller than the uncapped credit. Where it did not bind, that reading changes nothing and raises nothing (design.md, "Say a catch only
- * where it earns it").
+ * The open readings a deposit's relief rests on, as the run flags them: TXP-OQ20 where the credit's cap bound, so that the part of the credit
+ * above the year's tax is lost on the cautious reading and the relief is smaller than the uncapped credit. Where it did not bind, that reading
+ * changes nothing and raises nothing (design.md, "Say a catch only where it earns it"). G-23, that credit points could lower the relief, is
+ * the run's, from the run made with the relief at the floor (`pointsFloor`).
  */
-export function reliefFlags(r: Pick<ReliefResult, "credit" | "creditCap" | "deductionValue">): string[] {
-  return [...(creditPointsMayLower(r) ? ["G-23"] : []), ...(r.creditCap.binds ? ["TXP-OQ20"] : [])];
+export function reliefFlags(r: Pick<ReliefResult, "creditCap">): string[] {
+  return r.creditCap.binds ? ["TXP-OQ20"] : [];
 }
 
 /**
- * Method G-23: whether credit points could lower a year's relief. The relief is a credit capped at the year's tax, or a deduction valued at
- * the brackets, against a tax at the brackets with no credit points taken off (`YearTax.gap`); credit points come off that same tax
- * (TXG-05), so the person's tax may be lower and the relief with it, by up to the whole relief. The rule base does not yet hold the credit
- * points every resident gets, so no bound is computed: it holds wherever the relief rests on such a tax and is above 0. Once the rule base
- * holds them, this is where the relief computed with them is set against it, and G-23 holds only where it falls by at least P-01 of what
- * the run leaves (method §13, `reachesTie`).
+ * Method G-23: whether credit points could lower a year's relief at all. The relief is a credit capped at the year's tax, or a deduction valued
+ * at the brackets, against a tax at the brackets with no credit points taken off (`YearTax.gap`); credit points come off that same tax
+ * (TXG-05), so the relief, the deduction's value and the credit together, can be lower wherever it rests on such a tax and is above 0: an
+ * F-32 credit below 0, the tax a deduction takes from the existing deposits' credit, nets it to 0 and leaves nothing to lower. Whether it falls by enough to say is the run's bound:
+ * the same run with the relief at the floor (`taxLessPoints`), against what it leaves (method G-23, §13, `reachesTie`).
  */
-export function creditPointsMayLower(r: Pick<ReliefResult, "credit" | "creditCap" | "deductionValue">): boolean {
-  return r.creditCap.gap === "G-23" && (r.credit > 0 || r.deductionValue > 0);
+export function creditPointsMayLower(r: Pick<ReliefResult, "relief" | "creditCap">): boolean {
+  return r.creditCap.gap === "G-23" && r.relief > 1e-9;
+}
+
+/**
+ * Method G-23: the credit points every resident individual has, a year's worth in shekels, as `book` reads them in its tax year: the two
+ * points for residence and the quarter for travel (TXG-36), at twelve times the month's value of a point (TXG-05; F-119 moves it after its
+ * freeze). The site does not know the person's points beyond these, so they are the floor below which their tax cannot be cut by points it
+ * does not know of. Looked at (`peek`): the floor decides only whether G-23 is raised, never a figure.
+ */
+export function pointsFloor(book: Pick<RuleBook, "peek">): number {
+  const points = book.peek.amount("TXG-36", "resident_points") + book.peek.amount("TXG-36", "travel_points");
+  return points * 12 * book.peek.amount("TXG-05", "value_per_month");
+}
+
+/**
+ * The year's tax at a schedule of brackets (TXG-02) less `points`, a year's worth of credit points, never below 0 (TXG-05: the points come
+ * off the tax computed). The tax a relief is valued against at the floor (method G-23): a credit is capped at what it leaves, and a
+ * deduction saves `max(0, τ(Y) − P) − max(0, τ(Y − d) − P)`.
+ */
+export function taxLessPoints(brackets: readonly Bracket[], points: number): YearTax {
+  return { on: (taxable) => Math.max(0, incomeTax(brackets, Math.max(0, taxable)) - points), gap: null };
+}
+
+/**
+ * Method G-23: the part of `points`, a year's worth of credit points, that the year's tax at the brackets on `income` does not use,
+ * `max(0, P − τ(Y))`. It is what the points could take off the year's tax on capital income or interest (TXG-05: the computation adds
+ * special-rate income into the tax computed and subtracts the points from the whole).
+ */
+export function pointsUnused(brackets: readonly Bracket[], income: number, points: number): number {
+  return Math.max(0, points - incomeTax(brackets, Math.max(0, income)));
 }
 
 /**

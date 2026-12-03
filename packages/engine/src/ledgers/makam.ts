@@ -6,7 +6,7 @@ import { closesTaxYear, contributions, cpiAt, cpiPath, taxYearOf, type Goal } fr
 import { BlockedError, ruleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, stampRun, type Outcome, type RunContext, type RunResult } from "../result.ts";
-import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, OrderCash, reachesTie, takeCounted, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
+import { exitTax, flagLeftOut, flagPointsUnused, gainCounted, gainTaxOf, lookedAt, OrderCash, reachesTie, takeCounted, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 
 export interface MakamInput {
   goal: Goal;
@@ -179,6 +179,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
     const tax = v - fromSeries - extra;
     if (tax !== 0) {
       tally.taxDuring += tax;
+      tally.capitalTax(year, tax);
       withheldThisYear += tax;
       withheldAtSlices += tax;
       during.took("TXI-12");
@@ -214,6 +215,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
       interestThisYear += discount;
       taxedDiscount += discount;
       tally.taxDuring += tax;
+      tally.capitalTax(taxYearOf(m, first), tax);
       proceeds += s.face - tax;
     }
     if (redeemed.length > 0) {
@@ -273,6 +275,8 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
         // a sale whose loss takes back what the year's slices withheld gets it back with the year's settling (TXI-12, TXS-05); an exit whose
         // tax is blocked has no tax to settle against, so the year's withholding stands and its value is before that tax (B3)
         const settled = exit.value ? exit.value.tax - withheldThisYear : 0;
+        // G-23: the exit year's tax on its gains, less what its slices withheld (already the year's), which unused credit points could lower
+        if (exit.value) tally.capitalTax(taxYearOf(T, first), exit.value.capitalGainsTax - withheldThisYear);
         if (settled >= 0) taxAtExit = settled;
         else {
           tally.taxDuring += settled;
@@ -345,10 +349,13 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
     lookedAt(book.on("taxDuring"), off.rules);
     if (off.outcome.code === (blocked?.code ?? "eligible")) g39 = off.nominal - nominal;
   }
-  // G-20 and G-39 each bound how much more the run could leave: each is raised where the two together reach P-01 of what is left (method
-  // §13). G-39 rests on the house's price list, its commissions, so it is the account's (`Flag.account`)
-  if (g39 !== null && reachesTie(ctx, g39, Math.max(0, g20 ?? 0), nominal)) tally.accountFlag("G-39", undefined, {});
-  if (g20 !== null) flagLeftOut(tally, ctx, { lower: g20, left: nominal, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read, beside: Math.max(0, g39 ?? 0) });
+  // G-23: the credit points every resident has that the tax on the person's income leaves unused could lower the tax on the discounts and
+  // the gains
+  const g23 = reading.beside ? 0 : flagPointsUnused(tally, ctx, during, profile, nominal, Math.max(0, g20 ?? 0) + Math.max(0, g39 ?? 0));
+  // G-20, G-23 and G-39 each bound how much more the run could leave: each is raised where they together reach P-01 of what is left
+  // (method §13). G-39 rests on the house's price list, its commissions, so it is the account's (`Flag.account`)
+  if (g39 !== null && reachesTie(ctx, g39, Math.max(0, g20 ?? 0) + g23, nominal)) tally.accountFlag("G-39", undefined, {});
+  if (g20 !== null) flagLeftOut(tally, ctx, { lower: g20, left: nominal, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read, beside: Math.max(0, g39 ?? 0) + g23 });
 
   return tally.result(book, {
     exitMonth: T,

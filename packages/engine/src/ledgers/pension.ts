@@ -2,7 +2,7 @@
 // F-32), the provident-family ledger (F-27, F-11, F-15, F-16), the insurance cost (F-53) and the exit, which
 // is blocked (F-49, G-03; F-48 is not built yet). The employer's deposits run through the same ledger as a separate
 // line (F-52, B2).
-import { reliefFlags, deductionValue, grossForYear, spreadReliefByYear, taxAtBrackets, type PensionRelief, type ReliefResult } from "../formulas/deposit-side.ts";
+import { creditPointsMayLower, reliefFlags, deductionValue, grossForYear, pointsFloor, spreadReliefByYear, taxAtBrackets, taxLessPoints, type PensionRelief, type ReliefResult } from "../formulas/deposit-side.ts";
 import { blockedWrapperExit, type BlockedExit } from "../formulas/blocked-exit.ts";
 import { balanceFee, depositFee, discountEnd, feeForMonth, type Discount } from "../formulas/fees.ts";
 import { insuranceCost } from "../formulas/insurance.ts";
@@ -10,7 +10,7 @@ import { annualToMonthly, contributions, cpiPath, taxYearOf, type Goal } from ".
 import { MissingRuleError, ruleBook, type RuleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, type ResultFields, type Outcome, type RunContext, type RunResult } from "../result.ts";
-import { Tally, type Profile } from "./common.ts";
+import { flagPointsUnused, lookedAt, reachesTie, Tally, type Profile } from "./common.ts";
 
 export type PensionWrapper = "pension-comprehensive" | "pension-general" | "provident-for-annuity";
 
@@ -210,8 +210,9 @@ function commonFlags(book: RuleBook, tally: Tally, input: PensionInput) {
 /**
  * The pension and provident-for-annuity run, own money. F-30 turns the person's net outlay into the gross
  * deposit year by year, with the relief of F-31 (employee credit) or F-32 (beneficiary member, self-employed);
- * the credit is worth at most the year's tax (TXP-01, TXP OQ20), a tax without credit points, so a year with a credit or a deduction flags
- * G-23 and a year whose credit that tax caps (`creditCap.binds`) flags TXP-OQ20 (`reliefFlags`); the ledger of F-27 with F-11, F-15, F-16 and F-53 gives the balance. The exit is an annuity whose value
+ * the credit is worth at most the year's tax (TXP-01, TXP OQ20), a tax without credit points, so a year whose credit that tax caps
+ * (`creditCap.binds`) flags TXP-OQ20 (`reliefFlags`), and the run flags G-23 where the same run with the relief at the floor of the credit
+ * points every resident has leaves at least P-01 less (method G-23); the ledger of F-27 with F-11, F-15, F-16 and F-53 gives the balance. The exit is an annuity whose value
  * needs conversion factors, so it is blocked (F-49, G-03): the run returns the gross balance at the horizon, the flag and the rule IDs,
  * and the wrapper is listed, not ranked (B3). `paidIn` is the person's net outlay; the gross deposits and the
  * relief are in `detail`. The monthly deposit ceiling of a comprehensive fund (PEN-08) is flagged when
@@ -221,8 +222,11 @@ export function runPension(input: PensionInput, ctx: RunContext): PensionResult 
   return acrossReadings(ctx, (c) => runPensionUnder(input, c), PENSION_RESULT_FIELDS);
 }
 
-/** `runPension` under the readings `ctx` holds (method §13). */
-function runPensionUnder(input: PensionInput, ctx: RunContext): PensionResult {
+/**
+ * `runPension` under the readings `ctx` holds (method §13). `floor` values each year's relief against the year's tax less the credit points
+ * every resident has (`taxLessPoints`, `pointsFloor`): the run made beside the person's to bound G-23, which raises no flag of its own.
+ */
+function runPensionUnder(input: PensionInput, ctx: RunContext, floor = false): PensionResult {
   check(input);
   const book = ruleBook(ctx, { inflation: input.market.inflation });
   const { goal, pension: p } = input;
@@ -243,12 +247,18 @@ function runPensionUnder(input: PensionInput, ctx: RunContext): PensionResult {
 
   const years: YearRelief[] = [];
   const working: PensionResult["working"] = { years: [] };
+  // G-23: whether a year's relief rests on a tax at the brackets that credit points could lower
+  let pointsMayLower = false;
   const gross = spreadReliefByYear(C, first, taxYearOf, (year, netYear) => {
     const facts: PensionRelief = { taxableIncome: income, insuredIncome: insured, existingOwn, employer: 12 * employerMonth, businessIncome: !employee };
     // F-119: each tax year's caps, floor and brackets; the credit is capped at the year's tax, which leaves out credit points (G-23).
     // The brackets change an F-31 credit only where that cap bound; they value every F-32 deduction and cap.
     const ofYear = book.on("relief").inYear(year);
-    const r = grossForYear(ofYear, facts, netYear, taxAtBrackets(ofYear.peek.brackets("TXG-02", "brackets")));
+    // G-23: the credit points every resident has, looked at in every year with a relief so a page ships them whatever the plan
+    const points = pointsFloor(ofYear);
+    const brackets = ofYear.peek.brackets("TXG-02", "brackets");
+    const r = grossForYear(ofYear, facts, netYear, floor ? taxLessPoints(brackets, points) : taxAtBrackets(brackets));
+    if (creditPointsMayLower(r.relief)) pointsMayLower = true;
     if (r.relief.formula === "F-32" || r.relief.creditCap.binds) ofYear.took("TXG-02");
     if (r.gap) tally.flag("TXP-03");
     for (const code of reliefFlags(r.relief)) tally.flag(code);
@@ -271,6 +281,14 @@ function runPensionUnder(input: PensionInput, ctx: RunContext): PensionResult {
     // the ceiling decides only the flag: the excess's move to the general fund (PEN-10) is not modelled, so it sets no number
     const ceiling = book.on("deposit").peek.amount("PEN-08", "monthly_deposit_ceiling");
     for (let m = 1; m <= T; m++) if ((gross[m] ?? 0) + employerMonth > ceiling) { tally.flag("PEN-08", m); break; }
+  }
+
+  // G-23: the same run with each year's relief valued against the tax less the credit points every resident has, the deposits it buys grown
+  // through the ledger as F-30's are; raised where what it leaves falls by at least P-01 of what this run leaves (method G-23, §13)
+  if (pointsMayLower && !floor) {
+    const low = runPensionUnder(input, ctx, true);
+    lookedAt(book.on("relief"), low.rules);
+    if (reachesTie(ctx, out.balance - low.nominal, 0, out.balance)) tally.flag("G-23");
   }
 
   const exit = blockedWrapperExit("F-49", out.balance);
@@ -366,8 +384,14 @@ function employerLinePensionUnder(input: PensionInput, ctx: RunContext): Pension
   for (let m = 1; m <= T; m++) perYear.set(taxYearOf(m, first), (perYear.get(taxYearOf(m, first)) ?? 0) + excessMonthly);
   let depositTax = 0;
   // F-119: the brackets of each year the excess is paid in, taken only where there is an excess to tax
-  for (const [y, x] of perYear) depositTax += deductionValue(salaryTax.inYear(y).peek.brackets("TXG-02", "brackets"), 12 * salary + x, x);
+  for (const [y, x] of perYear) {
+    const paid = deductionValue(salaryTax.inYear(y).peek.brackets("TXG-02", "brackets"), 12 * salary + x, x);
+    depositTax += paid;
+    tally.capitalTax(y, paid);
+  }
   if (excessMonthly > 0) for (const y of perYear.keys()) salaryTax.inYear(y).took("TXG-02");
+  // G-23: the credit points every resident has that the tax on the salary leaves unused could lower this tax, leaving the line more
+  flagPointsUnused(tally, ctx, salaryTax, input.profile, out.balance - depositTax, 0, 12 * salary);
 
   const exit = blockedWrapperExit("F-49", out.balance);
   if (exit.gap) tally.flag(exit.gap);

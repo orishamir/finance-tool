@@ -80,7 +80,9 @@ export interface Flag {
   run?: number;
   /**
    * Which of its line's wordings the flag takes, where its line has more than one: G-20's `unread`, where the house's documents were not read
-   * for what its computation counts (an account typed by hand, or a house whose record names no search, `gain_tax.searched_in`).
+   * for what its computation counts (an account typed by hand, or a house whose record names no search, `gain_tax.searched_in`); G-23's
+   * `tax`, where credit points could lower a tax the run charges, against its own wording, where they could lower the relief on a deposit.
+   * A run raises a flag once in each wording.
    */
   form?: FlagForm;
   /**
@@ -94,7 +96,16 @@ export interface Flag {
 }
 
 /** The wordings a flag's line may take beside its own (`Flag.form`). */
-export type FlagForm = "unread";
+export type FlagForm = "unread" | "tax";
+
+/**
+ * Which flag a raise is, for keeping each once: its code, and its wording where that wording says the opposite of its own and so is a flag
+ * of its own (G-23's `tax`, a tax that may be lower, beside its own, a relief that may be lower). G-20's `unread` says the same in other words:
+ * one flag.
+ */
+export function flagKey(f: Pick<Flag, "code" | "form">): string {
+  return f.form === "tax" ? `${f.code} ${f.form}` : f.code;
+}
 
 /**
  * Gives the flags with an amount of one run's result the run's own number (`Flag.run`), read off what the run left, its tax at the exit and

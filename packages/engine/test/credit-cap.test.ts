@@ -1,6 +1,7 @@
 // The s.45A credit is worth at most the year's income tax before the credit, and the rest is lost (TXP-01, the cautious
-// reading of TXP OQ20; method F-30 to F-32). The tax the engine counts leaves out credit points, so every year with a credit
-// carries G-23 (the relief may be lower), and one whose credit the cap cuts carries TXP-OQ20. Worked by hand from the rule figures: TXG-02's first band is 10% up to
+// reading of TXP OQ20; method F-30 to F-32). A year whose credit the cap cuts carries TXP-OQ20. The tax the engine counts leaves out credit
+// points, so a run whose relief falls by P-01 of what it leaves when valued against the tax less the points every resident has (2¼ points
+// at 242 a month, 6,534 a year, TXG-36 and TXG-05) carries G-23. Worked by hand from the rule figures: TXG-02's first band is 10% up to
 // 84,120; TXP-02's floor is 2,268, its cap 7% of eligible income; TXP-05 limb (1) deducts 7% of business income plus
 // 4% on the part of the deposit above 12% of it.
 import { describe, expect, it } from "vitest";
@@ -22,16 +23,16 @@ describe("F-31: the credit is capped at the year's tax", () => {
     expect(r.credit).toBeCloseTo(600, 9);
     expect(r.relief).toBeCloseTo(600, 9);
     expect(r.creditCap).toEqual({ tax: 600, binds: true, gap: "G-23" });
-    expect(reliefFlags(r)).toEqual(["G-23", "TXP-OQ20"]);
+    expect(reliefFlags(r)).toEqual(["TXP-OQ20"]);
   });
 
-  it("a credit below the tax is unchanged, and raises only G-23: the cap does not bind", () => {
+  it("a credit below the tax is unchanged, and raises nothing: the cap does not bind", () => {
     // Salary 10,000 a month, 6% already deposited through work (S27): headroom 7% x 116,400 - 7,200 = 948, credit 331.80.
     const r = employeeCredit(book, { taxableIncome: 120_000, insuredIncome: 120_000, existingOwn: 7_200, employer: 15_000 }, 3_600, tax);
     expect(r.credited).toBeCloseTo(948, 9);
     expect(r.credit).toBeCloseTo(331.8, 9);
     expect(r.creditCap.binds).toBe(false);
-    expect(reliefFlags(r)).toEqual(["G-23"]);
+    expect(reliefFlags(r)).toEqual([]);
   });
 
   it("deposits already made through work use the tax first", () => {
@@ -96,6 +97,8 @@ describe("F-30 follows the capped credit", () => {
     expect(y.gross).toBeCloseTo(3_600, 6);
     expect(y.credit).toBeCloseTo(600, 6);
     expect(r.working.years[0]!.creditCap.binds).toBe(true);
+    // the 600 of tax is below the 6,534 of the points every resident has: at the floor there is no credit, and the gross deposit is the
+    // net outlay, a sixth less
     const flags = r.flags.map((f) => f.code);
     expect(flags).toContain("G-23");
     expect(flags).toContain("TXP-OQ20");
@@ -109,12 +112,13 @@ describe("F-30 follows the capped credit", () => {
     expect(y.credit).toBeCloseTo(0.35 * (3_600 / 0.65), 6);
     expect(r.working.years[0]!.creditCap.binds).toBe(false);
     expect(r.flags.map((f) => f.code)).not.toContain("TXP-OQ20");
-    expect(r.flags.map((f) => f.code)).toContain("G-23");
+    // the year's tax, 13,435.20, less the points' 6,534 leaves 6,901.20, above the credit: at the floor the relief is the same, so no G-23
+    expect(r.flags.map((f) => f.code)).not.toContain("G-23");
   });
 });
 
 describe("the employer line's money above the exempt limit (F-52)", () => {
-  it("is taxed at the brackets when paid, without credit points, though it owes nothing at its exit; G-23 is the relief's, and this tax is no relief", () => {
+  it("is taxed at the brackets when paid, without credit points, though it owes nothing at its exit; on 40,000 a month the salary's tax uses every point, so no G-23", () => {
     // 6.5% of 40,000 is 2,600 a month; TXP-10 exempts 6.5% of 34,423, so 362.50 a month is work income taxed at the brackets
     const line = employerLinePension(
       {

@@ -1,10 +1,11 @@
 // Pieces every ledger shares: the taxpayer profile, the exit-year tax on "maximum rate" income (F-40 with
 // F-42 and F-43), the cash between orders of a run that buys by amount (F-12), and assembling the result.
+import { pointsFloor, pointsUnused } from "../formulas/deposit-side.ts";
 import { bracketTaxOnTopSlice, surtax } from "../formulas/exit-tax.ts";
 import { buyWithCash, type Commission, type TradeTerms } from "../formulas/fees.ts";
 import { lastMonthOfTaxYear, taxYearOf } from "../formulas/time.ts";
 import { BlockedError, type RuleBook } from "../resolver.ts";
-import { emptyFees, type AccountFlag, type FeeType, type Flag, type FlagForm, type FundStatement, type MonthPoint, type Outcome, type RunContext, type RunResult } from "../result.ts";
+import { emptyFees, flagKey, type AccountFlag, type FeeType, type Flag, type FlagForm, type FundStatement, type MonthPoint, type Outcome, type RunContext, type RunResult } from "../result.ts";
 import { assertNever } from "@finance-tool/schema";
 
 /** The taxpayer inputs (A-12 to A-14). */
@@ -123,6 +124,40 @@ const ROUNDING = 0.005;
  */
 export function reachesTie(ctx: Pick<RunContext, "tieThreshold">, own: number, beside: number, left: number): boolean {
   return own >= ROUNDING && own + Math.max(0, beside) >= (ctx.tieThreshold ?? 0) * Math.max(0, left);
+}
+
+/**
+ * Method G-23, the tax side: how much more the run could leave were the credit points every resident has (`pointsFloor`, TXG-36 at TXG-05's
+ * value) that the year's income tax on the person's income leaves unused (`pointsUnused`) set against the run's tax that year (TXG-05: the
+ * points come off the whole tax computed, special-rate income included). Each tax year y of the run's grid gives `min(T_y, max(0, P_y −
+ * τ_y(Y)))`, summed at face, nominal: `T_y` is the year's tax in `taxes` (on capital income and interest, during the run and at its exit, or
+ * F-52's salary tax), without the surtax and tax withheld abroad; `Y` is the income the brackets read, the person's (A-12, A-13), 0 where
+ * none was entered. A lower tax during the run would also have earned until the exit, which the sum leaves out. With the refund not claimed
+ * (A-14 off) no return is filed and no point comes back: 0. The figures are looked at in every run that may charge such a tax, so a page
+ * ships them whatever the plan, and taken nowhere: they decide only the flag (method §13).
+ */
+export function pointsUnusedBound(book: RuleBook, profile: Profile, taxes: ReadonlyMap<number, number>, income = otherIncomeOf(profile)): number {
+  pointsFloor(book);
+  book.peek.brackets("TXG-02", "brackets");
+  if (profile.refundClaimed === false) return 0;
+  let bound = 0;
+  for (const [year, tax] of taxes) {
+    if (!(tax > 0)) continue;
+    const ofYear = book.inYear(year);
+    bound += Math.min(tax, pointsUnused(ofYear.peek.brackets("TXG-02", "brackets"), income, pointsFloor(ofYear)));
+  }
+  return bound;
+}
+
+/**
+ * Raises G-23 in its tax wording (`form` "tax") where the credit points the person's income leaves unused could lower the run's tax by at
+ * least P-01 of what it leaves, with the run's other bounds that push the same way (`beside`: G-20, G-32, G-39), as `reachesTie` tests them.
+ * Returns the bound, nominal at the exit, for those bounds to be tested beside it.
+ */
+export function flagPointsUnused(tally: Tally, ctx: Pick<RunContext, "tieThreshold">, book: RuleBook, profile: Profile, left: number, beside = 0, income?: number): number {
+  const bound = pointsUnusedBound(book, profile, tally.capitalTaxByYear, income);
+  if (reachesTie(ctx, bound, beside, left)) tally.flag("G-23", undefined, undefined, "tax");
+  return bound;
 }
 
 /** Records on the run's book that the person's income changed a figure (`RunResult.profileUsed`), where the profile holds one. */
@@ -373,9 +408,25 @@ export class Tally {
     if (!this.statements.includes(statement)) this.statements.push(statement);
   }
 
-  /** Raises a flag once; a later raise with a month gives it the earliest month any raise named (a raise with none names no month). */
+  /**
+   * Method G-23's tax side: the tax on capital income and interest the run charged in each tax year of its grid, nominal, the surtax and
+   * the tax withheld abroad left out (`pointsUnusedBound`).
+   */
+  readonly capitalTaxByYear = new Map<number, number>();
+
+  /** Adds `amount` to the year's tax on capital income and interest (`capitalTaxByYear`). */
+  capitalTax(year: number, amount: number) {
+    if (amount === 0) return;
+    this.capitalTaxByYear.set(year, (this.capitalTaxByYear.get(year) ?? 0) + amount);
+  }
+
+  /**
+   * Raises a flag once (`flagKey`: G-23 once in each of its wordings); a later raise with a month gives it the earliest month any raise named (a raise with
+   * none names no month).
+   */
   flag(code: string, month?: number, amount?: number, form?: FlagForm) {
-    const i = this.flags.findIndex((f) => f.code === code);
+    const key = flagKey({ code, form });
+    const i = this.flags.findIndex((f) => flagKey(f) === key);
     const seen = this.flags[i];
     if (seen === undefined) {
       this.flags.push({ code, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
@@ -387,7 +438,8 @@ export class Tally {
   /** `flag`, for a flag that rests on the account rather than the fund, the plan or the law alone (`Flag.account`). */
   accountFlag(code: string, month: number | undefined, account: AccountFlag, amount?: number, form?: FlagForm) {
     this.flag(code, month, amount, form);
-    this.flags = this.flags.map((f) => (f.code === code ? { ...f, account } : f));
+    const key = flagKey({ code, form });
+    this.flags = this.flags.map((f) => (flagKey(f) === key ? { ...f, account } : f));
   }
 
   point(month: number, index: number, balance: number) {
