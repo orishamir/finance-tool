@@ -47,6 +47,8 @@ function runsOf(view: InvestView): { house: string; fund: string; way: WayPrice 
 }
 
 const g20 = (way: Pick<WayPrice, "value">): number | undefined => (way.value.flags?.includes("G-20") ? (way.value.flagAmounts?.["G-20"] ?? NaN) : undefined);
+/** The other bounds on what is left that push the way G-20 does, a lower tax and more left (G-32, G-39). */
+const beside = (way: Pick<WayPrice, "value">): string[] => (way.value.flags ?? []).filter((c) => c === "G-32" || c === "G-39");
 const snapOf = (b: IndicesBundle, id: string): BundleSnapshot => {
   const s = b.snapshots.find((x) => x.id === id);
   if (!s) throw new Error(`${id}: no such house in the collected data`);
@@ -69,13 +71,15 @@ describe("G-20 on the index page, on a grid of plans", () => {
         for (const r of at) expect(g20(r.way), `${r.fund}`).toBeUndefined();
       });
 
-      it(`${index}, the ${plan} plan: raised only at P-01 of what is left or more, with an amount`, () => {
+      it(`${index}, the ${plan} plan: raised only at P-01 of what is left or more, alone or with a bound beside it, with an amount`, () => {
         for (const r of runsOf(viewAt(index, plan))) {
           const amount = g20(r.way);
           if (amount === undefined) continue;
           expect(amount, `${r.house} ${r.fund}`).toBeGreaterThan(0);
-          // the engine compares the bound with what is left before either is rounded to the agora
-          expect(amount, `${r.house} ${r.fund}`).toBeGreaterThanOrEqual(theta * r.way.valueN - 0.01);
+          // the engine compares the bound with what is left before either is rounded to the agora; below P-01 alone it is raised only with
+          // another bound on what is left that pushes the same way, which the run then raises too (`reachesTie`, method G-20 and §13)
+          if (amount >= theta * r.way.valueN - 0.01) continue;
+          expect(beside(r.way), `${r.house} ${r.fund}: ${amount} below P-01 alone`).not.toEqual([]);
         }
       });
 
