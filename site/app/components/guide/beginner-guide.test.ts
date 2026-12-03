@@ -284,3 +284,86 @@ describe("the makam's beginner guide", async () => {
     for (const r of ["GOV-01", "GOV-02", "GOV-03", "GOV-04", "GOV-06", "GOV-22", "GOV-23", "GOV-26", "BRK-32", "BND-01", "BND-02", "BND-04", "BND-09", "BND-16", "TXI-11", "TXI-12", "TXS-05", "BRK-17", "BANK-18"]) expect(data.heads[r], r).toBeDefined();
   });
 });
+
+describe("the money-market fund's beginner guide (D123: the daily and the renewable fund in one)", async () => {
+  const id = "money-market-fund-daily";
+  const data = await loader({ params: { id } } as Parameters<typeof loader>[0]);
+  if (data.kind !== "beginner") throw new Error("the money-market fund's guide is a beginner guide");
+  const content = beginnerContent(id);
+  if (!content) throw new Error("the money-market fund's content is of the beginner shape");
+  const provenance = { data: { rules: {}, heads: data.heads, figures: data.figures, terms: data.termsById, dimensions: data.dimensionNames, today: data.today } } as ComponentProps<typeof ProvenanceProvider>;
+  const page = (figures: typeof data.figures) => renderToString(createElement(MemoryRouter, null, createElement(InputsProvider, null, createElement(ProvenanceProvider, provenance, createElement(BeginnerGuideBody, { content, data, figures })))));
+  const html = page(data.figures);
+  const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ").replace(/ ([.,:])/g, "$1");
+  const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").trim());
+
+  it("is named and introduced as the guide list names it", () => {
+    expect(data.name).toBe(guideIndex.entries["money-market-fund"].name);
+    expect(data.lede).toBe(guideIndex.entries["money-market-fund"].line);
+    expect(headings[0]).toBe(guideIndex.entries["money-market-fund"].name);
+  });
+
+  it("shows its parts in the drawing's order, with no ״הידעת?״", () => {
+    const order = [content.titles.explain, "כמה מרוויחים", "למה הסיכון נמוך", "מתי הכסף חוזר", "קרן כספית מתחדשת", "איך קונים", beginnerGuide.facts, beginnerGuide.deeper, beginnerGuide.related];
+    expect(headings.filter((h) => order.includes(h))).toEqual(order);
+    expect(headings).not.toContain(beginnerGuide.didYouKnow);
+  });
+
+  it("heads its chart, the ladder, with the chart's own question alone, after the explanation and before the facts", () => {
+    const question = guideSignature.pages[id]?.question;
+    if (!question) throw new Error("the money-market fund's chart has a question");
+    const at = text.indexOf(question);
+    expect(at).toBeGreaterThan(text.indexOf(content.titles.explain));
+    expect(at).toBeLessThan(text.indexOf(beginnerGuide.facts));
+    expect(text.split(question).length - 1).toBe(1);
+  });
+
+  it("states two facts: the tax withheld at TXS-05's rate on the real gain, from its record, and a bank's fees", () => {
+    // TXS-05 in the rule base: a bank or TASE member withholds 25% of the real capital gain on a sale
+    // the lead's term keeps its prefix outside its mark, so the text read here has a space after "ה"
+    expect(text).toContain("מנכים 25% מהרווח מעל ה אינפלציה, רק כשמוכרים");
+    // MF-71 in the rule base: without a distribution agreement, at most 0.1% a year
+    expect(text).toContain("עד 0.1% בשנה");
+    expect(text).toContain("בבנק אין עמלת קנייה ומכירה");
+    expect(html.match(/<li[^>]*border-t/g)?.length).toBe(2);
+  });
+
+  it("fails rather than print a sentence with a gap where a figure its facts read is missing", () => {
+    const { "TXS-05": _txs05, ...withoutRate } = data.figures;
+    expect(() => page(withoutRate)).toThrow(/TXS-05/);
+    const { "MF-71": _mf71, ...withoutFee } = data.figures;
+    expect(() => page(withoutFee)).toThrow(/MF-71/);
+  });
+
+  it("leaves the product guide's sections to the deeper pages", () => {
+    for (const s of guideCopy.sections) expect(headings, s.title).not.toContain(s.title);
+    expect(headings).not.toContain(guideWorth.title);
+  });
+
+  it("opens its rules, then its fee page, the securities account from its words, and the three guides beside it with their names", () => {
+    const rules = html.indexOf(`href="${rulesPath({ product: id }).replace(/&/g, "&amp;")}"`);
+    const fees = html.indexOf(`href="${dealPagePath({ wrapper: id }).replace(/&/g, "&amp;")}"`);
+    expect(rules).toBeGreaterThan(-1);
+    expect(fees).toBeGreaterThan(rules);
+    for (const href of [guidePath("brokerage-account"), guidePath("makam"), guidePath("bank-deposit")]) expect(html, href).toContain(`href="${href}"`);
+    // the records spell מק"מ with ASCII quotes; the chip shows it with gershayim
+    expect(data.related.map((r) => r.label)).toEqual(['מק"מ', "פיקדון", "חשבון ניירות ערך"]);
+  });
+
+  it("holds the renewable fund's own section, where that fund's guide leads: it has no guide page of its own, and its other pages stay", async () => {
+    const at = guidePath("money-market-fund-renewable");
+    expect(at.startsWith(`${guidePath(id)}#`)).toBe(true);
+    const anchor = at.slice(at.indexOf("#") + 1);
+    const section = html.match(new RegExp(`<div[^>]* id="${anchor}"[^>]*>[\\s\\S]*?<h3[^>]*>([^<]*)</h3>`));
+    expect(section?.[1]).toBe("קרן כספית מתחדשת");
+    const moved = await loader({ params: { id: "money-market-fund-renewable" } } as Parameters<typeof loader>[0]).catch((r: unknown) => r);
+    expect(moved instanceof Response && moved.status).toBe(301);
+    expect(moved instanceof Response && moved.headers.get("Location")).toBe(at);
+    expect(rulesPath({ product: "money-market-fund-renewable" })).toBe("/rules?product=money-market-fund-renewable");
+    expect(dealPagePath({ wrapper: "money-market-fund-renewable" })).toBe("/deal?wrapper=money-market-fund-renewable");
+  });
+
+  it("ships the head of every rule its words state", () => {
+    for (const r of ["MF-01", "MF-07", "MF-08", "MF-09", "MF-10", "MF-15", "MF-16", "MF-24", "MF-29", "MF-30", "MF-34", "MF-35", "MF-36", "MF-37", "MF-41", "MF-71", "MF-74", "MF-79", "MF-80", "REG-10", "BANK-06", "TXS-05", "TXS-08", "TXS-09", "TXS-24"]) expect(data.heads[r], r).toBeDefined();
+  });
+});

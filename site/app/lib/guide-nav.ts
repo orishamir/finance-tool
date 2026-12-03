@@ -33,7 +33,6 @@ const omittedSections: Record<string, readonly string[]> = {
   "child-savings-bank": ["inout", "cost"],
   makam: ["inout", "cost"],
   "money-market-fund-daily": ["inout"],
-  "money-market-fund-renewable": ["inout"],
   "brokerage-account": ["inout"],
 };
 export const omitsSection = (guideId: string, section: string): boolean => omittedSections[guideId]?.includes(section) ?? false;

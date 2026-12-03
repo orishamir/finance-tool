@@ -73,7 +73,8 @@ export const siteQuestions: { q: string; lead: string[] }[] = [
   { q: "money market fund", lead: ["/guide/money-market-fund-daily"] },
   { q: "כמה דמי ניהול בקרן השתלמות", lead: ["/guide/keren-hishtalmut", "/tracks/keren-hishtalmut"] },
   { q: "איך מושכים כסף מקופת גמל להשקעה", lead: ["/guide/kupat-gemel-lehashkaa", "/tracks/kupat-gemel-lehashkaa"] },
-  { q: "מס על קרן כספית", lead: ["/guide/money-market-fund-daily#tax", "/guide/money-market-fund-daily"] },
+  // the money-market fund's guide is a beginner guide (D122), with no tax section: its tax fact is on the guide itself
+  { q: "מס על קרן כספית", lead: ["/guide/money-market-fund-daily"] },
   { q: "קופת גמל להשקעה או קרן השתלמות", lead: ["/guide/kupat-gemel-lehashkaa", "/guide/keren-hishtalmut"] },
   { q: "הפיקדון שלי מובטח", lead: ["/guide/bank-deposit#risk", "/guide/bank-deposit", "/deposits"] },
   { q: "מי מציע קרן השתלמות", lead: ["/guide/keren-hishtalmut", "/tracks/keren-hishtalmut"] },

@@ -10,7 +10,6 @@ import { content as kerenHishtalmut } from "./keren-hishtalmut";
 import { content as kupatGemelLehashkaa } from "./kupat-gemel-lehashkaa";
 import { content as makam } from "./makam";
 import { content as moneyMarketFundDaily } from "./money-market-fund-daily";
-import { content as moneyMarketFundRenewable } from "./money-market-fund-renewable";
 import { content as pensionComprehensive } from "./pension-comprehensive";
 import { content as providentForAnnuity } from "./provident-for-annuity";
 import { content as savingsPlan } from "./savings-plan";
@@ -31,7 +30,6 @@ export const guideContent: Record<string, GuideContent | BeginnerGuideContent | 
   "kupat-gemel-lehashkaa": kupatGemelLehashkaa,
   "makam": makam,
   "money-market-fund-daily": moneyMarketFundDaily,
-  "money-market-fund-renewable": moneyMarketFundRenewable,
   "pension-comprehensive": pensionComprehensive,
   "provident-for-annuity": providentForAnnuity,
   "savings-plan": savingsPlan,

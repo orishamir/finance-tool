@@ -2,7 +2,7 @@
 // holds every product of every member (the managing company's tracks, the brokerage account, the funds its fund manager runs), each
 // under its own heading, and every member's old address shows that page. Server-only; the table is data/sources/brands.json.
 import { mayaFundHref } from "./sources";
-import { exposurePath } from "./site-paths";
+import { exposurePath, guidePath } from "./site-paths";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { brandsTable, institutionsTable, type ExposureRecord, type FundRecord, type InstitutionRegistryRow } from "@finance-tool/schema";
@@ -151,8 +151,8 @@ function fundRow(rec: FundRecord, exposure: ExposureRecord | null, list: GapList
     ? { kind: "index", name: withoutIndexWord(index.names.he[0] ?? index.id), href: exposurePath(index.id) }
     : kind === "money-market"
       ? rec.legal_form.includes("מתחדשת")
-        ? { kind: "money-market", name: brandsCopy.funds.moneyMarketKinds.renewable, href: "/guide/money-market-fund-renewable" }
-        : { kind: "money-market", name: brandsCopy.funds.moneyMarketKinds.daily, href: "/guide/money-market-fund-daily" }
+        ? { kind: "money-market", name: brandsCopy.funds.moneyMarketKinds.renewable, href: guidePath("money-market-fund-renewable") }
+        : { kind: "money-market", name: brandsCopy.funds.moneyMarketKinds.daily, href: guidePath("money-market-fund-daily") }
       : null;
   const labels = index ? fundLabels(rec, refOfExposure(index), kind === "etf" ? "il-etf" : "il-tracking", list, rate) : [];
   return { id: rec.id, name: rec.names.he[0] ?? rec.names.en[0] ?? rec.id, number, follows, mayaHref, labels, fixed: fee("fixed_management"), variable: fee("variable_management"), trustee: fee("trustee"), noVariable: feeAbsent(rec, "variable_management"), noTrustee: feeAbsent(rec, "trustee"), promotions: fundPromotions(rec, today()) };
