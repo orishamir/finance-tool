@@ -4106,8 +4106,9 @@ function LiftSheetDemo({ today }: { today: string }) {
 }
 
 /**
- * A window the person works in (`kind="window"`, as the deal editor's popup): a field, lines to scroll, and a "?" whose sheet opens over
- * the window, which stays shown behind it, dimmed.
+ * A window the person works in (`kind="window"`, as the deal editor's popup): a field, lines to scroll, a "?" whose sheet opens over the
+ * window, which stays shown behind it, dimmed, and a label whose sheet, drawn inside the window as the editor's menus are, holds a rule
+ * whose sheet takes the label sheet's place over the window.
  */
 function WindowSheetDemo() {
   const [open, setOpen] = useState(false);
@@ -4127,6 +4128,9 @@ function WindowSheetDemo() {
         <p>
           {g.sample.helpText.head} <HelpMark about={g.sample.helpText.head} text={g.sample.helpText.text} />
         </p>
+        <LabelSheetHost>
+          <LabelRow labels={[label("follow-physical")]} />
+        </LabelSheetHost>
         {lines(8)}
       </Sheet>
     </>
@@ -4276,7 +4280,7 @@ function CaseDemos({ today }: { today: string }) {
         </State>
       </Demo>
       <Demo name="Sheet" use={g.uses.Sheet}>
-        <State label={`a window the person works in (kind="window"), ${g.states.interactive}: the "?" in it opens its sheet over the window, which stays shown behind it, dimmed and inert, with its scroll and its field; Escape, Back or the X close the sheet alone, the focus back on the "?"`}>
+        <State label={`a window the person works in (kind="window"), ${g.states.interactive}: the "?" in it opens its sheet over the window, which stays shown behind it, dimmed and inert, with its scroll and its field; Escape, Back or the X close the sheet alone, the focus back on the "?"; the label's sheet holds a rule whose sheet takes its place, the window still behind both`}>
           <WindowSheetDemo />
         </State>
       </Demo>
