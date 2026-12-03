@@ -95,7 +95,7 @@ export const ruleRecord = z
     text_he: z.string().min(1).optional(),
     /**
      * The site's own reading of the rule, where a figure can rest on one (the engine's or the site's `reading` label): one or two plain
-     * Hebrew sentences saying what no official text states and what the site takes in its place, written by hand from what the rule base
+     * Hebrew sentences saying what the site found no official text to state and what it takes in its place, written by hand from what the rule base
      * records as the reading. The caution "?" of a figure that rests on the reading says it above the rule's title (data-schema §3.1).
      */
     reading_he: z.string().min(1).optional(),

@@ -24,7 +24,7 @@ export function check(data: CheckData): CheckProblem[] {
   for (const id of readingLabelRules(netDeductionRules(data))) {
     const card = cards.get(id);
     // a rule with no record is the rule-records check's to report
-    if (card && !card.reading_he) missing.set(id, { file: card.file, what: "a figure can rest on the site's reading of this rule, and its record has no reading_he", fix: "write what no official text states and what the site takes in its place, from the rule's entry in the rule base (data-schema §3.1)" });
+    if (card && !card.reading_he) missing.set(id, { file: card.file, what: "a figure can rest on the site's reading of this rule, and its record has no reading_he", fix: "write what the site found no official text to state and what it takes in its place, from the rule's entry in the rule base (data-schema §3.1)" });
   }
   out.push(...ruleRatchet(data, "no-reading", missing, (id) => cards.has(id)));
   for (const card of cards.values()) {
