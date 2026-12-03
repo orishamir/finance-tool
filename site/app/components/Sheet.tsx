@@ -13,7 +13,7 @@ import { Button, cx } from "./ui";
 import { cssMs } from "./kit/chart-glide-math";
 import { MQ, useIsoLayoutEffect, useMedia } from "../lib/hooks";
 import { FailureNotice } from "./failure-notice";
-import { closeUnder, coversOther, dropSheet, isCovered, overWindow, pushSheet, watchSheets, type LayerKind, type StackedSheet } from "./sheet-stack";
+import { closeUnder, coversOther, dropSheet, isCovered, overWindow, pushSheet, watchSheets, windowUnder, type LayerKind, type StackedSheet } from "./sheet-stack";
 
 /**
  * What a page says around its figures (provenance.tsx): that the page is about one company, whose own figures carry no "לפי החברה"
@@ -189,7 +189,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
         dialog.showModal();
         dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
       }
-      place(dialog, anchor ?? null, pc, wide, POPOVER_SHARE);
+      place(dialog, anchor ?? null, pc, wide, POPOVER_SHARE, windowUnder(stacked.current));
     } else if (stacked.current) {
       const s = stacked.current;
       if (!dialog.open) {
@@ -235,7 +235,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
 
   useEffect(() => {
     if (!open) return;
-    const onResize = () => ref.current && place(ref.current, anchor ?? null, pc, wide, POPOVER_SHARE);
+    const onResize = () => ref.current && place(ref.current, anchor ?? null, pc, wide, POPOVER_SHARE, windowUnder(stacked.current));
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [open, anchor, pc, wide]);
@@ -351,8 +351,10 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
 /** On PC (`isPc`, the `lg` width), puts a popover card beside its anchor (right edges aligned), on the side with more room: below it, unless
  * it does not fit there and the room above is larger. The card's max-height is capped to that room, which starts under the site's header,
  * and to `share` of the window's height: the card never covers the header nor its anchor. Where neither side has room for a few lines (a
- * window only a few hundred pixels tall), the page first scrolls the anchor up to just under the header, so the card opens below it. */
-function place(dialog: HTMLDialogElement, anchor: HTMLElement | null, pc: "popover" | "center", isPc: boolean, share: number) {
+ * window only a few hundred pixels tall), the page first scrolls the anchor up to just under the header, so the card opens below it. Over a
+ * window the person works in (`within`, the deal editor), the room starts at that window's top, since the header is under it, and nothing
+ * is scrolled: the page under the window does not move what is in it. */
+function place(dialog: HTMLDialogElement, anchor: HTMLElement | null, pc: "popover" | "center", isPc: boolean, share: number, within: HTMLDialogElement | null) {
   dialog.style.top = "";
   dialog.style.left = "";
   dialog.style.maxHeight = "";
@@ -361,7 +363,7 @@ function place(dialog: HTMLDialogElement, anchor: HTMLElement | null, pc: "popov
   const natural = dialog.offsetHeight;
   const gap = 8;
   const fewLines = 120;
-  const ceiling = Math.max(0, document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0);
+  const ceiling = Math.max(0, within ? within.getBoundingClientRect().top : (document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0));
   // an anchor with no box (inside a sheet this card covers, which has closed as a dialog under it): the card stands in the window's middle
   if (!anchor.getClientRects().length) {
     const h = Math.min(natural, window.innerHeight * share);
@@ -371,7 +373,7 @@ function place(dialog: HTMLDialogElement, anchor: HTMLElement | null, pc: "popov
     return;
   }
   let r = anchor.getBoundingClientRect();
-  if (Math.max(window.innerHeight - r.bottom, r.top - ceiling) - gap * 2 < fewLines) {
+  if (!within && Math.max(window.innerHeight - r.bottom, r.top - ceiling) - gap * 2 < fewLines) {
     window.scrollBy({ top: r.top - ceiling - gap, behavior: "instant" });
     r = anchor.getBoundingClientRect();
   }
