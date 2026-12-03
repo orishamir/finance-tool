@@ -276,7 +276,7 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [within]);
   // a name no longer than a deal's name may be (`NAME_MAX`), so the deal opens again
   const rename = (id: string, typed: string) => {
     const name = typed.slice(0, NAME_MAX);
