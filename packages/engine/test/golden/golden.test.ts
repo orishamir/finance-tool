@@ -222,8 +222,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("real, less than S08", s08.real - r.real, 323.75);
     g.done();
     expect(r.flags).toContainEqual({ code: "G-21", month: 12 });
-    // the brackets read past their freeze raise no flag (method G-36), and a run with no relief on a deposit carries no G-23: the credit
-    // points the exit's tax leaves out wait for the rule base to hold the points every resident gets (method G-23)
+    // the brackets read past their freeze raise no flag (method G-36), and no G-23: a run with no relief on a deposit has none on the relief,
+    // and the other income of 1,000,000 is taxed far above the 2¼ points every resident has, so it leaves none unused for the tax the run
+    // charges (method G-23)
     expect(flagCodes(r)).not.toContain("G-36");
     expect(flagCodes(r)).not.toContain("G-23");
   });

@@ -23,13 +23,13 @@ describe("F-97 a self-employed person's standing is a whole tax year's", () => {
     // (120,720 to 228,000, TXG-02), so it gives back 1,620 and the year's deposits are 19,620; the benefited amount is 20,566 (TXH-08), so
     // 946 is left and nothing is above it
     for (const first of [11, 1, 6]) {
-      const s = limitStanding([runProvident(self(first), ctx)]);
+      const s = limitStanding([runProvident(self(first), ctx)], ctx);
       expect(s.per).toBe("year");
       expect(s.room[0]).toBeCloseTo(946, 6);
       expect(s.over[0]).toBe(0);
       // the room holds the 1,620 back, valued at the brackets without the person's credit points; the year's tax, 25,392, less the 6,534 of
       // the points every resident has still covers it, so at the floor the deduction is worth the same and no G-23 is raised
-      expect(s.flags).toEqual([]);
+      expect(s.flags).toEqual({ over: [], room: [] });
     }
   });
   it("raises no G-23 where the tax left after the points every resident has still covers the deduction's value", () => {

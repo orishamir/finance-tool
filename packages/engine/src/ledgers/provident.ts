@@ -9,7 +9,7 @@ import { annualToMonthly, contributions, cpiPath, taxYearOf, type Goal } from ".
 import { BlockedError, RecordInputError, ruleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, type ResultFields, type Outcome, type RunContext, type RunResult } from "../result.ts";
-import { exitTax, flagPointsUnused, lookedAt, otherIncomeOf, reachesSixty, reachesTie, sixtyLowered, surtaxOn, Tally, unlessBlocked, type Profile } from "./common.ts";
+import { exitTax, lookedAt, otherIncomeOf, reachesSixty, reachesTie, sixtyLowered, surtaxOn, Tally, taxedBeside, unlessBlocked, type Profile } from "./common.ts";
 
 export interface ProvidentInput {
   wrapper: "kupat-gemel-lehashkaa" | "keren-hishtalmut";
@@ -236,23 +236,30 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
       const relief = book.on("relief");
       deductionCap = relief.rate("TXH-05", "deduction_pct") * Math.min(income, relief.amount("TXH-05", "income_ceiling"));
       const outlay = C.map((c, m) => (m === 0 || (m <= goal.months && due(m)) ? c : 0));
+      // what a deduction of `x` saves in a tax year (TXH-05, F-30): the year's tax at the brackets on the income less the same on the income
+      // less `x`; at the floor (G-23), each of the two less the credit points every resident has, which are looked at in every year with a
+      // deduction so a page ships them whatever the plan
+      const deductionSaves = (ofYear: typeof relief) => {
+        const brackets = ofYear.brackets("TXG-02", "brackets");
+        const atFloor = taxLessPoints(brackets, pointsFloor(ofYear));
+        return (x: number) => (floor ? atFloor.on(income) - atFloor.on(income - x) : deductionValue(brackets, income, x));
+      };
       // F-119: each tax year's ceiling and brackets; the ceiling, an amount s.120ב moves, is looked at and taken where it is below the income
       const grossOfYear = (y: number, netYear: number) => {
         const ofYear = relief.inYear(y);
         const ceiling = ofYear.peek.amount("TXH-05", "income_ceiling");
         if (income > ceiling) ofYear.took("TXH-05");
         const cap = ofYear.rate("TXH-05", "deduction_pct") * Math.min(income, ceiling);
-        const brackets = ofYear.brackets("TXG-02", "brackets");
-        // G-23: the credit points every resident has, looked at in every year with a deduction so a page ships them whatever the plan
-        const atFloor = taxLessPoints(brackets, pointsFloor(ofYear));
-        const gross = equalNetOutlay(netYear, (d) => (floor ? atFloor.on(income) - atFloor.on(income - Math.min(d, cap)) : deductionValue(brackets, income, Math.min(d, cap))));
+        const saves = deductionSaves(ofYear);
+        const gross = equalNetOutlay(netYear, (d) => saves(Math.min(d, cap)));
         // A-30: the deduction's yearly cap reached in the run date's tax year, which the run starts with nothing deposited in
         if (y === 1 && gross > cap + 1e-6) firstYearCapBinds = true;
         return gross;
       };
       grossDeposits = spreadReliefByYear(outlay, first, taxYearOf, grossOfYear);
       // F-97: that whole year grossed up for the tax back at the run date's year's cap and brackets
-      fullYearGross = equalNetOutlay(fullYearNet, (d) => deductionValue(relief.brackets("TXG-02", "brackets"), income, Math.min(d, deductionCap)));
+      const savesNow = deductionSaves(relief);
+      fullYearGross = equalNetOutlay(fullYearNet, (d) => savesNow(Math.min(d, deductionCap)));
       // G-23: the deduction (TXH-05) is valued at the brackets, which leave out the person's credit points, so it may be smaller; the run
       // with it at the floor bounds it, below
       deducted = grossDeposits.some((d, m) => d > (C[m] ?? 0) + 1e-9);
@@ -474,7 +481,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
     }
     const s = surtaxOn(exit, profile, real, 0, taxYearOf(T, first));
     taxAtExit = incomeTax + s.general + s.onCapital;
-    tally.capitalTax(taxYearOf(T, first), incomeTax);
+    tally.capitalTax(taxYearOf(T, first), incomeTax, taxedBeside(exit, profile, T, first));
     detail.realGain = real;
     // No National Insurance or health contributions on the gains: they are income taxed under s.125C(b)-(c) (TXK-27, G-11 answered for the lump sum).
     exit.cite("TXK-27");
@@ -526,7 +533,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
       const withIncome = { ...profile, otherIncome: y };
       const surtax = surtaxOn(exit, withIncome, gains + employerDeposits, 0, exitYear, false, "general").general + surtaxOn(exit, withIncome, gains, 0, exitYear, false, "onCapital").onCapital;
       taxAtExit = t.tax + surtax;
-      tally.capitalTax(exitYear, t.tax);
+      tally.capitalTax(exitYear, t.tax, taxedBeside(exit, profile, T, first, y));
       detail.earlyGains = gains;
       detail.earlyEmployerDeposits = employerDeposits;
       detail.earlyWithheld = t.withheld;
@@ -546,7 +553,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
         // F-46 gives the flat 25%; F-42 and F-43 adjust it when they apply. The limits that put money in the excess set what it taxes.
         for (const id of limitsCut) exit.took(id);
         taxAtExit = step.value.full.tax;
-        tally.capitalTax(taxYearOf(T, first), step.value.full.capitalGainsTax);
+        tally.capitalTax(taxYearOf(T, first), step.value.full.capitalGainsTax, taxedBeside(exit, profile, T, first));
         detail.flatExcessTax = step.value.flat;
         if (step.value.full.settledByReturn) tally.flag("G-21");
       } else outcome = step.outcome;
@@ -576,7 +583,8 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
       // F-119: the brackets of the year the excess was paid
       const paid = deductionValue(salaryTax.inYear(y).brackets("TXG-02", "brackets"), 12 * salary + x, x);
       employerDepositTax += paid;
-      tally.capitalTax(y, paid);
+      // F-52's tax reads twelve months of the salary at the personal-effort brackets, whatever the age
+      tally.capitalTax(y, paid, taxedBeside(salaryTax, profile, 0, first, 12 * salary, false));
       // F-96: each year's tax at the index of the deposits it is on, as F-06 has an amount of month m
       employerPaidToday += (paid * employerExcessTodayByYear.get(y)!) / x;
     }
@@ -594,15 +602,17 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
 
   const nominal = gross - taxAtExit - employerDepositTax - employerSocial;
   // G-23 on the relief: the same run with the deduction valued at the floor of the credit points every resident has, its gross deposits
-  // grown through the ledger as F-30's are; raised where what it leaves falls by at least P-01 of what this run leaves (method G-23, §13)
+  // grown through the ledger as F-30's are; raised where what it leaves falls by at least P-01 of what this run leaves (method G-23, §13),
+  // and kept for a figure built from it to test against itself (`creditPointsOnSum`, F-97's room and over)
   if (deducted && !floor) {
     const low = runProvidentUnder(input, ctx, true);
     lookedAt(book.on("relief"), low.rules);
-    if (reachesTie(ctx, nominal - low.nominal, 0, nominal)) tally.flag("G-23");
+    tally.floorRun(low);
+    if (reachesTie(ctx, nominal - low.nominal, nominal)) tally.flag("G-23");
   }
-  // G-23 on the tax: the credit points the person's income leaves unused could lower the exit's tax and F-52's salary tax (method G-23).
-  // The income they stack on is the person's, else the salary the employer's money is taxed on
-  if (!floor) flagPointsUnused(tally, ctx, exit, profile, nominal, 0, profile.otherIncome ?? profile.annualIncome ?? 12 * salary);
+  // G-23 on the tax: the credit points the person's income leaves unused could lower the exit's tax and F-52's salary tax, each beside the
+  // income it reads (method G-23)
+  if (!floor && reachesTie(ctx, tally.pointsUnused(exit, profile), nominal)) tally.flag("G-23", undefined, undefined, "tax");
   const result = tally.result(book, {
     exitMonth: T,
     nominal,

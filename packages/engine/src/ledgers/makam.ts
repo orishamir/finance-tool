@@ -6,7 +6,7 @@ import { closesTaxYear, contributions, cpiAt, cpiPath, taxYearOf, type Goal } fr
 import { BlockedError, ruleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, stampRun, type Outcome, type RunContext, type RunResult } from "../result.ts";
-import { exitTax, flagLeftOut, flagPointsUnused, gainCounted, gainTaxOf, lookedAt, OrderCash, reachesTie, takeCounted, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
+import { boundsRaised, exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, OrderCash, takeCounted, taxedBeside, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 
 export interface MakamInput {
   goal: Goal;
@@ -156,8 +156,9 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
   // A slice of each series held, sold to pay `fromSeries` of `heldValue` (F-14, F-17, F-43). A slice is a sale before redemption: its own gain is a capital gain
   // of the month's tax year (TXI-12), withheld at the sale where it is above what the year's fees the computation counts take off the year's
   // gains (TXS-05, TXS-06), so the slice also pays that tax, and `more`, what else its gain of `g` adds to what it pays (a surtax slice's own
-  // surtax). Returns what `more` took.
-  const sellSlice = (fromSeries: number, heldValue: number, year: number, more: (g: number) => number = () => 0): number => {
+  // surtax). `m` is the month it is sold in. Returns what `more` took.
+  const sellSlice = (fromSeries: number, heldValue: number, m: number, more: (g: number) => number = () => 0): number => {
+    const year = taxYearOf(m, first);
     // a slice's cost holds its share of the purchase commission where the gain's computation counts it (TXS-06, G-20)
     const heldPrice = held.reduce((c, s) => c + s.cost, 0);
     const heldCommission = held.reduce((c, s) => c + s.commission, 0);
@@ -179,7 +180,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
     const tax = v - fromSeries - extra;
     if (tax !== 0) {
       tally.taxDuring += tax;
-      tally.capitalTax(year, tax);
+      tally.capitalTax(year, tax, taxedBeside(during, profile, m, first));
       withheldThisYear += tax;
       withheldAtSlices += tax;
       during.took("TXI-12");
@@ -215,7 +216,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
       interestThisYear += discount;
       taxedDiscount += discount;
       tally.taxDuring += tax;
-      tally.capitalTax(taxYearOf(m, first), tax);
+      tally.capitalTax(taxYearOf(m, first), tax, taxedBeside(during, profile, m, first));
       proceeds += s.face - tax;
     }
     if (redeemed.length > 0) {
@@ -247,7 +248,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
       if (counted.custody && fee > 0) custodyCounted = true;
       if (counted.account && fixed > 0) accountCounted = true;
       if (year === taxYearOf(T, first)) exitYearFees += countedFees;
-      if (fromSeries > 0 && heldValue > 0) sellSlice(fromSeries, heldValue, year);
+      if (fromSeries > 0 && heldValue > 0) sellSlice(fromSeries, heldValue, m);
       tally.fee("custody", fee);
       tally.fee("fixed", fixed);
     }
@@ -276,7 +277,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
         // tax is blocked has no tax to settle against, so the year's withholding stands and its value is before that tax (B3)
         const settled = exit.value ? exit.value.tax - withheldThisYear : 0;
         // G-23: the exit year's tax on its gains, less what its slices withheld (already the year's), which unused credit points could lower
-        if (exit.value) tally.capitalTax(taxYearOf(T, first), exit.value.capitalGainsTax - withheldThisYear);
+        if (exit.value) tally.capitalTax(taxYearOf(T, first), exit.value.capitalGainsTax - withheldThisYear, taxedBeside(atExit, profile, T, first));
         if (settled >= 0) taxAtExit = settled;
         else {
           tally.taxDuring += settled;
@@ -303,7 +304,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
         else {
           const rest = surtax - orders.pay(surtax);
           const heldValue = held.reduce((v, s) => v + (s.face * price(Math.max(0, s.maturity - m))) / 100, 0);
-          if (rest > 0 && heldValue > 0) surtax += sellSlice(Math.min(rest, heldValue), heldValue, year, (g) => surtaxOn(g) - surtaxOn(0));
+          if (rest > 0 && heldValue > 0) surtax += sellSlice(Math.min(rest, heldValue), heldValue, m, (g) => surtaxOn(g) - surtaxOn(0));
         }
       }
       tally.taxDuring += surtax;
@@ -350,12 +351,14 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
     if (off.outcome.code === (blocked?.code ?? "eligible")) g39 = off.nominal - nominal;
   }
   // G-23: the credit points every resident has that the tax on the person's income leaves unused could lower the tax on the discounts and
-  // the gains
-  const g23 = reading.beside ? 0 : flagPointsUnused(tally, ctx, during, profile, nominal, Math.max(0, g20 ?? 0) + Math.max(0, g39 ?? 0));
-  // G-20, G-23 and G-39 each bound how much more the run could leave: each is raised where they together reach P-01 of what is left
-  // (method §13). G-39 rests on the house's price list, its commissions, so it is the account's (`Flag.account`)
-  if (g39 !== null && reachesTie(ctx, g39, Math.max(0, g20 ?? 0) + g23, nominal)) tally.accountFlag("G-39", undefined, {});
-  if (g20 !== null) flagLeftOut(tally, ctx, { lower: g20, left: nominal, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read, beside: Math.max(0, g39 ?? 0) + g23 });
+  // the gains. G-20, G-23 and G-39 each bound how much more the run could leave, and are tested together, never past the run's tax (method
+  // §13). G-39 rests on the house's price list, its commissions, so it is the account's (`Flag.account`)
+  if (!reading.beside) {
+    const raised = boundsRaised(ctx, { g20: Math.max(0, g20 ?? 0), g23: tally.pointsUnused(during, profile), g39: Math.max(0, g39 ?? 0) }, nominal, tally.taxDuring + taxAtExit);
+    if (raised.g23) tally.flag("G-23", undefined, undefined, "tax");
+    if (g39 !== null && raised.g39) tally.accountFlag("G-39", undefined, {});
+    if (g20 !== null && raised.g20) flagLeftOut(tally, { lower: g20, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read });
+  }
 
   return tally.result(book, {
     exitMonth: T,

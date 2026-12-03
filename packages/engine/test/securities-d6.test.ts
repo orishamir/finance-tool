@@ -217,21 +217,34 @@ describe("F-24: a redemption pays the tariff's line that names it (2026-10-31)",
 
 describe("a makam's G-20 and G-39 push the same way and are tested together (method §13, P-01)", () => {
   // a 20 NIS minimum on each purchase; the run ends six months into its second series, which is sold: G-39 bounds the first redemption's
-  // discount, G-20 the sale's gain where the house counts no commission
-  const run = (tieThreshold: number, gainTax: GainTax) =>
-    runMakam({ goal: { amountNow: 2_000, monthly: 0, months: 18 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 }, sell: { rate: 0.001, min: 20 } }, gainTax }, { ...ctx, tieThreshold }).flags.map((f) => f.code);
-  it("G-39 below the threshold alone is raised where G-20's bound beside it brings the two to it", () => {
-    let lo = 0;
-    let hi = 0.1;
-    for (let k = 0; k < 40; k++) {
-      const mid = (lo + hi) / 2;
-      if (run(mid, { by: "self" }).includes("G-39")) lo = mid;
-      else hi = mid;
-    }
-    const above = hi * 1.02;
-    expect(run(above, { by: "self" })).not.toContain("G-39");
-    const both = run(above, { by: "withholder", counts: {} });
+  // discount, G-20 the sale's gain where the house counts no commission. An income whose tax uses every credit point keeps G-23 out
+  const plan = (gainTax: GainTax): MakamInput => ({ goal: { amountNow: 2_000, monthly: 0, months: 18 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 }, sell: { rate: 0.001, min: 20 } }, gainTax, profile: { annualIncome: 600_000 } });
+  const run = (tieThreshold: number, gainTax: GainTax) => runMakam(plan(gainTax), { ...ctx, tieThreshold }).flags.map((f) => f.code);
+  // each bound as a share of what is left: G-39's, the highest threshold it is raised at alone (with every item counted, no G-20); G-20's,
+  // its amount back at the exit's index over what the run leaves
+  let lo = 0;
+  let hi = 0.1;
+  for (let k = 0; k < 40; k++) {
+    const mid = (lo + hi) / 2;
+    if (run(mid, { by: "self" }).includes("G-39")) lo = mid;
+    else hi = mid;
+  }
+  const g39 = lo;
+  const withheld = runMakam(plan({ by: "withholder", counts: {} }), { ...ctx, tieThreshold: 0 });
+  const exitIndex = withheld.series.at(-1)?.index ?? Number.NaN;
+  const g20 = ((withheld.flags.find((f) => f.code === "G-20")?.amount ?? 0) * exitIndex) / withheld.nominal;
+  it("G-39 and G-20, each below the threshold, are raised where together they reach it", () => {
+    expect(g20).toBeGreaterThan(g39);
+    const between = (g20 + (g39 + g20)) / 2;
+    expect(run(between, { by: "self" })).not.toContain("G-39");
+    const both = run(between, { by: "withholder", counts: {} });
     expect(both).toContain("G-39");
     expect(both).toContain("G-20");
+  });
+  it("G-39 below the threshold does not ride on G-20 where G-20 reaches it alone", () => {
+    const between = (g39 + g20) / 2;
+    const flags = run(between, { by: "withholder", counts: {} });
+    expect(flags).toContain("G-20");
+    expect(flags).not.toContain("G-39");
   });
 });

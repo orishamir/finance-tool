@@ -4,18 +4,22 @@
 // much off the run's tax. Worked by hand from TXG-02's 2026 bands: 10% to 84,120, 14% to 120,720, 20% to 228,000.
 import { describe, expect, it } from "vitest";
 import {
+  boundsRaised,
   beneficiaryRelief,
+  creditPointsOnSum,
   creditPointsMayLower,
   employeeCredit,
   limitStanding,
   pointsFloor,
   pointsUnused,
+  pointsUnusedTogether,
   reliefFlags,
   ruleBook,
   runPension,
   runProvident,
   runSecurities,
   taxAtBrackets,
+  taxedBeside,
   taxLessPoints,
   type PensionInput,
   type ProvidentInput,
@@ -74,6 +78,14 @@ describe("G-23 on a pension's relief", () => {
   it("an employee on 5,000 a month: the year's tax, 6,000, is under the points, so at the floor there is no credit at all", () => {
     expect(forms(runPension(employee(5_000), ctx))).toEqual(["relief"]);
   });
+  it("the floor's credit is cut by a cap the person's own does not reach, so that G-23 rests on TXP OQ20's cautious reading too", () => {
+    // on 5,000 a month the credit, 35% of about 3,600 a year, is under the year's tax of 6,000, so the person's cap does not bind; at the
+    // floor the tax is max(0, 6,000 − 6,534) = 0, and the whole credit is the part above it, lost only on that reading
+    const low = runPension(employee(5_000), ctx).flags.map((f) => f.code);
+    expect(low).toContain("G-23");
+    expect(low).toContain("TXP-OQ20");
+    expect(runPension(employee(12_000), ctx).flags.map((f) => f.code)).not.toContain("TXP-OQ20");
+  });
   it("an employee on 12,000 a month: the tax left after the points, 11,658, covers the credit, so the floor changes nothing over ten years", () => {
     expect(forms(runPension(employee(12_000), ctx))).toEqual([]);
   });
@@ -107,12 +119,12 @@ describe("G-23 on a self-employed study fund's deduction (TXH-05) and its standi
   it("on 60,000 a year the deduction is worth nothing at the floor, and the run and its room carry it", () => {
     const r = runProvident(self(60_000), ctx);
     expect(forms(r)).toEqual(["relief"]);
-    expect(limitStanding([r]).flags).toEqual(["G-23"]);
+    expect(limitStanding([r], ctx).flags).toEqual({ over: [], room: ["G-23"] });
   });
   it("on 144,000 a year the tax left after the points covers the deduction's value: neither carries it", () => {
     const r = runProvident(self(144_000), ctx);
     expect(forms(r)).toEqual([]);
-    expect(limitStanding([r]).flags).toEqual([]);
+    expect(limitStanding([r], ctx).flags).toEqual({ over: [], room: [] });
   });
 });
 
@@ -147,5 +159,67 @@ describe("G-23 on a tax the run charges: the points the income leaves unused", (
   it("F-47's tax on an early withdrawal: the same", () => {
     expect(forms(runProvident(employer(5_000, 1_000, true), ctx))).toEqual(["tax"]);
     expect(forms(runProvident(employer(12_000, 1_500, true), ctx))).toEqual([]);
+  });
+});
+
+describe("bounds beside one another on what a run leaves (method §13)", () => {
+  // P-01 at 1%: 10 of the 1,000 left
+  const at = { tieThreshold: 0.01 };
+  it("a bound below the threshold is added only to others below it: one that reaches it alone carries none", () => {
+    expect(boundsRaised(at, { g20: 3, g23: 14 }, 1_000, 100)).toEqual({ g20: false, g23: true });
+    expect(boundsRaised(at, { g20: 6, g39: 5 }, 1_000, 100)).toEqual({ g20: true, g39: true });
+    expect(boundsRaised(at, { g20: 6, g23: 40, g39: 5 }, 1_000, 100)).toEqual({ g20: true, g23: true, g39: true });
+  });
+  it("together they never lower the tax by more than the tax: 6 and 5 on a tax of 9 do not reach 10", () => {
+    expect(boundsRaised(at, { g20: 6, g39: 5 }, 1_000, 9)).toEqual({ g20: false, g39: false });
+  });
+});
+
+describe("the points of a year come off the person's tax once (method G-23)", () => {
+  it("two taxes of one year share the fewest points either leaves unused; another year's are its own", () => {
+    // year 1: 400 + 400 against min(500, 300) = 300; year 2: 100 against 500
+    expect(pointsUnusedTogether([{ year: 1, tax: 400, unused: 500 }, { year: 1, tax: 400, unused: 300 }, { year: 2, tax: 100, unused: 500 }])).toBe(400);
+  });
+  it("so two runs of one person, tested on what they leave together, are not given the year's points twice", () => {
+    const run = (unused: number) => ({ nominal: 1_000, creditPoints: { taxes: [{ year: 1, tax: 400, unused }] } });
+    // 20% of the 2,000 left is 400: 300 shared falls short, where 500 + 300 counted apart would not
+    expect(creditPointsOnSum([run(500), run(300)], { tieThreshold: 0.2 })).toEqual([]);
+    expect(creditPointsOnSum([run(500), run(450)], { tieThreshold: 0.2 })).toEqual([{ code: "G-23", form: "tax" }]);
+  });
+});
+
+describe("a bound reads the income its own tax reads (method G-23)", () => {
+  const employer: ProvidentInput = {
+    wrapper: "keren-hishtalmut",
+    goal: { amountNow: 0, monthly: 1_000, months: 84, contributions: "nominal" },
+    market: { grossReturn: 0.06, inflation: 0.02 },
+    fees: { deposit: 0, balance: 0.006, direct: 0 },
+    hishtalmut: { employment: "employee", monthlySalary: 5_000, clockStartMonth: 0, money: "employer" },
+    profile: { annualIncome: 600_000 },
+  };
+  it("F-52's tax sits beside twelve months of the salary, the exit's beside the person's income", () => {
+    const r = runProvident(employer, ctx);
+    const taxes = r.creditPoints?.taxes ?? [];
+    // 1,000 a month on 5,000: 625 above 7.5% of it, 7,500 in 2026 taxed at 10% on top of 60,000, which leaves 534 of the 6,534 unused
+    const first = taxes.filter((t) => t.year === 1);
+    expect(first).toHaveLength(1);
+    expect(first[0]?.tax).toBeCloseTo(750, 6);
+    expect(first[0]?.unused).toBeCloseTo(534, 6);
+    // in the exit's year, F-52's tax still leaves points unused, and the exit's tax on the excess's gain reads the 600,000 entered, whose tax
+    // uses every point: the year's taxes share none
+    const last = taxes.filter((t) => t.year === 7).map((t) => t.unused);
+    expect(last).toHaveLength(2);
+    expect(Math.min(...last)).toBe(0);
+    expect(Math.max(...last)).toBeGreaterThan(0);
+    expect(forms(r)).toEqual(["tax"]);
+  });
+  it("with no income entered and a tax that reads none, the income beside it is 0", () => {
+    const r = runSecurities({ goal: { amountNow: 10_000, monthly: 0, months: 12 }, market: { grossReturn: 0.06, inflation: 0.025 }, fund: { kind: "israeli-fund", drag: {} }, tariff: {}, profile: {} }, ctx);
+    expect(r.creditPoints?.taxes[0]?.unused).toBeCloseTo(6_534, 6);
+  });
+  it("the schedule beside it is the personal-effort brackets, TXG-04's from the year the person reaches 60, TXG-02's for F-52 at any age", () => {
+    expect(taxedBeside(book, { annualIncome: 100_000 }, 1).schedule).toBe("TXG-02");
+    expect(taxedBeside(book, { annualIncome: 100_000, ageAtStart: 65 }, 1)).toEqual({ income: 100_000, schedule: "TXG-04" });
+    expect(taxedBeside(book, { ageAtStart: 65 }, 1, 1, 60_000, false)).toEqual({ income: 60_000, schedule: "TXG-02" });
   });
 });

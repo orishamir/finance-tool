@@ -656,7 +656,7 @@ describe("flags the method asks for", () => {
   it("G-20 is raised only from an agora: two computations that differ by rounding raise nothing", () => {
     const at = (lower: number, read = true) => {
       const t = new Tally();
-      flagLeftOut(t, {}, { lower, left: 1_000, indexAtExit: 1.1, exitMonth: 12, read });
+      flagLeftOut(t, { lower, indexAtExit: 1.1, exitMonth: 12, read });
       return t.flags;
     };
     // in today's shekels (÷ 1.1), then to the agora: 0.0045 is no agora, 0.0059 one

@@ -95,6 +95,27 @@ export interface Flag {
   account?: AccountFlag;
 }
 
+/**
+ * Method G-23: a tax a run charged in one tax year of its grid that credit points could lower, nominal, and `unused`, the points the tax on
+ * the income beside it (`TaxedBeside`) leaves unused that year (`pointsUnused`).
+ */
+export interface PointsTax {
+  year: number;
+  tax: number;
+  unused: number;
+}
+
+/**
+ * Method G-23's bounds of a run, which a figure built from several runs tests against itself (`creditPointsOnSum`, §13): `taxes`, the
+ * run's taxes the points could lower; `floor`, where the run's relief rests on a tax at the brackets, the same run with the relief valued at
+ * the floor of credit points (`taxLessPoints`): what it leaves, nominal at the exit, its named figures (`RunResult.detail`), and the open
+ * readings its relief rests on that the run's own does not (TXP-OQ20 where only the floor's cap binds), which a G-23 its fall raises carries.
+ */
+export interface CreditPoints {
+  taxes: PointsTax[];
+  floor?: { nominal: number; detail: Record<string, number>; readings: string[] };
+}
+
 /** The wordings a flag's line may take beside its own (`Flag.form`). */
 export type FlagForm = "unread" | "tax";
 
@@ -105,6 +126,12 @@ export type FlagForm = "unread" | "tax";
  */
 export function flagKey(f: Pick<Flag, "code" | "form">): string {
   return f.form === "tax" ? `${f.code} ${f.form}` : f.code;
+}
+
+/** The flag a key names (`flagKey`): its code, and the wording the key holds where it holds one. */
+export function flagOfKey(key: string): Pick<Flag, "code" | "form"> {
+  const [code = key, form] = key.split(" ");
+  return form === "tax" ? { code, form } : { code };
 }
 
 /**
@@ -295,6 +322,8 @@ export interface RunResult {
   rules: UsedRule[];
   /** Every fund statement the run read in place of a rule (D84): absent where it read none. */
   statements?: FundStatement[];
+  /** Method G-23's bounds, for a figure built from several runs to test the credit points against itself (§13): absent where it has none. */
+  creditPoints?: CreditPoints;
   /**
    * The person's age and income where they changed the result (A-12): the age where it brought in the age-60 brackets (F-42) or a lawful
    * exit at an age (TXH-10); the income where it set those brackets' slice, a surtax (F-43), a deduction (TXI-20, TXH-05). A figure's sheet
@@ -357,6 +386,7 @@ export const RUN_RESULT_FIELDS: ResultFields<RunResult> = {
   formulas: "trail",
   rules: "trail",
   statements: "trail",
+  creditPoints: "trail",
   profileUsed: "trail",
 };
 

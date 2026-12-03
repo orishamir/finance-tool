@@ -4,7 +4,7 @@ import { annualToMonthly, closesTaxYear, contributions, cpiPath, taxYearOf, type
 import { BlockedError, ruleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, type RunContext, type RunResult } from "../result.ts";
-import { flagPointsUnused, maxRateTax, Tally, yearlySurtax, type Profile } from "./common.ts";
+import { maxRateTax, reachesTie, Tally, taxedBeside, yearlySurtax, type Profile } from "./common.ts";
 import { NotEvaluatedError } from "./securities.ts";
 
 export interface DepositInput {
@@ -261,7 +261,7 @@ function runDepositUnder(input: DepositInput, ctx: RunContext): RunResult {
       const refund = refundClaimed ? yearWithheld - owed.tax : 0;
       if (yearWithheld - refund > 0) taxed = true;
       // G-23: the year's tax on the interest, which unused credit points could lower
-      tally.capitalTax(taxYearOf(m, first), yearWithheld - refund);
+      tally.capitalTax(taxYearOf(m, first), yearWithheld - refund, taxedBeside(during, profile, m, first));
       const surtax = yearlySurtax(during, profile, yearTaxable - deduction, taxYearOf(m, first));
       tally.taxDuring += surtax - refund;
       rolled += refund;
@@ -293,8 +293,9 @@ function runDepositUnder(input: DepositInput, ctx: RunContext): RunResult {
   }
 
   if (taxed) during.took(rateRule);
-  // G-23: the credit points every resident has that the tax on the person's income leaves unused could lower the tax on the interest
-  flagPointsUnused(tally, ctx, during, profile, finalValue);
+  // G-23: the credit points every resident has that the tax on the person's income leaves unused could lower the tax on the interest, the
+  // run's one bound on what it leaves (method §13)
+  if (reachesTie(ctx, tally.pointsUnused(during, profile), finalValue)) tally.flag("G-23", undefined, undefined, "tax");
   // on the run's one CPI path every piece's index at payment is below its base index exactly when the CPI falls
   if (taxed && linked && input.market.inflation < 0) during.took("TXI-25");
   return tally.result(book, {

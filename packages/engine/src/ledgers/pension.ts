@@ -10,7 +10,7 @@ import { annualToMonthly, contributions, cpiPath, taxYearOf, type Goal } from ".
 import { MissingRuleError, ruleBook, type RuleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, type ResultFields, type Outcome, type RunContext, type RunResult } from "../result.ts";
-import { flagPointsUnused, lookedAt, reachesTie, Tally, type Profile } from "./common.ts";
+import { lookedAt, reachesTie, Tally, taxedBeside, type Profile } from "./common.ts";
 
 export type PensionWrapper = "pension-comprehensive" | "pension-general" | "provident-for-annuity";
 
@@ -288,7 +288,13 @@ function runPensionUnder(input: PensionInput, ctx: RunContext, floor = false): P
   if (pointsMayLower && !floor) {
     const low = runPensionUnder(input, ctx, true);
     lookedAt(book.on("relief"), low.rules);
-    if (reachesTie(ctx, out.balance - low.nominal, 0, out.balance)) tally.flag("G-23");
+    tally.floorRun(low);
+    if (reachesTie(ctx, out.balance - low.nominal, out.balance)) {
+      tally.flag("G-23");
+      // the floor's credit, capped at the tax less the points, falls only on the cautious reading that the part above the year's tax is lost
+      // (TXP-01, TXP OQ20), so a fall it bounds rests on that reading too, where the person's own run's cap did not bind
+      for (const code of tally.floorReadings()) tally.flag(code);
+    }
   }
 
   const exit = blockedWrapperExit("F-49", out.balance);
@@ -387,11 +393,12 @@ function employerLinePensionUnder(input: PensionInput, ctx: RunContext): Pension
   for (const [y, x] of perYear) {
     const paid = deductionValue(salaryTax.inYear(y).peek.brackets("TXG-02", "brackets"), 12 * salary + x, x);
     depositTax += paid;
-    tally.capitalTax(y, paid);
+    // F-52's tax reads twelve months of the salary at the personal-effort brackets, whatever the age
+    tally.capitalTax(y, paid, taxedBeside(salaryTax, input.profile, 0, first, 12 * salary, false));
   }
   if (excessMonthly > 0) for (const y of perYear.keys()) salaryTax.inYear(y).took("TXG-02");
   // G-23: the credit points every resident has that the tax on the salary leaves unused could lower this tax, leaving the line more
-  flagPointsUnused(tally, ctx, salaryTax, input.profile, out.balance - depositTax, 0, 12 * salary);
+  if (reachesTie(ctx, tally.pointsUnused(salaryTax, input.profile), out.balance - depositTax)) tally.flag("G-23", undefined, undefined, "tax");
 
   const exit = blockedWrapperExit("F-49", out.balance);
   if (exit.gap) tally.flag(exit.gap);
