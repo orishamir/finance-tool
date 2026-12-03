@@ -612,6 +612,11 @@ export const provenance = {
     statementDoc: (title: string, page: number) => `${title}, עמוד ${page}`,
     /** What a statement's document is: the fund's report, else its document. */
     statementDocName: { report: "הדוח של הקרן", other: "המסמך של הקרן" },
+    /**
+     * What a reading does to the money, said first in the sheet of a figure that rests on it, before the rule's own reason (`ReadingPart`):
+     * TXF-11: the run taxes an accumulating foreign fund at sale only, on the site's reading (the securities ledger's reading label).
+     */
+    readingEffect: { "TXF-11": "המס כאן נגבה רק כשמוכרים: כך האתר קורא את החוק לקרן זרה צוברת." } as Partial<Record<string, string>>,
     /** In the sheet a list's or a view's mark opens, over the catches every calculated figure there carries. */
     listCatch: { column: "נכון לכל המספרים שהאתר חישב בעמודה הזו.", list: "נכון לכל המספרים שהאתר חישב כאן." } as Record<"column" | "list", string>,
     /** The same, over the catches only some of them carry: what those figures are, by their names there, never their values. */

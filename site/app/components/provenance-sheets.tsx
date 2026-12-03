@@ -961,8 +961,9 @@ function readingsSaid(catches: readonly Catch[]): ReadonlySet<string> {
 }
 
 /**
- * The site's reading a figure rests on, under its kind's chip: each rule read, its reason first where its record says one (`reading_he`,
- * carried in its head) and no other part of the sheet says it (`said`), then the rule's title, which opens its card.
+ * The site's reading a figure rests on, under its kind's chip: each rule read, what it does to the money first where the site words it
+ * (`readingEffect`), its reason where its record says one (`reading_he`, carried in its head) and no other part of the sheet says it
+ * (`said`), then the rule's title, which opens its card.
  */
 function ReadingPart({ rules, data, said }: { rules: readonly string[]; data: ProvenanceData; said: ReadonlySet<string> }) {
   return (
@@ -970,8 +971,10 @@ function ReadingPart({ rules, data, said }: { rules: readonly string[]; data: Pr
       <ul className="flex flex-col self-stretch">
         {rules.map((id) => {
           const reason = said.has(id) ? undefined : headOf(data, id)?.reading;
+          const effect = copy.computed.readingEffect[id];
           return (
             <li key={id} className="border-t border-border first:border-t-0">
+              {effect && <p className="text-sm font-medium pt-2">{effect}</p>}
               {reason && <p className="text-sm pt-2">{reason}</p>}
               <RuleTitleRow id={id} />
             </li>

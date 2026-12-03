@@ -119,6 +119,14 @@ describe("the catch sheet", () => {
     expect(out).toContain("דיבידנד מחברות זרות");
     expect(out.split(why)).toHaveLength(2);
   });
+  it("says first what a reading does to the money where the site words it, then the rule's reason", () => {
+    const out = readSheet(computed(1, "nis", "F-08", {}, { today, labels: [{ code: "reading", ruleId: "TXF-11" }, { code: "reading", ruleId: "TXF-08" }] }));
+    const effect = provenance.computed.readingEffect["TXF-11"] ?? "";
+    expect(effect).not.toBe("");
+    expect(out.indexOf(numbers.reading)).toBeLessThan(out.indexOf(effect));
+    expect(out.indexOf(effect)).toBeLessThan(out.indexOf(why));
+    expect(out.split(effect)).toHaveLength(2);
+  });
   it("leaves out the reason another part of the sheet already says: a fund's statement that says the reading, a doubt that names the rule", () => {
     const fif: ForeignInvestmentFundStatement = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=3", title: "דוח שנתי", publisher: "x", strength: "institution", document: "annual-report" }, checked: "2026-10-01" };
     const stated = readSheet(computed(1, "nis", "F-04", {}, { today, labels: [{ code: "reading", ruleId: "TXS-14" }], statements: [fif] }));
