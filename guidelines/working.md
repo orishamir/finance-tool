@@ -139,6 +139,9 @@
 - There are no GitHub issues, milestones, labels or project board. Don't
   create them. What waits
   on him or comes later goes in the report.
+- Keep working notes (what waits on him, what is queued, a session's
+  findings) in `.claude/notes/`, which git ignores and a restart keeps,
+  never in `/tmp`, which a restart clears.
 
 ## The founder's Chrome
 
