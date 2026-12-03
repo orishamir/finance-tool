@@ -533,6 +533,21 @@ describe("flags the method asks for", () => {
     expect(noReturn.taxDuring).toBeCloseTo(bondLeft.taxDuring, 6);
     expect(codes(noReturn)).toContain("G-07");
     expect(codes(bondSelf)).toContain("G-10");
+    // a capital loss is measured in nominal terms only (TXS-02; circular 10/2025 s.2.1): a CPI-linked bond whose real gain is the
+    // commissions below zero while the index lifted its nominal gain above it has none, so nothing is set against its coupons and no
+    // loss is left unused
+    const linked = runBond({ goal: { amountNow: 10_000, monthly: 500, months: 24 }, market: { inflation: 0.03 }, bond: { coupon: 0.01, linkage: "cpi", couponEveryMonths: 12 }, tariff: { buy: { rate: 0.002, min: 30 }, sell: { rate: 0.002, min: 30 } }, profile: {}, gainTax: { by: "self" } }, ctx);
+    expect(linked.detail.gain).toBeLessThan(0);
+    expect(linked.detail.loss).toBe(0);
+    expect(linked.detail.lossOffset).toBe(0);
+    expect(codes(linked)).not.toContain("G-07");
+    // the year's fees come off the gain only up to it: with a custody line the loss is still the commissions' alone (s.92(א)(5), TX2 OQ11)
+    const withCustody = runBond({ goal: { amountNow: 10_000, monthly: 500, months: 24 }, market: { inflation: 0.02 }, bond: { coupon: 0.0375, linkage: "unlinked", couponEveryMonths: 12 }, tariff: { buy: { rate: 0.002, min: 30 }, sell: { rate: 0.002, min: 30 }, custody: { rate: 0.002, everyMonths: 1 } }, profile: {}, gainTax: { by: "self" } }, ctx);
+    expect(withCustody.detail.exitYearFees).toBeGreaterThan(0);
+    // the loss is the commissions the units still held and the sale carry (the units custody took took theirs), no fee in it
+    expect(withCustody.detail.loss).toBeGreaterThan(0);
+    expect(withCustody.detail.loss).toBeLessThanOrEqual(withCustody.fees.trade);
+    expect(withCustody.detail.gain).toBeCloseTo(-withCustody.detail.loss!, 6);
     const makam = runMakam(
       { goal: { amountNow: 10_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 } } },
       ctx,
