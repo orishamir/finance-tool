@@ -13,17 +13,23 @@ describe("the flag lines", () => {
 });
 
 describe("each line says what its rule says", () => {
-  it("G-20: a tax that may be lower, not known, with the run's bound in it and the site's reading named (TXS-06, TXS-47, TXS OQ12)", () => {
+  it("G-20: a tax that may be lower, not known, its effect first with the run's bound, the site's reading named and no house named (TXS-06, TXS-47, TXS OQ12)", () => {
     const g20 = flags["G-20"]!;
     expect(g20.kind).toBe("not-known");
     expect(g20.text.startsWith("המס כאן יכול להיות נמוך יותר")).toBe(true);
     expect(g20.text).toContain(RUN_AMOUNT);
+    expect(g20.text).toContain("שהאתר לא מצא במסמכים של החברה");
     expect(g20.text).toContain("קריאה של האתר");
-    expect(g20.text).toContain("בנק הפועלים");
+    expect(g20.text).not.toContain("בנק הפועלים");
+    expect(g20.text).not.toContain("בדוח השנתי");
+    expect(g20.text.split(/[.:]\s/).length).toBeLessThanOrEqual(3);
     const shown = withRunAmount(g20.text, 1234);
     expect(shown).not.toContain(RUN_AMOUNT);
-    expect(shown).toMatch(/1,234/);
-    expect(withRunAmount(g20.text, undefined)).toContain(missingSlot);
+    expect(shown).toMatch(/^המס כאן יכול להיות נמוך יותר, עד כ־1,234/);
+    // a figure that holds no amount (a difference between two runs) says the effect without one
+    const bare = withRunAmount(g20.text, undefined);
+    expect(bare).toMatch(/^המס כאן יכול להיות נמוך יותר\. /);
+    expect(bare).not.toContain(missingSlot);
     expect(withRunAmount("בלי סכום", 5)).toBe("בלי סכום");
   });
 

@@ -31,9 +31,12 @@ export const missingSlot = "—";
 /** The place in a flag's words for the run's own figure (`Flag.amount`), apart from the rule slots, whose `{ID:figure}` names a record. */
 export const RUN_AMOUNT = "{amount}";
 
-/** A flag's words with the run's own figure written in, in shekels as a calculated figure shows them (`nisShown`); "—" where the run gave none. */
+/**
+ * A flag's words with the run's own figure written in (`provenance.runAmount`), in shekels as a calculated figure shows them (`nisShown`);
+ * where the figure holds none (a difference between two runs, `SiteValue.flagAmounts`), the words go on without it.
+ */
 export function withRunAmount(text: string, amount: number | undefined): string {
-  return text.includes(RUN_AMOUNT) ? text.replace(RUN_AMOUNT, amount === undefined ? missingSlot : nisShown(amount, "computed")) : text;
+  return text.includes(RUN_AMOUNT) ? text.replace(RUN_AMOUNT, amount === undefined ? "" : copy.runAmount(nisShown(amount, "computed"))) : text;
 }
 
 /** The month a rule's figure takes effect, as a figure of its own with the figure's source ("{ID:figure.from}"), or null when it has no date. */

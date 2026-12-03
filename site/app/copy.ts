@@ -556,6 +556,8 @@ export const values = {
 export const provenance = {
   /** A "{ID:figure.from}" slot whose figure gives no start date: it holds from now, as the run reads it from its first month ("מהיום"). */
   fromNoDate: "היום",
+  /** A flag's own figure (`Flag.amount`) in its words' `{amount}`, after the effect it bounds; a flag with no figure leaves the place empty. */
+  runAmount: (n: string) => `, עד כ־${n}`,
   /** A Maya citation inside a Hebrew source title, said in Hebrew: the data's "(Maya filing 1725200, PDF)" read backwards in a Hebrew line. */
   maya: { filing: "דיווח במאיה", published: "פורסם", fundPage: "דף הקרן במאיה", maya: "מאיה" },
   sourced: {
@@ -1367,10 +1369,11 @@ export const flags: Record<string, { kind: FlagKind; text: string }> = {
   "G-07": { kind: "not-known", text: "באחת משנות החישוב הרווח הריאלי ממכירה שלילי. את מה שנשאר ממנו החישוב לא מקזז מרווחים אחרים שלכם ולא מעביר לשנים הבאות. לכן אם יש כאן הפסד שאפשר לקזז, הוא לא מופיע בחישוב." },
   // a loss carried from an earlier leg offset the gain (TXS-18; circular 10/2025 s.4.3: a return for both years)
   "TXS-18": { kind: "assumption", text: "הפסד משנים קודמות קוזז כאן מהרווח. הפסד כזה עובר לשנים הבאות רק אם הגשתם דוח שנתי לשנה שבה היה ההפסד, וגם לשנה שבה מקזזים אותו." },
-  // F-09, F-24, F-25 at a withholding house: the commissions its own documents do not say it counts are left out of the gain, the cautious
-  // reading of TXS OQ12 (TXS-06: form 1325 counts both, and the withholding regulations' chain to s.88 is the site's reading; TXS-47: Bank
-  // Hapoalim counts the sale commission); `{amount}` is the bound the run computes, raised only from P-01 of what is left (method G-20)
-  "G-20": { kind: "not-known", text: "המס כאן יכול להיות נמוך יותר, עד כ־{amount}: החישוב לא הוריד מהרווח עמלות קנייה ומכירה שהחברה לא כתבה שהיא מורידה כשהיא מנכה את המס. בדוח השנתי העמלות האלה יורדות מהרווח, ולפי קריאה של האתר בחוק גם מי שמנכה את המס צריך להוריד אותן, אבל האתר לא מצא על זה מסמך של רשות המסים. בנק הפועלים כותב שהוא מוריד את עמלת המכירה." },
+  // F-09, F-24, F-25 at a withholding house: the purchase and sale commissions and the exit year's custody and account fees its own
+  // documents do not say it counts are left out of the gain, the cautious reading of TXS OQ12 (TXS-06: form 1325 counts them, and the
+  // withholding regulations' chain to s.88 is the site's reading; TXS-47: what each house's documents say); `{amount}` is the run's bound,
+  // raised only from P-01 of what is left (method G-20)
+  "G-20": { kind: "not-known", text: "המס כאן יכול להיות נמוך יותר{amount}. החישוב לא הוריד מהרווח עמלות, דמי משמרת ודמי ניהול חשבון שהאתר לא מצא במסמכים של החברה שהיא מורידה כשהיא מנכה את המס. לפי קריאה של האתר בחוק גם מי שמנכה את המס צריך להוריד אותם, אבל האתר לא מצא על זה מסמך של רשות המסים." },
   // F-24: a makam held to redemption, its discount taxed as interest (TXI-11) with the purchase and redemption commissions left out; whether a
   // commission lowers that discount is not in the rule base (nearest: TX2 OQ11, on fees as a capital loss) (method G-39)
   "G-39": { kind: "not-known", text: "החישוב לא הפחית את עמלות הקנייה והפדיון של המק״ם מדמי הניכיון שחויבו במס בפדיון. האתר עוד לא מצא במקורות אם עמלה מקטינה את דמי הניכיון החייבים במס." },
