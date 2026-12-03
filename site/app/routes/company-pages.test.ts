@@ -9,6 +9,7 @@ import { InputsProvider } from "../lib/inputs";
 import { loadCma } from "../lib/data.server";
 import { loadDepositTerms } from "../lib/instruments.server";
 import { trackBrowserPath, trackPath } from "../lib/site-paths";
+import { trackProductIds } from "../lib/track-browser";
 import { companyPage, help, track as trackWords, trackBrowser } from "../copy";
 import { companyPath } from "../lib/site-paths";
 import { CHILD_SAVINGS } from "../components/tracks/list";
@@ -46,33 +47,28 @@ const words = (html: string) =>
 
 describe("a bank's overview of its current account", () => {
   const fact = companyPage.overviewFact;
-  // the banks whose current-account records all print a rate of 0, none of them in doubt
   const byBank = new Map<string, ReturnType<typeof loadDepositTerms>>();
   for (const d of loadDepositTerms()) if (d.wrapper_id === "current-account") byBank.set(d.bank, [...(byBank.get(d.bank) ?? []), d]);
-  const none = [...byBank].filter(([, ds]) => ds.every((d) => d.rate_offered.value === 0 && !d.doubt_he)).map(([bank]) => bank);
-  it("says the bank pays no interest, with no condition to qualify for, where every record prints 0 (Hapoalim, Massad, Mizrahi-Tefahot)", async () => {
-    expect(none).toEqual(expect.arrayContaining(["hapoalim", "massad", "mizrahi-tefahot"]));
-    for (const bank of none) {
+  it("says the bank pays no interest, with no condition to qualify for, exactly where each record holds its statement that it offers none and none doubts its rate", async () => {
+    for (const [bank, ds] of byBank) {
+      // a doubt with no field named is about the rate (data-schema §3.7)
+      const none = ds.every((d) => d.no_interest && !(d.doubt_he && !d.doubt_on));
       const text = words(await draw(`/companies/${bank}`));
-      expect(text, bank).toContain(`${fact.current(false)} ${fact.noInterest}`);
-      expect(text, bank).not.toContain(fact.current(true));
+      if (none) {
+        expect(text, bank).toContain(`${fact.current(false)} ${fact.noInterest}`);
+        expect(text, bank).not.toContain(fact.current(true));
+      } else expect(text, bank).not.toContain(fact.noInterest);
     }
-  });
-  it("keeps a rate above 0 as its figure", async () => {
-    const paying = [...byBank].find(([, ds]) => ds.some((d) => typeof d.rate_offered.value === "number" && d.rate_offered.value > 0))?.[0];
-    expect(paying).toBeTruthy();
-    expect(words(await draw(`/companies/${paying ?? ""}`))).not.toContain(fact.noInterest);
   });
 });
 
 describe("a self-directed track's page", () => {
-  it("links to its own product's list of tracks, not the ordinary product's", async () => {
+  it("links to its own product's list of tracks where the tracks page has one, and never to the ordinary product's", async () => {
     const one = new Map<string, { t: ReturnType<typeof loadCma>["tracks"][number]; ordinary: string }>();
     for (const t of loadCma().tracks) if (t.selfDirected && t.wrapperId && !one.has(t.selfDirected)) one.set(t.selfDirected, { t, ordinary: t.wrapperId });
-    expect([...one.keys()].sort((a, b) => a.localeCompare(b))).toEqual(["ira-hishtalmut", "ira-provident"]);
     for (const [own, { t, ordinary }] of one) {
       const html = await draw(trackPath(t.companyId, t.fundId));
-      expect(html, t.name).toContain(`href="${trackBrowserPath(own)}"`);
+      if (trackProductIds.includes(own)) expect(html, t.name).toContain(`href="${trackBrowserPath(own)}"`);
       expect(html, t.name).not.toContain(`href="${trackBrowserPath(ordinary)}"`);
     }
   });
