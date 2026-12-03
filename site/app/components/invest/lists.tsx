@@ -27,7 +27,7 @@ import { kindOf, leftWithCost, type FundWay, type InvestView, type Reason, type 
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { priced, scaleOf, stretchOf, type Scale, type Stretch } from "../../lib/stretch";
 import type { SiteValue } from "../../lib/value";
-import { catchesOf, CatchesSaid, ListCatchLines, listCatches, Num, useCatchPlace, type ListLine } from "../provenance";
+import { catchesOf, CatchesSaid, ListCatchLines, listCatches, Num, useCatchPlace, type ListLine, type ListRowRef } from "../provenance";
 import { AlsoChanged, Button, Disclosure, MixedName, PickList, StackedLists, StretchBar, StretchChart, Tag, cx, type FoldOrder, type ListedRow, type PickRow, type StretchSpot, type StretchTone } from "../kit";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts, type DealTarget, type DeletedDeal } from "./deal-account";
@@ -60,8 +60,8 @@ export interface ListsProps {
 
 /**
  * A list's figure column named at its end; the items' column has no name, since the side's title above already says what they are. Under it,
- * a line for each catch most rows carry (`listCatches`), each naming the rows it does not hold for; a catch that sets some rows apart is on
- * each of those rows, never on the head.
+ * a line for each catch more than half the rows carry (`listCatches`), each saying where it holds (`accountsWhere`) and what the catch says
+ * first; a catch that sets some rows apart is on each of those rows, never on the head.
  */
 export function Head({ figure, lead, lines = [] }: { figure: string; lead?: ReactNode; lines?: readonly ListLine[] }) {
   // `lead`: a heading on the head's own row, at its start, level with the figure's name
@@ -76,10 +76,26 @@ export function Head({ figure, lead, lines = [] }: { figure: string; lead?: Reac
   );
 }
 
-/** Where a list line holds in an account list: every account, or every account but those named (`ListCatchLines`). */
-function accountsWhere(except: readonly string[]): string {
-  const [first] = except;
-  return first ? `${c.lists.accounts.lineExcept} ${joinLead("מ־", first)}${joinNames(except)}` : c.lists.accounts.lineAll;
+/**
+ * Where a list line holds in an account list (`ListCatchLines`), never naming the chosen account, which the receipt speaks for: every
+ * account; every account of one kind of house or of some kinds, and no other ("בבנקים"); every account but up to three, by name; up to three
+ * accounts, by name; else most accounts, whose names its sheet says. `lead`: the same at the head of its sheet, the names where the line
+ * gives none.
+ */
+export function accountsWhere(line: ListLine): { words: string; lead: string } {
+  const { holds, except } = line;
+  const said = (words: string) => ({ words, lead: `${words}.` });
+  if (except.length === 0) return said(c.lists.accounts.lineAll);
+  const kinds = [...new Set(holds.map((r) => r.group ?? ""))];
+  const kindWords = kinds.map((k) => c.lists.accounts.lineIn[k]);
+  if (kinds.every((k) => k && except.every((r) => r.group !== k)) && kindWords.every((w): w is string => !!w)) return said(joinNames(kindWords));
+  const names = (rows: readonly ListRowRef[]) => joinNames(rows.map((r) => r.name));
+  const [firstOut] = except;
+  if (firstOut && except.length <= 3) return said(`${c.lists.accounts.lineExcept} ${joinLead("מ־", firstOut.name)}${names(except)}`);
+  const [firstIn] = holds;
+  const at = firstIn ? `${joinLead(c.lists.accounts.lineAt, firstIn.name)}${names(holds)}` : "";
+  if (firstIn && holds.length <= 3) return said(at);
+  return { words: c.lists.accounts.lineMost, lead: `${at}.` };
 }
 
 /** A side's heading: its title with its colour and count. */
@@ -301,7 +317,7 @@ export function PairLists(props: ListsProps) {
     }),
   ];
   // where the rows' catches are said (`listCatches`): what the receipt above says of the chosen pair is the chosen row's, said there and
-  // not again over the lists; a catch most rows carry is a line under the head, naming the rows it does not hold for, or nothing where the
+  // not again over the lists; a catch more than half the rows carry is a line under the head saying where it holds, or nothing where the
   // receipt says it; one that sets some rows apart stays on each of them
   const verdict = pairVerdict(view, bundle, livePlan, pick, chosen);
   const receiptSaid = verdict.pc ? receiptSays(receiptFigures(verdict.pc, verdict.taxName, today, leftOutOf(view, bundle, pick)), placeAt(false)).all : [];
@@ -313,7 +329,7 @@ export function PairLists(props: ListsProps) {
     const best = s ? funds.find((f) => f.rec.id === s.bestFund)?.byHouse[p.id] : undefined;
     return priced(best) ? catchesOf(place.onPage(leftWithCost(best)), place) : null;
   };
-  const rowsSaid = listCatches([...pricedHouses.map((p) => ({ name: p.short, catches: rowCatches(p), mark: p.id !== pick.house })), ...unpricedHouses.map(({ p }) => ({ name: p.short, catches: null }))], receiptSaid);
+  const rowsSaid = listCatches([...pricedHouses.map((p) => ({ name: p.short, group: p.providerClass, catches: rowCatches(p), mark: p.id !== pick.house })), ...unpricedHouses.map(({ p }) => ({ name: p.short, group: p.providerClass, catches: null }))], receiptSaid);
 
   // ---------------------------------------------------------------- the funds
   // what a fund's name says beside it: what tells it from a fund of the same name, and before any pick whether it is one of the tied (`fundSubOf`)

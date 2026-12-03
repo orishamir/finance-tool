@@ -175,20 +175,57 @@ describe("every catch the run of the chosen pair raises is said once on its rece
   });
 });
 
-describe("the account list marks a row only where the mark sets it apart, and says what most rows carry in a line under its head", () => {
-  it("the head carries no mark: what most rows carry is a line of words under it, its mark at the line's end", () => {
+/** The rows of a list as drawn, by its anchor: each row's parts, read from the marks its HTML holds, by what each mark is about. */
+function listRows(k: string, anchor: string): string[][] {
+  const html = drawn[k]?.html ?? "";
+  const from = html.indexOf(`data-anchor="${anchor}"`);
+  if (from < 0) return [];
+  const rest = html.slice(from + 1);
+  const end = rest.indexOf("data-anchor=");
+  const list = end < 0 ? rest : rest.slice(0, end);
+  const unescape = (t: string) => t.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  const [before = "", after = ""] = words.help.catchLabel.split("{about}");
+  const rowMarks = (drawn[k]?.marks ?? []).filter((m) => !m.list);
+  return list
+    .split("data-pick-key=")
+    .slice(1)
+    .map((row) =>
+      [...(row.split("data-case-of=")[0] ?? row).matchAll(/aria-label="([^"]*)"[^>]*data-catch-mark=/g)].flatMap((m) => {
+        const label = unescape(m[1] ?? "");
+        const about = label.startsWith(before) && label.endsWith(after) ? label.slice(before.length, label.length - after.length) : label;
+        return rowMarks.find((r) => r.about === about)?.parts ?? [];
+      }),
+    );
+}
+/** The lines under a list's head as drawn: each line's text, its tags left out. */
+const lineTexts = (k: string) => [...(drawn[k]?.html ?? "").matchAll(/data-list-line="">([\s\S]*?)<\/span><\/span>/g)].map((m) => (m[1] ?? "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"'));
+
+describe("the account list marks a row only where the mark sets it apart, and says what more than half its rows carry in a line under its head", () => {
+  it("the head carries no mark: what more than half the rows carry is a line of words under it, its mark at the line's end", () => {
     const html = drawn["world lists"]?.html ?? "";
     const head = html.slice(0, html.indexOf("data-pick-key"));
     expect(head).toContain(words.invest.lists.accounts.head);
-    // the line's words, then its mark: a list's mark stands only in a line under the head
     const lines = [...head.matchAll(/data-list-line="">([\s\S]*?)<\/span><\/span>/g)].map((m) => m[1] ?? "");
     expect(lines.length).toBeGreaterThan(0);
-    for (const l of lines) expect(l.indexOf("data-catch-list"), l).toBeGreaterThan(l.indexOf(words.invest.lists.accounts.lineAll));
+    for (const l of lines) expect(l.indexOf("data-catch-list"), l).toBeGreaterThan(l.indexOf(": "));
   });
-  it("a reading most rows rest on (TXF-04) is a line naming the rows it does not hold for, on no row", () => {
+  it("a reading more than half the rows rest on (TXF-04) is a line that says what it does to the money and where it holds, on no row", () => {
     expect(where("world lists", "reading TXF-04").filter((a) => a !== words.invest.lists.accounts.head)).toEqual([]);
     expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes("reading TXF-04"))).toHaveLength(1);
-    expect(shownText("world lists")).toContain(`${words.invest.lists.accounts.lineExcept} מ`);
+    const effect = must(words.provenance.computed.readingEffect["TXF-04"], "TXF-04's effect");
+    const [line, ...more] = lineTexts("world lists").filter((l) => l.includes(effect));
+    expect(more).toEqual([]);
+    // where it holds: every account but the few it does not, by name; the chosen one, which the receipt speaks for, never
+    expect(line).toContain(`${words.invest.lists.accounts.lineExcept} מ`);
+    expect(line).not.toContain("Interactive Brokers");
+    // the line says the catch, not its kind
+    expect(line).not.toContain(words.provenance.computed.listLine.reading);
+  });
+  it("no line names the chosen account", () => {
+    for (const [name, [, house]] of Object.entries(STATES)) {
+      const short = house === "interactive-brokers" ? "Interactive Brokers" : house === "leumi" ? "לאומי" : house === "psagot" ? "פסגות" : "אינטראקטיב ישראל";
+      for (const l of lineTexts(`${name} lists`)) expect(l, name).not.toContain(short);
+    }
   });
   it("what the receipt says of the chosen pair is hidden from the chosen row and the head alone: another row that carries it keeps it", () => {
     for (const part of ["reading TXF-11", "flag TXF-OQ7"]) expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes(part)), part).toEqual([]);
@@ -202,22 +239,27 @@ describe("the account list marks a row only where the mark sets it apart, and sa
     expect(rows.some((m) => m.about.startsWith("לאומי, "))).toBe(false);
     expect(rows.every((m) => m.left)).toBe(true);
   });
+  it("beside Interactive Brokers the cap, on fewer than half the rows, is a clock on each bank's row and no line, however many rows other catches mark", () => {
+    const rows = (drawn["world lists"]?.marks ?? []).filter((m) => !m.list && m.parts.some((p) => p.startsWith("dated BANK-35 ")));
+    expect(rows.length).toBeGreaterThan(1);
+    expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.some((p) => p.startsWith("dated BANK-35 ")))).toEqual([]);
+  });
   it("Interactive Israel's row says its minimum fee's currency, its sheet named by the row: the account with its fund", () => {
     const [row] = where("world lists", "flag BRK-OQ25");
     expect(row).toMatch(new RegExp(`^אינטראקטיב ישראל, ${words.invest.lists.accounts.rowName("", "").slice(2)}`));
   });
   for (const name of Object.keys(STATES))
-    it(`${name}: at most half of each list's rows carry a mark`, () => {
-      const html = drawn[`${name} lists`]?.html ?? "";
+    it(`${name}: no one catch marks more than half of a list's rows, and none is both a line and a row's mark`, () => {
+      const lined = new Set((drawn[`${name} lists`]?.marks ?? []).filter((m) => m.list).flatMap((m) => m.parts));
       for (const anchor of ["accounts", "funds"]) {
-        const from = html.indexOf(`data-anchor="${anchor}"`);
-        expect(from, anchor).toBeGreaterThan(-1);
-        const rest = html.slice(from + 1);
-        const end = rest.indexOf("data-anchor=");
-        const list = end < 0 ? rest : rest.slice(0, end);
-        const rows = list.split("data-pick-key=").slice(1);
-        const marked = rows.filter((r) => /data-catch-mark=/.test(r.split("data-case-of=")[0] ?? r));
-        expect(marked.length * 2, `${anchor}: ${marked.length} of ${rows.length} rows marked`).toBeLessThanOrEqual(rows.length);
+        const rows = listRows(`${name} lists`, anchor);
+        expect(rows.length, anchor).toBeGreaterThan(0);
+        const counts = new Map<string, number>();
+        for (const parts of rows) for (const p of new Set(parts)) counts.set(p, (counts.get(p) ?? 0) + 1);
+        for (const [part, n] of counts) {
+          expect(n * 2, `${anchor}: ${part} on ${n} of ${rows.length} rows`).toBeLessThanOrEqual(rows.length);
+          expect(lined.has(part), `${anchor}: ${part} is a line and a row's mark`).toBe(false);
+        }
       }
     });
 });

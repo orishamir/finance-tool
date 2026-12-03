@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord } from "@finance-tool/schema";
 import { flags as flagCopy, help as helpCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy, type RuleFigureRef } from "../copy";
-import { KIND_ORDER, type ChipDate, type DatedKind, type ReaderKind, type WeakStrength } from "../lib/reader-kind";
+import { type ChipDate, type DatedKind, type ReaderKind, type WeakStrength } from "../lib/reader-kind";
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
 import { fmt, formatValue, joinLead, SHORT_IN_ROW, shortBillions } from "../lib/format";
@@ -20,7 +20,7 @@ import { cx, Disclosure, Tag } from "./ui";
 import { CatchMark, CompanyLinks, LongestCase, When, gershayim, useAheadSaid, countsByItself, useCounting, useGlidingNumbers, useUnseen } from "./kit";
 import { chipName, companyLinksOf, isGeneral, joinNames, listedCompanies, ownDocCompanies, shownCompanies, type CompanyLink, type OwnDocs, type PageCompanies } from "../lib/scope";
 import { decodedPart } from "../lib/address-hash";
-import { fillSlot } from "../lib/figure-slots";
+import { fillSlot, slotsAsText } from "../lib/figure-slots";
 import { useHydrated } from "../lib/hooks";
 
 // ---------------------------------------------------------------- context
@@ -719,23 +719,32 @@ export function ListCatchMark({ said, name, scope, className }: { said: ViewCatc
   return <CatchMark about={name} item={{ kind: "list-catch", name, scope, catches: said.catches, of: said.of }} className={className} />;
 }
 
-/** A line under a list's head (`listCatches`): what most of its rows carry, and the rows with a figure it does not hold for, by their names. */
-export interface ListLine {
-  catches: readonly Catch[];
-  except: readonly string[];
+/** A row of a list a line names (`ListLine`): its name, and the kind of house or thing it is, by which a line can name the rows it holds for as one. */
+export interface ListRowRef {
+  name: string;
+  group?: string;
 }
 
 /**
- * Where a list's catches are said (design.md, "Say a catch only where it earns it"): a row's mark says only what sets the row apart, so at
- * most half the list's rows carry one. A part more than half the rows carry is no mark: one line under the list's head says it, naming the
- * rows with a figure it does not hold for, unless the view around already says it (`around`), where the list says it nowhere. While the rows
- * left with a mark are still more than half, the part the most rows carry goes the same way. Any other part stays on each row that carries
- * it. `rows`: every row of the list by its name, with its figure's catches (`catchesOf`), or with what the view around says of it where its
- * figure is said there and the row shows none (`mark: false`, the chosen pair's row), or null where it has no figure (a row that prices
- * nothing). Returns the parts no row says (`hidden`, for a `CatchesSaid` around the rows) and the lines, one for each set of rows a part
- * does not hold for.
+ * A line under a list's head (`listCatches`): one catch more than half the rows carry, the rows with a figure it holds for and those it does
+ * not, never the chosen row, which the view around speaks for.
  */
-export function listCatches(rows: readonly { name: string; catches: readonly Catch[] | null; mark?: boolean }[], around: readonly Catch[]): { hidden: Catch[]; lines: ListLine[] } {
+export interface ListLine {
+  catches: readonly Catch[];
+  holds: readonly ListRowRef[];
+  except: readonly ListRowRef[];
+}
+
+/**
+ * Where a list's catches are said (design.md, "Say a catch only where it earns it"): a row's mark says only what sets the row apart, so no
+ * one catch marks more than half the list's rows. A part more than half the rows carry is no mark: one line under the list's head says it,
+ * naming where it holds, unless the view around already says it (`around`), where the list says it nowhere. Any other part stays on each row
+ * that carries it, however many rows such parts mark together. `rows`: every row of the list by its name and group, with its figure's
+ * catches (`catchesOf`), or with what the view around says of it where its figure is said there and the row shows none (`mark: false`, the
+ * chosen pair's row), or null where it has no figure (a row that prices nothing). Returns the parts no row says (`hidden`, for a
+ * `CatchesSaid` around the rows) and a line for each of them the view around does not say.
+ */
+export function listCatches(rows: readonly { name: string; group?: string; catches: readonly Catch[] | null; mark?: boolean }[], around: readonly Catch[]): { hidden: Catch[]; lines: ListLine[] } {
   const carriers = new Map<string, { part: Catch; who: Set<number> }>();
   rows.forEach((r, i) => {
     for (const c of r.catches ?? [])
@@ -747,52 +756,89 @@ export function listCatches(rows: readonly { name: string; catches: readonly Cat
         carriers.set(key, at);
       }
   });
-  const off = new Set([...carriers].filter(([, { who }]) => who.size * 2 > rows.length).map(([key]) => key));
-  // the rows a mark is drawn on: a row that shows its figure, with a part no line or view around says
-  const marked = () => rows.filter((r, i) => r.catches && r.mark !== false && [...carriers].some(([key, { who }]) => !off.has(key) && who.has(i))).length;
-  while (marked() * 2 > rows.length) {
-    const widest = [...carriers].filter(([key]) => !off.has(key)).sort(([, x], [, y]) => y.who.size - x.who.size)[0];
-    if (!widest) break;
-    off.add(widest[0]);
-  }
   const aroundKeys = new Set(around.flatMap(partsOf));
+  const ref = (r: (typeof rows)[number]): ListRowRef => ({ name: r.name, ...(r.group ? { group: r.group } : {}) });
+  // the rows a line names: those with a figure of their own on the list, never the chosen row
+  const named = (keep: (i: number) => boolean) => rows.flatMap((r, i) => (r.catches && r.mark !== false && keep(i) ? [ref(r)] : []));
   const hidden: Catch[] = [];
-  const lines = new Map<string, { catches: Catch[]; except: string[] }>();
+  const lines: ListLine[] = [];
   for (const [key, { part, who }] of carriers) {
-    if (!off.has(key)) continue;
+    if (who.size * 2 <= rows.length) continue;
     hidden.push(part);
-    if (aroundKeys.has(key)) continue;
-    const except = rows.flatMap((r, i) => (r.catches && !who.has(i) ? [r.name] : []));
-    const line = lines.get(except.join("\n")) ?? { catches: [], except };
-    line.catches.push(part);
-    lines.set(except.join("\n"), line);
+    if (!aroundKeys.has(key)) lines.push({ catches: [part], holds: named((i) => who.has(i)), except: named((i) => !who.has(i)) });
   }
-  return { hidden, lines: [...lines.values()] };
+  return { hidden, lines };
+}
+
+/** A sentence's first sentence: up to its first full stop that ends a word, else all of it. */
+function firstSentence(text: string): string {
+  const end = text.search(/\.(\s|$)/);
+  return end < 0 ? text : text.slice(0, end + 1);
 }
 
 /**
- * The lines of `listCatches` under a list's head: where each holds (`where`, the list's words for its rows, naming those it does not hold
- * for), what kind of catch it is in words, and its mark, which opens the catches under their kinds' chips, under the list's figures' name.
+ * What a catch says first, in words, for a line that says it in place of a mark: its own note's first sentence, which is what it does to
+ * the reader's money (a flag's words, for what is left where it carries `left`; a caveat's, a doubt's, a statement's; a reading's effect
+ * where the site words one, else the rule's own reason), its figures written as the page shows them. A catch with no words of its own (a
+ * source's strength, a stale figure, an open rule, one not yet in force) says its kind.
  */
-export function ListCatchLines({ lines, name, where }: { lines: readonly ListLine[]; /** What the list's figures are: the sheet's title. */ name: string; where: (except: readonly string[]) => string }) {
+export function catchSentence(c: Catch, data: ProvenanceData | null): string {
+  const flagWords = (code: string, left: boolean) => {
+    const w = flagCopy[code];
+    return (left && w?.kind === "date" ? w.left : undefined) ?? w?.text ?? copy.flagOther;
+  };
+  const text = ((): string => {
+    switch (c.kind) {
+      case "flags":
+        return flagWords(c.codes[0] ?? "", !!c.left);
+      case "dated-flag":
+        return flagWords(c.code, !!c.left);
+      case "caveat":
+      case "left-out":
+        return c.text;
+      case "doubt":
+        return c.parts.map((d) => d.words).join(" ");
+      case "reading": {
+        const [id = ""] = c.rules;
+        return copy.computed.readingEffect[id] ?? headOf(data, id)?.reading ?? copy.computed.listLine.reading;
+      }
+      case "statements": {
+        const [st] = c.statements;
+        if (!st) return "";
+        return st.term === "tax-index" ? copy.computed.statement["tax-index"](st) : copy.computed.statement["foreign-investment-fund"](st);
+      }
+      case "weak":
+        return copy.computed.listLine[c.strength];
+      case "stale":
+        return copy.computed.listLine.stale;
+      case "open":
+        return copy.computed.listLine["not-known"];
+      case "ahead":
+        return copy.sourced.notYetInForce;
+      default:
+        return assertNever(c);
+    }
+  })();
+  return firstSentence(data ? slotsAsText(text, data) : text);
+}
+
+/**
+ * The lines of `listCatches` under a list's head: where each holds (`where`, the list's words for the rows it holds for), what its catch
+ * says first (`catchSentence`), and its mark, which opens the catch under its kind's chip, under the list's figures' name, led by where
+ * it holds (`lead`).
+ */
+export function ListCatchLines({ lines, name, where }: { lines: readonly ListLine[]; /** What the list's figures are: the sheet's title. */ name: string; where: (line: ListLine) => { words: string; lead: string } }) {
+  const data = useContext(DataCtx);
   if (lines.length === 0) return null;
   return (
     <span className="col-span-full flex flex-col gap-1 pt-1 text-xs text-muted-foreground">
       {lines.map((l) => {
-        const parts = l.catches.flatMap(kindParts);
-        const first = KIND_ORDER.flatMap((k) => parts.filter((p) => p.kind === k))[0];
-        const words = where(l.except);
+        const at = where(l);
+        const said = l.catches.map((c) => catchSentence(c, data)).join(" ");
         return (
-          <span key={l.except.join("|")} data-list-line="">
-            {words}, {copy.computed.listLine[first?.kind ?? "not-known"]}
-            {first && "date" in first && (
-              <>
-                {" "}
-                <When iso={first.date.iso} lead={first.date.lead} />
-              </>
-            )}
-            .{" "}
-            <CatchMark about={name} item={{ kind: "list-catch", name, scope: "list", lead: `${words}.`, catches: l.catches, of: l.catches.map(() => null) }} />
+          <span key={l.catches.flatMap(partsOf).join("|")} data-list-line="">
+            {copy.computed.listLineOf(at.words, said)}{" "}
+            <CatchMark about={name} item={{ kind: "list-catch", name, scope: "list", lead: at.lead, catches: l.catches, of: l.catches.map(() => null) }} />
           </span>
         );
       })}

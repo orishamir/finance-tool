@@ -1,0 +1,89 @@
+// Where a list says what its rows carry (`listCatches`) and where a line says it holds in an account list (`accountsWhere`): the half cap is
+// each catch's own, a line never names the chosen row, and a kind of house is named before the houses are.
+import { describe, expect, it } from "vitest";
+import { invest } from "../../copy";
+import { catchSentence, listCatches, type Catch, type ProvenanceData } from "../provenance";
+import { flagSlotRecords } from "../../lib/data.server";
+import { data as fixtureData } from "./render-fixtures";
+import { accountsWhere } from "./lists";
+
+const flag = (code: string): Catch => ({ kind: "flags", codes: [code] });
+const words = invest.lists.accounts;
+
+describe("listCatches", () => {
+  it("keeps a catch on fewer than half the rows on each row, however many rows such catches mark together", () => {
+    // A on 2 rows of 5, B on 2 others: 4 of 5 rows marked, each catch on fewer than half
+    const rows = [
+      { name: "a", catches: [flag("A")] },
+      { name: "b", catches: [flag("A")] },
+      { name: "c", catches: [flag("B")] },
+      { name: "d", catches: [flag("B")] },
+      { name: "e", catches: [] },
+    ];
+    expect(listCatches(rows, [])).toEqual({ hidden: [], lines: [] });
+  });
+  it("makes a catch on more than half the rows a line, which names neither the chosen row nor a row with no figure", () => {
+    const rows = [
+      { name: "chosen", catches: [flag("A")], mark: false },
+      { name: "a", catches: [flag("A")] },
+      { name: "b", catches: [flag("A")] },
+      { name: "c", catches: [] },
+      { name: "none", catches: null },
+    ];
+    const { hidden, lines } = listCatches(rows, []);
+    expect(hidden).toEqual([flag("A")]);
+    expect(lines).toEqual([{ catches: [flag("A")], holds: [{ name: "a" }, { name: "b" }], except: [{ name: "c" }] }]);
+  });
+  it("says nothing of a catch the view around says, and hides it from the rows", () => {
+    const rows = [{ name: "a", catches: [flag("A")] }, { name: "b", catches: [flag("A")] }, { name: "c", catches: [] }];
+    expect(listCatches(rows, [flag("A")])).toEqual({ hidden: [flag("A")], lines: [] });
+  });
+});
+
+describe("accountsWhere", () => {
+  const bank = (name: string) => ({ name, group: "bank" });
+  const broker = (name: string) => ({ name, group: "broker" });
+  const foreign = (name: string) => ({ name, group: "foreign_broker" });
+  const line = (holds: { name: string; group?: string }[], except: { name: string; group?: string }[]) => accountsWhere({ catches: [], holds, except });
+  it("every account", () => {
+    expect(line([bank("א"), broker("ב")], []).words).toBe(words.lineAll);
+  });
+  it("every account of one kind and no other names the kind", () => {
+    expect(line([bank("א"), bank("ב"), bank("ג"), bank("ד")], [broker("ה"), foreign("Z")]).words).toBe(words.lineIn.bank);
+  });
+  it("every account of two kinds and no other names both", () => {
+    const at = line([bank("א"), bank("ב"), broker("ג"), broker("ד")], [foreign("Z"), foreign("Y")]).words;
+    expect(at).toContain(words.lineIn.bank);
+    expect(at).toContain(words.lineIn.broker);
+  });
+  it("a kind with an account the line does not hold for is not named: up to three accounts it does not hold for are", () => {
+    const at = line([bank("א"), bank("ב"), broker("ג"), broker("ד")], [bank("ה"), foreign("Z")]).words;
+    expect(at.startsWith(words.lineExcept)).toBe(true);
+    expect(at).toContain("ה");
+    expect(at).toContain("Z");
+    expect(at).not.toContain(words.lineIn.bank);
+  });
+  it("too many to name either way: most accounts, the names in the sheet", () => {
+    const holds = ["א", "ב", "ג", "ד", "ה"].map(bank);
+    const except = ["ו", "ז", "ח", "ט"].map(bank);
+    const at = line(holds, except);
+    expect(at.words).toBe(words.lineMost);
+    for (const h of holds) expect(at.lead).toContain(h.name);
+  });
+});
+
+describe("catchSentence", () => {
+  const data = { ...fixtureData, rules: flagSlotRecords() } as unknown as ProvenanceData;
+  it("says a dated flag on what is left by its own words for it, its first sentence, its date written", () => {
+    const said = catchSentence({ kind: "dated-flag", code: "BANK-35", from: "2027-07", left: true }, data);
+    expect(said).toContain("אפשר לשלם פחות");
+    expect(said).not.toContain("{");
+    expect(said.endsWith(".")).toBe(true);
+    expect(said.slice(0, -1)).not.toContain(". ");
+  });
+  it("says a reading by what it does to the money where the site words it", () => {
+    // the effect is the site's own words, so the rule's record is not needed for it
+    expect(catchSentence({ kind: "reading", rules: ["TXF-04"] }, data)).toBe(catchSentence({ kind: "reading", rules: ["TXF-04"] }, null));
+    expect(catchSentence({ kind: "reading", rules: ["TXF-04"] }, data)).toContain("ויישאר לכם פחות");
+  });
+});

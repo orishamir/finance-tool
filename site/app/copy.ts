@@ -613,29 +613,34 @@ export const provenance = {
     /** What a statement's document is: the fund's report, else its document. */
     statementDocName: { report: "הדוח של הקרן", other: "המסמך של הקרן" },
     /**
-     * What a reading does to the money, said first in the sheet of a figure that rests on it, before the rule's own reason (`ReadingPart`):
-     * TXF-11: the run taxes an accumulating foreign fund at sale only, on the site's reading (the securities ledger's reading label).
+     * What a reading does to the money, said first in the sheet of a figure that rests on it, before the rule's own reason (`ReadingPart`),
+     * and in a list's line that says it (`catchSentence`). TXF-11: the run taxes an accumulating foreign fund at sale only, on the site's
+     * reading (the securities ledger's reading label). TXF-04: method G-35.
      */
-    readingEffect: { "TXF-11": "המס כאן נגבה רק כשמוכרים: כך האתר קורא את החוק לקרן זרה צוברת." } as Partial<Record<string, string>>,
+    readingEffect: {
+      "TXF-11": "המס כאן נגבה רק כשמוכרים: כך האתר קורא את החוק לקרן זרה צוברת.",
+      // G-35: the site's reading runs a Tel Aviv foreign fund on the CPI; should the law use the exchange rate, it overstates what is kept
+      "TXF-04": "מס רווחי ההון בפועל יכול להיות גבוה יותר, ויישאר לכם פחות.",
+    } as Partial<Record<string, string>>,
     /** In the sheet a list's or a view's mark opens, over the catches every calculated figure there carries. */
     listCatch: { column: "נכון לכל המספרים שהאתר חישב בעמודה הזו.", list: "נכון לכל המספרים שהאתר חישב כאן." } as Record<"column" | "list", string>,
     /** The same, over the catches only some of them carry: what those figures are, by their names there, never their values. */
     listCatchOf: (names: string) => `חל על ${names}.`,
     /** The same, where the figures that carry it have no name there to say. */
     listCatchSome: "חל על חלק מהמספרים כאן.",
+    /** A line under a list's head that says what more than half its rows carry (`ListCatchLines`): where it holds, then what it says first. */
+    listLineOf: (where: string, said: string) => `${where}: ${said}`,
     /**
-     * A line under a list's head that says what most of its rows carry (`ListCatchLines`), after the list's words for where it holds: what
-     * kind of catch it is, its mark after it; a date's words before the date.
+     * What such a line says of a catch with no words of its own (`catchSentence`): a source's strength, a stale figure, an open rule, and a
+     * reading whose rule's record says no reason.
      */
     listLine: {
-      assumption: "המספר נשען על הנחה",
-      reading: "המספר נשען על קריאה של האתר",
-      "not-known": "יש במספר חלק שלא ידוע",
-      institution: "המספר נשען על מספר לפי החברה",
-      secondary: "המספר נשען על מקור משני",
-      stale: "המספר נשען על נתון שלא עודכן",
-      date: "המספר יכול להשתנות",
-    } satisfies Record<ReaderKind, string>,
+      reading: "המספר נשען על קריאה של האתר.",
+      "not-known": "יש במספר חלק שלא ידוע.",
+      institution: "המספר נשען על מספר לפי החברה.",
+      secondary: "המספר נשען על מקור משני.",
+      stale: "המספר נשען על נתון שלא עודכן.",
+    } satisfies Partial<Record<ReaderKind, string>>,
     /** In the sheet of a calculated figure whose sources' terms require a line beside it (the ECB's rates): over its sources, and the date of the figures it was calculated from. */
     obliged: { sources: "מחושב מהנתונים של", dated: "הנתונים מיום" },
   },
@@ -4567,9 +4572,15 @@ export const invest = {
       head: "נשאר בסוף, עם הקרן הזולה שם",
       /** What a row's figure is, under it in its catch's sheet: the account, with the fund the figure is of. */
       rowName: (house: string, fund: string) => `${house}, עם ${fund}`,
-      /** A line under the head says where what most rows carry holds (`ListCatchLines`): every account, or every account but some, by name. */
+      /** A line under the head says where a catch more than half the rows carry holds (`accountsWhere`): every account, or every account but some, by name. */
       lineAll: "בכל החשבונות",
       lineExcept: "בכל החשבונות חוץ",
+      /** Where a line holds for every account of one kind, or of some kinds, and for no other (`accountsWhere`), by the house's class. */
+      lineIn: { bank: "בבנקים", broker: "בבתי ההשקעות", foreign_broker: "אצל הברוקרים הזרים" } as Record<string, string>,
+      /** Where it holds for a few accounts, before their names. */
+      lineAt: "ב־",
+      /** Where it holds for more than half the accounts, no kind of house fits and they are too many to name: their names are in its sheet. */
+      lineMost: "ברוב החשבונות",
     },
     /** The funds' side: a fund is a spot inside the chosen account's stretch. */
     funds: {
