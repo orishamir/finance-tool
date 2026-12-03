@@ -1483,7 +1483,7 @@ export const flags: Record<string, FlagWords> = {
   },
   // F-24: a makam held to redemption, its discount taxed as interest (TXI-11) with the purchase and redemption commissions left out; whether a
   // commission lowers that discount is TXI open question 21 (method G-39)
-  "G-39": { kind: "not-known", line: "המס כאן חושב על כל דמי הניכיון של המק״ם, בלי להפחית מהם את עמלות הקנייה והפדיון.", text: "המס כאן חושב על כל דמי הניכיון של המק״ם, בלי להפחית מהם את עמלות הקנייה והפדיון. האתר לא מצא במקורות אם עמלה מקטינה את דמי הניכיון החייבים במס." },
+  "G-39": { kind: "not-known", line: "יכול להישאר לכם יותר, כי המס על דמי הניכיון של המק״ם חושב בלי להפחית מהם את עמלות הקנייה והפדיון.", text: "יכול להישאר לכם יותר, כי המס על דמי הניכיון של המק״ם חושב בלי להפחית מהם את עמלות הקנייה והפדיון. האתר לא מצא במקורות אם עמלה מקטינה את דמי הניכיון החייבים במס." },
   // F-120 at a falling CPI: a figure linked to the CPI every 1 January, of a rule no open reading covers, has no reading (method G-38); the
   // timeline's band shows this beside the rule the run stopped on (CS-03 on the child savings guides)
   "G-38": { kind: "not-known", line: "כשהאינפלציה בחישוב שלילית, אין חישוב לשנים שאחרי השנה הראשונה.", text: "כשהאינפלציה בחישוב שלילית, אין חישוב לשנים שאחרי השנה הראשונה. הסכום של הכלל הזה מתעדכן בכל 1 בינואר לפי עליית המדד, והאתר לא מצא במקורות מה קורה לו כשהמדד יורד, ואין לו הנחה משלו." },

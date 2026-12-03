@@ -98,10 +98,10 @@ export function lookedAt(book: RuleBook, used: readonly { id: string }[]): void 
 
 /**
  * G-20: how much more the run could leave had the computation counted every item it leaves out: `lower`, the tax as computed less the tax
- * with every item counted, surtax and the age-60 brackets included (nominal, at the exit). Rounded to the agora, so the rounding of two
- * computations raises nothing. Raised as G-20, in today's shekels (`÷ I_T`, then rounded to the agora), where it is above 0 and, with
- * `beside`, the other bounds on what is left that push the same way (G-32, G-39), at least P-01 of what is left (`reachesTie`): a smaller
- * doubt changes no choice (method §13).
+ * with every item counted, surtax and the age-60 brackets included (nominal, at the exit). Raised as G-20, its amount in today's shekels
+ * (`÷ I_T`, rounded to the agora), where that amount is above 0 and `reachesTie` holds: the bound is at least half an agora and, with
+ * `beside`, the other bounds on what is left that push the same way (G-32, G-39), at least P-01 of what is left. A smaller doubt changes no
+ * choice (method §13).
  */
 export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">, a: { lower: number; left: number; indexAtExit: number; exitMonth: number; read: boolean; beside?: number }): void {
   const amount = Math.round((a.lower / a.indexAtExit) * 100) / 100;
@@ -112,7 +112,10 @@ export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">,
   tally.accountFlag("G-20", a.exitMonth, {}, amount, a.read ? undefined : "unread");
 }
 
-/** Below this a bound, in shekels nominal at the exit, is the rounding of two computations: half an agora. */
+/**
+ * A noise floor, half an agora nominal at the exit: two runs or two tax computations in full-precision arithmetic that differ only by how
+ * their sums were ordered leave a difference of a fraction of an agora, which is no bound on anything.
+ */
 const ROUNDING = 0.005;
 
 /**
