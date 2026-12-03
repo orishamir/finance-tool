@@ -31,7 +31,7 @@ export interface RateWords {
 }
 
 /** The record's base for each line of the account's cost; a line with none (the current account) is read apart. */
-const BASE: Partial<Record<FeeLine, SnapLine["base"]>> = { trade: "trade", custody: "custody", fx: "fx", fixed: "fixed_period" };
+export const LINE_BASE: Partial<Record<FeeLine, SnapLine["base"]>> = { trade: "trade", custody: "custody", fx: "fx", fixed: "fixed_period" };
 
 const num = (v: Figure | null | undefined): v is Figure => !!v && typeof v.value === "number";
 /** A bound printed: null and a value of null are no bound (the engine reads them so). */
@@ -137,7 +137,7 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
     const m = priced.currentAccount?.monthly_minimum;
     return num(m) && m.unit === "nis_per_month" ? [{ standing: false, parts: [{ kind: "rate", value: m, per: "month" }] }] : null;
   }
-  const base = BASE[line];
+  const base = LINE_BASE[line];
   if (!base) return null;
   const lines = priced.lines.filter((l) => l.base === base);
   // a redemption line prices another kind of sale (makam): which of the two a sale ran on is not said by the lines alone

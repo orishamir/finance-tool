@@ -28,7 +28,16 @@ let range: { lo: number; hi: number } | null = null;
 let feeWordsNone = "";
 
 /** The states the page is read in: an Irish fund bought abroad at Interactive Brokers, a TA-125 fund at Leumi, and an Irish S&P 500 fund in Tel Aviv at Psagot, beside hedged funds Psagot prices. */
-const STATES = { world: ["index-msci-world", "interactive-brokers", "ie00b4l5y983"], leumi: ["index-ta125", "leumi", "1148808"], psagot: ["index-sp500", "psagot", "1183441"] } as const;
+const STATES = {
+  world: ["index-msci-world", "interactive-brokers", "ie00b4l5y983"],
+  leumi: ["index-ta125", "leumi", "1148808"],
+  psagot: ["index-sp500", "psagot", "1183441"],
+  // a price list whose minimum rests on an open question (BRK-OQ25), and a fund registered in the United States (TXF-27)
+  ibIsrael: ["index-msci-world", "interactive-israel", "ie00b4l5y983"],
+  voo: ["index-sp500", "interactive-brokers", "us-voo"],
+} as const;
+/** What the run of each state's pair raises on what it leaves (its `left`, F-65), by part, less what the plan's card says. */
+const raised: Record<string, string[]> = {};
 
 beforeAll(async () => {
   const marks: Mark[] = [];
@@ -57,7 +66,8 @@ beforeAll(async () => {
   const { PLAN_SAYS, PlanKnobs } = await import("./knobs");
   const { PairReceipt } = await import("./receipt");
   const { PairLists } = await import("./lists");
-  const { buildInvest, indexById } = await import("../../lib/invest");
+  const { buildInvest, indexById, pairCostsKept } = await import("../../lib/invest");
+  const { catchesOf, withoutParts } = await import("../provenance");
   const { planFormData } = await import("../../lib/entered-plan.server");
   const { flagSlotRecords } = await import("../../lib/data.server");
   const { renderToString } = await import("react-dom/server");
@@ -82,6 +92,10 @@ beforeAll(async () => {
     if (!index) throw new Error(`${idx}: no such index in the collected data`);
     const view = buildInvest({ bundle: f.bundle, index, plan });
     const at = { view, bundle: f.bundle, plan, pick: { house, fund }, chosen: true };
+    const pc = pairCostsKept({ bundle: f.bundle, index, plan, fundId: fund, providerId: house });
+    if (!pc) throw new Error(`${name}: ${house} does not price ${fund}`);
+    const place = { today: f.t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v: never) => v, dateOf: () => null };
+    raised[name] = withoutParts(catchesOf(pc.left, place), PLAN_SAYS).flatMap(partsOf);
     drawn[`${name} paper`] = draw(createElement(PairReceipt, at));
     drawn[`${name} ticket`] = draw(createElement(PairReceipt, { ...at, layout: "ticket" }));
     drawn[`${name} lists`] = draw(createElement(PairLists, { ...at, livePlan: plan, today: f.t, onPick: () => undefined, moved: null }));
@@ -139,6 +153,22 @@ describe("a catch is said once, on the line it concerns, one mark per figure", (
     const parts = said("leumi paper").filter((p) => p.includes("BANK-35"));
     expect(parts).toHaveLength(1);
     expect(where("leumi paper", must(parts[0], "the cap's part"))).toEqual([words.invest.receipt.nominal.about(words.invest.receipt.parts.account)]);
+  });
+});
+
+describe("every catch the run of the chosen pair raises is said once on its receipt, in sight or one tap away", () => {
+  for (const name of Object.keys(STATES))
+    for (const layout of ["paper", "ticket"])
+      it(`${name}, ${layout}`, () => {
+        // a dated flag is said by its date where the page holds it; the run's own flag is the same catch
+        const onReceipt = said(`${name} ${layout}`).map((p) => p.replace(/^dated (\S+) .*$/, "flag $1"));
+        const parts = raised[name] ?? [];
+        expect(parts.length, "the pair raises no catch: pick a pair that does").toBeGreaterThan(0);
+        expect(parts.filter((p) => !onReceipt.includes(p))).toEqual([]);
+      });
+  it("the pairs cover the minimum's open question and the estate tax of a fund registered in the United States", () => {
+    expect(raised.ibIsrael).toContain("flag BRK-OQ25");
+    expect(raised.voo).toContain("flag TXF-27");
   });
 });
 

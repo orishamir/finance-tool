@@ -16,6 +16,7 @@ import { aliasRows } from "./search-aliases";
 import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-region";
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
+import { LINE_BASE } from "./rate-words";
 import { computed, ownBy, ruleFigure, sumOf, type Caveat, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
@@ -1321,7 +1322,16 @@ const feeIsAccount = (deal: { fees: readonly { id: string; kind: string }[] } | 
 /** The run's flags about the account's cost (`COST_FLAGS`), each with the month the run found it from. */
 const costFlags = (row: ComparedProvider) => row.run.flags.filter((f) => COST_FLAGS.includes(f.code));
 /** The run's flags about what is left (every flag but the cost's), each with its month, and the price list's open questions. */
-const leftFlags = (row: ComparedProvider) => [...row.run.flags.filter((f) => !COST_FLAGS.includes(f.code)), ...tariffQuestions(row)];
+const leftFlags = (row: ComparedProvider) => [...runFlags(row), ...tariffQuestions(row)];
+/** The run's flags but the cost's, each with its month: what the state's part (F-91) rests on, the tax and what is left after it. */
+const runFlags = (row: ComparedProvider) => row.run.flags.filter((f) => !COST_FLAGS.includes(f.code));
+
+/** The open questions of the price-list lines a receipt line of the account reads (a line's `open_questions`, data-schema §3.6, by its base). */
+function lineQuestions(s: FeesSnapshot, row: ComparedProvider, line: FeeLine): string[] {
+  const base = LINE_BASE[line];
+  if (!base) return [];
+  return [...new Set(row.linesUsed.flatMap((id) => scoped(s).lines.find((l) => l.id === id && l.base === base)?.open_questions ?? []))];
+}
 
 /** An option's generic fund at a house (F-91 on F-63): the account's cost before tax, `whole` in whole shekels. */
 function costValue(ctx: Ctx, row: ComparedProvider, spec: Spec, about: string | undefined): SiteValue {
@@ -1802,7 +1812,8 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }
     : row.byType.map((x) => {
         const before = !unitsOf(row.run);
         const parts: RunParts = before ? [{ part: "fees", lines: [x.line] }, ...(payout ? (["taxDuring"] as const) : [])] : carriedParts([x.line], payout);
-        return { line: x.line, cost: at(x.costBeforeTax, "F-91", copy.pair.lineAbout(copy.pair.lines[x.line] ?? copy.pair.lines.other!), before ? bInputs : inputs, parts, x.line === "account" ? costFlags(row) : []) };
+        // the bank's current account carries the run's flag about its cost (BANK-35, F-102), and a line the open questions its price rests on
+        return { line: x.line, cost: at(x.costBeforeTax, "F-91", copy.pair.lineAbout(copy.pair.lines[x.line] ?? copy.pair.lines.other!), before ? bInputs : inputs, parts, [...(x.line === "account" ? costFlags(row) : []), ...lineQuestions(s, row, x.line)]) };
       });
   // what no single line explains, without the waiting cash: the account's fees less its lines, the deal's own where it is priced by a deal
   const interaction = parts.fees - (dealLines ? [...byDealFee.values()].reduce((t, n) => t + n, 0) : row.byType.reduce((t, x) => t + x.costBeforeTax, 0));
@@ -1829,7 +1840,8 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }
     // the fund does, so there it rests on the tax during the run as the account's part does
     fund: at(parts.fund, "F-91", copy.pair.fundAbout, inputsOfRun(ctx, { fund: rec.id, spec: fs.spec, tax: "before", profileUsed: row.run.profileUsed }), [{ part: "fees", lines: FUND_LINES }, ...(payout ? (["taxDuring"] as const) : [])]),
     // the state's part holds the tax during the run and at its exit; the tax inside the fund's price cancels out of it (`costByWho`)
-    tax: computed(parts.state, "nis", "F-91", taxedInputs, { today: ctx.bundle.today, rules: rulesOf(row, ["taxDuring", "taxAtExit"]), statements: statementsOf(row), labels: labelsOf(row, fs.spec), about: distribution ? copy.pair.taxAboutPayouts : copy.pair.taxAbout }),
+    // what the run's flags say of what is left is said on it: the state's part is what remains once the account and the fund took theirs
+    tax: computed(parts.state, "nis", "F-91", taxedInputs, { today: ctx.bundle.today, rules: rulesOf(row, ["taxDuring", "taxAtExit"]), statements: statementsOf(row), labels: labelsOf(row, fs.spec), flags: runFlags(row), about: distribution ? copy.pair.taxAboutPayouts : copy.pair.taxAbout }),
     base,
     // X reads the plan and the rate alone: no fund cost, no distribution, no account (its run's rules are a tax's, which X is before)
     baseValue: computed(base, "nis", "F-91", inputsOfRun(ctx, { spec: fs.spec, costsOff: true }), { today: ctx.bundle.today, about: copy.pair.baseAbout }),
