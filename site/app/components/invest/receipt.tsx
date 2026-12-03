@@ -13,13 +13,14 @@ import { brands, invest as c, site } from "../../copy";
 import { amountShown, fmt, wholeSum } from "../../lib/format";
 import { gapListFor, pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds } from "../../lib/invest";
 import { priced } from "../../lib/stretch";
-import { assertNever, type FundRecord } from "@finance-tool/schema";
+import { assertNever, type FundDocument, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { monthlyMinimum, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
 import { computed, differenceOf, numberOf, ownBy, restated, sumOf, type LeftOut, type SiteValue } from "../../lib/value";
 import { nisPer } from "../../lib/fx";
-import { catchesOf, CatchesSaid, ListCatchMark, Num, partsAlsoIn, repeatedCatches, ShortRow, shortRow, useCatchPlace, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
+import { catchesOf, CatchesSaid, ListCatchMark, Num, partsAlsoIn, repeatedCatches, ShortRow, shortRow, useCatchPlace, useProvenanceData, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
+import { hostOf } from "../../lib/source-label";
 import { DocLink, FEE_WORDS_HELP, HeldMark, HelpMark, LabelChip, MixedName, PartFacts, ProductIdLink, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, SourcedTag, Tag, TicketPart, When } from "../kit";
 import { isCustomFund } from "../../lib/custom-entries";
 import { GapCell, gapNoteOf, gapStateOf, labelsOf, mayaHrefOf, pairVerdict, phoneOf, steadyOf, whole } from "./pair";
@@ -246,8 +247,22 @@ function AccountRefs({ view, bundle, pick }: { view: InvestView; bundle: Indices
  * measured against). Not a kit piece: what it lists is the index page's reading of a fund record (its labels, its gap
  * list, its document), and only the receipt's fund part shows it.
  */
+/**
+ * What the fund's document is, by its kind (`source.document`): the fund's report, prospectus or the like where its manager published it; a
+ * web page, or a document another company published, by its publisher, in Hebrew where the site knows the name (`publishersHe`).
+ */
+export function fundDocName(doc: { url: string; publisher: string; document?: FundDocument | undefined }, manager: string | undefined, publishersHe: Record<string, string> | undefined): string {
+  const host = hostOf(doc.url);
+  const publisher = (host ? publishersHe?.[host] : undefined) ?? doc.publisher;
+  const own = !!manager && (doc.publisher.startsWith(manager) || manager.startsWith(doc.publisher));
+  if (doc.document === "web-page") return c.chosen.fundDocBy["web-page"](publisher);
+  if (!own) return c.chosen.fundDocBy.other(publisher);
+  return doc.document ? c.chosen.fundDoc[doc.document] : c.chosen.fundDocOther;
+}
+
 /** The fund's number, opening its page, and its own document: on the ticket beside the part's caption, in a sheet among its details. */
 function FundRefs({ fund }: { fund: FundWay }) {
+  const publishersHe = useProvenanceData()?.publishersHe;
   const doc = isCustomFund(fund.rec) ? null : (fund.rec.fees.fixed_management?.source ?? null);
   if (!fund.number && !doc) return null;
   return (
@@ -259,7 +274,7 @@ function FundRefs({ fund }: { fund: FundWay }) {
       )}
       {doc && (
         <DocLink look="inline" source={doc}>
-          {doc.document === "annual-report" ? c.chosen.fundDoc : c.chosen.fundDocOther}
+          {fundDocName(doc, fund.rec.manager, publishersHe)}
         </DocLink>
       )}
     </span>

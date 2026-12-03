@@ -1,7 +1,7 @@
 // Every Hebrew string the site shows, from docs/copy.md.
 // Figures never appear here: a `{…}` place in copy.md is filled by a Num on the page.
 import { countPhrase } from "./lib/count";
-import type { EmptyBecause, FeeCap, SourceStanding } from "@finance-tool/schema";
+import type { EmptyBecause, FeeCap, FundDocument, SourceStanding } from "@finance-tool/schema";
 import type { ChangeKind, CompanyCountry, CountryTaxName, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, InsideTaxWhy, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { IndexRegion } from "./lib/index-region";
@@ -4569,7 +4569,11 @@ export const invest = {
   chosen: {
     /** The price list's link in the account's part: the words before the day it was collected (the kit's `When` lead). */
     collected: "התעריפון נאסף ב־",
-    fundDoc: "הדוח של הקרן",
+    /** The fund's own document by what it is (`source.document`), where the fund's manager published it. */
+    fundDoc: { "annual-report": "הדוח השנתי של הקרן", prospectus: "התשקיף של הקרן", "prospectus-annex": "הנספח לתשקיף של הקרן", factsheet: "דף המידע של הקרן", "key-information": "מסמך המידע המרכזי של הקרן" } satisfies Record<Exclude<FundDocument, "web-page">, string>,
+    /** The same where it is a web page, or one that another company published (a bank's table of the funds it sells): by its publisher. */
+    fundDocBy: { "web-page": (publisher: string) => `העמוד של ${publisher}`, other: (publisher: string) => `הפרסום של ${publisher}` },
+    /** A document that says nothing of what it is. */
     fundDocOther: "המסמך של הקרן",
     number: "מספר הקרן",
   },

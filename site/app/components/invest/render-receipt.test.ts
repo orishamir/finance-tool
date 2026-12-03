@@ -8,7 +8,7 @@ import { PairLists } from "./lists";
 import { termsLeftOut } from "./deal-account";
 import { asideLines, buildInvest, indexById, kindOf, pairCostsKept, type InvestView, allFunds } from "../../lib/invest";
 import { receiptAmounts, receiptChain } from "../../lib/receipt";
-import { ANCHOR, PairReceipt, PairStub, addedOf, inflationOf, leftOf, leftOutOf, nominalOf, receiptFigures, receiptSays, taxOf } from "./receipt";
+import { ANCHOR, PairReceipt, PairStub, addedOf, fundDocName, inflationOf, leftOf, leftOutOf, nominalOf, receiptFigures, receiptSays, taxOf } from "./receipt";
 import { catchesOf, withoutParts, type CatchPlace } from "../provenance";
 import { asideParts, labelsOf, pairVerdict, steadyOf } from "./pair";
 import { pickOfHeadline } from "../../lib/pair-pick";
@@ -515,5 +515,17 @@ describe("a catch two or more of the account's lines carry is taken off them onl
     const said = receiptSays(shown, place);
     expect(said.linesShared).toEqual([{ kind: "flags", codes: ["G-14"] }]);
     expect(said.account.some((c) => c.kind === "flags" && c.codes.includes("G-14"))).toBe(true);
+  });
+});
+
+describe("the fund's document is named by what it is and who published it", () => {
+  const w = invest.chosen;
+  it("its manager's report, prospectus or the like by its kind", () => {
+    expect(fundDocName({ url: "https://mayafiles.tase.co.il/x.pdf", publisher: "מיטב קרנות נאמנות בע\"מ", document: "annual-report" }, "מיטב קרנות נאמנות בע\"מ", undefined)).toBe(w.fundDoc["annual-report"]);
+    expect(fundDocName({ url: "https://mayafiles.tase.co.il/x.pdf", publisher: "אלטשולר שחם", document: "prospectus" }, "אלטשולר שחם", undefined)).toBe(w.fundDoc.prospectus);
+  });
+  it("a web page by its publisher, and another company's document by that company, in Hebrew where the site knows the name", () => {
+    expect(fundDocName({ url: "https://www.as-invest.co.il/x", publisher: "אלטשולר שחם", document: "web-page" }, "אלטשולר שחם", undefined)).toBe(w.fundDocBy["web-page"]("אלטשולר שחם"));
+    expect(fundDocName({ url: "https://www.leumi.co.il/x", publisher: "Bank Leumi le-Israel B.M.", document: "factsheet" }, "אלטשולר שחם", { "leumi.co.il": "בנק לאומי" })).toBe(w.fundDocBy.other("בנק לאומי"));
   });
 });
