@@ -101,7 +101,7 @@ describe("makam custody follows the account's member (F-14)", () => {
   it("sets a year's capital loss against that year's discount at the discount's rate, and flags G-07 only for what is left", () => {
     const input: MakamInput = { ...base, goal: { amountNow: 0, monthly: 1_000, months: 13 }, tariff: { buy: { rate: 0.001, min: 1 }, sell: { rate: 0.001, min: 20 } } };
     const r = runMakam(input, ctx);
-    const loss = -r.detail.saleGain!;
+    const loss = -(r.detail.saleGain ?? Number.NaN);
     expect(loss).toBeGreaterThan(0);
     // the exit year's discount is the one redemption of month 13: 1,000 less the 1 NIS commission, bought at 100 / 1.039
     const discount = (999 * 1.039 - 999);
@@ -113,8 +113,8 @@ describe("makam custody follows the account's member (F-14)", () => {
     const none = runMakam({ ...input, profile: { refundClaimed: false } }, ctx);
     expect(none.detail.lossOffset).toBe(0);
     expect(none.detail.lossUnused).toBeCloseTo(loss, 9);
-    expect(none.taxDuring - r.taxDuring).toBeCloseTo(0.15 * r.detail.lossOffset!, 9);
-    expect(r.nominal - none.nominal).toBeCloseTo(0.15 * r.detail.lossOffset!, 9);
+    expect(none.taxDuring - r.taxDuring).toBeCloseTo(0.15 * (r.detail.lossOffset ?? Number.NaN), 9);
+    expect(r.nominal - none.nominal).toBeCloseTo(0.15 * (r.detail.lossOffset ?? Number.NaN), 9);
     expect(none.flags.map((f) => f.code)).toContain("G-07");
     expect(none.rules.map((x) => x.id)).not.toContain("TXI-17");
   });
