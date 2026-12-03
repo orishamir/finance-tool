@@ -731,10 +731,15 @@ export function onlyFrom(v: SiteValue, keep: (origin: string) => boolean): SiteV
 /** `v` without the catches of the keys in `gone`, a doubt of its own kept in the parts left. */
 function withoutKeys(v: SiteValue, gone: ReadonlySet<string>): SiteValue {
   if (gone.size === 0) return v;
-  const { flags, flagMonths, costFlags, labels, statements, doubt, doubtRules, doubtParts, origins, ...rest } = v;
+  const { flags, flagMonths, flagAmounts, flagRuns, flagForms, costFlags, labels, statements, doubt, doubtRules, doubtParts, origins, ...rest } = v;
   const keptFlags = (flags ?? []).filter((c) => !gone.has(flagKey(c)));
   const keptCost = (costFlags ?? []).filter((c) => !gone.has(flagKey(c)));
-  const months = Object.entries(flagMonths ?? {}).filter(([c]) => keptFlags.includes(c));
+  // what a flag's words hold and how they read go with the flag
+  const ofKept = <T,>(byCode: Record<string, T> | undefined) => Object.entries(byCode ?? {}).filter(([c]) => keptFlags.includes(c));
+  const months = ofKept(flagMonths);
+  const amounts = ofKept(flagAmounts);
+  const runs = ofKept(flagRuns);
+  const forms = ofKept(flagForms);
   const keptLabels = labels?.filter((l) => !gone.has(labelKey(l)));
   const keptStatements = (statements ?? []).filter((st) => !gone.has(statementCatchKey(st)));
   const keptOrigins = Object.entries(origins ?? {}).filter(([k]) => !gone.has(k));
@@ -751,6 +756,9 @@ function withoutKeys(v: SiteValue, gone: ReadonlySet<string>): SiteValue {
     ...rest,
     ...(keptFlags.length ? { flags: keptFlags } : {}),
     ...(months.length ? { flagMonths: Object.fromEntries(months) } : {}),
+    ...(amounts.length ? { flagAmounts: Object.fromEntries(amounts) } : {}),
+    ...(runs.length ? { flagRuns: Object.fromEntries(runs) } : {}),
+    ...(forms.length ? { flagForms: Object.fromEntries(forms) } : {}),
     ...(keptCost.length ? { costFlags: keptCost } : {}),
     ...(keptLabels ? { labels: keptLabels } : {}),
     ...(keptStatements.length ? { statements: keptStatements } : {}),
