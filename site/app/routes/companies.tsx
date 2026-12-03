@@ -14,7 +14,8 @@ import { Card, ChoicePair, HoldTallest, PageHead, PhoneFold, SearchField, TextLi
 import { chooseProduct, chooseType, companyGroups, productTypes, searchFocus, searchToState, stateToSearch, toggleFromPane, typeCounts, type FocusFigures, type FocusState, type TypeChoice } from "../lib/company-focus";
 import { deviceStore } from "../lib/device-store";
 import { MQ, useMedia } from "../lib/hooks";
-import type { SiteValue } from "../lib/value";
+import { capsFromAge } from "../lib/company-page";
+import { CHILD_SAVINGS } from "../lib/track-browser";
 
 export async function loader() {
   const { buildCompanyFocus } = await import("../lib/company-focus.server");
@@ -41,13 +42,11 @@ export async function loader() {
     return v;
   });
   const all = loadRules();
-  // a child-savings fee's caution "?" names the age until which National Insurance pays the fee, and its rule (CAPS_FROM_AGE)
-  const { CAPS_FROM_AGE } = await import("../lib/company-page");
-  const { CHILD_SAVINGS } = await import("../lib/track-browser");
-  const at = CAPS_FROM_AGE[CHILD_SAVINGS];
-  const childAge = ((at && all[at.rule]?.figures?.[at.figure]) ?? null) as SiteValue | null;
-  if (at && childAge) ids.add(at.rule);
-  return { focus: data, today: today(), childAge, ...namedShipment({ named: ids, figured: [] }, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
+  // a child-savings fee's caution "?" names the age until which National Insurance pays the fee, and its rule
+  const t = today();
+  const child = capsFromAge(all, CHILD_SAVINGS, t);
+  if (child) ids.add(child.rule);
+  return { focus: data, today: t, childAge: child?.age ?? null, ...namedShipment({ named: ids, figured: [] }, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
 }
 
 export function meta({ location }: MetaPlace) {
