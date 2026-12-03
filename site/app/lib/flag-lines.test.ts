@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { RUN_FLAG_CODES } from "@finance-tool/engine";
 import { flags } from "../copy";
-import { missingSlot, RUN_AMOUNT, withRunAmount } from "./figure-slots";
+import { flagLine, missingSlot, RUN_AMOUNT, withRunAmount } from "./figure-slots";
 
 describe("the flag lines", () => {
   it("has a line in copy.ts for every flag code an engine run can raise (RUN_FLAG_CODES)", () => {
@@ -13,22 +13,29 @@ describe("the flag lines", () => {
 });
 
 describe("each line says what its rule says", () => {
-  it("G-20: a tax that may be lower, not known, its effect first with the run's bound, the site's reading named and no house named (TXS-06, TXS-47, TXS OQ12)", () => {
+  it("G-20: what the run could leave more, not known, effect first, the site's reading on the commissions alone, the fees on an approval not found, and a wording for a house not read (TXS OQ12, reg. 8)", () => {
     const g20 = flags["G-20"]!;
     expect(g20.kind).toBe("not-known");
-    expect(g20.text.startsWith("המס כאן יכול להיות נמוך יותר")).toBe(true);
-    expect(g20.text).toContain(RUN_AMOUNT);
+    for (const text of [g20.text, g20.forms!.unread!]) {
+      expect(text.startsWith("יכול להישאר לכם יותר{amount}, ")).toBe(true);
+      expect(text).toContain("קריאה של האתר");
+      expect(text).toContain("עמלות הקנייה והמכירה");
+      expect(text).toContain("באישור של רשות המסים");
+      expect(text).not.toContain("בנק הפועלים");
+      expect(text).not.toContain("בדוח השנתי");
+      expect(text.split(/[.:]\s/).length).toBeLessThanOrEqual(3);
+    }
     expect(g20.text).toContain("שהאתר לא מצא במסמכים של החברה");
-    expect(g20.text).toContain("קריאה של האתר");
-    expect(g20.text).not.toContain("בנק הפועלים");
-    expect(g20.text).not.toContain("בדוח השנתי");
-    expect(g20.text.split(/[.:]\s/).length).toBeLessThanOrEqual(3);
+    expect(g20.forms!.unread).toContain("האתר לא בדק");
+    expect(g20.forms!.unread).not.toContain("לא מצא במסמכים");
+    expect(flagLine("G-20", "unread")).toBe(g20.forms!.unread);
+    expect(flagLine("G-20", undefined)).toBe(g20.text);
     const shown = withRunAmount(g20.text, 1234);
     expect(shown).not.toContain(RUN_AMOUNT);
-    expect(shown).toMatch(/^המס כאן יכול להיות נמוך יותר, עד כ־1,234/);
+    expect(shown).toMatch(/^יכול להישאר לכם יותר, עד כ־1,234/);
     // a figure that holds no amount (a difference between two runs) says the effect without one
     const bare = withRunAmount(g20.text, undefined);
-    expect(bare).toMatch(/^המס כאן יכול להיות נמוך יותר\. /);
+    expect(bare).toMatch(/^יכול להישאר לכם יותר, כי /);
     expect(bare).not.toContain(missingSlot);
     expect(withRunAmount("בלי סכום", 5)).toBe("בלי סכום");
   });

@@ -315,7 +315,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
   if (leftOut && !blocked) {
     const all = runMakamUnder({ ...input, gainTax: { by: "self" } }, ctx);
     lookedAt(book.on("taxAtExit"), all.rules);
-    if (all.outcome.code === "eligible") flagLeftOut(tally, ctx, { lower: all.nominal - nominal, left: nominal, indexAtExit: I[T]!, exitMonth: T });
+    if (all.outcome.code === "eligible") flagLeftOut(tally, ctx, { lower: all.nominal - nominal, left: nominal, indexAtExit: I[T]!, exitMonth: T, read: counted.read });
   }
 
   return tally.result(book, {

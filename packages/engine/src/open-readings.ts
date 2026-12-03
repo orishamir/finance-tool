@@ -272,7 +272,9 @@ export function mergedFlags(results: readonly { flags: readonly Flag[] }[]): Fla
       }
       const month = seen.month === undefined || f.month === undefined ? undefined : Math.min(seen.month, f.month);
       const amount = seen.amount === undefined ? f.amount : f.amount === undefined ? seen.amount : Math.max(seen.amount, f.amount);
-      byCode.set(f.code, { code: f.code, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }) });
+      // a reading whose words say less (`unread`) gives the merged flag its words
+      const form = seen.form ?? f.form;
+      byCode.set(f.code, { code: f.code, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
     }
   }
   return [...byCode.values()];

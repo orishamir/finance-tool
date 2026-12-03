@@ -130,7 +130,7 @@ const nestedKeys: Partial<Record<keyof InstrumentTerms, string[]>> = {
   deposit: ["termMonths", "linkage", "balanceCeiling", "exitFirstMonth", "exitEveryMonths", "termDays", "interestCalc", "interestPaidOut", "planEnd"],
   currency: ["returnIn", "fxChange", "principalFxChange"],
   ira: ["managerFee", "clockStartMonth"],
-  gainTax: ["by", "counts"],
+  gainTax: ["by", "counts", "read"],
   makam: ["termMonths"],
   bond: ["linkage", "couponEveryMonths"],
 };

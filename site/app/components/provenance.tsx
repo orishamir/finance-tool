@@ -11,7 +11,7 @@ import type { ChipDate, DatedKind, ReaderKind, WeakStrength } from "../lib/reade
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
 import { fmt, formatValue, joinLead, SHORT_IN_ROW, shortBillions } from "../lib/format";
-import type { FundStatement } from "@finance-tool/engine";
+import type { FlagForm, FundStatement } from "@finance-tool/engine";
 import { isOpenValue, isParameter, isWeak, ownBy, sheetFlags, sheetReadings, statementKey, strengthOf, type SiteValue, type DoubtPart, type Staleness, type Strength } from "../lib/value";
 import type { TermRow } from "../lib/data.server";
 import { IconAlert, IconClock, IconDrillIn, IconFile, IconLock, IconPencil } from "./icons";
@@ -421,8 +421,8 @@ export type Catch =
   | { kind: "weak"; strength: WeakStrength; inputs: readonly (readonly [key: string, input: SiteValue])[] }
   | { kind: "open" }
   | { kind: "stale"; stale: Staleness }
-  /** `amounts`: the run's own figure each flag's words hold, by code (`SiteValue.flagAmounts`). */
-  | { kind: "flags"; codes: readonly string[]; amounts?: Readonly<Record<string, number>> }
+  /** `amounts`: the run's own figure each flag's words hold, by code (`SiteValue.flagAmounts`); `forms`: the wording each takes (`SiteValue.flagForms`). */
+  | { kind: "flags"; codes: readonly string[]; amounts?: Readonly<Record<string, number>>; forms?: Readonly<Record<string, FlagForm>> }
   | { kind: "reading"; rules: readonly string[] }
   /** The fund's own statements the figure rests on (D84's tax index, D119's foreign-investment fund): no other place shows them. */
   | { kind: "statements"; statements: readonly FundStatement[] };
@@ -460,7 +460,7 @@ export function kindParts(c: Catch): KindPart[] {
     case "open":
       return [{ kind: "not-known", part: c }];
     case "flags":
-      return c.codes.map((code) => ({ kind: flagCopy[code]?.kind ?? "not-known", part: { kind: "flags", codes: [code], ...(c.amounts?.[code] !== undefined ? { amounts: { [code]: c.amounts[code] } } : {}) } }));
+      return c.codes.map((code) => ({ kind: flagCopy[code]?.kind ?? "not-known", part: { kind: "flags", codes: [code], ...(c.amounts?.[code] !== undefined ? { amounts: { [code]: c.amounts[code] } } : {}), ...(c.forms?.[code] !== undefined ? { forms: { [code]: c.forms[code] } } : {}) } }));
     case "statements":
       return c.statements.map((st) => ({ kind: statementKind[st.term], part: { kind: "statements", statements: [st] } }));
     default:
@@ -646,7 +646,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   if (strength === "open" || isOpenValue(v)) out.push({ kind: "open" });
   if (v.stale && !place.staleSaid) out.push({ kind: "stale", stale: v.stale });
   const flags = sheetFlags(v);
-  if (flags.length > 0) out.push({ kind: "flags", codes: flags, ...(v.flagAmounts ? { amounts: v.flagAmounts } : {}) });
+  if (flags.length > 0) out.push({ kind: "flags", codes: flags, ...(v.flagAmounts ? { amounts: v.flagAmounts } : {}), ...(v.flagForms ? { forms: v.flagForms } : {}) });
   const rules = [...new Set(sheetReadings(v).map((l) => l.ruleId))];
   if (rules.length > 0) out.push({ kind: "reading", rules });
   if (v.statements?.length) out.push({ kind: "statements", statements: v.statements });

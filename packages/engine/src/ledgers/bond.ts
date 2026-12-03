@@ -236,7 +236,7 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     const dryBook = ruleBook(ctx, years);
     const all = exitOn(dryBook.on("taxAtExit"), allCounted.gain);
     lookedAt(atExit, dryBook.used());
-    flagLeftOut(tally, ctx, { lower: taxAtExit - back - (all.tax - backOf(allCounted.loss)), left: nominal, indexAtExit: I[T]!, exitMonth: T });
+    flagLeftOut(tally, ctx, { lower: taxAtExit - back - (all.tax - backOf(allCounted.loss)), left: nominal, indexAtExit: I[T]!, exitMonth: T, read: counted.read });
   }
 
   return tally.result(book, {

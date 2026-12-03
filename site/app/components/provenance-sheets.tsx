@@ -5,11 +5,11 @@ import { useContext, useEffect, useRef, useState, useSyncExternalStore, type Rea
 import { documentsPath, rulesPath } from "../lib/site-paths";
 import { Link, useLocation } from "react-router";
 import { assertNever, type RuleRecord } from "@finance-tool/schema";
-import { foreignInvestmentFundIndex, type FundStatement } from "@finance-tool/engine";
-import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
+import { foreignInvestmentFundIndex, type FlagForm, type FundStatement } from "@finance-tool/engine";
+import { system, buttons, computedInputs, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
 import { spanWords } from "../lib/rule-row";
-import { figureRows, fillSlot, missingSlot, withRunAmount, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
+import { figureRows, fillSlot, flagLine, missingSlot, withRunAmount, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
 import { fmt } from "../lib/format";
 import { headText } from "../lib/working";
 import { hasHebrew, mostlyHebrew } from "../lib/source-label";
@@ -743,12 +743,12 @@ function StaleLine({ stale }: { stale: Staleness }) {
  * point at, and whose `{amount}` is the run's own figure (`amounts`). The code is no reader's word: it stays in `data-flag`, for the scripts
  * and tests that find a flag.
  */
-function FlagLines({ codes, amounts, data }: { codes: readonly string[]; amounts?: Readonly<Record<string, number>> | undefined; data: ProvenanceData }) {
+function FlagLines({ codes, amounts, forms, data }: { codes: readonly string[]; amounts?: Readonly<Record<string, number>> | undefined; forms?: Readonly<Record<string, FlagForm>> | undefined; data: ProvenanceData }) {
   return (
     <>
       {codes.map((code) => (
         <p key={code} className="text-sm" data-flag={code}>
-          <SlottedText text={withRunAmount(flagCopy[code]?.text ?? copy.flagOther, amounts?.[code])} source={data} />
+          <SlottedText text={withRunAmount(flagLine(code, forms?.[code]) ?? copy.flagOther, amounts?.[code])} source={data} />
         </p>
       ))}
     </>
@@ -1004,7 +1004,7 @@ function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: Re
     case "stale":
       return c.stale.cadence ? <p className="text-sm">{`${copy.stale.middle} ${copy.stale.cadence[c.stale.cadence]}.`}</p> : null;
     case "flags":
-      return <FlagLines codes={c.codes} amounts={c.amounts} data={data} />;
+      return <FlagLines codes={c.codes} amounts={c.amounts} forms={c.forms} data={data} />;
     case "reading":
       return <ReadingPart rules={c.rules} data={data} said={said} />;
     case "statements":

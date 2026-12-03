@@ -2,7 +2,7 @@
 // Figures never appear here: a `{…}` place in copy.md is filled by a Num on the page.
 import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, SourceStanding } from "@finance-tool/schema";
-import type { ChangeKind, CompanyCountry, CountryTaxName, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, InsideTaxWhy, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
+import type { ChangeKind, CompanyCountry, CountryTaxName, FlagForm, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, InsideTaxWhy, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { IndexRegion } from "./lib/index-region";
 import type { DatedKind, DoubtKind, FlagKind, ReaderKind } from "./lib/reader-kind";
@@ -1307,7 +1307,7 @@ export const formulaKeys: Record<string, { lines?: string[]; symbols: [tex: stri
  * What each engine flag means, in one line (method.md §12; copy.md 3.8), and what kind of catch it is for the reader (lib/reader-kind.ts),
  * which picks the mark after the figure and the chip over the line in its sheet.
  */
-export const flags: Record<string, { kind: FlagKind; text: string }> = {
+export const flags: Record<string, { kind: FlagKind; text: string; forms?: Partial<Record<FlagForm, string>> }> = {
   // F-107 at TXF-16's rate, which a fund obtains only if it passes the treaty's limitation-on-benefits article (TXF OQ7, method G-33)
   // F-12 at Interactive Israel's European minimum, 2.5 in the trade's currency, beside its collection sentence (BRK OQ25)
   "BRK-OQ25": { kind: "not-known", text: "עמלת המינימום בקנייה ובמכירה כאן חושבה לפי 2.5 במטבע העסקה, כלשון התעריפון. אותו עמוד אומר גם שהעמלה נגבית במטבע הראשי של הבורסה. הוא לא אומר איך זה מתיישב עם מינימום בעסקה בדולרים, ולכן העמלה בפועל יכולה להיות שונה." },
@@ -1370,10 +1370,16 @@ export const flags: Record<string, { kind: FlagKind; text: string }> = {
   // a loss carried from an earlier leg offset the gain (TXS-18; circular 10/2025 s.4.3: a return for both years)
   "TXS-18": { kind: "assumption", text: "הפסד משנים קודמות קוזז כאן מהרווח. הפסד כזה עובר לשנים הבאות רק אם הגשתם דוח שנתי לשנה שבה היה ההפסד, וגם לשנה שבה מקזזים אותו." },
   // F-09, F-24, F-25 at a withholding house: the purchase and sale commissions and the exit year's custody and account fees its own
-  // documents do not say it counts are left out of the gain, the cautious reading of TXS OQ12 (TXS-06: form 1325 counts them, and the
-  // withholding regulations' chain to s.88 is the site's reading; TXS-47: what each house's documents say); `{amount}` is the run's bound,
-  // raised only from P-01 of what is left (method G-20)
-  "G-20": { kind: "not-known", text: "המס כאן יכול להיות נמוך יותר{amount}. החישוב לא הוריד מהרווח עמלות, דמי משמרת ודמי ניהול חשבון שהאתר לא מצא במסמכים של החברה שהיא מורידה כשהיא מנכה את המס. לפי קריאה של האתר בחוק גם מי שמנכה את המס צריך להוריד אותם, אבל האתר לא מצא על זה מסמך של רשות המסים." },
+  // documents do not say it counts are left out of the gain, the cautious reading of TXS OQ12. The site's reading of the s.88 chain reaches
+  // the transaction commissions only (TXS OQ12 (a)); the fees a withholder deducts only with the Director's approval, not found (reg. 8, TXS
+  // OQ12 (b)). `{amount}` is the run's bound, what the run could leave more (a makam's is a difference in what is left, the others' in the
+  // tax, which the money left moves by), raised only from P-01 of what is left (method G-20). `unread`: the house's documents were not read
+  // for it, or the account was typed by hand (`Flag.form`)
+  "G-20": {
+    kind: "not-known",
+    text: "יכול להישאר לכם יותר{amount}, כי החישוב לא הוריד מהרווח עמלות, דמי משמרת ודמי ניהול חשבון שהאתר לא מצא במסמכים של החברה שהיא מורידה כשהיא מנכה את המס. לפי קריאה של האתר בחוק, מי שמנכה את המס צריך להוריד מהרווח את עמלות הקנייה והמכירה, אבל האתר לא מצא על זה מסמך של רשות המסים. את דמי המשמרת ודמי ניהול החשבון התקנות מאפשרות לו להוריד רק באישור של רשות המסים, והאתר לא מצא אישור כזה.",
+    forms: { unread: "יכול להישאר לכם יותר{amount}, כי החישוב לא הוריד מהרווח עמלות, דמי משמרת ודמי ניהול חשבון, והאתר לא בדק אם החברה מורידה אותם כשהיא מנכה את המס. לפי קריאה של האתר בחוק, מי שמנכה את המס צריך להוריד מהרווח את עמלות הקנייה והמכירה, אבל האתר לא מצא על זה מסמך של רשות המסים. את דמי המשמרת ודמי ניהול החשבון התקנות מאפשרות לו להוריד רק באישור של רשות המסים, והאתר לא מצא אישור כזה." },
+  },
   // F-24: a makam held to redemption, its discount taxed as interest (TXI-11) with the purchase and redemption commissions left out; whether a
   // commission lowers that discount is not in the rule base (nearest: TX2 OQ11, on fees as a capital loss) (method G-39)
   "G-39": { kind: "not-known", text: "החישוב לא הפחית את עמלות הקנייה והפדיון של המק״ם מדמי הניכיון שחויבו במס בפדיון. האתר עוד לא מצא במקורות אם עמלה מקטינה את דמי הניכיון החייבים במס." },

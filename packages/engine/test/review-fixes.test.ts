@@ -637,15 +637,17 @@ describe("flags the method asks for", () => {
   });
 
   it("G-20 is raised only from an agora: two computations that differ by rounding raise nothing", () => {
-    const at = (lower: number) => {
+    const at = (lower: number, read = true) => {
       const t = new Tally();
-      flagLeftOut(t, {}, { lower, left: 1_000, indexAtExit: 1.1, exitMonth: 12 });
+      flagLeftOut(t, {}, { lower, left: 1_000, indexAtExit: 1.1, exitMonth: 12, read });
       return t.flags;
     };
     // in today's shekels (÷ 1.1), then to the agora: 0.0045 is no agora, 0.0059 one
     expect(at(0.005)).toEqual([]);
     expect(at(1e-9)).toEqual([]);
     expect(at(0.0065)).toEqual([{ code: "G-20", month: 12, amount: 0.01 }]);
+    // where the house's documents were not read, the words say the site did not check
+    expect(at(0.0065, false)).toEqual([{ code: "G-20", month: 12, amount: 0.01, form: "unread" }]);
   });
 
   it("the exit year's custody and account fees come off the gain only where the computation counts them, and a house's own words carry its rule's strength (TXS-06, TXS-47, G-20)", () => {

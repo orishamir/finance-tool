@@ -1,5 +1,5 @@
 // Value objects on the site: the schema's object plus what a page needs to show it (D7, D3, D10).
-import type { Flag, FundStatement, Label, P05Input } from "@finance-tool/engine";
+import type { Flag, FlagForm, FundStatement, Label, P05Input } from "@finance-tool/engine";
 import type { ParameterRecord, RuleRecord, ValueObject, Working } from "@finance-tool/schema";
 import type { RuleFigures } from "./rule-card-file";
 import { amountShown, fmt, formatValue, numberShown, SHORT_IN_ROW } from "./format";
@@ -83,6 +83,8 @@ export interface SiteValue extends ValueObject {
   flagAmounts?: Record<string, number>;
   /** The figure each flag's words hold by the run that raised it (`Flag.run`, "" for a flag with no run), the largest each run gives, by its code. */
   flagRuns?: Record<string, Record<string, number>>;
+  /** The wording each flag's line takes, by its code, where an engine flag names one (`Flag.form`): any input's that names one gives it. */
+  flagForms?: Record<string, FlagForm>;
   /**
    * A plain difference, sum or multiple of figures on the page (`differenceOf`, `sumOf`, `ratioOf`): it adds no rule of its own, so its sheet
    * names none, and it carries no catch (provenance `catchesOf`); each of its inputs opens its own rules, statements and warnings from its row.
@@ -331,7 +333,10 @@ function carriedFromInputs(inputs: Record<string, SiteValue>) {
     statements.push(...(input.statements ?? []));
     if (input.stale && (!stale || input.stale.since < stale.since)) stale = input.stale;
     for (const code of input.flags ?? []) {
-      const month = input.flagMonths?.[code] !== undefined ? { month: input.flagMonths[code] } : {};
+      const month = {
+        ...(input.flagMonths?.[code] !== undefined ? { month: input.flagMonths[code] } : {}),
+        ...(input.flagForms?.[code] !== undefined ? { form: input.flagForms[code] } : {}),
+      };
       // an input whose figure holds no amount for the flag (a difference between two runs) passes none on
       const runs = input.flagAmounts?.[code] === undefined ? [] : Object.entries(input.flagRuns?.[code] ?? {});
       if (runs.length === 0) flags.push({ code, ...month });
@@ -356,11 +361,13 @@ export type FlagIn = string | Flag;
  * Flags by code, each once, in order, with the earliest month given for it and the largest figure its words hold from each run that raised
  * it: the value's `flags`, `flagMonths`, `flagRuns` and, where one run raised it, `flagAmounts` (`amountsOf`).
  */
-function flagsOf(list: readonly FlagIn[]): Pick<SiteValue, "flags" | "flagMonths" | "flagAmounts" | "flagRuns"> {
+function flagsOf(list: readonly FlagIn[]): Pick<SiteValue, "flags" | "flagMonths" | "flagAmounts" | "flagRuns" | "flagForms"> {
   const months = new Map<string, number | undefined>();
   const runs = new Map<string, Record<string, number>>();
+  const forms: Record<string, FlagForm> = {};
   for (const f of list) {
-    const { code, month, amount, run } = typeof f === "string" ? { code: f, month: undefined, amount: undefined, run: undefined } : f;
+    const { code, month, amount, run, form } = typeof f === "string" ? { code: f, month: undefined, amount: undefined, run: undefined, form: undefined } : f;
+    if (form !== undefined) forms[code] = form;
     if (amount !== undefined) {
       const byRun = runs.get(code) ?? {};
       const key = run === undefined ? "" : String(run);
@@ -373,7 +380,7 @@ function flagsOf(list: readonly FlagIn[]): Pick<SiteValue, "flags" | "flagMonths
   }
   const flagMonths = Object.fromEntries([...months].filter((e): e is [string, number] => e[1] !== undefined));
   const flagRuns = Object.fromEntries(runs);
-  return { flags: [...months.keys()], ...(Object.keys(flagMonths).length ? { flagMonths } : {}), ...(runs.size ? { flagRuns, ...amountsOf(flagRuns, "one") } : {}) };
+  return { flags: [...months.keys()], ...(Object.keys(flagMonths).length ? { flagMonths } : {}), ...(runs.size ? { flagRuns, ...amountsOf(flagRuns, "one") } : {}), ...(Object.keys(forms).length ? { flagForms: forms } : {}) };
 }
 
 /**

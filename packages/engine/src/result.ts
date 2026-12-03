@@ -78,7 +78,15 @@ export interface Flag {
    * the amounts of different runs' where it adds the runs (method G-20).
    */
   run?: number;
+  /**
+   * Which of its line's wordings the flag takes, where its line has more than one: G-20's `unread`, where the house's documents were not read
+   * for what its computation counts (an account typed by hand, or a house whose record names no search, `gain_tax.searched_in`).
+   */
+  form?: FlagForm;
 }
+
+/** The wordings a flag's line may take beside its own (`Flag.form`). */
+export type FlagForm = "unread";
 
 /**
  * Gives the flags with an amount of one run's result the run's own number (`Flag.run`), read off what the run left, its tax at the exit and

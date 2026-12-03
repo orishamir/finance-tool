@@ -357,6 +357,12 @@ describe("computed() carries the inputs' staleness and flags, and a plain sum th
     expect(sumOf({ a, b }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 75 });
     expect(computed(3, "nis", "F-1", {}, { today, flags: ["G-14"] }).flagAmounts).toBeUndefined();
   });
+  it("keeps the wording an engine flag names (Flag.form) and carries it to a figure built on it (G-20 unread)", () => {
+    const a = computed(1, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount: 40, run: 1, form: "unread" }] });
+    expect(a.flagForms).toEqual({ "G-20": "unread" });
+    expect(sumOf({ a, b: computed(2, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount: 5, run: 2 }] }) }, "F-91", { today }).flagForms).toEqual({ "G-20": "unread" });
+    expect(computed(1, "nis", "F-1", {}, { today, flags: ["G-14"] }).flagForms).toBeUndefined();
+  });
   it("holds one run's figure once, adds different runs' in a sum and holds none in a difference between them (Flag.run, G-20)", () => {
     const run1 = (value: number, amount: number) => computed(value, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount, run: 1 }] });
     const run2 = computed(500, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount: 75, run: 2 }] });

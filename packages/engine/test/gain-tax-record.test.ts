@@ -15,7 +15,7 @@ const latest = (id: string) => {
 describe("a house's record as the run counts its gain", () => {
   it("Bank Hapoalim withholds and counts the sale commission and the custody and account fees, each on TXS-47, not the purchase commission", () => {
     const g = gainTaxOfRecord(latest("hapoalim"));
-    expect(g).toEqual({ by: "withholder", counts: { sale: ["TXS-47"], custody: ["TXS-47"], account: ["TXS-47"] } });
+    expect(g).toEqual({ by: "withholder", counts: { sale: ["TXS-47"], custody: ["TXS-47"], account: ["TXS-47"] }, read: true });
     const c = gainCounted(g);
     expect([c.purchase, c.sale, c.custody, c.account]).toEqual([false, true, true, true]);
     expect(c.rules).toEqual({ sale: ["TXS-47"], custody: ["TXS-47"], account: ["TXS-47"] });
@@ -25,7 +25,9 @@ describe("a house's record as the run counts its gain", () => {
     const record = latest("discount");
     expect(record.gain_tax.searched_in).toEqual(["TXS-47"]);
     const g = gainTaxOfRecord(record);
-    expect(g).toEqual(WITHHELD_NOTHING_CONFIRMED);
+    // its documents were read, so an item they do not name was not found there
+    expect(g).toEqual({ by: "withholder", counts: {}, read: true });
+    expect(gainCounted(g).read).toBe(true);
     const c = gainCounted(g);
     expect([c.purchase, c.sale, c.custody, c.account]).toEqual([false, false, false, false]);
   });
@@ -41,6 +43,8 @@ describe("a house's record as the run counts its gain", () => {
   it("a record with no gain_tax (an account the person typed) is read by its class: a foreign broker is the person's, any other a withholder counting none", () => {
     expect(gainTaxOfRecord({ provider: { class: "foreign_broker" } })).toEqual({ by: "self" });
     expect(gainTaxOfRecord({ provider: { class: "bank" } })).toEqual(WITHHELD_NOTHING_CONFIRMED);
+    // not read: the words of G-20 say the site did not check
+    expect(gainCounted(WITHHELD_NOTHING_CONFIRMED).read).toBe(false);
     expect(gainTaxOfRecord({ provider: { class: "broker" } })).toEqual(WITHHELD_NOTHING_CONFIRMED);
   });
 });

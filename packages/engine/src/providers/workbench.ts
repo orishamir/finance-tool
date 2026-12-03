@@ -146,7 +146,7 @@ export function gainTaxOfRecord(snapshot: { provider: Pick<FeesSnapshot["provide
   if (g.computed_by === "self") return { by: "self" };
   const counts: Partial<Record<GainItem, readonly string[]>> = {};
   for (const c of g.counts) counts[GAIN_ITEM_OF[c.item]] = c.rule_ids;
-  return { by: "withholder", counts };
+  return { by: "withholder", counts, ...(g.searched_in?.length ? { read: true } : {}) };
 }
 
 /** The id a current account's source takes among a tariff's `lineSources` (F-102): it is the snapshot's, not one of its lines. */

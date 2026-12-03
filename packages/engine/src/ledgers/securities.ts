@@ -1171,7 +1171,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (atForeignBroker) tally.flag("TXF-22");
   }
 
-  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: exit.tax - taxAllCounted, left: proceeds - exit.tax - surtaxAtExit, indexAtExit: I[T]!, exitMonth: T });
+  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: exit.tax - taxAllCounted, left: proceeds - exit.tax - surtaxAtExit, indexAtExit: I[T]!, exitMonth: T, read: counted.read });
   return reached(tally.result(book, {
     exitMonth: T,
     nominal: proceeds - exit.tax - surtaxAtExit,

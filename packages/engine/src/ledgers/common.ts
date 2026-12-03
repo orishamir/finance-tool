@@ -4,7 +4,7 @@ import { bracketTaxOnTopSlice, surtax } from "../formulas/exit-tax.ts";
 import { buyWithCash, type Commission, type TradeTerms } from "../formulas/fees.ts";
 import { lastMonthOfTaxYear, taxYearOf } from "../formulas/time.ts";
 import { BlockedError, type RuleBook } from "../resolver.ts";
-import { emptyFees, type FeeType, type Flag, type FundStatement, type MonthPoint, type Outcome, type RunContext, type RunResult } from "../result.ts";
+import { emptyFees, type FeeType, type Flag, type FlagForm, type FundStatement, type MonthPoint, type Outcome, type RunContext, type RunResult } from "../result.ts";
 import { assertNever } from "@finance-tool/schema";
 
 /** The taxpayer inputs (A-12 to A-14). */
@@ -38,7 +38,17 @@ export const GAIN_ITEMS: readonly GainItem[] = ["purchase", "sale", "custody", "
  * member withholding it (TXS-05), counting each item its own documents say it counts, with the rules that record them (`counts`, TXS-47), and
  * no item they do not say, the cautious reading of TXS open question 12 (guidelines/research.md step 6).
  */
-export type GainTax = { by: "self" } | { by: "withholder"; counts: Partial<Record<GainItem, readonly string[]>> };
+export type GainTax =
+  | { by: "self" }
+  | {
+      by: "withholder";
+      counts: Partial<Record<GainItem, readonly string[]>>;
+      /**
+       * Whether the house's documents were read for what its computation counts (its record's `gain_tax.searched_in`), so an item they do
+       * not name was not found there; absent, they were not read (an account typed by hand, or a house whose record names no search).
+       */
+      read?: boolean;
+    };
 
 /** A house that withholds and whose documents confirm no item in the gain: every run whose house is not known is run so. */
 export const WITHHELD_NOTHING_CONFIRMED: GainTax = { by: "withholder", counts: {} };
@@ -47,10 +57,10 @@ export const WITHHELD_NOTHING_CONFIRMED: GainTax = { by: "withholder", counts: {
 export const gainTaxOf = (given: GainTax | undefined, broker?: "israeli" | "foreign"): GainTax => given ?? (broker === "foreign" ? { by: "self" } : WITHHELD_NOTHING_CONFIRMED);
 
 /** F-09: whether a computation counts each item in the gain, and the rules a withholder's counting of each rests on (none for `self`, whose counting is TXS-06's). */
-export type GainCounted = Record<GainItem, boolean> & { rules: Partial<Record<GainItem, readonly string[]>> };
+export type GainCounted = Record<GainItem, boolean> & { rules: Partial<Record<GainItem, readonly string[]>>; read: boolean };
 
 /** Every item counted, as the person's own computation counts them (TXS-06). */
-export const ALL_COUNTED: GainCounted = { purchase: true, sale: true, custody: true, account: true, rules: {} };
+export const ALL_COUNTED: GainCounted = { purchase: true, sale: true, custody: true, account: true, rules: {}, read: true };
 
 /** F-09: what a computation counts in the gain. */
 export function gainCounted(g: GainTax): GainCounted {
@@ -58,7 +68,7 @@ export function gainCounted(g: GainTax): GainCounted {
     case "self":
       return ALL_COUNTED;
     case "withholder":
-      return { purchase: g.counts.purchase !== undefined, sale: g.counts.sale !== undefined, custody: g.counts.custody !== undefined, account: g.counts.account !== undefined, rules: g.counts };
+      return { purchase: g.counts.purchase !== undefined, sale: g.counts.sale !== undefined, custody: g.counts.custody !== undefined, account: g.counts.account !== undefined, rules: g.counts, read: g.read === true };
     default:
       return assertNever(g);
   }
@@ -92,11 +102,12 @@ export function lookedAt(book: RuleBook, used: readonly { id: string }[]): void 
  * computations raises nothing. Raised as G-20, in today's shekels (`÷ I_T`, then rounded to the agora), where it is above 0 and at least P-01
  * of what is left (`ctx.tieThreshold`): a smaller doubt changes no choice (method §13).
  */
-export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">, a: { lower: number; left: number; indexAtExit: number; exitMonth: number }): void {
+export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">, a: { lower: number; left: number; indexAtExit: number; exitMonth: number; read: boolean }): void {
   const amount = Math.round((a.lower / a.indexAtExit) * 100) / 100;
   if (!(amount > 0)) return;
   if (a.lower < (ctx.tieThreshold ?? 0) * Math.max(0, a.left)) return;
-  tally.flag("G-20", a.exitMonth, amount);
+  // the words say the site did not check where the house's documents were not read for it (`GainTax.read`)
+  tally.flag("G-20", a.exitMonth, amount, a.read ? undefined : "unread");
 }
 
 /** Records on the run's book that the person's income changed a figure (`RunResult.profileUsed`), where the profile holds one. */
@@ -346,8 +357,8 @@ export class Tally {
     if (!this.statements.includes(statement)) this.statements.push(statement);
   }
 
-  flag(code: string, month?: number, amount?: number) {
-    if (!this.flags.some((f) => f.code === code)) this.flags.push({ code, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }) });
+  flag(code: string, month?: number, amount?: number, form?: FlagForm) {
+    if (!this.flags.some((f) => f.code === code)) this.flags.push({ code, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
   }
 
   point(month: number, index: number, balance: number) {
