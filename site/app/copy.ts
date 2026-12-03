@@ -3953,7 +3953,7 @@ export const guideSignature = {
       // custody alone, or custody and (ו) the account's fixed fee: each the glossary term it is, opened in the line
       kind: { custody: "דמי ניהול פיקדון ניירות ערך", account: "דמי חשבון קבועים", trade: "עמלות הקנייה והמכירה" },
       redeem: "המס הוא {rate} מ־{base}: הניכיון.",
-      about: { base: "הסכום שהמס מחושב עליו", commissions: "עמלות הקנייה והמכירה של המק״מ שנמכר, שירדו מהרווח. רשות המסים מכניסה אותן לעלות ולתמורה בחישוב רווח הון מניירות ערך.", fees: "דמי ניהול פיקדון ניירות ערך של שנת המס שירדו מהרווח. התקנות מתירות לנכות אותם מרווח ממכירת ניירות ערך באותה שנה." },
+      about: { base: "הסכום שהמס מחושב עליו", commissions: "עמלות הקנייה והמכירה של המק״מ שנמכר, שירדו מהרווח. רשות המסים מוסיפה את עמלת הקנייה לעלות ומנכה את עמלת המכירה מהתמורה בחישוב רווח הון מניירות ערך.", fees: "דמי ניהול פיקדון ניירות ערך של שנת המס שירדו מהרווח. התקנות מתירות לנכות אותם מרווח ממכירת ניירות ערך באותה שנה." },
       /** The taxed fees' head line by what the house charges (the `kind` above): custody alone, or custody and the account's fixed fee. */
       feesAbout: { custody: "דמי ניהול פיקדון ניירות ערך של שנת המס שירדו מהרווח", withAccount: "דמי ניהול פיקדון ניירות ערך ודמי חשבון קבועים של שנת המס שירדו מהרווח" },
     },
