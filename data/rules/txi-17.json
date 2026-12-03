@@ -2,7 +2,7 @@
   "id": "TXI-17",
   "title": "Securities losses can offset interest on securities in the same year",
   "title_he": "הפסד מניירות ערך מקזז ריבית על ניירות ערך בשנת ההפסד",
-  "text_he": "אפשר לקזז הפסד הון ממכירת ניירות ערך מול ריבית או דיבידנד ששולמו באותה שנת מס על אותו נייר. באותה שנה אפשר לקזז אותו גם מול ריבית או דיבידנד על ניירות ערך אחרים, אם שיעור המס על הריבית לא עולה על {TXI-17:max_interest_rate_for_offset}. אג״ח ממשלתיות ומק״ם הם ניירות ערך, ולכן הקופונים והניכיון שלהם נכללים. ריבית על פיקדון בנקאי או על תוכנית חיסכון היא לא ריבית על נייר ערך, ולכן הפסד הון לא מתקזז מולה.",
+  "text_he": "אפשר לקזז הפסד הון ממכירת ניירות ערך מול ריבית או דיבידנד ששולמו באותה שנת מס על אותו נייר. באותה שנה אפשר לקזז אותו גם מול ריבית או דיבידנד על ניירות ערך אחרים, אם שיעור המס על הריבית לא עולה על {TXI-17:max_interest_rate_for_offset}. אג״ח ממשלתיות ומק״ם הם ניירות ערך, ולכן הקופונים של אג״ח ממשלתיות נכללים, והשאלה אם גם הניכיון של מק״ם נכלל עדיין פתוחה. ריבית על פיקדון בנקאי או על תוכנית חיסכון היא לא ריבית על נייר ערך, ולכן הפסד הון לא מתקזז מולה.",
   "figure_names_he": {
     "max_interest_rate_for_offset": "שיעור המס המרבי על ריבית שאפשר לקזז כנגדה"
   },
@@ -154,7 +154,7 @@
       "url": "https://www.gov.il/BlobFolder/generalpage/income-tax-guide-knowyourright/he/Guides_IncomeTax_da-2025.pdf",
       "title": "Tax Authority guide 2025",
       "title_he": "דע זכויותיך וחובותיך 2025",
-      "publisher": "gov.il",
+      "publisher": "Israel Tax Authority",
       "publisher_he": "רשות המסים",
       "kind": "official_pdf",
       "strength": "primary",
@@ -292,7 +292,7 @@
       "url": "https://www.gov.il/BlobFolder/generalpage/income-tax-guide-knowyourright/he/Guides_IncomeTax_da-2025.pdf",
       "title": "Tax Authority guide 2025",
       "title_he": "דע זכויותיך וחובותיך 2025",
-      "publisher": "gov.il",
+      "publisher": "Israel Tax Authority",
       "publisher_he": "רשות המסים",
       "kind": "official_pdf",
       "strength": "primary",
@@ -305,7 +305,7 @@
       "url": "https://www.gov.il/BlobFolder/generalpage/income-tax-guide-knowyourright/he/Guides_IncomeTax_da-2025.pdf",
       "title": "Tax Authority guide 2025",
       "title_he": "דע זכויותיך וחובותיך 2025",
-      "publisher": "gov.il",
+      "publisher": "Israel Tax Authority",
       "publisher_he": "רשות המסים",
       "kind": "official_pdf",
       "strength": "primary",
@@ -334,5 +334,11 @@
     "TXS-17",
     "TXS-18",
     "TXS-19"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TXI OQ22"
+    }
   ]
 }

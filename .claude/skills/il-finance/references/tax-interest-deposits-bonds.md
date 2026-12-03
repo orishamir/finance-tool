@@ -185,7 +185,7 @@ How sources were read: the Income Tax Ordinance was read from the Hebrew Wikisou
 
 ### TXI-17 Securities losses can offset interest on securities in the same year
 - Rule: A capital loss from selling securities in a tax year can also be offset against: (a) interest or dividends paid on the same security; and (b) interest or dividends on other securities, provided the rate on that interest does not exceed the rate in s.125C(b) (25%) for an individual. Government bonds and makam are securities (TXI-12), so their coupons qualify; whether a makam's discount is "ריבית" here is open question 22.
-- Conditions / exceptions:
+- Conditions / exceptions: The coupons of government bonds qualify; whether a makam's discount is "ריבית" for this offset is open question 22.
   - Only in the same tax year. A loss carried forward offsets only capital gains (general loss rules in `tax-securities-israeli.md`).
   - Bank-deposit and savings-plan interest is not interest on a security, so a securities loss cannot be offset against it: s.92(a) lists what a capital loss is offset against (capital gains and betterment, and for a securities loss also interest or dividends on securities), and s.92(b) carries the rest forward "כנגד ריווח הון בלבד". The guide says a capital loss "ניתן לקזז כנגד רווח הון (לרבות הפסד במכירת ניירות ערך סחירים) או כנגד שבח במכירת מקרקעין", while it lets a current business loss be offset against "רווחים מריבית בפיקדונות". Circular 10/2025 s.3.7 says it outright, and adds structured deposits.
   - Offsetting across institutions needs an annual return (form 1322, appendix C).
