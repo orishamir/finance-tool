@@ -1999,7 +1999,8 @@ export function dealOnFunds(a: InvestArgs & { fundIds: readonly string[]; provid
     const origin = originOf(s.id, fundId);
     const fromAccount = (o: string) => o === houseOrigin(s.id);
     const kind = (fee: string) => deal?.fees.find((f) => f.id === fee)?.kind;
-    // a flag about a charge of the deal's is said on that fee's figure, and so not again on what is left, which adds the fees up
+    // a flag about the cost of a charge of the deal's (`AccountFlag.charge`, BANK-35) is said on that fee's figure, and so not again on what
+    // is left, which adds the fees up; one that bounds the tax (G-32) names no charge and is said on what is left
     const onFee = (f: Flag) => f.account?.charge !== undefined && !!deal?.fees.some((x) => x.kind === f.account?.charge);
     const of = (tax: RunReads["tax"]) => (n: number, about: string, fee?: string) =>
       onlyFrom(

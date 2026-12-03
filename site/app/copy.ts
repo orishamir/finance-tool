@@ -1478,7 +1478,7 @@ export const flags: Record<string, FlagWords> = {
     forms: { unread: "יכול להישאר לכם יותר{amount}, כי החישוב לא הוריד מהרווח עמלות, דמי משמרת ודמי ניהול חשבון, והאתר לא בדק אם החברה מורידה אותם כשהיא מנכה את המס. החוק לא אומר בבירור אם מי שמנכה את המס צריך להוריד מהרווח את עמלות הקנייה והמכירה, והאתר לא מצא מסמך של רשות המסים שאומר את זה. את דמי המשמרת ודמי ניהול החשבון התקנות מאפשרות לו להוריד רק באישור של רשות המסים, והאתר לא מצא אישור כזה." },
   },
   // F-24: a makam held to redemption, its discount taxed as interest (TXI-11) with the purchase and redemption commissions left out; whether a
-  // commission lowers that discount is not in the rule base (nearest: TX2 OQ11, on fees as a capital loss) (method G-39)
+  // commission lowers that discount is TXI open question 21 (method G-39)
   "G-39": { kind: "not-known", line: "המס כאן חושב על כל דמי הניכיון של המק״ם, בלי להפחית מהם את עמלות הקנייה והפדיון.", text: "המס כאן חושב על כל דמי הניכיון של המק״ם, בלי להפחית מהם את עמלות הקנייה והפדיון. האתר לא מצא במקורות אם עמלה מקטינה את דמי הניכיון החייבים במס." },
   // F-120 at a falling CPI: a figure linked to the CPI every 1 January, of a rule no open reading covers, has no reading (method G-38); the
   // timeline's band shows this beside the rule the run stopped on (CS-03 on the child savings guides)

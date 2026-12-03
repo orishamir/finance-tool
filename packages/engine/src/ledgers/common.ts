@@ -99,25 +99,30 @@ export function lookedAt(book: RuleBook, used: readonly { id: string }[]): void 
 /**
  * G-20: how much more the run could leave had the computation counted every item it leaves out: `lower`, the tax as computed less the tax
  * with every item counted, surtax and the age-60 brackets included (nominal, at the exit). Rounded to the agora, so the rounding of two
- * computations raises nothing. Raised as G-20, in today's shekels (`÷ I_T`, then rounded to the agora), where it is above 0 and at least P-01
- * of what is left (`ctx.tieThreshold`): a smaller doubt changes no choice (method §13).
+ * computations raises nothing. Raised as G-20, in today's shekels (`÷ I_T`, then rounded to the agora), where it is above 0 and, with
+ * `beside`, the other bounds on what is left that push the same way (G-32, G-39), at least P-01 of what is left (`reachesTie`): a smaller
+ * doubt changes no choice (method §13).
  */
-export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">, a: { lower: number; left: number; indexAtExit: number; exitMonth: number; read: boolean }): void {
+export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">, a: { lower: number; left: number; indexAtExit: number; exitMonth: number; read: boolean; beside?: number }): void {
   const amount = Math.round((a.lower / a.indexAtExit) * 100) / 100;
   if (!(amount > 0)) return;
-  if (a.lower < (ctx.tieThreshold ?? 0) * Math.max(0, a.left)) return;
+  if (!reachesTie(ctx, a.lower, a.beside ?? 0, a.left)) return;
   // the words say the site did not check where the house's documents were not read for it (`GainTax.read`)
   // the commissions the tax leaves out are the account's own
   tally.accountFlag("G-20", a.exitMonth, {}, amount, a.read ? undefined : "unread");
 }
 
+/** Below this a bound, in shekels nominal at the exit, is the rounding of two computations: half an agora. */
+const ROUNDING = 0.005;
+
 /**
- * Method §13, P-01: whether `more`, a bound on how much more a run could leave under the other reading of an open question, nominal at the
- * exit, is above an agora and at least P-01's tie threshold of what the run leaves, `left` (`ctx.tieThreshold`): a smaller doubt changes no
- * choice, and its flag is not raised (G-32, G-39).
+ * Method §13, P-01: whether a flag that bounds how much more a run could leave is raised. `own` is its bound, nominal at the exit; `beside`,
+ * the sum of the run's other bounds on the same figure that push the same way, each above 0 (G-20, G-32 and G-39 all say the run could leave
+ * more). The flag is raised where its own bound is at least half an agora and the bounds together reach P-01's tie threshold of what the run
+ * leaves, `left` (`ctx.tieThreshold`): two doubts each below it may together change a choice, and a smaller sum changes none.
  */
-export function reachesTie(ctx: Pick<RunContext, "tieThreshold">, more: number, left: number): boolean {
-  return more >= 0.005 && more >= (ctx.tieThreshold ?? 0) * Math.max(0, left);
+export function reachesTie(ctx: Pick<RunContext, "tieThreshold">, own: number, beside: number, left: number): boolean {
+  return own >= ROUNDING && own + Math.max(0, beside) >= (ctx.tieThreshold ?? 0) * Math.max(0, left);
 }
 
 /** Records on the run's book that the person's income changed a figure (`RunResult.profileUsed`), where the profile holds one. */
@@ -175,8 +180,9 @@ export function maxRateTax(book: RuleBook, profile: Profile, month: number, inco
  * F-43 Surtax owed because of `income` in tax year `year` of the run's grid (`taxYearOf`), in which `alreadyThisYear` of special-rate
  * income from the same run has been received: the surtax on the total less the surtax on what came before, at that year's threshold (F-119).
  * TXG-09 and TXG-10 are looked at (`peek`) and taken on the year's book where the part the caller uses (`use`) is above 0: TXG-09 for the
- * general surtax, TXG-10 for the one on capital income. A threshold indexed past its freeze also went into the figure where the part is 0
- * at it but above 0 at the threshold as read for the run's own year, the frozen one: it is taken then too (G-36).
+ * general surtax, TXG-10 for the one on capital income. A threshold moved past its freeze (F-119) also went into the figure where the part
+ * is 0 at it but above 0 at the threshold as read for the run's own year, the frozen one: the moved threshold is what made it 0, so the rule
+ * is taken then too.
  */
 export function surtaxOn(book: RuleBook, profile: Profile, income: number, alreadyThisYear: number, year: number, markIncome = true, use: "both" | "general" | "onCapital" = "both") {
   const ofYear = book.inYear(year);

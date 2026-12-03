@@ -36,7 +36,7 @@ interface Series {
   maturity: number;
   /**
    * The purchase commission paid on it. A sale's gain counts it in the cost where the gain's computation does (TXS-06, G-20); a redemption's
-   * discount does not, since whether a commission lowers a discount taxed as interest is not in the rule base (G-39).
+   * discount does not, since whether a commission lowers a discount taxed as interest is open (TXI open question 21, G-39).
    */
   commission: number;
 }
@@ -49,7 +49,7 @@ const DAYS = 365;
  * series still open at the horizon is sold at the price implied by the unchanged yield, its gain taxed as a
  * capital gain on an unlinked asset (TXI-12). A redemption pays the tariff's redemption line, once a month on the face value redeemed that
  * month: amounts with one maturity are one series, so one redemption. It comes out of the proceeds and does not reduce the taxed discount
- * (G-39: whether a commission lowers a discount taxed as interest is not in the rule base). A sale's gain counts the series' purchase
+ * (G-39: whether a commission lowers a discount taxed as interest is TXI open question 21). A sale's gain counts the series' purchase
  * commission in its cost and the sale's commission off its consideration where the gain's computation counts them (TXS-06, as F-09), and
  * G-20 says how much more the run could leave had it counted every item.
  * Custody and the account's monthly fee are paid by selling a slice of each series held: each slice is a sale before redemption, so its
@@ -108,7 +108,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
     if (!(trade > 0)) return;
     tally.fee("trade", commission);
     // The purchase commission is kept apart from the price paid: a sale's gain counts it where its computation does (TXS-06, G-20), the
-    // taxed discount does not (G-39, flagged where the series is redeemed).
+    // taxed discount does not (G-39, bounded by the run made with the commissions off each discount).
     held.push({ face: (trade / price(term)) * 100, cost: trade, maturity, commission });
   };
 
@@ -330,18 +330,25 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
   const nominal = cashAtExit - taxAtExit;
   // G-20: the same run with every item counted, the money it leaves at the exit against this run's: the tax its slices, its sale and its
   // surtax would not have charged, with what that cash would have bought in the meantime
+  let g20: number | null = null;
   if (leftOut && !blocked && !reading.beside) {
     const all = runMakamUnder({ ...input, gainTax: { by: "self" } }, ctx, { beside: true });
     lookedAt(book.on("taxAtExit"), all.rules);
-    if (all.outcome.code === "eligible") flagLeftOut(tally, ctx, { lower: all.nominal - nominal, left: nominal, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read });
+    if (all.outcome.code === "eligible") g20 = all.nominal - nominal;
   }
   // G-39: the same run with the commissions off each discount, the money it leaves at the exit against this run's: each redemption's lower
-  // tax with what it bought through the rolls after it. Raised where that reaches P-01 of what is left (method §13)
-  if (commissionsAtRedemption && !blocked && !reading.beside) {
+  // tax with what it bought through the rolls after it. A run whose exit tax is blocked (B3) is compared too: its redemptions were taxed
+  // during the run, and both runs' values stand before the exit tax alike
+  let g39: number | null = null;
+  if (commissionsAtRedemption && !reading.beside) {
     const off = runMakamUnder(input, ctx, { offDiscount: true, beside: true });
     lookedAt(book.on("taxDuring"), off.rules);
-    if (off.outcome.code === "eligible" && reachesTie(ctx, off.nominal - nominal, nominal)) tally.flag("G-39");
+    if (off.outcome.code === (blocked?.code ?? "eligible")) g39 = off.nominal - nominal;
   }
+  // G-20 and G-39 each bound how much more the run could leave: each is raised where the two together reach P-01 of what is left (method
+  // §13). G-39 rests on the house's price list, its commissions, so it is the account's (`Flag.account`)
+  if (g39 !== null && reachesTie(ctx, g39, Math.max(0, g20 ?? 0), nominal)) tally.accountFlag("G-39", undefined, {});
+  if (g20 !== null) flagLeftOut(tally, ctx, { lower: g20, left: nominal, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read, beside: Math.max(0, g39 ?? 0) });
 
   return tally.result(book, {
     exitMonth: T,

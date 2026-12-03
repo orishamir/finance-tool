@@ -1207,9 +1207,13 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (atForeignBroker) tally.accountFlag("TXF-22", undefined, {});
   }
 
-  // G-32 is raised where the tax it could take off reaches P-01 of what is left: a smaller one changes no choice (method §13)
-  if (taxEventsOff !== null && reachesTie(ctx, exit.tax - taxEventsOff, proceeds - exit.tax - surtaxAtExit)) tally.accountFlag("G-32", eventMonth, { charge: "corporate_event" });
-  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: exit.tax - taxAllCounted, left: proceeds - exit.tax - surtaxAtExit, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read });
+  // G-20 and G-32 each bound how much lower the exit tax could be, so how much more is left: each is raised where the two together reach
+  // P-01 of what is left (method §13). G-32 is the account's (its price list's charge) and moves the exit tax, not the charge's own cost
+  const left = proceeds - exit.tax - surtaxAtExit;
+  const g20 = taxAllCounted !== null ? exit.tax - taxAllCounted : 0;
+  const g32 = taxEventsOff !== null ? exit.tax - taxEventsOff : 0;
+  if (reachesTie(ctx, g32, g20, left)) tally.accountFlag("G-32", eventMonth, {});
+  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: g20, left, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read, beside: g32 });
   return reached(tally.result(book, {
     exitMonth: T,
     nominal: proceeds - exit.tax - surtaxAtExit,

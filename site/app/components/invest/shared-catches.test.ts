@@ -7,7 +7,7 @@ import { feesData } from "../../lib/fees.server";
 import { dealOnFunds, indexById, pairCosts } from "../../lib/invest";
 import { dealProviderId, withDeals } from "../../lib/deal-account/bundle";
 import { houseDeal } from "../../lib/deal-account/house-deal";
-import { computed, differenceOf, entered, fundOrigin, houseOrigin, type SiteValue } from "../../lib/value";
+import { computed, differenceOf, fundOrigin, houseOrigin, type SiteValue } from "../../lib/value";
 import { catchesOf, type Catch } from "../provenance";
 import { bundle, plan, t } from "./render-fixtures";
 
@@ -92,17 +92,13 @@ describe("the deal's figures keep what comes from the account", () => {
     expect(left.flags).toEqual(expect.arrayContaining(["BRK-OQ25"]));
     for (const v of [left, ...deal.fees.map((f) => at.figure(-100, "עמלה", f.id))]) expect(v.flags ?? [], v.about).not.toContain("TXF-OQ7");
   });
-  it("One Zero on a US fund: the custodian's charge per dividend (G-32) is on that fee's cost, and not on what is left, which adds the fees up", () => {
-    // G-32 is raised only where the exit year's charges off the gain would lower the tax by P-01 of what is left (method G-32): on 10,000 NIS
-    // held three years they do, and on the page's plan, which leaves far more, they do not
-    expect(dealAt("one-zero", "us-acwi").at.figure(-100, "עמלה", must(dealAt("one-zero", "us-acwi").deal.fees.find((f) => f.kind === "corporate_event")).id).flags ?? []).not.toContain("G-32");
-    const small = { ...plan, amountNow: 10_000, monthly: 0, years: 3, values: { ...plan.values, amount: entered(10_000, "nis", t), monthly: entered(0, "nis_per_month", t), years: entered(3, "years", t) } };
-    const { deal, at } = dealAt("one-zero", "us-acwi", small);
-    const event = deal.fees.find((f) => f.kind === "corporate_event");
-    if (!event) throw new Error("One Zero's deal charges a sum per corporate event");
-    expect(at.figure(-100, "עמלה", event.id).flags).toEqual(["G-32"]);
-    for (const f of deal.fees.filter((x) => x !== event)) expect(at.figure(-100, "עמלה", f.id).flags ?? []).not.toContain("G-32");
-    expect(at.left(100000, "נשאר").flags ?? []).not.toContain("G-32");
+  it("One Zero on a US fund: the custodian's charge per dividend (G-32) is on what is left, whose exit tax it bounds, and on no fee's cost", () => {
+    // on the page's plan G-32's bound alone is below P-01 of what is left, and with G-20's beside it, which pushes the same way, the two
+    // reach it (method §13): both are said on what is left
+    const { deal, at } = dealAt("one-zero", "us-acwi");
+    expect(deal.fees.some((f) => f.kind === "corporate_event")).toBe(true);
+    expect(at.left(100000, "נשאר").flags).toEqual(expect.arrayContaining(["G-32", "G-20"]));
+    for (const f of deal.fees) expect(at.figure(-100, "עמלה", f.id).flags ?? []).not.toContain("G-32");
   });
 });
 
