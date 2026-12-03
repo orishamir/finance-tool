@@ -65,3 +65,21 @@ describe("the surtax during the run is paid out of the account (F-43)", () => {
     holds((profile) => runDeposit({ goal, market: { inflation: 0.02 }, deposit: { rate: 0.04, termMonths: 12, linkage: "unlinked" }, profile }, ctx));
   });
 });
+
+describe("a makam's surtax and the slice that pays it (F-24, F-43)", () => {
+  it("the slice sold for the surtax pays its own surtax too, and the year's taxes add up to the run's tax during it", () => {
+    // a non-bank member's custody, paid by slices: a year's slice gains are taxed at the slices, and with other income above the threshold
+    // every shekel of the year's discount and taxed gains carries the 3% general surtax, the capital part staying under its threshold
+    const r = runMakam(
+      { goal: { amountNow: 1_000_000, monthly: 0, months: 24 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { custody: { rate: 0.002, everyMonths: 1 } }, memberKind: "non-bank", profile: rich },
+      ctx,
+    );
+    const d = r.detail;
+    expect(d.surtaxDuring).toBeGreaterThan(0);
+    expect(d.taxedAtSlices).toBeGreaterThan(0);
+    // the horizon is a redemption, so there is no exit sale and no exit tax
+    expect(r.taxAtExit).toBe(0);
+    expect(d.surtaxDuring).toBeCloseTo(0.03 * (d.taxedDiscount! + d.taxedAtSlices!), 6);
+    expect(r.taxDuring).toBeCloseTo(0.15 * d.taxedDiscount! + d.withheldAtSlices! + d.surtaxDuring!, 6);
+  });
+});
