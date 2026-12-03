@@ -8,7 +8,7 @@ import type { RuleRecord } from "@finance-tool/schema";
 import type { Route } from "./+types/invest";
 import { brands, invest as c } from "../copy";
 import { pageMeta } from "../lib/page-meta";
-import { PLAN_AMOUNT_TILE, PlanKnobs, type TaxUse } from "../components/invest/knobs";
+import { PLAN_AMOUNT_TILE, PLAN_SAYS, PlanKnobs, type TaxUse } from "../components/invest/knobs";
 import { TitleRow } from "../components/invest/title";
 import { PlanCard, planHeading } from "../components/invest/plan-card";
 import { PairReceipt, PairStub } from "../components/invest/receipt";
@@ -33,6 +33,7 @@ import { lastIndexStore } from "../lib/deal-account/last-index";
 import { loadFeesData, type FeesData } from "../lib/fee-page-data";
 import { Callout, EmptyState, useSwapGlide } from "../components/kit";
 import { IconCoins } from "../components/icons";
+import { CatchesSaid } from "../components/provenance";
 import { PageShell } from "../components/shell";
 import { bundleLinks } from "../lib/bundle";
 import { enteredPlan } from "../lib/entered-plan";
@@ -359,6 +360,8 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
       <DealAccountsHost data={feesData} onWant={wantFees} failed={feesFailed} left={notMoved} saved={savedDeals} writable={stored.writable} today={deviceDay} world={dealWorld} opening={opening} onOpened={onOpened} onOpenChange={setDealOpen} onDeleted={onDealDeleted}>
       <CustomEntriesHost index={pageIndex} funds={typedFunds} customs={customs} data={wb} writable={invest.status !== "unavailable"} onSaveFund={invest.saveFund} onSaveIndex={invest.add} onRemoveFund={invest.removeFund} world={world}>
       <Frame title={title}>
+        {/* what the plan's card says for every figure, which none of them says again */}
+        <CatchesSaid catches={PLAN_SAYS}>
         <div ref={swap.ref} className="flex flex-col gap-5 lg:gap-6">
           {customId && !exposureId && !pageIndex && <Callout tone="caution">{c.custom.missing}</Callout>}
           {!index || !view ? (
@@ -407,6 +410,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
             </>
           )}
         </div>
+        </CatchesSaid>
       </Frame>
       {/* outside the block that glides on an index's change: a moving ancestor would carry a pinned element with it */}
       {!wide && pick && view && fund && (

@@ -14,7 +14,7 @@ import type { PlanChanges as PlanChangesRun } from "../../lib/invest-work";
 import { usePlanChangesRun } from "../../lib/invest-run";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import { computed, differenceOf, type SiteValue } from "../../lib/value";
-import { Num, ShortRow, shortRow } from "../provenance";
+import { Num, ShortRow, shortRow, type Catch } from "../provenance";
 import { ChangeChart, HelpMark, KnobStrip, PanelHead, ageCheck, percentCheck, rangeScale, yearsCheck, type Knob } from "../kit";
 import { ruleFigure } from "../../lib/value";
 import type { PlanBounds } from "../../lib/plan-bounds";
@@ -54,9 +54,20 @@ const valueOf = (entered: EnteredPlan, id: Id) => {
 };
 
 /**
+ * What the plan's card says for every figure it reaches, which those figures leave out of their own marks (`CatchesSaid` around the
+ * results): the tax row's "?" says the credit points every tax leaves out (the flag G-23, TXG-05), and the monthly deposit's caption that it
+ * rises with prices each month (A-04, the deposits' caveat).
+ */
+export const PLAN_SAYS: readonly Catch[] = [
+  { kind: "flags", codes: ["G-23"] },
+  { kind: "caveat", text: c.pair.paidInCaveat },
+];
+
+/**
  * The "?" by the age and the income: when each changes the tax on the gain (F-42 from TXG-04's age, F-43 above TXG-09's threshold, never above
- * TXS-09's rate), then what they do in the plan the page prices (`taxUse`, the pick's `profileUsed`). In the caution role only where what
- * they do is a catch, the surtax the income adds; a sale at the age that lowers the tax is not one.
+ * TXS-09's rate), then what they do in the plan the page prices (`taxUse`, the pick's `profileUsed`), then the credit points the tax leaves
+ * out (G-23, TXG-05), which the page says here, about the reader's own tax, and on no figure (`PLAN_SAYS`). In the caution role only where
+ * what they do is a catch, the surtax the income adds; a sale at the age that lowers the tax is not one.
  */
 function TaxHelp({ rules, today, taxUse }: { rules: readonly RuleRecord[]; today: string; taxUse: TaxUse | null }) {
   const t = k.tax;
@@ -68,14 +79,14 @@ function TaxHelp({ rules, today, taxUse }: { rules: readonly RuleRecord[]; today
   const age = figure("TXG-04", "age");
   const rate = figure("TXS-09", "rate");
   const threshold = figure("TXG-09", "threshold");
-  // a rule the bundle lacks leaves the "?" out rather than say a figure from memory
-  if (age === null || rate === null || threshold === null) return null;
+  // a rule the bundle lacks leaves out what rests on its figure rather than say a figure from memory; the credit points name none
+  if (age === null || rate === null || threshold === null) return <HelpMark about={t.about} text={t.creditPoints} rules={["TXG-05"]} className="ms-1" />;
   const used = taxUse?.used ?? [];
   const lower = taxUse && used.includes("age") && taxUse.saleAge !== null ? taxUse.saleAge : null;
   const surtax = lower === null && used.includes("income");
   const here = !taxUse ? "" : lower !== null ? t.sixty(lower, fmt.pct(rate)) : surtax ? t.surtax : t.none;
-  const text = [t.help(String(age), fmt.pct(rate), fmt.nisWhole(threshold)), here].filter(Boolean).join(" ");
-  return <HelpMark about={t.about} text={text} rules={["TXG-04", "TXG-09"]} {...(surtax ? { tone: "caution" as const } : {})} className="ms-1" />;
+  const text = [t.help(String(age), fmt.pct(rate), fmt.nisWhole(threshold)), here, t.creditPoints].filter(Boolean).join(" ");
+  return <HelpMark about={t.about} text={text} rules={["TXG-04", "TXG-09", "TXG-05"]} {...(surtax ? { tone: "caution" as const } : {})} className="ms-1" />;
 }
 
 /** What the person's age and income did in the plan the page prices: which of them its tax rested on, and the age at the sale. */
@@ -105,7 +116,7 @@ export function PlanKnobs({ bundle, ranges, bounds, heading, taxUse }: { bundle:
     { id: "age", quiet: true, label: k.tax.age, value: entered.plan.age, start: null, optional: true, isEntered: entered.plan.age !== null, unit: "years", unitInLabel: true, inputMode: "numeric", scale: rangeScale({ min: bounds.age.min, max: bounds.age.max, step: 1 }), validate: ageCheck(bounds.age), onCommit: (n: number) => setAge(n), onReset: () => setAge(null) },
     { id: "income", quiet: true, label: k.tax.income, value: entered.plan.income ?? 0, start: typeof p05Income === "number" ? p05Income : null, isEntered: incomeV?.state === "entered", unit: "nis", scale: rangeScale(ranges.amount_now), validate: negative, onCommit: (n: number) => setEntered("annual_income", n), onReset: () => setEntered("annual_income", null) },
     { ...field("amount"), unit: "nis", scale: rangeScale(ranges.amount_now), validate: negative, inputId: PLAN_AMOUNT_FIELD, tileId: PLAN_AMOUNT_TILE },
-    { ...field("monthly"), unit: "nis_per_month", scale: rangeScale(ranges.monthly_deposit), validate: negative },
+    { ...field("monthly"), unit: "nis_per_month", scale: rangeScale(ranges.monthly_deposit), validate: negative, caption: k.monthlyCaption },
     { ...field("years"), unit: "years", unitInLabel: true, scale: rangeScale(ranges.horizon_years), inputMode: "numeric", validate: yearsCheck(bounds.horizon_years) },
     { ...field("ret"), unit: "pct_per_year", scale: rangeScale(ranges["A-01"]), validate: percentCheck(bounds["A-01"]) },
     // inflation moves the plan's figures in today's money (A-02, F-06), every line of the change chart among them, but is not one of the

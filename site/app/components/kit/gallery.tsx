@@ -1354,12 +1354,12 @@ function Fields({ today }: { today: string }) {
             ]}
           />
         </State>
-        <State label={'layout="tiles": a tap on a tile opens its slider over the page; two then three in a narrow box'}>
+        <State label={'layout="tiles": a tap on a tile opens its slider over the page; two then three in a narrow box; a caption under a number'}>
           <div className="max-w-sm">
             <KnobStrip
               layout="tiles"
               knobs={[
-                { id: "money", label: g.sample.money, unit: "nis", value: money, start: 10_000, scale: MONEY_SCALE, isEntered: money !== 10_000, validate: nonNegativeCheck, onCommit: (n) => setMoney(n), onReset: () => setMoney(10_000) },
+                { id: "money", label: g.sample.money, unit: "nis", value: money, start: 10_000, scale: MONEY_SCALE, isEntered: money !== 10_000, validate: nonNegativeCheck, onCommit: (n) => setMoney(n), onReset: () => setMoney(10_000), caption: g.sample.hint },
                 { id: "money2", label: g.sample.money, unit: "nis", value: money2, start: 10_000, scale: MONEY_SCALE, isEntered: money2 !== 10_000, validate: nonNegativeCheck, onCommit: (n) => setMoney2(n), onReset: () => setMoney2(10_000) },
                 { id: "years", label: g.sample.range, unit: "years", unitInLabel: true, value: years, start: 10, scale: YEARS_SCALE, isEntered: years !== 10, validate: (n) => (n < 1 || n > 40 ? g.sample.error : null), onCommit: (n) => setYears(n), onReset: () => setYears(10), inputMode: "numeric" },
                 { id: "pct", label: g.sample.percent, unit: "pct_per_year", value: pct, start: 5, scale: PCT_SCALE, isEntered: pct !== 5, validate: () => null, onCommit: (n) => setPct(n), onReset: () => setPct(5) },

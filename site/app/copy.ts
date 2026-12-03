@@ -4940,6 +4940,8 @@ export const invest = {
     knobs: {
       amount: "סכום היום",
       monthly: "הפקדה חודשית",
+      /** Under the monthly deposit's tile: it rises with prices each month (A-04), which every figure the deposits reach rests on. */
+      monthlyCaption: "עולה כל חודש עם המחירים.",
       years: "שנים",
       ret: "תשואה בשנה",
       /** The fifth tile, the yearly inflation the plan's figures are in today's money by (A-02). */
@@ -4957,6 +4959,8 @@ export const invest = {
         none: "בתוכנית הזאת הם לא משנים כלום.",
         sixty: (saleAge: number, rate: string) => `בתוכנית הזאת המכירה בגיל ${saleAge}, ולכן המס נמוך מ־${rate}.`,
         surtax: "בתוכנית הזאת ההכנסה יחד עם הרווח עוברת את הסף, ולכן נוסף מס יסף.",
+        /** After what they do: the credit points the tax leaves out, which every figure taxed here rests on (TXG-05, the flag G-23). */
+        creditPoints: "בשנה שבה המס שלכם נמוך, למשל בשנה בלי משכורת, המס על הרווח יכול להיות נמוך יותר: החישוב לא מוריד ממנו את נקודות הזיכוי שלכם, כי האתר לא יודע כמה יש לכם.",
       },
       changes: {
         title: "מה הכי משנה את מה שיישאר לכם",
