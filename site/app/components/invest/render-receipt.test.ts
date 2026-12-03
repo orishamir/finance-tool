@@ -502,7 +502,7 @@ describe("a catch two or more of the account's lines carry is taken off them onl
   if (!first) throw new Error("Leumi's receipt has no account line");
   const with2 = (a: SiteValue, b: SiteValue) => {
     const charges = nominalOf(pc, sumOf({ a, b }, "F-91", { today: t, about: "fees" }), invest.receipt.parts.account, t);
-    return { ...base, account: charges, accountLines: [a, b].map((value, i) => ({ ...first, l: { ...first.l, key: `${i}` }, value })) };
+    return { ...base, account: charges, accountLines: [a, b].map((value) => ({ ...first, value })) };
   };
   it("a caveat the two lines share, which no sum carries, stays on each line", () => {
     const shown = with2(line(10, { caveat }), line(20, { caveat }));

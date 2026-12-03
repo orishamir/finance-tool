@@ -94,7 +94,7 @@ beforeAll(async () => {
     const at = { view, bundle: f.bundle, plan, pick: { house, fund }, chosen: true };
     const pc = pairCostsKept({ bundle: f.bundle, index, plan, fundId: fund, providerId: house });
     if (!pc) throw new Error(`${name}: ${house} does not price ${fund}`);
-    const place = { today: f.t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v: never) => v, dateOf: () => null };
+    const place = { today: f.t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v: Parameters<typeof catchesOf>[0]) => v, dateOf: () => null };
     raised[name] = withoutParts(catchesOf(pc.left, place), PLAN_SAYS).flatMap(partsOf);
     drawn[`${name} paper`] = draw(createElement(PairReceipt, at));
     drawn[`${name} ticket`] = draw(createElement(PairReceipt, { ...at, layout: "ticket" }));
