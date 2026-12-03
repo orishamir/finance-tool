@@ -22,6 +22,8 @@ import {
   securitiesBlockedBy,
   surtax,
   type TaxIndexStatement,
+  type GainTax,
+  type RunResult,
   type SecuritiesInput,
 } from "../src/index.ts";
 import { context, loadRules, runDate } from "./golden/harness.ts";
@@ -481,39 +483,100 @@ it("raises the US estate-tax flag only when the dollar value is known (TXF-27)",
 });
 
 describe("flags the method asks for", () => {
-  it("every exit counts its commissions in the cost and off the consideration (TXS-06, form 1325), and makam's redemption flags G-39", () => {
-    // no return, no inflation, no fund cost: the units sell for what they cost, so the gain is the two commissions, a loss
-    const flat = runSecurities(fund({ market: { grossReturn: 0, inflation: 0 }, fund: { kind: "israeli-fund", drag: {} } }), ctx);
-    expect(flat.fees.trade).toBeGreaterThan(0);
-    expect(flat.detail.nominalGain).toBeCloseTo(-flat.fees.trade, 6);
-    // an unlinked bond bought and sold at par, its coupons bought back: the gain is every commission paid, with no custody line
-    const bond = runBond(
-      {
-        goal: { amountNow: 10_000, monthly: 500, months: 24 },
-        market: { inflation: 0.02 },
-        bond: { coupon: 0.0375, linkage: "unlinked", couponEveryMonths: 12 },
-        tariff: { buy: { rate: 0.002, min: 30 }, sell: { rate: 0.002, min: 30 } },
-        profile: {},
-      },
-      ctx,
-    );
-    expect(bond.detail.gain).toBeCloseTo(-bond.fees.trade, 6);
-    expect(codes(bond)).toContain("G-10");
+  it("an exit's gain counts the commissions its tax's computation counts: both where the person reports it, what the house confirms where it withholds, none otherwise (TXS-06, TXS-47, G-20)", () => {
+    // no return, no inflation, no fund cost: the units sell for what they cost, so the gain is minus the commissions it counts
+    const flat = (over: Partial<SecuritiesInput>) => runSecurities(fund({ market: { grossReturn: 0, inflation: 0 }, fund: { kind: "israeli-fund", drag: {} }, ...over }), ctx);
+    const self = flat({ gainTax: { by: "self" } });
+    expect(self.fees.trade).toBeGreaterThan(0);
+    expect(self.detail.nominalGain).toBeCloseTo(-self.fees.trade, 6);
+    // a foreign broker withholds no Israeli tax: the person reports, so a run that names no computation counts both there (TXF-22)
+    expect(flat({ broker: "foreign" }).detail.nominalGain).toBeCloseTo(-self.fees.trade, 6);
+    // a house that withholds and confirms none counts none, the cautious reading of TXS OQ12; a run that names no house is run so
+    expect(flat({}).detail.nominalGain).toBeCloseTo(0, 6);
+    expect(flat({ gainTax: { by: "withholder", counts: { purchase: false, sale: false } } }).detail.nominalGain).toBeCloseTo(0, 6);
+    // one confirming the sale commission (Bank Hapoalim, TXS-47) counts it alone: the one order of 100,000 at 0.3% pays 100,000 − V with
+    // V × 1.003 = 100,000, and the sale pays the rest of the trade fees
+    const purchase = 100_000 - 100_000 / 1.003;
+    expect(flat({ gainTax: { by: "withholder", counts: { purchase: false, sale: true } } }).detail.nominalGain).toBeCloseTo(-(self.fees.trade - purchase), 6);
+    // an unlinked bond bought and sold at par, its coupons bought back, with no custody line: the gain is every commission paid where the
+    // person reports it, and nothing at a house that confirms none
+    const bond = (gainTax?: GainTax) =>
+      runBond(
+        {
+          goal: { amountNow: 10_000, monthly: 500, months: 24 },
+          market: { inflation: 0.02 },
+          bond: { coupon: 0.0375, linkage: "unlinked", couponEveryMonths: 12 },
+          tariff: { buy: { rate: 0.002, min: 30 }, sell: { rate: 0.002, min: 30 } },
+          profile: {},
+          ...(gainTax ? { gainTax } : {}),
+        },
+        ctx,
+      );
+    const bondSelf = bond({ by: "self" });
+    expect(bondSelf.detail.gain).toBeCloseTo(-bondSelf.fees.trade, 6);
+    expect(bond().detail.gain).toBeCloseTo(0, 6);
+    expect(codes(bondSelf)).toContain("G-10");
     const makam = runMakam(
       { goal: { amountNow: 10_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 } } },
       ctx,
     );
     // the series bought in month 1 is redeemed in month 12: its purchase commission is left out of the taxed discount (G-39)
     expect(codes(makam)).toContain("G-39");
-    // held past the horizon, the series is sold: the 20 NIS minimum buys 9,980 of paper, whose gain is its share of the sale less 9,980
-    // and the commission (TXS-06), against the same run with no commission
-    const sale = (buy?: { rate: number; min: number }) =>
-      runMakam({ goal: { amountNow: 10_000, monthly: 0, months: 6 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: buy ? { buy } : {} }, ctx);
-    const sold = sale({ rate: 0.001, min: 20 });
+    // held past the horizon, the series is sold: the 20 NIS minimum buys 9,980 of paper, whose gain is its share of the sale less 9,980,
+    // and less the commission where the gain counts it, against the same run with no commission
+    const sale = (buy?: { rate: number; min: number }, gainTax?: GainTax) =>
+      runMakam({ goal: { amountNow: 10_000, monthly: 0, months: 6 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: buy ? { buy } : {}, ...(gainTax ? { gainTax } : {}) }, ctx);
     const free = sale();
+    const sold = sale({ rate: 0.001, min: 20 }, { by: "self" });
     expect(sold.fees.trade).toBe(20);
     expect(sold.detail.saleGain).toBeCloseTo((9_980 / 10_000) * ((free.detail.saleGain ?? Number.NaN) + 10_000) - 9_980 - 20, 6);
     expect(codes(sold)).not.toContain("G-39");
+    expect(sale({ rate: 0.001, min: 20 }).detail.saleGain).toBeCloseTo((9_980 / 10_000) * ((free.detail.saleGain ?? Number.NaN) + 10_000) - 9_980, 6);
+  });
+
+  it("G-20: commissions left out at a withholding house raise the tax figure's catch, with how much lower the tax could be, from P-01 of what is left", () => {
+    // in today's shekels at the exit, as every figure of the run (F-06)
+    const atExit = (r: RunResult) => r.series.find((p) => p.month === r.exitMonth)!.index;
+    const g20 = (r: RunResult) => r.flags.find((f) => f.code === "G-20");
+    // 200 a month at 0.3% with a minimum of 25: the commissions are an eighth of each order, so counting them would lower the tax by more
+    // than 0.5% of what is left. The two computations pay the same commissions and differ only in the exit's tax, a flat 25% under 60
+    const small = (gainTax?: GainTax) => fund({ goal: { amountNow: 0, monthly: 200, months: 60 }, fund: { kind: "israeli-fund", drag: {} }, ...(gainTax ? { gainTax } : {}) });
+    const theta = { ...ctx, tieThreshold: 0.005 };
+    const left = runSecurities(small(), theta);
+    const counted = runSecurities(small({ by: "self" }), theta);
+    expect(counted.fees).toEqual(left.fees);
+    const lower = left.taxAtExit - counted.taxAtExit;
+    expect(lower / left.nominal).toBeGreaterThan(0.005);
+    expect(g20(left)).toEqual({ code: "G-20", month: 60, amount: expect.closeTo(lower / atExit(left), 6) as number });
+    expect(g20(counted)).toBeUndefined();
+    // a house that confirms the sale commission leaves out only the purchases': the bound is the tax counting those would lower
+    const sale = runSecurities(small({ by: "withholder", counts: { purchase: false, sale: true } }), theta);
+    expect(g20(sale)?.amount).toBeCloseTo((sale.taxAtExit - counted.taxAtExit) / atExit(sale), 6);
+    // under P-01 of what is left, no catch: one order of 100,000 leaves out 0.3% twice, a bound near 0.15% of the amount
+    const big = runSecurities(fund({ fund: { kind: "israeli-fund", drag: {} } }), theta);
+    const bigCounted = runSecurities(fund({ fund: { kind: "israeli-fund", drag: {} }, gainTax: { by: "self" } }), theta);
+    expect((big.taxAtExit - bigCounted.taxAtExit) / big.nominal).toBeGreaterThan(0);
+    expect((big.taxAtExit - bigCounted.taxAtExit) / big.nominal).toBeLessThan(0.005);
+    expect(g20(big)).toBeUndefined();
+    // a run made with no threshold says any bound above 0
+    expect(g20(runSecurities(fund({ fund: { kind: "israeli-fund", drag: {} } }), ctx))?.amount).toBeCloseTo((big.taxAtExit - bigCounted.taxAtExit) / atExit(big), 6);
+    // a gain the commissions would not have lowered (the flat market's, no gain at all) raises none
+    expect(g20(runSecurities(fund({ market: { grossReturn: 0, inflation: 0 }, fund: { kind: "israeli-fund", drag: {} } }), ctx))).toBeUndefined();
+    // a CPI-linked bond sold at par plus its index (A-27) has no real gain before its commissions, so counting them lowers no tax: no catch
+    const linked = (gainTax?: GainTax) =>
+      runBond({ goal: { amountNow: 0, monthly: 300, months: 36 }, market: { inflation: 0.03 }, bond: { coupon: 0.01, linkage: "cpi", couponEveryMonths: 12 }, tariff: { buy: { rate: 0.002, min: 30 }, sell: { rate: 0.002, min: 30 } }, profile: {}, ...(gainTax ? { gainTax } : {}) }, theta);
+    const bondLeft = linked();
+    expect(bondLeft.taxAtExit).toBeCloseTo(linked({ by: "self" }).taxAtExit, 9);
+    expect(g20(bondLeft)).toBeUndefined();
+    // a makam sold at the horizon says it as a fund does: eleven series of 300 a month at 10%, each paying the 20 NIS minimum both ways
+    const makam = (gainTax?: GainTax) =>
+      runMakam({ goal: { amountNow: 0, monthly: 300, months: 11 }, market: { inflation: 0.02 }, makam: { yield: 0.1 }, tariff: { buy: { rate: 0.001, min: 20 }, sell: { rate: 0.001, min: 20 } }, ...(gainTax ? { gainTax } : {}) }, theta);
+    const makamLeft = makam();
+    const makamCounted = makam({ by: "self" });
+    const makamLower = makamLeft.taxAtExit + makamLeft.taxDuring - makamCounted.taxAtExit - makamCounted.taxDuring;
+    expect(makamLower / makamLeft.nominal).toBeGreaterThan(0.005);
+    expect(g20(makamLeft)?.amount).toBeCloseTo(makamLower / atExit(makamLeft), 6);
+    expect(g20(makamCounted)).toBeUndefined();
   });
 
   it("G-14 when a provident track has no direct expenses figure", () => {

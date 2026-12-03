@@ -12,6 +12,11 @@ export interface RunContext {
   runDate: string;
   /** The reading of each open question a run is made under (`acrossReadings` sets it; method §13). Absent for a run not yet evaluated. */
   readings?: ReadingChoice;
+  /**
+   * P-01 as a fraction (`tieThreshold`): a doubt a run can bound, smaller than this share of what is left, changes no choice and raises no
+   * flag (method G-20, §13). Absent, such a flag is raised wherever its bound is above 0.
+   */
+  tieThreshold?: number;
 }
 
 /** Fee types as reported (F-61 breaks totals down by these). Nominal NIS, summed over the run. */
@@ -66,6 +71,8 @@ export type RuleUse = { changed: boolean; figures: string[] } & (
 export interface Flag {
   code: string;
   month?: number;
+  /** The run's own figure the flag's words hold (a `{run:amount}` slot in copy.ts), in today's shekels at the run's exit (F-06). */
+  amount?: number;
 }
 
 /** How a number that rests on a rule must be labelled (D10): what a rule's use says of it (`RuleLabel`), or the site's cautious reading of an open case (`CautiousLabel`). */
@@ -133,7 +140,7 @@ export const labelWeight: Record<Label["code"], number> = {
  * and open questions, the reliefs' (`reliefFlags`) and the open readings' (`readingFlag`).
  */
 export const RUN_FLAG_CODES: readonly string[] = [
-  "A-30", "BANK-35", "G-03", "G-07", "G-09", "G-10", "G-12", "G-13", "G-14", "G-16", "G-21", "G-23", "G-27", "G-32",
+  "A-30", "BANK-35", "G-03", "G-07", "G-09", "G-10", "G-12", "G-13", "G-14", "G-16", "G-20", "G-21", "G-23", "G-27", "G-32",
   "G-34", "G-36", "G-39", "KGL-OQ15", "PEN-08", "PEN-OQ7", "PF-13", "PF-OQ18", "TXF-21", "TXF-22", "TXF-27", "TXF-OQ10", "TXF-OQ29", "TXF-OQ30", "TXF-OQ7", "TXG-OQ17", "TXK-06", "TXK-26",
   "TXP-03", "TXP-11", "TXP-OQ20", "TXS-18", "TXS-OQ24", "TXS-OQ26",
 ];

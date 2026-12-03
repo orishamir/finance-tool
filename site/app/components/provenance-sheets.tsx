@@ -9,7 +9,7 @@ import { foreignInvestmentFundIndex, type FundStatement } from "@finance-tool/en
 import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
 import { spanWords } from "../lib/rule-row";
-import { figureRows, fillSlot, missingSlot, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
+import { figureRows, fillSlot, missingSlot, withRunAmount, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
 import { fmt } from "../lib/format";
 import { headText } from "../lib/working";
 import { hasHebrew, mostlyHebrew } from "../lib/source-label";
@@ -740,14 +740,15 @@ function StaleLine({ stale }: { stale: Staleness }) {
 
 /**
  * The engine's flags on a figure, each its words, whose {ID:figure} slots are the rule's figure from the page's records or those its cards
- * point at. The code is no reader's word: it stays in `data-flag`, for the scripts and tests that find a flag.
+ * point at, and whose `{amount}` is the run's own figure (`amounts`). The code is no reader's word: it stays in `data-flag`, for the scripts
+ * and tests that find a flag.
  */
-function FlagLines({ codes, data }: { codes: readonly string[]; data: ProvenanceData }) {
+function FlagLines({ codes, amounts, data }: { codes: readonly string[]; amounts?: Readonly<Record<string, number>> | undefined; data: ProvenanceData }) {
   return (
     <>
       {codes.map((code) => (
         <p key={code} className="text-sm" data-flag={code}>
-          <SlottedText text={flagCopy[code]?.text ?? copy.flagOther} source={data} />
+          <SlottedText text={withRunAmount(flagCopy[code]?.text ?? copy.flagOther, amounts?.[code])} source={data} />
         </p>
       ))}
     </>
@@ -1003,7 +1004,7 @@ function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: Re
     case "stale":
       return c.stale.cadence ? <p className="text-sm">{`${copy.stale.middle} ${copy.stale.cadence[c.stale.cadence]}.`}</p> : null;
     case "flags":
-      return <FlagLines codes={c.codes} data={data} />;
+      return <FlagLines codes={c.codes} amounts={c.amounts} data={data} />;
     case "reading":
       return <ReadingPart rules={c.rules} data={data} said={said} />;
     case "statements":

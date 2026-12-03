@@ -16,11 +16,11 @@ import { onDealsTerms } from "./exceptions-fixtures";
 
 /**
  * The bundle with a typed account in it, as it was priced before the move: the house's own record under the account's name, so its lines,
- * what it sells and its kind are the house's, priced in layers on the house's own list tariff (F-101, `layeredOf`) where the house is.
+ * what it sells, its kind and who computes the tax on a sale there (G-20) are the house's, priced in layers on the house's own list tariff (F-101, `layeredOf`) where the house is.
  */
 function withTypedAccount(bundle: IndicesBundle, house: BundleSnapshot, b: CustomBroker): IndicesBundle {
   const { provider, tariff, snapshot, missing, missing_reason, missing_reason_he, lines, averages, minimums, notice_rule_ids } = house;
-  const own: BundleSnapshot = { id: b.id, provider: { ...provider, name_he: b.name, part_of: undefined }, tariff, snapshot, missing, missing_reason, ...(missing_reason_he ? { missing_reason_he } : {}), lines, averages, minimums, notice_rule_ids, availability: house.availability ?? [], ...(house.fundByFund ? { fundByFund: house.fundByFund } : {}) };
+  const own: BundleSnapshot = { id: b.id, provider: { ...provider, name_he: b.name, part_of: undefined }, tariff, snapshot, missing, missing_reason, ...(missing_reason_he ? { missing_reason_he } : {}), lines, averages, minimums, notice_rule_ids, availability: house.availability ?? [], ...(house.fundByFund ? { fundByFund: house.fundByFund } : {}), ...(house.gain_tax ? { gain_tax: house.gain_tax } : {}) };
   const held = bundle.entered;
   return {
     ...bundle,

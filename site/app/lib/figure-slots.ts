@@ -3,7 +3,7 @@
 // sentence is a string (a search text, a row's first sentence, a title, a citation), so the two never say different figures.
 import { assertNever, type RuleRecord } from "@finance-tool/schema";
 import { provenance as copy } from "../copy";
-import { formatValue } from "./format";
+import { formatValue, nisShown } from "./format";
 import { parseAnswer } from "./answer-slots";
 import type { RuleFigures } from "./rule-card-file";
 import { figureStale, isParameter, pickTaxYear, ruleFigure, type SiteValue } from "./value";
@@ -27,6 +27,14 @@ export const wordUnits: ReadonlySet<string> = new Set(["months", "years", "days"
 
 /** What a slot whose rule or figure the records lack prints in its place. */
 export const missingSlot = "—";
+
+/** The place in a flag's words for the run's own figure (`Flag.amount`), apart from the rule slots, whose `{ID:figure}` names a record. */
+export const RUN_AMOUNT = "{amount}";
+
+/** A flag's words with the run's own figure written in, in shekels as a calculated figure shows them (`nisShown`); "—" where the run gave none. */
+export function withRunAmount(text: string, amount: number | undefined): string {
+  return text.includes(RUN_AMOUNT) ? text.replace(RUN_AMOUNT, amount === undefined ? missingSlot : nisShown(amount, "computed")) : text;
+}
 
 /** The month a rule's figure takes effect, as a figure of its own with the figure's source ("{ID:figure.from}"), or null when it has no date. */
 export function ruleFigureFrom(rule: RuleFigures, name: string, today: string): SiteValue | null {

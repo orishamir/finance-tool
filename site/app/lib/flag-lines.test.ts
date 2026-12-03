@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { RUN_FLAG_CODES } from "@finance-tool/engine";
 import { flags } from "../copy";
+import { missingSlot, RUN_AMOUNT, withRunAmount } from "./figure-slots";
 
 describe("the flag lines", () => {
   it("has a line in copy.ts for every flag code an engine run can raise (RUN_FLAG_CODES)", () => {
@@ -12,6 +13,20 @@ describe("the flag lines", () => {
 });
 
 describe("each line says what its rule says", () => {
+  it("G-20: a tax that may be lower, not known, with the run's bound in it and the site's reading named (TXS-06, TXS-47, TXS OQ12)", () => {
+    const g20 = flags["G-20"]!;
+    expect(g20.kind).toBe("not-known");
+    expect(g20.text.startsWith("המס כאן יכול להיות נמוך יותר")).toBe(true);
+    expect(g20.text).toContain(RUN_AMOUNT);
+    expect(g20.text).toContain("קריאה של האתר");
+    expect(g20.text).toContain("בנק הפועלים");
+    const shown = withRunAmount(g20.text, 1234);
+    expect(shown).not.toContain(RUN_AMOUNT);
+    expect(shown).toMatch(/1,234/);
+    expect(withRunAmount(g20.text, undefined)).toContain(missingSlot);
+    expect(withRunAmount("בלי סכום", 5)).toBe("בלי סכום");
+  });
+
   it("G-39: a makam's commissions against its discount at redemption are not in the rule base, with no claim the tax is high", () => {
     expect(flags["G-39"]?.text).toContain("דמי הניכיון");
     expect(flags["G-39"]?.text).not.toContain("1325");

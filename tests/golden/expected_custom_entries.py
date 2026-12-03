@@ -38,16 +38,18 @@ def commission(amount, rate, minimum, maximum=None):
     return fee
 
 
-def run(trade_rate, trade_min, custody_year, custody_min, fx_rate, monthly_fee, fund_fee_pct, tax_rate, foreign, trade_max=None, first_month=1):
+def run(trade_rate, trade_min, custody_year, custody_min, fx_rate, monthly_fee, fund_fee_pct, tax_rate, foreign, trade_max=None, first_month=1,
+        counts=(False, False)):
     """F-08 month by month, F-09 at exit. Custody was typed as a percent a year: a twelfth a month, with the monthly minimum (F-14), as the
-    moved deal's custody charges it each month."""
+    moved deal's custody charges it each month. `counts`: the commissions the gain counts (purchase, sale; TXS-06): an account at an Israeli
+    house, typed or IBI's, is withheld by a house whose documents confirm none (TXS-47, TXS open question 12; method G-20)."""
     I = [(1 + INFLATION) ** (m / 12) for m in range(T + 1)]
     # F-03 and F-04: a foreign security is indexed on the exchange rate, flat here (A-03 = 0); an Israeli fund on the CPI
     J = [1.0] * (T + 1) if foreign else I
     g = (1 + RETURN) ** (1 / 12) - 1
     delta = fund_fee_pct / 100
     nav = 1.0
-    lots = []  # [units, basis, index]
+    lots = []  # [units, basis, index, purchase commission]
 
     def buy(cash, event):
         fx = fx_rate * cash if foreign else 0.0
@@ -55,8 +57,8 @@ def run(trade_rate, trade_min, custody_year, custody_min, fx_rate, monthly_fee, 
         trade = cash
         for _ in range(100):
             trade = cash - commission(trade, trade_rate, trade_min, trade_max)
-        # TXS-06: the purchase commission is part of the cost (form 1325); the conversion fee is not
-        lots.append([trade / nav, cash, J[event]])
+        # TXS-06: the purchase commission is in the cost where the gain counts it; the conversion fee is not
+        lots.append([trade / nav, trade, J[event], cash - trade])
 
     exit_year_fees = 0.0
     for m in range(1, T + 1):
@@ -78,7 +80,7 @@ def run(trade_rate, trade_min, custody_year, custody_min, fx_rate, monthly_fee, 
                 units_left -= lot[0]
             else:
                 share = (lot[0] - units_left) / lot[0]
-                out.append([lot[0] - units_left, lot[1] * share, lot[2]])
+                out.append([lot[0] - units_left, lot[1] * share, lot[2], lot[3] * share])
                 units_left = 0
         lots = out
         # F-01: month m is in the exit's tax year when it is in the calendar year of month T
@@ -88,9 +90,9 @@ def run(trade_rate, trade_min, custody_year, custody_min, fx_rate, monthly_fee, 
     gross = sum(lot[0] for lot in lots) * nav
     sell = commission(gross, trade_rate, trade_min, trade_max)
     fx = fx_rate * (gross - sell) if foreign else 0.0
-    indexed = sum(lot[1] * J[T] / lot[2] for lot in lots)
-    # TXS-06: the consideration is the sale less its commission (form 1325)
-    gain = gross - sell - indexed - exit_year_fees
+    indexed = sum((lot[1] + (lot[3] if counts[0] else 0.0)) * J[T] / lot[2] for lot in lots)
+    # TXS-06: the consideration is the sale, less its commission where the gain counts it
+    gain = gross - (sell if counts[1] else 0.0) - indexed - exit_year_fees
     tax = tax_rate * max(0.0, gain)
     return (gross - sell - fx - tax) / I[T]
 

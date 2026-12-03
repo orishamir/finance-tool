@@ -5,7 +5,7 @@
 import { paysAtPlanEnd } from "./plan-end";
 import { bondPrice, brokenBalanceCondition, calendarMonthOf, cashRateIn, currentAccountYearlyInterest, makamPrice, mergedRules, rateBasisOf, runInputs, runPlanned, type AnnualRateForm, type P05Input, type RunResult, type UsedRule } from "@finance-tool/engine";
 import type { ValueObject } from "@finance-tool/schema";
-import { p05Value, runTimeline, withP05Inputs, type Bundle } from "./engine";
+import { bundleContext, p05Value, runTimeline, withP05Inputs, type Bundle } from "./engine";
 import { p05Units, entered as enteredValue, type SiteValue } from "./value";
 import { heCollator } from "./format";
 
@@ -72,7 +72,7 @@ export function runAtMonths(bundle: Bundle, entered: Partial<Record<P05Input, nu
     for (const [key, value] of Object.entries(entered) as [P05Input, number][]) if (Number.isFinite(value)) e[key] = enteredValue(value, p05Units[key], bundle.runDate);
     const plan = runInputs(bundle.record, [bundle.p05], bundle.terms, { entered: e, profile: {}, scenarioIncome: true, firstMonth: calendarMonthOf(bundle.runDate) });
     const stepped = { ...plan, input: { ...plan.input, goal: { ...plan.input.goal, months } } } as typeof plan;
-    return runPlanned(stepped, { rules: bundle.rules, runDate: bundle.runDate });
+    return runPlanned(stepped, bundleContext(bundle));
   } catch {
     return null;
   }

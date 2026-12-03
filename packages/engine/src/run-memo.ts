@@ -62,10 +62,10 @@ function deepFreeze<T>(value: T): T {
 }
 
 /**
- * `run()`'s result for this rule base, run date, readings and input, run once while it is among the `kept` latest asked for, or once in the
+ * `run()`'s result for this rule base, run date, readings, tie threshold (which decides a flag, G-20) and input, run once while it is among the `kept` latest asked for, or once in the
  * `withRunMemo` call under way. A run that throws throws the same error again. `kind` keeps apart two ledgers that take the same input.
  */
-export function memoRun<R>(kind: string, ctx: { rules: readonly object[]; runDate: string; readings?: object }, input: unknown, run: () => R): R {
+export function memoRun<R>(kind: string, ctx: { rules: readonly object[]; runDate: string; readings?: object; tieThreshold?: number }, input: unknown, run: () => R): R {
   const store = kept > 0 ? memos : scoped;
   if (!store) return run();
   let memo = store.get(ctx.rules);
@@ -75,7 +75,7 @@ export function memoRun<R>(kind: string, ctx: { rules: readonly object[]; runDat
   }
   let key: string;
   try {
-    key = runKey([kind, ctx.runDate, ctx.readings ?? null, input]);
+    key = runKey([kind, ctx.runDate, ctx.readings ?? null, ctx.tieThreshold ?? null, input]);
   } catch {
     // an input that cannot be keyed is run as it is, each time
     return run();

@@ -350,6 +350,13 @@ describe("computed() carries the inputs' staleness and flags, and a plain sum th
     // a flag given once with no month applies throughout
     expect(computed(3, "nis", "F-1", { a, c: computed(1, "nis", "F-1", {}, { today, flags: ["BANK-35"] }) }, { today }).flagMonths).toBeUndefined();
   });
+  it("keeps the figure an engine flag's words hold, the largest given for its code, and carries it to a figure built on it (G-20)", () => {
+    const a = computed(1, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount: 40 }, "G-14"] });
+    const b = computed(2, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount: 75 }] });
+    expect(a.flagAmounts).toEqual({ "G-20": 40 });
+    expect(sumOf({ a, b }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 75 });
+    expect(computed(3, "nis", "F-1", {}, { today, flags: ["G-14"] }).flagAmounts).toBeUndefined();
+  });
 });
 
 describe("strengthOf has no default of its own", () => {

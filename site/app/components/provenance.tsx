@@ -421,7 +421,8 @@ export type Catch =
   | { kind: "weak"; strength: WeakStrength; inputs: readonly (readonly [key: string, input: SiteValue])[] }
   | { kind: "open" }
   | { kind: "stale"; stale: Staleness }
-  | { kind: "flags"; codes: readonly string[] }
+  /** `amounts`: the run's own figure each flag's words hold, by code (`SiteValue.flagAmounts`). */
+  | { kind: "flags"; codes: readonly string[]; amounts?: Readonly<Record<string, number>> }
   | { kind: "reading"; rules: readonly string[] }
   /** The fund's own statements the figure rests on (D84's tax index, D119's foreign-investment fund): no other place shows them. */
   | { kind: "statements"; statements: readonly FundStatement[] };
@@ -459,7 +460,7 @@ export function kindParts(c: Catch): KindPart[] {
     case "open":
       return [{ kind: "not-known", part: c }];
     case "flags":
-      return c.codes.map((code) => ({ kind: flagCopy[code]?.kind ?? "not-known", part: { kind: "flags", codes: [code] } }));
+      return c.codes.map((code) => ({ kind: flagCopy[code]?.kind ?? "not-known", part: { kind: "flags", codes: [code], ...(c.amounts?.[code] !== undefined ? { amounts: { [code]: c.amounts[code] } } : {}) } }));
     case "statements":
       return c.statements.map((st) => ({ kind: statementKind[st.term], part: { kind: "statements", statements: [st] } }));
     default:
@@ -645,7 +646,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   if (strength === "open" || isOpenValue(v)) out.push({ kind: "open" });
   if (v.stale && !place.staleSaid) out.push({ kind: "stale", stale: v.stale });
   const flags = sheetFlags(v);
-  if (flags.length > 0) out.push({ kind: "flags", codes: flags });
+  if (flags.length > 0) out.push({ kind: "flags", codes: flags, ...(v.flagAmounts ? { amounts: v.flagAmounts } : {}) });
   const rules = [...new Set(sheetReadings(v).map((l) => l.ruleId))];
   if (rules.length > 0) out.push({ kind: "reading", rules });
   if (v.statements?.length) out.push({ kind: "statements", statements: v.statements });

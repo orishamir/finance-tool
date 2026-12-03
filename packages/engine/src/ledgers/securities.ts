@@ -13,8 +13,8 @@ import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../reso
 import { acrossReadings, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
 import { memoRun } from "../run-memo.ts";
 import { RUN_RESULT_FIELDS, readsStatedIndex, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
-import { exitTax, Tally, unlessBlocked, yearlySurtax, type Profile } from "./common.ts";
-import { indexedCost, LotQueue } from "./lots.ts";
+import { commissionsCounted, exitTax, flagCommissionsLeftOut, gainTaxOf, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
+import { indexedCost, LotQueue, lotsAsCounted, type Lot } from "./lots.ts";
 import { dealCharges, scaled, type Charged, type DealAccount, type MonthActivity } from "./deal-account.ts";
 
 export interface Fund {
@@ -229,6 +229,11 @@ export interface SecuritiesInput {
   deal?: DealAccount;
   /** Where the account is: an Israeli bank or member withholds; a foreign broker does not (TXF-21, TXF-22). */
   broker?: "israeli" | "foreign";
+  /**
+   * F-09, G-20: who computes the tax on the sale, and so which commissions its gain counts: the house's own record says it (data-schema
+   * 3.6, `gain_tax`). Absent, the person's own at a foreign broker (`broker`), else a withholder that confirms none (`gainTaxOf`).
+   */
+  gainTax?: GainTax;
   /**
    * F-14: whether an Israeli account is at a bank or at a TASE member that is not a bank. A bank may not charge
    * custody on money-market fund units (BRK-17, BANK-18); no rule limits a non-bank member's custody fee on them, so there the
@@ -659,8 +664,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   };
   // room for every lot the run can buy (the amount now, each month's orders and a distribution's), so the lists never grow
   const lots = new LotQueue(2 + T * ((input.ordersPerMonth ?? 1) + 1));
-  // TXS-06: a purchase commission went into a lot's cost, so the rule changes the gain at a taxed exit
-  let commissionInCost = false;
+  // F-09: the commissions the sale's gain counts, by who computes its tax (G-20)
+  const counted = commissionsCounted(gainTaxOf(input.gainTax, input.broker));
   // F-109: whole units. The unit's price in shekels moves with the fund's value per unit (`nav`, 1 at the start). Cash an order leaves waits in
   // two pockets: shekels not yet converted (`waitingNis`), and the fund's currency a distribution left (`waitingHeld`, in that currency), which
   // the next order spends without converting it again.
@@ -746,9 +751,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       byFee({ total: placed.cost, parts: placed.parts });
       const value = navBought(placed.trade, spread);
       tally.fee("spread", placed.trade - value);
-      // the order's commission is part of the lot's cost (TXS-06); its conversion fee is not (G-20)
-      lots.push(value / nav, placed.trade + placed.commission, J ? J[eventMonth]! : Number.NaN);
-      if (placed.commission > 0) commissionInCost = true;
+      // the order's commission is kept beside the lot's cost, which counts it where the gain's computation does (TXS-06); its conversion fee
+      // is in neither (G-20)
+      lots.push(value / nav, placed.trade, placed.commission, J ? J[eventMonth]! : Number.NaN);
       return;
     }
     const standingLine = standing ? (at.buyStanding ?? at.buy) : at.buy;
@@ -770,9 +775,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     tally.fee("trade", chosen.commission);
     const value = navBought(chosen.trade, spread);
     tally.fee("spread", chosen.trade - value);
-    // the order's commission is part of the lot's cost (TXS-06); its conversion fee is not (G-20)
-    lots.push(value / nav, chosen.trade + chosen.commission, J ? J[eventMonth]! : Number.NaN);
-    if (chosen.commission > 0) commissionInCost = true;
+    // the order's commission is kept beside the lot's cost, which counts it where the gain's computation does (TXS-06); its conversion fee is
+    // in neither (G-20)
+    lots.push(value / nav, chosen.trade, chosen.commission, J ? J[eventMonth]! : Number.NaN);
   };
   /** F-109: the cash waiting in the account in month m, in shekels at the month's rate. */
   const waiting = (m: number) => waitingNis + waitingHeld * fxRate(m);
@@ -1057,7 +1062,10 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   // F-128: the months each of a deal's fees was charged within its steps, out of the run as data for the page's marks
   const reached = (r: RunResult): RunResult => (dc ? { ...r, dealReach: dc.reach() } : r);
 
-  const lotsLeft = lots.lots();
+  const lotsHeld = lots.lots();
+  // F-09: the lots' cost holds each purchase commission where the computation counts it, the consideration is the sale's value less its
+  // commission where it counts that (TXS-06), and G-20 bounds what the commissions it leaves out could lower the tax by
+  const lotsLeft = lotsAsCounted(lotsHeld, counted.purchase);
   const cost = lotsLeft.reduce((s, l) => s + l.basis, 0);
   // Each lot indexed by J_T / J_lot; when the index (CPI or exchange rate) fell, its inflationary amount is zero and
   // the part of a nominal loss equal to the fall is not allowable (TXS-02; method F-09). With the exchange
@@ -1066,11 +1074,15 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   // carries, or, where its annex states none, the site's reading of TXF-04, which its `reading` or `cautious` label says; no rule for either
   // (D84). The exit year's fees are deducted after the fall's cap (TXS-06); whether they sit inside the nominal loss the cap limits is an
   // open reading (G-07).
-  // the consideration is the sale's value less its commission (TXS-06), each unit's share of it alike
-  const consideration = gross - commission;
-  const adjusted = indexedCost(lotsLeft, J[T]!, gross > 0 ? (nav * (1 - spread) * consideration) / gross : 0);
-  const realGain = consideration - adjusted.indexed - exitYearFees + adjusted.fallDisallowed;
+  // the consideration is the sale's value less its commission where counted (TXS-06), each unit's share of it alike
+  const realGainOf = (held: readonly Lot[], saleCommission: number) => {
+    const consideration = gross - saleCommission;
+    const a = indexedCost(held, J[T]!, gross > 0 ? (nav * (1 - spread) * consideration) / gross : 0);
+    return { consideration, adjusted: a, realGain: consideration - a.indexed - exitYearFees + a.fallDisallowed };
+  };
+  const { consideration, adjusted, realGain } = realGainOf(lotsLeft, counted.sale ? commission : 0);
   const nominalGain = consideration - cost;
+  const leftOut = (!counted.purchase && lotsHeld.some((l) => l.commission > 0)) || (!counted.sale && commission > 0);
   // the exit year's fees off the gain are looked at, and taken where a taxed exit had any; the real gain's rule and the index's are looked at,
   // and taken only on an exit that taxes the real gain, not on one exempt for another reason (a wrapper's, a taxable fund's holder)
   exitTaxes.peek.cite("TXS-02");
@@ -1081,6 +1093,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   let lossOffset = 0;
   let lossUnused = 0;
   let exit = { tax: 0, withheld: 0, refund: 0, capitalGainsTax: 0, surtax: 0, capitalSurtax: 0 };
+  let exitLeftOut: { rate: number; gain: number; gainAllCounted: number; taxCap: number } | null = null;
   if (input.wrapper) {
     // F-51: an IRA hishtalmut follows the study fund's exit (TXK-17); after the lock everything from
     // benefited deposits is exempt (TXH-09). The account is taken as all benefited money; an excess above
@@ -1113,7 +1126,13 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (step.value) {
       exit = step.value;
       if (step.value.capitalGainsTax > 0) exitTaxes.took(exitRule);
-      if (exitYearFees > 0 || commission > 0 || commissionInCost) exitTaxes.took("TXS-06");
+      if (exitYearFees > 0 || (counted.sale && commission > 0) || (counted.purchase && lotsHeld.some((l) => l.commission > 0))) exitTaxes.took("TXS-06");
+      // G-20: the tax counting every commission would lower, in force only where some were left out
+      if (leftOut) {
+        const all = realGainOf(lotsAsCounted(lotsHeld, true), commission).realGain;
+        const rate = exitTaxes.peek.rate(exitRule, "rate");
+        exitLeftOut = { rate, gain: realGain - offset, gainAllCounted: all - offset, taxCap: step.value.capitalGainsTax };
+      }
       if (step.value.settledByReturn) tally.flag("G-21");
     } else outcome = step.outcome;
     if (realGain < 0) tally.flag("G-07");
@@ -1121,6 +1140,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (atForeignBroker) tally.flag("TXF-22");
   }
 
+  if (exitLeftOut) flagCommissionsLeftOut(tally, ctx, { ...exitLeftOut, left: proceeds - exit.tax, indexAtExit: I[T]!, exitMonth: T });
   return reached(tally.result(book, {
     exitMonth: T,
     nominal: proceeds - exit.tax,

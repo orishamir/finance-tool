@@ -72,8 +72,9 @@ describe("makam custody follows the account's member (F-14)", () => {
     // a lump sum and monthly deposits, a year that starts in month 1 or in month 7, with and without the account's monthly fee
     const shapes = [{}, { monthly: 1_000, firstMonth: 7 }] as const;
     for (const months of [6, 12, 13, 18, 24, 30]) for (const shape of shapes) for (const monthlyFee of [0, 15]) {
-      for (const memberKind of ["bank", "non-bank"] as const) {
-        const r = runMakam({ ...base, goal: { ...base.goal, ...shape, months }, memberKind, tariff: { ...base.tariff, monthlyFee, sell: { rate: 0.001, min: 20 } } }, ctx);
+      // the person reporting the gain counts every commission (TXS-06); a house that withholds and confirms none counts none (G-20)
+      for (const memberKind of ["bank", "non-bank"] as const) for (const gainTax of [{ by: "self" }, undefined] as const) {
+        const r = runMakam({ ...base, goal: { ...base.goal, ...shape, months }, memberKind, tariff: { ...base.tariff, monthlyFee, sell: { rate: 0.001, min: 20 } }, ...(gainTax ? { gainTax } : {}) }, ctx);
         const fees = Object.values(r.fees).reduce((a, b) => a + b, 0);
         // every gain of the run: what it paid out, plus its tax and fees, less what was paid in, less the commissions the capital gains
         // count (TXS-06): the sale's own, and the purchase commissions of the paper sold, slices included
@@ -86,7 +87,8 @@ describe("makam custody follows the account's member (F-14)", () => {
         expect(r.flags.some((f) => f.code === "G-07")).toBe(lossUnused > 0);
         // with no redemption every commission of the run is in a capital gain: the purchase's in the cost, the sale's off the consideration
         // (TXS-06); with one, the commissions counted are the run's less those of the paper redeemed (G-39)
-        if (months < 12) expect(r.detail.commissionsInGains).toBeCloseTo(r.fees.trade, 9);
+        if (!gainTax) expect(r.detail.commissionsInGains).toBe(0);
+        else if (months < 12) expect(r.detail.commissionsInGains).toBeCloseTo(r.fees.trade, 9);
         else expect(r.detail.commissionsInGains).toBeLessThanOrEqual(r.fees.trade + 1e-9);
         if (memberKind === "bank" && monthlyFee === 0) expect(r.detail.sliceGain).toBe(0);
         else expect(r.detail.sliceGain).toBeGreaterThan(0);
@@ -97,9 +99,10 @@ describe("makam custody follows the account's member (F-14)", () => {
 
   // TXI-17: a capital loss of a tax year is set against interest on securities of the same year, a makam's discount included, through the
   // annual return. Monthly deposits for 13 months, sold at month 13: the exit year holds month 13's redemption (the series bought in month 2)
-  // and the sale of eleven series, each a few months old, whose 20 NIS minimum sale commissions are more than their gains.
+  // and the sale of eleven series, each a few months old, whose 20 NIS minimum sale commissions are more than their gains, where the person
+  // reports the gain and counts them (TXS-06).
   it("sets a year's capital loss against that year's discount at the discount's rate, and flags G-07 only for what is left", () => {
-    const input: MakamInput = { ...base, goal: { amountNow: 0, monthly: 1_000, months: 13 }, tariff: { buy: { rate: 0.001, min: 1 }, sell: { rate: 0.001, min: 20 } } };
+    const input: MakamInput = { ...base, goal: { amountNow: 0, monthly: 1_000, months: 13 }, tariff: { buy: { rate: 0.001, min: 1 }, sell: { rate: 0.001, min: 20 } }, gainTax: { by: "self" } };
     const r = runMakam(input, ctx);
     const loss = -(r.detail.saleGain ?? Number.NaN);
     expect(loss).toBeGreaterThan(0);

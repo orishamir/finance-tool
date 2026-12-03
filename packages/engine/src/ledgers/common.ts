@@ -4,7 +4,8 @@ import { bracketTaxOnTopSlice, surtax } from "../formulas/exit-tax.ts";
 import { buyWithCash, type Commission, type TradeTerms } from "../formulas/fees.ts";
 import { lastMonthOfTaxYear, taxYearOf } from "../formulas/time.ts";
 import { BlockedError, type RuleBook } from "../resolver.ts";
-import { emptyFees, type FeeType, type Flag, type FundStatement, type MonthPoint, type Outcome, type RunResult } from "../result.ts";
+import { emptyFees, type FeeType, type Flag, type FundStatement, type MonthPoint, type Outcome, type RunContext, type RunResult } from "../result.ts";
+import { assertNever } from "@finance-tool/schema";
 
 /** The taxpayer inputs (A-12 to A-14). */
 export interface Profile {
@@ -21,6 +22,55 @@ export interface Profile {
 }
 
 export const otherIncomeOf = (p: Profile) => p.otherIncome ?? p.annualIncome ?? 0;
+
+/** The trade commissions a capital gain counts: the purchase commission in the cost, the sale's off the consideration (TXS-06). */
+export interface CommissionsCounted {
+  purchase: boolean;
+  sale: boolean;
+}
+
+/**
+ * Who computes the capital gains tax on a sale in the account, which decides the commissions its gain counts (method F-09, G-20). `self`:
+ * the person, in the annual return, where no Israeli tax is withheld (form 1325, TXS-06), counting both. `withholder`: a bank or TASE
+ * member withholding it (TXS-05), counting what its own documents say it counts (TXS-47), and nothing they do not say, the cautious reading
+ * of TXS open question 12 (guidelines/research.md step 6).
+ */
+export type GainTax = { by: "self" } | { by: "withholder"; counts: CommissionsCounted };
+
+/** A house that withholds and whose documents confirm no commission in the gain: every run whose house is not known is run so. */
+export const WITHHELD_NOTHING_CONFIRMED: GainTax = { by: "withholder", counts: { purchase: false, sale: false } };
+
+/** The gain's computation of a run that names none: the person's own where the account is at a foreign broker, else a withholder's that confirms nothing. */
+export const gainTaxOf = (given: GainTax | undefined, broker?: "israeli" | "foreign"): GainTax => given ?? (broker === "foreign" ? { by: "self" } : WITHHELD_NOTHING_CONFIRMED);
+
+/** F-09: the commissions a computation counts in the gain. */
+export function commissionsCounted(g: GainTax): CommissionsCounted {
+  switch (g.by) {
+    case "self":
+      return { purchase: true, sale: true };
+    case "withholder":
+      return g.counts;
+    default:
+      return assertNever(g);
+  }
+}
+
+/**
+ * G-20: how much lower the tax could be had the computation counted the commissions it leaves out, `ρ × (max(0, g) − max(0, g_all))`,
+ * `g` the taxed gain as computed and `g_all` the same gain with every commission counted (for makam, plus the commissions left out of
+ * earlier years' slices, `beyond`), at most the tax it can lower (`taxCap`). Raised as G-20, the bound in today's shekels (`÷ I_T`), where
+ * it is at least P-01 of what is left (`ctx.tieThreshold`): a smaller doubt changes no choice (method §13).
+ */
+export function flagCommissionsLeftOut(
+  tally: Tally,
+  ctx: Pick<RunContext, "tieThreshold">,
+  a: { rate: number; gain: number; gainAllCounted: number; beyond?: number; taxCap: number; left: number; indexAtExit: number; exitMonth: number },
+): void {
+  const bound = Math.min(a.taxCap, a.rate * (Math.max(0, a.gain) - Math.max(0, a.gainAllCounted) + (a.beyond ?? 0)));
+  if (!(bound > 0)) return;
+  if (bound < (ctx.tieThreshold ?? 0) * Math.max(0, a.left)) return;
+  tally.flag("G-20", a.exitMonth, bound / a.indexAtExit);
+}
 
 /** Records on the run's book that the person's income changed a figure (`RunResult.profileUsed`), where the profile holds one. */
 function incomeUsed(book: RuleBook, p: Profile): void {
@@ -269,8 +319,8 @@ export class Tally {
     if (!this.statements.includes(statement)) this.statements.push(statement);
   }
 
-  flag(code: string, month?: number) {
-    if (!this.flags.some((f) => f.code === code)) this.flags.push(month === undefined ? { code } : { code, month });
+  flag(code: string, month?: number, amount?: number) {
+    if (!this.flags.some((f) => f.code === code)) this.flags.push({ code, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }) });
   }
 
   point(month: number, index: number, balance: number) {

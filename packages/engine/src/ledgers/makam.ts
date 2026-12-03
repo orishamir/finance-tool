@@ -6,7 +6,7 @@ import { closesTaxYear, contributions, cpiPath, taxYearOf, type Goal } from "../
 import { BlockedError, ruleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, type Outcome, type RunContext, type RunResult } from "../result.ts";
-import { exitTax, OrderCash, Tally, unlessBlocked, yearlySurtax, type Profile } from "./common.ts";
+import { commissionsCounted, exitTax, flagCommissionsLeftOut, gainTaxOf, OrderCash, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 
 export interface MakamInput {
   goal: Goal;
@@ -25,6 +25,8 @@ export interface MakamInput {
    */
   memberKind?: "bank" | "non-bank";
   profile?: Profile;
+  /** F-09, G-20: who computes the tax on a sale, so which commissions its gain counts; absent, a withholder that confirms none (`gainTaxOf`). */
+  gainTax?: GainTax;
 }
 
 interface Series {
@@ -33,8 +35,8 @@ interface Series {
   cost: number;
   maturity: number;
   /**
-   * The purchase commission paid on it. A sale's gain counts it in the cost (TXS-06); a redemption's discount does not, since whether a
-   * commission lowers a discount taxed as interest is not in the rule base (G-39).
+   * The purchase commission paid on it. A sale's gain counts it in the cost where the gain's computation does (TXS-06, G-20); a redemption's
+   * discount does not, since whether a commission lowers a discount taxed as interest is not in the rule base (G-39).
    */
   commission: number;
 }
@@ -48,7 +50,8 @@ const DAYS = 365;
  * capital gain on an unlinked asset (TXI-12). A redemption pays the tariff's redemption line, once a month on the face value redeemed that
  * month: amounts with one maturity are one series, so one redemption. It comes out of the proceeds and does not reduce the taxed discount
  * (G-39: whether a commission lowers a discount taxed as interest is not in the rule base). A sale's gain counts the series' purchase
- * commission in its cost and the sale's commission off its consideration (TXS-06, as F-09).
+ * commission in its cost and the sale's commission off its consideration where the gain's computation counts them (TXS-06, as F-09), and
+ * G-20 bounds what those left out could lower the tax by.
  * Custody and the account's monthly fee are paid by selling a slice of each series held: each slice is a sale before redemption, so its
  * own gain is a capital gain of its tax year (TXI-12), and that year's custody and account fees come off that year's capital gains (TXS-06).
  * A year whose capital gains are a loss, which the commissions they count can make, sets it against that year's discounts through the
@@ -84,6 +87,8 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
   const custodyLine = custodyFree ? undefined : tariff.custody;
   const tally = new Tally();
   tally.flag("G-09");
+  // F-09: the commissions a sale's gain counts, by who computes its tax (G-20)
+  const counted = commissionsCounted(gainTaxOf(input.gainTax));
 
   const price = (monthsLeft: number) => makamPrice(makam.yield, (DAYS * monthsLeft) / 12);
   let held: Series[] = [];
@@ -100,6 +105,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
 
   let cashAtExit = 0;
   let taxAtExit = 0;
+  let exitCapitalGainsTax = 0;
   let saleGain = 0;
   let interestThisYear = 0;
   let exitYearInterest = 0;
@@ -117,6 +123,12 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
   // the purchase commissions of the paper it sold)
   let sliceCommissions = 0;
   let saleCommissions = 0;
+  // G-20: the same gains with every commission counted, by tax year, the loss they would set against the discounts beyond the one set, and
+  // whether any commission was left out
+  const sliceGainAllByYear = new Map<number, number>();
+  let saleGainAll = 0;
+  let offsetLeftOut = 0;
+  let leftOut = false;
   // a year's capital loss set against its discounts (TXI-17), and what is left of it
   let lossOffset = 0;
   let lossUnused = 0;
@@ -166,11 +178,14 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
       let sliceGain = 0;
       if (fromSeries > 0 && heldValue > 0) {
         const sold = fromSeries / heldValue;
-        // a slice is a sale: its cost holds its share of the purchase commission (TXS-06)
-        const heldCost = held.reduce((c, s) => c + s.cost + s.commission, 0);
-        sliceCommissions += sold * held.reduce((c, s) => c + s.commission, 0);
+        // a slice is a sale: its cost holds its share of the purchase commission where the gain's computation counts it (TXS-06, G-20)
+        const heldPrice = held.reduce((c, s) => c + s.cost, 0);
+        const heldCommission = held.reduce((c, s) => c + s.commission, 0);
+        if (counted.purchase) sliceCommissions += sold * heldCommission;
+        else if (heldCommission > 0) leftOut = true;
         held = held.map((s) => ({ ...s, face: s.face * (1 - sold), cost: s.cost * (1 - sold), commission: s.commission * (1 - sold) }));
-        sliceGain = sold * (heldValue - heldCost);
+        sliceGain = sold * (heldValue - heldPrice - (counted.purchase ? heldCommission : 0));
+        add(sliceGainAllByYear, year, sold * (heldValue - heldPrice - heldCommission));
       }
       tally.fee("custody", fee);
       tally.fee("fixed", fixed);
@@ -191,9 +206,12 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
         const gross = (s.face * price(s.maturity - T)) / 100;
         const commission = saleCommission(tariff.sell, gross, { fxRate: 1 });
         tally.fee("trade", commission);
-        // the sale's commission off its consideration and the purchase commission in its cost (TXS-06)
-        saleCommissions += commission + s.commission;
-        saleGain += gross - commission - s.cost - s.commission;
+        // the sale's commission off its consideration and the purchase commission in its cost, where counted (TXS-06, G-20)
+        const inGain = (counted.sale ? commission : 0) + (counted.purchase ? s.commission : 0);
+        if (inGain < commission + s.commission) leftOut = true;
+        saleCommissions += inGain;
+        saleGain += gross - s.cost - inGain;
+        saleGainAll += gross - commission - s.cost - s.commission;
         cashAtExit += gross - commission;
       }
       if (held.length > 0) {
@@ -202,6 +220,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
         taxedGain = saleGain + (sliceGainByYear.get(taxYearOf(T, first)) ?? 0) - exitYearFees;
         const exit = unlessBlocked(() => exitTax(atExit, profile, T, taxedGain, atExit.rate("TXI-12", "rate"), true, exitYearInterest, first));
         taxAtExit = exit.value?.tax ?? 0;
+        exitCapitalGainsTax = exit.value?.capitalGainsTax ?? 0;
         blocked = exit.outcome;
       }
     }
@@ -213,7 +232,11 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
       const loss = Math.max(0, -((sliceGainByYear.get(year) ?? 0) + (m === T ? saleGain : 0)));
       const interest = interestByYear.get(year) ?? 0;
       let offset = 0;
-      if (loss > 0 && interest > 0 && refundClaimed && discountRate <= during.peek.rate("TXI-17", "max_interest_rate_for_offset")) {
+      // G-20: the loss the year's gains would make with every commission counted, set against the same discounts
+      const lossAll = Math.max(0, -((sliceGainAllByYear.get(year) ?? 0) + (m === T ? saleGainAll : 0)));
+      const offsets = (loss > 0 || lossAll > 0) && interest > 0 && refundClaimed && discountRate <= during.peek.rate("TXI-17", "max_interest_rate_for_offset");
+      if (offsets) offsetLeftOut += Math.min(lossAll, interest) - Math.min(loss, interest);
+      if (loss > 0 && offsets) {
         offset = Math.min(loss, interest);
         during.took("TXI-17");
         const back = discountRate * offset;
@@ -249,6 +272,12 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
   // the figures rest on these rules whenever a slice was sold, a sale or not: the slices are sales during the run
   if (sliceGain !== 0) during.cite("TXI-12");
   if (deductedFees > 0 || sliceCommissions > 0) during.cite("TXS-06");
+  // G-20: the exit year's taxed gain with every commission counted, and the discounts' tax a loss of theirs would have taken back, at the same
+  // 15% (TXI-11, TXI-12)
+  if (leftOut && !blocked) {
+    const gainAllCounted = held.length > 0 ? saleGainAll + (sliceGainAllByYear.get(exitYear) ?? 0) - exitYearFees : 0;
+    flagCommissionsLeftOut(tally, ctx, { rate: discountRate, gain: held.length > 0 ? taxedGain : 0, gainAllCounted, beyond: offsetLeftOut, taxCap: exitCapitalGainsTax + tally.taxDuring, left: cashAtExit - taxAtExit, indexAtExit: I[T]!, exitMonth: T });
+  }
 
   return tally.result(book, {
     exitMonth: T,

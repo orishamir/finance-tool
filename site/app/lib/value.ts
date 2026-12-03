@@ -76,6 +76,8 @@ export interface SiteValue extends ValueObject {
   flags?: string[];
   /** The run month each flag first applies from, by its code, where the engine found one (`Flag.month`): a flag with none applies throughout. */
   flagMonths?: Record<string, number>;
+  /** The run's own figure each flag's words hold (`Flag.amount`, a `{amount}` in copy.ts), by its code, in today's shekels: the largest given. */
+  flagAmounts?: Record<string, number>;
   /**
    * A plain difference, sum or multiple of figures on the page (`differenceOf`, `sumOf`, `ratioOf`): it adds no rule of its own, so its sheet
    * names none, and it carries no catch (provenance `catchesOf`); each of its inputs opens its own rules, statements and warnings from its row.
@@ -323,7 +325,7 @@ function carriedFromInputs(inputs: Record<string, SiteValue>) {
     }
     statements.push(...(input.statements ?? []));
     if (input.stale && (!stale || input.stale.since < stale.since)) stale = input.stale;
-    for (const code of input.flags ?? []) flags.push({ code, ...(input.flagMonths?.[code] !== undefined ? { month: input.flagMonths[code] } : {}) });
+    for (const code of input.flags ?? []) flags.push({ code, ...(input.flagMonths?.[code] !== undefined ? { month: input.flagMonths[code] } : {}), ...(input.flagAmounts?.[code] !== undefined ? { amount: input.flagAmounts[code] } : {}) });
   }
   return { labels, rules, statements, stale, flags };
 }
@@ -339,17 +341,22 @@ function withMore<T>(own: readonly T[] | undefined, more: readonly T[], key: (x:
 /** A flag as a figure takes it: an engine flag with the month it first applies from, or a code that applies throughout. */
 export type FlagIn = string | Flag;
 
-/** Flags by code, each once, in order, with the earliest month given for it: the value's `flags` and `flagMonths`. */
-function flagsOf(list: readonly FlagIn[]): Pick<SiteValue, "flags" | "flagMonths"> {
+/**
+ * Flags by code, each once, in order, with the earliest month given for it and the largest figure its words hold: the value's `flags`,
+ * `flagMonths` and `flagAmounts`.
+ */
+function flagsOf(list: readonly FlagIn[]): Pick<SiteValue, "flags" | "flagMonths" | "flagAmounts"> {
   const months = new Map<string, number | undefined>();
+  const amounts = new Map<string, number>();
   for (const f of list) {
-    const { code, month } = typeof f === "string" ? { code: f, month: undefined } : f;
+    const { code, month, amount } = typeof f === "string" ? { code: f, month: undefined, amount: undefined } : f;
+    if (amount !== undefined) amounts.set(code, Math.max(amount, amounts.get(code) ?? amount));
     const seen = months.get(code);
     // a flag given once with no month applies throughout, so no month is kept
     months.set(code, !months.has(code) ? month : seen === undefined || month === undefined ? undefined : Math.min(seen, month));
   }
   const flagMonths = Object.fromEntries([...months].filter((e): e is [string, number] => e[1] !== undefined));
-  return { flags: [...months.keys()], ...(Object.keys(flagMonths).length ? { flagMonths } : {}) };
+  return { flags: [...months.keys()], ...(Object.keys(flagMonths).length ? { flagMonths } : {}), ...(amounts.size ? { flagAmounts: Object.fromEntries(amounts) } : {}) };
 }
 
 /** The options a computed value takes (`computed`). */
