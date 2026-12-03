@@ -13,7 +13,7 @@ import { CurrentAccountCard } from "./current-account-card";
 import { hasFees, type AccountFees, type InstitutionPageData, type ProductGroup, type TariffHead } from "./types";
 import { withoutLtd } from "../../../lib/company-name";
 import { entryIds, splitDocGroups } from "../../../lib/company-page";
-import { depositCount, rangeLinkage, rateRange, termRange } from "../../../lib/bank-table";
+import { depositCount, paysNoInterest, rangeLinkage, rateRange, termRange } from "../../../lib/bank-table";
 import { accountSections } from "./sections";
 import { CompanyTemplate, type CompanyPart } from "../../company/template";
 import { Overview, type OverviewRow } from "../../company/overview";
@@ -101,9 +101,8 @@ export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionP
       const linkageWord = ranged && (ranged.mixed || ranged.linkage !== "none") ? (w.overviewFact.linkage[ranged.linkage] ?? null) : null;
       const many = g.products.length > 1;
       const current = bankView(g) === "card";
-      // a current account whose every rate is 0 pays no interest (BANK-09): said in words, with no condition to qualify for; a 0 its
-      // record doubts keeps its figure
-      const noInterest = current && range?.high.value === 0 && !g.products.some((x) => x.doubt);
+      // a current account whose bank prints that it offers no interest (BANK-09) says so in words, with no condition to qualify for
+      const noInterest = current && paysNoInterest(g.products);
       // the date of the records the range is from, not of every record the product holds
       const dated = range?.asOf ?? g.asOf;
       return {

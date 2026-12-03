@@ -191,8 +191,8 @@ describe("current account", () => {
     expect(brokenCondition(by("leumi"), 50000)).toBeNull();
   });
 
-  it("every bank carries the record's own Hebrew conditions; the doubts, the end date and the printed no-offer sentence travel with the rows", () => {
-    expect(d.banks!.every((b) => !!b.conditions)).toBe(true);
+  it("every bank that offers interest carries the record's own Hebrew conditions, and one that offers none carries none; the doubts, the end date and the printed no-offer sentence travel with the rows", () => {
+    expect(d.banks!.every((b) => !!b.conditions !== b.noOffer)).toBe(true);
     const by = (bank: string) => d.banks!.find((b) => b.bank === bank)!;
     // the doubt is the rate's own: it goes wherever the rate shows
     expect(by("fibi").rate.doubt).toContain("31.03.2026");

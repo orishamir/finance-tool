@@ -65,6 +65,8 @@ export interface ProductRowData {
   variant: DepositVariant[];
   /** The conditions the bank prints, in plain Hebrew (`conditions_he`), or null. */
   conditions: string | null;
+  /** The bank prints that it offers no interest on the product, in place of a rate (`no_interest`, BANK-09); its rate is then 0. */
+  noInterest: boolean;
   /** An open doubt about the record (`doubt_he`), or null. */
   doubt: string | null;
   /** The field the doubt is about (`doubt_on`; the rate where the record names none): a current account's card shows it under that line. Absent with no doubt. */

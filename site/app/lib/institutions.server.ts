@@ -194,6 +194,7 @@ function productRow(d: DepositTerms, t: string): ProductRowData {
     // is about; the record's English working notes stay in the data (the current account's card showed them as the bank's words)
     variant: d.variant ?? [],
     conditions: d.conditions_he ?? null,
+    noInterest: !!d.no_interest,
     doubt: d.doubt_he ?? null,
     ...(d.doubt_he ? { doubtOn: on } : {}),
     table: { url: d.rate_offered.source.url, title: d.rate_offered.source.title },
