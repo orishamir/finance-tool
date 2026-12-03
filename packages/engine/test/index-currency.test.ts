@@ -1,0 +1,131 @@
+// F-65: a fund bought on a line in another currency than its index's. One unit trades on lines in several currencies (ETF-28, ETF-63), the
+// euro line's price being the unit's dollar value over the euro's rate in dollars, so in shekels the euro cancels (method F-65, with F-84's
+// cross rate) and the fund moves with the dollar like a dollar line of the same unit. Expected: the dollar line's own run, which is the
+// proof's right-hand side; and, for the tax, each reading of TXF OQ34 forced in turn, the run keeping the one that leaves less.
+import { describe, expect, it } from "vitest";
+import type { FundRecord } from "@finance-tool/schema";
+import { denominationIndex, fundOf, runSecurities, type RunContext, type SecuritiesInput } from "../src/index.ts";
+import { context } from "./golden/harness.ts";
+
+const ctx = context();
+// F-84 on the example day of method.md: 3.4939 shekels and 1.1193 dollars per one euro, so S_USD = E_ILS / E_USD and S_EUR = E_ILS
+const rate = { USD: 3.4939 / 1.1193, EUR: 3.4939 };
+const drag = { management: 0.0007, tracking: 0.0005 };
+/** P-02's bounds of A-03 and its default, as fractions a year (method F-94). */
+const BOUNDS = [-0.03, 0, 0.03] as const;
+
+/** The same unit and fees, on a dollar line at A-03 `f`. */
+const dollarLine = (f: number, tariff: SecuritiesInput["tariff"] = {}): SecuritiesInput => ({
+  goal: { amountNow: 20_000, monthly: 1_000, months: 120 },
+  market: { grossReturn: 0.06, inflation: 0.025, returnIn: "instrument", fxChange: f },
+  fund: { kind: "foreign-fund", drag },
+  tariff: { currency: { code: "USD", startRate: rate.USD }, ...tariff },
+  profile: {},
+});
+/** On the euro line: the dollar at A-03 `f`, the euro held flat (its A-03 at its default, F-94), its conversion at S_EUR. */
+const euroLine = (f: number, tariff: SecuritiesInput["tariff"] = {}): SecuritiesInput => ({
+  ...dollarLine(f),
+  market: { grossReturn: 0.06, inflation: 0.025, returnIn: "instrument", fxChange: 0, indexFxChange: f },
+  fund: { kind: "foreign-fund", drag, indexCurrency: "USD" },
+  tariff: { currency: { code: "EUR", startRate: rate.EUR }, ...tariff },
+});
+const under = (reading: "line" | "index"): RunContext => ({ ...ctx, readings: { [denominationIndex.question]: reading } });
+
+describe("a fund on a euro line of a dollar index moves with the dollar (F-65)", () => {
+  for (const f of BOUNDS) {
+    it(`at A-03 = ${f * 100}% it leaves what the dollar line leaves, measured by the dollar and with no conversion line`, () => {
+      const usd = runSecurities(dollarLine(f), ctx);
+      const eur = runSecurities(euroLine(f), under("index"));
+      expect(eur.nominal).toBeCloseTo(usd.nominal, 6);
+      expect(eur.real).toBeCloseTo(usd.real, 6);
+      expect(eur.taxAtExit).toBeCloseTo(usd.taxAtExit, 6);
+    });
+
+    it(`at A-03 = ${f * 100}% a conversion priced as a share of what is converted costs the same in shekels on either line`, () => {
+      const fx = { fx: 0.0025 };
+      const usd = runSecurities(dollarLine(f, fx), ctx);
+      const eur = runSecurities(euroLine(f, fx), under("index"));
+      expect(eur.fees.fx).toBeGreaterThan(0);
+      expect(eur.fees.fx).toBeCloseTo(usd.fees.fx, 6);
+      expect(eur.real).toBeCloseTo(usd.real, 6);
+    });
+  }
+
+  it("a conversion's minimum is in euros at S_EUR, so it is what differs", () => {
+    // 5 of the instrument's currency a conversion: 5 euros on the euro line, 5 dollars on the dollar line
+    const fx = { fx: { rate: 0, min: 5, in: "instrument" as const } };
+    const usd = runSecurities({ ...dollarLine(0, fx), goal: { amountNow: 0, monthly: 1_000, months: 12 } }, ctx);
+    const eur = runSecurities({ ...euroLine(0, fx), goal: { amountNow: 0, monthly: 1_000, months: 12 } }, under("index"));
+    // twelve purchases and the sale, each at the minimum, at a flat rate
+    expect(eur.fees.fx).toBeCloseTo(13 * 5 * rate.EUR, 6);
+    expect(usd.fees.fx).toBeCloseTo(13 * 5 * rate.USD, 6);
+  });
+
+  it("is run with A-03 for its index's currency, or not at all", () => {
+    const { indexFxChange: _, ...market } = euroLine(0).market;
+    expect(() => runSecurities({ ...euroLine(0), market }, ctx)).toThrow(/indexFxChange/);
+    expect(() => runSecurities({ ...euroLine(0), fund: { kind: "tase-foreign-fund", drag, indexCurrency: "USD", recordCurrency: "USD" } }, ctx)).toThrow(/F-65/);
+  });
+});
+
+describe("its tax is measured on the currency that leaves less (TXF-03, TXF OQ34)", () => {
+  for (const f of BOUNDS) {
+    it(`at A-03 = ${f * 100}% the run keeps the lower of the euro's and the dollar's figures`, () => {
+      const line = runSecurities(euroLine(f), under("line"));
+      const index = runSecurities(euroLine(f), under("index"));
+      const run = runSecurities(euroLine(f), ctx);
+      expect(run.real).toBeCloseTo(Math.min(line.real, index.real), 9);
+      const split = Math.abs(line.real - index.real) > 1e-9 * Math.max(1, Math.abs(line.real));
+      const cautious = run.labels.find((l) => l.code === "cautious" && l.ruleId === "TXF-03");
+      expect(!!cautious).toBe(split);
+      expect(run.flags.some((x) => x.code === "TXF-OQ34")).toBe(!split);
+    });
+  }
+
+  it("with the dollar rising and the euro flat, the euro leaves less: a flat rate gives no inflationary amount, so the whole gain is taxed", () => {
+    const line = runSecurities(euroLine(0.03), under("line"));
+    const index = runSecurities(euroLine(0.03), under("index"));
+    expect(line.real).toBeLessThan(index.real);
+    expect(runSecurities(euroLine(0.03), ctx).real).toBeCloseTo(line.real, 9);
+  });
+
+  it("with the dollar falling, no reading gives a negative inflationary amount, so the two agree (TXF-03)", () => {
+    const line = runSecurities(euroLine(-0.03), under("line"));
+    const index = runSecurities(euroLine(-0.03), under("index"));
+    expect(index.real).toBeCloseTo(line.real, 6);
+  });
+
+  it("the cautious label says what the site does not know: a typed fund's documents, else the law alone", () => {
+    const typed = runSecurities({ ...euroLine(0.03), fund: { ...euroLine(0.03).fund, notKnown: "documents" } }, ctx);
+    const collected = runSecurities(euroLine(0.03), ctx);
+    expect(typed.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", notKnown: "documents" });
+    expect(collected.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", notKnown: "denomination" });
+  });
+});
+
+describe("which fund is bought in another currency than its index's (fundOf, F-65)", () => {
+  const record = (over: Partial<FundRecord>): FundRecord =>
+    ({
+      id: "x",
+      names: { he: [], en: ["X"] },
+      identifiers: {},
+      domicile: "IE",
+      currency: "EUR",
+      exposure_id: "index-sp500",
+      distribution_policy: "accumulating",
+      legal_form: "",
+      tax_status: { il_fund_tax_track: null },
+      fees: { fixed_management: { value: 0.07, unit: "pct_per_year" } },
+      ...over,
+    }) as unknown as FundRecord;
+
+  it("one bought abroad in euros on a dollar index that keeps the dollar moves with the dollar", () => {
+    expect(fundOf(record({}), "foreign-fund", { foreignCurrency: "USD" }).fund.indexCurrency).toBe("USD");
+  });
+
+  it("a hedged one, one in the index's currency, and one on an index in shekels do not", () => {
+    expect(fundOf(record({ hedged: true }), "foreign-fund", { foreignCurrency: "USD" }).fund.indexCurrency).toBeUndefined();
+    expect(fundOf(record({ currency: "USD" }), "foreign-fund", { foreignCurrency: "USD" }).fund.indexCurrency).toBeUndefined();
+    expect(fundOf(record({}), "foreign-fund", {}).fund.indexCurrency).toBeUndefined();
+  });
+});

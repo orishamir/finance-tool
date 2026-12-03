@@ -18,7 +18,12 @@ export type FallReadingId = "lower" | "hold" | "carry";
 export type TaxIndexReadingId = "principal" | "fx" | "cpi";
 /** The two ends of A-11 for a fund the site does not know (method F-107, "One reading, or two ends"). */
 export type InsideTaxReadingId = "low" | "high";
-export type ReadingId = FallReadingId | TaxIndexReadingId | InsideTaxReadingId;
+/**
+ * The currency whose exchange rate measures the real gain of a unit bought on a line in another currency than its index's (F-04, F-65): the
+ * line's (`line`, the run's instrument currency) or the index's (`index`, `Fund.indexCurrency`).
+ */
+export type DenominationReadingId = "line" | "index";
+export type ReadingId = FallReadingId | TaxIndexReadingId | InsideTaxReadingId | DenominationReadingId;
 
 export interface FallReading {
   id: FallReadingId;
@@ -100,7 +105,17 @@ export interface InsideTaxOpenReading extends OpenReadingBase {
   ends: InsideTaxEndsLabel;
 }
 
-export type OpenReading = FallOpenReading | TaxIndexOpenReading | InsideTaxOpenReading;
+/**
+ * The currency a unit is denominated in for TXF-03, where the line it is bought on and its index are in different currencies (F-65): met by
+ * the tax index of every such fund (`taxIndexOf`), whatever the site read of it. The rule base records a reading (the class's currency) but
+ * holds the figure to the cautious one until the question is settled, so the case names no site reading.
+ */
+export interface DenominationOpenReading extends OpenReadingBase {
+  kind: "denomination";
+  readings: readonly { id: DenominationReadingId }[];
+}
+
+export type OpenReading = FallOpenReading | TaxIndexOpenReading | InsideTaxOpenReading | DenominationOpenReading;
 
 /** The question key of A-11's two ends in a run's readings (`RunContext.readings`): one per run, since a fund has one inside tax. */
 const INSIDE_TAX_QUESTION = "A-11";
@@ -118,6 +133,7 @@ function agreementFlag(open: OpenReading): string | null {
   switch (open.kind) {
     case "fall":
     case "tax-index":
+    case "denomination":
       return readingFlag(open.question);
     case "inside-tax":
       return null;
@@ -145,6 +161,14 @@ export const foreignInvestmentFundIndex: TaxIndexOpenReading = { kind: "tax-inde
 export const taseForeignFundIndex: TaxIndexOpenReading = { kind: "tax-index", ruleId: "TXF-04", question: "TXF OQ10", onSplit: "cautious", readings: [{ id: "fx" }, { id: "cpi" }], siteReading: "cpi" };
 
 /**
+ * TXF OQ34: which currency a unit bought abroad is "הנקוב במטבע חוץ" in, for TXF-03's exchange-rate index, where its class, the line it is
+ * bought on and its holdings are in different currencies. Nothing read settles it. Its candidates here are the line's currency and the
+ * index's: a fund the person typed names only the currency it is bought in, and a collected record its own `currency`. The rule base holds
+ * the figure to the gain worked out on each and the one that leaves the holder less, as F-04 does between the exchange rate and the CPI.
+ */
+export const denominationIndex: DenominationOpenReading = { kind: "denomination", ruleId: "TXF-03", question: "TXF OQ34", onSplit: "cautious", readings: [{ id: "line" }, { id: "index" }] };
+
+/**
  * The open readings the resolver knows:
  * - TXG OQ17: every amount s.120ב moves after its freeze (F-119), since s.120ב(א) adjusts them "לפי שיעור עליית המדד בשנת המס הקודמת"
  *   (TXG-09) and says nothing of a fall; met when such an amount is read for a later tax year at a falling CPI (A-02 below zero).
@@ -152,8 +176,9 @@ export const taseForeignFundIndex: TaxIndexOpenReading = { kind: "tax-index", ru
  *   (KGL-02) and says nothing of a fall; met the same way.
  * - TXS OQ26: the tax index of a foreign-investment fund (`foreignInvestmentFundIndex`, F-04).
  * - TXF OQ10: the tax index of a TASE foreign fund whose annex states none (`taseForeignFundIndex`, F-04).
- * The two tax-index cases are met only for a fund whose documents the site did not read, and take the cautious reading where their readings
- * split; the two falling-CPI cases stop.
+ * - TXF OQ34: the currency of the tax index of a fund bought on a line in another currency than its index's (`denominationIndex`, F-65).
+ * The two tax-index cases are met only for a fund whose documents the site did not read, the denomination case for every fund it covers;
+ * the three take the cautious reading where their readings split. The two falling-CPI cases stop.
  * A figure linked to the CPI every 1 January of a rule not named here has no reading at a fall: the resolver stops on its rule, naming G-38.
  */
 export const openReadings: readonly OpenReading[] = [
@@ -161,6 +186,7 @@ export const openReadings: readonly OpenReading[] = [
   { kind: "fall", ruleId: "KGL-03", question: "KGL OQ15", onSplit: "stop", covers: { move: "cpi-linked", rules: ["KGL-03"] }, readings: fallReadings },
   foreignInvestmentFundIndex,
   taseForeignFundIndex,
+  denominationIndex,
 ];
 
 /**
@@ -336,8 +362,9 @@ export function acrossReadings<R extends { flags: Flag[]; labels?: Label[]; rule
   /**
    * What a split between the readings of the case `e` met does, decided before they are explored: under `stop`, a split makes the run with
    * the question stopping it; under `cautious`, the reading that leaves the holder less stands (`cautiousAcross`). Each gives null where the
-   * readings agree. A cautious case met for a fund the site knows is a broken invariant: such a fund takes the site's reading
-   * (`RuleBook.taxIndex`), and its label would have no `notKnown` to say.
+   * readings agree. A cautious case met with nothing the site does not know is a broken invariant: a tax-index case meets only a fund the
+   * site does not know, a fund it knows taking the site's reading (`RuleBook.taxIndex`), and the denomination case always says what it
+   * does not know (`RuleBook.denomination`), so the label always has a `notKnown` to say.
    */
   const splitOf = (e: OpenReadingError, chosen: ReadingChoice): ((results: readonly R[], first: R) => R | null) => {
     const q = e.open.question;

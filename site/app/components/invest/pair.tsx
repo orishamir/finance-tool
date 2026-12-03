@@ -7,9 +7,9 @@ import { mayaFundHref } from "../../lib/sources";
 import { type ReactNode } from "react";
 import { isTie, type GapList } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../../copy";
-import { isShekel } from "@finance-tool/schema";
+import { assertNever, isShekel } from "@finance-tool/schema";
 import { isCustomFund, type FundKind } from "../../lib/custom-entries";
-import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, paybackMayLower, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
+import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, paybackMayLower, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type OtherCurrency, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import { fundLabels, label, optionLabels, type Label } from "../../lib/labels";
 import { computed, differenceOf, ownBy, type SiteValue } from "../../lib/value";
@@ -322,18 +322,19 @@ export function pairVerdict(view: InvestView, bundle: IndicesBundle, plan: Workb
 }
 
 /**
- * A fund's figure rests on a steady currency, and says which: the fund's own where it is in a foreign currency, else its index's; on an
- * index the person added, the currency they said the fund is bought in, else the index's, unnamed. A hedged fund's and an Israeli index's
- * figures rest on none.
+ * A fund's figure rests on a steady currency, and says which: the fund's own where it is in a foreign currency and moves with it, else its
+ * index's (a fund bought in another currency than its index's moves with the index's, F-65); on an index the person added, the currency
+ * they said the fund is bought in, else the index's, unnamed. A hedged fund's and an Israeli index's figures rest on none.
  */
 export function steadyOf(view: InvestView, bundle: IndicesBundle, fund: string): string | null {
   if (view.index.israeli) return null;
-  const rec = allFunds(view).find((f) => f.rec.id === fund)?.rec;
+  const way = allFunds(view).find((f) => f.rec.id === fund);
+  const rec = way?.rec;
   if (!rec || kindOf(rec) !== "unhedged") return null;
   const seen = indexSeenBy(view.index, rec, bundle);
   if (seen.israeli) return null;
   if (seen.custom) return seen.boughtIn ? c.pair.steadyIn(currencyWord(seen.boughtIn)) : c.pair.steadyIndexCurrency;
-  const moves = !isShekel(rec.currency) ? rec.currency : seen.exposure?.currency;
+  const moves = !isShekel(rec.currency) && way.otherCurrency?.kind !== "follows-index" ? rec.currency : seen.exposure?.currency;
   return moves ? c.pair.steadyIn(currencyWord(moves)) : c.pair.steadyIndexCurrency;
 }
 
@@ -392,13 +393,25 @@ export const mayaHrefOf = (f: FundWay) => {
 
 /**
  * The fund's labels: how it trades (the type, from its option; a foreign fund, where it is listed, since the same fund can have a row for
- * each), then what the record says about it, and where its run flags a currency other than its index's (F-65), that.
+ * each), then what the record says about it, and where it is in a currency other than its index's (F-65), how its run moves it for that.
  */
 export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): Label[] => [
   f.option === "tase-foreign" ? optionLabels(f.kind)[0]! : optionLabels(f.kind)[1] ?? optionLabels(f.kind)[0]!,
   ...fundLabels(f.rec, indexSeenBy(view.index, f.rec, bundle), f.option, gapListFor(bundle, f.rec), rulesRate(bundle)),
-  ...(f.currencyMismatch ? [label("currency-mismatch", f.rec.currency)] : []),
+  ...(f.otherCurrency ? [otherCurrencyLabel(f.otherCurrency)] : []),
 ];
+
+/** F-65: the label of a fund in a currency other than its index's, by how its run moves it (`OtherCurrency`). */
+const otherCurrencyLabel = (o: OtherCurrency): Label => {
+  switch (o.kind) {
+    case "follows-index":
+      return label("currency-mismatch", o.currency, o.index);
+    case "own":
+      return label("currency-own", o.currency);
+    default:
+      return assertNever(o);
+  }
+};
 
 /** What a fund's gap cell shows (F-92): a compared gap against a net or gross index, years not compared, or no years. */
 export type GapState = "net" | "gross" | "unstated" | "gross-apart" | "none";

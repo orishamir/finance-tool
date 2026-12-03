@@ -266,6 +266,15 @@ export interface WayPrice {
   profileUsed: ComparedProvider["run"]["profileUsed"];
 }
 
+/**
+ * F-65: a fund in a foreign currency other than its index's, by how its run moves its value: `follows-index`, bought on a line in that
+ * currency and not neutralising its index's (the engine's `Fund.indexCurrency`), moves with its index's currency like any unhedged fund on
+ * the index, its conversion charged in its own currency and its tax measured on the currency that leaves the holder less (TXF OQ34);
+ * `own`, any other (a hedged fund, or one on an index in shekels), moves with its own currency (F-04), and so takes no difference across the
+ * dollar (F-94). `currency` is the fund's own, `index` the index's it moves with.
+ */
+export type OtherCurrency = { kind: "follows-index"; currency: string; index: string } | { kind: "own"; currency: string };
+
 export interface FundWay {
   rec: FundRecord;
   name: string;
@@ -279,7 +288,8 @@ export interface FundWay {
   /** `availability`: a sourced fact says the house does not sell this kind of fund ("not possible there"); any other reason is "no data". */
   byHouse: Record<string, WayPrice | FundNotPriced>;
   reason?: Reason;
-  currencyMismatch: boolean;
+  /** F-65: the fund is in a foreign currency other than its index's, and how its value moves for it (`OtherCurrency`); null where it is not. */
+  otherCurrency: OtherCurrency | null;
   /** F-109: the fund is bought in whole units and its record holds no unit price, so it is priced by amount and its row says so. */
   noUnitPrice: boolean;
 }
@@ -458,7 +468,7 @@ const readsEachExchange = (place: Place): boolean => place.at === "any-exchange"
 
 interface Spec {
   fund: Parameters<typeof providerWorkbench>[0]["fund"];
-  market: { grossReturn: number; returnIn?: "instrument" | "nis"; fxChange?: number; principalFxChange?: number };
+  market: { grossReturn: number; returnIn?: "instrument" | "nis"; fxChange?: number; indexFxChange?: number; principalFxChange?: number };
   currency?: { code: string; startRate: number };
   cls: string;
   place: Place;
@@ -943,10 +953,11 @@ const EXCHANGE_READING: ExchangeLabel = { code: "unknown-exchange", ruleId: "ETF
 const labelsOf = (row: ComparedProvider, spec: Spec): SiteLabel[] => (spec.place.at === "unknown-exchange" ? [...row.run.labels, EXCHANGE_READING] : row.run.labels);
 /**
  * Whether a figure before the exit tax carries a run's label: every one but those on the rule of an open tax index (TXS OQ26 and TXF OQ10,
- * F-04), the site's reading or its cautious one, which only the exit tax reads, so a cost before tax wears no doubt or tag of theirs.
+ * F-04; TXF OQ34, F-65), the site's reading or its cautious one, which only the exit tax reads, so a cost before tax wears no doubt or tag
+ * of theirs.
  */
 const beforeExitTax = (l: Label): boolean => !TAX_INDEX_RULES.has(l.ruleId);
-const TAX_INDEX_RULES = new Set(openReadings.filter((o) => o.kind === "tax-index").map((o) => o.ruleId));
+const TAX_INDEX_RULES = new Set(openReadings.filter((o) => o.kind === "tax-index" || o.kind === "denomination").map((o) => o.ruleId));
 
 /** What one engine run reads, for the sheet of a figure that comes out of it (`inputsOfRun`). */
 interface RunReads {
@@ -1389,7 +1400,7 @@ function exposureOf(ctx: Ctx, rec: FundRecord) {
   }
 }
 
-function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; mismatch: boolean } | { reason: Reason } {
+function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; other: OtherCurrency | null } | { reason: Reason } {
   const exposure = exposureOf(ctx, rec);
   const subject = subjectOf(ctx.bundle, rec.id);
   if (!subject) return { reason: { code: "fund-type" } };
@@ -1411,9 +1422,11 @@ function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; mismatch: boolean } 
   if (stop) {
     return { reason: { code: "rule-open", ruleId: stop.ruleId, ...(stop.question ? { question: stop.question } : {}) } };
   }
-  // as the engine flags it (E4): a fund in a foreign currency other than its index's; a shekel fund on a dollar index is the usual case, not a mismatch
-  const mismatch = !!exposure && !isShekel(rec.currency) && rec.currency !== exposure.currency;
-  return { spec, mismatch };
+  // F-65: a fund in a foreign currency other than its index's; a shekel fund on a dollar index is the usual case, not one
+  const differs = !!exposure && !isShekel(rec.currency) && rec.currency !== exposure.currency;
+  const moves = spec.fund.indexCurrency;
+  const other: OtherCurrency | null = !differs ? null : moves !== undefined ? { kind: "follows-index", currency: rec.currency, index: moves } : { kind: "own", currency: rec.currency };
+  return { spec, other };
 }
 
 /**
@@ -1451,7 +1464,7 @@ const numberOf = (rec: FundRecord) => rec.identifiers.tase_number ?? rec.identif
 
 /** One fund of an option at every house (F-63, F-65): its price at each house that sells it, or why it has none, and its cheapest ranked house. */
 function fundWayOf(ctx: Ctx, rec: FundRecord, option: OptionId): FundWay {
-  const base = { rec, name: nameOf(rec), number: numberOf(rec), option, kind: kindOfFund(rec, option), currencyMismatch: false, noUnitPrice: unitPriceMissing(rec, option), byHouse: {} as FundWay["byHouse"] };
+  const base = { rec, name: nameOf(rec), number: numberOf(rec), option, kind: kindOfFund(rec, option), otherCurrency: null, noUnitPrice: unitPriceMissing(rec, option), byHouse: {} as FundWay["byHouse"] };
   const fs = fundSpec(ctx, rec);
   const venue = option === "abroad" ? venueOfFund(rec) : null;
   // the houses that sell this fund: the kind, and where a house sells it fund by fund, the fund itself (BRK-38)
@@ -1488,7 +1501,7 @@ function fundWayOf(ctx: Ctx, rec: FundRecord, option: OptionId): FundWay {
     }
   }
   const best = rankByValue(ways, (w) => w.valueN)[0];
-  return { ...base, currencyMismatch: fs.mismatch, ...(best ? { best } : failure ? { reason: failure } : { reason: { code: "no-applicable-line", detail: "no broker" } }) };
+  return { ...base, otherCurrency: fs.other, ...(best ? { best } : failure ? { reason: failure } : { reason: { code: "no-applicable-line", detail: "no broker" } }) };
 }
 
 /** An option's funds' order: by what each leaves at its best account, those with no price last. */

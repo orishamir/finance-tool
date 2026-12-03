@@ -10,7 +10,7 @@ import { distributionTax } from "../formulas/holding-tax.ts";
 import { annualToMonthly, closesTaxYear, contributions, cpiAt, cpiPath, fxPath, monthOfDate, taxYearOf, type Goal } from "../formulas/time.ts";
 import { promotedDrag } from "../formulas/fund-promotion.ts";
 import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../resolver.ts";
-import { acrossReadings, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
+import { acrossReadings, denominationIndex, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
 import { memoRun } from "../run-memo.ts";
 import { RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
 import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, takeCounted, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
@@ -96,6 +96,14 @@ export interface Fund {
    * whose status is not known is run with it and with the CPI as its tax index (`acrossReadings`).
    */
   principalCurrency?: string;
+  /**
+   * F-65: a fund bought abroad on a line in a foreign currency other than its index's, which does not neutralise the index's currency: that
+   * currency (ISO code). One unit trades on several lines in several currencies (ETF-28, ETF-63), each priced at the unit's value in the
+   * index's currency converted into the line's, so in shekels the line's currency cancels and the fund's value moves with this one
+   * (`market.indexFxChange`); the instrument's currency prices only what is paid in it (the conversion, the unit price). Its tax index is the
+   * exchange rate of the line's currency or of this one (TXF OQ34, `denominationIndex`), the run taking the one that leaves the holder less.
+   */
+  indexCurrency?: string;
   /**
    * Israeli fund (TXS-14, D119): its own document naming it a foreign-investment fund, the statement behind `principalCurrency` where the
    * documents name one (its `currency` is that one). A run on the site's reading carries it, so a page names the fund's document beside
@@ -208,11 +216,19 @@ export interface SecuritiesInput {
   market: {
     /** A-01 gross return of the exposure, effective annual; A-20 for a daily money-market fund, A-24 for a renewable one. */
     grossReturn: number;
-    /** Whether A-01 is in shekels (default) or in the instrument's currency, to which A-03 is then added. */
+    /**
+     * Whether A-01 is in shekels (default) or in a foreign currency, whose A-03 is then added: the instrument's (`fxChange`), or, for a fund
+     * bought in another currency than its index's, the index's (`Fund.indexCurrency`, `indexFxChange`, F-65).
+     */
     returnIn?: "nis" | "instrument";
     inflation: number;
     /** A-03 exchange-rate change of the instrument currency against the shekel. */
     fxChange?: number;
+    /**
+     * A-03 for the fund's index's currency (`Fund.indexCurrency`, F-65): the path its value moves with, and the `index` reading of its tax
+     * index (TXF OQ34). Required with `indexCurrency`.
+     */
+    indexFxChange?: number;
     /**
      * A-03 for the fund's principal currency (`Fund.principalCurrency`), whose path is the tax index of a foreign-investment fund (F-04,
      * TXS-14). A shekel fund's value takes A-03 in `grossReturn`, so this path serves its tax index alone. Required with `principalCurrency`.
@@ -305,6 +321,12 @@ export function statedTaxIndexOf(fund: Pick<Fund, "kind" | "statedIndex">): TaxI
   return readsStatedIndex(fund.kind) ? (fund.statedIndex ?? null) : null;
 }
 
+/**
+ * F-04: the path a fund's real gain is measured by: the instrument's currency's exchange rate (`fx`), a foreign-investment fund's principal
+ * currency's (`principal`), the index's currency's for a fund bought in another (`index`, F-65), or the CPI.
+ */
+export type TaxIndex = "fx" | "principal" | "index" | "cpi";
+
 /** F-04: the rule `taxIndexOf` cites for a fund's tax index: TXF-03 for a foreign-currency fund held directly, TXS-14 for an Israeli fund; else none. */
 export function taxIndexRule(fund: Pick<Fund, "kind">): "TXF-03" | "TXS-14" | null {
   return fund.kind === "foreign-fund" ? "TXF-03" : fund.kind === "israeli-fund" ? "TXS-14" : null;
@@ -321,12 +343,15 @@ export function taxIndexRule(fund: Pick<Fund, "kind">): "TXF-03" | "TXS-14" | nu
  * index TXF OQ10 leaves open (`taseForeignFundIndex`): the CPI, the site's reading, for a fund whose documents it read; for one it does not
  * know, its record's currency's exchange rate (the CPI for a record in shekels) or the CPI in turn, whether or not it
  * pays out: its distributions are taxed on a reading of their own (`foreignDistributionRate`). The kind with no fund record stops on
- * TXF-04: the run does not know its currency, so it has no exchange-rate reading (G-35). The rule that names the index is cited through
+ * TXF-04: the run does not know its currency, so it has no exchange-rate reading (G-35). A foreign fund bought on a line in another currency
+ * than its index's (`indexCurrency`, F-65) takes the exchange rate of the line's currency (`fx`) or of the index's (`index`), TXF OQ34 holding
+ * open which one TXF-03 names (`denominationIndex`): every such fund meets the case. The rule that names the index is cited through
  * `reads`, the book's own reads unless the caller only looks at it (`peek`) until it knows the index went into a number (`taxIndexRule`).
  */
-export function taxIndexOf(fund: Pick<Fund, "kind" | "recordCurrency" | "principalCurrency" | "statedIndex" | "notKnown">, book: RuleBook, reads: Pick<RuleBook, "cite"> = book): "fx" | "principal" | "cpi" {
+export function taxIndexOf(fund: Pick<Fund, "kind" | "recordCurrency" | "principalCurrency" | "statedIndex" | "notKnown" | "indexCurrency">, book: RuleBook, reads: Pick<RuleBook, "cite"> = book): TaxIndex {
   const rule = taxIndexRule(fund);
   if (rule) reads.cite(rule);
+  if (fund.kind === "foreign-fund" && fund.indexCurrency !== undefined) return book.denomination(denominationIndex, fund.notKnown ?? "denomination") === "index" ? "index" : "fx";
   if (fund.kind === "foreign-fund") return "fx";
   if (fund.kind === "israeli-fund" && fund.principalCurrency !== undefined) return book.taxIndex(foreignInvestmentFundIndex, fund.notKnown);
   if (fund.kind === "israeli-fund") return "cpi";
@@ -358,7 +383,7 @@ function foreignDistributionRate(book: RuleBook, fund: Pick<Fund, "legalStructur
  * reading (TXS OQ26, TXF OQ10) is not stopped by it before a run: it takes the site's reading, or, where the site does not know the fund,
  * whether its readings split, and what a split does, is the run's to say (`securitiesStopOf`).
  */
-export function securitiesBlockedBy(fund: Pick<Fund, "kind" | "recordCurrency" | "principalCurrency" | "statedIndex" | "notKnown">, ctx: RunContext): SecuritiesStop | null {
+export function securitiesBlockedBy(fund: Pick<Fund, "kind" | "recordCurrency" | "principalCurrency" | "statedIndex" | "notKnown" | "indexCurrency">, ctx: RunContext): SecuritiesStop | null {
   try {
     taxIndexOf(fund, ruleBook(ctx));
     return null;
@@ -571,17 +596,36 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   // F-04, TXF OQ10: under the exchange-rate reading, a TASE foreign fund whose annex states no index, of a fund the site does not know, takes
   // its record's currency's path, the run's one (`taxIndexOf` reads a record in shekels on the CPI under both readings)
   const unstated = fund.kind === "tase-foreign-fund" && !stated;
-  const fxIndexed = taxIndex === "fx" || taxIndex === "principal";
-  if (fxIndexed && unstated && market.fxChange === undefined) throw new Error(`F-04: TASE foreign fund in ${fund.recordCurrency} run without market.fxChange, the exchange-rate path its tax index reads`);
-  // F-04, TXS-14: on the principal-currency reading of TXS OQ26, a foreign-investment fund's index is that currency's path
-  let principal: number[] | null = null;
-  if (taxIndex === "principal") {
-    if (market.principalFxChange === undefined) throw new Error(`F-04: fund with principal currency ${fund.principalCurrency} run without market.principalFxChange`);
-    principal = fxPath(market.principalFxChange, T);
+  const fxIndexed = taxIndex !== "cpi";
+  if (taxIndex === "fx" && unstated && market.fxChange === undefined) throw new Error(`F-04: TASE foreign fund in ${fund.recordCurrency} run without market.fxChange, the exchange-rate path its tax index reads`);
+  if (taxIndex === "principal" && market.principalFxChange === undefined) throw new Error(`F-04: fund with principal currency ${fund.principalCurrency} run without market.principalFxChange`);
+  // F-65: a fund bought in another currency than its index's moves with the index's currency, whose A-03 the run must have
+  if (fund.indexCurrency !== undefined) {
+    if (fund.kind !== "foreign-fund") throw new Error(`F-65: a ${fund.kind} has no line in another currency than its index's (${fund.indexCurrency}); only a fund bought abroad has`);
+    if (market.returnIn !== "instrument" || market.indexFxChange === undefined) throw new Error(`F-65: fund bought in another currency than its index's ${fund.indexCurrency} run without A-01 in a foreign currency and market.indexFxChange`);
   }
-  const J = principal ?? (fxIndexed ? X : I);
+  const indexPath = fund.indexCurrency !== undefined ? fxPath(market.indexFxChange ?? 0, T) : null;
+  // F-04: the tax index's path. TXS-14: on the principal-currency reading of TXS OQ26, a foreign-investment fund's index is that currency's;
+  // TXF OQ34: on its `index` reading, a fund bought in another currency than its index's is measured by the index's currency's
+  const J = ((): number[] => {
+    switch (taxIndex) {
+      case "fx":
+        return X;
+      case "principal":
+        return fxPath(market.principalFxChange ?? 0, T);
+      case "index":
+        if (!indexPath) throw new Error("F-04: the index-currency reading of TXF OQ34 met for a fund with no index currency of its own");
+        return indexPath;
+      case "cpi":
+        return I;
+      default:
+        return assertNever(taxIndex);
+    }
+  })();
 
-  const annual = market.returnIn === "instrument" ? (1 + market.grossReturn) * (1 + (market.fxChange ?? 0)) - 1 : market.grossReturn;
+  // F-04, F-65: A-01 in a foreign currency moves with that currency's A-03: the index's for a fund bought in another, else the instrument's
+  const valueFx = fund.indexCurrency !== undefined ? market.indexFxChange : market.fxChange;
+  const annual = market.returnIn === "instrument" ? (1 + market.grossReturn) * (1 + (valueFx ?? 0)) - 1 : market.grossReturn;
   const g = annualToMonthly(annual);
   const d = fund.drag ?? {};
   // A-11: the record's figure, else F-107 and F-133 by the fund's case; A-07 by F-133 (b) where the case has years against a net index

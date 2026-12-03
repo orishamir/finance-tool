@@ -145,9 +145,11 @@ export interface InsideTaxEndsLabel {
 /**
  * What the site does not know of a fund whose tax index is an open reading (F-04), so that it has no reading of its own to apply (D119) and
  * the doubt on its figures says why beside the open law: whether it is a foreign-investment fund, where the documents read do not settle it
- * (`status`); or anything its own documents say, since the site read none (`documents`: a fund the person typed, D44).
+ * (`status`); anything its own documents say, since the site read none (`documents`: a fund the person typed, D44); or, for a collected
+ * fund bought on a line in another currency than its index's, which of the two currencies its units are denominated in for the tax
+ * (`denomination`, TXF OQ34, F-65), which no document the site read settles.
  */
-export type NotKnown = "status" | "documents";
+export type NotKnown = "status" | "documents" | "denomination";
 
 /** How much a label says, so a rule keeps its strongest one: the site's cautious reading, then a reading, derivation or proxy, over a source's strength. */
 export const labelWeight: Record<Label["code"], number> = {
@@ -166,7 +168,7 @@ export const labelWeight: Record<Label["code"], number> = {
  */
 export const RUN_FLAG_CODES: readonly string[] = [
   "A-30", "BANK-35", "G-03", "G-07", "G-09", "G-10", "G-12", "G-13", "G-14", "G-16", "G-20", "G-21", "G-23", "G-27", "G-32",
-  "G-34", "G-36", "G-39", "KGL-OQ15", "PEN-08", "PEN-OQ7", "PF-13", "PF-OQ18", "TXF-21", "TXF-22", "TXF-27", "TXF-OQ10", "TXF-OQ29", "TXF-OQ30", "TXF-OQ7", "TXG-OQ17", "TXK-06", "TXK-26", "TXK-OQ7",
+  "G-34", "G-36", "G-39", "KGL-OQ15", "PEN-08", "PEN-OQ7", "PF-13", "PF-OQ18", "TXF-21", "TXF-22", "TXF-27", "TXF-OQ10", "TXF-OQ29", "TXF-OQ30", "TXF-OQ34", "TXF-OQ7", "TXG-OQ17", "TXK-06", "TXK-26", "TXK-OQ7",
   "TXP-03", "TXP-11", "TXP-OQ20", "TXS-18", "TXS-OQ24", "TXS-OQ26",
 ];
 

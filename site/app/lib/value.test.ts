@@ -1,6 +1,6 @@
 // D31: a company's figure about its own product is not weak; the same figure out of context is.
 import { describe, expect, it } from "vitest";
-import { foreignInvestmentFundIndex, openReadings, type FundStatement, type Label } from "@finance-tool/engine";
+import { denominationIndex, foreignInvestmentFundIndex, openReadings, type FundStatement, type Label } from "@finance-tool/engine";
 import type { RuleRecord } from "@finance-tool/schema";
 import { numbers } from "../copy";
 import { figureRows } from "./figure-slots";
@@ -257,12 +257,15 @@ describe("the doubt of the site's cautious reading (method §13)", () => {
     expect(Object.keys(numbers.readingDoubt).sort()).toEqual(openReadings.filter((o) => o.onSplit === "cautious").map((o) => o.ruleId).sort());
   });
   it("has words for every fund a cautious case is met for, one the site does not know: one the person typed, and one whose status is not known where the case reads a status, and none for a fund whose documents were read, which takes the site's own reading (D119)", () => {
-    for (const o of openReadings.filter((x) => x.onSplit === "cautious")) {
+    for (const o of openReadings.filter((x) => x.onSplit === "cautious" && x.kind === "tax-index")) {
       const words = numbers.readingDoubt[o.ruleId];
       expect(words?.documents, o.ruleId).toBeTruthy();
       expect(Object.keys(words ?? {}).every((k) => k === "documents" || k === "status"), o.ruleId).toBe(true);
     }
     expect(numbers.readingDoubt[foreignInvestmentFundIndex.ruleId]?.status).toBeTruthy();
+  });
+  it("has words for the denomination case (TXF OQ34), which every fund it covers meets: one the person typed, and one whose documents were read, the law alone open", () => {
+    expect(Object.keys(numbers.readingDoubt[denominationIndex.ruleId] ?? {}).sort()).toEqual(["denomination", "documents"]);
   });
   it("takes the words for what the label says the site does not know, and wears no doubt for a rule's own reading", () => {
     const of = (label: Label) => computed(1, "nis", "F-65", {}, { today, labels: [label] });

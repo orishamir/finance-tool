@@ -295,8 +295,11 @@ export interface FundAssumptions {
 
 type RunSpecError = { kind: "fund-type" } | { kind: "need-rate"; currency: string } | { kind: "need-yield" } | { kind: "other-currency"; fund: string; exposure: string };
 
-/** The market inputs a fund's run takes (F-04): A-01, how it is quoted, A-03 for the fund's currency, and A-03 for its principal currency. */
-type FundMarket = { grossReturn: number; returnIn?: "instrument"; fxChange?: number; principalFxChange?: number };
+/**
+ * The market inputs a fund's run takes (F-04): A-01, how it is quoted, A-03 for the fund's currency, A-03 for its index's currency where it
+ * is bought in another (F-65), and A-03 for its principal currency.
+ */
+type FundMarket = { grossReturn: number; returnIn?: "instrument"; fxChange?: number; indexFxChange?: number; principalFxChange?: number };
 
 /** The run inputs a fund fixes: its kind and drag (the same builder as F-65), the currency and how the return is quoted (F-04). */
 export function fundRun(
@@ -349,10 +352,13 @@ export function fundRun(
     if (!isShekel(exposure.currency) && rec.hedged !== true) market.grossReturn = (1 + grossReturn) * (1 + f) - 1;
     return { fund: built.fund, market };
   }
-  // E4: a fund in another currency than its index runs; A-01 stays in the index's currency, A-03 moves the fund's currency
-  // against the shekel, and the FX line and the tax index are the fund's trading currency's (the fund-against-index move is not modelled).
   market.returnIn = "instrument";
-  market.fxChange = f;
+  // F-65: a fund bought in another currency than its index's that does not neutralise it moves with its index's currency, which A-03 moves;
+  // the currency it is bought in stays at A-03's default (flat) and prices its conversion and its unit price. A hedged one moves with its own.
+  if (built.fund.indexCurrency !== undefined) {
+    market.indexFxChange = f;
+    market.fxChange = 0;
+  } else market.fxChange = f;
   const quote = rec.trading_currency_on_tase;
   if (quote === null || !isShekel(quote)) {
     const rate = fx ? nisPerNumber(fx, fundCurrency) : null;

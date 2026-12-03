@@ -1,7 +1,7 @@
 // The fund the engine runs for a fund record (`fundOf`): its fees, tracking difference, spread, promotions, distribution, domicile,
 // principal currency, a Tel Aviv line's currency and unit price, read from `data/funds/`, with the record's distribution (A-10) and the exposure's F-107 inputs. The provider workbench and
 // the site build each fund they run through it. No I/O: the records arrive as data.
-import { isoCurrency, isUnitPriceUnit, unitPriceUnits, type ExposureRecord, type FundRecord, type ValueObject } from "@finance-tool/schema";
+import { isoCurrency, isShekel, isUnitPriceUnit, unitPriceUnits, type ExposureRecord, type FundRecord, type ValueObject } from "@finance-tool/schema";
 import { comparedYears, shortfallBeyondFees, trackingBeyondFees, variableForward, type GapList } from "../formulas/fund-gap.ts";
 import type { Fund } from "../ledgers/securities.ts";
 import { RecordInputError } from "../resolver.ts";
@@ -86,8 +86,8 @@ export interface FundOfOptions {
   /** What the site holds of the index's dividends (`dividendsOf`, or an added index's place and yield): F-107's and F-133's inputs. */
   dividends?: IndexDividends;
   /**
-   * The exposure's currency where it is not the shekel, the candidate principal currency of an Israeli fund whose record says its status as
-   * a foreign-investment fund is not known (F-04).
+   * The exposure's currency where it is not the shekel: the candidate principal currency of an Israeli fund whose record says its status as
+   * a foreign-investment fund is not known (F-04), and the currency a fund bought abroad in another one moves with (F-65).
    */
   foreignCurrency?: string;
   /** F-20: the kind of the exposure the fund follows, which keeps a bond fund's distribution on the reading whatever its form (TXF OQ14). */
@@ -168,6 +168,10 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   // F-04, TXF OQ10: the record's own currency, whose exchange rate is one reading of the index of a Tel Aviv line whose annex states none,
   // which a run reads where the site does not know the fund
   if (kind === "tase-foreign-fund") fund.recordCurrency = isoCurrency(rec.currency);
+  // F-65: a fund bought abroad in a foreign currency other than its index's moves with the index's currency, unless it neutralises it (a
+  // hedged fund keeps moving with its own, F-04); the currency it is bought in is its record's own (a typed fund's, the one it is bought in)
+  const own = isoCurrency(rec.currency);
+  if (kind === "foreign-fund" && foreignCurrency !== undefined && !isShekel(own) && own !== foreignCurrency && rec.hedged !== true) fund.indexCurrency = foreignCurrency;
   // TXS-14, F-04: the principal currency the fund's own documents name, which the run takes as the site's reading (D119); where its record
   // says the status is not known (`value: null`), the exposure's foreign currency as the candidate, so the run meets both readings rather
   // than reading the gap as either answer

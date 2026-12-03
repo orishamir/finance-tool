@@ -115,11 +115,16 @@ export const numbers = {
    * site does not know the fund well enough to apply its own reading, its readings split, and the run took the one that leaves less (method
    * §13, product D119). Its sheet opens the rule beside it. One text for each thing the site may not know of the fund (the engine's
    * `NotKnown`): `status`, its documents do not say whether it is a foreign-investment fund; `documents`, the person typed the fund and the
-   * site read none of them. Each with its kind for the reader (lib/reader-kind.ts `DoubtKind`), whose chip heads it in the catch's sheet.
+   * site read none of them; `denomination`, a collected fund bought in another currency than its index's, which the law alone leaves open
+   * (TXF OQ34). Each with its kind for the reader (lib/reader-kind.ts `DoubtKind`), whose chip heads it in the catch's sheet.
    */
   readingDoubt: {
     "TXF-04": {
       documents: { kind: "reading", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם בקרן חוץ שנסחרת בתל אביב הרווח נמדד מול שער המטבע של הקרן או מול מדד המחירים לצרכן, ואת הקרן הזו הזנתם, כך שגם לא ידוע מה הנספח הישראלי לתשקיף שלה אומר. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
+    },
+    "TXF-03": {
+      documents: { kind: "reading", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
+      denomination: { kind: "reading", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
     },
     "TXS-14": {
       status: { kind: "reading", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המסמכים של הקרן שבאתר לא אומרים אם היא קרן נאמנות להשקעות חוץ. בקרן כזו הרווח נמדד מול שער המטבע העיקרי שלה, אם התקנות מ־2003 עדיין בתוקף, ואין על זה נוסח רשמי. בקרן אחרת הוא נמדד מול מדד המחירים לצרכן. לכן המס חושב בשתי הדרכים, לפי שער המטבע שהמדד מחושב בו ולפי מדד המחירים לצרכן, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
@@ -1332,6 +1337,9 @@ export const flags: Record<string, { kind: FlagKind; text: string; forms?: Parti
   // F-04, method §13: a TASE foreign fund whose annex states no index and whose documents the site did not read, run under both readings of
   // TXF OQ10 (TXF-04), beside a figure both give
   "TXF-OQ10": { kind: "not-known", text: "לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן. בתוכנית הזו שתי הדרכים נותנות אותו מס רווחי הון." },
+  // F-65, method §13: a fund bought on a line in another currency than its index's, run under both readings of TXF OQ34 (TXF-03), beside a
+  // figure both give
+  "TXF-OQ34": { kind: "not-known", text: "לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע שהמדד מחושב בו. בתוכנית הזו שתי הדרכים נותנות אותו מס רווחי הון." },
   "G-14": { kind: "not-known", text: "בפועל יכול להישאר לכם פחות. הקופה מורידה מהכסף גם הוצאות ישירות, בנוסף לדמי הניהול, וההוצאות של המסלול עוד לא נאספו ולא נכללו בחישוב." },
   // F-119: an s.120ב amount read for a year after its freeze; TXG OQ16 (the rounding, the CPI readings, the unrounded 2024 amount) keeps it from being exact
   // the person's income stays as entered (A-12, A-13), and the figures linked to the average wage stay at 2026's (method G-36); a fall of the CPI is TXG OQ17,
@@ -5556,10 +5564,22 @@ export const invest = {
     currency: { text: (ccy: string) => `חשיפה ל${ccy}`, explain: (ccy: string) => `ערך הקרן עולה ויורד גם עם שער ה${ccy} מול השקל, כי המדד מחושב בו.` },
     hedged: { text: "מנוטרלת מט״ח", explain: (ccy: string) => `הקרן מנטרלת את החשיפה לשער ה${ccy} מול השקל, חוץ מחשיפה מזערית לצרכים תפעוליים. הנטרול יכול להוסיף לקרן או לקחת ממנה, לפי פער הריביות בין המטבעות ולפי האופן שבו המדד והמטבע זזים יחד. התוצאה נראית בפער של הקרן מהמדד שלה, והחישוב באתר כולל אותו.` },
     "hedged-many": { text: (ccy: string) => `מנוטרלת ${ccy}`, explain: (ccy: string) => `הקרן מנטרלת רק את החשיפה לשער ה${ccy} מול השקל, חוץ מחשיפה מזערית לצרכים תפעוליים. המדד מחושב ב${ccy} מתוך מניות בכמה מטבעות, ולכן המטבעות האחרים שבמדד עדיין משנים את ערכה, מול ה${ccy}. הנטרול יכול להוסיף לקרן או לקחת ממנה, לפי פער הריביות בין המטבעות ולפי האופן שבו המדד והמטבע זזים יחד. התוצאה נראית בפער של הקרן מהמדד שלה, והחישוב באתר כולל אותו.` },
-    /** On an index the person added, a fund they said is bought in a foreign currency: the run moves it with that currency (F-65). */
-    "currency-bought": { text: (ccy: string) => `חשיפה ל${ccy}`, explain: (ccy: string) => `הקרן נקנית ב${ccy}. האתר לא יודע באיזה מטבע המדד מחושב, ומטבע של סוג יחידות של קרן יכול להיות שונה מהמטבע של מה שהיא מחזיקה. לכן החישוב מזיז את ערך הקרן עם שער ה${ccy} מול השקל, וגם מס רווחי ההון נמדד מול שער ה${ccy}. זו קריאה של האתר.` },
-    /** A fund in a foreign currency other than its index's (F-65, `currencyMismatch`): the run does not model the one against the other. */
-    "currency-mismatch": { text: "מטבע שונה ממטבע המדד", explain: (ccy: string) => `הקרן נקנית ב${ccy}, והמדד מחושב במטבע אחר. מטבע של סוג יחידות של קרן יכול להיות שונה מהמטבע של מה שהיא מחזיקה, ולכן החישוב מזיז את ערך הקרן עם שער ה${ccy} מול השקל, ולא מחשב את השינוי בין ה${ccy} לבין המטבע של המדד. זו קריאה של האתר. החישוב מדויק רק כששני המטבעות זזים יחד.` },
+    /**
+     * On an index the person added, a fund they said is bought in a foreign currency: the site does not know the index's currency, which the
+     * fund's value moves with, so the currency it is bought in stands in for it (F-65).
+     */
+    "currency-bought": { text: (ccy: string) => `חשיפה ל${ccy}`, explain: (ccy: string) => `הקרן נקנית ב${ccy}. האתר לא יודע באיזה מטבע המדד מחושב, ולכן הוא לוקח במקומו את ה${ccy}: החישוב מזיז את ערך הקרן עם שער ה${ccy} מול השקל, וגם מס רווחי ההון נמדד מול שער ה${ccy}. זו קריאה של האתר.` },
+    /**
+     * A fund bought in a foreign currency other than its index's that does not neutralise the index's (F-65, `OtherCurrency` "follows-index"):
+     * the currency it is bought in, then the index's. Its value moves with the index's currency; its conversion is in its own; its tax index
+     * is the currency of the two that leaves less (TXF OQ34).
+     */
+    "currency-mismatch": { text: (ccy: string) => `נקנית ב${ccy}`, explain: (ccy: string, index: string) => `הקרן נקנית ב${ccy}, אבל ערכה בשקלים זז עם שער ה${index} מול השקל, כמו כל קרן על המדד הזה שלא מנטרלת את ה${index}. מחיר היחידה ב${ccy} הוא הערך שלה ב${index} לפי שער ה${ccy} מול ה${index}, ולכן בשקלים נשאר רק שער ה${index}. החישוב כולל את ההמרה של השקלים ל${ccy}. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער ה${index}, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות. זו קריאה של האתר.` },
+    /**
+     * Any other fund in a foreign currency other than its index's (F-65, `OtherCurrency` "own": a hedged one, or one on an index in shekels):
+     * the run moves it with its own currency and does not model that currency against the index's.
+     */
+    "currency-own": { text: "מטבע שונה ממטבע המדד", explain: (ccy: string) => `הקרן נקנית ב${ccy}, והמדד מחושב במטבע אחר. החישוב מזיז את ערך הקרן עם שער ה${ccy} מול השקל, ולא מחשב את השינוי בין ה${ccy} לבין המטבע של המדד, ולכן הוא מדויק רק כששני המטבעות זזים יחד.` },
     "currency-foreign": { text: "חשיפה למט״ח", explain: "את המדד הזה הוספתם, והאתר לא יודע באיזה מטבע הוא מחושב. ערך הקרן עולה ויורד גם עם שער המטבע הזה מול השקל. בדיקת השער באתר זהה לכל מטבע, ולכן היא לא תלויה בשאלה איזה מטבע זה." },
     "currency-many": { text: (ccy: string) => `חשיפה ל${ccy} ולמטבעות נוספים`, explain: (ccy: string) => `ערך הקרן עולה ויורד עם שער ה${ccy} מול השקל, ועם המטבעות האחרים שבמדד, כי המדד מחושב ב${ccy} מתוך מניות בכמה מטבעות.` },
     "tax-currency": { text: "מס גם על שינויי המטבע", explain: "ביחידות שקליות של קרן ישראלית שאינה קרן נאמנות להשקעות חוץ, הרווח הריאלי נמדד מול מדד המחירים לצרכן, ולכן גם עליית המטבע שבתוך הרווח ממוסה." },

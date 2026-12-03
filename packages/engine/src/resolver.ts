@@ -6,7 +6,7 @@
 import type { RuleRecord, ValueObject } from "@finance-tool/schema";
 import { amountInYear, movesBy, movingYears, yearlyMoveOf } from "./formulas/indexation.ts";
 import { PERCENT_UNITS } from "./units.ts";
-import { OpenReadingError, openReadingOf, type OpenReading, type TaxIndexOpenReading, type TaxIndexReadingId } from "./open-readings.ts";
+import { OpenReadingError, openReadingOf, type DenominationOpenReading, type DenominationReadingId, type OpenReading, type TaxIndexOpenReading, type TaxIndexReadingId } from "./open-readings.ts";
 import { labelWeight, type FeeType, type Label, type NotKnown, type RuleLabel, type RuleUse, type RunContext, type RunPart, type TaxLine } from "./result.ts";
 
 type Strength = RuleRecord["strength"] | ValueObject["source"]["strength"];
@@ -124,6 +124,12 @@ export interface RuleBook {
    * stops on the rule with the question (`BlockedError`).
    */
   taxIndex(open: TaxIndexOpenReading, notKnown: NotKnown | undefined): TaxIndexReadingId;
+  /**
+   * F-65, TXF OQ34: the currency a fund bought on a line in another currency than its index's is measured by. The case names no site
+   * reading, so every such fund meets it: the run is made under the reading its context chooses, or stops so that `acrossReadings` can make
+   * it under each (`OpenReadingError`, carrying `notKnown` for the label of the cautious reading).
+   */
+  denomination(open: DenominationOpenReading, notKnown: NotKnown): DenominationReadingId;
   used(): UsedRule[];
   /** The labels of the rules with a changed use (`RuleUse`), and those added (`label`, `taxIndex`). */
   labels(): Label[];
@@ -320,6 +326,7 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
       extraLabels.push({ code: "reading", ruleId: open.ruleId });
       return open.siteReading;
     },
+    denomination: (open, notKnown) => readingOf(open, notKnown).id,
     label(code, ruleId) {
       rule(ruleId, at, true);
       extraLabels.push({ code, ruleId });

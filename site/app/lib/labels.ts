@@ -46,6 +46,7 @@ type LabelId =
   | "currency-foreign"
   | "currency-bought"
   | "currency-mismatch"
+  | "currency-own"
   | "tax-currency"
   | "tax-currency-unknown"
   | "tax-fund-dividend"
@@ -115,8 +116,10 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "hedged-many": { icon: "shield", tone: "neutral", rules: ["ETF-12", "ETF-10", "ETF-75"] },
   "currency-many": { icon: "sign", tone: "neutral", rules: ["ETF-12"] },
   "currency-foreign": { icon: "currency", tone: "neutral", rules: ["ETF-12"] },
-  "currency-bought": { icon: "sign", tone: "neutral", rules: ["ETF-28", "TXF-03"] },
-  "currency-mismatch": { icon: "unlink", tone: "caution", rules: ["ETF-28"] },
+  "currency-bought": { icon: "sign", tone: "neutral", rules: ["TXF-03"] },
+  // F-65: one unit on lines in several currencies, so it moves with its index's (ETF-28, ETF-63); its tax index is open between the two (TXF-03)
+  "currency-mismatch": { icon: "coins", tone: "caution", rules: ["ETF-28", "ETF-63", "TXF-03"] },
+  "currency-own": { icon: "unlink", tone: "caution", rules: ["ETF-28"] },
   "tax-currency": { icon: "trendUpDown", tone: "neutral", rules: ["TXS-09", "TXS-14"] },
   "tax-currency-unknown": { icon: "scale", tone: "open", rules: ["TXS-14"] },
   "tax-fund-dividend": { icon: "badgePercent", tone: "neutral", rules: ["TXF-16", "TXF-53"] },
@@ -203,6 +206,7 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "currency-foreign": "currency",
   "currency-bought": "currency",
   "currency-mismatch": "currency",
+  "currency-own": "currency",
   "tax-currency": "tax",
   "tax-currency-unknown": "tax",
   "tax-fund-dividend": "tax",
@@ -237,11 +241,15 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
 };
 
 /** A label resting on rules, from its id; `arg` is the currency a currency label names ("חשיפה לדולר"). A label of the net index: `netIndexLabel`. */
-export function label(id: RuleLabelId, arg?: string): RuleLabel {
+/**
+ * A label from its id, its words naming the currency it speaks of (`arg`, an ISO code; the dollar where it names none), which its sign draws,
+ * and, for a label that names the index's beside the fund's own (`currency-mismatch`), the index's (`index`).
+ */
+export function label(id: RuleLabelId, arg?: string, index?: string): RuleLabel {
   const def = labelDefs[id];
   if (def.ofNetIndex) throw new Error(`label ${id} speaks of the net index: it is made with its scope and the index's net rule (netIndexLabel)`);
-  const words = c.labels[id] as { text: string | ((ccy: string) => string); explain: string | ((ccy: string) => string) };
-  const say = (w: string | ((ccy: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD")) : w);
+  const words = c.labels[id] as { text: string | ((ccy: string, index: string) => string); explain: string | ((ccy: string, index: string) => string) };
+  const say = (w: string | ((ccy: string, index: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD"), currencyWord(index ?? "USD")) : w);
   return { id, text: say(words.text), explain: say(words.explain), icon: def.icon === "sign" ? signOf(arg ?? "USD") : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: def.rules } };
 }
 
