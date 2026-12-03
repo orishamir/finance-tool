@@ -15,7 +15,7 @@ describe("flag slots", () => {
   it("every slot in a flag's words names a figure its rule record has", () => {
     const rules = loadRules();
     const read = (id: string, figure: string) => (figure.endsWith(".from") ? ruleFigureFrom(rules[id]!, figure.slice(0, -5), "2026-11-12") : ruleFigure(rules[id]!, figure, "2026-11-12"));
-    const bad = Object.entries(flags).flatMap(([code, text]) => slotsOf(text).filter((s) => !rules[s.id] || !read(s.id, s.figure)).map((s) => `${code}: ${s.id}:${s.figure}`));
+    const bad = Object.entries(flags).flatMap(([code, { text }]) => slotsOf(text).filter((s) => !rules[s.id] || !read(s.id, s.figure)).map((s) => `${code}: ${s.id}:${s.figure}`));
     expect(bad).toEqual([]);
   });
 
@@ -23,16 +23,16 @@ describe("flag slots", () => {
     const missing: string[] = [];
     for (const id of ["kupat-gemel-lehashkaa", "keren-hishtalmut", "current-account", "child-savings-provident"]) {
       const held = ((await guideLoader({ params: { id } } as never)) as { figures: Record<string, unknown> }).figures;
-      missing.push(...Object.entries(flags).flatMap(([code, text]) => slotsOf(text).filter((s) => !held[s.id]).map((s) => `${id}, ${code}: ${s.id}`)));
+      missing.push(...Object.entries(flags).flatMap(([code, { text }]) => slotsOf(text).filter((s) => !held[s.id]).map((s) => `${id}, ${code}: ${s.id}`)));
     }
     expect(missing).toEqual([]);
   }, 120000);
 
   it("the deposit flag says which way the number is off and names the exit point (G-16, 2026-11-12)", () => {
     // the run prices no break: the sentence is true for a deposit that cannot be broken, with or without exit points
-    expect(flags["G-16"]).toContain("יכול להיות גבוה");
-    expect(flags["G-16"]).toContain("תחנת יציאה");
-    expect(flags["G-16"]).toContain("שבירת פיקדון");
+    expect(flags["G-16"]?.text).toContain("יכול להיות גבוה");
+    expect(flags["G-16"]?.text).toContain("תחנת יציאה");
+    expect(flags["G-16"]?.text).toContain("שבירת פיקדון");
   });
 
   it("the exit-point flag opens by saying the sum received may differ, then why, in words that hold for every bank (G-34, 2026-11-12)", () => {
@@ -40,21 +40,21 @@ describe("flag slots", () => {
     // notice it needs: both are each product's terms (BANK-27, BANK OQ20). One bank's plan pays a lower rate there, another's adds
     // to the rate at each exit point, so the sum may be lower or higher: the sentence says "different", and names no bank's term as
     // the product's.
-    expect(flags["G-34"]).toMatch(/^הסכום שמקבלים יכול להיות שונה מהסכום כאן, כי בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים, /);
+    expect(flags["G-34"]?.text).toMatch(/^הסכום שמקבלים יכול להיות שונה מהסכום כאן, כי בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים, /);
     // "יש כסף", not "חלק מהכסף": in a run of one sum all the money is in the open deposit
-    expect(flags["G-16"]).toMatch(/^בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים\. /);
+    expect(flags["G-16"]?.text).toMatch(/^בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים\. /);
     // that the money leaves at the exit point is what the run assumes, said as an assumption, not as a fact; "מושכים", since
     // "נמשך" beside a deposit that has not ended reads as "lasts"
-    expect(flags["G-34"]).toContain("החישוב מניח שמושכים אותו אז בתחנת יציאה");
-    expect(flags["G-34"]).not.toMatch(/יוצא אז|משלמים בתחנת יציאה את|נמשך/);
+    expect(flags["G-34"]?.text).toContain("החישוב מניח שמושכים אותו אז בתחנת יציאה");
+    expect(flags["G-34"]?.text).not.toMatch(/יוצא אז|משלמים בתחנת יציאה את|נמשך/);
     // the term opens its meaning where it first stands (wording.md), in the glossary's words
-    expect(flags["G-34"]).toContain("תחנת יציאה היא מועד שבו אפשר למשוך בלי לשבור את הפיקדון");
-    expect(flags["G-34"]).toContain("בתחנת יציאה");
-    expect(flags["G-34"]).toContain("קובע כל בנק בתנאי הפיקדון");
-    expect(flags["G-34"]).not.toMatch(/גבוה|נמוך/);
-    expect(flags["G-34"]).not.toMatch(/יש בנקים|יש פיקדונות/);
-    expect(flags["G-34"]).not.toMatch(/באותו יום/); // no day is named before it
+    expect(flags["G-34"]?.text).toContain("תחנת יציאה היא מועד שבו אפשר למשוך בלי לשבור את הפיקדון");
+    expect(flags["G-34"]?.text).toContain("בתחנת יציאה");
+    expect(flags["G-34"]?.text).toContain("קובע כל בנק בתנאי הפיקדון");
+    expect(flags["G-34"]?.text).not.toMatch(/גבוה|נמוך/);
+    expect(flags["G-34"]?.text).not.toMatch(/יש בנקים|יש פיקדונות/);
+    expect(flags["G-34"]?.text).not.toMatch(/באותו יום/); // no day is named before it
     // a note, not a page: the conclusion with its reason, and the one caveat
-    expect(flags["G-34"]!.split(/\.(?:\s|$)/).filter(Boolean)).toHaveLength(2);
+    expect(flags["G-34"]!.text.split(/\.(?:\s|$)/).filter(Boolean)).toHaveLength(2);
   });
 });

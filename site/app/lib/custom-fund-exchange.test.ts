@@ -338,7 +338,7 @@ describe("the caution of a fund whose exchange is not known is on its figure (F-
   it("what it leaves at every account carries the doubt that says so, and that an account priced on one exchange only has none", () => {
     const priced = pricedAt(wayOf(b, unsure.id));
     expect(priced.length).toBeGreaterThan(3);
-    for (const at of priced) expect([at.providerId, at.value.doubt]).toEqual([at.providerId, copy.customEntries.exchangeUnknownDoubt]);
+    for (const at of priced) expect([at.providerId, at.value.doubt]).toEqual([at.providerId, copy.customEntries.exchangeUnknownDoubt.text]);
   });
 
   it("a fund whose exchange was given carries none", () => {
@@ -349,7 +349,7 @@ describe("the caution of a fund whose exchange is not known is on its figure (F-
     const index = must(indexById(b, SP), SP);
     const at = must(pricedAt(wayOf(b, unsure.id))[0], "a priced account");
     const pc = must(pairCosts({ bundle: b, index, plan, fundId: unsure.id, providerId: at.providerId }), "the pair");
-    expect(pc.left.doubt).toBe(copy.customEntries.exchangeUnknownDoubt);
+    expect(pc.left.doubt).toBe(copy.customEntries.exchangeUnknownDoubt.text);
     const pk = must(pairCosts({ bundle: b, index, plan, fundId: known.id, providerId: at.providerId }), "the known pair");
     expect(pk.left.doubt).toBeUndefined();
   });
@@ -363,7 +363,7 @@ describe("the caution of a fund whose exchange is not known is on its figure (F-
     const gainOf = (v: SiteValue) => v.computed_from?.inputs[copy.receipt.gain] as SiteValue | undefined;
     const gain = must(gainOf(total), "the gain");
     for (const v of [pc.left, total, gain]) {
-      expect(v.doubt).toBe(copy.customEntries.exchangeUnknownDoubt);
+      expect(v.doubt).toBe(copy.customEntries.exchangeUnknownDoubt.text);
       expect(v.doubtRules).toEqual(["ETF-95"]);
     }
     const pk = must(pairCosts({ bundle: b, index, plan, fundId: known.id, providerId: at.providerId }), "the known pair");

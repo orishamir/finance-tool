@@ -194,7 +194,7 @@ function citedIn(node: unknown): string[] {
   const own = [
     ...(Array.isArray(o.rulesUsed) ? (o.rulesUsed as { id?: unknown }[]).map((r) => r.id) : []),
     ...(Array.isArray(o.labels) ? (o.labels as { ruleId?: unknown }[]).map((l) => l.ruleId) : []),
-    ...(Array.isArray(o.flags) ? o.flags.flatMap((code) => (typeof code === "string" ? slotIds(flags[code as keyof typeof flags] ?? "") : [])) : []),
+    ...(Array.isArray(o.flags) ? o.flags.flatMap((code) => (typeof code === "string" ? slotIds(flags[code as keyof typeof flags]?.text ?? "") : [])) : []),
   ].filter((x): x is string => typeof x === "string");
   return [...own, ...Object.entries(o).flatMap(([k, v]) => (k === "rule_ids" && Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : citedIn(v)))];
 }
@@ -221,10 +221,10 @@ describe("every rule a figure on the indices page names is a record the page hol
   };
 
   it("finds a figure's cited rules: rulesUsed, labels, flag slots and rule_ids", () => {
-    const flagged = Object.entries(flags).find(([, t]) => slotIds(t).length > 0);
+    const flagged = Object.entries(flags).find(([, { text }]) => slotIds(text).length > 0);
     if (!flagged) throw new Error("no flag's words carry a {ID:figure} slot");
     const cited = citedIn({ inputs: [{ rulesUsed: [{ id: "A" }], labels: [{ code: "reading", ruleId: "B" }], flags: [flagged[0]], source: { rule_ids: ["C"] } }] });
-    expect(cited).toEqual(expect.arrayContaining(["A", "B", "C", ...slotIds(flagged[1])]));
+    expect(cited).toEqual(expect.arrayContaining(["A", "B", "C", ...slotIds(flagged[1].text)]));
   });
 
   it("on /indices/sp500 and /indices/ta125", async () => {
@@ -417,7 +417,9 @@ describe("a card whose rule the page does not ship is fetched when opened", () =
   it("while its file is on its way, the card heads with the title its chip shows and says it is loading", () => {
     const head = { id: "BRK-51", title: { text: "כותרת לבדיקה", english: false }, strength: file.record.strength, scope: file.record.scope, ...(file.record.scope_institutions ? { scope_institutions: file.record.scope_institutions } : {}) };
     const text = drawn(page({ heads: { "BRK-51": head } }), "BRK-51");
-    expect(text).toContain("BRK-51 · כותרת לבדיקה");
+    // the heading is the title alone: the rule's code is no reader's word
+    expect(text).toContain("כותרת לבדיקה");
+    expect(text).not.toContain("BRK-51");
     expect(text).toContain(system.loading);
     // a rule the page has no head of says its text is not written, as before
     expect(drawn(page(), "BRK-51")).toContain(ruleCopy.noText);

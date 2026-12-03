@@ -6,46 +6,46 @@ import { flags } from "../copy";
 
 describe("the flag lines", () => {
   it("has a line in copy.ts for every flag code an engine run can raise (RUN_FLAG_CODES)", () => {
-    const missing = RUN_FLAG_CODES.filter((code) => !(code in flags) || !flags[code]!.trim());
+    const missing = RUN_FLAG_CODES.filter((code) => !(code in flags) || !flags[code]!.text.trim());
     expect(missing).toEqual([]);
   });
 });
 
 describe("each line says what its rule says", () => {
   it("G-39: a makam's commissions against its discount at redemption are not in the rule base, with no claim the tax is high", () => {
-    expect(flags["G-39"]).toContain("דמי הניכיון");
-    expect(flags["G-39"]).not.toContain("1325");
-    expect(flags["G-39"]).not.toContain("גבוה");
+    expect(flags["G-39"]?.text).toContain("דמי הניכיון");
+    expect(flags["G-39"]?.text).not.toContain("1325");
+    expect(flags["G-39"]?.text).not.toContain("גבוה");
   });
 
   it("G-09: the makam discount is taxed at TXI-11's 15%, with no conflict left to state", () => {
-    expect(flags["G-09"]).toContain("15%");
-    expect(flags["G-09"]).not.toContain("20%");
+    expect(flags["G-09"]?.text).toContain("15%");
+    expect(flags["G-09"]?.text).not.toContain("20%");
   });
 
   it("TXF-21 is a distribution's advance by 30 April, and TXF-22 a sale's report and advance by 31 July and 31 January", () => {
-    expect(flags["TXF-21"]).toContain("30 באפריל");
-    expect(flags["TXF-21"]).not.toContain("רווחי הון");
-    expect(flags["TXF-22"]).toContain("31 ביולי");
-    expect(flags["TXF-22"]).toContain("31 בינואר");
-    expect(flags["TXF-22"]).not.toContain("30 באפריל");
+    expect(flags["TXF-21"]?.text).toContain("30 באפריל");
+    expect(flags["TXF-21"]?.text).not.toContain("רווחי הון");
+    expect(flags["TXF-22"]?.text).toContain("31 ביולי");
+    expect(flags["TXF-22"]?.text).toContain("31 בינואר");
+    expect(flags["TXF-22"]?.text).not.toContain("30 באפריל");
   });
 
   it("G-03 names commuting the part above the minimum annuity (PEN-28)", () => {
-    expect(flags["G-03"]).toContain("סכום הקצבה המזערי");
-    expect(flags["G-03"]).toContain("להוון");
+    expect(flags["G-03"]?.text).toContain("סכום הקצבה המזערי");
+    expect(flags["G-03"]?.text).toContain("להוון");
   });
 
   it("G-10 gives the accrued-interest payment as the site's assumption (TXI OQ5)", () => {
-    expect(flags["G-10"]).toContain("האתר מניח");
+    expect(flags["G-10"]?.text).toContain("האתר מניח");
   });
 
   it("TXF-27 labels a trust-form fund's US situs as the site's reading with gaps", () => {
-    expect(flags["TXF-27"]).toContain("נאמנות");
-    expect(flags["TXF-27"]).toContain("קריאה של האתר");
+    expect(flags["TXF-27"]?.text).toContain("נאמנות");
+    expect(flags["TXF-27"]?.text).toContain("קריאה של האתר");
   });
 
   it("G-23 excepts the cases TXG-05 names where credit points are limited", () => {
-    expect(flags["G-23"]).toContain("מוגבלות");
+    expect(flags["G-23"]?.text).toContain("מוגבלות");
   });
 });

@@ -4,6 +4,7 @@ import type { ParameterRecord, RuleRecord, ValueObject, Working } from "@finance
 import type { RuleFigures } from "./rule-card-file";
 import { amountShown, fmt, formatValue, numberShown, SHORT_IN_ROW } from "./format";
 import { invest, numbers } from "../copy";
+import type { DoubtKind } from "./reader-kind";
 
 export type Strength = ValueObject["source"]["strength"];
 
@@ -16,6 +17,13 @@ export function asParameter(p: ParameterRecord, v: ValueObject): SiteValue {
 export interface Staleness {
   since: string;
   cadence?: "daily" | "monthly" | "quarterly" | "yearly";
+}
+
+/** One cautious reading's doubt on a computed figure (`readingDoubtOf`): its words, its kind for the reader, and the rule of its case. */
+export interface DoubtPart {
+  kind: DoubtKind;
+  words: string;
+  ruleId: string;
 }
 
 export interface SiteValue extends ValueObject {
@@ -31,12 +39,17 @@ export interface SiteValue extends ValueObject {
   own?: string;
   /**
    * A doubt about this very figure, in Hebrew: the record's own (a bank's `doubt_he`), or the site's cautious readings the figure rests on
-   * (`readingDoubtOf`). A sourced figure shows on an amber tint with the caution icon, a computed one with its caution "?", and its sheet says the doubt. It is the
+   * (`readingDoubtOf`). A sourced figure shows on an amber tint with the caution icon, a computed one with its catch's mark, and its sheet says the doubt. It is the
    * value's own, so every place that shows the figure warns.
    */
   doubt?: string;
   /** The rules the doubt rests on, whose cards its sheet opens beside it: the rule of each case a cautious reading reads (TXF-04, ETF-95). */
   doubtRules?: string[];
+  /**
+   * A computed figure's doubt by its cautious readings (`readingDoubtOf`), each in its words with its kind for the reader and its rule, so
+   * its catch's sheet heads each with its kind's chip; `doubt` and `doubtRules` are their words and rules together.
+   */
+  doubtParts?: readonly DoubtPart[];
   /**
    * The inputs, by their key in `computed_from.inputs`, whose doubt a figure worked out from them carries (`differenceOf`): a doubt so
    * carried is theirs, so the figure shows no catch for it, each input showing its own where it stands; a sheet that says the doubt names
@@ -49,7 +62,7 @@ export interface SiteValue extends ValueObject {
   rulesUsed?: { id: string; strength: Strength }[];
   /**
    * A fund's own statements a computed value rests on (`FundStatement`: the tax index its annex states, D84; the document naming it a
-   * foreign-investment fund, D119): they count in its strength, and the sheet its caution "?" opens names each as the fund's, with its
+   * foreign-investment fund, D119): they count in its strength, and the sheet its catch's mark opens names each as the fund's, with its
    * document (provenance-sheets `Statements`).
    */
   statements?: readonly FundStatement[];
@@ -214,27 +227,32 @@ export type SiteLabel = Label | ExchangeLabel;
  * The doubt a figure carries for the labels it rests on, each cautious reading's words in order, with each case's rule beside them: the
  * engine's `cautious` label (method §13, `SplitPolicy` "cautious"), the site's cautious reading of an open case for a fund it does not know,
  * in the words for what it does not know of the fund (`notKnown`), or, for the tax inside a fund at two ends, both ends and why (`ends`);
- * and the site's cautious reading of a fund's exchange (`ExchangeLabel`).
- * None for any other label, the site's own `reading` of an open tax index among them (D119), which its sheet tags. A cautious case with no
+ * and the site's cautious reading of a fund's exchange (`ExchangeLabel`); each with the kind for the reader its copy names beside its words
+ * (`DoubtPart`). None for any other label, the site's own `reading` of an open tax index among them (D119), which its sheet tags. A cautious case with no
  * words is a broken invariant (a test holds the words to the cases).
  */
-function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValue, "doubt" | "doubtRules"> {
-  const doubts: { words: string; ruleId: string }[] = [];
+function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValue, "doubt" | "doubtRules" | "doubtParts"> {
+  const doubts: DoubtPart[] = [];
   for (const l of labels ?? []) {
-    if (l.code === "unknown-exchange") doubts.push({ words: invest.customEntries.exchangeUnknownDoubt, ruleId: l.ruleId });
+    if (l.code === "unknown-exchange") doubts.push({ ...words(invest.customEntries.exchangeUnknownDoubt), ruleId: l.ruleId });
     if (l.code !== "cautious") continue;
     // A-11 at two ends (method F-107): both ends and why there are two, with the rule of the case beside them
     if (l.ends) {
-      doubts.push({ words: numbers.insideTaxDoubt[l.ends.why](fmt.pctNonZero(l.ends.low * 100), fmt.pctNonZero(l.ends.high * 100), l.ends.parts), ruleId: l.ruleId });
+      const why = numbers.insideTaxDoubt[l.ends.why];
+      doubts.push({ kind: why.kind, words: why.text(fmt.pctNonZero(l.ends.low * 100), fmt.pctNonZero(l.ends.high * 100), l.ends.parts), ruleId: l.ruleId });
       continue;
     }
-    const words = numbers.readingDoubt[l.ruleId]?.[l.notKnown];
-    if (!words) throw new Error(`the cautious reading of ${l.ruleId} has no doubt in words for ${l.notKnown} (copy.ts numbers.readingDoubt)`);
-    doubts.push({ words, ruleId: l.ruleId });
+    const doubt = numbers.readingDoubt[l.ruleId]?.[l.notKnown];
+    if (!doubt) throw new Error(`the cautious reading of ${l.ruleId} has no doubt in words for ${l.notKnown} (copy.ts numbers.readingDoubt)`);
+    doubts.push({ ...words(doubt), ruleId: l.ruleId });
   }
   if (doubts.length === 0) return {};
-  return { doubt: [...new Set(doubts.map((d) => d.words))].join(" "), doubtRules: [...new Set(doubts.map((d) => d.ruleId))] };
+  const parts = doubts.filter((d, i) => doubts.findIndex((e) => e.words === d.words) === i);
+  return { doubt: parts.map((d) => d.words).join(" "), doubtRules: [...new Set(doubts.map((d) => d.ruleId))], doubtParts: parts };
 }
+
+/** A doubt's copy (`{ kind, text }`) as a part's kind and words. */
+const words = (d: { kind: DoubtKind; text: string }): Pick<DoubtPart, "kind" | "words"> => ({ kind: d.kind, words: d.text });
 
 /**
  * Whether a figure's sheet carries the tag of the site's own reading (`numbers.reading`): it does where the figure rests on a reading, except

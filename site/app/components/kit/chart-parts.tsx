@@ -172,12 +172,12 @@ export interface TableColumn {
   head: ReactNode;
   /**
    * The column's figures, one a row, and what they are in words (its head as a sheet's title): a catch two or more calculated ones carry is
-   * said once, by a caution "?" in the head (`ListCatchMark`), and each cell's own "?" leaves it out (`CatchesSaid`).
+   * said once, by a catch's mark in the head (`ListCatchMark`), and each cell's own mark leaves it out (`CatchesSaid`).
    */
   figures?: { name: string; values: readonly (SiteValue | null | undefined)[] };
 }
 
-/** A column's head with the caution "?" that says its figures' shared catches, held to the head's last word. */
+/** A column's head with the catch's mark that says its figures' shared catches, held to the head's last word. */
 function headWithCatches(head: ReactNode, name: string, said: ViewCatches): ReactNode {
   if (said.catches.length === 0) return head;
   const mark = <ListCatchMark said={said} name={name} scope="column" />;

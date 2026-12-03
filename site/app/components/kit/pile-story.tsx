@@ -254,7 +254,7 @@ const INK: Record<PileBarPart, string> = { own: "text-background", extra: "text-
 const measured = (part: PileBarPart, v: number, compact: boolean) => `${part === "own" ? "" : part === "extra" || part === "gain" ? "+" : "−"}${Math.round(Math.abs(v)).toLocaleString("en-US")}${compact ? "" : " ₪"}`;
 
 const OUT_H = 26;
-/** The room a caution "?" takes after a figure: its 14 px circle and the 4 px before it (kit CatchMark). */
+/** The room a catch's mark takes after a figure: its 14 px circle and the 4 px before it (kit CatchMark). */
 const MARK_ROOM = 18;
 const BAR_H = 40;
 
@@ -280,7 +280,7 @@ export function PileBar({
   names: Record<PileBarPart, string>;
   /** A part's figure; `compact` when the chart is phone-wide and has no room for the shekel sign. */
   number: (part: PileBarPart, compact: boolean) => ReactNode;
-  /** Whether a part's figure carries a caution "?" after it (a calculated figure with a catch, provenance `catchesOf`): its room is counted where the figures are placed. */
+  /** Whether a part's figure carries a catch's mark after it (a calculated figure with a catch, provenance `catchesOf`): its room is counted where the figures are placed. */
   marked?: (part: PileBarPart) => boolean;
   /** The bracket's words and what is left, in bold. */
   left: { words: string; number: ReactNode };

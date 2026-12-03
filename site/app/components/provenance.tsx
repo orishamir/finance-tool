@@ -6,12 +6,13 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useS
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord } from "@finance-tool/schema";
-import { numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy } from "../copy";
+import { flags as flagCopy, help as helpCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy } from "../copy";
+import type { ChipDate, DatedKind, ReaderKind, WeakStrength } from "../lib/reader-kind";
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
 import { fmt, formatValue, joinLead, SHORT_IN_ROW, shortBillions } from "../lib/format";
 import type { FundStatement } from "@finance-tool/engine";
-import { isOpenValue, isParameter, isWeak, ownBy, sheetFlags, sheetReadings, statementKey, strengthOf, type SiteValue, type Staleness, type Strength } from "../lib/value";
+import { isOpenValue, isParameter, isWeak, ownBy, sheetFlags, sheetReadings, statementKey, strengthOf, type SiteValue, type DoubtPart, type Staleness, type Strength } from "../lib/value";
 import type { TermRow } from "../lib/data.server";
 import { IconAlert, IconClock, IconDrillIn, IconFile, IconLock, IconPencil } from "./icons";
 import { CatchesSaidCtx, OwnCompanyCtx, Sheet, StaleSaidCtx } from "./Sheet";
@@ -401,10 +402,10 @@ function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): Si
 }
 
 /**
- * A catch a calculated figure carries: what to know before trusting it, which its caution "?" opens (`catchesOf`). A calculated figure shows
+ * A catch a calculated figure carries: what to know before trusting it, which its catch's mark opens (`catchesOf`). A calculated figure shows
  * nothing else of where it came from. Each catch holds what its sheet says, so a sheet can say catches that several figures share.
  * - `ahead`: it takes effect after the page's date;
- * - `doubt`: its own doubt (`SiteValue.doubt`), with the rules it rests on and the inputs it is carried from;
+ * - `doubt`: its cautious readings' doubt (`SiteValue.doubtParts`), each in words with its kind for the reader and the rule it rests on;
  * - `caveat`: an assumption its value rests on (`SiteValue.caveat`);
  * - `weak`: it rests on a secondary source, or, at figure size, on a company's document out of its own context, with the inputs that do,
  *   by their key (in a line or a cell each such input says its own source where it stands);
@@ -415,15 +416,56 @@ function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): Si
  */
 export type Catch =
   | { kind: "ahead"; from: string }
-  | { kind: "doubt"; doubt: string; rules: readonly string[]; from?: readonly string[] }
+  | { kind: "doubt"; parts: readonly DoubtPart[] }
   | { kind: "caveat"; text: string }
-  | { kind: "weak"; strength: "institution" | "secondary"; inputs: readonly (readonly [key: string, input: SiteValue])[] }
+  | { kind: "weak"; strength: WeakStrength; inputs: readonly (readonly [key: string, input: SiteValue])[] }
   | { kind: "open" }
   | { kind: "stale"; stale: Staleness }
   | { kind: "flags"; codes: readonly string[] }
   | { kind: "reading"; rules: readonly string[] }
   /** The fund's own statements the figure rests on (D84's tax index, D119's foreign-investment fund): no other place shows them. */
   | { kind: "statements"; statements: readonly FundStatement[] };
+
+/**
+ * A fund statement's kind for the reader: a stated tax index is the fund's own word, which the calculation takes as it stands (an
+ * assumption); a document naming the fund a foreign-investment fund is run on the site's reading of TXS OQ26 (`statementReads`).
+ */
+const statementKind: { [T in FundStatement["term"]]: Exclude<ReaderKind, DatedKind> } = { "tax-index": "assumption", "foreign-investment-fund": "reading" };
+
+/** A part of a catch of one kind for the reader (`kindParts`); a dated kind's part carries the date its chip says. */
+export type KindPart = { kind: Exclude<ReaderKind, DatedKind>; part: Catch } | { kind: DatedKind; part: Catch; date: ChipDate };
+
+/**
+ * A catch split by its kind for the reader (lib/reader-kind.ts), each part a catch of its own: a date it takes effect on, with that date;
+ * what it rests on not updated since a date, with that date; the site's reading of the rules it names; a calculated figure's doubt, each
+ * cautious reading's by the kind its copy names (lib/value.ts `readingDoubtOf`); an assumption it rests on (its caveat); a weak source, by
+ * its strength; what is not known, an open source; each flag by the kind its copy names (a code with no copy is not known); each fund
+ * statement by the term it states (`statementKind`).
+ */
+export function kindParts(c: Catch): KindPart[] {
+  switch (c.kind) {
+    case "ahead":
+      return [{ kind: "date", part: c, date: { iso: c.from, lead: helpCopy.aheadFrom } }];
+    case "stale":
+      return [{ kind: "stale", part: c, date: { iso: c.stale.since, lead: `${copy.stale.before} ` } }];
+    case "doubt":
+      return [...new Set(c.parts.map((d) => d.kind))].map((kind) => ({ kind, part: { kind: "doubt", parts: c.parts.filter((d) => d.kind === kind) } }));
+    case "reading":
+      return [{ kind: "reading", part: c }];
+    case "caveat":
+      return [{ kind: "assumption", part: c }];
+    case "weak":
+      return [{ kind: c.strength, part: c }];
+    case "open":
+      return [{ kind: "not-known", part: c }];
+    case "flags":
+      return c.codes.map((code) => ({ kind: flagCopy[code]?.kind ?? "not-known", part: { kind: "flags", codes: [code] } }));
+    case "statements":
+      return c.statements.map((st) => ({ kind: statementKind[st.term], part: { kind: "statements", statements: [st] } }));
+    default:
+      return assertNever(c);
+  }
+}
 
 /**
  * The parts of a catch that can be said once for many figures, each by a key: a flag and a rule read are each a part of their own, so a list
@@ -434,7 +476,7 @@ function partsOf(c: Catch): string[] {
     case "ahead":
       return [`ahead ${c.from}`];
     case "doubt":
-      return [["doubt", c.doubt, c.rules.join(" "), (c.from ?? []).join(" ")].join("|")];
+      return [["doubt", ...c.parts.map((d) => `${d.kind} ${d.ruleId} ${d.words}`)].join("|")];
     case "caveat":
       return [`caveat ${c.text}`];
     case "weak":
@@ -474,8 +516,8 @@ function catchParts(catches: readonly Catch[], keep: (part: string) => boolean):
 }
 
 /**
- * The catches two or more of several figures carry (each figure's `catchesOf`), to say once for them all, by one caution "?" at the head of
- * their view, list or column (`ListCatchMark`), and to leave out of each figure's own "?" (`CatchesSaid`); a catch only one figure carries
+ * The catches two or more of several figures carry (each figure's `catchesOf`), to say once for them all, by one mark at the head of
+ * their view, list or column (`ListCatchMark`), and to leave out of each figure's own mark (`CatchesSaid`); a catch only one figure carries
  * stays on that figure. A part may hold for some of the figures and not all, so each catch keeps the figures that carry it (`of`, their
  * places in `each`), or null where every figure does; the parts the same figures carry go together, those more figures carry first.
  */
@@ -502,12 +544,12 @@ export function repeatedCatches(each: readonly (readonly Catch[])[]): { catches:
   return { catches, of };
 }
 
-/** A figure of a view, a list or a column (`useViewCatches`): its value, or its value with its size and the words that name it there. */
+/** A figure of a view, a list or a column (`useViewCatches`): its value, or its value with its size and the words that name what it is there. */
 export type ViewFigure = SiteValue | null | undefined | false | { value: SiteValue | null | undefined | false; figure?: boolean; name?: string };
 
 /**
- * What several figures say once (`repeatedCatches`): the catches, and for each the figures that carry it, by their names there (a row's
- * name, else the figure as written), or null where every figure there does.
+ * What several figures say once (`repeatedCatches`): the catches, and for each what the figures that carry it are, by their names there (a
+ * row's name, else the figure's `about`), never their values, or null where every figure there does.
  */
 export interface ViewCatches {
   catches: readonly Catch[];
@@ -517,7 +559,7 @@ export interface ViewCatches {
 export const NO_VIEW_CATCHES: ViewCatches = { catches: [], of: [] };
 
 /**
- * The figures inside leave out of their own "?" the catches said once around them, in the head of their column or above their list
+ * The figures inside leave out of their own mark the catches said once around them, in the head of their column or above their list
  * (`ListCatchMark`); a figure left with no catch has no "?". Nested, the outer ones stay said. No sheet inherits it (Sheet.tsx).
  */
 export function CatchesSaid({ catches, children }: { catches: readonly Catch[]; children?: ReactNode }) {
@@ -558,7 +600,7 @@ export function useCatchPlace(): (figure: boolean) => CatchPlace {
 
 /**
  * The catches two or more figures of one view, list or column carry where they stand (`repeatedCatches` over each one's `catchesOf`): for it
- * to say once (`ListCatchMark`) and to leave out of each figure's own "?" (`CatchesSaid`). Only calculated figures count, each once however
+ * to say once (`ListCatchMark`) and to leave out of each figure's own mark (`CatchesSaid`). Only calculated figures count, each once however
  * many times the view shows it; `figure`: every one of them is at figure size; `around`: the catches a view around them says already, which
  * they leave out (`CatchesSaid` of a view that holds this one).
  */
@@ -566,13 +608,13 @@ export function useViewCatches(): (figures: readonly ViewFigure[], figure?: bool
   const placeAt = useCatchPlace();
   return (figures, figure = false, around = []) => {
     const seen = new Set<SiteValue>();
-    const each: { v: SiteValue; figure: boolean; name: string }[] = [];
+    const each: { v: SiteValue; figure: boolean; name: string | undefined }[] = [];
     for (const f of figures) {
       const entry = !f ? null : "state" in f ? { value: f } : f;
       const v = entry?.value;
       if (!entry || !v || v.state !== "computed" || seen.has(v)) continue;
       seen.add(v);
-      each.push({ v, figure: figure || !!entry.figure, name: entry.name ?? formatValue(v.value, v.unit, "computed", isParameter(v)) });
+      each.push({ v, figure: figure || !!entry.figure, name: entry.name ?? v.about });
     }
     const { catches, of } = repeatedCatches(
       each.map(({ v, figure: big }) => {
@@ -580,7 +622,7 @@ export function useViewCatches(): (figures: readonly ViewFigure[], figure?: bool
         return catchesOf(place.onPage(v), place);
       }),
     );
-    // two figures written the same (a headline and its readout) are named once
+    // two figures of one name (a headline and its readout) are named once; a figure with no name there is not named
     return { catches, of: of.map((who) => who && [...new Set(who.flatMap((i) => each[i]?.name ?? []))]) };
   };
 }
@@ -596,7 +638,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   const out: Catch[] = [];
   const from = place.aheadSaid ? null : startsAfter(v, place.today);
   if (from) out.push({ kind: "ahead", from });
-  if (v.doubt) out.push({ kind: "doubt", doubt: v.doubt, rules: v.doubtRules ?? [], ...(v.doubtFrom ? { from: v.doubtFrom } : {}) });
+  if (v.doubtParts?.length) out.push({ kind: "doubt", parts: v.doubtParts });
   if (v.caveat) out.push({ kind: "caveat", text: v.caveat });
   const strength = strengthOf(v);
   if (isWeak(v) && (strength === "secondary" || (strength === "institution" && place.figure))) out.push({ kind: "weak", strength, inputs: inputs.filter(([, x]) => isWeak(x)) });
@@ -614,7 +656,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
 /**
  * The caution "?" that says once the catches several figures carry (`useViewCatches`): in the head of their column, as a column's shared
  * mark stands in its head (D60), or after the words that head a view or a list. It opens their sheet, under `name`, what the figures are,
- * each catch with the figures it holds for; nothing where they share none. The figures inside its `CatchesSaid` leave them out of their own "?".
+ * each catch with the figures it holds for; nothing where they share none. The figures inside its `CatchesSaid` leave them out of their own mark.
  */
 export function ListCatchMark({ said, name, scope, className }: { said: ViewCatches; name: string; /** Where the figures stand: a table's column, or a view, a list or a set of lines. */ scope: "column" | "list"; className?: string }) {
   if (said.catches.length === 0) return null;
@@ -624,7 +666,7 @@ export function ListCatchMark({ said, name, scope, className }: { said: ViewCatc
 /**
  * The provenance number. A sourced or entered figure is a button holding the formatted value in an isolating span, its marks before the
  * digits, never between a number and the unit word that follows it; a tap opens where it comes from. A calculated figure is plain text, with
- * a caution "?" after it only where it carries a catch (`catchesOf`).
+ * a catch's mark after it only where it carries a catch (`catchesOf`).
  */
 export function Num({ value: given, size = "inline", display, animate, className, prefix, exact, fullWord, name, wrap, figure: figureKey }: NumProps) {
   const ownPage = useContext(OwnCompanyCtx);
@@ -689,7 +731,7 @@ export function Num({ value: given, size = "inline", display, animate, className
   );
   // a maqaf lead before a figure said in words ("תעריפון מ־" before "נובמבר 2025") writes its letter on the word: "מנובמבר 2025" (copy.md 10)
   const led = (figure: ReactElement): ReactElement => (prefix ? <span className="whitespace-nowrap">{typeof prefix === "string" ? joinLead(prefix, text) : prefix}{figure}</span> : figure);
-  // a calculated figure is plain text in the ink around it: it opens nothing, and only a catch it carries shows, as a caution "?" held to
+  // a calculated figure is plain text in the ink around it: it opens nothing, and only a catch it carries shows, as a catch's mark held to
   // its last digit, which opens what the catch is (`catchesOf`)
   if (value.state === "computed") {
     const catches = catchesOf(value, catchPlace(size === "figure"));

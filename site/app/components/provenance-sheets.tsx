@@ -20,10 +20,11 @@ import { parseAnswer } from "../lib/answer-slots";
 import type { RuleCardFile } from "../lib/rule-card-file";
 import { IconAlert, IconCheck, IconClock, IconCopy, IconExternal, IconReset } from "./icons";
 import { Button, Callout, cx, Disclosure, LinkButton, Tag } from "./ui";
-import { Card, CompanyLinks, DocLink, GroupHead, PrintedText, StatRow, TextLink, When, gershayim, keepTitleWhole } from "./kit";
+import { Card, CompanyLinks, DocLink, GroupHead, KindChip, PrintedText, StatRow, TextLink, When, gershayim, keepTitleWhole } from "./kit";
 import { companyLinksOf, generalOnly, isGeneral, isNotRule, isOwnSourceOf, joinNames, listedCompanies, noCompanyAnchor, ownDocCompanies, sameCompanies, scopeCompanies, tagCompanies, pageScope, pageView, sourceCompany, sourcesForPage, type OwnDocs } from "../lib/scope";
 import type { FigureKey, SheetPart } from "./provenance";
-import { CloseCtx, DataCtx, IdRef, pageCompaniesOf, IdText, InsideSheetCtx, Num, ReadingTag, RuleRef, RuleTitleList, RuleTitleRow, StateTag, StrengthLabel, TitleRow, TodayCtx, headOf, idKind, openQuestionOf, questionOf, ruleOf, scopeTag, startsAfter, textDir, useOpen, type Item, type ProvenanceData, type Catch } from "./provenance";
+import { CloseCtx, DataCtx, IdRef, pageCompaniesOf, IdText, InsideSheetCtx, Num, ReadingTag, RuleRef, RuleTitleList, RuleTitleRow, StateTag, StrengthLabel, TitleRow, TodayCtx, headOf, idKind, kindParts, openQuestionOf, questionOf, ruleOf, scopeTag, startsAfter, textDir, useOpen, type Item, type KindPart, type ProvenanceData, type Catch } from "./provenance";
+import { KIND_ORDER, type WeakStrength } from "../lib/reader-kind";
 import { proofOf } from "../content/proofs";
 import { companyEntryHref } from "../lib/company-page";
 
@@ -738,21 +739,59 @@ function StaleLine({ stale }: { stale: Staleness }) {
 }
 
 /**
- * The engine's flags on a figure, in one callout, so its first line stands where the smallest phone's sheet shows it: each flag's words,
- * whose {ID:figure} slots are the rule's figure from the page's records or those its cards point at, and its code.
+ * The engine's flags on a figure, each its words, whose {ID:figure} slots are the rule's figure from the page's records or those its cards
+ * point at. The code is no reader's word: it stays in `data-flag`, for the scripts and tests that find a flag.
  */
-function FlagsCallout({ codes, data, on }: { codes: readonly string[]; data: ProvenanceData; /** Under each flag, the figures it holds for (a list's sheet, `ListCatchSheet`). */ on?: Readonly<Record<string, string>> }) {
+function FlagLines({ codes, data }: { codes: readonly string[]; data: ProvenanceData }) {
   return (
-    <Callout tone="caution">
-      <span className="flex flex-col gap-1.5">
-        {codes.map((code) => (
-          <span key={code}>
-            <SlottedText text={flagCopy[code] ?? copy.flagOther} source={data} /> <bdi dir="ltr" className="text-xs">{code}</bdi>
-            {on?.[code] && <span className="block text-muted-foreground">{on[code]}</span>}
-          </span>
-        ))}
-      </span>
-    </Callout>
+    <>
+      {codes.map((code) => (
+        <p key={code} className="text-sm" data-flag={code}>
+          <SlottedText text={flagCopy[code]?.text ?? copy.flagOther} source={data} />
+        </p>
+      ))}
+    </>
+  );
+}
+
+/** A catch's part in a sheet (`kindParts`), with what the figures it holds for are, in a list's sheet where it does not hold for all (`on`). */
+type SheetPartOf = KindPart & { on?: string };
+
+/** The parts under one chip: of one kind, or one dated part, whose chip is its date. */
+type KindGroup = { key: string; head: SheetPartOf; parts: SheetPartOf[] };
+
+/**
+ * The parts of a sheet's catches under their kinds' chips (`KindChip`): the kinds in their order (`KIND_ORDER`), each with its parts in
+ * the catches' order, so the kind of the mark it was opened from comes first; a dated kind's chip is its date, so each such part has its own.
+ */
+function kindGroups(parts: readonly SheetPartOf[]): KindGroup[] {
+  return KIND_ORDER.flatMap((kind): KindGroup[] => {
+    const of = parts.filter((p) => p.kind === kind);
+    const [first] = of;
+    if (!first) return [];
+    return "date" in first ? of.map((p, i) => ({ key: `${kind} ${i}`, head: p, parts: [p] })) : [{ key: kind, head: first, parts: of }];
+  });
+}
+
+/** A group's chip: its kind's words, or a dated part's date. */
+const chipOf = (p: KindPart) => ("date" in p ? <KindChip kind={p.kind} date={p.date} /> : <KindChip kind={p.kind} />);
+
+/** A sheet's catches, each kind under its chip, then its parts (`CatchPart`), each followed by what the figures it holds for are in a list's sheet. */
+function KindParts({ parts, data, said }: { parts: readonly SheetPartOf[]; data: ProvenanceData; said: ReadonlySet<string> }) {
+  return (
+    <>
+      {kindGroups(parts).map((g) => (
+        <div key={g.key} className="flex flex-col items-start gap-1.5" data-kind={g.head.kind}>
+          {chipOf(g.head)}
+          {g.parts.map((p, i) => (
+            <div key={i} className="flex flex-col gap-1 self-stretch">
+              <CatchPart c={p.part} data={data} said={said} />
+              {p.on && <p className="text-sm text-muted-foreground">{p.on}</p>}
+            </div>
+          ))}
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -779,60 +818,37 @@ function FigureFoot({ value, data }: { value: SiteValue; data: ProvenanceData })
 }
 
 /**
- * The sheet a calculated figure's caution "?" opens: the figure in plain ink as its heading, then only what is arguable about it, its catches
- * (provenance `catchesOf`, as the figure's place decided them), each as a sourced figure's sheet says it, the fund's own statements it rests
- * on, and the way to the rules. The weak inputs are named, each with its figure, which opens its own sheet with its source.
+ * The sheet a calculated figure's mark opens: the figure in plain ink as its heading, then only what is arguable about it, its catches
+ * (provenance `catchesOf`, as the figure's place decided them), each under its kind's chip (`KindParts`), the fund's own statements it
+ * rests on among them, and the way to the rules. The weak inputs are named, each with its figure, which opens its own sheet with its source.
  */
 export function CatchSheet({ value, catches, exact, display, data, headId, descId }: { value: SiteValue; catches: readonly Catch[]; exact: boolean; display?: string; data: ProvenanceData; headId: string; descId: string }) {
-  const said = readingsSaid(catches);
   return (
     <div className="flex flex-col gap-3.5">
       <FigureHead value={value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={false} />
-      {catches.map((c) => (
-        <CatchPart key={c.kind} c={c} data={data} said={said} />
-      ))}
+      <KindParts parts={catches.flatMap(kindParts)} data={data} said={readingsSaid(catches)} />
       <AllRulesLink value={value} data={data} />
     </div>
   );
 }
 
 /**
- * The sheet of the caution "?" that says once what several calculated figures carry (provenance `ListCatchMark`): what the figures are, then
- * the catches as a figure's own sheet says them, in its order, the engine's flags in one callout so the first warning stands where the
- * smallest phone's sheet shows it. Where a catch holds for some of the figures and not all, the figures it holds for are named under it (under
- * each flag, for a flag); where every catch holds for all of them, one line under the title says so. Then the way to the rules.
+ * The sheet of the mark that says once what several calculated figures carry (provenance `ListCatchMark`): what the figures are, then the
+ * catches under their kinds' chips, as a figure's own sheet says them. Where a catch holds for some of the figures and not all, what those
+ * figures are is named under it (under each flag, for a flag), never their values; where every catch holds for all of them, one line
+ * under the title says so. Then the way to the rules.
  */
 function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { name: string; scope: "column" | "list"; catches: readonly Catch[]; of: readonly (readonly string[] | null)[]; data: ProvenanceData; headId: string; descId: string }) {
   const all = of.every((who) => !who);
-  const onLine = (who: readonly string[] | null | undefined) => (who ? copy.computed.listCatchOf(joinNames(who)) : copy.computed.listCatch[scope]);
-  // the flags of every catch in one callout, each with the figures it holds for; the other catches each in place, in a figure's order
-  const flagsAt = catches.findIndex((c) => c.kind === "flags");
-  const flagOn: Record<string, string> = {};
-  const codes: string[] = [];
-  catches.forEach((c, i) => {
-    if (c.kind !== "flags") return;
-    for (const code of c.codes) {
-      codes.push(code);
-      if (!all) flagOn[code] = onLine(of[i]);
-    }
-  });
-  const said = readingsSaid(catches);
+  const onLine = (who: readonly string[] | null | undefined) => (!who ? copy.computed.listCatch[scope] : who.length ? copy.computed.listCatchOf(joinNames(who)) : copy.computed.listCatchSome);
+  const parts = catches.flatMap((c, i) => kindParts(c).map((p): SheetPartOf => (all ? p : { ...p, on: onLine(of[i]) })));
   return (
     <div className="flex flex-col gap-3.5">
       <header className="flex flex-col gap-1">
         <h2 id={headId} className="text-lg font-semibold">{name}</h2>
         {all && <p id={descId} className="text-sm text-muted-foreground">{copy.computed.listCatch[scope]}</p>}
       </header>
-      {catches.map((c, i) =>
-        c.kind === "flags" ? (
-          i === flagsAt && <FlagsCallout key={i} codes={codes} data={data} on={all ? undefined : flagOn} />
-        ) : (
-          <div key={i} className="flex flex-col gap-1.5">
-            <CatchPart c={c} data={data} said={said} />
-            {!all && <p className="text-sm text-muted-foreground">{onLine(of[i])}</p>}
-          </div>
-        ),
-      )}
+      <KindParts parts={parts} data={data} said={readingsSaid(catches)} />
       <AllRulesLink data={data} />
     </div>
   );
@@ -847,14 +863,11 @@ function ObligedSheet({ value, catches, exact, display, data, headId, descId }: 
   // each source once, with the first input's figure that cites it: the ECB's two rates come from one file of one day
   const bySource = new Map<string, SiteValue>();
   for (const input of Object.values((value.computed_from?.inputs ?? {}) as Record<string, SiteValue>)) if (input.state === "sourced" && !bySource.has(input.source.url)) bySource.set(input.source.url, input);
-  const said = readingsSaid(catches);
   return (
     <div className="flex flex-col gap-3.5">
       <FigureHead value={{ ...value, state: "sourced" }} text={headText(value, exact, display)} ink headId={headId} descId={descId} />
       {value.lead && <p className="text-sm">{value.lead}</p>}
-      {catches.map((c) => (
-        <CatchPart key={c.kind} c={c} data={data} said={said} />
-      ))}
+      <KindParts parts={catches.flatMap(kindParts)} data={data} said={readingsSaid(catches)} />
       {bySource.size > 0 && (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm text-muted-foreground">{copy.computed.obliged.sources}</span>
@@ -928,12 +941,12 @@ const statementReads: { [T in FundStatement["term"]]: string | null } = { "tax-i
 
 /**
  * The rules whose reading another part of the same sheet already says why, so the reading's part leaves their `reading_he` out: a doubt
- * says its cautious readings in words with their rules (`doubtRules`), and a fund's statement says its own (`statementReads`).
+ * says its cautious readings in words, each with its rule (`DoubtPart`), and a fund's statement says its own (`statementReads`).
  */
 function readingsSaid(catches: readonly Catch[]): ReadonlySet<string> {
   return new Set(
     catches.flatMap((c) => {
-      if (c.kind === "doubt") return c.rules;
+      if (c.kind === "doubt") return c.parts.map((d) => d.ruleId);
       if (c.kind === "statements") return c.statements.flatMap((st) => statementReads[st.term] ?? []);
       return [];
     }),
@@ -941,13 +954,12 @@ function readingsSaid(catches: readonly Catch[]): ReadonlySet<string> {
 }
 
 /**
- * The site's reading a figure rests on: the tag, then each rule read, its reason first where its record says one (`reading_he`, carried in
- * its head) and no other part of the sheet says it (`said`), then the rule's title, which opens its card.
+ * The site's reading a figure rests on, under its kind's chip: each rule read, its reason first where its record says one (`reading_he`,
+ * carried in its head) and no other part of the sheet says it (`said`), then the rule's title, which opens its card.
  */
 function ReadingPart({ rules, data, said }: { rules: readonly string[]; data: ProvenanceData; said: ReadonlySet<string> }) {
   return (
     <div className="flex flex-col items-start gap-1.5">
-      <ReadingTag />
       <ul className="flex flex-col self-stretch">
         {rules.map((id) => {
           const reason = said.has(id) ? undefined : headOf(data, id)?.reading;
@@ -963,27 +975,35 @@ function ReadingPart({ rules, data, said }: { rules: readonly string[]; data: Pr
   );
 }
 
-/** One catch as a catch's sheet says it; `said`: the rules whose reading another part of the sheet says why (`readingsSaid`). */
+/**
+ * One catch as a catch's sheet says it under its kind's chip (`KindParts`), which says the kind, and for a date the date, so the part says
+ * neither again; `said`: the rules whose reading another part of the sheet says why (`readingsSaid`).
+ */
 function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: ReadonlySet<string> }) {
   switch (c.kind) {
     case "ahead":
-      return <AheadLine from={c.from} />;
+      return <p className="text-sm">{copy.sourced.notYetInForce}</p>;
     case "doubt":
-      return <DoubtCallout doubt={c.doubt} rules={c.rules} from={c.from} />;
+      return (
+        <div className="flex flex-col gap-1.5 text-sm">
+          <PrintedText text={c.parts.map((d) => d.words).join(" ")} />
+          <RuleTitleList ids={[...new Set(c.parts.map((d) => d.ruleId))]} />
+        </div>
+      );
     case "caveat":
       return (
-        <Callout tone="caution">
+        <p className="text-sm">
           <PrintedText text={c.text} />
-        </Callout>
+        </p>
       );
     case "weak":
       return <WeakInputs strength={c.strength} inputs={c.inputs} />;
     case "open":
       return <StrengthNote strength="open" />;
     case "stale":
-      return <StaleLine stale={c.stale} />;
+      return c.stale.cadence ? <p className="text-sm">{`${copy.stale.middle} ${copy.stale.cadence[c.stale.cadence]}.`}</p> : null;
     case "flags":
-      return <FlagsCallout codes={c.codes} data={data} />;
+      return <FlagLines codes={c.codes} data={data} />;
     case "reading":
       return <ReadingPart rules={c.rules} data={data} said={said} />;
     case "statements":
@@ -995,13 +1015,14 @@ function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: Re
 
 /**
  * The inputs a calculated figure's weak strength comes from, each named with its figure, under a line by its strength; a secondary strength,
- * and one no input carries (a rule or a fund's statement the calculation read), is said as a sourced figure's is (`StrengthNote`).
+ * and one no input carries (a rule or a fund's statement the calculation read), is said by its strength's line in its callout. The chip
+ * above it (`KindChip`) already names the strength in its word, so the callout carries no title.
  */
-function WeakInputs({ strength, inputs }: { strength: "institution" | "secondary"; inputs: Extract<Catch, { kind: "weak" }>["inputs"] }) {
+function WeakInputs({ strength, inputs }: { strength: WeakStrength; inputs: Extract<Catch, { kind: "weak" }>["inputs"] }) {
   const groups = (["institution", "secondary"] as const).map((st) => [st, inputs.filter(([, x]) => strengthOf(x) === st)] as const).filter(([, list]) => list.length > 0);
   return (
     <>
-      {(strength === "secondary" || groups.length === 0) && <StrengthNote strength={strength} />}
+      {(strength === "secondary" || groups.length === 0) && <Callout tone="caution">{strengthCopy[strength].line}</Callout>}
       {groups.map(([st, list]) => (
         <div key={st} className="flex flex-col gap-1.5">
           <span className="text-sm text-muted-foreground">{copy.computed.weakInputs[st]}</span>
@@ -1302,8 +1323,8 @@ function NoRecordCard({ id, headId }: { id: string; headId?: string }) {
 }
 
 /**
- * A rule card's heading: "id · title" (D25), or an open question's words before its code, then who it applies to and a weak source's
- * strength. The same element on the card and while the card's file is on its way (`CardOnWay`), so the heading stays put when the body
+ * A rule card's heading: its title, or for an open question the words that say it is one (its title stands in the callout under it), then
+ * who it applies to and a weak source's strength. The code is no reader's word: it stays in `data-rule`, and the rules page shows it. The same element on the card and while the card's file is on its way (`CardOnWay`), so the heading stays put when the body
  * comes. While the body is on its way it holds nothing to act on, so the heading takes the focus a new view in the sheet gives
  * (`data-autofocus`), and keeps it as the body comes.
  */
@@ -1312,11 +1333,8 @@ function RuleCardHead({ id, rule, title, titleText, data, headId, waiting }: { i
   const page = pageCompaniesOf(data);
   return (
     <header className="flex flex-col gap-1.5">
-      <h2 id={headId} tabIndex={-1} data-autofocus={waiting || undefined} className="text-lg font-semibold leading-snug outline-none">
-        {open && <>{ruleCopy.open.title} </>}
-        <bdi dir="ltr" className="slashed-zero">{id}</bdi>
-        {!open && " · "}
-        {!open && title}
+      <h2 id={headId} tabIndex={-1} data-autofocus={waiting || undefined} data-rule={id} className="text-lg font-semibold leading-snug outline-none">
+        {open ? strengthCopy.open.label : title}
       </h2>
       {/* who it applies to (D30): a neutral label, never a warning; the strength tag stays only for an open or second-hand source, or a general rule read from a company's document */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -1403,7 +1421,7 @@ export function RuleCard({ id, data, headId, inline, figure }: { id: string; dat
   };
   const uses = data.ruleUses?.[id];
   return (
-    // the rule's own card: the one place outside the rules page where its code stands, in the heading "id · title" (D25)
+    // the rule's own card, a place a code may stand (`data-code-ok`); its heading says the title alone
     // a figure of the card opens no chip of the card's own rule (`opensAround`)
     <div data-code-ok data-opens-scope data-opens={id} className={cx("flex-1 flex flex-col gap-3", open && "rule-open")}>
       <RuleCardHead id={id} rule={rule} title={<ShownRuleTitle rule={rule} slots={slots} />} titleText={ruleTitle(rule, slots).text} data={data} headId={headId} />
