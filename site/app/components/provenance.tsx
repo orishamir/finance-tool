@@ -501,7 +501,8 @@ function partsOf(c: Catch): string[] {
     case "doubt":
       return [["doubt", ...c.parts.map((d) => `${d.kind} ${d.ruleId} ${d.words}`)].join("|")];
     case "caveat":
-      return [`caveat ${c.id}`];
+      // one id can state more than one assumption (F-92's two wordings), each a catch of its own
+      return [`caveat ${c.id} ${c.text}`];
     case "left-out":
       return [`left-out ${c.id}`];
     case "weak":

@@ -443,8 +443,9 @@ export function gapValue(rec: FundWay["rec"], list: GapList, today: string): Sit
   // the returns are in shekels in an Israeli fund's annual report, in the fund's own currency in a foreign issuer's documents
   const israeli = rec.domicile === "IL" && !isCustomFund(rec);
   const lead = c.kinds.gapLead(state, israeli ? c.kinds.currencyIn.ILS! : (c.kinds.currencyIn[rec.currency] ?? c.kinds.currencyInOther), israeli, g.years);
-  // Mor's footnote, a caveat of the gap, only where A-07 is floored at 0: above the floor the variable fee charged cancels out of the
-  // forward cost (F-92 (b))
+  // Mor's footnote, a caveat of the gap, where an unprinted payback can move the cost (F-92 (b)): lower where A-07 is floored at 0 over the
+  // same years as the mean, either way where the two are over different years; none above the floor over the same years, where the
+  // variable fee charged cancels out of the forward cost
   const positiveOnly = rec.tracking_record.variable_positive_only ? unprintedPaybackMove(rec, list) : null;
   // the head says what the row says, in full ("בשנה" alone hid how many years): one year is that year's
   // difference, "ב־2025"; more years, the yearly mean and how many, "בשנה · 3 שנים"

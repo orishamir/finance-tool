@@ -5474,7 +5474,11 @@ export const invest = {
     gapLead: (kind: "net" | "gross", currency: string, israeli: boolean, years = 2) =>
       // the mean's clause only where there is a mean: a one-year sheet ("ב־2025") read "the mean includes years ..."
       `${kind === "net" ? "מדד נטו סופר את הדיבידנדים של החברות אחרי המס על דיבידנדים שמנוכה מהם במדינה של החברה." : "מדד ברוטו סופר את הדיבידנדים של החברות לפני המס על דיבידנדים."} ${israeli ? `התשואות ${currency}, מהדוחות השנתיים של הקרן.` : `התשואות ${currency}, ממסמכים של מנהל הקרן.`} תשואת הקרן היא אחרי כל העלויות שלה${years > 1 ? ", והממוצע כולל גם שנים שבהן הקרן הקדימה את המדד" : ""}. בחישוב העלות בשקלים, פיגור מעבר לדמי הניהול נוסף לעלות, והקדמה על המדד לא נספרת כרווח.`,
-    /** The gap's caveat where the report prints only the variable fees the fund paid its manager, not what the manager paid it (Mor's footnote), and A-07 is floored at 0, the only case where it can lower the cost. */
+    /**
+     * The gap's caveat where the report prints only the variable fees the fund paid its manager, not what the manager paid it (Mor's
+     * footnote), by which way that can move the cost (F-92 (b), `unprintedPaybackMove`): `lower` where A-07 is floored at 0 over the same
+     * years as the variable fee's mean, `either` where the two are over different years.
+     */
     gapPositiveOnly: {
       lower: { text: "העלות של הקרן בפועל יכולה להיות נמוכה מזו שכאן. בדוח שלה מופיעים רק דמי הניהול המשתנים שהיא שילמה למנהל, ולא מה שהמנהל שילם לה כשפיגרה אחרי המדד.", line: "העלות של הקרן בפועל יכולה להיות נמוכה מזו שכאן." },
       either: { text: "העלות של הקרן בפועל יכולה להיות שונה מזו שכאן. בדוח שלה מופיעים רק דמי הניהול המשתנים שהיא שילמה למנהל, ולא מה שהמנהל שילם לה כשפיגרה אחרי המדד, והחישוב לוקח את דמי הניהול המשתנים משנים אחרות מאלה של הפער.", line: "העלות של הקרן בפועל יכולה להיות שונה מזו שכאן." },
