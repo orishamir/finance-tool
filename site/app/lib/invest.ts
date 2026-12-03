@@ -1312,6 +1312,12 @@ export function withoutCostFlags(v: SiteValue): SiteValue {
   return { ...rest, ...(kept.length ? { flags: kept } : {}), ...(months.length ? { flagMonths: Object.fromEntries(months) } : {}) };
 }
 
+/**
+ * The run's flags about its tax: G-20 bounds how much lower the exit tax is where the house's computation leaves out an item its documents
+ * do not confirm (method G-20, "The tax carries G-20"). They sit on the tax line as well as on what is left, which the tax moves.
+ */
+const TAX_FLAGS: readonly string[] = ["G-20"];
+
 /** The open questions the house's price list leaves the run resting on (a line's `open_questions`, data-schema §3.6): said on what is left. */
 const tariffQuestions = (row: ComparedProvider): string[] => row.flags.filter((f) => /^[A-Z0-9]+-OQ\d+$/.test(f));
 
@@ -1320,6 +1326,8 @@ const feeIsAccount = (deal: { fees: readonly { id: string; kind: string }[] } | 
 
 /** The run's flags about the account's cost (`COST_FLAGS`), each with the month the run found it from. */
 const costFlags = (row: ComparedProvider) => row.run.flags.filter((f) => COST_FLAGS.includes(f.code));
+/** The run's flags about its tax (`TAX_FLAGS`), each with its month, the figure its words hold and its wording. */
+const taxFlags = (row: ComparedProvider) => row.run.flags.filter((f) => TAX_FLAGS.includes(f.code));
 /** The run's flags about what is left (every flag but the cost's), each with its month, and the price list's open questions. */
 const leftFlags = (row: ComparedProvider) => [...row.run.flags.filter((f) => !COST_FLAGS.includes(f.code)), ...tariffQuestions(row)];
 
@@ -1826,7 +1834,7 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }
     // the fund does, so there it rests on the tax during the run as the account's part does
     fund: at(parts.fund, "F-91", copy.pair.fundAbout, inputsOfRun(ctx, { fund: rec.id, spec: fs.spec, tax: "before", profileUsed: row.run.profileUsed }), [{ part: "fees", lines: FUND_LINES }, ...(payout ? (["taxDuring"] as const) : [])]),
     // the state's part holds the tax during the run and at its exit; the tax inside the fund's price cancels out of it (`costByWho`)
-    tax: computed(parts.state, "nis", "F-91", taxedInputs, { today: ctx.bundle.today, rules: rulesOf(row, ["taxDuring", "taxAtExit"]), statements: statementsOf(row), labels: labelsOf(row, fs.spec), about: distribution ? copy.pair.taxAboutPayouts : copy.pair.taxAbout }),
+    tax: computed(parts.state, "nis", "F-91", taxedInputs, { today: ctx.bundle.today, rules: rulesOf(row, ["taxDuring", "taxAtExit"]), statements: statementsOf(row), flags: taxFlags(row), labels: labelsOf(row, fs.spec), about: distribution ? copy.pair.taxAboutPayouts : copy.pair.taxAbout }),
     base,
     // X reads the plan and the rate alone: no fund cost, no distribution, no account (its run's rules are a tax's, which X is before)
     baseValue: computed(base, "nis", "F-91", inputsOfRun(ctx, { spec: fs.spec, costsOff: true }), { today: ctx.bundle.today, about: copy.pair.baseAbout }),
