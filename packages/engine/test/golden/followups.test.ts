@@ -81,10 +81,10 @@ describe("Part E: follow-ups of 2026-10-26", () => {
   it("S52 (a) TASE foreign fund when the shekel strengthens: the real gain is the nominal gain (TXS-02, TXF OQ10)", () => {
     const r = runSecurities(s52(0.06), fxCtx);
     const g = golden("S52");
-    g.value("real gain", r.detail.realGain, 30_805.42);
-    g.value("tax at exit", r.taxAtExit, 7_701.36);
-    g.value("nominal", r.nominal, 119_473.5);
-    g.value("real", r.real, 105_597.17);
+    g.value("real gain", r.detail.realGain, 30_773.46);
+    g.value("tax at exit", r.taxAtExit, 7_693.37);
+    g.value("nominal", r.nominal, 119_349.56);
+    g.value("real", r.real, 105_487.62);
     g.done();
     expect(r.detail.realGain!).toBeLessThanOrEqual(r.detail.nominalGain!);
     // A TASE foreign fund takes the exchange rate as its index as a reading of TXF-04, which gives the run nothing to read, not under TXF-03
@@ -121,11 +121,11 @@ describe("Part E: follow-ups of 2026-10-26", () => {
   it("S53 (a) Israeli ETF under CPI deflation: the inflationary amount is zero", () => {
     const r = runSecurities(s53a, ctx);
     const g = golden("S53");
-    g.value("nominal gain", r.detail.nominalGain, 19_717.36);
-    g.value("real gain", r.detail.realGain, 19_717.36);
-    g.value("tax at exit", r.taxAtExit, 4_929.34);
-    g.value("nominal", r.nominal, 147_483.4);
-    g.value("real", r.real, 155_084.06);
+    g.value("nominal gain", r.detail.nominalGain, 19_696.04);
+    g.value("real gain", r.detail.realGain, 19_696.04);
+    g.value("tax at exit", r.taxAtExit, 4_924.01);
+    g.value("nominal", r.nominal, 147_387.25);
+    g.value("real", r.real, 154_982.96);
     g.done();
   });
 
@@ -156,8 +156,8 @@ describe("Part E: follow-ups of 2026-10-26", () => {
       ctx,
     );
     const g = golden("S55");
-    g.value("real", r.real, 73_596.37);
-    g.value("nominal", r.nominal, 78_078.39);
+    g.value("real", r.real, 73_596.27);
+    g.value("nominal", r.nominal, 78_078.28);
     g.value("fund", r.fees.fund, 231.41);
     g.value("custody", r.fees.custody, 525.11);
     g.value("real gain", r.detail.realGain, 145.61);

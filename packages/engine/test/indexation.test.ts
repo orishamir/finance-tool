@@ -351,7 +351,8 @@ describe("F-119 in a run", () => {
   it("taxes the exit year's surtax above that year's threshold, and flags G-36 when a year after the freeze is read", () => {
     const r = s36(36);
     // workings S36: 3% of 600,000 + 292,128.70 − 735,991.20 = 156,137.50, 4,684.12
-    expect(r.detail.surtax).toBeCloseTo(0.03 * (600_000 + (r.detail.realGain as number) - 735_991.2), 6);
+    // the exit year's sales during the run (its custody) are in its income with the exit's gain (F-08 step 5)
+    expect(r.detail.surtax).toBeCloseTo(0.03 * (600_000 + (r.detail.realGain as number) + (r.detail.salesGainExitYear as number) - 735_991.2), 6);
     expect(r.flags.map((f) => f.code)).toContain("G-36");
     // an exit in 2027 reads the frozen figure: no flag
     expect(s36(24).flags.map((f) => f.code)).not.toContain("G-36");

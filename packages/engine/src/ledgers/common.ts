@@ -245,6 +245,76 @@ export function unlessBlocked<T>(step: () => T): { value: T; blocked?: undefined
 }
 
 /**
+ * F-08 step 5, F-43: the sales a run makes during it to pay its fees and its yearly surtax, each a sale for tax (units oldest first, its gain
+ * as any sale's, `saleGain`), and the tax of their year. Within a tax year the gains and losses of its sales are one base, less the year's
+ * custody and account fees the computation counts, up to that base (TXS-06); its tax at `rate` is withheld at the sales as they are made,
+ * each paying the tax its own gain adds (TXS-05), the year as a whole (`owed`). A year whose sales end in a loss leaves it unused, carried
+ * nowhere (G-07), the cautious side: TXS-18 would carry it only through returns the run does not assume. In the exit's year the sales' base
+ * joins the exit sale's, and what they withheld comes off the exit's tax.
+ */
+export class SalesDuringRun {
+  /** This tax year's sales: their gains (losses below 0), the fees the computation counts, what they withheld. */
+  gains = 0;
+  fees = 0;
+  withheld = 0;
+  /** Over the run: every sale's gain, what the fees took off the years' gains, the gains taxed at the sales, the losses no year used, the tax withheld. */
+  readonly total = { gain: 0, deductedFees: 0, taxedAtSales: 0, lossUnused: 0, withheld: 0 };
+
+  private readonly rate: () => number;
+
+  constructor(rate: () => number) {
+    this.rate = rate;
+  }
+
+  /** The year's tax on its sales with `g` more gain, less what its sales withheld so far. */
+  owed(g: number): number {
+    return this.rate() * Math.max(0, this.gains + g - this.fees) - this.withheld;
+  }
+
+  /**
+   * The value to sell, at most `cap`, to pay `pay` and the tax the sale's own gain adds, `v = pay + owed(gain(v)) + more(gain(v))`, solved by
+   * repeating it until it settles, as the makam's slice is (F-24); where the year's later fees take back tax withheld, the sale is that much
+   * smaller. `gainOf` is the gain of selling `v` (`saleGain`); `more`, what else its gain adds to what it pays (a surtax sale's own surtax).
+   */
+  solve(pay: number, cap: number, gainOf: (v: number) => number, more: (g: number) => number = () => 0): { value: number; gain: number; tax: number; extra: number } {
+    let v = pay;
+    for (let k = 0; k < 60; k++) {
+      const g = gainOf(v);
+      const next = Math.min(cap, Math.max(0, pay + this.owed(g) + more(g)));
+      if (Math.abs(next - v) <= 1e-12 * Math.max(1, v)) {
+        v = next;
+        break;
+      }
+      v = next;
+    }
+    const gain = gainOf(v);
+    const extra = more(gain);
+    return { value: v, gain, tax: v - pay - extra, extra };
+  }
+
+  /** Records a sale's gain and the tax it withheld. */
+  record(gain: number, tax: number): void {
+    this.gains += gain;
+    this.withheld += tax;
+    this.total.gain += gain;
+    this.total.withheld += tax;
+  }
+
+  /** The year's base above its fees, which its tax and a year's surtax are on (F-43). */
+  taxed(): number {
+    return Math.max(0, this.gains - this.fees);
+  }
+
+  /** Closes a tax year with no exit sale: what its fees took, what was taxed, the loss it leaves unused (G-07). */
+  closeYear(): void {
+    this.total.deductedFees += Math.min(this.fees, Math.max(0, this.gains));
+    this.total.taxedAtSales += this.taxed();
+    this.total.lossUnused += Math.max(0, -this.gains);
+    this.gains = this.fees = this.withheld = 0;
+  }
+}
+
+/**
  * F-12 with F-24 and F-25: the account's cash between the orders of a run that buys by amount (makam, a government bond). An order's cash
  * is what it brings and what waits from earlier orders. An order its cash cannot pay is not placed (`buyWithCash`): its cash stays in the
  * account, earning nothing, joins the next order placed, pays the part of the account's monthly fee the holdings cannot (F-17, `pay`), and

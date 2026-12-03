@@ -13,8 +13,8 @@ import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../reso
 import { acrossReadings, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
 import { memoRun } from "../run-memo.ts";
 import { RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
-import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, takeCounted, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
-import { indexedCost, LotQueue, lotsAsCounted, type Lot } from "./lots.ts";
+import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, SalesDuringRun, takeCounted, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
+import { indexedCost, LotQueue, lotsAsCounted, saleGain, type Lot } from "./lots.ts";
 import { dealCharges, scaled, type Charged, type DealAccount, type MonthActivity } from "./deal-account.ts";
 
 export interface Fund {
@@ -904,6 +904,38 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   let exitYearDist = 0;
   // F-43: the exit year's surtax on its distributions, paid off the sale's cash
   let surtaxAtExit = 0;
+  // F-08 step 5: units removed to pay a fee, a fund event's charge or a year's surtax are sold, each a sale for tax at the rate of the exit's
+  // gain, where the holder is taxed at a sale (not a provident wrapper's, nor a taxable fund's holder, TXS-11); with that rate blocked by an
+  // open rule the exit stops the run, and the units are removed with no tax
+  const exitRule = isForeign ? "TXF-02" : isMmf ? "TXS-12" : "TXS-09";
+  const saleRate = input.wrapper || fund.kind === "money-market-taxable" ? undefined : unlessBlocked(() => during.peek.rate(exitRule, "rate")).value;
+  const sales = new SalesDuringRun(() => saleRate ?? 0);
+  // G-20: the same sales' years with every item counted, and what each year's tax would have grown to at the exit, first order (method G-20)
+  let salesAll = { gains: 0, fees: 0 };
+  const lowerByYear: { lower: number; navLow: number }[] = [];
+  let yearNavLow = Number.POSITIVE_INFINITY;
+  let blockedDuring: Outcome | undefined;
+  /** Sells units worth what `pay` asks in month m, with the tax the sale's own gain adds; returns what `more` took. */
+  const sell = (pay: number, m: number, more?: (g: number) => number): number => {
+    if (!(pay > 0)) return 0;
+    const units = lots.totalUnits();
+    if (saleRate === undefined) {
+      lots.removeFifo(pay / nav);
+      return 0;
+    }
+    const indexNow = J[m] ?? Number.NaN;
+    const gainOf = (v: number, purchase: boolean) => saleGain(lotsAsCounted(lots.peekFirst(v / nav), purchase), indexNow, nav);
+    const sold = sales.solve(pay, units * nav, (v) => gainOf(v, counted.purchase), more);
+    salesAll.gains += gainOf(sold.value, true);
+    lots.removeFifo(sold.value / nav);
+    sales.record(sold.gain, sold.tax);
+    yearNavLow = Math.min(yearNavLow, nav);
+    if (sold.tax !== 0) {
+      tally.taxDuring += sold.tax;
+      during.took(exitRule);
+    }
+    return sold.extra;
+  };
   tally.point(0, 1, 0);
 
   for (let m = 1; m <= T; m++) {
@@ -950,7 +982,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       const event = asked ? asked.total : corporateEventFee(tariff.perDividend, fxRate(m), units * nav);
       if (asked) byFee(asked);
       if (event > 0) {
-        lots.removeFifo(event / nav);
+        sell(event, m);
         units = lots.totalUnits();
         tally.fee("custody", event);
         eventCharged = true;
@@ -1006,8 +1038,11 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     tally.grow(1 - marginal * (1 - wrapperFee / 12) - wrapperFee / 12);
     if (unitBuy) tally.waitTo(waitingNow);
     const fromUnits = custody + custodySum + manager + fixed + account - fromCash;
+    // TXS-06: the year's custody and account fees the computation counts come off the year's gains (G-20)
+    sales.fees += (counted.custody ? custody + custodySum : 0) + (counted.account ? fixed : 0);
+    salesAll.fees += custody + custodySum + fixed;
     if (fromUnits > 0) {
-      lots.removeFifo(fromUnits / nav);
+      sell(fromUnits, m);
       units = lots.totalUnits();
     }
     tally.fee("custody", custody + custodySum);
@@ -1028,21 +1063,40 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     }
 
     if (closesTaxYear(m, T, first)) {
-      if (distThisYear > 0) {
-        // F-43: the year's surtax leaves the account at the year's close as its fees do, by removing units at NAV, oldest lot first (the
-        // year's distributions it is on were reinvested in units, so they hold it); at the horizon, off the sale's cash, as a bond's does
-        const surtax = yearlySurtax(surtaxDuring, profile, distThisYear, taxYearOf(m, first));
-        tally.taxDuring += surtax;
+      const year = taxYearOf(m, first);
+      // F-43: the year's surtax, on its distributions and, before the exit's year, its sales' gains above its fees, with `g` more of them
+      const surtaxOn = (g: number) => (distThisYear > 0 || sales.gains + g > sales.fees ? yearlySurtax(surtaxDuring, profile, distThisYear + (m === T ? 0 : Math.max(0, sales.gains + g - sales.fees)), year) : 0);
+      // it leaves the account at the year's close as the fees do, by a sale of units oldest first, which pays the surtax its own gain adds
+      // too; at the horizon, off the sale's cash, as a bond's does
+      // a year whose surtax figures an open rule or a method gap blocks charges none, and the run is listed on it, as an exit it blocks is
+      // (its figures are read for the year whatever the amount, so a sale's `more` below reads what this one did)
+      const charged = unlessBlocked(() => surtaxOn(0));
+      if (charged.outcome) blockedDuring ??= charged.outcome;
+      let surtax = charged.value ?? 0;
+      if (surtax > 0) {
         // the surtax is settled through the return, never withheld (TXG-11, G-21)
-        if (surtax > 0) tally.flag("G-21", m);
+        tally.flag("G-21", m);
         if (m === T) surtaxAtExit = surtax;
-        else if (surtax > 0 && units > 0) {
-          lots.removeFifo(Math.min(surtax / nav, units));
+        else if (units > 0) {
+          const s0 = surtax;
+          surtax += sell(surtax, m, (g) => surtaxOn(g) - s0);
           units = lots.totalUnits();
         }
+        tally.taxDuring += surtax;
       }
       if (m === T) exitYearDist = distThisYear;
       distThisYear = 0;
+      if (m < T) {
+        // G-20: what counting every item would have lowered this year's tax by, grown to the exit as the units it took would have
+        if (saleRate !== undefined) {
+          const lower = saleRate * (sales.taxed() - Math.max(0, salesAll.gains - salesAll.fees));
+          if (lower > 0) lowerByYear.push({ lower, navLow: yearNavLow < Number.POSITIVE_INFINITY ? yearNavLow : nav });
+        }
+        if (sales.gains < 0) tally.flag("G-07", m);
+        sales.closeYear();
+        salesAll = { gains: 0, fees: 0 };
+        yearNavLow = Number.POSITIVE_INFINITY;
+      }
     }
     if (estateThreshold !== undefined && (units * nav) / fxRate(m) > estateThreshold) tally.flag("TXF-27", m);
     tally.point(m, I[m]!, units * nav + waiting(m));
@@ -1128,6 +1182,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   let lossOffset = 0;
   let lossUnused = 0;
   let exit = { tax: 0, withheld: 0, refund: 0, capitalGainsTax: 0, surtax: 0, capitalSurtax: 0 };
+  // the exit's tax after what the year's sales during the run withheld, and what a loss gave back of it (F-08 step 5)
+  let settledTax = 0;
+  let givenBack = 0;
   // G-20: the exit's tax with every item counted, where the computation left one out
   let taxAllCounted: number | null = null;
   if (input.wrapper) {
@@ -1153,14 +1210,19 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     exitTaxes.took("TXS-02");
     const indexRule = taxIndexRule(fund);
     if (indexRule) exitTaxes.took(indexRule);
-    // the exit's capital-gains rate is looked at and taken where the exit's tax is above 0
-    const exitRule = isForeign ? "TXF-02" : isMmf ? "TXS-12" : "TXS-09";
+    // the exit's capital-gains rate is looked at and taken where the exit's tax is above 0; the exit year's sales during the run are one base
+    // with the exit sale's, and what they withheld comes off its tax (F-08 step 5)
     const step = unlessBlocked(() => {
       const rate = exitTaxes.peek.rate(exitRule, "rate");
-      return exitTax(exitTaxes, profile, T, realGain - offset, rate, false, exitYearDist, first);
+      return exitTax(exitTaxes, profile, T, realGain - offset + sales.gains, rate, false, exitYearDist, first);
     });
     if (step.value) {
       exit = step.value;
+      // a year whose exit sale's loss takes back what its sales withheld gets it back with the year's settling (TXS-05)
+      const settled = exit.tax - sales.withheld;
+      settledTax = Math.max(0, settled);
+      givenBack = Math.max(0, -settled);
+      tally.taxDuring -= givenBack;
       if (step.value.capitalGainsTax > 0) exitTaxes.took(exitRule);
       const entered = { purchase: purchaseCommissions, sale: commission > 0, custody: exitYearCustody > 0, account: exitYearAccount > 0 };
       if ((counted.sale && entered.sale) || (counted.purchase && entered.purchase) || exitYearFees > 0) exitTaxes.took("TXS-06");
@@ -1173,22 +1235,27 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
         const allOffset = carried ? Math.min(Math.max(0, carried.amount), Math.max(0, all)) : 0;
         const dryBook = ruleBook(ctx, years);
         const dry = dryBook.on("taxAtExit");
-        taxAllCounted = exitTax(dry, profile, T, all - allOffset, dry.peek.rate(exitRule, "rate"), false, exitYearDist, first).tax;
+        taxAllCounted = exitTax(dry, profile, T, all - allOffset + salesAll.gains, dry.peek.rate(exitRule, "rate"), false, exitYearDist, first).tax;
         lookedAt(exitTaxes, dryBook.used());
       }
       if (step.value.settledByReturn) tally.flag("G-21");
     } else outcome = step.outcome;
-    if (realGain < 0) tally.flag("G-07");
+    if (realGain + sales.gains < 0) tally.flag("G-07");
     // A sale at a foreign broker is not withheld in Israel: the gain is reported, and its advance paid, by 31 July and 31 January (TXF-22).
     if (atForeignBroker) tally.flag("TXF-22");
   }
+  if (blockedDuring && outcome.code === "eligible") outcome = blockedDuring;
 
-  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: exit.tax - taxAllCounted, left: proceeds - exit.tax - surtaxAtExit, indexAtExit: I[T]!, exitMonth: T, read: counted.read });
+  const nominal = proceeds - settledTax + givenBack - surtaxAtExit;
+  // G-20: the exit's tax with every item counted, and each earlier year's tax on its sales during the run, grown to the exit as the units it
+  // took would have grown (first order: what those units' own sales would have changed is left out)
+  const salesLower = lowerByYear.reduce((t, y) => t + (y.lower * nav) / y.navLow, 0);
+  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: exit.tax - taxAllCounted + salesLower, left: nominal, indexAtExit: I[T]!, exitMonth: T, read: counted.read });
   return reached(tally.result(book, {
     exitMonth: T,
-    nominal: proceeds - exit.tax - surtaxAtExit,
+    nominal,
     index: I,
-    taxAtExit: exit.tax,
+    taxAtExit: settledTax,
     outcome,
     detail: {
       realGain,
@@ -1199,6 +1266,13 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       fallDisallowed: adjusted.fallDisallowed,
       lossOffset,
       lossUnused,
+      // F-08 step 5: the sales during the run, their gains, the tax they withheld, what an exit loss gave back, the losses no year used
+      salesGain: sales.total.gain,
+      withheldAtSales: sales.total.withheld,
+      salesGainExitYear: sales.gains,
+      withheldExitYear: sales.withheld,
+      givenBack,
+      salesLossUnused: sales.total.lossUnused,
       exitYearFees,
       exitYearCustody,
       exitYearAccount,

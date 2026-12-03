@@ -665,13 +665,15 @@ describe("flags the method asks for", () => {
       runSecurities(fund({ goal: { amountNow: 100_000, monthly: 0, months: 24 }, fund: { kind: "israeli-fund", drag: {} }, tariff: { buy: { rate: 0.003, min: 25 }, sell: { rate: 0.003, min: 25 }, custody: { rate: 0.002, everyMonths: 1 }, monthlyFee: 10 }, ...(gainTax ? { gainTax } : {}) }), ctx);
     const none = withFees();
     const all = withFees({ by: "self" });
-    const fees = none.detail.exitYearCustody! + none.detail.exitYearAccount!;
+    // each run's own exit-year fees: the units its sales during the run took for their tax differ with what the gain counts (F-08 step 5)
+    const feesOf = (r: typeof none) => (r.detail.exitYearCustody ?? Number.NaN) + (r.detail.exitYearAccount ?? Number.NaN);
+    const fees = feesOf(none);
     expect(fees).toBeGreaterThan(0);
     expect(none.detail.exitYearFees).toBe(0);
-    expect(all.detail.exitYearFees).toBeCloseTo(fees, 9);
+    expect(all.detail.exitYearFees).toBeCloseTo(feesOf(all), 9);
     // Bank Hapoalim's words: the sale commission, custody and account fees, each on TXS-47, an institution's rule
     const hapoalim = withFees({ by: "withholder", counts: { sale: ["TXS-47"], custody: ["TXS-47"], account: ["TXS-47"] } });
-    expect(hapoalim.detail.exitYearFees).toBeCloseTo(fees, 9);
+    expect(hapoalim.detail.exitYearFees).toBeCloseTo(feesOf(hapoalim), 9);
     // its gain is the one that counts nothing less those fees and less the sale's commission, which is part of the run's trade fees
     const saleOff = none.detail.realGain! - fees - hapoalim.detail.realGain!;
     expect(saleOff).toBeGreaterThan(0);

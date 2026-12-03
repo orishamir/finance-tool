@@ -333,19 +333,19 @@ describe("Part A: the ledger on single instruments", () => {
       ctx,
     );
     const g = golden("S14");
-    g.value("real", r.real, 142_668.13);
-    g.value("nominal", r.nominal, 161_415.89);
+    g.value("real", r.real, 142_623.27);
+    g.value("nominal", r.nominal, 161_365.13);
     g.value("paid in", r.paidIn, 147_853.75);
-    g.value("trade", r.fees.trade, 2_053.41);
-    g.value("spread", r.fees.spread, 155.42);
-    g.value("custody", r.fees.custody, 2_767.14);
-    g.value("fund", r.fees.fund, 4_956.03);
-    g.value("tax during", r.taxDuring, 0);
-    g.value("tax at exit", r.taxAtExit, 2_620.83);
-    g.value("real gain", r.detail.realGain, 10_483.33);
+    g.value("trade", r.fees.trade, 2_053.25);
+    g.value("spread", r.fees.spread, 155.39);
+    g.value("custody", r.fees.custody, 2_766.76);
+    g.value("fund", r.fees.fund, 4_955.33);
+    g.value("tax during", r.taxDuring, 49.74);
+    g.value("tax at exit", r.taxAtExit, 2_619.45);
+    g.value("real gain", r.detail.realGain, 10_477.8);
     g.value("exit-year custody deducted", r.detail.exitYearFees, 0);
-    g.value("year 1 balance", yearEnd(r, 1).balance, 45_310.46);
-    g.value("year 3 fees to date", yearEnd(r, 3).fees, 4_139.61);
+    g.value("year 1 balance", yearEnd(r, 1).balance, 45_309.66);
+    g.value("year 3 fees to date", yearEnd(r, 3).fees, 4_139.46);
     g.done();
   });
 
@@ -361,13 +361,13 @@ describe("Part A: the ledger on single instruments", () => {
       ctx,
     );
     const g = golden("S15");
-    g.value("real", r.real, 147_551.45);
-    g.value("nominal", r.nominal, 166_940.92);
-    g.value("trade", r.fees.trade, 791.11);
+    g.value("real", r.real, 147_482.9);
+    g.value("nominal", r.nominal, 166_863.37);
+    g.value("trade", r.fees.trade, 791.03);
     g.value("spread", r.fees.spread, 0);
-    g.value("custody", r.fees.custody, 2_846.86);
-    g.value("fund", r.fees.fund, 91.87);
-    g.value("tax at exit", r.taxAtExit, 4_014.48);
+    g.value("custody", r.fees.custody, 2_846.28);
+    g.value("fund", r.fees.fund, 91.85);
+    g.value("tax at exit", r.taxAtExit, 4_011.38);
     g.done();
   });
 
@@ -383,14 +383,14 @@ describe("Part A: the ledger on single instruments", () => {
     // and the CPI (F-04, D119); the scenario's arithmetic is the exchange rate's, made under that reading
     const r = runSecurities(s16, { ...ctx, readings: { "TXF OQ10": "fx" as const } });
     const g = golden("S16");
-    g.value("real", r.real, 106_687.7);
-    g.value("nominal", r.nominal, 120_707.34);
-    g.value("trade", r.fees.trade, 681.78);
+    g.value("real", r.real, 106_596.11);
+    g.value("nominal", r.nominal, 120_603.71);
+    g.value("trade", r.fees.trade, 681.45);
     g.value("spread", r.fees.spread, 0);
-    g.value("custody", r.fees.custody, 3_417.8);
-    g.value("fund", r.fees.fund, 1_693.24);
-    g.value("tax at exit", r.taxAtExit, 6_467.52);
-    g.value("real gain vs the exchange rate", r.detail.realGain, 25_870.09);
+    g.value("custody", r.fees.custody, 3_416.8);
+    g.value("fund", r.fees.fund, 1_692.74);
+    g.value("tax at exit", r.taxAtExit, 6_461.97);
+    g.value("real gain vs the exchange rate", r.detail.realGain, 25_847.88);
     g.done();
     expect(labelOf(r, "TXF-11")).toBe("reading");
     expect(r.outcome).toEqual({ code: "eligible" });
@@ -645,16 +645,16 @@ describe("Part C: exit-year tax features", () => {
       ctx,
     );
     const g = golden("S34");
-    g.value("real gain", r.detail.realGain, 38_809.1);
-    g.value("tax at the brackets", r.taxAtExit, 4_209.75);
-    g.value("withheld", r.detail.withheld, 9_702.28);
-    g.value("refund", r.detail.refund, 5_492.52);
-    g.value("nominal after refund", r.nominal, 361_896.13);
-    g.value("real", r.real, 319_863.44);
-    g.value("trade", r.fees.trade, 1_998.93);
-    g.value("spread", r.fees.spread, 333.17);
-    g.value("custody", r.fees.custody, 10_026.38);
-    g.value("fund", r.fees.fund, 18_378.58);
+    g.value("real gain", r.detail.realGain, 38_792.33);
+    g.value("tax at the brackets", r.taxAtExit, 4_183.24);
+    g.value("withheld", r.detail.withheld, 9_753.01);
+    g.value("refund", r.detail.refund, 5_514.85);
+    g.value("nominal after refund", r.nominal, 361_764.46);
+    g.value("real", r.real, 319_747.07);
+    g.value("trade", r.fees.trade, 1_998.45);
+    g.value("spread", r.fees.spread, 333.09);
+    g.value("custody", r.fees.custody, 10_024.93);
+    g.value("fund", r.fees.fund, 18_375.93);
     g.done();
   });
 
@@ -692,16 +692,16 @@ describe("Part C: exit-year tax features", () => {
       ctx,
     );
     const g = golden("S36");
-    g.value("real gain", r.detail.realGain, 306_147.34);
-    g.value("capital-gains tax", r.detail.capitalGainsTax, 76_536.84);
-    g.value("surtax 3%", r.detail.surtax, 5_104.68);
+    g.value("real gain", r.detail.realGain, 306_047.08);
+    g.value("capital-gains tax", r.detail.capitalGainsTax, 76_922.1);
+    g.value("surtax 3%", r.detail.surtax, 5_150.92);
     g.value("surtax 2%", r.detail.capitalSurtax, 0);
-    g.value("nominal", r.nominal, 2_295_643.75);
-    g.value("real", r.real, 2_163_236.38);
-    g.value("trade", r.fees.trade, 13_135.37);
-    g.value("spread", r.fees.spread, 2_189.33);
-    g.value("custody", r.fees.custody, 39_656.72);
-    g.value("fund", r.fees.fund, 72_465.71);
+    g.value("nominal", r.nominal, 2_294_844.02);
+    g.value("real", r.real, 2_162_482.78);
+    g.value("trade", r.fees.trade, 13_133.03);
+    g.value("spread", r.fees.spread, 2_188.94);
+    g.value("custody", r.fees.custody, 39_652.55);
+    g.value("fund", r.fees.fund, 72_458.1);
     g.done();
   });
 
@@ -757,12 +757,12 @@ describe("Part D: capability outputs (release 1 part)", () => {
     const g = golden("S47");
     g.value("deposit exit", runs.deposit.exitReal, 74_245.96);
     g.value("MMF exit", runs.mmf.exitReal, 73_339.31);
-    g.value("ETF exit", runs.etf.exitReal, 70_116.54);
+    g.value("ETF exit", runs.etf.exitReal, 70_049.4);
     g.value("KGL exit", runs.kgl.exitReal, 76_594.44);
     g.value("deposit year 1", runs.deposit.years[0]!.real, 16_141.88);
     g.value("MMF year 5", runs.mmf.years[4]!.real, 41_389.71);
-    g.value("ETF year 7", runs.etf.years[6]!.real, 52_640.88);
-    g.value("ETF year 10", runs.etf.years[9]!.real, 72_132.71);
+    g.value("ETF year 7", runs.etf.years[6]!.real, 52_614.7);
+    g.value("ETF year 10", runs.etf.years[9]!.real, 72_062.45);
     g.value("KGL year 3", runs.kgl.years[2]!.real, 29_214.49);
     g.value("KGL year 10", runs.kgl.years[9]!.real, 78_792.58);
     g.done();

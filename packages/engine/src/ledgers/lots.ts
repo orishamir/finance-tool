@@ -122,6 +122,22 @@ export class LotQueue {
     return s;
   }
 
+  /**
+   * F-08 step 5: the first `units` units, oldest first, as a sale of them in a month counts them, without taking them (`saleOfFirst`).
+   */
+  peekFirst(units: number): Lot[] {
+    const out: Lot[] = [];
+    let left = units;
+    for (let i = this.head; i < this.end && left > 0; i++) {
+      const lotUnits = this.units[i] ?? 0;
+      const take = Math.min(lotUnits, left);
+      const share = lotUnits > 0 ? take / lotUnits : 0;
+      out.push({ units: take, basis: (this.basis[i] ?? 0) * share, commission: (this.commission[i] ?? 0) * share, index: this.index[i] ?? 1 });
+      left -= take;
+    }
+    return out;
+  }
+
   /** The lots left, oldest first. */
   lots(): Lot[] {
     const out: Lot[] = [];
@@ -161,4 +177,22 @@ export function indexedCost(lots: readonly Lot[], indexAtSale: number, unitValue
     if (consideration < lot.basis) fallDisallowed += Math.min(lot.basis - consideration, lot.basis - (lot.basis * indexAtSale) / lot.index);
   }
   return { indexed, fallDisallowed, fell };
+}
+
+/**
+ * F-08 step 5, F-09: what a sale of `lots` at `unitValue` a unit in a month whose tax index is `indexAtSale` counts for the year's tax:
+ * its real gain (`indexedCost`, the fall's cap with it) where that is 0 or more; below 0, a loss measured in nominal terms only, so the
+ * smaller of the real and the nominal loss, and none where the nominal gain is 0 or more (TXS-02; circular 10/2025 s.2.1). `lots` as the
+ * gain counts them (`lotsAsCounted`).
+ */
+export function saleGain(lots: readonly Lot[], indexAtSale: number, unitValue: number): number {
+  let consideration = 0;
+  let cost = 0;
+  for (const l of lots) {
+    consideration += l.units * unitValue;
+    cost += l.basis;
+  }
+  const a = indexedCost(lots, indexAtSale, unitValue);
+  const real = consideration - a.indexed + a.fallDisallowed;
+  return real >= 0 ? real : Math.min(0, Math.max(real, consideration - cost));
 }
