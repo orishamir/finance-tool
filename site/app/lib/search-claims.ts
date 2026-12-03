@@ -100,7 +100,7 @@ export const unseenClaims: { claim: string; rules: string[] }[] = [
   { claim: "משיכה מהחיסכון של הילד מבטלת את המענק", rules: ["CS-13"] },
   { claim: "הבורסה סוחרת ביום ראשון", rules: ["BRK-29"] },
   { claim: "מס על מניות בחשבון בחו״ל", rules: ["TXF-01", "TXF-22", "TXF-13", "TXF-12"] },
-  { claim: "צריך טופס W-8BEN", rules: ["TXF-13"] },
+  { claim: "צריך טופס W-8BEN", rules: ["TXF-12", "TXF-13", "TXF-18", "TXF-19"] },
   { claim: "הקרן משלמת מס במקום החוסך", rules: ["TXS-11", "TXS-22"] },
   { claim: "דמי ניהול בקרן פנסיה תקרה", rules: ["PF-04", "PF-05"] },
   { claim: "תלוש השכר חייב להראות הפקדות לפנסיה", rules: ["PEN-36"] },

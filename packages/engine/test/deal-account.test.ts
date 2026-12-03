@@ -476,7 +476,7 @@ describe("F-102 with BANK-35 on a deal's current account: the cap is compared wi
   const byTrading: DealAccount["planWithin"] = [[{ on: "trading", from: 0, to: 1_000, unit: "ILS" }], [{ on: "trading", from: 1_000, to: null, unit: "ILS" }]];
 
   it("a card above the cap for 0 to 2 actions is flagged on the cap's first month", () => {
-    expect(flagged(withAccount([monthly(5.5)]))).toEqual([{ code: "BANK-35", month: 9 }]);
+    expect(flagged(withAccount([monthly(5.5)]))).toEqual([{ code: "BANK-35", month: 9, account: { charge: "current_account" } }]);
     expect(flagged(withAccount([monthly(5)]))).toEqual([]);
   });
 
@@ -485,7 +485,7 @@ describe("F-102 with BANK-35 on a deal's current account: the cap is compared wi
     expect(flagged(withAccount([monthly(4), monthly(4)], byTrading))).toEqual([]);
     // 4 ₪ up to 1,000 ₪ of trading and 6 above: the months of one 500 ₪ deposit are under the cap; the first month from the cap's start
     // charged 6 is the last, whose sale trades the whole holding
-    expect(flagged(withAccount([monthly(4), monthly(6)], byTrading))).toEqual([{ code: "BANK-35", month: 120 }]);
+    expect(flagged(withAccount([monthly(4), monthly(6)], byTrading))).toEqual([{ code: "BANK-35", month: 120, account: { charge: "current_account" } }]);
   });
 
   it("never reads a current account within the plan's orders: its count of actions is the deal's pick (F-102)", () => {

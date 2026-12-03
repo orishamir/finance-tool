@@ -25,7 +25,7 @@ export function deductionValue(brackets: readonly Bracket[], income: number, ded
  * The person's income tax for one tax year before the s.45A credit. It is what a s.47 deduction saves and what the
  * credit is worth at most: the credit takes the year's tax down to zero and no further, and the rest is lost (TXP-01,
  * the cautious reading of TXP OQ20). `on(taxable)` is the tax on a taxable income. `gap` names what the figure leaves
- * out: "G-23" when it is the tax at the brackets without the person's credit points, which the engine has no input
+ * out: method G-23 when it is the tax at the brackets without the person's credit points, which the engine has no input
  * for, so it is an upper bound on the tax and a credit capped at it may be larger than the credit the person gets.
  */
 export interface YearTax {
@@ -109,16 +109,16 @@ type Moved = readonly [ruleId: string, figure: string];
 
 /**
  * `min(x, cap)` for a cap that is or rests on amounts s.120ב moves (F-119), each read through `peek`: they set the figure only where the
- * cap binds, and are taken (`took`) there alone, so a cap above the income it limits raises no G-36.
+ * cap binds, and are taken (`took`) there alone, so a cap above the income it limits leaves its rule's use unchanged.
  */
 function upTo(book: RuleBook, x: number, cap: number, ...moved: Moved[]): number {
-  if (cap < x) for (const [id, figure] of moved) book.took(id, figure);
+  if (cap < x) for (const [id] of moved) book.took(id);
   return Math.min(x, cap);
 }
 
 /** `max(x, floor)` for a floor that is such an amount, taken where it binds (`upTo`). */
 function atLeast(book: RuleBook, x: number, floor: number, ...moved: Moved[]): number {
-  if (floor > x) for (const [id, figure] of moved) book.took(id, figure);
+  if (floor > x) for (const [id] of moved) book.took(id);
   return Math.max(x, floor);
 }
 
@@ -145,14 +145,13 @@ function cappedCredit(rate: number, creditedAll: number, creditedExisting: numbe
 }
 
 /**
- * The open readings a deposit's relief rests on, as the run flags them. G-23 wherever a deduction or a credit is valued against a tax that
- * leaves out credit points: the person's tax may be lower than the tax counted, and the relief with it. TXP-OQ20 where the credit's cap bound
- * (the part above the tax is lost on the cautious reading), and wherever a credit is given against such a tax.
+ * The open readings a deposit's relief rests on, as the run flags them: TXP-OQ20 where the credit's cap bound, so that the part of the credit
+ * above the year's tax is lost on the cautious reading and the relief is smaller than the uncapped credit. Where it did not bind, the reading
+ * changes nothing and raises nothing (design.md, "Say a catch only where it earns it"). The tax it caps at leaves out credit points (method
+ * G-23), which raises no flag of its own.
  */
-export function reliefFlags(r: Pick<ReliefResult, "credit" | "creditCap" | "deductionValue">): string[] {
-  const valued = r.creditCap.gap !== null;
-  const credit = valued && r.credit > 0;
-  return [...(valued && (credit || r.deductionValue > 0) ? [r.creditCap.gap!] : []), ...(credit || r.creditCap.binds ? ["TXP-OQ20"] : [])];
+export function reliefFlags(r: Pick<ReliefResult, "creditCap">): string[] {
+  return r.creditCap.binds ? ["TXP-OQ20"] : [];
 }
 
 /**
@@ -254,8 +253,7 @@ export function beneficiaryRelief(
     // that is not work income (up to 164,400) plus up to 4% of it on the part of the deposit above 12% of it.
     // The credit is on what is left, at the "no work income" 5% of TXP-02 (floor on money paid).
     book.cite("TXP-05");
-    book.took("TXP-06", "second_tier_extra_pct");
-    book.took("TXP-06", "second_tier_extra_above_pct");
+    book.took("TXP-06");
     const eligible = upTo(book, p.taxableIncome, book.peek.amount("TXP-05", "eligible_income_cap_non_work"), ["TXP-05", "eligible_income_cap_non_work"]);
     const base = book.rate("TXP-05", "deduction_pct_non_work");
     tier1 = Math.min(gross, base * eligible) + Math.min(extraPct * eligible, Math.max(0, gross - above12 * eligible));

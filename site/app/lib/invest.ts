@@ -4,7 +4,7 @@
 // exchange rates are the ECB's (D26). Nothing is chosen for the person (D27): an index is always an argument.
 import { rankByValue } from "./rank";
 import { gershayim } from "./format";
-import { BlockedError, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, cellRates, dividendPartsOf, placeBearsNothing, placeCountries, shortfallBeyondFees, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, trackingBeyondFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
+import { BlockedError, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, cellRates, dividendPartsOf, placeBearsNothing, placeCountries, shortfallBeyondFees, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, trackingBeyondFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { invest as copy } from "../copy";
 import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, type AddedIndexCurrency, type FundKind } from "./custom-entries";
@@ -16,7 +16,8 @@ import { aliasRows } from "./search-aliases";
 import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-region";
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
-import { computed, ownBy, ruleFigure, sumOf, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
+import { LINE_BASE } from "./rate-words";
+import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CatchOrigin, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
 import { joinNames, scopeCompanies } from "./scope";
@@ -934,7 +935,7 @@ const paysOut = (spec: Spec): boolean => !!(spec.fund as { distribution?: unknow
  */
 const statementsOf = (row: ComparedProvider) => row.run.statements ?? [];
 /** F-65: the site's cautious reading of where a fund whose exchange is not known is bought, on ETF-95: no rule fixes where it lists. */
-const EXCHANGE_READING: ExchangeLabel = { code: "unknown-exchange", ruleId: "ETF-95" };
+const EXCHANGE_READING: ExchangeLabel = { code: "unknown-exchange", ruleId: "ETF-95", account: true };
 /**
  * The run's labels, which a figure that rests on its tax carries: a cautious reading among them makes the figure's doubt (`readingDoubtOf`),
  * the site's own reading of an open tax index its sheet's tag (D119). For a fund whose exchange is not known, the site's cautious reading of
@@ -1016,12 +1017,14 @@ const inputsOfRun = (ctx: Ctx, r: RunReads): Record<string, SiteValue> => {
   const current = snap ? currentAccountOf(ctx, snap) : null;
   // D31: the bank's own figure, on the bank's own row (or an account built on it), weakens nothing
   const bank = snap && current ? (ctx.bundle.snapshots.find((x) => x.id === houseOfSnap(ctx, snap)) ?? snap) : null;
-  const minimum = current && bank ? { [copy.pair.accountMinimum]: ownBy(current.monthly_minimum as SiteValue, bank.provider.name_he) } : {};
+  // each input says where what it carries comes from (`SiteValue.origins`): the account's figures the account, the fund's the fund
+  const minimum = current && bank && r.house ? { [copy.pair.accountMinimum]: withOrigin(ownBy(current.monthly_minimum as SiteValue, bank.provider.name_he), houseOrigin(r.house)) } : {};
   const fundId = r.costsOff ? undefined : r.fund;
   const fund = fundId ? ctx.bundle.funds.find((f) => f.id === fundId) : undefined;
-  const typed = [r.house, fundId].flatMap((id) => (id ? [ctx.bundle.entered?.inputs[id] ?? {}] : []));
+  const typedOf = (id: string, origin: string) => Object.fromEntries(Object.entries(ctx.bundle.entered?.inputs[id] ?? {}).map(([k, v]) => [k, withOrigin(v, origin)]));
+  const typed = [...(r.house ? [typedOf(r.house, houseOrigin(r.house))] : []), ...(fundId ? [typedOf(fundId, fundOrigin(fundId))] : [])];
   // a typed fund's costs are what was typed (below); its inside tax comes from what was said of it and of the index (F-107)
-  const own = fund ? { ...(isCustomFund(fund) ? {} : fundInputsOf(ctx.bundle, fund)), ...insideTaxInput(ctx, r, fund) } : {};
+  const own = fund ? { ...(isCustomFund(fund) ? {} : fundInputsOf(ctx.bundle, fund)), ...stamped(insideTaxInput(ctx, r, fund), fundOrigin(fund.id)) } : {};
   // the income and the age the run's tax reads (`profile.annualIncome` and `ageAtStart` in `runSlot`), on the figures that read that tax
   // (`RunReads.tax`), each only where it changed the result (`RunReads.profileUsed`): an age that never reaches 60 by the sale, an income
   // whose surtax test the gain never passes, changes nothing
@@ -1032,6 +1035,9 @@ const inputsOfRun = (ctx: Ctx, r: RunReads): Record<string, SiteValue> => {
   return Object.assign({}, planInputs(ctx.plan, WHOLE_PLAN), income, age, ratesOfRun(ctx, r), minimum, own, ...typed);
 };
 
+/** Each of `inputs` saying that what it carries comes from `origin` (`withOrigin`). */
+const stamped = (inputs: Record<string, SiteValue>, origin: string): Record<string, SiteValue> => Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, withOrigin(v, origin)]));
+
 const keptFundInputs = new WeakMap<FundRecord, { funds: readonly FundRecord[]; exposures: readonly ExposureRecord[]; today: string; inputs: Record<string, SiteValue> }>();
 /**
  * `fundInputs` of a fund in the data, worked out once per fund and data: every run of the fund, at every house, reads the same figures, so
@@ -1040,7 +1046,7 @@ const keptFundInputs = new WeakMap<FundRecord, { funds: readonly FundRecord[]; e
 function fundInputsOf(bundle: IndicesBundle, rec: FundRecord): Record<string, SiteValue> {
   const kept = keptFundInputs.get(rec);
   if (kept && kept.funds === bundle.funds && kept.exposures === bundle.exposures && kept.today === bundle.today) return kept.inputs;
-  const inputs = fundInputs(bundle, rec, gapListFor(bundle, rec));
+  const inputs = stamped(fundInputs(bundle, rec, gapListFor(bundle, rec)), fundOrigin(rec.id));
   keptFundInputs.set(rec, { funds: bundle.funds, exposures: bundle.exposures, today: bundle.today, inputs });
   return inputs;
 }
@@ -1313,32 +1319,49 @@ export function withoutCostFlags(v: SiteValue): SiteValue {
 }
 
 /**
- * The run's flags about its tax: G-20 bounds how much lower the exit tax is where the house's computation leaves out an item its documents
- * do not confirm (method G-20, "The tax carries G-20"). They sit on the tax line as well as on what is left, which the tax moves.
+ * What an account leaves with a fund, as the account list's row shows it: its value, with the run's flags about the account's cost, which
+ * say on it that from a date the cost can be lower and so what is left higher (`SiteValue.costFlags`, BANK-35).
  */
-const TAX_FLAGS: readonly string[] = ["G-20"];
+export function leftWithCost(w: Pick<WayPrice, "value" | "cost">): SiteValue {
+  const codes = (w.cost.flags ?? []).filter((f) => COST_FLAGS.includes(f));
+  return codes.length ? { ...w.value, costFlags: codes } : w.value;
+}
 
-/** The open questions the house's price list leaves the run resting on (a line's `open_questions`, data-schema §3.6): said on what is left. */
-const tariffQuestions = (row: ComparedProvider): string[] => row.flags.filter((f) => /^[A-Z0-9]+-OQ\d+$/.test(f));
+/**
+ * The open questions the house's price list leaves the run resting on (a line's `open_questions`, data-schema §3.6): said on what is left,
+ * each the account's (`Flag.account`), since another house's list holds other lines.
+ */
+const tariffQuestions = (row: ComparedProvider): Flag[] => accountFlags(row.flags.filter((f) => /^[A-Z0-9]+-OQ\d+$/.test(f)));
+/** Flags of the house's price list (its lines' open questions, what its build says of it), each the account's (`Flag.account`). */
+const accountFlags = (codes: readonly string[]): Flag[] => codes.map((code) => ({ code, account: {} }));
+/** Where the figures of a run of `fund` at `house` take their catches from (`CatchOrigin`); an option's generic fund is the option's. */
+const originOf = (house: string | undefined, fund: string): CatchOrigin => ({ fund, ...(house ? { house } : {}) });
 
 /** Whether a deal's fee is the bank's current account (F-102), whose figure carries the run's flag about that cost (BANK-35). */
 const feeIsAccount = (deal: { fees: readonly { id: string; kind: string }[] } | undefined, fee: string): boolean => deal?.fees.find((f) => f.id === fee)?.kind === "current_account";
 
 /** The run's flags about the account's cost (`COST_FLAGS`), each with the month the run found it from. */
 const costFlags = (row: ComparedProvider) => row.run.flags.filter((f) => COST_FLAGS.includes(f.code));
-/** The run's flags about its tax (`TAX_FLAGS`), each with its month, the figure its words hold and its wording. */
-const taxFlags = (row: ComparedProvider) => row.run.flags.filter((f) => TAX_FLAGS.includes(f.code));
 /** The run's flags about what is left (every flag but the cost's), each with its month, and the price list's open questions. */
-const leftFlags = (row: ComparedProvider) => [...row.run.flags.filter((f) => !COST_FLAGS.includes(f.code)), ...tariffQuestions(row)];
+const leftFlags = (row: ComparedProvider) => [...runFlags(row), ...tariffQuestions(row)];
+/** The run's flags but the cost's, each with its month: what the state's part (F-91) rests on, the tax and what is left after it. */
+const runFlags = (row: ComparedProvider) => row.run.flags.filter((f) => !COST_FLAGS.includes(f.code));
+
+/** The open questions of the price-list lines a receipt line of the account reads (a line's `open_questions`, data-schema §3.6, by its base). */
+function lineQuestions(s: FeesSnapshot, row: ComparedProvider, line: FeeLine): Flag[] {
+  const base = LINE_BASE[line];
+  if (!base) return [];
+  return accountFlags([...new Set(row.linesUsed.flatMap((id) => scoped(s).lines.find((l) => l.id === id && l.base === base)?.open_questions ?? []))]);
+}
 
 /** An option's generic fund at a house (F-91 on F-63): the account's cost before tax, `whole` in whole shekels. */
 function costValue(ctx: Ctx, row: ComparedProvider, spec: Spec, about: string | undefined): SiteValue {
-  return computed(row.horizonCostBeforeTax, "nis", "F-91", inputsOfRun(ctx, { house: row.id, spec, row, tax: "before", profileUsed: row.run.profileUsed }), { today: ctx.bundle.today, rules: rulesOf(row, accountParts(paysOut(spec))), flags: [...row.flags, ...costFlags(row)], about });
+  return computed(row.horizonCostBeforeTax, "nis", "F-91", inputsOfRun(ctx, { house: row.id, spec, row, tax: "before", profileUsed: row.run.profileUsed }), { today: ctx.bundle.today, rules: rulesOf(row, accountParts(paysOut(spec))), flags: [...accountFlags(row.flags), ...costFlags(row)], origin: originOf(row.id, `option:${spec.place.at}`), about });
 }
 
 /** What is left with one account and one fund (F-65's real value), as every list and the stairs show it, with what its run reads. */
 function valueFigure(ctx: Ctx, row: ComparedProvider, reads: RunReads & { spec: Spec }, about: string, extra: Record<string, SiteValue> = {}): SiteValue {
-  return computed(row.real, "nis", "F-65", { ...inputsOfRun(ctx, { ...reads, tax: "after", profileUsed: row.run.profileUsed }), ...extra }, { today: ctx.bundle.today, rules: rulesOf(row, "all"), statements: statementsOf(row), flags: leftFlags(row), labels: labelsOf(row, reads.spec), about });
+  return computed(row.real, "nis", "F-65", { ...inputsOfRun(ctx, { ...reads, tax: "after", profileUsed: row.run.profileUsed }), ...extra }, { today: ctx.bundle.today, rules: rulesOf(row, "all"), statements: statementsOf(row), flags: leftFlags(row), labels: labelsOf(row, reads.spec), origin: originOf(reads.house, reads.fund ?? `option:${reads.spec.place.at}`), about });
 }
 
 function wayPrice(ctx: Ctx, p: Extract<Priced, { kind: "ok" }>, providerId: string, about: string, fundId: string, spec: Spec): WayPrice {
@@ -1354,7 +1377,7 @@ function wayPrice(ctx: Ctx, p: Extract<Priced, { kind: "ok" }>, providerId: stri
     venue: p.venue,
     ...(p.listing ? { listing: p.listing } : {}),
     accountCost: fees,
-    cost: computed(fees, "nis", "F-91", inputsOfRun(ctx, { ...reads, tax: "before" }), { today: ctx.bundle.today, rules: rulesOf(row, accountParts(paysOut(spec))), flags: costFlags(row), labels: row.run.labels.filter(beforeExitTax) }),
+    cost: computed(fees, "nis", "F-91", inputsOfRun(ctx, { ...reads, tax: "before" }), { today: ctx.bundle.today, rules: rulesOf(row, accountParts(paysOut(spec))), flags: costFlags(row), labels: row.run.labels.filter(beforeExitTax), origin: originOf(providerId, fundId) }),
     standing: p.standing,
     aside: p.aside,
     units: unitsOf(row.run),
@@ -1363,12 +1386,12 @@ function wayPrice(ctx: Ctx, p: Extract<Priced, { kind: "ok" }>, providerId: stri
 }
 
 /** The record's lines a run priced at the list's own level, and the current account it counted (`PairCosts.priced`). */
-function pricedLines(ctx: Ctx, s: FeesSnapshot, row: ComparedProvider): PairCosts["priced"] {
+function pricedLines(ctx: Ctx, s: FeesSnapshot, row: ComparedProvider, spec: Spec): PairCosts["priced"] {
   const entered = row.feeState === "entered";
   const listed = new Set(row.lineSources.filter((x) => x.level === "list").map((x) => x.lineId));
   const lines = entered ? [] : row.linesUsed.flatMap((id) => { const l = scoped(s).lines.find((x) => x.id === id); return l && listed.has(id) ? [l] : []; });
   const counted = row.byType.some((x) => x.line === "account");
-  return { lines, currentAccount: !entered && counted ? (currentAccountOf(ctx, s) ?? null) : null, house: s.provider.name_he, entered };
+  return { lines, currentAccount: !entered && counted ? (currentAccountOf(ctx, s) ?? null) : null, house: s.provider.name_he, entered, currency: spec.currency?.code ?? "ILS" };
 }
 
 // ---------------------------------------------------------------- funds
@@ -1441,6 +1464,27 @@ function placeOf(rec: FundRecord, cls: string): Place {
 
 /** F-109: a fund bought in whole units whose record holds no unit price: priced by amount, and its row says the price was not collected, or, on a fund the person typed, not entered. */
 export const unitPriceMissing = (rec: FundRecord, option: OptionId): boolean => option !== "il-tracking" && typeof rec.share_price?.value !== "number";
+
+/**
+ * A-28, F-12, F-109: the run's monthly purchases as it placed them: how many months bought, how many orders went out and how many waited
+ * (whole units, or cash that cannot pay the commission), and of those placed, how many paid the price list's minimum, how many its cap, and
+ * how many its one sum per trade (`commissionBound`). Null where the run kept no such count (a deal's orders, F-128) or bought nothing
+ * monthly.
+ */
+export interface MonthlyOrders {
+  buys: number;
+  placed: number;
+  skipped: number;
+  atMinimum: number;
+  capped: number;
+  fixed: number;
+}
+
+function monthlyOrdersOf(run: { detail: Record<string, number> }): MonthlyOrders | null {
+  const d = run.detail;
+  if (!d.monthlyBuys || d.monthlyAtMinimum === undefined || d.monthlyCapped === undefined) return null;
+  return { buys: d.monthlyBuys, placed: d.monthlyOrders ?? 0, skipped: d.monthlySkipped ?? 0, atMinimum: d.monthlyAtMinimum, capped: d.monthlyCapped, fixed: d.monthlyFixed ?? 0 };
+}
 
 /** F-109: what whole units did to a way's monthly purchases, from its run; null where the house buys by amount. */
 export function unitsOf(run: { detail: Record<string, number> }): WayPrice["units"] {
@@ -1701,13 +1745,18 @@ export interface PairCosts {
   tax: SiteValue;
   /** F-109: the house buys the fund in whole units (`WayPrice.units`); what the waiting cash did is then `waiting`. */
   units: WayPrice["units"];
+  /** The run's monthly purchases as it placed them (`monthlyOrdersOf`): what the trade line's words under it say of the minimum or the cap. */
+  monthlyOrders: MonthlyOrders | null;
   /**
    * The price list as the run read it, so a fee's rate can be said as the list prints it (`lib/rate-words`): the record's lines the run
    * priced at the list's own level, the bank's current account where the run counts one, and the house's name for their source. `entered`:
    * the prices are the person's (an account they typed or built on a house), so no line is the list's.
    */
-  priced: { lines: FeesSnapshot["lines"]; currentAccount: FeesSnapshot["current_account"] | null; house: string; entered: boolean };
+  priced: { lines: FeesSnapshot["lines"]; currentAccount: FeesSnapshot["current_account"] | null; house: string; entered: boolean; /** The currency the fund is traded in, as the run buys it (a price list's sum "in the trade's currency" is in it, F-12). */ currency: string };
 }
+
+/** The deposits' caveat: the monthly deposit rises with prices each month (A-04 "constant real", F-05), which the plan's card says once. */
+export const PAID_IN_CAVEAT = { id: "A-04", ...copy.pair.paidInCaveat } as const satisfies Caveat;
 
 /** One account and one fund on a plan, ready to price; null when the account does not sell the fund or the fund cannot be run. */
 function pairOf(ctx: Ctx, a: { index: IndexRef; fundId: string; providerId: string }) {
@@ -1778,9 +1827,10 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }
   // a money carried to the horizon grows at the fund's return less the tax a shekel held pays on the payout, so it takes that tax alone
   // (`carriedParts`)
   const payout = !!distribution;
-  const at = (n: number, formula: string, about: string, from: Record<string, SiteValue>, parts: RunParts, flags: readonly FlagIn[] = []) => computed(n, "nis", formula, from, { today: ctx.bundle.today, rules: rulesOf(row, parts), about, ...(flags.length ? { flags } : {}) });
+  const origin = originOf(s.id, rec.id);
+  const at = (n: number, formula: string, about: string, from: Record<string, SiteValue>, parts: RunParts, flags: readonly FlagIn[] = []) => computed(n, "nis", formula, from, { today: ctx.bundle.today, rules: rulesOf(row, parts), about, origin, ...(flags.length ? { flags } : {}) });
   const paidInReal = paidInAsEntered(ctx.plan.amountNow, ctx.plan.monthly, ctx.plan.years);
-  const depositsRise = ctx.plan.monthly > 0 ? { caveat: copy.pair.paidInCaveat } : {};
+  const depositsRise = ctx.plan.monthly > 0 ? { caveat: PAID_IN_CAVEAT } : {};
   // the run's own price index at the horizon (F-03): the last month of its path, which is the horizon's
   const end = row.run.series.at(-1);
   if (!end || end.month !== row.run.exitMonth) throw new Error(`pairCosts: the run's index path ends at month ${String(end?.month)}, not at its exit, ${row.run.exitMonth}`);
@@ -1807,7 +1857,8 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }
     : row.byType.map((x) => {
         const before = !unitsOf(row.run);
         const parts: RunParts = before ? [{ part: "fees", lines: [x.line] }, ...(payout ? (["taxDuring"] as const) : [])] : carriedParts([x.line], payout);
-        return { line: x.line, cost: at(x.costBeforeTax, "F-91", copy.pair.lineAbout(copy.pair.lines[x.line] ?? copy.pair.lines.other!), before ? bInputs : inputs, parts, x.line === "account" ? costFlags(row) : []) };
+        // the bank's current account carries the run's flag about its cost (BANK-35, F-102), and a line the open questions its price rests on
+        return { line: x.line, cost: at(x.costBeforeTax, "F-91", copy.pair.lineAbout(copy.pair.lines[x.line] ?? copy.pair.lines.other!), before ? bInputs : inputs, parts, [...(x.line === "account" ? costFlags(row) : []), ...lineQuestions(s, row, x.line)]) };
       });
   // what no single line explains, without the waiting cash: the account's fees less its lines, the deal's own where it is priced by a deal
   const interaction = parts.fees - (dealLines ? [...byDealFee.values()].reduce((t, n) => t + n, 0) : row.byType.reduce((t, x) => t + x.costBeforeTax, 0));
@@ -1821,7 +1872,7 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }
     paidIn: computed(paidInReal, "nis", "F-106", planInputs(ctx.plan, ["amount", "monthly", "years"]), { today: ctx.bundle.today, about: copy.pair.paidInAbout, ...depositsRise, working: paidInWorking(copy.planInputs.amount, copy.planInputs.monthly, copy.planInputs.years) }),
     paidInNominal: computed(row.run.paidIn, "nis", "F-05", planInputs(ctx.plan, ["amount", "monthly", "years", "inflation"]), { today: ctx.bundle.today, about: copy.pair.paidInNominalAbout, ...depositsRise }),
     index: computed(end.index, "index_points", "F-03", planInputs(ctx.plan, ["inflation", "years"]), { today: ctx.bundle.today, about: copy.pair.indexAbout }),
-    left: computed(row.real, "nis", "F-65", taxedInputs, { today: ctx.bundle.today, rules: rulesOf(row, "all"), statements: statementsOf(row), flags: leftFlags(row), labels: labelsOf(row, fs.spec), about: nameOf(rec) }),
+    left: computed(row.real, "nis", "F-65", taxedInputs, { today: ctx.bundle.today, rules: rulesOf(row, "all"), statements: statementsOf(row), flags: leftFlags(row), labels: labelsOf(row, fs.spec), origin, about: nameOf(rec) }),
     account: lines,
     interaction,
     remainder: at(interaction, "F-91", copy.pair.lineAbout(copy.pair.remainder), bInputs, accountParts(payout)),
@@ -1834,12 +1885,14 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }
     // the fund does, so there it rests on the tax during the run as the account's part does
     fund: at(parts.fund, "F-91", copy.pair.fundAbout, inputsOfRun(ctx, { fund: rec.id, spec: fs.spec, tax: "before", profileUsed: row.run.profileUsed }), [{ part: "fees", lines: FUND_LINES }, ...(payout ? (["taxDuring"] as const) : [])]),
     // the state's part holds the tax during the run and at its exit; the tax inside the fund's price cancels out of it (`costByWho`)
-    tax: computed(parts.state, "nis", "F-91", taxedInputs, { today: ctx.bundle.today, rules: rulesOf(row, ["taxDuring", "taxAtExit"]), statements: statementsOf(row), flags: taxFlags(row), labels: labelsOf(row, fs.spec), about: distribution ? copy.pair.taxAboutPayouts : copy.pair.taxAbout }),
+    // what the run's flags say of what is left is said on it: the state's part is what remains once the account and the fund took theirs
+    tax: computed(parts.state, "nis", "F-91", taxedInputs, { today: ctx.bundle.today, rules: rulesOf(row, ["taxDuring", "taxAtExit"]), statements: statementsOf(row), labels: labelsOf(row, fs.spec), flags: runFlags(row), origin, about: distribution ? copy.pair.taxAboutPayouts : copy.pair.taxAbout }),
     base,
     // X reads the plan and the rate alone: no fund cost, no distribution, no account (its run's rules are a tax's, which X is before)
     baseValue: computed(base, "nis", "F-91", inputsOfRun(ctx, { spec: fs.spec, costsOff: true }), { today: ctx.bundle.today, about: copy.pair.baseAbout }),
     units: unitsOf(row.run),
-    priced: pricedLines(ctx, s, row),
+    monthlyOrders: monthlyOrdersOf(row.run),
+    priced: pricedLines(ctx, s, row, fs.spec),
   };
 }
 
@@ -1934,17 +1987,32 @@ export function dealOnFunds(a: InvestArgs & { fundIds: readonly string[]; provid
     }
     const row = got.row;
     const reads: RunReads = { house: s.id, fund: fundId, spec: fs.spec, row, profileUsed: row.run.profileUsed };
-    // a fee of the deal is what was paid on it carried to the horizon (F-91, `carriedParts`), as the pair's receipt lists it; what is left is
-    // the whole run
+    // a fee of the deal is what was paid on it carried to the horizon (F-128, F-91 `carriedParts`), with what the fees leave together apart,
+    // as the pair's receipt lists it; what is left is the whole run
     const deal = ctx.bundle.deals?.byId[s.id];
+    // the deal's figures compare accounts on one fund, which the deal's page holds fixed: a catch that comes from the fund or the plan (the
+    // site's reading of the fund's tax, its own statements, a doubt of a reading, the inside tax's open question, the run's flags on what is
+    // left) is the same for every account and deal there, sets none apart and changes no choice, so it is no catch of theirs (design.md:
+    // such a fact is for the step-by-step explanation). What comes from the account stays (`SiteValue.origins`): the price list's open
+    // questions and the run's flags on the account (`Flag.account`) on what is left, and on a fee the flags about that very charge. The
+    // rules the run read stay
+    const origin = originOf(s.id, fundId);
+    const fromAccount = (o: string) => o === houseOrigin(s.id);
+    const kind = (fee: string) => deal?.fees.find((f) => f.id === fee)?.kind;
+    // a flag about a charge of the deal's is said on that fee's figure, and so not again on what is left, which adds the fees up
+    const onFee = (f: Flag) => f.account?.charge !== undefined && !!deal?.fees.some((x) => x.kind === f.account?.charge);
     const of = (tax: RunReads["tax"]) => (n: number, about: string, fee?: string) =>
-      computed(n, "nis", "F-128", inputsOfRun(ctx, { ...reads, tax }), {
-        today: ctx.bundle.today,
-        ...(tax === "after"
-          ? { rules: rulesOf(row, "all"), statements: statementsOf(row), flags: leftFlags(row), labels: labelsOf(row, fs.spec) }
-          : { rules: rulesOf(row, carriedParts(ACCOUNT_LINES, paysOut(fs.spec))), labels: row.run.labels.filter(beforeExitTax), ...(fee !== undefined && feeIsAccount(deal, fee) ? { flags: costFlags(row) } : {}) }),
-        about,
-      });
+      onlyFrom(
+        computed(n, "nis", "F-128", inputsOfRun(ctx, { ...reads, tax }), {
+          today: ctx.bundle.today,
+          ...(tax === "after"
+            ? { rules: rulesOf(row, "all"), statements: statementsOf(row), flags: leftFlags(row).filter((f) => !onFee(f)), labels: labelsOf(row, fs.spec) }
+            : { rules: rulesOf(row, carriedParts(ACCOUNT_LINES, paysOut(fs.spec))), flags: row.run.flags.filter((f) => fee !== undefined && f.account?.charge !== undefined && f.account.charge === kind(fee)), labels: row.run.labels.filter(beforeExitTax) }),
+          origin,
+          about,
+        }),
+        fromAccount,
+      );
     out.set(fundId, { kind: "ok", valueN: row.real, byFee, accountCost: row.horizonCostBeforeTax, reach: row.run.dealReach ?? [], figure: of(undefined), left: of("after"), listing: got.listing });
   }
   return out;
@@ -2064,9 +2132,9 @@ export function pairValueFigure(a: PairValueArgs & { about: string; dollarChange
 export function dollarBound(bundle: Pick<IndicesBundle, "dollarRange" | "p02">, end: "lo" | "hi"): SiteValue | null {
   if (!bundle.dollarRange) return null;
   // a bundle from before P-02 joined it (a page still holding an older file) has none: no bound, rather than a broken page
-  const p = bundle.p02 as unknown as { bounds?: Record<string, { lo: SiteValue; hi: SiteValue }>; rationale: string; rationale_he?: string | null } | undefined;
+  const p = bundle.p02 as unknown as { bounds?: Record<string, { lo: SiteValue; hi: SiteValue }>; rationale: string; rationale_he?: string | null; method_id?: string } | undefined;
   const v = p?.bounds?.["A-03"]?.[end];
-  return p && v ? { ...v, parameter: { rationale: p.rationale, rationaleHe: p.rationale_he ?? null } } : null;
+  return p && v ? { ...v, parameter: { rationale: p.rationale, rationaleHe: p.rationale_he ?? null, ...(p.method_id ? { methodId: p.method_id } : {}) } } : null;
 }
 
 /** One pair's real value left (F-65) on the plan: the figure `pairCosts` gives as `left`, without the runs that split the cost by who takes it. */
@@ -2109,18 +2177,19 @@ export function pricedVariable(rec: FundRecord, list: GapList, today: string): {
 }
 
 /**
- * F-92 (b) The fund's cost of a report that prints only the positive variable fees may be lower than the site's where A-07 is floored at 0.
- * Above the floor, with the variable fee averaged over the same years as A-07, the fee charged cancels out of the forward cost (A-07 is
- * measured after it), so a fee paid back and not printed changes nothing (the sentence stood on 1165844 too, whose A-07 is 2.62).
- * Over other years (a rate changed, a year without its fees) it does not cancel, and the sentence stays.
+ * F-92 (b) What a fee paid back to a fund and not printed (a report that prints only the positive variable fees) can do to the site's cost
+ * of it: `lower` where A-07 is floored at 0, where the fee paid back would have lowered the cost; `either` where the variable fee is
+ * averaged over other years than A-07 (a rate changed, a year without its fees), where it does not cancel and can move the cost either way;
+ * null above the floor over the same years, where the fee charged cancels out of the forward cost (A-07 is measured after it), so a fee
+ * paid back and not printed changes nothing (the sentence stood on 1165844 too, whose A-07 is 2.62).
  */
-export function paybackMayLower(rec: FundRecord, list: GapList): boolean {
+export function paybackMayLower(rec: FundRecord, list: GapList): "lower" | "either" | null {
   const a07 = a07FromReports(rec, list);
-  if (a07 === null) return false;
-  if (a07 === 0) return true;
+  if (a07 === null) return null;
+  if (a07 === 0) return "lower";
   const t = rec.tracking_record;
   const priced = t ? variableForwardYears(t.years, t.variable_rate_since) : null;
-  return priced?.length !== comparedYears(t, list)?.length;
+  return priced?.length !== comparedYears(t, list)?.length ? "either" : null;
 }
 
 

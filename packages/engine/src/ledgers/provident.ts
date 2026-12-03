@@ -235,7 +235,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
       const grossOfYear = (y: number, netYear: number) => {
         const ofYear = relief.inYear(y);
         const ceiling = ofYear.peek.amount("TXH-05", "income_ceiling");
-        if (income > ceiling) ofYear.took("TXH-05", "income_ceiling");
+        if (income > ceiling) ofYear.took("TXH-05");
         const cap = ofYear.rate("TXH-05", "deduction_pct") * Math.min(income, ceiling);
         const brackets = ofYear.brackets("TXG-02", "brackets");
         const gross = equalNetOutlay(netYear, (d) => deductionValue(brackets, income, Math.min(d, cap)));
@@ -246,8 +246,6 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
       grossDeposits = spreadReliefByYear(outlay, first, taxYearOf, grossOfYear);
       // F-97: that whole year grossed up for the tax back at the run date's year's cap and brackets
       fullYearGross = equalNetOutlay(fullYearNet, (d) => deductionValue(relief.brackets("TXG-02", "brackets"), income, Math.min(d, deductionCap)));
-      // G-23: the deduction is valued at the brackets, which leave out the person's credit points
-      if (grossDeposits.some((d, m) => d > C[m]! + 1e-9)) tally.flag("G-23");
       formulas.push("F-30");
     }
   }
@@ -414,7 +412,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
   if (balanceCapCut) book.on("fees", "balance").took(balanceRule);
   if (ceilingCut) for (const id of ["KGL-02", "KGL-03", "KGL-04"]) book.on("deposit").took(id);
   for (const id of limitsCut) onDeposit.took(id);
-  for (const y of yearlyLimitCutIn) onDeposit.inYear(y).took("TXH-08", "self_employed_benefited");
+  for (const y of yearlyLimitCutIn) onDeposit.inYear(y).took("TXH-08");
   if (salaryCapCut) salaryTax.took("TXH-02");
   if (oneDeposit) tally.flag("PF-OQ18");
   // A-30: the run's first tax year holds only the months from the run date, and a yearly cap reached in it assumes nothing was deposited
@@ -552,8 +550,6 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
     if (Number.isFinite(benefitedYearly)) {
       detail.excessYear = Math.max(0, fullYearGross - benefitedYearly);
       detail.roomYear = Math.max(0, benefitedYearly - fullYearGross);
-      // the whole year's tax back at the brackets inside both (G-23 on them, `limitStanding`)
-      detail.fullYearRelief = fullYearGross - fullYearNet;
     } else if (split === undefined) detail.roomMonthly = Math.max(0, benefitedMonthly - goal.monthly);
   }
 
@@ -569,8 +565,6 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
       employerPaidToday += (paid * employerExcessTodayByYear.get(y)!) / x;
     }
     salaryTax.cite("TXH-03");
-    // G-23: that tax is at the brackets, which leave out the person's credit points, whether or not the run owes tax at its exit
-    if (employerDepositTax > 0) tally.flag("G-23");
     detail.employerDepositTax = employerDepositTax;
     detail.employerSocial = employerSocial;
     detail.employerPaidToday = employerPaidToday;

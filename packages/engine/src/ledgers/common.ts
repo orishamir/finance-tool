@@ -4,7 +4,7 @@ import { bracketTaxOnTopSlice, surtax } from "../formulas/exit-tax.ts";
 import { buyWithCash, type Commission, type TradeTerms } from "../formulas/fees.ts";
 import { lastMonthOfTaxYear, taxYearOf } from "../formulas/time.ts";
 import { BlockedError, type RuleBook } from "../resolver.ts";
-import { emptyFees, type FeeType, type Flag, type FlagForm, type FundStatement, type MonthPoint, type Outcome, type RunContext, type RunResult } from "../result.ts";
+import { emptyFees, type AccountFlag, type FeeType, type Flag, type FlagForm, type FundStatement, type MonthPoint, type Outcome, type RunContext, type RunResult } from "../result.ts";
 import { assertNever } from "@finance-tool/schema";
 
 /** The taxpayer inputs (A-12 to A-14). */
@@ -107,7 +107,17 @@ export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">,
   if (!(amount > 0)) return;
   if (a.lower < (ctx.tieThreshold ?? 0) * Math.max(0, a.left)) return;
   // the words say the site did not check where the house's documents were not read for it (`GainTax.read`)
-  tally.flag("G-20", a.exitMonth, amount, a.read ? undefined : "unread");
+  // the commissions the tax leaves out are the account's own
+  tally.accountFlag("G-20", a.exitMonth, {}, amount, a.read ? undefined : "unread");
+}
+
+/**
+ * Method §13, P-01: whether `more`, a bound on how much more a run could leave under the other reading of an open question, nominal at the
+ * exit, is above an agora and at least P-01's tie threshold of what the run leaves, `left` (`ctx.tieThreshold`): a smaller doubt changes no
+ * choice, and its flag is not raised (G-32, G-39).
+ */
+export function reachesTie(ctx: Pick<RunContext, "tieThreshold">, more: number, left: number): boolean {
+  return more >= 0.005 && more >= (ctx.tieThreshold ?? 0) * Math.max(0, left);
 }
 
 /** Records on the run's book that the person's income changed a figure (`RunResult.profileUsed`), where the profile holds one. */
@@ -368,6 +378,12 @@ export class Tally {
     if (month !== undefined && (seen.month === undefined || month < seen.month)) this.flags[i] = { ...seen, month };
   }
 
+  /** `flag`, for a flag that rests on the account rather than the fund, the plan or the law alone (`Flag.account`). */
+  accountFlag(code: string, month: number | undefined, account: AccountFlag, amount?: number, form?: FlagForm) {
+    this.flag(code, month, amount, form);
+    this.flags = this.flags.map((f) => (f.code === code ? { ...f, account } : f));
+  }
+
   point(month: number, index: number, balance: number) {
     // every kind, added in the order `emptyFees` lists them (as a loop over the keys added them)
     const f = this.fees;
@@ -388,13 +404,11 @@ export class Tally {
       formulas: string[];
     },
   ): RunResult {
-    // G-23: credit points come off the whole computed tax, special-rate income included (TXG-05), but the
-    // engine has no input for the person's credit points (who gets how many is out of the rule base's scope). So a run that
-    // charges Israeli tax says that no credit was applied, rather than assume silently that none is left over.
-    if (this.taxDuring + r.taxAtExit - (r.detail?.foreignTax ?? 0) > 0) this.flag("G-23");
-    // G-36: an amount s.120ב moves, read for a year after its freeze (F-119), went into a figure: TXG open question 16 keeps it from being
-    // exact. One only looked at (a threshold no income reaches, brackets a flat rate never used) leaves the figures as they are.
-    if (book.indexedChanged()) this.flag("G-36");
+    // G-23: credit points come off the whole computed tax, special-rate income included (TXG-05), but the engine has no input for the
+    // person's credit points (who gets how many is out of the rule base's scope), so none is applied. The run raises no flag for it: the
+    // site says nothing of it (method G-23).
+    // G-36: an amount s.120ב moves read for a year after its freeze (F-119) is not exact (TXG open question 16); the run raises no flag
+    // for it, and the site says nothing of it (method G-36)
     return {
       exitMonth: r.exitMonth,
       nominal: r.nominal,

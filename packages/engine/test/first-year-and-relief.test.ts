@@ -27,12 +27,10 @@ describe("F-97 a self-employed person's standing is a whole tax year's", () => {
       expect(s.per).toBe("year");
       expect(s.room[0]).toBeCloseTo(946, 6);
       expect(s.over[0]).toBe(0);
-      // the room holds the 1,620 back, valued at the brackets without the person's credit points
-      expect(s.flags).toEqual(["G-23"]);
     }
   });
-  it("flags the deduction valued at the brackets (G-23)", () => {
-    expect(codes(runProvident(self(11), ctx))).toContain("G-23");
+  it("raises no flag for the deduction valued at the brackets without credit points (method G-23)", () => {
+    expect(codes(runProvident(self(11), ctx))).not.toContain("G-23");
   });
 });
 
@@ -95,9 +93,9 @@ describe("F-32 the new money's credit is the year's capped credit with it less t
   });
 });
 
-describe("G-23 on any deduction or credit valued at the brackets", () => {
-  it("flags a deduction with no credit", () => {
-    expect(reliefFlags({ credit: 0, deductionValue: 50, creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual(["G-23"]);
-    expect(reliefFlags({ credit: 0, deductionValue: 0, creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual([]);
+describe("a deduction or credit valued at the brackets without credit points (method G-23)", () => {
+  it("raises TXP-OQ20 only where the credit's cap binds, and nothing for the credit points", () => {
+    expect(reliefFlags({ creditCap: { tax: 100, binds: false, gap: "G-23" } })).toEqual([]);
+    expect(reliefFlags({ creditCap: { tax: 100, binds: true, gap: "G-23" } })).toEqual(["TXP-OQ20"]);
   });
 });

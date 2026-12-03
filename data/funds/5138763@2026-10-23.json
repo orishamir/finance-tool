@@ -34,7 +34,8 @@
         "url": "https://www.leumi.co.il/he/savings/money-market-products",
         "title": "בנק לאומי, 'מוצרי שוק הכסף' (פרסום לפי הוראה 447A), טבלת 'קרנות כספיות שקליות', שורת 'אלטשולר שחם כספית, מספר הקרן: 5138763', עמודת 'דמי ניהול קרן'",
         "publisher": "Bank Leumi le-Israel B.M. (Directive 447A display of the fee as reported by the fund manager)",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "web-page"
       },
       "checked": "2026-10-23",
       "effective_from": null,

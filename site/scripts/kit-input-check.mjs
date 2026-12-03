@@ -588,9 +588,9 @@ async function sheetLeaveCheck(browser, base) {
     await label.scrollIntoViewIfNeeded();
     await label.tap();
     await page.locator("dialog[open] .rule-chip").first().tap();
-    const link = page.locator('dialog[open] a[href$="/rules"]').first();
+    const link = page.locator('dialog[open] a[href*="/rules#"]').first();
     await link.waitFor({ timeout: 3000 }).catch(() => undefined);
-    if (!(await link.count())) found.push("sheet link: the rule sheet on the kit page holds no link to the rules page");
+    if (!(await link.count())) found.push("sheet link: the rule sheet on the kit page holds no link to its card on the rules page");
     else {
       await page.evaluate(settled, TIMERS_MS);
       await link.tap();

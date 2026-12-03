@@ -188,8 +188,15 @@ describe("F-24: a redemption pays the tariff's line that names it (2026-10-31)",
     const paid = runMakam({ ...plan, tariff: { ...plan.tariff, redeem: flat } }, ctx);
     expect(paid.fees.trade - without.fees.trade).toBeCloseTo(4 * (120 - 11), 6);
     expect(paid.nominal).toBeLessThan(without.nominal);
-    // the redemption's commission does not reduce the taxed discount, and the run says so
-    expect(paid.flags.map((f) => f.code)).toContain("G-39");
+    // the redemption's commission does not reduce the taxed discount (G-39); 15% of 109 commissions of 4 NIS, with what it would have
+    // bought through the rolls after each, is far below P-01 of what is left, so the run raises nothing
+    expect(paid.flags.map((f) => f.code)).not.toContain("G-39");
+  });
+  it("G-39 is raised where the commissions off each discount would leave P-01 of what is left more, through the rolls after them", () => {
+    // a 20 NIS minimum on 500 NIS a year, two rolls: 15% of the commissions is above 0.5% of what is left
+    const small: MakamInput = { goal: { amountNow: 500, monthly: 0, months: 24 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 } } };
+    expect(runMakam(small, ctx).flags.map((f) => f.code)).toContain("G-39");
+    expect(runMakam({ ...small, goal: { ...small.goal, amountNow: 100_000 } }, ctx).flags.map((f) => f.code)).not.toContain("G-39");
   });
   it("is charged on the face value redeemed, and does not reduce the tax on the discount", () => {
     const one = { goal: { amountNow: 100_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.0325 }, tariff: {} } satisfies MakamInput;

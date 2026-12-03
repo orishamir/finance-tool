@@ -34,7 +34,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1719001-1720000/P1719487-00.pdf#page=21",
         "title": "תשקיף עיקרי מגדל קרנות נאמנות, 30 בינואר 2026, עמ' 21, שורת 'MTF סל (4D) S&P 500' (מספר בורסה 1150333), עמודת 'קרן חייבת / פטורה ומאפייני מס מיוחדים': 'פטורה'",
         "publisher": "מגדל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "prospectus"
       },
       "checked": "2026-11-22",
       "effective_from": "2026-01-30",
@@ -56,7 +57,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1730001-1731000/P1730393-00.pdf",
         "title": "דוח שנתי 'MTF סל (4D) S&P 500' (מספר בורסה 1150333), תאריך הדוח 31 בדצמבר 2025, מגדל קרנות נאמנות בע\"מ (Maya filing 1730393, PDF), עמ' 2 'שכר מנהל הקרן' / 'דמי ניהול קבועים'",
         "publisher": "מגדל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-25",
       "effective_from": null,

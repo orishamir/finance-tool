@@ -2,13 +2,20 @@
 // code with no line would show "הערה על החישוב:" and the bare code.
 import { describe, expect, it } from "vitest";
 import { RUN_FLAG_CODES } from "@finance-tool/engine";
-import { flags } from "../copy";
+import { flagCard, flagSaidBy, flags } from "../copy";
 import { flagLine, missingSlot, RUN_AMOUNT, withRunAmount } from "./figure-slots";
 
 describe("the flag lines", () => {
-  it("has a line in copy.ts for every flag code an engine run can raise (RUN_FLAG_CODES)", () => {
-    const missing = RUN_FLAG_CODES.filter((code) => !(code in flags) || !flags[code]!.text.trim());
+  it("has a card in copy.ts for every flag code an engine run can raise (RUN_FLAG_CODES): its own, or the one that says it", () => {
+    const missing = RUN_FLAG_CODES.filter((code) => !flags[flagCard(code)]?.text.trim());
     expect(missing).toEqual([]);
+  });
+  it("gives a flag another's card only where it has none of its own, and points only at a card that says itself", () => {
+    for (const [code, card] of Object.entries(flagSaidBy)) {
+      expect(flags[code], code).toBeUndefined();
+      expect(flags[card], card).toBeDefined();
+      expect(flagSaidBy[card], card).toBeUndefined();
+    }
   });
 });
 
@@ -74,9 +81,5 @@ describe("each line says what its rule says", () => {
   it("TXF-27 labels a trust-form fund's US situs as the site's reading with gaps", () => {
     expect(flags["TXF-27"]?.text).toContain("נאמנות");
     expect(flags["TXF-27"]?.text).toContain("קריאה של האתר");
-  });
-
-  it("G-23 excepts the cases TXG-05 names where credit points are limited", () => {
-    expect(flags["G-23"]?.text).toContain("מוגבלות");
   });
 });

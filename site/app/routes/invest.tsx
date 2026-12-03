@@ -8,7 +8,7 @@ import type { RuleRecord } from "@finance-tool/schema";
 import type { Route } from "./+types/invest";
 import { brands, invest as c } from "../copy";
 import { pageMeta } from "../lib/page-meta";
-import { PLAN_AMOUNT_TILE, PlanKnobs, type TaxUse } from "../components/invest/knobs";
+import { PLAN_AMOUNT_TILE, PLAN_SAYS, PlanKnobs, type TaxUse } from "../components/invest/knobs";
 import { TitleRow } from "../components/invest/title";
 import { PlanCard, planHeading } from "../components/invest/plan-card";
 import { PairReceipt, PairStub } from "../components/invest/receipt";
@@ -33,6 +33,7 @@ import { lastIndexStore } from "../lib/deal-account/last-index";
 import { loadFeesData, type FeesData } from "../lib/fee-page-data";
 import { Callout, EmptyState, useSwapGlide } from "../components/kit";
 import { IconCoins } from "../components/icons";
+import { CatchesSaid } from "../components/provenance";
 import { PageShell } from "../components/shell";
 import { bundleLinks } from "../lib/bundle";
 import { enteredPlan } from "../lib/entered-plan";
@@ -364,7 +365,8 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
           {!index || !view ? (
             <p className="text-muted-foreground">{index ? c.loading : c.chips.none}</p>
           ) : (
-            <>
+            // what the plan's card says for every figure, which none of the figures under it says again
+            <CatchesSaid catches={PLAN_SAYS}>
               {/* the plan, the receipt and the choice of account and fund, one under the other, across the page's column */}
               <div ref={pairArea} className="@container flex min-w-0 flex-col gap-5 lg:gap-6">
                 {planCard}
@@ -404,7 +406,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
                   stairs={{ view, bundle, startHouse: picks ? pick.house : null, startFund: picks ? pick.fund : null }}
                 />
               )}
-            </>
+            </CatchesSaid>
           )}
         </div>
       </Frame>

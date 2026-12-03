@@ -34,7 +34,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1729001-1730000/P1729885-00.pdf#page=1",
         "title": "דוח שנתי 'MTF סל (4D) MSCI AC World' (מספר בורסה 1201003), תאריך הדוח 31 בדצמבר 2025, מגדל קרנות נאמנות בע\"מ, עמ' 1, 'מאפיינים עיקריים של הקרן': 'הקרן היא \"קרן נאמנות להשקעות חוץ\", כהגדרתה בתקנות מס הכנסה (חישוב סכום אינפלציוני במכירת יחידה בקרן נאמנות), התשס\"ג-2003, ושער המטבע העיקרי שלה הוא: דולר של ארה\"ב'",
         "publisher": "מגדל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-11-22",
       "effective_from": "2025-12-31",
@@ -56,7 +57,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1729001-1730000/P1729885-00.pdf",
         "title": "דוח שנתי 'MTF סל (4D) MSCI AC World' (מספר בורסה 1201003), תאריך הדוח 31 בדצמבר 2025, מגדל קרנות נאמנות בע\"מ (Maya filing 1729885, PDF), עמ' 2 'שכר מנהל הקרן' / 'דמי ניהול קבועים'",
         "publisher": "מגדל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-25",
       "effective_from": null,

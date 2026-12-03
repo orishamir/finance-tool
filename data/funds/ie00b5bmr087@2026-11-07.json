@@ -50,7 +50,8 @@
         "url": "https://www.ishares.com/uk/individual/en/literature/fact-sheet/cspx-ishares-core-s-p-500-ucits-etf-fund-fact-sheet-en-gb.pdf",
         "title": "iShares Core S&P 500 UCITS ETF, USD (Accumulating), CSPX, factsheet 'September 2026' (performance and net assets as at 30-Sep-2026, all other data as at 05-Oct-2026), iShares VII plc / BlackRock, p. 1 'Product information': 'Total Expense Ratio : 0.07%'",
         "publisher": "BlackRock (iShares VII plc)",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "factsheet"
       },
       "checked": "2026-10-24",
       "effective_from": null,
@@ -149,7 +150,8 @@
       "url": "https://mayafiles.tase.co.il/rpdf/1244001-1245000/P1244042-01.pdf",
       "title": "נספח לתשקיף קרן חוץ נסחרת: iShares Core S&P 500 UCITS ETF USD (Acc) (iShares VII plc), 2019",
       "publisher": "BlackRock (iShares VII plc)",
-      "strength": "institution"
+      "strength": "institution",
+      "document": "prospectus-annex"
     },
     "pages": {
       "ruling": 15,
