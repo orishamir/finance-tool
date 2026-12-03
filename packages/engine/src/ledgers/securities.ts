@@ -606,6 +606,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   if (fund.indexCurrency !== undefined) {
     if (fund.kind !== "foreign-fund") throw new Error(`F-65: a ${fund.kind} has no line in another currency than its index's (${fund.indexCurrency}); only a fund bought abroad has`);
     if (market.returnIn !== "instrument" || market.indexFxChange === undefined) throw new Error(`F-65: fund bought in another currency than its index's ${fund.indexCurrency} run without A-01 in a foreign currency and market.indexFxChange`);
+    // the line's currency is the run's instrument currency, the other reading of TXF OQ34 and what the conversion is priced in
+    if (!tariff.currency) throw new Error(`F-65: fund bought in another currency than its index's ${fund.indexCurrency} run with no tariff.currency, the line's currency`);
+    if (tariff.currency.code === fund.indexCurrency) throw new Error(`F-65: fund's index currency ${fund.indexCurrency} is its line's own; a fund on a line in its index's currency is no fund bought in another`);
   }
   const indexPath = fund.indexCurrency !== undefined ? fxPath(market.indexFxChange ?? 0, T) : null;
   // F-04: the tax index's path. TXS-14: on the principal-currency reading of TXS OQ26, a foreign-investment fund's index is that currency's;

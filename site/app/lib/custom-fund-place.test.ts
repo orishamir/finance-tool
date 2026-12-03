@@ -9,7 +9,7 @@ import type { FundRecord } from "@finance-tool/schema";
 import { countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, recordOfFund, taxesInFeeAt, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking } from "./custom-entries";
 import type { CustomIndex } from "./invest";
 import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, pairValueFigure, refOfCustom, rulesRate, typedGapList, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
-import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, label, labelDefs } from "./labels";
+import { currencyPairLabel, dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, labelDefs } from "./labels";
 import { invest as copy, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
 import { labelsOf, listChipsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
@@ -595,7 +595,7 @@ describe("a fund in euros on an index in dollars says so, and moves with the dol
   const way = (id: string) => must(allFunds(view).find((f) => f.rec.id === id), id);
 
   it("the label says it is bought in euros and moves with the dollar, and that its tax is the site's reading", () => {
-    const { text, explain } = label("currency-mismatch", "EUR", "USD");
+    const { text, explain } = currencyPairLabel("currency-follows-index", "EUR", "USD");
     expect(text).toContain(copy.currencies.EUR);
     expect(explain).toContain("הקרן נקנית באירו");
     expect(explain).toContain(`זז עם שער ה${copy.currencies.USD} מול השקל`);
@@ -604,9 +604,9 @@ describe("a fund in euros on an index in dollars says so, and moves with the dol
 
   it("its row carries the label that it is bought in another currency than its index's; the dollar twin's does not", () => {
     const ids = (id: string) => labelsOf(view, way(id), b).map((l) => l.id);
-    expect(ids(eur.id)).toContain("currency-mismatch");
-    expect(ids(usd.id)).not.toContain("currency-mismatch");
-    const l = must(labelsOf(view, way(eur.id), b).find((x) => x.id === "currency-mismatch"), "the label");
+    expect(ids(eur.id)).toContain("currency-follows-index");
+    expect(ids(usd.id)).not.toContain("currency-follows-index");
+    const l = must(labelsOf(view, way(eur.id), b).find((x) => x.id === "currency-follows-index"), "the label");
     expect(l.explain).toContain(copy.currencies.EUR);
     expect(l.explain).toContain(copy.currencies.USD);
   });

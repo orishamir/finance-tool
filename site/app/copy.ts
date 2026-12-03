@@ -5751,7 +5751,7 @@ export const invest = {
      * the currency it is bought in, then the index's. Its value moves with the index's currency; its conversion is in its own; its tax index
      * is the currency of the two that leaves less (TXF OQ34).
      */
-    "currency-mismatch": { text: (ccy: string) => `נקנית ב${ccy}`, explain: (ccy: string, index: string) => `הקרן נקנית ב${ccy}, אבל ערכה בשקלים זז עם שער ה${index} מול השקל, כמו כל קרן על המדד הזה שלא מנטרלת את ה${index}. מחיר היחידה ב${ccy} הוא הערך שלה ב${index} לפי שער ה${ccy} מול ה${index}, ולכן בשקלים נשאר רק שער ה${index}. החישוב כולל את ההמרה של השקלים ל${ccy}. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער ה${index}, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות. זו קריאה של האתר.` },
+    "currency-follows-index": { text: (ccy: string) => `נקנית ב${ccy}`, explain: (ccy: string, index: string) => `הקרן נקנית ב${ccy}, אבל ערכה בשקלים זז עם שער ה${index} מול השקל, כמו כל קרן על המדד הזה שלא מנטרלת את ה${index}. מחיר היחידה ב${ccy} הוא הערך שלה ב${index} לפי שער ה${ccy} מול ה${index}, ולכן בשקלים נשאר רק שער ה${index}. החישוב כולל את ההמרה של השקלים ל${ccy}. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער ה${index}, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות. זו קריאה של האתר.` },
     /**
      * Any other fund in a foreign currency other than its index's (F-65, `OtherCurrency` "own": a hedged one, or one on an index in shekels):
      * the run moves it with its own currency and does not model that currency against the index's.

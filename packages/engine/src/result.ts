@@ -161,7 +161,10 @@ export interface InsideTaxEndsLabel {
  * the doubt on its figures says why beside the open law: whether it is a foreign-investment fund, where the documents read do not settle it
  * (`status`); anything its own documents say, since the site read none (`documents`: a fund the person typed, D44); or, for a collected
  * fund bought on a line in another currency than its index's, which of the two currencies its units are denominated in for the tax
- * (`denomination`, TXF OQ34, F-65), which no document the site read settles.
+ * (`denomination`, TXF OQ34, F-65), which no document the site read settles. That last is a point of law rather than of the fund, and it
+ * is here because a cautious label's doubt is chosen by why the site holds no reading of its own for the fund (`CautiousLabel`, copy.ts
+ * `numbers.readingDoubt`): for TXF OQ34 the rule base itself holds the figure to the cautious one until the law is settled, so even a fund
+ * whose documents the site read meets the case, and its doubt says the law alone is open.
  */
 export type NotKnown = "status" | "documents" | "denomination";
 

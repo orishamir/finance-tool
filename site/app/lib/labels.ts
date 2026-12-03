@@ -46,7 +46,7 @@ type LabelId =
   | "currency-many"
   | "currency-foreign"
   | "currency-bought"
-  | "currency-mismatch"
+  | "currency-follows-index"
   | "currency-own"
   | "tax-currency"
   | "tax-currency-unknown"
@@ -86,6 +86,10 @@ type LabelId =
 type StatementLabelId = "tax-index-currency" | "tax-index-cpi";
 /** A label made from its id (`label`), resting on rules. */
 export type RuleLabelId = Exclude<LabelId, StatementLabelId>;
+/** A label whose words name two currencies, the fund's own and its index's (`currencyPairLabel`), never made by `label`. */
+const CURRENCY_PAIR_LABELS = ["currency-follows-index"] as const satisfies readonly RuleLabelId[];
+type CurrencyPairLabelId = (typeof CURRENCY_PAIR_LABELS)[number];
+const isCurrencyPair = (id: RuleLabelId): id is CurrencyPairLabelId => (CURRENCY_PAIR_LABELS as readonly RuleLabelId[]).includes(id);
 
 /**
  * What of its index a counted case's parts are, for a label that speaks of the net index (the engine's `partsScope`, a region's countries
@@ -125,8 +129,8 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "currency-many": { icon: "sign", tone: "neutral", rules: ["ETF-12"] },
   "currency-foreign": { icon: "currency", tone: "neutral", rules: ["ETF-12"] },
   "currency-bought": { icon: "sign", tone: "neutral", rules: ["TXF-03"] },
-  // F-65: one unit on lines in several currencies, so it moves with its index's (ETF-28, ETF-63); its tax index is open between the two (TXF-03)
-  "currency-mismatch": { icon: "coins", tone: "caution", rules: ["ETF-28", "ETF-63", "TXF-03"] },
+  // F-65: one unit on lines in several currencies, so it moves with its index's (ETF-28); its tax index is open between the two (TXF-03)
+  "currency-follows-index": { icon: "coins", tone: "caution", rules: ["ETF-28", "TXF-03"] },
   "currency-own": { icon: "unlink", tone: "caution", rules: ["ETF-28"] },
   "tax-currency": { icon: "trendUpDown", tone: "neutral", rules: ["TXS-09", "TXS-14"] },
   "tax-currency-unknown": { icon: "scale", tone: "open", rules: ["TXS-14"] },
@@ -218,7 +222,7 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "currency-many": "currency",
   "currency-foreign": "currency",
   "currency-bought": "currency",
-  "currency-mismatch": "currency",
+  "currency-follows-index": "currency",
   "currency-own": "currency",
   "tax-currency": "tax",
   "tax-currency-unknown": "tax",
@@ -253,17 +257,27 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   unavailable: "availability",
 };
 
-/** A label resting on rules, from its id; `arg` is the currency a currency label names ("חשיפה לדולר"). A label of the net index: `netIndexLabel`. */
 /**
- * A label from its id, its words naming the currency it speaks of (`arg`, an ISO code; the dollar where it names none), which its sign draws,
- * and, for a label that names the index's beside the fund's own (`currency-mismatch`), the index's (`index`).
+ * A label resting on rules, from its id; `arg` is the currency a currency label names ("חשיפה לדולר"). A label of the net index:
+ * `netIndexLabel`; one that names two currencies: `currencyPairLabel`.
  */
-export function label(id: RuleLabelId, arg?: string, index?: string): RuleLabel {
+export function label(id: Exclude<RuleLabelId, CurrencyPairLabelId>, arg?: string): RuleLabel {
   const def = labelDefs[id];
   if (def.ofNetIndex) throw new Error(`label ${id} speaks of the net index: it is made with its scope and the index's net rule (netIndexLabel)`);
-  const words = c.labels[id] as { text: string | ((ccy: string, index: string) => string); explain: string | ((ccy: string, index: string) => string) };
-  const say = (w: string | ((ccy: string, index: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD"), currencyWord(index ?? "USD")) : w);
+  const words = c.labels[id] as { text: string | ((ccy: string) => string); explain: string | ((ccy: string) => string) };
+  const say = (w: string | ((ccy: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD")) : w);
   return { id, text: say(words.text), explain: say(words.explain), icon: def.icon === "sign" ? signOf(arg ?? "USD") : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: def.rules }, ...(def.say ? { say: def.say } : {}) };
+}
+
+/**
+ * A label whose words name the currency a fund is bought in (`own`) and its index's (`index`), both ISO codes, its sign drawing the fund's
+ * own: a fund bought on a line in another currency than its index's (F-65).
+ */
+export function currencyPairLabel(id: CurrencyPairLabelId, own: string, index: string): RuleLabel {
+  const def = labelDefs[id];
+  if (def.ofNetIndex) throw new Error(`label ${id} names two currencies, not the net index`);
+  const words = c.labels[id];
+  return { id, text: words.text(currencyWord(own)), explain: words.explain(currencyWord(own), currencyWord(index)), icon: def.icon === "sign" ? signOf(own) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: def.rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
 /**
@@ -579,7 +593,8 @@ const withDoc = (l: RuleLabel, doc: { href: string; title: string }): RuleLabel 
  * document makes (`statementExamples`).
  */
 export function allLabels(statements: readonly TaxIndexStatement[]): Label[] {
-  return [...(Object.keys(labelDefs) as RuleLabelId[]).map((id) => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : label(id))), ...statements.map(statementLabel)];
+  // the kit's gallery shows a label of two currencies on a euro line of a dollar index
+  return [...(Object.keys(labelDefs) as RuleLabelId[]).map((id) => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : isCurrencyPair(id) ? currencyPairLabel(id, "EUR", "USD") : label(id))), ...statements.map(statementLabel)];
 }
 
 /** One statement for each label the records' statements make, the first record's: real ones, with their documents, to show the labels by. */

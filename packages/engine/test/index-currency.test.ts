@@ -66,6 +66,11 @@ describe("a fund on a euro line of a dollar index moves with the dollar (F-65)",
     expect(() => runSecurities({ ...euroLine(0), market }, ctx)).toThrow(/indexFxChange/);
     expect(() => runSecurities({ ...euroLine(0), fund: { kind: "tase-foreign-fund", drag, indexCurrency: "USD", recordCurrency: "USD" } }, ctx)).toThrow(/F-65/);
   });
+
+  it("is run on a line whose currency it names, other than its index's, or not at all", () => {
+    expect(() => runSecurities({ ...euroLine(0), tariff: {} }, ctx)).toThrow(/tariff\.currency/);
+    expect(() => runSecurities({ ...euroLine(0), tariff: { currency: { code: "USD", startRate: rate.USD } } }, ctx)).toThrow(/line's own/);
+  });
 });
 
 describe("its tax is measured on the currency that leaves less (TXF-03, TXF OQ34)", () => {

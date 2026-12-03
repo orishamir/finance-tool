@@ -11,7 +11,7 @@ import { assertNever, isShekel } from "@finance-tool/schema";
 import { isCustomFund, type FundKind } from "../../lib/custom-entries";
 import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, unprintedPaybackMove, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type OtherCurrency, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
-import { chipsEveryFundCarries, fundLabels, label, optionLabels, type Label } from "../../lib/labels";
+import { chipsEveryFundCarries, currencyPairLabel, fundLabels, label, optionLabels, type Label } from "../../lib/labels";
 import { computed, differenceOf, ownBy, type SiteValue } from "../../lib/value";
 import { fmt } from "../../lib/format";
 import { Num, Ruled, Term, type SheetPart } from "../provenance";
@@ -401,7 +401,7 @@ export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): L
 const otherCurrencyLabel = (o: OtherCurrency): Label => {
   switch (o.kind) {
     case "follows-index":
-      return label("currency-mismatch", o.currency, o.index);
+      return currencyPairLabel("currency-follows-index", o.currency, o.index);
     case "own":
       return label("currency-own", o.currency);
     default:
