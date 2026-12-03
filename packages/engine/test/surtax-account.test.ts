@@ -84,16 +84,32 @@ describe("a makam's surtax and the slice that pays it (F-24, F-43)", () => {
   });
 });
 
-describe("an IRA hishtalmut owes no tax during the run (F-27, TXH-18)", () => {
+describe("an IRA hishtalmut owes no tax during the run (F-27, TXK-18)", () => {
   it("its fund's distributions bear no Israeli tax and add nothing to a year's surtax", () => {
     const run = (profile: Profile) =>
       runSecurities({ goal, market: { grossReturn: 0.06, inflation: 0.02 }, fund: { kind: "israeli-fund", drag: {}, distribution: { yield: 0.04, perYear: 1 } }, tariff: {}, profile, wrapper: { kind: "ira-hishtalmut", managerFee: 0.005, clockStartMonth: 0 } }, ctx);
     const base = run({});
     expect(base.taxDuring).toBe(0);
-    expect(base.rules.map((r) => r.id)).toContain("TXH-18");
+    expect(base.rules.map((r) => r.id)).toContain("TXK-18");
     expect(base.rules.map((r) => r.id)).not.toContain("TXS-10");
     const high = run(rich);
     expect(high.taxDuring).toBe(0);
     expect(high.flags.map((f) => f.code)).not.toContain("G-21");
+  });
+
+  it("a US fund's dividends inside it are withheld at the 30% with no treaty, the cautious side, since a provident fund's treaty residence is open (TXK OQ7, TXF-13)", () => {
+    const run = (wrapper: boolean) =>
+      runSecurities({ goal, market: { grossReturn: 0.06, inflation: 0.02, fxChange: 0 }, fund: { kind: "foreign-fund", domicile: "us", drag: {}, distribution: { yield: 0.04, perYear: 1 } }, tariff: {}, profile: {}, ...(wrapper ? { wrapper: { kind: "ira-hishtalmut" as const, managerFee: 0, clockStartMonth: 0 } } : {}) }, ctx);
+    const ira = run(true);
+    expect(ira.flags.map((f) => f.code)).toContain("TXK-OQ7");
+    expect(ira.rules.map((r) => r.id)).toContain("TXF-13");
+    // the whole tax during the run is the 30% the US withholds on the year's distribution, none of it Israeli
+    const direct = run(false);
+    expect(direct.flags.map((f) => f.code)).not.toContain("TXK-OQ7");
+    expect(ira.detail.israeliTaxOnDistributions).toBe(0);
+    expect(ira.detail.foreignTax).toBeCloseTo(ira.taxDuring, 6);
+    // the first year's distribution, the same in both, is withheld at 30% in the IRA and, held directly with the form, at the treaty's 25%
+    // (TXF-12), the Israeli tax on it then made up to 25% by the credit (the IRA's run goes on to its lock, B3)
+    expect(at(ira, 12).taxDuring / at(direct, 12).taxDuring).toBeCloseTo(0.3 / 0.25, 6);
   });
 });

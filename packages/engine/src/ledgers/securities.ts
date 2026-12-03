@@ -809,8 +809,15 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
           during.cite(withheld.treaty);
           // D121: the form is taken as given unless the person said it was not; what happens without it, and that it lapses, is the
           // without-form rule's (TXF-13)
-          if (fund.w8ben === false) foreignWithholding = during.rate(withheld.withoutForm.rule, withheld.withoutForm.figure);
-          else {
+          // inside a provident wrapper, whether the fund is a treaty resident at all is open (TXK OQ7, TXK-18): the run takes the rate with
+          // no treaty, the cautious side, and says less tax may be withheld
+          if (fund.w8ben === false || providentWrapper) {
+            foreignWithholding = during.rate(withheld.withoutForm.rule, withheld.withoutForm.figure);
+            if (providentWrapper) {
+              during.peek.cite(withheld.withForm.rule);
+              tally.flag("TXK-OQ7");
+            }
+          } else {
             foreignWithholding = during.rate(withheld.withForm.rule, withheld.withForm.figure);
             during.peek.cite(withheld.withoutForm.rule);
           }
@@ -828,9 +835,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     } else {
       israeliDistRate = providentWrapper ? 0 : during.rate("TXS-10", "rate");
     }
-    // F-27: a provident wrapper's gains are taxed only when received, so its distributions bear no Israeli tax during the run and add nothing
-    // to a year's surtax (TXH-18 for the IRA hishtalmut); what a fund's own country withholds stays F-20's
-    if (providentWrapper) during.cite("TXH-18");
+    // F-27: a provident fund's dividends and interest are exempt fund income (s.9(2)(א), TXK-18), so a provident wrapper's distributions
+    // bear no Israeli tax during the run and add nothing to a year's surtax; what a fund's own country withholds stays F-20's
+    if (providentWrapper) during.cite("TXK-18");
   } else if (isForeign) {
     // An accumulating foreign fund is taxed only at sale under TXF-11, which the law supports by implication (no deemed-distribution
     // rule reaches a non-controlling holder; no sentence says it): computed and ranked on the site's reading, which its label says (F-65,

@@ -1309,6 +1309,9 @@ export const formulaKeys: Record<string, { lines?: string[]; symbols: [tex: stri
  */
 export const flags: Record<string, { kind: FlagKind; text: string; forms?: Partial<Record<FlagForm, string>> }> = {
   // F-107 at TXF-16's rate, which a fund obtains only if it passes the treaty's limitation-on-benefits article (TXF OQ7, method G-33)
+  // F-51, F-20: a US fund's dividends inside an IRA, withheld at the 30% with no treaty (TXF-13), since whether an exempt Israeli provident
+  // fund is a resident the treaty's 25% reaches is open (TXK OQ7, TXK-18)
+  "TXK-OQ7": { kind: "not-known", text: "יכול להישאר לכם יותר. החישוב הניח שארה״ב מנכה 30% מהדיבידנד של הקרן בתוך ה־IRA, השיעור למי שלא נהנה מאמנת המס. לא ברור אם קופת גמל ישראלית נהנית מהאמנה עם ארה״ב, שבה השיעור נמוך יותר, והאתר לא מצא על זה מסמך." },
   // F-12 at Interactive Israel's European minimum, 2.5 in the trade's currency, beside its collection sentence (BRK OQ25)
   "BRK-OQ25": { kind: "not-known", text: "עמלת המינימום בקנייה ובמכירה כאן חושבה לפי 2.5 במטבע העסקה, כלשון התעריפון. אותו עמוד אומר גם שהעמלה נגבית במטבע הראשי של הבורסה. הוא לא אומר איך זה מתיישב עם מינימום בעסקה בדולרים, ולכן העמלה בפועל יכולה להיות שונה." },
   // F-107 at an Israeli fund's accepted US rate, which turns on whether an exempt fund meets the treaty's resident test (TXS OQ24, G-33)
