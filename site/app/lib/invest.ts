@@ -1468,8 +1468,8 @@ export const unitPriceMissing = (rec: FundRecord, option: OptionId): boolean => 
 /**
  * A-28, F-12, F-109: the run's monthly purchases as it placed them: how many months bought, how many orders went out and how many waited
  * (whole units, or cash that cannot pay the commission), and of those placed, how many paid the price list's minimum, how many its cap, and
- * how many its one sum per trade (`commissionBound`). Null where the run kept no such count (a deal's orders, F-128) or bought nothing
- * monthly.
+ * how many its one sum per trade (`commissionBound`); `standing`: of each, those priced on the house's standing-order line, the rest on its
+ * regular line. Null where the run kept no such count (a deal's orders, F-128) or bought nothing monthly.
  */
 export interface MonthlyOrders {
   buys: number;
@@ -1478,12 +1478,14 @@ export interface MonthlyOrders {
   atMinimum: number;
   capped: number;
   fixed: number;
+  standing: { atMinimum: number; capped: number; fixed: number };
 }
 
 function monthlyOrdersOf(run: { detail: Record<string, number> }): MonthlyOrders | null {
   const d = run.detail;
   if (!d.monthlyBuys || d.monthlyAtMinimum === undefined || d.monthlyCapped === undefined) return null;
-  return { buys: d.monthlyBuys, placed: d.monthlyOrders ?? 0, skipped: d.monthlySkipped ?? 0, atMinimum: d.monthlyAtMinimum, capped: d.monthlyCapped, fixed: d.monthlyFixed ?? 0 };
+  const standing = { atMinimum: d.monthlyAtMinimumStanding ?? 0, capped: d.monthlyCappedStanding ?? 0, fixed: d.monthlyFixedStanding ?? 0 };
+  return { buys: d.monthlyBuys, placed: d.monthlyOrders ?? 0, skipped: d.monthlySkipped ?? 0, atMinimum: d.monthlyAtMinimum, capped: d.monthlyCapped, fixed: d.monthlyFixed ?? 0, standing };
 }
 
 /** F-109: what whole units did to a way's monthly purchases, from its run; null where the house buys by amount. */

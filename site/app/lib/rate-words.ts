@@ -161,12 +161,11 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
 
 /**
  * What the monthly buys paid on the trade line where the run says most of them paid one of the line's bounds (A-28, F-12, F-109): the bound
- * that set the commission on more than half the orders the run placed, the cap where it did (it wins over the minimum), the line's one sum
- * per trade where it is such a line (F-114 reads it as a sum per action, no minimum), else the minimum, its figure as the price list prints
- * it on the line the monthly buy is priced on (`rateWords`: a standing order's where there is a monthly deposit and
- * the run priced one, else the regular line). `all`: every month's buy went out and paid it; otherwise how many of the orders placed did.
- * Null where no bound set most orders' commission, where the run placed none or kept no count (a deal's orders), or where the line prints
- * no such bound.
+ * that set the commission on more than half the orders the run placed on one line, the line each month's order was priced on (the standing
+ * order's or the regular one, as the run chose it), its figure as the price list prints it on that line (`rateWords`). The cap where it
+ * did (it wins over the minimum), the line's one sum per trade where it is such a line (F-114 reads it as a sum per action, no minimum),
+ * else the minimum. `all`: every month's buy went out and paid it; otherwise how many of the orders placed did. Null where no bound on one
+ * line set most orders' commission, where the run placed none or kept no count (a deal's orders), or where the line prints no such bound.
  */
 export interface MonthlyBound {
   kind: "min" | "cap" | "fixed";
@@ -180,14 +179,18 @@ export interface MonthlyBound {
 
 export function monthlyBound(priced: PairCosts["priced"], monthly: number, orders: MonthlyOrders | null): MonthlyBound | null {
   if (monthly <= 0 || !orders || orders.placed <= 0) return null;
-  const kind = orders.capped * 2 > orders.placed ? "cap" : orders.fixed * 2 > orders.placed ? "fixed" : orders.atMinimum * 2 > orders.placed ? "min" : null;
-  if (!kind) return null;
-  const words = rateWords("trade", priced, monthly);
-  const w = words?.find((x) => x.standing) ?? words?.[0];
-  // a sum per trade is printed as the line's minimum (and its maximum), its rate nothing
-  const figure = w?.parts.find((p) => p.kind === (kind === "fixed" ? "min" : kind))?.value;
-  const line = w && priced.lines.find((l) => l.base === "trade" && isStanding(l) === w.standing);
-  if (!figure || !line) return null;
-  const count = kind === "cap" ? orders.capped : kind === "fixed" ? orders.fixed : orders.atMinimum;
-  return { kind, figure, line, all: orders.skipped === 0 && count === orders.buys, count, of: orders.placed };
+  const words = rateWords("trade", priced, monthly) ?? [];
+  const counted = { cap: "capped", fixed: "fixed", min: "atMinimum" } as const;
+  for (const kind of ["cap", "fixed", "min"] as const) {
+    for (const w of words) {
+      const all = orders[counted[kind]];
+      const count = w.standing ? orders.standing[counted[kind]] : all - orders.standing[counted[kind]];
+      if (count * 2 <= orders.placed) continue;
+      // a sum per trade is printed as the line's minimum (and its maximum), its rate nothing
+      const figure = w.parts.find((p) => p.kind === (kind === "fixed" ? "min" : kind))?.value;
+      const line = priced.lines.find((l) => l.base === "trade" && isStanding(l) === w.standing);
+      return figure && line ? { kind, figure, line, all: orders.skipped === 0 && count === orders.buys, count, of: orders.placed } : null;
+    }
+  }
+  return null;
 }
