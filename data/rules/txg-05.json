@@ -2,17 +2,61 @@
   "id": "TXG-05",
   "title": "Credit point value",
   "title_he": "שווי נקודת זיכוי",
-  "text_he": "נקודת זיכוי שווה 242 שקלים בחודש בשנת 2026, סכום שמוקפא עד 2027, והיא מקטינה את המס שחושב על ההכנסה החייבת. נקודות הזיכוי מקטינות גם מס על הכנסה בשיעורים מיוחדים: לפי מדריך רשות המסים, ההכנסה הזו מחושבת בשיעורים שלה, ואז מורידים את נקודות הזיכוי מהמס שחושב. יש מקרים שבהם הנקודות מוגבלות, למשל במשיכה שלא כדין מקופת גמל, שבה ניתנות רק הנקודות הבסיסיות.",
+  "text_he": "נקודת זיכוי שווה {TXG-05:value_per_month} בשנת 2026, סכום שמוקפא עד 2027, והיא מקטינה את המס שחושב על ההכנסה החייבת. נקודות הזיכוי מקטינות גם מס על הכנסה בשיעורים מיוחדים: לפי מדריך רשות המסים, ההכנסה הזו מחושבת בשיעורים שלה, ואז מורידים את נקודות הזיכוי מהמס שחושב. יש מקרים שבהם הנקודות מוגבלות, למשל במשיכה שלא כדין מקופת גמל, שבה ניתנות רק הנקודות הבסיסיות.",
+  "figure_names_he": {
+    "value_per_month": "שווי נקודת זיכוי לחודש"
+  },
   "strength": "primary",
   "dimensions": [
     "tax-during"
   ],
   "likely_to_change": "yes",
   "recheck_date": "2027-01-15",
+  "figures": {
+    "value_per_month": {
+      "value": 242,
+      "unit": "nis_per_month",
+      "source": {
+        "url": "https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf#page=12",
+        "title": "לוח עזר לחישוב מס הכנסה ממשכורת ושכר עבודה (חוברת הניכויים) 2026",
+        "publisher": "Israel Tax Authority",
+        "strength": "primary",
+        "locator": "p.12, chapter ג, row נקודת זיכוי 33א",
+        "locator_he": "עמוד 12, פרק ג, שורת נקודת זיכוי 33א",
+        "page": 12
+      },
+      "checked": "2026-12-03",
+      "effective_from": "2024-01-01",
+      "effective_to": null,
+      "tax_year": 2026,
+      "update_rule": "frozen 2025-2027",
+      "rule_ids": [
+        "TXG-05",
+        "TXG-06"
+      ],
+      "state": "sourced",
+      "notes": "NIS a month for each credit point in 2026 (booklet chapter ג, 'סכומים מתואמים לשנת המס 2026'); the Tax Authority's 2026 leaflet for discharged soldiers says the same. The Ordinance's point is a yearly sum (s.33א: 504 NIS a year in its text, CPI-linked); the year's value is twelve times this (computed; 2,904 NIS in the guide for 2025, the same amount under the freeze). Frozen at the 1.1.2024 value for 2025 to 2027 (TXG-06)."
+    }
+  },
   "il_finance_file": "tax-general.md",
   "checked": "2026-10-26",
   "scope": "general",
   "sources": [
+    {
+      "url": "https://www.gov.il/BlobFolder/guide/guide-to-discharged-soldier/he/Guides_misim-alon-2026-toda-lahyal.pdf#page=1",
+      "title": "תודה על תרומתך למדינה: הטבות מס לחיילים משוחררים, עלון 2026 (רשות המסים)",
+      "title_he": "תודה על תרומתך למדינה: הטבות מס לחיילים משוחררים, עלון 2026",
+      "publisher": "Israel Tax Authority",
+      "publisher_he": "רשות המסים",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "quote": "כל נקודה שווה 242 ₪ בחודש",
+      "checked": "2026-12-03",
+      "qualifier": "(library 6dd16141f35bec82)"
+    },
     {
       "url": "https://www.gov.il/BlobFolder/generalpage/income-tax-guide-knowyourright/he/Guides_IncomeTax_da-2025.pdf",
       "title": "Guide 2025",
