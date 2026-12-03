@@ -21,6 +21,8 @@ export interface NeedItem {
   note?: ReactNode;
   /** Under the note, the way to where the person gives what is missing (a quiet `Button`), for an item filled elsewhere than the form it is in. */
   action?: ReactNode;
+  /** An item not done that the form beside the list asks: its words take the person to its question. */
+  go?: () => void;
 }
 
 const MARK: Record<NeedState, { icon: ReactNode; tone: string }> = {
@@ -34,7 +36,7 @@ const MARK: Record<NeedState, { icon: ReactNode; tone: string }> = {
 
 /**
  * The items, one under the other: a mark of its state in its colour, the item, and under one that is not done the word of its state with
- * what it leaves, so the state is said in words too.
+ * what it leaves, so the state is said in words too. An item not done that the form asks (`go`) is its way there.
  */
 export function NeedList({ items }: { items: readonly NeedItem[] }) {
   return (
@@ -45,7 +47,15 @@ export function NeedList({ items }: { items: readonly NeedItem[] }) {
             {MARK[x.state].icon}
           </span>
           <span className="flex flex-col gap-0.5 min-w-0 text-sm">
-            <span>{x.text}</span>
+            {x.go && x.state !== "done" ? (
+              <span>
+                <Button variant="inline" onClick={x.go}>
+                  {x.text}
+                </Button>
+              </span>
+            ) : (
+              <span>{x.text}</span>
+            )}
             {x.state !== "done" && (
               <span className="text-xs text-muted-foreground">
                 <span className={MARK[x.state].tone}>{copy.needStates[x.state]}</span>

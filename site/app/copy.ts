@@ -5083,11 +5083,13 @@ export const invest = {
     /** The checklist beside the form: every item the calculation reads, and what each state leaves. */
     needs: {
       title: "מה החישוב צריך",
-      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע", fee: "דמי ניהול", payout: "מה עושה עם הדיבידנדים", yield: "תשואת החלוקה", country: "איפה הקרן רשומה", hedge: "מה הקרן עושה עם שער המטבע", gap: "הפער של הקרן מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס דיבידנד בתוך הקרן" },
+      /** Each item by its question's name, with the term its source prints where the question has one. */
+      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע (Listing)", fee: "דמי ניהול", payout: "מה הקרן עושה עם הדיבידנדים (Distribution policy)", yield: "תשואת החלוקה (Current dividend yield)", country: "באיזו מדינה הקרן רשומה (Fund domicile)", hedge: "נטרול שער המטבע (Currency hedged)", gap: "הפרש עקיבה (Tracking difference)", spread: "מרווח הקנייה והמכירה", dividendTax: "מס דיבידנד בתוך הקרן" },
       /** The way from the dividend tax's item to the index's form, where the index lacks what it needs. */
       fillIndex: "להשלים את המדד",
-      /** Under the gap and the spread, which the panel does not ask: the run counts neither. */
-      notEntered: "לא הוזן, ולכן לא נכלל בחישוב.",
+      /** Under the gap not entered and the spread, which the panel does not ask: what the run counts in their place, and which way that moves the cost. */
+      gapNotEntered: "לא הוזן. החישוב בלי פער מהמדד: אם הקרן מפגרת אחרי המדד, העלות שלה גבוהה ממה שמוצג.",
+      spreadNotEntered: "לא הוזן. החישוב בלי מרווח: בפועל כל קנייה ומכירה עולה קצת יותר ממה שמוצג.",
       /** What a price leaves out, as the status names it. */
       without: { gap: "הפער מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס הדיבידנד שבקרן", dividendTaxPart: "חלק ממס הדיבידנד שבקרן" },
       /** Under the dividend tax, by its label (labels.ts `dividendTaxLabel`): what is not counted. */
@@ -5119,9 +5121,9 @@ export const invest = {
       /** Under the gap when the fund is hedged and none is entered: its cost is mostly its gap (F-92 (c)). */
       gap: "בקרן מנוטרלת רוב העלות היא הפער מהמדד. הזינו את הפרש העקיבה כדי לחשב אותה.",
       /** Under a gap entered against a gross index on a list F-92 (d) does not compare it on. */
-      gapApart: "הפער נמדד מול גרסת הברוטו של המדד, והאתר לא משווה אותו לפער מול גרסת הנטו.",
+      gapApart: "הפער נמדד מול גרסת הברוטו של המדד, והאתר לא משווה אותו לפער מול גרסת הנטו. החישוב בלי פער: אם הקרן מפגרת, העלות שלה גבוהה ממה שמוצג.",
       /** Under a gap entered where the index's version is not said: F-92 (d) compares no such gap. */
-      gapVersion: "לא ידוע מול איזו גרסה של המדד נמדד הפער, ולכן הוא לא נכלל בחישוב. בחרו נטו או ברוטו בשאלה על גרסת המדד.",
+      gapVersion: "לא ידוע מול איזו גרסה של המדד נמדד הפער, ולכן הוא לא נכלל בחישוב: אם הקרן מפגרת, העלות שלה גבוהה ממה שמוצג. בחרו נטו או ברוטו בשאלה על גרסת המדד.",
     },
     /** The status over the buttons, and its short form in a phone's bar. */
     status: { leftOut: (what: string) => `אפשר לחשב את הקרן, בלי ${what}.`, missing: "הקרן תופיע בלי מחיר עד שיושלם מה שחסר.", complete: "אפשר לחשב את הקרן." },

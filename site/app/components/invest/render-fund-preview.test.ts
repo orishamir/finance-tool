@@ -10,7 +10,7 @@ import type { IndicesBundle } from "../../lib/providers";
 import { DIVIDEND_TAX_COUNTS, fundLabels } from "../../lib/labels";
 import { work } from "../../lib/invest-work";
 import { invest as copy } from "../../copy";
-import { FundPreview, panelStateOf, withRuledNotes } from "./custom-entries";
+import { FundPreview, panelStateOf, withQuestionWay, withRuledNotes } from "./custom-entries";
 import type { PagePair, PanelWorld } from "./editors";
 import { NoFundLists } from "./no-fund";
 import { pickOfHeadline, type Pick, type PickAddress } from "../../lib/pair-pick";
@@ -320,5 +320,16 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
     const needs = withRuledNotes(panelStateOf(irish, sp500, t, rulesRate(bundle)).needs);
     const markup = html(createElement(NeedList, { items: needs }));
     expect(markup).toContain(`data-opens="${tax.rests.rules.join(" ")}"`);
+  });
+
+  it("an item not done that the form asks is the way to its question; a done one is words alone", () => {
+    const noFee = { ...answers("קרן אירית", "europe-usd", "IE"), fixed: null };
+    const needs = withQuestionWay(panelStateOf(noFee, sp500, t, rulesRate(bundle)).needs, "panel");
+    const fee = must(needs.find((x) => x.id === "fee"), "the fee's item");
+    expect(fee.state).toBe("missing");
+    expect(fee.go).toBeTypeOf("function");
+    expect(must(needs.find((x) => x.id === "payout"), "the payout's item").go).toBeUndefined();
+    const markup = html(createElement(NeedList, { items: [fee] }));
+    expect(markup).toMatch(new RegExp(`<button[^>]*>${copy.customEntries.needs.items.fee}</button>`));
   });
 });

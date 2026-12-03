@@ -532,8 +532,8 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
   it("the gap to the index and the spread, which the panel does not ask, are named as not entered and not counted, and the status names them", () => {
     const w = copy.customEntries.needs;
     const onExchange = stateOf(draftOf("us-usd", "US", { tracking: "swap", payout: "distributing", yield: 1.2, perYear: 4 }));
-    expect(onExchange.needs.find((x) => x.id === "gap")).toMatchObject({ state: "left-out", note: w.notEntered });
-    expect(onExchange.needs.find((x) => x.id === "spread")).toMatchObject({ state: "left-out", note: w.notEntered });
+    expect(onExchange.needs.find((x) => x.id === "gap")).toMatchObject({ state: "left-out", note: w.gapNotEntered });
+    expect(onExchange.needs.find((x) => x.id === "spread")).toMatchObject({ state: "left-out", note: w.spreadNotEntered });
     expect(onExchange.status).toBe("left-out");
     expect(onExchange.without).toEqual(expect.arrayContaining([w.without.gap, w.without.spread]));
     // bought from its manager, a fund trades on no exchange (A-08): no spread, but the gap still
