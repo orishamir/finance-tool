@@ -706,7 +706,7 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
               <div className="flex flex-col gap-3">
                 <NumberField label={w.yield} mark={whereMark(c.where.yield)} unit="pct_per_year" value={draft.yield} isEntered={draft.yield !== null} validate={pctCheck} onCommit={(n) => set("yield", n)} onReset={() => set("yield", null)} optional />
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-sm">{w.perYear}</span>
+                  <span className="text-sm">{asked(w.perYear, c.where.perYear)}</span>
                   <ChoiceChips ids={PER_YEAR.map(String)} labels={c.perYearNames} value={draft.perYear === null ? null : String(draft.perYear)} onChange={(v) => set("perYear", Number(v) as PerYear)} ariaLabel={w.perYear} wrap />
                 </div>
               </div>
