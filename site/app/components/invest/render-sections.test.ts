@@ -54,7 +54,7 @@ describe("the index page's sections render", () => {
     expect(shown(out)).toMatch(new RegExp(`${invest.kinds.between} [^<]*${invest.kinds.and}`));
     expect(out).toContain("מול המדד");
     expect(out).toContain(invest.lists.kicker);
-    expect(out).toContain(invest.lists.colLeft);
+    expect(out).toContain(invest.lists.accounts.head);
     expect(out).toContain(invest.shownPair(false).row);
     expect(out).toContain("פסגות");
     expect(out).toContain(invest.plan.heading);

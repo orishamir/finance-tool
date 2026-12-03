@@ -402,7 +402,7 @@ describe("the lists beside the receipt", () => {
     expect(out).not.toContain('data-chart="cost-stack"');
     const from = out.indexOf('aria-checked="true"');
     expect(from).toBeGreaterThan(0);
-    expect(shown(out)).toContain(w.lists.colLeft);
+    expect(shown(out)).toContain(w.lists.accounts.head);
     // no star and no open-question line on any row
     expect(shown(out)).not.toContain("*");
   });
@@ -416,11 +416,11 @@ describe("the lists beside the receipt", () => {
     const order = stretches.map((s) => ({ s, at: out.indexOf(`data-pick-key="${s.house}"`) })).filter((x) => x.at > 0).sort((a, b) => a.at - b.at);
     expect(order.length).toBeGreaterThan(2);
     for (let i = 1; i < order.length; i++) expect(order[i - 1]!.s.best).toBeGreaterThanOrEqual(order[i]!.s.best);
-    // an account not chosen says "up to" its best, in whole shekels
+    // an account not chosen says its best in whole shekels, with no word before it: the column's head says it is with the cheapest fund there
     const second = order.find((x) => x.s.house !== pick.house)!;
     const row = fundRow(out, second.s.house).replace(/[\u2066-\u2069\u200e\u200f]/g, "").replace(/\u00a0/g, " ");
     const best = funds.find((f) => f.rec.id === second.s.bestFund)!.byHouse[second.s.house] as { value: unknown; valueN: number };
-    expect(row).toContain(w.lists.accounts.upTo);
+    expect(row).not.toContain("עד");
     expect(row).toContain(`${Math.round(best.valueN).toLocaleString("en-US")} ₪`);
     expect((out.match(/data-stretch-bar=""/g) ?? []).length).toBeGreaterThanOrEqual(order.length);
   });

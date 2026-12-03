@@ -1,7 +1,7 @@
 // The index page's two linked lists. Nobody chooses an account or a fund alone: the outcome belongs to the pair. So an account is a stretch
 // of what can be left, from what is left with its dearest fund to what is left with its cheapest (lib/stretch), and a fund is a spot
 // inside the chosen account's stretch. Every priced pair makes the stretch, and on an index with both kinds only funds of the chosen fund's
-// kind (a hedged fund is another holding, D28). The account list: every account, by what is left with its cheapest fund ("עד X"), each with
+// kind (a hedged fund is another holding, D28). The account list: every account, by what is left with its cheapest fund (the column's head says so), each with
 // a small copy of the ruler with its own stretch on it; after them one that prices only the other kind, then those that price no fund on
 // the index, with why. The fund list: the funds the chosen account prices, in each kind by what they leave there, each by how much less (or
 // more) it leaves than the pair in the receipt; the funds it gives no price stay a tap away, in a fold under the list, with why. Each row is one line: a name and one figure. From 1280 px the two lists stand
@@ -281,7 +281,7 @@ export function PairLists(props: ListsProps) {
             <AccountName view={view} p={p} selected={selected}>
               <AccountMark bundle={bundle} p={p} />
             </AccountName>
-            {selected ? chosenWord(chosen, "text-chart-by-account") : figureCell(c.lists.accounts.upTo, priced(best) && <Num animate value={best.value} />, s.best)}
+            {selected ? chosenWord(chosen, "text-chart-by-account") : figureCell(null, priced(best) && <Num animate value={best.value} />, s.best)}
             <StretchBar scale={scale} best={s.best} worst={s.worst} className="h-6 max-xl:h-8" />
             {selected && movedHere("fund")}
           </>
@@ -477,7 +477,7 @@ export function PairLists(props: ListsProps) {
           label={c.pair.listLabelAccounts}
           anchor={ANCHOR.accounts}
           columns={columnsAcc}
-          head={<Head figure={c.lists.colLeft} said={accountCatches} />}
+          head={<Head figure={c.lists.accounts.head} said={accountCatches} />}
           rows={withDeletedLine(accountRows, dealApi?.deleted, pricedHouses.length)}
         />
       </CatchesSaid>

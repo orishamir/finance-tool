@@ -4515,12 +4515,11 @@ export const invest = {
   /** The two linked lists and the heading block above them: the verdict on the chosen pair and the key to the small figure. */
   lists: {
     kicker: "איפה ואיך: החשבון והקרן",
-    colLeft: "נשאר בסוף",
     /** The accounts' side beside the ruler: an account is a stretch of it. */
     accounts: {
       title: "איפה: החשבון",
-      /** An account's figure: what is left with its cheapest fund. */
-      upTo: "עד",
+      /** The figure column's head: each account's figure is what is left with its cheapest fund. */
+      head: "נשאר בסוף, עם הקרן הזולה שם",
     },
     /** The funds' side: a fund is a spot inside the chosen account's stretch. */
     funds: {
