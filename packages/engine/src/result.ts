@@ -221,7 +221,7 @@ export const labelWeight: Record<Label["code"], number> = {
 /**
  * Every flag code a ledger run can raise (`RunResult.flags`): the method gaps, assumptions, rules and open questions a page must say beside
  * a figure, each of which has a line on the site. A test holds this list to the engine: every code a ledger flags, the blocked exits' gaps
- * and open questions, the reliefs' (`reliefFlags`) and the open readings' (`readingFlag`).
+ * and open questions, the reliefs' (`reliefReadings`) and the open readings' (`readingFlag`).
  */
 export const RUN_FLAG_CODES: readonly string[] = [
   "A-30", "BANK-35", "G-03", "G-07", "G-09", "G-10", "G-12", "G-13", "G-14", "G-16", "G-20", "G-21", "G-23", "G-27", "G-32",

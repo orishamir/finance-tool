@@ -182,7 +182,7 @@ export function floorOnlyReadings(atFloor: readonly ReliefReading[], own: readon
 }
 
 /**
- * The flags about the relief on deposits (`reliefFlags`, and G-23 in its own wording, on any relief): they move what the
+ * The flags about the relief on deposits (`reliefReadings`, in either wording, and G-23 in its own wording, on any relief): they move what the
  * deposits buy and so what is left, never a tax the run charges, so no figure of that tax carries them.
  */
 export const RELIEF_FLAG_CODES: readonly string[] = ["G-23", "TXP-OQ20"];
