@@ -811,8 +811,12 @@ function FigureFoot({ value, data }: { value: SiteValue; data: ProvenanceData })
   const here = pageOfHref(useLocation().pathname);
   if (value.foreign) return null;
   const ids = value.rule_ids ?? [];
-  const only = ids.length === 1 ? headOf(data, ids[0]!) : undefined;
-  if (only) return <CardFoot rule={only} data={data} />;
+  const [one, ...more] = ids;
+  if (one !== undefined && more.length === 0) {
+    // a rule the page holds no head of: its card on the rules page, as its own card's way out says (`RuleOnRulesPage`)
+    const only = headOf(data, one);
+    return only ? <CardFoot rule={only} data={data} /> : <RuleOnRulesPage id={one} />;
+  }
   if (ids.length > 0) return null;
   const methodId = value.parameter?.methodId;
   if (methodId && isShownParameter(methodId)) {
@@ -1327,21 +1331,30 @@ function ShownRuleTitle({ rule, slots }: { rule: RuleRecord; slots: SlotSource }
  * rules page, which holds every rule and sends a company's term on to where that term is listed. A code that is no rule has no card there.
  */
 function NoRecordCard({ id, headId }: { id: string; headId?: string }) {
-  const close = useContext(CloseCtx);
-  const here = pageOfHref(useLocation().pathname);
-  const to = rulesPath({ hash: id });
   return (
     <div data-code-ok className="flex flex-col gap-2">
       <h2 id={headId} className="text-lg font-semibold">
         <bdi dir="ltr" className="slashed-zero">{id}</bdi>
       </h2>
       <p className="text-sm text-muted-foreground">{ruleCopy.noText}</p>
-      {!isNotRule(id) && pageOfHref(to) !== here && (
-        <LinkButton to={to} onClick={close}>
-          {ruleCopy.all}
-        </LinkButton>
-      )}
+      <RuleOnRulesPage id={id} />
     </div>
+  );
+}
+
+/**
+ * The way to a rule's card on the rules page, for a rule the page holds no record or head of: that page holds every rule and sends a
+ * company's term on to where that term is listed. None for a code that is no rule, or on the rules page itself.
+ */
+function RuleOnRulesPage({ id }: { id: string }) {
+  const close = useContext(CloseCtx);
+  const here = pageOfHref(useLocation().pathname);
+  const to = rulesPath({ hash: id });
+  if (isNotRule(id) || pageOfHref(to) === here) return null;
+  return (
+    <LinkButton to={to} onClick={close}>
+      {ruleCopy.all}
+    </LinkButton>
   );
 }
 

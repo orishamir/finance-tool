@@ -142,6 +142,11 @@ describe("a figure's way out leads only to a place that holds what the sheet is 
   it("a figure of one rule: where that rule is listed, at that rule", () => {
     expect(html(sourced(15, { rule_ids: ["TXI-03"] }))).toContain('href="/rules#TXI-03"');
   });
+  it("a figure of one rule the page holds no head of: that rule's card on the rules page, as the rule's own card leads", () => {
+    const html1 = html(sourced(15, { rule_ids: ["ETF-11"] }));
+    expect(html1).toContain('href="/rules#ETF-11"');
+    expect(html1).not.toContain('href="/rules"');
+  });
   it("a figure of several rules: none, since the sheet names each, and never all the rules", () => {
     const many = html(sourced(0.71, { rule_ids: ["CAT-36", "CAT-37"] }));
     expect(many).not.toContain('href="/rules"');

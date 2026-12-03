@@ -1,29 +1,64 @@
-// A difference or a comparison between options carries no catch every side carries the same way (design.md, "Say a catch only where it
-// earns it"): a doubt both sides of a difference hold, and on the deal's figures, which compare accounts on a fund the deal's page holds
-// fixed, what rests on that fund (TXF-11's reading of an accumulating foreign fund's tax). A catch only one side carries stays.
+// A difference or a comparison between options carries no catch every side carries from the same fund (design.md, "Say a catch only where
+// it earns it"): a reading, a flag or a doubt both sides of a difference hold from one fund, and on the deal's figures, which compare
+// accounts on a fund the deal's page holds fixed, what comes from that fund (TXF-11's reading of an accumulating foreign fund's tax, the
+// inside tax's open question). A catch only one side carries stays, and so does one from an account, which sets accounts apart.
 import { describe, expect, it } from "vitest";
 import { feesData } from "../../lib/fees.server";
 import { dealOnFunds, indexById, pairCosts } from "../../lib/invest";
 import { dealProviderId, withDeals } from "../../lib/deal-account/bundle";
 import { houseDeal } from "../../lib/deal-account/house-deal";
-import { computed, differenceOf, type SiteValue } from "../../lib/value";
+import { computed, differenceOf, fundOrigin, houseOrigin, type SiteValue } from "../../lib/value";
 import { catchesOf, type Catch } from "../provenance";
 import { bundle, plan, t } from "./render-fixtures";
 
 const place = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v: SiteValue) => v, dateOf: () => null };
 const parts = (v: SiteValue): string[] => catchesOf(v, place).flatMap((c: Catch) => (c.kind === "reading" ? c.rules.map((r) => `reading ${r}`) : c.kind === "flags" ? c.codes.map((x) => `flag ${x}`) : [c.kind]));
 const src = { value: 1, unit: "nis", state: "sourced", checked: t, effective_from: null, effective_to: null, update_rule: "market", source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "primary" } } as unknown as SiteValue;
-const doubted = (n: number, doubt: string) => ({ ...computed(n, "nis", "F-08", { a: src }, { today: t, labels: [{ code: "reading", ruleId: "TXF-11" }] }), doubt, doubtRules: ["TXF-04"], doubtParts: [{ kind: "reading" as const, words: doubt, line: doubt, ruleId: "TXF-04" }] });
+/** A run's figure of `fund` at `house`: TXF-11's reading and G-21 from the fund, and a doubt in `words` on rule `rule`, from `from`. */
+const run = (n: number, o: { fund: string; house: string; words?: string; rule?: string; doubtFrom?: "fund" | "house" }) => {
+  const v = computed(n, "nis", "F-08", { a: src }, { today: t, labels: [{ code: "reading", ruleId: "TXF-11" }], flags: ["G-21"], origin: { fund: o.fund, house: o.house } });
+  if (!o.words) return v;
+  const key = `doubt:reading|${o.rule ?? "TXF-04"}`;
+  return { ...v, doubt: o.words, doubtRules: [o.rule ?? "TXF-04"], doubtParts: [{ kind: "reading" as const, words: o.words, line: o.words, ruleId: o.rule ?? "TXF-04" }], origins: { ...v.origins, [key]: [o.doubtFrom === "house" ? houseOrigin(o.house) : fundOrigin(o.fund)] } };
+};
+const gap = (a: SiteValue, b: SiteValue) => differenceOf(["א", a], ["ב", b], "F-65", { today: t, about: "פער" });
 
-describe("a difference of two runs", () => {
-  it("that both rest on TXF-11's reading and hold one doubt carries neither", () => {
-    const d = differenceOf(["א", doubted(100, "ספק.")], ["ב", doubted(80, "ספק.")], "F-65", { today: t, about: "פער" });
-    expect(parts(d)).not.toContain("reading TXF-11");
+describe("a difference of two figures", () => {
+  it("drops what both sides carry from the same fund: its reading, its flags, the doubt of its reading", () => {
+    const d = gap(run(100, { fund: "f", house: "a", words: "ספק." }), run(80, { fund: "f", house: "b", words: "ספק." }));
+    expect(d.labels ?? []).toEqual([]);
+    expect(d.flags ?? []).toEqual([]);
     expect(d.doubt).toBeUndefined();
   });
-  it("where one side holds a doubt and the other does not, or the two differ, keeps it", () => {
-    expect(differenceOf(["א", doubted(100, "ספק.")], ["ב", src], "F-65", { today: t, about: "פער" }).doubt).toBe("ספק.");
-    expect(differenceOf(["א", doubted(100, "ספק.")], ["ב", doubted(80, "ספק אחר.")], "F-65", { today: t, about: "פער" }).doubt).toBeTruthy();
+  it("keeps a catch one side alone carries", () => {
+    const d = gap(run(100, { fund: "f", house: "a", words: "ספק." }), src);
+    expect(d.doubt).toBe("ספק.");
+    expect(d.flags).toEqual(["G-21"]);
+  });
+  it("keeps a doubt in the same words on another rule, or from another fund's record", () => {
+    expect(gap(run(100, { fund: "f", house: "a", words: "ספק.", rule: "TXF-04" }), run(80, { fund: "f", house: "b", words: "ספק.", rule: "TXS-14" })).doubt).toBe("ספק.");
+    expect(gap(run(100, { fund: "f", house: "a", words: "ספק." }), run(80, { fund: "g", house: "a", words: "ספק." })).doubt).toBe("ספק.");
+  });
+  it("keeps the same reading from two funds: each fund's own", () => {
+    const d = gap(run(100, { fund: "f", house: "a" }), run(80, { fund: "g", house: "a" }));
+    expect(d.labels?.map((l) => l.ruleId)).toEqual(["TXF-11"]);
+    expect(d.flags).toEqual(["G-21"]);
+  });
+  it("never drops what comes from an account, even the same words on both sides: the exchange each account is priced on is its own", () => {
+    // a typed fund whose exchange is not known: each account priced on the exchange that leaves the least (F-65, ETF-95)
+    const priced = (n: number, house: string) => computed(n, "nis", "F-65", { a: src }, { today: t, labels: [{ code: "unknown-exchange", ruleId: "ETF-95", account: true }], origin: { fund: "custom-fund-x", house } });
+    expect(priced(100, "a").doubt).toBeTruthy();
+    expect(gap(priced(100, "a"), priced(80, "b")).doubt).toBe(priced(100, "a").doubt);
+    // and on one account's two figures (the receipt's inflation, what is left in the horizon's shekels less in today's)
+    expect(gap(priced(100, "a"), priced(80, "a")).doubt).toBe(priced(100, "a").doubt);
+  });
+  it("strips only the shared part of a doubt, and keeps a doubt of the difference's own", () => {
+    const a = run(100, { fund: "f", house: "a", words: "ספק." });
+    const both = { ...a, doubt: "ספק. אחר.", doubtRules: ["TXF-04", "TXS-14"], doubtParts: [...(a.doubtParts ?? []), { kind: "reading" as const, words: "אחר.", line: "אחר.", ruleId: "TXS-14" }], origins: { ...a.origins, "doubt:reading|TXS-14": [fundOrigin("f")] } };
+    expect(gap(both, run(80, { fund: "f", house: "b", words: "ספק." })).doubt).toBe("אחר.");
+    const own = differenceOf(["א", run(100, { fund: "f", house: "a", words: "ספק." })], ["ב", run(80, { fund: "f", house: "b", words: "ספק." })], "F-65", { today: t, about: "פער", labels: [{ code: "unknown-exchange", ruleId: "ETF-95", account: true }] });
+    expect(own.doubt).toBeTruthy();
+    expect(own.doubtRules).toEqual(["ETF-95"]);
   });
 });
 
@@ -37,6 +72,32 @@ describe("the deal's figures on an accumulating foreign fund", () => {
     const at = dealOnFunds({ bundle: withDeals(bundle, [deal], feesData().kinds), index, plan, fundIds: [fund], providerId: dealProviderId(deal.id) }).get(fund);
     if (at?.kind !== "ok") throw new Error("the deal prices the fund");
     for (const v of [at.figure(-6111, "עמלה", "trade"), at.figure(-21873, "עמלה"), at.left(100000, "נשאר")]) expect(parts(v), v.about).not.toContain("reading TXF-11");
+  });
+});
+
+describe("the deal's figures keep what comes from the account", () => {
+  const acwi = indexById(bundle, "index-msci-acwi");
+  const dealAt = (house: string, fund: string) => {
+    const deal = houseDeal(`house:${house}`, feesData(), t);
+    if (!acwi || !deal) throw new Error(`the MSCI ACWI index and ${house}'s deal are in the collected data`);
+    const at = dealOnFunds({ bundle: withDeals(bundle, [deal], feesData().kinds), index: acwi, plan, fundIds: [fund], providerId: dealProviderId(deal.id) }).get(fund);
+    if (at?.kind !== "ok") throw new Error(`${house}'s deal prices ${fund}`);
+    return { deal, at };
+  };
+  it("Interactive Israel on an Irish fund: what is left keeps the price list's open question (BRK-OQ25) and the commissions its tax leaves out (G-20), and no figure the fund's inside tax's (TXF-OQ7)", () => {
+    const { deal, at } = dealAt("interactive-israel", "ie00b6r52259");
+    expect(must(pairCosts({ bundle, index: must(acwi), plan, fundId: "ie00b6r52259", providerId: "interactive-israel" })).left.flags).toContain("TXF-OQ7");
+    const left = at.left(100000, "נשאר");
+    expect(left.flags).toEqual(expect.arrayContaining(["BRK-OQ25", "G-20"]));
+    for (const v of [left, ...deal.fees.map((f) => at.figure(-100, "עמלה", f.id))]) expect(v.flags ?? [], v.about).not.toContain("TXF-OQ7");
+  });
+  it("One Zero on a US fund: the custodian's charge per dividend (G-32) is on that fee's cost, and not on what is left, which adds the fees up", () => {
+    const { deal, at } = dealAt("one-zero", "us-acwi");
+    const event = deal.fees.find((f) => f.kind === "corporate_event");
+    if (!event) throw new Error("One Zero's deal charges a sum per corporate event");
+    expect(at.figure(-100, "עמלה", event.id).flags).toEqual(["G-32"]);
+    for (const f of deal.fees.filter((x) => x !== event)) expect(at.figure(-100, "עמלה", f.id).flags ?? []).not.toContain("G-32");
+    expect(at.left(100000, "נשאר").flags ?? []).not.toContain("G-32");
   });
 });
 

@@ -266,7 +266,10 @@ export function mergedFlags(results: readonly { flags: readonly Flag[] }[]): Fla
     for (const f of r.flags) {
       const seen = byCode.get(f.code);
       if (!seen) byCode.set(f.code, f);
-      else if (seen.month !== undefined && (f.month === undefined || f.month < seen.month)) byCode.set(f.code, f.month === undefined ? { code: f.code } : { ...seen, month: f.month });
+      else if (seen.month !== undefined && (f.month === undefined || f.month < seen.month)) {
+        const { month: _month, ...rest } = seen;
+        byCode.set(f.code, f.month === undefined ? rest : { ...seen, month: f.month });
+      }
     }
   }
   return [...byCode.values()];

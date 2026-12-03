@@ -76,6 +76,18 @@ describe("the index page says each catch once in a view", () => {
       const view = buildInvest({ bundle: f.bundle, index, plan: f.plan });
       const world = { bundle: f.bundle, index, plan: f.plan, view, pick: { house: "psagot", fund: "1183441" }, kinds: hasKinds(view) && !!f.bundle.dollarRange };
       drawn.deal = draw(createElement(DealPopup, { data, today: f.t, saved: [], writable: true, first, world, headId: "deal", onDeleted: () => undefined }));
+      // the deal's popup on MSCI ACWI: at Interactive Israel on an Irish fund, whose inside tax rests on an open question of the fund's
+      // (TXF-OQ7) and whose price list's line on it on one of the house's (BRK-OQ25); at One Zero on a US fund, whose custodian charges
+      // a sum per dividend (G-32)
+      const acwi = indexById(f.bundle, "index-msci-acwi");
+      if (!acwi) throw new Error("the MSCI ACWI index is in the collected data");
+      const acwiView = buildInvest({ bundle: f.bundle, index: acwi, plan: f.plan });
+      for (const [house, fund] of [["interactive-israel", "ie00b6r52259"], ["one-zero", "us-acwi"]] as const) {
+        const deal = houseDeal(`house:${house}`, data, f.t);
+        if (!deal) throw new Error(`${house}'s deal is in the collected data`);
+        const at = { bundle: f.bundle, index: acwi, plan: f.plan, view: acwiView, pick: { house, fund }, kinds: hasKinds(acwiView) && !!f.bundle.dollarRange };
+        drawn[`deal ${house}`] = draw(createElement(DealPopup, { data, today: f.t, saved: [], writable: true, first: deal, world: at, headId: "deal", onDeleted: () => undefined }));
+      }
     }
     if (process.env.CATCH_DUMP) (await import("node:fs")).writeFileSync(process.env.CATCH_DUMP, JSON.stringify(drawn, null, 1));
     vi.doUnmock("../kit/help-mark");
@@ -95,6 +107,22 @@ describe("the index page says each catch once in a view", () => {
     const said = (drawn.deal ?? []).flatMap((m) => m.parts);
     expect(said.filter((part, i) => said.indexOf(part) !== i)).toEqual([]);
     expect(said.filter((p) => p.includes("TXF-11"))).toEqual([]);
+  });
+  it("the deal's popup on MSCI ACWI says no part of a catch twice, keeps what comes from the account and leaves what comes from the fund", () => {
+    for (const k of ["deal interactive-israel", "deal one-zero"]) {
+      const said = (drawn[k] ?? []).flatMap((m) => m.parts);
+      expect(said.filter((part, i) => said.indexOf(part) !== i), k).toEqual([]);
+    }
+    const israel = (drawn["deal interactive-israel"] ?? []).flatMap((m) => m.parts);
+    // the inside tax's open question is the Irish fund's, the same at every account: said nowhere in the popup
+    expect(israel.filter((p) => p.includes("TXF-OQ7"))).toEqual([]);
+    // the price list's open question on the house's line, and the commissions the tax leaves out, are the account's own
+    expect(israel).toContain("flag BRK-OQ25");
+    expect(israel).toContain("flag G-20");
+    const zero = drawn["deal one-zero"] ?? [];
+    // the custodian's charge per dividend is said on that fee's own cost, and on nothing that adds the fees up
+    expect(zero.filter((m) => m.parts.includes("flag G-32")).length).toBe(1);
+    expect(zero.flatMap((m) => m.parts).filter((p) => p === "flag TXF-27")).toEqual([]);
   });
   it("an index with no fund: its lists say no part of a catch twice", () => {
     const views = Object.keys(drawn).filter((k) => k.startsWith("no fund "));

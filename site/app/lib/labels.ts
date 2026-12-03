@@ -157,7 +157,7 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "ask-tax-service": { icon: "receipt", tone: "caution", rules: ["BRK-36", "TXF-22"] },
   "ask-estate": { icon: "scroll", tone: "caution", rules: ["TXF-27"] },
   "risk-unsupervised": { icon: "eyeOff", tone: "caution", rules: ["BRK-06", "ETF-24"] },
-  "ask-w8": { icon: "fileSignature", tone: "neutral", rules: ["TXF-12", "TXF-13", "TXF-18"] },
+  "ask-w8": { icon: "fileSignature", tone: "neutral", rules: ["TXF-12", "TXF-13", "TXF-18", "TXF-19"] },
   unavailable: { icon: "ban", tone: "caution", rules: ["BRK-64", "BRK-65", "BRK-82"] },
 };
 
@@ -266,12 +266,12 @@ export function label(id: RuleLabelId, arg?: string): RuleLabel {
 function netIndexLabel(id: RuleLabelId, scope: LabelScope, netRule: string | null): RuleLabel {
   const def = labelDefs[id];
   if (!def.ofNetIndex) throw new Error(`label ${id} does not speak of the net index`);
-  const words = c.labels[id] as { text: string; explain: Record<LabelScope, string>; cost?: Partial<Record<LabelScope, LeftOut>> };
+  const words = c.labels[id] as { text: string; explain: Record<LabelScope, string>; cost?: Partial<Record<LabelScope, Omit<LeftOut, "id">>> };
   const tone = typeof def.tone === "string" ? def.tone : def.tone[scope];
   const said = def.say === undefined || typeof def.say === "string" ? def.say : def.say[scope];
   const cost = said === "fund-cost" ? words.cost?.[scope] : undefined;
   if (said === "fund-cost" && !cost) throw new Error(`label ${id} is said on the fund's charges for ${scope}, and copy.ts gives it no words there (labels.${id}.cost)`);
-  return { id, text: words.text, explain: words.explain[scope], icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone, family: familyOf[id], rests: { rules: netRule ? [netRule, ...def.rules] : def.rules }, ...(said ? { say: said } : {}), ...(cost ? { cost } : {}) };
+  return { id, text: words.text, explain: words.explain[scope], icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone, family: familyOf[id], rests: { rules: netRule ? [netRule, ...def.rules] : def.rules }, ...(said ? { say: said } : {}), ...(cost ? { cost: { id: `label:${id}`, ...cost } } : {}) };
 }
 
 /**

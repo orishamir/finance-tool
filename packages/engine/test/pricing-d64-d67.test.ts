@@ -78,7 +78,7 @@ describe("F-102 with BANK-35: the payment-account cap from 1.7.2027 is flagged, 
   // the run date is 2026-10-23, so month 1 starts that day and 1.7.2027 falls in month 9
   it("flags the month the cap starts where a counted minimum is above the cap for two actions a month, and keeps the figure", () => {
     const counted = compared(israeli({ snapshot: leumi, level: "list", currentAccount: true }));
-    expect(counted.run.flags).toContainEqual({ code: "BANK-35", month: 9 });
+    expect(counted.run.flags).toContainEqual({ code: "BANK-35", month: 9, account: { charge: "current_account" } });
     expect(counted.run.fees.account).toBeCloseTo(120 * 5.5, 6);
   });
   it("does not flag a minimum at or under the cap, an account not counted, or a plan that ends before the cap", () => {
@@ -273,10 +273,10 @@ describe("flags and records of F-102 and F-103 (finance review 2)", () => {
   it("BANK-35 sits on the first month from the cap's start that charges above it: an exempt stretch charges nothing", () => {
     // the run date is 2026-10-23: 1.7.2027 is month 9; a group exempt for 48 months first charges in month 49
     const exempt = israeliRun({ currentAccount: 0, until: { months: 48, then: { currentAccount: 5.5 } } }, 120);
-    expect(exempt.flags.filter((f) => f.code === "BANK-35")).toEqual([{ code: "BANK-35", month: 49 }]);
+    expect(exempt.flags.filter((f) => f.code === "BANK-35")).toEqual([{ code: "BANK-35", month: 49, account: { charge: "current_account" } }]);
     // exempt for the whole plan: no flag
     expect(israeliRun({ currentAccount: 0, until: { months: 48, then: { currentAccount: 5.5 } } }, 48).flags.map((f) => f.code)).not.toContain("BANK-35");
-    expect(israeliRun({ currentAccount: 5.5 }, 120).flags).toContainEqual({ code: "BANK-35", month: 9 });
+    expect(israeliRun({ currentAccount: 5.5 }, 120).flags).toContainEqual({ code: "BANK-35", month: 9, account: { charge: "current_account" } });
   });
 
   it("names F-102 and F-103 among the run's formulas only where they charge", () => {
@@ -298,7 +298,7 @@ describe("flags and records of F-102 and F-103 (finance review 2)", () => {
         ctx,
       );
     // the run starts in January: months 13 to 24 are the exit tax year of a 24-month plan, and its first dividend is month 15
-    expect(run(24).flags.filter((f) => f.code === "G-32")).toEqual([{ code: "G-32", month: 15 }]);
+    expect(run(24).flags.filter((f) => f.code === "G-32")).toEqual([{ code: "G-32", month: 15, account: { charge: "corporate_event" } }]);
     // a plan that ends in month 14 sells before any dividend of its tax year
     expect(run(14).flags.map((f) => f.code)).not.toContain("G-32");
   });

@@ -96,7 +96,7 @@ describe("on the collected price lists", () => {
 
 describe("what the monthly buys paid on the trade line, from the run's own orders (A-28, F-12, F-109)", () => {
   const list = (extra: Partial<Line> = {}) => priced([line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min: fig(26, "nis_per_trade"), ...extra })]);
-  const orders = (o: Partial<MonthlyOrders>): MonthlyOrders => ({ buys: 120, placed: 120, skipped: 0, atMinimum: 0, capped: 0, ...o });
+  const orders = (o: Partial<MonthlyOrders>): MonthlyOrders => ({ buys: 120, placed: 120, skipped: 0, atMinimum: 0, capped: 0, fixed: 0, ...o });
   it("every month's buy went out and paid the minimum: the minimum, on every buy", () => {
     expect(monthlyBound(list(), 500, orders({ atMinimum: 120 }))).toEqual({ kind: "min", figure: expect.objectContaining({ value: 26 }), all: true, count: 120, of: 120 });
   });
@@ -107,6 +107,10 @@ describe("what the monthly buys paid on the trade line, from the run's own order
   it("the cap wins over the minimum where it sets most orders' commission", () => {
     const b = monthlyBound(list({ max: fig(27, "pct_of_trade") }), 200, orders({ capped: 120 }));
     expect(b).toMatchObject({ kind: "cap", figure: expect.objectContaining({ value: 27 }), all: true });
+  });
+  it("a line of one sum per trade: that sum on every buy, never a minimum (F-114)", () => {
+    const fixed = priced([line({ base: "trade", rate: fig(0, "pct_of_trade"), min: fig(12, "usd_per_trade"), max: fig(12, "usd_per_trade") })]);
+    expect(monthlyBound(fixed, 500, orders({ fixed: 120 }))).toMatchObject({ kind: "fixed", figure: expect.objectContaining({ value: 12 }), all: true });
   });
   it("no order placed (cash that never pays the commission), or fewer than half at a bound: no line", () => {
     expect(monthlyBound(list(), 500, orders({ placed: 0, skipped: 120 }))).toBeNull();

@@ -497,7 +497,7 @@ function partsOf(c: Catch): string[] {
     case "caveat":
       return [`caveat ${c.id}`];
     case "left-out":
-      return [`left-out ${c.text}`];
+      return [`left-out ${c.id}`];
     case "weak":
       return [`weak ${c.strength}|${c.inputs.map(([k, x]) => `${k}=${String(x.value)}@${x.source.url}`).join(" ")}`];
     case "open":
