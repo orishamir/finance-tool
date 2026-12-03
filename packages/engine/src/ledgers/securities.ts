@@ -810,10 +810,12 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
           // D121: the form is taken as given unless the person said it was not; what happens without it, and that it lapses, is the
           // without-form rule's (TXF-13)
           // inside a provident wrapper, whether the fund is a treaty resident at all is open (TXK OQ7, TXK-18): the run takes the rate with
-          // no treaty, the cautious side, and says less tax may be withheld
+          // no treaty, the cautious side, and says less tax may be withheld: TXF-13's 30%, which is the country's own rate on a foreign
+          // holder, the most it withholds (TXF-53)
           if (fund.w8ben === false || providentWrapper) {
             foreignWithholding = during.rate(withheld.withoutForm.rule, withheld.withoutForm.figure);
             if (providentWrapper) {
+              during.cite(withheld.noTreaty);
               during.peek.cite(withheld.withForm.rule);
               tally.flag("TXK-OQ7");
             }
