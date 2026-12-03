@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { readFilePages, readFormulaIds, readQuestionPrefixes, readRuleBaseIds, validateData } from "../src/index.ts";
-import { checkCitedPages, checkDealOnlyUnit, checkEffectiveRateUnit, checkFirstExitPoint, checkTypedFundUnit } from "../src/validate.ts";
+import { checkCitedPages, checkDealOnlyUnit, checkEffectiveRateUnit, checkFirstExitPoint, checkAgorotUnit } from "../src/validate.ts";
 import * as values from "../src/checks/values.ts";
 import { isMachineUrl, valuesFile } from "../src/checks/values.ts";
 import { testData } from "../src/checks/lib/kit.ts";
@@ -920,11 +920,11 @@ describe("a price per dollar in agorot, a deal's unit (data-schema §2)", () => 
 describe("an amount in agorot, a typed fund's unit price (data-schema §2)", () => {
   it("is refused in every field of a record, the share price left to its own check", () => {
     const amount = (unit: string) => ({ value: unit === "agorot" ? 990 : 9.9, unit });
-    expect(checkTypedFundUnit({ lines: [{ id: "x-trade", min: amount("nis") }] })).toEqual([]);
-    expect(checkTypedFundUnit({ lines: [{ id: "x-trade", min: amount("agorot") }] })).toEqual([expect.stringContaining("lines[0].min: unit agorot is a typed fund's unit price")]);
-    expect(checkTypedFundUnit({ fees: { trustee: amount("agorot") } })).toEqual([expect.stringContaining("fees.trustee: unit agorot")]);
-    expect(checkTypedFundUnit({ share_price: amount("agorot") })).toEqual([]);
-    expect(checkTypedFundUnit(amount("agorot"))).toEqual([expect.stringContaining("(record): unit agorot")]);
+    expect(checkAgorotUnit({ lines: [{ id: "x-trade", min: amount("nis") }] })).toEqual([]);
+    expect(checkAgorotUnit({ lines: [{ id: "x-trade", min: amount("agorot") }] })).toEqual([expect.stringContaining("lines[0].min: unit agorot is a typed fund's unit price")]);
+    expect(checkAgorotUnit({ fees: { trustee: amount("agorot") } })).toEqual([expect.stringContaining("fees.trustee: unit agorot")]);
+    expect(checkAgorotUnit({ share_price: amount("agorot") })).toEqual([]);
+    expect(checkAgorotUnit(amount("agorot"))).toEqual([expect.stringContaining("(record): unit agorot")]);
   });
 });
 

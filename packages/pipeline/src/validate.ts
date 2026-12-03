@@ -146,14 +146,14 @@ export function checkDealOnlyUnit(record: unknown): string[] {
 }
 
 /** data-schema §2: `agorot` is a typed fund's unit, the unit price a person types for a fund bought in Tel Aviv as TASE quotes it (F-109). */
-const TYPED_FUND_UNIT = "agorot";
+const TASE_QUOTE_UNIT = "agorot";
 
 /**
- * data-schema §2: no record holds a value in agorot, the unit of a unit price a person types (`TYPED_FUND_UNIT`); a record's amounts are in
+ * data-schema §2: no record holds a value in agorot, the unit of a unit price a person types (`TASE_QUOTE_UNIT`); a record's amounts are in
  * shekels. A fund record's `share_price` is `checkSharePrice`'s, which says what unit it takes instead.
  */
-export function checkTypedFundUnit(record: unknown): string[] {
-  return pathsInUnit(record, TYPED_FUND_UNIT, ["share_price"]).map((at) => `${at}: unit ${TYPED_FUND_UNIT} is a typed fund's unit price, not a record's; a record's amounts are in nis (data-schema §2)`);
+export function checkAgorotUnit(record: unknown): string[] {
+  return pathsInUnit(record, TASE_QUOTE_UNIT, ["share_price"]).map((at) => `${at}: unit ${TASE_QUOTE_UNIT} is a typed fund's unit price, not a record's; a record's amounts are in nis (data-schema §2)`);
 }
 
 /** The path of every object in a parsed record whose `unit` is `unit` ("(record)" for the record itself), skipping the top-level `skip` keys. */
@@ -246,7 +246,7 @@ export function validateData(ctx: ValidationContext): Problem[] {
     for (const message of checkCitedPages(parsed.value, ctx.filePages)) report(file, message);
     for (const message of checkEffectiveRateUnit(collection, parsed.value)) report(file, message);
     for (const message of checkDealOnlyUnit(parsed.value)) report(file, message);
-    for (const message of checkTypedFundUnit(parsed.value)) report(file, message);
+    for (const message of checkAgorotUnit(parsed.value)) report(file, message);
     if (collection === "terms/deposits" && result.success) for (const message of checkFirstExitPoint(parsed.value)) report(file, message);
     if (collection === "rules" && result.success) {
       const rec = parsed.value as RuleLike;
@@ -864,7 +864,7 @@ export function checkSharePrice(rec: Pick<FundRecord, "share_price">): string[] 
   if (!p) return [];
   const out: string[] = [];
   // agorot are TASE's quote of a unit, which only a fund the person types carries (data-schema §3.5)
-  if (!isUnitPriceUnit(p.unit) || p.unit === TYPED_FUND_UNIT) out.push(`share_price: unit ${p.unit} is not a currency an issuer's NAV is printed in`);
+  if (!isUnitPriceUnit(p.unit) || p.unit === TASE_QUOTE_UNIT) out.push(`share_price: unit ${p.unit} is not a currency an issuer's NAV is printed in`);
   if (/tase\.co\.il/i.test(p.source.url)) out.push(`share_price: ${p.source.url} is TASE's or Maya's; a unit's price is the issuer's NAV from its own page (D94)`);
   return out;
 }
@@ -874,12 +874,15 @@ export function checkFundExchange(rec: Pick<FundRecord, "exchange">): string[] {
   return rec.exchange === undefined ? [] : [`exchange: a collected record names its exchange by its tickers; the field is a typed fund's only (F-65)`];
 }
 
+/** A collected fund bought in Tel Aviv: registered in Israel, or a foreign fund's Tel Aviv line; every other record is a fund bought abroad. */
+const boughtInTelAviv = (rec: Pick<FundRecord, "domicile" | "trading_currency_on_tase">): boolean => rec.domicile === "IL" || isTaseForeignLine(rec);
+
 /**
  * data-schema §3.5, F-65: a collected fund bought abroad (registered outside Israel, with no Tel Aviv line) names the exchange it trades on
  * by a ticker key (`exchangeOfTicker`), since its domicile does not say where it lists (ETF-95, ETF OQ42), so no page guesses it.
  */
 export function checkFundTickerExchange(rec: Pick<FundRecord, "domicile" | "trading_currency_on_tase" | "identifiers">): string[] {
-  if (rec.domicile === "IL" || isTaseForeignLine(rec)) return [];
+  if (boughtInTelAviv(rec)) return [];
   const keys = Object.keys(rec.identifiers.ticker);
   if (keys.some((k) => exchangeOfTicker(k) !== null)) return [];
   return [`identifiers.ticker: a fund bought abroad names its exchange by a ticker key (LSE, Euronext, Xetra, Deutsche Boerse, SIX, NYSE, NASDAQ, Cboe, BATS); ${keys.length ? `${keys.join(", ")} name none` : "it has none"} (F-65)`];
