@@ -20,11 +20,12 @@ import { cx, Disclosure, Tag } from "./ui";
 import { CatchMark, CompanyLinks, LongestCase, When, gershayim, useAheadSaid, countsByItself, useCounting, useGlidingNumbers, useUnseen } from "./kit";
 import { chipName, companyLinksOf, isGeneral, joinNames, listedCompanies, ownDocCompanies, shownCompanies, type CompanyLink, type OwnDocs, type PageCompanies } from "../lib/scope";
 import { decodedPart } from "../lib/address-hash";
+import { fillSlot } from "../lib/figure-slots";
 import { useHydrated } from "../lib/hooks";
 
 // ---------------------------------------------------------------- context
 
-export type Item = { kind: "value"; value: SiteValue; /** The figure was shown with two decimals (a table cell, or near a threshold): the sheet shows the same digits. */ exact?: boolean; /** The word a value that is not a number was shown as ("אין", "עוד לא דווח", "לא צמוד"): the sheet heads with the same word. */ display?: string; /** The rules the place the figure was opened from already opens (`opensAround`): its sheet leaves their chips out. */ shown?: readonly string[]; /** The rule figure it is (`FigureKey`): that rule's card, opened from its sheet, marks the figure's row. */ figure?: FigureKey } | { kind: "rule"; id: string; /** The figure of the rule the card was opened from (a figure's sheet): its row is marked and scrolled to. */ figure?: string } | { kind: "rules"; ids: readonly string[]; /** What the list backs: the fact it closes, under the sheet's title. */ name?: string } | { kind: "term"; id: string } | { kind: "terms"; ids: readonly string[]; /** What the terms make up (a column's head): the sheet's title. */ name: string; /** One line under the title, before the terms; with no terms, the sheet's whole text (a "?" with a text of its own). */ lead?: string; /** After the line: the chip of the rules it rests on (a "?" with a sentence of its own and its rules). */ rules?: readonly string[]; /** After the lead: sentences of the sheet's own, each with what it is about and the document it rests on (why an account sells no fund on an index, a sentence and a source for each kind of fund). */ parts?: readonly SheetPart[] } | { kind: "catch"; value: SiteValue; /** What its "?" says, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; /** As a value's: the figure was shown with two decimals. */ exact?: boolean; /** As a value's: the word a value that is not a number was shown as. */ display?: string } | { kind: "list-catch"; /** What the figures are (a column's head): the sheet's title. */ name: string; scope: "column" | "list"; /** The catches two or more figures there carry (`repeatedCatches`). */ catches: readonly Catch[]; /** For each catch, the names of the figures that carry it, or null where every figure there does. */ of: readonly (readonly string[] | null)[] } | { kind: "obliged"; value: SiteValue; /** Its catches, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; exact?: boolean; display?: string } | { kind: "question"; id: string } | { kind: "proof"; id: string } | { kind: "proofs"; ids: readonly string[] };
+export type Item = { kind: "value"; value: SiteValue; /** The figure was shown with two decimals (a table cell, or near a threshold): the sheet shows the same digits. */ exact?: boolean; /** The word a value that is not a number was shown as ("אין", "עוד לא דווח", "לא צמוד"): the sheet heads with the same word. */ display?: string; /** The rules the place the figure was opened from already opens (`opensAround`): its sheet leaves their chips out. */ shown?: readonly string[]; /** The rule figure it is (`FigureKey`): that rule's card, opened from its sheet, marks the figure's row. */ figure?: FigureKey } | { kind: "rule"; id: string; /** The figure of the rule the card was opened from (a figure's sheet): its row is marked and scrolled to. */ figure?: string } | { kind: "rules"; ids: readonly string[]; /** What the list backs: the fact it closes, under the sheet's title. */ name?: string } | { kind: "term"; id: string } | { kind: "terms"; ids: readonly string[]; /** What the terms make up (a column's head): the sheet's title. */ name: string; /** One line under the title, before the terms; with no terms, the sheet's whole text (a "?" with a text of its own). */ lead?: string; /** After the line: the chip of the rules it rests on (a "?" with a sentence of its own and its rules). */ rules?: readonly string[]; /** After the lead: sentences of the sheet's own, each with what it is about and the document it rests on (why an account sells no fund on an index, a sentence and a source for each kind of fund). */ parts?: readonly SheetPart[] } | { kind: "catch"; value: SiteValue; /** What its "?" says, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; /** As a value's: the figure was shown with two decimals. */ exact?: boolean; /** As a value's: the word a value that is not a number was shown as. */ display?: string; /** What the figure is where it stands among others (a list's row: its account and fund), under the figure in its sheet. */ name?: string } | { kind: "list-catch"; /** What the figures are (a column's head): the sheet's title. */ name: string; scope: "column" | "list"; /** The catches two or more figures there carry (`repeatedCatches`). */ catches: readonly Catch[]; /** For each catch, the names of the figures that carry it, or null where every figure there does. */ of: readonly (readonly string[] | null)[] } | { kind: "obliged"; value: SiteValue; /** Its catches, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; exact?: boolean; display?: string } | { kind: "question"; id: string } | { kind: "proof"; id: string } | { kind: "proofs"; ids: readonly string[] };
 
 /** A figure of a rule record, by the rule and the figure's key in its `figures`: the row its card marks when opened from the figure. */
 export interface FigureKey {
@@ -411,7 +412,7 @@ function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): Si
  *   by their key (in a line or a cell each such input says its own source where it stands);
  * - `open`: it rests on an open rule;
  * - `stale`: what it rests on is older than its cadence;
- * - `flags`: the engine's flags on it (`sheetFlags`);
+ * - `flags`: the engine's flags on it (`sheetFlags`); `dated-flag`: one of them that says the date the figure changes on, with the date;
  * - `reading`: it rests on the site's own reading of the rules it names (`sheetReadings`).
  */
 export type Catch =
@@ -422,6 +423,8 @@ export type Catch =
   | { kind: "open" }
   | { kind: "stale"; stale: Staleness }
   | { kind: "flags"; codes: readonly string[] }
+  /** An engine flag that says the date its figure changes on (copy.ts `FlagWords` of kind "date"), with that date. */
+  | { kind: "dated-flag"; code: string; from: string }
   | { kind: "reading"; rules: readonly string[] }
   /** The fund's own statements the figure rests on (D84's tax index, D119's foreign-investment fund): no other place shows them. */
   | { kind: "statements"; statements: readonly FundStatement[] };
@@ -459,12 +462,21 @@ export function kindParts(c: Catch): KindPart[] {
     case "open":
       return [{ kind: "not-known", part: c }];
     case "flags":
-      return c.codes.map((code) => ({ kind: flagCopy[code]?.kind ?? "not-known", part: { kind: "flags", codes: [code] } }));
+      // a dated flag whose date the page could not read is what is not known (`catchesOf`)
+      return c.codes.map((code) => ({ kind: wordKindOf(code), part: { kind: "flags", codes: [code] } }));
+    case "dated-flag":
+      return [{ kind: "date", part: c, date: { iso: c.from, lead: helpCopy.aheadFrom } }];
     case "statements":
       return c.statements.map((st) => ({ kind: statementKind[st.term], part: { kind: "statements", statements: [st] } }));
     default:
       return assertNever(c);
   }
+}
+
+/** A flag's kind in words: its copy's, and what is not known for a code with no copy or a dated one whose date is not on the page. */
+function wordKindOf(code: string): Exclude<ReaderKind, DatedKind> {
+  const w = flagCopy[code];
+  return w && w.kind !== "date" ? w.kind : "not-known";
 }
 
 /**
@@ -487,6 +499,8 @@ function partsOf(c: Catch): string[] {
       return [`stale ${c.stale.since} ${c.stale.cadence ?? ""}`];
     case "flags":
       return c.codes.map((code) => `flag ${code}`);
+    case "dated-flag":
+      return [`flag ${c.code}`];
     case "reading":
       return c.rules.map((r) => `reading ${r}`);
     case "statements":
@@ -513,6 +527,12 @@ function catchParts(catches: readonly Catch[], keep: (part: string) => boolean):
     }
     return partsOf(c).every(keep) ? [c] : [];
   });
+}
+
+/** `catches` less the parts `said` holds (a flag, a rule read or a statement alone, any other catch whole): what is left to say of them. */
+export function withoutParts(catches: readonly Catch[], said: readonly Catch[]): Catch[] {
+  const keys = new Set(said.flatMap(partsOf));
+  return catchParts(catches, (part) => !keys.has(part));
 }
 
 /**
@@ -585,6 +605,8 @@ export interface CatchPlace {
   /** The parts of catches said once around it (`CatchesSaid`), which it leaves out. */
   said?: ReadonlySet<string>;
   onPage: (v: SiteValue) => SiteValue;
+  /** The start of a rule figure (`RULE:key`) as the page holds it, for a flag that says the date its figure changes on; none without it. */
+  dateOf?: (on: string) => string | null;
 }
 
 /** Where a figure stands, for its catches (`CatchPlace`): the page's date, the notices around it and the page's company, at a size. */
@@ -595,7 +617,15 @@ export function useCatchPlace(): (figure: boolean) => CatchPlace {
   const said = useContext(CatchesSaidCtx);
   const ownPage = useContext(OwnCompanyCtx);
   const data = useContext(DataCtx);
-  return (figure) => ({ today, figure, staleSaid, aheadSaid, said, onPage: (v) => onPage(v, ownPage, data) });
+  return (figure) => ({ today, figure, staleSaid, aheadSaid, said, onPage: (v) => onPage(v, ownPage, data), dateOf: (on) => (data ? figureStart(data, on) : null) });
+}
+
+/** The day a rule figure (`RULE:key`) starts, as the page's data holds it (a slot's `.from`); null where it holds none. */
+function figureStart(data: ProvenanceData, on: string): string | null {
+  const [id, key] = on.split(":");
+  if (!id || !key) return null;
+  const fill = fillSlot({ id, figure: `${key}.from` }, data);
+  return fill.kind === "figure" && typeof fill.value.value === "string" ? fill.value.value : null;
 }
 
 /**
@@ -644,8 +674,15 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   if (isWeak(v) && (strength === "secondary" || (strength === "institution" && place.figure))) out.push({ kind: "weak", strength, inputs: inputs.filter(([, x]) => isWeak(x)) });
   if (strength === "open" || isOpenValue(v)) out.push({ kind: "open" });
   if (v.stale && !place.staleSaid) out.push({ kind: "stale", stale: v.stale });
-  const flags = sheetFlags(v);
+  // a flag that says the date its figure changes on is said by that date where the page holds it
+  const dated = sheetFlags(v).map((code) => {
+    const w = flagCopy[code];
+    const from = w?.kind === "date" ? (place.dateOf?.(w.on) ?? null) : null;
+    return { code, from };
+  });
+  const flags = dated.filter((d) => !d.from).map((d) => d.code);
   if (flags.length > 0) out.push({ kind: "flags", codes: flags });
+  for (const d of dated) if (d.from) out.push({ kind: "dated-flag", code: d.code, from: d.from });
   const rules = [...new Set(sheetReadings(v).map((l) => l.ruleId))];
   if (rules.length > 0) out.push({ kind: "reading", rules });
   if (v.statements?.length) out.push({ kind: "statements", statements: v.statements });
@@ -758,7 +795,7 @@ export function Num({ value: given, size = "inline", display, animate, className
     return led(
       <span className="whitespace-nowrap">
         {figure}
-        <CatchMark about={value.about ?? text} item={{ kind: "catch", value, catches, ...(keepDecimals ? { exact: true } : {}), ...shownAs }} className="ms-1" />
+        <CatchMark about={name ?? value.about ?? text} item={{ kind: "catch", value, catches, ...(keepDecimals ? { exact: true } : {}), ...shownAs, ...(name ? { name } : {}) }} className="ms-1" />
       </span>,
     );
   }

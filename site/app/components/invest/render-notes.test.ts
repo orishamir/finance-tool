@@ -11,6 +11,7 @@ type Mark = { about: string; list: boolean; parts: string[] };
 /** The parts of a catch as the test tells them apart: each flag, each rule read and each statement alone, any other catch by its kind and words. */
 function partsOf(c: Catch): string[] {
   if (c.kind === "flags") return c.codes.map((code) => `flag ${code}`);
+  if (c.kind === "dated-flag") return [`dated ${c.code} ${c.from}`];
   if (c.kind === "reading") return c.rules.map((r) => `reading ${r}`);
   if (c.kind === "statements") return c.statements.map((st) => `statement ${st.term}`);
   if (c.kind === "caveat") return [`caveat ${c.text}`];
@@ -53,13 +54,21 @@ beforeAll(async () => {
   const { PairLists } = await import("./lists");
   const { buildInvest, indexById } = await import("../../lib/invest");
   const { planFormData } = await import("../../lib/entered-plan.server");
+  const { flagSlotRecords } = await import("../../lib/data.server");
+  const { renderToString } = await import("react-dom/server");
+  const { MemoryRouter } = await import("react-router");
+  const { ProvenanceProvider } = await import("../provenance");
+  const { LabelSheetHost } = await import("../kit");
+  // the page's data holds the records its flags read, the date a dated flag changes on among them (`flagSlotRecords`)
+  const data = { ...f.data, rules: flagSlotRecords() };
+  const html = (el: ReactElement) => renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(LabelSheetHost, null, el) })));
   // the page's plan: every bank's row counts its current account (D64), and an income is entered
   const plan: WorkbenchInputs = { ...f.plan, amountNow: 10000, monthly: 500, income: 144000, currentAccounts: true, values: { ...f.plan.values, amount: entered(10000, "nis", f.t), monthly: entered(500, "nis_per_month", f.t), income: entered(144000, "nis", f.t) } };
   const draw = (el: ReactElement): Drawn => {
     marks.length = 0;
     helps.length = 0;
-    const html = f.html(f.inHost(createElement(CatchesSaid, { catches: PLAN_SAYS }, el)));
-    return { marks: [...marks], helps: [...helps], html };
+    const out = html(f.inHost(createElement(CatchesSaid, { catches: PLAN_SAYS }, el)));
+    return { marks: [...marks], helps: [...helps], html: out };
   };
   const form = planFormData().form;
   drawn.plan = draw(createElement(PlanKnobs, { bundle: f.bundle, ranges: form.knobs, bounds: form.bounds, heading: null, taxUse: null }));
@@ -92,5 +101,48 @@ describe("the plan's card says what every figure rests on, and no figure says it
       expect(said(k), k).not.toContain("flag G-23");
       expect(said(k).filter((p) => p.startsWith("caveat ")), k).toEqual([]);
     }
+  });
+});
+
+/** The marks whose sheet says `part`, each by what its figure is (the mark's spoken name). */
+const where = (k: string, part: string) => (drawn[k]?.marks ?? []).filter((m) => m.parts.includes(part)).map((m) => m.about);
+
+describe("a catch is said once, on the line it concerns, one mark per figure", () => {
+  for (const k of VIEWS.filter((v) => !v.endsWith("lists")))
+    it(`${k}: no part of a catch is said by two marks`, () => {
+      const all = said(k);
+      expect(all.filter((p, i) => all.indexOf(p) !== i)).toEqual([]);
+    });
+  for (const layout of ["paper", "ticket"])
+    it(`${layout}: the treaty the tax inside an Irish fund rests on is said on the fund's charges' line only, not after the receipt's title`, () => {
+      const fundLine = words.invest.receipt.nominal.about(words.invest.receipt.parts.fund);
+      expect(where(`world ${layout}`, "flag TXF-OQ7")).toEqual([fundLine]);
+      expect((drawn[`world ${layout}`]?.marks ?? []).filter((m) => m.list)).toEqual([]);
+    });
+  it("the ticket: Leumi's cap on its current account is one clock, dated, on the current account's own line", () => {
+    const parts = said("leumi ticket").filter((p) => p.includes("BANK-35"));
+    expect(parts).toHaveLength(1);
+    expect(parts[0]).toMatch(/^dated BANK-35 \d{4}-\d{2}/);
+    expect(where("leumi ticket", parts[0]!)).toEqual([words.invest.receipt.nominal.about(words.invest.pair.lines.account!)]);
+  });
+  it("on paper, where the account's part is a line, the cap's clock is on that line", () => {
+    const parts = said("leumi paper").filter((p) => p.includes("BANK-35"));
+    expect(parts).toHaveLength(1);
+    expect(where("leumi paper", parts[0]!)).toEqual([words.invest.receipt.nominal.about(words.invest.receipt.parts.account)]);
+  });
+});
+
+describe("the account list says on each row what sets it apart, and in its head only what every row carries", () => {
+  it("what the receipt says of the chosen pair is not said again in the list", () => {
+    for (const part of ["reading TXF-11", "flag TXF-OQ7"]) expect(where("world lists", part), part).toEqual([]);
+  });
+  it("a reading some rows rest on is on each of those rows, not in the head", () => {
+    const rows = where("world lists", "reading TXF-04");
+    expect(rows.length).toBeGreaterThan(1);
+    expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes("reading TXF-04"))).toEqual([]);
+  });
+  it("Interactive Israel's row says its minimum fee's currency, its sheet named by the row: the account with its fund", () => {
+    const [row] = where("world lists", "flag BRK-OQ25");
+    expect(row).toMatch(new RegExp(`^אינטראקטיב ישראל, ${words.invest.lists.accounts.rowName("", "").slice(2)}`));
   });
 });

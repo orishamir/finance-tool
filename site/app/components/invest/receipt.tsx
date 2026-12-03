@@ -19,7 +19,7 @@ import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/
 import { rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
 import { computed, differenceOf, ownBy, restated, sumOf, type SiteValue } from "../../lib/value";
-import { CatchesSaid, ListCatchMark, Num, ShortRow, shortRow, useViewCatches } from "../provenance";
+import { catchesOf, CatchesSaid, ListCatchMark, Num, repeatedCatches, ShortRow, shortRow, useCatchPlace, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
 import { DocLink, FEE_WORDS_HELP, HeldMark, HelpMark, LabelChip, MixedName, PartFacts, ProductIdLink, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, SourcedTag, Tag, TicketPart, When } from "../kit";
 import { isCustomFund } from "../../lib/custom-entries";
 import { GapCell, gapNoteOf, gapStateOf, labelsOf, mayaHrefOf, pairVerdict, phoneOf, totalNoteOf, whole } from "./pair";
@@ -334,13 +334,13 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const pc = v.pc;
   const dealApi = useDealAccounts();
   const shared = useViewCatches();
+  const placeAt = useCatchPlace();
   if (!pc) return null;
   const today = bundle.today;
   // the chain in the shekels of the horizon down to what the account and the fund leave, then the inflation, then the tax and what is left
   // in today's money
   const ch = receiptChain(pc);
   const r = ch.nominal;
-  const nom = (x: SiteValue, label: string) => nominalOf(pc, x, label, today);
   const house = providerName(view, pick.house);
   const fund = allFunds(view).find((f) => f.rec.id === pick.fund);
   // the person's own account and fund in the entered ink, as in the lists
@@ -351,22 +351,13 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const steady = totalNoteOf(view, bundle, pick.fund);
   const years = plan.years;
   const ticket = layout === "ticket";
-  // the figures of the lines that add up to the total, and the total: a catch every one of them carries is said once, after the receipt's
-  // title, and left out of each one's own "?"
-  const shown = {
-    paidIn: pc.paidInNominal,
-    added: addedOf(pc, today),
-    account: nom(accountSum(pc, c.pair.who.account, today), c.receipt.parts.account),
-    waiting: pc.waiting ? nom(pc.waiting, c.pair.waiting) : null,
-    fund: nom(pc.fund, c.receipt.parts.fund),
-    inflation: inflationOf(pc, ch, v.taxName, today),
-    tax: taxOf(pc),
-    left: leftOf(pc, today),
-  };
+  const shown = receiptFigures(pc, v.taxName, today);
+  const said = receiptSays(shown, placeAt(false));
   const waits = !!pc.waiting && r.waiting !== 0;
-  // a catch two or more of the lines carry is said once, after the receipt's title, with the lines it holds for by their names
+  // a catch two or more of the lines that add up to the total carry, beyond what the account's and the fund's parts say, is said once,
+  // after the receipt's title, with the lines it holds for by their names
   const line = (value: SiteValue | null | false, name: string) => value && { value, name };
-  const lineCatches = shared([line(shown.paidIn, c.pair.paidIn), line(shown.added, c.receipt.added), line(shown.account, short), waits && line(shown.waiting, c.pair.waiting), line(shown.fund, fund?.name ?? pick.fund), line(shown.inflation, c.receipt.inflation), line(shown.tax, v.taxName), line(shown.left, c.receipt.left)]);
+  const lineCatches = shared([line(shown.paidIn, c.pair.paidIn), line(shown.added, c.receipt.added), line(shown.account, short), waits && line(shown.waiting, c.pair.waiting), line(shown.fund, fund?.name ?? pick.fund), line(shown.inflation, c.receipt.inflation), line(shown.tax, v.taxName), line(shown.left, c.receipt.left)], false, ticket ? said.parts : said.fund);
   const top = (
     <>
       <span>
@@ -377,42 +368,37 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
       </span>
     </>
   );
-  // F-128: an account priced by a deal writes the deal's own fees, each under its name, in whole shekels that add up with the remainder
-  const accountLines = accountLinesOf(pc, r).map((l) => ({ l, name: accountLineName(l), value: nom(l.cost, accountLineName(l)) }));
+  // F-128: an account priced by a deal writes the deal's own fees, each under its name, in whole shekels that add up with the remainder;
+  // a catch one line carries is said on it, one two or more carry on the account's charges (`receiptSays`)
   const accountParts = (
-    <>
-      {accountLines.map(({ l, name, value }) => {
+    <CatchesSaid catches={said.linesShared}>
+      {shown.accountLines.map(({ l, name, value }) => {
         const sub = accountLineSub(l, { pc, plan, pick, dealApi });
         // the remainder is no one fee: its "?" says where it comes from
         const label = l.kind === "remainder" ? <HeldMark words={name} mark={<HelpMark about={name} text={c.pair.remainderAbout} />} /> : name;
         return <ReceiptLine key={l.key} size="sm" label={label} value={<Num value={value} display={minus(l.amount)} />} sub={sub ?? undefined} />;
       })}
-    </>
+    </CatchesSaid>
   );
-  // the account's own lines (its charges, each fee of them, the cash that waited): a catch every one carries is said once, after the
-  // charges' name, wherever they stand (the ticket's part, or the sheet the account's line opens on paper)
-  // on the ticket the account's part stands inside the receipt, so it leaves out what the receipt's title says; on paper it opens in a sheet
-  const accountCatches = shared([line(shown.account, c.receipt.accountCharges), ...accountLines.map((x) => line(x.value, x.name)), waits && line(shown.waiting, c.pair.waiting)], false, ticket ? lineCatches.catches : []);
   const accountValue = <Num value={shown.account} display={minus(r.account)} />;
   // F-109: what the cash waiting for a whole unit did, beside the account's fees and never among them: a minus where the fund rose while it
   // waited, a plus where it fell; on the account's own lines with why, and among the lines that add up to the total without it
   const waitingValue = shown.waiting && <Num value={shown.waiting} display={minus(r.waiting)} />;
   const fundValue = <Num value={shown.fund} display={minus(r.fund)} />;
-  // the account's and the fund's own facts and lines, written once: the ticket's side parts, and on paper the sheet each one's name opens
+  // the account's and the fund's own facts and lines, written once: the ticket's side parts, and on paper the sheet each one's name opens,
+  // which leaves out what the line that opened it says
   const accountOwn = (
-    <>
+    <CatchesSaid catches={ticket ? said.fund : [...said.fund, ...said.account]}>
       <AccountFacts view={view} bundle={bundle} plan={plan} pick={pick} refs={!ticket} />
-      <CatchesSaid catches={accountCatches.catches}>
-        <ReceiptLine size="sm" edge="border-chart-by-account" label={accountCatches.catches.length > 0 ? <HeldMark words={c.receipt.accountCharges} mark={<ListCatchMark said={accountCatches} name={c.receipt.accountCharges} scope="list" />} /> : c.receipt.accountCharges} value={accountValue} parts={accountParts} />
-        {waits && <ReceiptLine size="sm" label={<HeldMark words={c.pair.waiting} mark={<HelpMark about={c.pair.waiting} text={r.waiting > 0 ? c.pair.waitingWhy.rose : c.pair.waitingWhy.fell} />} />} value={waitingValue} />}
-      </CatchesSaid>
-    </>
+      <ReceiptLine size="sm" edge="border-chart-by-account" label={c.receipt.accountCharges} value={<CatchesSaid catches={said.lineOwn}>{accountValue}</CatchesSaid>} parts={accountParts} />
+      {waits && <ReceiptLine size="sm" label={<HeldMark words={c.pair.waiting} mark={<HelpMark about={c.pair.waiting} text={r.waiting > 0 ? c.pair.waitingWhy.rose : c.pair.waitingWhy.fell} />} />} value={waitingValue} />}
+    </CatchesSaid>
   );
   const fundOwn = (
-    <>
+    <CatchesSaid catches={ticket ? [] : said.fund}>
       {fund && <FundFacts view={view} bundle={bundle} fund={fund} refs={!ticket} />}
       <ReceiptLine size="sm" edge="border-chart-by-fund" label={c.receipt.fundCharges} value={fundValue} parts={fund && feeRows(fund.rec, bundle, today)} />
-    </>
+    </CatchesSaid>
   );
   const accountName = (
     <>
@@ -421,16 +407,23 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
     </>
   );
   const fundLabel = ticket ? fundName : <>{c.pair.who.fund} {fundName}</>;
-  // the lines that add up to the total, one each; on the ticket the account's and the fund's carry their part's colour
+  // the lines that add up to the total, one each; on the ticket the account's and the fund's carry their part's colour, and say no catch
+  // their parts beside say; on paper the account's and the fund's line says its part's, and every other line leaves out the fund's
   const lines = (
     <div className="flex flex-col gap-2.5 text-sm">
-      <ReceiptLine size="sm" label={c.pair.paidIn} value={<Num value={shown.paidIn} display={fmt.nisWhole(r.paidIn)} />} />
-      <ReceiptLine size="sm" label={c.receipt.added} value={<Num value={shown.added} display={fmt.signedNisWhole(r.added)} />} />
-      <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-account" : undefined} label={accountName} value={accountValue} opens={ticket ? undefined : { title: accountName, body: accountOwn }} />
-      {waits && <ReceiptLine size="sm" label={c.pair.waiting} value={waitingValue} />}
-      <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-fund" : undefined} label={fundLabel} value={fundValue} opens={ticket ? undefined : { title: <>{c.pair.who.fund} {fundName}</>, body: fundOwn }} />
-      <ReceiptLine size="sm" label={c.receipt.inflation} value={<Num value={shown.inflation} display={minus(ch.inflation)} />} />
-      <ReceiptLine size="sm" label={v.taxName} value={<Num value={shown.tax} display={minus(ch.tax)} />} />
+      <CatchesSaid catches={ticket ? said.parts : said.fund}>
+        <ReceiptLine size="sm" label={c.pair.paidIn} value={<Num value={shown.paidIn} display={fmt.nisWhole(r.paidIn)} />} />
+        <ReceiptLine size="sm" label={c.receipt.added} value={<Num value={shown.added} display={fmt.signedNisWhole(r.added)} />} />
+        <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-account" : undefined} label={accountName} value={accountValue} opens={ticket ? undefined : { title: accountName, body: accountOwn }} />
+        {waits && <ReceiptLine size="sm" label={c.pair.waiting} value={waitingValue} />}
+      </CatchesSaid>
+      <CatchesSaid catches={ticket ? said.parts : []}>
+        <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-fund" : undefined} label={fundLabel} value={fundValue} opens={ticket ? undefined : { title: <>{c.pair.who.fund} {fundName}</>, body: fundOwn }} />
+      </CatchesSaid>
+      <CatchesSaid catches={ticket ? said.parts : said.fund}>
+        <ReceiptLine size="sm" label={c.receipt.inflation} value={<Num value={shown.inflation} display={minus(ch.inflation)} />} />
+        <ReceiptLine size="sm" label={v.taxName} value={<Num value={shown.tax} display={minus(ch.tax)} />} />
+      </CatchesSaid>
     </div>
   );
   // the total's name, with a "!" only where the figure rests on the dollar holding still (D118)
@@ -490,6 +483,47 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
     </ReceiptPaper>
     </ShortRow>
   );
+}
+
+/** The figures of a pair's receipt, as its lines show them: the chain in the shekels of the horizon, the account's own lines, the tax and what is left. */
+export function receiptFigures(pc: Costs, taxName: string, today: string) {
+  const ch = receiptChain(pc);
+  const nom = (x: SiteValue, label: string) => nominalOf(pc, x, label, today);
+  const accountLines = accountLinesOf(pc, ch.nominal).map((l) => ({ l, name: accountLineName(l), value: nom(l.cost, accountLineName(l)) }));
+  return {
+    paidIn: pc.paidInNominal,
+    added: addedOf(pc, today),
+    account: nom(accountSum(pc, c.pair.who.account, today), c.receipt.parts.account),
+    accountLines,
+    waiting: pc.waiting && ch.nominal.waiting !== 0 ? nom(pc.waiting, c.pair.waiting) : null,
+    fund: nom(pc.fund, c.receipt.parts.fund),
+    inflation: inflationOf(pc, ch, taxName, today),
+    tax: taxOf(pc),
+    left: leftOf(pc, today),
+  };
+}
+
+/**
+ * Where each catch of a receipt's figures is said (design.md, "Say a catch only where it earns it"), each once, on the line it concerns:
+ * - `fund`: the fund's charges' catches, said on its line ("הקרן גובה"), which every other line leaves out (a run's flag about the fund's
+ *   own cost, the treaty its tax inside rests on, rides on every difference of runs);
+ * - `linesShared`: what two or more of the account's own lines carry, said once on the account's charges, which its lines leave out;
+ * - `lineOwn`: what one account line carries alone, said on that line, which the account's charges leave out;
+ * - `account`: the account's charges' own (`catchesOf` the sum), on paper said on its line in the middle, which its sheet leaves out;
+ * - `parts`: everything the account's and the fund's parts say, which the ticket's middle lines leave out, the parts standing beside them;
+ * - `all`: every catch the receipt says, in either layout, which the lists under it leave out.
+ */
+export function receiptSays(shown: ReturnType<typeof receiptFigures>, place: CatchPlace) {
+  const at = (v: SiteValue | null) => (v ? catchesOf(place.onPage(v), place) : []);
+  const fund = at(shown.fund);
+  const lines = shown.accountLines.map((x) => withoutParts(at(x.value), fund));
+  const linesShared = repeatedCatches(lines).catches;
+  const lineOwn = withoutParts(lines.flat(), linesShared);
+  const account = withoutParts([...at(shown.account), ...linesShared], fund);
+  const waiting = withoutParts(at(shown.waiting), fund);
+  const parts = [...fund, ...account, ...lineOwn, ...waiting];
+  const middle = [shown.paidIn, shown.added, shown.inflation, shown.tax, shown.left].flatMap((x) => withoutParts(at(x), parts));
+  return { fund, linesShared, lineOwn, account, parts, all: [...parts, ...middle] };
 }
 
 /**

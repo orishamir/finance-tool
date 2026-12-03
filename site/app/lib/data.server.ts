@@ -85,11 +85,12 @@ export function loadRules(): Record<string, RuleRecord> {
 }
 
 /**
- * The records the flags' words read (`{ID:figure}` slots in copy.ts `flags`): a page whose runs can raise a flag ships their figures
- * (`namedShipment`), so the flag's figure is the record's and never "—".
+ * The records the flags' words read (`{ID:figure}` slots in copy.ts `flags`) and the dates they change on (a dated flag's `on`): a page
+ * whose runs can raise a flag ships their figures (`namedShipment`), so the flag's figure is the record's and never "—".
  */
 export function flagSlotRecords(all: Record<string, RuleRecord> = loadRules()): Record<string, RuleRecord> {
-  const ids = new Set(Object.values(flagCopy).flatMap(({ text }) => parseAnswer(text).flatMap((p) => (p.kind === "slot" ? [p.id] : []))));
+  // a flag's slots, and the rule whose figure's start a dated flag's chip says
+  const ids = new Set(Object.values(flagCopy).flatMap((w) => [...parseAnswer(w.text).flatMap((p) => (p.kind === "slot" ? [p.id] : [])), ...(w.kind === "date" ? [w.on.split(":")[0] ?? ""] : [])]));
   return Object.fromEntries([...ids].filter((id) => all[id]).map((id) => [id, all[id]!]));
 }
 

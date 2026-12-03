@@ -311,7 +311,7 @@ export function SheetContent({ item, data: page, headId, descId }: { item: Item;
       {item.kind === "rules" && <RulesListSheet ids={item.ids} name={item.name} headId={headId} />}
       {item.kind === "term" && <TermCard id={item.id} data={data} headId={headId} />}
       {item.kind === "terms" && <TermsSheet ids={item.ids} name={item.name} lead={item.lead} rules={item.rules} parts={item.parts} data={data} headId={headId} />}
-      {item.kind === "catch" && <CatchSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} data={data} headId={headId} descId={descId} />}
+      {item.kind === "catch" && <CatchSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} name={item.name} data={data} headId={headId} descId={descId} />}
       {item.kind === "list-catch" && <ListCatchSheet name={item.name} scope={item.scope} catches={item.catches} of={item.of} data={data} headId={headId} descId={descId} />}
       {item.kind === "obliged" && <ObligedSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} data={data} headId={headId} descId={descId} />}
       {item.kind === "question" && <QuestionSheet id={item.id} data={data} headId={headId} />}
@@ -822,10 +822,10 @@ function FigureFoot({ value, data }: { value: SiteValue; data: ProvenanceData })
  * (provenance `catchesOf`, as the figure's place decided them), each under its kind's chip (`KindParts`), the fund's own statements it
  * rests on among them, and the way to the rules. The weak inputs are named, each with its figure, which opens its own sheet with its source.
  */
-export function CatchSheet({ value, catches, exact, display, data, headId, descId }: { value: SiteValue; catches: readonly Catch[]; exact: boolean; display?: string; data: ProvenanceData; headId: string; descId: string }) {
+export function CatchSheet({ value, catches, exact, display, name, data, headId, descId }: { value: SiteValue; catches: readonly Catch[]; exact: boolean; display?: string; /** What the figure is where it stands among others (a list's row), under it. */ name?: string; data: ProvenanceData; headId: string; descId: string }) {
   return (
     <div className="flex flex-col gap-3.5">
-      <FigureHead value={value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={false} />
+      <FigureHead value={name ? { ...value, about: name } : value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={!!name} />
       <KindParts parts={catches.flatMap(kindParts)} data={data} said={readingsSaid(catches)} />
       <AllRulesLink value={value} data={data} />
     </div>
@@ -1004,6 +1004,8 @@ function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: Re
       return c.stale.cadence ? <p className="text-sm">{`${copy.stale.middle} ${copy.stale.cadence[c.stale.cadence]}.`}</p> : null;
     case "flags":
       return <FlagLines codes={c.codes} data={data} />;
+    case "dated-flag":
+      return <FlagLines codes={[c.code]} data={data} />;
     case "reading":
       return <ReadingPart rules={c.rules} data={data} said={said} />;
     case "statements":

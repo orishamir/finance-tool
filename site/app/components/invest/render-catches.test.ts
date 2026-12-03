@@ -1,6 +1,7 @@
-// The index page says each catch once in a view (design.md, Number states): a catch two or more figures of the receipt or of a list carry
-// is said by one caution "?" at its head, and a plain difference or sum of figures in sight draws none. Rendered on the collected data with a
-// CatchMark that records what each "?" opens: the modules are loaded afresh with it in place (the fast tests share their modules).
+// The index page says each catch once (design.md, "Say a catch only where it earns it"): the receipt says each part of a catch by one
+// mark, the account list says in its head what every row carries and on a row what sets it apart, and a plain difference or sum of figures
+// in sight draws none. Rendered on the collected data with a CatchMark that records what each mark opens: the modules are loaded afresh
+// with it in place (the fast tests share their modules).
 import { createElement, type ReactElement } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Catch } from "../provenance";
@@ -68,7 +69,7 @@ describe("the index page says each catch once in a view", () => {
   }, 120_000);
 
   for (const id of INDICES)
-    for (const v of VIEWS)
+    for (const v of VIEWS.filter((x) => x !== "lists"))
       it(`${id}, the ${v}: no part of a catch is said by two caution marks`, () => {
         const said = (drawn[`${id} ${v}`] ?? []).flatMap((m) => m.parts);
         expect(said.filter((part, i) => said.indexOf(part) !== i)).toEqual([]);
@@ -81,11 +82,12 @@ describe("the index page says each catch once in a view", () => {
       expect(said.filter((part, i) => said.indexOf(part) !== i), k).toEqual([]);
     }
   });
-  it("the accounts' list says its rows' shared catches by one mark in its head, not one on each row", () => {
+  it("the accounts' list says in one mark in its head what every row carries, and on a row only what that head does not say", () => {
     for (const id of INDICES) {
       const marks = drawn[`${id} lists`] ?? [];
       expect(marks.filter((m) => m.kind === "list-catch").length, id).toBe(1);
-      expect(marks.filter((m) => m.kind === "catch").length, id).toBeLessThan(3);
+      const head = new Set(marks.filter((m) => m.kind === "list-catch").flatMap((m) => m.parts));
+      expect(marks.filter((m) => m.kind === "catch").flatMap((m) => m.parts.filter((p) => head.has(p))), id).toEqual([]);
     }
   });
 });

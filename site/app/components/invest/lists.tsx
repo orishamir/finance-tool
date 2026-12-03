@@ -25,7 +25,7 @@ import { kindOf, type FundWay, type InvestView, type Reason, type WayPrice, allF
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { priced, scaleOf, stretchOf, type Scale, type Stretch } from "../../lib/stretch";
 import type { SiteValue } from "../../lib/value";
-import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, useViewCatches, type ViewCatches } from "../provenance";
+import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, useCatchPlace, useViewCatches, type ViewCatches } from "../provenance";
 import { AlsoChanged, Button, Disclosure, MixedName, PickList, StackedLists, StretchBar, StretchChart, Tag, cx, type FoldOrder, type ListedRow, type PickRow, type StretchSpot, type StretchTone } from "../kit";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts, type DealTarget, type DeletedDeal } from "./deal-account";
@@ -34,7 +34,7 @@ import { feeNameOf } from "../../lib/fee-deal/part-words";
 import { chosenWord, crossCell, figureCell, fundSubOf, FundRowName, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { crossesWith, crossOf, kindRank, kindsShown, pickKeyOf, pricedOrderAt, type Cross, type Pick } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { ANCHOR, verdictOf } from "./receipt";
+import { ANCHOR, receiptFigures, receiptSays, verdictOf } from "./receipt";
 import { pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type WhyNone } from "./pair";
 
 export interface ListsProps {
@@ -206,6 +206,7 @@ export function PairLists(props: ListsProps) {
   const { view, bundle, plan, livePlan, today, pick, chosen, onPick, moved, ruler = false, above } = props;
   const dealApi = useDealAccounts();
   const shared = useViewCatches();
+  const placeAt = useCatchPlace();
   const sp = c.shownPair(chosen);
   const funds = allFunds(view);
   const kinds = kindsShown(view, bundle);
@@ -281,7 +282,7 @@ export function PairLists(props: ListsProps) {
             <AccountName view={view} p={p} selected={selected}>
               <AccountMark bundle={bundle} p={p} />
             </AccountName>
-            {selected ? chosenWord(chosen, "text-chart-by-account") : figureCell(null, priced(best) && <Num animate value={best.value} />, s.best)}
+            {selected ? chosenWord(chosen, "text-chart-by-account") : figureCell(null, priced(best) && <Num animate value={best.value} name={c.lists.accounts.rowName(p.short, listName(view, funds.find((f) => f.rec.id === s.bestFund)?.name ?? s.bestFund))} />, s.best)}
             <StretchBar scale={scale} best={s.best} worst={s.worst} className="h-6 max-xl:h-8" />
             {selected && movedHere("fund")}
           </>
@@ -299,15 +300,26 @@ export function PairLists(props: ListsProps) {
   // the figure each ranked account's row shows (the chosen one shows a word), and what the chosen pair leaves in the line over the lists: a
   // catch two or more of them carry is said once, in the accounts' head, with the accounts it holds for, and every figure under the line
   // over the lists leaves it out
-  const headLeft = ruler ? null : pairVerdict(view, bundle, livePlan, pick, chosen).pc?.left;
-  const accountCatches = shared([
-    headLeft,
-    ...pricedHouses.map((p) => {
-      const s = stretches.get(p.id);
-      const best = s && p.id !== pick.house ? funds.find((f) => f.rec.id === s.bestFund)?.byHouse[p.id] : undefined;
-      return priced(best) ? { value: best.value, name: p.short } : null;
-    }),
-  ]);
+  // what the receipt above says of the chosen pair is not said again on a row; a catch every row carries is said once, in the head, and
+  // one that sets some rows apart on each row it touches
+  const verdict = pairVerdict(view, bundle, livePlan, pick, chosen);
+  const receiptSaid = verdict.pc ? receiptSays(receiptFigures(verdict.pc, verdict.taxName, today), placeAt(false)).all : [];
+  const headLeft = ruler ? null : verdict.pc?.left;
+  const shown = shared(
+    [
+      headLeft,
+      ...pricedHouses.map((p) => {
+        const s = stretches.get(p.id);
+        const best = s && p.id !== pick.house ? funds.find((f) => f.rec.id === s.bestFund)?.byHouse[p.id] : undefined;
+        return priced(best) ? { value: best.value, name: p.short } : null;
+      }),
+    ],
+    false,
+    receiptSaid,
+  );
+  const everyRow = shown.catches.flatMap((x, i) => (shown.of[i] === null ? [x] : []));
+  const accountCatches: ViewCatches = { catches: everyRow, of: everyRow.map(() => null) };
+  const listSaid = [...receiptSaid, ...everyRow];
 
   // ---------------------------------------------------------------- the funds
   // what a fund's name says beside it: what tells it from a fund of the same name, and before any pick whether it is one of the tied (`fundSubOf`)
@@ -470,7 +482,7 @@ export function PairLists(props: ListsProps) {
   );
   const accountsList = (
     <div>
-      <CatchesSaid catches={accountCatches.catches}>
+      <CatchesSaid catches={listSaid}>
         <PickList
           look="line"
           tone="account"
@@ -533,7 +545,7 @@ export function PairLists(props: ListsProps) {
     );
   // the receipt's stub is the way back up from the stacked lists
   return (
-    <CatchesSaid catches={accountCatches.catches}>
+    <CatchesSaid catches={listSaid}>
       <StackedLists
         top={<ListsHead view={view} bundle={bundle} livePlan={livePlan} pick={pick} chosen={chosen} left={headLeft} />}
         startHead={accountsHead}
