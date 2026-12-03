@@ -9,6 +9,8 @@ coverage/
 # Personal Claude Code permissions (2026-10-25)
 .claude/settings.local.json
 .claude/worktrees/
+# Session notes: what waits on the founder and what is queued, kept on this machine only (2026-12-04)
+.claude/notes/
 
 # Founder-flag benchmark raw extracts: his own words and screenshots, never committed (2026-11-05)
 research/user-lab/bench/raw/
