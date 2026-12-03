@@ -11,7 +11,7 @@ import { tieShareOf, type FundWay, type InvestView } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { differenceOf, type SiteValue } from "../../lib/value";
 import { Num, Term, type SheetPart } from "../provenance";
-import { HelpMark, MixedName, cx, figureFit } from "../kit";
+import { MixedName, cx, figureFit } from "../kit";
 import { optionClass, reasonText } from "./parts";
 import { bestFor, inTieSet, labelsOf, noPriceLine, NoFundWords, tieFundCount, tieFunds, whyNoFundAt } from "./pair";
 import type { Cross, Pick } from "../../lib/pair-pick";
@@ -120,18 +120,12 @@ export function gapCell(gap: SiteValue) {
   return figureCell(null, <Num animate value={gap} display={(v) => (Math.round(v) === 0 ? c.lists.funds.same : fmt.signedNisWhole(v))} />, n);
 }
 
-/** A row of the other kind's figure: its difference over the dollar's range, in place of one amount; `why`: on the first such row, a "?" that says what the range is. */
-export function crossCell(x: Cross, why: { about: string; range: { lo: number; hi: number } } | null) {
+/** A row of the other kind's figure: its difference over the dollar's range, in place of one amount; what the range is, the head of those rows says. */
+export function crossCell(x: Cross) {
   return (
     <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
       {c.kinds.between} <Num animate value={x.lo} display={fmt.signedNisWhole} /> {c.kinds.and}
       <Num animate value={x.hi} display={fmt.signedNisWhole} />
-      {why && (
-        <>
-          {" "}
-          <HelpMark about={why.about} text={`${c.kinds.crossWhy(`${Math.abs(why.range.lo)}%`, `${why.range.hi}%`)}.`} />
-        </>
-      )}
     </span>
   );
 }

@@ -4,7 +4,7 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { paidInAsEntered, type P05Input } from "@finance-tool/engine";
 import type { ParameterRecord } from "@finance-tool/schema";
-import { buttons, computedInputs as ci, flags, guide as copy, guideBlocks, invest as investCopy, provenance as provCopy, system, values as valuesCopy } from "../../copy";
+import { buttons, computedInputs as ci, flagCard, flags, guide as copy, guideBlocks, invest as investCopy, provenance as provCopy, system, values as valuesCopy } from "../../copy";
 import { p05Number, p05Range, p05Value, runTimeline, type Bundle, type Timeline as TimelineData, type YearPoint } from "../../lib/engine";
 import { fmt, nisShown } from "../../lib/format";
 import { useInputs, type Employment } from "../../lib/inputs";
@@ -385,7 +385,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
           <Callout tone="blocked">
             {timeline.gap ? (
               <>
-                {copy.blockedGapBand} <RuleRef id={timeline.ruleId} /> {flags[timeline.gap]?.text ?? ""}
+                {copy.blockedGapBand} <RuleRef id={timeline.ruleId} /> {flags[flagCard(timeline.gap)]?.text ?? ""}
               </>
             ) : (
               <>

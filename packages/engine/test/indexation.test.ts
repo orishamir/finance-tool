@@ -7,12 +7,10 @@ import { acrossReadings, fallReadings, mergedFlags, mergedLabels, OpenReadingErr
 import { runProvident } from "../src/ledgers/provident.ts";
 import { runPension } from "../src/ledgers/pension.ts";
 import { runSecurities } from "../src/ledgers/securities.ts";
-import { runDeposit } from "../src/ledgers/deposit.ts";
 import { PROVIDENT_RESULT_FIELDS } from "../src/ledgers/provident.ts";
 import { EMPLOYER_LINE_FIELDS, PENSION_RESULT_FIELDS } from "../src/ledgers/pension.ts";
 import { RUN_RESULT_FIELDS, type Label, type Outcome, type ResultFields } from "../src/result.ts";
 import { context } from "./golden/harness.ts";
-import { s23, s23Hishtalmut } from "./rule-uses-runs.ts";
 
 const ctx = context(); // run date 2026-10-23: grid year 1 is 2026
 
@@ -55,11 +53,6 @@ describe("F-119 in the rule book", () => {
     expect(book.inYear(4).amount("TXH-08", "self_employed_benefited")).toBeCloseTo(20_566 * 1.02 ** 2, 6);
     // linked to the average wage: held at its 2026 figure (G-36)
     expect(book.inYear(9).amount("TXP-03", "threshold")).toBe(book.amount("TXP-03", "threshold"));
-    // amounts s.120ב moves were read for years after the freeze, each into a figure (G-36); read through 2027 alone, none was
-    expect(book.indexedChanged()).toBe(true);
-    const frozen = ruleBook(ctx, { inflation: 0.02 });
-    frozen.inYear(2).amount("TXG-09", "threshold");
-    expect(frozen.indexedChanged()).toBe(false);
   });
   it("refuses an indexed figure when the run gave no inflation, and reads every figure as before in the run's own year", () => {
     const bare = ruleBook(ctx);
@@ -297,10 +290,9 @@ describe("F-120 an amount linked to the CPI every 1 January", () => {
     expect(cpiLinkedAmount(83_641, 2026, 2027, 0.025)).toBeCloseTo(85_732.025, 6);
     expect(cpiLinkedAmount(83_641, 2026, 2029, 0.025)).toBeCloseTo(90_072.21, 1);
   });
-  it("serves KGL-03's ceiling in a later year, and flags no G-36; at a falling CPI it is an open reading (KGL OQ15)", () => {
+  it("serves KGL-03's ceiling in a later year; at a falling CPI it is an open reading (KGL OQ15)", () => {
     const book = ruleBook(ctx, { inflation: 0.025 });
     expect(book.inYear(2).amount("KGL-03", "ceiling")).toBeCloseTo(83_641 * 1.025, 6);
-    expect(book.indexedChanged()).toBe(false);
     expect(() => ruleBook(ctx, { inflation: -0.01 }).inYear(3).amount("KGL-03", "ceiling")).toThrow(OpenReadingError);
     expect(ruleBook({ ...ctx, readings: { "KGL OQ15": "lower" } }, { inflation: -0.01 }).inYear(3).amount("KGL-03", "ceiling")).toBeCloseTo(83_641 * 0.99 ** 2, 6);
     expect(ruleBook({ ...ctx, readings: { "KGL OQ15": "hold" } }, { inflation: -0.01 }).inYear(3).amount("KGL-03", "ceiling")).toBe(83_641);
@@ -348,125 +340,11 @@ describe("F-119 in a run", () => {
       },
       ctx,
     );
-  it("taxes the exit year's surtax above that year's threshold, and flags G-36 when a year after the freeze is read", () => {
+  it("taxes the exit year's surtax above that year's threshold, and raises no flag when a year after the freeze is read (method G-36)", () => {
     const r = s36(36);
     // workings S36: 3% of 600,000 + 292,128.70 − 735,991.20 = 156,137.50, 4,684.12
     expect(r.detail.surtax).toBeCloseTo(0.03 * (600_000 + (r.detail.realGain as number) - 735_991.2), 6);
-    expect(r.flags.map((f) => f.code)).toContain("G-36");
-    // an exit in 2027 reads the frozen figure: no flag
-    expect(s36(24).flags.map((f) => f.code)).not.toContain("G-36");
+    expect(r.flags.map((f) => f.code)).not.toContain("G-36");
   });
 });
 
-describe("G-36 only where an amount s.120ב moves, read for a year after its freeze, went into a figure (F-119)", () => {
-  const codes = (r: { flags: { code: string }[] }) => r.flags.map((f) => f.code);
-  it("holds each read on its own: a rule taken in 2026 leaves its 2028 amount, only looked at, out, and a figure taken leaves the rule's other", () => {
-    const during = ruleBook(ctx, { inflation: 0.02 }).on("taxDuring");
-    during.inYear(1).peek.amount("TXG-09", "threshold");
-    during.inYear(1).took("TXG-09");
-    during.inYear(3).peek.amount("TXG-09", "threshold");
-    // taken on the run year's book, which is not the year read
-    during.took("TXG-09");
-    expect(during.indexedChanged()).toBe(false);
-    during.inYear(3).took("TXG-09");
-    expect(during.indexedChanged()).toBe(true);
-    const relief = ruleBook(ctx, { inflation: 0.02 }).on("relief").inYear(3);
-    relief.peek.amount("TXP-02", "eligible_income_cap");
-    relief.peek.amount("TXP-02", "credit_floor");
-    relief.took("TXP-02", "credit_floor");
-    expect(relief.indexedChanged()).toBe(true);
-    const other = ruleBook(ctx, { inflation: 0.02 }).on("relief").inYear(3);
-    other.peek.amount("TXP-02", "credit_floor");
-    other.rate("TXP-02", "credited_pct_of_income");
-    other.took("TXP-02", "credited_pct_of_income");
-    expect(other.indexedChanged()).toBe(false);
-  });
-  it("is raised on an early keren hishtalmut withdrawal whose gains are taxed at the brackets of 2029", () => {
-    // 48 months on the January grid: the withdrawal is in grid year 4, 2029, its gains taxed at TXG-02's brackets of that year (F-47)
-    const r = runProvident({ ...s23, goal: { ...s23.goal, months: 48 }, hishtalmut: { ...s23Hishtalmut, earlyWithdrawal: true } }, ctx);
-    expect(r.detail.earlyTaxOnGains).toBeGreaterThan(0);
-    expect(codes(r)).toContain("G-36");
-  });
-  it("is not raised on a capital gain taxed at the flat 25% with no age, whose surtax threshold of 2030 no income reaches", () => {
-    const r = runSecurities(
-      { goal: { amountNow: 100_000, monthly: 0, months: 60 }, market: { grossReturn: 0.06, inflation: 0.025 }, fund: { kind: "israeli-fund", drag: { management: 0.001 } }, tariff: {}, profile: {} },
-      ctx,
-    );
-    expect(r.taxAtExit).toBeGreaterThan(0);
-    expect(r.detail.surtax).toBe(0);
-    expect(codes(r)).not.toContain("G-36");
-  });
-  it("is not raised on a current account at 0%, which owes no tax", () => {
-    const r = runDeposit(
-      { goal: { amountNow: 30_000, monthly: 0, months: 60 }, market: { inflation: 0.025 }, deposit: { kind: "current-account", rate: 0, termMonths: 1, linkage: "unlinked" }, profile: {} },
-      ctx,
-    );
-    expect(r.taxDuring + r.taxAtExit).toBe(0);
-    expect(codes(r)).not.toContain("G-36");
-  });
-  it("is raised where the surtax threshold of a year after the freeze kept a surtax the frozen threshold would charge", () => {
-    // 100,000 for 60 months at 3%: the exit is in 2030, whose threshold is 721,560 × 1.03³ = 788,474.27. An income between the two thresholds
-    // owes surtax at the frozen one and none at the indexed one, so the indexed amount set the figure, at 0
-    for (const otherIncome of [730_000, 745_000, 760_000]) {
-      const r = runSecurities(
-        { goal: { amountNow: 100_000, monthly: 0, months: 60 }, market: { grossReturn: 0.06, inflation: 0.03 }, fund: { kind: "israeli-fund", drag: { management: 0.001 } }, tariff: {}, profile: { otherIncome } },
-        ctx,
-      );
-      expect(r.detail.surtax, `${otherIncome}`).toBe(0);
-      expect(codes(r), `${otherIncome}`).toContain("G-36");
-    }
-  });
-  it("is not raised on an F-31 credit whose income is below the cap and whose cap is above the floor, from 2028 as before", () => {
-    // S27 at a salary of 7,000: 84,000 a year is below the 116,400 cap of every year, and 7% of it, 5,880, above the 2,268 floor, so neither
-    // sets the amount credited; the credit stays under the year's tax, so the brackets set nothing either
-    const r = runPension(
-      {
-        wrapper: "pension-comprehensive",
-        goal: { amountNow: 0, monthly: 300, months: 360 },
-        market: { grossReturn: 0.05, inflation: 0.02 },
-        fees: { deposit: 0.01, balance: 0.0022, direct: 0 },
-        insurance: { rate: 0.015 },
-        pension: { employment: "employee", monthlySalary: 7_000, existingEmployeeRate: 0.06, employer: { pensionRate: 0.065, severanceRate: 0.06 } },
-        profile: { ageAtStart: 30 },
-      },
-      ctx,
-    );
-    expect(r.years.every((y) => y.formula === "F-31")).toBe(true);
-    expect(r.years[0]?.credit).toBeGreaterThan(0);
-    expect(r.working.years.some((y) => y.creditCap.binds)).toBe(false);
-    expect(codes(r)).not.toContain("G-36");
-  });
-  it("is raised on that credit where the floor sets the amount credited, in a year after the freeze", () => {
-    // a salary of 2,500: 7% of 30,000 is 2,100, under the floor of 2,268 × 1.02 in 2028, and what is paid, 1,800 existing and 3,600 new, is
-    // above it, so the floor sets the amount credited
-    const r = runPension(
-      {
-        wrapper: "pension-comprehensive",
-        goal: { amountNow: 0, monthly: 300, months: 36 },
-        market: { grossReturn: 0.05, inflation: 0.02 },
-        fees: { deposit: 0, balance: 0, direct: 0 },
-        insurance: { rate: 0 },
-        pension: { employment: "employee", monthlySalary: 2_500, existingEmployeeRate: 0.06, employer: { pensionRate: 0.065, severanceRate: 0.06 } },
-        profile: { ageAtStart: 30 },
-      },
-      ctx,
-    );
-    expect(r.years[2]?.formula).toBe("F-31");
-    expect(r.years[2]?.credit).toBeCloseTo(0.35 * (2_268 * 1.02 - 1_800), 6);
-    expect(codes(r)).toContain("G-36");
-  });
-  it("is raised where the surtax threshold of a year after the freeze is met (S36's run, as above)", () => {
-    const r = runSecurities(
-      {
-        goal: { amountNow: 2_000_000, monthly: 0, months: 36 },
-        market: { grossReturn: 0.08, inflation: 0.02 },
-        fund: { kind: "israeli-fund", drag: { management: 0.008, variable: 0.003, trustee: 0.000085 }, halfSpread: 0.0005 },
-        tariff: { buy: { rate: 0.003, min: 25 }, sell: { rate: 0.003, min: 25 }, custody: { rate: 0.0015, min: 15, everyMonths: 3 } },
-        profile: { otherIncome: 600_000 },
-      },
-      ctx,
-    );
-    expect(r.detail.surtax).toBeGreaterThan(0);
-    expect(codes(r)).toContain("G-36");
-  });
-});

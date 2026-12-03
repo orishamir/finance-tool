@@ -4,9 +4,26 @@
 import katex from "katex";
 import { describe, expect, it } from "vitest";
 import { formulaKeys, formulaNames } from "../copy";
-import { loadFormulaTex } from "./data.server";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { loadFormulaTex, WORKING_MARK } from "./data.server";
 
 const tex = loadFormulaTex();
+
+describe("the working lines method.md marks outside a formula's own paragraph", () => {
+  const doc = readFileSync(join(import.meta.dirname, "../../../docs/method.md"), "utf8");
+  it("each names a formula that has an entry", () => {
+    const marks = [...doc.matchAll(WORKING_MARK)];
+    expect(marks.length).toBeGreaterThan(0);
+    for (const m of marks) expect(doc, m[1]).toMatch(new RegExp(`^\\*\\*${m[1]} `, "m"));
+  });
+  it("every line of math in the list under an entry is marked, so none is read or left out unseen", () => {
+    const unmarked: string[] = [];
+    for (const m of doc.matchAll(/^\*\*(F-\d{2,3}) .*((?:\n- .*)*)/gm))
+      for (const t of (m[2] ?? "").matchAll(/(<!-- working: F-\d{2,3} -->\s*)?\$`([^`]+)`\$/g)) if (!t[1]) unmarked.push(`${m[1]}: ${t[2]}`);
+    expect(unmarked).toEqual([]);
+  });
+});
 
 describe("the formulas method.md writes as math", () => {
   it("are some, and each is a formula the site names", () => {

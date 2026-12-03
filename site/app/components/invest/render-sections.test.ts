@@ -54,7 +54,7 @@ describe("the index page's sections render", () => {
     expect(shown(out)).toMatch(new RegExp(`${invest.kinds.between} [^<]*${invest.kinds.and}`));
     expect(out).toContain("מול המדד");
     expect(out).toContain(invest.lists.kicker);
-    expect(out).toContain(invest.lists.colLeft);
+    expect(out).toContain(invest.lists.accounts.head);
     expect(out).toContain(invest.shownPair(false).row);
     expect(out).toContain("פסגות");
     expect(out).toContain(invest.plan.heading);
@@ -507,8 +507,21 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     expect(noteOf(ta)).toContain("מדד ברוטו");
     expect(noteOf(ta)).not.toContain("״לא מושווה״");
     expect(noteOf(ta)).not.toContain("מדד נטו");
-    // none compared: the column is left out and the note says so once
-    expect(noteOf(["unstated", "none"])).toContain("אין עמודה כזאת");
+    // the receipt's one fund, its index of no stated kind: why its gap is not measured
+    expect(noteOf(["unstated"])).toContain("הפער שלה מהמדד לא נמדד");
+    expect(noteOf(["unstated"])).not.toContain("אין עמודה כזאת");
+    // none compared, one fund's index of no stated kind and one with no full year: no sentence on what a gap is, since no gap stands, and
+    // each of the two says its own why
+    const noneCompared = noteOf(["unstated", "none"]);
+    expect(noneCompared.startsWith("בכמה הקרן")).toBe(false);
+    expect(noneCompared).toContain("לא מצא מסמך רשמי שאומר איך המדד");
+    expect(noneCompared).toContain("״אין שנה מלאה״");
+    expect(noneCompared).not.toContain("אין עמודה כזאת");
+    expect(noneCompared).not.toContain("מדד נטו");
+    // one fund of two whose index is of no stated kind is "קרן אחת", never a count of 1
+    expect(noneCompared).toContain("אצל קרן אחת");
+    expect(noneCompared).not.toContain("אצל 1");
+    expect(noteOf(["unstated", "unstated", "none"])).toContain("אצל 2 מהקרנות");
     // "אין שנה מלאה" is explained where an Israeli fund shows it, "עוד לא נאסף" where a foreign one does, and neither otherwise
     expect(noteOf(["gross", "none"])).toContain("״אין שנה מלאה״");
     expect(noteOf(["gross", "gross"])).not.toContain("״אין שנה מלאה״");
@@ -747,13 +760,17 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
       const v = gapValue(f, list, t);
       if (!v) continue;
       said[f.id] = sheetOf(v).includes(words);
-      expect(said[f.id], f.id).toBe(!!f.tracking_record!.variable_positive_only && paybackMayLower(f, list));
+      expect(said[f.id], f.id).toBe(!!f.tracking_record!.variable_positive_only && paybackMayLower(f, list) !== null);
     }
     expect(bundle.funds.filter((f) => f.tracking_record?.variable_positive_only).map((f) => f.id).sort()).toEqual(["1165810", "1165844"]);
     // both cases, by name: 1165810 is floored (its shortfall is within its fees) and says it; 1165844 falls 2.62 points short beyond its
     // fees, where the variable fee charged cancels out of the forward cost, and does not
     expect(said["1165810"]).toBe(true);
     expect(said["1165844"]).toBe(false);
+    // the floored one says its cost can be lower; one over other years than its gap's would say it can differ either way (F-92 (b))
+    const floored = bundle.funds.find((f) => f.id === "1165810");
+    if (!floored) throw new Error("1165810 is a collected fund");
+    expect(paybackMayLower(floored, gapListFor(bundle, floored))).toBe("lower");
   });
   it("on every compared record: the head's words open the row's, and one year is named in both", () => {
     let one = 0, many = 0;

@@ -83,6 +83,14 @@ export interface Flag {
    * for what its computation counts (an account typed by hand, or a house whose record names no search, `gain_tax.searched_in`).
    */
   form?: FlagForm;
+  /**
+   * Set where the flag rests on the account (its house's price list, its deal, or its kind of house) rather than on the fund, the plan or
+   * the law alone, so it can set one account apart from another: a page keeps it where it compares accounts on one fund (G-20, G-32, G-39,
+   * a price list's open questions). `charge` is the account's own charge whose cost it moves, by the deal's fee kind, so a page says it on
+   * that charge's figure rather than on what is left: the current account (F-102, BANK-35). A flag whose bound is a difference in the tax
+   * (G-32 on the custodian's charge per corporate event) names no charge, and is said on what is left.
+   */
+  account?: AccountFlag;
 }
 
 /** The wordings a flag's line may take beside its own (`Flag.form`). */
@@ -98,6 +106,11 @@ export function stampRun<R extends { flags: readonly Flag[]; exitMonth: number; 
   let run = 0x811c9dc5;
   for (const ch of `${r.exitMonth}|${r.nominal}|${r.taxAtExit}`) run = Math.imul(run ^ ch.charCodeAt(0), 0x01000193) >>> 0;
   return { ...r, flags: r.flags.map((f) => (f.amount === undefined ? f : { ...f, run })) };
+}
+
+/** What makes a flag the account's (`Flag.account`). */
+export interface AccountFlag {
+  charge?: "current_account";
 }
 
 /** How a number that rests on a rule must be labelled (D10): what a rule's use says of it (`RuleLabel`), or the site's cautious reading of an open case (`CautiousLabel`). */
@@ -166,7 +179,7 @@ export const labelWeight: Record<Label["code"], number> = {
  */
 export const RUN_FLAG_CODES: readonly string[] = [
   "A-30", "BANK-35", "G-03", "G-07", "G-09", "G-10", "G-12", "G-13", "G-14", "G-16", "G-20", "G-21", "G-23", "G-27", "G-32",
-  "G-34", "G-36", "G-39", "KGL-OQ15", "PEN-08", "PEN-OQ7", "PF-13", "PF-OQ18", "TXF-21", "TXF-22", "TXF-27", "TXF-OQ10", "TXF-OQ29", "TXF-OQ30", "TXF-OQ7", "TXG-OQ17", "TXK-06", "TXK-26", "TXK-OQ7",
+  "G-34", "G-39", "KGL-OQ15", "PEN-08", "PEN-OQ7", "PF-13", "PF-OQ18", "TXF-21", "TXF-22", "TXF-27", "TXF-OQ10", "TXF-OQ29", "TXF-OQ30", "TXF-OQ7", "TXG-OQ17", "TXK-06", "TXK-26", "TXK-OQ7",
   "TXP-03", "TXP-11", "TXP-OQ20", "TXS-18", "TXS-OQ24", "TXS-OQ26",
 ];
 

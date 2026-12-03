@@ -12,6 +12,11 @@ export type Knob = RangeFieldProps & {
   quiet?: boolean;
   /** Tiles only: the tile's own id, for a control elsewhere that opens it (an `EmptyState`'s action clicks it); a generated one without it. */
   tileId?: string;
+  /**
+   * Tiles only: a short line under the tile's number that says what the number does in every result it reaches, which its label can't
+   * (a monthly deposit that rises with prices), so no figure it reaches carries it as a mark of its own.
+   */
+  caption?: string;
 };
 
 /**
@@ -238,6 +243,7 @@ function KnobTiles({ knobs, head, quietLead }: { knobs: Knob[]; head?: ReactNode
               <bdi dir="ltr" className={cx("text-lg font-semibold tabular-nums", k.isEntered ? "text-entered" : "text-foreground")}>
                 {k.value === null ? "" : startText(k.value, k.unit)}
               </bdi>
+              {k.caption && <span className="max-w-full text-xs text-muted-foreground">{k.caption}</span>}
             </button>
           ))}
         </div>

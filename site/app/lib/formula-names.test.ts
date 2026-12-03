@@ -47,7 +47,6 @@ const DITTO_LEFTOVERS: string[] = [
   "formulaKeys.F-88.A",
   "formulaKeys.F-93.\\text{ILS}_t",
   "formulaKeys.F-93.\\text{USD}_t",
-  "invest.before.map.howTo.about",
 ];
 
 describe("names across the formula table, the glossary and the rules", async () => {

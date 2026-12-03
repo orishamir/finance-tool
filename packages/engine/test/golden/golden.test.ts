@@ -222,7 +222,10 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("real, less than S08", s08.real - r.real, 323.75);
     g.done();
     expect(r.flags).toContainEqual({ code: "G-21", month: 12 });
-    expect(flagCodes(r)).toEqual(expect.arrayContaining(["G-36", "G-23"]));
+    // the brackets read past their freeze raise no flag (method G-36), and a run with no relief on a deposit carries no G-23: the credit
+    // points the exit's tax leaves out wait for the rule base to hold the points every resident gets (method G-23)
+    expect(flagCodes(r)).not.toContain("G-36");
+    expect(flagCodes(r)).not.toContain("G-23");
   });
 
   it("S09 CPI-linked government bond", () => {

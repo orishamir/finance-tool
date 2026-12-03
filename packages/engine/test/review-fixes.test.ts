@@ -357,7 +357,7 @@ describe("foreign funds on TASE (TXF-04)", () => {
       term: "tax-index",
       index: "fx",
       currency: "USD",
-      source: { url: rec.tax_ruling.source.url, title: rec.tax_ruling.source.title, publisher: rec.tax_ruling.source.publisher, strength: "institution" },
+      source: { url: rec.tax_ruling.source.url, title: rec.tax_ruling.source.title, publisher: rec.tax_ruling.source.publisher, strength: "institution", document: "prospectus-annex" },
       page: 17,
       quote: "בסיס המדד",
       checked: "2026-11-25",
@@ -556,8 +556,9 @@ describe("flags the method asks for", () => {
       { goal: { amountNow: 10_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 } } },
       ctx,
     );
-    // the series bought in month 1 is redeemed in month 12: its purchase commission is left out of the taxed discount (G-39)
-    expect(codes(makam)).toContain("G-39");
+    // the series bought in month 1 is redeemed in month 12: its purchase commission is left out of the taxed discount (G-39), whose 15% of
+    // 20 NIS is below P-01 of the 10,000 NIS left, so nothing is raised
+    expect(codes(makam)).not.toContain("G-39");
     // held past the horizon, the series is sold: the 20 NIS minimum buys 9,980 of paper, whose gain is its share of the sale less 9,980,
     // and less the commission where the gain counts it, against the same run with no commission
     const sale = (buy?: { rate: number; min: number }, gainTax?: GainTax) =>
@@ -659,9 +660,10 @@ describe("flags the method asks for", () => {
     // in today's shekels (÷ 1.1), then to the agora: 0.0045 is no agora, 0.0059 one
     expect(at(0.005)).toEqual([]);
     expect(at(1e-9)).toEqual([]);
-    expect(at(0.0065)).toEqual([{ code: "G-20", month: 12, amount: 0.01 }]);
+    // the commissions it bounds are the account's own (`Flag.account`)
+    expect(at(0.0065)).toEqual([{ code: "G-20", month: 12, amount: 0.01, account: {} }]);
     // where the house's documents were not read, the words say the site did not check
-    expect(at(0.0065, false)).toEqual([{ code: "G-20", month: 12, amount: 0.01, form: "unread" }]);
+    expect(at(0.0065, false)).toEqual([{ code: "G-20", month: 12, amount: 0.01, form: "unread", account: {} }]);
   });
 
   it("the exit year's custody and account fees come off the gain only where the computation counts them, and a house's own words carry its rule's strength (TXS-06, TXS-47, G-20)", () => {

@@ -12,7 +12,9 @@ import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, refO
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, label, labelDefs } from "./labels";
 import { invest as copy, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
-import { labelsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
+import { labelsOf, listChipsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
+import { PairReceipt } from "../components/invest/receipt";
+import { pickOfHeadline } from "./pair-pick";
 import { PairLists } from "../components/invest/lists";
 import { LabelSheetHost, NeedList } from "../components/kit";
 import { ProvenanceProvider } from "../components/provenance";
@@ -413,16 +415,14 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
     expect(doubt.startsWith("המס על הדיבידנדים של המניות האמריקניות בתוך הקרן")).toBe(true);
     expect(doubt).not.toContain("במדד שהוספתם");
   });
-  it("the \"?\" of a typed fund's two ends asks which countries an added index's companies are in only on an added index, and calls a synthetic fund's bounds the site's reading", () => {
+  it("the \"?\" of a typed fund's two ends asks which countries an added index's companies are in only on an added index, and gives a swap or futures fund one card, the site's reading by its kind", () => {
     const d = numbers.insideTaxDoubt;
     expect(d.claim.text("0.1%", "0.3%", "region")).toContain("במדד שהוספתם");
     expect(d.claim.text("0.1%", "0.3%", "whole")).not.toContain("במדד שהוספתם");
     expect(d.claim.text("0.1%", "0.3%", "part")).toContain("המניות האמריקניות");
-    for (const why of ["futures", "synthetic"] as const) {
-      expect(d[why].kind).toBe("reading");
-      expect(d[why].text("0%", "0.3%", "whole")).toContain("קריאה של האתר");
-    }
-    expect(d.synthetic.text("0%", "0.3%", "whole")).toContain("מבין המדינות שיש עליהן כלל באתר");
+    for (const why of ["futures", "synthetic"] as const) expect(d[why].kind).toBe("reading");
+    expect(d.futures).toBe(d.synthetic);
+    expect(d.synthetic.text("0%", "0.3%", "whole")).toContain("לא מחזיקה את המניות");
   });
 
   it("an Israeli fund on the S&P 500 runs at two ends where it holds the shares or does not say, and on a swap at the net index's deduction on the site's reading (F-107, F-133 (a)); on an index of Israeli companies, which may hold foreign shares (ETF-44), it is not counted (TXF-57)", () => {
@@ -630,5 +630,25 @@ describe("a fund in euros on an index in dollars says so, and no figure calls it
     const range = new RegExp(`\\s${copy.kinds.between}\\s`);
     expect(row(usd.id)).toMatch(range);
     expect(row(eur.id)).not.toMatch(range);
+  });
+});
+
+describe("funds on an index the person added that all lack its yield", () => {
+  const index: CustomIndex = { id: "custom-us-two", name: "US", added: t, region: "us" };
+  const funds = [fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-two-a"), fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-two-b")];
+  const b = withCustomEntries(bundle, funds, [index]);
+  const view = buildInvest({ bundle: b, index: refOfCustom(index), plan });
+  const pick = must(pickOfHeadline(view), "a pair on the added index");
+  const data = { rules: {}, terms: {}, dimensions: {}, today: t };
+  // oxlint-disable-next-line react/no-children-prop -- ProvenanceProvider's props type requires `children`, which createElement's third argument does not meet in a .ts file
+  const render = (el: React.ReactElement) => renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(LabelSheetHost, null, el) })));
+  const need = 'data-label="tax-fund-dividend-need-yield"';
+  it("carry the one chip of what the index lacks, which a line under the fund list says once, and no receipt", () => {
+    expect(listChipsOf(view, b).map((l) => l.id)).toEqual(["tax-fund-dividend-need-yield"]);
+    const lists = render(createElement(PairLists, { view, bundle: b, plan, livePlan: plan, today: t, pick, chosen: false, onPick: () => undefined, moved: null }));
+    expect(lists.split(need).length - 1).toBe(1);
+    expect(lists).toContain(copy.lists.funds.allCarry);
+    const receipt = render(createElement(PairReceipt, { view, bundle: b, plan, pick, chosen: true }));
+    expect(receipt).not.toContain(need);
   });
 });

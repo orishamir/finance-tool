@@ -17,6 +17,8 @@ export interface CompanyLink {
   hasPage: boolean;
   /** Where its own documents live (the registry's `own_hosts`, `filing_names`): a rule card drops "לפי החברה" only on a source there (D31). */
   docs?: OwnDocumentKeys;
+  /** Whether it manages funds (the registry's `kind`: a fund or provident manager), so its own document about a fund is the fund's own. */
+  managesFunds?: boolean;
 }
 
 /** The anchor of the company-terms section on a company page, and of the section of companies with no page on /documents. */
