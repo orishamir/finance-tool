@@ -388,6 +388,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     expect(israeli).not.toContain(invest.funds.noSuchFee);
   });
   it("a foreign fund with no yearly figures says they were not collected, never that it has no full year", () => {
+    const rec125 = () => bundle.funds.find((f) => f.exposure_id === "index-ta125" && f.tracking_record)!;
     const today = "2026-11-01";
     const iusa = allFunds(view).find((f) => f.rec.id === "ie0031442068")!.rec;
     const none = { ...iusa, tracking_record: undefined, fees: { ...iusa.fees, tracking_difference_12m: null } };
@@ -413,6 +414,14 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
       const noteU = gapNoteOf([unsaid], ["unstated"]);
       expect(noteU, domicile).toContain("ליד קרן שהזנתם");
       expect(noteU, domicile).not.toContain("האתר לא מצא מסמך");
+      // a gap typed against the net index: compared, and its "?" says what the gap is, against the version the person said
+      const net = { ...typed, entered_tracking: { benchmark: "net" as const, gap: entered(-0.5, "pct_per_year", today) } };
+      expect(gapStateOf(net, gapListFor(bundle, net)), domicile).toBe("entered");
+      const noteN = gapNoteOf([net], ["entered"]);
+      expect(noteN, domicile).toContain("המדד כאן הוא מדד נטו");
+      expect(noteN, domicile).toContain("״הזנתם״");
+      // beside a collected fund on a gross index, the list mixes the two
+      expect(gapNoteOf([net, rec125()], ["entered", "gross"]), domicile).toContain("חלק מהקרנות נמדדות מול מדד נטו וחלק מול מדד ברוטו");
     }
   });
   it("a foreign fund's gap is measured against the benchmark its own documents name, and none stands where the kind of index is unstated (F-92 (d))", () => {

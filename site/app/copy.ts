@@ -5468,7 +5468,7 @@ export const invest = {
      * the index is not counted as a gain. `unstated`: how many funds' index is of no stated kind; `grossApart`: a
      * gross index not compared on this list; `kind` null: no fund on the list has a compared gap, and the column is left out.
      */
-    gapNote: ({ kind, unstated, grossApart, funds, noYear, notCollected, typed = 0, typedUnstated = 0 }: { kind: "net" | "gross" | "mixed" | null; unstated: number; grossApart: boolean; funds: number; noYear: number; notCollected: number; typed?: number; typedUnstated?: number }) =>
+    gapNote: ({ kind, unstated, grossApart, funds, noYear, notCollected, typed = 0, typedUnstated = 0, entered = 0 }: { kind: "net" | "gross" | "mixed" | null; unstated: number; grossApart: boolean; funds: number; noYear: number; notCollected: number; typed?: number; typedUnstated?: number; entered?: number }) =>
       [
         kind
           ? "בכמה הקרן, אחרי כל העלויות שלה, הקדימה (+) או פיגרה (−) אחרי המדד שלה: בשנה המלאה שבדוח של הקרן, או בממוצע לשנה כשבדוח יש כמה שנים מלאות."
@@ -5496,6 +5496,7 @@ export const invest = {
         noYear > 0 ? "״אין שנה מלאה״: בדוח השנתי של הקרן עוד אין שנה קלנדרית מלאה להשוות למדד." : null,
         notCollected > 0 ? `״${emptyWords.notCollected}״: האתר עוד לא קרא את התשואות של הקרן ושל המדד שלה.` : null,
         typed > 0 ? "״לא נבדק״: לקרן שהזנתם האתר לא קורא דוח שנתי, ולכן הוא לא יודע את הפער שלה מהמדד. אפשר להזין את הפרש העקיבה שלה בעריכת הקרן." : null,
+        entered > 0 ? "״הזנתם״: הפער שהזנתם לקרן, מול הגרסה של המדד שבחרתם, נטו או ברוטו." : null,
         typedUnstated > 0 ? "״לא מושווה״ ליד קרן שהזנתם: לא ידוע מול איזו גרסה של המדד נמדד הפרש העקיבה שהזנתם, נטו או ברוטו. אפשר לבחור את הגרסה בעריכת הקרן." : null,
       ]
         .filter(Boolean)
@@ -5542,7 +5543,7 @@ export const invest = {
     gapNotCollected: emptyWords.notCollected,
     /** a fund the person typed: the site reads no report of it, so its gap is not something still to collect (D105) */
     gapTyped: "לא נבדק",
-    /** Beside a gap the person entered for a typed fund (F-92 (a)): the index's version they said it is measured against; not said, read as net. */
+    /** Beside a gap the person entered for a typed fund (F-92 (a)): the index's version they said it is measured against; one not said is not compared, and says `gapUnstated`. */
     gapEnteredWord: { net: "הזנתם · מול נטו", gross: "הזנתם · מול ברוטו" } as Record<"net" | "gross", string>,
     /** F-92 (d): years not compared: an index of unstated kind, or a gross one beside a net one or off TA-35, TA-90 and TA-125 or on a fund that is not exempt */
     gapUnstated: "לא מושווה",

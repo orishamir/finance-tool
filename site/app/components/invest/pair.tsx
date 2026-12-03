@@ -414,9 +414,10 @@ export function gapStateOf(rec: FundWay["rec"], list: GapList): GapState {
 
 /**
  * The kind of index the compared gaps of a list are measured against, said once in the column's head and the note under the list ("מול
- * מדד נטו" under every figure repeats a label true of every row); "mixed" only when a list truly mixes; null with none compared.
+ * מדד נטו" under every figure repeats a label true of every row); "mixed" only when a list truly mixes; null with none compared. A gap a
+ * person entered counts as the version of the index they said (`comparedKindsOf`).
  */
-export function gapKindOf(states: readonly GapState[]): "net" | "gross" | "mixed" | null {
+export function gapKindOf(states: readonly (GapState | "net" | "gross")[]): "net" | "gross" | "mixed" | null {
   const kinds = new Set(states.filter((x): x is "net" | "gross" => x === "net" || x === "gross"));
   return kinds.size === 0 ? null : kinds.size > 1 ? "mixed" : [...kinds][0]!;
 }
@@ -459,6 +460,13 @@ export function gapValue(rec: FundWay["rec"], list: GapList, today: string): Sit
   return computed(Math.round(g.pct * 100) / 100, g.years === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, about: c.kinds.gapHead[state], lead, ...(positiveOnly ? { caveat: { id: "F-92", form: positiveOnly, ...c.kinds.gapPositiveOnly[positiveOnly] } } : {}), signed: true, unitText: c.kinds.gapYears(g.years, year) });
 }
 
+/** Each fund's state, a gap entered and compared read as the version of the index the person said it is measured against (F-92 (d)). */
+const comparedKindsOf = (recs: readonly FundWay["rec"][], states: readonly GapState[]) =>
+  states.map((x, i) => {
+    const said = recs[i]?.entered_tracking?.benchmark;
+    return x === "entered" && (said === "net" || said === "gross") ? said : x;
+  });
+
 /** The note under the gap column: a sentence for each state the list shows and none for the others. */
 export function gapNoteOf(recs: readonly FundWay["rec"][], states: readonly GapState[]): string {
   const israeliNone = (i: number) => states[i] === "none" && recs[i]!.domicile === "IL" && !isCustomFund(recs[i]!);
@@ -468,7 +476,7 @@ export function gapNoteOf(recs: readonly FundWay["rec"][], states: readonly GapS
     return r !== undefined && isCustomFund(r);
   };
   return c.funds.gapNote({
-    kind: gapKindOf(states),
+    kind: gapKindOf(comparedKindsOf(recs, states)),
     unstated: states.filter((x, i) => x === "unstated" && !typedAt(i)).length,
     grossApart: states.includes("gross-apart"),
     funds: states.length,
@@ -476,6 +484,7 @@ export function gapNoteOf(recs: readonly FundWay["rec"][], states: readonly GapS
     notCollected: states.filter((x, i) => x === "none" && !israeliNone(i) && !isCustomFund(recs[i]!)).length,
     typed: states.filter((x, i) => x === "none" && isCustomFund(recs[i]!)).length,
     typedUnstated: states.filter((x, i) => x === "unstated" && typedAt(i)).length,
+    entered: states.filter((x) => x === "entered").length,
   });
 }
 
