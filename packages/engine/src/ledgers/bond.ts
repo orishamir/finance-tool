@@ -2,7 +2,7 @@
 // custody, the account's F-17 monthly fee and the F-40 exit.
 import { custodyFee, fixedFee, saleCommission, type Commission, type Custody } from "../formulas/fees.ts";
 import { bondCoupon } from "../formulas/holding-tax.ts";
-import { closesTaxYear, contributions, cpiPath, taxYearOf, type Goal } from "../formulas/time.ts";
+import { closesTaxYear, contributions, cpiAt, cpiPath, taxYearOf, type Goal } from "../formulas/time.ts";
 import { BlockedError, ruleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, stampRun, type RunContext, type RunResult } from "../result.ts";
@@ -236,7 +236,7 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     const dryBook = ruleBook(ctx, years);
     const all = exitOn(dryBook.on("taxAtExit"), allCounted.gain);
     lookedAt(atExit, dryBook.used());
-    flagLeftOut(tally, ctx, { lower: taxAtExit - back - (all.tax - backOf(allCounted.loss)), left: nominal, indexAtExit: I[T]!, exitMonth: T, read: counted.read });
+    flagLeftOut(tally, ctx, { lower: taxAtExit - back - (all.tax - backOf(allCounted.loss)), left: nominal, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read });
   }
 
   return tally.result(book, {

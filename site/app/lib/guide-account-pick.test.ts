@@ -18,6 +18,10 @@ const brokerageRows = rowsOf("brokerage-account", "securities");
 const row = (rows: typeof makamRows, id: string) => rows.find((r) => r.id === id)!;
 /** The houses best first by the run's real value at the horizon, which F-80 ranks and ties on. */
 const byReal = (rows: typeof makamRows) => [...rows].sort((a, b) => b.real - a.real);
+function need<T>(v: T | null | undefined, what: string): T {
+  if (v === null || v === undefined) throw new Error(`missing: ${what}`);
+  return v;
+}
 
 describe("makam is priced like the account that holds it", () => {
   it("is priced at every Israeli bank and broker with a makam trade line, and at no foreign broker", () => {
@@ -52,16 +56,20 @@ describe("makam is priced like the account that holds it", () => {
     const plan = { amount_now: p05Number(p05, "amount_now"), monthly_deposit: p05Number(p05, "monthly_deposit") };
     const months = 12 * p05Number(p05, "horizon_years");
     const best = byReal(makamRows);
-    expect(best[0]!.id).toBe("psagot");
-    expect(Math.round(best[0]!.real)).toBe(71_885);
-    expect(best[1]!.id).toBe("ibi");
-    expect(Math.round(best[1]!.real)).toBe(70_558);
-    expect(best[2]!.id).toBe("yahav");
+    const first = need(best[0], "the first makam house");
+    const second = need(best[1], "the second makam house");
+    const third = need(best[2], "the third makam house");
+    expect(first.id).toBe("psagot");
+    expect(Math.round(first.real)).toBe(71_885);
+    expect(second.id).toBe("ibi");
+    expect(Math.round(second.real)).toBe(70_558);
+    expect(third.id).toBe("yahav");
     expect(Math.round(row(makamRows, "yahav").real)).toBe(68_636);
-    expect(isTie(best[0]!.real, best[1]!.real, tieThreshold(loadParameters()))).toBe(false);
+    expect(isTie(first.real, second.real, tieThreshold(loadParameters()))).toBe(false);
     const psagot = row(makamRows, "psagot");
-    const run = runWith(psagot.bundle, plan, months)!;
-    const noRedeem = runWith({ ...psagot.bundle, terms: { ...psagot.bundle.terms, tariff: { ...psagot.bundle.terms.tariff!, redeem: undefined } } }, plan, months)!;
+    const run = need(runWith(psagot.bundle, plan, months), "Psagot's makam run");
+    const tariff = need(psagot.bundle.terms.tariff, "Psagot's makam tariff");
+    const noRedeem = need(runWith({ ...psagot.bundle, terms: { ...psagot.bundle.terms, tariff: { ...tariff, redeem: undefined } } }, plan, months), "Psagot's makam run with no redemption line");
     expect(Math.round(run.fees.trade)).toBe(858);
     expect(Math.round(noRedeem.fees.trade)).toBe(573);
     expect(Math.round(run.fees.custody)).toBe(560);

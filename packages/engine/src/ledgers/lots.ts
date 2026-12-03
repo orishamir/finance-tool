@@ -96,7 +96,7 @@ export class LotQueue {
         const share = (lotUnits - left) / lotUnits;
         u[i] = lotUnits - left;
         this.basis[i] = this.basis[i]! * share;
-        this.commission[i] = this.commission[i]! * share;
+        this.commission[i] = lotAt(this.commission, i) * share;
         left = 0;
       }
     }
@@ -125,9 +125,16 @@ export class LotQueue {
   /** The lots left, oldest first. */
   lots(): Lot[] {
     const out: Lot[] = [];
-    for (let i = this.head; i < this.end; i++) out.push({ units: this.units[i]!, basis: this.basis[i]!, commission: this.commission[i]!, index: this.index[i]! });
+    for (let i = this.head; i < this.end; i++) out.push({ units: lotAt(this.units, i), basis: lotAt(this.basis, i), commission: lotAt(this.commission, i), index: lotAt(this.index, i) });
     return out;
   }
+}
+
+/** One lot's figure from one of `LotQueue`'s arrays, which hold every lot from the queue's head to its end. */
+function lotAt(figures: Float64Array, i: number): number {
+  const figure = figures[i];
+  if (figure === undefined) throw new Error(`lot ${i} is past the queue's ${figures.length} places`);
+  return figure;
 }
 
 /** F-09: the lots as a gain counts them, each purchase commission in its cost where the computation counts it (TXS-06). */

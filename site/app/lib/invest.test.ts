@@ -594,7 +594,7 @@ describe("a bank's current account on the indices page (D64, F-102)", () => {
     expect(order(counted10).indexOf("yahav")).toBeLessThan(order(counted10).indexOf("hapoalim"));
     expect(order(counted).indexOf("ibi")).toBeLessThan(order(counted).indexOf("discount"));
     expect(counted.headline!.providerId).toBe(before.headline!.providerId);
-    expect(counted10.headline!.providerId).toBe(before10.headline!.providerId);
+    expect(need(counted10.headline, "the ten-year headline with current accounts").providerId).toBe(need(before10.headline, "the ten-year headline").providerId);
   });
 });
 

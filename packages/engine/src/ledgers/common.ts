@@ -360,11 +360,11 @@ export class Tally {
   /** Raises a flag once; a later raise with a month gives it the earliest month any raise named (a raise with none names no month). */
   flag(code: string, month?: number, amount?: number, form?: FlagForm) {
     const i = this.flags.findIndex((f) => f.code === code);
-    if (i < 0) {
+    const seen = this.flags[i];
+    if (seen === undefined) {
       this.flags.push({ code, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
       return;
     }
-    const seen = this.flags[i]!;
     if (month !== undefined && (seen.month === undefined || month < seen.month)) this.flags[i] = { ...seen, month };
   }
 

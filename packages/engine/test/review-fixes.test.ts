@@ -34,6 +34,10 @@ const rules = loadRules();
 const ctx = context(rules);
 const codes = (r: { flags: { code: string }[] }) => r.flags.map((f) => f.code);
 const ids = (r: { rules: { id: string }[] }) => r.rules.map((u) => u.id);
+function must<T>(v: T | null | undefined, what: string): T {
+  if (v === null || v === undefined) throw new Error(`missing: ${what}`);
+  return v;
+}
 
 const fund = (over: Partial<SecuritiesInput> = {}): SecuritiesInput => ({
   goal: { amountNow: 100_000, monthly: 0, months: 60 },
@@ -521,7 +525,7 @@ describe("flags the method asks for", () => {
     // comes back, and nothing is left unused where the coupons cover it
     const bondLeft = bond();
     // the exit year's coupon is the second year's: the loss is set against it up to its size, and what it cannot take is left unused
-    const offset = Math.min(bondSelf.fees.trade, bondSelf.detail.coupon2!);
+    const offset = Math.min(bondSelf.fees.trade, must(bondSelf.detail.coupon2, "the second year's coupon"));
     expect(bondSelf.detail.lossOffset).toBeCloseTo(offset, 6);
     expect(bondLeft.taxDuring - bondSelf.taxDuring).toBeCloseTo(0.15 * offset, 6);
     expect(bondSelf.nominal - bondLeft.nominal).toBeCloseTo(0.15 * offset, 6);
@@ -547,7 +551,7 @@ describe("flags the method asks for", () => {
     // the loss is the commissions the units still held and the sale carry (the units custody took took theirs), no fee in it
     expect(withCustody.detail.loss).toBeGreaterThan(0);
     expect(withCustody.detail.loss).toBeLessThanOrEqual(withCustody.fees.trade);
-    expect(withCustody.detail.gain).toBeCloseTo(-withCustody.detail.loss!, 6);
+    expect(withCustody.detail.gain).toBeCloseTo(-(withCustody.detail.loss ?? Number.NaN), 6);
     const makam = runMakam(
       { goal: { amountNow: 10_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 } } },
       ctx,
@@ -568,7 +572,7 @@ describe("flags the method asks for", () => {
 
   it("G-20: commissions left out at a withholding house raise the tax figure's catch, with how much lower the tax could be, from P-01 of what is left", () => {
     // in today's shekels at the exit, as every figure of the run (F-06)
-    const atExit = (r: RunResult) => r.series.find((p) => p.month === r.exitMonth)!.index;
+    const atExit = (r: RunResult) => must(r.series.find((p) => p.month === r.exitMonth), "the exit month's point").index;
     const g20 = (r: RunResult) => r.flags.find((f) => f.code === "G-20");
     // 200 a month at 0.3% with a minimum of 25: the commissions are an eighth of each order, so counting them would lower the tax by more
     // than 0.5% of what is left. The two computations pay the same commissions and differ only in the exit's tax, a flat 25% under 60
@@ -622,7 +626,7 @@ describe("flags the method asks for", () => {
   });
 
   it("G-20's bound is the whole tax's: above the surtax threshold, the 3% on the gain the items would have lowered is in it (F-43)", () => {
-    const atExit = (r: RunResult) => r.series.find((p) => p.month === r.exitMonth)!.index;
+    const atExit = (r: RunResult) => must(r.series.find((p) => p.month === r.exitMonth), "the exit month's point").index;
     const g20 = (r: RunResult) => r.flags.find((f) => f.code === "G-20");
     // 1,000 a month for ten years: the gain stays above 0 with every commission counted, so each shekel the commissions take off it is taxed
     // at 25% (TXS-09) and, above the threshold, 3% more (TXG-09)
@@ -631,7 +635,7 @@ describe("flags the method asks for", () => {
     const left = run(rich);
     const counted = run(rich, { by: "self" });
     expect(counted.detail.realGain).toBeGreaterThan(0);
-    const less = left.detail.realGain! - counted.detail.realGain!;
+    const less = must(left.detail.realGain, "the real gain, commissions left out") - must(counted.detail.realGain, "the real gain, all counted");
     expect(left.taxAtExit - counted.taxAtExit).toBeCloseTo(0.28 * less, 6);
     expect(run({}).taxAtExit - run({}, { by: "self" }).taxAtExit).toBeCloseTo(0.25 * less, 6);
     expect(g20(left)?.amount).toBeCloseTo((left.taxAtExit - counted.taxAtExit) / atExit(left), 2);
@@ -665,7 +669,7 @@ describe("flags the method asks for", () => {
       runSecurities(fund({ goal: { amountNow: 100_000, monthly: 0, months: 24 }, fund: { kind: "israeli-fund", drag: {} }, tariff: { buy: { rate: 0.003, min: 25 }, sell: { rate: 0.003, min: 25 }, custody: { rate: 0.002, everyMonths: 1 }, monthlyFee: 10 }, ...(gainTax ? { gainTax } : {}) }), ctx);
     const none = withFees();
     const all = withFees({ by: "self" });
-    const fees = none.detail.exitYearCustody! + none.detail.exitYearAccount!;
+    const fees = must(none.detail.exitYearCustody, "the exit year's custody") + must(none.detail.exitYearAccount, "the exit year's account fees");
     expect(fees).toBeGreaterThan(0);
     expect(none.detail.exitYearFees).toBe(0);
     expect(all.detail.exitYearFees).toBeCloseTo(fees, 9);
@@ -673,7 +677,7 @@ describe("flags the method asks for", () => {
     const hapoalim = withFees({ by: "withholder", counts: { sale: ["TXS-47"], custody: ["TXS-47"], account: ["TXS-47"] } });
     expect(hapoalim.detail.exitYearFees).toBeCloseTo(fees, 9);
     // its gain is the one that counts nothing less those fees and less the sale's commission, which is part of the run's trade fees
-    const saleOff = none.detail.realGain! - fees - hapoalim.detail.realGain!;
+    const saleOff = must(none.detail.realGain, "the real gain, nothing counted") - fees - must(hapoalim.detail.realGain, "Bank Hapoalim's real gain");
     expect(saleOff).toBeGreaterThan(0);
     expect(saleOff).toBeLessThan(hapoalim.fees.trade);
     expect(hapoalim.rules.map((r) => r.id)).toContain("TXS-47");
