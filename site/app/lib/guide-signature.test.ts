@@ -81,7 +81,7 @@ describe("timeline fixes on the cash-like pages", () => {
       // a negative rate kept from before is not run as a tax refund: the run stops on the rule that would tax it, naming G-41's line
       const t = runTimeline(b, { entered: { cash_rate: -10 }, age: null });
       expect(t.kind === "blocked" ? t.gap : t.kind).toBe("G-41");
-      expect(flags["G-41"]).toBeTruthy();
+      expect(flags["G-41"]?.text).toBeTruthy();
     }
     // a money-market fund's return below zero is a fund's loss, which its run computes: its field keeps the shared range
     expect(cashRateRangeOf("money-market-fund-daily")).toBe("pct");

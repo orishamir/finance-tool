@@ -86,7 +86,7 @@ describe("the catch sheet", () => {
     const out = sheetOf(computed(1500, "nis", "F-08", { "ההפקדה": sourced(1000) }, { today, about: "מה נשאר בסוף", flags: ["G-14"] }));
     expect(out).toContain("1,500");
     expect(out).not.toContain("מה נשאר בסוף");
-    expect(out).toContain(flags["G-14"]);
+    expect(out).toContain(flags["G-14"]?.text);
     expect(out).toContain("G-14");
     expect(out).not.toContain("ההפקדה");
     expect(out).not.toContain(numbers.legend.sourced);
@@ -155,7 +155,7 @@ describe("a figure's caveat", () => {
 });
 
 describe("a catch two or more figures of a view, a list or a column carry", () => {
-  const flagSays = (code: string) => flags[code] ?? code;
+  const flagSays = (code: string) => flags[code]?.text ?? code;
   const flagged = (...codes: string[]) => computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: codes });
   it("is what two or more of them carry, a flag at a time, with the figures that carry it, or none named where all do; nothing for one figure", () => {
     const each = [flagged("G-14", "G-23"), flagged("G-14"), flagged("G-23", "G-14"), flagged("G-27")].map((v) => catchesOf(v, place));

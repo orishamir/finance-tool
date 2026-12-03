@@ -11,7 +11,7 @@ import { ProvenanceProvider } from "./provenance";
 import { SlottedText } from "./provenance-sheets";
 
 const bank35 = JSON.parse(readFileSync(new URL("../../../data/rules/bank-35.json", import.meta.url), "utf8")) as RuleRecord;
-const words = flags["BANK-35"];
+const words = flags["BANK-35"]?.text;
 if (!words) throw new Error("BANK-35's flag has words");
 const text = (rule: RuleRecord) =>
   renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data: { rules: { "BANK-35": rule }, today: "2026-11-22" } } as never, createElement(SlottedText, { text: words, source: { rules: { "BANK-35": rule }, today: "2026-11-22" } })))).replace(/<[^>]+>/g, "");

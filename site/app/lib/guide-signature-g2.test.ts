@@ -329,7 +329,7 @@ describe("a timeline its open question stops", () => {
       expect(t, id).toMatchObject({ kind: "blocked", ruleId: "TXG-09", gap: "G-38" });
       expect(t, id).not.toHaveProperty("question");
     }
-    expect(flags["G-38"]).toBeTruthy();
+    expect(flags["G-38"]?.text).toBeTruthy();
   });
 });
 

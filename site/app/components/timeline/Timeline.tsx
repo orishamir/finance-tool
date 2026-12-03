@@ -385,7 +385,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
           <Callout tone="blocked">
             {timeline.gap ? (
               <>
-                {copy.blockedGapBand} <RuleRef id={timeline.ruleId} /> {flags[timeline.gap] ?? ""}
+                {copy.blockedGapBand} <RuleRef id={timeline.ruleId} /> {flags[timeline.gap]?.text ?? ""}
               </>
             ) : (
               <>

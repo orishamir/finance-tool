@@ -747,7 +747,7 @@ function FlagsCallout({ codes, data, on }: { codes: readonly string[]; data: Pro
       <span className="flex flex-col gap-1.5">
         {codes.map((code) => (
           <span key={code}>
-            <SlottedText text={flagCopy[code] ?? copy.flagOther} source={data} /> <bdi dir="ltr" className="text-xs">{code}</bdi>
+            <SlottedText text={flagCopy[code]?.text ?? copy.flagOther} source={data} /> <bdi dir="ltr" className="text-xs">{code}</bdi>
             {on?.[code] && <span className="block text-muted-foreground">{on[code]}</span>}
           </span>
         ))}
