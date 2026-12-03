@@ -664,9 +664,12 @@ async function windowCheck(browser, base) {
         await close();
         await still();
         await asLeft(how);
+        if (!(await shown())) break;
         if ((await opened()) !== 1) say(`after ${how}, ${await opened()} dialogs are open`);
         if (!(await mark.evaluate((el) => el === document.activeElement))) say(`after ${how}, the focus is not on the "?" that opened the sheet`);
       }
+    }
+    if (topId >= 0 && (await shown())) {
       // three layers: the label's sheet (drawn inside the window, as the editor's menus are), and a rule's sheet in its place
       const chip = win.locator("button[data-label]").first();
       await chip.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -703,6 +706,11 @@ async function windowCheck(browser, base) {
         }
         if (!(await chip.evaluate((el) => el === document.activeElement))) say("after the label's sheet closes, the focus is not on the label");
       }
+    }
+    // the window closed under a sheet: what is left to check needs it open
+    if (!(await shown())) {
+      await ctx.close();
+      continue;
     }
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => ![...document.querySelectorAll("dialog")].some((d) => d.open), null, { timeout: 3000 }).catch(() => say("a further Escape does not close the window"));
