@@ -24,6 +24,11 @@ function foreignInvestmentFundStated(st: ForeignInvestmentFundStatement): string
   const c = currencyWord(st.currency);
   return `מס רווחי הון מחושב לפי שער ה${c}: במסמך של הקרן כתוב שהיא קרן נאמנות להשקעות חוץ, ושהמטבע העיקרי שלה הוא ה${c}. בקרן כזו הרווח נמדד מול שער המטבע העיקרי שלה לפי תקנות מ־2003. אין נוסח רשמי שאומר אם הן עדיין בתוקף, והאתר קורא אותן כבתוקף.`;
 }
+/**
+ * F-92 (b)'s fees `c` a fund's shortfall is measured beyond, after "מעבר": an Israeli fund's fixed and variable management fees and its
+ * trustee's, a foreign fund's yearly expense ratio alone (its documents print one figure, TER).
+ */
+const beyondFees = (israeli: boolean): string => (israeli ? "לדמי הניהול ולשכר הנאמן" : "לדמי הניהול השנתיים (TER)");
 /** What the site does with a fund's stated tax index, after the statement on the fund's chip. */
 const taxIndexRanked = "האתר מחשב לפיה את מס רווחי הון של הקרן הזו בלבד, ומדרג אותה.";
 /** A currency's Hebrew name (`invest.currencies`), else its ISO code: what a label or a statement names it by. */
@@ -5001,7 +5006,9 @@ export const invest = {
     /**
      * Each question's "?": what the answer changes for the reader's money, then where to find it: justETF's line by the words it prints
      * there (read on the funds' pages IE00B3YCGJ38, IE0031442068, IE00B3ZW0K18), else the fund's own documents; an Israeli fund's exposure
-     * code in its name (ETF-12), a unit's price on TASE in agorot (ETF-92).
+     * code in its name, its currency grade 0 then A to F (ETF-12), a hedged Israeli fund named so, as "קסם MSCI AC World (4A) ETF מנוטרלת
+     * דולר" is (ETF-65's sources); a foreign hedged class hedged to its own currency (ETF-109 reg. 75(3), ETF-110); a unit's price on TASE
+     * in agorot (ETF-92).
      */
     where: {
       buyAt: { about: "איפה קונים", text: "הבורסה והמטבע קובעים אילו חשבונות מוכרים את הקרן, ואת עמלות הקנייה והמרת המטבע. איפה מוצאים: ב־justETF, בטבלה Listings בדף הקרן: הבורסה בעמודה Listing והמטבע בעמודה Trade Currency. קרן ישראלית נקנית בבורסה בתל אביב, או ישירות ממנהל הקרן אם היא קרן מחקה." },
@@ -5011,9 +5018,9 @@ export const invest = {
       payout: { about: "מה הקרן עושה עם הדיבידנדים", text: "קרן שמחלקת משלמת לכם את הדיבידנדים, ומהם יורד מס בכל חלוקה. קרן שצוברת משקיעה אותם מחדש, ומס משלמים רק כשמוכרים. איפה מוצאים: ב־justETF, בשורה Distribution policy: Accumulating (צוברת) או Distributing (מחלקת)." },
       yield: { about: "תשואת החלוקה", text: "כמה הקרן מחלקת בשנה, באחוזים ממחיר היחידה: מזה יורד המס בכל חלוקה. איפה מוצאים: ב־justETF, בשורה Current dividend yield, ותדירות החלוקה בשורה Distribution frequency (למשל Quarterly: 4 פעמים בשנה)." },
       perYear: { about: "תשלומים בשנה", text: "בכל תשלום יורד מס מהדיבידנד, ומה שנשאר נקנה מחדש בקנייה שיכולה לעלות עמלה: מספר התשלומים קובע מתי יורד המס וכמה קניות כאלה יש. איפה מוצאים: ב־justETF, בשורה Distribution frequency, למשל Quarterly: 4 פעמים בשנה." },
-      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות משלמת מס על הדיבידנדים שלהן. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד, ולרוב את גרסת הנטו שלו. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication: Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף (Unfunded swap או Swap-based)." },
+      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות משלמת מס על הדיבידנדים שלהן. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד מהצד השני של העסקה. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication: Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף (Unfunded swap או Swap-based)." },
       indexVersion: { about: "גרסת המדד", text: "למדד יש גרסת נטו, שמחשבת את הדיבידנדים אחרי מס, וגרסת ברוטו, שמחשבת אותם לפני מס. קרן שעוקבת בעסקת החלף אחרי גרסת הנטו מקבלת את תשואת המדד אחרי שהמס הזה כבר ירד ממנה. הפרש עקיבה נכלל בחישוב רק כשידוע מול איזו גרסה הוא נמדד. איפה מוצאים: ב־justETF, בשורה Index מופיע שם המדד. אם כתוב בו Net, למשל S&P 500 Net Total Return, זו גרסת הנטו. אם השם לא אומר, הגרסה כתובה בדף המידע של הקרן (Factsheet)." },
-      hedged: { about: "נטרול שער המטבע", text: "קרן מנוטרלת לא זזה עם שער המטבע מול השקל, אבל לרוב מפגרת יותר אחרי המדד. איפה מוצאים: ב־justETF, בשורה Currency hedged: Yes או No. בקרן ישראלית, בקוד שבסוגריים בשם הקרן: התו השני הוא החשיפה למטבע חוץ, ו־0 אומר שאין חשיפה, כלומר מנוטרלת." },
+      hedged: { about: "נטרול שער המטבע", text: "קרן מנוטרלת מגדרת את שער המטבע של המניות במדד, אבל לרוב מפגרת יותר אחרי המדד. קרן ישראלית מנוטרלת מקטינה את החשיפה שלה למטבע חוץ. בקרן חוץ, יחידה מנוטרלת מגדרת למטבע של היחידה עצמה, ולכן היא עדיין זזה עם שער המטבע הזה מול השקל. איפה מוצאים: ב־justETF, בשורה Currency hedged: Yes או No. בקרן ישראלית, בשם הקרן, למשל ״(4A) ... מנוטרלת דולר״. התו השני בסוגריים הוא החשיפה המרבית למטבע חוץ: 0 בלי חשיפה, A עד 10%, וכך הלאה עד F, מעל 200%." },
       /** Why a fund bought on an exchange needs its unit price, that today's is enough, and where justETF and a factsheet print it (F-109, D44). */
       unitPrice: { about: "מחיר יחידה", text: "בבורסה קונים רק יחידות שלמות, והכסף שלא מספיק ליחידה מחכה, ולכן בלי מחיר יחידה הקרן תופיע בלי מחיר. מספיק המחיר של היום: החישוב מגדיל אותו עם התשואה של הקרן. איפה מוצאים: ב־\u2068justETF\u2069, המחיר הנוכחי בראש הדף של הקרן; או בדף הנתונים של הקרן (\u2068factsheet\u2069), בשורה \u2068NAV per Share\u2069, למשל ״\u2068NAV per Share USD 42.67\u2069״ אצל \u2068Xtrackers\u2069. בבורסה בתל אביב המחיר באגורות." },
     },
@@ -5347,29 +5354,31 @@ export const invest = {
       /** F-133: what the net index deducts on the parts the site holds, which F-133 (b) adds to the fund's shortfall. */
       netDeduction: "המדד: מה שגרסת הנטו מנכה מהדיבידנדים, בשנה",
       netDeductionAbout: (provider: string | null) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות האמריקניות בו${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה`,
-      /** F-92 (b): a year whose report prints no fees charged is measured against the fees listed today. */
+      /** F-92 (b): a year whose report prints no fees charged is measured against the fees listed today: a foreign fund's one figure is its TER. */
       listedFixed: "דמי ניהול קבועים שהקרן גובה היום",
+      listedTer: "דמי הניהול השנתיים (TER) שהקרן גובה היום",
       listedVariable: "דמי ניהול משתנים שהקרן גובה היום",
       listedTrustee: "שכר נאמן שהקרן גובה היום",
-      beyond: (years: number[]) => (years.length === 1 ? `הקרן: פיגור מעבר לדמי הניהול ולשכר הנאמן ב־${years[0]}` : "הקרן: פיגור מעבר לדמי הניהול ולשכר הנאמן, בשנה"),
-      beyondAbout: (years: number[]) =>
+      /** `israeli`: an Israeli fund, whose fees are its management fees and its trustee's; else a foreign fund's TER (`beyondFees`). */
+      beyond: (years: number[], israeli: boolean) => (years.length === 1 ? `הקרן: פיגור מעבר ${beyondFees(israeli)} ב־${years[0]}` : `הקרן: פיגור מעבר ${beyondFees(israeli)}, בשנה`),
+      beyondAbout: (years: number[], israeli: boolean) =>
         years.length === 1
-          ? `הפיגור של הקרן אחרי המדד ב־${years[0]}, מעבר לדמי הניהול ולשכר הנאמן שגבתה. הקדמה על המדד נספרת כאפס`
-          : "ממוצע הפיגור של הקרן אחרי המדד, מעבר לדמי הניהול ולשכר הנאמן שגבתה בכל שנה. שנים שבהן הקרן הקדימה את המדד נכנסות לממוצע, וממוצע של הקדמה נספר כאפס",
+          ? `הפיגור של הקרן אחרי המדד ב־${years[0]}, מעבר ${beyondFees(israeli)} שגבתה. הקדמה על המדד נספרת כאפס`
+          : `ממוצע הפיגור של הקרן אחרי המדד, מעבר ${beyondFees(israeli)} שגבתה בכל שנה. שנים שבהן הקרן הקדימה את המדד נכנסות לממוצע, וממוצע של הקדמה נספר כאפס`,
       /**
        * F-133 (b): the shortfall against a net index, raised by what that index deducts less the fund's own counted tax, naming the index
        * provider whose own rule sets the deduction (D30); null where the rule is general.
        */
-      beyondNetAbout: (years: number[], provider: string | null) => {
+      beyondNetAbout: (years: number[], provider: string | null, israeli: boolean) => {
         const by = provider ? ` לפי הכללים של ${provider}` : "";
         return years.length === 1
-          ? `הפיגור של הקרן אחרי גרסת הנטו של המדד ב־${years[0]}, מעבר לדמי הניהול ולשכר הנאמן שגבתה, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`
-          : `ממוצע הפיגור של הקרן אחרי גרסת הנטו של המדד, מעבר לדמי הניהול ולשכר הנאמן שגבתה בכל שנה, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`;
+          ? `הפיגור של הקרן אחרי גרסת הנטו של המדד ב־${years[0]}, מעבר ${beyondFees(israeli)} שגבתה, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`
+          : `ממוצע הפיגור של הקרן אחרי גרסת הנטו של המדד, מעבר ${beyondFees(israeli)} שגבתה בכל שנה, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`;
       },
       /** F-92 (a): the gap the person entered for a typed fund, and A-07 worked out from it (F-92 (b), F-133 (b)). */
       enteredGap: "הפרש העקיבה שהזנתם, בשנה",
-      beyondEnteredAbout: "הפיגור של הקרן אחרי המדד לפי הפרש העקיבה שהזנתם, מעבר לדמי הניהול ולשכר הנאמן שהקרן גובה היום. הקדמה על המדד נספרת כאפס",
-      beyondNetEnteredAbout: (provider: string | null) => `הפיגור של הקרן אחרי גרסת הנטו של המדד לפי הפרש העקיבה שהזנתם, מעבר לדמי הניהול ולשכר הנאמן שהקרן גובה היום, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${provider ? ` לפי הכללים של ${provider}` : ""} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`,
+      beyondEnteredAbout: (israeli: boolean) => `הפיגור של הקרן אחרי המדד לפי הפרש העקיבה שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום. הקדמה על המדד נספרת כאפס`,
+      beyondNetEnteredAbout: (provider: string | null, israeli: boolean) => `הפיגור של הקרן אחרי גרסת הנטו של המדד לפי הפרש העקיבה שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${provider ? ` לפי הכללים של ${provider}` : ""} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`,
       chargedFixed: (year: number) => `דמי ניהול קבועים שנגבו ב־${year}`,
       chargedVariable: (year: number) => `דמי ניהול משתנים שנגבו ב־${year}`,
       chargedTrustee: (year: number) => `שכר נאמן שנגבה ב־${year}`,

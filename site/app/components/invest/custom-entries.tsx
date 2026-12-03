@@ -756,7 +756,7 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
         <IndexVersionQuestion id={`${ids}-index-version`} draft={draft} set={set} />
         <GapQuestion id={`${ids}-gap`} draft={draft} set={set} today={today} />
         {asksHedge(index) && (
-          <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12"])} after={errors.includes("hedged-none") && <p className="text-xs text-destructive">{c.errors["hedged-none"]}</p>}>
+          <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={errors.includes("hedged-none") && <p className="text-xs text-destructive">{c.errors["hedged-none"]}</p>}>
             <ChoiceChips
               ids={index.custom ? HEDGE_ON_CUSTOM : HEDGE}
               labels={c.hedgedNames}

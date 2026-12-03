@@ -1293,17 +1293,21 @@ export function reportGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules
   // F-92 (b): a year whose report prints no fees charged (a foreign fund's factsheet) is measured against today's listed fees (`feesInYear`)
   if (years.some((y) => !y.fees_charged)) Object.assign(inputs, listedFeeInputs(rec));
   const ys = years.map((y) => y.year);
+  const israeli = rec.domicile === "IL";
   const raised = raisedGap(bundle, rec, list, gap);
   const value = raised
-    ? computed(Math.round(raised.value * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today, rules: raised.rules, about: w.beyondNetAbout(ys, raised.provider) })
-    : computed(Math.round(a07 * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, about: w.beyondAbout(ys) });
-  return { label: w.beyond(ys), value };
+    ? computed(Math.round(raised.value * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today, rules: raised.rules, about: w.beyondNetAbout(ys, raised.provider, israeli) })
+    : computed(Math.round(a07 * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, about: w.beyondAbout(ys, israeli) });
+  return { label: w.beyond(ys, israeli), value };
 }
 
-/** The fund's listed fees, from its own documents or as the person typed them: what F-92 (b) sets a year with no fees charged against. */
+/**
+ * The fund's listed fees, from its own documents or as the person typed them: what F-92 (b) sets a year with no fees charged against; a
+ * foreign fund's one figure is its TER.
+ */
 function listedFeeInputs(rec: FundRecord): Record<string, SiteValue> {
   const w = copy.pair.fundInputs;
-  const listed: [string, unknown][] = [[w.listedFixed, rec.fees.fixed_management], [w.listedVariable, rec.fees.variable_management], [w.listedTrustee, rec.fees.trustee]];
+  const listed: [string, unknown][] = [[rec.domicile === "IL" ? w.listedFixed : w.listedTer, rec.fees.fixed_management], [w.listedVariable, rec.fees.variable_management], [w.listedTrustee, rec.fees.trustee]];
   return Object.fromEntries(listed.flatMap(([name, v]) => (v && typeof (v as SiteValue).value === "number" ? [[name, ownBy(v as SiteValue, rec.manager)]] : [])));
 }
 
@@ -1319,9 +1323,9 @@ function enteredGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules" | "t
   const inputs: Record<string, SiteValue> = { [w.enteredGap]: entered as SiteValue, ...listedFeeInputs(rec) };
   const raised = raisedGap(bundle, rec, list, gap);
   const value = raised
-    ? computed(Math.round(raised.value * 100 * 1000) / 1000, "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today: bundle.today, rules: raised.rules, about: w.beyondNetEnteredAbout(raised.provider) })
-    : computed(Math.round(a07 * 100 * 1000) / 1000, "pct_per_year", "F-92", inputs, { today: bundle.today, about: w.beyondEnteredAbout });
-  return { label: w.beyond([]), value };
+    ? computed(Math.round(raised.value * 100 * 1000) / 1000, "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today: bundle.today, rules: raised.rules, about: w.beyondNetEnteredAbout(raised.provider, rec.domicile === "IL") })
+    : computed(Math.round(a07 * 100 * 1000) / 1000, "pct_per_year", "F-92", inputs, { today: bundle.today, about: w.beyondEnteredAbout(rec.domicile === "IL") });
+  return { label: w.beyond([], rec.domicile === "IL"), value };
 }
 
 /**

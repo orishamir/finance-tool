@@ -783,9 +783,10 @@ describe("what each figure's sheet lists", () => {
 
   it("A-07 from a report that prints no fees charged lists the fees listed today, which F-92 (b) measures those years against", () => {
     const funds = view.options.flatMap((o) => o.funds).filter((f) => f.best && f.rec.tracking_record?.years.some((y) => !y.fees_charged));
-    const beyond = funds.flatMap((f) => Object.entries(inputs(f.best!.value)).filter(([k]) => k.startsWith(words.pair.fundInputs.beyond([2000, 2001]).slice(0, 10))).map(([, v]) => v));
+    const beyond = funds.flatMap((f) => Object.entries(inputs(f.best!.value)).filter(([k]) => k.startsWith(words.pair.fundInputs.beyond([2000, 2001], false).slice(0, 10))).map(([, v]) => [f.rec, v] as const));
     expect(beyond.length).toBeGreaterThan(0);
-    for (const b of beyond) expect(inputs(b)[words.pair.fundInputs.listedFixed]).toBeDefined();
+    // an Israeli fund's fixed fee, a foreign fund's one figure, its TER
+    for (const [rec, b] of beyond) expect(inputs(b)[rec.domicile === "IL" ? words.pair.fundInputs.listedFixed : words.pair.fundInputs.listedTer], rec.id).toBeDefined();
   });
 
   it("an account's cost is F-91", () => {
