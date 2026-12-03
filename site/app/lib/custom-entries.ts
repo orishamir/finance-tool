@@ -138,7 +138,7 @@ interface GapRow {
 type EnteredGapAnswer = { kind: "difference"; value: ValueObject } | { kind: "returns"; fund: ValueObject; index: ValueObject; years: ValueObject } | { kind: "years"; rows: readonly GapRow[] };
 /** The three ways a fund's document prints its gap, in the panel's order. */
 export type GapForm = EnteredGapAnswer["kind"];
-export const GAP_FORMS: readonly GapForm[] = ["difference", "returns", "years"];
+const GAP_FORMS: readonly GapForm[] = ["difference", "returns", "years"];
 /**
  * A hedged fund's gap holds its hedging cost only from its returns set against the plain index, not hedged: its published tracking
  * difference leaves that cost out, an Israeli fund's by the ISA's rules (ETF-75) and a foreign class's where it is measured against a hedged

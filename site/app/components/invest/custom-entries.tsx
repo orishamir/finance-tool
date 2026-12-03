@@ -814,6 +814,13 @@ function GapQuestion({ id, draft, set, today }: { id: string; draft: FundDraft; 
   );
 }
 
+/** `keys` with new keys after it, none taken, up to `count`. */
+function withKeys(keys: readonly number[], count: number): readonly number[] {
+  const out = [...keys];
+  while (out.length < count) out.push(Math.max(-1, ...out) + 1);
+  return out;
+}
+
 /** F-92 (a)'s years as the fund's own table prints them: a row each, the year and the fund's and its index's return that year. */
 function GapRows({ rows, onChange, today }: { rows: readonly DraftGapRow[]; onChange: (rows: readonly DraftGapRow[]) => void; today: string }) {
   const w = c.fields;
@@ -822,20 +829,22 @@ function GapRows({ rows, onChange, today }: { rows: readonly DraftGapRow[]; onCh
   const years = Array.from({ length: last - GAP_ROW_FIRST_YEAR + 1 }, (_, i) => String(last - i)).map((y) => ({ id: y, name: y }));
   const setRow = (k: number, row: DraftGapRow) => onChange(rows.map((x, i) => (i === k ? row : x)));
   // each row's own key, kept while rows above it are removed, so a row's fields keep what is typed in them; rows read in from outside
-  // take new ones
-  const made = useRef(0);
-  const keys = useRef<number[]>([]);
-  while (keys.current.length < rows.length) keys.current.push(made.current++);
-  keys.current.length = rows.length;
+  // with another count take keys again, while rendering (React's way to adjust state to new props)
+  const [keys, setKeys] = useState<readonly number[]>(() => rows.map((_, i) => i));
+  if (keys.length !== rows.length) setKeys(withKeys(keys.slice(0, rows.length), rows.length));
+  const add = () => {
+    setKeys(withKeys(keys, rows.length + 1));
+    onChange([...rows, EMPTY_GAP_ROW]);
+  };
   const remove = (k: number) => {
-    keys.current.splice(k, 1);
+    setKeys(keys.filter((_, i) => i !== k));
     onChange(rows.filter((_, i) => i !== k));
   };
   const twice = !gapRowsDistinct(rows);
   return (
     <div className="@container flex flex-col gap-2">
       {rows.map((row, k) => (
-        <div key={keys.current[k]} className="grid items-end gap-x-3 gap-y-2 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <div key={keys[k] ?? `new-${k}`} className="grid items-end gap-x-3 gap-y-2 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
           <SelectField label={w.gapRowYear} options={years} value={row.year === null ? null : String(row.year)} onChange={(y) => setRow(k, { ...row, year: y === null ? null : Number(y) })} none={c.gapRowYearNone} wide />
           <NumberField label={w.gapRowFundShort} unit="pct" value={row.fund} isEntered={row.fund !== null} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, fund: n })} onReset={() => setRow(k, { ...row, fund: null })} signed optional />
           <NumberField label={w.gapRowIndexShort} unit="pct" value={row.index} isEntered={row.index !== null} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, index: n })} onReset={() => setRow(k, { ...row, index: null })} signed optional />
@@ -843,7 +852,7 @@ function GapRows({ rows, onChange, today }: { rows: readonly DraftGapRow[]; onCh
         </div>
       ))}
       {twice && <p className="text-xs text-destructive">{c.gapRowsTwice}</p>}
-      {rows.length < GAP_ROWS_MAX && <AddLine lead={c.gapRowsLead} items={[{ id: "row", label: c.gapRowAdd, usual: true }]} onAdd={() => onChange([...rows, EMPTY_GAP_ROW])} />}
+      {rows.length < GAP_ROWS_MAX && <AddLine lead={c.gapRowsLead} items={[{ id: "row", label: c.gapRowAdd, usual: true }]} onAdd={add} />}
     </div>
   );
 }

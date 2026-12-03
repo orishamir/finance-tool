@@ -115,7 +115,8 @@ describe("whole units on the indices page (F-109, D94)", () => {
   });
   it("a typed fund with its unit price runs in whole units as the collected record with that price does (F-109)", () => {
     // the Israeli ETF of the index at 2,500 ₪ a unit, and the same fund typed with its facts and its price in agorot
-    const rec = priced.funds.find((f) => f.id === etfId)!;
+    const rec = priced.funds.find((f) => f.id === etfId);
+    if (!rec) throw new Error(`${etfId} is in the priced data`);
     const fixed = (rec.fees.fixed_management?.value as number) ?? 0;
     const variable = (rec.fees.variable_management?.value as number) ?? 0;
     const trustee = (rec.fees.trustee?.value as number) ?? 0;
