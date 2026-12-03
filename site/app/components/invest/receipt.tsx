@@ -542,8 +542,25 @@ export function leftOutOf(view: InvestView, bundle: IndicesBundle, pick: Pick): 
   return { ...(fund.option === "abroad" ? { account: c.pair.abroadLeftOut } : {}), ...(cost.length ? { fund: cost.join(" ") } : {}) };
 }
 
-/** The figures of a pair's receipt, as its lines show them: the chain in the shekels of the horizon, the account's own lines, the tax and what is left. */
-export function receiptFigures(pc: Costs, taxName: string, today: string, leftOut: { account?: string; fund?: string } = {}) {
+/** Each pair's receipt figures (`receiptFigures`), kept per priced pair, which is itself kept per plan (`pairCostsKept`). */
+const keptFigures = new WeakMap<Costs, Map<string, ReturnType<typeof figuresOf>>>();
+
+/**
+ * The figures of a pair's receipt, as its lines show them: the chain in the shekels of the horizon, the account's own lines, the tax and
+ * what is left. Worked out once for a priced pair and kept, so the lists under the receipt read the receipt's own figures.
+ */
+export function receiptFigures(pc: Costs, taxName: string, today: string, leftOut: { account?: string; fund?: string } = {}): ReturnType<typeof figuresOf> {
+  let byKey = keptFigures.get(pc);
+  if (!byKey) keptFigures.set(pc, (byKey = new Map()));
+  const key = [taxName, today, leftOut.account ?? "", leftOut.fund ?? ""].join("\n");
+  const kept = byKey.get(key);
+  if (kept) return kept;
+  const made = figuresOf(pc, taxName, today, leftOut);
+  byKey.set(key, made);
+  return made;
+}
+
+function figuresOf(pc: Costs, taxName: string, today: string, leftOut: { account?: string; fund?: string }) {
   const ch = receiptChain(pc);
   const nom = (x: SiteValue, label: string) => nominalOf(pc, x, label, today);
   const accountLines = accountLinesOf(pc, ch.nominal).map((l) => ({ l, name: accountLineName(l), value: nom(l.cost, accountLineName(l)) }));
