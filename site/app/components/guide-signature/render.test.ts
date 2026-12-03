@@ -300,7 +300,8 @@ describe("a view says each catch once (design.md, Number states)", () => {
     const head = marks.find((m) => m.kind === "list-catch");
     const balance = marks.find((m) => m.about === sigCopy.pension.about.balance);
     expect(head?.parts).toEqual(["flag TXP-OQ20"]);
-    expect(balance?.parts).toEqual(expect.arrayContaining(["flag G-03", "flag PEN-OQ7"]));
+    expect(balance?.parts).toContain("flag G-03");
+    expect(balance?.parts).not.toContain("flag PEN-OQ7");
     expect(balance?.parts).not.toContain("flag TXP-OQ20");
   });
   it("a multiple and a difference of figures in sight draw no caution mark: the study fund's multiple, the pension's deposit after the relief", () => {

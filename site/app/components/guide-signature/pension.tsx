@@ -213,7 +213,8 @@ function Inner({ data, today, question, bundle }: VisualProps & { bundle: Bundle
           {v.balance ? <Num value={v.balance} /> : <span className="text-base font-normal text-muted-foreground">{copy.pension.balanceGap[model.balanceGap ?? "no-run"]}</span>}
         </Stat>
       </StatRow>
-      <Gap id="annuityFactors" from="g2" />
+      {/* the annuity the balance buys is not computed: the balance's own card says it (G-03), and this line only where no balance shows */}
+      {!v.balance && <Gap id="annuityFactors" from="g2" />}
 
       <div className="flex flex-col gap-2 text-sm max-w-measure">
         {employeePct && employerPct && severancePct && avgWage && (

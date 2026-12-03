@@ -413,16 +413,14 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
     expect(doubt.startsWith("המס על הדיבידנדים של המניות האמריקניות בתוך הקרן")).toBe(true);
     expect(doubt).not.toContain("במדד שהוספתם");
   });
-  it("the \"?\" of a typed fund's two ends asks which countries an added index's companies are in only on an added index, and calls a synthetic fund's bounds the site's reading", () => {
+  it("the \"?\" of a typed fund's two ends asks which countries an added index's companies are in only on an added index, and gives a swap or futures fund one card, the site's reading by its kind", () => {
     const d = numbers.insideTaxDoubt;
     expect(d.claim.text("0.1%", "0.3%", "region")).toContain("במדד שהוספתם");
     expect(d.claim.text("0.1%", "0.3%", "whole")).not.toContain("במדד שהוספתם");
     expect(d.claim.text("0.1%", "0.3%", "part")).toContain("המניות האמריקניות");
-    for (const why of ["futures", "synthetic"] as const) {
-      expect(d[why].kind).toBe("reading");
-      expect(d[why].text("0%", "0.3%", "whole")).toContain("קריאה של האתר");
-    }
-    expect(d.synthetic.text("0%", "0.3%", "whole")).toContain("מבין המדינות שיש עליהן כלל באתר");
+    for (const why of ["futures", "synthetic"] as const) expect(d[why].kind).toBe("reading");
+    expect(d.futures).toBe(d.synthetic);
+    expect(d.synthetic.text("0%", "0.3%", "whole")).toContain("לא מחזיקה את המניות");
   });
 
   it("an Israeli fund on the S&P 500 runs at two ends where it holds the shares or does not say, and on a swap at the net index's deduction on the site's reading (F-107, F-133 (a)); on an index of Israeli companies, which may hold foreign shares (ETF-44), it is not counted (TXF-57)", () => {

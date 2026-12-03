@@ -43,6 +43,30 @@ const insideTaxRange = (low: string, high: string, parts: InsideTaxParts): strin
 const insideTaxLine = (parts: InsideTaxParts): string =>
   `${parts === "part" ? "המס על הדיבידנדים של המניות האמריקניות בתוך הקרן" : "המס על הדיבידנדים בתוך הקרן"} ${parts === "region" ? "יכול להיות שונה מזה שבחישוב." : "יכול להיות נמוך יותר, ויישאר לכם יותר."}`;
 
+/**
+ * The doubt of a figure that rests on the cautious reading of a fund's tax index the site does not know (`numbers.readingDoubt`): an Israeli
+ * fund whose documents do not say whether it is a foreign-investment fund, or that the person typed (TXS-14, TXS OQ26, method G-40), and a
+ * TASE foreign fund the person typed, whose annex the site did not read (TXF-04, TXF OQ10, method G-35). The run took the reading that
+ * leaves less (method §13), so the tax can only be lower.
+ */
+const taxIndexUnknownDoubt = {
+  kind: "reading",
+  line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.",
+  text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן, ולכן המס חושב בשתי הדרכים, והמספר כאן לפי הדרך שמשאירה לכם פחות.",
+} as const satisfies { kind: DoubtKind; line: string; text: string };
+
+/**
+ * The doubt of a typed fund's inside tax at two ends where the fund follows its index by a swap, futures or both (`numbers.insideTaxDoubt`
+ * `futures` and `synthetic`): both ends, the run on the high one (method F-107, "One reading, or two ends"); the fund holds no shares, and
+ * what its swap or futures deduct is set by their terms, which no rule reads (F-107, "A fund on a swap or futures"; TXS-41). The two ends
+ * are the site's reading, which the sheet's chip says.
+ */
+const insideTaxDerivative = {
+  kind: "reading",
+  line: insideTaxLine,
+  text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן לא מחזיקה את המניות, ולא ידוע כמה מהמס הזה נמצא במה שהעסקה או החוזים העתידיים שלה משלמים לה.`,
+} as const satisfies { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string };
+
 /** A name's gender and number, which the words after it agree with: masculine, feminine, and each plural. */
 export type NameForm = "m" | "f" | "mp" | "fp";
 
@@ -117,18 +141,14 @@ export const numbers = {
   /**
    * The doubt of a figure that rests on the site's cautious reading of an open case (lib/value.ts `readingDoubtOf`), by the case's rule: the
    * site does not know the fund well enough to apply its own reading, its readings split, and the run took the one that leaves less (method
-   * §13, product D119). Its sheet opens the rule beside it. One text for each thing the site may not know of the fund (the engine's
+   * §13, product D119). Its sheet opens the rule beside it. A text for each thing the site may not know of the fund (the engine's
    * `NotKnown`): `status`, its documents do not say whether it is a foreign-investment fund; `documents`, the person typed the fund and the
    * site read none of them. Each with its kind for the reader (lib/reader-kind.ts `DoubtKind`), whose chip heads it in the catch's sheet.
+   * Every case and reason today says one thing to the reader, the tax index not known (`taxIndexUnknownDoubt`).
    */
   readingDoubt: {
-    "TXF-04": {
-      documents: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם בקרן חוץ שנסחרת בתל אביב הרווח נמדד מול שער המטבע של הקרן או מול מדד המחירים לצרכן, ואת הקרן הזו הזנתם, כך שגם לא ידוע מה הנספח הישראלי לתשקיף שלה אומר. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
-    },
-    "TXS-14": {
-      status: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המסמכים של הקרן שבאתר לא אומרים אם היא קרן נאמנות להשקעות חוץ. בקרן כזו הרווח נמדד מול שער המטבע העיקרי שלה, אם התקנות מ־2003 עדיין בתוקף, ואין על זה נוסח רשמי. בקרן אחרת הוא נמדד מול מדד המחירים לצרכן. לכן המס חושב בשתי הדרכים, לפי שער המטבע שהמדד מחושב בו ולפי מדד המחירים לצרכן, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
-      documents: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. את הקרן הזו הזנתם, ולכן לא ידוע אם היא קרן נאמנות להשקעות חוץ. בקרן כזו הרווח נמדד מול שער המטבע העיקרי שלה, אם התקנות מ־2003 עדיין בתוקף, ואין על זה נוסח רשמי. בקרן אחרת הוא נמדד מול מדד המחירים לצרכן. לכן המס חושב בשתי הדרכים, לפי שער המטבע שהמדד מחושב בו ולפי מדד המחירים לצרכן, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
-    },
+    "TXF-04": { documents: taxIndexUnknownDoubt },
+    "TXS-14": { status: taxIndexUnknownDoubt, documents: taxIndexUnknownDoubt },
   } as Record<string, Partial<Record<NotKnown, { kind: DoubtKind; line: string; text: string }>>>,
   /**
    * The doubt of a figure that rests on a typed fund's inside tax at two ends (method F-107, "One reading, or two ends", lib/value.ts
@@ -139,8 +159,8 @@ export const numbers = {
    */
   insideTaxDoubt: {
     claim: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי בשאלה אם המדינות של החברות במדד מקבלות את הבקשה של הקרן לשיעור מופחת${parts === "region" ? ", וגם באילו מדינות החברות במדד שהוספתם" : ""}. את הקרן הזו הזנתם, כך שהמסמכים שלה לא באתר.` },
-    futures: { kind: "reading", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בחוזים עתידיים, ואין כלל שאומר כמה מס על הדיבידנדים נמצא במחיר שלהם. שני הקצוות הם קריאה של האתר: אפס, ועד מה שגרסת הנטו של המדד מנכה.` },
-    synthetic: { kind: "reading", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן לא מחזיקה את המניות, ולא ידוע מה העסקה או החוזים שלה מנכים מהדיבידנדים במדד הזה. שני הקצוות הם קריאה של האתר: אפס, ועד השיעור הגבוה ביותר מבין המדינות שיש עליהן כלל באתר.` },
+    futures: insideTaxDerivative,
+    synthetic: insideTaxDerivative,
     way: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} לא הזנתם אם הקרן מחזיקה את המניות או עוקבת אחרי המדד בעסקה או בחוזים עתידיים, והמס שונה בין הדרכים. אפשר לבחור את הדרך בעריכת הקרן.` },
   } satisfies Record<InsideTaxWhy, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
   yes: "כן",
@@ -1371,25 +1391,24 @@ export const flags: Record<string, FlagWords> = {
   // F-107 at TXF-16's rate, which a fund obtains only if it passes the treaty's limitation-on-benefits article (TXF OQ7, method G-33)
   // F-12 at Interactive Israel's European minimum, 2.5 in the trade's currency, beside its collection sentence (BRK OQ25)
   "BRK-OQ25": { kind: "not-known", line: "עמלת המינימום בקנייה ובמכירה יכולה להיות בפועל שונה מזו שכאן.", text: "עמלת המינימום בקנייה ובמכירה יכולה להיות בפועל שונה מזו שכאן. היא חושבה לפי 2.5 במטבע העסקה, כלשון התעריפון. אותו עמוד אומר גם שהעמלה נגבית במטבע הראשי של הבורסה, ולא אומר איך זה מתיישב עם מינימום בעסקה בדולרים." },
-  // F-107 at an Israeli fund's accepted US rate, which turns on whether an exempt fund meets the treaty's resident test (TXS OQ24, G-33)
-  "TXS-OQ24": { kind: "not-known", line: "המס האמריקני על הדיבידנדים בתוך הקרן יכול להיות גבוה יותר, ויישאר לכם פחות.", text: "המס האמריקני על הדיבידנדים בתוך הקרן יכול להיות גבוה יותר, ויישאר לכם פחות. הוא חושב לפי השיעור שהאמנה בין ישראל לארצות הברית קובעת לתושב ישראל. לא סגור אם קרן ישראלית פטורה נחשבת תושבת ישראל לעניין האמנה." },
   // F-107: a rate a country's treaty or law gives a fund, where it is not settled that this fund obtains it, or a region bounded only over
   // the countries the rule base has read (TXF OQ29, G-33, G-44)
   "TXF-OQ29": { kind: "not-known", line: "המס על הדיבידנדים בתוך הקרן יכול להיות בפועל שונה מזה שכאן.", text: "המס על הדיבידנדים בתוך הקרן יכול להיות בפועל שונה מזה שכאן. הוא חושב לפי שיעורי המס של המדינות שיש עליהן כלל באתר. לא סגור אם כל מדינה מקבלת את הבקשה של הקרן לשיעור מופחת, ובמדד שיש בו מדינות אחרות, יכול להיות להן שיעור אחר." },
-  // F-107: an Israeli fund's rate in a country other than the United States, where no text read settles whether the country gives it a
-  // lower one (TXF OQ30, G-33)
-  "TXF-OQ30": { kind: "not-known", line: "המס על הדיבידנדים בתוך הקרן יכול להיות בפועל שונה מזה שכאן.", text: "המס על הדיבידנדים בתוך הקרן יכול להיות בפועל שונה מזה שכאן. לא סגור אם המדינה של החברה נותנת לקרן ישראלית שיעור מופחת." },
+  // F-107 (b) on an Israeli fund (TXF-57), a cell whose lower rate the fund may not obtain: the United States' treaty rate, which turns on
+  // whether an exempt fund meets the treaty's resident test (TXS OQ24), and another country's, where no text read settles whether it gives
+  // an Israeli fund a lower one (TXF OQ30); the run takes the lower rate on a claim cell and the domestic one on a starred cell, so the tax
+  // can differ either way (method G-33 (1)). TXS-OQ24 shows this card (`flagSaidBy`).
+  "TXF-OQ30": { kind: "not-known", line: "המס שמדינות זרות מנכות מהדיבידנדים בתוך הקרן יכול להיות שונה מזה שכאן, ולכן גם מה שיישאר לכם.", text: "המס שמדינות זרות מנכות מהדיבידנדים בתוך הקרן יכול להיות שונה מזה שכאן, ולכן גם מה שיישאר לכם. לא ידוע אם המדינות של החברות במדד נותנות לקרן ישראלית שיעור מופחת." },
   "TXF-OQ7": { kind: "not-known", line: "המס האמריקני על הדיבידנדים בתוך הקרן יכול להיות גבוה יותר, ויישאר לכם פחות.", text: "המס האמריקני על הדיבידנדים בתוך הקרן יכול להיות גבוה יותר, ויישאר לכם פחות. הוא חושב לפי השיעור שהאמנה בין ארצות הברית לאירלנד קובעת לקרן אירית, וקרן מקבלת אותו רק אם היא עומדת בתנאי האמנה. האתר לא יודע אם הקרן הזו עומדת בהם." },
-  // F-04, method §13: a fund the site does not know, run under both readings of TXS OQ26 (TXS-14), beside a figure both readings give
-  "TXS-OQ26": { kind: "not-known", line: "מס רווחי ההון כאן יוצא אותו דבר אם הרווח בקרן נמדד מול שער המטבע העיקרי שלה או מול מדד המחירים לצרכן.", text: "לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע העיקרי שלה או מול מדד המחירים לצרכן. כמטבע העיקרי החישוב לוקח את המטבע שהמדד מחושב בו. בתוכנית הזו שתי הדרכים נותנות אותו מס רווחי הון." },
-  // F-04, method §13: a TASE foreign fund whose annex states no index and whose documents the site did not read, run under both readings of
-  // TXF OQ10 (TXF-04), beside a figure both give
-  "TXF-OQ10": { kind: "not-known", line: "מס רווחי ההון כאן יוצא אותו דבר אם הרווח בקרן נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן.", text: "לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן. בתוכנית הזו שתי הדרכים נותנות אותו מס רווחי הון." },
+  // F-04, method §13 (`acrossReadings`): a fund whose tax index the site does not know, run under both readings, beside a figure both give:
+  // an Israeli fund whose foreign-investment status is not known (TXS-14, TXS OQ26) or a TASE foreign fund whose annex states no index and
+  // whose documents the site did not read (TXF-04, TXF OQ10). TXF-OQ10 shows this card (`flagSaidBy`).
+  "TXS-OQ26": { kind: "not-known", line: "מס רווחי ההון כאן יוצא אותו דבר אם הרווח בקרן נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן.", text: "מס רווחי ההון כאן יוצא אותו דבר אם הרווח בקרן נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן. לא ידוע מול מה הוא נמדד בקרן הזו, והחישוב נעשה בשתי הדרכים." },
   "G-14": { kind: "not-known", line: "בפועל יכול להישאר לכם פחות.", text: "בפועל יכול להישאר לכם פחות. הקופה מורידה מהכסף גם הוצאות ישירות, בנוסף לדמי הניהול, וההוצאות של המסלול עוד לא נאספו ולא נכללו בחישוב." },
-  // an open reading every reading of which gave the same run (method §13, `acrossReadings`): F-119 at a falling CPI (TXG OQ17)
-  "TXG-OQ17": { kind: "not-known", line: "הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה.", text: "הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה. המדד יורד בחישוב הזה. החוק לא אומר מה ירידה כזו עושה מ־2028 למדרגות המס ולסכומים שהוקפאו עד 2027: אם הם יורדים, נשארים כמו שהיו, או שהירידה מתקזזת מעלייה מאוחרת יותר. החישוב נעשה בכל אחת מהדרכים, ובכולן יצא אותו סכום." },
-  // the same for F-120 at a falling CPI: KGL-03's yearly ceiling (KGL OQ15)
-  "KGL-OQ15": { kind: "not-known", line: "הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה.", text: "הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה. המדד יורד בחישוב הזה. החוק לא אומר מה ירידה כזו עושה לתקרת ההפקדה השנתית לקופת גמל להשקעה: אם היא יורדת, נשארת כמו שהייתה, או שהירידה מתקזזת מעלייה מאוחרת יותר. החישוב נעשה בכל אחת מהדרכים, ובכולן יצא אותו סכום." },
+  // an open reading every reading of which gave the same run (method §13, `acrossReadings`), at a falling CPI: F-119's brackets and frozen
+  // amounts (TXG-09, TXG OQ17) or F-120's KGL-03 ceiling (KGL OQ15), each under the same three readings (open-readings.ts `fallReadings`).
+  // KGL-OQ15 shows this card (`flagSaidBy`).
+  "TXG-OQ17": { kind: "not-known", line: "באינפלציה שלילית הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה.", text: "באינפלציה שלילית הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה. החוק לא אומר מה ירידה של המדד עושה לסכומים בחוק שעולים איתו: אם הם יורדים, נשארים כמו שהיו, או שהירידה מתקזזת מעלייה מאוחרת יותר. החישוב נעשה בכל אחת מהדרכים, ובכולן יצא אותו סכום." },
   // A-30: a yearly cap on deposits reached in the run date's tax year, which the run starts with nothing deposited (method F-01)
   "A-30": { kind: "assumption", line: "אם כבר הפקדתם השנה, נשאר לכם להפקיד עד סוף השנה פחות ממה שבחישוב.", text: "אם כבר הפקדתם השנה, נשאר לכם להפקיד עד סוף השנה פחות ממה שבחישוב. הפקדות שכבר עשיתם השנה נספרות בתקרה השנתית ומקטינות אותה, והחישוב מתחיל כאילו לא הפקדתם עוד מתחילת השנה." },
   "G-16": { kind: "assumption", line: "הסכום כאן יכול להיות גבוה ממה שאפשר למשוך בסוף התקופה.", text: "הסכום כאן יכול להיות גבוה ממה שאפשר למשוך בסוף התקופה. יש אז כסף בפיקדון שעוד לא הסתיים, והחישוב מחשיב אותו כאילו הסתיים באותו יום, עם הריבית שנצברה עד אז, ולא מחשב שבירת פיקדון. בפיקדון שאי אפשר לשבור, הכסף משתחרר רק כשהפיקדון מסתיים או בתחנת יציאה." }, // F-41: the run prices a piece inside its term at the horizon as matured and prices no break; an unlinked piece at an exit point takes G-34 instead (method G-16)
@@ -1406,10 +1425,10 @@ export const flags: Record<string, FlagWords> = {
   "TXK-26": { kind: "assumption", line: "בלי דוח שנתי או בקשת החזר מס, המס יכול להיות גבוה מהסכום כאן, שהוא המס אחרי ההחזר.", text: "בלי דוח שנתי או בקשת החזר מס, המס יכול להיות גבוה מהסכום כאן, שהוא המס אחרי ההחזר. החברה המנהלת מנכה במקור {TXK-26:withholding_on_gains} מהרווח הריאלי. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם, ועל חלק הרווח שהמדרגה שלו נמוכה מזה מקבלים את ההפרש בחזרה אחרי הדוח." }, // the kupat gemel lehashkaa exit from 60 settles against the manager's withholding (TXK-26), not G-21 (a bank's or TASE member's withholding). That withholding is 25% of the gains (Tax Authority file 856), the maximum rate of TXK-06, so no part is above it
   "BANK-35": { kind: "date", line: "מ{BANK-35:account_fee_up_to_2_actions.from} אפשר לשלם פחות מהסכום כאן.", leftLine: "מ{BANK-35:account_fee_up_to_2_actions.from} יכול להישאר לכם יותר, כי אפשר לשלם פחות על חשבון העו״ש.", on: { rule: "BANK-35", figure: "account_fee_up_to_2_actions" }, left: "מ{BANK-35:account_fee_up_to_2_actions.from} יכול להישאר לכם יותר, כי אפשר לשלם פחות על חשבון העו״ש. צו של נגיד בנק ישראל קובע אז תקרה לדמי הניהול של חשבון עו״ש לפי מספר הפעולות בחודש, ובחשבון עם עד שתי פעולות בחודש היא נמוכה ממה שהחישוב סופר בחודש על ״חשבון עובר ושב בבנק״. האתר לא מצא בכללים שקרא אם קנייה חודשית של ניירות ערך, או ההעברה שמשלמת עליה, נספרת כפעולה, ולכן החישוב לא מחיל את התקרה.", text: "מ{BANK-35:account_fee_up_to_2_actions.from} אפשר לשלם פחות מהסכום כאן. צו של נגיד בנק ישראל קובע אז תקרה לדמי הניהול של חשבון עו״ש לפי מספר הפעולות בחודש, ובחשבון עם עד שתי פעולות בחודש היא נמוכה ממה שנספר כאן בחודש על ״חשבון עובר ושב בבנק״. האתר לא מצא בכללים שקרא אם קנייה חודשית של ניירות ערך, או ההעברה שמשלמת עליה, נספרת כפעולה, ולכן החישוב לא מחיל את התקרה." }, // D64: F-102 keeps the prices for the whole plan; the indices page flags the first month from the cap's start charged above the cap for 0 to 2 actions, the fee page a year of holding in a period that reaches it, where the deal's current accounts together are above it; a cap with no start reads "מהיום" (`provenance.fromNoDate`)
   "G-32": { kind: "not-known", line: "ייתכן שהמס כאן מעט גבוה מדי, ויישאר לכם מעט יותר.", text: "ייתכן שהמס כאן מעט גבוה מדי, ויישאר לכם מעט יותר. על כל דיבידנד נגבה סכום בשביל הגוף ששומר את ניירות הערך בחו״ל, והחישוב לא הפחית אותו מהרווח במכירה. החוק מפחית מהרווח את דמי המשמרת של שנת המכירה, ולא ברור אם גם הסכום הזה נחשב דמי משמרת." }, // D67: F-103 stays out of the sale gain; the engine flags a charge in the exit tax year (method G-32)
-  // F-49 (method G-03): the pension's exit is an annuity, whose part above the minimum annuity may be commuted (PEN-28, TXA-20); its value needs each fund's conversion factors (PEN OQ7) and its exemption needs them (TXP-14 to TXP-17)
-  "G-03": { kind: "not-known", line: "זה הסכום בקופה, לא מה שתקבלו.", text: "זה הסכום בקופה, לא מה שתקבלו. בפועל מקבלים ממנו קצבה חודשית, ואת החלק שלה שמעל סכום הקצבה המזערי אפשר גם להוון לסכום חד־פעמי. כמה תהיה הקצבה, וכמה ממנה פטור ממס, תלוי במקדמי ההמרה של כל קרן, שעוד לא נאספו, ולכן אין כאן חישוב של הקצבה." },
-  // PEN OQ7: the funds' conversion and insurance tables are not collected as data
-  "PEN-OQ7": { kind: "not-known", line: "אין כאן חישוב של קצבה, ולא השוואה של דמי הביטוח בין קרנות הפנסיה.", text: "אין כאן חישוב של קצבה, ולא השוואה של דמי הביטוח בין קרנות הפנסיה. הטבלאות של מקדמי ההמרה ושל דמי הביטוח בכל קרן עוד לא נאספו." },
+  // F-49 (method G-03): the balance at the horizon is not the annuity it pays (PEN-28); the annuity and its exempt part need each fund's
+  // conversion factors, not collected (PEN OQ7; TXP-14 to TXP-17), so none is computed; the part above the minimum annuity may be commuted
+  // (PEN-28, TXA-20). PEN-OQ7 shows this card (`flagSaidBy`).
+  "G-03": { kind: "not-known", line: "זה הסכום שיצטבר בקופה, לא הקצבה שתקבלו ממנו.", text: "זה הסכום שיצטבר בקופה, לא הקצבה שתקבלו ממנו. כמה תהיה הקצבה, וכמה ממנה פטור ממס, תלוי במקדמי ההמרה של הקרן, ואין כאן חישוב שלה. את החלק של הקצבה שמעל סכום הקצבה המזערי אפשר גם להוון לסכום חד־פעמי." },
   // A-17 entered, the tables not collected (method G-12)
   "G-12": { kind: "assumption", line: "דמי הביטוח בקרן הפנסיה כאן הם האחוז שהזנתם, ולא של קרן מסוימת.", text: "דמי הביטוח בקרן הפנסיה כאן הם האחוז שהזנתם, ולא של קרן מסוימת. הטבלאות של דמי הביטוח בכל קרן עוד לא נאספו." },
   // F-32 leaves out TXP-07's extra credit and TXP-08's enlarged deduction (method G-13); flagged for a self-employed person and from 50
@@ -1457,6 +1476,20 @@ export const flags: Record<string, FlagWords> = {
   "F-18": { kind: "not-known", line: "בפועל יכול להישאר לכם פחות.", text: "בפועל יכול להישאר לכם פחות. העמלה על חלוקת רווחים לא נכללה בחישוב." },
   "TXP-11": { kind: "not-known", line: "בפועל תשלמו יותר מס הכנסה ממה שבחישוב.", text: "בפועל תשלמו יותר מס הכנסה ממה שבחישוב. הפקדת המעסיק לפיצויים עוברת את תקרת הפיצויים, שחלה על כל חודש בנפרד, והחלק שמעל התקרה הוא הכנסת עבודה כבר במועד ההפקדה. החישוב לא כולל את המס עליו." }, // the monthly test is circular 4/2019 s.2.1.1 (TXP-11); the engine flag had been the open question
 };
+
+/**
+ * A flag whose card is another flag's, by its code: the engine raises both, each named by the method, and the reader sees the one card
+ * wherever either is raised, once where both are (design.md, "Each thing is said once on a page"; `flagCard`).
+ */
+export const flagSaidBy: Record<string, string> = {
+  "PEN-OQ7": "G-03",
+  "KGL-OQ15": "TXG-OQ17",
+  "TXF-OQ10": "TXS-OQ26",
+  "TXS-OQ24": "TXF-OQ30",
+};
+
+/** The code whose card (`flags`) a flag shows: its own, or the one that says it (`flagSaidBy`). */
+export const flagCard = (code: string): string => flagSaidBy[code] ?? code;
 
 /** Labels of the values a computation reads, shown in the number sheet (copy.md 3.8 "ערכים שנכנסו לחישוב"). */
 export const computedInputs = {

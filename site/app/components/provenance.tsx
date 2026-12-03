@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useS
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord } from "@finance-tool/schema";
-import { flags as flagCopy, help as helpCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy, type RuleFigureRef } from "../copy";
+import { flagCard, flags as flagCopy, help as helpCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy, type RuleFigureRef } from "../copy";
 import { type ChipDate, type DatedKind, type ReaderKind, type WeakStrength } from "../lib/reader-kind";
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
@@ -698,7 +698,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
     for (const d of dated) if (d.from) out.push({ kind: "dated-flag", code: d.code, from: d.from, ...turned });
   };
   flagsOf(sheetFlags(v), false);
-  if (!v.plain && v.costFlags?.length) flagsOf(v.costFlags, true);
+  if (!v.plain && v.costFlags?.length) flagsOf([...new Set(v.costFlags.map(flagCard))], true);
   // what the figure's own price leaves out after the run's flags on it: a fund's charges open with the treaty its inside tax rests on, then
   // what its cost leaves out of the net index's deduction
   if (v.leftOut) out.push({ kind: "left-out", ...v.leftOut });

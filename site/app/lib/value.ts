@@ -3,7 +3,7 @@ import type { Flag, FundStatement, Label, P05Input } from "@finance-tool/engine"
 import type { ParameterRecord, RuleRecord, ValueObject, Working } from "@finance-tool/schema";
 import type { RuleFigures } from "./rule-card-file";
 import { amountShown, fmt, formatValue, numberShown, SHORT_IN_ROW } from "./format";
-import { invest, numbers } from "../copy";
+import { flagCard, invest, numbers } from "../copy";
 import type { DoubtKind } from "./reader-kind";
 
 export type Strength = ValueObject["source"]["strength"];
@@ -317,15 +317,15 @@ export function sheetReadings(v: Pick<SiteValue, "labels" | "plain" | "computed_
 }
 
 /**
- * The flags a figure's sheet says: every flag it carries, except on a plain difference or sum (`SiteValue.plain`), whose sheet leaves out a
- * flag one of its inputs already carries: each row of its receipt is that input's own figure and opens its sheet, where the flag stands in
- * full. A flag of its own, which no input carries, stays.
+ * The flags a figure's sheet says, each by the code of the card that says it (`flagCard`), once: every flag it carries, except on a plain
+ * difference or sum (`SiteValue.plain`), whose sheet leaves out a card one of its inputs already says: each row of its receipt is that
+ * input's own figure and opens its sheet, where the flag stands in full. A flag of its own, which no input carries, stays.
  */
 export function sheetFlags(v: Pick<SiteValue, "flags" | "plain" | "computed_from">): string[] {
-  const flags = v.flags ?? [];
-  if (!v.plain) return flags;
-  const carried = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => x.flags ?? []));
-  return flags.filter((code) => !carried.has(code));
+  const cards = [...new Set((v.flags ?? []).map(flagCard))];
+  if (!v.plain) return cards;
+  const carried = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => (x.flags ?? []).map(flagCard)));
+  return cards.filter((code) => !carried.has(code));
 }
 
 /**
