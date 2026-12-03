@@ -24,7 +24,7 @@ import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { aboveZeroCheck, Button, ChoiceChips, HeldMark, HelpMark, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
+import { aboveZeroCheck, Button, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
 
 const c = root.customEntries;
 
@@ -197,20 +197,33 @@ function draftRecord(d: FundDraft, index: IndexRef, today: string): FundRecord |
 }
 
 /**
- * What the site reads of the fund that the panel doesn't already say, as labels under the checklist: the currency it moves with, the tax on
- * that currency's move and on what it pays out, its tax statement or ruling, and what to ask about the US estate tax and the W-8 form. Left
- * out are the labels that restate an answer the chips beside them show (`ANSWERED`: where it is held and traded, how it follows its index,
- * what it does with dividends, its hedge) and the tax inside the fund, which its checklist item says (`needsOf`); a hedge not chosen yet
- * says nothing of the currency.
+ * Every label the fund gets, as the page will show it, each with the answer that gave it (`reasonOf`), under the checklist. The tax inside
+ * the fund is left out, since its checklist item says it (`needsOf`); a hedge not chosen yet says nothing of the currency.
  */
-function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf): Label[] {
+function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf): LabelReason[] {
   if (!rec) return [];
-  const read = fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), typedGapList(rec, seen), rate).filter((l) => !ANSWERED.has(l.id) && !Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id));
-  return d.hedged === null ? read.filter((l) => !HEDGE_LABELS.has(l.id)) : read;
+  const read = fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), typedGapList(rec, seen), rate).filter((l) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id));
+  return (d.hedged === null ? read.filter((l) => !HEDGE_LABELS.has(l.id)) : read).map((l) => ({ label: l, reason: reasonOf(l, d) }));
 }
-/** The fund's labels that say an answer of the panel's again: how it follows its index, what it does with dividends, its hedge. */
-const ANSWERED: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["follow-physical", "follow-swap", "follow-futures", "follow-mixed", "pays-accumulating", "pays-distributing", "hedged", "hedged-many"]);
 const HEDGE_LABELS: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["currency", "currency-many", "currency-foreign", "currency-bought", "tax-currency"]);
+type LabelReason = { label: Label; reason: string };
+
+/**
+ * Which answer gave a typed fund a label, in the words of the panel's question (copy `labelBecause`); a label no one answer gives is said
+ * by the answers together. A currency label comes from the hedge answered no, or from the index the person said is in shekels.
+ */
+const REASON_OF: Partial<Record<Label["id"], Exclude<keyof typeof c.labelBecause, "notHedged" | "hedge">>> = {
+  "follow-physical": "tracking", "follow-swap": "tracking", "follow-futures": "tracking", "follow-mixed": "tracking",
+  "pays-accumulating": "payout", "pays-distributing": "payout", "tax-distribution": "payout",
+  hedged: "hedged", "hedged-many": "hedged", "currency-bought": "boughtIn",
+  "tax-currency": "israeliOnForeign", "tax-currency-unknown": "israeliOnForeign", "ask-estate": "us", "ask-w8": "usDistributing",
+};
+const CURRENCY_LABELS: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["currency", "currency-many", "currency-foreign"]);
+function reasonOf(l: Label, d: FundDraft): string {
+  const w = c.labelBecause;
+  if (CURRENCY_LABELS.has(l.id)) return d.shekelIndex ? w.hedge : w.notHedged;
+  return w[REASON_OF[l.id] ?? "other"];
+}
 
 /** Whether the panel asks what the fund does with the currency: on any index but an Israeli one, as the page reads it. */
 const asksHedge = (index: IndexRef) => !index.israeli;
@@ -322,7 +335,7 @@ function countryNeed(d: FundDraft, gaps: readonly string[], tax: DividendTaxLabe
  * would save: the checklist, the labels under it and where the calculation stands; `rate` reads the rule files' rates the tax inside the
  * fund rests on (F-107).
  */
-export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, rate: RateOf): { labels: Label[]; needs: Need[]; status: PanelStatus; without: string[] } {
+export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, rate: RateOf): { labels: LabelReason[]; needs: Need[]; status: PanelStatus; without: string[] } {
   const seen = seenBy(draft, index);
   const rec = draftRecord(draft, index, today);
   const needs = needsOf(draft, rec, index, seen, rate);
@@ -515,7 +528,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{c.needs.title}</p>
         <NeedList items={needs} />
-        {labels.length > 0 && <LabelRow labels={labels} still />}
+        <LabelReasons items={labels} still />
       </div>
       <p className="text-sm">{words.full}</p>
     </>

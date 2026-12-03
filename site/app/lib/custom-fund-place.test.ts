@@ -505,9 +505,9 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
   it("before the hedge is answered, the labels under the checklist say nothing of the currency, the one it is bought in among it", () => {
     const added: CustomIndex = { id: "custom-nikkei", name: "ניקיי", added: t };
     const draft = { ...draftOf("europe-eur", "IE"), hedged: null };
-    const ids = panelStateOf(draft, refOfCustom(added), t, rulesRate(bundle)).labels.map((l) => l.id);
+    const ids = panelStateOf(draft, refOfCustom(added), t, rulesRate(bundle)).labels.map((x) => x.label.id);
     expect(ids).not.toContain("currency-bought");
-    expect(panelStateOf({ ...draft, hedged: false }, refOfCustom(added), t, rulesRate(bundle)).labels.map((l) => l.id)).toContain("currency-bought");
+    expect(panelStateOf({ ...draft, hedged: false }, refOfCustom(added), t, rulesRate(bundle)).labels.map((x) => x.label.id)).toContain("currency-bought");
   });
 
   it("on an added index with no yield, the dividend tax is to fill, says what is missing, leads to the index's form, and the fund is still priced without it", () => {
@@ -520,7 +520,7 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
       expect(s.without, region).toContain(copy.customEntries.needs.without.dividendTax);
       expect(statusWords(s.status, s.without, s.needs).short, region).toBe(copy.customEntries.statusShort.fill["tax-fund-dividend-need-yield"]);
       // the item says it, and no label under the checklist says it again
-      expect(s.labels.some((l) => l.id.startsWith("tax-fund-dividend")), region).toBe(false);
+      expect(s.labels.some((x) => x.label.id.startsWith("tax-fund-dividend")), region).toBe(false);
       // the item to fill carries the way to the index's form, and no other item does
       const shown = renderToString(createElement(NeedList, { items: withIndexWay(s.needs, () => undefined) }));
       expect(shown, region).toContain(copy.customEntries.needs.fillIndex);

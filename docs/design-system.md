@@ -904,6 +904,7 @@ in the kit fits is added to the kit.
 - `Tag`: a one-to-three-word label with a tone (state, kind, flag), always with a word or an icon.
 - `StepTag`: a step on an ordered scale of four (how soon the money is back); for an order, not a measure: never a bar or slices for it.
 - `LabelChip`, `LabelRow`, `LabelSheetHost`, `LabelIcon`: what a fund is or does, from the shared set in `lib/labels.ts`, one sheet host
+- `LabelReasons`: labels each with one short line saying why the thing has it, where that is not plain from the page around them (a typed fund's labels in its panel, each by the answer that gave it).
   per page; a bank deposit's kind is a grey label from `lib/deposit-kind.ts`, whose sheet gives the bank's own table, since each kind's
   terms are the bank's.
 - `HelpMark`: a "?" beside a head or a label, only where its card says what the label leaves out; `tone="caution"` where what it opens
