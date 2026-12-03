@@ -418,8 +418,10 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
     expect(d.claim.text("0.1%", "0.3%", "region")).toContain("במדד שהוספתם");
     expect(d.claim.text("0.1%", "0.3%", "whole")).not.toContain("במדד שהוספתם");
     expect(d.claim.text("0.1%", "0.3%", "part")).toContain("המניות האמריקניות");
-    // the bounds are the site's reading by their kind, whose chip heads them in the sheet, so the words do not say it again
-    for (const why of ["futures", "synthetic"] as const) expect(d[why].kind).toBe("reading");
+    for (const why of ["futures", "synthetic"] as const) {
+      expect(d[why].kind).toBe("reading");
+      expect(d[why].text("0%", "0.3%", "whole")).toContain("קריאה של האתר");
+    }
     expect(d.synthetic.text("0%", "0.3%", "whole")).toContain("מבין המדינות שיש עליהן כלל באתר");
   });
 
