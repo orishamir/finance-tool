@@ -130,6 +130,9 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
   let surtaxPaid = 0;
   // TXI-12, TXS-05: the tax withheld at the slices' sales
   let withheldAtSlices = 0;
+  // whether a counted custody or account fee went into a year's computation, for the rules the slices' tax rests on (TXS-47)
+  let custodyCounted = false;
+  let accountCounted = false;
   let sliceGain = 0;
   let exitYearSliceGain = 0;
   let exitYearFees = 0;
@@ -223,6 +226,8 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
       const countedFees = (counted.custody ? fee : 0) + (counted.account ? fixed : 0);
       if (countedFees < fee + fixed) leftOut = true;
       feesThisYear += countedFees;
+      if (counted.custody && fee > 0) custodyCounted = true;
+      if (counted.account && fixed > 0) accountCounted = true;
       if (year === taxYearOf(T, first)) exitYearFees += countedFees;
       if (fromSeries > 0 && heldValue > 0) sellSlice(fromSeries, heldValue, year);
       tally.fee("custody", fee);
@@ -302,6 +307,9 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
   // what a slice's gain counts beside its price is looked at wherever one was sold, and the rule is taken where it counted something
   if (sliceGain !== 0) during.peek.cite("TXS-06");
   if (deductedFees > 0 || sliceCommissions > 0) during.cite("TXS-06");
+  // F-09, method §13: where a house's own words put an item into the slices' gains and it lowered their tax, the tax during the run rests
+  // on that rule too (TXS-47), as the exit's does, so a run that ends on a redemption carries it
+  if (sliceGain !== 0) takeCounted(during, counted, { purchase: sliceCommissions > 0, custody: deductedFees > 0 && custodyCounted, account: deductedFees > 0 && accountCounted });
   const nominal = cashAtExit - taxAtExit;
   // G-20: the same run with every item counted, the money it leaves at the exit against this run's: the tax its slices, its sale and its
   // surtax would not have charged, with what that cash would have bought in the meantime
