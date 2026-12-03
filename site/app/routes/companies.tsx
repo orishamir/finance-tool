@@ -43,7 +43,7 @@ export async function loader() {
   const all = loadRules();
   // a child-savings fee's caution "?" names the age until which National Insurance pays the fee, and its rule (CAPS_FROM_AGE)
   const { CAPS_FROM_AGE } = await import("../lib/company-page");
-  const { CHILD_SAVINGS } = await import("../components/tracks/list");
+  const { CHILD_SAVINGS } = await import("../lib/track-browser");
   const at = CAPS_FROM_AGE[CHILD_SAVINGS];
   const childAge = ((at && all[at.rule]?.figures?.[at.figure]) ?? null) as SiteValue | null;
   if (at && childAge) ids.add(at.rule);

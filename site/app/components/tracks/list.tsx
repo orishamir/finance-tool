@@ -7,7 +7,7 @@ import { companyPath } from "../../lib/site-paths";
 import { Link } from "react-router";
 import { company as companyCopy, emptyWords, track as trackCopy, trackBrowser as t } from "../../copy";
 import { fmt } from "../../lib/format";
-import { HELP_TERMS, assetsText, feeMarkTerms, missingYield, showsKindChip, showsShortName, tracksPhrase, type GroupBy, type ProductView, type SortId, type SortState as Sort, type TbGroup, type TbTrack, ascending } from "../../lib/track-browser";
+import { CHILD_SAVINGS, HELP_TERMS, assetsText, feeMarkTerms, missingYield, showsKindChip, showsShortName, tracksPhrase, type GroupBy, type ProductView, type SortId, type SortState as Sort, type TbGroup, type TbTrack, ascending } from "../../lib/track-browser";
 import type { SiteValue } from "../../lib/value";
 import { Num, useProvenanceData } from "../provenance";
 import { ExposureCell, FeeNum, gershayim, GoLink, HeldMark, HelpMark, MixedName, ProductFigures, ProductPhoneFold, ProductPhoneRow, ProductTable, RowArrow, ShareNum, SortHead, SortNote, Tag, TrackFeeLines, TextLink, TrackFundId, TrackLabels, cx, type ProductColumn, type ProductGroup } from "../kit";
@@ -30,8 +30,6 @@ export function CapLead({ from }: { from?: SiteValue | null }) {
   );
 }
 
-/** The product whose fee figure is what members over 21 paid, averaged over the whole track (CS OQ9). */
-export const CHILD_SAVINGS = "child-savings-provident";
 
 /** What a child-savings fee's caution "?" opens: the figure is what members past `age` (CS-18's `nii_pays_until_age`, until which
  *  National Insurance pays the fee) paid, averaged over all the track's assets, not the fund's price; the rule base reads it so and keeps

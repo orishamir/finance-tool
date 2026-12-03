@@ -8,13 +8,13 @@ import { feeLabel } from "../components/decoder/fees";
 import { DimensionChecklist, checklistMark, type ChecklistRowView } from "../components/guide/sections";
 import { IconDrillIn } from "../components/icons";
 import { IdRef, Num, NumAfter, OwnCompanyPage } from "../components/provenance";
-import { CHILD_SAVINGS, childFeeHelp } from "../components/tracks/list";
+import { childFeeHelp } from "../components/tracks/list";
 import { Breadcrumb, PageShell } from "../components/shell";
 import { Callout, Card, FeeNum, GemelNetLink, HeldMark, HelpMark, KeyValueList, MixedName, PageHead, Section, Sentence, ShareNum, Tag, TextLink, gershayim } from "../components/kit";
 import { feeYear, type SiteValue } from "../lib/value";
 import { compactHoldings, exposureShares, holdingsTemplate, type ExposureShares, type Holdings } from "../lib/track-exposure";
 import { trackLabels } from "../lib/track-labels";
-import { HELP_TERMS, trackProductIds } from "../lib/track-browser";
+import { CHILD_SAVINGS, HELP_TERMS, trackProductIds } from "../lib/track-browser";
 import { fmt } from "../lib/format";
 
 /** F-87 and F-88 for one track; null when its data file has no amounts. */

@@ -9,10 +9,9 @@ import { InputsProvider } from "../lib/inputs";
 import { loadCma } from "../lib/data.server";
 import { loadDepositTerms } from "../lib/instruments.server";
 import { trackBrowserPath, trackPath } from "../lib/site-paths";
-import { trackProductIds } from "../lib/track-browser";
+import { CHILD_SAVINGS, trackProductIds } from "../lib/track-browser";
 import { companyPage, help, track as trackWords, trackBrowser } from "../copy";
 import { companyPath } from "../lib/site-paths";
-import { CHILD_SAVINGS } from "../components/tracks/list";
 import CompanyPage, { loader as companyLoader } from "./company";
 import TrackPage, { loader as trackLoader } from "./track";
 

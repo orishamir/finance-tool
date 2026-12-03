@@ -15,12 +15,12 @@ import {
   type FocusProductKind,
   type FocusState,
 } from "../../lib/company-focus";
-import { assetsText } from "../../lib/track-browser";
+import { assetsText, CHILD_SAVINGS } from "../../lib/track-browser";
 import { fmt, formatValue } from "../../lib/format";
 import type { SiteValue } from "../../lib/value";
 import { Num } from "../provenance";
 import { IconDrillIn } from "../icons";
-import { CHILD_SAVINGS, ChildFeeWords } from "../tracks/list";
+import { ChildFeeWords } from "../tracks/list";
 import {
   ChooseRow,
   DateSpanText,

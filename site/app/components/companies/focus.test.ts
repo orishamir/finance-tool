@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { companyFocus as w, help, track, trackBrowser } from "../../copy";
 import type { SiteValue } from "../../lib/value";
-import { CHILD_SAVINGS } from "../tracks/list";
+import { CHILD_SAVINGS } from "../../lib/track-browser";
 import type { FocusProduct } from "../../lib/company-focus";
 import { ProvenanceProvider } from "../provenance";
 import { ProductLine } from "./focus";
