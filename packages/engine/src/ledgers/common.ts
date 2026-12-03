@@ -14,7 +14,7 @@ export interface Profile {
   ageAtStart?: number;
   /** A-12: gross yearly income of the person (and spouse, for TXI-20). Unknown means TXI-20 is not applied. */
   annualIncome?: number;
-  /** A-13: other taxable income in the exit year, Y. Defaults to `annualIncome`, else 0. */
+  /** A-13: other taxable income in the exit year, Y. Defaults to `annualIncome`, else 12 × the salary where a run has one, else 0 (`otherIncomeOf`). */
   otherIncome?: number;
   /** Other capital-source income in the exit year (F-43). Default 0. */
   otherCapitalIncome?: number;
@@ -22,7 +22,11 @@ export interface Profile {
   refundClaimed?: boolean;
 }
 
-export const otherIncomeOf = (p: Profile) => p.otherIncome ?? p.annualIncome ?? 0;
+/**
+ * A-13: the person's other taxable income in a year, `Y`: the income entered, else twelve months of `salary`, the monthly salary a run holds
+ * (a study fund's employee), else 0. Every tax and every bound beside it reads `Y` here, so they read one income.
+ */
+export const otherIncomeOf = (p: Profile, salary = 0): number => p.otherIncome ?? p.annualIncome ?? 12 * salary;
 
 /**
  * What a computation of a capital gain may count beside the price (TXS-06): the purchase commission in the cost, the sale's off the
@@ -162,7 +166,7 @@ export interface TaxedBeside {
 
 /**
  * The income beside a tax of month `month` and its schedule (`TaxedBeside`): `income`, the one the tax itself reads, the person's other
- * income `Y` (A-12, A-13; 0 where none is entered) unless the tax reads another (F-52's twelve months of salary, F-47's `Y`); at the
+ * income `Y` (A-12, A-13, `otherIncomeOf`; a ledger with a salary passes it) unless the tax reads another (F-52's twelve months of salary); at the
  * personal-effort brackets (TXG-02), or from the year the person reaches 60 at TXG-04's, as F-42 stacks a "maximum rate" income on it.
  * `sixty` false for a tax that reads TXG-02 at any age (F-52).
  */

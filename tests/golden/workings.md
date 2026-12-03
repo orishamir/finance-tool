@@ -751,7 +751,7 @@ Status: computed.
 | 8 | Benefited parts exempt after 6 years | [TXH-09](<https://www.gov.il/BlobFolder/legalinfo/law_pkudat_mas_hachnasa/he/LegalInformation_kesher_%D7%A4%D7%A7%D7%95%D7%93%D7%AA%20%D7%9E%D7%A1%20%D7%94%D7%9B%D7%A0%D7%A1%D7%94%20%5B%D7%A0%D7%95%D7%A1%D7%97%20%D7%97%D7%93%D7%A9%5D%20-%20%D7%9C%D7%90%20%D7%9E%D7%A8%D7%95%D7%91%D7%93.pdf>) | 0 |
 
 
-**Expected (as written to scenarios.md):** Own money (500/month): real V_T/I_T = 42,362.61, nominal 50,355.83; benefited 392.80/month exempt, excess 107.20/month taxed 25% of its real gain at exit (257.96, institution source); G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 257.96 off the run's tax, against θ × V of 251.78. Employer line: gross 151,841.38; less tax on the excess at deposit 7,100.93 (31% to 2029, 20% after) and NI and health 3,287.65 (12.17%), and 25% real on the excess gains at exit 773.87: net 140,678.92 nominal (deposit-time taxes subtracted at face value, as F-52). Subject to Q1.
+**Expected (as written to scenarios.md):** Own money (500/month): real V_T/I_T = 42,362.61, nominal 50,355.83; benefited 392.80/month exempt, excess 107.20/month taxed 25% of its real gain at exit (257.96, institution source). Employer line: gross 151,841.38; less tax on the excess at deposit 7,100.93 (31% to 2029, 20% after) and NI and health 3,287.65 (12.17%), and 25% real on the excess gains at exit 773.87: net 140,678.92 nominal (deposit-time taxes subtracted at face value, as F-52). Subject to Q1.
 
 ### S26 Self-employed keren hishtalmut
 

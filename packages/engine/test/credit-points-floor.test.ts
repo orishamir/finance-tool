@@ -213,6 +213,23 @@ describe("a bound reads the income its own tax reads (method G-23)", () => {
     expect(Math.max(...last)).toBeGreaterThan(0);
     expect(forms(r)).toEqual(["tax"]);
   });
+  it("with no income entered, the exit's tax on a study fund's excess sits beside twelve months of the salary (A-13), as F-47's does", () => {
+    // 500 a month on 20,000: 107.20 a month above 2.5% of the 15,712 ceiling; τ(240,000) = 8,412 + 5,124 + 21,456 + 31% × 12,000 = 38,712,
+    // far above the 6,534 of the points, so none is left unused. On 60,000 entered, the exit's year, 2032, has the points grown with prices
+    // five years from 2028 (F-119), 6,534 × 1.025^5, against the 6,000 of tax on 60,000, still all in the first band
+    const own = (profile: ProvidentInput["profile"]): ProvidentInput => ({
+      wrapper: "keren-hishtalmut",
+      goal: { amountNow: 0, monthly: 500, months: 84, contributions: "nominal" },
+      market: { grossReturn: 0.06, inflation: 0.025 },
+      fees: { deposit: 0, balance: 0.006, direct: 0.0011 },
+      hishtalmut: { employment: "employee", monthlySalary: 20_000, clockStartMonth: 0 },
+      profile,
+    });
+    const salaried = runProvident(own({}), ctx);
+    expect(salaried.creditPoints?.taxes.map((t) => t.unused)).toEqual([0]);
+    expect(forms(salaried)).toEqual([]);
+    expect(runProvident(own({ annualIncome: 60_000 }), ctx).creditPoints?.taxes[0]?.unused).toBeCloseTo(6_534 * 1.025 ** 5 - 6_000, 6);
+  });
   it("with no income entered and a tax that reads none, the income beside it is 0", () => {
     const r = runSecurities({ goal: { amountNow: 10_000, monthly: 0, months: 12 }, market: { grossReturn: 0.06, inflation: 0.025 }, fund: { kind: "israeli-fund", drag: {} }, tariff: {}, profile: {} }, ctx);
     expect(r.creditPoints?.taxes[0]?.unused).toBeCloseTo(6_534, 6);

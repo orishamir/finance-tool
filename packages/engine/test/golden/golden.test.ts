@@ -638,9 +638,7 @@ describe("Part B: provident-family wrappers", () => {
     g.value("benefited a month", r.detail.benefitedMonthly, 392.8);
     g.value("excess a month", r.detail.excessMonthly, 107.2);
     g.value("tax on the excess gains", r.taxAtExit, 257.96);
-    g.value("G-23 bound", pointsBound(r), 257.96);
     g.done();
-    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     // 2026-10-25 scope pass: TXH-11's real base now rests on the Chief Economist paper (primary), so the run carries no institution label.
     expect(labelOf(r, "TXH-11")).toBeUndefined();
   });

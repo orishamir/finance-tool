@@ -558,7 +558,7 @@ CHECKED = {sid: '2026-11-14' for sid in ('S10', 'S25', 'S27', 'S29', 'S30', 'S34
 # 2026-12-03: the commissions and fees the gain counts, by who computes the tax on the sale (TXS-06, TXS OQ12; method F-08, F-09, G-20)
 CHECKED.update({sid: '2026-12-03' for sid in ('S07', 'S08', 'S09', 'S10', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S34', 'S35', 'S36', 'S38', 'S43', 'S44', 'S45', 'S47', 'S50', 'S52', 'S53', 'S55', 'S57')})
 # 2026-12-03: G-23 in its tax wording, beside the tax a run charges, and on a credit at the floor of credit points (method G-23, §13)
-CHECKED.update({sid: '2026-12-03' for sid in ('S03', 'S06', 'S20', 'S21', 'S22', 'S25', 'S27', 'S29', 'S30', 'S51')})
+CHECKED.update({sid: '2026-12-03' for sid in ('S03', 'S06', 'S20', 'S21', 'S22', 'S27', 'S29', 'S30', 'S51')})
 
 
 def section(sid, title, status, body, expected):
@@ -1268,7 +1268,7 @@ def s23_s24_s25_s26():
         f'| 8 | Benefited parts exempt after 6 years | {L("TXH-09")} | 0 |\n'
     )
     section('S25', 'Keren hishtalmut, salary above the determining-salary cap', 'computed', body,
-            f'Own money (500/month): real V_T/I_T = {f2(own_V / path.I(84))}, nominal {f2(own_V)}; benefited {f2(own_benef)}/month exempt, excess {f2(own_excess)}/month taxed 25% of its real gain at exit ({f2(ex_own["tax25real"])}, institution source); {g23_tax(g23_bound([(7, ex_own["tax25real"])], 0.025), own_V)}. Employer line: gross {f2(empb["B"] + empx["B"])}; less tax on the excess at deposit {f2(dep_tax)} (31% to 2029, 20% after) and NI and health {f2(ni_health)} (12.17%), and 25% real on the excess gains at exit {f2(ex_emp["tax25real"])}: net {f2(emp_net)} nominal (deposit-time taxes subtracted at face value, as F-52). Subject to Q1.')
+            f'Own money (500/month): real V_T/I_T = {f2(own_V / path.I(84))}, nominal {f2(own_V)}; benefited {f2(own_benef)}/month exempt, excess {f2(own_excess)}/month taxed 25% of its real gain at exit ({f2(ex_own["tax25real"])}, institution source). Employer line: gross {f2(empb["B"] + empx["B"])}; less tax on the excess at deposit {f2(dep_tax)} (31% to 2029, 20% after) and NI and health {f2(ni_health)} (12.17%), and 25% real on the excess gains at exit {f2(ex_emp["tax25real"])}: net {f2(emp_net)} nominal (deposit-time taxes subtracted at face value, as F-52). Subject to Q1.')
 
 
 

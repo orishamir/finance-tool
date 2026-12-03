@@ -198,7 +198,7 @@ Exercises TXH-02 cap (15,712), TXH-03 employer excess taxed at τ_m (TXG-02), G-
 - Profile: salary 20,000; employer 7.5%, employee 2.5%.
 - Goal: horizon 7 years; other inputs as S23.
 - Expected: _(founder)_: employer line net of tax on the excess; own deposit capped at the benefited amount, excess flagged.
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S25): Own money (500/month): real V_T/I_T = 42,362.61, nominal 50,355.83; benefited 392.80/month exempt, excess 107.20/month taxed 25% of its real gain at exit (257.96, institution source); G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 257.96 off the run's tax, against θ × V of 251.78. Employer line: gross 151,841.38; less tax on the excess at deposit 7,100.93 (31% to 2029, 20% after) and NI and health 3,287.65 (12.17%), and 25% real on the excess gains at exit 773.87: net 140,678.92 nominal (deposit-time taxes subtracted at face value, as F-52). Subject to Q1.
+  - Independent check, 2026-11-14 (steps in [workings.md](workings.md), section S25): Own money (500/month): real V_T/I_T = 42,362.61, nominal 50,355.83; benefited 392.80/month exempt, excess 107.20/month taxed 25% of its real gain at exit (257.96, institution source). Employer line: gross 151,841.38; less tax on the excess at deposit 7,100.93 (31% to 2029, 20% after) and NI and health 3,287.65 (12.17%), and 25% real on the excess gains at exit 773.87: net 140,678.92 nominal (deposit-time taxes subtracted at face value, as F-52). Subject to Q1.
 
 ### S26 Self-employed keren hishtalmut
 Exercises F-46 self-employed limb (TXH-05 deduction at τ_m, TXH-08 20,566 benefited), F-30 equal net outlay with a deduction.
@@ -462,6 +462,6 @@ Exercises F-43 during the run (TXG-09, TXG-10, TXG-11): the surtax on a year's c
 | F-82 | none: not built |
 | F-83 | S44 (the coverage line of the providers workbench); the candidate sets are not built |
 | Eligibility and ceilings (section 8) | S21, S24 |
-| Gaps G-01 to G-30 | flags appear in S06, S10, S16, S19, S20, S24, S25, S27, S31, S32, S37, S46; G-23 in S03, S06, S07, S08, S09, S10, S14, S15, S16, S17, S18, S19, S20, S21, S22, S25, S27, S30, S35, S44, S45, S50, S51, S52, S53; G-24 and G-28 in S41's coverage line |
+| Gaps G-01 to G-30 | flags appear in S06, S10, S16, S19, S20, S24, S25, S27, S31, S32, S37, S46; G-23 in S03, S06, S07, S08, S09, S10, S14, S15, S16, S17, S18, S19, S20, S21, S22, S27, S30, S35, S44, S45, S50, S51, S52, S53; G-24 and G-28 in S41's coverage line |
 
 Formulas with no scenario: F-62, F-70, F-71, F-81, F-82 and F-83's wrapper and fund-variant candidate sets, none of which is built. Formulas that cannot produce a number (F-45, F-48, F-49, F-50) are covered by scenarios that check the blocked output.

@@ -488,7 +488,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
     }
     const s = surtaxOn(exit, profile, real, 0, taxYearOf(T, first));
     taxAtExit = incomeTax + s.general + s.onCapital;
-    tally.capitalTax(taxYearOf(T, first), incomeTax, taxedBeside(exit, profile, T, first));
+    tally.capitalTax(taxYearOf(T, first), incomeTax, taxedBeside(exit, profile, T, first, otherIncomeOf(profile, salary)));
     detail.realGain = real;
     // No National Insurance or health contributions on the gains: they are income taxed under s.125C(b)-(c) (TXK-27, G-11 answered for the lump sum).
     exit.cite("TXK-27");
@@ -509,7 +509,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
       // F-47: early withdrawal at the horizon, opted into (B3). All gains, benefited or not, are taxed at
       // the s.121 rates; the benefited employer deposits are work income when received. G-27: NI and
       // health on the gains are not modelled.
-      const y = profile.otherIncome ?? profile.annualIncome ?? 12 * salary;
+      const y = otherIncomeOf(profile, salary);
       const sixty = reachesSixty(exit, profile, T, first);
       // the brackets the gains and the employer's deposits fall into start above the person's income, where the profile holds one, and
       // which brackets they are is the age's (TXG-04 from 60, else TXG-02)
@@ -560,7 +560,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
         // F-46 gives the flat 25%; F-42 and F-43 adjust it when they apply. The limits that put money in the excess set what it taxes.
         for (const id of limitsCut) exit.took(id);
         taxAtExit = step.value.full.tax;
-        tally.capitalTax(taxYearOf(T, first), step.value.full.capitalGainsTax, taxedBeside(exit, profile, T, first));
+        tally.capitalTax(taxYearOf(T, first), step.value.full.capitalGainsTax, taxedBeside(exit, profile, T, first, otherIncomeOf(profile, salary)));
         detail.flatExcessTax = step.value.flat;
         if (step.value.full.settledByReturn) tally.flag("G-21");
       } else outcome = step.outcome;
