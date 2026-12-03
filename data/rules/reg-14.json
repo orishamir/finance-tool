@@ -17,15 +17,15 @@
       "value": 25,
       "unit": "count",
       "source": {
-        "url": "https://content.tase.co.il/media/3fdpe5za/1150_nbcm_399328_eng.pdf",
-        "title": "TASE, How to become a non-banking corporation member, January 2026",
+        "url": "https://content.tase.co.il/media/chilpz2c/1150_nbcm_372306_heb.pdf#page=3",
+        "title": "הבורסה לניירות ערך בתל אביב: מדריך לחברות בבורסה לניירות ערך בתל-אביב בע\"מ - חבר בורסה שאינו תאגיד בנקאי (\"חש\"ב\"), ינואר 2026, עמוד 3, חברי הבורסה",
         "publisher": "Tel Aviv Stock Exchange",
         "strength": "primary",
         "locator": "p.3",
         "locator_he": "עמוד 3",
         "page": 3
       },
-      "checked": "2026-10-25",
+      "checked": "2026-12-03",
       "effective_from": null,
       "effective_to": null,
       "tax_year": null,
@@ -34,7 +34,7 @@
         "REG-14"
       ],
       "state": "sourced",
-      "notes": "14 banks, 8 non-bank members and 3 remote members (TASE membership guides, January 2026)."
+      "notes": "Printed 'בבורסה 25 חברים - 14 בנקים, 8 חברי בורסה שאינם בנקים (\"חש\"בים\") ו-3 חברים רחוקים' (p.3). The guide's cover dates it 'ינואר 2026' (p.1), with no day. TASE's own member list on tase.co.il is script-rendered and was not counted against it."
     }
   },
   "il_finance_file": "regulators-and-protection.md",

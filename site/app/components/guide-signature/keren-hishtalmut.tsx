@@ -15,8 +15,8 @@ import { asField, computed, differenceOf, ratioOf, type SiteValue } from "../../
 import { amountCheck, DotLine, InputSlot, LongestCase, MixedName, NumberField, PercentField, PileBar, PileYears, SegmentedControl, Sentence, StatRow, StatTile, TextLink, clamp, cx, percentCheck, pileBarParts, type PileBarPart } from "../kit";
 import { CatchesSaid, Num, ReadingTag, Ruled, Term, catchesOf, saidAround, useCatchPlace, useViewCatches, type ViewFigure } from "../provenance";
 import { text } from "./g2-parts";
-import { figure, Gap, inputSite, notFeeFlag, SigAmountField, SigView, termInputs, useSigInputs, typed, type VisualProps } from "./kit";
-import { rulesOfRun, salaryTaxOnly, withoutSalaryTax, type RunParts } from "../../lib/run-rules";
+import { figure, Gap, inputSite, SigAmountField, SigView, termInputs, useSigInputs, typed, type VisualProps } from "./kit";
+import { onTaxFigure, rulesOfRun, salaryTaxOnly, withoutSalaryTax, type RunParts } from "../../lib/run-rules";
 
 const YEARS = 12;
 const story = copy.hishtalmut.story;
@@ -155,11 +155,11 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
   const nis = (value: number, about: string, inputs: Record<string, SiteValue> = common, ran: ReturnType<typeof rulesOfRun> = []) => figure(value, "nis", "F-96", inputs, today, about, ran);
   // what was paid in is the deposits in today's money (F-106, A-04): no rule decides it
   const paidValue = (value: number, about: string, inputs: Record<string, SiteValue>) => figure(value, "nis", "F-106", inputs, today, about);
-  // what a run qualifies travels with what comes out of it: the deposits are plain, the tax leaves the fee flags behind. G-23 is tested
-  // against the runs' sum, not each run's own (`StudyMarks`)
+  // what a run qualifies travels with what comes out of it: the deposits are plain, the tax leaves the fee and relief flags behind
+  // (`onTaxFigure`). G-23 is tested against the runs' sum, not each run's own (`StudyMarks`)
   const marks = picked.slice ? picked.marks : null;
   const ranValue = (value: number, about: string, isTax: boolean, rules: ReturnType<typeof rulesOfRun>, formula = "F-96", inputs = common) => {
-    const flags = [...withoutCreditPoints(picked.runs.flatMap((r) => r.flags), picked.runs), ...(marks?.left ?? [])].filter((f) => (isTax ? notFeeFlag(f.code) : true));
+    const flags = [...withoutCreditPoints(picked.runs.flatMap((r) => r.flags), picked.runs), ...(marks?.left ?? [])].filter((f) => (isTax ? onTaxFigure(f) : true));
     return computed(value, "nis", formula, inputs, { today, about, rules, flags, labels: picked.runs.flatMap((r) => r.labels) });
   };
   // the year picked as one bar: what went in, the return before fees, and what a loss, the fees and the tax took (F-96)

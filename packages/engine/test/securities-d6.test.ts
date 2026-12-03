@@ -120,7 +120,7 @@ describe("makam custody follows the account's member (F-14)", () => {
   });
 
   // TXI-17 sets a securities loss against interest on securities of the same year, but whether a makam's discount is such interest is open
-  // (TXI open question 21): the run sets no loss against a discount, the cautious side (F-24). Monthly deposits for 13 months, sold at month
+  // (TXI open question 22): the run sets no loss against a discount, the cautious side (F-24). Monthly deposits for 13 months, sold at month
   // 13: the sale of eleven series, each a few months old, whose 20 NIS minimum sale commissions are more than their gains, where the person
   // reports the gain and counts them (TXS-06).
   it("sets no year's capital loss against that year's discount, and flags it as unused (G-07)", () => {

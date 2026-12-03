@@ -1455,7 +1455,7 @@ export const flags: Record<string, FlagWords> = {
     formLines: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר." },
   },
   // F-31, F-32: the s.45A credit is capped at the year's tax, the rest lost on the cautious reading (TXP-01, TXP OQ20); that tax leaves out
-  // credit points, which the site does not say (method G-23)
+  // credit points, which G-23 says (method G-23)
   "TXP-OQ20": { kind: "reading", line: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר.", text: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר. הזיכוי נספר עד גובה מס ההכנסה שלכם באותה שנה. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות." },
   "CS-18": { kind: "assumption", line: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר.", text: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר. הם חושבו לפי התקרה שבתקנות, ובקופה שלכם השיעור יכול להיות נמוך ממנה." }, // the child-savings fee after 21 runs on CS-18's cap unless the person enters a rate (F-54)
   "TXK-06": { kind: "assumption", line: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה.", text: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה. המס כאן הוא מה שהחברה המנהלת מנכה במקור, {TXK-26:withholding_on_gains} מהרווח הריאלי, כי בחישוב הזה לא מגישים דוח או בקשה. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם על הרווח." }, // F-44 applies the brackets (F-42); the flag marks only a run with the refund not claimed (A-14 off). The manager withholds 25% of the gains (TXK-26, Tax Authority file 856), so the flat rate is what is withheld, not an upper bound
@@ -1495,7 +1495,7 @@ export const flags: Record<string, FlagWords> = {
   },
   // F-24: a makam held to redemption, its discount taxed as interest (TXI-11) with the purchase and redemption commissions left out; whether a
   // commission lowers that discount is TXI open question 21 (method G-39)
-  "G-39": { kind: "not-known", line: "המס כאן חושב על כל דמי הניכיון של המק״ם, בלי להפחית מהם את עמלות הקנייה והפדיון.", text: "המס כאן חושב על כל דמי הניכיון של המק״ם, בלי להפחית מהם את עמלות הקנייה והפדיון. האתר לא מצא במקורות אם עמלה מקטינה את דמי הניכיון החייבים במס." },
+  "G-39": { kind: "not-known", line: "יכול להישאר לכם יותר, כי המס על דמי הניכיון של המק״ם חושב בלי להפחית מהם את עמלות הקנייה והפדיון.", text: "יכול להישאר לכם יותר, כי המס על דמי הניכיון של המק״ם חושב בלי להפחית מהם את עמלות הקנייה והפדיון. האתר לא מצא במקורות אם עמלה מקטינה את דמי הניכיון החייבים במס." },
   // F-120 at a falling CPI: a figure linked to the CPI every 1 January, of a rule no open reading covers, has no reading (method G-38); the
   // timeline's band shows this beside the rule the run stopped on (CS-03 on the child savings guides)
   "G-38": { kind: "not-known", line: "כשהאינפלציה בחישוב שלילית, אין חישוב לשנים שאחרי השנה הראשונה.", text: "כשהאינפלציה בחישוב שלילית, אין חישוב לשנים שאחרי השנה הראשונה. הסכום של הכלל הזה מתעדכן בכל 1 בינואר לפי עליית המדד, והאתר לא מצא במקורות מה קורה לו כשהמדד יורד, ואין לו הנחה משלו." },
@@ -1607,6 +1607,8 @@ export const computedInputs = {
   paidIn: "סך ההפקדות",
   realGain: "רווח ריאלי",
   taxRate: "שיעור המס",
+  /** A makam's tax on its discount at each redemption (TXI-11, method G-09), named on the timeline's tax wherever the run charged it. */
+  discountTaxRate: "מס על הניכיון",
   /** The timeline's tax as an input of what is left: the whole of it, along the way and at the exit, as the figure it opens is named. */
   taxTotal: "כל המס",
   fees: "דמי ניהול",
@@ -4936,8 +4938,8 @@ export const invest = {
       "no-current-account": "בעמוד הזה לא סופרים חשבון עובר ושב.",
       banned: "לפי הכללים, עמלה כזאת לא נגבית כאן.",
     } as Record<string, string>,
-    /** What a fee took on the plan, as its figure's sheet says (F-128). */
-    feeCostAbout: (fee: string) => `העלות של ${fee} בתוכנית, בהתחשב באינפלציה`,
+    /** What a fee took on the plan, as its figure's sheet says (F-128): the fee's name first, so no name ("עלות לכל אירוע חברה") doubles a word around it. */
+    feeCostAbout: (fee: string) => `${fee}: כמה זה עולה בתוכנית, בהתחשב באינפלציה`,
     /** The pick bar: what only the person knows (a track, a condition of their own), then what the plan sets itself. */
     readFor: "קוראים את העסקה בשביל",
     /** The pick bar on a phone, one line under the strip. */
@@ -5484,7 +5486,11 @@ export const invest = {
     gapLead: (kind: "net" | "gross", currency: string, israeli: boolean, years = 2) =>
       // the mean's clause only where there is a mean: a one-year sheet ("ב־2025") read "the mean includes years ..."
       `${kind === "net" ? "מדד נטו סופר את הדיבידנדים של החברות אחרי המס על דיבידנדים שמנוכה מהם במדינה של החברה." : "מדד ברוטו סופר את הדיבידנדים של החברות לפני המס על דיבידנדים."} ${israeli ? `התשואות ${currency}, מהדוחות השנתיים של הקרן.` : `התשואות ${currency}, ממסמכים של מנהל הקרן.`} תשואת הקרן היא אחרי כל העלויות שלה${years > 1 ? ", והממוצע כולל גם שנים שבהן הקרן הקדימה את המדד" : ""}. בחישוב העלות בשקלים, פיגור מעבר לדמי הניהול נוסף לעלות, והקדמה על המדד לא נספרת כרווח.`,
-    /** The gap's caveat where the report prints only the variable fees the fund paid its manager, not what the manager paid it (Mor's footnote), and A-07 is floored at 0, the only case where it can lower the cost. */
+    /**
+     * The gap's caveat where the report prints only the variable fees the fund paid its manager, not what the manager paid it (Mor's
+     * footnote), by which way that can move the cost (F-92 (b), `unprintedPaybackMove`): `lower` where A-07 is floored at 0 over the same
+     * years as the variable fee's mean, `either` where the two are over different years.
+     */
     gapPositiveOnly: {
       lower: { text: "העלות של הקרן בפועל יכולה להיות נמוכה מזו שכאן. בדוח שלה מופיעים רק דמי הניהול המשתנים שהיא שילמה למנהל, ולא מה שהמנהל שילם לה כשפיגרה אחרי המדד.", line: "העלות של הקרן בפועל יכולה להיות נמוכה מזו שכאן." },
       either: { text: "העלות של הקרן בפועל יכולה להיות שונה מזו שכאן. בדוח שלה מופיעים רק דמי הניהול המשתנים שהיא שילמה למנהל, ולא מה שהמנהל שילם לה כשפיגרה אחרי המדד, והחישוב לוקח את דמי הניהול המשתנים משנים אחרות מאלה של הפער.", line: "העלות של הקרן בפועל יכולה להיות שונה מזו שכאן." },

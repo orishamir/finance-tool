@@ -13,8 +13,9 @@ export interface RunContext {
   /** The reading of each open question a run is made under (`acrossReadings` sets it; method §13). Absent for a run not yet evaluated. */
   readings?: ReadingChoice;
   /**
-   * P-01 as a fraction (`tieThreshold`): a doubt a run can bound, smaller than this share of what is left, changes no choice and raises no
-   * flag (method G-20, §13). Absent, such a flag is raised wherever its bound is above 0.
+   * P-01 as a fraction (`tieThreshold`): a doubt a run can bound, smaller than this share of what is left with the run's other bounds that
+   * push the same way, changes no choice and raises no flag (method G-20, §13, `reachesTie`). Absent, such a flag is raised wherever its
+   * bound is at least half an agora, the noise floor.
    */
   tieThreshold?: number;
 }

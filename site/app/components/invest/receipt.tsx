@@ -10,7 +10,6 @@
 // lines) behind a tap on its name; its stub at the screen's foot keeps what is left in sight and leads back to it.
 import { Fragment, type ReactNode, type Ref, type RefObject } from "react";
 import { brands, feeDeal, invest as c, site } from "../../copy";
-import { CAP_READ } from "../../lib/fee-deal/templates";
 import { amountShown, fmt, wholeSum } from "../../lib/format";
 import { gapListFor, pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds } from "../../lib/invest";
 import { priced } from "../../lib/stretch";
@@ -371,7 +370,8 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
       const words = rateWords(l.line, at.pc.priced, at.plan.monthly);
       if (!words) return null;
       // where most of the run's monthly orders paid the line's minimum, its cap or its one sum, a line under the rate says so, with the price
-      // list's figure; a cap the price list does not say wins over its minimum is the site's reading of it (`CAP_READ`, F-12), said as such
+      // list's figure; a cap whose line's documents do not say it wins over its minimum is the site's reading of it (`cap_over_min`, F-12),
+      // said as such
       const bound = l.line === "trade" ? monthlyBound(at.pc.priced, at.plan.monthly, at.pc.monthlyOrders) : null;
       const said = bound ? c.rate.monthlyBound[bound.kind] : null;
       return (
@@ -380,7 +380,7 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
           {bound && said && (
             <span className="block text-xs text-muted-foreground">
               {said.before} <Num value={ownBy({ ...bound.figure } as SiteValue, at.pc.priced.house)} /> {bound.all ? said.all : said.some(bound.count, bound.of)}
-              {bound.kind === "cap" && CAP_READ.has(at.pick.house) && ` ${feeDeal.cases.parts.notes.capRead}.`}
+              {bound.kind === "cap" && bound.line.cap_over_min === "unstated" && ` ${feeDeal.cases.parts.notes.capRead}.`}
             </span>
           )}
         </>
@@ -577,12 +577,13 @@ const keptFigures = new WeakMap<Costs, Map<string, ReturnType<typeof figuresOf>>
 
 /**
  * The figures of a pair's receipt, as its lines show them: the chain in the shekels of the horizon, the account's own lines, the tax and
- * what is left. Worked out once for a priced pair and kept, so the lists under the receipt read the receipt's own figures.
+ * what is left. Worked out once for a priced pair and kept, by the tax's name, the day and what each part leaves out (by its id), so the lists
+ * under the receipt read the receipt's own figures.
  */
 export function receiptFigures(pc: Costs, taxName: string, today: string, leftOut: { account?: LeftOut; fund?: LeftOut } = {}): ReturnType<typeof figuresOf> {
   let byKey = keptFigures.get(pc);
   if (!byKey) keptFigures.set(pc, (byKey = new Map()));
-  const key = [taxName, today, leftOut.account?.text ?? "", leftOut.fund?.text ?? ""].join("\n");
+  const key = [taxName, today, leftOut.account?.id ?? "", leftOut.fund?.id ?? ""].join("\n");
   const kept = byKey.get(key);
   if (kept) return kept;
   const made = figuresOf(pc, taxName, today, leftOut);

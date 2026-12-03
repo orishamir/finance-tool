@@ -93,7 +93,6 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
   else if (tariff.custody) book.on("fees", "custody").cite("BRK-52");
   const custodyLine = custodyFree ? undefined : tariff.custody;
   const tally = new Tally();
-  tally.flag("G-09");
   // F-09: what a sale's gain counts beside the price, by who computes its tax (G-20)
   const counted = gainCounted(gainTaxOf(input.gainTax));
   // a sale's capital gain at TXI-12's rate, read where a sale is made
@@ -324,6 +323,8 @@ function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading
   // open question 22, so the run takes the cautious side, method F-24). With the exit year's taxed base they add up to every capital gain of the
   // run (the sale's and the slices') less the commissions counted.
   if (lossUnused > 0) tally.flag("G-07");
+  // G-09: a discount was taxed at a redemption, at TXI-11's 15%; a run that sells every series before it redeems charges no 15%
+  if (taxedDiscount > 0) tally.flag("G-09");
   // the figures rest on these rules whenever a slice was sold, a sale or not: the slices are sales during the run
   if (sliceGain !== 0) during.cite("TXI-12");
   // what a slice's gain counts beside its price is looked at wherever one was sold, and the rule is taken where it counted something

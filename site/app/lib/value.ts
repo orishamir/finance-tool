@@ -28,9 +28,16 @@ export interface DoubtPart {
   ruleId: string;
 }
 
-/** An assumption a figure rests on (`SiteValue.caveat`): the method's id that states it, and its one Hebrew sentence. */
+/**
+ * An assumption a figure rests on (`SiteValue.caveat`): the method's id that states it, which of that id's assumptions it is where the id
+ * states more than one (`form`: F-92's `lower` and `either`), and its one Hebrew sentence.
+ */
+/** Which of an id's assumptions a caveat states, where the id states more than one: F-92 (b)'s way an unprinted payback moves the cost. */
+export type CaveatForm = "lower" | "either";
+
 export interface Caveat {
   id: string;
+  form?: CaveatForm;
   text: string;
   /** What it does to the reader's money in one short sentence, which a list's line says in place of a mark (`catchSentence`). */
   line: string;
@@ -109,6 +116,12 @@ export interface SiteValue extends ValueObject {
    */
   origins?: Readonly<Record<string, readonly string[]>>;
   /**
+   * The places (`origins`) whose catches the figure was made to leave out (`onlyFrom`: what is left on a deal, which compares accounts on
+   * one fund, leaves the fund's). A difference with it as a side leaves them out of the other side too (`sharedOff`): the side without
+   * them does not set the two apart, it says them nowhere.
+   */
+  droppedFrom?: readonly string[];
+  /**
    * The run's flags about the account's cost (BANK-35: from a date the cost can be lower) on a figure of what is left, which that cost
    * lowers: said with their words for what is left (copy `FlagWords`' `left`), the cost's direction turned. Never carried to a figure worked
    * out from it.
@@ -138,7 +151,7 @@ export interface SiteValue extends ValueObject {
    * An assumption the figure's value rests on, in one Hebrew sentence, that the reader should know before trusting it (a variable rate taken
    * as it stands today): a catch of its own, which a calculated figure's caution "?" opens (provenance `catchesOf`). It is the figure's
    * own, never carried to a figure worked out from it. Not `notes`, which also holds working notes in English and a source's attribution.
-   * `id` is the method's assumption, formula or rule it states (A-04, F-92, CAT-44), by which a place that says it already leaves it out.
+   * `id` is the method's assumption, formula or rule it states (A-04, F-92, CAT-44), by which, with its `form`, a place that says it already leaves it out, whatever its words.
    */
   caveat?: Caveat;
   /**
@@ -607,17 +620,22 @@ export function differenceOf(a: readonly [name: string, value: SiteValue], b: re
  * A difference between two options carries no catch both sides carry from the same place (`sharedKeys`): it does not set them apart, and a
  * fact the same for every option, which changes no choice, is for the step-by-step explanation alone (design.md). A catch only one side
  * carries, or both from different places (two funds' readings, two records' doubts in the same words), stays, and so does a doubt of the
- * difference's own.
+ * difference's own. Nor does it carry a catch from a place either side was made to leave out (`droppedFrom`): what is left on a deal, which
+ * leaves the fund's catches, less the house's figure on the same fund, keeps none of that fund's from the house's side.
  */
 function sharedOff(v: SiteValue, inputs: Record<string, SiteValue>, a: SiteValue, b: SiteValue): SiteValue {
   const shared = sharedKeys(a, b);
-  if (shared.size === 0) return v;
+  const dropped = new Set([...(a.droppedFrom ?? []), ...(b.droppedFrom ?? [])]);
+  if (shared.size === 0 && dropped.size === 0) return v;
+  // from a place a side left out: every origin said, and each one left out there
+  const leftOutBy = (from: readonly string[] | undefined) => !!from?.length && !from.includes(UNSAID) && from.every((o) => dropped.has(o));
   // what it carries from its sides alone: a catch of its own, from elsewhere, stays
-  const gone = new Set([...shared].filter((k) => !k.startsWith("doubt:") && sameOrigins(v.origins?.[k], a.origins?.[k])));
+  const gone = new Set(catchKeysOf(v).filter((k) => !k.startsWith("doubt:") && ((shared.has(k) && sameOrigins(v.origins?.[k], a.origins?.[k])) || leftOutBy(v.origins?.[k]))));
   let out = withoutKeys(v, gone);
-  // a doubt the difference carries from its sides (`plain`) is theirs less the parts both hold from the same fund; its own stays
+  // a doubt the difference carries from its sides (`plain`) is theirs less the parts both hold from the same place and those from a place a
+  // side left out; its own stays
   if (v.doubtFrom) {
-    const units = Object.entries(inputs).flatMap(([name, x]) => doubtUnits(x).filter((u) => !shared.has(u.key)).map((u) => ({ ...u, name })));
+    const units = Object.entries(inputs).flatMap(([name, x]) => doubtUnits(x).filter((u) => !shared.has(u.key) && !leftOutBy(x.origins?.[u.key])).map((u) => ({ ...u, name })));
     const { doubt: _doubt, doubtRules: _rules, doubtFrom: _from, ...rest } = out;
     const rules = [...new Set(units.flatMap((u) => u.rules))];
     out = units.length === 0 ? rest : { ...rest, doubt: [...new Set(units.map((u) => u.words))].join(" "), ...(rules.length ? { doubtRules: rules } : {}), doubtFrom: [...new Set(units.map((u) => u.name))] };
@@ -643,17 +661,15 @@ function doubtUnits(v: SiteValue): { key: string; words: string; rules: readonly
   return v.doubt ? [{ key: `doubt:record|${(v.doubtRules ?? []).join(",")}`, words: v.doubt, rules: v.doubtRules ?? [] }] : [];
 }
 
-const flagKey = (code: string) => `flag:${code}`;
+/** A flag by the card that says it (`flagCard`): two codes one card says are one catch, shared or dropped together. */
+const flagKey = (code: string) => `flag:${flagCard(code)}`;
 const labelKey = (l: SiteLabel) => `label:${l.code}|${l.ruleId}`;
 const statementCatchKey = (st: FundStatement) => `statement:${statementKey(st)}`;
 
-/** The key of each catch a figure carries, by its identity, never its words: flags by code, labels by code and rule, statements, doubts. */
+/** The key of each catch a figure carries, by its identity, never its words: flags by their card, labels by code and rule, statements, doubts. */
 function catchKeysOf(v: SiteValue): string[] {
   return [...(v.flags ?? []).map(flagKey), ...(v.costFlags ?? []).map(flagKey), ...(v.labels ?? []).map(labelKey), ...(v.statements ?? []).map(statementCatchKey), ...doubtUnits(v).map((u) => u.key)];
 }
-
-/** Whether a catch comes from funds alone (`fund:`), the same for every account that holds them: never one from an account. */
-const fundsOnly = (x: readonly string[] | undefined): boolean => !!x?.length && x.every((o) => o.startsWith("fund:"));
 
 /** Whether two origin lists name the same places, every one said. */
 function sameOrigins(x: readonly string[] | undefined, y: readonly string[] | undefined): boolean {
@@ -663,12 +679,15 @@ function sameOrigins(x: readonly string[] | undefined, y: readonly string[] | un
 }
 
 /**
- * The catches two figures both carry from the same fund, by key. One from an account is never among them, even the same on both: each
- * account's own (a reading of the exchange it is priced on, the commissions its tax leaves out) moves the gap between them.
+ * The catches two figures both carry from the same places, by key: from the same fund, or from the same account (BANK-35 on two funds at
+ * one bank, and the commissions its tax leaves out, G-20, read off the one price list, whose bounds on two funds differ by far less than
+ * P-01). One each side carries from another account stays, even in the same words: each account's own moves the gap between them. A reading
+ * of the exchange an account buys a fund on comes from the account and the fund together (`originsOf`), so it stays between two funds at one
+ * account too.
  */
 function sharedKeys(a: SiteValue, b: SiteValue): Set<string> {
   const inB = new Set(catchKeysOf(b));
-  return new Set(catchKeysOf(a).filter((k) => inB.has(k) && fundsOnly(a.origins?.[k]) && sameOrigins(a.origins?.[k], b.origins?.[k])));
+  return new Set(catchKeysOf(a).filter((k) => inB.has(k) && sameOrigins(a.origins?.[k], b.origins?.[k])));
 }
 
 /**
@@ -687,12 +706,13 @@ function originsOf(options: ComputedOptions, ownDoubt: readonly DoubtPart[] | un
     const fund = fundOrigin(o.fund);
     for (const f of options.flags ?? []) add(flagKey(typeof f === "string" ? f : engineFlagKey(f)), typeof f !== "string" && f.account && o.house ? houseOrigin(o.house) : fund);
     const house = o.house ? houseOrigin(o.house) : fund;
-    // a label the account's own (`ExchangeLabel.account`) comes from the account, and so does the doubt it makes, read off its rule
-    const ofLabel = (l: SiteLabel) => ("account" in l && l.account ? house : fund);
-    for (const l of options.labels ?? []) add(labelKey(l), ofLabel(l));
+    // a label the account's own (`ExchangeLabel.account`: on which exchange this account buys this fund) comes from the account and the fund
+    // together, and so does the doubt it makes, read off its rule: two funds at one account each keep theirs, as two accounts on one fund do
+    const ofLabel = (l: SiteLabel): string[] => ("account" in l && l.account ? [house, fund] : [fund]);
+    for (const l of options.labels ?? []) for (const x of ofLabel(l)) add(labelKey(l), x);
     for (const st of options.statements ?? []) add(statementCatchKey(st), fund);
     for (const p of ownDoubt ?? []) {
-      const from = (options.labels ?? []).filter((l) => l.ruleId === p.ruleId).map(ofLabel);
+      const from = (options.labels ?? []).filter((l) => l.ruleId === p.ruleId).flatMap(ofLabel);
       for (const x of from.length ? from : [fund]) add(`doubt:${p.kind}|${p.ruleId}`, x);
     }
   }
@@ -726,16 +746,23 @@ export function onlyFrom(v: SiteValue, keep: (origin: string) => boolean): SiteV
     const from = v.origins?.[k];
     return !!from?.length && !from.includes(UNSAID) && !from.some(keep);
   }));
-  return withoutKeys(v, gone);
+  const dropped = new Set([...(v.droppedFrom ?? []), ...Object.values(v.origins ?? {}).flat().filter((o) => o !== UNSAID && !keep(o))]);
+  const out = withoutKeys(v, gone);
+  return dropped.size ? { ...out, droppedFrom: [...dropped] } : out;
 }
 
 /** `v` without the catches of the keys in `gone`, a doubt of its own kept in the parts left. */
 function withoutKeys(v: SiteValue, gone: ReadonlySet<string>): SiteValue {
   if (gone.size === 0) return v;
-  const { flags, flagMonths, costFlags, labels, statements, doubt, doubtRules, doubtParts, origins, ...rest } = v;
+  const { flags, flagMonths, flagAmounts, flagRuns, flagForms, costFlags, labels, statements, doubt, doubtRules, doubtParts, origins, ...rest } = v;
   const keptFlags = (flags ?? []).filter((c) => !gone.has(flagKey(c)));
   const keptCost = (costFlags ?? []).filter((c) => !gone.has(flagKey(c)));
-  const months = Object.entries(flagMonths ?? {}).filter(([c]) => keptFlags.includes(c));
+  // what a flag's words hold and how they read go with the flag
+  const ofKept = <T,>(byCode: Record<string, T> | undefined) => Object.entries(byCode ?? {}).filter(([c]) => keptFlags.includes(c));
+  const months = ofKept(flagMonths);
+  const amounts = ofKept(flagAmounts);
+  const runs = ofKept(flagRuns);
+  const forms = ofKept(flagForms);
   const keptLabels = labels?.filter((l) => !gone.has(labelKey(l)));
   const keptStatements = (statements ?? []).filter((st) => !gone.has(statementCatchKey(st)));
   const keptOrigins = Object.entries(origins ?? {}).filter(([k]) => !gone.has(k));
@@ -752,6 +779,9 @@ function withoutKeys(v: SiteValue, gone: ReadonlySet<string>): SiteValue {
     ...rest,
     ...(keptFlags.length ? { flags: keptFlags } : {}),
     ...(months.length ? { flagMonths: Object.fromEntries(months) } : {}),
+    ...(amounts.length ? { flagAmounts: Object.fromEntries(amounts) } : {}),
+    ...(runs.length ? { flagRuns: Object.fromEntries(runs) } : {}),
+    ...(forms.length ? { flagForms: Object.fromEntries(forms) } : {}),
     ...(keptCost.length ? { costFlags: keptCost } : {}),
     ...(keptLabels ? { labels: keptLabels } : {}),
     ...(keptStatements.length ? { statements: keptStatements } : {}),
@@ -761,7 +791,7 @@ function withoutKeys(v: SiteValue, gone: ReadonlySet<string>): SiteValue {
 }
 
 /** What a figure says of its catches beyond its number (`withCatchesOf`): each field a catch's mark or sheet reads. */
-const CATCH_FIELDS = ["weakest", "rulesUsed", "statements", "labels", "doubt", "doubtRules", "doubtParts", "doubtFrom", "stale", "flags", "flagMonths", "costFlags", "origins", "caveat", "leftOut"] as const satisfies readonly (keyof SiteValue)[];
+const CATCH_FIELDS = ["weakest", "rulesUsed", "statements", "labels", "doubt", "doubtRules", "doubtParts", "doubtFrom", "stale", "flags", "flagMonths", "costFlags", "origins", "droppedFrom", "caveat", "leftOut"] as const satisfies readonly (keyof SiteValue)[];
 
 /**
  * `v`, its number, formula, inputs and working its own, with what it says of its catches taken from `from` alone (its strength, the rules it

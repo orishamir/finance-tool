@@ -678,7 +678,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   if (unitBuy) formulas.push("F-109");
   let waitingNis = 0;
   let waitingHeld = 0;
-  const wait = { monthly: 0, placed: 0, skipped: 0, atMinimum: 0, capped: 0, fixed: 0 };
+  // F-12: of the bound counts, those whose order was priced on the house's standing-order line (`buyStanding`), the rest on its regular one
+  const wait = { monthly: 0, placed: 0, skipped: 0, atMinimum: 0, capped: 0, fixed: 0, standingAtMinimum: 0, standingCapped: 0, standingFixed: 0 };
 
   // a flat price for a small trade (F-12), in shekels, or Infinity where the line has none
   const flatOf = (l: Commission | undefined, fxRateNow: number) => (l?.flatUpTo ? l.flatUpTo.amount * sumRate(l, "flatUpTo", fxRateNow) : Infinity);
@@ -762,10 +763,16 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     }
     const standingLine = standing ? (at.buyStanding ?? at.buy) : at.buy;
     let chosen = order(at, terms, tradeTerms, fresh, held, whole, standingLine, standing ? (at.fxStanding ?? at.fx) : at.fx);
+    // the trade line the order is priced on is the standing order's where the house prints one, unless the regular way below wins on it
+    let onStanding = standingLine !== at.buy;
     if (standing && (at.cheaperOfStandingTrade || at.cheaperOfStandingFx)) {
       // the way that buys the most, and of two that buy the same, the cheaper (by amount the two buy alike only when they cost the same)
-      const regular = order(at, terms, tradeTerms, fresh, held, whole, at.cheaperOfStandingTrade && at.buy ? at.buy : standingLine, at.fx);
-      if (regular.trade > chosen.trade + 1e-9 || (Math.abs(regular.trade - chosen.trade) <= 1e-9 && regular.cost < chosen.cost)) chosen = regular;
+      const regularLine = at.cheaperOfStandingTrade && at.buy ? at.buy : standingLine;
+      const regular = order(at, terms, tradeTerms, fresh, held, whole, regularLine, at.fx);
+      if (regular.trade > chosen.trade + 1e-9 || (Math.abs(regular.trade - chosen.trade) <= 1e-9 && regular.cost < chosen.cost)) {
+        chosen = regular;
+        onStanding = regularLine !== at.buy;
+      }
     }
     waitingNis = chosen.leftNis;
     waitingHeld = chosen.leftHeld / fxRate(eventMonth);
@@ -777,6 +784,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       if (chosen.bound === "min") wait.atMinimum++;
       if (chosen.bound === "cap") wait.capped++;
       if (chosen.bound === "fixed") wait.fixed++;
+      if (onStanding && chosen.bound === "min") wait.standingAtMinimum++;
+      if (onStanding && chosen.bound === "cap") wait.standingCapped++;
+      if (onStanding && chosen.bound === "fixed") wait.standingFixed++;
     }
     if (chosen.trade <= 0) return;
     tally.fee("fx", chosen.fx);
@@ -1104,7 +1114,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   const unitDetail: Record<string, number> = unitBuy ? { wholeUnits: 1, unitPrice: unitBuy.price, cashLeft: waitingNis + heldAtExit } : {};
   // A-28, F-12, F-109: the monthly purchases, those placed and those whose cash waited, and of those placed, the ones whose commission was the
   // line's minimum or its cap, by a house's price list (a deal's orders are its own, F-128)
-  const orderDetail: Record<string, number> = { monthlyBuys: wait.monthly, monthlyOrders: wait.placed, monthlySkipped: wait.skipped, ...(dc ? {} : { monthlyAtMinimum: wait.atMinimum, monthlyCapped: wait.capped, monthlyFixed: wait.fixed }) };
+  const orderDetail: Record<string, number> = { monthlyBuys: wait.monthly, monthlyOrders: wait.placed, monthlySkipped: wait.skipped, ...(dc ? {} : { monthlyAtMinimum: wait.atMinimum, monthlyCapped: wait.capped, monthlyFixed: wait.fixed, monthlyAtMinimumStanding: wait.standingAtMinimum, monthlyCappedStanding: wait.standingCapped, monthlyFixedStanding: wait.standingFixed }) };
   // F-128: the months each of a deal's fees was charged within its steps, out of the run as data for the page's marks
   const reached = (r: RunResult): RunResult => (dc ? { ...r, dealReach: dc.reach() } : r);
 

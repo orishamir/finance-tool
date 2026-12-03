@@ -117,7 +117,10 @@ export function flagLeftOut(tally: Tally, a: { lower: number; indexAtExit: numbe
  */
 const FLOOR_READINGS: readonly string[] = ["TXP-OQ20"];
 
-/** Below this a bound, in shekels nominal at the exit, is the rounding of two computations: half an agora. */
+/**
+ * A noise floor, half an agora nominal at the exit: two runs or two tax computations in full-precision arithmetic that differ only by how
+ * their sums were ordered leave a difference of a fraction of an agora, which is no bound on anything.
+ */
 const ROUNDING = 0.005;
 
 /**
