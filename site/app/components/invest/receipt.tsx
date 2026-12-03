@@ -24,7 +24,7 @@ import { hostOf } from "../../lib/source-label";
 import type { CompanyLink } from "../../lib/scope";
 import { DocLink, FEE_WORDS_HELP, HeldMark, HelpMark, LabelChip, MixedName, PartFacts, ProductIdLink, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, SourcedTag, Tag, TicketPart, When } from "../kit";
 import { isCustomFund } from "../../lib/custom-entries";
-import { GapCell, gapNoteOf, gapStateOf, labelsOf, mayaHrefOf, pairVerdict, phoneOf, steadyOf, whole } from "./pair";
+import { GapCell, gapNoteOf, gapStateOf, labelsOf, listChipsOf, mayaHrefOf, pairVerdict, phoneOf, steadyOf, whole } from "./pair";
 import type { Pick } from "../../lib/pair-pick";
 import { OptionTag } from "./parts";
 import { brokerLabels } from "../../lib/labels";
@@ -292,10 +292,12 @@ function FundFacts({ view, bundle, fund, refs }: { view: InvestView; bundle: Ind
   const list = gapListFor(bundle, fund.rec);
   const state = gapStateOf(fund.rec, list);
   const gapNote = gapNoteOf([fund.rec], [state]);
-  // a label said elsewhere on the receipt (on the fund's charges, or nowhere, `LabelSay`) is no chip here
+  // a label said elsewhere on the receipt (on the fund's charges, or nowhere, `LabelSay`) is no chip here, nor one every fund on the list
+  // carries, which a line under the list says (`listChipsOf`)
+  const listSays = new Set(listChipsOf(view, bundle).map((l) => l.id));
   const labels = [
     <OptionTag key="kind" option={fund.option} />,
-    ...FUND_FAMILIES.flatMap((g) => own.filter((l) => l.family === g && (l.say ?? "chip") === "chip")).map((l) => <LabelChip key={l.id} label={l} />),
+    ...FUND_FAMILIES.flatMap((g) => own.filter((l) => l.family === g && (l.say ?? "chip") === "chip" && !listSays.has(l.id))).map((l) => <LabelChip key={l.id} label={l} />),
   ];
   const details = [
     refs ? <FundRefs key="refs" fund={fund} /> : null,

@@ -384,6 +384,18 @@ export const DIVIDEND_TAX_COUNTS = {
 } as const satisfies Record<DividendTaxLabelId, "counted" | "reading" | "range" | "part" | "fill" | "not-counted">;
 
 /**
+ * The chips of the tax inside a fund that every fund in a list carries alike, decided from the list as built (one label list per fund):
+ * such a chip changes no choice between them (design.md, "Say a catch only where it earns it"), so the list says it once, in a line under
+ * it, and no fund's row or receipt carries it. A list of one fund has nothing to compare, and keeps its chip.
+ */
+export function chipsEveryFundCarries(lists: readonly (readonly Label[])[]): Label[] {
+  const [first, ...rest] = lists;
+  if (!first || rest.length === 0) return [];
+  const same = (a: Label, b: Label) => a.id === b.id && a.text === b.text && a.explain === b.explain;
+  return first.filter((l) => Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id) && (l.say ?? "chip") === "chip" && rest.every((ls) => ls.some((x) => same(x, l))));
+}
+
+/**
  * On an index the person added whose dividends give no part, by what they said of it (`typedDividendTax`): what it lacks, or that no rule
  * reaches its place. One with its place and yield always gives a part (`counted` cannot meet a case with none), and a place that bears
  * nothing has no label (`notCountedLabel`).

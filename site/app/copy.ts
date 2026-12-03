@@ -43,6 +43,9 @@ const insideTaxRange = (low: string, high: string, parts: InsideTaxParts): strin
 const insideTaxLine = (parts: InsideTaxParts): string =>
   `${parts === "part" ? "המס על הדיבידנדים של המניות האמריקניות בתוך הקרן" : "המס על הדיבידנדים בתוך הקרן"} ${parts === "region" ? "יכול להיות שונה מזה שבחישוב." : "יכול להיות נמוך יותר, ויישאר לכם יותר."}`;
 
+/** The one chip of an index the person added that lacks its dividend yield, where its companies are, or both: the card says which. */
+const needIndexChip = "מס דיבידנד בקרן: חסרים פרטי המדד";
+
 /**
  * The doubt of a figure that rests on the cautious reading of a fund's tax index the site does not know (`numbers.readingDoubt`): an Israeli
  * fund whose documents do not say whether it is a foreign-investment fund, or that the person typed (TXS-14, TXS OQ26, method G-40), and a
@@ -4682,6 +4685,8 @@ export const invest = {
       title: "איך: הקרן",
       /** A fund's figure against the pair in the receipt, said signed (+ or −) unless it leaves the same. */
       same: "אותו סכום",
+      /** Before the chips of the tax inside a fund that every fund in a list carries alike (labels.ts `chipsEveryFundCarries`), in one line under the list; the index page's and a company page's. */
+      allCarry: "בכל הקרנות ברשימה:",
       /** A grey fund row's figure: why the chosen account gives it no price, in a few words that open the full reason (founder,
        *  2026-11-28). By `whyNoFundAt`'s state, and for "other" by the engine's reason code (`whyCode`). */
       why: { doubt: "לא ברור המחיר", missing: "התעריפון לא נאסף", notSold: "לא ניתן לקנות", other: "אין מחיר" },
@@ -5727,10 +5732,11 @@ export const invest = {
     "tax-fund-dividend-swap": { text: "מס דיבידנד בקרן: לא נכלל", explain: "הקרן לא מחזיקה את מניות המדד, או לא רק אותן: היא עוקבת אחריו בעסקת החלף, בחוזים עתידיים או בשילוב של דרכים. בעסקת החלף, מה שהקרן מקבלת נקבע בתנאי העסקה, ויכול להיות אחרי ניכוי מס מהדיבידנדים: לפי המסמכים של Invesco על קרן ה־S&P 500 שלה, העסקה משלמת את התשואה של המדד נטו, כלומר אחרי מס על הדיבידנדים. האתר לא כולל מס כזה בחישוב: במדד הזה הוא לא יודע כמה גרסת הנטו מנכה, או שלקרן אין שנים בדוחות שהיו מראות אותו. לכן העלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
     /** A US fund that keeps its income: the US tax on what it keeps falls inside it (TXF-50). */
     "tax-fund-dividend-us-keeps": { text: "מס דיבידנד בקרן: לא נכלל", explain: "קרן אמריקנית שלא מחלקת את ההכנסה שלה משלמת עליה מס בתוך הקרן: לפי החוק האמריקני, היא משלמת מס על הכנסה שהיא שומרת, ובנוסף מס על מה שחסר לה כדי להגיע לסכום החלוקה שהחוק קובע. המס הזה הוא עלות של הקרן. האתר לא כולל אותו בחישוב, כי הוא לא יודע כמה מההכנסה הקרן שומרת. גם מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לארה״ב, אם הקרן מחזיקה כאלה, לא נכלל. לכן העלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
-    /** On an index the person added that lacks its yield, its place or both (F-107 needs them): the person can give them in its form. */
-    "tax-fund-dividend-need-yield": { text: "מס דיבידנד בקרן: חסרה תשואת המדד", explain: "הקרן משלמת מס על הדיבידנדים מהחברות שבמדד, והמס הזה הוא עלות של הקרן. כדי לחשב אותו צריך את תשואת הדיבידנד של המדד. אפשר להזין אותה בעריכת המדד. עד אז המס לא נכלל, והעלות של הקרן גבוהה ממה שמוצג כאן." },
-    "tax-fund-dividend-need-place": { text: "מס דיבידנד בקרן: חסר איפה החברות", explain: "הקרן משלמת מס על הדיבידנדים מהחברות שבמדד, בשיעור שתלוי במדינה של כל חברה. כדי לחשב אותו צריך לדעת איפה החברות במדד. אפשר לבחור את זה בעריכת המדד. עד אז המס לא נכלל, והעלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
-    "tax-fund-dividend-need-index": { text: "מס דיבידנד בקרן: חסרים פרטי המדד", explain: "הקרן משלמת מס על הדיבידנדים מהחברות שבמדד, בשיעור שתלוי במדינה של כל חברה. כדי לחשב אותו צריך לדעת איפה החברות במדד, ואת תשואת הדיבידנד שלו. אפשר להזין אותם בעריכת המדד. עד אז המס לא נכלל, והעלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
+    /** On an index the person added that lacks its yield, its place or both (F-107 needs them): the person can give them in its form. One
+     *  chip for the three (`needIndexChip`); each card names what is missing. */
+    "tax-fund-dividend-need-yield": { text: needIndexChip, explain: "הקרן משלמת מס על הדיבידנדים מהחברות שבמדד, והמס הזה הוא עלות של הקרן. כדי לחשב אותו צריך את תשואת הדיבידנד של המדד. אפשר להזין אותה בעריכת המדד. עד אז המס לא נכלל, והעלות של הקרן גבוהה ממה שמוצג כאן." },
+    "tax-fund-dividend-need-place": { text: needIndexChip, explain: "הקרן משלמת מס על הדיבידנדים מהחברות שבמדד, בשיעור שתלוי במדינה של כל חברה. כדי לחשב אותו צריך לדעת איפה החברות במדד. אפשר לבחור את זה בעריכת המדד. עד אז המס לא נכלל, והעלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
+    "tax-fund-dividend-need-index": { text: needIndexChip, explain: "הקרן משלמת מס על הדיבידנדים מהחברות שבמדד, בשיעור שתלוי במדינה של כל חברה. כדי לחשב אותו צריך לדעת איפה החברות במדד, ואת תשואת הדיבידנד שלו. אפשר להזין אותם בעריכת המדד. עד אז המס לא נכלל, והעלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
     /** On an index the person added of Israeli companies, for a foreign fund: Israel's rate on a dividend to a foreign fund is not in the rule base (G-44). */
     "tax-fund-dividend-israel": { text: "מס דיבידנד בקרן: לא נכלל", explain: "מהדיבידנדים של המניות שהקרן מחזיקה עשוי להיות מנוכה מס. האתר לא מצא בכללים שקרא את השיעור שישראל מנכה מדיבידנד לקרן זרה, ולכן לא כולל אותו בחישוב. לכן העלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
     /** On an index the person added whose place is another, or not sure: no countries to bound the tax over. */

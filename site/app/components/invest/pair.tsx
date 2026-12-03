@@ -11,7 +11,7 @@ import { isShekel } from "@finance-tool/schema";
 import { isCustomFund, type FundKind } from "../../lib/custom-entries";
 import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, paybackMayLower, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
-import { fundLabels, label, optionLabels, type Label } from "../../lib/labels";
+import { chipsEveryFundCarries, fundLabels, label, optionLabels, type Label } from "../../lib/labels";
 import { computed, differenceOf, ownBy, type SiteValue } from "../../lib/value";
 import { fmt } from "../../lib/format";
 import { Num, Ruled, Term, type SheetPart } from "../provenance";
@@ -382,6 +382,9 @@ export const mayaHrefOf = (f: FundWay) => {
   // Maya's page of the fund exists for a fund listed in Israel
   return !isCustomFund(f.rec) && (f.option === "il-etf" || f.option === "il-tracking") && f.rec.identifiers.tase_number ? mayaFundHref(f.rec.identifiers.tase_number) : null;
 };
+
+/** The chips of the tax inside a fund every fund on the page's list carries alike (`chipsEveryFundCarries`): said once under the list, on no receipt. */
+export const listChipsOf = (view: InvestView, bundle: IndicesBundle): Label[] => chipsEveryFundCarries(allFunds(view).map((f) => labelsOf(view, f, bundle)));
 
 /**
  * The fund's labels: how it trades (the type, from its option; a foreign fund, where it is listed, since the same fund can have a row for

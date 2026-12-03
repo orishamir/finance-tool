@@ -28,7 +28,7 @@ import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/
 import { priced, scaleOf, stretchOf, type Scale, type Stretch } from "../../lib/stretch";
 import type { SiteValue } from "../../lib/value";
 import { catchesOf, CatchesSaid, ListCatchLines, listCatches, Num, useCatchPlace, type ListLine, type ListRowRef } from "../provenance";
-import { AlsoChanged, Button, Disclosure, MixedName, PickList, StackedLists, StretchBar, StretchChart, Tag, cx, type FoldOrder, type ListedRow, type PickRow, type StretchSpot, type StretchTone } from "../kit";
+import { AlsoChanged, Button, Disclosure, LabelRow, MixedName, PickList, StackedLists, StretchBar, StretchChart, Tag, cx, type FoldOrder, type ListedRow, type PickRow, type StretchSpot, type StretchTone } from "../kit";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts, type DealTarget, type DeletedDeal } from "./deal-account";
 import { dealIdOf, isDealProviderId } from "../../lib/deal-account/bundle";
@@ -37,7 +37,7 @@ import { chosenWord, crossCell, figureCell, fundSubOf, FundRowName, gapCell, gap
 import { crossesWith, crossOf, kindRank, kindsShown, pickKeyOf, pricedOrderAt, type Cross, type Pick } from "../../lib/pair-pick";
 import { providerName } from "./sections";
 import { ANCHOR, FundFoot, fundFootOf, leftOutOf, receiptFigures, receiptSays, verdictOf } from "./receipt";
-import { pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type WhyNone } from "./pair";
+import { listChipsOf, pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type WhyNone } from "./pair";
 
 export interface ListsProps {
   view: InvestView;
@@ -523,6 +523,7 @@ export function PairLists(props: ListsProps) {
   );
   const fundsFoot = (
     <div className="flex flex-col gap-3">
+      <LabelRow labels={listChipsOf(view, bundle)} lead={c.lists.funds.allCarry} />
       {abroadLine}
       <AddEntryButton none={funds.length === 0} />
     </div>

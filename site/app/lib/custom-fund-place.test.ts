@@ -12,7 +12,9 @@ import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, refO
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, label, labelDefs } from "./labels";
 import { invest as copy, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
-import { labelsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
+import { labelsOf, listChipsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
+import { PairReceipt } from "../components/invest/receipt";
+import { pickOfHeadline } from "./pair-pick";
 import { PairLists } from "../components/invest/lists";
 import { LabelSheetHost, NeedList } from "../components/kit";
 import { ProvenanceProvider } from "../components/provenance";
@@ -628,5 +630,25 @@ describe("a fund in euros on an index in dollars says so, and no figure calls it
     const range = new RegExp(`\\s${copy.kinds.between}\\s`);
     expect(row(usd.id)).toMatch(range);
     expect(row(eur.id)).not.toMatch(range);
+  });
+});
+
+describe("funds on an index the person added that all lack its yield", () => {
+  const index: CustomIndex = { id: "custom-us-two", name: "US", added: t, region: "us" };
+  const funds = [fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-two-a"), fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-two-b")];
+  const b = withCustomEntries(bundle, funds, [index]);
+  const view = buildInvest({ bundle: b, index: refOfCustom(index), plan });
+  const pick = must(pickOfHeadline(view), "a pair on the added index");
+  const data = { rules: {}, terms: {}, dimensions: {}, today: t };
+  // oxlint-disable-next-line react/no-children-prop -- ProvenanceProvider's props type requires `children`, which createElement's third argument does not meet in a .ts file
+  const render = (el: React.ReactElement) => renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(LabelSheetHost, null, el) })));
+  const need = 'data-label="tax-fund-dividend-need-yield"';
+  it("carry the one chip of what the index lacks, which a line under the fund list says once, and no receipt", () => {
+    expect(listChipsOf(view, b).map((l) => l.id)).toEqual(["tax-fund-dividend-need-yield"]);
+    const lists = render(createElement(PairLists, { view, bundle: b, plan, livePlan: plan, today: t, pick, chosen: false, onPick: () => undefined, moved: null }));
+    expect(lists.split(need).length - 1).toBe(1);
+    expect(lists).toContain(copy.lists.funds.allCarry);
+    const receipt = render(createElement(PairReceipt, { view, bundle: b, plan, pick, chosen: true }));
+    expect(receipt).not.toContain(need);
   });
 });
