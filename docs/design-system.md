@@ -478,13 +478,14 @@ Called for by the standing rule "every number traces to a source", D3, D7, D10, 
   questions the note names, as chips. A sourced one shows its source line, where the figure was looked for, without dates, and the chips of the rules that explain
   the absence. An open value is unchanged. A figure not in force yet says its first day once, in the
   caution line, with no "from" row beside it.
-- **A computed figure's catch sheet** (the "catch" item) is a card. It heads with the figure in plain ink and its `about` line, then says
-  only its catches, each as a sourced figure's sheet says it, in this order: the line of a figure not in force yet; the doubt's callout
+- **A computed figure's catch sheet** (the "catch" item) is a card. It heads with the figure in plain ink alone, with no line saying what
+  it is (the "?" says only what is arguable about the figure), then says only its catches, each as a sourced figure's sheet says it, in this order: the line of a figure not in force yet; the doubt's callout
   with the rules it rests on (`doubtRules`), naming the doubted inputs where it carries theirs (`doubtFrom`); the weak inputs, each by its
   name with its figure, which opens its own sheet with its source, under a line by strength, and the strength's callout for a secondary
   or open one, or for a weakness no input carries; the stale line; one callout of its flags, each with its code, so its first line stands
-  where the smallest phone's sheet shows it; the site's-reading tag with each
-  rule it reads, by title (`RuleTitleList`); its caveat, in a caution callout after the doubt. Then the fund's own statements it rests on
+  where the smallest phone's sheet shows it; the site's-reading tag, then each
+  rule it reads: why it is a reading (the rule's `reading_he`, data-schema §3.1, unless the doubt or a fund's statement in the same sheet
+  says it), then its title; its caveat, in a caution callout after the doubt. Then the fund's own statements it rests on
   (D84, D119), each said as the fund's, its document linked at the page and the day the site read it, since nothing else on the page names
   them. Then the way to the rules, as every sheet has. No formula, no inputs, no rules the calculation read, no note and no state tag: the
   step-by-step explanation of a page's main result is to come, kept apart (lib/working.ts and each figure's `working` are kept for it). The

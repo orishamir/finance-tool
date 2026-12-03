@@ -80,7 +80,10 @@ export interface SiteValue extends ValueObject {
    * own, never carried to a figure worked out from it. Not `notes`, which also holds working notes in English and a source's attribution.
    */
   caveat?: string;
-  /** What the value is, in one line, for the sheet header. */
+  /**
+   * What the value is, in one line: under the figure in a sourced or entered figure's sheet and an obliged figure's, and the spoken name of a
+   * calculated figure's caution "?", whose sheet heads with the figure alone and says only what is arguable about it.
+   */
   about?: string;
   /** What the figure means, said first in a sourced figure's sheet, under the header (a definition at the sheet's end sat below the popover's edge); a computed figure's catch sheet says only its catches. */
   lead?: string;
