@@ -39,10 +39,11 @@ def commission(amount, rate, minimum, maximum=None):
 
 
 def run(trade_rate, trade_min, custody_year, custody_min, fx_rate, monthly_fee, fund_fee_pct, tax_rate, foreign, trade_max=None, first_month=1,
-        counts=(False, False)):
+        counts=(False, False, False, False)):
     """F-08 month by month, F-09 at exit. Custody was typed as a percent a year: a twelfth a month, with the monthly minimum (F-14), as the
-    moved deal's custody charges it each month. `counts`: the commissions the gain counts (purchase, sale; TXS-06): an account at an Israeli
-    house, typed or IBI's, is withheld by a house whose documents confirm none (TXS-47, TXS open question 12; method G-20)."""
+    moved deal's custody charges it each month. `counts`: what the gain counts beside the price (purchase and sale commissions, the exit
+    year's custody and account fee; TXS-06): an account at an Israeli house, typed or IBI's, is withheld by a house whose documents confirm
+    none (TXS-47, TXS open question 12; method G-20)."""
     I = [(1 + INFLATION) ** (m / 12) for m in range(T + 1)]
     # F-03 and F-04: a foreign security is indexed on the exchange rate, flat here (A-03 = 0); an Israeli fund on the CPI
     J = [1.0] * (T + 1) if foreign else I
@@ -85,7 +86,7 @@ def run(trade_rate, trade_min, custody_year, custody_min, fx_rate, monthly_fee, 
         lots = out
         # F-01: month m is in the exit's tax year when it is in the calendar year of month T
         if (m - 1 + first_month - 1) // 12 == (T - 1 + first_month - 1) // 12:
-            exit_year_fees += custody + fixed
+            exit_year_fees += (custody if counts[2] else 0.0) + (fixed if counts[3] else 0.0)
 
     gross = sum(lot[0] for lot in lots) * nav
     sell = commission(gross, trade_rate, trade_min, trade_max)

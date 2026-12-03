@@ -2,7 +2,7 @@
 // the page prices: on the deal's terms it leaves what it left before on every fund, to the shekel (exceptions-fixtures.ts). move.test.ts runs
 // a slice of this on a few indices.
 import { describe, expect, it } from "vitest";
-import { commissionsCounted, gainTaxOfRecord, saleConversion, type ComparedProvider } from "@finance-tool/engine";
+import { gainCounted, gainTaxOfRecord, saleConversion, type ComparedProvider } from "@finance-tool/engine";
 import type { CustomBroker } from "../custom-entries";
 import type { WorkbenchInputs } from "../providers";
 import { indexById, pairRow } from "../invest";
@@ -59,7 +59,7 @@ function statedDollarGap(a: CustomBroker, r: Row, p: WorkbenchInputs, fxChange: 
   const exitIndex = before.run.series.at(-1)?.index ?? Number.NaN;
   const record = both.snapshots.find((s) => s.id === a.id);
   if (!record) return `no record ${a.id}`;
-  const saleCounted = commissionsCounted(gainTaxOfRecord(record)).sale;
+  const saleCounted = gainCounted(gainTaxOfRecord(record)).sale;
   const offGain = saleCounted ? trade : 0;
   const gainGap = (after.run.detail.realGain ?? Number.NaN) - (before.run.detail.realGain ?? Number.NaN);
   if (!(Math.abs(gainGap - offGain) <= 1e-6)) return `the real gain's gap is ${gainGap}, where the trade fee's gap off the consideration gives ${offGain}`;

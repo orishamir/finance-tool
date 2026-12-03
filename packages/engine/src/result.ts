@@ -71,8 +71,25 @@ export type RuleUse = { changed: boolean; figures: string[] } & (
 export interface Flag {
   code: string;
   month?: number;
-  /** The run's own figure the flag's words hold (a `{run:amount}` slot in copy.ts), in today's shekels at the run's exit (F-06). */
+  /** The run's own figure the flag's words hold (the `{amount}` slot in copy.ts), in today's shekels at the run's exit (F-06). */
   amount?: number;
+  /**
+   * Which run raised a flag with an amount (`stampRun`): a figure built from several figures keeps one amount for one run's flag, and adds
+   * the amounts of different runs' where it adds the runs (method G-20).
+   */
+  run?: number;
+}
+
+/**
+ * Gives the flags with an amount of one run's result the run's own number (`Flag.run`), read off what the run left, its tax at the exit and
+ * its exit month, so two runs that give the same figures carry the same number and compare equal; a result with none is returned as it is.
+ */
+export function stampRun<R extends { flags: readonly Flag[]; exitMonth: number; nominal: number; taxAtExit: number }>(r: R): R {
+  if (!r.flags.some((f) => f.amount !== undefined)) return r;
+  // FNV-1a over the three figures as written
+  let run = 0x811c9dc5;
+  for (const ch of `${r.exitMonth}|${r.nominal}|${r.taxAtExit}`) run = Math.imul(run ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  return { ...r, flags: r.flags.map((f) => (f.amount === undefined ? f : { ...f, run })) };
 }
 
 /** How a number that rests on a rule must be labelled (D10): what a rule's use says of it (`RuleLabel`), or the site's cautious reading of an open case (`CautiousLabel`). */

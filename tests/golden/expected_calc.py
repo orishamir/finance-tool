@@ -254,15 +254,16 @@ def marginal_rate(x, sched=BRK60):
 
 
 # --------------------------------------------------------------------------
-# Who computes the tax on a sale decides the commissions its gain counts (TXS-06,
+# Who computes the tax on a sale decides what its gain counts beside the price (TXS-06,
 # TXS-47, TXS open question 12): (purchase commission in the cost, sale commission
-# off the consideration). A person who reports it in the return counts both (form
-# 1325); a bank or TASE member that withholds counts what its own documents confirm,
-# and the scenarios' banks confirm none.
+# off the consideration, the exit year's custody and the account's periodic fee off
+# the gain). A person who reports it in the return counts every item (form 1325,
+# reg. 6(a)); a bank or TASE member that withholds counts what its own documents
+# confirm, and the scenarios' banks confirm none.
 # --------------------------------------------------------------------------
 
-WITHHELD = (False, False)  # a bank or TASE member whose documents confirm no commission
-SELF = (True, True)        # the person, at a foreign broker that withholds no Israeli tax
+WITHHELD = (False, False, False, False)  # a bank or TASE member whose documents confirm no item
+SELF = (True, True, True, True)          # the person, at a foreign broker that withholds no Israeli tax
 
 
 # --------------------------------------------------------------------------
@@ -271,7 +272,8 @@ SELF = (True, True)        # the person, at a foreign broker that withholds no I
 # gain counts it; commission is a % of the trade; fees paid from the holding take
 # their units' basis and commission with them; consideration = gross sale value,
 # less the sale commission where the gain counts it (TXS-06); FX fees are in
-# neither; same-year custody/management fees deducted once (TXS-06). D3 in workings.md.
+# neither; the exit year's custody and account fees deducted once where the gain counts
+# them (TXS-06, G-20). D3 in workings.md.
 # --------------------------------------------------------------------------
 
 class Sec:
@@ -338,11 +340,12 @@ class Sec:
         year = (m - 1) // 12 + 1
         if self.mgr_fee:
             self.take(self.value() * self.mgr_fee / 12.0, 'manager', year, False)
+        # TXS-06: the year's account fee and custody come off its gain where the computation counts them
         if self.fixed_month:
-            self.take(self.fixed_month, 'fixed', year, self.fixed_deductible)
+            self.take(self.fixed_month, 'fixed', year, self.fixed_deductible and self.counts[3])
         if self.custody and m % 3 == 0 and self.units() > 0:
             fee = max(self.custody.get('min', 0.0), self.custody['pct'] * self.value())
-            self.take(fee, 'custody', year, True)
+            self.take(fee, 'custody', year, self.counts[2])
 
     def distribute(self, m, y_q, w_foreign, il_rate=0.25):
         d = self.value() * y_q
@@ -736,7 +739,8 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
     def take(amount, m):
         year = (m - 1) // 12 + 1
         fees['custody'] += amount
-        deductible[year] += amount
+        if counts[2]:  # TXS-06: the year's custody off its gain where the computation counts it
+            deductible[year] += amount
         need = amount / price(m)
         for lot in lots:
             if need <= 0:
@@ -778,10 +782,16 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
     else:
         real = cons - sum(cost(l) for l in lots) - ded
     tax_exit = rate_exit * max(0.0, real)
-    V = gross - c - tax_exit + last_coupon_net
+    # TXI-17 (a): a loss is set against the same bond's coupons of the exit year through the return (A-14),
+    # their tax on the part it covers coming back
+    exit_coupon = sum(cp for (mm, cp, tx) in coupons if (mm - 1) // 12 + 1 == year)
+    offset = min(-real, exit_coupon) if real < 0 else 0.0
+    back = coupon_tax * offset
+    tax_during -= back
+    V = gross - c - tax_exit + last_coupon_net + back
     return {'V': V, 'real_V': V / path.I(T), 'fees': dict(fees), 'tax_during': tax_during,
             'tax_exit': tax_exit, 'real_gain': real, 'coupons': coupons, 'gross': gross,
-            'exit_comm': c, 'ded': ded, 'face': face}
+            'exit_comm': c, 'ded': ded, 'face': face, 'loss_offset': offset}
 
 
 def s08_s09_s10():

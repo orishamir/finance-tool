@@ -23,53 +23,80 @@ export interface Profile {
 
 export const otherIncomeOf = (p: Profile) => p.otherIncome ?? p.annualIncome ?? 0;
 
-/** The trade commissions a capital gain counts: the purchase commission in the cost, the sale's off the consideration (TXS-06). */
-export interface CommissionsCounted {
-  purchase: boolean;
-  sale: boolean;
-}
+/**
+ * What a computation of a capital gain may count beside the price (TXS-06): the purchase commission in the cost, the sale's off the
+ * consideration (form 1325 notes 3 and 5), and the custody (F-14) and the account's periodic fee (F-17) of the sale's tax year off the gain
+ * (reg. 6(א)).
+ */
+export type GainItem = "purchase" | "sale" | "custody" | "account";
+
+export const GAIN_ITEMS: readonly GainItem[] = ["purchase", "sale", "custody", "account"];
 
 /**
- * Who computes the capital gains tax on a sale in the account, which decides the commissions its gain counts (method F-09, G-20). `self`:
- * the person, in the annual return, where no Israeli tax is withheld (form 1325, TXS-06), counting both. `withholder`: a bank or TASE
- * member withholding it (TXS-05), counting what its own documents say it counts (TXS-47), and nothing they do not say, the cautious reading
- * of TXS open question 12 (guidelines/research.md step 6).
+ * Who computes the capital gains tax on a sale in the account, which decides what its gain counts (method F-09, G-20). `self`: the person,
+ * in the annual return, where no Israeli tax is withheld (form 1325 and reg. 6(א), TXS-06), counting every item. `withholder`: a bank or TASE
+ * member withholding it (TXS-05), counting each item its own documents say it counts, with the rules that record them (`counts`, TXS-47), and
+ * no item they do not say, the cautious reading of TXS open question 12 (guidelines/research.md step 6).
  */
-export type GainTax = { by: "self" } | { by: "withholder"; counts: CommissionsCounted };
+export type GainTax = { by: "self" } | { by: "withholder"; counts: Partial<Record<GainItem, readonly string[]>> };
 
-/** A house that withholds and whose documents confirm no commission in the gain: every run whose house is not known is run so. */
-export const WITHHELD_NOTHING_CONFIRMED: GainTax = { by: "withholder", counts: { purchase: false, sale: false } };
+/** A house that withholds and whose documents confirm no item in the gain: every run whose house is not known is run so. */
+export const WITHHELD_NOTHING_CONFIRMED: GainTax = { by: "withholder", counts: {} };
 
 /** The gain's computation of a run that names none: the person's own where the account is at a foreign broker, else a withholder's that confirms nothing. */
 export const gainTaxOf = (given: GainTax | undefined, broker?: "israeli" | "foreign"): GainTax => given ?? (broker === "foreign" ? { by: "self" } : WITHHELD_NOTHING_CONFIRMED);
 
-/** F-09: the commissions a computation counts in the gain. */
-export function commissionsCounted(g: GainTax): CommissionsCounted {
+/** F-09: whether a computation counts each item in the gain, and the rules a withholder's counting of each rests on (none for `self`, whose counting is TXS-06's). */
+export type GainCounted = Record<GainItem, boolean> & { rules: Partial<Record<GainItem, readonly string[]>> };
+
+/** Every item counted, as the person's own computation counts them (TXS-06). */
+export const ALL_COUNTED: GainCounted = { purchase: true, sale: true, custody: true, account: true, rules: {} };
+
+/** F-09: what a computation counts in the gain. */
+export function gainCounted(g: GainTax): GainCounted {
   switch (g.by) {
     case "self":
-      return { purchase: true, sale: true };
+      return ALL_COUNTED;
     case "withholder":
-      return g.counts;
+      return { purchase: g.counts.purchase !== undefined, sale: g.counts.sale !== undefined, custody: g.counts.custody !== undefined, account: g.counts.account !== undefined, rules: g.counts };
     default:
       return assertNever(g);
   }
 }
 
 /**
- * G-20: how much lower the tax could be had the computation counted the commissions it leaves out, `ρ × (max(0, g) − max(0, g_all))`,
- * `g` the taxed gain as computed and `g_all` the same gain with every commission counted (for makam, plus the commissions left out of
- * earlier years' slices, `beyond`), at most the tax it can lower (`taxCap`). Raised as G-20, the bound in today's shekels (`÷ I_T`), where
- * it is at least P-01 of what is left (`ctx.tieThreshold`): a smaller doubt changes no choice (method §13).
+ * F-09, method §13: the rules a withholder's counting rests on, of each item that went into the gain (`entered`), read and taken on the exit's
+ * book, so a figure resting on a house's own words carries that rule's strength (an institution's, TXS-47).
  */
-export function flagCommissionsLeftOut(
-  tally: Tally,
-  ctx: Pick<RunContext, "tieThreshold">,
-  a: { rate: number; gain: number; gainAllCounted: number; beyond?: number; taxCap: number; left: number; indexAtExit: number; exitMonth: number },
-): void {
-  const bound = Math.min(a.taxCap, a.rate * (Math.max(0, a.gain) - Math.max(0, a.gainAllCounted) + (a.beyond ?? 0)));
-  if (!(bound > 0)) return;
-  if (bound < (ctx.tieThreshold ?? 0) * Math.max(0, a.left)) return;
-  tally.flag("G-20", a.exitMonth, bound / a.indexAtExit);
+export function takeCounted(book: RuleBook, counted: GainCounted, entered: Partial<Record<GainItem, boolean>>): void {
+  for (const item of GAIN_ITEMS) {
+    if (!counted[item] || !entered[item]) continue;
+    for (const id of counted.rules[item] ?? []) {
+      book.cite(id);
+      book.took(id);
+    }
+  }
+}
+
+/**
+ * G-20: the rules a computation made on a book of its own read (the same run with every item counted), looked at on the run's `book`, so the
+ * rules a run lists hold every rule it reads and a bundle built from them can run it again (method §13).
+ */
+export function lookedAt(book: RuleBook, used: readonly { id: string }[]): void {
+  for (const u of used) book.peek.cite(u.id);
+}
+
+/**
+ * G-20: how much more the run could leave had the computation counted every item it leaves out: `lower`, the tax as computed less the tax
+ * with every item counted, surtax and the age-60 brackets included (nominal, at the exit). Rounded to the agora first, so the rounding of two
+ * computations raises nothing. Raised as G-20, in today's shekels (`÷ I_T`), where it is at least P-01 of what is left (`ctx.tieThreshold`):
+ * a smaller doubt changes no choice (method §13).
+ */
+export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">, a: { lower: number; left: number; indexAtExit: number; exitMonth: number }): void {
+  const lower = Math.round(a.lower * 100) / 100;
+  if (!(lower > 0)) return;
+  if (lower < (ctx.tieThreshold ?? 0) * Math.max(0, a.left)) return;
+  tally.flag("G-20", a.exitMonth, lower / a.indexAtExit);
 }
 
 /** Records on the run's book that the person's income changed a figure (`RunResult.profileUsed`), where the profile holds one. */

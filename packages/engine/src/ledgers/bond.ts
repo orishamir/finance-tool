@@ -5,8 +5,8 @@ import { bondCoupon } from "../formulas/holding-tax.ts";
 import { closesTaxYear, contributions, cpiPath, taxYearOf, type Goal } from "../formulas/time.ts";
 import { BlockedError, ruleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
-import { RUN_RESULT_FIELDS, type RunContext, type RunResult } from "../result.ts";
-import { commissionsCounted, exitTax, flagCommissionsLeftOut, gainTaxOf, maxRateTax, OrderCash, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
+import { RUN_RESULT_FIELDS, stampRun, type RunContext, type RunResult } from "../result.ts";
+import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, maxRateTax, takeCounted, OrderCash, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 import { indexedCost, lotsAsCounted, removeFifo, type Lot } from "./lots.ts";
 
 export interface BondInput {
@@ -22,7 +22,7 @@ export interface BondInput {
   /** The account's lines for bonds: F-12 commissions, F-14 custody, and its F-17 monthly fee in NIS (an account fee, on whatever it holds). */
   tariff: { buy?: Commission; sell?: Commission; custody?: Custody; monthlyFee?: number };
   profile: Profile;
-  /** F-09, G-20: who computes the tax on the sale, so which commissions its gain counts; absent, a withholder that confirms none (`gainTaxOf`). */
+  /** F-09, G-20: who computes the tax on the sale, so what its gain counts beside the price; absent, a withholder that confirms none (`gainTaxOf`). */
   gainTax?: GainTax;
 }
 
@@ -32,15 +32,17 @@ export interface BondInput {
  * reinvested in the same bond as a new lot; the coupon on the exit day is paid out. At the horizon the
  * bond is sold at par (indexed for a linked series): A-27 is 0. A purchase its cash cannot pay opens no lot: the cash waits in the account,
  * earning nothing, for the next purchase, pays the account's monthly fee the units cannot (F-17), and at the horizon is part of what is
- * left (F-12, F-25).
+ * left (F-12, F-25). A sale whose gain counts its commissions or fees (G-20) can be a loss, set against the same bond's coupons of the exit
+ * year through the return (TXI-17 (a)).
  */
 export function runBond(input: BondInput, ctx: RunContext): RunResult {
-  return acrossReadings(ctx, (c) => runBondUnder(input, c), RUN_RESULT_FIELDS);
+  return stampRun(acrossReadings(ctx, (c) => runBondUnder(input, c), RUN_RESULT_FIELDS));
 }
 
 /** `runBond` under the readings `ctx` holds (method §13). */
 function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
-  const book = ruleBook(ctx, { inflation: input.market.inflation });
+  const years = { inflation: input.market.inflation };
+  const book = ruleBook(ctx, years);
   const { goal, bond, tariff, profile } = input;
   const T = goal.months;
   const first = goal.firstMonth ?? 1;
@@ -70,8 +72,8 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
   // Units are 100-NIS face amounts at the issue index; price per unit is 100 × I_m for a linked series.
   const price = (m: number) => (linked ? I[m]! : 1);
   let lots: Lot[] = [];
-  // F-09: the commissions the sale's gain counts, by who computes its tax (G-20)
-  const counted = commissionsCounted(gainTaxOf(input.gainTax));
+  // F-09: what the sale's gain counts beside the price, by who computes its tax (G-20)
+  const counted = gainCounted(gainTaxOf(input.gainTax));
   const orders = new OrderCash(tariff.buy, { fxRate: 1 });
   const buy = (cash: number, m: number, eventIndex: number) => {
     const { trade, commission } = orders.buy(cash);
@@ -84,10 +86,14 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
 
   const detail: Record<string, number> = {};
   let couponCount = 0;
-  let exitYearFees = 0;
+  // TXS-06: the exit tax year's custody and the account's periodic fee, which the gain counts where its computation does (G-20)
+  let exitYearCustody = 0;
+  let exitYearAccount = 0;
   let couponsThisYear = 0;
   let withheldThisYear = 0;
   let exitYearCoupons = 0;
+  // the tax the exit year's coupons bore, after a refund at the brackets
+  let exitYearCouponTax = 0;
   let couponCashAtExit = 0;
   tally.point(0, 1, 0);
 
@@ -121,30 +127,38 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
       if (fromLots > 0) lots = removeFifo(lots, fromLots / price(m));
       tally.fee("custody", fee);
       tally.fee("fixed", fixed);
-      if (taxYearOf(m, first) === taxYearOf(T, first)) exitYearFees += fee + fixed;
+      if (taxYearOf(m, first) === taxYearOf(T, first)) {
+        exitYearCustody += fee;
+        exitYearAccount += fixed;
+      }
     }
     if (closesTaxYear(m, T, first)) {
       // A linked coupon is a "maximum rate" item: at 60 or over the brackets apply, settled through the
       // return (F-42, TXI-19); an unlinked coupon keeps its fixed 15% (TXG-08 case (c)).
+      let refund = 0;
       if (linked) {
         const owed = maxRateTax(during, profile, m, couponsThisYear, couponRate, first);
         if (owed.atBrackets) {
           tally.flag("G-21");
-          const refund = profile.refundClaimed === false ? 0 : withheldThisYear - owed.tax;
+          refund = profile.refundClaimed === false ? 0 : withheldThisYear - owed.tax;
           tally.taxDuring -= refund;
           if (m < T) buy(refund, m, I[m]!);
           else couponCashAtExit += refund;
         }
       }
       tally.taxDuring += yearlySurtax(during, profile, couponsThisYear, taxYearOf(m, first));
-      if (m === T) exitYearCoupons = couponsThisYear;
+      if (m === T) {
+        exitYearCoupons = couponsThisYear;
+        exitYearCouponTax = withheldThisYear - refund;
+      }
       couponsThisYear = withheldThisYear = 0;
     }
     tally.point(m, I[m]!, lots.reduce((s, l) => s + l.units, 0) * price(m) + orders.waiting);
   }
 
-  // F-09 exit: the cost holds each purchase commission and the consideration is the sale's value less its commission, where the gain's
-  // computation counts them, and the exit-year custody fees are deducted once (TXS-06); G-20 bounds what those left out could lower the tax by.
+  // F-09 exit: the cost holds each purchase commission and the consideration is the sale's value less its commission, and the exit year's
+  // custody and account fees are deducted once, each where the gain's computation counts it (TXS-06); G-20 says how much more the run could
+  // leave had it counted every one.
   const units = lots.reduce((s, l) => s + l.units, 0);
   const gross = units * price(T);
   const commission = saleCommission(tariff.sell, gross, { fxRate: 1 });
@@ -152,27 +166,36 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
   // A CPI-linked bond is a real-basis security: each lot indexed by I_T / I_lot, and when the CPI fell its
   // inflationary amount is zero and the part of a nominal loss equal to the fall is not allowable (TXS-02; F-09). The exit
   // year's fees come off after that cap (TXS-06); whether they sit inside the nominal loss the cap limits is an open reading (G-07).
-  const gainOf = (purchase: boolean, sale: boolean) => {
+  const exitYearFees = (counted.custody ? exitYearCustody : 0) + (counted.account ? exitYearAccount : 0);
+  const gainOf = (purchase: boolean, sale: boolean, fees: number) => {
     const consideration = gross - (sale ? commission : 0);
     const held = lotsAsCounted(lots, purchase);
     const adjusted = linked ? indexedCost(held, I[T]!, gross > 0 ? (price(T) * consideration) / gross : 0) : undefined;
-    return adjusted
-      ? consideration - adjusted.indexed - exitYearFees + adjusted.fallDisallowed
-      : consideration - held.reduce((s, l) => s + l.basis, 0) - exitYearFees;
+    return adjusted ? consideration - adjusted.indexed - fees + adjusted.fallDisallowed : consideration - held.reduce((s, l) => s + l.basis, 0) - fees;
   };
-  const gain = gainOf(counted.purchase, counted.sale);
+  const gain = gainOf(counted.purchase, counted.sale, exitYearFees);
   const purchaseCommissions = lots.some((l) => l.commission > 0);
-  const leftOut = (!counted.purchase && purchaseCommissions) || (!counted.sale && commission > 0);
+  const entered = { purchase: purchaseCommissions, sale: commission > 0, custody: exitYearCustody > 0, account: exitYearAccount > 0 };
+  const leftOut = (!counted.purchase && entered.purchase) || (!counted.sale && entered.sale) || (!counted.custody && entered.custody) || (!counted.account && entered.account);
   if (linked) atExit.cite("TXS-02");
   // a run in which every order waited holds no bond at T: nothing is sold, so no gain, no loss and no exit tax
   const sells = lots.length > 0;
-  if (sells && gain < 0) tally.flag("G-07");
+  // TXI-17 (a): a sale's capital loss is set against the interest paid on the same security in the same tax year, through the annual return
+  // (A-14; circular 10/2025 s.3.3.1): the coupons' tax on the part it covers comes back, at the share of their tax a shekel of them bore.
+  // What they cannot take is left unused (G-07).
+  const offsetOf = (g: number) => (sells && g < 0 && profile.refundClaimed !== false && exitYearCoupons > 0 ? Math.min(-g, exitYearCoupons) : 0);
+  const backOf = (g: number) => (exitYearCoupons > 0 ? (exitYearCouponTax * offsetOf(g)) / exitYearCoupons : 0);
+  const lossOffset = offsetOf(gain);
+  const back = backOf(gain);
+  if (lossOffset > 0) {
+    atExit.cite("TXI-17");
+    if (back > 0) atExit.took("TXI-17");
+    tally.taxDuring -= back;
+  }
+  if (sells && -gain > lossOffset) tally.flag("G-07");
   const exitRule = linked ? "TXI-14" : "TXI-12";
-  const exit = !sells ? undefined : unlessBlocked(() =>
-    linked
-      ? exitTax(atExit, profile, T, gain, atExit.peek.rate(exitRule, "rate"), false, exitYearCoupons, first)
-      : exitTax(atExit, profile, T, gain, atExit.peek.rate(exitRule, "rate"), true, exitYearCoupons, first),
-  );
+  const exitOn = (b: typeof atExit, g: number) => exitTax(b, profile, T, g, b.peek.rate(exitRule, "rate"), !linked, exitYearCoupons, first);
+  const exit = !sells ? undefined : unlessBlocked(() => exitOn(atExit, gain));
   if (!linked) atExit.cite("TXS-03");
   if (couponTaxed) {
     during.took(couponRule);
@@ -180,15 +203,23 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     // on the run's one CPI path every coupon's index is below its lot's base index exactly when the CPI falls
     if (linked && input.market.inflation < 0) during.took("TXI-25");
   }
-  if (sells && (exitYearFees > 0 || (counted.sale && commission > 0) || (counted.purchase && purchaseCommissions))) atExit.took("TXS-06");
+  if (sells && (exitYearFees > 0 || (counted.sale && entered.sale) || (counted.purchase && entered.purchase))) atExit.took("TXS-06");
+  // F-09, method §13: a house's own words for what its withholding counts are the rule its figure rests on (TXS-47)
+  if (sells) takeCounted(atExit, counted, entered);
   if ((exit?.value?.capitalGainsTax ?? 0) > 0) atExit.took(exitRule);
   if (exit?.value?.settledByReturn) tally.flag("G-21");
   const taxAtExit = exit?.value?.tax ?? 0;
   // the cash of orders not placed is part of what is left, and no gain (F-25)
-  const nominal = gross - commission - taxAtExit + couponCashAtExit + orders.waiting;
+  // the coupons' tax a loss takes back comes with the exit year's return, part of what is left (TXI-17)
+  const nominal = gross - commission - taxAtExit + couponCashAtExit + orders.waiting + back;
+  // G-20: the same exit with every item counted, its whole tax and what its loss would take back, on a book of its own so its reads leave
+  // the run's rules as they are
   if (sells && leftOut && exit?.value) {
-    const rate = atExit.peek.rate(exitRule, "rate");
-    flagCommissionsLeftOut(tally, ctx, { rate, gain, gainAllCounted: gainOf(true, true), taxCap: exit.value.capitalGainsTax, left: nominal, indexAtExit: I[T]!, exitMonth: T });
+    const allGain = gainOf(true, true, exitYearCustody + exitYearAccount);
+    const dryBook = ruleBook(ctx, years);
+    const all = exitOn(dryBook.on("taxAtExit"), allGain);
+    lookedAt(atExit, dryBook.used());
+    flagLeftOut(tally, ctx, { lower: taxAtExit - back - (all.tax - backOf(allGain)), left: nominal, indexAtExit: I[T]!, exitMonth: T });
   }
 
   return tally.result(book, {
@@ -197,7 +228,7 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     index: I,
     taxAtExit,
     outcome: exit?.outcome,
-    detail: { ...detail, gain, exitYearFees },
+    detail: { ...detail, gain, exitYearFees, lossOffset, couponTaxBack: back },
     formulas: ["F-25", "F-12", "F-14", ...(tariff.monthlyFee ? ["F-17"] : []), "F-09", "F-40"],
   });
 }

@@ -406,8 +406,12 @@ describe("makam", () => {
     expect(sale.taxedBase).toBeCloseTo(run.detail.taxedGain!, 9);
     expect(sale.tax).toBeCloseTo(0.15 * sale.taxedBase, 9);
     const redeem = makamModel(d, { amount: 10000, month: 12 })!;
-    expect(redeem.taxedBase).toBeCloseTo(runAtMonths(d.bundles["makam"]!, { amount_now: 10000, monthly_deposit: 0 }, 12)!.detail.taxedDiscount!, 9);
-    expect(redeem.tax).toBeCloseTo(0.15 * redeem.taxedBase, 9);
+    const atRedemption = runAtMonths(d.bundles["makam"]!, { amount_now: 10000, monthly_deposit: 0 }, 12)!;
+    expect(redeem.taxedBase).toBeCloseTo(atRedemption.detail.taxedDiscount!, 9);
+    // the house withholds and counts no custody (G-20): the slices sold to pay it were taxed at their sales, at the same 15%
+    expect(redeem.taxedSlices).toBeCloseTo(atRedemption.detail.taxedAtSlices!, 2);
+    expect(redeem.taxedSlices).toBeGreaterThan(0);
+    expect(redeem.tax).toBeCloseTo(0.15 * (redeem.taxedBase + atRedemption.detail.taxedAtSlices!), 9);
   });
   // "15% of 154.96 ₪, the gain less 6.07 ₪" did not add up to the gain of 161.10 ₪
   // shown, because the gain on the slices sold for custody was in the gain and in no tax. The tax line's base and fees add up to the gain
@@ -425,10 +429,14 @@ describe("makam", () => {
           expect(m.taxedBase, `${amount} at ${month}`).toBe(0);
           expect(m.taxedFees, `${amount} at ${month}`).toBe(0);
           expect(m.taxedCommissions, `${amount} at ${month}`).toBeGreaterThan(m.gain);
+          // the sale's capital gains are a loss: no tax at the exit, and the loss is flagged as unused (G-07), no discount taking it (F-24)
+          expect(run.taxAtExit, `${amount} at ${month}`).toBe(0);
+          expect(run.flags.map((f) => f.code), `${amount} at ${month}`).toContain("G-07");
+          expect(run.detail.lossUnused, `${amount} at ${month}`).toBeGreaterThan(0);
           continue;
         }
-        expect(agorot(m.taxedBase) + agorot(m.taxedCommissions) + agorot(m.taxedFees), `${amount} at ${month}`).toBe(agorot(m.gain));
-        expect(Math.abs(m.taxedFees - (m.gain - m.taxedBase - m.taxedCommissions)), `${amount} at ${month}`).toBeLessThan(0.01);
+        expect(agorot(m.taxedBase) + agorot(m.taxedSlices) + agorot(m.taxedCommissions) + agorot(m.taxedFees), `${amount} at ${month}`).toBe(agorot(m.gain));
+        expect(Math.abs(m.taxedFees - (m.gain - m.taxedBase - m.taxedSlices - m.taxedCommissions)), `${amount} at ${month}`).toBeLessThan(0.01);
         // the two lines above hold by construction (the commissions, or with none the fees, are the gain less the rest, rounded): the fees
         // printed must also be what the run deducted, or a base that drops the slices' gain would hide in the fees figure
         expect(Math.abs(m.taxedFees - run.detail.deductedFees!), `${amount} at ${month}`).toBeLessThan(0.01);

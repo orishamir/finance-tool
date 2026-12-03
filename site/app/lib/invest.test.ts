@@ -585,11 +585,16 @@ describe("a bank's current account on the indices page (D64, F-102)", () => {
 
   it("re-sorts the list where the gap is smaller than the account (evidence: 8dd1f013:research/audit/2026-11-06-indices-pricing)", () => {
     const order = (v: typeof before) => v.houses.filter((h) => h.best?.price).sort((a, b) => b.best!.price!.valueN - a.best!.price!.valueN).map((h) => h.provider.id);
-    // Yahav's current account (4 shekels) is the cheapest of the banks': it passes Hapoalim, and IBI passes Discount and Mercantile
-    expect(order(before).indexOf("hapoalim")).toBeLessThan(order(before).indexOf("yahav"));
-    expect(order(counted).indexOf("yahav")).toBeLessThan(order(counted).indexOf("hapoalim"));
+    // Yahav's current account (4 shekels) is the cheapest of the banks': over ten years it passes Hapoalim, whose withholding counts its own
+    // fees and so leaves more before the accounts are counted (G-20, TXS-47); over twenty the gain that lead makes is more than the account
+    const tenYears = (over: Partial<WorkbenchInputs>): WorkbenchInputs => ({ ...plan(over), years: 10, values: { ...plan(over).values, years: entered(10, "years", t) } });
+    const before10 = buildInvest({ bundle, index: sp, plan: tenYears({}) });
+    const counted10 = buildInvest({ bundle, index: sp, plan: tenYears({ currentAccounts: true }) });
+    expect(order(before10).indexOf("hapoalim")).toBeLessThan(order(before10).indexOf("yahav"));
+    expect(order(counted10).indexOf("yahav")).toBeLessThan(order(counted10).indexOf("hapoalim"));
     expect(order(counted).indexOf("ibi")).toBeLessThan(order(counted).indexOf("discount"));
     expect(counted.headline!.providerId).toBe(before.headline!.providerId);
+    expect(counted10.headline!.providerId).toBe(before10.headline!.providerId);
   });
 });
 

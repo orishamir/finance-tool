@@ -3,7 +3,7 @@
 // bundle (`runTimeline`, `runAtMonths`) or an engine formula over a sourced figure, never a number typed here. The components
 // wrap the results in `computed(...)` value objects so every figure goes through `Num` with its state.
 import { paysAtPlanEnd } from "./plan-end";
-import { bondPrice, brokenBalanceCondition, calendarMonthOf, cashRateIn, currentAccountYearlyInterest, makamPrice, mergedRules, rateBasisOf, runInputs, runPlanned, type AnnualRateForm, type P05Input, type RunResult, type UsedRule } from "@finance-tool/engine";
+import { bondPrice, brokenBalanceCondition, calendarMonthOf, cashRateIn, currentAccountYearlyInterest, makamPrice, mergedRules, rateBasisOf, runInputs, runPlanned, type AnnualRateForm, type Flag, type Label, type P05Input, type RunResult, type UsedRule } from "@finance-tool/engine";
 import type { ValueObject } from "@finance-tool/schema";
 import { bundleContext, p05Value, runTimeline, withP05Inputs, type Bundle } from "./engine";
 import { p05Units, entered as enteredValue, type SiteValue } from "./value";
@@ -375,11 +375,13 @@ export interface MakamModel {
    * What the tax is the rate of, from the run (so a reader can redo it): on a sale, the capital gain (the sale's and the slices sold to pay
    * custody) less the year's custody and account fees (TXS-06); at redemption, the discount (TXI-11). The capital gains count the
    * commissions of the paper sold, the sale's own and the purchase's (`taxedCommissions`, TXS-06); the discount counts none (G-39).
-   * `taxedFees` is what those fees took off the capital gains (at redemption, the slices' own gain, which they cover). Both are the run's own
-   * figures, so `taxedBase + taxedCommissions + taxedFees` is `gain` wherever no year's capital gains are a loss; where the commissions are
-   * more than the gain, nothing is taxed or deducted, and `commissionsAboveGain` says so.
+   * `taxedFees` is what those fees took off the capital gains, where the gain's computation counts them (G-20). At redemption the slices'
+   * own gain, which no sale takes into its base, is taxed at the slices' sales where the fees do not cover it (`taxedSlices`, TXI-12). All
+   * are the run's own figures, so `taxedBase + taxedSlices + taxedCommissions + taxedFees` is `gain` wherever no year's capital gains are a
+   * loss; where the commissions are more than the gain, nothing is taxed or deducted, and `commissionsAboveGain` says so.
    */
   taxedBase: number;
+  taxedSlices: number;
   taxedCommissions: number;
   taxedFees: number;
   commissionsAboveGain: boolean;
@@ -393,6 +395,9 @@ export interface MakamModel {
   rules: UsedRule[];
   /** The sale is blocked by an open rule (the run lists it, not ranked). */
   blocked: string | null;
+  /** The run's own flags, each with the month and figure it carries, and its labels, for the figures of its tax (G-20, G-39; TXS-47). */
+  flags: readonly Flag[];
+  labels: readonly Label[];
 }
 
 /** A bundle's cash rate (P-05 `cash_rate`) as a fraction in the form a formula reads it, by its unit (F-60, `cashRateIn`). */
@@ -421,20 +426,25 @@ export function makamModel(d: SignatureData, c: { amount: number; month: number 
   const gain = run.nominal + tax + fees - run.paidIn;
   // a sale whose capital gains, before the year's fees, are a loss: the commissions they count took more than the gain (G-07)
   const commissionsAboveGain = !atRedemption && (run.detail.taxedGain ?? 0) + (run.detail.exitYearFees ?? 0) < 0;
-  // the run's own figures, not the gain less the rest, which would take in a loss of another year (`lossOffset`, `lossUnused`). As printed, to
-  // the agora, the base, commissions and fees add up to the gain wherever the run's figures do: the commissions take the rounding where the
-  // gain counts any, else the fees, where some were deducted, and only the rounding (at most one and a half agorot)
+  // the run's own figures, not the gain less the rest, which would take in a loss of another year (`lossUnused`). As printed, to the agora,
+  // the base, the slices' gain taxed at their sales, the commissions and the fees add up to the gain wherever the run's figures do: the
+  // commissions take the rounding where the gain counts any, else the fees, where some were deducted, and only the rounding (at most one
+  // and a half agorot)
   const agorot = (v: number) => Math.round(v * 100);
   const commissions = run.detail.commissionsInGains ?? 0;
   const deducted = run.detail.deductedFees ?? 0;
-  // what the gain leaves for one figure once the base and the other are printed, where that is the figure up to the rounding
+  // the slices' gain taxed at their sales takes the rounding where nothing else of the gain is printed beside the base
+  const slicesRun = atRedemption ? (run.detail.taxedAtSlices ?? 0) : 0;
+  const slicesRest = (agorot(gain) - agorot(taxedBase)) / 100;
+  const taxedSlices = slicesRun > 0 && commissions === 0 && deducted === 0 && Math.abs(slicesRest - slicesRun) <= 0.015 + 1e-9 ? slicesRest : agorot(slicesRun) / 100;
+  // what the gain leaves for one figure once the base, the slices and the other are printed, where that is the figure up to the rounding
   const printed = (v: number, other: number) => {
-    const rest = (agorot(gain) - agorot(taxedBase) - agorot(other)) / 100;
+    const rest = (agorot(gain) - agorot(taxedBase) - agorot(taxedSlices) - agorot(other)) / 100;
     return !commissionsAboveGain && v > 0 && Math.abs(rest - v) <= 0.015 + 1e-9 ? rest : agorot(v) / 100;
   };
   const taxedFees = commissions > 0 ? agorot(deducted) / 100 : printed(deducted, 0);
   const taxedCommissions = commissions > 0 ? printed(commissions, taxedFees) : 0;
-  return { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / priceAt(0), value: run.paidIn + gain, gain, tax, taxedBase, taxedCommissions, taxedFees, commissionsAboveGain, fees, custody: run.fees.custody ?? 0, net: run.nominal, atRedemption, rules: run.rules, blocked: run.outcome.code === "listed-not-ranked" ? run.outcome.reason : null };
+  return { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / priceAt(0), value: run.paidIn + gain, gain, tax, taxedBase, taxedSlices, taxedCommissions, taxedFees, commissionsAboveGain, fees, custody: run.fees.custody ?? 0, net: run.nominal, atRedemption, rules: run.rules, blocked: run.outcome.code === "listed-not-ranked" ? run.outcome.reason : null, flags: run.flags, labels: run.labels };
 }
 
 // ---------------------------------------------------------------- government bond

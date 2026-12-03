@@ -11,7 +11,7 @@ import { feeLines, withoutFeeLine, type FeeLine } from "../fees/materiality.ts";
 import type { Commission, ConversionPrice, Custody, SizeStep } from "../formulas/fees.ts";
 import { perUnitOf } from "../formulas/deal.ts";
 import type { Goal } from "../formulas/time.ts";
-import { WITHHELD_NOTHING_CONFIRMED, type GainTax, type Profile } from "../ledgers/common.ts";
+import { WITHHELD_NOTHING_CONFIRMED, type GainItem, type GainTax, type Profile } from "../ledgers/common.ts";
 import { checkTariffPeriods, hasUnitPrice, memberKindOf, runSecurities, type Fund, type SaleConversionPrice, type SecuritiesInput } from "../ledgers/securities.ts";
 import type { DealAccount } from "../ledgers/deal-account.ts";
 import { stoppedOnRule } from "../open-readings.ts";
@@ -127,17 +127,26 @@ export interface DealProvider {
   gainTax?: GainTax;
 }
 
+/** A record's gain item (data-schema 3.6, `gain_tax.counts`) as a run counts it (`GainItem`). */
+const GAIN_ITEM_OF: Record<NonNullable<FeesSnapshot["gain_tax"]>["counts"][number]["item"], GainItem> = {
+  purchase_commission: "purchase",
+  sale_commission: "sale",
+  custody_fee: "custody",
+  account_fee: "account",
+};
+
 /**
- * F-09, G-20: who computes the tax on a sale at a house, and the commissions its gain counts, as its record says (`gain_tax`, data-schema
+ * F-09, G-20: who computes the tax on a sale at a house, and what its gain counts beside the price, as its record says (`gain_tax`, data-schema
  * 3.6). A record with none (an account the person typed) is read by its class: the person's own return at a foreign broker (TXF-22), else
- * a withholder that confirms no commission, the cautious reading of TXS open question 12.
+ * a withholder that confirms no item, the cautious reading of TXS open question 12.
  */
 export function gainTaxOfRecord(snapshot: { provider: Pick<FeesSnapshot["provider"], "class">; gain_tax?: FeesSnapshot["gain_tax"] }): GainTax {
   const g = snapshot.gain_tax;
   if (!g) return snapshot.provider.class === "foreign_broker" ? { by: "self" } : WITHHELD_NOTHING_CONFIRMED;
   if (g.computed_by === "self") return { by: "self" };
-  const counts = new Set(g.counts.map((c) => c.item));
-  return { by: "withholder", counts: { purchase: counts.has("purchase_commission"), sale: counts.has("sale_commission") } };
+  const counts: Partial<Record<GainItem, readonly string[]>> = {};
+  for (const c of g.counts) counts[GAIN_ITEM_OF[c.item]] = c.rule_ids;
+  return { by: "withholder", counts };
 }
 
 /** The id a current account's source takes among a tariff's `lineSources` (F-102): it is the snapshot's, not one of its lines. */

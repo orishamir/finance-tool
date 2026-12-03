@@ -12,7 +12,7 @@ import type { SiteValue } from "../../lib/value";
 
 import { Callout, InputSlot, LongestCase, Marker, MarkerMark, Sentence, Stat, StatRow, fill, useWidth, MixedName } from "../kit";
 import { Num, Ruled, Term } from "../provenance";
-import { figure, inputSite, SigAmountField, termInputs, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
+import { figure, inputSite, notFeeFlag, SigAmountField, termInputs, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { rulesOfRun } from "../../lib/run-rules";
 
 const HEIGHT = 230;
@@ -71,11 +71,15 @@ export function MakamVisual({ data, today, question }: VisualProps) {
         face: figure(model.face, "nis", "F-24", priceIn, today, copy.makam.about.face),
         value: figure(model.value, "nis", "F-24", runInputs, today, copy.makam.about.value),
         gain: figure(model.gain, "nis", "F-24", runInputs, today, copy.makam.about.gain),
-        tax: figure(model.tax, "nis", model.atRedemption ? "F-24" : "F-40", taxInputs, today, copy.makam.about.tax, rulesOfRun(model.rules, tax)),
+        // the run's notes on its tax, with what each says (G-20's bound, G-39), and its labels (a house's own words, TXS-47), as the timeline's
+        // tax figure carries them
+        tax: figure(model.tax, "nis", model.atRedemption ? "F-24" : "F-40", taxInputs, today, copy.makam.about.tax, rulesOfRun(model.rules, tax), model.flags.filter((f) => notFeeFlag(f.code)), model.labels),
         // the commissions, custody and the account's fixed fee of the run, with the redemption's commission (F-24)
         fees: figure(model.fees, "nis", "F-24", runInputs, today, copy.makam.about.fees, rulesOfRun(model.rules, ["fees"])),
         net: figure(model.net, "nis", "F-24", taxInputs, today, copy.makam.about.net, rulesOfRun(model.rules, "all")),
         base: figure(model.taxedBase, "nis", model.atRedemption ? "F-24" : "F-40", runInputs, today, copy.makam.taxBase.about.base, rulesOfRun(model.rules, tax)),
+        // the slices' gain taxed at their sales, where the fees they paid do not come off it (F-24, G-20)
+        slices: figure(model.taxedSlices, "nis", "F-24", runInputs, today, copy.makam.taxBase.about.slices, rulesOfRun(model.rules, ["taxDuring"])),
         // the commissions the sale's capital gain counted (TXS-06), only the rule that counts them
         commissions: figure(model.taxedCommissions, "nis", "F-09", runInputs, today, copy.makam.taxBase.about.commissions, rulesOfRun(model.rules, "all").filter((r) => r.id === "TXS-06")),
         taxedFees: figure(model.taxedFees, "nis", "F-09", runInputs, today, copy.makam.taxBase.feesAbout[bundle.terms.tariff?.monthlyFee ? "withAccount" : "custody"], rulesOfRun(model.rules, "all").filter((r) => r.id === "TXS-06")),
@@ -98,13 +102,13 @@ export function MakamVisual({ data, today, question }: VisualProps) {
     custodyTerm
   );
   const trade = <Term id="עמלת קנייה ומכירה">{tb.kind.trade}</Term>;
-  const taxLine = (t: string, rate: NonNullable<typeof gainRate>) => v && <Sentence size="sm" tone="muted" t={t} vars={{ rate: <Num value={rate} />, base: <Num value={v.base} />, commissions: <Num value={v.commissions} />, trade, fees: <Num value={v.taxedFees} />, kind, year: <Term prefix="ב" id="שנת המס">{copy.makam.taxBase.year}</Term> }} />;
+  const taxLine = (t: string, rate: NonNullable<typeof gainRate>) => v && <Sentence size="sm" tone="muted" t={t} vars={{ rate: <Num value={rate} />, base: <Num value={v.base} />, slices: <Num value={v.slices} />, commissions: <Num value={v.commissions} />, trade, fees: <Num value={v.taxedFees} />, kind, year: <Term prefix="ב" id="שנת המס">{copy.makam.taxBase.year}</Term> }} />;
   const saleText = (m: NonNullable<typeof model>) => {
     if (m.commissionsAboveGain) return tb.commissionsAbove;
     if (m.taxedCommissions > 0) return m.taxedFees > 0 ? tb.commissionsFees : tb.commissions;
     return m.taxedFees > 0 ? tb.fees : tb.sale;
   };
-  const taxText = !model ? tb.sale : model.atRedemption ? (model.taxedFees > 0 ? tb.redeemFees : tb.redeem) : saleText(model);
+  const taxText = !model ? tb.sale : model.atRedemption ? (model.taxedSlices > 0 ? tb.redeemSlices : model.taxedFees > 0 ? tb.redeemFees : tb.redeem) : saleText(model);
   const feesLine = (withCustody: boolean) =>
     v &&
     model && (
