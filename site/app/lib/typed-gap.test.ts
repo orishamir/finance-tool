@@ -117,7 +117,7 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
       const net = value("net"), gross = value("gross"), unsure = value("unsure");
       expect(Object.keys(net).length).toBeGreaterThan(0);
       expect(unsure).toEqual(net);
-      for (const house of Object.keys(net)) expect(net[house]!, `${gap} at ${house}`).toBeLessThanOrEqual(gross[house]! + 1e-6);
+      for (const [house, v] of Object.entries(net)) expect(v, `${gap} at ${house}`).toBeLessThanOrEqual(must(gross[house], `${house} gross`) + 1e-6);
     }
   });
 

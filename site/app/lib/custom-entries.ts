@@ -410,7 +410,7 @@ function gapFrom(raw: unknown): EnteredGapAnswer | null {
  * The gap a typed fund's record holds (`entered_gap.gap`, F-92 (a)): the tracking difference as entered, or the one worked out from the two
  * returns over their period (the engine's `gapOverPeriod`), a computed figure that lists them.
  */
-export function gapValueOf(g: EnteredGapAnswer, today: string): ValueObject {
+function gapValueOf(g: EnteredGapAnswer, today: string): ValueObject {
   if (g.kind === "difference") return g.value;
   const [u, t, n] = [numberOf(g.fund), numberOf(g.index), numberOf(g.years)];
   const pct = u === null || t === null || n === null ? null : gapOverPeriod(u, t, n);

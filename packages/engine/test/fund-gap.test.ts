@@ -238,7 +238,7 @@ describe("F-92 (a), (b) a gap entered for a typed fund", () => {
     ];
     for (const years of cases) for (const fees of [0, 0.0005, 0.0122]) {
       const mean = years.reduce((a, y) => a + (y.fund_pct - y.tracking_pct), 0) / years.length;
-      expect(shortfallOfGap(mean, fees)).toBeCloseTo(shortfallBeyondFees(years, fees)!, 12);
+      expect(shortfallOfGap(mean, fees)).toBeCloseTo(shortfallBeyondFees(years, fees) ?? Number.NaN, 12);
     }
   });
   it("from the fund's and its index's returns over one period, is their difference over the period's years", () => {

@@ -24,7 +24,7 @@ import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { aboveZeroCheck, Button, ChoiceChips, HelpMark, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
+import { aboveZeroCheck, Button, ChoiceChips, HeldMark, HelpMark, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
 
 const c = root.customEntries;
 
@@ -169,7 +169,7 @@ const gapCheck = percentCheck({ min: -GAP_MAX, max: GAP_MAX });
 /** A return over a period: no fund loses more than all of it. */
 const periodReturnCheck = percentCheck({ min: -100, max: PERIOD_RETURN_MAX });
 /** A period's length, above zero. */
-const periodYearsCheck = (n: number) => (n <= 0 || n > PERIOD_YEARS_MAX ? c.errors["period-years"]! : null);
+const periodYearsCheck = (n: number) => (n <= 0 || n > PERIOD_YEARS_MAX ? c.periodYearsError : null);
 const UNSURE = "unsure";
 
 /**
@@ -265,14 +265,15 @@ function gapNeed(rec: FundRecord | null, seen: IndexRef, gaps: readonly string[]
 }
 
 /**
- * Under a foreign fund's yearly fee: where its figure is printed, then, for a country that charges the fund itself a tax that figure already
- * holds, a sentence saying so, opening the tax's rule (F-20, `taxesInFeeAt`).
+ * Under a foreign fund's yearly fee, for a country that charges the fund itself a tax that figure already holds, a sentence saying so,
+ * opening the tax's rule (F-20, `taxesInFeeAt`); where the figure is printed, its "?" says.
  */
 function FeeHint({ country }: { country: CountryAnswer }) {
+  const taxes = taxesInFeeAt(country);
+  if (taxes.length === 0) return null;
   return (
     <>
-      {c.feeHint}
-      {taxesInFeeAt(country).map((t) => {
+      {taxes.map((t) => {
         const w = c.feeHolds[t.tax];
         return (
           <span key={t.tax}>
@@ -576,6 +577,10 @@ function IndexLine({ index, lacks, editId, onEdit }: { index: CustomIndex; lacks
 
 type SetDraft = <K extends keyof FundDraft>(k: K, v: FundDraft[K]) => void;
 
+/** A question's "?": what the answer changes and where to find it (`copy.where`), kept on one line with the question's last word. */
+const whereMark = (where: { about: string; text: string }, rules?: readonly string[]) => <HelpMark about={where.about} text={where.text} {...(rules ? { rules } : {})} />;
+const asked = (words: string, where: { about: string; text: string }, rules?: readonly string[]) => <HeldMark words={words} mark={whereMark(where, rules)} />;
+
 function Question({ id, text, aside, children, after }: { id: string; text: ReactNode; aside?: ReactNode; children: ReactNode; after?: ReactNode }) {
   return (
     <div className="flex flex-col gap-2 min-w-0">
@@ -599,7 +604,7 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
   const priceUnit = draftPriceUnit(draft, currencyOfIndex);
   const setPlace = (buyAt: BuyAt, country: CountryAnswer) => setMany(draftWithPlace(draft, { buyAt, country }, currencyOfIndex));
   // no "0" in an empty field: an empty fee is not known, not a fee of zero
-  const percent = (k: "fixed" | "variable" | "trustee", label: string, hint?: ReactNode) => <NumberField label={label} unit="pct_per_year" value={draft[k]} isEntered={draft[k] !== null} validate={pctCheck} onCommit={(n) => set(k, n)} onReset={() => set(k, null)} hint={hint} optional />;
+  const percent = (k: "fixed" | "variable" | "trustee", label: string, hint?: ReactNode, mark?: ReactNode) => <NumberField label={label} mark={mark} unit="pct_per_year" value={draft[k]} isEntered={draft[k] !== null} validate={pctCheck} onCommit={(n) => set(k, n)} onReset={() => set(k, null)} hint={hint} optional />;
   const choices = countryChoicesAt(draft.buyAt);
   const onlyIsrael = index.israeli || !asksCountry(draft.buyAt);
   const countryIds = COUNTRIES.filter((x) => choices.open.includes(x) || choices.closed.includes(x));
@@ -611,7 +616,7 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
   return (
     <div className="flex flex-col gap-4">
       <Step n={1} done={step1} title={c.steps.place}>
-        <Question id={`${ids}-buy`} text={c.ask.buyAt} after={errors.includes("place-none") && <p className="text-xs text-destructive">{c.errors["place-none"]}</p>}>
+        <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt)} after={errors.includes("place-none") && <p className="text-xs text-destructive">{c.errors["place-none"]}</p>}>
           <div className="@container">
             <div className="grid gap-x-4 gap-y-2 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
               <span className="text-sm text-muted-foreground">{c.buyGroups.israel}</span>
@@ -630,7 +635,7 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
             <p className="text-xs text-muted-foreground">{index.israeli ? c.countryWhy.israeliIndex : c.countryWhy.manager}</p>
           </Question>
         ) : (
-          <Question id={`${ids}-country`} text={c.ask.country} aside={c.ask.countryWhere} after={choices.closed.includes("IL") && <p className="text-xs text-muted-foreground">{c.countryWhy.abroad}</p>}>
+          <Question id={`${ids}-country`} text={asked(c.ask.country, c.where.country, ["TXF-53", "TXF-54"])} aside={c.ask.countryWhere} after={choices.closed.includes("IL") && <p className="text-xs text-muted-foreground">{c.countryWhy.abroad}</p>}>
             <ChoiceChips ids={countryIds} labels={countryLabels} value={draft.country} onChange={(v) => (draft.buyAt ? setPlace(draft.buyAt, v) : set("country", v))} ariaLabel={c.ask.country} look={countryLook} wrap />
           </Question>
         )}
@@ -641,28 +646,28 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
             <TextField label={w.fundName} value={draft.name} onChange={(v) => set("name", v)} maxLength={NAME_MAX} dir="auto" error={errors.includes("name-empty") ? c.errors["name-empty"] : errors.includes("name-taken") ? c.errors["name-taken"] : null} />
             <TextField label={w.number} value={draft.number} onChange={(v) => set("number", v)} maxLength={20} dir="ltr" />
             {registered === "abroad" ? (
-              percent("fixed", w.yearly, <FeeHint country={draft.country} />)
+              percent("fixed", w.yearly, <FeeHint country={draft.country} />, whereMark(c.where.yearly))
             ) : registered === "not-known" ? (
-              percent("fixed", w.fee)
+              percent("fixed", w.fee, undefined, whereMark(c.where.yearly))
             ) : (
               <>
-                {percent("fixed", w.fixed)}
+                {percent("fixed", w.fixed, undefined, whereMark(c.where.israeliFees, ["ETF-14"]))}
                 {percent("variable", w.variable)}
                 {percent("trustee", w.trustee)}
               </>
             )}
-            {priceUnit && <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} hint={c.unitPriceHint} agorot optional />}
+            {priceUnit && <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} mark={whereMark(c.where.unitPrice, ["ETF-92"])} agorot optional />}
           </div>
         </div>
       </Step>
       <Step n={3} done={step3} title={c.steps.traits} value={c.stepNotes.traits}>
         <Question
           id={`${ids}-payout`}
-          text={c.ask.payout}
+          text={asked(c.ask.payout, c.where.payout, ["TXS-10", "TXF-10"])}
           after={
             draft.payout === "distributing" && (
               <div className="flex flex-col gap-3">
-                <NumberField label={w.yield} unit="pct_per_year" value={draft.yield} isEntered={draft.yield !== null} validate={pctCheck} onCommit={(n) => set("yield", n)} onReset={() => set("yield", null)} optional />
+                <NumberField label={w.yield} mark={whereMark(c.where.yield)} unit="pct_per_year" value={draft.yield} isEntered={draft.yield !== null} validate={pctCheck} onCommit={(n) => set("yield", n)} onReset={() => set("yield", null)} optional />
                 <div className="flex flex-col gap-1.5">
                   <span className="text-sm">{w.perYear}</span>
                   <ChoiceChips ids={PER_YEAR.map(String)} labels={c.perYearNames} value={draft.perYear === null ? null : String(draft.perYear)} onChange={(v) => set("perYear", Number(v) as PerYear)} ariaLabel={w.perYear} wrap />
@@ -673,12 +678,12 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
         >
           <ChoiceChips ids={[...PAYOUTS, UNSURE]} labels={{ ...c.payoutNames, [UNSURE]: c.unsure }} value={draft.payout ?? UNSURE} onChange={(v) => set("payout", v === UNSURE ? null : (v as FundPayout))} ariaLabel={c.ask.payout} look={{ [UNSURE]: "unsure" }} wrap />
         </Question>
-        <Question id={`${ids}-tracking`} text={c.ask.tracking}>
+        <Question id={`${ids}-tracking`} text={asked(c.ask.tracking, c.where.tracking, ["ETF-11", "ETF-53"])}>
           <ChoiceChips ids={[...TRACKINGS, UNSURE]} labels={{ ...c.trackingNames, [UNSURE]: c.unsure }} value={draft.tracking ?? UNSURE} onChange={(v) => set("tracking", v === UNSURE ? null : (v as FundTracking))} ariaLabel={c.ask.tracking} look={{ [UNSURE]: "unsure" }} wrap />
         </Question>
         <GapQuestion draft={draft} set={set} />
         {asksHedge(index) && (
-          <Question id={`${ids}-hedge`} text={c.ask.hedged} after={errors.includes("hedged-none") && <p className="text-xs text-destructive">{c.errors["hedged-none"]}</p>}>
+          <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12"])} after={errors.includes("hedged-none") && <p className="text-xs text-destructive">{c.errors["hedged-none"]}</p>}>
             <ChoiceChips
               ids={index.custom ? HEDGE_ON_CUSTOM : HEDGE}
               labels={c.hedgedNames}
