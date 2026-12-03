@@ -40,9 +40,15 @@ What goes on a page is his call. When he asks for a change, build it this way:
   what kind of catch a figure has (Number states), a pencil says it's
   yours. Only a fact with no such place gets words, and then a few beside
   the figure it concerns.
-- **Say a catch only where it earns it.** Before adding or keeping a mark,
-  a note or a line, read the whole page the reader is on: the section
-  they are in and what is already in sight. Then:
+- **Say a catch only where it earns it.** The site gives a rough estimate
+  good enough to compare funds, brokers and instruments, not an exact
+  forecast of what the reader will have. A catch shows only where it
+  could change which option comes out ahead, or moves a figure by at
+  least the tie threshold (P-01). One that is the same for every option,
+  or smaller than that, stays in the method, not on the page. Before
+  adding or keeping a mark, a note or a line, read the whole page the
+  reader is on: the section they are in and what is already in sight.
+  Then:
   - It is said only when it touches the reader's money or choice, tells
     them something they wouldn't assume, and reads plainly. What the page
     already shows in sight (a field, a column head, a legend) is not said
