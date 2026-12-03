@@ -10,10 +10,9 @@ import { p05Range } from "./engine";
 /*
  * The account map's cache (F-131, lib/map-surface.ts), checked on whole maps of the S&P 500: each test works out two or three maps over
  * every account, a sweep too slow for every change (from 17 s to past 30 s on GitHub's runner, against 7 s here for the whole fast file),
- * so it runs with the deep topic of the pages, with the time a whole map takes. Its fast neighbour, invest-work.test.ts, keeps the
- * worker's plain data and the map's failure on a bundle with no slider range.
+ * so it runs with the deep topic of the pages, whose limit is a sweep's (vitest.config.ts `DEEP_TIMEOUT`). Its fast neighbour,
+ * invest-work.test.ts, keeps the worker's plain data and the map's failure on a bundle with no slider range.
  */
-const WHOLE_MAPS = 120_000;
 
 describe("the account map's prices are kept between maps (F-131, lib/map-surface.ts)", () => {
   it("a map whose amount moved reads the points it shares with the one before, and is the map worked out afresh", () => {
@@ -33,7 +32,7 @@ describe("the account map's prices are kept between maps (F-131, lib/map-surface
     expect(moved).toEqual({ kind: "map", map: fresh });
     // fewer than half of its points are new
     expect(mapCache().points - kept).toBeLessThan(read.size / 2);
-  }, WHOLE_MAPS);
+  });
 });
 
 describe("a window the person moved the map to is worked out on the map's prices (F-131, lib/map-surface.ts)", () => {
@@ -63,6 +62,6 @@ describe("a window the person moved the map to is worked out on the map's prices
     const fresh = mapWindow({ ...ask, leftAt: (a, m, h) => (read.add(`${a}|${m}`), price(a, m, h)), window: moved });
     expect(got).toEqual(fresh);
     expect(mapCache().points - before).toBeLessThan(read.size / 2);
-  }, WHOLE_MAPS);
+  });
 });
 
