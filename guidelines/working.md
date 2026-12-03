@@ -71,18 +71,42 @@
    when a change touches how a page answers typing or dragging.
 2. The scripts check that nothing is broken; don't review by screenshot.
    How it looks is the founder's to judge.
-3. An engine or schema change gets the finance-reviewer. Builder work gets
+3. **Marks are tested where the calculation meets the page.** A change that
+   adds or changes a mark on a figure, or what a figure's sheet shows,
+   extends two fast tests. Both test patterns, never pinned amounts, so a
+   data refresh does not break them:
+   - **The plan grid.** Each page that computes figures (the index page,
+     the guides, the deal and fee pages) runs through its own build over a
+     grid of plans, and every mark on every row is listed. It fails when:
+     - the same mark is on every row of a list (it is then the same for
+       every option, and belongs in one line under the list);
+     - a mark that depends on a company's or a fund's record does not
+       follow that record;
+     - its amount does not move where its cause moves;
+     - it shows below P-01.
+   - **The card check.** For a few states of each page, every mark the
+     calculation raises on a figure opens on that figure's sheet, and no
+     sheet shows a mark the calculation did not raise.
+4. An engine or schema change gets the finance-reviewer. Builder work gets
    the code review in [code.md](code.md).
-4. Run `node tools/merge-review.mjs main`. It lists what the
+5. Run `node tools/merge-review.mjs main`. It lists what the
    change adds outside the kit (components, hand-styled pills and cards,
    literal colours, Hebrew outside the copy files). Keep each item as a
    one-off with a reason, send it back if the kit has it, or move it into
    the kit.
-5. A page built from approved pictures is compared with them, before it
+6. A page built from approved pictures is compared with them, before it
    lands, by an agent that hasn't seen the build's reasoning.
-6. Fresh readers (sessions with no project context, judging screenshots,
+7. Fresh readers (sessions with no project context, judging screenshots,
    `node tools/fresh-reader.mjs`) run only when the founder
    asks.
+8. **A comprehensive check runs only when the founder asks**, not on every
+   change. It goes through the live site in his Chrome the way a reader
+   meets it: every page, at the default plan and a few others. Every
+   marked figure's sheet is opened and checked against its source as the
+   finance sweeper does, and the plan grid is run wide. It never holds up
+   a landing; what it finds becomes fixes, ranked as the sweeper ranks
+   them. Before changing a plan on a page, note his saved plans and
+   settings, and put them back at the end.
 
 ## 5. Land it
 

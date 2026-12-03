@@ -219,6 +219,12 @@ What goes on a page is his call. When he asks for a change, build it this way:
   amount isn't jammed against one end; a typed value between steps keeps
   its exact place.
 - **A unit the label already names isn't repeated in the box** ("שנים").
+- **A page's inputs belong to that page.** What a reader types on one page
+  never changes a figure on another page. Each page starts from the site's
+  defaults (`data/parameters/`) and keeps what is typed there for itself.
+  A value a page needs but doesn't ask for, such as an income for the tax,
+  is the site's default, and the figure's sheet says so. The exception is
+  the reader's saved deals: a deal applies wherever it fits.
 
 ## Touch, direction and waiting
 
