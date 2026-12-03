@@ -2080,9 +2080,9 @@ export function pairValueFigure(a: PairValueArgs & { about: string; dollarChange
 export function dollarBound(bundle: Pick<IndicesBundle, "dollarRange" | "p02">, end: "lo" | "hi"): SiteValue | null {
   if (!bundle.dollarRange) return null;
   // a bundle from before P-02 joined it (a page still holding an older file) has none: no bound, rather than a broken page
-  const p = bundle.p02 as unknown as { bounds?: Record<string, { lo: SiteValue; hi: SiteValue }>; rationale: string; rationale_he?: string | null } | undefined;
+  const p = bundle.p02 as unknown as { bounds?: Record<string, { lo: SiteValue; hi: SiteValue }>; rationale: string; rationale_he?: string | null; method_id?: string } | undefined;
   const v = p?.bounds?.["A-03"]?.[end];
-  return p && v ? { ...v, parameter: { rationale: p.rationale, rationaleHe: p.rationale_he ?? null } } : null;
+  return p && v ? { ...v, parameter: { rationale: p.rationale, rationaleHe: p.rationale_he ?? null, ...(p.method_id ? { methodId: p.method_id } : {}) } } : null;
 }
 
 /** One pair's real value left (F-65) on the plan: the figure `pairCosts` gives as `left`, without the runs that split the cost by who takes it. */

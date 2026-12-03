@@ -2,9 +2,10 @@
 // card, a term's card, an open question, a statement math proves, and the cards the rules page lays out. A script apart from the figures and chips
 // (provenance.tsx `loadSheets`), fetched while the page hydrates (entry.client.tsx), so a page shows itself without waiting for it.
 import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { documentsPath, rulesPath } from "../lib/site-paths";
+import { documentsPath, parametersPath, rulesPath } from "../lib/site-paths";
+import { isShownParameter } from "../lib/parameter-pages";
 import { Link, useLocation } from "react-router";
-import { assertNever, type RuleRecord } from "@finance-tool/schema";
+import { assertNever, isOwnDocument, type RuleRecord } from "@finance-tool/schema";
 import { foreignInvestmentFundIndex, type FundStatement } from "@finance-tool/engine";
 import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
@@ -799,26 +800,28 @@ function KindParts({ parts, data, said }: { parts: readonly SheetPartOf[]; data:
   );
 }
 
-/** Every sheet's way out: the rules of the page's product, or all rules; a fact of another country's product has no Israeli rules behind it. */
-function AllRulesLink({ value, data }: { value?: SiteValue; data: ProvenanceData }) {
-  if (value?.foreign) return null;
-  return data.rulesOf ? (
-    <LinkButton to={data.rulesOf.href}>
-      {copy.allRulesOf} {data.rulesOf.name}
-    </LinkButton>
-  ) : (
-    <LinkButton to="/rules">{buttons.allRules}</LinkButton>
-  );
-}
-
 /**
- * A sourced or entered figure's way out: where its one rule is listed (`CardFoot`: the rules page at the rule, or the company's entry); a
- * figure of several rules, or of none, to the rules of the page's product, or all rules.
+ * A sourced or entered figure's way out, only to a place that holds what the sheet is about: where its one rule is listed (`CardFoot`: the
+ * rules page at the rule, or the company's entry); a site parameter's card on the parameters page, where that page shows it; the entry of
+ * the company whose own document the figure was read from. Nothing otherwise: a figure of several rules names each on the sheet, and an
+ * entered figure, a fact of another country's product or a figure of no company's document has no page of its own behind it.
  */
 function FigureFoot({ value, data }: { value: SiteValue; data: ProvenanceData }) {
+  const close = useContext(CloseCtx);
+  const here = pageOfHref(useLocation().pathname);
+  if (value.foreign) return null;
   const ids = value.rule_ids ?? [];
-  const only = ids.length === 1 && !value.foreign ? headOf(data, ids[0]!) : undefined;
-  return only ? <CardFoot rule={only} data={data} /> : <AllRulesLink value={value} data={data} />;
+  const only = ids.length === 1 ? headOf(data, ids[0]!) : undefined;
+  if (only) return <CardFoot rule={only} data={data} />;
+  if (ids.length > 0) return null;
+  const methodId = value.parameter?.methodId;
+  if (methodId && isShownParameter(methodId)) {
+    const to = `${parametersPath}#${methodId}`;
+    return pageOfHref(to) === here ? null : <LinkButton to={to} onClick={close}>{copy.parameter.onPage}</LinkButton>;
+  }
+  const company = value.state === "sourced" ? Object.values(data.companies ?? {}).find((c) => !!c.docs && isOwnDocument(value.source, c.docs)) : undefined;
+  if (company && pageOfHref(company.href) !== here) return <LinkButton to={company.href} onClick={close}>{scopeWords.allAt.replace("{name}", company.name)}</LinkButton>;
+  return null;
 }
 
 /**
@@ -831,7 +834,6 @@ export function CatchSheet({ value, catches, exact, display, name, data, headId,
     <div className="flex flex-col gap-3.5">
       <FigureHead value={name ? { ...value, about: name } : value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={!!name} />
       <KindParts parts={catches.flatMap(kindParts)} data={data} said={readingsSaid(catches)} />
-      <AllRulesLink value={value} data={data} />
     </div>
   );
 }
@@ -853,7 +855,6 @@ function ListCatchSheet({ name, scope, lead, catches, of, data, headId, descId }
         {all && <p id={descId} className="text-sm text-muted-foreground">{lead ?? copy.computed.listCatch[scope]}</p>}
       </header>
       <KindParts parts={parts} data={data} said={readingsSaid(catches)} />
-      <AllRulesLink data={data} />
     </div>
   );
 }
@@ -890,7 +891,6 @@ function ObligedSheet({ value, catches, exact, display, data, headId, descId }: 
         </div>
       )}
       <p className="text-sm text-muted-foreground" data-obligation="">{value.obligation}</p>
-      <AllRulesLink value={value} data={data} />
     </div>
   );
 }
@@ -1330,7 +1330,6 @@ function NoRecordCard({ id, headId }: { id: string; headId?: string }) {
         <bdi dir="ltr" className="slashed-zero">{id}</bdi>
       </h2>
       <p className="text-sm text-muted-foreground">{ruleCopy.noText}</p>
-      <LinkButton to="/rules">{ruleCopy.all}</LinkButton>
     </div>
   );
 }

@@ -119,6 +119,13 @@ describe("the catch sheet", () => {
     expect(out).toContain("דיבידנד מחברות זרות");
     expect(out.split(why)).toHaveLength(2);
   });
+  it("has no way out to the rules where its only subject is an assumption of the method, which no page of rules holds", () => {
+    const v = computed(1500, "nis", "F-08", {}, { today, caveat: { id: "A-04", text: "בהנחה שההפקדה עולה עם המחירים." } });
+    const out = wrap(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: { ...data, rulesOf: { name: "קופת גמל להשקעה", href: "/rules?product=x" } } as never, headId: "h", descId: "d" }));
+    expect(out).toContain("בהנחה שההפקדה עולה עם המחירים.");
+    expect(out).not.toContain("/rules");
+    expect(out).not.toContain("<a ");
+  });
   it("says first what a reading does to the money where the site words it, then the rule's reason", () => {
     const out = readSheet(computed(1, "nis", "F-08", {}, { today, labels: [{ code: "reading", ruleId: "TXF-11" }, { code: "reading", ruleId: "TXF-08" }] }));
     const effect = provenance.computed.readingEffect["TXF-11"] ?? "";

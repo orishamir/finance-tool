@@ -58,6 +58,9 @@ export const rulesPath = ({ product, search, hash }: { product?: string; search?
 /** The documents page, `/documents`, at one card or group (`#<key>`). */
 export const documentsPath = ({ hash }: { hash?: string } = {}): string => `/documents${tail("", hash)}`;
 
+/** The parameters page, `/parameters`, whose cards are anchored by their parameter's method id. */
+export const parametersPath = "/parameters";
+
 /** The companies page, `/companies`, with only the companies that offer one product lit (`?product=`, lib/company-focus.ts). */
 export const companiesPath = ({ product }: { product?: string } = {}): string => `/companies${product ? `?product=${encodeURIComponent(product)}` : ""}`;
 

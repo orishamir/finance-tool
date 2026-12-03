@@ -10,7 +10,7 @@ export type Strength = ValueObject["source"]["strength"];
 
 /** A parameter's value object with the parameter marker the provenance sheet reads ("פרמטר של האתר"). */
 export function asParameter(p: ParameterRecord, v: ValueObject): SiteValue {
-  return { ...v, parameter: { rationale: p.rationale, rationaleHe: p.rationale_he ?? null } };
+  return { ...v, parameter: { rationale: p.rationale, rationaleHe: p.rationale_he ?? null, methodId: p.method_id } };
 }
 
 /** Why a value is stale, when it is: the date it was last known good, and its usual cadence where its record states one. */
@@ -63,7 +63,8 @@ export interface SiteValue extends ValueObject {
    */
   doubtFrom?: string[];
   /** For a site parameter: its rationale (copy 3.8). */
-  parameter?: { rationale: string; rationaleHe?: string | null };
+  /** A site parameter's (data/parameters): why the site chose it, and its method id, by which the parameters page shows it (`isShownParameter`). */
+  parameter?: { rationale: string; rationaleHe?: string | null; methodId?: string };
   /** Rules a computed value read, with the strength the run recorded. */
   rulesUsed?: { id: string; strength: Strength }[];
   /**

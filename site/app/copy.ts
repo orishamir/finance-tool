@@ -180,7 +180,6 @@ export const buttons = {
   showTable: "הצגה כטבלה",
   hideTable: "הסתרת הטבלה",
   openSource: "פתיחת המקור",
-  allRules: "לכל החוקים והכללים",
   copy: "העתקה",
   copied: "הועתק",
 } as const;
@@ -668,9 +667,8 @@ export const provenance = {
   },
   entered: { line: "הזנתם את הערך הזה.", instead: "במקום:" },
   // `more` folds the parameter file's general line away from the clicked number's own line
-  parameter: { why: "למה הערך הזה", more: "עוד על הפרמטר", noRationale: "ערך שהאתר קבע בעצמו. הוא לא בא מהחוק." },
+  parameter: { why: "למה הערך הזה", more: "עוד על הפרמטר", noRationale: "ערך שהאתר קבע בעצמו. הוא לא בא מהחוק.", /** The way out of a parameter's sheet, to its card on the parameters page. */ onPage: "לפרמטר בעמוד הפרמטרים" },
   stale: { before: "לא עודכן מאז", middle: "בדרך כלל מתעדכן", cadence: { daily: "כל יום", monthly: "כל חודש", quarterly: "כל רבעון", yearly: "כל שנה" } },
-  allRulesOf: "לכל החוקים והכללים של",
   unit: {
     nis_per_month: "בחודש",
     pct_per_year: "בשנה",
