@@ -50,6 +50,19 @@ describe("a difference of two figures", () => {
     expect(priced(100, "a").doubt).toBeTruthy();
     expect(gap(priced(100, "a"), priced(80, "b")).doubt).toBe(priced(100, "a").doubt);
   });
+  it("keeps the exchange reading of two typed funds at one account, each fund's own exchange, and drops it on one fund at one account", () => {
+    const priced = (n: number, fund: string) => computed(n, "nis", "F-65", { a: src }, { today: t, labels: [{ code: "unknown-exchange", ruleId: "ETF-95", account: true }], origin: { fund, house: "a" } });
+    const both = gap(priced(100, "custom-fund-x"), priced(80, "custom-fund-y"));
+    expect(both.doubt).toBe(priced(100, "custom-fund-x").doubt);
+    const same = gap(priced(100, "custom-fund-x"), priced(80, "custom-fund-x"));
+    expect(same.doubt).toBeUndefined();
+    expect(same.labels ?? []).toEqual([]);
+  });
+  it("keeps the exchange reading on what is left on a deal, which keeps the account's catches", () => {
+    const left = onlyFrom(computed(100, "nis", "F-65", { a: src }, { today: t, labels: [{ code: "unknown-exchange", ruleId: "ETF-95", account: true }], origin: { fund: "custom-fund-x", house: "a" } }), (o) => o === houseOrigin("a"));
+    expect(left.labels?.map((l) => l.ruleId)).toEqual(["ETF-95"]);
+    expect(left.doubt).toBeTruthy();
+  });
   it("drops what both sides carry from the same account, and keeps it where the accounts differ: BANK-35 on two funds at one bank", () => {
     const at = (n: number, fund: string, house: string) => computed(n, "nis", "F-08", { a: src }, { today: t, flags: [{ code: "BANK-35", account: { charge: "current_account" } }], origin: { fund, house } });
     expect(at(100, "f", "bank").flags).toEqual(["BANK-35"]);

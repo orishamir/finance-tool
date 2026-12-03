@@ -17,7 +17,7 @@ import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-re
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
 import { LINE_BASE } from "./rate-words";
-import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CatchOrigin, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
+import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
 import { joinNames, scopeCompanies } from "./scope";
@@ -2187,7 +2187,7 @@ export function pricedVariable(rec: FundRecord, list: GapList, today: string): {
  * above the floor over the same years, where the fee charged cancels out of the forward cost (A-07 is measured after it), so a fee paid back
  * and not printed changes nothing (the sentence stood on 1165844 too, whose A-07 is 2.62).
  */
-export function unprintedPaybackMove(rec: FundRecord, list: GapList): "lower" | "either" | null {
+export function unprintedPaybackMove(rec: FundRecord, list: GapList): CaveatForm | null {
   const a07 = a07FromReports(rec, list);
   if (a07 === null) return null;
   const t = rec.tracking_record;

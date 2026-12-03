@@ -32,9 +32,12 @@ export interface DoubtPart {
  * An assumption a figure rests on (`SiteValue.caveat`): the method's id that states it, which of that id's assumptions it is where the id
  * states more than one (`form`: F-92's `lower` and `either`), and its one Hebrew sentence.
  */
+/** Which of an id's assumptions a caveat states, where the id states more than one: F-92 (b)'s way an unprinted payback moves the cost. */
+export type CaveatForm = "lower" | "either";
+
 export interface Caveat {
   id: string;
-  form?: string;
+  form?: CaveatForm;
   text: string;
   /** What it does to the reader's money in one short sentence, which a list's line says in place of a mark (`catchSentence`). */
   line: string;
@@ -664,8 +667,10 @@ function sameOrigins(x: readonly string[] | undefined, y: readonly string[] | un
 
 /**
  * The catches two figures both carry from the same places, by key: from the same fund, or from the same account (BANK-35 on two funds at
- * one bank). One each side carries from another account stays, even in the same words: each account's own (a reading of the exchange it is
- * priced on, the commissions its tax leaves out) moves the gap between them.
+ * one bank, and the commissions its tax leaves out, G-20, read off the one price list, whose bounds on two funds differ by far less than
+ * P-01). One each side carries from another account stays, even in the same words: each account's own moves the gap between them. A reading
+ * of the exchange an account buys a fund on comes from the account and the fund together (`originsOf`), so it stays between two funds at one
+ * account too.
  */
 function sharedKeys(a: SiteValue, b: SiteValue): Set<string> {
   const inB = new Set(catchKeysOf(b));
@@ -688,12 +693,13 @@ function originsOf(options: ComputedOptions, ownDoubt: readonly DoubtPart[] | un
     const fund = fundOrigin(o.fund);
     for (const f of options.flags ?? []) add(flagKey(typeof f === "string" ? f : f.code), typeof f !== "string" && f.account && o.house ? houseOrigin(o.house) : fund);
     const house = o.house ? houseOrigin(o.house) : fund;
-    // a label the account's own (`ExchangeLabel.account`) comes from the account, and so does the doubt it makes, read off its rule
-    const ofLabel = (l: SiteLabel) => ("account" in l && l.account ? house : fund);
-    for (const l of options.labels ?? []) add(labelKey(l), ofLabel(l));
+    // a label the account's own (`ExchangeLabel.account`: on which exchange this account buys this fund) comes from the account and the fund
+    // together, and so does the doubt it makes, read off its rule: two funds at one account each keep theirs, as two accounts on one fund do
+    const ofLabel = (l: SiteLabel): string[] => ("account" in l && l.account ? [house, fund] : [fund]);
+    for (const l of options.labels ?? []) for (const x of ofLabel(l)) add(labelKey(l), x);
     for (const st of options.statements ?? []) add(statementCatchKey(st), fund);
     for (const p of ownDoubt ?? []) {
-      const from = (options.labels ?? []).filter((l) => l.ruleId === p.ruleId).map(ofLabel);
+      const from = (options.labels ?? []).filter((l) => l.ruleId === p.ruleId).flatMap(ofLabel);
       for (const x of from.length ? from : [fund]) add(`doubt:${p.kind}|${p.ruleId}`, x);
     }
   }
