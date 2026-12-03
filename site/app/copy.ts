@@ -1367,8 +1367,9 @@ export const flags: Record<string, { kind: FlagKind; text: string; forms?: Parti
   "G-09": { kind: "assumption", text: "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד." },
   // F-25 leaves out the accrued interest a purchase between coupon dates pays, a payment the method assumes; its tax is open (TXI OQ5, method G-10)
   "G-10": { kind: "not-known", text: "כשקונים אג״ח בין שני מועדי תשלום של ריבית, האתר מניח שמשלמים למוכר גם את הריבית שהצטברה מאז התשלום הקודם. החישוב לא כולל את הסכום הזה. עוד לא ברור איך הוא ממוסה." },
-  // F-40 takes the real gain at no less than zero and carries no loss; F-24 sets a makam year's loss against that year's discounts and
-  // carries the rest nowhere, so the year with the loss may not be the exit's (method G-07)
+  // F-40 takes the real gain at no less than zero and carries no loss; F-25 sets a government bond's loss at the sale against the same bond's
+  // coupons of the exit year (TXI-17 (a)) and carries the rest nowhere; F-24 sets a makam year's loss against no discount (TXI OQ22) and
+  // carries it nowhere, so the year with the loss may not be the exit's (method G-07)
   "G-07": { kind: "not-known", text: "באחת משנות החישוב הרווח הריאלי ממכירה שלילי. את מה שנשאר ממנו החישוב לא מקזז מרווחים אחרים שלכם ולא מעביר לשנים הבאות. לכן אם יש כאן הפסד שאפשר לקזז, הוא לא מופיע בחישוב." },
   // a loss carried from an earlier leg offset the gain (TXS-18; circular 10/2025 s.4.3: a return for both years)
   "TXS-18": { kind: "assumption", text: "הפסד משנים קודמות קוזז כאן מהרווח. הפסד כזה עובר לשנים הבאות רק אם הגשתם דוח שנתי לשנה שבה היה ההפסד, וגם לשנה שבה מקזזים אותו." },
