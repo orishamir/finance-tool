@@ -8,7 +8,7 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, GAP_DIVIDENDS, GAP_MAX, NAME_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type GapDividends, type PerYear } from "../../lib/custom-entries";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, draftHasGap, fundErrors, fundFromDraft, GAP_DIVIDENDS, GAP_FORMS, GAP_MAX, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type GapDividends, type GapForm, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
 import { comparedGapOf, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
@@ -166,6 +166,10 @@ export function FundEditMark({ id }: { id: string }) {
 const pctCheck = percentCheck();
 /** A tracking difference: below zero where the fund did worse than its index (F-92 (a)). */
 const gapCheck = percentCheck({ min: -GAP_MAX, max: GAP_MAX });
+/** A return over a period: no fund loses more than all of it. */
+const periodReturnCheck = percentCheck({ min: -100, max: PERIOD_RETURN_MAX });
+/** A period's length, above zero. */
+const periodYearsCheck = (n: number) => (n <= 0 || n > PERIOD_YEARS_MAX ? c.errors["period-years"]! : null);
 const UNSURE = "unsure";
 
 /**
@@ -672,16 +676,7 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
         <Question id={`${ids}-tracking`} text={c.ask.tracking}>
           <ChoiceChips ids={[...TRACKINGS, UNSURE]} labels={{ ...c.trackingNames, [UNSURE]: c.unsure }} value={draft.tracking ?? UNSURE} onChange={(v) => set("tracking", v === UNSURE ? null : (v as FundTracking))} ariaLabel={c.ask.tracking} look={{ [UNSURE]: "unsure" }} wrap />
         </Question>
-        {/* F-92 (a): the gap entered, and, once one is, how the index it is measured against counts dividends, which F-133 (b) reads */}
-        <div className="flex flex-col gap-3">
-          <NumberField label={w.gap} mark={<HelpMark about={c.gapWhere.about} text={c.gapWhere.text} rules={["ETF-08", "ETF-09", "ETF-10"]} />} unit="pct_per_year" value={draft.gap} isEntered={draft.gap !== null} validate={gapCheck} onCommit={(n) => set("gap", n)} onReset={() => set("gap", null)} hint={c.gapHint} signed optional />
-          {draft.gap !== null && (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm">{w.gapDividends}</span>
-              <ChoiceChips ids={GAP_DIVIDENDS} labels={c.gapDividendsNames} value={draft.gapDividends} onChange={(v) => set("gapDividends", v as GapDividends)} ariaLabel={w.gapDividends} look={{ unsure: "unsure" }} wrap />
-            </div>
-          )}
-        </div>
+        <GapQuestion draft={draft} set={set} />
         {asksHedge(index) && (
           <Question id={`${ids}-hedge`} text={c.ask.hedged} after={errors.includes("hedged-none") && <p className="text-xs text-destructive">{c.errors["hedged-none"]}</p>}>
             <ChoiceChips
@@ -695,6 +690,43 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
           </Question>
         )}
       </Step>
+    </div>
+  );
+}
+
+/**
+ * F-92 (a): the fund's gap to its index, as its own document prints it, the tracking difference itself or the fund's and its index's
+ * returns over one period; and, once it is typed, how that index counts dividends, which F-133 (b) reads.
+ */
+function GapQuestion({ draft, set }: { draft: FundDraft; set: SetDraft }) {
+  const w = c.fields;
+  const r = draft.gapReturns;
+  const setReturn = (k: keyof FundDraft["gapReturns"], v: number | null) => set("gapReturns", { ...r, [k]: v });
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium">
+          {c.gapFormAsk} <HelpMark about={c.gapWhere.about} text={c.gapWhere.text} rules={["ETF-08", "ETF-09", "ETF-10"]} />
+        </span>
+        <ChoiceChips ids={GAP_FORMS} labels={c.gapFormNames} value={draft.gapForm} onChange={(v) => set("gapForm", v as GapForm)} ariaLabel={c.gapFormAsk} wrap />
+      </div>
+      {draft.gapForm === "difference" ? (
+        <NumberField label={w.gap} unit="pct_per_year" value={draft.gap} isEntered={draft.gap !== null} validate={gapCheck} onCommit={(n) => set("gap", n)} onReset={() => set("gap", null)} hint={c.gapHint} signed optional />
+      ) : (
+        <div className="@container">
+          <div className="grid gap-4 @xl:grid-cols-3">
+            <NumberField label={w.gapFund} unit="pct" value={r.fund} isEntered={r.fund !== null} validate={periodReturnCheck} onCommit={(n) => setReturn("fund", n)} onReset={() => setReturn("fund", null)} signed optional />
+            <NumberField label={w.gapIndex} unit="pct" value={r.index} isEntered={r.index !== null} validate={periodReturnCheck} onCommit={(n) => setReturn("index", n)} onReset={() => setReturn("index", null)} signed optional />
+            <NumberField label={w.gapYears} unit="years" value={r.years} isEntered={r.years !== null} validate={periodYearsCheck} onCommit={(n) => setReturn("years", n)} onReset={() => setReturn("years", null)} inputMode="decimal" optional />
+          </div>
+        </div>
+      )}
+      {draftHasGap(draft) && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm">{w.gapDividends}</span>
+          <ChoiceChips ids={GAP_DIVIDENDS} labels={c.gapDividendsNames} value={draft.gapDividends} onChange={(v) => set("gapDividends", v as GapDividends)} ariaLabel={w.gapDividends} look={{ unsure: "unsure" }} wrap />
+        </div>
+      )}
     </div>
   );
 }

@@ -6,13 +6,13 @@
 // state.ts reads this file on every page, so it takes invest.ts and providers.ts for their types only; of the engine it runs only the
 // fund-country table F-20 reads (`distributionTaxKnown`, `countryTaxesInFee`).
 import { fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject } from "@finance-tool/schema";
-import { comparedGapOf, countryTaxesInFee, distributionTaxKnown, gapListOf, type AddedDividends, type CountryTax, type ProviderInput } from "@finance-tool/engine";
+import { comparedGapOf, countryTaxesInFee, distributionTaxKnown, gapListOf, gapOverPeriod, type AddedDividends, type CountryTax, type ProviderInput } from "@finance-tool/engine";
 import { invest as copy } from "../copy";
 import type { CustomIndex, OptionId } from "./invest";
 import { dividendsOfTyped } from "./index-region";
 import type { BrokerBase, GroupCopy } from "./own-account";
 import type { IndicesBundle } from "./providers";
-import { entered, numberOf, type SiteValue } from "./value";
+import { computed, entered, numberOf, type SiteValue } from "./value";
 import { newId } from "./ids";
 
 const c = copy.customEntries;
@@ -118,15 +118,18 @@ export type PerYear = 1 | 2 | 4 | 12;
 export type GapDividends = "net" | "gross" | "unsure";
 export const GAP_DIVIDENDS: readonly GapDividends[] = ["net", "gross", "unsure"];
 /**
- * A gap to its index the person entered for a fund (F-92 (a)): `value`, an entered percent a year after every cost the fund bore, below
- * zero where the fund did worse than its index; and how that index counts dividends.
+ * A gap to its index the person entered for a fund (F-92 (a)), as its own document prints it: the tracking difference itself (`difference`,
+ * percent a year after every cost the fund bore, below zero where the fund did worse than its index), or the fund's and its index's
+ * cumulative returns over one period, percent, with the period's length in years (`returns`); and how that index counts dividends.
  */
-export interface EnteredGapAnswer {
-  value: ValueObject;
-  dividends: GapDividends;
-}
-/** The largest gap a fund can be entered with, either way, percent a year. */
+export type EnteredGapAnswer = { dividends: GapDividends } & ({ kind: "difference"; value: ValueObject } | { kind: "returns"; fund: ValueObject; index: ValueObject; years: ValueObject });
+/** The two ways a fund's document prints its gap, in the panel's order. */
+export type GapForm = EnteredGapAnswer["kind"];
+export const GAP_FORMS: readonly GapForm[] = ["difference", "returns"];
+/** The largest gap a fund can be entered with, either way, percent a year; the largest return over a period, percent; the longest period, years. */
 export const GAP_MAX = 100;
+export const PERIOD_RETURN_MAX = 10_000;
+export const PERIOD_YEARS_MAX = 50;
 export const PAYOUTS: readonly FundPayout[] = ["accumulating", "distributing"];
 export const TRACKINGS: readonly FundTracking[] = ["physical", "swap", "futures"];
 export const PER_YEAR: readonly PerYear[] = [1, 2, 4, 12];
@@ -385,11 +388,35 @@ function placeOf(kind: FundKind, exchange: FundExchange | null, tradesIn: unknow
   return BUY_AT_IDS.find((a) => Object.values(BUY_AT[a].kinds).includes(kind) && BUY_AT[a].exchange === exchange && BUY_AT[a].tradesIn === tradesIn) ?? null;
 }
 
-/** A saved gap (`EnteredGapAnswer`): an entered percent a year within `GAP_MAX` either way, and one of the answers on its index; else null. */
+/**
+ * A saved gap (`EnteredGapAnswer`): a tracking difference within `GAP_MAX` either way, or two returns over a period of some length, and one
+ * of the answers on its index; else null.
+ */
 function gapFrom(raw: unknown): EnteredGapAnswer | null {
   if (!isObj(raw) || !GAP_DIVIDENDS.includes(raw.dividends as GapDividends)) return null;
-  const value = figure(raw.value, "pct_per_year", GAP_MAX, -GAP_MAX);
-  return value ? { value, dividends: raw.dividends as GapDividends } : null;
+  const dividends = raw.dividends as GapDividends;
+  if (raw.kind === "difference") {
+    const value = figure(raw.value, "pct_per_year", GAP_MAX, -GAP_MAX);
+    return value ? { kind: "difference", value, dividends } : null;
+  }
+  if (raw.kind !== "returns") return null;
+  const fund = figure(raw.fund, "pct", PERIOD_RETURN_MAX, -100);
+  const index = figure(raw.index, "pct", PERIOD_RETURN_MAX, -100);
+  const years = figure(raw.years, "years", PERIOD_YEARS_MAX);
+  return fund && index && years && years.value !== 0 ? { kind: "returns", fund, index, years, dividends } : null;
+}
+
+/**
+ * The gap a typed fund's record holds (`entered_gap.gap`, F-92 (a)): the tracking difference as entered, or the one worked out from the two
+ * returns over their period (the engine's `gapOverPeriod`), a computed figure that lists them.
+ */
+export function gapValueOf(g: EnteredGapAnswer, today: string): ValueObject {
+  if (g.kind === "difference") return g.value;
+  const [u, t, n] = [numberOf(g.fund), numberOf(g.index), numberOf(g.years)];
+  const pct = u === null || t === null || n === null ? null : gapOverPeriod(u, t, n);
+  if (pct === null) throw new Error("F-92 (a): a saved gap's returns and period are numbers, the period above zero (gapFrom)");
+  const w = c.fields;
+  return computed(pct, "pct_per_year", "F-92", { [w.gapFund]: asSite(g.fund), [w.gapIndex]: asSite(g.index), [w.gapYears]: asSite(g.years) }, { today, about: w.gapFromReturns });
 }
 
 /** A saved unit price, where it is a price above zero in a unit the fund's kind is typed in for some currency (`unitPriceUnit`); else null. */
@@ -420,8 +447,12 @@ export interface FundDraft {
   yield: number | null;
   perYear: PerYear | null;
   tracking: FundTracking | null;
-  /** The gap to its index as typed, percent a year; null: not typed. */
+  /** How the fund's document prints its gap, which the panel asks it as; a new draft starts with the tracking difference. */
+  gapForm: GapForm;
+  /** The tracking difference as typed, percent a year; null: not typed. */
   gap: number | null;
+  /** The fund's and its index's cumulative returns over one period, percent, and its length in years, as typed; null: not typed. */
+  gapReturns: { fund: number | null; index: number | null; years: number | null };
   /** How the index that gap is measured against counts dividends; a new draft starts "not sure". */
   gapDividends: GapDividends;
   /** As typed, with the unit it was typed in (`unitPriceUnit` of the kind it was typed for); null: not typed. */
@@ -441,8 +472,28 @@ const norm = (s: string) => s.trim().replace(/\s+/g, " ");
  */
 export const fundDraftOf = (f: CustomFund | null, start: { buyAt: BuyAt | null; country: CountryAnswer } = { buyAt: null, country: "unsure" }, israeliIndex = false): FundDraft =>
   f
-    ? { name: f.name, number: f.number ?? "", buyAt: buyAtOf(f), country: f.country, fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, shekelIndex: f.shekelIndex === true, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: f.tracking, gap: f.gap ? numberOf(f.gap.value) : null, gapDividends: f.gap?.dividends ?? "unsure", unitPrice: draftPriceOf(f.unitPrice) }
-    : { name: "", number: "", ...start, fixed: null, variable: null, trustee: null, hedged: israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, gap: null, gapDividends: "unsure", unitPrice: null };
+    ? { name: f.name, number: f.number ?? "", buyAt: buyAtOf(f), country: f.country, fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, shekelIndex: f.shekelIndex === true, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: f.tracking, ...draftGapOf(f.gap), unitPrice: draftPriceOf(f.unitPrice) }
+    : { name: "", number: "", ...start, fixed: null, variable: null, trustee: null, hedged: israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, ...draftGapOf(undefined), unitPrice: null };
+
+/** A saved gap as the draft's fields; none, the draft's start. */
+function draftGapOf(g: EnteredGapAnswer | undefined): Pick<FundDraft, "gapForm" | "gap" | "gapReturns" | "gapDividends"> {
+  const none = { fund: null, index: null, years: null };
+  if (!g) return { gapForm: "difference", gap: null, gapReturns: none, gapDividends: "unsure" };
+  if (g.kind === "difference") return { gapForm: "difference", gap: numberOf(g.value), gapReturns: none, gapDividends: g.dividends };
+  return { gapForm: "returns", gap: null, gapReturns: { fund: numberOf(g.fund), index: numberOf(g.index), years: numberOf(g.years) }, gapDividends: g.dividends };
+}
+
+/** The gap a draft saves, in the form it is asked in; none where that form is not wholly typed. */
+function gapOfDraft(d: FundDraft, today: string): EnteredGapAnswer | null {
+  const w = c.fields;
+  if (d.gapForm === "difference") return d.gap === null ? null : { kind: "difference", value: entered(d.gap, "pct_per_year", today, w.gap), dividends: d.gapDividends };
+  const r = d.gapReturns;
+  if (r.fund === null || r.index === null || r.years === null || r.years <= 0) return null;
+  return { kind: "returns", fund: entered(r.fund, "pct", today, w.gapFund), index: entered(r.index, "pct", today, w.gapIndex), years: entered(r.years, "years", today, w.gapYears), dividends: d.gapDividends };
+}
+
+/** Whether a draft's gap is wholly typed in the form it is asked in, so the question of its index's version is asked. */
+export const draftHasGap = (d: FundDraft): boolean => gapOfDraft(d, "2000-01-01") !== null;
 
 /** The kind a draft makes, or null before the first question is answered. */
 export const draftKind = (d: Pick<FundDraft, "buyAt" | "country">): FundKind | null => (d.buyAt ? kindOf(d.buyAt, d.country) : null);
@@ -500,6 +551,7 @@ export function fundFromDraft(d: FundDraft & { buyAt: BuyAt }, id: string, index
   const priceUnit = draftPriceUnit(d, currencyOfIndex);
   const typed = priceUnit && d.unitPrice && d.unitPrice.unit === priceUnit && d.unitPrice.value !== 0 ? { value: d.unitPrice.value, unit: priceUnit } : null;
   const kept = typed && before?.unitPrice && before.unitPrice.unit === typed.unit && before.unitPrice.value === typed.value ? before.unitPrice : null;
+  const gap = gapOfDraft(d, today);
   return {
     id,
     name: norm(d.name).slice(0, NAME_MAX),
@@ -516,7 +568,7 @@ export function fundFromDraft(d: FundDraft & { buyAt: BuyAt }, id: string, index
     perYear: d.payout === "distributing" ? d.perYear : null,
     country: d.country,
     tracking: d.tracking,
-    ...(d.gap !== null ? { gap: { value: entered(d.gap, "pct_per_year", today, w.gap), dividends: d.gapDividends } } : {}),
+    ...(gap ? { gap } : {}),
     ...(at.exchange ? { exchange: at.exchange } : {}),
     tradesIn: at.tradesIn,
     ...(typed ? { unitPrice: kept ?? { ...entered(typed.value, typed.unit, today, w.unitPrice), unit: typed.unit } } : {}),
@@ -549,7 +601,8 @@ export function fundTerms(f: CustomFund): { shown: EntryTerm[]; empty: string[] 
   // a yield left empty is not zero: the fund then has no price, and its row says why
   if (f.payout === "distributing" && f.yield) shown.push({ id: "yield", word: w.yield, figures: [{ before: null, value: asSite(f.yield) }] });
   // the gap entered, which the run reads in place of the site's reading of the tax inside the fund (F-92 (a), F-133 (b))
-  if (f.gap) shown.push({ id: "gap", word: w.gap, figures: [{ before: null, value: asSite(f.gap.value) }] });
+  if (f.gap?.kind === "difference") shown.push({ id: "gap", word: w.gap, figures: [{ before: null, value: asSite(f.gap.value) }] });
+  if (f.gap?.kind === "returns") shown.push({ id: "gap", word: w.gap, figures: [{ before: w.gapFund, value: asSite(f.gap.fund) }, { before: w.gapIndex, value: asSite(f.gap.index) }, { before: w.gapYears, value: asSite(f.gap.years) }] });
   // a unit price left empty stops no price: the fund is bought by amount (F-109), so it is not among what is not known
   if (f.unitPrice) shown.push({ id: "unitPrice", word: w.unitPrice, figures: [{ before: null, value: asSite(f.unitPrice) }] });
   return { shown, empty };
@@ -601,7 +654,7 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): Fun
     ...(f.payout === "distributing" && f.yield && f.perYear ? { distribution: { yield: f.yield, per_year: f.perYear } } : {}),
     ...(f.tracking ? { replication: { method: f.tracking, source: { url: "local", checked: f.added } } } : {}),
     // F-92 (a): the gap as the person entered it, which F-92 (b) and F-133 (b) read as they read a collected fund's years
-    ...(f.gap ? { entered_gap: { gap: f.gap.value, dividends: f.gap.dividends } } : {}),
+    ...(f.gap ? { entered_gap: { gap: gapValueOf(f.gap, f.added), dividends: f.gap.dividends } } : {}),
     // F-65, F-109, F-128: the exchange abroad as the person said it; not said, a fund registered in the United States is listed there
     // (ETF-93); any other is not known, its issuer not known either (ETF-95: Irish law does not fix the market). The unit price as they
     // typed it

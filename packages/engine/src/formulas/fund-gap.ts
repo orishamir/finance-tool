@@ -131,6 +131,14 @@ export interface EnteredGap {
 }
 
 /**
+ * F-92 (a) A typed fund's gap from the fund's and its index's cumulative returns over one period its own document prints, percent, and the
+ * period's length in years: `G = (U − T) / n`, percent a year. Null for a period of no length.
+ */
+export function gapOverPeriod(fundPct: number, indexPct: number, years: number): number | null {
+  return years > 0 ? (fundPct - indexPct) / years : null;
+}
+
+/**
  * F-92 (a) The benchmark an entered gap is read against: as said, and "not sure" as net, the reading that leaves the holder less (a gap
  * read against a net index is raised by its deduction, F-133 (b), so it never charges less than the same figure read against a gross one).
  */

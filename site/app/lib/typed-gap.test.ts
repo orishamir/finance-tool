@@ -147,17 +147,26 @@ describe("a typed hedged fund is priced on a gap entered that F-92 (d) compares 
 
 describe("a saved fund with a gap (F-92 (a))", () => {
   const saved = typedLike(invesco, { gap: -0.25, gapDividends: "gross" });
-  it("reads back as it was saved, and an export carries it", () => {
-    const back = validCustomFunds(JSON.parse(JSON.stringify([saved])) as unknown[]);
-    expect(back).toEqual([saved]);
-    expect(recordOfFund(must(back[0], "the fund"), "USD").entered_gap).toEqual({ gap: saved.gap?.value, dividends: "gross" });
+  const savedGap = must(saved.gap?.kind === "difference" ? saved.gap.value : null, "the gap saved");
+  const fromReturns = typedLike(invesco, { gapForm: "returns", gapReturns: { fund: 80, index: 81.5, years: 5 }, gapDividends: "net" }, "custom-fund-returns");
+  it("reads back as it was saved, and an export carries it, in either form", () => {
+    const back = validCustomFunds(JSON.parse(JSON.stringify([saved, fromReturns])) as unknown[]);
+    expect(back).toEqual([saved, fromReturns]);
+    expect(recordOfFund(must(back[0], "the fund"), "USD").entered_gap).toEqual({ gap: savedGap, dividends: "gross" });
+  });
+  it("from the fund's and its index's returns over one period, the record holds their difference over its years, listing them", () => {
+    // 80.0% against 81.5% over 5 years: 1.5 points behind over 5 years, 0.3 a year behind
+    const g = must(recordOfFund(fromReturns, "USD").entered_gap, "the gap").gap;
+    expect(g.value).toBeCloseTo(-0.3, 12);
+    expect(Object.keys((g as { computed_from?: { inputs: object } }).computed_from?.inputs ?? {})).toHaveLength(3);
   });
   it("an older entry, saved before the question, loads unchanged", () => {
     const { gap: _gap, ...older } = saved;
     expect(validCustomFunds([older])).toEqual([older]);
   });
   it("a gap not of the shape the panel saves is not read, and the fund is kept", () => {
-    for (const gap of [{ value: saved.gap?.value, dividends: "maybe" }, { value: { ...saved.gap?.value, value: 500 }, dividends: "net" }, "x"]) {
+    const bad = [{ kind: "difference", value: savedGap, dividends: "maybe" }, { kind: "difference", value: { ...savedGap, value: 500 }, dividends: "net" }, { value: savedGap, dividends: "net" }, { ...fromReturns.gap, years: { ...savedGap, unit: "years", value: 0 } }, "x"];
+    for (const gap of bad) {
       const [back] = validCustomFunds([{ ...saved, gap }]);
       expect(back?.id).toBe(saved.id);
       expect(back?.gap).toBeUndefined();
@@ -166,6 +175,7 @@ describe("a saved fund with a gap (F-92 (a))", () => {
   it("a gap below zero is kept, since a fund that trailed its index is entered with a minus", () => {
     expect(comparedGapOf(recordOfFund(saved, "USD"), undefined)).toBeNull();
     const trailing = typedLike(invesco, { gap: -1.2, gapDividends: "net" });
-    expect(validCustomFunds([trailing])[0]?.gap?.value.value).toBe(-1.2);
+    const back = validCustomFunds([trailing])[0]?.gap;
+    expect(back?.kind === "difference" ? back.value.value : null).toBe(-1.2);
   });
 });

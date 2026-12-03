@@ -4988,8 +4988,13 @@ export const invest = {
       unitPriceAgorot: "מחיר יחידה באגורות (לא חובה)",
       /** Kept on the index (F-107's `y`): the name of the entered value. */
       indexYield: "תשואת הדיבידנד של המדד",
-      /** F-92 (a): the gap to its index the person enters, the glossary's term (ETF-08). */
-      gap: "הפרש עקיבה בשנה (לא חובה)",
+      /** F-92 (a): the gap to its index the person enters, the glossary's term (ETF-08), with the term its document prints beside it. */
+      gap: "הפרש עקיבה בשנה (Tracking difference)",
+      /** The other way a document prints it: the fund's and its index's cumulative returns over one period, and the period. */
+      gapFund: "תשואת הקרן בתקופה (Cumulative)",
+      gapIndex: "תשואת המדד באותה תקופה",
+      gapYears: "אורך התקופה בשנים",
+      gapFromReturns: "הפרש העקיבה בשנה: תשואת הקרן פחות תשואת המדד באותה תקופה, חלקי מספר השנים בה",
       /** The question beside it: how the index that gap is measured against counts dividends. */
       gapDividends: "מול איזו גרסה של המדד?",
     },
@@ -5003,9 +5008,12 @@ export const invest = {
      */
     gapWhere: {
       about: "הפרש עקיבה",
-      text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. קרן שפיגרה עולה לכם את הפיגור הזה כל שנה, מעבר לדמי הניהול. איפה מוצאים: במסמכים של הקרן עצמה. בדוח השנתי של קרן ישראלית, ובחלק ״ביצועי עבר״ במסמך המידע המרכזי של קרן זרה, מופיעה התשואה של הקרן ושל המדד בכל שנה. מחסרים בכל שנה את תשואת המדד מתשואת הקרן, ועושים ממוצע של השנים. גם בדף הקרן של המנהל מופיעות לפעמים שתי התשואות על אותה תקופה: את ההפרש מחלקים במספר השנים. נטו או ברוטו: אותו מסמך נותן את שם המדד. ״Net״ בשם (למשל S&P 500 Net Total Return) הוא נטו.",
+      text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. קרן שפיגרה עולה לכם את הפיגור הזה כל שנה, מעבר לדמי הניהול. איפה מוצאים: במסמכים של הקרן עצמה, בדף המידע (Factsheet) או במסמך המידע המרכזי (KID), ובקרן ישראלית בדוח השנתי, שמשווה את תשואת הקרן לנכס המעקב שלה. אם מופיע שם הפרש עקיבה (Tracking difference), מזינים אותו. אחרת בוחרים ״תשואת הקרן ותשואת המדד״, ומזינים את שתי התשואות המצטברות על אותה תקופה ואת אורכה בשנים: האתר מחשב מהן את ההפרש בשנה. נטו או ברוטו: אותו מסמך נותן את שם המדד. ״Net״ בשם, למשל S&P 500 Net Total Return, הוא נטו.",
     },
     gapDividendsNames: { net: "נטו", gross: "ברוטו", unsure: "לא בטוח" } as Record<string, string>,
+    /** How the fund's document prints its gap: the figure itself, or the two returns over one period. */
+    gapFormAsk: "מה מופיע במסמך של הקרן?",
+    gapFormNames: { difference: "הפרש עקיבה", returns: "תשואת הקרן ותשואת המדד" } as Record<string, string>,
     /** Under the yearly fee of a foreign fund: where its figure is printed. */
     feeHint: "איפה מוצאים: בדף הקרן באתר המנהל, בשורה \u2068TER\u2069.",
     /**
@@ -5114,6 +5122,7 @@ export const invest = {
       "name-taken": "השם הזה כבר תפוס.",
       "hedged-none": "בחרו מה קורה לקרן כששער המטבע זז.",
       "place-none": "בחרו איפה קונים את הקרן.",
+      "period-years": `הזינו מספר שנים גדול מאפס, עד ${50}.`,
     } as Record<string, string>,
     save: "שמירה במכשיר",
     /** Saves, and opens a new fund on the same index with the first question's answers kept. */
