@@ -175,9 +175,11 @@ export type Reason =
   | { code: "need-rate"; currency: string }
   | { code: "no-fund-rate" }
   | { code: "no-hedge-record" }
+  /** A hedged fund the person typed with no gap entered, whose cost is mostly its gap (F-92 (c)). */
   | { code: "no-hedge-entered" }
-  /** A hedged fund the person typed whose gap they entered against an index F-92 (d) does not compare it on (a gross one). */
+  /** A hedged fund the person typed whose gap they entered with the index's version not said, which F-92 (d) never compares. */
   | { code: "hedge-version-unknown" }
+  /** A hedged fund the person typed whose gap they entered against a gross index F-92 (d) does not compare it on. */
   | { code: "hedge-gap-apart" }
   | { code: "payout-unknown" }
   | { code: "fee-unknown" }

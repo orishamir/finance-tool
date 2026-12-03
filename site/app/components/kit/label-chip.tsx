@@ -149,7 +149,6 @@ export function LabelChip({ label, still = false, words = false }: { label: Labe
   );
 }
 
-/** A row of labels. `lead`: words before them, in the muted line's ink, for a row said once for many products (a line under a list). */
 /**
  * Labels, each with one short line beside it saying why the thing has it (a typed fund's labels, each by the answer that gave it): a chip
  * per line, its reason after it in the muted ink. Where why goes without saying, a `LabelRow` is enough.
@@ -168,6 +167,7 @@ export function LabelReasons({ items, still, className }: { items: readonly { la
   );
 }
 
+/** A row of labels. `lead`: words before them, in the muted line's ink, for a row said once for many products (a line under a list). */
 export function LabelRow({ labels, className, still, lead }: { labels: Label[]; className?: string; /** See LabelChip. */ still?: boolean; lead?: string }) {
   if (labels.length === 0) return null;
   return (

@@ -26,13 +26,13 @@ import type { WorkbenchInputs } from "./providers";
 import { validCustomIndices } from "./state";
 import { ONE_COUNTRIES } from "./index-region";
 import { withCent } from "./typed-fund-fixtures";
+import { entered, ruleFigure, type SiteValue } from "./value";
 
-/** Why a typed fund has no price, under the option its record is listed under, as the page reads it. */
+/** Why a typed fund has no price (`customFundGaps`), under the option its record falls in with no index read (`optionOfFund`). */
 const gapsOf = (f: CustomFund) => {
   const r = recordOfFund(f, "USD");
   return customFundGaps(r, optionOfFund(r, undefined));
 };
-import { entered, ruleFigure, type SiteValue } from "./value";
 
 const bundle = buildIndicesBundle();
 /** The labels as the page reads them for a typed fund, its gap compared beside the funds collected on its index (`typedGapList`). */

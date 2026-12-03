@@ -12,14 +12,14 @@ import { panelStateOf } from "../components/invest/custom-entries";
 import { dividendTaxLabel } from "./labels";
 import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
+import { entered } from "./value";
+import { withCent } from "./typed-fund-fixtures";
 
-/** Why a typed fund has no price, under the option its record is listed under, as the page reads it. */
+/** Why a typed fund has no price (`customFundGaps`), under the option its record falls in with no index read (`optionOfFund`). */
 const gapsOf = (f: CustomFund) => {
   const r = recordOfFund(f, "USD");
   return customFundGaps(r, optionOfFund(r, undefined));
 };
-import { entered } from "./value";
-import { withCent } from "./typed-fund-fixtures";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;

@@ -5751,8 +5751,9 @@ export const invest = {
     noBroker: "אין חשבון ניירות ערך שאפשר לחשב לו את הקרן הזו.",
     noHedgeRecord: "אי אפשר לחשב: בדוח השנתי של הקרן עוד אין שנה מלאה, ובקרנות המנוטרלות שבנתוני האתר רוב העלות היא הפער מהמדד, מעבר לדמי הניהול.",
     noHedgeEntered: "אי אפשר לחשב: בקרנות המנוטרלות שבנתוני האתר רוב העלות היא הפער מהמדד, מעבר לדמי הניהול. אפשר להזין את הפער בעריכת הקרן.",
-    /** A hedged typed fund whose gap was entered against a gross index, which F-92 (d) compares only on TA-35, TA-90 and TA-125. */
+    /** A hedged typed fund whose gap was entered with the index's version not said, which F-92 (d) never compares. */
     hedgeVersionUnknown: "אי אפשר לחשב: לא ידוע מול איזו גרסה של המדד נמדד הפער שהזנתם, נטו או ברוטו, והאתר לא משווה פער כזה. בקרן מנוטרלת רוב העלות היא הפער מהמדד. אפשר לבחור את הגרסה בעריכת הקרן.",
+    /** A hedged typed fund whose gap was entered against a gross index, which F-92 (d) compares only for an exempt Israeli fund on TA-35, TA-90 and TA-125. */
     hedgeGapApart: "אי אפשר לחשב: הפער שהזנתם נמדד מול גרסת הברוטו של המדד, והאתר לא משווה פער כזה לפער של קרנות שנמדדות מול גרסת הנטו. בקרן מנוטרלת רוב העלות היא הפער מהמדד.",
     payoutUnknown: "אי אפשר לחשב: לא צוין אם הקרן צוברת או מחלקת, והמס תלוי בזה.",
     /** A fund the person typed with a fee left empty (D56). */
