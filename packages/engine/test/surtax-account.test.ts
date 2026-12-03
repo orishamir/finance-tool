@@ -38,6 +38,17 @@ describe("the surtax during the run is paid out of the account (F-43)", () => {
     );
   });
 
+  it("a securities account's surtax of the horizon's year comes off the sale's cash, as a bond's does, the units sold whole", () => {
+    const run = (profile: Profile) => runSecurities({ goal: { ...goal, months: 12 }, market: { grossReturn: 0.06, inflation: 0.02 }, fund: { kind: "israeli-fund", drag: {}, distribution: { yield: 0.04, perYear: 1 } }, tariff: {}, profile }, ctx);
+    const base = run({});
+    const high = run(rich);
+    const surtax = high.taxDuring - base.taxDuring;
+    expect(surtax).toBeGreaterThan(0);
+    expect(high.taxAtExit - base.taxAtExit).toBeGreaterThanOrEqual(0);
+    expect(base.nominal + base.taxAtExit - (high.nominal + high.taxAtExit)).toBeCloseTo(surtax, 6);
+    expect(high.detail.realGain).toBeCloseTo(base.detail.realGain!, 6);
+  });
+
   it("a government bond, on its coupons", () => {
     // sold at par, a bond earns only its coupons: the next is paid in month 24, and nothing grows from it to the horizon a month later
     holds((profile) => runBond({ goal: { ...goal, months: 25 }, market: { inflation: 0.02 }, bond: { coupon: 0.05, linkage: "unlinked", couponEveryMonths: 12 }, tariff: {}, profile }, ctx));

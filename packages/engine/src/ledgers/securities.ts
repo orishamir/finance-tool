@@ -890,6 +890,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   let fundLossPerUnit = 0;
   let distThisYear = 0;
   let exitYearDist = 0;
+  // F-43: the exit year's surtax on its distributions, paid off the sale's cash
+  let surtaxAtExit = 0;
   tally.point(0, 1, 0);
 
   for (let m = 1; m <= T; m++) {
@@ -1015,11 +1017,12 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
 
     if (closesTaxYear(m, T, first)) {
       if (distThisYear > 0) {
-        // F-43: the year's surtax leaves the account at the year's close as its fees do, by removing units at NAV, oldest lot first; the
-        // year's distributions it is on were reinvested in units, so they hold it
+        // F-43: the year's surtax leaves the account at the year's close as its fees do, by removing units at NAV, oldest lot first (the
+        // year's distributions it is on were reinvested in units, so they hold it); at the horizon, off the sale's cash, as a bond's does
         const surtax = yearlySurtax(surtaxDuring, profile, distThisYear, taxYearOf(m, first));
         tally.taxDuring += surtax;
-        if (surtax > 0 && units > 0) {
+        if (m === T) surtaxAtExit = surtax;
+        else if (surtax > 0 && units > 0) {
           lots.removeFifo(Math.min(surtax / nav, units));
           units = lots.totalUnits();
         }
@@ -1166,10 +1169,10 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (atForeignBroker) tally.flag("TXF-22");
   }
 
-  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: exit.tax - taxAllCounted, left: proceeds - exit.tax, indexAtExit: I[T]!, exitMonth: T });
+  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: exit.tax - taxAllCounted, left: proceeds - exit.tax - surtaxAtExit, indexAtExit: I[T]!, exitMonth: T });
   return reached(tally.result(book, {
     exitMonth: T,
-    nominal: proceeds - exit.tax,
+    nominal: proceeds - exit.tax - surtaxAtExit,
     index: I,
     taxAtExit: exit.tax,
     outcome,
