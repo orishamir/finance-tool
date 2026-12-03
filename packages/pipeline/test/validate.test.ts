@@ -607,7 +607,10 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // Investment Advice Law (REG OQ29; REG-39)
     // 2026-12-03 one more from the research on money needed in one to ten years: the latest version of Anarkulova, Cederburg and
     // O'Doherty's "Long-Horizon Losses" and whether it is published (ETF OQ64; MKT-22)
-    expect(items.length).toBe(490);
+    // 2026-12-03 two more from the research on commissions in a capital gain: whether a currency-conversion fee is part of the
+    // transaction commissions form 1325 counts (TXS OQ29; TXS-06), and whether a makam held to redemption leaves its purchase commission
+    // as a capital loss set against the discount (TXI OQ21; TXI-13, TXI-17)
+    expect(items.length).toBe(492);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);
