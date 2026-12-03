@@ -3,9 +3,10 @@
 // TXP-02, TXP-03 and TXP-05.
 import { describe, expect, it } from "vitest";
 import { beneficiaryRelief, creditPointsMayLower, limitStanding, reliefReadings, ruleBook, runPension, runProvident, taxAtBrackets, type PensionInput, type ProvidentInput } from "../src/index.ts";
-import { loadRules } from "./golden/harness.ts";
+import { context } from "./golden/harness.ts";
 
-const ctx = { rules: loadRules(), runDate: "2026-11-14" };
+// P-01's tie threshold, as every bundle holds it, so a flag that bounds a figure is raised here as on a page
+const ctx = { ...context(), runDate: "2026-11-14" };
 const codes = (r: { flags: { code: string }[] }) => r.flags.map((f) => f.code);
 
 describe("F-97 a self-employed person's standing is a whole tax year's", () => {

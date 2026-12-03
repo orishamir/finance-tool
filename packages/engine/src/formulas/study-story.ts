@@ -62,7 +62,7 @@ export interface LimitStanding {
  * F-97 Where a study fund's deposits stand against the limit (TXH-08, TXH-01), from the runs that hold them; `ctx` holds P-01, against which
  * G-23 is tested on each figure (`LimitStanding.flags`).
  */
-export function limitStanding(runs: readonly RunResult[], ctx: Pick<RunContext, "runDate" | "tieThreshold">): LimitStanding {
+export function limitStanding(runs: readonly RunResult[], ctx: Pick<RunContext, "tieThreshold">): LimitStanding {
   const yearly = runs.some((r) => r.detail.excessYear !== undefined);
   const months = runs.flatMap((r) => (r.detail.firstExcessMonth === undefined ? [] : [r.detail.firstExcessMonth]));
   // G-23 on a whole year's figure: how far the year at the floor moves it, against the figure, over the runs that hold one

@@ -25,6 +25,7 @@ import {
   type ProvidentInput,
   type RunResult,
   type SecuritiesInput,
+  withoutCreditPoints,
 } from "../src/index.ts";
 import { context } from "./golden/harness.ts";
 
@@ -238,5 +239,12 @@ describe("a bound reads the income its own tax reads (method G-23)", () => {
     expect(taxedBeside(book, { annualIncome: 100_000 }, 1).schedule).toBe("TXG-02");
     expect(taxedBeside(book, { annualIncome: 100_000, ageAtStart: 65 }, 1)).toEqual({ income: 100_000, schedule: "TXG-04" });
     expect(taxedBeside(book, { ageAtStart: 65 }, 1, 1, 60_000, false)).toEqual({ income: 60_000, schedule: "TXG-02" });
+  });
+});
+
+describe("a figure that tests G-23 against itself drops each run's own (`withoutCreditPoints`)", () => {
+  it("drops G-23 in both wordings and a reading only a run at the floor rests on, and keeps a run's own reading, whichever run raised it", () => {
+    const flags = [{ code: "G-23" }, { code: "G-23", form: "tax" as const }, { code: "TXP-OQ20", form: "floor" as const }, { code: "TXP-OQ20" }, { code: "G-14" }];
+    expect(withoutCreditPoints(flags)).toEqual([{ code: "TXP-OQ20" }, { code: "G-14" }]);
   });
 });

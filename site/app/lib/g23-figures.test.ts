@@ -1,15 +1,16 @@
 // Method G-23 and P-01 on the provident pages: every bundle that runs a bound holds the tie threshold, each mark is tested against the
-// figure it sits on, and a figure carrying both of G-23's wordings keeps two catches. The points every resident has are 2¼ (TXG-36) at 242 a
-// month in 2026 (TXG-05), 6,534 a year; TXG-02's first band is 10% to 84,120, so an income of 65,240 is taxed 6,524 and leaves 10 unused.
+// figure it sits on, and a figure carrying both of G-23's wordings keeps two catches. The incomes are set from the bundle's own rules, so a
+// refresh of the figures keeps each case where it stands: the points every resident has (TXG-36 at TXG-05's value, `pointsFloor`) against
+// the tax at TXG-02's first band.
 import { describe, expect, it } from "vitest";
 import { catchesOf, catchSentence } from "../components/provenance";
 import { flags as flagCopy } from "../copy";
 import { buildGuidePage } from "./guide.server";
 import { factNumber } from "./guide-signature";
 import { studyFigureFlags, studyYear } from "./guide-signature-g2";
-import type { RunResult } from "@finance-tool/engine";
-import { runTimeline } from "./engine";
+import { runTimeline, type Bundle } from "./engine";
 import { computed } from "./value";
+import { pointsFloor, ruleBook, type RunResult } from "@finance-tool/engine";
 
 const signature = buildGuidePage("keren-hishtalmut")?.signature;
 const study = signature?.bundles["keren-hishtalmut"];
@@ -17,16 +18,31 @@ const lock = signature ? factNumber(signature, "lockYears") : null;
 if (!study || lock === null) throw new Error("the study fund's visual has its bundle and its lock");
 const g23 = (flags: readonly { code: string; form?: string }[]) => flags.filter((f) => f.code === "G-23").map((f) => f.form ?? "relief");
 
+/**
+ * A yearly income whose tax at TXG-02's first band is `share` of the points every resident has, less `unused`, in the bundle's run date's
+ * year, so the tax leaves `unused` of the points where `share` is 1.
+ */
+function incomeAt(b: Pick<Bundle, "rules" | "runDate">, share: number, unused = 0): number {
+  const book = ruleBook({ rules: b.rules, runDate: b.runDate });
+  const first = book.peek.brackets("TXG-02", "brackets")[0];
+  if (!first?.upTo) throw new Error("TXG-02 has a first band");
+  const income = Math.round((share * pointsFloor(book) - unused) / first.rate);
+  if (income > first.upTo) throw new Error("the income is inside the first band");
+  return income;
+}
+
 describe("P-01 on the provident pages' bundles (G-23's tax side at 10 unused)", () => {
   it("the investment provident fund's timeline: a year's exit tax lowered by at most 10 is under 0.5% of what is left", () => {
     const b = buildGuidePage("kupat-gemel-lehashkaa")?.bundle;
     if (!b) throw new Error("the provident fund for investing's guide has a timeline");
-    const t = runTimeline(b, { entered: { annual_income: 65_240, horizon_years: 1 }, age: null });
+    const income = incomeAt(b, 1, 10);
+    const t = runTimeline(b, { entered: { annual_income: income, horizon_years: 1 }, age: null });
     if (t.kind !== "ok") throw new Error("the timeline runs");
     expect(t.taxWorded).toEqual([]);
   });
   it("the study fund's visual: an employee's year whose taxes the 10 unused could lower carries no G-23 on any figure", () => {
-    const y = studyYear(study, lock, { employment: "employee", income: 65_240 / 12, ownMonthly: 136, employerMonthly: 1_000, returnPct: 7 }, 1);
+    const income = incomeAt(study, 1, 10);
+    const y = studyYear(study, lock, { employment: "employee", income: income / 12, ownMonthly: 136, employerMonthly: 1_000, returnPct: 7 }, 1);
     if (!y.slice) throw new Error("the year has a figure");
     expect(y.runs.flatMap((r) => g23(r.flags))).toEqual([]);
     expect(y.marks.left).toEqual([]);
@@ -34,16 +50,16 @@ describe("P-01 on the provident pages' bundles (G-23's tax side at 10 unused)", 
 });
 
 describe("each mark is tested against the figure it sits on (method §13)", () => {
-  it("a self-employed study fund's tax back on 68,000 a year: the points come off the 6,800 of tax, so the deduction's relief carries G-23", () => {
-    const y = studyYear(study, lock, { employment: "self-employed", income: 68_000 / 12, ownMonthly: 300, employerMonthly: 0, returnPct: 7 }, 12);
+  it("a self-employed study fund's tax back on an income taxed a little above the points: they come off that tax, so the deduction's relief carries G-23", () => {
+    const y = studyYear(study, lock, { employment: "self-employed", income: incomeAt(study, 1.04) / 12, ownMonthly: 300, employerMonthly: 0, returnPct: 7 }, 12);
     if (!y.slice) throw new Error("the year has a figure");
     expect(y.marks.relief).toEqual([{ code: "G-23" }]);
   });
 });
 
 describe("a figure carrying both of G-23's wordings", () => {
-  it("a self-employed study fund on 36,000 a year with deposits above the limit, withdrawn after seven years: the relief and the tax on the excess are two catches", () => {
-    const y = studyYear(study, lock, { employment: "self-employed", income: 3_000, ownMonthly: 2_500, employerMonthly: 0, returnPct: 7 }, 7);
+  it("a self-employed study fund on an income taxed at about half the points, deposits above the limit, withdrawn after seven years: the relief and the tax on the excess are two catches", () => {
+    const y = studyYear(study, lock, { employment: "self-employed", income: incomeAt(study, 0.55) / 12, ownMonthly: 2_500, employerMonthly: 0, returnPct: 7 }, 7);
     if (!y.slice) throw new Error("the year has a figure");
     expect(g23(y.marks.left)).toEqual(["relief", "tax"]);
     const left = computed(y.slice.net, "nis", "F-96", {}, { today: study.runDate, about: "נשאר", flags: y.marks.left });

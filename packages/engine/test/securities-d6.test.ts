@@ -158,6 +158,7 @@ describe("makam custody follows the account's member (F-14)", () => {
     const bound = self.nominal - one.nominal;
     expect(bound / one.nominal).toBeLessThan(must(ctx.tieThreshold, "the tie threshold"));
     expect(one.flags.map((f) => f.code)).not.toContain("G-20");
+    // with no tie threshold every bound of half an agora or more is raised: the bound is there, and P-01 alone keeps it off the figure above
     const noThreshold = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank", profile: { annualIncome: 144_000 } }, { rules: ctx.rules, runDate: ctx.runDate });
     expect(noThreshold.flags.map((f) => f.code)).toContain("G-20");
   });
