@@ -115,7 +115,14 @@
     "value": false,
     "max_renewals": null
   },
-  "conditions_he": "בפרסום כתוב: ״לא מוצעת ריבית על יתרת זכות בחשבון״.",
+  "no_interest": {
+    "url": "https://www.bankhapoalim.co.il/forms/he/savings/deposit-interest",
+    "title": "בנק הפועלים, 'שיעורי ריבית על סוגי הפיקדונות השקליים המקובלים ועל יתרות זכות בחשבון' (פרסום לפי הוראה 447, https://www.bankhapoalim.co.il/forms/he/savings/deposit-interest; הטבלה נטענת בדף מ-https://www.bankhapoalim.co.il/forms/he/_api/deposit-products-data), 'המידע נכון ל-26.10.2026 ולפני חישוב מס במקור'",
+    "publisher": "Bank Hapoalim B.M.",
+    "strength": "institution",
+    "quote": "לא מוצעת ריבית על יתרת זכות בחשבון",
+    "checked": "2026-10-25"
+  },
   "snapshot": "2026-10-25",
   "source": {
     "url": "https://www.bankhapoalim.co.il/forms/he/savings/deposit-interest",

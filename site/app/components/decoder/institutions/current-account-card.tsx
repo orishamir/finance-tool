@@ -3,11 +3,12 @@
 // tables (components/company/bank-views.tsx).
 import type { ReactNode } from "react";
 import { guidePath } from "../../../lib/site-paths";
-import { r4catalogue as copy } from "../../../copy";
+import { companyPage, r4catalogue as copy } from "../../../copy";
 import { IconAlert } from "../../icons";
 import { Num, statedKnown } from "../../provenance";
 import { AmountRange, AnchorSpread, Card, Disclosure, DoubtNote, GoLink, KeyValueList, MixedName, PrintedText, Tag, When, type KeyValueItem } from "../../kit";
 import { taxWord } from "../../../lib/deposit-kind";
+import { paysNoInterest } from "../../../lib/bank-table";
 import type { ProductRowData } from "./types";
 
 /** One term of the card: its label and value, then what stands under the value (a doubt). */
@@ -42,7 +43,8 @@ export function CurrentAccountCard({ p, known, wrapperName }: { p: ProductRowDat
         copy.rateType.fixed
       ),
     ),
-    item("rate", l.rate, <Num value={p.rate} size="cell" />, { after: doubtOn("rate") }),
+    // a bank that prints that it offers no interest (BANK-09): its rate says so in words, as the overview does
+    item("rate", l.rate, <Num value={p.rate} size="cell" {...(paysNoInterest([p]) ? { display: companyPage.overviewFact.noInterest } : {})} />, { after: doubtOn("rate") }),
     item("asOf", l.asOf, <Num value={p.asOf} />, { tag: p.asOfAfterRead && <Tag tone="caution" icon={<IconAlert size={14} />}>{copy.asOfAfterRead}</Tag> }),
     item("linkage", l.linkage, <Num value={p.linkageValue} display={copy.linkage[p.linkage]} />, { after: doubtOn("linkage") }),
     // an empty bucket gets no word here: Num says what it is (an open rule, or unknown), never the record's "null"

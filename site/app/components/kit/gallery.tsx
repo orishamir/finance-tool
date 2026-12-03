@@ -2116,7 +2116,7 @@ function Lists({ today, statements }: { today: string; statements: readonly TaxI
         </State>
       </Demo>
       <Demo name="GroupPriceRows" use={g.uses.GroupPrices}>
-        <State label={'on the house\'s own page: the same rows, each group\'s name under its short words, a line of where the words stand, and with headHelp what "names no fund" means as the "?" beside "מה זול יותר" instead of a note under the rows'} wide>
+        <State label={'on the house\'s own page: the same rows, each group\'s name under its short words, which open its full words (who, until when and on what conditions, each with its document), a line of where the words stand, and with headHelp what "names no fund" means as the "?" beside "מה זול יותר" instead of a note under the rows'} wide>
           <GroupPriceRows entries={sampleGroups()} sources headHelp />
         </State>
       </Demo>
