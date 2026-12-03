@@ -834,11 +834,16 @@ export function ListCatchLines({ lines, name, where }: { lines: readonly ListLin
     <span className="col-span-full flex flex-col gap-1 pt-1 text-xs text-muted-foreground">
       {lines.map((l) => {
         const at = where(l);
-        const said = l.catches.map((c) => catchSentence(c, data)).join(" ");
+        const said = copy.computed.listLineOf(at.words, l.catches.map((c) => catchSentence(c, data)).join(" "));
+        // the mark wraps with the line's last word, never alone on a line of its own
+        const cut = said.lastIndexOf(" ") + 1;
         return (
           <span key={l.catches.flatMap(partsOf).join("|")} data-list-line="">
-            {copy.computed.listLineOf(at.words, said)}{" "}
-            <CatchMark about={name} item={{ kind: "list-catch", name, scope: "list", lead: at.lead, catches: l.catches, of: l.catches.map(() => null) }} />
+            {said.slice(0, cut)}
+            <span className="whitespace-nowrap">
+              {said.slice(cut)}{" "}
+              <CatchMark about={name} item={{ kind: "list-catch", name, scope: "list", lead: at.lead, catches: l.catches, of: l.catches.map(() => null) }} />
+            </span>
           </span>
         );
       })}
