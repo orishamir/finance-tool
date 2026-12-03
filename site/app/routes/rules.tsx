@@ -196,9 +196,12 @@ function RuleRow({ r, selected, onOpen }: { r: LightRule; selected: boolean; onO
       <>
         {r.strength === "open" && <StrengthLabel strength="open" />}
         {pills.map((p, i) => (
-          <Tag key={i} tone="neutral" className="tabular-nums">
-            <bdi dir="ltr">{p.text}</bdi>
-            {p.word}
+          <Tag key={i} tone="neutral" className="tabular-nums" wrap>
+            <span>
+              {p.name && <span className="font-normal text-muted-foreground">{gershayim(p.name)} </span>}
+              <bdi dir="ltr" className="whitespace-nowrap">{p.text}</bdi>
+              {p.word && ` ${p.word}`}
+            </span>
           </Tag>
         ))}
         {more > 0 && <span className="text-xs text-muted-foreground">{copy.row.more.replace("{n}", String(more))}</span>}

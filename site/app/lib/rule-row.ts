@@ -36,6 +36,8 @@ export function openPart(rule: Pick<RuleRecord, "strength" | "text_he">): boolea
 }
 
 export interface RowPill {
+  /** What the figure is, the record's name for it ("תקרת הבסיס בחוק"): a base amount never reads as this year's figure. */
+  name: string | null;
   /** The number as the site writes it ("2.5%", "20,566 ₪", "6"). */
   text: string;
   /** The unit's word after it, when the number has no sign ("שנים"). */
@@ -43,17 +45,18 @@ export interface RowPill {
 }
 
 /**
- * A row's number pills: the rule's own figures (`figureRows`: one value per figure, the tax year `today` falls in when it is set by year,
+ * A row's number pills, each with its figure's name: the rule's own figures (`figureRows`: one value per figure, the tax year `today` falls in when it is set by year,
  * and none that the record keeps for another rule) that read alone as a value and a unit. A bracket table is left out: its numbers need
  * their bounds.
  */
 export function rowPills(rule: RuleRecord, today: string): RowPill[] {
   return figureRows(rule, today, Number(today.slice(0, 4)))
     .filter(({ key, value }) => !Array.isArray(rule.figures?.[key]) && typeof value.value === "number" && !bareUnits.has(value.unit))
-    .map(({ value }) => {
+    .map(({ key, value }) => {
+      const name = rule.figure_names_he?.[key] ?? null;
       const span = spanWords(value.value, value.unit);
-      if (span) return { text: span, word: null };
-      return { text: formatValue(value.value, value.unit, "sourced"), word: wordUnits.has(value.unit) ? ((provenance.unit as Record<string, string>)[value.unit] ?? null) : null };
+      if (span) return { name, text: span, word: null };
+      return { name, text: formatValue(value.value, value.unit, "sourced"), word: wordUnits.has(value.unit) ? ((provenance.unit as Record<string, string>)[value.unit] ?? null) : null };
     });
 }
 

@@ -23,17 +23,25 @@ describe("firstSentence", () => {
 describe("rowPills", () => {
   it("leaves out a figure the record keeps for another rule (TXH-09 stores TXH-10's three years)", () => {
     const r = all["TXH-09"]!;
-    expect(rowPills(r, "2026-11-28")).toEqual([{ text: "6", word: "שנים" }]);
+    expect(rowPills(r, "2026-11-28")).toEqual([{ name: expect.any(String), text: "6", word: "שנים" }]);
   });
   it("never shows a word, a yes or no, or a count as a pill; one or two years or months are said in words", () => {
     for (const r of Object.values(all)) for (const p of rowPills(r, "2026-11-28")) expect(p.text).toMatch(/\d|^(שנה|שנתיים|חודש|חודשיים)$/);
   });
   it("says a year as a year, never \"1 שנים\" (ETF-38's wait after removal)", () => {
-    expect(rowPills(all["ETF-38"]!, "2026-11-28")).toContainEqual({ text: "שנה", word: null });
+    expect(rowPills(all["ETF-38"]!, "2026-11-28")).toContainEqual(expect.objectContaining({ text: "שנה", word: null }));
     expect(spanWords(1, "years")).toBe("שנה");
     expect(spanWords(2, "months")).toBe("חודשיים");
     expect(spanWords(3, "years")).toBeNull();
     expect(spanWords(1, "days")).toBeNull();
+  });
+  it("names each figure as its record does, so a base amount in the law reads as one and not as this year's figure (KGL-02, REG-08)", () => {
+    for (const r of Object.values(all)) for (const p of rowPills(r, "2026-11-28")) expect(p.name, r.id).toBeTruthy();
+    for (const id of ["KGL-02", "REG-08"]) {
+      const r = all[id]!;
+      const [key] = Object.keys(r.figures!);
+      expect(rowPills(r, "2026-11-28")[0]?.name).toBe(r.figure_names_he![key!]);
+    }
   });
 });
 
