@@ -1,7 +1,7 @@
 // Guard over the built pages: no internal code in a line the reader reads. A rule's code (`KH-19`, `TXI-03`), a site parameter's
 // (`P-05`), a formula's (`F-21`), an assumption's of the method (`A-01`) or a proof's (`M-01`) tells a reader nothing; the words carry it (D101: the words
 // that state a rule open its card, D116; a row that is the rule itself has its title as the link). A code stays where it is the
-// point: inside a rule's own card or sheet, whose heading reads "id · title" (D25), marked in the markup with `data-code-ok`; on the
+// point: inside a rule's own card or sheet, marked in the markup with `data-code-ok` (its heading says the title alone); on the
 // rules page, the catalogue, where a code typed in the field opens its rule; and in addresses and anchors, which are not text.
 // What it reads: each pre-rendered page's text and its title, alt and placeholder attributes (not aria-label, which is spoken, not
 // shown), without scripts, styles or what lies inside a `data-code-ok` element; and the second line of every search result

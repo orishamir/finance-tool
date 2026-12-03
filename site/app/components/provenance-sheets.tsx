@@ -1325,8 +1325,8 @@ function NoRecordCard({ id, headId }: { id: string; headId?: string }) {
 }
 
 /**
- * A rule card's heading: "id · title" (D25), or an open question's words before its code, then who it applies to and a weak source's
- * strength. The same element on the card and while the card's file is on its way (`CardOnWay`), so the heading stays put when the body
+ * A rule card's heading: its title, or for an open question the words that say it is one (its title stands in the callout under it), then
+ * who it applies to and a weak source's strength. The code is no reader's word: it stays in `data-rule`, and the rules page shows it. The same element on the card and while the card's file is on its way (`CardOnWay`), so the heading stays put when the body
  * comes. While the body is on its way it holds nothing to act on, so the heading takes the focus a new view in the sheet gives
  * (`data-autofocus`), and keeps it as the body comes.
  */
@@ -1335,11 +1335,8 @@ function RuleCardHead({ id, rule, title, titleText, data, headId, waiting }: { i
   const page = pageCompaniesOf(data);
   return (
     <header className="flex flex-col gap-1.5">
-      <h2 id={headId} tabIndex={-1} data-autofocus={waiting || undefined} className="text-lg font-semibold leading-snug outline-none">
-        {open && <>{ruleCopy.open.title} </>}
-        <bdi dir="ltr" className="slashed-zero">{id}</bdi>
-        {!open && " · "}
-        {!open && title}
+      <h2 id={headId} tabIndex={-1} data-autofocus={waiting || undefined} data-rule={id} className="text-lg font-semibold leading-snug outline-none">
+        {open ? strengthCopy.open.label : title}
       </h2>
       {/* who it applies to (D30): a neutral label, never a warning; the strength tag stays only for an open or second-hand source, or a general rule read from a company's document */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -1426,7 +1423,7 @@ export function RuleCard({ id, data, headId, inline, figure }: { id: string; dat
   };
   const uses = data.ruleUses?.[id];
   return (
-    // the rule's own card: the one place outside the rules page where its code stands, in the heading "id · title" (D25)
+    // the rule's own card, a place a code may stand (`data-code-ok`); its heading says the title alone
     // a figure of the card opens no chip of the card's own rule (`opensAround`)
     <div data-code-ok data-opens-scope data-opens={id} className={cx("flex-1 flex flex-col gap-3", open && "rule-open")}>
       <RuleCardHead id={id} rule={rule} title={<ShownRuleTitle rule={rule} slots={slots} />} titleText={ruleTitle(rule, slots).text} data={data} headId={headId} />
