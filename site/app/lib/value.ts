@@ -630,11 +630,12 @@ function doubtUnits(v: SiteValue): { key: string; words: string; rules: readonly
   return v.doubt ? [{ key: `doubt:record|${(v.doubtRules ?? []).join(",")}`, words: v.doubt, rules: v.doubtRules ?? [] }] : [];
 }
 
-const flagKey = (code: string) => `flag:${code}`;
+/** A flag by the card that says it (`flagCard`): two codes one card says are one catch, shared or dropped together. */
+const flagKey = (code: string) => `flag:${flagCard(code)}`;
 const labelKey = (l: SiteLabel) => `label:${l.code}|${l.ruleId}`;
 const statementCatchKey = (st: FundStatement) => `statement:${statementKey(st)}`;
 
-/** The key of each catch a figure carries, by its identity, never its words: flags by code, labels by code and rule, statements, doubts. */
+/** The key of each catch a figure carries, by its identity, never its words: flags by their card, labels by code and rule, statements, doubts. */
 function catchKeysOf(v: SiteValue): string[] {
   return [...(v.flags ?? []).map(flagKey), ...(v.costFlags ?? []).map(flagKey), ...(v.labels ?? []).map(labelKey), ...(v.statements ?? []).map(statementCatchKey), ...doubtUnits(v).map((u) => u.key)];
 }

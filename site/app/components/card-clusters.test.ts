@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { flagSaidBy, flags, numbers } from "../copy";
-import { computed, type SiteValue } from "../lib/value";
+import { computed, differenceOf, houseOrigin, onlyFrom, sheetFlags, type SiteValue } from "../lib/value";
 import { fmt } from "../lib/format";
 import { ProvenanceProvider, catchesOf, type CatchPlace } from "./provenance";
 import { CatchSheet } from "./provenance-sheets";
@@ -71,5 +71,23 @@ describe("the doubt of a typed swap or futures fund's inside tax is one card", (
       const last = d.synthetic.text(fmt.pctNonZero(0), fmt.pctNonZero(0.3), "whole").split(". ").at(-1) ?? "";
       expect(times(sheetOf(v), last), why).toBe(1);
     }
+  });
+});
+
+describe("two flags one card says are one catch where figures are compared (`flagKey` by `flagCard`)", () => {
+  const fromFund = (code: string, n: number) => computed(n, "nis", "F-80", { a: source(n) }, { today, flags: [code], origin: { fund: "f", house: "h" } });
+  it("a difference of two figures from the same fund, one raising TXS-OQ24 and one TXF-OQ30, carries the card neither sets apart", () => {
+    // a difference carries its sides' flags for what is computed from it (`plain`); those both sides carry from one place are dropped
+    const d = differenceOf(["א", fromFund("TXS-OQ24", 2)], ["ב", fromFund("TXF-OQ30", 1)], "F-80", { today });
+    expect(d.flags ?? []).toEqual([]);
+  });
+  it("one raising it from another fund keeps it", () => {
+    const other = computed(1, "nis", "F-80", { a: source(1) }, { today, flags: ["TXF-OQ30"], origin: { fund: "g", house: "h" } });
+    expect(differenceOf(["א", fromFund("TXS-OQ24", 2)], ["ב", other], "F-80", { today }).flags).toEqual(expect.arrayContaining(["TXS-OQ24", "TXF-OQ30"]));
+  });
+  it("a figure kept to its account's catches drops the card its fund raised under either code", () => {
+    const v = computed(1, "nis", "F-80", { a: source(1) }, { today, flags: ["TXS-OQ24", "TXF-OQ30"], origin: { fund: "f", house: "h" } });
+    expect(onlyFrom(v, (o) => o === houseOrigin("h")).flags ?? []).toEqual([]);
+    expect(sheetFlags(v)).toEqual(["TXF-OQ30"]);
   });
 });
