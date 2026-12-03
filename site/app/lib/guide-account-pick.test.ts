@@ -48,12 +48,15 @@ describe("makam is priced like the account that holds it", () => {
     expect(row(makamRows, "leumi").bundle.terms.tariff!.redeem).toMatchObject({ rate: 0.001, min: 20 });
     expect(row(makamRows, "leumi").bundle.terms.tariff!.buy).toMatchObject({ rate: 0.00095, min: 18 });
   });
-  it("gives F-24's worked figures on P-05's plan: Psagot alone on top, then Yahav, and its redemptions' trade costs and custody", () => {
+  it("gives F-24's worked figures on P-05's plan: Psagot alone on top, IBI next, the next house after IBI, Yahav, and Psagot's redemptions' trade costs and custody", () => {
     const plan = { amount_now: p05Number(p05, "amount_now"), monthly_deposit: p05Number(p05, "monthly_deposit") };
     const months = 12 * p05Number(p05, "horizon_years");
     const best = byReal(makamRows);
     expect(best[0]!.id).toBe("psagot");
     expect(Math.round(best[0]!.real)).toBe(71_885);
+    expect(best[1]!.id).toBe("ibi");
+    expect(Math.round(best[1]!.real)).toBe(70_558);
+    expect(best[2]!.id).toBe("yahav");
     expect(Math.round(row(makamRows, "yahav").real)).toBe(68_636);
     expect(isTie(best[0]!.real, best[1]!.real, tieThreshold(loadParameters()))).toBe(false);
     const psagot = row(makamRows, "psagot");
