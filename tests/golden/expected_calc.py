@@ -1250,7 +1250,7 @@ def s27_s28_s30():
         f'| 8 | No tax during; exit at 60 is an annuity whose value needs conversion factors: blocked | {L("TXP-13", "TXP-14")} (PEN OQ7) | blocked (G-03) |\n'
     )
     section('S27', 'Pension deposit by an employee', 'computed', body,
-            f'Gross deposit D_m = 300 × I_m + {f2(credit / 12)} in 2026 and 2027 (credit {f2(credit)} a year; the 7% cap binds — the scenario title says it does not, see Q18), + {f2(credit_k(3) / 12)} in 2028 (credit {f2(credit_k(3))}) and + {f2(credit_last / 12)} from 2029 (credit {f2(credit_last)}); month-1 gross deposit {f2(300 * path.I(1) + credit / 12)}. Gross balance at 60 (month 360): {f2(own["B"])} nominal, {f2(own["B"] / path.I(360))} real; fees: deposit {f2(own["fees"]["deposit"])}, insurance {f2(own["fees"]["insurance"])}, balance {f2(own["fees"]["balance"])}. Flags "exit: annuity rules, blocked (G-03)", G-23 and TXP-OQ20 (the credit is worth at most the year\'s tax, a tax at the brackets without credit points), G-36 (the caps and brackets read from 2028 grow by F-119); listed, not ranked. Employer line (1,250/month, same fees and insurance): {f2(emp["B"])} nominal, {f2(emp["B"] / path.I(360))} real ({f2(emp_noins["B"])} if insurance is not charged on employer money, Q18). Subject to Q1, Q18.')
+            f'Gross deposit D_m = 300 × I_m + {f2(credit / 12)} in 2026 and 2027 (credit {f2(credit)} a year; the 7% cap binds — the scenario title says it does not, see Q18), + {f2(credit_k(3) / 12)} in 2028 (credit {f2(credit_k(3))}) and + {f2(credit_last / 12)} from 2029 (credit {f2(credit_last)}); month-1 gross deposit {f2(300 * path.I(1) + credit / 12)}. Gross balance at 60 (month 360): {f2(own["B"])} nominal, {f2(own["B"] / path.I(360))} real; fees: deposit {f2(own["fees"]["deposit"])}, insurance {f2(own["fees"]["insurance"])}, balance {f2(own["fees"]["balance"])}. Flags "exit: annuity rules, blocked (G-03)" and G-23 (the credit is worth at most the year\'s tax, a tax at the brackets without credit points); listed, not ranked. Employer line (1,250/month, same fees and insurance): {f2(emp["B"])} nominal, {f2(emp["B"] / path.I(360))} real ({f2(emp_noins["B"])} if insurance is not charged on employer money, Q18). Subject to Q1, Q18.')
 
     own30, emp30 = pension_run(360, path, 0.05, 300.0, credit_k, 0.0, 0.0, 0.005, employer_month=0.125 * salary)
     body = (
@@ -1260,7 +1260,7 @@ def s27_s28_s30():
         f'| 3 | Exit blocked as S27 | {L("TXP-14")} (PEN OQ7) | G-03 |\n'
     )
     section('S30', 'Provident fund for annuity vs pension, same money', 'computed', body,
-            f'Gross deposit as S27 (300 × I_m + {f2(credit / 12)} in 2026 and 2027, + {f2(credit_k(3) / 12)} in 2028, + {f2(credit_last / 12)} from 2029). Gross balance at 60: {f2(own30["B"])} nominal, {f2(own30["B"] / path.I(360))} real; balance fees {f2(own30["fees"]["balance"])}; no deposit fee, no insurance. Employer line: {f2(emp30["B"])} nominal, {f2(emp30["B"] / path.I(360))} real. Exit blocked (G-03), listed; flags G-23 and TXP-OQ20 (the credit is worth at most the year\'s tax, a tax at the brackets without credit points), G-36 (the caps and brackets read from 2028 grow by F-119). Subject to Q1, Q18.')
+            f'Gross deposit as S27 (300 × I_m + {f2(credit / 12)} in 2026 and 2027, + {f2(credit_k(3) / 12)} in 2028, + {f2(credit_last / 12)} from 2029). Gross balance at 60: {f2(own30["B"])} nominal, {f2(own30["B"] / path.I(360))} real; balance fees {f2(own30["fees"]["balance"])}; no deposit fee, no insurance. Employer line: {f2(emp30["B"])} nominal, {f2(emp30["B"] / path.I(360))} real. Exit blocked (G-03), listed; flags G-03 and G-23 (the credit is worth at most the year\'s tax, a tax at the brackets without credit points). Subject to Q1, Q18.')
 
 
 
@@ -1361,7 +1361,7 @@ def s34_s35_s36_s38():
         f'| 3 | Real capital gain is taxed at a maximum rate of 25% as the top slice; lower brackets apply first | {L("TXG-07", "TXG-08", "TXS-01")} | — |\n'
         f'| 4 | Tax = Σ over the slice from Y = 60,000 to Y + real of min(bracket rate, 25%), the brackets of the exit year 2030: the 2026 bounds × 1.025³ (frozen to 2027, then the CPI rise of each year before; π = 2.5%) | {L("TXG-07", "TXG-09", "TXG-06")} | {f2(ts)} |\n'
         f'| 5 | Bank withholds 25% regardless; difference refunded through a return or form 0135 (A-14 on) | {L("TXS-23", "TXS-05", "TXG-25")} | withheld {f2(w)}, refund {f2(w - ts)} |\n'
-        f'| 6 | Credit points come off the whole computed tax, special-rate income included; the person\'s points are not an input, so none are applied (flag G-23) | {L("TXG-05")} | — |\n'
+        f'| 6 | Credit points come off the whole computed tax, special-rate income included; the person\'s points are not an input, so none are applied (no flag: G-23 is raised on the relief of deposits alone) | {L("TXG-05")} | — |\n'
     )
     section('S34', 'Exit at age 60 with low other income', 'computed', body,
             f'Real gain {f2(r)}; tax at the brackets {f2(ts)} (capped at 25% slice by slice, method F-42); 25% withheld {f2(w)}; refund {f2(w - ts)}; V_T after refund {f2(V)}, real {f2(V / path.I(60))}; fees: {fees_line(sec, out)}. Subject to Q2 (exit year = year 5, age 60 reached in it).')
@@ -1756,7 +1756,7 @@ def s28_s29_fill():
         f'| 6 | Exit blocked (annuity), listed with the gross balance at the horizon | {L("TXP-14")} (PEN OQ7) | G-03 |\n'
     )
     section('S29', 'Beneficiary member, self-employed', 'computed', body,
-            f'Deposit side: deduction {f2(ded29)} (first tier {f2(tier1)}, second tier {f2(tier2)}) worth {f2(ded_value)}; credit 35% × {f2(credited)} = {f2(credit29)}; total relief {f2(ded_value + credit29)} a year, so 40,000 deposited costs {f2(dep - ded_value - credit29)} net. Gross balance at 20 years: {f2(r29["B"])} nominal, {f2(r29["B"] / path.I(240))} real; flag "exit: annuity rules, blocked"; 0.5% credit and age-50 enlargement blocked (G-13); G-23 and TXP-OQ20 (the credit is worth at most the year\'s tax, a tax at the brackets without credit points), G-36 (the caps and brackets read from 2028 grow by F-119). Filled in: r_g 5%, π 2%, fees and insurance as the 300 NIS pension example.')
+            f'Deposit side: deduction {f2(ded29)} (first tier {f2(tier1)}, second tier {f2(tier2)}) worth {f2(ded_value)}; credit 35% × {f2(credited)} = {f2(credit29)}; total relief {f2(ded_value + credit29)} a year, so 40,000 deposited costs {f2(dep - ded_value - credit29)} net. Gross balance at 20 years: {f2(r29["B"])} nominal, {f2(r29["B"] / path.I(240))} real; flag "exit: annuity rules, blocked"; 0.5% credit and age-50 enlargement blocked (G-13); G-23 (the credit and the deduction are valued at the brackets without credit points). Filled in: r_g 5%, π 2%, fees and insurance as the 300 NIS pension example.')
 
 
 def s32_fill():
@@ -2065,12 +2065,12 @@ def s57():
         f'| 2 | Surtax 3% on each year\'s coupons, the income above the threshold; the capital-source surtax is 0, since the capital income (the coupons) stays below its threshold | {L("TXG-09", "TXG-10")} | see table |\n'
         f'| 3 | The surtax is settled through the return, never withheld, and leaves the account at the year\'s close: units removed at 100, oldest first, as custody is; the year-3 surtax comes off the sale\'s cash | {L("TXG-11")}; method F-43 | Σ {f2(surtax_total)} |\n'
         f'| 4 | What the account is short of at the horizon, in nominal terms: the surtax {f2(surtax_total)}, plus the coupons after their 15% the units it took would have paid, {f2(lost_net)}, less the custody and commissions those units would have paid, {f2(saved_fees)}; in today\'s money the gap is {f2(real_gap)} | method F-43 | {f2(gap)} less than S08 |\n'
-        f'| 5 | Year 3 is 2028: the run reads the s.120ב amounts indexed past their freeze (G-36), and, as S08, leaves out credit points (G-23) | {L("TXG-06")}; method F-119 | flags G-36, G-23 |\n\n'
+        f'| 5 | Year 3 is 2028: the run reads the s.120ב amounts indexed past their freeze, and, as S08, leaves out credit points; neither raises a flag (methods G-36, G-23: G-23 is raised on the relief of deposits alone) | {L("TXG-06")}; method F-119 | no flag |\n\n'
         + table(['Year', 'Coupon', 'Surtax 3%'], rows)
         + f'\n\nResult: V_T = {f2(r["V"])}; real {f2(r["real_V"])}; fees: trade {f2(r["fees"]["trade"])}, custody {f2(r["fees"]["custody"])}; tax during {f2(r["tax_during"])}; tax at exit {f2(r["tax_exit"])}.'
     )
     section('S57', 'Unlinked government bond above the surtax threshold', 'computed', body,
-            f'Real V_T/I_T = {f2(r["real_V"])}; nominal V_T = {f2(r["V"])}; fees: trade {f2(r["fees"]["trade"])}, custody {f2(r["fees"]["custody"])}; tax during {f2(r["tax_during"])} (15% of coupons, and the surtax {f2(surtax_total)}, 3% of them, paid out of the account at each year\'s close); tax at exit {f2(r["tax_exit"])}; nominal V_T {f2(gap)} less than S08 (the surtax {f2(surtax_total)}, plus the coupons after tax the units it took would have paid, {f2(lost_net)}, less the custody and commissions those units would have paid, {f2(saved_fees)}), real {f2(real_gap)} less; flags "settled through the return", G-21, from month 12, the s.120ב amounts read for 2028, G-36, and credit points left out, G-23.')
+            f'Real V_T/I_T = {f2(r["real_V"])}; nominal V_T = {f2(r["V"])}; fees: trade {f2(r["fees"]["trade"])}, custody {f2(r["fees"]["custody"])}; tax during {f2(r["tax_during"])} (15% of coupons, and the surtax {f2(surtax_total)}, 3% of them, paid out of the account at each year\'s close); tax at exit {f2(r["tax_exit"])}; nominal V_T {f2(gap)} less than S08 (the surtax {f2(surtax_total)}, plus the coupons after tax the units it took would have paid, {f2(lost_net)}, less the custody and commissions those units would have paid, {f2(saved_fees)}), real {f2(real_gap)} less; flags "settled through the return", G-21, from month 12.')
 
 
 def s56():
