@@ -24,9 +24,11 @@ type Help = { about: string; text: string; note: boolean };
 type Drawn = { marks: Mark[]; helps: Help[]; html: string };
 const drawn: Record<string, Drawn> = {};
 let words: typeof import("../../copy");
+let range: { lo: number; hi: number } | null = null;
+let feeWordsNone = "";
 
-/** The states the page is read in: an Irish fund bought abroad at Interactive Brokers, and a TA-125 fund at Leumi. */
-const STATES = { world: ["index-msci-world", "interactive-brokers", "ie00b4l5y983"], leumi: ["index-ta125", "leumi", "1148808"] } as const;
+/** The states the page is read in: an Irish fund bought abroad at Interactive Brokers, a TA-125 fund at Leumi, and an Irish S&P 500 fund in Tel Aviv at Psagot, beside hedged funds Psagot prices. */
+const STATES = { world: ["index-msci-world", "interactive-brokers", "ie00b4l5y983"], leumi: ["index-ta125", "leumi", "1148808"], psagot: ["index-sp500", "psagot", "1183441"] } as const;
 
 beforeAll(async () => {
   const marks: Mark[] = [];
@@ -48,6 +50,8 @@ beforeAll(async () => {
   });
   words = await import("../../copy");
   const f = await import("./render-fixtures");
+  range = f.bundle.dollarRange;
+  feeWordsNone = (await import("../kit")).FEE_WORDS_HELP.none;
   const { entered } = await import("../../lib/value");
   const { CatchesSaid } = await import("../provenance");
   const { PLAN_SAYS, PlanKnobs } = await import("./knobs");
@@ -177,5 +181,24 @@ describe("what holds for the chosen fund in the whole calculation is a line at t
   it("no fund's spread is collected: the fund's part says the calculation takes none, on the ticket, and under the fund list's title on a phone", () => {
     for (const k of ["world ticket", "leumi ticket", "world lists", "leumi lists"]) expect(drawn[k]?.html, k).toContain(words.invest.pair.spreadNone);
     expect(drawn["world paper"]?.html).not.toContain(words.invest.pair.spreadNone);
+  });
+});
+
+describe("a \"?\" explains only what its words can't, and a fact true for a group is a line at its head", () => {
+  it("the hedged funds' group says at its head what their difference runs over, and no row carries a \"?\" for it", () => {
+    expect(range, "the collected data holds the dollar's range").not.toBeNull();
+    const line = words.invest.kinds.crossLine(`${Math.abs(range!.lo)}%`, `${range!.hi}%`);
+    expect(drawn["psagot lists"]?.html).toContain(line);
+    expect((drawn["psagot lists"]?.helps ?? []).filter((h) => h.about === words.invest.shownPair(true).diffAbout)).toEqual([]);
+  });
+  it("beside a foreign fund's \"אין\", where no fee says \"עוד לא נאסף\", the \"?\" says only what \"אין\" means", () => {
+    const fee = (drawn["world ticket"]?.helps ?? []).find((h) => h.about === words.invest.pair.colFees);
+    expect(fee?.text).toBe(feeWordsNone);
+  });
+  it("the gap's \"?\" does not open with the words beside it", () => {
+    for (const k of ["world ticket", "leumi ticket"]) {
+      const gap = (drawn[k]?.helps ?? []).find((h) => h.about === words.invest.kinds.colGap);
+      expect(gap?.text.startsWith("מול המדד"), k).toBe(false);
+    }
   });
 });

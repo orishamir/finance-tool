@@ -144,11 +144,11 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
     const unhedged = (name: string, fixed: number) => answers(name, "tase", "US", { fixed });
     const first = saved(unhedged("קרן ראשונה", 0), "custom-fund-first", HEDGED_ONLY);
 
-    it("the first fund of that kind in the list carries the range's \"?\"", () => {
+    it("the first fund of that kind in the list carries no \"?\": what the range is, the head of those rows says", () => {
       const d = unhedged("קרן בדיקה", 0.1);
       const row = listRow(HEDGED_ONLY, [], saved(d, "custom-fund-saved", HEDGED_ONLY), pick);
       expect(row).toContain(copy.kinds.between);
-      expect(row).toContain("?");
+      expect(row).not.toContain("?");
       expect(preview(d, worldOf(HEDGED_ONLY, [], AT(pick)))).toBe(row);
     });
 

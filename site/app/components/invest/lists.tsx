@@ -350,10 +350,17 @@ export function PairLists(props: ListsProps) {
   });
   const cur = view.index.exposure?.currency ?? "USD";
   const names = view.index.exposure?.other_currencies === true ? c.kinds.nameMany(c.currencies[cur] ?? cur) : c.kinds.name;
+  // what the difference of a fund of the other kind runs over (F-94): a line at the head of those funds, the hedged group's, or, where the
+  // pick is hedged and the other kind's funds come first with no head of their own, under the list's title
+  const crossLine = range && cross.size > 0 ? c.kinds.crossLine(`${Math.abs(range.lo)}%`, `${range.hi}%`) : null;
+  const crossesHedged = mine === "unhedged";
   const hedgedHeading = (
-    <span className="flex items-center gap-1.5 font-medium text-foreground">
-      <span aria-hidden="true" className="inline-block size-2 rounded-full bg-chart-kind-hedged" />
-      {names.hedged}
+    <span className="flex flex-col gap-0.5">
+      <span className="flex items-center gap-1.5 font-medium text-foreground">
+        <span aria-hidden="true" className="inline-block size-2 rounded-full bg-chart-kind-hedged" />
+        {names.hedged}
+      </span>
+      {crossesHedged && crossLine && <span className="text-xs text-muted-foreground">{crossLine}</span>}
     </span>
   );
   const listed = listAt(pick.house);
@@ -375,8 +382,6 @@ export function PairLists(props: ListsProps) {
     if (kinds && kindOf(f.rec) === "hedged") tones[f.rec.id] = "hedged";
   }
   const dotTone = { fund: { ring: "ring-chart-by-fund", fill: "bg-chart-by-fund" }, hedged: { ring: "ring-chart-kind-hedged", fill: "bg-chart-kind-hedged" } } satisfies Record<StretchTone, { ring: string; fill: string }>;
-  // the range's "?" says the same on every row of the other kind: it stands on the first of them only
-  const firstCross = range ? pricedFunds.find((f) => f.rec.id !== pick.fund && cross.has(f.rec.id))?.rec.id : undefined;
   const pricedRow = (f: FundWay): PickRow => {
     const at = f.byHouse[pick.house] as WayPrice;
     const selected = f.rec.id === pick.fund;
@@ -384,8 +389,8 @@ export function PairLists(props: ListsProps) {
     const figure = selected
       ? chosenWord(chosen, "text-chart-by-fund")
       : x && range
-        ? // what the range is, in the "?" of the first such row
-          crossCell(x, f.rec.id === firstCross ? { about: sp.diffAbout, range } : null)
+        ? // what the range is, said at the head of those rows (`crossLine`)
+          crossCell(x)
         : // its difference signed, + or −, not in words (founder, 2026-11-25)
           gapCell(gapToPick(f.name, at.value, pickSide, today, sp.diffAbout));
     const typed = isCustomFund(f.rec);
@@ -465,6 +470,7 @@ export function PairLists(props: ListsProps) {
     <div className="flex flex-col gap-1">
       <SideHead swatch="bg-chart-by-fund" title={c.lists.funds.title} count={funds.length} />
       {!ruler && <FundFoot lines={fundFootOf(view, fund)} />}
+      {!crossesHedged && crossLine && <p className="text-xs text-muted-foreground">{crossLine}</p>}
     </div>
   );
   const accountsList = (
