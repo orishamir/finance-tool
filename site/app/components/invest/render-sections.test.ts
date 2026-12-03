@@ -518,6 +518,10 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     expect(noneCompared).toContain("״אין שנה מלאה״");
     expect(noneCompared).not.toContain("אין עמודה כזאת");
     expect(noneCompared).not.toContain("מדד נטו");
+    // one fund of two whose index is of no stated kind is "קרן אחת", never a count of 1
+    expect(noneCompared).toContain("אצל קרן אחת");
+    expect(noneCompared).not.toContain("אצל 1");
+    expect(noteOf(["unstated", "unstated", "none"])).toContain("אצל 2 מהקרנות");
     // "אין שנה מלאה" is explained where an Israeli fund shows it, "עוד לא נאסף" where a foreign one does, and neither otherwise
     expect(noteOf(["gross", "none"])).toContain("״אין שנה מלאה״");
     expect(noteOf(["gross", "gross"])).not.toContain("״אין שנה מלאה״");
