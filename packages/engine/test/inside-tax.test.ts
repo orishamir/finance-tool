@@ -93,7 +93,7 @@ describe("F-107 the tax a fund bears on what it receives from its index", () => 
     const us = insideTaxEnds({ basis: { kind: "held", fund: "us", ends: "both" }, parts: [{ countries: REGION_COUNTRIES.world, yield: 0.03, weight: 1 }] }, rate);
     expect(pct(us.high)).toBeCloseTo(0.26375 * 3, 9);
   });
-  it("reads an added index of one country read as that country's cell: Japan at a 2% yield, Luxembourg and Irish funds 15.315% × y, a US fund 10% to 15.315% × y", () => {
+  it("reads an added index of one country read as that country's cell: Japan at a 2% yield, Luxembourg and Irish funds 15.315% × y, a US fund 10% × y, its claim accepted", () => {
     const japan: AddedDividends = { source: "added", place: { country: "jp" }, yield: 0.02 };
     const typed = { replication: "physical" as const, withholding: null, publishedGap: false, tracksNet: false, typed: true };
     const ends = (domicile: string, distribution: "accumulating" | "distributing" = "accumulating") => {
