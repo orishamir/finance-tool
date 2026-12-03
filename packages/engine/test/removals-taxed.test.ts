@@ -2,7 +2,7 @@
 // (TXS-02); a year's sales are one base, taxed at the exit's rate that year, the tax paid by selling more units; the exit year's join the exit
 // sale's; a year that ends in a loss leaves it unused (G-07, TXS-18).
 import { describe, expect, it } from "vitest";
-import { runSecurities, type RunResult, type SecuritiesInput } from "../src/index.ts";
+import { runBond, runSecurities, type RunResult, type SecuritiesInput } from "../src/index.ts";
 import { context } from "./golden/harness.ts";
 
 const ctx = context();
@@ -49,5 +49,39 @@ describe("a removal of units is a sale for tax (F-08 step 5)", () => {
     expect(num(r.detail.salesGain)).toBe(0);
     expect(num(r.detail.withheldAtSales)).toBe(0);
     expect(num(r.detail.salesLossUnused)).toBe(0);
+  });
+});
+
+describe("a bond's removal of units is a sale for tax (F-08 step 5)", () => {
+  // S10: a CPI-linked bond under deflation; counted as where the person reports the gain, a removal's share of the purchase commission is a
+  // loss, set against that year's coupon through the return (TXI-17 (a)); the figures of tests/golden/workings.md, S10 step 5
+  const s10 = {
+    goal: { amountNow: 100_000, monthly: 0, months: 36 },
+    market: { inflation: -0.01 },
+    bond: { coupon: 0.019, linkage: "cpi" as const, couponEveryMonths: 12 },
+    tariff: { buy: { rate: 0.002, min: 30 }, sell: { rate: 0.002, min: 30 }, custody: { rate: 0.001, min: 10, everyMonths: 3 } },
+    profile: {},
+  };
+
+  it("gives back the coupons' tax on a year's loss on its sales, and joins the exit year's to the exit's loss", () => {
+    const r = runBond({ ...s10, gainTax: { by: "self" } }, ctx);
+    expect(num(r.detail.salesGain)).toBeLessThan(0);
+    expect(num(r.detail.withheldAtSales)).toBe(0);
+    expect(num(r.detail.salesCouponTaxBack)).toBeCloseTo(0.4, 2);
+    expect(num(r.detail.salesLossUnused)).toBe(0);
+    expect(num(r.detail.loss)).toBeCloseTo(447.95, 2);
+  });
+
+  it("leaves a year's loss unused where no return is filed, and says so at that year's close (G-07)", () => {
+    const r = runBond({ ...s10, gainTax: { by: "self" }, profile: { refundClaimed: false } }, ctx);
+    expect(num(r.detail.salesCouponTaxBack)).toBe(0);
+    expect(num(r.detail.salesLossUnused)).toBeGreaterThan(0);
+    expect(r.flags).toContainEqual({ code: "G-07", month: 12 });
+  });
+
+  it("gains nothing on a sale at the index where the gain counts no commission", () => {
+    const r = runBond(s10, ctx);
+    expect(Math.abs(num(r.detail.salesGain))).toBeLessThan(1e-6);
+    expect(num(r.detail.salesCouponTaxBack)).toBe(0);
   });
 });

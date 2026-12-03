@@ -268,7 +268,9 @@ export class SalesDuringRun {
 
   /** The year's tax on its sales with `g` more gain, less what its sales withheld so far. */
   owed(g: number): number {
-    return this.rate() * Math.max(0, this.gains + g - this.fees) - this.withheld;
+    const base = Math.max(0, this.gains + g - this.fees);
+    // the rate is read only where there is a gain to tax
+    return (base > 0 ? this.rate() * base : 0) - this.withheld;
   }
 
   /**
@@ -300,16 +302,22 @@ export class SalesDuringRun {
     this.total.withheld += tax;
   }
 
+  /** The year's loss on its sales, measured as a sale's (`saleGain`); under an agora it is none, as an exit's is. */
+  loss(): number {
+    const l = Math.max(0, -this.gains);
+    return l < 0.005 ? 0 : l;
+  }
+
   /** The year's base above its fees, which its tax and a year's surtax are on (F-43). */
   taxed(): number {
     return Math.max(0, this.gains - this.fees);
   }
 
-  /** Closes a tax year with no exit sale: what its fees took, what was taxed, the loss it leaves unused (G-07). */
-  closeYear(): void {
+  /** Closes a tax year with no exit sale: what its fees took, what was taxed, the loss it leaves unused (G-07), less `used` of it (TXI-17). */
+  closeYear(used = 0): void {
     this.total.deductedFees += Math.min(this.fees, Math.max(0, this.gains));
     this.total.taxedAtSales += this.taxed();
-    this.total.lossUnused += Math.max(0, -this.gains);
+    this.total.lossUnused += Math.max(0, this.loss() - used);
     this.gains = this.fees = this.withheld = 0;
   }
 }

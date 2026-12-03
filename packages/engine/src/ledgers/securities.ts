@@ -1092,7 +1092,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
           const lower = saleRate * (sales.taxed() - Math.max(0, salesAll.gains - salesAll.fees));
           if (lower > 0) lowerByYear.push({ lower, navLow: yearNavLow < Number.POSITIVE_INFINITY ? yearNavLow : nav });
         }
-        if (sales.gains < 0) tally.flag("G-07", m);
+        if (sales.loss() > 0) tally.flag("G-07", m);
         sales.closeYear();
         salesAll = { gains: 0, fees: 0 };
         yearNavLow = Number.POSITIVE_INFINITY;

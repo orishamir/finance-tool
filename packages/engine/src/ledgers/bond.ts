@@ -6,8 +6,8 @@ import { closesTaxYear, contributions, cpiPath, taxYearOf, type Goal } from "../
 import { BlockedError, ruleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, stampRun, type RunContext, type RunResult } from "../result.ts";
-import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, maxRateTax, takeCounted, OrderCash, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
-import { indexedCost, lotsAsCounted, removeFifo, type Lot } from "./lots.ts";
+import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, maxRateTax, SalesDuringRun, takeCounted, OrderCash, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
+import { firstFifo, indexedCost, lotsAsCounted, removeFifo, saleGain, totalUnits, type Lot } from "./lots.ts";
 
 export interface BondInput {
   goal: Goal;
@@ -34,7 +34,9 @@ export interface BondInput {
  * earning nothing, for the next purchase, pays the account's monthly fee the units cannot (F-17), and at the horizon is part of what is
  * left (F-12, F-25). A sale whose gain counts its commissions (G-20) can leave a capital loss, measured in nominal terms after the fall's
  * cap (TXS-02), set against the same bond's coupons of the exit year through the return (TXI-17 (a)); the year's fees come off the gain
- * only up to it.
+ * only up to it. The units removed to pay a fee or a year's surtax are sold, each a sale for tax (F-08 step 5): at par, or at the index for a
+ * linked series, such a sale gains nothing, and where the gain counts the purchase commission it leaves a loss, which that year's coupons of
+ * the bond take through the return as the exit's does, and which is otherwise left unused (G-07).
  */
 export function runBond(input: BondInput, ctx: RunContext): RunResult {
   return stampRun(acrossReadings(ctx, (c) => runBondUnder(input, c), RUN_RESULT_FIELDS));
@@ -96,6 +98,32 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
   // the tax the exit year's coupons bore, after a refund at the brackets
   let exitYearCouponTax = 0;
   let couponCashAtExit = 0;
+  // F-08 step 5: the units removed to pay a fee or a year's surtax are sold, each a sale for tax at the exit's rate (TXI-12 unlinked, TXI-14
+  // linked), its gain the nominal one on an unlinked bond and the real one with the fall's cap on a linked one (TXS-02)
+  const exitRule = linked ? "TXI-14" : "TXI-12";
+  const sales = new SalesDuringRun(() => during.peek.rate(exitRule, "rate"));
+  // G-20: the year's sales with every item counted, and what counting them would have given back in each year before the exit's, grown
+  // to the exit at the coupon before tax and the index, which no unit outgrows (first order, as the securities run's)
+  let salesAllGains = 0;
+  let salesLower = 0;
+  let salesCouponTaxBack = 0;
+  const saleGainOf = (m: number, v: number, purchase: boolean) => {
+    const sold = lotsAsCounted(firstFifo(lots, v / price(m)), purchase);
+    if (linked) return saleGain(sold, I[m] ?? Number.NaN, price(m));
+    return sold.reduce((g, l) => g + l.units * price(m) - l.basis, 0);
+  };
+  /** Sells units worth what `pay` asks in month m, with the tax its own gain adds to its year's (none on a sale at par or at the index). */
+  const sell = (pay: number, m: number) => {
+    if (!(pay > 0)) return;
+    const sold = sales.solve(pay, totalUnits(lots) * price(m), (v) => saleGainOf(m, v, counted.purchase));
+    salesAllGains += saleGainOf(m, sold.value, true);
+    lots = removeFifo(lots, sold.value / price(m));
+    sales.record(sold.gain, sold.tax);
+    if (sold.tax !== 0) {
+      tally.taxDuring += sold.tax;
+      during.took(exitRule);
+    }
+  };
   tally.point(0, 1, 0);
 
   for (let m = 1; m <= T; m++) {
@@ -125,7 +153,9 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     // the units pay first; the waiting cash pays only what they cannot
     const fromLots = fee + fixed - orders.pay(fixed - Math.max(0, value - fee));
     if (fee + fixed > 0) {
-      if (fromLots > 0) lots = removeFifo(lots, fromLots / price(m));
+      // TXS-06: the year's custody and account fees the computation counts come off the year's gains
+      sales.fees += (counted.custody ? fee : 0) + (counted.account ? fixed : 0);
+      if (fromLots > 0) sell(fromLots, m);
       tally.fee("custody", fee);
       tally.fee("fixed", fixed);
       if (taxYearOf(m, first) === taxYearOf(T, first)) {
@@ -154,8 +184,33 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
       if (surtax > 0) {
         // the surtax is settled through the return, never withheld (TXG-11, G-21)
         tally.flag("G-21", m);
-        if (m < T) lots = removeFifo(lots, Math.min(surtax / price(m), lots.reduce((s, l) => s + l.units, 0)));
+        if (m < T) sell(Math.min(surtax, totalUnits(lots) * price(m)), m);
         else couponCashAtExit -= surtax;
+      }
+      if (m < T) {
+        // TXI-17 (a): a year's loss on its sales is set against the same bond's coupons of that year through the return, their tax on the
+        // part it covers coming back with the year's refund and bought back as it is; what they cannot take is left unused (G-07)
+        const yearTax = withheldThisYear - refund;
+        const offsetIn = (l: number) => (l > 0 && profile.refundClaimed !== false && couponsThisYear > 0 ? Math.min(l, couponsThisYear) : 0);
+        const backIn = (l: number) => (couponsThisYear > 0 ? (yearTax * offsetIn(l)) / couponsThisYear : 0);
+        const yearLoss = sales.loss();
+        const used = offsetIn(yearLoss);
+        const back = backIn(yearLoss);
+        if (used > 0) {
+          atExit.cite("TXI-17");
+          if (back > 0) {
+            atExit.took("TXI-17");
+            tally.taxDuring -= back;
+            salesCouponTaxBack += back;
+            buy(back, m, I[m] ?? Number.NaN);
+          }
+        }
+        if (yearLoss > used) tally.flag("G-07", m);
+        const grown = (1 + bond.coupon) ** ((T - m) / 12) * (price(T) / price(m));
+        const allLoss = Math.max(0, -salesAllGains);
+        salesLower += Math.max(0, backIn(allLoss < 0.005 ? 0 : allLoss) - back) * grown;
+        sales.closeYear(used);
+        salesAllGains = 0;
       }
       if (m === T) {
         exitYearCoupons = couponsThisYear;
@@ -181,16 +236,19 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
   // fees past it are a capital loss is open (s.92(א)(5); TX2 open question 11; TXI-17's condition on fees). A capital loss is measured in
   // nominal terms only (TXS-02; circular 10/2025 s.2.1, "בערכים נומינאליים בלבד"), after the fall's cap: the smaller of the nominal loss
   // and the real one, so a linked bond whose real gain is below zero while its nominal gain is not has none. Under an agora it is none.
-  const gainOf = (purchase: boolean, sale: boolean, fees: number) => {
+  // The exit year's sales during the run are one base with the exit sale's (F-08 step 5): `salesGains`, their gains and losses.
+  const gainOf = (purchase: boolean, sale: boolean, fees: number, salesGains: number) => {
     const consideration = gross - (sale ? commission : 0);
     const held = lotsAsCounted(lots, purchase);
     const nominalGain = consideration - held.reduce((s, l) => s + l.basis, 0);
     const adjusted = linked ? indexedCost(held, I[T]!, gross > 0 ? (price(T) * consideration) / gross : 0) : undefined;
     const before = adjusted ? consideration - adjusted.indexed + adjusted.fallDisallowed : nominalGain;
-    const loss = Math.max(0, -Math.max(before, nominalGain));
-    return { gain: before - Math.min(fees, Math.max(0, before)), loss: loss < 0.005 ? 0 : loss };
+    const own = before >= 0 ? before : Math.min(0, Math.max(before, nominalGain));
+    const base = before + salesGains;
+    const loss = Math.max(0, -(own + salesGains));
+    return { gain: base - Math.min(fees, Math.max(0, base)), loss: loss < 0.005 ? 0 : loss };
   };
-  const { gain, loss } = gainOf(counted.purchase, counted.sale, exitYearFees);
+  const { gain, loss } = gainOf(counted.purchase, counted.sale, exitYearFees, sales.gains);
   const purchaseCommissions = lots.some((l) => l.commission > 0);
   const entered = { purchase: purchaseCommissions, sale: commission > 0, custody: exitYearCustody > 0, account: exitYearAccount > 0 };
   const leftOut = (!counted.purchase && entered.purchase) || (!counted.sale && entered.sale) || (!counted.custody && entered.custody) || (!counted.account && entered.account);
@@ -210,7 +268,6 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     tally.taxDuring -= back;
   }
   if (sells && loss > lossOffset) tally.flag("G-07");
-  const exitRule = linked ? "TXI-14" : "TXI-12";
   const exitOn = (b: typeof atExit, g: number) => exitTax(b, profile, T, g, b.peek.rate(exitRule, "rate"), !linked, exitYearCoupons, first);
   const exit = !sells ? undefined : unlessBlocked(() => exitOn(atExit, gain));
   if (!linked) atExit.cite("TXS-03");
@@ -225,18 +282,22 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
   if (sells) takeCounted(atExit, counted, entered);
   if ((exit?.value?.capitalGainsTax ?? 0) > 0) atExit.took(exitRule);
   if (exit?.value?.settledByReturn) tally.flag("G-21");
-  const taxAtExit = exit?.value?.tax ?? 0;
+  // what the exit year's sales withheld comes off the exit's tax, and where the year's tax is below it, the rest comes back (TXS-05)
+  const settled = (exit?.value?.tax ?? 0) - sales.withheld;
+  const taxAtExit = Math.max(0, settled);
+  const givenBack = Math.max(0, -settled);
+  tally.taxDuring -= givenBack;
   // the cash of orders not placed is part of what is left, and no gain (F-25)
   // the coupons' tax a loss takes back comes with the exit year's return, part of what is left (TXI-17)
-  const nominal = gross - commission - taxAtExit + couponCashAtExit + orders.waiting + back;
+  const nominal = gross - commission - taxAtExit + givenBack + couponCashAtExit + orders.waiting + back;
   // G-20: the same exit with every item counted, its whole tax and what its loss would take back, on a book of its own so its reads leave
   // the run's rules as they are
   if (sells && leftOut && exit?.value) {
-    const allCounted = gainOf(true, true, exitYearCustody + exitYearAccount);
+    const allCounted = gainOf(true, true, exitYearCustody + exitYearAccount, salesAllGains);
     const dryBook = ruleBook(ctx, years);
     const all = exitOn(dryBook.on("taxAtExit"), allCounted.gain);
     lookedAt(atExit, dryBook.used());
-    flagLeftOut(tally, ctx, { lower: taxAtExit - back - (all.tax - backOf(allCounted.loss)), left: nominal, indexAtExit: I[T]!, exitMonth: T, read: counted.read });
+    flagLeftOut(tally, ctx, { lower: settled - back - (all.tax - sales.withheld - backOf(allCounted.loss)) + salesLower, left: nominal, indexAtExit: I[T]!, exitMonth: T, read: counted.read });
   }
 
   return tally.result(book, {
@@ -245,7 +306,8 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     index: I,
     taxAtExit,
     outcome: exit?.outcome,
-    detail: { ...detail, gain, loss, exitYearFees, lossOffset, couponTaxBack: back },
+    // F-08 step 5: the sales during the run, their gains, the coupons' tax their losses took back before the exit's year, the losses no year used
+    detail: { ...detail, gain, loss, exitYearFees, lossOffset, couponTaxBack: back, salesGain: sales.total.gain, salesCouponTaxBack, salesLossUnused: sales.total.lossUnused, withheldAtSales: sales.total.withheld, givenBack },
     formulas: ["F-25", "F-12", "F-14", ...(tariff.monthlyFee ? ["F-17"] : []), "F-09", "F-40"],
   });
 }

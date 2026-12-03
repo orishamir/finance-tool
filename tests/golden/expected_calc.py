@@ -332,7 +332,8 @@ class Sec:
         y = (m - 1) // 12 + 1
         if y != self.yr:
             if self.yr is not None:
-                self.sales_loss_unused += max(0.0, -self.yr_gains)
+                loss = max(0.0, -self.yr_gains)
+                self.sales_loss_unused += loss if loss >= 0.005 else 0.0
                 self.closed[self.yr] = self.yr_gains
             self.yr, self.yr_gains, self.yr_withheld = y, 0.0, 0.0
         return y
@@ -811,7 +812,9 @@ def s06_s07():
 
 def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=WITHHELD, surtax_rate=0.0):
     """`surtax_rate`: the share of a year's coupons the surtax takes (F-43), paid at the year's close by removing units oldest first, as
-    custody is, and at the horizon off the sale's cash."""
+    custody is, and at the horizon off the sale's cash. Each removal is a sale for tax (F-08 step 5): at par, or at the index for a linked
+    series, it gains nothing, and where the gain counts the purchase commission it leaves a loss, set against that year's coupons through the
+    return (TXI-17 (a)), the rest left unused; the exit year's join the exit sale's."""
     spec = {'pct': 0.002, 'min': 30.0}
     cust = {'pct': 0.001, 'min': 10.0}
     rate_exit = (0.25 if linked else 0.15) if rate_exit is None else rate_exit
@@ -825,39 +828,53 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
     tax_during = 0.0
     coupons = []
 
+    wait = {'cash': 0.0}
+
     def buy(c, m):
-        v, cm = solve_buy(c, spec)
+        """An order with `c` and the cash waiting; cash too little to pay its commission places none and waits for the next (F-12)."""
+        total = c + wait['cash']
+        v, cm = solve_buy(total, spec)
+        if not v > 0:
+            wait['cash'] = total
+            return
+        wait['cash'] = 0.0
         fees['trade'] += cm
         lots.append([v / price(m), v, path.I(m), cm])
+
+    def cost(lot):
+        return lot[1] + (lot[3] if counts[0] else 0.0)  # TXS-06: the purchase commission where counted
+
+    yr = {'gains': 0.0}
+    sales = {'gain': 0.0, 'loss_unused': 0.0, 'back': 0.0}
+
+    def remove(amount, m):
+        """A sale of `amount` of units at price(m), oldest first: its gain, nominal on an unlinked bond, real with the fall's cap on a
+        linked one and a loss measured in nominal terms (TXS-02), joins its year's. Such a sale never gains, so it withholds nothing."""
+        need = amount / price(m)
+        real = nominal = 0.0
+        for lot in lots:
+            if need <= 1e-15:
+                break
+            u = min(lot[0], need)
+            share = u / lot[0]
+            cons, c = u * price(m), cost(lot) * share
+            real += lot_real(cons, c, lot[2], path.I(m)) if linked else cons - c
+            nominal += cons - c
+            lot[1] -= lot[1] * share
+            lot[3] -= lot[3] * share
+            lot[0] -= u
+            need -= u
+        g = real if real >= 0 else min(0.0, max(real, nominal))
+        assert g <= 1e-9
+        yr['gains'] += g
+        sales['gain'] += g
 
     def take(amount, m):
         year = (m - 1) // 12 + 1
         fees['custody'] += amount
         if counts[2]:  # TXS-06: the year's custody off its gain where the computation counts it
             deductible[year] += amount
-        need = amount / price(m)
-        for lot in lots:
-            if need <= 0:
-                break
-            u = min(lot[0], need)
-            lot[1] -= lot[1] * u / lot[0]
-            lot[3] -= lot[3] * u / lot[0]
-            lot[0] -= u
-            need -= u
-
-    def cost(lot):
-        return lot[1] + (lot[3] if counts[0] else 0.0)  # TXS-06: the purchase commission where counted
-
-    def remove(amount, m):
-        need = amount / price(m)
-        for lot in lots:
-            if need <= 0:
-                break
-            u = min(lot[0], need)
-            lot[1] -= lot[1] * u / lot[0]
-            lot[3] -= lot[3] * u / lot[0]
-            lot[0] -= u
-            need -= u
+        remove(amount, m)
 
     buy(cash, 0)
     last_coupon_net = 0.0
@@ -886,6 +903,20 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
                 remove(st, m)
             else:
                 surtax_at_exit = st
+        if m % 12 == 0 and m < T:
+            # TXI-17 (a): the year's loss on its sales against the same bond's coupons of that year, through the return; their tax on the
+            # part it covers comes back at the year's close and is bought back; the rest is left unused
+            loss_y = max(0.0, -yr['gains'])
+            loss_y = 0.0 if loss_y < 0.005 else loss_y  # none under an agora, as the exit's
+            cp_y = sum(cp for (mm, cp, tx) in coupons if mm == m)
+            used = min(loss_y, cp_y)
+            back_y = coupon_tax * used
+            tax_during -= back_y
+            sales['back'] += back_y
+            sales['loss_unused'] += loss_y - used
+            if back_y > 0:
+                buy(back_y, m)
+            yr['gains'] = 0.0
     year = (T - 1) // 12 + 1
     face = sum(l[0] for l in lots)
     gross = face * price(T)
@@ -898,11 +929,14 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
         before = sum(lot_real(l[0] * price(T) * cons / gross, cost(l), l[2], path.I(T)) for l in lots)
     else:
         before = nominal
+    # the exit year's sales during the run are one base with the exit sale's (F-08 step 5)
+    base = before + yr['gains']
     # TXS-06: the year's fees come off the gain only up to it; fees past it as a loss are open (s.92(א)(5), TX2 OQ11)
-    real = before - min(ded, max(0.0, before))
+    real = base - min(ded, max(0.0, base))
     tax_exit = rate_exit * max(0.0, real)
     # a capital loss is measured in nominal terms only, after the fall's cap (TXS-02; circular 10/2025 s.2.1), none under an agora
-    loss = max(0.0, -max(before, nominal))
+    own = before if before >= 0 else min(0.0, max(before, nominal))
+    loss = max(0.0, -(own + yr['gains']))
     loss = 0.0 if loss < 0.005 else loss
     # TXI-17 (a): the loss is set against the same bond's coupons of the exit year through the return (A-14),
     # their tax on the part it covers coming back
@@ -910,10 +944,11 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
     offset = min(loss, exit_coupon)
     back = coupon_tax * offset
     tax_during -= back
-    V = gross - c - tax_exit + last_coupon_net + back - surtax_at_exit
+    V = gross - c - tax_exit + last_coupon_net + back - surtax_at_exit + wait['cash']
     return {'V': V, 'real_V': V / path.I(T), 'fees': dict(fees), 'tax_during': tax_during,
             'tax_exit': tax_exit, 'real_gain': real, 'coupons': coupons, 'gross': gross,
-            'exit_comm': c, 'ded': ded, 'face': face, 'loss': loss, 'loss_offset': offset, 'surtax': surtax_paid}
+            'exit_comm': c, 'ded': ded, 'face': face, 'loss': loss, 'loss_offset': offset, 'surtax': surtax_paid,
+            'sales_gain': sales['gain'], 'sales_back': sales['back'], 'sales_loss_unused': sales['loss_unused']}
 
 
 def s08_s09_s10():
@@ -968,7 +1003,7 @@ def s08_s09_s10():
         f'| 2 | The reduced coupon is still taxed in full at 25%; interest and linkage are separate incomes (Supreme Court, applied here by analogy from an FX-linked deposit) | {L("TXI-25", "TXI-14")} | tax during {f2(r10["tax_during"])} |\n'
         f'| 3 | The negative linkage on the principal is not offset: a positive linkage would have been exempt | {L("TXI-25", "TXI-05")} | no loss carried |\n'
         f'| 4 | Exit at indexed par: the CPI fell, so each lot\'s inflationary amount is 0 and its nominal loss counts only beyond the fall, which here takes it all, and the bank\'s withholding counts no commission and no exit-year custody (TXS OQ12, method G-20) → no loss and no exit tax | {L("TXS-02", "TXI-12", "TXS-17")} | gain {f2(r10["real_gain"])}, tax at exit {f2(r10["tax_exit"])} |\n'
-        f'| 5 | Counted, as where the person reports the gain, the commissions would leave a loss in nominal terms after the fall\'s cap of {f2(r10all["loss"])}, set against the year-3 coupon through the return (TXI-17 (a)): the tax could be lower by up to {f2(g20_10)}, {f2(g20_10 / pm.I(36))} in today\'s money, against P-01\'s {THETA}% of what is left, {f2(THETA / 100 * r10["V"])} | {L("TXI-17", "TXS-02")}; method G-20, §13 | {"flag G-20" if shows_g20 else "no flag"} |\n\n'
+        f'| 5 | Counted, as where the person reports the gain, the commissions would leave losses in nominal terms after the fall\'s cap, at the sales of units that paid custody (method F-08 step 5) and at the exit, each year\'s set against its coupon through the return (TXI-17 (a)): {f2(r10all["sales_back"])} of the tax of years 1 and 2 back, and in year 3 a loss of {f2(r10all["loss"])}, the exit\'s and that year\'s custody sales\'; the tax could be lower by up to {f2(g20_10)}, {f2(g20_10 / pm.I(36))} in today\'s money, against P-01\'s {THETA}% of what is left, {f2(THETA / 100 * r10["V"])} | {L("TXI-17", "TXS-02")}; method G-20, §13 | {"flag G-20" if shows_g20 else "no flag"} |\n\n'
         + table(['Year', 'Indexed coupon', 'Tax 25%'], rows)
         + f'\n\nResult: V_T = {f2(r10["V"])}; real {f2(r10["real_V"])}; fees: trade {f2(r10["fees"]["trade"])}, custody {f2(r10["fees"]["custody"])}.'
     )

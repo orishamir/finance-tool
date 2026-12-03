@@ -33,6 +33,20 @@ export function removeFifo(lots: readonly Lot[], units: number): Lot[] {
 
 export const totalUnits = (lots: readonly Lot[]) => lots.reduce((s, l) => s + l.units, 0);
 
+/** F-08 step 5: the first `units` units of `lots`, oldest first, which `removeFifo` takes, as a sale of them counts them. */
+export function firstFifo(lots: readonly Lot[], units: number): Lot[] {
+  const out: Lot[] = [];
+  let left = units;
+  for (const lot of lots) {
+    if (!(left > 0)) break;
+    const take = Math.min(lot.units, left);
+    const share = lot.units > 0 ? take / lot.units : 0;
+    out.push({ units: take, basis: lot.basis * share, commission: lot.commission * share, index: lot.index });
+    left -= take;
+  }
+  return out;
+}
+
 /**
  * The lots of one run, oldest first, kept in place: `removeFifo` and `totalUnits` over a list that only grows at its end and is taken from
  * its start. A fee paid by selling units each month copied every lot left, which over 40 years of monthly purchases made a run's lot work
