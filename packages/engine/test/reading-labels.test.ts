@@ -19,7 +19,7 @@ describe("READING_LABEL_RULES", () => {
       // the code's lines only: a comment may name the call ("label("reading", …)")
       const code = readFileSync(f, "utf8").split("\n").filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line)).join("\n");
       for (const m of code.matchAll(/\.label\("reading",\s*([^)]+)\)/g)) {
-        const arg = m[1]!.trim();
+        const arg = (m[1] ?? "").trim();
         const id = /^"([A-Z0-9]+-[A-Z0-9]+)"$/.exec(arg)?.[1];
         if (id) named.add(id);
         else throughValue.push(arg);
