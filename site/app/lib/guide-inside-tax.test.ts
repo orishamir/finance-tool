@@ -2,7 +2,7 @@
 // with F-133 (b)'s A-07 from its years against a net index, and the terms block shows the inside tax and that A-07 as the indices page's
 // sheets do. Over the live data: each figure is held to the formula worked from the record's own years and the rule's own rate.
 import { describe, expect, it } from "vitest";
-import { comparedYears, dividendsOf, gapFromNet, gapListOf, netDeduction, shortfallBeyondFees, sumFees, usDividendsOf } from "@finance-tool/engine";
+import { comparedYears, tieThreshold, dividendsOf, gapFromNet, gapListOf, netDeduction, shortfallBeyondFees, sumFees, usDividendsOf } from "@finance-tool/engine";
 import type { FundRecord } from "@finance-tool/schema";
 import { invest as investCopy } from "../copy";
 import { loadFees, loadParameters, loadProducts, loadRules, today } from "./data.server";
@@ -25,7 +25,7 @@ const p05 = need(loadParameters().find((p) => p.method_id === "P-05"), "P-05");
 function guideRun(rec: FundRecord) {
   const built = buildInstrumentTerms(BRK, "securities", { fund: rec.id, tariff: "leumi" }, { fees: loadFees(), funds, deposits: [], rules, today: runDate });
   if (!("terms" in built)) throw new Error(built.missing.join("; "));
-  const run = runTimeline({ record, p05, terms: built.terms, feeValues: built.feeValues, rules: Object.values(rules), runDate }, { entered: {}, age: null });
+  const run = runTimeline({ record, p05, terms: built.terms, feeValues: built.feeValues, rules: Object.values(rules), runDate, tieThreshold: tieThreshold(loadParameters()) }, { entered: {}, age: null });
   if (run.kind !== "ok") throw new Error(`the guide's run of ${rec.id} stops`);
   return { ...built, last: need(run.years.at(-1), "the run's last year") };
 }

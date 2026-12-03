@@ -8,7 +8,7 @@ import { loadFunds } from "./instruments.server";
 
 describe("a fund's promotion where its fees show", () => {
   const rec = loadFunds().find((f) => f.id === "1148162")!;
-  it("the latest record is the one with the promotion", () => expect(rec.snapshot).toBe("2026-11-14"));
+  it("the latest record carries the promotion", () => expect(rec.promotions ?? []).toHaveLength(1));
   it("shows until its last day, and not after", () => {
     expect(fundPromotions(rec, "2026-11-14")).toMatchObject([{ fee: "trustee", value: { value: 0.0085 }, until: "2026-12-31" }]);
     expect(fundPromotions(rec, "2026-12-31")).toHaveLength(1);

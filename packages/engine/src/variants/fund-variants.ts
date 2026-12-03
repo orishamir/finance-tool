@@ -154,7 +154,7 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   if (rec.legal_structure) fund.legalStructure = rec.legal_structure.form;
   if (exposureKind !== undefined) fund.exposureKind = exposureKind;
   if (w8ben !== undefined) fund.w8ben = w8ben;
-  // E1, F-109: the price of one unit, in the unit's currency, for per-share commissions and whole units; a price in agorot (a typed TASE
+  // E1, F-109: the price of one unit, in the unit's currency, for per-share commissions and whole units; a price in agorot (a Tel Aviv
   // unit's, as TASE quotes it, ETF-92) is a hundredth of a shekel.
   const price = rec.share_price;
   if (price && typeof price.value === "number") {

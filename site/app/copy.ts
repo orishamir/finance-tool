@@ -44,7 +44,7 @@ export function currencyWord(code: string): string {
 const insideTaxRange = (low: string, high: string, parts: InsideTaxParts): string =>
   `${parts === "part" ? "המס על הדיבידנדים של המניות האמריקניות בתוך הקרן" : "המס על הדיבידנדים בתוך הקרן"} ${parts === "region" ? "יכול להיות שונה מזה שבחישוב. במדינות שיש עליהן כלל באתר הוא" : "יכול להיות נמוך יותר, ויישאר לכם יותר. הוא"} ${low} עד ${high} בשנה, והחישוב לפי ${high}, הקצה שמשאיר לכם פחות.`;
 
-/** What the tax inside a fund at two ends does to the reader's money in one short sentence, for a list's line (`DoubtPart.line`). */
+/** What the tax inside a fund at two ends does to the reader's money in one short sentence (`DoubtPart.line`). */
 const insideTaxLine = (parts: InsideTaxParts): string =>
   `${parts === "part" ? "המס על הדיבידנדים של המניות האמריקניות בתוך הקרן" : "המס על הדיבידנדים בתוך הקרן"} ${parts === "region" ? "יכול להיות שונה מזה שבחישוב." : "יכול להיות נמוך יותר, ויישאר לכם יותר."}`;
 
@@ -635,8 +635,8 @@ export const provenance = {
     /** What a statement's document is: the fund's report, else its document. */
     statementDocName: { report: "הדוח של הקרן", other: "המסמך של הקרן" },
     /**
-     * What a reading does to the money, said first in the sheet of a figure that rests on it, before the rule's own reason (`ReadingPart`),
-     * and in a list's line that says it (`catchSentence`). TXF-11: the run taxes an accumulating foreign fund at sale only, on the site's
+     * What a reading does to the money, said first in the sheet of a figure that rests on it, before the rule's own reason (`ReadingPart`).
+     * TXF-11: the run taxes an accumulating foreign fund at sale only, on the site's
      * reading (the securities ledger's reading label).
      */
     readingEffect: {
@@ -656,8 +656,8 @@ export const provenance = {
     listCatchOf: (names: string) => `חל על ${names}.`,
     /** The same, where the figures that carry it have no name there to say. */
     listCatchSome: "חל על חלק מהמספרים כאן.",
-    /** A line under a list's head that says what more than half its rows carry (`ListCatchLines`): where it holds, then what it says first. */
-    listLineOf: (where: string, said: string) => `${where}: ${said}`,
+    /** The line under a list's head that says what every row carries alike (`ListCatchLine`): the list's words for all its rows, then what it says. */
+    listLineOf: (every: string, said: string) => `${every}: ${said}`,
     /**
      * What such a line says of a catch with no words of its own (`catchSentence`): a source's strength, a stale figure, an open rule, and a
      * reading whose rule's record says no reason.
@@ -1377,12 +1377,14 @@ export interface RuleFigureRef {
 }
 
 /**
- * A flag's words: its kind for the reader, its note (`text`), and `line`, what it does to the reader's money in one short sentence, which a
- * list's line under its head says in place of a mark (`catchSentence`).
+ * A flag's words: its kind for the reader, its note (`text`), and `line`, what it does to the reader's money in one short sentence.
  */
 export type FlagWords = (
-  /** `forms`: the other wordings of its text, by the flag's `Flag.form` (G-20's `unread`), each with the same line. */
-  | { kind: FlagKind; line: string; text: string; forms?: Partial<Record<FlagForm, string>> }
+  /**
+   * `forms`: the other wordings of its text, by the flag's `Flag.form` (G-20's `unread`), each with the same line unless `formLines` gives
+   * the wording a line of its own (G-23's `tax`, which says the other way from its own).
+   */
+  | { kind: FlagKind; line: string; text: string; forms?: Partial<Record<FlagForm, string>>; formLines?: Partial<Record<FlagForm, string>> }
   /** `left`: where it is a flag about the account's cost, its words on a figure of what is left, which a lower cost raises (`SiteValue.costFlags`), and `leftLine` their line. */
   | { kind: "date"; on: RuleFigureRef; line: string; text: string; left?: string; leftLine?: string; forms?: undefined }
 ) &
@@ -1433,12 +1435,30 @@ export const flags: Record<string, FlagWords> = {
   // D87, now the cautious reading (guidelines/research.md step 6): one deposit and no more, the run ends the discount after six months (PF OQ18)
   "PF-OQ18": { kind: "reading", line: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר.", text: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר. בחישוב היא מסתיימת {PF-14:months_after_deposits_stop} אחרי ההפקדה, כי חוזר של רשות שוק ההון מתיר להעלות דמי ניהול {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות. האתר לא מצא אם זה חל על מי שהפקיד פעם אחת בלבד." },
   // the relief on a deposit (F-30 to F-33's credit and deductions, TXH-05's deduction, F-97's year grossed up) is valued against the year's tax
-  // at the brackets, with no credit points taken off (TXP-01, TXP OQ20); credit points come off that same tax (TXG-05), so the relief can be
-  // lower, by up to all of it; the site has no input for the person's points (method G-23)
-  "G-23": { kind: "assumption", line: "ההטבה במס כאן יכולה להיות נמוכה יותר.", text: "ההטבה במס כאן יכולה להיות נמוכה יותר. נקודות זיכוי מורידות את המס שלכם בכל שנה, וההטבה לא יכולה להיות גדולה מהמס שנשאר. האתר לא יודע כמה נקודות זיכוי יש לכם, ולכן חישב את ההטבה בלעדיהן." },
+  // at the brackets, with no credit points taken off (TXP-01, TXP OQ20); credit points come off that same tax (TXG-05), and the site values the
+  // relief at most at the tax that is left (for a credit, TXP OQ20's cautious reading), so the relief can be lower. Raised where the 2¼ points
+  // TXG-36 counts for a resident (s.34, s.36) would lower the figure by P-01; a person with more points can lose more. `tax`: the points the
+  // tax on the person's income leaves unused come off the year's whole tax, the tax a run charges included (TXG-05), so it can be lower; tax
+  // withheld without them comes back through a return or form 0135 (TXG-25), and payroll gives them month by month (TXG-36), so F-52's
+  // salary tax is withheld without them only where they were not given; raised where they would leave P-01 more (method G-23)
+  "G-23": {
+    kind: "assumption",
+    line: "ההטבה במס כאן יכולה להיות נמוכה יותר.",
+    text: "ההטבה במס כאן יכולה להיות נמוכה יותר. בחישוב של האתר ההטבה לא גדולה מהמס שלכם, והוא חישב את המס בלי {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, שנספרות בחישוב המס של תושב ישראל. עם נקודות נוספות, למשל לאישה או בעד ילדים, היא יכולה לרדת עוד, והאתר לא יודע כמה נקודות יש לכם.",
+    forms: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר. האתר חישב אותו בלי {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, שנספרות בחישוב המס של תושב ישראל, ומה שהמס על שאר ההכנסה שלכם לא ניצל מהן יכול לרדת גם מהמס כאן. האתר לא יודע כמה נקודות יש לכם, ואת המס שכבר נוכה במקור בלי הנקודות האלה אפשר לקבל בחזרה בדוח שנתי או בבקשה להחזר מס בטופס 0135." },
+    formLines: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר." },
+  },
   // F-31, F-32: the s.45A credit is capped at the year's tax, the rest lost on the cautious reading (TXP-01, TXP OQ20); that tax leaves out
-  // credit points, which G-23 says (method G-23)
-  "TXP-OQ20": { kind: "reading", line: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר.", text: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר. הזיכוי נספר עד גובה מס ההכנסה שלכם באותה שנה. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות." },
+  // credit points, which G-23 says (method G-23). `floor`: only the relief at the 2¼-point floor is capped, so the figure counts the whole
+  // credit and only G-23's possible fall rests on the reading; on a reading that refunds or carries the part above the tax, the credit at the
+  // floor would not fall (method G-23 (a), `ReliefReading.atFloor`)
+  "TXP-OQ20": {
+    kind: "reading",
+    line: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר.",
+    text: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר. הזיכוי נספר עד גובה מס ההכנסה שלכם באותה שנה. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות.",
+    forms: { floor: "אם החוק מחזיר את החלק של הזיכוי שמעל המס, ההטבה כאן יורדת פחות, או לא יורדת בכלל. הסכום כאן כולל את כל הזיכוי, אבל עם נקודות הזיכוי שלכם המס יכול להיות נמוך מהזיכוי. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות, ולכן חישב שהחלק הזה הולך לאיבוד." },
+    formLines: { floor: "אם החוק מחזיר את החלק של הזיכוי שמעל המס, ההטבה כאן יורדת פחות, או לא יורדת בכלל." },
+  },
   "CS-18": { kind: "assumption", line: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר.", text: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר. הם חושבו לפי התקרה שבתקנות, ובקופה שלכם השיעור יכול להיות נמוך ממנה." }, // the child-savings fee after 21 runs on CS-18's cap unless the person enters a rate (F-54)
   "TXK-06": { kind: "assumption", line: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה.", text: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה. המס כאן הוא מה שהחברה המנהלת מנכה במקור, {TXK-26:withholding_on_gains} מהרווח הריאלי, כי בחישוב הזה לא מגישים דוח או בקשה. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם על הרווח." }, // F-44 applies the brackets (F-42); the flag marks only a run with the refund not claimed (A-14 off). The manager withholds 25% of the gains (TXK-26, Tax Authority file 856), so the flat rate is what is withheld, not an upper bound
   "TXK-26": { kind: "assumption", line: "בלי דוח שנתי או בקשת החזר מס, המס יכול להיות גבוה מהסכום כאן, שהוא המס אחרי ההחזר.", text: "בלי דוח שנתי או בקשת החזר מס, המס יכול להיות גבוה מהסכום כאן, שהוא המס אחרי ההחזר. החברה המנהלת מנכה במקור {TXK-26:withholding_on_gains} מהרווח הריאלי. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם, ועל חלק הרווח שהמדרגה שלו נמוכה מזה מקבלים את ההפרש בחזרה אחרי הדוח." }, // the kupat gemel lehashkaa exit from 60 settles against the manager's withholding (TXK-26), not G-21 (a bank's or TASE member's withholding). That withholding is 25% of the gains (Tax Authority file 856), the maximum rate of TXK-06, so no part is above it
@@ -4667,20 +4687,8 @@ export const invest = {
       head: "נשאר בסוף, עם הקרן הזולה שם",
       /** What a row's figure is, under it in its catch's sheet: the account, with the fund the figure is of. */
       rowName: (house: string, fund: string) => `${house}, עם ${fund}`,
-      /** A line under the head says where a catch more than half the rows carry holds (`accountsWhere`): every account, or every account but some, by name. */
+      /** The words for every account, before what the line under the head says every account carries alike (`ListCatchLine`). */
       lineAll: "בכל החשבונות",
-      lineExcept: "בכל החשבונות חוץ",
-      /** The same where the chosen account, which the receipt speaks for, does not carry it: the other accounts, or the other accounts but some. */
-      lineOthers: "בשאר החשבונות",
-      lineOthersExcept: "בשאר החשבונות חוץ",
-      /** Between a kind of house it holds for and the few of its accounts it does not hold for. */
-      lineInExcept: "חוץ",
-      /** Where a line holds for every account of one kind, or of some kinds, and for no other (`accountsWhere`), by the house's class. */
-      lineIn: { bank: "בבנקים", broker: "בבתי ההשקעות", foreign_broker: "אצל הברוקרים הזרים" } as Record<string, string>,
-      /** Where it holds for a few accounts, before their names. */
-      lineAt: "ב־",
-      /** Where it holds for more than half the accounts, no kind of house fits and they are too many to name: their names are in its sheet. */
-      lineMost: "ברוב החשבונות",
     },
     /** The funds' side: a fund is a spot inside the chosen account's stretch. */
     funds: {

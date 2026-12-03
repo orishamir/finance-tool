@@ -426,7 +426,7 @@ Called for by the standing rule "every number traces to a source", D3, D7, D10, 
   calculated figures of a view (a guide's visual: its cards, its chart and the lines under it), a table's column, a list's figure column or
   a set of lines carry the same catch, one mark says it, by the same kinds: after the view's title (a guide visual's question, `SigView`), in the
   column's head, as a column's shared mark stands in its head (D60), or after the words above a set of lines (the receipt's title, the
-  account's charges). Its sheet says each catch under what the figures it holds for are, by their names there (a row's account, a line's
+  account's charges). The index page's account lists are the exception (founder, 2026-12-04): each row keeps its own catches in its own mark, and a catch every row carries alike is said once in words under the head, with no mark beside them (guidelines/design.md, "A mark stands in place of its words"). Its sheet says each catch under what the figures it holds for are, by their names there (a row's account, a line's
   name) or their `about`, never their values, or that it holds for all of them. The figures inside leave it out of their own mark, and one left with no catch has none.
   A flag and a rule read are each a catch of their own, so a flag only one figure carries stays on it. One figure shares nothing. The kit's
   `ChartTable` does it for a column given its `figures`; a view or a list builds its figures' catches with `useViewCatches`, each figure once,
@@ -1244,7 +1244,7 @@ several products of one kind (tracks, funds, deposits, accounts):
 - **A column of one number state carries its mark in the head (D60).** Where every figure in a column is sourced, the column head word
   carries the sourced underline and one line above the list says what it means; the cells stay plain and still open their source when
   tapped. A cell whose state differs keeps its own mark; entered numbers keep their blue, flags keep their icon. A column of computed
-  figures has no state mark in its head: they are plain wherever they stand; a catch all of them carry is its head's mark (3.2). Every column that holds a figure has a head.
+  figures has no state mark in its head: they are plain wherever they stand; a catch all of them carry is its head's mark (3.2), except in the index page's account lists, which say it in words under the head. Every column that holds a figure has a head.
 - **A very long list opens folded.** A list of over a hundred products under their companies (the track browser) starts with each company
   as one row, its count and its money, the first open so the reader sees what a row holds; on a phone each product under an open company
   is one line (`ProductPhoneFold`). A search or a chosen filter shows its matches open, with nothing to open. Opening a company moves only

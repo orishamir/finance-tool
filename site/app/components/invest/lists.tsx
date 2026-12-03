@@ -18,16 +18,15 @@
 // price leaves out, a standing order's price the figure leaves out first (D41, D56, D106). The person's own deal carries its pencil
 // instead; one that still misses a figure says which, on a line under its row. Before any pick the pair is the page's own and is named by
 // where it is shown, the receipt (`invest.shownPair`).
-import { useMemo, type ReactNode, type RefObject } from "react";
+import { useMemo, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
-import { fmt, joinLead } from "../../lib/format";
-import { joinNames } from "../../lib/scope";
+import { fmt } from "../../lib/format";
 import { kindOf, leftWithCost, type FundWay, type InvestView, type Reason, type WayPrice, allFunds } from "../../lib/invest";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { priced, scaleOf, stretchOf, type Scale, type Stretch } from "../../lib/stretch";
 import type { SiteValue } from "../../lib/value";
-import { catchesOf, CatchesSaid, ListCatchLines, listCatches, Num, useCatchPlace, type ListLine, type ListRowRef } from "../provenance";
+import { catchesOf, CatchesSaid, ListCatchLine, listCatches, Num, useCatchPlace, type Catch } from "../provenance";
 import { AlsoChanged, Button, Disclosure, LabelRow, MixedName, PickList, StackedLists, StretchBar, StretchChart, Tag, cx, type FoldOrder, type ListedRow, type PickRow, type StretchSpot, type StretchTone } from "../kit";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts, type DealTarget, type DeletedDeal } from "./deal-account";
@@ -59,11 +58,10 @@ export interface ListsProps {
 }
 
 /**
- * A list's figure column named at its end; the items' column has no name, since the side's title above already says what they are. Under it,
- * a line for each catch more than half the rows carry (`listCatches`), each saying where it holds (`accountsWhere`) and what the catch says
- * first; a catch that sets some rows apart is on each of those rows, never on the head.
+ * A list's figure column named at its end, with no mark; the items' column has no name, since the side's title above already says what
+ * they are. Under it, the line of what every row carries alike (`ListCatchLine`), with no mark.
  */
-export function Head({ figure, lead, lines = [] }: { figure: string; lead?: ReactNode; lines?: readonly ListLine[] }) {
+function Head({ figure, lead, line }: { figure: string; lead?: ReactNode; line: readonly Catch[] }) {
   // `lead`: a heading on the head's own row, at its start, level with the figure's name
   return (
     <>
@@ -71,40 +69,26 @@ export function Head({ figure, lead, lines = [] }: { figure: string; lead?: Reac
         {lead}
         <span className="text-end whitespace-nowrap">{figure}</span>
       </span>
-      <ListCatchLines lines={lines} name={figure} where={accountsWhere} />
+      <ListCatchLine catches={line} every={c.lists.accounts.lineAll} />
     </>
   );
 }
 
+/** What a list takes but its head (`AccountsList`, whose head it draws), over each of its looks. */
+type ListWithoutHead<T> = T extends unknown ? Omit<T, "head"> : never;
+
 /**
- * Where a list line holds in an account list (`ListCatchLines`), never naming the chosen account, which the receipt speaks for, and never
- * covering it where it does not carry the catch (`outside`: "בשאר החשבונות"): every account; every account of one kind of house or of some
- * kinds, and no other ("בבנקים"), where the chosen one is of none of them or carries it; those kinds but up to three of their accounts
- * ("בבנקים חוץ מיהב"); every account but up to three, by name; up to three
- * accounts, by name; else most accounts, whose names its sheet says. `lead`: the same at the head of its sheet, the names where the line
- * gives none.
+ * An account list with each catch said where it belongs (`listCatches`): each row's mark says the row's own catches, with its own amount
+ * and wording, and a catch every row carries alike is a line under the head (`Head`) and on no row. `catches`: each row's, in the rows'
+ * order, as `listCatches` takes them; `around`: what the view around already says; `list`: the list itself, but its head.
  */
-export function accountsWhere(line: ListLine): { words: string; lead: string } {
-  const { holds, except, outside } = line;
-  const said = (words: string) => ({ words, lead: `${words}.` });
-  if (except.length === 0) return said(outside ? c.lists.accounts.lineOthers : c.lists.accounts.lineAll);
-  const kinds = [...new Set(holds.map((r) => r.group ?? ""))];
-  const kindWords = kinds.map((k) => c.lists.accounts.lineIn[k]);
-  const kindFits = kinds.every((k) => k && except.every((r) => r.group !== k) && outside?.group !== k);
-  if (kindFits && kindWords.every((w): w is string => !!w)) return said(joinNames(kindWords));
-  const names = (rows: readonly ListRowRef[]) => joinNames(rows.map((r) => r.name));
-  // the kinds it holds for, but up to three of their accounts, by name ("בבנקים חוץ מיהב")
-  const inKinds = except.filter((r) => kinds.includes(r.group ?? ""));
-  const [firstIn0] = inKinds;
-  const otherKind = [...except, ...(outside ? [outside] : [])].some((r) => !kinds.includes(r.group ?? ""));
-  if (firstIn0 && otherKind && inKinds.length <= 3 && kinds.every((k) => k && outside?.group !== k) && kindWords.every((w): w is string => !!w))
-    return said(`${joinNames(kindWords)} ${c.lists.accounts.lineInExcept} ${joinLead("מ־", firstIn0.name)}${names(inKinds)}`);
-  const [firstOut] = except;
-  if (firstOut && except.length <= 3) return said(`${outside ? c.lists.accounts.lineOthersExcept : c.lists.accounts.lineExcept} ${joinLead("מ־", firstOut.name)}${names(except)}`);
-  const [firstIn] = holds;
-  const at = firstIn ? `${joinLead(c.lists.accounts.lineAt, firstIn.name)}${names(holds)}` : "";
-  if (firstIn && holds.length <= 3) return said(at);
-  return { words: c.lists.accounts.lineMost, lead: `${at}.` };
+export function AccountsList({ figure, lead, catches, around = [], list }: { figure: string; lead?: ReactNode; catches: readonly (readonly Catch[] | null)[]; around?: readonly Catch[]; list: ListWithoutHead<ComponentProps<typeof PickList>> }) {
+  const said = listCatches(catches, around);
+  return (
+    <CatchesSaid catches={said.hidden}>
+      <PickList {...list} head={<Head figure={figure} lead={lead} line={said.line} />} />
+    </CatchesSaid>
+  );
 }
 
 /** A side's heading: its title with its colour and count. */
@@ -326,8 +310,8 @@ export function PairLists(props: ListsProps) {
     }),
   ];
   // where the rows' catches are said (`listCatches`): what the receipt above says of the chosen pair is the chosen row's, said there and
-  // not again over the lists; a catch more than half the rows carry is a line under the head saying where it holds, or nothing where the
-  // receipt says it; one that sets some rows apart stays on each of them
+  // not again over the lists; each other row's mark says its own catches, and a catch every row carries alike is a line under the head, or
+  // nothing where the receipt says it
   const verdict = pairVerdict(view, bundle, livePlan, pick, chosen);
   const receiptSaid = verdict.pc ? receiptSays(receiptFigures(verdict.pc, verdict.taxName, today, leftOutOf(view, bundle, pick)), placeAt(false)).all : [];
   const headLeft = ruler ? null : verdict.pc?.left;
@@ -338,7 +322,6 @@ export function PairLists(props: ListsProps) {
     const best = s ? funds.find((f) => f.rec.id === s.bestFund)?.byHouse[p.id] : undefined;
     return priced(best) ? catchesOf(place.onPage(leftWithCost(best)), place) : null;
   };
-  const rowsSaid = listCatches([...pricedHouses.map((p) => ({ name: p.short, group: p.providerClass, catches: rowCatches(p), mark: p.id !== pick.house })), ...unpricedHouses.map(({ p }) => ({ name: p.short, group: p.providerClass, catches: null }))], receiptSaid);
 
   // ---------------------------------------------------------------- the funds
   // what a fund's name says beside it: what tells it from a fund of the same name, and before any pick whether it is one of the tied (`fundSubOf`)
@@ -493,17 +476,12 @@ export function PairLists(props: ListsProps) {
   );
   const accountsList = (
     <div>
-      <CatchesSaid catches={rowsSaid.hidden}>
-        <PickList
-          look="line"
-          tone="account"
-          label={c.pair.listLabelAccounts}
-          anchor={ANCHOR.accounts}
-          columns={columnsAcc}
-          head={<Head figure={c.lists.accounts.head} lines={rowsSaid.lines} />}
-          rows={withDeletedLine(accountRows, dealApi?.deleted, pricedHouses.length)}
-        />
-      </CatchesSaid>
+      <AccountsList
+        figure={c.lists.accounts.head}
+        catches={[...pricedHouses.map(rowCatches), ...unpricedHouses.map(() => null)]}
+        around={receiptSaid}
+        list={{ look: "line", tone: "account", label: c.pair.listLabelAccounts, anchor: ANCHOR.accounts, columns: columnsAcc, rows: withDeletedLine(accountRows, dealApi?.deleted, pricedHouses.length) }}
+      />
     </div>
   );
   const fundsList = (
