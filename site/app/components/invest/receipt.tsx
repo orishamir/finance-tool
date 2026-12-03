@@ -15,7 +15,7 @@ import { gapListFor, pricedVariable, accountSum, pairCostsKept, withoutCostFlags
 import { priced } from "../../lib/stretch";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
-import { rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
+import { monthlyMinimum, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
 import { computed, differenceOf, ownBy, restated, sumOf, type SiteValue } from "../../lib/value";
 import { catchesOf, CatchesSaid, ListCatchMark, Num, repeatedCatches, ShortRow, shortRow, useCatchPlace, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
@@ -290,6 +290,35 @@ function FundFacts({ view, bundle, fund, refs }: { view: InvestView; bundle: Ind
   return <PartFacts labels={labels} details={details} />;
 }
 
+/**
+ * What holds for the chosen fund in the whole calculation, said as lines at the foot of its part (the ticket's, or, below 1280 px, under
+ * the fund list's title): its unit price not collected, so it is bought by amount (F-109), and no bid-ask spread where none is collected
+ * (A-08) for a fund bought on an exchange, for every fund of the index or this one.
+ */
+export function fundFootOf(view: InvestView, fund: FundWay | undefined): string[] {
+  if (!fund) return [];
+  const spreadOf = (f: FundWay) => typeof f.rec.fees.median_spread?.value === "number";
+  const onExchange = (f: FundWay) => f.option !== "il-tracking";
+  const spread = !onExchange(fund) || spreadOf(fund) ? null : allFunds(view).some((f) => onExchange(f) && spreadOf(f)) ? c.pair.spreadNotThis : c.pair.spreadNone;
+  const unit = fund.noUnitPrice ? (isCustomFund(fund.rec) ? c.pair.unitPriceNotTyped : c.pair.unitPriceMissing) : null;
+  const lines: string[] = [];
+  if (unit) lines.push(unit);
+  if (spread) lines.push(spread);
+  return lines;
+}
+
+/** The lines of `fundFootOf`, small and muted. */
+export function FundFoot({ lines }: { lines: readonly string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+      {lines.map((t) => (
+        <p key={t}>{t}</p>
+      ))}
+    </div>
+  );
+}
+
 /** An account line's name: a deal's fee by its own name, a price list's line by its part's, the remainder as itself. */
 function accountLineName(l: AccountLine): string {
   switch (l.kind) {
@@ -314,7 +343,19 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
     }
     case "list": {
       const words = rateWords(l.line, at.pc.priced, at.plan.monthly);
-      return words ? <RateLine words={words} house={at.pc.priced.house} /> : null;
+      if (!words) return null;
+      // where the monthly buy pays the minimum, a line under the rate says so, with the price list's figure
+      const min = l.line === "trade" ? monthlyMinimum(words, at.plan.monthly) : null;
+      return (
+        <>
+          <RateLine words={words} house={at.pc.priced.house} />
+          {min && (
+            <span className="block text-xs text-muted-foreground">
+              {c.rate.monthlyMin.before} <Num value={ownBy({ ...min } as SiteValue, at.pc.priced.house)} /> {c.rate.monthlyMin.after}
+            </span>
+          )}
+        </>
+      );
     }
     case "remainder":
       return null;
@@ -399,6 +440,8 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
     <CatchesSaid catches={ticket ? [] : said.fund}>
       {fund && <FundFacts view={view} bundle={bundle} fund={fund} refs={!ticket} />}
       <ReceiptLine size="sm" edge="border-chart-by-fund" label={c.receipt.fundCharges} value={fundValue} parts={fund && feeRows(fund.rec, bundle, today)} />
+      {/* on paper these lines stand under the fund list's title (`PairLists`) */}
+      {ticket && <FundFoot lines={fundFootOf(view, fund)} />}
     </CatchesSaid>
   );
   const accountName = (

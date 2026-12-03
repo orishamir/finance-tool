@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FeesSnapshot } from "@finance-tool/schema";
 import { STANDING_ORDER_BAND } from "@finance-tool/engine";
-import { rateWords } from "./rate-words";
+import { monthlyMinimum, rateWords } from "./rate-words";
 import { buildIndicesBundle } from "./providers.server";
 import { buildInvest, indexById, pairCosts, type PairCosts } from "./invest";
 import type { WorkbenchInputs } from "./providers";
@@ -90,5 +90,25 @@ describe("on the collected price lists", () => {
       }
     }
     expect(said).toBeGreaterThan(10);
+  });
+});
+
+describe("the minimum the monthly buy pays (A-28: one buy a month; F-12: the rate times the buy below the minimum)", () => {
+  const trade = (min: NonNullable<Line["rate"]>, extra: Line[] = []) => rateWords("trade", priced([line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min }), ...extra]), 500);
+  it("500 ₪ a month at 0.1% is 0.50 ₪, under a 26 ₪ minimum: the minimum is paid on every buy", () => {
+    expect(monthlyMinimum(trade(fig(26, "nis_per_trade")), 500)?.value).toBe(26);
+  });
+  it("30,000 ₪ a month at 0.1% is 30 ₪, over a 26 ₪ minimum: no line", () => {
+    expect(monthlyMinimum(rateWords("trade", priced([line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min: fig(26, "nis_per_trade") })]), 30_000), 30_000)).toBeNull();
+  });
+  it("a minimum in dollars is read at the month's rate, which these words do not hold: no line", () => {
+    expect(monthlyMinimum(trade(fig(1.7, "usd_per_trade")), 500)).toBeNull();
+  });
+  it("a buy by standing order is priced on its own line: a standing order with no minimum pays none", () => {
+    const standing = line({ base: "trade", rate: fig(0, "pct_of_trade"), band: STANDING_ORDER_BAND });
+    expect(monthlyMinimum(trade(fig(26, "nis_per_trade"), [standing]), 500)).toBeNull();
+  });
+  it("no monthly deposit: no line", () => {
+    expect(monthlyMinimum(trade(fig(26, "nis_per_trade")), 0)).toBeNull();
   });
 });

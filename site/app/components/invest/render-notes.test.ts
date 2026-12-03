@@ -172,3 +172,10 @@ describe("what the total rests on is a line under it, and what a price leaves ou
     expect(drawn["world ticket"]?.html).not.toContain(words.invest.labels["tax-fund-dividend-years"].text);
   });
 });
+
+describe("what holds for the chosen fund in the whole calculation is a line at the foot of its part", () => {
+  it("no fund's spread is collected: the fund's part says the calculation takes none, on the ticket, and under the fund list's title on a phone", () => {
+    for (const k of ["world ticket", "leumi ticket", "world lists", "leumi lists"]) expect(drawn[k]?.html, k).toContain(words.invest.pair.spreadNone);
+    expect(drawn["world paper"]?.html).not.toContain(words.invest.pair.spreadNone);
+  });
+});

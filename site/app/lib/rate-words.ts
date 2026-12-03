@@ -156,3 +156,21 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
   }
   return out;
 }
+
+/** A minimum in shekels for each trade, which a monthly buy in shekels can be set against. */
+const NIS_BOUND = new Set(["nis", "nis_per_trade"]);
+
+/**
+ * The price list's minimum for each trade where the monthly buy pays it (A-28: one buy a month, F-12: the rate times the buy below the
+ * minimum): the trade line's minimum in shekels, its rate a share of the trade, the line a buy by standing order where there is one. Null
+ * where the rate times the buy is at least the minimum, and where the minimum is in another currency, which the run reads at the month's
+ * exchange rate and these words do not.
+ */
+export function monthlyMinimum(words: readonly RateWords[] | null, monthly: number): Figure | null {
+  if (!words || monthly <= 0) return null;
+  const w = words.find((x) => x.standing) ?? words[0];
+  const rate = w?.parts.find((p) => p.kind === "rate" && p.per === "trade")?.value;
+  const min = w?.parts.find((p) => p.kind === "min")?.value;
+  if (!rate || !min || typeof rate.value !== "number" || typeof min.value !== "number" || !NIS_BOUND.has(min.unit)) return null;
+  return (monthly * rate.value) / 100 < min.value ? min : null;
+}

@@ -4503,6 +4503,8 @@ export const invest = {
     spread: "מרווח המרה עד",
     standing: "בהוראת קבע:",
     regular: "בפעולה אחרת:",
+    /** Under the trade line where the monthly buy pays the price list's minimum (A-28, F-12), the minimum's figure between the two. */
+    monthlyMin: { before: "קונים פעם בחודש, ולכן המינימום של", after: "חל על כל קנייה." },
   },
 
   /** The receipt's account and fund parts: what they say of the pair beyond its lines, under each one's name. */
@@ -5146,6 +5148,9 @@ export const invest = {
     unitPriceMissing: "מחיר יחידה של הקרן לא נאסף, אז החישוב קונה בכל סכום, גם חלק מיחידה.",
     /** The same, on a fund the person typed: they left its unit price empty (F-109). */
     unitPriceNotTyped: "לא הזנתם מחיר יחידה, אז החישוב קונה בכל סכום, גם חלק מיחידה.",
+    /** Under the fund's part: the calculation takes no bid-ask spread (A-08) where the fund's is not collected, for every fund or this one. */
+    spreadNone: "בלי מרווח בין מחיר הקנייה למחיר המכירה: הוא לא נאסף לאף קרן.",
+    spreadNotThis: "בלי מרווח בין מחיר הקנייה למחיר המכירה: הוא לא נאסף לקרן הזו.",
     /** The head of the account list's figure on an index with no fund: what the account charges over the plan for the cheapest kind of fund at it. */
     colCharges: (years: number) => `מה החשבון גובה ${inYears(years)}`,
     colLeft: "נשאר",

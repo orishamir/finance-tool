@@ -12,7 +12,8 @@
 // as the person's, and a fund's kind, number, document, yield and manager. The page shows no star on the cheapest account, no
 // house's full name as a link, no deal's basis, no note that a fund is the same as one bought another way, and no choice of a customer
 // group: every house is priced at its general price (D43, D103). What
-// holds for the chosen row alone (an open question, no unit price) is said under the lists. A ranked house with a price list carries a
+// holds for the chosen fund alone (no unit price, no spread) is said at the foot of the receipt's fund part, or below 1280 px under the fund
+// list's title. A ranked house with a price list carries a
 // file icon beside its name that opens its terms (deal-account.tsx, `TermsPopup`): its price list read-only on the plan, with what its
 // price leaves out, a standing order's price the figure leaves out first (D41, D56, D106). The person's own deal carries its pencil
 // instead; one that still misses a figure says which, on a line under its row. Before any pick the pair is the page's own and is named by
@@ -34,7 +35,7 @@ import { feeNameOf } from "../../lib/fee-deal/part-words";
 import { chosenWord, crossCell, figureCell, fundSubOf, FundRowName, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { crossesWith, crossOf, kindRank, kindsShown, pickKeyOf, pricedOrderAt, type Cross, type Pick } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { ANCHOR, leftOutOf, receiptFigures, receiptSays, verdictOf } from "./receipt";
+import { ANCHOR, FundFoot, fundFootOf, leftOutOf, receiptFigures, receiptSays, verdictOf } from "./receipt";
 import { pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type WhyNone } from "./pair";
 
 export interface ListsProps {
@@ -448,20 +449,6 @@ export function PairLists(props: ListsProps) {
         </Disclosure>
       </div>
     ) : null;
-  // ---------------------------------------------------------------- what the page says of the chosen rows, under both lists
-  const chosenNotes = [
-    // a fund the person typed has no price collected: they left it empty
-    fund.noUnitPrice ? <span key="unit">{isCustomFund(fund.rec) ? c.pair.unitPriceNotTyped : c.pair.unitPriceMissing}</span> : null,
-  ].filter(Boolean);
-  // under the lists, what holds for the chosen pair
-  const note =
-    chosenNotes.length > 0 ? (
-      <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-        {chosenNotes.map((n, i) => (
-          <p key={i}>{n}</p>
-        ))}
-      </div>
-    ) : null;
 
   // ---------------------------------------------------------------- the two sides
   const columnsAcc = "minmax(0,1fr) auto auto";
@@ -473,12 +460,12 @@ export function PairLists(props: ListsProps) {
       count={providers.length}
     />
   );
+  // below 1280 px the receipt's fund part is a sheet: what holds for the chosen fund stands under the fund list's title instead
   const fundsHead = (
-    <SideHead
-      swatch="bg-chart-by-fund"
-      title={c.lists.funds.title}
-      count={funds.length}
-    />
+    <div className="flex flex-col gap-1">
+      <SideHead swatch="bg-chart-by-fund" title={c.lists.funds.title} count={funds.length} />
+      {!ruler && <FundFoot lines={fundFootOf(view, fund)} />}
+    </div>
   );
   const accountsList = (
     <div>
@@ -528,7 +515,6 @@ export function PairLists(props: ListsProps) {
         endHead={fundsHead}
         endList={fundsList}
         endFoot={fundsFoot}
-        note={note}
         startAnchor={ANCHOR.accounts}
         endAnchor={ANCHOR.funds}
         scale={scale}
@@ -554,7 +540,6 @@ export function PairLists(props: ListsProps) {
         endHead={fundsHead}
         endList={fundsList}
         endFoot={fundsFoot}
-        note={note}
       />
     </CatchesSaid>
   );
