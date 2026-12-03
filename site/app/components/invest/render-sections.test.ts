@@ -790,6 +790,16 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
     expect(caveats(repeatedCatches([catchesHere(v), catchesHere(lower)]).catches)).toEqual([]);
     expect(caveats(repeatedCatches([catchesHere(lower), catchesHere(lower)]).catches)).toHaveLength(1);
   });
+  it("a floored A-07 over other years than the variable fee's mean can move either way: a payback outside the forward years can lift it above 0 (F-92 (b))", () => {
+    const floored = bundle.funds.find((f) => f.id === "1165810");
+    if (!floored?.tracking_record) throw new Error("1165810 is a collected fund with years");
+    // a typed record: the floored fund with its variable rate changed on 1.1.2024, so the mean counts 2024 and 2025 of its four years
+    const changed = { ...floored, tracking_record: { ...floored.tracking_record, variable_rate_since: "2024-01-01" } };
+    const list = gapListFor(bundle, changed);
+    expect(unprintedPaybackMove(floored, gapListFor(bundle, floored))).toBe("lower");
+    expect(unprintedPaybackMove(changed, list)).toBe("either");
+    expect(gapValue(changed, list, t)?.caveat?.text).toBe(invest.kinds.gapPositiveOnly.either.text);
+  });
   it("on every compared record: the head's words open the row's, and one year is named in both", () => {
     let one = 0, many = 0;
     for (const f of bundle.funds.filter((x) => x.tracking_record)) {
