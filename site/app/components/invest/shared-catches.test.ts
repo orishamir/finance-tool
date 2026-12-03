@@ -126,6 +126,14 @@ describe("the deal's figures keep what comes from the account", () => {
     expect(at.left(100000, "נשאר").flags).toEqual(expect.arrayContaining(["G-32", "G-20"]));
     for (const f of deal.fees) expect(at.figure(-100, "עמלה", f.id).flags ?? []).not.toContain("G-32");
   });
+  it("Leumi's current account: BANK-35 is said on the current account's fee, whose cost it moves, and not again on what is left", () => {
+    const { deal, at } = dealAt("leumi", "us-acwi", { ...plan, currentAccounts: true });
+    const account = deal.fees.find((f) => f.kind === "current_account");
+    if (!account) throw new Error("Leumi's deal holds its current account");
+    expect(at.figure(-100, "עמלה", account.id).flags).toContain("BANK-35");
+    expect(at.left(100000, "נשאר").flags ?? []).not.toContain("BANK-35");
+    for (const f of deal.fees.filter((x) => x !== account)) expect(at.figure(-100, "עמלה", f.id).flags ?? [], f.kind).not.toContain("BANK-35");
+  });
 });
 
 function must<T>(x: T | null | undefined): T {
