@@ -206,8 +206,9 @@ export function DealAccountsHost({ data, onWant, failed, saved, writable, today,
   return (
     <DealAccountsCtx.Provider value={api}>
       {children}
-      {/* the start's list and each deal are a view of their own: a deal picked low in the list opens at its top (`view`) */}
-      <Sheet open={isOpen} onClose={close} pc="center" height={100} labelledBy={headId} view={first?.id ?? "start"} focusAfter={() => (deleted ? document.getElementById(deletedLineId) : null)} className={target && data && world && !first ? "sheet-wide" : "sheet-deal"}>
+      {/* the start's list and each deal are a view of their own: a deal picked low in the list opens at its top (`view`); a window the person
+          works in, so a sheet opened from inside it (a rule, a catch, a menu) opens over it, the popup dimmed behind (sheet-stack.ts) */}
+      <Sheet open={isOpen} onClose={close} kind="window" pc="center" height={100} labelledBy={headId} view={first?.id ?? "start"} focusAfter={() => (deleted ? document.getElementById(deletedLineId) : null)} className={target && data && world && !first ? "sheet-wide" : "sheet-deal"}>
         {target && data && world ? (
           first && terms ? (
             <ProvenanceProvider data={provenance ?? EMPTY_PROVENANCE}>

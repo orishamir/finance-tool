@@ -1,18 +1,29 @@
-// The open sheets, one shown at a time (guidelines/design.md, "A sheet"). A sheet opened while another is open (a term or a rule tapped
-// inside it, a question it asks) takes its place: the one under it is closed as a dialog, so the browser's close request (Escape, the
-// phone's Back) goes to the top sheet only, and it is kept as it was (its scroll too) until the top one closes. It then comes back as a
-// modal dialog, with the focus on what opened the top one.
+// The open sheets (guidelines/design.md, "A sheet"). Each open sheet is a layer of one of two kinds:
+// - A sheet: one is shown at a time. A sheet opened while another is open (a term or a rule tapped inside it, a question it asks) takes its
+//   place: the one under it is closed as a dialog, so the browser's close request (Escape, the phone's Back) goes to the top sheet only, and
+//   it is kept as it was (its scroll too) until the top one closes. It then comes back as a modal dialog, with the focus on what opened the
+//   top one.
+// - A window: a large dialog the person works in (the deal editor). A sheet opened from it opens on top and leaves it open: the browser keeps
+//   it shown under the top modal dialog, dimmed by that dialog's backdrop and inert, with its scroll, its state and its focus point as they
+//   were. The close request goes to the top modal dialog only, so Escape, Back and the X close the sheet alone, and the focus goes back to
+//   what opened it inside the window.
+// Which kind a layer is, its owner says (`kind`); the stack never guesses it from the page.
+
+/** What an open layer is: a sheet, shown one at a time, or a window, which stays shown under the sheets opened from it. */
+export type LayerKind = "sheet" | "window";
 
 /** An open sheet as the stack knows it. */
 export interface StackedSheet {
   dialog: HTMLDialogElement;
+  /** A sheet unless its owner says it is a window. */
+  kind?: LayerKind;
   /** Closes it as its X does (its owner's `onClose`). */
   close: () => void;
   /** What had the focus, or what the sheet opened from, when it opened: it gets the focus back when the sheet closes. */
   opener: HTMLElement | null;
   /** Where the focus goes when the sheet closes and its opener has left the page (a row deleted from inside the sheet). */
   focusAfter?: () => HTMLElement | null;
-  /** Another sheet is about to cover it: what it must keep while hidden (its scroll) is read now. */
+  /** Another sheet is about to cover it: what it must keep while hidden (its scroll) is read now. A window is never hidden, so never told. */
   onCover?: () => void;
   /** It shows again, uncovered: what it kept is put back. */
   onUncover?: () => void;
@@ -25,7 +36,7 @@ const emit = () => {
   for (const w of watchers) w();
 };
 
-/** Watches the stack: what `isCovered` and `coversOther` say may have changed. */
+/** Watches the stack: what `isCovered`, `coversOther` and `overWindow` say may have changed. */
 export function watchSheets(onChange: () => void): () => void {
   watchers.add(onChange);
   return () => watchers.delete(onChange);
@@ -35,20 +46,33 @@ export function watchSheets(onChange: () => void): () => void {
 export const anySheet = (): boolean => layers.length > 0;
 
 const at = (s: StackedSheet | null): number => (s === null ? -1 : layers.indexOf(s));
+const isWindow = (s: StackedSheet | undefined): boolean => s?.kind === "window";
 
-/** Whether `s` is open under another sheet, hidden until that one closes. */
+/** Whether `s` is open under another layer: a sheet hidden until that one closes, a window shown dimmed and inert behind it. */
 export const isCovered = (s: StackedSheet | null): boolean => {
   const i = at(s);
   return i >= 0 && i < layers.length - 1;
 };
 
-/** Whether `s` is open over another sheet, so its back arrow goes back to that one. */
-export const coversOther = (s: StackedSheet | null): boolean => at(s) > 0;
+/** Whether `s` is open over a sheet it took the place of, so its back arrow goes back to that one. Over a window, its X is the way back. */
+export const coversOther = (s: StackedSheet | null): boolean => {
+  const i = at(s);
+  return i > 0 && !isWindow(layers[i - 1]);
+};
 
-/** A sheet opens: the one shown until now is read for what it keeps and closed as a dialog, so it gets no close request while covered. */
+/** Whether `s` is open over a window, which shows behind it: its backdrop dims that window whatever its own look leaves undimmed. */
+export const overWindow = (s: StackedSheet | null): boolean => {
+  const i = at(s);
+  return i > 0 && isWindow(layers[i - 1]);
+};
+
+/**
+ * A layer opens. A sheet shown until now is read for what it keeps and closed as a dialog, so it gets no close request while covered; a
+ * window stays open under it.
+ */
 export function pushSheet(s: StackedSheet): void {
   const under = layers.at(-1);
-  if (under?.dialog.open) {
+  if (under && !isWindow(under) && under.dialog.open) {
     under.onCover?.();
     under.dialog.close();
   }
@@ -57,7 +81,7 @@ export function pushSheet(s: StackedSheet): void {
 }
 
 /**
- * A close request reached `s` while it is already leaving (a second Escape or Back during its closing animation): it is meant for the sheet
+ * A close request reached `s` while it is already leaving (a second Escape or Back during its closing animation): it is meant for the layer
  * under it, which closes too.
  */
 export function closeUnder(s: StackedSheet): void {
@@ -66,9 +90,9 @@ export function closeUnder(s: StackedSheet): void {
 }
 
 /**
- * A sheet has closed (its X, Escape or the phone's Back, its backdrop, its owner) or left the page: it leaves the stack. Where it was
- * shown, the sheet it covered comes back as it was, and what opened it gets the focus. Where it was covered, the sheet over it takes its
- * opener in place of one inside it.
+ * A layer has closed (its X, Escape or the phone's Back, its backdrop, its owner) or left the page: it leaves the stack. Where it was on
+ * top, the layer under it shows as it was (a sheet comes back as a modal dialog; a window never left), and what opened it gets the focus.
+ * Where it was covered, the layer over it takes its opener in place of one inside it.
  */
 export function dropSheet(s: StackedSheet): void {
   const i = at(s);

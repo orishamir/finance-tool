@@ -1,5 +1,6 @@
 // The open sheets show one at a time, and the one under the top is closed as a dialog so the browser's close request reaches the top one
-// only (guidelines/design.md, "A sheet"). The dialogs are stand-ins the test drives by hand.
+// only; a window stays shown under the sheets opened from it (guidelines/design.md, "A sheet"). The dialogs are stand-ins the test drives
+// by hand.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 function fakeDialog(inside: object[] = []) {
@@ -25,6 +26,7 @@ const opener = () => {
   return el;
 };
 const sheet = (o: HTMLElement | null = opener(), inside: object[] = []) => ({ dialog: fakeDialog(inside) as unknown as HTMLDialogElement, close: vi.fn(), opener: o });
+const win = (o: HTMLElement | null = opener(), inside: object[] = []) => ({ ...sheet(o, inside), kind: "window" as const, onCover: vi.fn() });
 
 let stack: typeof import("./sheet-stack");
 
@@ -84,5 +86,81 @@ describe("the open sheets", () => {
     stack.dropSheet(b);
     expect(focuses.get(chip)).not.toHaveBeenCalled();
     expect(focuses.get(a.opener)).toHaveBeenCalled();
+  });
+});
+
+describe("a window the person works in", () => {
+  it("stays open and shown under a sheet opened from it, told nothing to keep, with no back arrow on the sheet", () => {
+    const mark = opener();
+    const w = win(opener(), [mark]);
+    const a = sheet(mark);
+    stack.pushSheet(w);
+    w.dialog.showModal();
+    stack.pushSheet(a);
+    a.dialog.showModal();
+    expect(w.dialog.open).toBe(true);
+    expect(w.onCover).not.toHaveBeenCalled();
+    expect(stack.isCovered(w)).toBe(true);
+    expect(stack.overWindow(a)).toBe(true);
+    expect(stack.coversOther(a)).toBe(false);
+  });
+
+  it("is where closing the sheet returns: still open, the focus on the mark inside it that opened the sheet", () => {
+    const mark = opener();
+    const w = win(opener(), [mark]);
+    const a = sheet(mark);
+    stack.pushSheet(w);
+    w.dialog.showModal();
+    stack.pushSheet(a);
+    a.dialog.showModal();
+    a.dialog.close();
+    stack.dropSheet(a);
+    expect(w.dialog.open).toBe(true);
+    expect(stack.isCovered(w)).toBe(false);
+    expect(focuses.get(mark)).toHaveBeenCalled();
+    expect(focuses.get(w.opener)).not.toHaveBeenCalled();
+    expect(w.close).not.toHaveBeenCalled();
+  });
+
+  it("is not closed by a close request on the sheet over it: Escape or Back closes the top sheet only", () => {
+    const mark = opener();
+    const w = win(opener(), [mark]);
+    const a = sheet(mark);
+    stack.pushSheet(w);
+    w.dialog.showModal();
+    stack.pushSheet(a);
+    a.dialog.showModal();
+    // the request reaches the top modal dialog, whose owner closes it; the window under it hears nothing
+    a.dialog.close();
+    stack.dropSheet(a);
+    expect(a.dialog.open).toBe(false);
+    expect(w.dialog.open).toBe(true);
+    expect(stack.anySheet()).toBe(true);
+    expect(w.close).not.toHaveBeenCalled();
+  });
+
+  it("keeps a sheet opened from a sheet over it one at a time: the second takes the first's place, with a back arrow to it, over the window still", () => {
+    const mark = opener();
+    const w = win(opener(), [mark]);
+    const a = sheet(mark);
+    const b = sheet();
+    stack.pushSheet(w);
+    w.dialog.showModal();
+    stack.pushSheet(a);
+    a.dialog.showModal();
+    stack.pushSheet(b);
+    b.dialog.showModal();
+    expect(a.dialog.open).toBe(false);
+    expect(w.dialog.open).toBe(true);
+    expect(stack.coversOther(b)).toBe(true);
+    expect(stack.overWindow(b)).toBe(false);
+    b.dialog.close();
+    stack.dropSheet(b);
+    expect(a.dialog.open).toBe(true);
+    expect(stack.overWindow(a)).toBe(true);
+    a.dialog.close();
+    stack.dropSheet(a);
+    expect(w.dialog.open).toBe(true);
+    expect(focuses.get(mark)).toHaveBeenCalled();
   });
 });

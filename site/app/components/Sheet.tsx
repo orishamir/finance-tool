@@ -1,9 +1,10 @@
 // A native <dialog>: a bottom sheet below lg (grab handle, overlay, slides up), and at lg either a card
-// beside its anchor (provenance, rule and term cards) or a centred dialog (design-system 3.9, spec 3). One is shown at a time: a sheet
-// opened from inside another takes its place, with a back arrow to it; the focus goes back to what opened a sheet when it closes
-// (sheet-stack.ts). It is a modal dialog, so Escape on a computer and the phone's Back reach it as the browser's close request, with no
-// history entry of its own; its owner's state follows the dialog's own close. A page the router opens from inside it (a link, a search)
-// leaves it closed. Its first thing to act on, marked `data-autofocus`, takes the focus as it opens.
+// beside its anchor (provenance, rule and term cards) or a centred dialog (design-system 3.9, spec 3). One sheet is shown at a time: a sheet
+// opened from inside another takes its place, with a back arrow to it. A window (`kind="window"`, the deal editor) stays shown under a sheet
+// opened from it, dimmed by that sheet's backdrop and inert, and closing the sheet returns to it as it was. The focus goes back to what
+// opened a sheet when it closes (sheet-stack.ts). It is a modal dialog, so Escape on a computer and the phone's Back reach the top one as
+// the browser's close request, with no history entry of its own; its owner's state follows the dialog's own close. A page the router opens
+// from inside it (a link, a search) leaves it closed. Its first thing to act on, marked `data-autofocus`, takes the focus as it opens.
 import { createContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { site } from "../copy";
@@ -12,7 +13,7 @@ import { Button, cx } from "./ui";
 import { cssMs } from "./kit/chart-glide-math";
 import { MQ, useIsoLayoutEffect, useMedia } from "../lib/hooks";
 import { FailureNotice } from "./failure-notice";
-import { closeUnder, coversOther, dropSheet, isCovered, pushSheet, watchSheets, type StackedSheet } from "./sheet-stack";
+import { closeUnder, coversOther, dropSheet, isCovered, overWindow, pushSheet, watchSheets, type LayerKind, type StackedSheet } from "./sheet-stack";
 
 /**
  * What a page says around its figures (provenance.tsx): that the page is about one company, whose own figures carry no "לפי החברה"
@@ -45,6 +46,11 @@ export interface SheetProps {
   view?: string | number;
   /** Where the focus goes as the sheet closes when what opened it has left the page meanwhile (a row deleted from inside the sheet). */
   focusAfter?: () => HTMLElement | null;
+  /**
+   * A sheet (the default), or a window: a large dialog the person works in, which stays shown, dimmed and inert, under the sheets opened
+   * from it (sheet-stack.ts). Read as it opens.
+   */
+  kind?: LayerKind;
   children: ReactNode;
   className?: string;
 }
@@ -99,7 +105,7 @@ function unlockScroll() {
 /** The share of the window's height a popover card may take. */
 const POPOVER_SHARE = 0.6;
 
-export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labelledBy, describedBy, onBack, view, focusAfter, children, className }: SheetProps) {
+export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labelledBy, describedBy, onBack, view, focusAfter, kind = "sheet", children, className }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const closing = useRef<number | null>(null);
   // Many sheets drop their content when they close: what was in it stays until the sheet has finished leaving.
@@ -128,6 +134,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
   const closeFollows = useRef(false);
   const covered = useSyncExternalStore(watchSheets, () => isCovered(stacked.current), () => false);
   const covers = useSyncExternalStore(watchSheets, () => coversOther(stacked.current), () => false);
+  const overAWindow = useSyncExternalStore(watchSheets, () => overWindow(stacked.current), () => false);
   // the body's scroll while another sheet covers this one: a hidden dialog may lose it, and the focus coming back may move it
   const coveredAt = useRef(0);
   const { pathname } = useLocation();
@@ -164,6 +171,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
         const active = document.activeElement;
         stacked.current = {
           dialog,
+          kind,
           close: () => onCloseNow.current(),
           opener: active instanceof HTMLElement && active !== document.body ? active : (anchor ?? null),
           focusAfter: () => focusAfterNow.current?.() ?? null,
@@ -202,7 +210,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
     }
     wasOpen.current = open;
     lastView.current = view;
-  }, [open, anchor, pc, view, wide, covered]);
+  }, [open, anchor, pc, view, wide, covered, kind]);
 
   // a sheet that leaves the page while open leaves the stack too
   useEffect(
@@ -260,6 +268,8 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
       ref={ref}
       className={cx("sheet", className)}
       data-pc={pc}
+      // over a window, the backdrop dims it whatever this sheet's own look leaves undimmed (a card beside its anchor on a computer)
+      data-over-window={overAWindow ? "" : undefined}
       style={{ "--sheet-height": `${height}vh` } as React.CSSProperties}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
