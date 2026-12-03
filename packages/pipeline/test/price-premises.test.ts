@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { checkAdvertising, checkByAmount, checkDiscountLines, checkFlatPrices, checkFundExchange, checkFundTickerExchange, checkSharePrice, checkGroupValues, checkGroupWords, checkLinesUnderCap, checkPricePremises } from "../src/validate.ts";
+import { checkAdvertising, checkByAmount, checkDiscountLines, checkFlatPrices, checkFundExchange, checkFundTickerExchange, checkSharePrice, staleSharePrice, checkGroupValues, checkGroupWords, checkLinesUnderCap, checkPricePremises } from "../src/validate.ts";
 
 const dir = fileURLToPath(new URL("../../../data/fees", import.meta.url));
 type Line = { id: string; base: string; applies_to: string[]; [k: string]: unknown };
@@ -356,14 +356,49 @@ describe("a listing sold by amount (F-109, D94)", () => {
   });
 });
 
-describe("a unit's price (F-109)", () => {
-  const price = (url: string, unit = "usd") => ({ share_price: { value: 814.9, unit, source: { url } } }) as never;
-  it("takes the issuer's page and refuses TASE's and Maya's", () => {
-    expect(checkSharePrice(price("https://www.ishares.com/uk/individual/en/products/253743/"))).toEqual([]);
-    expect(checkSharePrice(price("https://api.tase.co.il/api/company/securitydata?securityId=1159250"))[0]).toMatch(/issuer.s NAV/);
-    expect(checkSharePrice(price("https://maya.tase.co.il/api/v1/funds/mutual/5139282"))[0]).toMatch(/issuer.s NAV/);
-    expect(checkSharePrice(price("https://www.ishares.com/", "pct"))[0]).toMatch(/not a currency/);
-    expect(checkSharePrice(price("https://www.ishares.com/", "agorot"))[0]).toMatch(/not a currency/);
+describe("a unit's price (F-109, D94)", () => {
+  const israeli = { domicile: "IL", trading_currency_on_tase: "NIS" };
+  const taseLine = { domicile: "IE", trading_currency_on_tase: "NIS" };
+  const abroad = { domicile: "IE", trading_currency_on_tase: null };
+  const price = (where: object, url: string, unit = "usd", effective_from: string | null = "2026-12-03") => ({ ...where, share_price: { value: 814.9, unit, effective_from, source: { url } } }) as never;
+  const tase = "https://market.tase.co.il/he/market_data/security/1146505/major_data";
+  it("takes the issuer's NAV in its currency, on any fund", () => {
+    expect(checkSharePrice(price(abroad, "https://www.ishares.com/uk/individual/en/products/253743/"))).toEqual([]);
+    expect(checkSharePrice(price(taseLine, "https://www.invesco.com/uk/en/financial-products/etfs/invesco-s-p-500-ucits-etf-acc.html"))).toEqual([]);
+    expect(checkSharePrice(price(israeli, "https://www.ishares.com/", "nis"))).toEqual([]);
+  });
+  it("takes TASE's last price in agorot from its security page, on an Israeli fund and on a foreign fund's Tel Aviv line", () => {
+    expect(checkSharePrice(price(israeli, tase, "agorot"))).toEqual([]);
+    expect(checkSharePrice(price(taseLine, tase, "agorot"))).toEqual([]);
+  });
+  it("refuses agorot and TASE's price on a fund bought abroad, which keeps its currency", () => {
+    expect(checkSharePrice(price(abroad, "https://www.ishares.com/", "agorot"))).toEqual([expect.stringMatching(/agorot .* a fund bought abroad keeps its own currency/)]);
+    expect(checkSharePrice(price(abroad, tase, "agorot"))).toEqual([expect.stringMatching(/agorot .* keeps its own currency/), expect.stringMatching(/TASE's price is a Tel Aviv line's/)]);
+  });
+  it("refuses TASE's price in any unit but agorot, and with no trading day", () => {
+    expect(checkSharePrice(price(israeli, tase, "nis"))).toEqual([expect.stringMatching(/TASE quotes a unit in agorot \(ETF-92\), not nis/)]);
+    expect(checkSharePrice(price(israeli, tase, "agorot", null))).toEqual([expect.stringMatching(/names the trading day it is for in effective_from/)]);
+  });
+  it("refuses Maya and TASE's other hosts, and a unit that is no currency", () => {
+    expect(checkSharePrice(price(israeli, "https://maya.tase.co.il/api/v1/funds/mutual/5139282", "agorot"))).toEqual([expect.stringMatching(/Maya's or not TASE's security page/)]);
+    expect(checkSharePrice(price(israeli, "https://mayafiles.tase.co.il/rpdf/1771001-1772000/P1771466-00.pdf", "agorot"))).toEqual([expect.stringMatching(/Maya's or not TASE's security page/)]);
+    expect(checkSharePrice(price(taseLine, "https://api.tase.co.il/api/company/securitydata?securityId=1159250", "agorot"))).toEqual([expect.stringMatching(/Maya's or not TASE's security page/)]);
+    expect(checkSharePrice(price(abroad, "https://www.ishares.com/", "pct"))).toEqual([expect.stringMatching(/neither a currency nor agorot/)]);
+  });
+});
+
+describe("a unit price goes stale after a year (D94)", () => {
+  const priced = (effective_from: string | null, checked = "2026-12-04", value: number | null = 4103) => ({ share_price: { value, unit: "agorot", effective_from, checked } }) as never;
+  it("is fresh up to a year from the day it is for", () => {
+    expect(staleSharePrice(priced("2026-12-03"), "2026-12-04")).toBe(false);
+    expect(staleSharePrice(priced("2025-12-04"), "2026-12-04")).toBe(false);
+    expect(staleSharePrice({}, "2026-12-04")).toBe(false);
+    expect(staleSharePrice(priced("2020-01-01", "2020-01-01", null), "2026-12-04")).toBe(false);
+  });
+  it("is stale a day past a year, counted from the day it was read where it names no day", () => {
+    expect(staleSharePrice(priced("2025-12-03"), "2026-12-04")).toBe(true);
+    expect(staleSharePrice(priced(null, "2025-12-03"), "2026-12-04")).toBe(true);
+    expect(staleSharePrice(priced(null, "2025-12-04"), "2026-12-04")).toBe(false);
   });
 });
 

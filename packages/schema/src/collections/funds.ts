@@ -265,11 +265,11 @@ export const fundRecord = z.strictObject({
     })
     .optional(),
   /**
-   * S4, F-109: the price of one unit, read by its unit. On a collected record, the issuer's NAV from its own page in a currency unit (`usd`,
-   * `nis`, `eur`), for per-share commissions and for buying whole units; a Tel Aviv line of a foreign fund takes its issuer's NAV of the same
-   * share class, which the line's own Israeli document names; never a price from TASE or Maya (the data check refuses one). On a fund the
-   * person types, the price they type, dated the day they typed it: abroad in the fund's own currency, on TASE in `agorot`, as TASE quotes
-   * a unit (ETF-92).
+   * S4, F-109, D94: the price of one unit, read by its unit, for per-share commissions and for buying whole units. On a collected record,
+   * the issuer's NAV from its own page in a currency unit (`usd`, `nis`, `eur`), or, on a fund bought in Tel Aviv, TASE's last price from its
+   * security page in `agorot`, as TASE quotes a unit (ETF-92), dated the trading day it is for; a Tel Aviv line of a foreign fund may take its
+   * issuer's NAV of the same share class, which the line's own Israeli document names; never a price from Maya (the data check refuses one).
+   * On a fund the person types, the price they type, dated the day they typed it: abroad in the fund's own currency, on TASE in `agorot`.
    */
   share_price: valueObject.optional(),
   /**
