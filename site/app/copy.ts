@@ -1403,7 +1403,7 @@ export const flags: Record<string, { kind: FlagKind; text: string }> = {
   // compare and the indices page: the foreign funds traded abroad (G-29), a fee on distributions (F-18)
   "G-29": { kind: "not-known", text: "לא כל הקרנות הזרות שנסחרות בחו״ל מושוות כאן אחת־אחת. אין להן רשימה מלאה, ולכן האתר משווה רק את אלה שאסף, והשאר הן שורה אחת." },
   "F-18": { kind: "not-known", text: "בפועל יכול להישאר לכם פחות. העמלה על חלוקת רווחים לא נכללה בחישוב." },
-  "TXP-11": { kind: "not-known", text: "בפועל תשלמו יותר מס ממה שבחישוב. הפקדת המעסיק לפיצויים עוברת את תקרת הפיצויים, שחלה על כל חודש בנפרד, והחלק שמעל התקרה הוא הכנסת עבודה כבר במועד ההפקדה. החישוב לא כולל את המס עליו." }, // the monthly test is circular 4/2019 s.2.1.1 (TXP-11); the engine flag had been the open question
+  "TXP-11": { kind: "not-known", text: "בפועל תשלמו יותר מס הכנסה ממה שבחישוב. הפקדת המעסיק לפיצויים עוברת את תקרת הפיצויים, שחלה על כל חודש בנפרד, והחלק שמעל התקרה הוא הכנסת עבודה כבר במועד ההפקדה. החישוב לא כולל את המס עליו." }, // the monthly test is circular 4/2019 s.2.1.1 (TXP-11); the engine flag had been the open question
 };
 
 /** Labels of the values a computation reads, shown in the number sheet (copy.md 3.8 "ערכים שנכנסו לחישוב"). */
