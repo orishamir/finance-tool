@@ -3204,6 +3204,8 @@ export const companyPage = {
     linkage: { none: "לא צמודה", cpi: "צמודה למדד", fx: "צמודה למט״ח" } as Record<string, string>,
     /** A current account's rate, where the bank pays it only on its conditions (the product's part spells them out). */
     current: (conditional: boolean) => (conditional ? "ריבית בשנה על יתרת זכות, בתנאים" : "ריבית בשנה על יתרת זכות"),
+    /** A current account's rate of 0: the bank pays no interest on it (BANK-09), the figure's word in place of "0%". */
+    noInterest: "הבנק לא משלם ריבית",
     parts: "מה יש בו",
     /** The date of the records the range is from: one day, or the oldest and the newest ("נכון לימים 23.10.2026 עד 13.11.2026"). */
     asOf: { one: "נכון ל־", from: "נכון לימים ", to: "עד " },

@@ -101,6 +101,9 @@ export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionP
       const linkageWord = ranged && (ranged.mixed || ranged.linkage !== "none") ? (w.overviewFact.linkage[ranged.linkage] ?? null) : null;
       const many = g.products.length > 1;
       const current = bankView(g) === "card";
+      // a current account whose every rate is 0 pays no interest (BANK-09): said in words, with no condition to qualify for; a 0 its
+      // record doubts keeps its figure
+      const noInterest = current && range?.high.value === 0 && !g.products.some((x) => x.doubt);
       // the date of the records the range is from, not of every record the product holds
       const dated = range?.asOf ?? g.asOf;
       return {
@@ -110,9 +113,10 @@ export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionP
         ...(range
           ? {
               fact: {
-                label: current ? w.overviewFact.current(g.products.some((x) => !!x.conditions)) : w.overviewFact.rate(termRange(ranged?.products ?? g.products), linkageWord),
-                value:
-                  many && range.low.value !== range.high.value ? (
+                label: current ? w.overviewFact.current(!noInterest && g.products.some((x) => !!x.conditions)) : w.overviewFact.rate(termRange(ranged?.products ?? g.products), linkageWord),
+                value: noInterest ? (
+                  <Num value={range.high} display={w.overviewFact.noInterest} />
+                ) : many && range.low.value !== range.high.value ? (
                     <>
                       <Num value={range.low} /> {w.overviewLine.to} <Num value={range.high} />
                     </>
