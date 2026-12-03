@@ -35,8 +35,17 @@ export function openPart(rule: Pick<RuleRecord, "strength" | "text_he">): boolea
   return OPEN_PART.test(t.slice(first.length));
 }
 
+/** The most words a chip holds (wording.md, "Labels, column heads, chips"). */
+const CHIP_WORDS = 4;
+
+/** A figure's name where it fits a chip; a longer one is left to the rule's card, which the row opens and which names every figure. */
+const chipName = (name: string | undefined): string | null => (name && name.trim().split(/\s+/).length <= CHIP_WORDS ? name : null);
+
 export interface RowPill {
-  /** What the figure is, the record's name for it ("תקרת הבסיס בחוק"): a base amount never reads as this year's figure. */
+  /**
+   * What the figure is, the record's name for it ("תקרת הבסיס בחוק"), so a base amount in the law never reads as this year's figure; null
+   * where the name is longer than a chip holds (`CHIP_WORDS`), and the rule's card names it.
+   */
   name: string | null;
   /** The number as the site writes it ("2.5%", "20,566 ₪", "6"). */
   text: string;
@@ -45,7 +54,7 @@ export interface RowPill {
 }
 
 /**
- * A row's number pills, each with its figure's name: the rule's own figures (`figureRows`: one value per figure, the tax year `today` falls in when it is set by year,
+ * A row's number pills, each with its figure's name where it fits the chip: the rule's own figures (`figureRows`: one value per figure, the tax year `today` falls in when it is set by year,
  * and none that the record keeps for another rule) that read alone as a value and a unit. A bracket table is left out: its numbers need
  * their bounds.
  */
@@ -53,7 +62,7 @@ export function rowPills(rule: RuleRecord, today: string): RowPill[] {
   return figureRows(rule, today, Number(today.slice(0, 4)))
     .filter(({ key, value }) => !Array.isArray(rule.figures?.[key]) && typeof value.value === "number" && !bareUnits.has(value.unit))
     .map(({ key, value }) => {
-      const name = rule.figure_names_he?.[key] ?? null;
+      const name = chipName(rule.figure_names_he?.[key]);
       const span = spanWords(value.value, value.unit);
       if (span) return { name, text: span, word: null };
       return { name, text: formatValue(value.value, value.unit, "sourced"), word: wordUnits.has(value.unit) ? ((provenance.unit as Record<string, string>)[value.unit] ?? null) : null };

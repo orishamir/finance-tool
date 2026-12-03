@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { firstSentence, openPart, rowPills, rowSource, spanWords } from "./rule-row";
 import { loadRules } from "./data.server";
+import type { RuleRecord } from "@finance-tool/schema";
 
 const all = loadRules();
 
@@ -35,14 +36,10 @@ describe("rowPills", () => {
     expect(spanWords(3, "years")).toBeNull();
     expect(spanWords(1, "days")).toBeNull();
   });
-  it("names each figure as its record does, so a base amount in the law reads as one and not as this year's figure (KGL-02, REG-08)", () => {
-    for (const r of Object.values(all)) for (const p of rowPills(r, "2026-11-28")) expect(p.name, r.id).toBeTruthy();
-    for (const id of ["KGL-02", "REG-08"]) {
-      const r = all[id];
-      const names = Object.values(r?.figure_names_he ?? {});
-      expect(names.length, id).toBe(1);
-      expect(r ? rowPills(r, "2026-11-28").map((p) => p.name) : null, id).toEqual(names);
-    }
+  it("names a figure in its pill where its name fits a chip, up to four words, and leaves a longer name to the rule's card", () => {
+    const figure = (value: number) => ({ value, unit: "nis", source: { url: "https://example.org", title: "t", publisher: "p", strength: "primary" }, checked: "2026-10-25", effective_from: null, effective_to: null, update_rule: "fixed in law", state: "sourced" });
+    const rule = { id: "X-01", checked: "2026-10-25", recheck_date: null, figures: { base: figure(70000), four: figure(5), long: figure(200000), bare: figure(9) }, figure_names_he: { base: "תקרת הבסיס בחוק", four: "סכום אחד שני שלישי", long: "הון עצמי מינימלי של חברה בעלת רישיון" } } as unknown as RuleRecord;
+    expect(rowPills(rule, "2026-11-28").map((p) => p.name)).toEqual(["תקרת הבסיס בחוק", "סכום אחד שני שלישי", null, null]);
   });
 });
 

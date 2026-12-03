@@ -188,7 +188,7 @@ const DETAIL_HEAD = "rule-detail-head";
 const rowId = (id: string) => `row-${id}`;
 
 /** One rule as a row: its title, its first sentence, its own numbers, its first source and how many, when it will be checked again, its id. */
-function RuleRow({ r, selected, onOpen }: { r: LightRule; selected: boolean; onOpen: (id: string) => void }) {
+export function RuleRow({ r, selected, onOpen }: { r: LightRule; selected: boolean; onOpen: (id: string) => void }) {
   const pills = r.pills.slice(0, 2);
   const more = r.pills.length - pills.length;
   const chips =
