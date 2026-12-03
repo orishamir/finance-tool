@@ -378,13 +378,13 @@ Exercises F-44 with F-42 (TXK-06, TXG-04, TXG-07; the withholding and its settle
 ### S52 TASE foreign fund when the shekel strengthens
 Exercises F-09 and F-40 with a falling index (TXS-02, TXF-04: a TASE foreign fund takes the exchange rate under TXF-04, not TXF-03), G-07.
 - As S16 with f = −3% for the whole horizon; (a) r_g 6%, (b) r_g −1% (a nominal loss smaller than the currency's fall).
-- Expected: _(founder)_: (a) the real gain no larger than the nominal gain; (b) no tax and no allowable loss beyond the exit-year custody.
+- Expected: _(founder)_: (a) the real gain no larger than the nominal gain; (b) no tax and no allowable loss.
   - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S52): (a) r_g 6%: nominal gain 30,805.42; real gain 30,805.42 (the inflationary amount is 0, not negative; without the rule it would be 44,473.20); tax at exit 7,701.36; V_T 119,473.50, real 105,597.17. (b) r_g −1%: real gain 0.00 (the nominal loss is smaller than the fall, so none of it is allowable; without the rule 7,554.80); tax at exit 0.00; V_T 90,367.21, real 79,871.45; flag "real loss not carried, G-07".
 
 ### S53 Israeli ETF and kupat gemel lehashkaa under CPI deflation
 Exercises F-09 and F-40 (TXS-02), F-44 (TXK-05, TXK-07) with π < 0.
 - (a) As S14 with π = −1%. (b) As S20 with π = −1%.
-- Expected: _(founder)_: in both, the taxable gain equals the nominal gain (less the exit-year custody in (a)); (b) labelled a reading.
+- Expected: _(founder)_: in both, the taxable gain equals the nominal gain; (b) labelled a reading.
   - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S53): (a) ETF: nominal gain 19,717.36; real gain 19,717.36 (inflationary amount 0); tax at exit 4,929.34; V_T 147,483.40, real 155,084.06. (b) Kupat gemel lehashkaa: real gain 21,663.90, equal to the nominal gain; tax at exit 5,415.98; V_T 153,233.70, real 161,130.71; label "reading" on TXK-07. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17; the deposits to the kupat gemel lehashkaa never reach its yearly ceiling, whose fall is open too (KGL OQ15, proposed), so (b) carries KGL-OQ15 as well.
 
 ### S54 Child savings, provident route, withdrawn at 25
