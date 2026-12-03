@@ -246,6 +246,8 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
       grossDeposits = spreadReliefByYear(outlay, first, taxYearOf, grossOfYear);
       // F-97: that whole year grossed up for the tax back at the run date's year's cap and brackets
       fullYearGross = equalNetOutlay(fullYearNet, (d) => deductionValue(relief.brackets("TXG-02", "brackets"), income, Math.min(d, deductionCap)));
+      // G-23: the deduction (TXH-05) is valued at the brackets, which leave out the person's credit points, so it may be smaller
+      if (grossDeposits.some((d, m) => d > (C[m] ?? 0) + 1e-9)) tally.flag("G-23");
       formulas.push("F-30");
     }
   }
@@ -550,6 +552,8 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext): ProvidentRes
     if (Number.isFinite(benefitedYearly)) {
       detail.excessYear = Math.max(0, fullYearGross - benefitedYearly);
       detail.roomYear = Math.max(0, benefitedYearly - fullYearGross);
+      // the whole year's tax back at the brackets inside both (G-23 on them, `limitStanding`)
+      detail.fullYearRelief = fullYearGross - fullYearNet;
     } else if (split === undefined) detail.roomMonthly = Math.max(0, benefitedMonthly - goal.monthly);
   }
 

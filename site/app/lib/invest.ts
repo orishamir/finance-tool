@@ -17,7 +17,7 @@ import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-re
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
 import { LINE_BASE } from "./rate-words";
-import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CatchOrigin, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
+import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
 import { joinNames, scopeCompanies } from "./scope";
@@ -1468,8 +1468,8 @@ export const unitPriceMissing = (rec: FundRecord, option: OptionId): boolean => 
 /**
  * A-28, F-12, F-109: the run's monthly purchases as it placed them: how many months bought, how many orders went out and how many waited
  * (whole units, or cash that cannot pay the commission), and of those placed, how many paid the price list's minimum, how many its cap, and
- * how many its one sum per trade (`commissionBound`). Null where the run kept no such count (a deal's orders, F-128) or bought nothing
- * monthly.
+ * how many its one sum per trade (`commissionBound`); `standing`: of each, those priced on the house's standing-order line, the rest on its
+ * regular line. Null where the run kept no such count (a deal's orders, F-128) or bought nothing monthly.
  */
 export interface MonthlyOrders {
   buys: number;
@@ -1478,12 +1478,14 @@ export interface MonthlyOrders {
   atMinimum: number;
   capped: number;
   fixed: number;
+  standing: { atMinimum: number; capped: number; fixed: number };
 }
 
 function monthlyOrdersOf(run: { detail: Record<string, number> }): MonthlyOrders | null {
   const d = run.detail;
   if (!d.monthlyBuys || d.monthlyAtMinimum === undefined || d.monthlyCapped === undefined) return null;
-  return { buys: d.monthlyBuys, placed: d.monthlyOrders ?? 0, skipped: d.monthlySkipped ?? 0, atMinimum: d.monthlyAtMinimum, capped: d.monthlyCapped, fixed: d.monthlyFixed ?? 0 };
+  const standing = { atMinimum: d.monthlyAtMinimumStanding ?? 0, capped: d.monthlyCappedStanding ?? 0, fixed: d.monthlyFixedStanding ?? 0 };
+  return { buys: d.monthlyBuys, placed: d.monthlyOrders ?? 0, skipped: d.monthlySkipped ?? 0, atMinimum: d.monthlyAtMinimum, capped: d.monthlyCapped, fixed: d.monthlyFixed ?? 0, standing };
 }
 
 /** F-109: what whole units did to a way's monthly purchases, from its run; null where the house buys by amount. */
@@ -1999,7 +2001,8 @@ export function dealOnFunds(a: InvestArgs & { fundIds: readonly string[]; provid
     const origin = originOf(s.id, fundId);
     const fromAccount = (o: string) => o === houseOrigin(s.id);
     const kind = (fee: string) => deal?.fees.find((f) => f.id === fee)?.kind;
-    // a flag about a charge of the deal's is said on that fee's figure, and so not again on what is left, which adds the fees up
+    // a flag about the cost of a charge of the deal's (`AccountFlag.charge`, BANK-35) is said on that fee's figure, and so not again on what
+    // is left, which adds the fees up; one that bounds the tax (G-32) names no charge and is said on what is left
     const onFee = (f: Flag) => f.account?.charge !== undefined && !!deal?.fees.some((x) => x.kind === f.account?.charge);
     const of = (tax: RunReads["tax"]) => (n: number, about: string, fee?: string) =>
       onlyFrom(
@@ -2177,19 +2180,20 @@ export function pricedVariable(rec: FundRecord, list: GapList, today: string): {
 }
 
 /**
- * F-92 (b) What a fee paid back to a fund and not printed (a report that prints only the positive variable fees) can do to the site's cost
- * of it: `lower` where A-07 is floored at 0, where the fee paid back would have lowered the cost; `either` where the variable fee is
- * averaged over other years than A-07 (a rate changed, a year without its fees), where it does not cancel and can move the cost either way;
- * null above the floor over the same years, where the fee charged cancels out of the forward cost (A-07 is measured after it), so a fee
- * paid back and not printed changes nothing (the sentence stood on 1165844 too, whose A-07 is 2.62).
+ * F-92 (b) Which way a fee paid back to a fund and not printed (a report that prints only the positive variable fees) can move the site's
+ * cost of it: `either` where the variable fee is averaged over other years than A-07 (a rate changed, a year without its fees), where it
+ * does not cancel and can move the cost either way, whether or not A-07 is floored (a payback in a year outside the forward years can lift a
+ * floored A-07 above 0); `lower` over the same years where A-07 is floored at 0, where the fee paid back would have lowered the cost; null
+ * above the floor over the same years, where the fee charged cancels out of the forward cost (A-07 is measured after it), so a fee paid back
+ * and not printed changes nothing (the sentence stood on 1165844 too, whose A-07 is 2.62).
  */
-export function paybackMayLower(rec: FundRecord, list: GapList): "lower" | "either" | null {
+export function unprintedPaybackMove(rec: FundRecord, list: GapList): CaveatForm | null {
   const a07 = a07FromReports(rec, list);
   if (a07 === null) return null;
-  if (a07 === 0) return "lower";
   const t = rec.tracking_record;
   const priced = t ? variableForwardYears(t.years, t.variable_rate_since) : null;
-  return priced?.length !== comparedYears(t, list)?.length ? "either" : null;
+  if (priced?.length !== comparedYears(t, list)?.length) return "either";
+  return a07 === 0 ? "lower" : null;
 }
 
 

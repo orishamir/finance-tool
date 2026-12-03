@@ -8,7 +8,7 @@ import { taxIndexStatementOf } from "@finance-tool/engine";
 import { invest, numbers, provenance } from "../../copy";
 import { fmt } from "../../lib/format";
 import { feeAbsent } from "../../lib/providers";
-import { paybackMayLower, phoneOnlyValue, pricedVariable, buildInvest, doubtOf, gapListFor, indexById, knownIndices, refOfCustom, kindOf, rulesRate, allFunds } from "../../lib/invest";
+import { unprintedPaybackMove, phoneOnlyValue, pricedVariable, buildInvest, doubtOf, gapListFor, indexById, knownIndices, refOfCustom, kindOf, rulesRate, allFunds } from "../../lib/invest";
 import { fundDraftOf, fundFromDraft, withCustomEntries } from "../../lib/custom-entries";
 import { EditorsContext } from "./editors";
 import { brokerLabels, fundLabels, optionLabels } from "../../lib/labels";
@@ -21,7 +21,7 @@ import { GapCell, gapKindOf, gapNoteOf, gapStateOf, gapValue, whyNoFundAt, whyNo
 import { pickOfHeadline } from "../../lib/pair-pick";
 import { PlanCard } from "./plan-card";
 import { CatchSheet } from "../provenance-sheets";
-import { ProvenanceProvider, catchesOf } from "../provenance";
+import { ProvenanceProvider, catchesOf, repeatedCatches, type Catch } from "../provenance";
 import { loadRules } from "../../lib/data.server";
 import { PairLists } from "./lists";
 import { fundWhy, listName } from "./fund-row";
@@ -760,7 +760,7 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
       const v = gapValue(f, list, t);
       if (!v) continue;
       said[f.id] = sheetOf(v).includes(words);
-      expect(said[f.id], f.id).toBe(!!f.tracking_record!.variable_positive_only && paybackMayLower(f, list) !== null);
+      expect(said[f.id], f.id).toBe(!!f.tracking_record!.variable_positive_only && unprintedPaybackMove(f, list) !== null);
     }
     expect(bundle.funds.filter((f) => f.tracking_record?.variable_positive_only).map((f) => f.id).sort()).toEqual(["1165810", "1165844"]);
     // both cases, by name: 1165810 is floored (its shortfall is within its fees) and says it; 1165844 falls 2.62 points short beyond its
@@ -770,7 +770,35 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
     // the floored one says its cost can be lower; one over other years than its gap's would say it can differ either way (F-92 (b))
     const floored = bundle.funds.find((f) => f.id === "1165810");
     if (!floored) throw new Error("1165810 is a collected fund");
-    expect(paybackMayLower(floored, gapListFor(bundle, floored))).toBe("lower");
+    expect(unprintedPaybackMove(floored, gapListFor(bundle, floored))).toBe("lower");
+  });
+  it("a variable fee averaged over other years than the gap's says the cost can differ either way, a caveat of its own beside the floored one's (F-92 (b))", () => {
+    const rec = bundle.funds.find((f) => f.id === "1165844");
+    const floored = bundle.funds.find((f) => f.id === "1165810");
+    if (!rec?.tracking_record || !floored?.tracking_record) throw new Error("1165844 and 1165810 are collected funds with years");
+    // a typed record: the variable rate changed on 1.1.2024, so the mean counts 2024 and 2025 while the gap counts four years
+    const changed = { ...rec, tracking_record: { ...rec.tracking_record, variable_rate_since: "2024-01-01" } };
+    const list = gapListFor(bundle, changed);
+    expect(unprintedPaybackMove(changed, list)).toBe("either");
+    const v = gapValue(changed, list, t);
+    expect(v?.caveat?.text).toBe(invest.kinds.gapPositiveOnly.either.text);
+    const lower = gapValue(floored, gapListFor(bundle, floored), t);
+    expect(lower?.caveat?.text).toBe(invest.kinds.gapPositiveOnly.lower.text);
+    // two figures in one list, one with each wording: neither is said once for both, so each keeps its own
+    if (!v || !lower) throw new Error("both gaps are priced");
+    const caveats = (cs: readonly Catch[]) => cs.filter((c) => c.kind === "caveat");
+    expect(caveats(repeatedCatches([catchesHere(v), catchesHere(lower)]).catches)).toEqual([]);
+    expect(caveats(repeatedCatches([catchesHere(lower), catchesHere(lower)]).catches)).toHaveLength(1);
+  });
+  it("a floored A-07 over other years than the variable fee's mean can move either way: a payback outside the forward years can lift it above 0 (F-92 (b))", () => {
+    const floored = bundle.funds.find((f) => f.id === "1165810");
+    if (!floored?.tracking_record) throw new Error("1165810 is a collected fund with years");
+    // a typed record: the floored fund with its variable rate changed on 1.1.2024, so the mean counts 2024 and 2025 of its four years
+    const changed = { ...floored, tracking_record: { ...floored.tracking_record, variable_rate_since: "2024-01-01" } };
+    const list = gapListFor(bundle, changed);
+    expect(unprintedPaybackMove(floored, gapListFor(bundle, floored))).toBe("lower");
+    expect(unprintedPaybackMove(changed, list)).toBe("either");
+    expect(gapValue(changed, list, t)?.caveat?.text).toBe(invest.kinds.gapPositiveOnly.either.text);
   });
   it("on every compared record: the head's words open the row's, and one year is named in both", () => {
     let one = 0, many = 0;

@@ -210,8 +210,8 @@ function commonFlags(book: RuleBook, tally: Tally, input: PensionInput) {
 /**
  * The pension and provident-for-annuity run, own money. F-30 turns the person's net outlay into the gross
  * deposit year by year, with the relief of F-31 (employee credit) or F-32 (beneficiary member, self-employed);
- * the credit is worth at most the year's tax (TXP-01, TXP OQ20), a tax without credit points (method G-23), so a year with a credit
- * flags TXP-OQ20; the ledger of F-27 with F-11, F-15, F-16 and F-53 gives the balance. The exit is an annuity whose value
+ * the credit is worth at most the year's tax (TXP-01, TXP OQ20), a tax without credit points, so a year with a credit or a deduction flags
+ * G-23 and a year whose credit that tax caps (`creditCap.binds`) flags TXP-OQ20 (`reliefFlags`); the ledger of F-27 with F-11, F-15, F-16 and F-53 gives the balance. The exit is an annuity whose value
  * needs conversion factors, so it is blocked (F-49, G-03): the run returns the gross balance at the horizon, the flag and the rule IDs,
  * and the wrapper is listed, not ranked (B3). `paidIn` is the person's net outlay; the gross deposits and the
  * relief are in `detail`. The monthly deposit ceiling of a comprehensive fund (PEN-08) is flagged when

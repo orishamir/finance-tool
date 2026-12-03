@@ -96,9 +96,9 @@ describe("on the collected price lists", () => {
 
 describe("what the monthly buys paid on the trade line, from the run's own orders (A-28, F-12, F-109)", () => {
   const list = (extra: Partial<Line> = {}) => priced([line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min: fig(26, "nis_per_trade"), ...extra })]);
-  const orders = (o: Partial<MonthlyOrders>): MonthlyOrders => ({ buys: 120, placed: 120, skipped: 0, atMinimum: 0, capped: 0, fixed: 0, ...o });
+  const orders = (o: Partial<MonthlyOrders>): MonthlyOrders => ({ buys: 120, placed: 120, skipped: 0, atMinimum: 0, capped: 0, fixed: 0, standing: { atMinimum: 0, capped: 0, fixed: 0 }, ...o });
   it("every month's buy went out and paid the minimum: the minimum, on every buy", () => {
-    expect(monthlyBound(list(), 500, orders({ atMinimum: 120 }))).toEqual({ kind: "min", figure: expect.objectContaining({ value: 26 }), all: true, count: 120, of: 120 });
+    expect(monthlyBound(list(), 500, orders({ atMinimum: 120 }))).toEqual({ kind: "min", figure: expect.objectContaining({ value: 26 }), line: expect.objectContaining({ base: "trade", band: null }), all: true, count: 120, of: 120 });
   });
   it("in whole units the cash waits and fewer orders go out: how many of those placed paid it, never every buy", () => {
     const b = monthlyBound(list(), 500, orders({ placed: 20, skipped: 100, atMinimum: 20 }));
@@ -115,6 +115,17 @@ describe("what the monthly buys paid on the trade line, from the run's own order
   it("no order placed (cash that never pays the commission), or fewer than half at a bound: no line", () => {
     expect(monthlyBound(list(), 500, orders({ placed: 0, skipped: 120 }))).toBeNull();
     expect(monthlyBound(list(), 500, orders({ atMinimum: 60 }))).toBeNull();
+  });
+  it("the figure of the line each month's order was priced on: the regular line where the run chose it over a standing order (F-12)", () => {
+    const two = priced([line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min: fig(26, "nis_per_trade") }), line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min: fig(10, "nis_per_trade"), band: STANDING_ORDER_BAND })]);
+    const regular = monthlyBound(two, 500, orders({ atMinimum: 120 }));
+    expect(regular).toMatchObject({ kind: "min", figure: expect.objectContaining({ value: 26 }), all: true });
+    expect(regular?.line.band).toBeNull();
+    const standing = monthlyBound(two, 500, orders({ atMinimum: 120, standing: { atMinimum: 120, capped: 0, fixed: 0 } }));
+    expect(standing).toMatchObject({ kind: "min", figure: expect.objectContaining({ value: 10 }), all: true });
+    expect(standing?.line.band).toBe(STANDING_ORDER_BAND);
+    // half on each line: no one line's minimum set most orders' commission
+    expect(monthlyBound(two, 500, orders({ atMinimum: 120, standing: { atMinimum: 60, capped: 0, fixed: 0 } }))).toBeNull();
   });
   it("a deal's orders, which the run keeps no count of, or no monthly deposit: no line", () => {
     expect(monthlyBound(list(), 500, null)).toBeNull();

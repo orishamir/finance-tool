@@ -7,7 +7,7 @@ import { feesData } from "../../lib/fees.server";
 import { dealOnFunds, indexById, pairCosts } from "../../lib/invest";
 import { dealProviderId, withDeals } from "../../lib/deal-account/bundle";
 import { houseDeal } from "../../lib/deal-account/house-deal";
-import { computed, differenceOf, entered, fundOrigin, houseOrigin, type SiteValue } from "../../lib/value";
+import { computed, differenceOf, fundOrigin, houseOrigin, onlyFrom, type SiteValue } from "../../lib/value";
 import { catchesOf, type Catch } from "../provenance";
 import { bundle, plan, t } from "./render-fixtures";
 
@@ -44,13 +44,31 @@ describe("a difference of two figures", () => {
     expect(d.labels?.map((l) => l.ruleId)).toEqual(["TXF-11"]);
     expect(d.flags).toEqual(["TXS-18"]);
   });
-  it("never drops what comes from an account, even the same words on both sides: the exchange each account is priced on is its own", () => {
+  it("keeps what comes from two different accounts, even the same words on both sides: the exchange each account is priced on is its own", () => {
     // a typed fund whose exchange is not known: each account priced on the exchange that leaves the least (F-65, ETF-95)
     const priced = (n: number, house: string) => computed(n, "nis", "F-65", { a: src }, { today: t, labels: [{ code: "unknown-exchange", ruleId: "ETF-95", account: true }], origin: { fund: "custom-fund-x", house } });
     expect(priced(100, "a").doubt).toBeTruthy();
     expect(gap(priced(100, "a"), priced(80, "b")).doubt).toBe(priced(100, "a").doubt);
-    // and on one account's two figures (the receipt's inflation, what is left in the horizon's shekels less in today's)
-    expect(gap(priced(100, "a"), priced(80, "a")).doubt).toBe(priced(100, "a").doubt);
+  });
+  it("keeps the exchange reading of two typed funds at one account, each fund's own exchange, and drops it on one fund at one account", () => {
+    const priced = (n: number, fund: string) => computed(n, "nis", "F-65", { a: src }, { today: t, labels: [{ code: "unknown-exchange", ruleId: "ETF-95", account: true }], origin: { fund, house: "a" } });
+    const both = gap(priced(100, "custom-fund-x"), priced(80, "custom-fund-y"));
+    expect(both.doubt).toBe(priced(100, "custom-fund-x").doubt);
+    const same = gap(priced(100, "custom-fund-x"), priced(80, "custom-fund-x"));
+    expect(same.doubt).toBeUndefined();
+    expect(same.labels ?? []).toEqual([]);
+  });
+  it("keeps the exchange reading on what is left on a deal, which keeps the account's catches", () => {
+    const left = onlyFrom(computed(100, "nis", "F-65", { a: src }, { today: t, labels: [{ code: "unknown-exchange", ruleId: "ETF-95", account: true }], origin: { fund: "custom-fund-x", house: "a" } }), (o) => o === houseOrigin("a"));
+    expect(left.labels?.map((l) => l.ruleId)).toEqual(["ETF-95"]);
+    expect(left.doubt).toBeTruthy();
+  });
+  it("drops what both sides carry from the same account, and keeps it where the accounts differ: BANK-35 on two funds at one bank", () => {
+    const at = (n: number, fund: string, house: string) => computed(n, "nis", "F-08", { a: src }, { today: t, flags: [{ code: "BANK-35", account: { charge: "current_account" } }], origin: { fund, house } });
+    expect(at(100, "f", "bank").flags).toEqual(["BANK-35"]);
+    expect(gap(at(100, "f", "bank"), at(80, "g", "bank")).flags ?? []).toEqual([]);
+    expect(gap(at(100, "f", "bank"), at(80, "g", "other")).flags).toEqual(["BANK-35"]);
+    expect(gap(at(100, "f", "bank"), at(80, "f", "other")).flags).toEqual(["BANK-35"]);
   });
   it("strips only the shared part of a doubt, and keeps a doubt of the difference's own", () => {
     const a = run(100, { fund: "f", house: "a", words: "ספק." });
@@ -59,6 +77,27 @@ describe("a difference of two figures", () => {
     const own = differenceOf(["א", run(100, { fund: "f", house: "a", words: "ספק." })], ["ב", run(80, { fund: "f", house: "b", words: "ספק." })], "F-65", { today: t, about: "פער", labels: [{ code: "unknown-exchange", ruleId: "ETF-95", account: true }] });
     expect(own.doubt).toBeTruthy();
     expect(own.doubtRules).toEqual(["ETF-95"]);
+  });
+});
+
+describe("a difference with a side that left a fund's catches out", () => {
+  // what is left on a deal keeps what comes from its account alone (`onlyFrom`); the house's figure on the same fund still carries the fund's
+  const fromAccount = (house: string) => (o: string) => o === houseOrigin(house);
+  const ofHouse = (house: string) => computed(80, "nis", "F-08", { a: src }, { today: t, flags: ["G-36", { code: "BRK-OQ25", account: {} }], origin: { fund: "f", house } });
+  it("a plain difference carries neither the fund's doubt nor its flags from the other side, and keeps the house's own", () => {
+    const left = onlyFrom(run(100, { fund: "f", house: "deal", words: "ספק." }), fromAccount("deal"));
+    const house = { ...ofHouse("h"), doubt: "ספק.", doubtRules: ["TXF-04"], doubtParts: [{ kind: "reading" as const, words: "ספק.", line: "ספק.", ruleId: "TXF-04" }] };
+    const withFundDoubt = { ...house, origins: { ...house.origins, "doubt:reading|TXF-04": [fundOrigin("f")] } };
+    for (const [a, b] of [[left, withFundDoubt], [withFundDoubt, left]] as const) {
+      const d = gap(a, b);
+      expect(d.doubt).toBeUndefined();
+      expect(d.flags).toEqual(["BRK-OQ25"]);
+      expect(d.labels ?? []).toEqual([]);
+    }
+  });
+  it("keeps a catch from another fund, which the side that left out its own fund's never carried", () => {
+    const left = onlyFrom(run(100, { fund: "f", house: "deal" }), fromAccount("deal"));
+    expect(gap(left, run(80, { fund: "g", house: "h" })).flags).toEqual(["TXS-18"]);
   });
 });
 
@@ -92,17 +131,21 @@ describe("the deal's figures keep what comes from the account", () => {
     expect(left.flags).toEqual(expect.arrayContaining(["BRK-OQ25"]));
     for (const v of [left, ...deal.fees.map((f) => at.figure(-100, "עמלה", f.id))]) expect(v.flags ?? [], v.about).not.toContain("TXF-OQ7");
   });
-  it("One Zero on a US fund: the custodian's charge per dividend (G-32) is on that fee's cost, and not on what is left, which adds the fees up", () => {
-    // G-32 is raised only where the exit year's charges off the gain would lower the tax by P-01 of what is left (method G-32): on 10,000 NIS
-    // held three years they do, and on the page's plan, which leaves far more, they do not
-    expect(dealAt("one-zero", "us-acwi").at.figure(-100, "עמלה", must(dealAt("one-zero", "us-acwi").deal.fees.find((f) => f.kind === "corporate_event")).id).flags ?? []).not.toContain("G-32");
-    const small = { ...plan, amountNow: 10_000, monthly: 0, years: 3, values: { ...plan.values, amount: entered(10_000, "nis", t), monthly: entered(0, "nis_per_month", t), years: entered(3, "years", t) } };
-    const { deal, at } = dealAt("one-zero", "us-acwi", small);
-    const event = deal.fees.find((f) => f.kind === "corporate_event");
-    if (!event) throw new Error("One Zero's deal charges a sum per corporate event");
-    expect(at.figure(-100, "עמלה", event.id).flags).toEqual(["G-32"]);
-    for (const f of deal.fees.filter((x) => x !== event)) expect(at.figure(-100, "עמלה", f.id).flags ?? []).not.toContain("G-32");
-    expect(at.left(100000, "נשאר").flags ?? []).not.toContain("G-32");
+  it("One Zero on a US fund: the custodian's charge per dividend (G-32) is on what is left, whose exit tax it bounds, and on no fee's cost", () => {
+    // on the page's plan G-32's bound alone is below P-01 of what is left, and with G-20's beside it, which pushes the same way, the two
+    // reach it (method §13): both are said on what is left
+    const { deal, at } = dealAt("one-zero", "us-acwi");
+    expect(deal.fees.some((f) => f.kind === "corporate_event")).toBe(true);
+    expect(at.left(100000, "נשאר").flags).toEqual(expect.arrayContaining(["G-32", "G-20"]));
+    for (const f of deal.fees) expect(at.figure(-100, "עמלה", f.id).flags ?? []).not.toContain("G-32");
+  });
+  it("Leumi's current account: BANK-35 is said on the current account's fee, whose cost it moves, and not again on what is left", () => {
+    const { deal, at } = dealAt("leumi", "us-acwi", { ...plan, currentAccounts: true });
+    const account = deal.fees.find((f) => f.kind === "current_account");
+    if (!account) throw new Error("Leumi's deal holds its current account");
+    expect(at.figure(-100, "עמלה", account.id).flags).toContain("BANK-35");
+    expect(at.left(100000, "נשאר").flags ?? []).not.toContain("BANK-35");
+    for (const f of deal.fees.filter((x) => x !== account)) expect(at.figure(-100, "עמלה", f.id).flags ?? [], f.kind).not.toContain("BANK-35");
   });
 });
 

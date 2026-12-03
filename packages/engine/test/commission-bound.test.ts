@@ -24,6 +24,9 @@ describe("commissionBound", () => {
     expect(commissionBound({ rate: 0, min: 12 }, 50_000, terms)).toBe("fixed");
     // a rate beside it makes it a minimum again
     expect(commissionBound({ rate: 0.001, min: 12, max: 12 }, 500, terms)).toBe("min");
+    // the same sum in one currency: in the fund's currency both is one sum, 12 dollars beside 12 shekels is not
+    expect(commissionBound({ rate: 0, min: 12, max: 12, in: "instrument" }, 500, { fxRate: 3.7, sharePrice: undefined })).toBe("fixed");
+    expect(commissionBound({ rate: 0, min: 12, max: 12, sumIn: { min: "instrument" } }, 500, { fxRate: 3.7, sharePrice: undefined })).toBe("min");
   });
   it("none on no line or no trade", () => {
     expect(commissionBound(undefined, 500, terms)).toBeNull();
@@ -34,13 +37,13 @@ describe("commissionBound", () => {
 describe("the run's count of what set each monthly order's commission (A-28, F-12, F-109)", () => {
   const ctx = context();
   // no return and no inflation: a shekel buys a shekel's worth, 12 months of a monthly deposit
-  const run = (monthly: number, buy: Commission) =>
+  const run = (monthly: number, buy: Commission, standing: { buyStanding?: Commission; cheaperOfStandingTrade?: boolean } = {}) =>
     runSecurities(
       {
         goal: { amountNow: 0, monthly, months: 12 },
         market: { grossReturn: 0, inflation: 0 },
         fund: { kind: "israeli-fund", drag: {} },
-        tariff: { buy, sell: { rate: 0 } },
+        tariff: { buy, sell: { rate: 0 }, ...standing },
         profile: {},
       } as SecuritiesInput,
       ctx,
@@ -53,6 +56,14 @@ describe("the run's count of what set each monthly order's commission (A-28, F-1
   });
   it("a sum of 10 ₪ per trade: every order at that sum, none at a minimum", () => {
     expect(run(500, { rate: 0, min: 10, max: 10 })).toMatchObject({ monthlyOrders: 12, monthlyAtMinimum: 0, monthlyFixed: 12 });
+  });
+  it("counts apart the orders priced on the standing-order line, and none there where the regular way wins on it (F-12, F-101)", () => {
+    // a standing order at 0.05% with a 3 ₪ minimum: every monthly order on it, at its minimum
+    expect(run(500, { rate: 0.001, min: 10 }, { buyStanding: { rate: 0.0005, min: 3 } })).toMatchObject({ monthlyAtMinimum: 12, monthlyAtMinimumStanding: 12 });
+    // a standing order dearer than a regular price the person set: each order is placed the regular way, at its 10 ₪ minimum
+    expect(run(500, { rate: 0.001, min: 10 }, { buyStanding: { rate: 0.001, min: 20 }, cheaperOfStandingTrade: true })).toMatchObject({ monthlyAtMinimum: 12, monthlyAtMinimumStanding: 0 });
+    // no standing-order line: none
+    expect(run(500, { rate: 0.001, min: 10 })).toMatchObject({ monthlyAtMinimumStanding: 0, monthlyCappedStanding: 0, monthlyFixedStanding: 0 });
   });
   it("8 ₪ a month against a 10 ₪ minimum: the cash cannot pay it, so an order goes out only once it can, and the months between are not placed", () => {
     const d = run(8, { rate: 0.001, min: 10 });

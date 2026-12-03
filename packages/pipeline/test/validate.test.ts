@@ -624,7 +624,10 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // as a capital loss set against the discount (TXI OQ21; TXI-13, TXI-17)
     // 2026-12-03 one more from the second tax review of commissions in a capital gain: whether a makam's discount is "ריבית" for
     // s.92(א)(4) when another security's loss is set against it (TXI OQ22; TXI-17)
-    expect(items.length).toBe(493);
+    // 2026-12-03 three more from the tax research for the credit-point warning and the day's card sweep: a part-year resident's credit
+    // points (TXG OQ18; TXG-36), a custodian's charge per corporate event abroad as a custody fee (TXS OQ30; TXS-06), and salary above
+    // an employer's deposit base as insured income (TXP OQ21; TXP-04)
+    expect(items.length).toBe(496);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);

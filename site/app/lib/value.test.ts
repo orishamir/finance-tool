@@ -4,7 +4,7 @@ import { foreignInvestmentFundIndex, openReadings, type FundStatement, type Labe
 import type { RuleRecord } from "@finance-tool/schema";
 import { numbers } from "../copy";
 import { figureRows } from "./figure-slots";
-import { asParameter, compactFee, computed, figureStale, figureYear, depositFeeNoneByRule, differenceOf, entered, sumOf, expandFee, isParameter, isWeak, ownBy, ownEach, recheckStale, ruleFigure, sheetFlags, sheetReading, sheetRules, staleCma, staleCmaFee, strengthOf, templateRow, type SiteValue } from "./value";
+import { asParameter, compactFee, computed, houseOrigin, onlyFrom, figureStale, figureYear, depositFeeNoneByRule, differenceOf, entered, sumOf, expandFee, isParameter, isWeak, ownBy, ownEach, recheckStale, ruleFigure, sheetFlags, sheetReading, sheetRules, staleCma, staleCmaFee, strengthOf, templateRow, type SiteValue } from "./value";
 
 const fig = (strength: SiteValue["source"]["strength"], extra: Partial<SiteValue> = {}): SiteValue => ({
   value: 0.24,
@@ -378,6 +378,22 @@ describe("computed() carries the inputs' staleness and flags, and a plain sum th
     expect(sumOf({ s: both, c: computed(1, "nis", "F-1", {}, { today }) }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 115 });
     const gap = differenceOf(["a", run1(100, 40)], ["b", run2], "F-91", { today });
     expect(sumOf({ gap, c: run1(5, 40) }, "F-91", { today }).flagAmounts).toEqual({ "G-20": 40 });
+  });
+  it("a flag a figure leaves out leaves its amount, run and form with it; a difference between two accounts' runs keeps G-20 with no amount", () => {
+    const at = (house: string, amount: number, run: number) => computed(100 + amount, "nis", "F-1", {}, { today, flags: [{ code: "G-20", month: 120, amount, run, form: "unread", account: {} }, { code: "TXF-OQ7", amount: 9, run }], origin: { fund: "f", house } });
+    const kept = onlyFrom(at("a", 40, 1), (o) => o === houseOrigin("a"));
+    expect(kept.flags).toEqual(["G-20"]);
+    expect(kept.flagAmounts).toEqual({ "G-20": 40 });
+    expect(Object.keys(kept.flagRuns ?? {})).toEqual(["G-20"]);
+    const none = onlyFrom(at("a", 40, 1), () => false);
+    expect(none.flags).toBeUndefined();
+    expect(none.flagAmounts).toBeUndefined();
+    expect(none.flagRuns).toBeUndefined();
+    expect(none.flagForms).toBeUndefined();
+    const gap = differenceOf(["a", at("a", 40, 1)], ["b", at("b", 75, 2)], "F-91", { today });
+    expect(gap.flags).toContain("G-20");
+    expect(gap.flagAmounts?.["G-20"]).toBeUndefined();
+    expect(gap.flagForms).toEqual({ "G-20": "unread" });
   });
 });
 

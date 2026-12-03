@@ -2,6 +2,7 @@
 // A bank may not charge custody on makam (BRK-17, BANK-18); a non-bank member's tariff line applies as published (BRK-52).
 import { describe, expect, it } from "vitest";
 import { runMakam, type MakamInput } from "../src/ledgers/makam.ts";
+import type { GainTax } from "../src/ledgers/common.ts";
 import { context } from "./golden/harness.ts";
 
 const ctx = context();
@@ -119,7 +120,7 @@ describe("makam custody follows the account's member (F-14)", () => {
   });
 
   // TXI-17 sets a securities loss against interest on securities of the same year, but whether a makam's discount is such interest is open
-  // (TXI open question 21): the run sets no loss against a discount, the cautious side (F-24). Monthly deposits for 13 months, sold at month
+  // (TXI open question 22): the run sets no loss against a discount, the cautious side (F-24). Monthly deposits for 13 months, sold at month
   // 13: the sale of eleven series, each a few months old, whose 20 NIS minimum sale commissions are more than their gains, where the person
   // reports the gain and counts them (TXS-06).
   it("sets no year's capital loss against that year's discount, and flags it as unused (G-07)", () => {
@@ -209,5 +210,26 @@ describe("F-24: a redemption pays the tariff's line that names it (2026-10-31)",
   });
   it("a tariff with no such line charges nothing, as before", () => {
     expect(runMakam({ ...plan, tariff: { buy: flat, sell: flat, redeem: undefined } }, ctx).nominal).toBe(runMakam(plan, ctx).nominal);
+  });
+});
+
+describe("a makam's G-20 and G-39 push the same way and are tested together (method §13, P-01)", () => {
+  // a 20 NIS minimum on each purchase; the run ends six months into its second series, which is sold: G-39 bounds the first redemption's
+  // discount, G-20 the sale's gain where the house counts no commission
+  const run = (tieThreshold: number, gainTax: GainTax) =>
+    runMakam({ goal: { amountNow: 2_000, monthly: 0, months: 18 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 }, sell: { rate: 0.001, min: 20 } }, gainTax }, { ...ctx, tieThreshold }).flags.map((f) => f.code);
+  it("G-39 below the threshold alone is raised where G-20's bound beside it brings the two to it", () => {
+    let lo = 0;
+    let hi = 0.1;
+    for (let k = 0; k < 40; k++) {
+      const mid = (lo + hi) / 2;
+      if (run(mid, { by: "self" }).includes("G-39")) lo = mid;
+      else hi = mid;
+    }
+    const above = hi * 1.02;
+    expect(run(above, { by: "self" })).not.toContain("G-39");
+    const both = run(above, { by: "withholder", counts: {} });
+    expect(both).toContain("G-39");
+    expect(both).toContain("G-20");
   });
 });

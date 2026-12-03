@@ -2,7 +2,7 @@
   "id": "TXG-09",
   "title": "Surtax (מס נוסף, \"מס יסף\"), base 3%",
   "title_he": "מס נוסף (מס יסף) על הכנסה מעל הסף",
-  "text_he": "יחיד שההכנסה החייבת שלו בשנת המס עולה על {TXG-09:threshold} משלם מס נוסף של {TXG-09:rate} על החלק שמעל הסכום, גם על הכנסה שממוסה בשיעורים מוגבלים, כמו הכנסות משוק ההון, ועל הכנסה בשיעור סופי. ״הכנסה חייבת״ לעניין זה לא כוללת סכום אינפלציוני, וכוללת שבח. המעסיק מנכה את המס הנוסף במקור משכר מעל הסף החודשי המקביל. הפקודה נוקבת בסכום בסיס לסף ומעדכנת אותו בכל 1 בינואר לפי עליית מדד המחירים לצרכן בשנה הקודמת, חוץ מהקפאה בשנים 2025 עד 2027, והסף לשנה הנוכחית הוא זה שבחוברת הניכויים של רשות המסים.",
+  "text_he": "יחיד שההכנסה החייבת שלו בשנת המס עולה על {TXG-09:threshold} משלם מס נוסף של {TXG-09:rate} על החלק שמעל הסכום, גם על הכנסה שממוסה בשיעורים מוגבלים, כמו הכנסות משוק ההון, ועל הכנסה בשיעור סופי; על החלק של הכנסה ממקורות הוניים, כמו ריבית, דיבידנד ורווח הון ריאלי, שמעל {TXG-10:threshold} משלמים עוד {TXG-10:rate}. ״הכנסה חייבת״ לעניין זה לא כוללת סכום אינפלציוני, וכוללת שבח. המעסיק מנכה את המס הנוסף במקור משכר מעל הסף החודשי המקביל. הפקודה נוקבת בסכום בסיס לסף ומעדכנת אותו בכל 1 בינואר לפי עליית מדד המחירים לצרכן בשנה הקודמת, חוץ מהקפאה בשנים 2025 עד 2027, והסף לשנה הנוכחית הוא זה שבחוברת הניכויים של רשות המסים.",
   "figure_names_he": {
     "rate": "שיעור המס הנוסף",
     "threshold": "סף ההכנסה החייבת השנתית למס הנוסף"
@@ -130,7 +130,7 @@
       "url": "https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf",
       "title": "Deductions booklet 2026",
       "title_he": "לוח עזר לחישוב מס הכנסה ממשכורת ושכר עבודה (חוברת הניכויים) 2026",
-      "publisher": "gov.il",
+      "publisher": "Israel Tax Authority",
       "publisher_he": "רשות המסים",
       "kind": "official_pdf",
       "strength": "primary",
@@ -144,7 +144,7 @@
       "url": "https://www.gov.il/BlobFolder/generalpage/income-tax-guide-knowyourright/he/Guides_IncomeTax_da-2025.pdf",
       "title": "Guide 2025",
       "title_he": "דע זכויותיך וחובותיך 2025",
-      "publisher": "gov.il",
+      "publisher": "Israel Tax Authority",
       "publisher_he": "רשות המסים",
       "kind": "official_pdf",
       "strength": "primary",
@@ -252,6 +252,7 @@
     }
   ],
   "derived_from": [
-    "TXG-06"
+    "TXG-06",
+    "TXG-10"
   ]
 }
