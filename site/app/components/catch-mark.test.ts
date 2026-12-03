@@ -193,6 +193,15 @@ describe("a catch two or more figures of a view, a list or a column carry", () =
     expect(repeatedCatches(each.slice(0, 1))).toEqual({ catches: [], of: [] });
     expect(repeatedCatches([catchesOf(flagged("G-14"), place), []])).toEqual({ catches: [], of: [] });
   });
+  it("says only what is true of each figure it holds for: an amount the figures share, and a wording for the figures that word it so", () => {
+    const g20 = (amount: number, unread: boolean): Catch[] => [{ kind: "flags", codes: ["G-20"], amounts: { "G-20": amount }, ...(unread ? { forms: { "G-20": "unread" as const } } : {}) }];
+    expect(repeatedCatches([g20(551, false), g20(551, false)])).toEqual({ catches: [g20(551, false)[0]], of: [null] });
+    expect(repeatedCatches([g20(890, true), g20(551, true)])).toEqual({ catches: [{ kind: "flags", codes: ["G-20"], forms: { "G-20": "unread" } }], of: [null] });
+    expect(repeatedCatches([g20(890, true), g20(551, false), g20(922, false)])).toEqual({
+      catches: [{ kind: "flags", codes: ["G-20"], forms: { "G-20": "unread" } }, { kind: "flags", codes: ["G-20"] }],
+      of: [[0], [1, 2]],
+    });
+  });
   it("leaves each figure's own \"?\": one with no other catch has none, one with another keeps it alone", () => {
     const { catches: said } = repeatedCatches([flagged("G-14"), flagged("G-14", "TXS-18")].map((v) => catchesOf(v, place)));
     const html = wrap(createElement(CatchesSaid, { catches: said }, createElement(Num, { key: "a", value: flagged("G-14") }), createElement(Num, { key: "b", value: flagged("G-14", "TXS-18") })));
