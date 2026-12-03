@@ -51,7 +51,7 @@ describe("a deal priced with a fee switched off", () => {
 });
 
 describe("a deal priced on a fund whose figure rests on the site's reading of an open tax index (D119, method §13)", () => {
-  it("tags what is left, which rests on the exit tax, and none of the fee costs before it", () => {
+  it("tags none of its figures: the reading rests on the fund, which the deal's page holds fixed, and sets no deal apart", () => {
     const deal = fromHouse("psagot");
     const b = withDeals(bundle, [deal], data.kinds);
     const sp = indexById(b, "index-sp500");
@@ -62,7 +62,7 @@ describe("a deal priced on a fund whose figure rests on the site's reading of an
     expect(got.length).toBeGreaterThan(0);
     for (const at of got) {
       const left = at.left(1_000, "left");
-      expect(left.labels).toContainEqual({ code: "reading", ruleId: "TXF-04" });
+      expect(left.labels?.some((l) => l.ruleId === "TXF-04") ?? false).toBe(false);
       expect(left.doubt).toBeUndefined();
       expect(at.figure(10, "fee").labels?.some((l) => l.ruleId === "TXF-04") ?? false).toBe(false);
     }

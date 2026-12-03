@@ -34,7 +34,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1737001-1738000/P1737042-00.pdf#page=31",
         "title": "תשקיף עיקרי הראל קרנות נאמנות, 2 במאי 2026, עמ' 31, שורת 'הראל סל (4A) ת\"א 90' (מספר בורסה 1148931), עמודת 'קרן חייבת/ פטורה ומאפייני מס מיוחדים': 'פטורה'",
         "publisher": "הראל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "prospectus"
       },
       "checked": "2026-11-22",
       "effective_from": "2026-05-02",
@@ -56,7 +57,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1768001-1769000/P1768886-00.pdf",
         "title": "דוח שנתי 'הראל סל (4A) ת\"א 90' (מספר בורסה 1148931), תאריך הדוח 30 ביוני 2026, הראל קרנות נאמנות בע\"מ (Maya filing 1768886, PDF), עמ' 2 'שכר מנהל הקרן' / 'דמי ניהול קבועים'",
         "publisher": "הראל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-25",
       "effective_from": null,

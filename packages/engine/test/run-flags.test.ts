@@ -18,8 +18,8 @@ describe("RUN_FLAG_CODES", () => {
     const throughValue: string[] = [];
     for (const f of walk(join(src, "ledgers")).filter((x) => x.endsWith(".ts"))) {
       const text = readFileSync(f, "utf8");
-      // tally.flag("G-21"), tally.flag(cond ? "G-34" : "G-16", m), tally.flag(code): each call's whole argument list
-      for (const m of text.matchAll(/\.flag\(/g)) {
+      // tally.flag("G-21"), tally.flag(cond ? "G-34" : "G-16", m), tally.flag(code), tally.accountFlag("G-32", m, …): each call's whole argument list
+      for (const m of text.matchAll(/\.(?:flag|accountFlag)\(/g)) {
         let depth = 1;
         let i = m.index! + m[0].length;
         const start = i;
@@ -30,8 +30,10 @@ describe("RUN_FLAG_CODES", () => {
         else throughValue.push(args.split(",")[0]!.trim());
       }
     }
-    // the values a ledger flags: a relief's open readings, a blocked exit's gap and open questions, the inside tax's (F-107)
-    expect(throughValue.sort()).toEqual(["code", "exit.gap", "exit.gap", "f", "q", "q"]);
+    // the values a ledger flags: a relief's open readings (`reading.code`) and those only its run at the floor rests on (`f.code`,
+    // `floorReadings`), a blocked exit's gap and open questions, the inside tax's (F-107) (and `Tally.accountFlag`'s own call of `flag`,
+    // which names its code)
+    expect(throughValue.sort()).toEqual(["code", "exit.gap", "exit.gap", "f", "f.code", "q", "q", "reading.code"]);
     for (const code of INSIDE_TAX_FLAGS) raised.add(code);
     for (const formula of ["F-45", "F-48", "F-49"] as const) {
       const exit = blockedWrapperExit(formula, 0);
@@ -39,7 +41,7 @@ describe("RUN_FLAG_CODES", () => {
     }
     // only F-49 flags its open questions in a run (pension.ts); F-45 is the formula registry's alone
     for (const q of blockedWrapperExit("F-49", 0).openQuestions) raised.add(q);
-    for (const code of ["G-23", "TXP-OQ20"]) raised.add(code); // reliefFlags
+    for (const code of ["G-23", "TXP-OQ20"]) raised.add(code); // reliefReadings, both the run's own and the floor's
     for (const o of openReadings) raised.add(readingFlag(o.question)); // acrossReadings
     expect([...raised].sort()).toEqual([...RUN_FLAG_CODES].sort());
   });

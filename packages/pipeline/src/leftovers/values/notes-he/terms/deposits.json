@@ -953,7 +953,6 @@
   "terms/deposits/leumi-tashlumim-prime-3y#/tax_bucket",
   "terms/deposits/leumi-tashlumim-prime-3y#/term_months",
   "terms/deposits/leumi-tashlumim-shekeli-3y#/amount_range/max",
-  "terms/deposits/leumi-tashlumim-shekeli-3y#/amount_range/min",
   "terms/deposits/leumi-tashlumim-shekeli-3y#/interest_calc/effective_annual",
   "terms/deposits/leumi-tashlumim-shekeli-3y#/interest_calc/effective_decimals",
   "terms/deposits/leumi-tashlumim-shekeli-3y#/rate_offered",

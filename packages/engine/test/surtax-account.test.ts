@@ -12,7 +12,17 @@ const rich: Profile = { otherIncome: 2_000_000 };
 // a year's close at month 12 and the horizon a month later, so the first year's surtax has a month to grow, and all tax after it is paid
 // at the horizon
 const goal = { amountNow: 1_000_000, monthly: 0, months: 13 };
-const at = (r: RunResult, m: number) => r.series.find((p) => p.month === m)!;
+const at = (r: RunResult, m: number) => {
+  const point = r.series.find((p) => p.month === m);
+  if (!point) throw new Error(`the run's series has no month ${m}`);
+  return point;
+};
+/** A figure the run's detail holds. */
+const figure = (r: RunResult, key: string) => {
+  const value = r.detail[key];
+  if (value === undefined) throw new Error(`the run's detail has no ${key}`);
+  return value;
+};
 /** What the run leaves before every tax paid after the first year's close: each of those is paid at the horizon. */
 const beforeLaterTax = (r: RunResult) => r.nominal + r.taxAtExit + r.taxDuring - at(r, 12).taxDuring;
 
@@ -49,7 +59,7 @@ describe("the surtax during the run is paid out of the account (F-43)", () => {
     expect(surtax).toBeGreaterThan(0);
     expect(high.taxAtExit - base.taxAtExit).toBeGreaterThanOrEqual(0);
     expect(base.nominal + base.taxAtExit - (high.nominal + high.taxAtExit)).toBeCloseTo(surtax, 6);
-    expect(high.detail.realGain).toBeCloseTo(base.detail.realGain!, 6);
+    expect(high.detail.realGain).toBeCloseTo(figure(base, "realGain"), 6);
   });
 
   it("a government bond, on its coupons", () => {
@@ -79,8 +89,8 @@ describe("a makam's surtax and the slice that pays it (F-24, F-43)", () => {
     expect(d.taxedAtSlices).toBeGreaterThan(0);
     // the horizon is a redemption, so there is no exit sale and no exit tax
     expect(r.taxAtExit).toBe(0);
-    expect(d.surtaxDuring).toBeCloseTo(0.03 * (d.taxedDiscount! + d.taxedAtSlices!), 6);
-    expect(r.taxDuring).toBeCloseTo(0.15 * d.taxedDiscount! + d.withheldAtSlices! + d.surtaxDuring!, 6);
+    expect(d.surtaxDuring).toBeCloseTo(0.03 * (figure(r, "taxedDiscount") + figure(r, "taxedAtSlices")), 6);
+    expect(r.taxDuring).toBeCloseTo(0.15 * figure(r, "taxedDiscount") + figure(r, "withheldAtSlices") + figure(r, "surtaxDuring"), 6);
   });
 });
 
@@ -127,6 +137,6 @@ describe("a makam that ends in a sale (F-24, F-43)", () => {
     const d = r.detail;
     expect(d.givenBack).toBeGreaterThan(0);
     expect(r.taxAtExit).toBe(0);
-    expect(r.taxDuring).toBeCloseTo(0.15 * d.taxedDiscount! + d.withheldAtSlices! - d.givenBack! + d.surtaxDuring!, 6);
+    expect(r.taxDuring).toBeCloseTo(0.15 * figure(r, "taxedDiscount") + figure(r, "withheldAtSlices") - figure(r, "givenBack") + figure(r, "surtaxDuring"), 6);
   });
 });

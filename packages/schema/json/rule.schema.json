@@ -136,6 +136,17 @@
                     "type": "string",
                     "format": "uri"
                   },
+                  "document": {
+                    "type": "string",
+                    "enum": [
+                      "annual-report",
+                      "prospectus",
+                      "prospectus-annex",
+                      "factsheet",
+                      "key-information",
+                      "web-page"
+                    ]
+                  },
                   "page": {
                     "type": "integer",
                     "exclusiveMinimum": 0,
@@ -498,6 +509,17 @@
                         "fetched_from": {
                           "type": "string",
                           "format": "uri"
+                        },
+                        "document": {
+                          "type": "string",
+                          "enum": [
+                            "annual-report",
+                            "prospectus",
+                            "prospectus-annex",
+                            "factsheet",
+                            "key-information",
+                            "web-page"
+                          ]
                         },
                         "page": {
                           "type": "integer",
@@ -865,6 +887,17 @@
                           "type": "string",
                           "format": "uri"
                         },
+                        "document": {
+                          "type": "string",
+                          "enum": [
+                            "annual-report",
+                            "prospectus",
+                            "prospectus-annex",
+                            "factsheet",
+                            "key-information",
+                            "web-page"
+                          ]
+                        },
                         "page": {
                           "type": "integer",
                           "exclusiveMinimum": 0,
@@ -1218,6 +1251,17 @@
                         "fetched_from": {
                           "type": "string",
                           "format": "uri"
+                        },
+                        "document": {
+                          "type": "string",
+                          "enum": [
+                            "annual-report",
+                            "prospectus",
+                            "prospectus-annex",
+                            "factsheet",
+                            "key-information",
+                            "web-page"
+                          ]
                         },
                         "page": {
                           "type": "integer",

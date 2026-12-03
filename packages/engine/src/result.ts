@@ -13,8 +13,9 @@ export interface RunContext {
   /** The reading of each open question a run is made under (`acrossReadings` sets it; method §13). Absent for a run not yet evaluated. */
   readings?: ReadingChoice;
   /**
-   * P-01 as a fraction (`tieThreshold`): a doubt a run can bound, smaller than this share of what is left, changes no choice and raises no
-   * flag (method G-20, §13). Absent, such a flag is raised wherever its bound is above 0.
+   * P-01 as a fraction (`tieThreshold`): a doubt a run can bound, smaller than this share of what is left with the run's other bounds that
+   * push the same way, changes no choice and raises no flag (method G-20, §13, `reachesTie`). Absent, such a flag is raised wherever its
+   * bound is at least half an agora, the noise floor.
    */
   tieThreshold?: number;
 }
@@ -80,13 +81,66 @@ export interface Flag {
   run?: number;
   /**
    * Which of its line's wordings the flag takes, where its line has more than one: G-20's `unread`, where the house's documents were not read
-   * for what its computation counts (an account typed by hand, or a house whose record names no search, `gain_tax.searched_in`).
+   * for what its computation counts (an account typed by hand, or a house whose record names no search, `gain_tax.searched_in`); G-23's
+   * `tax`, where credit points could lower a tax the run charges, against its own wording, where they could lower the relief on a deposit;
+   * an open reading's `floor` (`ReliefReading.atFloor`), where only the relief at the floor of credit points rests on it, so only G-23's
+   * possible fall does. A run raises a flag once in each wording that is a flag of its own (`flagKey`).
    */
   form?: FlagForm;
+  /**
+   * Set where the flag rests on the account (its house's price list, its deal, or its kind of house) rather than on the fund, the plan or
+   * the law alone, so it can set one account apart from another: a page keeps it where it compares accounts on one fund (G-20, G-32, G-39,
+   * a price list's open questions). `charge` is the account's own charge whose cost it moves, by the deal's fee kind, so a page says it on
+   * that charge's figure rather than on what is left: the current account (F-102, BANK-35). A flag whose bound is a difference in the tax
+   * (G-32 on the custodian's charge per corporate event) names no charge, and is said on what is left.
+   */
+  account?: AccountFlag;
+}
+
+/**
+ * Method G-23: a tax a run charged in one tax year of its grid that credit points could lower, nominal, and `unused`, the points the tax on
+ * the income beside it (`TaxedBeside`) leaves unused that year (`pointsUnused`).
+ */
+export interface PointsTax {
+  year: number;
+  tax: number;
+  unused: number;
+}
+
+/**
+ * Method G-23's bounds of a run, which a figure built from several runs tests against itself (`creditPointsOnSum`, §13): `taxes`, the
+ * run's taxes the points could lower; `floor`, where the run's relief rests on a tax at the brackets, the same run with the relief valued at
+ * the floor of credit points (`taxLessPoints`): what it leaves, nominal at the exit, its named figures (`RunResult.detail`), and the open
+ * readings its relief rests on that the run's own does not, each in its floor wording (TXP-OQ20's `floor` where only the floor's cap binds,
+ * `floorOnlyReadings`), which a G-23 its fall raises carries.
+ */
+export interface CreditPoints {
+  taxes: PointsTax[];
+  floor?: { nominal: number; detail: Record<string, number>; readings: Flag[] };
 }
 
 /** The wordings a flag's line may take beside its own (`Flag.form`). */
-export type FlagForm = "unread";
+export type FlagForm = "unread" | "tax" | "floor";
+
+/**
+ * Whether a wording is a flag of its own beside its code's own wording, because it says something else (`flagKey`): G-23's `tax`, a tax that
+ * may be lower, beside its own, a relief that may be lower; a reading's `floor`, that only G-23's fall rests on it, beside its own, that the
+ * figure leaves a part out. G-20's `unread` says the same as its own in other words: one flag.
+ */
+const OWN_FLAG: Record<FlagForm, boolean> = { unread: false, tax: true, floor: true };
+
+const isFlagForm = (s: string | undefined): s is FlagForm => s === "unread" || s === "tax" || s === "floor";
+
+/** Which flag a raise is, for keeping each once: its code, and its wording where that wording is a flag of its own (`OWN_FLAG`). */
+export function flagKey(f: Pick<Flag, "code" | "form">): string {
+  return f.form !== undefined && OWN_FLAG[f.form] ? `${f.code} ${f.form}` : f.code;
+}
+
+/** The flag a key names (`flagKey`): its code, and the wording the key holds where it holds one. */
+export function flagOfKey(key: string): Pick<Flag, "code" | "form"> {
+  const [code = key, form] = key.split(" ");
+  return isFlagForm(form) && OWN_FLAG[form] ? { code, form } : { code };
+}
 
 /**
  * Gives the flags with an amount of one run's result the run's own number (`Flag.run`), read off what the run left, its tax at the exit and
@@ -98,6 +152,11 @@ export function stampRun<R extends { flags: readonly Flag[]; exitMonth: number; 
   let run = 0x811c9dc5;
   for (const ch of `${r.exitMonth}|${r.nominal}|${r.taxAtExit}`) run = Math.imul(run ^ ch.charCodeAt(0), 0x01000193) >>> 0;
   return { ...r, flags: r.flags.map((f) => (f.amount === undefined ? f : { ...f, run })) };
+}
+
+/** What makes a flag the account's (`Flag.account`). */
+export interface AccountFlag {
+  charge?: "current_account";
 }
 
 /** How a number that rests on a rule must be labelled (D10): what a rule's use says of it (`RuleLabel`), or the site's cautious reading of an open case (`CautiousLabel`). */
@@ -162,11 +221,11 @@ export const labelWeight: Record<Label["code"], number> = {
 /**
  * Every flag code a ledger run can raise (`RunResult.flags`): the method gaps, assumptions, rules and open questions a page must say beside
  * a figure, each of which has a line on the site. A test holds this list to the engine: every code a ledger flags, the blocked exits' gaps
- * and open questions, the reliefs' (`reliefFlags`) and the open readings' (`readingFlag`).
+ * and open questions, the reliefs' (`reliefReadings`) and the open readings' (`readingFlag`).
  */
 export const RUN_FLAG_CODES: readonly string[] = [
   "A-30", "BANK-35", "G-03", "G-07", "G-09", "G-10", "G-12", "G-13", "G-14", "G-16", "G-20", "G-21", "G-23", "G-27", "G-32",
-  "G-34", "G-36", "G-39", "KGL-OQ15", "PEN-08", "PEN-OQ7", "PF-13", "PF-OQ18", "TXF-21", "TXF-22", "TXF-27", "TXF-OQ10", "TXF-OQ29", "TXF-OQ30", "TXF-OQ7", "TXG-OQ17", "TXK-06", "TXK-26", "TXK-OQ7",
+  "G-34", "G-39", "KGL-OQ15", "PEN-08", "PEN-OQ7", "PF-13", "PF-OQ18", "TXF-21", "TXF-22", "TXF-27", "TXF-OQ10", "TXF-OQ29", "TXF-OQ30", "TXF-OQ7", "TXG-OQ17", "TXK-06", "TXK-26", "TXK-OQ7",
   "TXP-03", "TXP-11", "TXP-OQ20", "TXS-18", "TXS-OQ24", "TXS-OQ26",
 ];
 
@@ -271,6 +330,8 @@ export interface RunResult {
   rules: UsedRule[];
   /** Every fund statement the run read in place of a rule (D84): absent where it read none. */
   statements?: FundStatement[];
+  /** Method G-23's bounds, for a figure built from several runs to test the credit points against itself (§13): absent where it has none. */
+  creditPoints?: CreditPoints;
   /**
    * The person's age and income where they changed the result (A-12): the age where it brought in the age-60 brackets (F-42) or a lawful
    * exit at an age (TXH-10); the income where it set those brackets' slice, a surtax (F-43), a deduction (TXI-20, TXH-05). A figure's sheet
@@ -333,6 +394,7 @@ export const RUN_RESULT_FIELDS: ResultFields<RunResult> = {
   formulas: "trail",
   rules: "trail",
   statements: "trail",
+  creditPoints: "trail",
   profileUsed: "trail",
 };
 

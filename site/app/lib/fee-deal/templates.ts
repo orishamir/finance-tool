@@ -263,24 +263,17 @@ function unreadWhy(l: Line): LeftWhy {
 }
 
 
-/**
- * The houses whose list prints a percent maximum beside a minimum with nothing on which wins on a small action, so that the maximum wins
- * is the site's reading (F-12: Excellence's 2%, BRK-76; Interactive Israel's 2%, BRK-40). A template notes it on those trade prices.
- */
-export const CAP_READ: ReadonlySet<string> = new Set(["excellence", "interactive-israel"]);
-
-
 /** The deal's fees a price list line fills, and what of it is left (F-12 to F-17). */
-export function lineFees(l: Line, own: string, bank = false, capRead = false): Mapped {
+export function lineFees(l: Line, own: string, bank = false): Mapped {
   const num = (v: ValueObject): Num => ({ v: v.value as number, src: sourcedOf(v, own) });
   // every price goes through the registries (`buildPrice`), so none is one the fee cannot hold
   const fee = (kind: FeeKindId, spec: PriceSpec): SlimTemplateFee => ({ kind, stages: [{ price: buildPrice(kind, spec) }] });
   switch (l.base) {
     case "trade": {
-      // what the line, or at a bank the fee rules, say of an order not carried out (`unfilledNote`); and where the house's list does not say
-      // whether its percent maximum wins over its minimum, that the page reads it so (`CAP_READ`, F-12)
+      // what the line, or at a bank the fee rules, say of an order not carried out (`unfilledNote`); and where the line's documents do not say
+      // whether its percent maximum wins over its minimum, that the page reads it so (`cap_over_min`, F-12)
       const note = unfilledNote(l, bank);
-      const read = capRead && has(l.cap) && (has(l.min) || !!fixedSum(l)) ? (["capRead"] as const) : [];
+      const read = l.cap_over_min === "unstated" && has(l.cap) && (has(l.min) || !!fixedSum(l)) ? (["capRead"] as const) : [];
       const all: Note[] = [...(note ? [note] : []), ...read];
       // the line's notes, and the open questions its price rests on (data-schema §3.6), which the price says beside it
       const notes = { ...(all.length ? { notes: all } : {}), ...(l.open_questions ? { questions: [...l.open_questions] } : {}) };
@@ -771,7 +764,7 @@ export function houseTemplateRead(snap: FeesSnapshot, unavailable: readonly Line
       if (lines.length === 0) return [];
     }
     const valueOf = base === "fx" ? (l: Line) => (l.conversion_currency ? [CURRENCY_IDS.includes(l.conversion_currency) ? l.conversion_currency : "other"] : CURRENCY_IDS.filter((c) => !lines.some((x) => x.conversion_currency === c))) : (l: Line) => valuesOf(l, ownOf, bank);
-    const fees = (l: Line) => lineFees(l, ownName, bank, CAP_READ.has(snap.id));
+    const fees = (l: Line) => lineFees(l, ownName, bank);
     // F-13: a conversion that converts only on a purchase fills its sale from the line that converts a sale, which is read with it
     const sales = new Map(lines.flatMap((l) => (base === "fx" ? [[l, saleLineOf(snap, l)] as const] : [])).filter((x): x is readonly [Line, Line] => x[1] !== null));
     const mapped = new Map(lines.map((l): readonly [Line, Mapped] => {
@@ -801,7 +794,7 @@ export function houseTemplateRead(snap: FeesSnapshot, unavailable: readonly Line
       const sale = sales.get(l);
       if (sale && !read.has(sale.id)) {
         read.add(sale.id);
-        for (const why of lineFees(sale, ownName, bank, CAP_READ.has(snap.id)).left) leave(sale, why);
+        for (const why of lineFees(sale, ownName, bank).left) leave(sale, why);
       }
     }
     const first = base === "fx" ? "currency" : base === "custody" || base === "fixed_period" ? "held" : "what";

@@ -94,6 +94,17 @@
             "fetched_from": {
               "type": "string",
               "format": "uri"
+            },
+            "document": {
+              "type": "string",
+              "enum": [
+                "annual-report",
+                "prospectus",
+                "prospectus-annex",
+                "factsheet",
+                "key-information",
+                "web-page"
+              ]
             }
           },
           "required": [
@@ -475,6 +486,17 @@
                   "fetched_from": {
                     "type": "string",
                     "format": "uri"
+                  },
+                  "document": {
+                    "type": "string",
+                    "enum": [
+                      "annual-report",
+                      "prospectus",
+                      "prospectus-annex",
+                      "factsheet",
+                      "key-information",
+                      "web-page"
+                    ]
                   }
                 },
                 "required": [
@@ -786,6 +808,17 @@
                   "fetched_from": {
                     "type": "string",
                     "format": "uri"
+                  },
+                  "document": {
+                    "type": "string",
+                    "enum": [
+                      "annual-report",
+                      "prospectus",
+                      "prospectus-annex",
+                      "factsheet",
+                      "key-information",
+                      "web-page"
+                    ]
                   }
                 },
                 "required": [
@@ -1097,6 +1130,17 @@
                   "fetched_from": {
                     "type": "string",
                     "format": "uri"
+                  },
+                  "document": {
+                    "type": "string",
+                    "enum": [
+                      "annual-report",
+                      "prospectus",
+                      "prospectus-annex",
+                      "factsheet",
+                      "key-information",
+                      "web-page"
+                    ]
                   }
                 },
                 "required": [
@@ -1414,6 +1458,17 @@
                         "fetched_from": {
                           "type": "string",
                           "format": "uri"
+                        },
+                        "document": {
+                          "type": "string",
+                          "enum": [
+                            "annual-report",
+                            "prospectus",
+                            "prospectus-annex",
+                            "factsheet",
+                            "key-information",
+                            "web-page"
+                          ]
                         }
                       },
                       "required": [
@@ -1725,6 +1780,17 @@
                         "fetched_from": {
                           "type": "string",
                           "format": "uri"
+                        },
+                        "document": {
+                          "type": "string",
+                          "enum": [
+                            "annual-report",
+                            "prospectus",
+                            "prospectus-annex",
+                            "factsheet",
+                            "key-information",
+                            "web-page"
+                          ]
                         }
                       },
                       "required": [
@@ -2043,6 +2109,17 @@
                   "fetched_from": {
                     "type": "string",
                     "format": "uri"
+                  },
+                  "document": {
+                    "type": "string",
+                    "enum": [
+                      "annual-report",
+                      "prospectus",
+                      "prospectus-annex",
+                      "factsheet",
+                      "key-information",
+                      "web-page"
+                    ]
                   }
                 },
                 "required": [

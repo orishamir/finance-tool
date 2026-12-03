@@ -32,7 +32,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1732001-1733000/P1732864-00.pdf#page=1",
         "title": "דוח שנתי 'קסם MSCI World (4D) KTF מנוטרלת דולר' (מספר בורסה 5139696), תאריך הדוח 31 בדצמבר 2025, קסם קרנות נאמנות בע\"מ, עמ' 1, 'מאפיינים עיקריים של הקרן': 'מסלול המס: פטורה'",
         "publisher": "קסם קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-11-25",
       "effective_from": "2025-12-31",
@@ -54,7 +55,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1732001-1733000/P1732864-00.pdf",
         "title": "דוח שנתי 'קסם MSCI World (4D) KTF מנוטרלת דולר' (מספר בורסה 5139696), תאריך הדוח 31 בדצמבר 2025, קסם קרנות נאמנות בע\"מ (Maya filing 1732864, PDF), עמ' 1 'שכר מנהל הקרן' / 'דמי ניהול קבועים'",
         "publisher": "קסם קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-25",
       "effective_from": null,

@@ -596,7 +596,7 @@ describe("a bank's current account on the indices page (D64, F-102)", () => {
     expect(order(counted10).indexOf("massad")).toBeLessThan(order(counted10).indexOf("mizrahi-tefahot"));
     expect(order(counted).indexOf("ibi")).toBeLessThan(order(counted).indexOf("discount"));
     expect(counted.headline!.providerId).toBe(before.headline!.providerId);
-    expect(counted10.headline!.providerId).toBe(before10.headline!.providerId);
+    expect(need(counted10.headline, "the ten-year headline with current accounts").providerId).toBe(need(before10.headline, "the ten-year headline").providerId);
   });
 });
 
@@ -893,8 +893,8 @@ describe("what each figure's sheet lists", () => {
 
   it("the deposits' figure carries the caveat that the monthly deposit rises with prices (A-04, F-05), which its caution \"?\" opens", () => {
     expect(plan().monthly).toBeGreaterThan(0);
-    expect(leumiPair(plan()).paidIn.caveat).toBe(words.pair.paidInCaveat);
-    expect(leumiPair(plan()).paidInNominal.caveat).toBe(words.pair.paidInCaveat);
+    expect(leumiPair(plan()).paidIn.caveat).toEqual({ id: "A-04", ...words.pair.paidInCaveat });
+    expect(leumiPair(plan()).paidInNominal.caveat).toEqual({ id: "A-04", ...words.pair.paidInCaveat });
     // a lump sum has no monthly deposit for prices to raise
     expect(leumiPair(plan({ monthly: 0 })).paidIn.caveat).toBeUndefined();
   });

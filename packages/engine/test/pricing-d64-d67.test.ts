@@ -3,7 +3,7 @@
 // the value under test set here, so the test does not move when a record is refreshed.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { corporateEventFee, countsCurrentAccount, currentAccountFee, providerWorkbench, runSecurities, withoutFeeLine, type ComparedProvider, type ProviderInput, type SecuritiesInput, type WorkbenchInput } from "../src/index.ts";
+import { corporateEventFee, countsCurrentAccount, currentAccountFee, providerWorkbench, runSecurities, withoutFeeLine, type ComparedProvider, type GainTax, type ProviderInput, type SecuritiesInput, type WorkbenchInput } from "../src/index.ts";
 import { context, loadRules } from "./golden/harness.ts";
 
 const ctx = context(loadRules());
@@ -78,7 +78,7 @@ describe("F-102 with BANK-35: the payment-account cap from 1.7.2027 is flagged, 
   // the run date is 2026-10-23, so month 1 starts that day and 1.7.2027 falls in month 9
   it("flags the month the cap starts where a counted minimum is above the cap for two actions a month, and keeps the figure", () => {
     const counted = compared(israeli({ snapshot: leumi, level: "list", currentAccount: true }));
-    expect(counted.run.flags).toContainEqual({ code: "BANK-35", month: 9 });
+    expect(counted.run.flags).toContainEqual({ code: "BANK-35", month: 9, account: { charge: "current_account" } });
     expect(counted.run.fees.account).toBeCloseTo(120 * 5.5, 6);
   });
   it("does not flag a minimum at or under the cap, an account not counted, or a plan that ends before the cap", () => {
@@ -273,10 +273,10 @@ describe("flags and records of F-102 and F-103 (finance review 2)", () => {
   it("BANK-35 sits on the first month from the cap's start that charges above it: an exempt stretch charges nothing", () => {
     // the run date is 2026-10-23: 1.7.2027 is month 9; a group exempt for 48 months first charges in month 49
     const exempt = israeliRun({ currentAccount: 0, until: { months: 48, then: { currentAccount: 5.5 } } }, 120);
-    expect(exempt.flags.filter((f) => f.code === "BANK-35")).toEqual([{ code: "BANK-35", month: 49 }]);
+    expect(exempt.flags.filter((f) => f.code === "BANK-35")).toEqual([{ code: "BANK-35", month: 49, account: { charge: "current_account" } }]);
     // exempt for the whole plan: no flag
     expect(israeliRun({ currentAccount: 0, until: { months: 48, then: { currentAccount: 5.5 } } }, 48).flags.map((f) => f.code)).not.toContain("BANK-35");
-    expect(israeliRun({ currentAccount: 5.5 }, 120).flags).toContainEqual({ code: "BANK-35", month: 9 });
+    expect(israeliRun({ currentAccount: 5.5 }, 120).flags).toContainEqual({ code: "BANK-35", month: 9, account: { charge: "current_account" } });
   });
 
   it("names F-102 and F-103 among the run's formulas only where they charge", () => {
@@ -285,22 +285,26 @@ describe("flags and records of F-102 and F-103 (finance review 2)", () => {
     expect(israeliRun({}, 24).formulas).not.toContain("F-103");
   });
 
-  it("flags G-32 on the first charge per dividend in the exit tax year (TXS-06 unsettled), and not before it", () => {
-    const run = (months: number) =>
+  it("flags G-32 on the first charge per dividend in the exit tax year (TXS-06 unsettled), not before it, and only where taking the year's charges off the gain would lower the tax by P-01 of what is left", () => {
+    const run = (months: number, amountNow = 20_000) =>
       runSecurities(
         {
-          goal: { amountNow: 50_000, monthly: 0, months, firstMonth: 1 },
+          goal: { amountNow, monthly: 0, months, firstMonth: 1 },
           market: { grossReturn: 0.06, inflation: 0.02, returnIn: "instrument", fxChange: 0 },
           fund: { kind: "foreign-fund", drag: {}, domicile: "ireland", distribution: { yield: 0.02, perYear: 4 } },
           tariff: { currency: { code: "USD", startRate: 3.7 }, fx: 0, perDividend: { amount: 50, in: "instrument" as const } },
-          profile: {},
+          // an income whose tax uses every credit point every resident has, so no G-23 bound stands beside G-32's (method §13)
+          profile: { annualIncome: 144_000 },
         },
         ctx,
       );
-    // the run starts in January: months 13 to 24 are the exit tax year of a 24-month plan, and its first dividend is month 15
-    expect(run(24).flags.filter((f) => f.code === "G-32")).toEqual([{ code: "G-32", month: 15 }]);
+    // the run starts in January: months 13 to 24 are the exit tax year of a 24-month plan, and its first dividend is month 15; four charges
+    // of 185 NIS that year, whose 25% is 185 NIS, above P-01's 0.5% of about 20,000 NIS left
+    expect(run(24).flags.filter((f) => f.code === "G-32")).toEqual([{ code: "G-32", month: 15, account: {} }]);
     // a plan that ends in month 14 sells before any dividend of its tax year
     expect(run(14).flags.map((f) => f.code)).not.toContain("G-32");
+    // the same charges on 200,000 NIS are below P-01 of what is left: they change no choice, and raise nothing
+    expect(run(24, 200_000).flags.map((f) => f.code)).not.toContain("G-32");
   });
 
   it("keeps the current account's sources for every stretch: the group's exemption and the ordinary minimum after it", () => {
@@ -356,5 +360,39 @@ describe("F-103 at an average level follows custody (finance review 2, should-fi
     const avg = compared(input(averaged, "regulator_average"));
     expect(avg.linesUsed).not.toContain("one-zero-test-corporate-event");
     expect(avg.run.fees.custody).toBeGreaterThan(0);
+  });
+});
+
+describe("bounds on what is left that push the same way are tested together (method §13, P-01)", () => {
+  // a foreign fund at a house that withholds and counts no commission (G-20) and charges per dividend (G-32): both say the run could leave more
+  const run = (tieThreshold: number, gainTax: GainTax) =>
+    runSecurities(
+      {
+        goal: { amountNow: 20_000, monthly: 0, months: 24, firstMonth: 1 },
+        market: { grossReturn: 0.06, inflation: 0.02, returnIn: "instrument", fxChange: 0 },
+        fund: { kind: "foreign-fund", drag: {}, domicile: "ireland", distribution: { yield: 0.02, perYear: 4 } },
+        tariff: { currency: { code: "USD", startRate: 3.7 }, fx: 0, buy: { rate: 0.01, min: 0 }, sell: { rate: 0.01, min: 0 }, perDividend: { amount: 50, in: "instrument" as const } },
+        profile: {},
+        gainTax,
+      },
+      { ...ctx, tieThreshold },
+    ).flags.map((f) => f.code);
+  const self: GainTax = { by: "self" };
+  const none: GainTax = { by: "withholder", counts: {} };
+  it("G-32 below the threshold alone is raised where G-20's bound beside it brings the two to it", () => {
+    // the highest threshold at which G-32 alone is raised, where the person's own computation counts every commission and leaves no G-20
+    let lo = 0;
+    let hi = 0.1;
+    for (let k = 0; k < 40; k++) {
+      const mid = (lo + hi) / 2;
+      if (run(mid, self).includes("G-32")) lo = mid;
+      else hi = mid;
+    }
+    const above = hi * 1.02;
+    expect(run(above, self)).not.toContain("G-32");
+    // at the same threshold, a house that counts no commission adds G-20's bound: together they reach it, and both are raised
+    const both = run(above, none);
+    expect(both).toContain("G-32");
+    expect(both).toContain("G-20");
   });
 });

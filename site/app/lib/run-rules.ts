@@ -1,6 +1,6 @@
 // The rules a figure from an engine run lists: those whose read changed the part of the run the figure is made of (method §13, architecture
 // 3.4 `RuleUse`). Every read stays in the run's trail; a figure lists only the rules that changed what it shows.
-import { mergedRules, type FeeType, type RunPart, type TaxLine, type UsedRule } from "@finance-tool/engine";
+import { mergedRules, RELIEF_FLAG_CODES, type FeeType, type Flag, type RunPart, type TaxLine, type UsedRule } from "@finance-tool/engine";
 import { weaker, type Strength } from "./value";
 
 /** Some fee lines of a run. */
@@ -78,3 +78,13 @@ export function withoutSalaryTax(rules: readonly UsedRule[]): UsedRule[] {
 export function salaryTaxOnly(rules: readonly UsedRule[]): UsedRule[] {
   return rules.map((r) => ({ ...r, uses: r.uses.filter(salaryTaxUse) }));
 }
+
+/**
+ * Whether a figure of the tax a run charges carries a flag of the run, a code or the engine's flag: not one about another figure of it, the
+ * fees' (G-14, PF-13) or the relief on deposits' (`RELIEF_FLAG_CODES`: G-23, TXP-OQ20), which moves what the deposits buy and so what is
+ * left, never that tax. G-23 in its tax wording (`Flag.form` `tax`) is about that tax, and stays.
+ */
+export const onTaxFigure = (f: string | Pick<Flag, "code" | "form">): boolean => {
+  const { code, form } = typeof f === "string" ? { code: f, form: undefined } : f;
+  return form === "tax" || (code !== "G-14" && code !== "PF-13" && !RELIEF_FLAG_CODES.includes(code));
+};

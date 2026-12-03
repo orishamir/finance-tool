@@ -48,7 +48,8 @@
         "url": "https://www.ishares.com/gls-download/literature/fact-sheet/swda-ishares-core-msci-world-ucits-etf-fund-fact-sheet-en-gb.pdf#page=1",
         "title": "iShares Core MSCI World UCITS ETF USD (Acc), factsheet, data at 05-Oct-2026, p. 1: 'Total Expense Ratio : 0.20%' (library 2460e00d3df1b43d)",
         "publisher": "BlackRock (iShares III plc)",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "factsheet"
       },
       "checked": "2026-10-31",
       "effective_from": null,

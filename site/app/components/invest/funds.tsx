@@ -26,6 +26,8 @@ export interface FundFeeItem {
   figure: React.ReactNode;
   /** No number stands here: the fund has no such fee, or it was not collected or typed. */
   missing: boolean;
+  /** No number stands here though the fund's record does not say it has no such fee: it was not collected or typed ("עוד לא נאסף"). */
+  notCollected: boolean;
 }
 
 /**
@@ -43,19 +45,19 @@ export function fundFeeItems(rec: FundRecord, { inline, priced, today }: { inlin
     const absent = feeAbsent(rec, key);
     // a fee of a fund the person typed and left empty is not known, and says so: it was never collected
     const figure = !v && !absent && isCustomFund(rec) ? <span className="text-sm text-muted-foreground">{c.customEntries.notTyped}</span> : <FeeFigure value={v} absent={absent} inline={inline} />;
-    return { id: key, word: absent && key === "trustee" ? c.funds.noTrusteeWord : word, name: yearlyOnly ? names.yearly : [names.fixed, names.variable, names.trustee][i]!, figure, missing: !v };
+    return { id: key, word: absent && key === "trustee" ? c.funds.noTrusteeWord : word, name: yearlyOnly ? names.yearly : [names.fixed, names.variable, names.trustee][i]!, figure, missing: !v, notCollected: !v && !absent };
   });
   // a fee lowered for a stated period, after the fee it lowers (F-121)
   for (const p of today && !yearlyOnly ? fundPromotions(rec, today) : []) {
     const at = items.findIndex((x) => x.id === p.fee);
     const until = fmt.date(p.until);
     const name = items[at]?.name ?? p.fee;
-    items.splice(at + 1, 0, { id: `${p.fee}-promotion`, word: c.funds.promotionWord(until), name: c.funds.promotionName(name, until), figure: <FeeFigure value={p.value} inline={inline} />, missing: false });
+    items.splice(at + 1, 0, { id: `${p.fee}-promotion`, word: c.funds.promotionWord(until), name: c.funds.promotionName(name, until), figure: <FeeFigure value={p.value} inline={inline} />, missing: false, notCollected: false });
   }
   // the variable fee the run charges is what was charged on average over the years it reads (F-92), not the listed rate: one line, its
   // figure that average, whose sheet lists the years
   const variable = priced && !yearlyOnly ? items.find((x) => x.id === "variable_management") : undefined;
-  if (priced && variable) Object.assign(variable, { figure: <FeeFigure value={priced.value} inline={inline} />, missing: false });
+  if (priced && variable) Object.assign(variable, { figure: <FeeFigure value={priced.value} inline={inline} />, missing: false, notCollected: false });
   return items;
 }
 

@@ -1,28 +1,29 @@
 // The index page's answer: the chosen pair's receipt (F-91, F-106, F-129, F-130), one line each, top to bottom, to one total: what was
 // paid in, what the index added before any cost, what the account and the fund took (and, beside the account's fees, what the cash waiting
 // for a whole unit did, F-109, not a fee), all in the shekels of the horizon; then what the inflation takes from what they leave on the
-// way to today's money, the tax in today's money (F-91's state), and what is left, in today's money. Nothing stands under the
-// total: a "?" beside it says in what money it is and, where it rests on it, that the dollar holds still (a caution "?"), and its sheet
-// holds the gain. The figures follow the plan as a slider moves (the pair is priced once per plan for this card and what else reads it,
+// way to today's money, the tax in today's money (F-91's state), and what is left, in today's money. Under the total one line says that
+// the dollar holds still, where the figure rests on it (D118). The figures follow the plan as a slider moves (the pair is priced once per plan for this card and what else reads it,
 // `pairCostsKept`), and they add up as a reader adds them (lib/receipt).
 // From 1280 px it is a ticket across the page's column, above the two lists and the ruler: the account's part at the start side and the
 // fund's at the end side, each with its facts as labels under its name and its own lines (each fee and its rate), and the lines that add
 // up to the total in the middle. Below 1280 px it is paper above the lists with the middle's lines only, each part (the same facts and
 // lines) behind a tap on its name; its stub at the screen's foot keeps what is left in sight and leads back to it.
 import { Fragment, type ReactNode, type Ref, type RefObject } from "react";
-import { brands, invest as c, site } from "../../copy";
+import { brands, feeDeal, invest as c, site } from "../../copy";
 import { amountShown, fmt, wholeSum } from "../../lib/format";
 import { gapListFor, pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds } from "../../lib/invest";
 import { priced } from "../../lib/stretch";
-import { assertNever, type FundRecord } from "@finance-tool/schema";
+import { assertNever, filingHosts, isOwnDocument, type FundDocument, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
-import { rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
+import { monthlyBound, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
-import { computed, differenceOf, ownBy, restated, sumOf, type SiteValue } from "../../lib/value";
-import { CatchesSaid, ListCatchMark, Num, ShortRow, shortRow, useViewCatches } from "../provenance";
+import { computed, differenceOf, ownBy, restated, stepSentences, sumOf, type LeftOut, type SiteValue } from "../../lib/value";
+import { catchesOf, CatchesSaid, ListCatchMark, Num, partsAlsoIn, repeatedCatches, ShortRow, shortRow, useCatchPlace, useProvenanceData, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
+import { hostOf } from "../../lib/source-label";
+import type { CompanyLink } from "../../lib/scope";
 import { DocLink, FEE_WORDS_HELP, HeldMark, HelpMark, LabelChip, MixedName, PartFacts, ProductIdLink, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, SourcedTag, Tag, TicketPart, When } from "../kit";
 import { isCustomFund } from "../../lib/custom-entries";
-import { GapCell, gapNoteOf, gapStateOf, labelsOf, mayaHrefOf, pairVerdict, phoneOf, totalNoteOf, whole } from "./pair";
+import { GapCell, gapNoteOf, gapStateOf, labelsOf, listChipsOf, mayaHrefOf, pairVerdict, phoneOf, steadyOf, whole } from "./pair";
 import type { Pick } from "../../lib/pair-pick";
 import { OptionTag } from "./parts";
 import { brokerLabels } from "../../lib/labels";
@@ -97,6 +98,8 @@ export function verdictOf(v: ReturnType<typeof pairVerdict>, chosen: boolean): {
 function feeRows(rec: FundRecord, bundle: IndicesBundle, today: string) {
   const items = fundFeeItems(rec, { inline: true, priced: pricedVariable(rec, gapListFor(bundle, rec), today), today });
   const noted = rec.domicile !== "IL" && !isCustomFund(rec) ? items.find((it) => it.missing)?.id : undefined;
+  // what "אין" says, and what "עוד לא נאסף" says only where a fee says it
+  const help = items.some((it) => it.notCollected) ? FEE_WORDS_HELP.text : FEE_WORDS_HELP.none;
   return items.map((it) => (
     <ReceiptLine
       key={it.id}
@@ -108,7 +111,7 @@ function feeRows(rec: FundRecord, bundle: IndicesBundle, today: string) {
             {it.name.slice(0, it.name.lastIndexOf(" ") + 1)}
             <span className="whitespace-nowrap">
               {it.name.slice(it.name.lastIndexOf(" ") + 1)}
-              <HelpMark about={c.pair.colFees} text={FEE_WORDS_HELP.text} rules={FEE_WORDS_HELP.rules} className="ms-1" />
+              <HelpMark about={c.pair.colFees} text={help} rules={FEE_WORDS_HELP.rules} className="ms-1" />
             </span>
           </>
         ) : (
@@ -244,8 +247,26 @@ function AccountRefs({ view, bundle, pick }: { view: InvestView; bundle: Indices
  * measured against). Not a kit piece: what it lists is the index page's reading of a fund record (its labels, its gap
  * list, its document), and only the receipt's fund part shows it.
  */
+/**
+ * What the fund's document is, by its kind (`source.document`): the fund's report, prospectus or the like where a fund manager published it;
+ * a web page, or a document another company published (a bank's page on the fund), by its publisher, in Hebrew where the site knows the
+ * name (`publishersHe`). Who published it is read off the registry's own documents (`isOwnDocument`, by host or filing name), never the
+ * names; a filing of a filer the registry does not list is the fund's own, since a fund's reports are filed by its manager.
+ */
+export function fundDocName(doc: { url: string; title: string; publisher: string; document?: FundDocument | undefined }, companies: Record<string, CompanyLink> | undefined, publishersHe: Record<string, string> | undefined): string {
+  const host = hostOf(doc.url);
+  const publisher = (host ? publishersHe?.[host] : undefined) ?? doc.publisher;
+  if (doc.document === "web-page") return c.chosen.fundDocBy["web-page"](publisher);
+  const owners = Object.values(companies ?? {}).filter((co) => !!co.docs && isOwnDocument(doc, co.docs));
+  const own = owners.length > 0 ? owners.some((co) => co.managesFunds) : !!host && filingHosts.has(host);
+  if (!own) return c.chosen.fundDocBy.other(publisher);
+  return doc.document ? c.chosen.fundDoc[doc.document] : c.chosen.fundDocOther;
+}
+
 /** The fund's number, opening its page, and its own document: on the ticket beside the part's caption, in a sheet among its details. */
 function FundRefs({ fund }: { fund: FundWay }) {
+  const publishersHe = useProvenanceData()?.publishersHe;
+  const companies = useProvenanceData()?.companies;
   const doc = isCustomFund(fund.rec) ? null : (fund.rec.fees.fixed_management?.source ?? null);
   if (!fund.number && !doc) return null;
   return (
@@ -257,7 +278,7 @@ function FundRefs({ fund }: { fund: FundWay }) {
       )}
       {doc && (
         <DocLink look="inline" source={doc}>
-          {c.chosen.isReport(doc.title) ? c.chosen.fundDoc : c.chosen.fundDocOther}
+          {fundDocName(doc, companies, publishersHe)}
         </DocLink>
       )}
     </span>
@@ -269,9 +290,13 @@ function FundFacts({ view, bundle, fund, refs }: { view: InvestView; bundle: Ind
   const own = labelsOf(view, fund, bundle);
   const list = gapListFor(bundle, fund.rec);
   const state = gapStateOf(fund.rec, list);
+  const gapNote = gapNoteOf([fund.rec], [state]);
+  // a label said elsewhere on the receipt (on the fund's charges, or nowhere, `LabelSay`) is no chip here, nor one every fund on the list
+  // carries, which a line under the list says (`listChipsOf`)
+  const listSays = new Set(listChipsOf(view, bundle).map((l) => l.id));
   const labels = [
     <OptionTag key="kind" option={fund.option} />,
-    ...FUND_FAMILIES.flatMap((g) => own.filter((l) => l.family === g)).map((l) => <LabelChip key={l.id} label={l} />),
+    ...FUND_FAMILIES.flatMap((g) => own.filter((l) => l.family === g && (l.say ?? "chip") === "chip" && !listSays.has(l.id))).map((l) => <LabelChip key={l.id} label={l} />),
   ];
   const details = [
     refs ? <FundRefs key="refs" fund={fund} /> : null,
@@ -284,10 +309,39 @@ function FundFacts({ view, bundle, fund, refs }: { view: InvestView; bundle: Ind
     <span key="gap" className="inline-flex items-baseline gap-1.5">
       {state === "net" || state === "gross" ? c.kinds.gapHead[state] : c.kinds.colGap}
       <GapCell rec={fund.rec} today={today} list={list} />
-      <HelpMark about={c.kinds.colGap} text={gapNoteOf([fund.rec], [state])} className="self-center" />
+      {gapNote && <HelpMark about={c.kinds.colGap} text={gapNote} className="self-center" />}
     </span>,
   ];
   return <PartFacts labels={labels} details={details} />;
+}
+
+/**
+ * What holds for the chosen fund in the whole calculation, said as lines at the foot of its part (the ticket's, or, below 1280 px, under
+ * the fund list's title): its unit price not collected, so it is bought by amount (F-109), and no bid-ask spread where none is collected
+ * (A-08) for a fund bought on an exchange, for every fund of the index or this one.
+ */
+export function fundFootOf(view: InvestView, fund: FundWay | undefined): string[] {
+  if (!fund) return [];
+  const spreadOf = (f: FundWay) => typeof f.rec.fees.median_spread?.value === "number";
+  const onExchange = (f: FundWay) => f.option !== "il-tracking";
+  const spread = !onExchange(fund) || spreadOf(fund) ? null : allFunds(view).some((f) => onExchange(f) && spreadOf(f)) ? c.pair.spreadNotThis : c.pair.spreadNone;
+  const unit = fund.noUnitPrice ? (isCustomFund(fund.rec) ? c.pair.unitPriceNotTyped : c.pair.unitPriceMissing) : null;
+  const lines: string[] = [];
+  if (unit) lines.push(unit);
+  if (spread) lines.push(spread);
+  return lines;
+}
+
+/** The lines of `fundFootOf`, small and muted. */
+export function FundFoot({ lines }: { lines: readonly string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+      {lines.map((t) => (
+        <p key={t}>{t}</p>
+      ))}
+    </div>
+  );
 }
 
 /** An account line's name: a deal's fee by its own name, a price list's line by its part's, the remainder as itself. */
@@ -314,7 +368,23 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
     }
     case "list": {
       const words = rateWords(l.line, at.pc.priced, at.plan.monthly);
-      return words ? <RateLine words={words} house={at.pc.priced.house} /> : null;
+      if (!words) return null;
+      // where most of the run's monthly orders paid the line's minimum, its cap or its one sum, a line under the rate says so, with the price
+      // list's figure; a cap whose line's documents do not say it wins over its minimum is the site's reading of it (`cap_over_min`, F-12),
+      // said as such
+      const bound = l.line === "trade" ? monthlyBound(at.pc.priced, at.plan.monthly, at.pc.monthlyOrders) : null;
+      const said = bound ? c.rate.monthlyBound[bound.kind] : null;
+      return (
+        <>
+          <RateLine words={words} house={at.pc.priced.house} />
+          {bound && said && (
+            <span className="block text-xs text-muted-foreground">
+              {said.before} <Num value={ownBy({ ...bound.figure } as SiteValue, at.pc.priced.house)} /> {bound.all ? said.all : said.some(bound.count, bound.of)}
+              {bound.kind === "cap" && bound.line.cap_over_min === "unstated" && ` ${feeDeal.cases.parts.notes.capRead}.`}
+            </span>
+          )}
+        </>
+      );
     }
     case "remainder":
       return null;
@@ -334,13 +404,13 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const pc = v.pc;
   const dealApi = useDealAccounts();
   const shared = useViewCatches();
+  const placeAt = useCatchPlace();
   if (!pc) return null;
   const today = bundle.today;
   // the chain in the shekels of the horizon down to what the account and the fund leave, then the inflation, then the tax and what is left
   // in today's money
   const ch = receiptChain(pc);
   const r = ch.nominal;
-  const nom = (x: SiteValue, label: string) => nominalOf(pc, x, label, today);
   const house = providerName(view, pick.house);
   const fund = allFunds(view).find((f) => f.rec.id === pick.fund);
   // the person's own account and fund in the entered ink, as in the lists
@@ -348,25 +418,17 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const fundName = <MixedName className={fund && isCustomFund(fund.rec) ? "text-entered" : undefined}>{fund?.name ?? pick.fund}</MixedName>;
   const short = house?.short ?? pick.house;
   // the figures each line shows are whole shekels that add up; each opens the figure it stands for, with that figure's sources
-  const steady = totalNoteOf(view, bundle, pick.fund);
+  // what is left rests on the dollar holding still where it does (D118): a line under it
+  const steady = steadyOf(view, bundle, pick.fund);
   const years = plan.years;
   const ticket = layout === "ticket";
-  // the figures of the lines that add up to the total, and the total: a catch every one of them carries is said once, after the receipt's
-  // title, and left out of each one's own "?"
-  const shown = {
-    paidIn: pc.paidInNominal,
-    added: addedOf(pc, today),
-    account: nom(accountSum(pc, c.pair.who.account, today), c.receipt.parts.account),
-    waiting: pc.waiting ? nom(pc.waiting, c.pair.waiting) : null,
-    fund: nom(pc.fund, c.receipt.parts.fund),
-    inflation: inflationOf(pc, ch, v.taxName, today),
-    tax: taxOf(pc),
-    left: leftOf(pc, today),
-  };
+  const shown = receiptFigures(pc, v.taxName, today, leftOutOf(view, bundle, pick));
+  const said = receiptSays(shown, placeAt(false));
   const waits = !!pc.waiting && r.waiting !== 0;
-  // a catch two or more of the lines carry is said once, after the receipt's title, with the lines it holds for by their names
+  // a catch two or more of the lines that add up to the total carry, beyond what the account's and the fund's parts say, is said once,
+  // after the receipt's title, with the lines it holds for by their names
   const line = (value: SiteValue | null | false, name: string) => value && { value, name };
-  const lineCatches = shared([line(shown.paidIn, c.pair.paidIn), line(shown.added, c.receipt.added), line(shown.account, short), waits && line(shown.waiting, c.pair.waiting), line(shown.fund, fund?.name ?? pick.fund), line(shown.inflation, c.receipt.inflation), line(shown.tax, v.taxName), line(shown.left, c.receipt.left)]);
+  const lineCatches = shared([line(shown.paidIn, c.pair.paidIn), line(shown.added, c.receipt.added), line(shown.account, short), waits && line(shown.waiting, c.pair.waiting), line(shown.fund, fund?.name ?? pick.fund), line(shown.inflation, c.receipt.inflation), line(shown.tax, v.taxName), line(shown.left, c.receipt.left)], false, ticket ? said.parts : said.fund);
   const top = (
     <>
       <span>
@@ -377,42 +439,39 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
       </span>
     </>
   );
-  // F-128: an account priced by a deal writes the deal's own fees, each under its name, in whole shekels that add up with the remainder
-  const accountLines = accountLinesOf(pc, r).map((l) => ({ l, name: accountLineName(l), value: nom(l.cost, accountLineName(l)) }));
+  // F-128: an account priced by a deal writes the deal's own fees, each under its name, in whole shekels that add up with the remainder;
+  // a catch one line carries is said on it, one two or more carry on the account's charges (`receiptSays`)
   const accountParts = (
-    <>
-      {accountLines.map(({ l, name, value }) => {
+    <CatchesSaid catches={said.linesShared}>
+      {shown.accountLines.map(({ l, name, value }) => {
         const sub = accountLineSub(l, { pc, plan, pick, dealApi });
         // the remainder is no one fee: its "?" says where it comes from
         const label = l.kind === "remainder" ? <HeldMark words={name} mark={<HelpMark about={name} text={c.pair.remainderAbout} />} /> : name;
         return <ReceiptLine key={l.key} size="sm" label={label} value={<Num value={value} display={minus(l.amount)} />} sub={sub ?? undefined} />;
       })}
-    </>
+    </CatchesSaid>
   );
-  // the account's own lines (its charges, each fee of them, the cash that waited): a catch every one carries is said once, after the
-  // charges' name, wherever they stand (the ticket's part, or the sheet the account's line opens on paper)
-  // on the ticket the account's part stands inside the receipt, so it leaves out what the receipt's title says; on paper it opens in a sheet
-  const accountCatches = shared([line(shown.account, c.receipt.accountCharges), ...accountLines.map((x) => line(x.value, x.name)), waits && line(shown.waiting, c.pair.waiting)], false, ticket ? lineCatches.catches : []);
   const accountValue = <Num value={shown.account} display={minus(r.account)} />;
   // F-109: what the cash waiting for a whole unit did, beside the account's fees and never among them: a minus where the fund rose while it
   // waited, a plus where it fell; on the account's own lines with why, and among the lines that add up to the total without it
   const waitingValue = shown.waiting && <Num value={shown.waiting} display={minus(r.waiting)} />;
   const fundValue = <Num value={shown.fund} display={minus(r.fund)} />;
-  // the account's and the fund's own facts and lines, written once: the ticket's side parts, and on paper the sheet each one's name opens
+  // the account's and the fund's own facts and lines, written once: the ticket's side parts, and on paper the sheet each one's name opens,
+  // which leaves out what the line that opened it says
   const accountOwn = (
-    <>
+    <CatchesSaid catches={ticket ? said.fund : [...said.fund, ...said.account]}>
       <AccountFacts view={view} bundle={bundle} plan={plan} pick={pick} refs={!ticket} />
-      <CatchesSaid catches={accountCatches.catches}>
-        <ReceiptLine size="sm" edge="border-chart-by-account" label={accountCatches.catches.length > 0 ? <HeldMark words={c.receipt.accountCharges} mark={<ListCatchMark said={accountCatches} name={c.receipt.accountCharges} scope="list" />} /> : c.receipt.accountCharges} value={accountValue} parts={accountParts} />
-        {waits && <ReceiptLine size="sm" label={<HeldMark words={c.pair.waiting} mark={<HelpMark about={c.pair.waiting} text={r.waiting > 0 ? c.pair.waitingWhy.rose : c.pair.waitingWhy.fell} />} />} value={waitingValue} />}
-      </CatchesSaid>
-    </>
+      <ReceiptLine size="sm" edge="border-chart-by-account" label={c.receipt.accountCharges} value={<CatchesSaid catches={said.lineOwn}>{accountValue}</CatchesSaid>} parts={accountParts} />
+      {waits && <ReceiptLine size="sm" label={<HeldMark words={c.pair.waiting} mark={<HelpMark about={c.pair.waiting} text={r.waiting > 0 ? c.pair.waitingWhy.rose : c.pair.waitingWhy.fell} />} />} value={waitingValue} />}
+    </CatchesSaid>
   );
   const fundOwn = (
-    <>
+    <CatchesSaid catches={ticket ? [] : said.fund}>
       {fund && <FundFacts view={view} bundle={bundle} fund={fund} refs={!ticket} />}
       <ReceiptLine size="sm" edge="border-chart-by-fund" label={c.receipt.fundCharges} value={fundValue} parts={fund && feeRows(fund.rec, bundle, today)} />
-    </>
+      {/* on paper these lines stand under the fund list's title (`PairLists`) */}
+      {ticket && <FundFoot lines={fundFootOf(view, fund)} />}
+    </CatchesSaid>
   );
   const accountName = (
     <>
@@ -421,25 +480,28 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
     </>
   );
   const fundLabel = ticket ? fundName : <>{c.pair.who.fund} {fundName}</>;
-  // the lines that add up to the total, one each; on the ticket the account's and the fund's carry their part's colour
+  // the lines that add up to the total, one each; on the ticket the account's and the fund's carry their part's colour, and say no catch
+  // their parts beside say; on paper the account's and the fund's line says its part's, and every other line leaves out the fund's
   const lines = (
     <div className="flex flex-col gap-2.5 text-sm">
-      <ReceiptLine size="sm" label={c.pair.paidIn} value={<Num value={shown.paidIn} display={fmt.nisWhole(r.paidIn)} />} />
-      <ReceiptLine size="sm" label={c.receipt.added} value={<Num value={shown.added} display={fmt.signedNisWhole(r.added)} />} />
-      <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-account" : undefined} label={accountName} value={accountValue} opens={ticket ? undefined : { title: accountName, body: accountOwn }} />
-      {waits && <ReceiptLine size="sm" label={c.pair.waiting} value={waitingValue} />}
-      <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-fund" : undefined} label={fundLabel} value={fundValue} opens={ticket ? undefined : { title: <>{c.pair.who.fund} {fundName}</>, body: fundOwn }} />
-      <ReceiptLine size="sm" label={c.receipt.inflation} value={<Num value={shown.inflation} display={minus(ch.inflation)} />} />
-      <ReceiptLine size="sm" label={v.taxName} value={<Num value={shown.tax} display={minus(ch.tax)} />} />
+      <CatchesSaid catches={ticket ? said.parts : said.fund}>
+        <ReceiptLine size="sm" label={c.pair.paidIn} value={<Num value={shown.paidIn} display={fmt.nisWhole(r.paidIn)} />} />
+        <ReceiptLine size="sm" label={c.receipt.added} value={<Num value={shown.added} display={fmt.signedNisWhole(r.added)} />} />
+        <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-account" : undefined} label={accountName} value={accountValue} opens={ticket ? undefined : { title: accountName, body: accountOwn }} />
+        {waits && <ReceiptLine size="sm" label={c.pair.waiting} value={waitingValue} />}
+      </CatchesSaid>
+      <CatchesSaid catches={ticket ? said.parts : []}>
+        <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-fund" : undefined} label={fundLabel} value={fundValue} opens={ticket ? undefined : { title: <>{c.pair.who.fund} {fundName}</>, body: fundOwn }} />
+      </CatchesSaid>
+      <CatchesSaid catches={ticket ? said.parts : said.fund}>
+        <ReceiptLine size="sm" label={c.receipt.inflation} value={<Num value={shown.inflation} display={minus(ch.inflation)} />} />
+        {/* what the tax rests on that every option shares, said in the step the receipt shows for it rather than by a mark (`stepSentences`) */}
+        <ReceiptLine size="sm" label={v.taxName} value={<Num value={shown.tax} display={minus(ch.tax)} />} sub={stepSentences(shown.tax).join(" ") || undefined} />
+      </CatchesSaid>
     </div>
   );
-  // the total's name, with a "!" only where the figure rests on the dollar holding still (D118)
-  const leftName = (
-    <span className="text-base font-semibold whitespace-nowrap">
-      <span>{c.receipt.left}</span>
-      {steady && <HelpMark about={c.receipt.left} text={steady} note className="ms-1" />}
-    </span>
-  );
+  const leftName = <span className="text-base font-semibold whitespace-nowrap">{c.receipt.left}</span>;
+  const steadyLine = steady && <p className="text-xs text-muted-foreground">{`${steady}.`}</p>;
   const total = <Num value={shown.left} display={fmt.nisWhole(ch.left)} />;
   // one form for the receipt's large figures: where one is a billion or more, its others of a hundred million or more are short too
   const shortFigures = shortRow(r.paidIn, r.added, r.account, r.waiting, r.fund, ...r.accountLines, r.remainder, ch.inflation, ch.tax, ch.left);
@@ -463,6 +525,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
             <div className="flex flex-col items-center gap-1 text-center">
               {leftName}
               <span className="text-total font-semibold text-primary tabular-nums whitespace-nowrap">{total}</span>
+              {steadyLine}
             </div>
           </>
         }
@@ -482,14 +545,93 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
       <CatchesSaid catches={lineCatches.catches}>
         {lines}
         <ReceiptRule kind="double" />
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2 pb-1">
-          {leftName}
-          <span className="text-figure font-semibold text-primary tabular-nums whitespace-nowrap">{total}</span>
+        <div className="flex flex-col gap-0.5 pb-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+            {leftName}
+            <span className="text-figure font-semibold text-primary tabular-nums whitespace-nowrap">{total}</span>
+          </div>
+          {steadyLine}
         </div>
       </CatchesSaid>
     </ReceiptPaper>
     </ShortRow>
   );
+}
+
+/**
+ * What the account's and the fund's charges leave out, said on each (`SiteValue.leftOut`): for a fund bought abroad, the charges of others
+ * the account's price leaves out; for the fund, what its labels say its cost leaves out (`LabelSay` "fund-cost").
+ */
+/** What a fund bought abroad leaves out of the account's price: the charges of others it does not hold (`leftOutOf`). */
+const ABROAD_LEFT_OUT = "abroad-charges";
+
+export function leftOutOf(view: InvestView, bundle: IndicesBundle, pick: Pick): { account?: LeftOut; fund?: LeftOut } {
+  const fund = allFunds(view).find((f) => f.rec.id === pick.fund);
+  if (!fund) return {};
+  const cost = labelsOf(view, fund, bundle).flatMap((l) => (l.say === "fund-cost" && l.cost ? [l.cost] : []));
+  return { ...(fund.option === "abroad" ? { account: { id: ABROAD_LEFT_OUT, ...c.pair.abroadLeftOut } } : {}), ...(cost.length ? { fund: { id: cost.map((x) => x.id).join("+"), text: cost.map((x) => x.text).join(" "), line: cost.map((x) => x.line).join(" ") } } : {}) };
+}
+
+/** Each pair's receipt figures (`receiptFigures`), kept per priced pair, which is itself kept per plan (`pairCostsKept`). */
+const keptFigures = new WeakMap<Costs, Map<string, ReturnType<typeof figuresOf>>>();
+
+/**
+ * The figures of a pair's receipt, as its lines show them: the chain in the shekels of the horizon, the account's own lines, the tax and
+ * what is left. Worked out once for a priced pair and kept, by the tax's name, the day and what each part leaves out (by its id), so the lists
+ * under the receipt read the receipt's own figures.
+ */
+export function receiptFigures(pc: Costs, taxName: string, today: string, leftOut: { account?: LeftOut; fund?: LeftOut } = {}): ReturnType<typeof figuresOf> {
+  let byKey = keptFigures.get(pc);
+  if (!byKey) keptFigures.set(pc, (byKey = new Map()));
+  const key = [taxName, today, leftOut.account?.id ?? "", leftOut.fund?.id ?? ""].join("\n");
+  const kept = byKey.get(key);
+  if (kept) return kept;
+  const made = figuresOf(pc, taxName, today, leftOut);
+  byKey.set(key, made);
+  return made;
+}
+
+function figuresOf(pc: Costs, taxName: string, today: string, leftOut: { account?: LeftOut; fund?: LeftOut }) {
+  const ch = receiptChain(pc);
+  const nom = (x: SiteValue, label: string) => nominalOf(pc, x, label, today);
+  const accountLines = accountLinesOf(pc, ch.nominal, today).map((l) => ({ l, name: accountLineName(l), value: nom(l.cost, accountLineName(l)) }));
+  return {
+    paidIn: pc.paidInNominal,
+    added: addedOf(pc, today),
+    account: { ...nom(accountSum(pc, c.pair.who.account, today), c.receipt.parts.account), ...(leftOut.account ? { leftOut: leftOut.account } : {}) },
+    accountLines,
+    waiting: pc.waiting && ch.nominal.waiting !== 0 ? nom(pc.waiting, c.pair.waiting) : null,
+    fund: { ...nom(pc.fund, c.receipt.parts.fund), ...(leftOut.fund ? { leftOut: leftOut.fund } : {}) },
+    inflation: inflationOf(pc, ch, taxName, today),
+    tax: taxOf(pc),
+    left: leftOf(pc, today),
+  };
+}
+
+/**
+ * Where each catch of a receipt's figures is said (design.md, "Say a catch only where it earns it"), each once, on the line it concerns:
+ * - `fund`: the fund's charges' catches, said on its line ("הקרן גובה"), which every other line leaves out (a run's flag about the fund's
+ *   own cost, the treaty its tax inside rests on, rides on every difference of runs);
+ * - `linesShared`: what two or more of the account's own lines carry and the account's charges' own figure carries too, said once on the
+ *   charges, which its lines leave out; a catch the charges' figure does not carry (a caveat, what a line leaves out, a doubt: no figure
+ *   worked out from others carries them) stays on each line;
+ * - `lineOwn`: what one account line carries alone, said on that line, which the account's charges leave out;
+ * - `account`: the account's charges' own (`catchesOf` the sum), on paper said on its line in the middle, which its sheet leaves out;
+ * - `parts`: everything the account's and the fund's parts say, which the ticket's middle lines leave out, the parts standing beside them;
+ * - `all`: every catch the receipt says, in either layout, which the lists under it leave out.
+ */
+export function receiptSays(shown: ReturnType<typeof receiptFigures>, place: CatchPlace) {
+  const at = (v: SiteValue | null) => (v ? catchesOf(place.onPage(v), place) : []);
+  const fund = at(shown.fund);
+  const lines = shown.accountLines.map((x) => withoutParts(at(x.value), fund));
+  const charges = at(shown.account);
+  const linesShared = partsAlsoIn(repeatedCatches(lines).catches, charges);
+  const lineOwn = withoutParts(lines.flat(), linesShared);
+  const account = withoutParts(charges, fund);
+  const waiting = withoutParts(at(shown.waiting), fund);
+  const parts = [...fund, ...account, ...lineOwn, ...waiting];
+  const middle = [shown.paidIn, shown.added, shown.inflation, shown.tax, shown.left].flatMap((x) => withoutParts(at(x), parts));
+  return { fund, linesShared, lineOwn, account, parts, all: [...parts, ...middle] };
 }
 
 /**

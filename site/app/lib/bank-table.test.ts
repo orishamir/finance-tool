@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProductRowData } from "../components/decoder/institutions/types";
 import type { SiteValue } from "./value";
-import { kindGroups, rangeLinkage, rateRange, saidByStart, sharedBands, sharedFacts, tableRows, taxPerLinkage, termRange } from "./bank-table";
+import { kindGroups, paysNoInterest, rangeLinkage, rateRange, saidByStart, sharedBands, sharedFacts, tableRows, taxPerLinkage, termRange } from "./bank-table";
 
 const v = (value: number | string | null, unit = "ils"): SiteValue => ({ value, unit, source: { url: "https://example.org", title: "t", publisher: "p", strength: "institution" }, checked: "2026-11-09", state: "sourced" }) as unknown as SiteValue;
 
@@ -32,6 +32,7 @@ function rec(id: string, over: Omit<Partial<ProductRowData>, "rate"> & { min?: n
     autoRenew: { value: false, maxRenewals: null },
     variant: [],
     conditions: null,
+    noInterest: false,
     doubt: null,
     table: { url: "https://example.org", title: "t" },
     stale: false,
@@ -151,5 +152,22 @@ describe("termRange", () => {
   it("says a single period as itself, and nothing where no record holds one", () => {
     expect(termRange([rec("a", { months: 6 }), rec("b", { months: 6 })])).toBe("6 חודשים");
     expect(termRange([rec("a", { term: v(null, "months") })])).toBeNull();
+  });
+});
+
+describe("paysNoInterest", () => {
+  const current = (over: Parameters<typeof rec>[1]) => rec("current", { wrapperId: "current-account", currentAccount: true, rate: 0, ...over });
+  it("holds where the bank prints that it offers no interest, a doubt on another field beside it", () => {
+    expect(paysNoInterest([current({ noInterest: true })])).toBe(true);
+    expect(paysNoInterest([current({ noInterest: true, doubt: "ספק", doubtOn: "amount_range" })])).toBe(true);
+  });
+  it("leaves a printed 0 a figure: one its record doubts (as Mercantile's), and one with no statement that no interest is offered", () => {
+    expect(paysNoInterest([current({ doubt: "ספק", doubtOn: "rate" })])).toBe(false);
+    expect(paysNoInterest([current({ noInterest: true, doubt: "ספק", doubtOn: "rate" })])).toBe(false);
+    expect(paysNoInterest([current({})])).toBe(false);
+  });
+  it("needs every record of the product to say so, and a record to say it", () => {
+    expect(paysNoInterest([current({ noInterest: true }), rec("other", { wrapperId: "current-account", currentAccount: true, rate: 0 })])).toBe(false);
+    expect(paysNoInterest([])).toBe(false);
   });
 });

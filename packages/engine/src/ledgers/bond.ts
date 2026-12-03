@@ -2,11 +2,11 @@
 // custody, the account's F-17 monthly fee and the F-40 exit.
 import { custodyFee, fixedFee, saleCommission, type Commission, type Custody } from "../formulas/fees.ts";
 import { bondCoupon } from "../formulas/holding-tax.ts";
-import { closesTaxYear, contributions, cpiPath, taxYearOf, type Goal } from "../formulas/time.ts";
+import { closesTaxYear, contributions, cpiAt, cpiPath, taxYearOf, type Goal } from "../formulas/time.ts";
 import { BlockedError, ruleBook } from "../resolver.ts";
 import { acrossReadings } from "../open-readings.ts";
 import { RUN_RESULT_FIELDS, stampRun, type RunContext, type RunResult } from "../result.ts";
-import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, maxRateTax, SalesDuringRun, takeCounted, OrderCash, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
+import { boundsRaised, exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, maxRateTax, SalesDuringRun, takeCounted, taxedBeside, OrderCash, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 import { firstFifo, indexedCost, lotsAsCounted, removeFifo, saleGain, totalUnits, type Lot } from "./lots.ts";
 
 export interface BondInput {
@@ -216,6 +216,8 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
         exitYearCoupons = couponsThisYear;
         exitYearCouponTax = withheldThisYear - refund;
       }
+      // G-23: the year's tax on the coupons, which unused credit points could lower
+      tally.capitalTax(taxYearOf(m, first), withheldThisYear - refund, taxedBeside(during, profile, m, first));
       couponsThisYear = withheldThisYear = 0;
     }
     tally.point(m, I[m]!, lots.reduce((s, l) => s + l.units, 0) * price(m) + orders.waiting);
@@ -292,13 +294,22 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
   const nominal = gross - commission - taxAtExit + givenBack + couponCashAtExit + orders.waiting + back;
   // G-20: the same exit with every item counted, its whole tax and what its loss would take back, on a book of its own so its reads leave
   // the run's rules as they are
+  let g20: number | null = null;
   if (sells && leftOut && exit?.value) {
     const allCounted = gainOf(true, true, exitYearCustody + exitYearAccount, salesAllGains);
     const dryBook = ruleBook(ctx, years);
     const all = exitOn(dryBook.on("taxAtExit"), allCounted.gain);
     lookedAt(atExit, dryBook.used());
-    flagLeftOut(tally, ctx, { lower: settled - back - (all.tax - sales.withheld - backOf(allCounted.loss)) + salesLower, left: nominal, indexAtExit: I[T]!, exitMonth: T, read: counted.read });
+    g20 = settled - back - (all.tax - sales.withheld - backOf(allCounted.loss)) + salesLower;
   }
+  // G-23: the exit's tax on the gain, and the exit year's coupons' tax less what the sale's loss takes back, which unused credit points
+  // could lower
+  tally.capitalTax(taxYearOf(T, first), (exit?.value?.capitalGainsTax ?? 0) - back, taxedBeside(atExit, profile, T, first));
+  // G-20 and G-23 each bound how much lower the run's tax could be, so how much more it leaves, and are tested together, never past that
+  // tax (method §13)
+  const raised = boundsRaised(ctx, { g20: Math.max(0, g20 ?? 0), g23: tally.pointsUnused(atExit, profile) }, nominal, tally.taxDuring + taxAtExit);
+  if (raised.g23) tally.flag("G-23", undefined, undefined, "tax");
+  if (g20 !== null && raised.g20) flagLeftOut(tally, { lower: g20, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read });
 
   return tally.result(book, {
     exitMonth: T,

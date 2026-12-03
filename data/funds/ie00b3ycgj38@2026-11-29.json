@@ -53,7 +53,8 @@
         "url": "https://www.invesco.com/content/dam/invesco/uk/en/product-documents/etf/share-class/kiid/IE00B3YCGJ38_kiid_en-uk.pdf#page=2",
         "title": "Invesco S&P 500 UCITS ETF, Acc share class (ISIN IE00B3YCGJ38), Key Investor Information, 'accurate as at 26 June 2026', Invesco Markets plc, p. 2 'Charges': 'Ongoing charge 0.05%'; read in a browser 2026-11-07 (invesco.com refuses scripts, so the file is not in the library)",
         "publisher": "Invesco (Invesco Markets plc)",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "key-information"
       },
       "checked": "2026-11-07",
       "effective_from": null,

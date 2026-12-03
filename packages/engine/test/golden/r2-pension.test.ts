@@ -25,7 +25,7 @@ import {
   type ProvidentInput,
   type RunResult,
 } from "../../src/index.ts";
-import { context, golden } from "./harness.ts";
+import { context, floorFall, g23Keys, golden } from "./harness.ts";
 
 const ctx = context();
 const flagCodes = (r: RunResult) => r.flags.map((f) => f.code);
@@ -214,6 +214,7 @@ describe("F-31, F-32, F-53, F-49 pension (S27, S28, S29)", () => {
     g.value("deposit fees", r.fees.deposit, 1_600.15);
     g.value("insurance", r.detail.insurance, 2_400.22);
     g.value("balance fees", r.fees.balance, 7_743.5);
+    g.value("G-23 fall at the floor of credit points", floorFall(r), 5_661.07);
     g.done();
     expect(r.outcome).toMatchObject({ code: "listed-not-ranked", reason: "G-03" });
     expect(r.exit).toMatchObject({ formula: "F-49", blocked: true, gap: "G-03" });
@@ -221,8 +222,15 @@ describe("F-31, F-32, F-53, F-49 pension (S27, S28, S29)", () => {
     expect(r.exit.ruleIds).toEqual(expect.arrayContaining(["TXP-14", "TXP-15", "PEN-27"]));
     expect(r.taxAtExit).toBe(0);
     expect(flagCodes(r)).toEqual(expect.arrayContaining(["G-03", "G-12"]));
-    // the credit is capped at a tax at the brackets without credit points (TXP OQ20, G-23), and the caps grow from 2028 (F-119, G-36)
-    expect(flagCodes(r)).toEqual(expect.arrayContaining(["G-23", "TXP-OQ20", "G-36"]));
+    // the same run with the credit valued at the floor of credit points leaves at least P-01 of what is left less, so G-23 on the relief; at
+    // the floor the credit's cap at the year's tax binds, as the points grow with prices and the salary is held nominal, so the run carries
+    // TXP OQ20, which only its run at the floor rests on; the caps grown from 2028 raise no flag (method G-36)
+    expect(g23Keys(r)).toEqual(["G-23"]);
+    expect(flagCodes(r)).toContain("TXP-OQ20");
+    // in its floor wording: the run's own credit is whole, and only the fall at the floor rests on the reading
+    expect(r.flags.filter((f) => f.code === "TXP-OQ20")).toEqual([expect.objectContaining({ code: "TXP-OQ20", form: "floor" })]);
+    expect(r.creditPoints?.floor?.readings).toEqual([{ code: "TXP-OQ20", form: "floor" }]);
+    expect(flagCodes(r)).not.toContain("G-36");
     // 2026-10-25 scope pass: PEN-15 now rests on the CMA standard pension bylaw and the Codex, not on one fund's bylaws, so no institution label.
     expect(labelOf(r, "PEN-15")).toBeUndefined();
     // Year 1 is an employee below the 16% test (F-31); year 4 crosses it (F-32) with no effect on the relief,
@@ -296,11 +304,14 @@ describe("F-31, F-32, F-53, F-49 pension (S27, S28, S29)", () => {
     g.value("total relief", y.relief, 9_584.4);
     g.value("gross balance nominal", r.nominal, 1_273_390.37);
     g.value("gross balance real", r.real, 856_955.21);
+    g.value("G-23 fall at the floor of credit points", floorFall(r), 0);
     g.done();
     expect(y.beneficiary).toBe(true);
     expect(y.formula).toBe("F-32");
     expect(flagCodes(r)).toContain("G-13"); // the 0.5% credit and the age-50 enlargement are not modelled
-    expect(flagCodes(r)).toEqual(expect.arrayContaining(["G-23", "TXP-OQ20", "G-36"]));
+    // at its income the tax after the 2¼ credit points still covers the relief, so the run at that floor leaves the same: no G-23
+    expect(g23Keys(r)).toEqual([]);
+    expect(flagCodes(r)).not.toContain("TXP-OQ20"); // the credit's cap binds in no year, at the floor or without it
   });
 
   it("S29 the formula alone: relief for a given gross deposit, then the outlay that buys it", () => {
@@ -361,11 +372,17 @@ describe("S30 provident fund for annuity, same money as S27", () => {
     g.value("balance fees", r.fees.balance, 17_460.65);
     g.value("deposit fees", r.fees.deposit, 0);
     g.value("insurance", r.detail.insurance, 0);
+    g.value("G-23 fall at the floor of credit points", floorFall(r), 5_712.53);
     g.done();
     expect(r.deposits[1]).toBeCloseTo(328.15, 2); // the same gross deposit as S27
     expect(r.outcome).toMatchObject({ code: "listed-not-ranked", reason: "G-03" });
     expect(flagCodes(r)).not.toContain("G-12");
-    expect(flagCodes(r)).toEqual(expect.arrayContaining(["G-03", "G-23", "TXP-OQ20", "G-36"]));
+    expect(flagCodes(r)).toEqual(expect.arrayContaining(["G-03", "G-23"]));
+    // G-23 on the relief and TXP OQ20 as S27: the credit's cap binds at the floor of credit points
+    expect(g23Keys(r)).toEqual(["G-23"]);
+    expect(flagCodes(r)).toContain("TXP-OQ20");
+    expect(r.flags.filter((f) => f.code === "TXP-OQ20")).toEqual([expect.objectContaining({ code: "TXP-OQ20", form: "floor" })]);
+    expect(r.creditPoints?.floor?.readings).toEqual([{ code: "TXP-OQ20", form: "floor" }]);
     // 2028's credit and from 2029's, as S27's: 35% × (7% × 116,400 × 1.02 − 7,200) = 388.84, and 35% × (7% × 120,000 − 7,200) = 420
     expect(r.years[2]!.credit).toBeCloseTo(388.836, 6);
     expect(r.years[3]!.relief).toBeCloseTo(420, 6);

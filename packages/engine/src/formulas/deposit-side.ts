@@ -2,6 +2,7 @@
 // where a wrapper returns part of a deposit as tax relief, these formulas find the gross deposit whose net
 // cost is the outlay. Every figure is read from the rule bundle by rule ID and tax year.
 import type { Bracket, RuleBook } from "../resolver.ts";
+import type { Flag, FlagForm } from "../result.ts";
 
 /** Income tax on `income` by a schedule of bands (TXG-02 for personal-effort income). */
 export function incomeTax(brackets: readonly Bracket[], income: number): number {
@@ -25,7 +26,7 @@ export function deductionValue(brackets: readonly Bracket[], income: number, ded
  * The person's income tax for one tax year before the s.45A credit. It is what a s.47 deduction saves and what the
  * credit is worth at most: the credit takes the year's tax down to zero and no further, and the rest is lost (TXP-01,
  * the cautious reading of TXP OQ20). `on(taxable)` is the tax on a taxable income. `gap` names what the figure leaves
- * out: "G-23" when it is the tax at the brackets without the person's credit points, which the engine has no input
+ * out: method G-23 when it is the tax at the brackets without the person's credit points, which the engine has no input
  * for, so it is an upper bound on the tax and a credit capped at it may be larger than the credit the person gets.
  */
 export interface YearTax {
@@ -104,21 +105,21 @@ export interface ReliefResult {
   relief: number;
 }
 
-/** An amount s.120ב moves (F-119) by its rule and figure, as `RuleBook.took` names it. */
-type Moved = readonly [ruleId: string, figure: string];
+/** The rule of an amount s.120ב moves (F-119), which `RuleBook.took` takes. */
+type Moved = string;
 
 /**
  * `min(x, cap)` for a cap that is or rests on amounts s.120ב moves (F-119), each read through `peek`: they set the figure only where the
- * cap binds, and are taken (`took`) there alone, so a cap above the income it limits raises no G-36.
+ * cap binds, and are taken (`took`) there alone, so a cap above the income it limits leaves its rule's use unchanged.
  */
 function upTo(book: RuleBook, x: number, cap: number, ...moved: Moved[]): number {
-  if (cap < x) for (const [id, figure] of moved) book.took(id, figure);
+  if (cap < x) for (const id of moved) book.took(id);
   return Math.min(x, cap);
 }
 
 /** `max(x, floor)` for a floor that is such an amount, taken where it binds (`upTo`). */
 function atLeast(book: RuleBook, x: number, floor: number, ...moved: Moved[]): number {
-  if (floor > x) for (const [id, figure] of moved) book.took(id, figure);
+  if (floor > x) for (const id of moved) book.took(id);
   return Math.max(x, floor);
 }
 
@@ -128,7 +129,7 @@ function atLeast(book: RuleBook, x: number, floor: number, ...moved: Moved[]): n
  */
 function creditedUpTo(book: RuleBook, paid: number, floor: number, cap: number): number {
   const amount = Math.max(0, paid);
-  return Math.min(amount, amount > cap ? atLeast(book, cap, floor, ["TXP-02", "credit_floor"]) : cap);
+  return Math.min(amount, amount > cap ? atLeast(book, cap, floor, "TXP-02") : cap);
 }
 
 /**
@@ -145,14 +146,85 @@ function cappedCredit(rate: number, creditedAll: number, creditedExisting: numbe
 }
 
 /**
- * The open readings a deposit's relief rests on, as the run flags them. G-23 wherever a deduction or a credit is valued against a tax that
- * leaves out credit points: the person's tax may be lower than the tax counted, and the relief with it. TXP-OQ20 where the credit's cap bound
- * (the part above the tax is lost on the cautious reading), and wherever a credit is given against such a tax.
+ * An open reading a deposit's relief rests on (method §13): `code`, the flag a run whose own relief rests on it raises, and `atFloor`, the
+ * wording that flag takes where only the relief at the floor of credit points rests on it (method G-23 (a)): the person's figure then
+ * counts the whole relief and leaves nothing out, and only the fall G-23 bounds rests on the reading.
  */
-export function reliefFlags(r: Pick<ReliefResult, "credit" | "creditCap" | "deductionValue">): string[] {
-  const valued = r.creditCap.gap !== null;
-  const credit = valued && r.credit > 0;
-  return [...(valued && (credit || r.deductionValue > 0) ? [r.creditCap.gap!] : []), ...(credit || r.creditCap.binds ? ["TXP-OQ20"] : [])];
+export interface ReliefReading {
+  code: string;
+  atFloor: FlagForm;
+}
+
+/**
+ * TXP OQ20: the credit is worth at most the year's tax, the part above it lost on the cautious reading (TXP-01). Where only the floor's cap
+ * binds, the fall at the floor rests on that reading: on a reading that refunds or carries the part above the tax, the credit would not fall.
+ */
+const CREDIT_ABOVE_TAX: ReliefReading = { code: "TXP-OQ20", atFloor: "floor" };
+
+/**
+ * The open readings a deposit's relief rests on: TXP OQ20 where the credit's cap bound, so that the part of the credit above the year's tax
+ * is lost on the cautious reading and the relief is smaller than the uncapped credit. Where it did not bind, that reading changes nothing
+ * and raises nothing (design.md, "Say a catch only where it earns it"). G-23, that credit points could lower the relief, is the run's, from
+ * the run made with the relief at the floor (`pointsFloor`).
+ */
+export function reliefReadings(r: Pick<ReliefResult, "creditCap">): ReliefReading[] {
+  return r.creditCap.binds ? [CREDIT_ABOVE_TAX] : [];
+}
+
+/**
+ * Method G-23 (a): the readings the relief at the floor of credit points rests on and the person's own does not (`own`), each as the flag a
+ * G-23 its fall raises carries beside it, in the reading's floor wording (`ReliefReading.atFloor`).
+ */
+export function floorOnlyReadings(atFloor: readonly ReliefReading[], own: readonly ReliefReading[]): Flag[] {
+  const codes = new Set(own.map((o) => o.code));
+  const only = new Map(atFloor.filter((r) => !codes.has(r.code)).map((r) => [r.code, r]));
+  return [...only.values()].map((r) => ({ code: r.code, form: r.atFloor }));
+}
+
+/**
+ * The flags about the relief on deposits (`reliefReadings`, in either wording, and G-23 in its own wording, on any relief): they move what the
+ * deposits buy and so what is left, never a tax the run charges, so no figure of that tax carries them.
+ */
+export const RELIEF_FLAG_CODES: readonly string[] = ["G-23", "TXP-OQ20"];
+
+/**
+ * Method G-23: whether credit points could lower a year's relief at all. The relief is a credit capped at the year's tax, or a deduction valued
+ * at the brackets, against a tax at the brackets with no credit points taken off (`YearTax.gap`); credit points come off that same tax
+ * (TXG-05), so the relief, the deduction's value and the credit together, can be lower wherever it rests on such a tax and is above 0: an
+ * F-32 credit below 0, the tax a deduction takes from the existing deposits' credit, nets it to 0 and leaves nothing to lower. Whether it falls by enough to say is the run's bound:
+ * the same run with the relief at the floor (`taxLessPoints`), against what it leaves (method G-23, §13, `reachesTie`).
+ */
+export function creditPointsMayLower(r: Pick<ReliefResult, "relief" | "creditCap">): boolean {
+  return r.creditCap.gap === "G-23" && r.relief > 1e-9;
+}
+
+/**
+ * Method G-23: the credit points every resident individual has, a year's worth in shekels, as `book` reads them in its tax year: the two
+ * points for residence and the quarter for travel (TXG-36), at twelve times the month's value of a point (TXG-05; F-119 moves it after its
+ * freeze). The site does not know the person's points beyond these, so they are the floor below which their tax cannot be cut by points it
+ * does not know of. Looked at (`peek`): the floor decides only whether G-23 is raised, never a figure.
+ */
+export function pointsFloor(book: Pick<RuleBook, "peek">): number {
+  const points = book.peek.amount("TXG-36", "resident_points") + book.peek.amount("TXG-36", "travel_points");
+  return points * 12 * book.peek.amount("TXG-05", "value_per_month");
+}
+
+/**
+ * The year's tax at a schedule of brackets (TXG-02) less `points`, a year's worth of credit points, never below 0 (TXG-05: the points come
+ * off the tax computed). The tax a relief is valued against at the floor (method G-23): a credit is capped at what it leaves, and a
+ * deduction saves `max(0, τ(Y) − P) − max(0, τ(Y − d) − P)`.
+ */
+export function taxLessPoints(brackets: readonly Bracket[], points: number): YearTax {
+  return { on: (taxable) => Math.max(0, incomeTax(brackets, Math.max(0, taxable)) - points), gap: null };
+}
+
+/**
+ * Method G-23: the part of `points`, a year's worth of credit points, that the year's tax at the brackets on `income` does not use,
+ * `max(0, P − τ(Y))`. It is what the points could take off the year's tax on capital income or interest (TXG-05: the computation adds
+ * special-rate income into the tax computed and subtracts the points from the whole).
+ */
+export function pointsUnused(brackets: readonly Bracket[], income: number, points: number): number {
+  return Math.max(0, points - incomeTax(brackets, Math.max(0, income)));
 }
 
 /**
@@ -168,7 +240,7 @@ export function reliefFlags(r: Pick<ReliefResult, "credit" | "creditCap" | "dedu
  * by what was paid, and so does this function. The two agree whenever the deposit exceeds the floor.
  */
 export function employeeCredit(book: RuleBook, p: PensionRelief, gross: number, tax: YearTax): ReliefResult {
-  const eligible = upTo(book, p.taxableIncome, book.peek.amount("TXP-02", "eligible_income_cap"), ["TXP-02", "eligible_income_cap"]);
+  const eligible = upTo(book, p.taxableIncome, book.peek.amount("TXP-02", "eligible_income_cap"), "TXP-02");
   const cap = book.rate("TXP-02", "credited_pct_of_income") * eligible;
   const floor = book.peek.amount("TXP-02", "credit_floor");
   const rate = book.rate("TXP-01", "credit_pct");
@@ -216,7 +288,7 @@ export function beneficiaryRelief(
   const incomeCap = book.peek.amount("TXP-02", "eligible_income_cap");
   const floor = book.peek.amount("TXP-02", "credit_floor");
   const creditRate = book.rate("TXP-01", "credit_pct");
-  const incomeCapOf: Moved = ["TXP-02", "eligible_income_cap"];
+  const incomeCapOf: Moved = "TXP-02";
   const insured = Math.min(p.insuredIncome, p.taxableIncome);
   let tier1 = 0;
   let tier2 = 0;
@@ -228,12 +300,12 @@ export function beneficiaryRelief(
   if (beneficiary) {
     book.cite("TXP-03");
     const selfEmployedCap = book.peek.amount("TXP-06", "self_employed_income_cap");
-    const selfEmployedCapOf: Moved = ["TXP-06", "self_employed_income_cap"];
+    const selfEmployedCapOf: Moved = "TXP-06";
     tier1 = Math.min(gross, book.rate("TXP-06", "first_tier_pct") * Math.max(0, upTo(book, p.taxableIncome, selfEmployedCap, selfEmployedCapOf) - insured));
     const additionalCap = book.peek.amount("TXP-06", "additional_income_cap");
     const additional = Math.min(
       upTo(book, Math.max(0, p.taxableIncome - insured), selfEmployedCap, selfEmployedCapOf),
-      Math.max(0, upTo(book, p.taxableIncome, additionalCap, ["TXP-06", "additional_income_cap"]) - atLeast(book, insured, incomeCap, incomeCapOf)),
+      Math.max(0, upTo(book, p.taxableIncome, additionalCap, "TXP-06") - atLeast(book, insured, incomeCap, incomeCapOf)),
     );
     // The deposits that made the person a beneficiary member are not deducted again; a deduction can only
     // be on the person's own new deposit (employer money is not deducted by the person).
@@ -248,15 +320,14 @@ export function beneficiaryRelief(
     creditCap =
       book.rate("TXP-04", "insured_pct") * insuredEligible +
       book.rate("TXP-04", "no_insured_pct") *
-        upTo(book, Math.max(0, p.taxableIncome - insured), book.peek.amount("TXP-04", "income_cap") - insuredEligible, ["TXP-04", "income_cap"], ...(insured > incomeCap ? [incomeCapOf] : []));
+        upTo(book, Math.max(0, p.taxableIncome - insured), book.peek.amount("TXP-04", "income_cap") - insuredEligible, "TXP-04", ...(insured > incomeCap ? [incomeCapOf] : []));
   } else if (p.businessIncome) {
     // Not a beneficiary member, business income (TXP-05 limb (1), TXP-31's rates): 7% of the eligible income
     // that is not work income (up to 164,400) plus up to 4% of it on the part of the deposit above 12% of it.
     // The credit is on what is left, at the "no work income" 5% of TXP-02 (floor on money paid).
     book.cite("TXP-05");
-    book.took("TXP-06", "second_tier_extra_pct");
-    book.took("TXP-06", "second_tier_extra_above_pct");
-    const eligible = upTo(book, p.taxableIncome, book.peek.amount("TXP-05", "eligible_income_cap_non_work"), ["TXP-05", "eligible_income_cap_non_work"]);
+    book.took("TXP-06");
+    const eligible = upTo(book, p.taxableIncome, book.peek.amount("TXP-05", "eligible_income_cap_non_work"), "TXP-05");
     const base = book.rate("TXP-05", "deduction_pct_non_work");
     tier1 = Math.min(gross, base * eligible) + Math.min(extraPct * eligible, Math.max(0, gross - above12 * eligible));
     creditCap = book.rate("TXP-02", "credited_pct_no_work_income") * eligible;
@@ -269,7 +340,7 @@ export function beneficiaryRelief(
       gross,
       Math.min(
         pct * upTo(book, Math.max(0, p.taxableIncome - insured), incomeCap, incomeCapOf),
-        pct * Math.max(0, upTo(book, p.taxableIncome, workCap, ["TXP-05", "taxable_work_income_cap"]) - insured),
+        pct * Math.max(0, upTo(book, p.taxableIncome, workCap, "TXP-05") - insured),
       ),
     );
     creditCap = book.rate("TXP-02", "credited_pct_of_income") * upTo(book, p.taxableIncome, incomeCap, incomeCapOf);
@@ -308,7 +379,7 @@ export function grossForYear(book: RuleBook, p: PensionRelief, netYear: number, 
 }
 
 /** `book` with every read only looked at (`peek`) and nothing taken: a trial whose reads change no number. */
-function lookingOnly(book: RuleBook): RuleBook {
+export function lookingOnly(book: RuleBook): RuleBook {
   return { ...book, ...book.peek, took: () => {} };
 }
 

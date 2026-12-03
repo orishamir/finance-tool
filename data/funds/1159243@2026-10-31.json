@@ -39,7 +39,8 @@
         "url": "https://www.ishares.com/gls-download/literature/fact-sheet/csndx-ishares-nasdaq-100-ucits-etf-fund-fact-sheet-en-gb.pdf#page=1",
         "title": "iShares NASDAQ 100 UCITS ETF USD (Acc), factsheet, data at 05-Oct-2026, p. 1: 'Total Expense Ratio : 0.30%' (library e457a683e46d38ca)",
         "publisher": "BlackRock (iShares VII plc)",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "factsheet"
       },
       "checked": "2026-10-31",
       "effective_from": null,
@@ -80,7 +81,8 @@
       "url": "https://mayafiles.tase.co.il/rpdf/1244001-1245000/P1244155-00.pdf",
       "title": "נספח לתשקיף קרן חוץ נסחרת: iShares NASDAQ 100 UCITS ETF USD (Acc) (iShares VII plc), 2019",
       "publisher": "BlackRock (iShares VII plc)",
-      "strength": "institution"
+      "strength": "institution",
+      "document": "prospectus-annex"
     },
     "pages": {
       "ruling": 16,

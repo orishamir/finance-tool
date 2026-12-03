@@ -1,10 +1,11 @@
 // Pieces every ledger shares: the taxpayer profile, the exit-year tax on "maximum rate" income (F-40 with
 // F-42 and F-43), the cash between orders of a run that buys by amount (F-12), and assembling the result.
+import { pointsFloor, pointsUnused } from "../formulas/deposit-side.ts";
 import { bracketTaxOnTopSlice, surtax } from "../formulas/exit-tax.ts";
 import { buyWithCash, type Commission, type TradeTerms } from "../formulas/fees.ts";
 import { lastMonthOfTaxYear, taxYearOf } from "../formulas/time.ts";
 import { BlockedError, type RuleBook } from "../resolver.ts";
-import { emptyFees, type FeeType, type Flag, type FlagForm, type FundStatement, type MonthPoint, type Outcome, type RunContext, type RunResult } from "../result.ts";
+import { emptyFees, flagKey, type AccountFlag, type CreditPoints, type FeeType, type Flag, type FlagForm, type FundStatement, type MonthPoint, type Outcome, type PointsTax, type RunContext, type RunResult } from "../result.ts";
 import { assertNever } from "@finance-tool/schema";
 
 /** The taxpayer inputs (A-12 to A-14). */
@@ -13,7 +14,7 @@ export interface Profile {
   ageAtStart?: number;
   /** A-12: gross yearly income of the person (and spouse, for TXI-20). Unknown means TXI-20 is not applied. */
   annualIncome?: number;
-  /** A-13: other taxable income in the exit year, Y. Defaults to `annualIncome`, else 0. */
+  /** A-13: other taxable income in the exit year, Y. Defaults to `annualIncome`, else 12 × the salary where a run has one, else 0 (`otherIncomeOf`). */
   otherIncome?: number;
   /** Other capital-source income in the exit year (F-43). Default 0. */
   otherCapitalIncome?: number;
@@ -21,7 +22,11 @@ export interface Profile {
   refundClaimed?: boolean;
 }
 
-export const otherIncomeOf = (p: Profile) => p.otherIncome ?? p.annualIncome ?? 0;
+/**
+ * A-13: the person's other taxable income in a year, `Y`: the income entered, else twelve months of `salary`, the monthly salary a run holds
+ * (a study fund's employee), else 0. Every tax and every bound beside it reads `Y` here, so they read one income.
+ */
+export const otherIncomeOf = (p: Profile, salary = 0): number => p.otherIncome ?? p.annualIncome ?? 12 * salary;
 
 /**
  * What a computation of a capital gain may count beside the price (TXS-06): the purchase commission in the cost, the sale's off the
@@ -98,16 +103,128 @@ export function lookedAt(book: RuleBook, used: readonly { id: string }[]): void 
 
 /**
  * G-20: how much more the run could leave had the computation counted every item it leaves out: `lower`, the tax as computed less the tax
- * with every item counted, surtax and the age-60 brackets included (nominal, at the exit). Rounded to the agora, so the rounding of two
- * computations raises nothing. Raised as G-20, in today's shekels (`÷ I_T`, then rounded to the agora), where it is above 0 and at least P-01
- * of what is left (`ctx.tieThreshold`): a smaller doubt changes no choice (method §13).
+ * with every item counted, surtax and the age-60 brackets included (nominal, at the exit). Raised as G-20, in today's shekels (`÷ I_T`, then
+ * rounded to the agora, so the rounding of two computations raises nothing), where it is above 0. The caller tests it first against P-01 of
+ * what is left with the run's other bounds on the same figure (`boundsRaised`): a smaller doubt changes no choice (method §13).
  */
-export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">, a: { lower: number; left: number; indexAtExit: number; exitMonth: number; read: boolean }): void {
+export function flagLeftOut(tally: Tally, a: { lower: number; indexAtExit: number; exitMonth: number; read: boolean }): void {
   const amount = Math.round((a.lower / a.indexAtExit) * 100) / 100;
   if (!(amount > 0)) return;
-  if (a.lower < (ctx.tieThreshold ?? 0) * Math.max(0, a.left)) return;
   // the words say the site did not check where the house's documents were not read for it (`GainTax.read`)
-  tally.flag("G-20", a.exitMonth, amount, a.read ? undefined : "unread");
+  // the commissions the tax leaves out are the account's own
+  tally.accountFlag("G-20", a.exitMonth, {}, amount, a.read ? undefined : "unread");
+}
+
+/**
+ * Method G-23: how far apart two grosses of one tax year found by F-30 may be and still be one deposit (`equalNetOutlay` reads a linear
+ * piece off its two end points, so two reliefs equal up to the order of their sums give grosses a small fraction of this apart). A run whose
+ * every year buys the same deposit at the floor of credit points as without it leaves the same, and is not made again: what it would leave
+ * less, a millionth of a shekel a year grown to the exit, stays below `ROUNDING`.
+ */
+export const SAME_GROSS = 1e-6;
+
+/**
+ * A noise floor, half an agora nominal at the exit: two runs or two tax computations in full-precision arithmetic that differ only by how
+ * their sums were ordered leave a difference of a fraction of an agora, which is no bound on anything.
+ */
+const ROUNDING = 0.005;
+
+/**
+ * Method §13, P-01: whether a flag that bounds how much more a run could leave, alone on its figure, is raised: where its bound `own`,
+ * nominal at the exit, is at least half an agora and at least P-01's tie threshold of the figure it sits on, `left` (`ctx.tieThreshold`).
+ */
+export function reachesTie(ctx: Pick<RunContext, "tieThreshold">, own: number, left: number): boolean {
+  return own >= ROUNDING && own >= (ctx.tieThreshold ?? 0) * Math.max(0, left);
+}
+
+/**
+ * Method §13, P-01: which of the bounds on one figure that push the same way are raised (G-20, G-23's tax side, G-32 and G-39 each bound how
+ * much lower a tax could be, so how much more the run leaves). `bounds` holds each, nominal at the exit; `left` is the figure; `tax` the tax
+ * the bounds lower, the run's whole tax. A bound is raised where it is at least half an agora and either reaches P-01's tie threshold of
+ * `left` alone, or is below it and reaches it added to the other bounds below it: two doubts each too small to change a choice may change
+ * one together, and a bound that reaches it alone is raised anyway, so a small doubt does not ride on it. The sum is never more than `tax`:
+ * a tax cannot fall by more than itself.
+ */
+export function boundsRaised<K extends string>(ctx: Pick<RunContext, "tieThreshold">, bounds: Readonly<Record<K, number>>, left: number, tax: number): Record<K, boolean> {
+  const tie = (ctx.tieThreshold ?? 0) * Math.max(0, left);
+  const keys = Object.keys(bounds) as K[];
+  const below = keys.reduce((sum, k) => (bounds[k] >= ROUNDING && bounds[k] < tie ? sum + bounds[k] : sum), 0);
+  const together = Math.min(below, Math.max(0, tax)) >= tie;
+  return Object.fromEntries(keys.map((k) => [k, bounds[k] >= ROUNDING && (bounds[k] >= tie || together)])) as Record<K, boolean>;
+}
+
+/**
+ * Method G-23, the tax side: the income a tax the run charges sits beside in the person's computation, and the schedule that computation
+ * taxes it at, as the run's own tax reads them: the points the tax on that income leaves unused are what can come off the run's tax
+ * (`pointsUnused`, TXG-05). Every tax of a run names it through `taxedBeside`, so a bound and its tax read one income.
+ */
+export interface TaxedBeside {
+  income: number;
+  /** The person's income from personal effort under 60 (TXG-02), or all of it from 60 (TXG-04). */
+  schedule: "TXG-02" | "TXG-04";
+}
+
+/**
+ * The income beside a tax of month `month` and its schedule (`TaxedBeside`): `income`, the one the tax itself reads, the person's other
+ * income `Y` (A-12, A-13, `otherIncomeOf`; a ledger with a salary passes it) unless the tax reads another (F-52's twelve months of salary); at the
+ * personal-effort brackets (TXG-02), or from the year the person reaches 60 at TXG-04's, as F-42 stacks a "maximum rate" income on it.
+ * `sixty` false for a tax that reads TXG-02 at any age (F-52).
+ */
+export function taxedBeside(book: RuleBook, profile: Profile, month: number, firstMonth = 1, income = otherIncomeOf(profile), sixty = true): TaxedBeside {
+  return { income, schedule: sixty && reachesSixty(book, profile, month, firstMonth) ? "TXG-04" : "TXG-02" };
+}
+
+/**
+ * Method G-23, the tax side, over taxes that may be several runs' of one person (`RunResult.creditPoints`): the points come off the person's
+ * whole tax of a year once, so each tax year gives the year's taxes together, at most the fewest points any of them leaves unused that year,
+ * `min(Σ T_y, min U_y)`, summed at face, nominal. A lower tax during the run would also have earned until the exit, which the sum leaves out.
+ */
+export function pointsUnusedTogether(taxes: readonly PointsTax[]): number {
+  const byYear = new Map<number, { tax: number; unused: number }>();
+  for (const t of taxes) {
+    const seen = byYear.get(t.year);
+    byYear.set(t.year, seen ? { tax: seen.tax + t.tax, unused: Math.min(seen.unused, t.unused) } : { tax: t.tax, unused: t.unused });
+  }
+  let bound = 0;
+  for (const y of byYear.values()) bound += Math.min(Math.max(0, y.tax), y.unused);
+  return bound;
+}
+
+/**
+ * Method G-23 on a figure that adds what several runs leave, nominal at the exit, `left` (§13: a mark is tested against the figure it sits
+ * on): G-23 on the relief where the runs made again at the floor of credit points leave together at least P-01 of it less
+ * (`CreditPoints.floor`), and in its tax wording where the points the person's income leaves unused could lower the runs' taxes together
+ * by that much (`pointsUnusedTogether`, each year's points shared by the runs). For runs that bound no other doubt on what they leave
+ * (provident and pension runs): the flags of one run are its own (`Tally`).
+ */
+export function creditPointsOnSum(runs: readonly Pick<RunResult, "nominal" | "creditPoints">[], ctx: Pick<RunContext, "tieThreshold">, left = runs.reduce((a, r) => a + r.nominal, 0)): Flag[] {
+  const fall = runs.reduce((a, r) => a + (r.creditPoints?.floor ? r.nominal - r.creditPoints.floor.nominal : 0), 0);
+  const unused = pointsUnusedTogether(runs.flatMap((r) => r.creditPoints?.taxes ?? []));
+  return [...(reachesTie(ctx, fall, left) ? [{ code: "G-23" }, ...floorReadingsOf(runs)] : []), ...(reachesTie(ctx, unused, left) ? [{ code: "G-23", form: "tax" as const }] : [])];
+}
+
+/**
+ * Method G-23 on a figure of the relief itself, the tax back on the runs' deposits in today's money (`detail.reliefToday`, §13: a mark is
+ * tested against the figure it sits on): G-23 where the runs made again at the floor of credit points get at least P-01 of it less back.
+ */
+export function creditPointsOnRelief(runs: readonly Pick<RunResult, "detail" | "creditPoints">[], ctx: Pick<RunContext, "tieThreshold">): Flag[] {
+  const relief = runs.reduce((a, r) => a + (r.detail.reliefToday ?? 0), 0);
+  const fall = runs.reduce((a, r) => a + (r.creditPoints?.floor ? (r.detail.reliefToday ?? 0) - (r.creditPoints.floor.detail.reliefToday ?? 0) : 0), 0);
+  return reachesTie(ctx, fall, relief) ? [{ code: "G-23" }, ...floorReadingsOf(runs)] : [];
+}
+
+/** The readings the runs at the floor rest on and their own runs do not (`CreditPoints.floor`), each once, in its floor wording. */
+function floorReadingsOf(runs: readonly Pick<RunResult, "creditPoints">[]): Flag[] {
+  return [...new Map(runs.flatMap((r) => r.creditPoints?.floor?.readings ?? []).map((f) => [flagKey(f), f])).values()];
+}
+
+/**
+ * Flags without G-23 in either wording and the readings only a run at the floor rests on, which carry their floor wording
+ * (`ReliefReading.atFloor`) and are raised only with G-23, for a figure that tests G-23 against itself (`creditPointsOnSum`). A reading a
+ * run's own relief rests on keeps its own wording, and stays, whichever run of the figure raised it.
+ */
+export function withoutCreditPoints<F extends Pick<Flag, "code" | "form">>(flags: readonly F[]): F[] {
+  return flags.filter((f) => f.code !== "G-23" && f.form !== "floor");
 }
 
 /** Records on the run's book that the person's income changed a figure (`RunResult.profileUsed`), where the profile holds one. */
@@ -165,8 +282,9 @@ export function maxRateTax(book: RuleBook, profile: Profile, month: number, inco
  * F-43 Surtax owed because of `income` in tax year `year` of the run's grid (`taxYearOf`), in which `alreadyThisYear` of special-rate
  * income from the same run has been received: the surtax on the total less the surtax on what came before, at that year's threshold (F-119).
  * TXG-09 and TXG-10 are looked at (`peek`) and taken on the year's book where the part the caller uses (`use`) is above 0: TXG-09 for the
- * general surtax, TXG-10 for the one on capital income. A threshold indexed past its freeze also went into the figure where the part is 0
- * at it but above 0 at the threshold as read for the run's own year, the frozen one: it is taken then too (G-36).
+ * general surtax, TXG-10 for the one on capital income. A threshold moved past its freeze (F-119) also went into the figure where the part
+ * is 0 at it but above 0 at the threshold as read for the run's own year, the frozen one: the moved threshold is what made it 0, so the rule
+ * is taken then too.
  */
 export function surtaxOn(book: RuleBook, profile: Profile, income: number, alreadyThisYear: number, year: number, markIncome = true, use: "both" | "general" | "onCapital" = "both") {
   const ofYear = book.inYear(year);
@@ -435,15 +553,73 @@ export class Tally {
     if (!this.statements.includes(statement)) this.statements.push(statement);
   }
 
-  /** Raises a flag once; a later raise with a month gives it the earliest month any raise named (a raise with none names no month). */
+  /**
+   * Method G-23's tax side: each tax the run charged that credit points could lower, by tax year of its grid, nominal, with the income it
+   * sits beside (`capitalTax`); the surtax and the tax withheld abroad are not among them.
+   */
+  private readonly pointTaxes: { year: number; tax: number; beside: TaxedBeside }[] = [];
+  /** Method G-23's bounds the run carries (`RunResult.creditPoints`), once worked out (`pointsUnused`, `floorRun`). */
+  private creditPoints: CreditPoints | undefined;
+
+  /** Adds `amount` to the taxes credit points could lower (`pointTaxes`): the tax on capital income and interest, an exit's, F-47's or F-52's. */
+  capitalTax(year: number, amount: number, beside: TaxedBeside) {
+    if (amount === 0) return;
+    this.pointTaxes.push({ year, tax: amount, beside });
+  }
+
+  /**
+   * Method G-23, the tax side: what the credit points every resident has (`pointsFloor`, TXG-36 at TXG-05's value) that the year's income
+   * tax on the income beside each tax leaves unused (`pointsUnused`, at that tax's schedule) could take off the run's taxes
+   * (`pointsUnusedTogether`), nominal; the taxes with their points are kept for the result (`RunResult.creditPoints`). With the refund not
+   * claimed (A-14 off) no return is filed and no point comes back: 0. The figures are looked at on `book` in every run that may charge such
+   * a tax, so a page ships them whatever the plan, and taken nowhere: they decide only the flag (method §13).
+   */
+  pointsUnused(book: RuleBook, profile: Profile): number {
+    pointsFloor(book);
+    book.peek.brackets("TXG-02", "brackets");
+    book.peek.brackets("TXG-04", "brackets");
+    const taxes: PointsTax[] = this.pointTaxes.map(({ year, tax, beside }) => {
+      const ofYear = book.inYear(year);
+      const unused = profile.refundClaimed === false ? 0 : pointsUnused(ofYear.peek.brackets(beside.schedule, "brackets"), beside.income, pointsFloor(ofYear));
+      return { year, tax, unused };
+    });
+    this.creditPoints = { ...this.creditPoints, taxes };
+    return pointsUnusedTogether(taxes);
+  }
+
+  /**
+   * Method G-23, the relief side: the same run made with its relief at the floor of credit points, kept for the result (`CreditPoints.floor`),
+   * with `readings`, the open readings its relief rests on that this run's does not, in their floor wording (`floorOnlyReadings`).
+   */
+  floorRun(run: Pick<RunResult, "nominal" | "detail">, readings: readonly Flag[] = []) {
+    this.creditPoints = { taxes: this.creditPoints?.taxes ?? [], floor: { nominal: run.nominal, detail: run.detail, readings: [...readings] } };
+  }
+
+  /** The open readings the run at the floor rests on that this run does not (`CreditPoints.floor`): a G-23 its fall raises rests on them too. */
+  floorReadings(): readonly Flag[] {
+    return this.creditPoints?.floor?.readings ?? [];
+  }
+
+  /**
+   * Raises a flag once (`flagKey`: G-23 once in each of its wordings); a later raise with a month gives it the earliest month any raise named (a raise with
+   * none names no month).
+   */
   flag(code: string, month?: number, amount?: number, form?: FlagForm) {
-    const i = this.flags.findIndex((f) => f.code === code);
-    if (i < 0) {
+    const key = flagKey({ code, form });
+    const i = this.flags.findIndex((f) => flagKey(f) === key);
+    const seen = this.flags[i];
+    if (seen === undefined) {
       this.flags.push({ code, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
       return;
     }
-    const seen = this.flags[i]!;
     if (month !== undefined && (seen.month === undefined || month < seen.month)) this.flags[i] = { ...seen, month };
+  }
+
+  /** `flag`, for a flag that rests on the account rather than the fund, the plan or the law alone (`Flag.account`). */
+  accountFlag(code: string, month: number | undefined, account: AccountFlag, amount?: number, form?: FlagForm) {
+    this.flag(code, month, amount, form);
+    const key = flagKey({ code, form });
+    this.flags = this.flags.map((f) => (flagKey(f) === key ? { ...f, account } : f));
   }
 
   point(month: number, index: number, balance: number) {
@@ -466,13 +642,8 @@ export class Tally {
       formulas: string[];
     },
   ): RunResult {
-    // G-23: credit points come off the whole computed tax, special-rate income included (TXG-05), but the
-    // engine has no input for the person's credit points (who gets how many is out of the rule base's scope). So a run that
-    // charges Israeli tax says that no credit was applied, rather than assume silently that none is left over.
-    if (this.taxDuring + r.taxAtExit - (r.detail?.foreignTax ?? 0) > 0) this.flag("G-23");
-    // G-36: an amount s.120ב moves, read for a year after its freeze (F-119), went into a figure: TXG open question 16 keeps it from being
-    // exact. One only looked at (a threshold no income reaches, brackets a flat rate never used) leaves the figures as they are.
-    if (book.indexedChanged()) this.flag("G-36");
+    // G-36: an amount s.120ב moves read for a year after its freeze (F-119) is not exact (TXG open question 16); the run raises no flag
+    // for it, and the site says nothing of it (method G-36)
     return {
       exitMonth: r.exitMonth,
       nominal: r.nominal,
@@ -490,6 +661,7 @@ export class Tally {
       rules: book.used(),
       profileUsed: book.profileUsed(),
       ...(this.statements.length ? { statements: this.statements } : {}),
+      ...(this.creditPoints ? { creditPoints: this.creditPoints } : {}),
       ...(this.grows ? { feesCarried: Object.fromEntries(Object.entries(this.carried).map(([k, v]) => [k, v * this.growth + this.carriedTax[k as FeeType]])) as Record<FeeType, number> } : {}),
       ...(this.grows && this.waits ? { waitingCarried: this.waited * this.growth + this.waitedTax } : {}),
       ...(this.carriedBy.length ? { feesCarriedBy: Array.from(this.carriedBy, (v, i) => (v ?? 0) * this.growth + (this.carriedByTax[i] ?? 0)) } : {}),

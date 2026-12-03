@@ -552,10 +552,14 @@ export function FundFeesPhoneHelp() {
  *  the fund's agreement, and that the Israeli law for funds does not apply to a foreign fund. */
 const FEE_WORDS_RULES = { lines: ["ETF-14", "MF-20"], foreign: ["ETF-71"] } as const;
 
-/** What "אין" and "עוד לא נאסף" say, as a "?" opens it beside a fund's fees: the sheet's text, a string, and the rules it rests on at its end. */
+/**
+ * What "אין" and "עוד לא נאסף" say, as a "?" opens it beside a fund's fees: the sheet's text, a string, and the rules it rests on at its end;
+ * `none`, what "אין" alone says, where no fee says "עוד לא נאסף".
+ */
 export const FEE_WORDS_HELP = (() => {
   const w = invest.funds.feeWordsNote;
-  return { text: `${w.before} ${w.lines}${w.mid}${w.prefix}${w.foreign}${w.after}`, rules: [...FEE_WORDS_RULES.lines, ...FEE_WORDS_RULES.foreign] };
+  const none = `${w.before} ${w.lines}${w.mid}${w.prefix}${w.foreign}.`;
+  return { text: `${w.before} ${w.lines}${w.mid}${w.prefix}${w.foreign}${w.after}`, none, rules: [...FEE_WORDS_RULES.lines, ...FEE_WORDS_RULES.foreign] };
 })();
 
 /** What "אין" and "עוד לא נאסף" say, under a list of funds that may hold a foreign fund: the words that state a rule open it (D116). */

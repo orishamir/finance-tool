@@ -54,9 +54,21 @@ describe("F-87 and F-88 on the site", () => {
   it("above 100% the share says why exposure can pass the assets", () => {
     const s = shares(h(100, 104, 104));
     expect(ruleIds(s?.stock)).toEqual(["CAT-44"]);
-    expect(s?.stock?.caveat).toBe(copy.stock.above100);
-    expect(s?.currency?.caveat).toBe(copy.stock.above100);
+    expect(s?.stock?.caveat).toEqual({ id: "CAT-44", ...copy.stock.above100 });
+    expect(s?.currency?.caveat).toEqual({ id: "CAT-44", ...copy.stock.above100 });
     expect(stock(100, 100)?.notes).toBeUndefined();
+  });
+
+  it("the sentence follows the figure the reader sees: a share shown as 100% has none, one shown above it has it", () => {
+    const shown = (v: SiteValue | null | undefined) => (v ? shareText(v) : null);
+    for (const exposure of [100.2, 100.49]) {
+      const s = stock(100, exposure);
+      expect(shown(s)).toBe(s && shareText({ ...s, value: 100 }));
+      expect(s?.caveat).toBeUndefined();
+    }
+    const over = stock(100, 100.6);
+    expect(shown(over)).toBe(over && shareText({ ...over, value: 101 }));
+    expect(over?.caveat).toEqual({ id: "CAT-44", ...copy.stock.above100 });
   });
 
   it("a share with no figure names no rule", () => {

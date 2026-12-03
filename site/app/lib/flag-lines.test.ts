@@ -2,21 +2,30 @@
 // code with no line would show "הערה על החישוב:" and the bare code.
 import { describe, expect, it } from "vitest";
 import { RUN_FLAG_CODES } from "@finance-tool/engine";
-import { flags } from "../copy";
+import { flagCard, flagSaidBy, flags } from "../copy";
 import { flagLine, missingSlot, RUN_AMOUNT, withRunAmount } from "./figure-slots";
 
 describe("the flag lines", () => {
-  it("has a line in copy.ts for every flag code an engine run can raise (RUN_FLAG_CODES)", () => {
-    const missing = RUN_FLAG_CODES.filter((code) => !(code in flags) || !flags[code]!.text.trim());
+  it("has a card in copy.ts for every flag code an engine run can raise (RUN_FLAG_CODES): its own, or the one that says it", () => {
+    const missing = RUN_FLAG_CODES.filter((code) => !flags[flagCard(code)]?.text.trim());
     expect(missing).toEqual([]);
+  });
+  it("gives a flag another's card only where it has none of its own, and points only at a card that says itself", () => {
+    for (const [code, card] of Object.entries(flagSaidBy)) {
+      expect(flags[code], code).toBeUndefined();
+      expect(flags[card], card).toBeDefined();
+      expect(flagSaidBy[card], card).toBeUndefined();
+    }
   });
 });
 
 describe("each line says what its rule says", () => {
   it("G-20: what the run could leave more, not known, effect first, the law unclear on the commissions, the fees on an approval not found, and a wording for a house not read (TXS-06, TXS OQ12, reg. 8)", () => {
-    const g20 = flags["G-20"]!;
+    const g20 = flags["G-20"];
+    const unread = g20?.forms?.unread;
+    if (!g20 || unread === undefined) throw new Error("G-20 has no line, or no wording for a house the site did not read");
     expect(g20.kind).toBe("not-known");
-    for (const text of [g20.text, g20.forms!.unread!]) {
+    for (const text of [g20.text, unread]) {
       expect(text.startsWith("יכול להישאר לכם יותר{amount}, ")).toBe(true);
       expect(text).toContain("החוק לא אומר בבירור");
       expect(text).not.toContain("קריאה של האתר");
@@ -27,9 +36,9 @@ describe("each line says what its rule says", () => {
       expect(text.split(/[.:]\s/).length).toBeLessThanOrEqual(3);
     }
     expect(g20.text).toContain("שהאתר לא מצא במסמכים של החברה");
-    expect(g20.forms!.unread).toContain("האתר לא בדק");
-    expect(g20.forms!.unread).not.toContain("לא מצא במסמכים");
-    expect(flagLine("G-20", "unread")).toBe(g20.forms!.unread);
+    expect(unread).toContain("האתר לא בדק");
+    expect(unread).not.toContain("לא מצא במסמכים");
+    expect(flagLine("G-20", "unread")).toBe(unread);
     expect(flagLine("G-20", undefined)).toBe(g20.text);
     const shown = withRunAmount(g20.text, 1234);
     expect(shown).not.toContain(RUN_AMOUNT);
@@ -72,9 +81,5 @@ describe("each line says what its rule says", () => {
   it("TXF-27 labels a trust-form fund's US situs as the site's reading with gaps", () => {
     expect(flags["TXF-27"]?.text).toContain("נאמנות");
     expect(flags["TXF-27"]?.text).toContain("קריאה של האתר");
-  });
-
-  it("G-23 excepts the cases TXG-05 names where credit points are limited", () => {
-    expect(flags["G-23"]?.text).toContain("מוגבלות");
   });
 });

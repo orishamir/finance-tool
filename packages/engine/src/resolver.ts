@@ -108,11 +108,9 @@ export interface RuleBook {
   /**
    * Marks the use of `ruleId` on this book's part and line as changed, adding it if absent, with the figures of the rule's unchanged uses,
    * which are the reads it now says went into this part. It works on the store, so a peek through `inYear(year)` is taken on the book
-   * it came from. An amount s.120ב moves that was looked at for a year after its freeze is marked as gone into a figure (G-36) only when
-   * taken on a book of that year (`inYear`), at this part and line, and only the named `figure` where one is named. Throws if the run holds
-   * no read of the rule: a rule is taken only after it was read.
+   * it came from. Throws if the run holds no read of the rule: a rule is taken only after it was read.
    */
-  took(ruleId: string, figure?: string): void;
+  took(ruleId: string): void;
   /** Adds a label the rule's strength does not imply (a reading, a derivation, a proxy). */
   label(code: RuleLabel["code"], ruleId: string): void;
   /**
@@ -134,13 +132,6 @@ export interface RuleBook {
    * recorded with the book's.
    */
   inYear(year: number): RuleBook;
-  /**
-   * F-119, method G-36: whether a figure read for a year after its freeze went into a number of the run, each read on its own (its rule,
-   * figure, part, line and year): read directly, or looked at and then taken on a book of that year (`took`). A figure only looked at, such
-   * as a surtax threshold no income reaches or the brackets of a tax the run charges at a flat rate, changed nothing, whatever another
-   * year's read of the same rule did.
-   */
-  indexedChanged(): boolean;
   /** Records that the person's age or income changed what the run computed (A-12): a rule it brings in applied. */
   profile(input: ProfileInput): void;
   /** The profile inputs `profile` recorded, in a fixed order. */
@@ -174,10 +165,6 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
   const runYear = Number(ctx.runDate.slice(0, 4));
   const used = new Map<string, UsedRule>();
   const extraLabels: Label[] = [];
-  // each figure read for a year after its freeze, by rule, figure, part, line and year, and whether it went into a figure: G-36 holds where
-  // one did
-  const indexedReads = new Map<string, boolean>();
-  const readKey = (id: string, name: string, at: At, year: number) => JSON.stringify([id, name, at.part, at.line ?? null, year]);
   const profileUsed = new Set<ProfileInput>();
 
   /** Where a book's reads go: the part of the result and the fee line, part null on the root book. */
@@ -241,14 +228,10 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
    * covers stops on its rule at a fall, naming G-38: its rule's text speaks of a rise, no open question names the case, and the method has
    * no reading of its own (F-120).
    */
-  function inYearOf(id: string, name: string, v: ValueObject, amount: number, year: number, at: At, changed: boolean): number {
+  function inYearOf(id: string, name: string, v: ValueObject, amount: number, year: number): number {
     const move = yearlyMoveOf(v.update_rule);
     if (move === null || !movesBy(move, runYear, year)) return amount;
     if (!years) throw new Error(`F-119/F-120: ${id} ${name} is read for ${year}, after the year it was read for, and the run gave its book no inflation (RunYears)`);
-    if (move.kind === "frozen") {
-      const key = readKey(id, name, at, year);
-      indexedReads.set(key, (indexedReads.get(key) ?? false) || changed);
-    }
     if (years.inflation >= 0) return amountInYear(move, amount, runYear, year, years.inflation);
     const open = openReadingOf(move, id);
     if (!open) throw new BlockedError(id, undefined, "G-38");
@@ -279,7 +262,7 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
         const v = current(id, name, f, use);
         if ((v.currency ?? "NIS") !== (currency ?? "NIS")) throw new MissingRuleError(id, `${name} in ${currency ?? "NIS"}`);
         const n = numeric(id, name, v);
-        return PERCENT_UNITS.has(v.unit) ? n : inYearOf(id, name, v, n, taxYear, at, changed);
+        return PERCENT_UNITS.has(v.unit) ? n : inYearOf(id, name, v, n, taxYear);
       },
       fact(id, name) {
         const { f, use } = figure(id, name, at, changed);
@@ -290,7 +273,7 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
         if (!Array.isArray(f)) throw new MissingRuleError(id, `${name} as brackets`);
         return (f as { up_to: ValueObject; rate: ValueObject }[]).map((b) => {
           const bound = current(id, name, b.up_to, use);
-          const upTo = typeof bound.value === "number" ? inYearOf(id, name, bound, bound.value, taxYear, at, changed) : null;
+          const upTo = typeof bound.value === "number" ? inYearOf(id, name, bound, bound.value, taxYear) : null;
           return { upTo, rate: numeric(id, name, current(id, name, b.rate, use)) };
         });
       },
@@ -306,14 +289,10 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
     ...readsFor(taxYear, at, true),
     peek: readsFor(taxYear, at, false),
     on: (part: RunPart, line?: FeeType | TaxLine) => bookFor(taxYear, line === undefined ? { part } : { part, line }),
-    took(id, name) {
+    took(id) {
       const u = used.get(id);
       if (!u) throw new Error(`took(${id}): the run holds no read of ${id}, so it cannot have changed the number`);
       ruleUse(u, at, true, () => [...new Set(u.uses.filter((x) => !x.changed).flatMap((x) => x.figures))]);
-      for (const figure of name === undefined ? [...new Set(u.figures.map((f) => f.name))] : [name]) {
-        const key = readKey(id, figure, at, taxYear);
-        if (indexedReads.has(key)) indexedReads.set(key, true);
-      }
     },
     taxIndex(open, notKnown) {
       if (notKnown) return readingOf(open, notKnown).id;
@@ -343,7 +322,6 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
       return [...best.values()];
     },
     inYear: (year) => bookFor(runYear + (years?.startsAfter ?? 0) + year - 1, at),
-    indexedChanged: () => [...indexedReads.values()].some((changed) => changed),
     profile(input) {
       profileUsed.add(input);
     },

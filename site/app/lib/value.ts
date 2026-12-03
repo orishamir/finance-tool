@@ -1,16 +1,16 @@
 // Value objects on the site: the schema's object plus what a page needs to show it (D7, D3, D10).
-import type { Flag, FlagForm, FundStatement, Label, P05Input } from "@finance-tool/engine";
+import { flagKey as engineFlagKey, flagOfKey, type Flag, type FlagForm, type FundStatement, type Label, type P05Input } from "@finance-tool/engine";
 import type { ParameterRecord, RuleRecord, ValueObject, Working } from "@finance-tool/schema";
 import type { RuleFigures } from "./rule-card-file";
 import { amountShown, fmt, formatValue, numberShown, SHORT_IN_ROW } from "./format";
-import { invest, numbers } from "../copy";
+import { flagCard, flags, invest, numbers } from "../copy";
 import type { DoubtKind } from "./reader-kind";
 
 export type Strength = ValueObject["source"]["strength"];
 
 /** A parameter's value object with the parameter marker the provenance sheet reads ("פרמטר של האתר"). */
 export function asParameter(p: ParameterRecord, v: ValueObject): SiteValue {
-  return { ...v, parameter: { rationale: p.rationale, rationaleHe: p.rationale_he ?? null } };
+  return { ...v, parameter: { rationale: p.rationale, rationaleHe: p.rationale_he ?? null, methodId: p.method_id } };
 }
 
 /** Why a value is stale, when it is: the date it was last known good, and its usual cadence where its record states one. */
@@ -23,7 +23,34 @@ export interface Staleness {
 export interface DoubtPart {
   kind: DoubtKind;
   words: string;
+  /** What it does to the reader's money in one short sentence. */
+  line: string;
   ruleId: string;
+}
+
+/**
+ * An assumption a figure rests on (`SiteValue.caveat`): the method's id that states it, which of that id's assumptions it is where the id
+ * states more than one (`form`: F-92's `lower` and `either`), and its one Hebrew sentence.
+ */
+/** Which of an id's assumptions a caveat states, where the id states more than one: F-92 (b)'s way an unprinted payback moves the cost. */
+export type CaveatForm = "lower" | "either";
+
+export interface Caveat {
+  id: string;
+  form?: CaveatForm;
+  text: string;
+  /** What it does to the reader's money in one short sentence. */
+  line: string;
+}
+
+/**
+ * What a figure's own price leaves out (`SiteValue.leftOut`): what it is (`id`, by which a place says it once), its words, and its `line`, as a
+ * caveat's.
+ */
+export interface LeftOut {
+  id: string;
+  text: string;
+  line: string;
 }
 
 export interface SiteValue extends ValueObject {
@@ -57,7 +84,8 @@ export interface SiteValue extends ValueObject {
    */
   doubtFrom?: string[];
   /** For a site parameter: its rationale (copy 3.8). */
-  parameter?: { rationale: string; rationaleHe?: string | null };
+  /** A site parameter's (data/parameters): why the site chose it, and its method id, by which the parameters page shows it (`isShownParameter`). */
+  parameter?: { rationale: string; rationaleHe?: string | null; methodId?: string };
   /** Rules a computed value read, with the strength the run recorded. */
   rulesUsed?: { id: string; strength: Strength }[];
   /**
@@ -72,10 +100,33 @@ export interface SiteValue extends ValueObject {
    * exchange is not known is bought (`ExchangeLabel`), which makes the figure's doubt as well.
    */
   labels?: SiteLabel[];
-  /** Engine flags (G-IDs, open questions) that qualify the value. */
+  /**
+   * Engine flags (G-IDs, open questions) that qualify the value, each by its key (the engine's `flagKey`): its code, and its wording where
+   * that wording is a flag of its own (G-23's `tax`), so a figure carrying both of G-23's wordings carries two catches. The fields below
+   * that hold something by flag are keyed the same way.
+   */
   flags?: string[];
-  /** The run month each flag first applies from, by its code, where the engine found one (`Flag.month`): a flag with none applies throughout. */
+  /** The run month each flag first applies from, by its key, where the engine found one (`Flag.month`): a flag with none applies throughout. */
   flagMonths?: Record<string, number>;
+  /**
+   * Where each catch the figure carries comes from, by the catch's key (`catchKeysOf`): an account (`house:<id>`: its price list, its deal,
+   * its kind of house) or a fund (`fund:<id>`: its record's figures, the site's reading of its tax, its statements, the run's flags on the
+   * fund and the plan), `?` beside them where an input carried it with none said. A catch with none is kept wherever origins decide what
+   * stays (`sharedOff`, `onlyFrom`).
+   */
+  origins?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * The places (`origins`) whose catches the figure was made to leave out (`onlyFrom`: what is left on a deal, which compares accounts on
+   * one fund, leaves the fund's). A difference with it as a side leaves them out of the other side too (`sharedOff`): the side without
+   * them does not set the two apart, it says them nowhere.
+   */
+  droppedFrom?: readonly string[];
+  /**
+   * The run's flags about the account's cost (BANK-35: from a date the cost can be lower) on a figure of what is left, which that cost
+   * lowers: said with their words for what is left (copy `FlagWords`' `left`), the cost's direction turned. Never carried to a figure worked
+   * out from it.
+   */
+  costFlags?: readonly string[];
   /**
    * The run's own figure each flag's words hold (`Flag.amount`, a `{amount}` in copy.ts), by its code, in today's shekels: for one run, the
    * largest it gives; for a sum of several runs' figures, the sum of each run's; none for any other figure of several runs (`flagRuns`).
@@ -83,7 +134,7 @@ export interface SiteValue extends ValueObject {
   flagAmounts?: Record<string, number>;
   /** The figure each flag's words hold by the run that raised it (`Flag.run`, "" for a flag with no run), the largest each run gives, by its code. */
   flagRuns?: Record<string, Record<string, number>>;
-  /** The wording each flag's line takes, by its code, where an engine flag names one (`Flag.form`): any input's that names one gives it. */
+  /** The wording each flag's line takes, by its key, where an engine flag names one (`Flag.form`): any input's that names one gives it. */
   flagForms?: Record<string, FlagForm>;
   /**
    * A plain difference, sum or multiple of figures on the page (`differenceOf`, `sumOf`, `ratioOf`): it adds no rule of its own, so its sheet
@@ -100,8 +151,15 @@ export interface SiteValue extends ValueObject {
    * An assumption the figure's value rests on, in one Hebrew sentence, that the reader should know before trusting it (a variable rate taken
    * as it stands today): a catch of its own, which a calculated figure's caution "?" opens (provenance `catchesOf`). It is the figure's
    * own, never carried to a figure worked out from it. Not `notes`, which also holds working notes in English and a source's attribution.
+   * `id` is the method's assumption, formula or rule it states (A-04, F-92, CAT-44), by which, with its `form`, a place that says it already leaves it out, whatever its words.
    */
-  caveat?: string;
+  caveat?: Caveat;
+  /**
+   * What the figure leaves out, in one Hebrew sentence that opens with what that means for the reader's money (a fund bought abroad: the
+   * charges of third parties and authorities): a catch of its own, what is not known, which its mark opens (provenance `catchesOf`). It is
+   * the figure's own, never carried to a figure worked out from it.
+   */
+  leftOut?: LeftOut;
   /**
    * What the value is, in one line: under the figure in a sourced or entered figure's sheet and an obliged figure's, and the spoken name of a
    * calculated figure's caution "?", whose sheet heads with the figure alone and says only what is arguable about it.
@@ -222,11 +280,14 @@ export function entered(value: number, unit: ValueObject["unit"], today: string,
  * F-65, ETF-95: the site's cautious reading of where a fund whose exchange is not known is bought: every account is priced on the exchange
  * that leaves the least, since no rule fixes where such a fund lists (`ruleId`, ETF-95). The site takes it over the engine's runs on the two
  * exchanges, not inside a run, so it is a label of its own beside the engine's (`Label`); it makes the figure's doubt as the engine's
- * `cautious` label does (`readingDoubtOf`), and travels with the run's labels to every figure worked out from the run.
+ * `cautious` label does (`readingDoubtOf`), and travels with the run's labels to every figure worked out from the run. Each account is
+ * priced on its own such exchange, so the reading is the account's (`account`, as an engine flag's `Flag.account`): it can set one account
+ * apart from another.
  */
 export interface ExchangeLabel {
   code: "unknown-exchange";
   ruleId: string;
+  account: true;
 }
 
 /** A label a figure on the site carries: the engine's (`Label`) or the site's own cautious reading of a fund's exchange (`ExchangeLabel`). */
@@ -248,7 +309,7 @@ function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValu
     // A-11 at two ends (method F-107): both ends and why there are two, with the rule of the case beside them
     if (l.ends) {
       const why = numbers.insideTaxDoubt[l.ends.why];
-      doubts.push({ kind: why.kind, words: why.text(fmt.pctNonZero(l.ends.low * 100), fmt.pctNonZero(l.ends.high * 100), l.ends.parts), ruleId: l.ruleId });
+      doubts.push({ kind: why.kind, words: why.text(fmt.pctNonZero(l.ends.low * 100), fmt.pctNonZero(l.ends.high * 100), l.ends.parts), line: why.line(l.ends.parts), ruleId: l.ruleId });
       continue;
     }
     const doubt = numbers.readingDoubt[l.ruleId]?.[l.notKnown];
@@ -260,8 +321,8 @@ function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValu
   return { doubt: parts.map((d) => d.words).join(" "), doubtRules: [...new Set(doubts.map((d) => d.ruleId))], doubtParts: parts };
 }
 
-/** A doubt's copy (`{ kind, text }`) as a part's kind and words. */
-const words = (d: { kind: DoubtKind; text: string }): Pick<DoubtPart, "kind" | "words"> => ({ kind: d.kind, words: d.text });
+/** A doubt's copy (`{ kind, line, text }`) as a part's kind, words and line. */
+const words = (d: { kind: DoubtKind; line: string; text: string }): Pick<DoubtPart, "kind" | "words" | "line"> => ({ kind: d.kind, words: d.text, line: d.line });
 
 /**
  * Whether a figure's sheet carries the tag of the site's own reading (`numbers.reading`): it does where the figure rests on a reading, except
@@ -282,15 +343,27 @@ export function sheetReadings(v: Pick<SiteValue, "labels" | "plain" | "computed_
 }
 
 /**
- * The flags a figure's sheet says: every flag it carries, except on a plain difference or sum (`SiteValue.plain`), whose sheet leaves out a
- * flag one of its inputs already carries: each row of its receipt is that input's own figure and opens its sheet, where the flag stands in
- * full. A flag of its own, which no input carries, stays.
+ * The flags a figure's sheet says, each by the code of the card that says it (`flagCard`), once, less a card said elsewhere or kept
+ * (`FlagPlace`): every flag it carries, except on a plain
+ * difference or sum (`SiteValue.plain`), whose sheet leaves out a card one of its inputs already says: each row of its receipt is that
+ * input's own figure and opens its sheet, where the flag stands in full. A flag of its own, which no input carries, stays.
  */
 export function sheetFlags(v: Pick<SiteValue, "flags" | "plain" | "computed_from">): string[] {
-  const flags = v.flags ?? [];
-  if (!v.plain) return flags;
-  const carried = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => x.flags ?? []));
-  return flags.filter((code) => !carried.has(code));
+  const cards = [...new Set((v.flags ?? []).map(cardKey))].filter((key) => flags[flagOfKey(key).code]?.said === undefined);
+  if (!v.plain) return cards;
+  const carried = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => (x.flags ?? []).map(cardKey)));
+  return cards.filter((key) => !carried.has(key));
+}
+
+/** A flag's key (`SiteValue.flags`) with the code of the card that says it (`flagCard`) in place of its own, its wording kept. */
+function cardKey(key: string): string {
+  const { code, form } = flagOfKey(key);
+  return engineFlagKey({ code: flagCard(code), ...(form ? { form } : {}) });
+}
+
+/** The sentences a figure's step-by-step explanation says for the flags it carries that are said there (`FlagPlace` "steps"), each once. */
+export function stepSentences(v: Pick<SiteValue, "flags">): string[] {
+  return [...new Set((v.flags ?? []).map((key) => flagCard(flagOfKey(key).code)).flatMap((code) => (flags[code]?.said === "steps" && flags[code]?.step ? [flags[code].step] : [])))];
 }
 
 /**
@@ -332,13 +405,14 @@ function carriedFromInputs(inputs: Record<string, SiteValue>) {
     }
     statements.push(...(input.statements ?? []));
     if (input.stale && (!stale || input.stale.since < stale.since)) stale = input.stale;
-    for (const code of input.flags ?? []) {
+    for (const key of input.flags ?? []) {
+      const { code } = flagOfKey(key);
       const month = {
-        ...(input.flagMonths?.[code] !== undefined ? { month: input.flagMonths[code] } : {}),
-        ...(input.flagForms?.[code] !== undefined ? { form: input.flagForms[code] } : {}),
+        ...(input.flagMonths?.[key] !== undefined ? { month: input.flagMonths[key] } : {}),
+        ...(input.flagForms?.[key] !== undefined ? { form: input.flagForms[key] } : {}),
       };
       // an input whose figure holds no amount for the flag (a difference between two runs) passes none on
-      const runs = input.flagAmounts?.[code] === undefined ? [] : Object.entries(input.flagRuns?.[code] ?? {});
+      const runs = input.flagAmounts?.[key] === undefined ? [] : Object.entries(input.flagRuns?.[key] ?? {});
       if (runs.length === 0) flags.push({ code, ...month });
       for (const [run, amount] of runs) flags.push({ code, ...month, amount, ...(run === "" ? {} : { run: Number(run) }) });
     }
@@ -358,15 +432,17 @@ function withMore<T>(own: readonly T[] | undefined, more: readonly T[], key: (x:
 export type FlagIn = string | Flag;
 
 /**
- * Flags by code, each once, in order, with the earliest month given for it and the largest figure its words hold from each run that raised
- * it: the value's `flags`, `flagMonths`, `flagRuns` and, where one run raised it, `flagAmounts` (`amountsOf`).
+ * Flags by key (the engine's `flagKey`: a wording that is a flag of its own, G-23's `tax`, apart from its code's own), each once, in order,
+ * with the earliest month given for it and the largest figure its words hold from each run that raised it: the value's `flags`,
+ * `flagMonths`, `flagRuns` and, where one run raised it, `flagAmounts` (`amountsOf`).
  */
 function flagsOf(list: readonly FlagIn[]): Pick<SiteValue, "flags" | "flagMonths" | "flagAmounts" | "flagRuns" | "flagForms"> {
   const months = new Map<string, number | undefined>();
   const runs = new Map<string, Record<string, number>>();
   const forms: Record<string, FlagForm> = {};
   for (const f of list) {
-    const { code, month, amount, run, form } = typeof f === "string" ? { code: f, month: undefined, amount: undefined, run: undefined, form: undefined } : f;
+    const { month, amount, run, form } = typeof f === "string" ? { month: undefined, amount: undefined, run: undefined, form: undefined } : f;
+    const code = engineFlagKey(typeof f === "string" ? { code: f } : f);
     if (form !== undefined) forms[code] = form;
     if (amount !== undefined) {
       const byRun = runs.get(code) ?? {};
@@ -391,7 +467,8 @@ function amountsOf(flagRuns: Record<string, Record<string, number>>, combine: "o
   const out: Record<string, number> = {};
   for (const [code, byRun] of Object.entries(flagRuns)) {
     const each = Object.values(byRun);
-    if (each.length === 1) out[code] = each[0]!;
+    const [only, ...more] = each;
+    if (only !== undefined && more.length === 0) out[code] = only;
     else if (combine === "sum") out[code] = each.reduce((t, n) => t + n, 0);
   }
   return Object.keys(out).length ? { flagAmounts: out } : {};
@@ -410,7 +487,12 @@ export interface ComputedOptions {
   about?: string;
   notes?: string;
   /** An assumption the value rests on (`SiteValue.caveat`). */
-  caveat?: string;
+  caveat?: Caveat;
+  /**
+   * Where the figure's own catches come from (`SiteValue.origins`): the fund its run holds, and the account it priced at, which a flag the
+   * run marks as the account's (`Flag.account`) comes from.
+   */
+  origin?: CatchOrigin;
   lead?: string;
   signed?: boolean;
   unitText?: string;
@@ -446,6 +528,7 @@ export function computed(value: number | null, unit: ValueObject["unit"], formul
   };
   const doubt = readingDoubtOf(options.labels);
   const flags = flagsOf([...(options.flags ?? []), ...carried.flags]);
+  const origins = originsOf(options, doubt.doubtParts, inputs);
   return {
     value,
     unit,
@@ -462,6 +545,7 @@ export function computed(value: number | null, unit: ValueObject["unit"], formul
     ...(flags.flags?.length ? flags : {}),
     labels: merged.labels,
     ...doubt,
+    ...(origins ? { origins } : {}),
     ...(carried.stale ? { stale: carried.stale } : {}),
     about: options.about,
     notes: options.notes,
@@ -528,7 +612,198 @@ export function differenceOf(a: readonly [name: string, value: SiteValue], b: re
   const value = n === null ? null : (options.round ?? ((x: number) => x))(n);
   const unit = options.unit ?? av.unit;
   const shown = same ? undefined : (options.working ?? (value !== null && addsUp([[1, av], [-1, bv]], value, unit) ? ({ kind: "difference", from: an, less: bn } as const) : undefined));
-  return plain(computed(value, unit, formula, { [an]: av, [bk]: bv }, { ...options, working: undefined, ...(shown ? { working: shown } : {}) }), { [an]: av, [bk]: bv });
+  const inputs = { [an]: av, [bk]: bv };
+  return sharedOff(plain(computed(value, unit, formula, inputs, { ...options, working: undefined, ...(shown ? { working: shown } : {}) }), inputs), inputs, av, bv);
+}
+
+/**
+ * A difference between two options carries no catch both sides carry from the same place (`sharedKeys`): it does not set them apart, and a
+ * fact the same for every option, which changes no choice, is for the step-by-step explanation alone (design.md). A catch only one side
+ * carries, or both from different places (two funds' readings, two records' doubts in the same words), stays, and so does a doubt of the
+ * difference's own. Nor does it carry a catch from a place either side was made to leave out (`droppedFrom`): what is left on a deal, which
+ * leaves the fund's catches, less the house's figure on the same fund, keeps none of that fund's from the house's side.
+ */
+function sharedOff(v: SiteValue, inputs: Record<string, SiteValue>, a: SiteValue, b: SiteValue): SiteValue {
+  const shared = sharedKeys(a, b);
+  const dropped = new Set([...(a.droppedFrom ?? []), ...(b.droppedFrom ?? [])]);
+  if (shared.size === 0 && dropped.size === 0) return v;
+  // from a place a side left out: every origin said, and each one left out there
+  const leftOutBy = (from: readonly string[] | undefined) => !!from?.length && !from.includes(UNSAID) && from.every((o) => dropped.has(o));
+  // what it carries from its sides alone: a catch of its own, from elsewhere, stays
+  const gone = new Set(catchKeysOf(v).filter((k) => !k.startsWith("doubt:") && ((shared.has(k) && sameOrigins(v.origins?.[k], a.origins?.[k])) || leftOutBy(v.origins?.[k]))));
+  let out = withoutKeys(v, gone);
+  // a doubt the difference carries from its sides (`plain`) is theirs less the parts both hold from the same place and those from a place a
+  // side left out; its own stays
+  if (v.doubtFrom) {
+    const units = Object.entries(inputs).flatMap(([name, x]) => doubtUnits(x).filter((u) => !shared.has(u.key) && !leftOutBy(x.origins?.[u.key])).map((u) => ({ ...u, name })));
+    const { doubt: _doubt, doubtRules: _rules, doubtFrom: _from, ...rest } = out;
+    const rules = [...new Set(units.flatMap((u) => u.rules))];
+    out = units.length === 0 ? rest : { ...rest, doubt: [...new Set(units.map((u) => u.words))].join(" "), ...(rules.length ? { doubtRules: rules } : {}), doubtFrom: [...new Set(units.map((u) => u.name))] };
+  }
+  return out;
+}
+
+/** Where a figure's own catches come from (`ComputedOptions.origin`): the fund its run holds, and the account it priced at. */
+export interface CatchOrigin {
+  fund: string;
+  house?: string;
+}
+
+/** A catch's origin as `SiteValue.origins` holds it: a fund's, an account's. */
+export const fundOrigin = (id: string): string => `fund:${id}`;
+export const houseOrigin = (id: string): string => `house:${id}`;
+/** What an input carried with no origin said, beside the origins others gave. */
+const UNSAID = "?";
+
+/** A doubt of a figure as one unit by its identity: a cautious reading's part by its kind and rule, a record's own doubt as a whole. */
+function doubtUnits(v: SiteValue): { key: string; words: string; rules: readonly string[] }[] {
+  if (v.doubtParts?.length) return v.doubtParts.map((p) => ({ key: `doubt:${p.kind}|${p.ruleId}`, words: p.words, rules: [p.ruleId] }));
+  return v.doubt ? [{ key: `doubt:record|${(v.doubtRules ?? []).join(",")}`, words: v.doubt, rules: v.doubtRules ?? [] }] : [];
+}
+
+/** A flag by the card that says it (`flagCard`): two codes one card says are one catch, shared or dropped together. */
+const flagKey = (code: string) => `flag:${flagCard(code)}`;
+const labelKey = (l: SiteLabel) => `label:${l.code}|${l.ruleId}`;
+const statementCatchKey = (st: FundStatement) => `statement:${statementKey(st)}`;
+
+/** The key of each catch a figure carries, by its identity, never its words: flags by their card, labels by code and rule, statements, doubts. */
+function catchKeysOf(v: SiteValue): string[] {
+  return [...(v.flags ?? []).map(flagKey), ...(v.costFlags ?? []).map(flagKey), ...(v.labels ?? []).map(labelKey), ...(v.statements ?? []).map(statementCatchKey), ...doubtUnits(v).map((u) => u.key)];
+}
+
+/** Whether two origin lists name the same places, every one said. */
+function sameOrigins(x: readonly string[] | undefined, y: readonly string[] | undefined): boolean {
+  if (!x?.length || !y?.length || x.includes(UNSAID) || y.includes(UNSAID)) return false;
+  const ys = new Set(y);
+  return x.length === ys.size && x.every((o) => ys.has(o));
+}
+
+/**
+ * The catches two figures both carry from the same places, by key: from the same fund, or from the same account (BANK-35 on two funds at
+ * one bank, and the commissions its tax leaves out, G-20, read off the one price list, whose bounds on two funds differ by far less than
+ * P-01). One each side carries from another account stays, even in the same words: each account's own moves the gap between them. A reading
+ * of the exchange an account buys a fund on comes from the account and the fund together (`originsOf`), so it stays between two funds at one
+ * account too.
+ */
+function sharedKeys(a: SiteValue, b: SiteValue): Set<string> {
+  const inB = new Set(catchKeysOf(b));
+  return new Set(catchKeysOf(a).filter((k) => inB.has(k) && sameOrigins(a.origins?.[k], b.origins?.[k])));
+}
+
+/**
+ * The origins of a computed figure's catches: its own flags, labels, statements and doubt from `options.origin` (a flag the run marks as
+ * the account's from the account), and what it carries from each input from that input's origins, `?` where the input says none.
+ */
+function originsOf(options: ComputedOptions, ownDoubt: readonly DoubtPart[] | undefined, inputs: Record<string, SiteValue>): Record<string, string[]> | undefined {
+  const out = new Map<string, Set<string>>();
+  const add = (key: string, origin: string) => {
+    const set = out.get(key) ?? new Set<string>();
+    set.add(origin);
+    out.set(key, set);
+  };
+  const o = options.origin;
+  if (o) {
+    const fund = fundOrigin(o.fund);
+    for (const f of options.flags ?? []) add(flagKey(typeof f === "string" ? f : engineFlagKey(f)), typeof f !== "string" && f.account && o.house ? houseOrigin(o.house) : fund);
+    const house = o.house ? houseOrigin(o.house) : fund;
+    // a label the account's own (`ExchangeLabel.account`: on which exchange this account buys this fund) comes from the account and the fund
+    // together, and so does the doubt it makes, read off its rule: two funds at one account each keep theirs, as two accounts on one fund do
+    const ofLabel = (l: SiteLabel): string[] => ("account" in l && l.account ? [house, fund] : [fund]);
+    for (const l of options.labels ?? []) for (const x of ofLabel(l)) add(labelKey(l), x);
+    for (const st of options.statements ?? []) add(statementCatchKey(st), fund);
+    for (const p of ownDoubt ?? []) {
+      const from = (options.labels ?? []).filter((l) => l.ruleId === p.ruleId).flatMap(ofLabel);
+      for (const x of from.length ? from : [fund]) add(`doubt:${p.kind}|${p.ruleId}`, x);
+    }
+  }
+  for (const input of Object.values(inputs)) {
+    // what `carriedFromInputs` carries: its flags, its readings, its statements
+    const keys = [...(input.flags ?? []).map(flagKey), ...(input.labels ?? []).filter((l) => l.code === "reading").map(labelKey), ...(input.statements ?? []).map(statementCatchKey)];
+    for (const k of keys) {
+      const from = input.origins?.[k];
+      if (from?.length) for (const x of from) add(k, x);
+      else add(k, UNSAID);
+    }
+  }
+  // a key no one said an origin of holds nothing to tell apart
+  const said = [...out].filter(([, set]) => [...set].some((x) => x !== UNSAID));
+  return said.length ? Object.fromEntries(said.map(([k, set]) => [k, [...set]])) : undefined;
+}
+
+/** `v` with every catch it carries and no origin said for given `origin` (`SiteValue.origins`): a figure read from one fund's or account's records. */
+export function withOrigin(v: SiteValue, origin: string): SiteValue {
+  const keys = catchKeysOf(v).filter((k) => !v.origins?.[k]?.length);
+  if (keys.length === 0) return v;
+  return { ...v, origins: { ...v.origins, ...Object.fromEntries(keys.map((k) => [k, [origin]])) } };
+}
+
+/**
+ * `v` with only the catches that come from a place `keep` keeps, or from no place said (`SiteValue.origins`): a figure that compares accounts
+ * on one fund keeps what comes from its account and leaves what comes from the fund, the same for every account there.
+ */
+export function onlyFrom(v: SiteValue, keep: (origin: string) => boolean): SiteValue {
+  const gone = new Set(catchKeysOf(v).filter((k) => {
+    const from = v.origins?.[k];
+    return !!from?.length && !from.includes(UNSAID) && !from.some(keep);
+  }));
+  const dropped = new Set([...(v.droppedFrom ?? []), ...Object.values(v.origins ?? {}).flat().filter((o) => o !== UNSAID && !keep(o))]);
+  const out = withoutKeys(v, gone);
+  return dropped.size ? { ...out, droppedFrom: [...dropped] } : out;
+}
+
+/** `v` without the catches of the keys in `gone`, a doubt of its own kept in the parts left. */
+function withoutKeys(v: SiteValue, gone: ReadonlySet<string>): SiteValue {
+  if (gone.size === 0) return v;
+  const { flags, flagMonths, flagAmounts, flagRuns, flagForms, costFlags, labels, statements, doubt, doubtRules, doubtParts, origins, ...rest } = v;
+  const keptFlags = (flags ?? []).filter((c) => !gone.has(flagKey(c)));
+  const keptCost = (costFlags ?? []).filter((c) => !gone.has(flagKey(c)));
+  // what a flag's words hold and how they read go with the flag
+  const ofKept = <T,>(byCode: Record<string, T> | undefined) => Object.entries(byCode ?? {}).filter(([c]) => keptFlags.includes(c));
+  const months = ofKept(flagMonths);
+  const amounts = ofKept(flagAmounts);
+  const runs = ofKept(flagRuns);
+  const forms = ofKept(flagForms);
+  const keptLabels = labels?.filter((l) => !gone.has(labelKey(l)));
+  const keptStatements = (statements ?? []).filter((st) => !gone.has(statementCatchKey(st)));
+  const keptOrigins = Object.entries(origins ?? {}).filter(([k]) => !gone.has(k));
+  // a doubt of reading parts keeps the parts left; a record's own doubt is one
+  const parts = doubtParts?.filter((p) => !gone.has(`doubt:${p.kind}|${p.ruleId}`));
+  const ownDoubt = doubtParts?.length
+    ? parts?.length
+      ? { doubt: parts.map((p) => p.words).join(" "), doubtRules: [...new Set(parts.map((p) => p.ruleId))], doubtParts: parts }
+      : {}
+    : doubt && !gone.has(`doubt:record|${(doubtRules ?? []).join(",")}`)
+      ? { doubt, ...(doubtRules ? { doubtRules } : {}) }
+      : {};
+  return {
+    ...rest,
+    ...(keptFlags.length ? { flags: keptFlags } : {}),
+    ...(months.length ? { flagMonths: Object.fromEntries(months) } : {}),
+    ...(amounts.length ? { flagAmounts: Object.fromEntries(amounts) } : {}),
+    ...(runs.length ? { flagRuns: Object.fromEntries(runs) } : {}),
+    ...(forms.length ? { flagForms: Object.fromEntries(forms) } : {}),
+    ...(keptCost.length ? { costFlags: keptCost } : {}),
+    ...(keptLabels ? { labels: keptLabels } : {}),
+    ...(keptStatements.length ? { statements: keptStatements } : {}),
+    ...ownDoubt,
+    ...(keptOrigins.length ? { origins: Object.fromEntries(keptOrigins) } : {}),
+  };
+}
+
+/** What a figure says of its catches beyond its number (`withCatchesOf`): each field a catch's mark or sheet reads. */
+const CATCH_FIELDS = ["weakest", "rulesUsed", "statements", "labels", "doubt", "doubtRules", "doubtParts", "doubtFrom", "stale", "flags", "flagMonths", "costFlags", "origins", "droppedFrom", "caveat", "leftOut"] as const satisfies readonly (keyof SiteValue)[];
+
+/**
+ * `v`, its number, formula, inputs and working its own, with what it says of its catches taken from `from` alone (its strength, the rules it
+ * read, statements, labels, doubt, staleness, flags, caveat and what it leaves out): for a figure worked out from one figure and others that
+ * add up many (an account line with its share of the account's fees, F-91), whose catches are that one figure's, each of the many saying
+ * its own where it stands.
+ */
+export function withCatchesOf(v: SiteValue, from: SiteValue): SiteValue {
+  const out: SiteValue = { ...v, source: { ...v.source, strength: from.weakest ?? strengthOf(from) } };
+  for (const k of CATCH_FIELDS) delete out[k];
+  for (const k of CATCH_FIELDS) if (from[k] !== undefined) Object.assign(out, { [k]: from[k] });
+  return out;
 }
 
 /**

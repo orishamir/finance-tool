@@ -8,13 +8,14 @@ import { feeLabel } from "../components/decoder/fees";
 import { DimensionChecklist, checklistMark, type ChecklistRowView } from "../components/guide/sections";
 import { IconDrillIn } from "../components/icons";
 import { IdRef, Num, NumAfter, OwnCompanyPage } from "../components/provenance";
-import { CHILD_SAVINGS, childFeeHelp } from "../components/tracks/list";
+import { childFeeHelp } from "../components/tracks/list";
 import { Breadcrumb, PageShell } from "../components/shell";
 import { Callout, Card, FeeNum, GemelNetLink, HeldMark, HelpMark, KeyValueList, MixedName, PageHead, Section, Sentence, ShareNum, Tag, TextLink, gershayim } from "../components/kit";
 import { feeYear, type SiteValue } from "../lib/value";
 import { compactHoldings, exposureShares, holdingsTemplate, type ExposureShares, type Holdings } from "../lib/track-exposure";
 import { trackLabels } from "../lib/track-labels";
-import { HELP_TERMS } from "../lib/track-browser";
+import { CHILD_SAVINGS, HELP_TERMS, trackProductIds } from "../lib/track-browser";
+import { capsFromAge } from "../lib/company-page";
 import { fmt } from "../lib/format";
 
 /** F-87 and F-88 for one track; null when its data file has no amounts. */
@@ -31,11 +32,11 @@ export async function loader({ params }: Route.LoaderArgs) {
   const track = cma.tracks.find((t) => t.companyId === params.id && String(t.fundId) === params.fund);
   if (!track) throw new Response("Not found", { status: 404 });
   const others = cma.tracks.filter((t) => t.companyId === track.companyId && t.name === track.name && t.fundId !== track.fundId);
-  // the product the site has a guide and checks for: a self-directed (IRA) fund's own (lib/self-directed.ts), else its regulator type's;
-  // the tracks page lists it under its regulator type either way
+  // the product the site has a guide, checks and a list of tracks for: a self-directed (IRA) fund's own (lib/self-directed.ts), else its
+  // regulator type's; the list is the product's where the tracks page has one for it
   const wrappers = loadWrappers();
   const wrapper = wrappers.find((w) => w.id === (track.selfDirected ?? track.wrapperId)) ?? null;
-  const listedIn = wrappers.find((w) => w.id === track.wrapperId) ?? null;
+  const listedIn = wrapper && trackProductIds.includes(wrapper.id) ? wrapper : null;
   const rules = loadRules();
   // the fund's company (D30): its fund's page lists the general rules and this company's terms, never another
   // company's, and a record that names several companies shows this one's part
@@ -83,11 +84,12 @@ export async function loader({ params }: Route.LoaderArgs) {
   // the glossary card behind both exposure rows' "?", with the rules it cites
   const exposureTerm = exposure ? loadTerms().find((x) => x.he === HELP_TERMS.exposure) : undefined;
   const exposureRules = [...new Set([...[exposure?.stock, exposure?.currency].flatMap((v) => (v?.rulesUsed ?? []).map((r) => r.id)), ...(exposureTerm?.ruleIds ?? [])])];
-  // a child-savings track's note says the age until which National Insurance pays its fee (CS-18), as the company page reads it
-  const childAge = wrapper?.id === CHILD_SAVINGS ? ((rules["CS-18"]?.figures?.nii_pays_until_age ?? null) as SiteValue | null) : null;
+  // a child-savings track's note says the age until which National Insurance pays its fee, as the company page reads it
+  const child = wrapper?.id === CHILD_SAVINGS ? capsFromAge(rules, CHILD_SAVINGS, t) : null;
+  const childAge = child?.age ?? null;
   // and the rules the two fee averages name (what the average is, its year), so their chips carry their titles
   const feeRules = [...new Set([fees.balance, fees.deposit].flatMap((v) => v.rule_ids ?? []))];
-  const citedRules = Object.fromEntries([...cited, ...[...exposureRules, ...feeRules].flatMap((id) => (rules[id] ? [rules[id]] : [])), ...(childAge && rules["CS-18"] ? [rules["CS-18"]] : [])].map((r) => [r.id, r]));
+  const citedRules = Object.fromEntries([...cited, ...[...exposureRules, ...feeRules, ...(child ? [child.rule] : [])].flatMap((id) => (rules[id] ? [rules[id]] : []))].map((r) => [r.id, r]));
   // names the catalogue gives this track alone (a fund-level or programme-level name is not this track's name)
   const catalog = loadCatalog();
   const owner = institutionCompanies(catalog, cma.tracks);

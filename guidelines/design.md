@@ -40,9 +40,15 @@ What goes on a page is his call. When he asks for a change, build it this way:
   what kind of catch a figure has (Number states), a pencil says it's
   yours. Only a fact with no such place gets words, and then a few beside
   the figure it concerns.
-- **Say a catch only where it earns it.** Before adding or keeping a mark,
-  a note or a line, read the whole page the reader is on: the section
-  they are in and what is already in sight. Then:
+- **Say a catch only where it earns it.** The site gives a rough estimate
+  good enough to compare funds, brokers and instruments, not an exact
+  forecast of what the reader will have. A catch shows only where it
+  could change which option comes out ahead, or moves a figure by at
+  least the tie threshold (P-01). One that is the same for every option,
+  or smaller than that, stays in the method, not on the page. Before
+  adding or keeping a mark, a note or a line, read the whole page the
+  reader is on: the section they are in and what is already in sight.
+  Then:
   - It is said only when it touches the reader's money or choice, tells
     them something they wouldn't assume, and reads plainly. What the page
     already shows in sight (a field, a column head, a legend) is not said
@@ -110,6 +116,11 @@ What goes on a page is his call. When he asks for a change, build it this way:
     date). The grey "?" stays for what a word, a column or a legend means.
     A page's main result instead opens one explanation of its whole
     calculation, step by step, with the reader's numbers.
+
+    **A mark stands in place of its words.** Where a mark says a catch,
+    its sentence is not also written beside it; the sentence is in the
+    mark's sheet. A catch said in words in sight (a line under a result,
+    a list's head) carries no mark beside those words.
   - Entered by the person: blue ink, with no highlight behind it (the
     "entered" tag keeps its own). Not a chart's
     field: its default and what the reader types in it are plain numbers
@@ -213,6 +224,12 @@ What goes on a page is his call. When he asks for a change, build it this way:
   amount isn't jammed against one end; a typed value between steps keeps
   its exact place.
 - **A unit the label already names isn't repeated in the box** ("שנים").
+- **A page's inputs belong to that page.** What a reader types on one page
+  never changes a figure on another page. Each page starts from the site's
+  defaults (`data/parameters/`) and keeps what is typed there for itself.
+  A value a page needs but doesn't ask for, such as an income for the tax,
+  is the site's default, and the figure's sheet says so. The exception is
+  the reader's saved deals: a deal applies wherever it fits.
 
 ## Touch, direction and waiting
 

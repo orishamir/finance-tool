@@ -2,9 +2,14 @@
 // A bank may not charge custody on makam (BRK-17, BANK-18); a non-bank member's tariff line applies as published (BRK-52).
 import { describe, expect, it } from "vitest";
 import { runMakam, type MakamInput } from "../src/ledgers/makam.ts";
+import type { GainTax } from "../src/ledgers/common.ts";
 import { context } from "./golden/harness.ts";
 
 const ctx = context();
+function must<T>(v: T | null | undefined, what: string): T {
+  if (v === null || v === undefined) throw new Error(`missing: ${what}`);
+  return v;
+}
 const base: MakamInput = {
   goal: { amountNow: 100_000, monthly: 0, months: 24 },
   market: { inflation: 0.03 },
@@ -69,8 +74,8 @@ describe("makam custody follows the account's member (F-14)", () => {
     expect(bank.taxAtExit).toBeCloseTo(0.15 * bank.detail.saleGain!, 9);
     // at a house that withholds and counts no fee, the year's slices were withheld on at their sales: the exit's tax is the year's less that
     const withheld = runMakam({ ...sold, memberKind: "non-bank", gainTax: undefined }, ctx);
-    expect(withheld.detail.taxedGain).toBeCloseTo(withheld.detail.saleGain! + withheld.detail.exitYearSliceGain!, 9);
-    expect(withheld.taxAtExit).toBeCloseTo(0.15 * withheld.detail.saleGain!, 9);
+    expect(withheld.detail.taxedGain).toBeCloseTo(must(withheld.detail.saleGain, "the sale's gain") + must(withheld.detail.exitYearSliceGain, "the exit year's slices' gain"), 9);
+    expect(withheld.taxAtExit).toBeCloseTo(0.15 * must(withheld.detail.saleGain, "the sale's gain"), 9);
   });
 
   // 2026-11-07 (an independent check): custody is paid by selling a slice of the paper, and each slice is a sale before redemption, so its own
@@ -91,14 +96,14 @@ describe("makam custody follows the account's member (F-14)", () => {
         expect(r.detail.saleGain! + r.detail.sliceGain! + r.detail.taxedDiscount!).toBeCloseTo(gain, 6);
         // each year: its gains above its counted fees are taxed (at the exit, or at its slices' sales), its fees take the rest, and a loss is
         // left unused (G-07): no discount takes it (F-24)
-        expect(Math.max(0, r.detail.taxedGain!) + r.detail.taxedAtSlices! + r.detail.deductedFees! + r.detail.taxedDiscount! - lossUnused).toBeCloseTo(gain, 6);
+        expect(Math.max(0, must(r.detail.taxedGain, "the taxed gain")) + must(r.detail.taxedAtSlices, "the slices' taxed gain") + must(r.detail.deductedFees, "the fees deducted") + must(r.detail.taxedDiscount, "the taxed discount") - lossUnused).toBeCloseTo(gain, 6);
         expect(r.flags.some((f) => f.code === "G-07")).toBe(lossUnused > 0);
         // where the person reports, the fees always cover a year's slices; where the house withholds and counts none, they are taxed
         if (gainTax) expect(r.detail.taxedAtSlices).toBe(0);
         else {
           // every slice's gain, less the exit year's where an exit sale takes it into the exit's base
           const soldAtExit = r.detail.taxedGain !== 0 || r.detail.saleGain !== 0;
-          expect(r.detail.taxedAtSlices).toBeCloseTo(r.detail.sliceGain! - (soldAtExit ? r.detail.exitYearSliceGain! : 0), 6);
+          expect(r.detail.taxedAtSlices).toBeCloseTo(must(r.detail.sliceGain, "the slices' gain") - (soldAtExit ? must(r.detail.exitYearSliceGain, "the exit year's slices' gain") : 0), 6);
         }
         // with no redemption every commission of the run is in a capital gain: the purchase's in the cost, the sale's off the consideration
         // (TXS-06); with one, the commissions counted are the run's less those of the paper redeemed (G-39). A run whose series all mature
@@ -109,13 +114,13 @@ describe("makam custody follows the account's member (F-14)", () => {
         if (memberKind === "bank" && monthlyFee === 0) expect(r.detail.sliceGain).toBe(0);
         else expect(r.detail.sliceGain).toBeGreaterThan(0);
         if (r.detail.sliceGain! > 0) expect(r.rules.map((x) => x.id)).toEqual(expect.arrayContaining(["TXI-12"]));
-        if (r.detail.deductedFees! > 0 || r.detail.commissionsInGains! > 0) expect(r.rules.map((x) => x.id)).toContain("TXS-06");
+        if (must(r.detail.deductedFees, "the fees deducted") > 0 || must(r.detail.commissionsInGains, "the commissions in the gains") > 0) expect(r.rules.map((x) => x.id)).toContain("TXS-06");
       }
     }
   });
 
   // TXI-17 sets a securities loss against interest on securities of the same year, but whether a makam's discount is such interest is open
-  // (TXI open question 21): the run sets no loss against a discount, the cautious side (F-24). Monthly deposits for 13 months, sold at month
+  // (TXI open question 22): the run sets no loss against a discount, the cautious side (F-24). Monthly deposits for 13 months, sold at month
   // 13: the sale of eleven series, each a few months old, whose 20 NIS minimum sale commissions are more than their gains, where the person
   // reports the gain and counts them (TXS-06).
   it("sets no year's capital loss against that year's discount, and flags it as unused (G-07)", () => {
@@ -127,7 +132,7 @@ describe("makam custody follows the account's member (F-14)", () => {
     expect(r.flags.map((f) => f.code)).toContain("G-07");
     expect(r.rules.map((x) => x.id)).not.toContain("TXI-17");
     // the discount's tax is the rate on the whole discount, and A-14 changes nothing
-    expect(r.taxDuring).toBeCloseTo(0.15 * r.detail.taxedDiscount!, 9);
+    expect(r.taxDuring).toBeCloseTo(0.15 * must(r.detail.taxedDiscount, "the taxed discount"), 9);
     const none = runMakam({ ...input, profile: { refundClaimed: false } }, ctx);
     expect(none.nominal).toBeCloseTo(r.nominal, 9);
   });
@@ -141,18 +146,20 @@ describe("makam custody follows the account's member (F-14)", () => {
   });
 
   it("where the house withholds and counts no fee, each slice's gain is withheld on at its sale, and the slice pays that tax too (TXS-05, G-20)", () => {
-    const one = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank" }, ctx);
-    const self = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank", gainTax: { by: "self" } }, ctx);
-    expect(one.detail.taxedAtSlices).toBeCloseTo(one.detail.sliceGain!, 9);
-    expect(one.taxDuring).toBeCloseTo(0.15 * (one.detail.taxedDiscount! + one.detail.sliceGain!), 9);
+    // an income whose tax uses every credit point every resident has, so no G-23 bound stands beside G-20's (method §13)
+    const one = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank", profile: { annualIncome: 144_000 } }, ctx);
+    const self = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank", gainTax: { by: "self" }, profile: { annualIncome: 144_000 } }, ctx);
+    expect(one.detail.taxedAtSlices).toBeCloseTo(must(one.detail.sliceGain, "the slices' gain"), 9);
+    expect(one.taxDuring).toBeCloseTo(0.15 * (must(one.detail.taxedDiscount, "the taxed discount") + must(one.detail.sliceGain, "the slices' gain")), 9);
     // the slices sell more paper than the fees alone, by that tax: the run leaves less than the one whose fees come off
-    expect(one.detail.sliceGain).toBeGreaterThan(self.detail.sliceGain!);
+    expect(one.detail.sliceGain).toBeGreaterThan(must(self.detail.sliceGain, "the slices' gain where the person reports"));
     expect(one.nominal).toBeLessThan(self.nominal);
     // the run says so where the bound reaches P-01 of what is left; this one's, under it, a run with no threshold says
     const bound = self.nominal - one.nominal;
-    expect(bound / one.nominal).toBeLessThan(ctx.tieThreshold!);
+    expect(bound / one.nominal).toBeLessThan(must(ctx.tieThreshold, "the tie threshold"));
     expect(one.flags.map((f) => f.code)).not.toContain("G-20");
-    const noThreshold = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank" }, { rules: ctx.rules, runDate: ctx.runDate });
+    // with no tie threshold every bound of half an agora or more is raised: the bound is there, and P-01 alone keeps it off the figure above
+    const noThreshold = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank", profile: { annualIncome: 144_000 } }, { rules: ctx.rules, runDate: ctx.runDate });
     expect(noThreshold.flags.map((f) => f.code)).toContain("G-20");
   });
 
@@ -178,14 +185,22 @@ describe("the account's monthly fee follows a security into the account (F-17)",
 describe("F-24: a redemption pays the tariff's line that names it (2026-10-31)", () => {
   const goal = { amountNow: 10_000, monthly: 500, months: 120 };
   const flat = { rate: 0.001, min: 18, flatUpTo: { amount: 4, upTo: 30_000 } };
-  const plan: MakamInput = { goal, market: { inflation: 0.02 }, makam: { yield: 0.0325 }, tariff: { buy: flat, sell: flat } };
+  // an income whose tax uses every credit point every resident has, so no G-23 bound stands beside G-39's (method §13)
+  const plan: MakamInput = { goal, market: { inflation: 0.02 }, makam: { yield: 0.0325 }, tariff: { buy: flat, sell: flat }, profile: { annualIncome: 144_000 } };
   it("once a month on the paper of that month's maturity: 109 redemptions over ten years, 4 NIS each", () => {
     const without = runMakam(plan, ctx);
     const paid = runMakam({ ...plan, tariff: { ...plan.tariff, redeem: flat } }, ctx);
     expect(paid.fees.trade - without.fees.trade).toBeCloseTo(4 * (120 - 11), 6);
     expect(paid.nominal).toBeLessThan(without.nominal);
-    // the redemption's commission does not reduce the taxed discount, and the run says so
-    expect(paid.flags.map((f) => f.code)).toContain("G-39");
+    // the redemption's commission does not reduce the taxed discount (G-39); 15% of 109 commissions of 4 NIS, with what it would have
+    // bought through the rolls after each, is far below P-01 of what is left, so the run raises nothing
+    expect(paid.flags.map((f) => f.code)).not.toContain("G-39");
+  });
+  it("G-39 is raised where the commissions off each discount would leave P-01 of what is left more, through the rolls after them", () => {
+    // a 20 NIS minimum on 500 NIS a year, two rolls: 15% of the commissions is above 0.5% of what is left
+    const small: MakamInput = { goal: { amountNow: 500, monthly: 0, months: 24 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 } }, profile: { annualIncome: 144_000 } };
+    expect(runMakam(small, ctx).flags.map((f) => f.code)).toContain("G-39");
+    expect(runMakam({ ...small, goal: { ...small.goal, amountNow: 100_000 } }, ctx).flags.map((f) => f.code)).not.toContain("G-39");
   });
   it("is charged on the face value redeemed, and does not reduce the tax on the discount", () => {
     const one = { goal: { amountNow: 100_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.0325 }, tariff: {} } satisfies MakamInput;
@@ -198,5 +213,39 @@ describe("F-24: a redemption pays the tariff's line that names it (2026-10-31)",
   });
   it("a tariff with no such line charges nothing, as before", () => {
     expect(runMakam({ ...plan, tariff: { buy: flat, sell: flat, redeem: undefined } }, ctx).nominal).toBe(runMakam(plan, ctx).nominal);
+  });
+});
+
+describe("a makam's G-20 and G-39 push the same way and are tested together (method §13, P-01)", () => {
+  // a 20 NIS minimum on each purchase; the run ends six months into its second series, which is sold: G-39 bounds the first redemption's
+  // discount, G-20 the sale's gain where the house counts no commission. An income whose tax uses every credit point keeps G-23 out
+  const plan = (gainTax: GainTax): MakamInput => ({ goal: { amountNow: 2_000, monthly: 0, months: 18 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 }, sell: { rate: 0.001, min: 20 } }, gainTax, profile: { annualIncome: 600_000 } });
+  const run = (tieThreshold: number, gainTax: GainTax) => runMakam(plan(gainTax), { ...ctx, tieThreshold }).flags.map((f) => f.code);
+  // each bound as a share of what is left: G-39's, the highest threshold it is raised at alone (with every item counted, no G-20); G-20's,
+  // its amount back at the exit's index over what the run leaves
+  let lo = 0;
+  let hi = 0.1;
+  for (let k = 0; k < 40; k++) {
+    const mid = (lo + hi) / 2;
+    if (run(mid, { by: "self" }).includes("G-39")) lo = mid;
+    else hi = mid;
+  }
+  const g39 = lo;
+  const withheld = runMakam(plan({ by: "withholder", counts: {} }), { ...ctx, tieThreshold: 0 });
+  const exitIndex = withheld.series.at(-1)?.index ?? Number.NaN;
+  const g20 = ((withheld.flags.find((f) => f.code === "G-20")?.amount ?? 0) * exitIndex) / withheld.nominal;
+  it("G-39 and G-20, each below the threshold, are raised where together they reach it", () => {
+    expect(g20).toBeGreaterThan(g39);
+    const between = (g20 + (g39 + g20)) / 2;
+    expect(run(between, { by: "self" })).not.toContain("G-39");
+    const both = run(between, { by: "withholder", counts: {} });
+    expect(both).toContain("G-39");
+    expect(both).toContain("G-20");
+  });
+  it("G-39 below the threshold does not ride on G-20 where G-20 reaches it alone", () => {
+    const between = (g39 + g20) / 2;
+    const flags = run(between, { by: "withholder", counts: {} });
+    expect(flags).toContain("G-20");
+    expect(flags).not.toContain("G-39");
   });
 });

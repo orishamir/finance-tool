@@ -9,9 +9,9 @@ import { isTie, type GapList } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../../copy";
 import { isShekel } from "@finance-tool/schema";
 import { isCustomFund, type FundKind } from "../../lib/custom-entries";
-import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, paybackMayLower, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
+import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, unprintedPaybackMove, gapListFor, gapOf, gapUnstated, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
-import { fundLabels, label, optionLabels, type Label } from "../../lib/labels";
+import { chipsEveryFundCarries, fundLabels, label, optionLabels, type Label } from "../../lib/labels";
 import { computed, differenceOf, ownBy, type SiteValue } from "../../lib/value";
 import { fmt } from "../../lib/format";
 import { Num, Ruled, Term, type SheetPart } from "../provenance";
@@ -337,13 +337,6 @@ export function steadyOf(view: InvestView, bundle: IndicesBundle, fund: string):
   return moves ? c.pair.steadyIn(currencyWord(moves)) : c.pair.steadyIndexCurrency;
 }
 
-/** The "!" beside the total: the dollar held still where the figure rests on it, and for a fund bought abroad what its price leaves out. */
-export function totalNoteOf(view: InvestView, bundle: IndicesBundle, fund: string): string | null {
-  const abroad = allFunds(view).find((f) => f.rec.id === fund)?.option === "abroad";
-  const sayings = [steadyOf(view, bundle, fund), abroad ? c.pair.abroadShort : null].filter((x): x is string => !!x);
-  return sayings.length === 0 ? null : sayings.map((x) => (x.endsWith(".") ? x : `${x}.`)).join(" ");
-}
-
 // ---------------------------------------------------------------- the accounts' prices left out
 
 /** A left-out price's minimum as its price list prints it, in shekels or dollars; null where it prints none in either. */
@@ -389,6 +382,9 @@ export const mayaHrefOf = (f: FundWay) => {
   // Maya's page of the fund exists for a fund listed in Israel
   return !isCustomFund(f.rec) && (f.option === "il-etf" || f.option === "il-tracking") && f.rec.identifiers.tase_number ? mayaFundHref(f.rec.identifiers.tase_number) : null;
 };
+
+/** The chips of the tax inside a fund every fund on the page's list carries alike (`chipsEveryFundCarries`): said once under the list, on no receipt. */
+export const listChipsOf = (view: InvestView, bundle: IndicesBundle): Label[] => chipsEveryFundCarries(allFunds(view).map((f) => labelsOf(view, f, bundle)));
 
 /**
  * The fund's labels: how it trades (the type, from its option; a foreign fund, where it is listed, since the same fund can have a row for
@@ -447,13 +443,14 @@ export function gapValue(rec: FundWay["rec"], list: GapList, today: string): Sit
   // the returns are in shekels in an Israeli fund's annual report, in the fund's own currency in a foreign issuer's documents
   const israeli = rec.domicile === "IL" && !isCustomFund(rec);
   const lead = c.kinds.gapLead(state, israeli ? c.kinds.currencyIn.ILS! : (c.kinds.currencyIn[rec.currency] ?? c.kinds.currencyInOther), israeli, g.years);
-  // Mor's footnote, a caveat of the gap, only where A-07 is floored at 0: above the floor the variable fee charged cancels out of the
-  // forward cost (F-92 (b))
-  const positiveOnly = !!rec.tracking_record.variable_positive_only && paybackMayLower(rec, list);
+  // Mor's footnote, a caveat of the gap, where an unprinted payback can move the cost (F-92 (b)): lower where A-07 is floored at 0 over the
+  // same years as the mean, either way where the two are over different years; none above the floor over the same years, where the
+  // variable fee charged cancels out of the forward cost
+  const positiveOnly = rec.tracking_record.variable_positive_only ? unprintedPaybackMove(rec, list) : null;
   // the head says what the row says, in full ("בשנה" alone hid how many years): one year is that year's
   // difference, "ב־2025"; more years, the yearly mean and how many, "בשנה · 3 שנים"
   const year = rec.tracking_record.years[0]?.year;
-  return computed(Math.round(g.pct * 100) / 100, g.years === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, about: c.kinds.gapHead[state], lead, ...(positiveOnly ? { caveat: c.kinds.gapPositiveOnly } : {}), signed: true, unitText: c.kinds.gapYears(g.years, year) });
+  return computed(Math.round(g.pct * 100) / 100, g.years === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, about: c.kinds.gapHead[state], lead, ...(positiveOnly ? { caveat: { id: "F-92", form: positiveOnly, ...c.kinds.gapPositiveOnly[positiveOnly] } } : {}), signed: true, unitText: c.kinds.gapYears(g.years, year) });
 }
 
 /** The note under the gap column: a sentence for each state the list shows and none for the others. */

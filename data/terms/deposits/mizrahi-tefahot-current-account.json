@@ -116,7 +116,14 @@
     "value": false,
     "max_renewals": null
   },
-  "conditions_he": "בפרסום כתוב: ״לא מוצעת ריבית על יתרת זכות״.",
+  "no_interest": {
+    "url": "https://www.mizrahi-tefahot.co.il/about-mizrahi-tefahot-he/disclosure-links/deposits-interest-rates/",
+    "title": "בנק מזרחי טפחות, 'מוצרי שוק הכסף' (פרסום לפי הוראה 447/447א; הטבלאות נטענות בדף מ-https://www.mizrahi-tefahot.co.il/umbraco/surface/NabatDeposits/GetNabatDeposits (depositType=fixed: 'פיקדונות מקובלים'; depositType=additional: 'פיקדונות נוספים') ו-/GetBalanceRightTablePartial), 'כל המידע המוצג נכון לתאריך ושעה' 25/10/2026 19:24",
+    "publisher": "Mizrahi Tefahot Bank Ltd.",
+    "strength": "institution",
+    "quote": "לא מוצעת ריבית על יתרת זכות",
+    "checked": "2026-10-25"
+  },
   "snapshot": "2026-10-25",
   "source": {
     "url": "https://www.mizrahi-tefahot.co.il/about-mizrahi-tefahot-he/disclosure-links/deposits-interest-rates/",

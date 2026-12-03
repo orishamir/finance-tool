@@ -56,6 +56,12 @@ export const feeLine = z.strictObject({
   max: feeValue.nullable(),
   /** S2: a cap as a share of the trade value (unit `pct_of_trade`): commission = min(cap x trade, max(min, rate x base)). */
   cap: feeValue.optional(),
+  /**
+   * data-schema §3.6a item 8: the line's documents print its `cap` beside a minimum, or a sum per trade, with nothing on which of the two wins
+   * (Excellence's 2%, BRK-76; Interactive Israel's 2%, BRK-40). F-12 lets the cap win all the same, which is then the site's reading, and a
+   * page says so beside a price the cap set. Absent, the documents say the cap wins (BRK-42, BRK-67).
+   */
+  cap_over_min: z.literal("unstated").optional(),
   /** F-12: a flat price for an order up to a sum; a larger order pays the line's rate, minimum and maximum. */
   flat_up_to: z.strictObject({ amount: feeValue, up_to: feeValue }).optional(),
   spread: feeValue.nullable().optional(),
