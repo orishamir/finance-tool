@@ -2051,17 +2051,26 @@ def s57():
     st = r['surtax']
     rows = [[m // 12, f2(cp), f2(0.03 * cp)] for m, cp, tx in r['coupons']]
     surtax_total = sum(x for _, x in st)
+    # the nominal gap to S08, by what makes it: the surtax, and the coupons after their 15% the units it took would have paid, less the
+    # custody and the commissions (the reinvested coupons' and the sale's) those units would have paid
+    lost_coupons = sum(cp for _, cp, _ in base['coupons']) - sum(cp for _, cp, _ in r['coupons'])
+    lost_net = lost_coupons * (1 - 0.15)
+    saved_fees = (base['fees']['custody'] - r['fees']['custody']) + (base['fees']['trade'] - r['fees']['trade'])
+    gap = base['V'] - r['V']
+    assert abs(surtax_total + lost_net - saved_fees - gap) < 0.005, (surtax_total, lost_net, saved_fees, gap)
+    real_gap = base['real_V'] - r['real_V']
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
         f'| 1 | As S08, with other income of 1,000,000 a year, above the surtax threshold in every year (721,560 through 2027, then indexed) | {L("TXG-09", "TXG-06")} | — |\n'
         f'| 2 | Surtax 3% on each year\'s coupons, the income above the threshold; the capital-source surtax is 0, since the capital income (the coupons) stays below its threshold | {L("TXG-09", "TXG-10")} | see table |\n'
         f'| 3 | The surtax is settled through the return, never withheld, and leaves the account at the year\'s close: units removed at 100, oldest first, as custody is; the year-3 surtax comes off the sale\'s cash | {L("TXG-11")}; method F-43 | Σ {f2(surtax_total)} |\n'
-        f'| 4 | What the account is short of at the horizon: the surtax and the coupons the units it took would have paid | method F-43 | {f2(base["V"] - r["V"])} less than S08 |\n\n'
+        f'| 4 | What the account is short of at the horizon, in nominal terms: the surtax {f2(surtax_total)}, plus the coupons after their 15% the units it took would have paid, {f2(lost_net)}, less the custody and commissions those units would have paid, {f2(saved_fees)}; in today\'s money the gap is {f2(real_gap)} | method F-43 | {f2(gap)} less than S08 |\n'
+        f'| 5 | Year 3 is 2028: the run reads the s.120ב amounts indexed past their freeze (G-36), and, as S08, leaves out credit points (G-23) | {L("TXG-06")}; method F-119 | flags G-36, G-23 |\n\n'
         + table(['Year', 'Coupon', 'Surtax 3%'], rows)
         + f'\n\nResult: V_T = {f2(r["V"])}; real {f2(r["real_V"])}; fees: trade {f2(r["fees"]["trade"])}, custody {f2(r["fees"]["custody"])}; tax during {f2(r["tax_during"])}; tax at exit {f2(r["tax_exit"])}.'
     )
     section('S57', 'Unlinked government bond above the surtax threshold', 'computed', body,
-            f'Real V_T/I_T = {f2(r["real_V"])}; nominal V_T = {f2(r["V"])}; fees: trade {f2(r["fees"]["trade"])}, custody {f2(r["fees"]["custody"])}; tax during {f2(r["tax_during"])} (15% of coupons, and the surtax {f2(surtax_total)}, 3% of them, paid out of the account at each year\'s close); tax at exit {f2(r["tax_exit"])}; {f2(base["V"] - r["V"])} less than S08; flag "settled through the return", G-21.')
+            f'Real V_T/I_T = {f2(r["real_V"])}; nominal V_T = {f2(r["V"])}; fees: trade {f2(r["fees"]["trade"])}, custody {f2(r["fees"]["custody"])}; tax during {f2(r["tax_during"])} (15% of coupons, and the surtax {f2(surtax_total)}, 3% of them, paid out of the account at each year\'s close); tax at exit {f2(r["tax_exit"])}; nominal V_T {f2(gap)} less than S08 (the surtax {f2(surtax_total)}, plus the coupons after tax the units it took would have paid, {f2(lost_net)}, less the custody and commissions those units would have paid, {f2(saved_fees)}), real {f2(real_gap)} less; flags "settled through the return", G-21, from month 12, the s.120ב amounts read for 2028, G-36, and credit points left out, G-23.')
 
 
 def s56():

@@ -217,9 +217,12 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("custody", r.fees.custody, 1_233.94);
     g.value("tax during", r.taxDuring, 2_068.43);
     g.value("tax at exit", r.taxAtExit, 0);
-    g.value("less than S08", run({}).nominal - r.nominal, 353.78);
+    const s08 = run({});
+    g.value("less than S08", s08.nominal - r.nominal, 353.78);
+    g.value("real, less than S08", s08.real - r.real, 323.75);
     g.done();
-    expect(flagCodes(r)).toContain("G-21");
+    expect(r.flags).toContainEqual({ code: "G-21", month: 12 });
+    expect(flagCodes(r)).toEqual(expect.arrayContaining(["G-36", "G-23"]));
   });
 
   it("S09 CPI-linked government bond", () => {
