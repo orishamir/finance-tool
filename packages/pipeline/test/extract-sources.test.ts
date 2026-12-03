@@ -412,6 +412,14 @@ describe("extract-sources: parts", () => {
     const pointed = writeKeys(twice, { sources_missing_reason: "none", see_also: [{ kind: "method", id: "F-04" }] });
     expect(JSON.parse(writeKeys(pointed, { sources_missing_reason: "none" }))).toEqual({ id: "A-1", n: 83, sources_missing_reason: "none" });
   });
+  it("writeKeys keeps a key written by hand, before its own keys or after them", () => {
+    const before = '{\n  "id": "A-1",\n  "reading_he": "קריאה.",\n  "sources": [\n    {\n      "url": "https://a.org"\n    }\n  ]\n}\n';
+    expect(JSON.parse(writeKeys(before, { see_also: [{ kind: "method", id: "F-04" }] }))).toEqual({ id: "A-1", reading_he: "קריאה.", see_also: [{ kind: "method", id: "F-04" }] });
+    const after = '{\n  "id": "A-1",\n  "scope": "general",\n  "reading_he": "קריאה.",\n  "see_also": [\n    {\n      "kind": "method",\n      "id": "F-04"\n    }\n  ]\n}\n';
+    const out = writeKeys(after, { scope: "general" });
+    expect(JSON.parse(out)).toEqual({ id: "A-1", reading_he: "קריאה.", scope: "general" });
+    expect(Object.keys(JSON.parse(out) as object)).toEqual(["id", "reading_he", "scope"]);
+  });
 });
 
 describe("extract-sources: a source's standing", () => {

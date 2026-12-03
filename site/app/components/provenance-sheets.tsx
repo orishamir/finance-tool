@@ -5,7 +5,7 @@ import { useContext, useEffect, useRef, useState, useSyncExternalStore, type Rea
 import { documentsPath, rulesPath } from "../lib/site-paths";
 import { Link, useLocation } from "react-router";
 import { assertNever, type RuleRecord } from "@finance-tool/schema";
-import type { FundStatement } from "@finance-tool/engine";
+import { foreignInvestmentFundIndex, type FundStatement } from "@finance-tool/engine";
 import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
 import { spanWords } from "../lib/rule-row";
@@ -661,7 +661,7 @@ const questionsIn = (notes: string | undefined): string[] => [...new Set([...(no
  * A figure's head in its sheet: the figure as its line shows it, with its unit's word, then what else stands beside it (a state tag), and
  * its `about` line under it. `ink`: the figure in its state's ink (a sourced or entered figure's sheet), or plain (a catch's sheet).
  */
-function FigureHead({ value, text, ink, headId, descId, children }: { value: SiteValue; text: string; ink: boolean; headId: string; descId: string; children?: ReactNode }) {
+function FigureHead({ value, text, ink, headId, descId, about = true, children }: { value: SiteValue; text: string; ink: boolean; headId: string; descId: string; /** The line under the figure that says what it is (`SiteValue.about`); a catch's sheet says only the catch. */ about?: boolean; children?: ReactNode }) {
   // a long word (a fund's full name) wraps in a smaller size; kept on one line it ran past a phone's edge
   const longHead = text.length > 24;
   // the row's own words where they differ from the unit's (a one-year gap: "ב־2025"), so the head says what the row says (copy 10.4)
@@ -676,7 +676,7 @@ function FigureHead({ value, text, ink, headId, descId, children }: { value: Sit
         {unitWord && <span className="text-sm text-muted-foreground">{unitWord}</span>}
         {children}
       </div>
-      {value.about && (
+      {about && value.about && (
         <p id={descId} className="text-sm text-muted-foreground">
           {value.about}
         </p>
@@ -779,16 +779,17 @@ function FigureFoot({ value, data }: { value: SiteValue; data: ProvenanceData })
 }
 
 /**
- * The sheet a calculated figure's caution "?" opens: the figure in plain ink and what it is, then only its catches (provenance `catchesOf`,
- * as the figure's place decided them), each as a sourced figure's sheet says it, the fund's own statements it rests on, and the way to the
- * rules. The weak inputs are named, each with its figure, which opens its own sheet with its source.
+ * The sheet a calculated figure's caution "?" opens: the figure in plain ink as its heading, then only what is arguable about it, its catches
+ * (provenance `catchesOf`, as the figure's place decided them), each as a sourced figure's sheet says it, the fund's own statements it rests
+ * on, and the way to the rules. The weak inputs are named, each with its figure, which opens its own sheet with its source.
  */
 export function CatchSheet({ value, catches, exact, display, data, headId, descId }: { value: SiteValue; catches: readonly Catch[]; exact: boolean; display?: string; data: ProvenanceData; headId: string; descId: string }) {
+  const said = readingsSaid(catches);
   return (
     <div className="flex flex-col gap-3.5">
-      <FigureHead value={value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} />
+      <FigureHead value={value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={false} />
       {catches.map((c) => (
-        <CatchPart key={c.kind} c={c} data={data} />
+        <CatchPart key={c.kind} c={c} data={data} said={said} />
       ))}
       <AllRulesLink value={value} data={data} />
     </div>
@@ -815,6 +816,7 @@ function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { na
       if (!all) flagOn[code] = onLine(of[i]);
     }
   });
+  const said = readingsSaid(catches);
   return (
     <div className="flex flex-col gap-3.5">
       <header className="flex flex-col gap-1">
@@ -826,7 +828,7 @@ function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { na
           i === flagsAt && <FlagsCallout key={i} codes={codes} data={data} on={all ? undefined : flagOn} />
         ) : (
           <div key={i} className="flex flex-col gap-1.5">
-            <CatchPart c={c} data={data} />
+            <CatchPart c={c} data={data} said={said} />
             {!all && <p className="text-sm text-muted-foreground">{onLine(of[i])}</p>}
           </div>
         ),
@@ -845,12 +847,13 @@ function ObligedSheet({ value, catches, exact, display, data, headId, descId }: 
   // each source once, with the first input's figure that cites it: the ECB's two rates come from one file of one day
   const bySource = new Map<string, SiteValue>();
   for (const input of Object.values((value.computed_from?.inputs ?? {}) as Record<string, SiteValue>)) if (input.state === "sourced" && !bySource.has(input.source.url)) bySource.set(input.source.url, input);
+  const said = readingsSaid(catches);
   return (
     <div className="flex flex-col gap-3.5">
       <FigureHead value={{ ...value, state: "sourced" }} text={headText(value, exact, display)} ink headId={headId} descId={descId} />
       {value.lead && <p className="text-sm">{value.lead}</p>}
       {catches.map((c) => (
-        <CatchPart key={c.kind} c={c} data={data} />
+        <CatchPart key={c.kind} c={c} data={data} said={said} />
       ))}
       {bySource.size > 0 && (
         <div className="flex flex-col gap-1.5">
@@ -916,8 +919,52 @@ function statementShown(st: FundStatement): { sentence: string; href: string; do
   }
 }
 
-/** One catch as a catch's sheet says it. */
-function CatchPart({ c, data }: { c: Catch; data: ProvenanceData }) {
+/**
+ * The rule whose site's reading a fund statement's own sentence says (copy `computed.statement`), by the term it states: a document naming
+ * the fund a foreign-investment fund says the site reads the 2003 regulations as still in force (TXS OQ26); a stated tax index is the
+ * fund's own and no reading.
+ */
+const statementReads: { [T in FundStatement["term"]]: string | null } = { "tax-index": null, "foreign-investment-fund": foreignInvestmentFundIndex.ruleId };
+
+/**
+ * The rules whose reading another part of the same sheet already says why, so the reading's part leaves their `reading_he` out: a doubt
+ * says its cautious readings in words with their rules (`doubtRules`), and a fund's statement says its own (`statementReads`).
+ */
+function readingsSaid(catches: readonly Catch[]): ReadonlySet<string> {
+  return new Set(
+    catches.flatMap((c) => {
+      if (c.kind === "doubt") return c.rules;
+      if (c.kind === "statements") return c.statements.flatMap((st) => statementReads[st.term] ?? []);
+      return [];
+    }),
+  );
+}
+
+/**
+ * The site's reading a figure rests on: the tag, then each rule read, its reason first where its record says one (`reading_he`, carried in
+ * its head) and no other part of the sheet says it (`said`), then the rule's title, which opens its card.
+ */
+function ReadingPart({ rules, data, said }: { rules: readonly string[]; data: ProvenanceData; said: ReadonlySet<string> }) {
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <ReadingTag />
+      <ul className="flex flex-col self-stretch">
+        {rules.map((id) => {
+          const reason = said.has(id) ? undefined : headOf(data, id)?.reading;
+          return (
+            <li key={id} className="border-t border-border first:border-t-0">
+              {reason && <p className="text-sm pt-2">{reason}</p>}
+              <RuleTitleRow id={id} />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** One catch as a catch's sheet says it; `said`: the rules whose reading another part of the sheet says why (`readingsSaid`). */
+function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: ReadonlySet<string> }) {
   switch (c.kind) {
     case "ahead":
       return <AheadLine from={c.from} />;
@@ -938,12 +985,7 @@ function CatchPart({ c, data }: { c: Catch; data: ProvenanceData }) {
     case "flags":
       return <FlagsCallout codes={c.codes} data={data} />;
     case "reading":
-      return (
-        <div className="flex flex-col items-start gap-1.5">
-          <ReadingTag />
-          <RuleTitleList ids={c.rules} className="self-stretch" />
-        </div>
-      );
+      return <ReadingPart rules={c.rules} data={data} said={said} />;
     case "statements":
       return <Statements statements={c.statements} />;
     default:
