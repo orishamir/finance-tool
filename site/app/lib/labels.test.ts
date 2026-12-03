@@ -145,7 +145,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
     }
     expect([...seen].some((x) => x.endsWith(" whole")) && [...seen].some((x) => x.endsWith(" part"))).toBe(true);
     // S&P's net version deducts on regular cash dividends only (ETF-126): the whole index's words say so, MSCI's part words do not
-    for (const id of ["tax-fund-dividend-years", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-entered"] as const) {
+    for (const id of ["tax-fund-dividend-years", "tax-fund-dividend-swap-years", "tax-fund-dividend-entered", "tax-fund-dividend-swap-entered", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-entered"] as const) {
       const words = copy.labels[id].explain as Record<"whole" | "part", string>;
       for (const w of Object.values(words)) expect(w, id).not.toMatch(/MSCI|S&P (?!500)/);
       expect(words.whole, id).toContain("מכל דיבידנד רגיל");
