@@ -55,8 +55,7 @@ const DAYS = 365;
  * Custody and the account's monthly fee are paid by selling a slice of each series held: each slice is a sale before redemption, so its
  * own gain is a capital gain of its tax year (TXI-12), less that year's custody and account fees where the computation counts them
  * (TXS-06), withheld at the slice's sale, which pays it too (TXS-05). A year whose capital gains are a loss, which the commissions they
- * count can make, is set against no discount: that TXI-17's "ריבית" reaches a discount is not said (TXI open question 21 for a makam's own
- * commission), so the loss is left unused (G-07), the cautious side.
+ * count can make, is set against no discount: whether TXI-17's "ריבית" reaches a discount is TXI open question 22, so the loss is left unused (G-07), the cautious side.
  * The account's fee the series cannot pay comes out of the cash waiting for the next order (F-17).
  * A purchase its cash cannot pay buys no series: the cash waits in the account, earning nothing, for the next purchase, and at the horizon
  * is part of what is left (F-12, F-24).
@@ -298,8 +297,8 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
 
   // `deductedFees` is what each year's counted fees took off its capital gains, at most that year's gains; `taxedAtSlices` the gains above
   // them in the years with no exit sale, withheld at the slices' sales (TXI-12, TXS-05); `lossUnused` a year's gains that are a loss, which
-  // the commissions they count can make (TXS-06): no discount is set against it (G-07; that TXI-17's "ריבית" reaches a discount is not said,
-  // TXI open question 21 for a makam's own commission, so the run takes the cautious side, method F-24). With the exit year's taxed base they add up to every capital gain of the
+  // the commissions they count can make (TXS-06): no discount is set against it (G-07; whether TXI-17's "ריבית" reaches a discount is TXI
+  // open question 22, so the run takes the cautious side, method F-24). With the exit year's taxed base they add up to every capital gain of the
   // run (the sale's and the slices') less the commissions counted.
   if (lossUnused > 0) tally.flag("G-07");
   // the figures rest on these rules whenever a slice was sold, a sale or not: the slices are sales during the run
