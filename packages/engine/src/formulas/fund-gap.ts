@@ -121,6 +121,27 @@ export function shortfallBeyondFees(years: readonly GapYear[], fees: number): nu
   return years.reduce((a, y) => a + beyondInYear(y, fees), 0) / years.length;
 }
 
+/**
+ * F-92 (a) A gap the person entered for a fund they typed (D44): `G`, percent a year after every cost the fund bore, positive where the fund
+ * did better than its index, and how they said that index counts dividends.
+ */
+export interface EnteredGap {
+  gap: number;
+  dividends: "net" | "gross" | "unsure";
+}
+
+/**
+ * F-92 (a) The benchmark an entered gap is read against: as said, and "not sure" as net, the reading that leaves the holder less (a gap
+ * read against a net index is raised by its deduction, F-133 (b), so it never charges less than the same figure read against a gross one).
+ */
+export const enteredBenchmark = (g: EnteredGap): "net" | "gross" => (g.dividends === "gross" ? "gross" : "net");
+
+/**
+ * F-92 (b) for an entered gap: the shortfall beyond the fees, before its floor, `−G/100 − c`, with `c` today's listed fees as a fraction, as
+ * a foreign record's years are set against them; the same as `shortfallBeyondFees` over years whose mean is `G` and that print no fees.
+ */
+export const shortfallOfGap = (gap: number, fees: number): number => -gap / 100 - fees;
+
 /** The first calendar year wholly at a rate in force from `since` (YYYY-MM-DD): its own year when it starts on 1 January, else the next. */
 export const firstFullYear = (since: string): number => Number(since.slice(0, 4)) + (since.slice(5) === "01-01" ? 0 : 1);
 

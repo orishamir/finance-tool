@@ -273,6 +273,7 @@ export function validateData(ctx: ValidationContext): Problem[] {
       for (const message of checkTrackingRecord(parsed.value as Pick<FundRecord, "exposure_id" | "tracking_record" | "domicile" | "fees">)) report(file, message);
       for (const message of checkSharePrice(parsed.value as Pick<FundRecord, "share_price">)) report(file, message);
       for (const message of checkFundExchange(parsed.value as Pick<FundRecord, "exchange">)) report(file, message);
+      for (const message of checkFundEnteredGap(parsed.value as Pick<FundRecord, "entered_gap">)) report(file, message);
       for (const message of checkFundTickerExchange(parsed.value as Pick<FundRecord, "domicile" | "trading_currency_on_tase" | "identifiers">)) report(file, message);
       for (const message of checkFundPromotions(parsed.value as Pick<FundRecord, "fees" | "promotions">)) report(file, message);
     }
@@ -872,6 +873,11 @@ export function checkSharePrice(rec: Pick<FundRecord, "share_price">): string[] 
 /** data-schema §3.5, F-65: `exchange` is a typed fund's answer; a collected record's tickers name its exchange (`checkFundTickerExchange`). */
 export function checkFundExchange(rec: Pick<FundRecord, "exchange">): string[] {
   return rec.exchange === undefined ? [] : [`exchange: a collected record names its exchange by its tickers; the field is a typed fund's only (F-65)`];
+}
+
+/** data-schema §3.5, F-92 (a): `entered_gap` is the gap the person entered for a fund they typed; a collected record's gap is its years. */
+export function checkFundEnteredGap(rec: Pick<FundRecord, "entered_gap">): string[] {
+  return rec.entered_gap === undefined ? [] : [`entered_gap: a collected record's gap is its tracking_record; the field is a typed fund's only (F-92 (a))`];
 }
 
 /**

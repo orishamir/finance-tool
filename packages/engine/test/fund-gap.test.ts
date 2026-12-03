@@ -1,7 +1,7 @@
 // F-92 to F-94 (2026-10-29): a fund's gap to its index from its reports, the dollar against the shekel from month-end rates, and where
 // two results meet. Expected figures are the reports' own numbers worked through each formula's definition.
 import { describe, expect, it } from "vitest";
-import { comparedYears, firstFullYear, gapListOf, gapToIndex, incomeUntaxed, kindRecord, stretchRange, trackingBeyondFees, variableForward, yearlyChanges } from "../src/index.ts";
+import { comparedYears, enteredBenchmark, firstFullYear, shortfallBeyondFees, shortfallOfGap, gapListOf, gapToIndex, incomeUntaxed, kindRecord, stretchRange, trackingBeyondFees, variableForward, yearlyChanges } from "../src/index.ts";
 
 // Harel's hedged S&P 500 fund 5127527, annual report 31.12.2025: fund against the index in dollars
 const hedged = [
@@ -226,5 +226,24 @@ describe("F-92 (d) the years a gap rests on", () => {
     const list = gapListOf(a, { id: "index-ta125" }, [a, b]);
     expect(list).toEqual({ untaxed: true, peers: [undefined] });
     expect(comparedYears(a.tracking_record, list)).toBe(years);
+  });
+});
+
+describe("F-92 (a), (b) a gap entered for a typed fund", () => {
+  it("its shortfall beyond today's listed fees is the years' shortfall, for years whose mean is that gap and that print no fees", () => {
+    const cases = [
+      [{ year: 2024, fund_pct: 24.9, tracking_pct: 24.5 }, { year: 2025, fund_pct: 17.8, tracking_pct: 17.4 }],
+      [{ year: 2023, fund_pct: 10, tracking_pct: 12.5 }],
+      [{ year: 2022, fund_pct: -18.2, tracking_pct: -18.5 }, { year: 2023, fund_pct: 26.2, tracking_pct: 25.7 }, { year: 2024, fund_pct: 1, tracking_pct: 3 }],
+    ];
+    for (const years of cases) for (const fees of [0, 0.0005, 0.0122]) {
+      const mean = years.reduce((a, y) => a + (y.fund_pct - y.tracking_pct), 0) / years.length;
+      expect(shortfallOfGap(mean, fees)).toBeCloseTo(shortfallBeyondFees(years, fees)!, 12);
+    }
+  });
+  it("is read against the index the person named, and against the net one where they were not sure", () => {
+    expect(enteredBenchmark({ gap: 0, dividends: "net" })).toBe("net");
+    expect(enteredBenchmark({ gap: 0, dividends: "gross" })).toBe("gross");
+    expect(enteredBenchmark({ gap: 0, dividends: "unsure" })).toBe("net");
   });
 });

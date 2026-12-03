@@ -227,6 +227,12 @@ export const fundRecord = z.strictObject({
     })
     .optional(),
   /**
+   * data-schema §3.5, F-92 (a), D44: the gap to its index the person entered for a fund they typed: `gap`, `G` in percent a year after
+   * every cost the fund bore, an entered value in `pct_per_year`, below zero where the fund did worse than its index; and how they said
+   * that index counts dividends, net, gross, or `unsure`. Only a typed fund's record holds it; the data check refuses it in `data/`.
+   */
+  entered_gap: z.strictObject({ gap: valueObject, dividends: z.enum(["net", "gross", "unsure"]) }).optional(),
+  /**
    * A-10: a distributing fund's yield, a value object in `pct_per_year`, and the payments a year the manager prints. The yield is the
    * manager's own 12-month trailing figure, read from its factsheet or page with its date; or, where the manager publishes none, the site's
    * F-132 on the manager's own payments and NAV held in `trailing`, a computed value the data check recomputes. Left out when it was not

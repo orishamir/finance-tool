@@ -2,7 +2,7 @@
 // principal currency, a Tel Aviv line's currency and unit price, read from `data/funds/`, with the record's distribution (A-10) and the exposure's F-107 inputs. The provider workbench and
 // the site build each fund they run through it. No I/O: the records arrive as data.
 import { isoCurrency, isUnitPriceUnit, unitPriceUnits, type ExposureRecord, type FundRecord, type ValueObject } from "@finance-tool/schema";
-import { comparedYears, shortfallBeyondFees, trackingBeyondFees, variableForward, type GapList } from "../formulas/fund-gap.ts";
+import { benchmarkCompared, comparedYears, enteredBenchmark, type EnteredGap, shortfallBeyondFees, shortfallOfGap, variableForward, type GapList, type GapYear } from "../formulas/fund-gap.ts";
 import type { Fund } from "../ledgers/securities.ts";
 import { RecordInputError } from "../resolver.ts";
 import type { ForeignInvestmentFundStatement, TaxIndexStatement } from "../result.ts";
@@ -110,11 +110,12 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   const listedVariable = get("variable_management", "pct_per_year");
   // A-07: the published 12-month figure when the record has one, else F-92 from the yearly returns the fund's report prints
   const published = fraction(f.tracking_difference_12m, "pct_per_year", `fund ${rec.id} fees.tracking_difference_12m`);
-  const years = comparedYears(rec.tracking_record, list);
-  const fromReports = published === undefined && years ? trackingBeyondFees(years, sumFees(rec)) : null;
+  const gap = published === undefined ? comparedGapOf(rec, list) : null;
+  const fromReports = gap ? Math.max(0, gapShortfall(gap, sumFees(rec))) : null;
   // F-92 (b): where A-07 comes from the reports, measured against the fees charged, the variable fee counted forward is the mean
-  // charged in the record's years at today's rate; a record without such years (a foreign one, or a rate new this year) keeps the listed rate
-  const charged = fromReports !== null && rec.tracking_record ? variableForward(rec.tracking_record.years, rec.tracking_record.variable_rate_since) : null;
+  // charged in the record's years at today's rate; a record without such years (a foreign one, a rate new this year, an entered gap)
+  // keeps the listed rate
+  const charged = gap?.kind === "years" && rec.tracking_record ? variableForward(rec.tracking_record.years, rec.tracking_record.variable_rate_since) : null;
   const variable = charged ?? listedVariable;
   if (charged !== null && listedVariable === undefined) notCollected.splice(notCollected.indexOf("variable_management"), 1);
   const tracking = published ?? fromReports ?? get("tracking_difference_12m", "pct_per_year");
@@ -200,15 +201,50 @@ export interface InsideTaxContext {
  * before its floor; against a gross one, counted in the gap. The run (`fundOf`) and every label read it here.
  */
 export function insideTaxCaseOf(rec: FundRecord, { dividends, list, typed, published }: InsideTaxContext): InsideTaxCase {
-  const years = published ? null : comparedYears(rec.tracking_record, list);
+  const gap = published ? null : comparedGapOf(rec, list);
   const tracksNet = rec.tracking_record?.benchmark.dividends === "net";
-  const net = years && tracksNet ? shortfallBeyondFees(years, sumFees(rec)) : null;
   const withholding = fraction(rec.fees.fund_level_withholding_drag, "pct_per_year", `fund ${rec.id} fees.fund_level_withholding_drag`) ?? null;
   return insideTaxOf(
     { domicile: rec.domicile, replication: rec.replication?.method ?? null, distribution: rec.distribution_policy, withholding, publishedGap: published, tracksNet, typed },
     dividends,
-    { net: net === null ? null : { shortfall: net }, gross: years !== null && rec.tracking_record?.benchmark.dividends === "gross" },
+    { net: gap?.benchmark === "net" ? { shortfall: gapShortfall(gap, sumFees(rec)) } : null, gross: gap?.benchmark === "gross" },
   );
+}
+
+/**
+ * What a fund's gap to its index rests on, where F-92 (d) compares it on its list: the years its report prints (`years`), or, for a fund
+ * the person typed, the gap they entered (`entered`, F-92 (a)), with the benchmark each is read against (an entered "not sure" as net,
+ * `enteredBenchmark`). A typed fund has no years and a collected one no entered gap (the data check, data-schema §3.5).
+ */
+export type ComparedGap = { kind: "years"; years: readonly GapYear[]; benchmark: "net" | "gross" } | { kind: "entered"; gap: number; benchmark: "net" | "gross" };
+
+/** F-92 (d): the record's gap as compared on its list (`ComparedGap`); null where it has none, or one the list does not compare. */
+export function comparedGapOf(rec: Pick<FundRecord, "id" | "tracking_record" | "entered_gap">, list: GapList | undefined): ComparedGap | null {
+  const t = rec.tracking_record;
+  const years = comparedYears(t, list);
+  // compared years are against a net or a gross index: an unstated one is never compared
+  if (years && t && t.benchmark.dividends !== "unstated") return { kind: "years", years, benchmark: t.benchmark.dividends };
+  const e = enteredGapOf(rec);
+  if (!e) return null;
+  const benchmark = enteredBenchmark(e);
+  return benchmarkCompared(benchmark, list) ? { kind: "entered", gap: e.gap, benchmark } : null;
+}
+
+/** The gap the person entered for a typed fund, as the engine reads it (`EnteredGap`); undefined where none was entered. */
+export function enteredGapOf(rec: Pick<FundRecord, "id" | "entered_gap">): EnteredGap | undefined {
+  const e = rec.entered_gap;
+  if (!e) return undefined;
+  const v = e.gap.value;
+  if (e.gap.unit !== "pct_per_year" || typeof v !== "number") throw new RecordInputError(`fund ${rec.id} entered_gap.gap: ${JSON.stringify(v)} ${e.gap.unit} is not a percent a year`);
+  return { gap: v, dividends: e.dividends };
+}
+
+/** F-92 (b)'s shortfall beyond the fees, before its floor, from a compared gap: over its years, or from the gap entered (`shortfallOfGap`). */
+export function gapShortfall(g: ComparedGap, fees: number): number {
+  if (g.kind === "entered") return shortfallOfGap(g.gap, fees);
+  const s = shortfallBeyondFees(g.years, fees);
+  if (s === null) throw new Error("F-92 (b): compared years are never empty (comparedYears)");
+  return s;
 }
 
 /** What the site holds of a collected index's dividends (F-107, F-133): its US part and the rule of its net version's deduction. */

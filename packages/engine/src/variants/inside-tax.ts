@@ -177,7 +177,7 @@ export interface InsideTax {
   parts: readonly DividendPart[];
   /** The rule of the net index's deduction (F-133), where it is known. */
   netRule?: string;
-  /** F-133 (b): F-92 (b)'s mean shortfall beyond the fees charged, before its floor, from years against that net index. */
+  /** F-133 (b): F-92 (b)'s mean shortfall beyond the fees charged, before its floor, from years against that net index or a gap entered against it (F-92 (a)). */
   years?: { shortfall: number };
 }
 
@@ -210,7 +210,7 @@ export interface InsideTaxFund {
   typed: boolean;
 }
 
-/** What a fund's years give: its mean shortfall against a net benchmark (F-92 (d) compares it), or whether it is compared on a gross one. */
+/** What a fund's years, or the gap entered for a typed one, give: its mean shortfall against a net benchmark (F-92 (d) compares it), or whether it is compared on a gross one. */
 export interface InsideTaxYears {
   net: { shortfall: number } | null;
   gross: boolean;
@@ -227,11 +227,13 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
   const notCounted = (why: NotCounted): InsideTaxCase => ({ kind: "not-counted", why });
   const heldBasis = (c: FundCountry): InsideTaxBasis => ({ kind: "held", fund: c, ends: fund.typed ? "both" : "accepted" });
   // F-133 (b): years against a net index whose deduction is known, whatever way the fund follows it; w is the record's own figure where it
-  // holds one (F-107 (a)), else F-107 (b)'s where F-107 applies
+  // holds one (F-107 (a)), else F-107 (b)'s where F-107 applies, at its one reading, the accepted rate: the gap, a record's years or one a
+  // person entered for a fund they typed (F-92 (a)), carries the rest, so a typed fund runs as a collected one with the same facts (F-107,
+  // "One reading, or two ends")
   if (years.net && netRule && parts.length > 0) {
     if (fund.withholding !== null) return counted({ kind: "own", rate: fund.withholding }, { years: years.net });
     const held = fund.replication === "physical" && country !== undefined && !keeps;
-    return counted(held ? heldBasis(country) : { kind: "none" }, { years: years.net });
+    return counted(held ? { kind: "held", fund: country, ends: "accepted" } : { kind: "none" }, { years: years.net });
   }
   // F-107 (a): with no such years, the record's own figure stands for the fund
   if (fund.withholding !== null) return { kind: "own-figure" };
