@@ -78,8 +78,13 @@ interface TimelineResult {
   years: YearPoint[];
   /** The rules of every year's run, their uses merged (`mergedRules`): a use changed in any year is changed. */
   rules: UsedRule[];
-  /** The flags of every year's run, except those whose words hold a year's own figure (`YearPoint.amountFlags`). */
+  /** The flags of every year's run, except those whose words hold a year's own figure (`YearPoint.amountFlags`) or are worded for a tax (`taxWorded`). */
   flags: string[];
+  /**
+   * The flags of every year's run in their tax wording (G-23's `tax`: a tax the run charges may be lower): the timeline's tax and what is
+   * left carry them, which a flag about the relief on deposits under the same code is not.
+   */
+  taxWorded: Flag[];
   /** The labels of every year's run, one per rule, the strongest any gives it: the site's cautious reading among them makes the doubt of a figure that rests on the exit tax. */
   labels: Label[];
   enteredReturn: boolean;
@@ -157,6 +162,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
     const horizon = plan.input.goal.months / 12;
     const years: YearPoint[] = [];
     const flags = new Set<string>();
+    const taxWorded = new Map<string, Flag>();
     const runs: RunResult[] = [];
     for (let n = 1; n <= horizon; n++) {
       const yearPlan = { ...plan, input: { ...plan.input, goal: { ...plan.input.goal, months: 12 * n } } } as typeof plan;
@@ -187,11 +193,13 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
         rules: run.rules,
       });
       run.flags.forEach((f) => {
-        if (f.amount === undefined) flags.add(f.code);
+        if (f.amount !== undefined) return;
+        if (f.form === "tax") taxWorded.set(f.code, { code: f.code, form: f.form });
+        else flags.add(f.code);
       });
       runs.push(run);
     }
-    return { kind: "ok", horizon, years, rules: mergedRules(runs), flags: [...flags], labels: mergedLabels(runs), enteredReturn: "A-01" in entered };
+    return { kind: "ok", horizon, years, rules: mergedRules(runs), flags: [...flags], taxWorded: [...taxWorded.values()], labels: mergedLabels(runs), enteredReturn: "A-01" in entered };
   } catch (e) {
     if (e instanceof BlockedError) return { kind: "blocked", ruleId: e.ruleId, ...(e.question ? { question: e.question } : {}), ...(e.gap ? { gap: e.gap } : {}), messageHe: blockedHe };
     if (e instanceof FigureNotUpdatedError) return { kind: "figure-not-updated", ruleId: e.ruleId, figure: e.figure, messageHe: figureNotUpdatedHe };

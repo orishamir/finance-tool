@@ -2,7 +2,8 @@
 // Nothing here types a rate or a date: a figure is a record's value object, a rule's figure or a P-05 parameter, and a missing one
 // becomes a `gap` (shown as "עוד לא חושב" with its reason).
 import type { CatalogEntry, ExposureRecord, FundRecord, ValueObject } from "@finance-tool/schema";
-import { loadCma, loadCmaFees } from "./data.server";
+import { loadCma, loadCmaFees, loadParameters } from "./data.server";
+import { tieThreshold } from "@finance-tool/engine";
 import { latestOf } from "./providers.server";
 import type { Bundle } from "./engine";
 import { p05Value } from "./engine";
@@ -265,7 +266,8 @@ export function buildPension(c: SignatureCtx): SignatureData {
     if (reg.feeValues.regBalance) d.facts.trackFee = reg.feeValues.regBalance;
     if (reg.feeValues.regDeposit) d.facts.trackDepositFee = reg.feeValues.regDeposit;
   } else d.gaps.push(spec ? `fees:${c.id}` : "pensionTrack");
-  const base: Bundle = { record, p05: c.p05, terms, feeValues, rules: Object.values(c.allRules), runDate: c.t };
+  // P-01: a doubt the visual's runs bound (G-23 on the relief, G-20) is said only where it reaches it
+  const base: Bundle = { record, p05: c.p05, terms, feeValues, rules: Object.values(c.allRules), runDate: c.t, tieThreshold: tieThreshold(loadParameters()) };
   // the rules the visual reads: the forward relief and the pension ledger, for a low, a middle and a high salary and for the fund's insurance
   const probe: SignatureData = { ...d, bundles: { [c.id]: base } };
   const ids = new Set<string>();

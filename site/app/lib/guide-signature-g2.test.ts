@@ -219,7 +219,8 @@ describe("pensions", () => {
     expect(mid.netYou).toBeCloseTo(mid.you - mid.relief.monthly, 9);
   });
   it("caps the credit at the year's tax, a tax without credit points (TXP-01, TXP OQ20), and carries TXP-OQ20 only where the cap binds; the credit points may lower it (G-23)", () => {
-    // the deposit is 6% of the salary, so 35% of it stays far below the 10% first band: the cap does not bind, and only G-23 is flagged
+    // the deposit is 6% of the salary, so 35% of it stays far below the 10% first band: the cap does not bind. The year's tax, 4,800, is
+    // under the 6,534 of the credit points every resident has (TXG-36, TXG-05), so at the floor there is no credit: G-23
     const m = pensionModel(comp, "pension-comprehensive", { salary: 4000, years: 10, insurancePct: null })!;
     expect(m.relief.monthly).toBeCloseTo(0.35 * m.you, 9);
     expect(m.relief.flags).toEqual(["G-23"]);
@@ -252,12 +253,18 @@ describe("pensions", () => {
     for (let m0 = first2028; m0 <= 120; m0++) expect(run.deposits[m0]).toBeGreaterThan(m.you);
     expect(run.detail.grossDeposits).toBeGreaterThan(m.you * 12 * 10);
     expect(m.balance!.real).toBeGreaterThan(0);
-    // the credit stays below the tax, so its cap (TXP OQ20) raises nothing on the balance; the credit, valued without credit points, may
-    // be lower (G-23); the caps grown from 2028 raise no flag (method G-36)
+    // the credit stays below the tax, so its cap (TXP OQ20) raises nothing on the balance; the tax less the 6,534 of the credit points every
+    // resident has, 11,658, still covers the credit, so the deposits buy the same at the floor and G-23 is not raised; the caps grown from
+    // 2028 raise no flag (method G-36)
     const balance = m.balance;
     if (!balance) throw new Error("the model has no balance");
     expect(balance.flags.map((f) => f.code)).not.toContain("TXP-OQ20");
-    expect(balance.flags.map((f) => f.code)).toContain("G-23");
+    expect(balance.flags.map((f) => f.code)).not.toContain("G-23");
+    expect(m.relief.flags).toEqual([]);
+    // on 5,000 a month the year's tax, 6,000, is under the points: the relief and the balance both carry it
+    const low = pensionModel(annuity, "provident-for-annuity", { salary: 5000, years: 10, insurancePct: null });
+    expect(low?.relief.flags).toEqual(["G-23"]);
+    expect(low.balance?.flags.map((f) => f.code)).toContain("G-23");
     expect(balance.flags.map((f) => f.code)).not.toContain("G-36");
     // each as the run records it, a code with the month it applies from where the run gives one, so the figure can keep that month
     for (const f of balance.flags) expect(typeof f, String(f.code)).toBe("object");

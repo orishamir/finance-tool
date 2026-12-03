@@ -511,7 +511,7 @@ function partsOf(c: Catch): string[] {
     case "stale":
       return [`stale ${c.stale.since} ${c.stale.cadence ?? ""}`];
     case "flags":
-      return c.codes.map((code) => `flag ${code}`);
+      return c.codes.map((code) => flagPart(c, code));
     case "dated-flag":
       return [`flag ${c.code}`];
     case "reading":
@@ -524,10 +524,17 @@ function partsOf(c: Catch): string[] {
 }
 
 /** The catches with only the parts `keep` accepts: a flag or a rule read goes alone, any other catch goes whole; one left with no part goes. */
+/** A flag's part of a catch: its code, and its wording where that wording has a line of its own and so says another thing (G-23's `tax`). */
+function flagPart(c: Extract<Catch, { kind: "flags" }>, code: string): string {
+  const form = c.forms?.[code];
+  const w = flagCopy[code];
+  return form !== undefined && w?.kind !== "date" && w?.formLines?.[form] !== undefined ? `flag ${code} ${form}` : `flag ${code}`;
+}
+
 function catchParts(catches: readonly Catch[], keep: (part: string) => boolean): Catch[] {
   return catches.flatMap((c): Catch[] => {
     if (c.kind === "flags") {
-      const codes = c.codes.filter((code) => keep(`flag ${code}`));
+      const codes = c.codes.filter((code) => keep(flagPart(c, code)));
       return codes.length ? [{ ...c, codes }] : [];
     }
     if (c.kind === "reading") {
@@ -797,16 +804,17 @@ export function listCatches(rows: readonly { name: string; group?: string; catch
  * its kind.
  */
 export function catchSentence(c: Catch, data: ProvenanceData | null): string {
-  const flagLine = (code: string, left: boolean) => {
+  const flagLine = (code: string, left: boolean, form: FlagForm | undefined) => {
     const w = flagCopy[code];
-    return (left && w?.kind === "date" ? w.leftLine : undefined) ?? w?.line ?? copy.flagOther;
+    const own = form !== undefined && w?.kind !== "date" ? w?.formLines?.[form] : undefined;
+    return (left && w?.kind === "date" ? w.leftLine : undefined) ?? own ?? w?.line ?? copy.flagOther;
   };
   const text = ((): string => {
     switch (c.kind) {
       case "flags":
-        return c.codes.map((code) => flagLine(code, !!c.left)).join(" ");
+        return c.codes.map((code) => flagLine(code, !!c.left, c.forms?.[code])).join(" ");
       case "dated-flag":
-        return flagLine(c.code, !!c.left);
+        return flagLine(c.code, !!c.left, undefined);
       case "caveat":
       case "left-out":
         return c.line;

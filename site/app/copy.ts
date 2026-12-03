@@ -1387,8 +1387,11 @@ export interface RuleFigureRef {
  * list's line under its head says in place of a mark (`catchSentence`).
  */
 export type FlagWords = (
-  /** `forms`: the other wordings of its text, by the flag's `Flag.form` (G-20's `unread`), each with the same line. */
-  | { kind: FlagKind; line: string; text: string; forms?: Partial<Record<FlagForm, string>> }
+  /**
+   * `forms`: the other wordings of its text, by the flag's `Flag.form` (G-20's `unread`), each with the same line unless `formLines` gives
+   * the wording a line of its own (G-23's `tax`, which says the other way from its own).
+   */
+  | { kind: FlagKind; line: string; text: string; forms?: Partial<Record<FlagForm, string>>; formLines?: Partial<Record<FlagForm, string>> }
   /** `left`: where it is a flag about the account's cost, its words on a figure of what is left, which a lower cost raises (`SiteValue.costFlags`), and `leftLine` their line. */
   | { kind: "date"; on: RuleFigureRef; line: string; text: string; left?: string; leftLine?: string; forms?: undefined }
 ) &
@@ -1440,8 +1443,16 @@ export const flags: Record<string, FlagWords> = {
   "PF-OQ18": { kind: "reading", line: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר.", text: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר. בחישוב היא מסתיימת {PF-14:months_after_deposits_stop} אחרי ההפקדה, כי חוזר של רשות שוק ההון מתיר להעלות דמי ניהול {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות. האתר לא מצא אם זה חל על מי שהפקיד פעם אחת בלבד." },
   // the relief on a deposit (F-30 to F-33's credit and deductions, TXH-05's deduction, F-97's year grossed up) is valued against the year's tax
   // at the brackets, with no credit points taken off (TXP-01, TXP OQ20); credit points come off that same tax (TXG-05), so the relief can be
-  // lower, by up to all of it; the site has no input for the person's points (method G-23)
-  "G-23": { kind: "assumption", line: "ההטבה במס כאן יכולה להיות נמוכה יותר.", text: "ההטבה במס כאן יכולה להיות נמוכה יותר. נקודות זיכוי מורידות את המס שלכם בכל שנה, וההטבה לא יכולה להיות גדולה מהמס שנשאר. האתר לא יודע כמה נקודות זיכוי יש לכם, ולכן חישב את ההטבה בלעדיהן." },
+  // lower. Raised where the 2¼ points every resident has (TXG-36) would lower what the run leaves by P-01; a person with more points can lose
+  // more. `tax`: the points the tax on the person's income leaves unused come off the year's whole tax, the tax a run charges included
+  // (TXG-05), so it can be lower; raised where they would leave P-01 more (method G-23)
+  "G-23": {
+    kind: "assumption",
+    line: "ההטבה במס כאן יכולה להיות נמוכה יותר.",
+    text: "ההטבה במס כאן יכולה להיות נמוכה יותר. לכל תושב ישראל יש לפחות {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, והן מורידות את המס שלכם, כך שבחישוב נשאר להטבה פחות מס להוריד. עם יותר נקודות זיכוי, למשל לאישה או להורה, ההטבה יכולה לרדת עוד, והאתר לא יודע כמה נקודות יש לכם.",
+    forms: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר. לכל תושב ישראל יש לפחות {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, ומה שהמס על שאר ההכנסה שלכם לא ניצל מהן יורד מהמס כאן. האתר חישב את המס בלי נקודות הזיכוי, כי הוא לא יודע כמה נקודות יש לכם." },
+    formLines: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר." },
+  },
   // F-31, F-32: the s.45A credit is capped at the year's tax, the rest lost on the cautious reading (TXP-01, TXP OQ20); that tax leaves out
   // credit points, which the site does not say (method G-23)
   "TXP-OQ20": { kind: "reading", line: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר.", text: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר. הזיכוי נספר עד גובה מס ההכנסה שלכם באותה שנה. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות." },

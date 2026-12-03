@@ -5,6 +5,10 @@ import {
   beneficiaryRelief,
   calendarMonthOf,
   reliefFlags,
+  creditPointsMayLower,
+  pointsFloor,
+  reachesTie,
+  taxLessPoints,
   employeeCredit,
   employerLinePension,
   withFee,
@@ -250,7 +254,8 @@ export interface PensionModel {
   total: number;
   /**
    * The yearly relief on the person's own deposit (F-31 credit, or F-32 with a deduction for a beneficiary member), and per month. The
-   * credit is capped at the year's tax (TXP-01, TXP OQ20); `flags` are the open readings it rests on (`reliefFlags`: TXP-OQ20),
+   * credit is capped at the year's tax (TXP-01, TXP OQ20); `flags` are the open readings it rests on (`reliefFlags`: TXP-OQ20), and G-23
+   * where valuing it against the tax less the credit points every resident has would lower it by at least P-01 of itself (method G-23),
    * and `labels` how the rules it read must be labelled, as a run's (D10).
    */
   relief: { formula: "F-31" | "F-32"; beneficiary: boolean; yearly: number; monthly: number; credit: number; deductionValue: number; flags: string[]; labels: Label[] };
@@ -304,7 +309,13 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
     const beneficiary = 12 * you + facts.employer >= reliefBook.peek.amount("TXP-03", "threshold");
     const r = beneficiary ? beneficiaryRelief(reliefBook, facts, 12 * you, tax, true) : employeeCredit(reliefBook, facts, 12 * you, tax);
     if (r.formula === "F-32" || r.creditCap.binds) reliefBook.took("TXG-02");
-    const relief = { formula: r.formula, beneficiary, yearly: r.relief, monthly: r.relief / 12, credit: r.credit / 12, deductionValue: r.deductionValue / 12, flags: reliefFlags(r), labels: book.labels() };
+    // G-23: the same relief against the tax less the credit points every resident has (TXG-36, TXG-05), looked at; the figure says so where
+    // that moves it by at least P-01 of itself
+    const floorTax = taxLessPoints(reliefBook.peek.brackets("TXG-02", "brackets"), pointsFloor(reliefBook));
+    // the same reads as the relief's, on the same deposit, so they change no rule's use
+    const atFloor = beneficiary ? beneficiaryRelief(reliefBook, facts, 12 * you, floorTax, true) : employeeCredit(reliefBook, facts, 12 * you, floorTax);
+    const pointsCut = creditPointsMayLower(r) && reachesTie({ tieThreshold: bundle.tieThreshold ?? 0 }, r.relief - atFloor.relief, 0, r.relief);
+    const relief = { formula: r.formula, beneficiary, yearly: r.relief, monthly: r.relief / 12, credit: r.credit / 12, deductionValue: r.deductionValue / 12, flags: [...(pointsCut ? ["G-23"] : []), ...reliefFlags(r)], labels: book.labels() };
     const total = you + employer + severance;
     const hasInsurance = id !== "provident-for-annuity";
     const relieved = { wage, rates, you, employer, severance, total, relief, netYou: you - relief.monthly };
@@ -340,7 +351,8 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
           // what is in the fund: the employer line's balance before the salary tax on any TXP-10 excess, which the salary pays (F-52)
           // the balance rests on what both runs rest on: their flags (the credit's TXP-OQ20 and the rest) and labels
           // each flag with the month its run found it from; a figure keeps the earliest (`computed`)
-          const flags = [...own.flags, ...line.flags];
+          // the line's balance is before the salary tax, so a flag that tax may be lower (G-23's `tax`) is not on it
+          const flags = [...own.flags, ...line.flags.filter((f) => f.form !== "tax")];
           const labels = [...new Map([...own.labels, ...line.labels].map((l) => [`${l.code} ${l.ruleId}`, l])).values()];
           balance = { real: (own.nominal + (line.detail.grossBalance ?? line.nominal)) / index, years: c.years, flags, labels, rules: mergedRules([own, line]) };
           for (const u of [...own.rules, ...line.rules]) used.add(u.id);
