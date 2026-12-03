@@ -2,7 +2,7 @@
 // and F-17 costs, F-20 distributions, F-23 money-market funds and F-40 to F-43 exit tax. Also the
 // brokerage account inside an IRA hishtalmut (F-51).
 import { assertNever, isShekel, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
-import { buyWithCash, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
+import { buyWithCash, commissionBound, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
 import { gapFromNet } from "../formulas/inside-tax.ts";
 import { insideTaxEnds, type InsideTax } from "../variants/inside-tax.ts";
 import { DISTRIBUTION_WITHHOLDING, taxesInFeeOf, type ForeignFundCountry } from "../variants/fund-country.ts";
@@ -667,7 +667,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   if (unitBuy) formulas.push("F-109");
   let waitingNis = 0;
   let waitingHeld = 0;
-  const wait = { monthly: 0, placed: 0, skipped: 0 };
+  const wait = { monthly: 0, placed: 0, skipped: 0, atMinimum: 0, capped: 0 };
 
   // a flat price for a small trade (F-12), in shekels, or Infinity where the line has none
   const flatOf = (l: Commission | undefined, fxRateNow: number) => (l?.flatUpTo ? l.flatUpTo.amount * sumRate(l, "flatUpTo", fxRateNow) : Infinity);
@@ -683,9 +683,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       // that cannot pay the commission on some trade is not placed, and waits for the next order as F-109's does
       const conv = tariff.currency ? convertedAtMost(fresh, conversion, terms, at.fxSpread) : { converted: fresh, cost: 0, left: fresh };
       const placed = orderByAmount(fresh, held, conv, (cash) => buyWithCash(cash, line, tradeTerms));
-      if (!placed) return { fx: 0, trade: 0, commission: 0, cost: 0, leftNis: fresh, leftHeld: held };
+      if (!placed) return { fx: 0, trade: 0, commission: 0, cost: 0, leftNis: fresh, leftHeld: held, bound: null };
       const { trade, commission } = placed.bought;
-      return { fx: placed.fx, trade, commission, cost: placed.fx + commission, leftNis: placed.leftNis, leftHeld: placed.leftHeld };
+      return { fx: placed.fx, trade, commission, cost: placed.fx + commission, leftNis: placed.leftNis, leftHeld: placed.leftHeld, bound: commissionBound(line, trade, tradeTerms) };
     }
     // F-109: the most whole units the cash pays for at the ask, with their commission and the conversion of the shekels they need; the
     // conversion is charged on the shekels converted, the cash that pays for it (as F-08 charges it on a contribution)
@@ -705,9 +705,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     );
     if (placed) {
       const { trade, bought, conv } = placed;
-      return { fx: conv.cost, trade, commission: bought.commission, cost: conv.cost + bought.commission, leftNis: placed.leftNis, leftHeld: placed.leftHeld };
+      return { fx: conv.cost, trade, commission: bought.commission, cost: conv.cost + bought.commission, leftNis: placed.leftNis, leftHeld: placed.leftHeld, bound: commissionBound(line, trade, tradeTerms) };
     }
-    return { fx: 0, trade: 0, commission: 0, cost: 0, leftNis: fresh, leftHeld: held };
+    return { fx: 0, trade: 0, commission: 0, cost: 0, leftNis: fresh, leftHeld: held, bound: null };
   };
 
   /**
@@ -760,6 +760,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       wait.monthly++;
       if (chosen.trade > 0) wait.placed++;
       else wait.skipped++;
+      // F-12: the bound that set the monthly order's commission, for the page's line on what the monthly buys paid
+      if (chosen.bound === "min") wait.atMinimum++;
+      if (chosen.bound === "cap") wait.capped++;
     }
     if (chosen.trade <= 0) return;
     tally.fee("fx", chosen.fx);
@@ -1046,7 +1049,10 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   const exitDetail: Record<string, number> =
     exitUnitPrice !== undefined ? { exitGross: gross, exitFxRate: fxRate(T), exitUnitPrice: exitUnitPrice * fxRate(T), exitConverted: converted } : {};
   // F-109: what whole units did to the monthly purchases, for the page's line on the row
-  const unitDetail: Record<string, number> = unitBuy ? { wholeUnits: 1, unitPrice: unitBuy.price, monthlyBuys: wait.monthly, monthlyOrders: wait.placed, monthlySkipped: wait.skipped, cashLeft: waitingNis + heldAtExit } : {};
+  const unitDetail: Record<string, number> = unitBuy ? { wholeUnits: 1, unitPrice: unitBuy.price, cashLeft: waitingNis + heldAtExit } : {};
+  // A-28, F-12, F-109: the monthly purchases, those placed and those whose cash waited, and of those placed, the ones whose commission was the
+  // line's minimum or its cap, by a house's price list (a deal's orders are its own, F-128)
+  const orderDetail: Record<string, number> = { monthlyBuys: wait.monthly, monthlyOrders: wait.placed, monthlySkipped: wait.skipped, ...(dc ? {} : { monthlyAtMinimum: wait.atMinimum, monthlyCapped: wait.capped }) };
   // F-128: the months each of a deal's fees was charged within its steps, out of the run as data for the page's marks
   const reached = (r: RunResult): RunResult => (dc ? { ...r, dealReach: dc.reach() } : r);
 
@@ -1137,6 +1143,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       foreignTax,
       israeliTaxOnDistributions: israeliDistTax,
       fundLevelTax,
+      ...orderDetail,
       ...unitDetail,
       ...exitDetail,
     },

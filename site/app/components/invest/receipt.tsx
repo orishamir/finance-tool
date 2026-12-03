@@ -15,7 +15,7 @@ import { gapListFor, pricedVariable, accountSum, pairCostsKept, withoutCostFlags
 import { priced } from "../../lib/stretch";
 import { assertNever, type FundDocument, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
-import { monthlyMinimum, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
+import { monthlyBound, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
 import { computed, differenceOf, numberOf, ownBy, restated, sumOf, type LeftOut, type SiteValue } from "../../lib/value";
 import { nisPer } from "../../lib/fx";
@@ -363,14 +363,15 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
     case "list": {
       const words = rateWords(l.line, at.pc.priced, at.plan.monthly);
       if (!words) return null;
-      // where the monthly buy pays the minimum, a line under the rate says so, with the price list's figure
-      const min = l.line === "trade" ? monthlyMinimum(at.pc.priced, at.plan.monthly, at.nisPer) : null;
+      // where most of the run's monthly orders paid the line's minimum or its cap, a line under the rate says so, with the price list's figure
+      const bound = l.line === "trade" ? monthlyBound(at.pc.priced, at.plan.monthly, at.pc.monthlyOrders) : null;
+      const said = bound ? c.rate.monthlyBound[bound.kind] : null;
       return (
         <>
           <RateLine words={words} house={at.pc.priced.house} />
-          {min && (
+          {bound && said && (
             <span className="block text-xs text-muted-foreground">
-              {c.rate.monthlyMin.before} <Num value={ownBy({ ...min } as SiteValue, at.pc.priced.house)} /> {c.rate.monthlyMin.after}
+              {said.before} <Num value={ownBy({ ...bound.figure } as SiteValue, at.pc.priced.house)} /> {bound.all ? said.all : said.some(bound.count, bound.of)}
             </span>
           )}
         </>

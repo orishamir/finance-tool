@@ -457,7 +457,7 @@ export function loadFormulaTex(): Record<string, string[]> {
     const tex = [...m[0].matchAll(/\$`([^`]+)`\$/g)].map((x) => x[1]!);
     if (tex.length) out[m[1]!] = tex;
   }
-  for (const m of doc.matchAll(WORKING_MARK)) (out[m[1]!] ??= []).push(m[2]!);
+  for (const [, id, math] of doc.matchAll(WORKING_MARK)) if (id && math) (out[id] ??= []).push(math);
   return out;
 }
 

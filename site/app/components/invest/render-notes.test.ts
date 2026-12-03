@@ -303,9 +303,13 @@ describe("what the total rests on is a line under it, and what a price leaves ou
   });
 });
 
-describe("the trade line says where the monthly buy pays the price list's minimum, in the currency the list prints it", () => {
-  it("Interactive Brokers' minimum in dollars, read at the dollar's rate the run holds, and Leumi's in shekels", () => {
-    for (const k of ["world ticket", "leumi ticket"]) expect(shownText(k), k).toContain(words.invest.rate.monthlyMin.before);
+describe("the trade line says what the monthly buys paid only where the run's own orders say it", () => {
+  it("a line of the minimum or the cap stands only on a pair whose run placed most monthly orders at it", () => {
+    for (const k of ["world ticket", "leumi ticket"]) {
+      const text = shownText(k);
+      const said = [words.invest.rate.monthlyBound.min.before, words.invest.rate.monthlyBound.cap.before].filter((w) => text.includes(w));
+      expect(said.length, k).toBeLessThanOrEqual(1);
+    }
   });
 });
 

@@ -6,7 +6,7 @@
 // typed), the answer is null and the receipt shows the amount with no rate under it.
 import { REDEMPTION_BAND, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, type FeeLine } from "@finance-tool/engine";
 import type { FeesSnapshot } from "@finance-tool/schema";
-import type { PairCosts } from "./invest";
+import type { MonthlyOrders, PairCosts } from "./invest";
 
 type SnapLine = FeesSnapshot["lines"][number];
 type Figure = NonNullable<SnapLine["rate"]>;
@@ -157,26 +157,30 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
   return out;
 }
 
-/** A minimum for each trade, by its unit: in shekels, in a named currency, or in the currency the trade is in (F-12). */
-const MIN_CURRENCY: Record<string, "ILS" | "USD" | "EUR" | "GBP" | "trade"> = { nis: "ILS", nis_per_trade: "ILS", usd: "USD", usd_per_trade: "USD", eur: "EUR", gbp_per_trade: "GBP", trade_ccy_per_trade: "trade" };
-
 /**
- * The price list's minimum for each trade where the monthly buy pays it (A-28: one buy a month, F-12: the rate times the buy below the
- * minimum): on the line the monthly buy is priced on, as `rateWords` says it (a standing order's where there is a monthly deposit and the
- * run priced one, else the regular line), its rate a share of the trade. A minimum in another currency is read in shekels at the rate the run
- * holds for it (`nisPer`: F-84's rate, which A-03 keeps for the whole plan), as the run reads it; one "in the trade's currency" is in the
- * currency the fund is traded in. Null where the rate times the buy is at least the minimum, or where no rate is held for its currency.
+ * What the monthly buys paid on the trade line where the run says most of them paid one of the line's bounds (A-28, F-12, F-109): the bound
+ * that set the commission on more than half the orders the run placed, the cap where it did (it wins over the minimum), else the minimum,
+ * as the price list prints it on the line the monthly buy is priced on (`rateWords`: a standing order's where there is a monthly deposit and
+ * the run priced one, else the regular line). `all`: every month's buy went out and paid it; otherwise how many of the orders placed did.
+ * Null where no bound set most orders' commission, where the run placed none or kept no count (a deal's orders), or where the line prints
+ * no such bound.
  */
-export function monthlyMinimum(priced: PairCosts["priced"], monthly: number, nisPer: (code: string) => number | null): Figure | null {
-  if (monthly <= 0) return null;
+export interface MonthlyBound {
+  kind: "min" | "cap";
+  figure: Figure;
+  all: boolean;
+  count: number;
+  of: number;
+}
+
+export function monthlyBound(priced: PairCosts["priced"], monthly: number, orders: MonthlyOrders | null): MonthlyBound | null {
+  if (monthly <= 0 || !orders || orders.placed <= 0) return null;
+  const kind = orders.capped * 2 > orders.placed ? "cap" : orders.atMinimum * 2 > orders.placed ? "min" : null;
+  if (!kind) return null;
   const words = rateWords("trade", priced, monthly);
   const w = words?.find((x) => x.standing) ?? words?.[0];
-  const rate = w?.parts.find((p) => p.kind === "rate" && p.per === "trade")?.value;
-  const min = w?.parts.find((p) => p.kind === "min")?.value;
-  if (!rate || !min || typeof rate.value !== "number" || typeof min.value !== "number") return null;
-  const unit = MIN_CURRENCY[min.unit];
-  const code = unit === "trade" ? priced.currency : unit;
-  const perUnit = !code ? null : code === "ILS" ? 1 : nisPer(code);
-  if (perUnit === null) return null;
-  return (monthly * rate.value) / 100 < min.value * perUnit ? min : null;
+  const figure = w?.parts.find((p) => p.kind === kind)?.value;
+  if (!figure) return null;
+  const count = kind === "cap" ? orders.capped : orders.atMinimum;
+  return { kind, figure, all: orders.skipped === 0 && count === orders.buys, count, of: orders.placed };
 }

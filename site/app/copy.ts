@@ -4562,7 +4562,14 @@ export const invest = {
     standing: "בהוראת קבע:",
     regular: "בפעולה אחרת:",
     /** Under the trade line where the monthly buy pays the price list's minimum (A-28, F-12), the minimum's figure between the two. */
-    monthlyMin: { before: "קונים פעם בחודש, ולכן המינימום של", after: "חל על כל קנייה." },
+    /**
+     * What the monthly buys paid on the trade line, where the run says most of them paid a bound of it (`monthlyBound`): every month's buy
+     * at it, or how many of the orders the run placed; the bound's figure stands between `before` and the rest.
+     */
+    monthlyBound: {
+      min: { before: "המינימום של", all: "חל על כל קנייה חודשית.", some: (count: number, of: number) => `חל על ${count} מתוך ${of} הקניות החודשיות שבוצעו.` },
+      cap: { before: "התקרה של", all: "מהקנייה חלה על כל קנייה חודשית.", some: (count: number, of: number) => `מהקנייה חלה על ${count} מתוך ${of} הקניות החודשיות שבוצעו.` },
+    },
   },
 
   /** The receipt's account and fund parts: what they say of the pair beyond its lines, under each one's name. */

@@ -1453,6 +1453,25 @@ function placeOf(rec: FundRecord, cls: string): Place {
 /** F-109: a fund bought in whole units whose record holds no unit price: priced by amount, and its row says the price was not collected, or, on a fund the person typed, not entered. */
 export const unitPriceMissing = (rec: FundRecord, option: OptionId): boolean => option !== "il-tracking" && typeof rec.share_price?.value !== "number";
 
+/**
+ * A-28, F-12, F-109: the run's monthly purchases as it placed them: how many months bought, how many orders went out and how many waited
+ * (whole units, or cash that cannot pay the commission), and of those placed, how many paid the price list's minimum and how many its cap.
+ * Null where the run kept no such count (a deal's orders, F-128) or bought nothing monthly.
+ */
+export interface MonthlyOrders {
+  buys: number;
+  placed: number;
+  skipped: number;
+  atMinimum: number;
+  capped: number;
+}
+
+function monthlyOrdersOf(run: { detail: Record<string, number> }): MonthlyOrders | null {
+  const d = run.detail;
+  if (!d.monthlyBuys || d.monthlyAtMinimum === undefined || d.monthlyCapped === undefined) return null;
+  return { buys: d.monthlyBuys, placed: d.monthlyOrders ?? 0, skipped: d.monthlySkipped ?? 0, atMinimum: d.monthlyAtMinimum, capped: d.monthlyCapped };
+}
+
 /** F-109: what whole units did to a way's monthly purchases, from its run; null where the house buys by amount. */
 export function unitsOf(run: { detail: Record<string, number> }): WayPrice["units"] {
   const d = run.detail;
@@ -1712,6 +1731,8 @@ export interface PairCosts {
   tax: SiteValue;
   /** F-109: the house buys the fund in whole units (`WayPrice.units`); what the waiting cash did is then `waiting`. */
   units: WayPrice["units"];
+  /** The run's monthly purchases as it placed them (`monthlyOrdersOf`): what the trade line's words under it say of the minimum or the cap. */
+  monthlyOrders: MonthlyOrders | null;
   /**
    * The price list as the run read it, so a fee's rate can be said as the list prints it (`lib/rate-words`): the record's lines the run
    * priced at the list's own level, the bank's current account where the run counts one, and the house's name for their source. `entered`:
@@ -1855,6 +1876,7 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }
     // X reads the plan and the rate alone: no fund cost, no distribution, no account (its run's rules are a tax's, which X is before)
     baseValue: computed(base, "nis", "F-91", inputsOfRun(ctx, { spec: fs.spec, costsOff: true }), { today: ctx.bundle.today, about: copy.pair.baseAbout }),
     units: unitsOf(row.run),
+    monthlyOrders: monthlyOrdersOf(row.run),
     priced: pricedLines(ctx, s, row, fs.spec),
   };
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { FeesSnapshot } from "@finance-tool/schema";
 import { STANDING_ORDER_BAND } from "@finance-tool/engine";
-import { monthlyMinimum, rateWords } from "./rate-words";
+import { monthlyBound, rateWords } from "./rate-words";
 import { buildIndicesBundle } from "./providers.server";
-import { buildInvest, indexById, pairCosts, type PairCosts } from "./invest";
+import { allFunds, buildInvest, indexById, pairCosts, type MonthlyOrders, type PairCosts } from "./invest";
+import { plan as fixturePlan } from "../components/invest/render-fixtures";
 import type { WorkbenchInputs } from "./providers";
 import { entered } from "./value";
 
@@ -93,34 +94,48 @@ describe("on the collected price lists", () => {
   });
 });
 
-describe("the minimum the monthly buy pays (A-28: one buy a month; F-12: the rate times the buy below the minimum)", () => {
-  const list = (min: NonNullable<Line["rate"]>, extra: Line[] = [], more: Partial<PairCosts["priced"]> = {}) => priced([line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min }), ...extra], more);
-  // F-84's rate the run holds: 3.7 ₪ a dollar, and none for the euro
-  const rates = (code: string) => (code === "USD" ? 3.7 : null);
-  it("500 ₪ a month at 0.1% is 0.50 ₪, under a 26 ₪ minimum: the minimum is paid on every buy", () => {
-    expect(monthlyMinimum(list(fig(26, "nis_per_trade")), 500, rates)?.value).toBe(26);
+describe("what the monthly buys paid on the trade line, from the run's own orders (A-28, F-12, F-109)", () => {
+  const list = (extra: Partial<Line> = {}) => priced([line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min: fig(26, "nis_per_trade"), ...extra })]);
+  const orders = (o: Partial<MonthlyOrders>): MonthlyOrders => ({ buys: 120, placed: 120, skipped: 0, atMinimum: 0, capped: 0, ...o });
+  it("every month's buy went out and paid the minimum: the minimum, on every buy", () => {
+    expect(monthlyBound(list(), 500, orders({ atMinimum: 120 }))).toEqual({ kind: "min", figure: expect.objectContaining({ value: 26 }), all: true, count: 120, of: 120 });
   });
-  it("30,000 ₪ a month at 0.1% is 30 ₪, over a 26 ₪ minimum: no line", () => {
-    expect(monthlyMinimum(list(fig(26, "nis_per_trade")), 30_000, rates)).toBeNull();
+  it("in whole units the cash waits and fewer orders go out: how many of those placed paid it, never every buy", () => {
+    const b = monthlyBound(list(), 500, orders({ placed: 20, skipped: 100, atMinimum: 20 }));
+    expect(b).toMatchObject({ kind: "min", all: false, count: 20, of: 20 });
   });
-  it("a minimum in dollars is read at the dollar's rate the run holds: 1.70 $ is 6.29 ₪, over 0.50 ₪ and under 10 ₪", () => {
-    expect(monthlyMinimum(list(fig(1.7, "usd_per_trade")), 500, rates)?.value).toBe(1.7);
-    expect(monthlyMinimum(list(fig(1.7, "usd_per_trade")), 10_000, rates)).toBeNull();
+  it("the cap wins over the minimum where it sets most orders' commission", () => {
+    const b = monthlyBound(list({ max: fig(27, "pct_of_trade") }), 200, orders({ capped: 120 }));
+    expect(b).toMatchObject({ kind: "cap", figure: expect.objectContaining({ value: 27 }), all: true });
   });
-  it("a minimum in the trade's currency is in the currency the fund is traded in; with no rate held for a currency, no line", () => {
-    expect(monthlyMinimum(list(fig(2.5, "trade_ccy_per_trade"), [], { currency: "USD" }), 500, rates)?.value).toBe(2.5);
-    expect(monthlyMinimum(list(fig(2.5, "trade_ccy_per_trade"), [], { currency: "ILS" }), 3000, rates)).toBeNull();
-    expect(monthlyMinimum(list(fig(2, "eur")), 500, rates)).toBeNull();
+  it("no order placed (cash that never pays the commission), or fewer than half at a bound: no line", () => {
+    expect(monthlyBound(list(), 500, orders({ placed: 0, skipped: 120 }))).toBeNull();
+    expect(monthlyBound(list(), 500, orders({ atMinimum: 60 }))).toBeNull();
   });
-  it("a buy by standing order is priced on its own line: a standing order with no minimum pays none", () => {
-    const standing = line({ base: "trade", rate: fig(0, "pct_of_trade"), band: STANDING_ORDER_BAND });
-    expect(monthlyMinimum(list(fig(26, "nis_per_trade"), [standing]), 500, rates)).toBeNull();
+  it("a deal's orders, which the run keeps no count of, or no monthly deposit: no line", () => {
+    expect(monthlyBound(list(), 500, null)).toBeNull();
+    expect(monthlyBound(list(), 0, orders({ atMinimum: 120 }))).toBeNull();
   });
-  it("a standing order with a minimum of its own: the buy pays that one, not the regular line's", () => {
-    const standing = line({ base: "trade", rate: fig(0.1, "pct_of_trade"), min: fig(5, "nis_per_trade"), band: STANDING_ORDER_BAND });
-    expect(monthlyMinimum(list(fig(26, "nis_per_trade"), [standing]), 500, rates)?.value).toBe(5);
-  });
-  it("no monthly deposit: no line", () => {
-    expect(monthlyMinimum(list(fig(26, "nis_per_trade")), 0, rates)).toBeNull();
+});
+
+describe("the run's monthly orders on the collected data", () => {
+  const bundle = buildIndicesBundle();
+  const t = bundle.today;
+  const plan: WorkbenchInputs = { ...fixturePlan, amountNow: 0, monthly: 500, values: { ...fixturePlan.values, amount: entered(0, "nis", t), monthly: entered(500, "nis_per_month", t) } };
+  it("a Tel Aviv line bought in whole units at a bank: orders wait, so no line says every buy pays the minimum", () => {
+    const index = indexById(bundle, "index-sp500");
+    if (!index) throw new Error("the S&P 500 index is in the collected data");
+    const view = buildInvest({ bundle, index, plan });
+    let seen = 0;
+    for (const f of allFunds(view))
+        for (const [house, at] of Object.entries(f.byHouse)) {
+          if (!at || !("units" in at) || !at.units || at.units.skipped === 0) continue;
+          const pc = pairCosts({ bundle, index, plan, fundId: f.rec.id, providerId: house });
+          if (!pc?.monthlyOrders) continue;
+          seen++;
+          expect(pc.monthlyOrders.skipped, `${house} ${f.rec.id}`).toBeGreaterThan(0);
+          expect(monthlyBound(pc.priced, 500, pc.monthlyOrders)?.all ?? false, `${house} ${f.rec.id}`).toBe(false);
+        }
+    expect(seen, "a whole-unit pair whose cash waits").toBeGreaterThan(0);
   });
 });

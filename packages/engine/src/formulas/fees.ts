@@ -101,6 +101,21 @@ export function tradeCommission(line: Commission | undefined, amount: number, te
 }
 
 /**
+ * F-12: which of the line's bounds sets the commission on a trade of `amount`, as `tradeCommission` applies them: `cap`, a share of the
+ * trade that lowers the commission below what the rest makes it, which wins over the minimum; `min`, the minimum, where the rate and the
+ * per-unit parts come to less; null where neither binds (or the line has a flat price for small trades, which is neither).
+ */
+export function commissionBound(line: Commission | undefined, amount: number, terms: TradeTerms): "min" | "cap" | null {
+  if (!line || amount <= 0) return null;
+  const k = (sum: CommissionSum) => sumRate(line, sum, terms.fxRate);
+  if (line.flatUpTo && amount <= line.flatUpTo.upTo * k("flatUpTo")) return null;
+  const fee = tradeCommission(line, amount, terms);
+  if (line.cap !== undefined && fee < tradeCommission({ ...line, cap: undefined }, amount, terms) - 1e-9) return "cap";
+  if (line.min !== undefined && Math.abs(fee - tradeCommission({ ...line, min: undefined }, amount, terms)) > 1e-9 && fee >= line.min * k("min") - 1e-9) return "min";
+  return null;
+}
+
+/**
  * F-12 on a buy: the cash pays for the trade and its commission, `cash = V + fee_trade(V)`. Solved by
  * fixed-point iteration, which converges because the commission grows far more slowly than the trade.
  * A cash at or below the commission on the smallest trade (the line's minimum, where no cap lowers it; a flat
