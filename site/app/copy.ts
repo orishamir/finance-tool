@@ -1373,15 +1373,15 @@ export const flags: Record<string, { kind: FlagKind; text: string; forms?: Parti
   // a loss carried from an earlier leg offset the gain (TXS-18; circular 10/2025 s.4.3: a return for both years)
   "TXS-18": { kind: "assumption", text: "הפסד משנים קודמות קוזז כאן מהרווח. הפסד כזה עובר לשנים הבאות רק אם הגשתם דוח שנתי לשנה שבה היה ההפסד, וגם לשנה שבה מקזזים אותו." },
   // F-09, F-24, F-25 at a withholding house: the purchase and sale commissions and the exit year's custody and account fees its own
-  // documents do not say it counts are left out of the gain, the cautious reading of TXS OQ12. The site's reading of the s.88 chain reaches
-  // the transaction commissions only (TXS OQ12 (a)); the fees a withholder deducts only with the Director's approval, not found (reg. 8, TXS
-  // OQ12 (b)). `{amount}` is the run's bound, what the run could leave more (a makam's is a difference in what is left, the others' in the
+  // documents do not say it counts are left out of the gain, the cautious reading of TXS OQ12. Whether the withholder counts the transaction
+  // commissions is not settled: the chain of references to s.88 has a gap at the repealed s.105יא and no Tax Authority text says it (TXS-06,
+  // TXS OQ12 (a)); the fees it deducts only with the Director's approval, not found (reg. 8, TXS OQ12 (b)). `{amount}` is the run's bound, what the run could leave more (a makam's is a difference in what is left, the others' in the
   // tax, which the money left moves by), raised only from P-01 of what is left (method G-20). `unread`: the house's documents were not read
   // for it, or the account was typed by hand (`Flag.form`)
   "G-20": {
     kind: "not-known",
-    text: "יכול להישאר לכם יותר{amount}, כי החישוב לא הוריד מהרווח עמלות, דמי משמרת ודמי ניהול חשבון שהאתר לא מצא במסמכים של החברה שהיא מורידה כשהיא מנכה את המס. לפי קריאה של האתר בחוק, מי שמנכה את המס צריך להוריד מהרווח את עמלות הקנייה והמכירה, אבל האתר לא מצא על זה מסמך של רשות המסים. את דמי המשמרת ודמי ניהול החשבון התקנות מאפשרות לו להוריד רק באישור של רשות המסים, והאתר לא מצא אישור כזה.",
-    forms: { unread: "יכול להישאר לכם יותר{amount}, כי החישוב לא הוריד מהרווח עמלות, דמי משמרת ודמי ניהול חשבון, והאתר לא בדק אם החברה מורידה אותם כשהיא מנכה את המס. לפי קריאה של האתר בחוק, מי שמנכה את המס צריך להוריד מהרווח את עמלות הקנייה והמכירה, אבל האתר לא מצא על זה מסמך של רשות המסים. את דמי המשמרת ודמי ניהול החשבון התקנות מאפשרות לו להוריד רק באישור של רשות המסים, והאתר לא מצא אישור כזה." },
+    text: "יכול להישאר לכם יותר{amount}, כי החישוב לא הוריד מהרווח עמלות, דמי משמרת ודמי ניהול חשבון שהאתר לא מצא במסמכים של החברה שהיא מורידה כשהיא מנכה את המס. החוק לא אומר בבירור אם מי שמנכה את המס צריך להוריד מהרווח את עמלות הקנייה והמכירה, והאתר לא מצא מסמך של רשות המסים שאומר את זה. את דמי המשמרת ודמי ניהול החשבון התקנות מאפשרות לו להוריד רק באישור של רשות המסים, והאתר לא מצא אישור כזה.",
+    forms: { unread: "יכול להישאר לכם יותר{amount}, כי החישוב לא הוריד מהרווח עמלות, דמי משמרת ודמי ניהול חשבון, והאתר לא בדק אם החברה מורידה אותם כשהיא מנכה את המס. החוק לא אומר בבירור אם מי שמנכה את המס צריך להוריד מהרווח את עמלות הקנייה והמכירה, והאתר לא מצא מסמך של רשות המסים שאומר את זה. את דמי המשמרת ודמי ניהול החשבון התקנות מאפשרות לו להוריד רק באישור של רשות המסים, והאתר לא מצא אישור כזה." },
   },
   // F-24: a makam held to redemption, its discount taxed as interest (TXI-11) with the purchase and redemption commissions left out; whether a
   // commission lowers that discount is not in the rule base (nearest: TX2 OQ11, on fees as a capital loss) (method G-39)
