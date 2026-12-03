@@ -6,7 +6,7 @@
 // one deleted in another tab is not saved again until the person keeps it. Each deal keeps its history for the session (lib/fee-deal/
 // history.ts): Ctrl+Z steps back through its changes and Ctrl+Shift+Z (or Ctrl+Y) forward again, outside a text field, whose own undo
 // those keys keep; the undo line is the shortcut to the last step, so while its change is the last one made, "ביטול" is that step back.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useNavigate } from "react-router";
 import { inBackground } from "../../lib/background";
 import { feeDeal as copy } from "../../copy";
@@ -27,6 +27,7 @@ import type { FeeFocus } from "./builder";
 import { undoLines, useUndo, type AnyUndo } from "./use-undo";
 import { emptyHistory, historyKey, recorded, stepAhead, stepBack, type History, type Step } from "../../lib/fee-deal/history";
 import { feeName } from "./words";
+import { keysReach } from "../sheet-stack";
 
 /** A change that may keep what it took for the undo: the deal after it, the fee chosen after it, and what it took (null for none). */
 export type KeptChange = (Omit<MaybeUndoable, "undo"> & { undo: Undo | KindUndo | null }) | null;
@@ -81,9 +82,9 @@ export function useOpenedDeal(address: AddressDeal | null, saved: readonly FeeDe
  * (asking nothing, and undoable). A change past a limit is refused (`refusal` says why, until the next change or another deal). Whenever
  * another deal comes on screen, by any of them, `onShown` is told, so the page can drop what belonged to the deal before. `remember`: the
  * deal on screen is the one /deal reopens (`rememberOpen`); a host that shows a deal outside /deal (the indices page's popup) sets it off,
- * and only its own links to /deal say which deal opens there.
+ * and only its own links to /deal say which deal opens there. `within`: the editor's place on the page, which the history's keys must reach.
  */
-export function useDealDocument({ first, saved, today, data, onShown, remember = true }: { first: FeeDeal; saved: readonly FeeDeal[]; today: string; data: FeesData; onShown: () => void; remember?: boolean }) {
+export function useDealDocument({ first, saved, today, data, onShown, within, remember = true }: { first: FeeDeal; saved: readonly FeeDeal[]; today: string; data: FeesData; onShown: () => void; within: RefObject<HTMLElement | null>; remember?: boolean }) {
   const [deal, setDeal] = useState<FeeDeal>(first);
   const [chosen, setChosen] = useState<string | null>(first.fees[0]?.id ?? null);
   const [focus, setFocus] = useState<FeeFocus | null>(null);
@@ -256,8 +257,9 @@ export function useDealDocument({ first, saved, today, data, onShown, remember =
     lineAfter.current = null;
     return true;
   };
-  // the history's keys, outside a text field (whose own undo they keep) and while no menu, sheet or carried thing is open; while a saved
-  // deal's deletion has its undo line, Ctrl+Z is that line's "ביטול"
+  // the history's keys, outside a text field (whose own undo they keep) and while no sheet is open over the editor (a window that holds it,
+  // the index page's popup, is not over it) and nothing is carried; while a saved deal's deletion has its undo line, Ctrl+Z is that line's
+  // "ביטול"
   const latest = useRef({ historyMove, onUndo, undoing });
   latest.current = { historyMove, onUndo, undoing };
   useEffect(() => {
@@ -266,7 +268,7 @@ export function useDealDocument({ first, saved, today, data, onShown, remember =
       if (!way || e.defaultPrevented) return;
       const t = e.target as HTMLElement | null;
       if (t?.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
-      if (document.querySelector("dialog[open], [data-lift-ghost], [data-reach-frame]")) return;
+      if (!keysReach(within.current) || document.querySelector("[data-lift-ghost], [data-reach-frame]")) return;
       const l = latest.current;
       e.preventDefault();
       if (way === "back" && l.undoing && !("dealId" in l.undoing)) return l.onUndo();

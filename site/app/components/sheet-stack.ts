@@ -76,6 +76,12 @@ export function sheetOver(el: Element | null): HTMLDialogElement | null {
 }
 
 /**
+ * Whether the keys pressed on the page reach `el`, a part of the page or of a window: no sheet is open over it (a window that holds it is
+ * not over it). Where `el` is not on the page, any open sheet stops them.
+ */
+export const keysReach = (el: Element | null): boolean => (el ? sheetOver(el) === null : !anySheet());
+
+/**
  * A layer opens. A sheet shown until now is read for what it keeps and closed as a dialog, so it gets no close request while covered; a
  * window stays open under it.
  */

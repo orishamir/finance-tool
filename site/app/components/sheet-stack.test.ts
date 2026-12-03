@@ -179,4 +179,21 @@ describe("a window the person works in", () => {
     expect(stack.sheetOver(columns as Element)).toBeNull();
     expect(stack.sheetOver(null)).toBeNull();
   });
+
+  it("lets the keys pressed reach a part of it until a sheet opens over it", () => {
+    const columns = {} as Element;
+    expect(stack.keysReach(columns)).toBe(true);
+    const w = win(opener(), [columns]);
+    stack.pushSheet(w);
+    w.dialog.showModal();
+    expect(stack.keysReach(columns)).toBe(true);
+    const menu = sheet();
+    stack.pushSheet(menu);
+    menu.dialog.showModal();
+    expect(stack.keysReach(columns)).toBe(false);
+    expect(stack.keysReach(null)).toBe(false);
+    menu.dialog.close();
+    stack.dropSheet(menu);
+    expect(stack.keysReach(columns)).toBe(true);
+  });
 });
