@@ -5,7 +5,10 @@
 // a weaker source, so it is not "לא ידוע", or what the figure rests on not updated since a date ("לא עודכן מאז" and the date): a figure that
 // may have changed since is uncertain, not a date it changes on; or a date the figure changes on (a grey clock, the date as the chip).
 
-/** An engine flag's kind (copy.ts `flags`): a date's chip says the date and a strength is a source's, so neither is a flag's kind. */
+/**
+ * An engine flag's kind in words (copy.ts `flags`). A strength is a source's, so it is no flag's kind; a flag that says a date its figure
+ * changes on names that date's rule figure instead (copy.ts `FlagWords`), and its chip says the date.
+ */
 export type FlagKind = "assumption" | "reading" | "not-known";
 
 /**

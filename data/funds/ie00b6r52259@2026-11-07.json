@@ -48,7 +48,8 @@
         "url": "https://www.ishares.com/gls-download/literature/fact-sheet/ssac-ishares-msci-all-country-world-ucits-etf-fund-fact-sheet-en-gb.pdf#page=1",
         "title": "iShares MSCI ACWI UCITS ETF USD (Acc), factsheet, data at 05-Oct-2026, p. 1: 'Total Expense Ratio : 0.20%' (library 563983ad940955d1)",
         "publisher": "BlackRock (iShares V plc)",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "factsheet"
       },
       "checked": "2026-10-31",
       "effective_from": null,
@@ -102,7 +103,8 @@
       "url": "https://mayafiles.tase.co.il/rpdf/1244001-1245000/P1244039-01.pdf",
       "title": "נספח לתשקיף קרן חוץ נסחרת: iShares MSCI ACWI UCITS ETF USD (Acc) (iShares V plc), 2019",
       "publisher": "BlackRock (iShares V plc)",
-      "strength": "institution"
+      "strength": "institution",
+      "document": "prospectus-annex"
     },
     "pages": {
       "ruling": 15,

@@ -9,7 +9,7 @@ const TRADE_CCY = "trade_ccy_per_trade";
 /** The words a bound in the trade's currency rests on: "במטבע העסקה", "בהתאם למטבע העסקה". */
 const TRADE_CCY_WORDS = /מטבע העסקה/;
 
-/** data-schema §3.6a items 1 to 4 and 6, line by line. `latest`: the house's latest record, which must say a custody maximum's scope. */
+/** data-schema §3.6a items 1 to 4, 6 and 8, line by line. `latest`: the house's latest record, which must say a custody maximum's scope. */
 export function checkLineFacts(line: Line, latest: boolean): string[] {
   const out: string[] = [];
   const at = `lines ${line.id}`;
@@ -22,6 +22,9 @@ export function checkLineFacts(line: Line, latest: boolean): string[] {
   if (ccyBounds.length > 0 && line.base !== "trade") out.push(`${at}: a bound in ${TRADE_CCY} on a ${line.base} line; only a trade line takes one`);
   for (const b of ccyBounds) if (!TRADE_CCY_WORDS.test(b!.source.quote ?? "")) out.push(`${at}: a bound in ${TRADE_CCY} quotes no words naming the trade's currency ("מטבע העסקה")`);
   if (line.trade_currencies && ccyBounds.length === 0) out.push(`${at}: trade_currencies belongs to a bound in ${TRADE_CCY}`);
+  // 8. a cap with nothing on whether it or the minimum wins: a trade line's cap beside a minimum or a sum per trade
+  if (line.cap_over_min !== undefined && (line.base !== "trade" || typeof line.cap?.value !== "number" || typeof line.min?.value !== "number"))
+    out.push(`${at}: cap_over_min belongs to a trade line with a cap and a minimum`);
   // 2. a custody maximum's scope
   const hasMax = typeof line.max?.value === "number";
   if (line.max_per !== undefined && (line.base !== "custody" || !hasMax)) out.push(`${at}: max_per belongs to a custody line with a maximum`);

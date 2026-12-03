@@ -12,8 +12,8 @@ import type { SiteValue } from "../../lib/value";
 
 import { Callout, InputSlot, LongestCase, Marker, MarkerMark, Sentence, Stat, StatRow, fill, useWidth, MixedName } from "../kit";
 import { Num, Ruled, Term } from "../provenance";
-import { figure, inputSite, notFeeFlag, SigAmountField, termInputs, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
-import { rulesOfRun } from "../../lib/run-rules";
+import { figure, inputSite, SigAmountField, termInputs, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
+import { onTaxFigure, rulesOfRun } from "../../lib/run-rules";
 
 const HEIGHT = 230;
 const TOP = 24;
@@ -73,7 +73,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
         gain: figure(model.gain, "nis", "F-24", runInputs, today, copy.makam.about.gain),
         // the run's notes on its tax, with what each says (G-20's bound, G-39), and its labels (a house's own words, TXS-47), as the timeline's
         // tax figure carries them
-        tax: figure(model.tax, "nis", model.atRedemption ? "F-24" : "F-40", taxInputs, today, copy.makam.about.tax, rulesOfRun(model.rules, tax), model.flags.filter((f) => notFeeFlag(f.code)), model.labels),
+        tax: figure(model.tax, "nis", model.atRedemption ? "F-24" : "F-40", taxInputs, today, copy.makam.about.tax, rulesOfRun(model.rules, tax), model.flags.filter((f) => onTaxFigure(f.code)), model.labels),
         // the commissions, custody and the account's fixed fee of the run, with the redemption's commission (F-24)
         fees: figure(model.fees, "nis", "F-24", runInputs, today, copy.makam.about.fees, rulesOfRun(model.rules, ["fees"])),
         net: figure(model.net, "nis", "F-24", taxInputs, today, copy.makam.about.net, rulesOfRun(model.rules, "all")),

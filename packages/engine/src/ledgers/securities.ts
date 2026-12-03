@@ -2,7 +2,7 @@
 // and F-17 costs, F-20 distributions, F-23 money-market funds and F-40 to F-43 exit tax. Also the
 // brokerage account inside an IRA hishtalmut (F-51).
 import { assertNever, isShekel, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
-import { buyWithCash, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
+import { buyWithCash, commissionBound, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
 import { gapFromNet } from "../formulas/inside-tax.ts";
 import { insideTaxEnds, type InsideTax } from "../variants/inside-tax.ts";
 import { DISTRIBUTION_WITHHOLDING, taxesInFeeOf, type ForeignFundCountry } from "../variants/fund-country.ts";
@@ -12,8 +12,8 @@ import { promotedDrag } from "../formulas/fund-promotion.ts";
 import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../resolver.ts";
 import { acrossReadings, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
 import { memoRun } from "../run-memo.ts";
-import { RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
-import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, takeCounted, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
+import { RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
+import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, reachesTie, takeCounted, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 import { indexedCost, LotQueue, lotsAsCounted, type Lot } from "./lots.ts";
 import { dealCharges, scaled, type Charged, type DealAccount, type MonthActivity } from "./deal-account.ts";
 
@@ -477,6 +477,9 @@ function securitiesLedger(input: SecuritiesInput, ctx: RunContext): RunResult {
 }
 
 /** F-128: the most runs a deal account charged within a month's orders or trading takes to settle them. */
+/** BANK-35's flag rests on the account's current account (F-102): a page says it on that charge and on what is left. */
+const CURRENT_ACCOUNT: AccountFlag = { charge: "current_account" };
+
 const ACTIVITY_RUNS = 6;
 
 /**
@@ -675,7 +678,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   if (unitBuy) formulas.push("F-109");
   let waitingNis = 0;
   let waitingHeld = 0;
-  const wait = { monthly: 0, placed: 0, skipped: 0 };
+  // F-12: of the bound counts, those whose order was priced on the house's standing-order line (`buyStanding`), the rest on its regular one
+  const wait = { monthly: 0, placed: 0, skipped: 0, atMinimum: 0, capped: 0, fixed: 0, standingAtMinimum: 0, standingCapped: 0, standingFixed: 0 };
 
   // a flat price for a small trade (F-12), in shekels, or Infinity where the line has none
   const flatOf = (l: Commission | undefined, fxRateNow: number) => (l?.flatUpTo ? l.flatUpTo.amount * sumRate(l, "flatUpTo", fxRateNow) : Infinity);
@@ -691,9 +695,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       // that cannot pay the commission on some trade is not placed, and waits for the next order as F-109's does
       const conv = tariff.currency ? convertedAtMost(fresh, conversion, terms, at.fxSpread) : { converted: fresh, cost: 0, left: fresh };
       const placed = orderByAmount(fresh, held, conv, (cash) => buyWithCash(cash, line, tradeTerms));
-      if (!placed) return { fx: 0, trade: 0, commission: 0, cost: 0, leftNis: fresh, leftHeld: held };
+      if (!placed) return { fx: 0, trade: 0, commission: 0, cost: 0, leftNis: fresh, leftHeld: held, bound: null };
       const { trade, commission } = placed.bought;
-      return { fx: placed.fx, trade, commission, cost: placed.fx + commission, leftNis: placed.leftNis, leftHeld: placed.leftHeld };
+      return { fx: placed.fx, trade, commission, cost: placed.fx + commission, leftNis: placed.leftNis, leftHeld: placed.leftHeld, bound: commissionBound(line, trade, tradeTerms) };
     }
     // F-109: the most whole units the cash pays for at the ask, with their commission and the conversion of the shekels they need; the
     // conversion is charged on the shekels converted, the cash that pays for it (as F-08 charges it on a contribution)
@@ -713,9 +717,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     );
     if (placed) {
       const { trade, bought, conv } = placed;
-      return { fx: conv.cost, trade, commission: bought.commission, cost: conv.cost + bought.commission, leftNis: placed.leftNis, leftHeld: placed.leftHeld };
+      return { fx: conv.cost, trade, commission: bought.commission, cost: conv.cost + bought.commission, leftNis: placed.leftNis, leftHeld: placed.leftHeld, bound: commissionBound(line, trade, tradeTerms) };
     }
-    return { fx: 0, trade: 0, commission: 0, cost: 0, leftNis: fresh, leftHeld: held };
+    return { fx: 0, trade: 0, commission: 0, cost: 0, leftNis: fresh, leftHeld: held, bound: null };
   };
 
   /**
@@ -759,10 +763,16 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     }
     const standingLine = standing ? (at.buyStanding ?? at.buy) : at.buy;
     let chosen = order(at, terms, tradeTerms, fresh, held, whole, standingLine, standing ? (at.fxStanding ?? at.fx) : at.fx);
+    // the trade line the order is priced on is the standing order's where the house prints one, unless the regular way below wins on it
+    let onStanding = standingLine !== at.buy;
     if (standing && (at.cheaperOfStandingTrade || at.cheaperOfStandingFx)) {
       // the way that buys the most, and of two that buy the same, the cheaper (by amount the two buy alike only when they cost the same)
-      const regular = order(at, terms, tradeTerms, fresh, held, whole, at.cheaperOfStandingTrade && at.buy ? at.buy : standingLine, at.fx);
-      if (regular.trade > chosen.trade + 1e-9 || (Math.abs(regular.trade - chosen.trade) <= 1e-9 && regular.cost < chosen.cost)) chosen = regular;
+      const regularLine = at.cheaperOfStandingTrade && at.buy ? at.buy : standingLine;
+      const regular = order(at, terms, tradeTerms, fresh, held, whole, regularLine, at.fx);
+      if (regular.trade > chosen.trade + 1e-9 || (Math.abs(regular.trade - chosen.trade) <= 1e-9 && regular.cost < chosen.cost)) {
+        chosen = regular;
+        onStanding = regularLine !== at.buy;
+      }
     }
     waitingNis = chosen.leftNis;
     waitingHeld = chosen.leftHeld / fxRate(eventMonth);
@@ -770,6 +780,13 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       wait.monthly++;
       if (chosen.trade > 0) wait.placed++;
       else wait.skipped++;
+      // F-12: the bound that set the monthly order's commission, for the page's line on what the monthly buys paid
+      if (chosen.bound === "min") wait.atMinimum++;
+      if (chosen.bound === "cap") wait.capped++;
+      if (chosen.bound === "fixed") wait.fixed++;
+      if (onStanding && chosen.bound === "min") wait.standingAtMinimum++;
+      if (onStanding && chosen.bound === "cap") wait.standingCapped++;
+      if (onStanding && chosen.bound === "fixed") wait.standingFixed++;
     }
     if (chosen.trade <= 0) return;
     tally.fee("fx", chosen.fx);
@@ -831,7 +848,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
           assertNever(withheld);
       }
       // A distribution at a foreign broker is not withheld in Israel: its advance is due by 30 April of the next year (TXF-21).
-      if (atForeignBroker && !providentWrapper) tally.flag("TXF-21");
+      if (atForeignBroker && !providentWrapper) tally.accountFlag("TXF-21", undefined, {});
     } else {
       israeliDistRate = providentWrapper ? 0 : during.rate("TXS-10", "rate");
     }
@@ -880,7 +897,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
         for (let m = capMonth; m <= T; m++) {
           if ((tariffAt(m).currentAccount ?? 0) > cap.value) {
             book.on("fees", "account").peek.amount("BANK-35", "account_fee_up_to_2_actions");
-            tally.flag("BANK-35", m);
+            tally.accountFlag("BANK-35", m, CURRENT_ACCOUNT);
             break;
           }
         }
@@ -894,7 +911,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   let exitYearAccount = 0;
   let accountCharged = false;
   let eventCharged = false;
-  let eventInExitYear = false;
+  // G-32: the custodian's corporate-event charges of the exit tax year, and the month of the first
+  let exitYearEvents = 0;
+  let eventMonth: number | undefined;
   let foreignTax = 0;
   let israeliDistTax = 0;
   let fundLevelTax = 0;
@@ -955,9 +974,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
         tally.fee("custody", event);
         eventCharged = true;
         // G-32: in the exit tax year it may be a custody fee the sale gain is reduced by (TXS-06), which the rule base does not settle
-        if (taxYearOf(m, first) === taxYearOf(T, first) && !eventInExitYear) {
-          eventInExitYear = true;
-          tally.flag("G-32", m);
+        if (taxYearOf(m, first) === taxYearOf(T, first)) {
+          exitYearEvents += event;
+          eventMonth ??= m;
         }
       }
     }
@@ -974,7 +993,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     // F-102 with BANK-35 on a deal: the first month from the cap's start whose current account is charged above the cap for 0 to 2 actions
     if (dc && accountCap && m >= accountCap.from && dc.accountMonthly(m, units * nav - manager) > accountCap.value) {
       book.on("fees", "account").peek.amount("BANK-35", "account_fee_up_to_2_actions");
-      tally.flag("BANK-35", m);
+      tally.accountFlag("BANK-35", m, CURRENT_ACCOUNT);
       accountCap = null;
     }
     const dealSums = sumsAsked && mmfFree ? { ...sumsAsked, custody: { total: 0, parts: [] } } : sumsAsked;
@@ -1090,7 +1109,10 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   const exitDetail: Record<string, number> =
     exitUnitPrice !== undefined ? { exitGross: gross, exitFxRate: fxRate(T), exitUnitPrice: exitUnitPrice * fxRate(T), exitConverted: converted } : {};
   // F-109: what whole units did to the monthly purchases, for the page's line on the row
-  const unitDetail: Record<string, number> = unitBuy ? { wholeUnits: 1, unitPrice: unitBuy.price, monthlyBuys: wait.monthly, monthlyOrders: wait.placed, monthlySkipped: wait.skipped, cashLeft: waitingNis + heldAtExit } : {};
+  const unitDetail: Record<string, number> = unitBuy ? { wholeUnits: 1, unitPrice: unitBuy.price, cashLeft: waitingNis + heldAtExit } : {};
+  // A-28, F-12, F-109: the monthly purchases, those placed and those whose cash waited, and of those placed, the ones whose commission was the
+  // line's minimum or its cap, by a house's price list (a deal's orders are its own, F-128)
+  const orderDetail: Record<string, number> = { monthlyBuys: wait.monthly, monthlyOrders: wait.placed, monthlySkipped: wait.skipped, ...(dc ? {} : { monthlyAtMinimum: wait.atMinimum, monthlyCapped: wait.capped, monthlyFixed: wait.fixed, monthlyAtMinimumStanding: wait.standingAtMinimum, monthlyCappedStanding: wait.standingCapped, monthlyFixedStanding: wait.standingFixed }) };
   // F-128: the months each of a deal's fees was charged within its steps, out of the run as data for the page's marks
   const reached = (r: RunResult): RunResult => (dc ? { ...r, dealReach: dc.reach() } : r);
 
@@ -1130,6 +1152,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   let exit = { tax: 0, withheld: 0, refund: 0, capitalGainsTax: 0, surtax: 0, capitalSurtax: 0 };
   // G-20: the exit's tax with every item counted, where the computation left one out
   let taxAllCounted: number | null = null;
+  // G-32: the exit's tax with the exit year's corporate-event charges off the gain as custody fees, where the year had any
+  let taxEventsOff: number | null = null;
   if (input.wrapper) {
     // F-51: an IRA hishtalmut follows the study fund's exit (TXK-17); after the lock everything from
     // benefited deposits is exempt (TXH-09). The account is taken as all benefited money; an excess above
@@ -1176,14 +1200,30 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
         taxAllCounted = exitTax(dry, profile, T, all - allOffset, dry.peek.rate(exitRule, "rate"), false, exitYearDist, first).tax;
         lookedAt(exitTaxes, dryBook.used());
       }
+      // G-32: the same exit with the exit year's corporate-event charges taken off the gain beside its counted fees (TXS-06), on a book of
+      // its own, the run's counting otherwise as it is
+      if (exitYearEvents > 0) {
+        const less = realGainOf(lotsLeft, counted.sale ? commission : 0, exitYearFees + exitYearEvents).realGain;
+        const lessOffset = carried ? Math.min(Math.max(0, carried.amount), Math.max(0, less)) : 0;
+        const dryBook = ruleBook(ctx, years);
+        const dry = dryBook.on("taxAtExit");
+        taxEventsOff = exitTax(dry, profile, T, less - lessOffset, dry.peek.rate(exitRule, "rate"), false, exitYearDist, first).tax;
+        lookedAt(exitTaxes, dryBook.used());
+      }
       if (step.value.settledByReturn) tally.flag("G-21");
     } else outcome = step.outcome;
     if (realGain < 0) tally.flag("G-07");
     // A sale at a foreign broker is not withheld in Israel: the gain is reported, and its advance paid, by 31 July and 31 January (TXF-22).
-    if (atForeignBroker) tally.flag("TXF-22");
+    if (atForeignBroker) tally.accountFlag("TXF-22", undefined, {});
   }
 
-  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: exit.tax - taxAllCounted, left: proceeds - exit.tax - surtaxAtExit, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read });
+  // G-20 and G-32 each bound how much lower the exit tax could be, so how much more is left: each is raised where the two together reach
+  // P-01 of what is left (method §13). G-32 is the account's (its price list's charge) and moves the exit tax, not the charge's own cost
+  const left = proceeds - exit.tax - surtaxAtExit;
+  const g20 = taxAllCounted !== null ? exit.tax - taxAllCounted : 0;
+  const g32 = taxEventsOff !== null ? exit.tax - taxEventsOff : 0;
+  if (reachesTie(ctx, g32, g20, left)) tally.accountFlag("G-32", eventMonth, {});
+  if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: g20, left, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read, beside: g32 });
   return reached(tally.result(book, {
     exitMonth: T,
     nominal: proceeds - exit.tax - surtaxAtExit,
@@ -1210,6 +1250,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       foreignTax,
       israeliTaxOnDistributions: israeliDistTax,
       fundLevelTax,
+      ...orderDetail,
       ...unitDetail,
       ...exitDetail,
     },

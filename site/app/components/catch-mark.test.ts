@@ -12,7 +12,7 @@ import { computed, differenceOf, ratioOf, sumOf, type SiteValue } from "../lib/v
 import { nisPer, type FxSnapshot } from "../lib/fx";
 import { interestOn, type DbOffer } from "../lib/deposit-browser";
 import { depositBrowser } from "../copy";
-import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, ProvenanceProvider, catchesOf, repeatedCatches, useViewCatches, type Catch, type CatchPlace, type ViewCatches } from "./provenance";
+import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, ProvenanceProvider, catchesOf, repeatedCatches, useViewCatches, withoutParts, type Catch, type CatchPlace, type ViewCatches } from "./provenance";
 import { CatchSheet, SheetContent } from "./provenance-sheets";
 import { ChartTable } from "./kit";
 import { CatchMark, HelpMark, KindChip, ToggleMark } from "./kit/help-mark";
@@ -27,6 +27,9 @@ const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g
 const sourced = (value: number, more: Partial<SiteValue> = {}): SiteValue => ({ value, unit: "nis", source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "primary" }, checked: today, effective_from: null, effective_to: null, update_rule: "market", state: "sourced", ...more });
 const company = (value: number) => sourced(value, { source: { url: "https://example.org/list.pdf", title: "תעריפון", publisher: "בנק", strength: "institution" } });
 const kinds = (v: SiteValue, at: Partial<CatchPlace> = {}) => catchesOf(v, { ...place, ...at }).map((c) => c.kind);
+/** The sheet of a figure given a company's document out of its own context as its catch, which no figure carries today (`catchesOf`). */
+const institutionSheet = (v: SiteValue) =>
+  words(wrap(createElement(CatchSheet, { value: v, catches: [{ kind: "weak", strength: "institution", inputs: Object.entries((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).filter(([, x]) => x.source.strength === "institution") }], exact: false, data, headId: "h", descId: "d" })));
 const sheetOf = (v: SiteValue, at: Partial<CatchPlace> = {}) => words(wrap(createElement(CatchSheet, { value: v, catches: catchesOf(v, { ...place, ...at }), exact: false, data, headId: "h", descId: "d" })));
 
 // rule records with the site's reading in words (`reading_he`), as a page holds them: the catch sheet says each one's reason before its title
@@ -59,10 +62,10 @@ describe("a calculated figure's catches", () => {
     const v = computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: ["G-14"], labels: [{ code: "cautious", ruleId: "TXF-04", notKnown: "documents" }] });
     expect(kinds(v)).toEqual(["doubt", "flags", "reading"]);
   });
-  it("count a company's document out of its own context only at figure size; a secondary source anywhere", () => {
+  it("count a company's document out of its own context at no size (design.md, \"Say a catch only where it earns it\"); a secondary source anywhere", () => {
     const v = computed(1, "nis", "F-08", { a: company(1) }, { today });
     expect(kinds(v)).toEqual([]);
-    expect(kinds(v, { figure: true })).toEqual(["weak"]);
+    expect(kinds(v, { figure: true })).toEqual([]);
     const second = computed(1, "nis", "F-08", { a: sourced(1, { source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "secondary" } }) }, { today });
     expect(kinds(second)).toEqual(["weak"]);
   });
@@ -96,7 +99,7 @@ describe("the catch sheet", () => {
     expect(out).not.toContain(numbers.legend.sourced);
   });
   it("names each weak input with its figure under its strength's line, and says a secondary strength", () => {
-    const out = sheetOf(computed(1500, "nis", "F-08", { "עמלת קנייה": company(25), "ההפקדה": sourced(1000) }, { today }), { figure: true });
+    const out = institutionSheet(computed(1500, "nis", "F-08", { "עמלת קנייה": company(25), "ההפקדה": sourced(1000) }, { today }));
     expect(out).toContain(provenance.computed.weakInputs.institution);
     expect(out).toContain("עמלת קנייה");
     expect(out).toContain("25");
@@ -119,8 +122,23 @@ describe("the catch sheet", () => {
     expect(out).toContain("דיבידנד מחברות זרות");
     expect(out.split(why)).toHaveLength(2);
   });
+  it("has no way out to the rules where its only subject is an assumption of the method, which no page of rules holds", () => {
+    const v = computed(1500, "nis", "F-08", {}, { today, caveat: { id: "A-04", text: "בהנחה שההפקדה עולה עם המחירים.", line: "בהנחה שההפקדה עולה עם המחירים." } });
+    const out = wrap(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: { ...data, rulesOf: { name: "קופת גמל להשקעה", href: "/rules?product=x" } } as never, headId: "h", descId: "d" }));
+    expect(out).toContain("בהנחה שההפקדה עולה עם המחירים.");
+    expect(out).not.toContain("/rules");
+    expect(out).not.toContain("<a ");
+  });
+  it("says first what a reading does to the money where the site words it, then the rule's reason", () => {
+    const out = readSheet(computed(1, "nis", "F-08", {}, { today, labels: [{ code: "reading", ruleId: "TXF-11" }, { code: "reading", ruleId: "TXF-08" }] }));
+    const effect = provenance.computed.readingEffect["TXF-11"] ?? "";
+    expect(effect).not.toBe("");
+    expect(out.indexOf(numbers.reading)).toBeLessThan(out.indexOf(effect));
+    expect(out.indexOf(effect)).toBeLessThan(out.indexOf(why));
+    expect(out.split(effect)).toHaveLength(2);
+  });
   it("leaves out the reason another part of the sheet already says: a fund's statement that says the reading, a doubt that names the rule", () => {
-    const fif: ForeignInvestmentFundStatement = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=3", title: "דוח שנתי", publisher: "x", strength: "institution" }, checked: "2026-10-01" };
+    const fif: ForeignInvestmentFundStatement = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=3", title: "דוח שנתי", publisher: "x", strength: "institution", document: "annual-report" }, checked: "2026-10-01" };
     const stated = readSheet(computed(1, "nis", "F-04", {}, { today, labels: [{ code: "reading", ruleId: "TXS-14" }], statements: [fif] }));
     expect(stated).toContain(provenance.computed.statement["foreign-investment-fund"](fif));
     expect(stated).toContain("איזה מדד מודד");
@@ -128,20 +146,25 @@ describe("the catch sheet", () => {
     const alone = readSheet(computed(1, "nis", "F-04", {}, { today, labels: [{ code: "reading", ruleId: "TXS-14" }] }));
     expect(alone).toContain(whyFif);
     expect(alone.indexOf(whyFif)).toBeLessThan(alone.indexOf("איזה מדד מודד"));
-    const doubted = words(wrapWith(createElement(CatchSheet, { value: computed(1, "nis", "F-04", {}, { today }), catches: [{ kind: "doubt", parts: [{ kind: "reading", words: "ספק במילים.", ruleId: "TXS-14" }] }, { kind: "reading", rules: ["TXS-14"] }], exact: false, data: readData as never, headId: "h", descId: "d" }), readData));
+    const doubted = words(wrapWith(createElement(CatchSheet, { value: computed(1, "nis", "F-04", {}, { today }), catches: [{ kind: "doubt", parts: [{ kind: "reading", words: "ספק במילים.", line: "ספק.", ruleId: "TXS-14" }] }, { kind: "reading", rules: ["TXS-14"] }], exact: false, data: readData as never, headId: "h", descId: "d" }), readData));
     expect(doubted).toContain("ספק במילים.");
     expect(doubted).not.toContain(whyFif);
   });
 });
 
 describe("a figure's caveat", () => {
-  const caveat = "החישוב לפי הריבית של היום.";
+  const caveat = { id: "F-21", text: "החישוב לפי הריבית של היום.", line: "החישוב לפי הריבית של היום." };
   it("is a catch of its own, after its doubt, which its sheet says in words", () => {
     const v = computed(1, "nis", "F-21", { a: sourced(1) }, { today, caveat, flags: ["G-14"] });
     expect(kinds(v)).toEqual(["caveat", "flags"]);
-    expect(sheetOf(v)).toContain(caveat);
+    expect(sheetOf(v)).toContain(caveat.text);
     // a figure with no caveat and no other catch has none
     expect(kinds(computed(1, "nis", "F-21", { a: sourced(1) }, { today }))).toEqual([]);
+  });
+  it("said once around a figure, is left out of the figure's mark by the assumption it states, whatever its words", () => {
+    const said: Catch[] = [{ kind: "caveat", id: "A-04", text: "ההפקדה עולה עם המחירים.", line: "ההפקדה עולה עם המחירים." }];
+    expect(withoutParts([{ kind: "caveat", id: "A-04", text: "ההפקדה החודשית עולה כל חודש עם המחירים.", line: "ההפקדה החודשית עולה כל חודש עם המחירים." }], said)).toEqual([]);
+    expect(withoutParts([{ kind: "caveat", id: "F-21", text: "ההפקדה עולה עם המחירים.", line: "ההפקדה עולה עם המחירים." }], said)).toHaveLength(1);
   });
   it("is not carried to a figure worked out from the one that has it", () => {
     const v = computed(1, "nis", "F-21", { a: sourced(1) }, { today, caveat });
@@ -150,7 +173,7 @@ describe("a figure's caveat", () => {
   it("on a variable-rate deposit's interest says the rate is today's (and none on a fixed one)", () => {
     const offer = (kind: DbOffer["kind"]) => ({ kind, term: "y1", rate_offered: sourced(4, { unit: "pct_per_year" }), paidOut: false, exits: { exists: false }, breakTerm: "not_allowed" }) as unknown as DbOffer;
     const at = (kind: DbOffer["kind"]) => interestOn(offer(kind), 10000, sourced(10000), today);
-    expect(at("variable")?.caveat).toBe(depositBrowser.interest.variableNote);
+    expect(at("variable")?.caveat?.text).toBe(depositBrowser.interest.variableNote.text);
     const variable = at("variable");
     if (!variable) throw new Error("the variable offer has no interest");
     expect(kinds(variable)).toEqual(["caveat"]);
@@ -162,42 +185,42 @@ describe("a catch two or more figures of a view, a list or a column carry", () =
   const flagSays = (code: string) => flags[code]?.text ?? code;
   const flagged = (...codes: string[]) => computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: codes });
   it("is what two or more of them carry, a flag at a time, with the figures that carry it, or none named where all do; nothing for one figure", () => {
-    const each = [flagged("G-14", "G-23"), flagged("G-14"), flagged("G-23", "G-14"), flagged("G-27")].map((v) => catchesOf(v, place));
-    expect(repeatedCatches(each)).toEqual({ catches: [{ kind: "flags", codes: ["G-14"] }, { kind: "flags", codes: ["G-23"] }], of: [[0, 1, 2], [0, 2]] });
+    const each = [flagged("G-14", "TXS-18"), flagged("G-14"), flagged("TXS-18", "G-14"), flagged("G-27")].map((v) => catchesOf(v, place));
+    expect(repeatedCatches(each)).toEqual({ catches: [{ kind: "flags", codes: ["G-14"] }, { kind: "flags", codes: ["TXS-18"] }], of: [[0, 1, 2], [0, 2]] });
     const both = repeatedCatches(each.slice(0, 3));
-    expect(both.catches).toEqual([{ kind: "flags", codes: ["G-14"] }, { kind: "flags", codes: ["G-23"] }]);
+    expect(both.catches).toEqual([{ kind: "flags", codes: ["G-14"] }, { kind: "flags", codes: ["TXS-18"] }]);
     expect(both.of).toEqual([null, [0, 2]]);
     expect(repeatedCatches(each.slice(0, 1))).toEqual({ catches: [], of: [] });
     expect(repeatedCatches([catchesOf(flagged("G-14"), place), []])).toEqual({ catches: [], of: [] });
   });
   it("leaves each figure's own \"?\": one with no other catch has none, one with another keeps it alone", () => {
-    const { catches: said } = repeatedCatches([flagged("G-14"), flagged("G-14", "G-23")].map((v) => catchesOf(v, place)));
-    const html = wrap(createElement(CatchesSaid, { catches: said }, createElement(Num, { key: "a", value: flagged("G-14") }), createElement(Num, { key: "b", value: flagged("G-14", "G-23") })));
+    const { catches: said } = repeatedCatches([flagged("G-14"), flagged("G-14", "TXS-18")].map((v) => catchesOf(v, place)));
+    const html = wrap(createElement(CatchesSaid, { catches: said }, createElement(Num, { key: "a", value: flagged("G-14") }), createElement(Num, { key: "b", value: flagged("G-14", "TXS-18") })));
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(html).toContain('data-catch="flags"');
-    expect(catchesOf(flagged("G-14", "G-23"), { ...place, said: new Set(["flag G-14"]) })).toEqual([{ kind: "flags", codes: ["G-23"] }]);
+    expect(catchesOf(flagged("G-14", "TXS-18"), { ...place, said: new Set(["flag G-14"]) })).toEqual([{ kind: "flags", codes: ["TXS-18"] }]);
   });
   it("in a table's column is said once, in the column's head, and its cells keep only what is theirs", () => {
-    const fees = [flagged("G-14"), flagged("G-14"), flagged("G-14", "G-23")];
+    const fees = [flagged("G-14"), flagged("G-14"), flagged("G-14", "TXS-18")];
     const html = wrap(createElement(ChartTable, { rowHead: "שנה", columns: [{ id: "f", head: "דמי ניהול", figures: { name: "דמי ניהול", values: fees } }], rows: fees.map((v, i) => ({ key: i, head: i + 1, cells: [createElement(Num, { value: v, size: "cell" })] })) }));
     const [head, body] = html.split("</thead>") as [string, string];
     expect(head.match(/data-catch-list/g)).toHaveLength(1);
     expect(body.match(/data-catch=/g)).toHaveLength(1);
   });
   it("is said once by a caution \"?\" whose sheet names what the figures are, which of them each catch holds for, and the catch", () => {
-    const said = { catches: [{ kind: "flags" as const, codes: ["G-14"] }, { kind: "flags" as const, codes: ["G-23"] }], of: [null, ["פסגות", "מסד"]] };
+    const said = { catches: [{ kind: "flags" as const, codes: ["G-14"] }, { kind: "flags" as const, codes: ["TXS-18"] }], of: [null, ["פסגות", "מסד"]] };
     const mark = wrap(createElement(ListCatchMark, { said, name: "דמי ניהול", scope: "column" }));
     expect(mark).toContain("data-catch-list");
     expect(mark).toContain(`aria-label="${help.catchLabel.replace("{about}", "דמי ניהול")}"`);
     expect(wrap(createElement(ListCatchMark, { said: NO_VIEW_CATCHES, name: "דמי ניהול", scope: "column" }))).toBe("");
     const sheet = words(wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "דמי ניהול", scope: "column", ...said }, data, headId: "h", descId: "d" })));
     expect(sheet).toContain("דמי ניהול");
-    // each flag under its kind's chip (G-14 not known, G-23 an assumption), each with the figures it holds for: all of them, or the two it names
+    // each flag under its kind's chip (G-14 not known, TXS-18 an assumption), each with the figures it holds for: all of them, or the two it names
     expect(sheet.indexOf(help.kindChip["not-known"])).toBeLessThan(sheet.indexOf(flagSays("G-14")));
-    expect(sheet.indexOf(help.kindChip.assumption)).toBeLessThan(sheet.indexOf(flagSays("G-23")));
+    expect(sheet.indexOf(help.kindChip.assumption)).toBeLessThan(sheet.indexOf(flagSays("TXS-18")));
     expect(sheet.indexOf(flagSays("G-14"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatch.column));
-    expect(sheet.indexOf(flagSays("G-23"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatchOf("פסגות ומסד")));
-    expect(sheet.indexOf(provenance.computed.listCatch.column)).toBeLessThan(sheet.indexOf(flagSays("G-23")));
+    expect(sheet.indexOf(flagSays("TXS-18"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatchOf("פסגות ומסד")));
+    expect(sheet.indexOf(provenance.computed.listCatch.column)).toBeLessThan(sheet.indexOf(flagSays("TXS-18")));
     // where every catch holds for all of them, one line under the title says so
     const whole = words(wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "דמי ניהול", scope: "column", catches: said.catches, of: [null, null] }, data, headId: "h", descId: "d" })));
     expect(whole.split(provenance.computed.listCatch.column)).toHaveLength(2);
@@ -216,8 +239,17 @@ describe("a fund's own statement a figure rests on", () => {
     const out = sheetOf(computed(1, "nis", "F-65", { a: sourced(1) }, { today, flags: ["G-14"], statements: [statement] }));
     expect(out).toContain(provenance.computed.statements);
     expect(out).toContain(provenance.computed.statement["tax-index"](statement));
-    expect(out).toContain(provenance.computed.statementDoc("נספח מס", 7));
+    // the document by what it is, at its page, never its full citation
+    expect(out).toContain(provenance.computed.statementDoc(provenance.computed.statementDocName.other, 7));
+    expect(out).not.toContain("נספח מס");
     expect(out).toContain("1.10.2026");
+  });
+  it("a report naming the fund a foreign-investment fund is named by what its source says it is, the fund's report, at the page its address opens, never by its citation", () => {
+    const title = "דוח שנתי 'קרן לדוגמה', עמ' 1, 'מאפיינים עיקריים של הקרן': 'הקרן היא קרן להשקעות חוץ'";
+    const fif = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=1", title, publisher: "x", strength: "institution", document: "annual-report" }, checked: "2026-10-01" } as const;
+    const out = sheetOf(computed(1, "nis", "F-65", { a: sourced(1) }, { today, flags: ["G-14"], statements: [fif] }));
+    expect(out).toContain(provenance.computed.statementDoc(provenance.computed.statementDocName.report, 1));
+    expect(out).not.toContain("מאפיינים עיקריים");
   });
 });
 
@@ -255,7 +287,7 @@ describe("the mark after a figure, by its catches' kind for the reader", () => {
   const ahead = marked([{ kind: "ahead", from: "2027-07-01" }]);
   const glyphOf = (html: string) => /<svg[\s\S]*?<\/svg>/.exec(html.slice(html.indexOf("<button")))?.[0];
   it("is the '*' for an assumption, the '~' for something uncertain, the clock for a date, each its own drawing and none the '?'", () => {
-    const assumption = wrap(createElement(Num, { value: flagged("G-23") }));
+    const assumption = wrap(createElement(Num, { value: flagged("TXS-18") }));
     const notKnown = wrap(createElement(Num, { value: flagged("G-14") }));
     const reading = wrap(createElement(Num, { value: computed(1, "nis", "F-08", {}, { today, labels: [{ code: "reading", ruleId: "TXF-08" }] }) }));
     const date = ahead;
@@ -268,7 +300,7 @@ describe("the mark after a figure, by its catches' kind for the reader", () => {
     expect(glyphOf(reading)).toBe(glyphOf(notKnown));
   });
   it("is one mark for a figure of two kinds: the '~' over the '*', which names both kinds", () => {
-    const html = wrap(createElement(Num, { value: flagged("G-14", "G-23") }));
+    const html = wrap(createElement(Num, { value: flagged("G-14", "TXS-18") }));
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(markOf(html)).toBe("uncertain");
     expect(html).toMatch(/data-kinds="[^"]*not-known/);
@@ -281,14 +313,14 @@ describe("the mark after a figure, by its catches' kind for the reader", () => {
     expect(glyphOf(html)).toBe(glyphOf(wrap(createElement(Num, { value: flagged("G-14") }))));
   });
   it("is the '*' over the clock for a figure of both kinds", () => {
-    const html = marked([{ kind: "ahead", from: "2027-07-01" }, { kind: "caveat", text: "החישוב לפי הריבית של היום." }]);
+    const html = marked([{ kind: "ahead", from: "2027-07-01" }, { kind: "caveat", id: "F-21", text: "החישוב לפי הריבית של היום.", line: "החישוב לפי הריבית של היום." }]);
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(markOf(html)).toBe("assumption");
   });
   // the drawing's look: a catch's mark is a filled circle in its kind's fill and ink, the word's "?" an outlined one
   const circleOf = (html: string) => /<button[^>]*class="([^"]*)"[^>]*>\s*<span aria-hidden="true" class="([^"]*)"/.exec(html);
   it("is a filled circle: the '~' in the caution ink on the caution fill, the '*' and the clock in the muted ink on a grey fill, and none outlined", () => {
-    const [uncertain, assumption, date] = [...[flagged("G-14"), flagged("G-23")].map((v) => wrap(createElement(Num, { value: v }))), ahead].map(circleOf);
+    const [uncertain, assumption, date] = [...[flagged("G-14"), flagged("TXS-18")].map((v) => wrap(createElement(Num, { value: v }))), ahead].map(circleOf);
     expect(uncertain?.[1]).toMatch(/(^|\s)text-caution(\s|$)/);
     expect(uncertain?.[2]).toMatch(/(^|\s)bg-caution-subtle(\s|$)/);
     for (const m of [assumption, date]) {
@@ -317,7 +349,7 @@ describe("the catch sheet's kind chips", () => {
     }
   });
   it("name a weak source by its strength's one word, never 'not known', and its callout does not say that word again", () => {
-    const own = sheetOf(computed(1500, "nis", "F-08", { "עמלת קנייה": company(25) }, { today }), { figure: true });
+    const own = institutionSheet(computed(1500, "nis", "F-08", { "עמלת קנייה": company(25) }, { today }));
     expect(own).toContain(strength.institution.label);
     expect(own).not.toContain(help.kindChip["not-known"]);
     const second = sheetOf(computed(1, "nis", "F-08", { "ריבית": sourced(1, { source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "secondary" } }) }, { today }));
@@ -327,7 +359,7 @@ describe("the catch sheet's kind chips", () => {
     expect(second).toContain(strength.secondary.line);
     expect(second).not.toContain(help.kindChip["not-known"]);
     // and the mark is still the amber "~"
-    const mark = wrap(createElement(Num, { value: computed(1500, "nis", "F-08", { "עמלת קנייה": company(25) }, { today, about: "מה נשאר" }), size: "figure" }));
+    const mark = wrap(createElement(Num, { value: computed(1500, "nis", "F-08", { "ריבית": sourced(1, { source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "secondary" } }) }, { today, about: "מה נשאר" }), size: "figure" }));
     expect(mark).toContain('data-catch-mark="uncertain"');
   });
   it("say an open source is not known", () => {
@@ -336,9 +368,9 @@ describe("the catch sheet's kind chips", () => {
     expect(open).toContain(strength.open.line);
   });
   it("head each part with its kind in words: an assumption, the site's reading, what is not known, a date", () => {
-    const assumed = sheetOf(computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: ["G-23"] }));
+    const assumed = sheetOf(computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: ["TXS-18"] }));
     expect(assumed.indexOf(help.kindChip.assumption)).toBeGreaterThanOrEqual(0);
-    expect(assumed.indexOf(help.kindChip.assumption)).toBeLessThan(assumed.indexOf(flags["G-23"]?.text ?? "none"));
+    expect(assumed.indexOf(help.kindChip.assumption)).toBeLessThan(assumed.indexOf(flags["TXS-18"]?.text ?? "none"));
     const read = sheetOf(computed(1, "nis", "F-08", {}, { today, labels: [{ code: "reading", ruleId: "TXF-08" }] }));
     expect(read).toContain(help.kindChip.reading);
     const notKnown = sheetOf(computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: ["G-14"] }));
@@ -349,17 +381,17 @@ describe("the catch sheet's kind chips", () => {
     expect(stale).not.toContain(help.kindChip.assumption);
   });
   it("say both kinds of a figure of two, the '~' kind first, each part under its own chip", () => {
-    const out = sheetOf(computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: ["G-23", "G-14"] }));
+    const out = sheetOf(computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: ["TXS-18", "G-14"] }));
     const [notKnown, assumption] = [out.indexOf(help.kindChip["not-known"]), out.indexOf(help.kindChip.assumption)];
     expect(notKnown).toBeGreaterThanOrEqual(0);
     expect(notKnown).toBeLessThan(out.indexOf(flags["G-14"]?.text ?? "none"));
     expect(out.indexOf(flags["G-14"]?.text ?? "none")).toBeLessThan(assumption);
-    expect(assumption).toBeLessThan(out.indexOf(flags["G-23"]?.text ?? "none"));
+    expect(assumption).toBeLessThan(out.indexOf(flags["TXS-18"]?.text ?? "none"));
   });
   it("head a doubt by its kind: the site's cautious reading under the reading's chip, what the person did not enter under 'not known'", () => {
     const groupsOf = (v: SiteValue) => [...wrap(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data, headId: "h", descId: "d" })).matchAll(/data-kind="([^"]+)"/g)].map((m) => m[1]);
     const read = { code: "cautious", ruleId: "TXS-14", notKnown: "status" } as const;
-    const entered = { code: "unknown-exchange", ruleId: "ETF-95" } as const;
+    const entered = { code: "unknown-exchange", ruleId: "ETF-95", account: true } as const;
     // each doubt's opening words: a sheet sets the digits in its words apart
     const readSays = (numbers.readingDoubt["TXS-14"]?.status?.text ?? "none").slice(0, 30);
     const enteredSays = invest.customEntries.exchangeUnknownDoubt.text.slice(0, 30);
@@ -393,15 +425,15 @@ describe("the catch sheet's kind chips", () => {
   });
   it("head a fund's statement by the term it states: a stated tax index as an assumption, a document naming a foreign-investment fund as the site's reading", () => {
     const index: TaxIndexStatement = { term: "tax-index", index: "cpi", page: 7, quote: "x", source: { url: "https://example.org/annex.pdf", title: "נספח מס", publisher: "x", strength: "institution" }, checked: "2026-10-01" };
-    const fif: ForeignInvestmentFundStatement = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=3", title: "דוח שנתי", publisher: "x", strength: "institution" }, checked: "2026-10-01" };
+    const fif: ForeignInvestmentFundStatement = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=3", title: "דוח שנתי", publisher: "x", strength: "institution", document: "annual-report" }, checked: "2026-10-01" };
     const out = sheetOf(computed(1, "nis", "F-65", { a: sourced(1) }, { today, statements: [index, fif] }));
     const at = [help.kindChip.reading, provenance.computed.statement["foreign-investment-fund"](fif), help.kindChip.assumption, provenance.computed.statement["tax-index"](index)].map((x) => out.indexOf(x));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
   it("leave every flag's code out of the words and keep it in a data attribute", () => {
-    const html = wrap(createElement(CatchSheet, { value: computed(1, "nis", "F-08", { a: sourced(1) }, { today }), catches: [{ kind: "flags", codes: ["G-14", "G-23", "TXF-OQ7"] }], exact: false, data, headId: "h", descId: "d" }));
-    for (const code of ["G-14", "G-23", "TXF-OQ7"]) {
+    const html = wrap(createElement(CatchSheet, { value: computed(1, "nis", "F-08", { a: sourced(1) }, { today }), catches: [{ kind: "flags", codes: ["G-14", "TXS-18", "TXF-OQ7"] }], exact: false, data, headId: "h", descId: "d" }));
+    for (const code of ["G-14", "TXS-18", "TXF-OQ7"]) {
       expect(words(html)).not.toContain(code);
       expect(html).toContain(`data-flag="${code}"`);
     }
@@ -413,8 +445,8 @@ describe("a list's sheet", () => {
     let said: ViewCatches = NO_VIEW_CATCHES;
     const Probe = () => {
       said = useViewCatches()([
-        computed(66513, "nis", "F-08", { a: sourced(1) }, { today, about: "מס רווחי הון", flags: ["G-14", "G-23"] }),
-        computed(17825, "nis", "F-08", { a: sourced(1) }, { today, about: "דמי ניהול", flags: ["G-23"] }),
+        computed(66513, "nis", "F-08", { a: sourced(1) }, { today, about: "מס רווחי הון", flags: ["G-14", "TXS-18"] }),
+        computed(17825, "nis", "F-08", { a: sourced(1) }, { today, about: "דמי ניהול", flags: ["TXS-18"] }),
         computed(5000, "nis", "F-08", { a: sourced(1) }, { today, about: "עמלות", flags: ["G-14"] }),
       ]);
       return null;
@@ -427,9 +459,9 @@ describe("a list's sheet", () => {
   });
   it("says a catch holds for some of the figures where those it holds for have no name", () => {
     const flagSays = (code: string) => flags[code]?.text ?? code;
-    const sheet = words(wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "הקבלה", scope: "list", catches: [{ kind: "flags", codes: ["G-14"] }, { kind: "flags", codes: ["G-23"] }], of: [null, []] }, data, headId: "h", descId: "d" })));
+    const sheet = words(wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "הקבלה", scope: "list", catches: [{ kind: "flags", codes: ["G-14"] }, { kind: "flags", codes: ["TXS-18"] }], of: [null, []] }, data, headId: "h", descId: "d" })));
     expect(sheet.split(provenance.computed.listCatchSome)).toHaveLength(2);
-    expect(sheet.indexOf(flagSays("G-23"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatchSome));
+    expect(sheet.indexOf(flagSays("TXS-18"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatchSome));
     expect(sheet.indexOf(flagSays("G-14"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatch.list));
   });
 });
@@ -443,7 +475,7 @@ describe("the order of a sheet's kinds", () => {
   it("leaves no part of any kind out of a sheet, and heads them in its order", () => {
     const catches: Catch[] = [
       { kind: "ahead", from: "2027-07-01" },
-      { kind: "caveat", text: "החישוב לפי הריבית של היום." },
+      { kind: "caveat", id: "F-21", text: "החישוב לפי הריבית של היום.", line: "החישוב לפי הריבית של היום." },
       { kind: "stale", stale: { since: "2026-01-01" } },
       { kind: "weak", strength: "secondary", inputs: [] },
       { kind: "open" },

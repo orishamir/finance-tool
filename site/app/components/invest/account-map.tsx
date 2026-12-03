@@ -18,7 +18,7 @@ import { priced } from "../../lib/stretch";
 import { asParameter, differenceOf, entered, type SiteValue } from "../../lib/value";
 import { isTie } from "@finance-tool/engine";
 import { Num } from "../provenance";
-import { HelpMark, MixedName, PanelHead, RegionMap, regionSwatch, regionTones, regionWash, sameView, Swatch, type PlaneView, type RegionArea, type RegionGrid, type RegionPoint, type RegionReading, type RegionTone, type TabCard } from "../kit";
+import { MixedName, PanelHead, RegionMap, regionSwatch, regionTones, regionWash, sameView, Swatch, type PlaneView, type RegionArea, type RegionGrid, type RegionPoint, type RegionReading, type RegionTone, type TabCard } from "../kit";
 import { providerName } from "./sections";
 import type { Pick } from "../../lib/pair-pick";
 
@@ -265,7 +265,7 @@ function PlanMap({ view, bundle, map, on }: { view: InvestView; bundle: IndicesB
       areas={areas}
       field={field}
       edge={edge}
-      bandLabel={{ text: m.same, pair: m.samePair, help: <HelpMark about={m.howTo.about} text={m.howTo.text(thetaText(bundle))} className="ms-0.5" /> }}
+      bandLabel={{ text: m.sameLegend(thetaText(bundle)), pair: m.samePair }}
       mark={mark}
       xTitle={m.xTitle}
       yTitle={m.yTitle}

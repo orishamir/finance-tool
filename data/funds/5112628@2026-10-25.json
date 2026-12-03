@@ -32,7 +32,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1757001-1758000/P1757882-00.pdf#page=23",
         "title": "תשקיף עיקרי אי.בי.אי קרנות נאמנות, 25 ביולי 2026 (סרוק, נקרא כתמונת עמוד), עמ' 23, שורת 'אי.בי.אי. מחקה (4A) ת\"א 125' (מספר בורסה 5112628), עמודת 'מיסוי': 'פטורה'",
         "publisher": "אי.בי.אי קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "prospectus"
       },
       "checked": "2026-11-22",
       "effective_from": "2026-07-25",
@@ -54,7 +55,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1768001-1769000/P1768535-00.pdf",
         "title": "דוח שנתי 'אי.בי.אי. מחקה (4A) ת\"א 125' (מספר בורסה 5112628), תאריך הדוח 30 ביוני 2026, אי.בי.אי קרנות נאמנות בע\"מ (Maya filing 1768535, PDF), עמ' 1 'שכר מנהל הקרן' / 'דמי ניהול קבועים'",
         "publisher": "אי.בי.אי קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-25",
       "effective_from": null,

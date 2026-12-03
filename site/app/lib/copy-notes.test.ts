@@ -18,21 +18,29 @@ const COPY_NOTES: Record<string, string> = {
   "invest.bankMoneyMarketZero.custody": copy.invest.bankMoneyMarketZero.custody,
   "invest.depositFeeNoneByRule": copy.invest.depositFeeNoneByRule(1234),
   "r3workbench.missingNote": copy.r3workbench.missingNote,
-  "depositBrowser.interest.variableNote": copy.depositBrowser.interest.variableNote,
-  "invest.kinds.gapPositiveOnly": copy.invest.kinds.gapPositiveOnly,
-  "invest.pair.paidInCaveat": copy.invest.pair.paidInCaveat,
-  "company.stock.above100": copy.company.stock.above100,
+  "depositBrowser.interest.variableNote": copy.depositBrowser.interest.variableNote.text,
+  "depositBrowser.interest.variableNote.line": copy.depositBrowser.interest.variableNote.line,
+  "invest.kinds.gapPositiveOnly.lower": copy.invest.kinds.gapPositiveOnly.lower.text,
+  "invest.kinds.gapPositiveOnly.lower.line": copy.invest.kinds.gapPositiveOnly.lower.line,
+  "invest.kinds.gapPositiveOnly.either": copy.invest.kinds.gapPositiveOnly.either.text,
+  "invest.kinds.gapPositiveOnly.either.line": copy.invest.kinds.gapPositiveOnly.either.line,
+  "invest.pair.paidInCaveat": copy.invest.pair.paidInCaveat.text,
+  "invest.pair.paidInCaveat.line": copy.invest.pair.paidInCaveat.line,
+  "invest.pair.abroadLeftOut": copy.invest.pair.abroadLeftOut.text,
+  "invest.pair.abroadLeftOut.line": copy.invest.pair.abroadLeftOut.line,
+  "company.stock.above100": copy.company.stock.above100.text,
+  "company.stock.above100.line": copy.company.stock.above100.line,
   "trackBrowser.yield.emptyNote": `${copy.trackBrowser.yield.emptyNote.before}5${copy.trackBrowser.yield.emptyNote.after}`,
   "trackBrowser.assets.emptyNote": copy.trackBrowser.assets.emptyNote,
   ...Object.fromEntries(Object.entries(copy.flags).map(([code, { text }]) => [`flags.${code}`, text])),
+  ...Object.fromEntries(Object.entries(copy.flags).flatMap(([code, w]) => (w.kind === "date" && w.left ? [[`flags.${code}.left`, w.left]] : []))),
+  ...Object.fromEntries(Object.entries(copy.flags).map(([code, { line }]) => [`flags.${code}.line`, line])),
+  ...Object.fromEntries(Object.entries(copy.flags).flatMap(([code, w]) => (w.kind === "date" && w.leftLine ? [[`flags.${code}.leftLine`, w.leftLine]] : []))),
 };
 
 /** By flaw, the notes above still allowed it. */
 const NOTE_LEFTOVERS: Partial<Record<NoteFlaw, string[]>> = {
   "too-long": [
-    "flags.G-36",
-    "flags.KGL-OQ15",
-    "flags.TXG-OQ17",
   ],
 };
 

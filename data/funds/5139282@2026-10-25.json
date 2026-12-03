@@ -32,7 +32,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1725001-1726000/P1725200-00.pdf#page=1",
         "title": "דוח שנתי 'ילין לפידות מחקה (4D) S&P 500' (מספר בורסה 5139282), תאריך הדוח 31 דצמבר 2025, ילין לפידות - ניהול קרנות נאמנות בע\"מ, עמ' 1, 'מאפיינים עיקריים של הקרן': 'מסלול המס: פטורה'",
         "publisher": "ילין לפידות - ניהול קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-11-25",
       "effective_from": "2025-12-31",
@@ -54,7 +55,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1725001-1726000/P1725200-00.pdf",
         "title": "דוח שנתי 'ילין לפידות מחקה (4D) S&P 500' (מספר בורסה 5139282), תאריך הדוח 31 דצמבר 2025, ילין לפידות - ניהול קרנות נאמנות בע\"מ (Maya filing 1725200, PDF), עמ' 1 'שכר מנהל הקרן' ופרק ההוצאות שנפרעו מנכסי הקרן",
         "publisher": "ילין לפידות - ניהול קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-24",
       "effective_from": null,
