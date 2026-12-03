@@ -76,6 +76,18 @@ describe("the receipt", () => {
     expect(text).toContain(w.rate.monthlyBound.cap.before);
     expect(text).toContain(feeDeal.cases.parts.notes.capRead);
   });
+  it("the cap's note follows the record of the line priced (cap_over_min): Interactive Israel's says it, a bank's under BRK-67 does not", () => {
+    // at 100 ₪ a month the cap sets every order's commission at both: Interactive Israel's 2% on a US fund, Leumi's on a Tel Aviv fund
+    const small = { ...plan, monthly: 100, values: { ...plan.values, monthly: entered(100, "nis_per_month", t) } };
+    const acwi = buildInvest({ bundle, index: indexById(bundle, "index-msci-acwi")!, plan: small });
+    const ii = shown(html(createElement(PairReceipt, { view: acwi, bundle, plan: small, pick: { house: "interactive-israel", fund: "us-acwi" }, chosen: true, layout: "ticket" })));
+    expect(ii).toContain(w.rate.monthlyBound.cap.before);
+    expect(ii).toContain(feeDeal.cases.parts.notes.capRead);
+    const sp = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan: small });
+    const leumi = shown(html(createElement(PairReceipt, { view: sp, bundle, plan: small, pick: { house: "leumi", fund: "5139282" }, chosen: true, layout: "ticket" })));
+    expect(leumi).toContain(w.rate.monthlyBound.cap.before);
+    expect(leumi).not.toContain(feeDeal.cases.parts.notes.capRead);
+  });
   it("carries no verdict of its own: the headline above the lists says it, for the page's pair and for a pick that is not the cheapest", () => {
     const own = shown(html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false })));
     for (const said of [w.pair.cheapestStar, w.pair.yours]) expect(own).not.toContain(said);

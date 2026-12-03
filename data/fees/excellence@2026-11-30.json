@@ -261,7 +261,8 @@
         "rule_ids": [],
         "state": "sourced",
         "notes": "'עמלת מקסימום 2% משווי העסקה', printed under the line's three tracks, so read as the line's ceiling on each. The tariff does not say what applies when it is below a minimum; the engine lets the cap win, as Interactive Brokers prints."
-      }
+      },
+      "cap_over_min": "unstated"
     },
     {
       "id": "excellence-buy-sell-foreign-us-fixed",
@@ -359,7 +360,8 @@
         "rule_ids": [],
         "state": "sourced",
         "notes": "'עמלת מקסימום 2% משווי העסקה', printed under the line's three tracks, so read as the line's ceiling on each. The tariff does not say what applies when it is below a minimum; the engine lets the cap win, as Interactive Brokers prints."
-      }
+      },
+      "cap_over_min": "unstated"
     },
     {
       "id": "excellence-buy-sell-foreign-non-us",

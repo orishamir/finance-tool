@@ -125,6 +125,9 @@ function fixedParts(l: SnapLine): RatePart[] | null {
 
 const PARTS: Record<string, (l: SnapLine) => RatePart[] | null> = { trade: tradeParts, custody: custodyParts, fx: fxParts, fixed_period: fixedParts };
 
+/** A standing order's line, or a recurring plan's conversion line: what a monthly buy is priced on where the house prints one. */
+const isStanding = (l: SnapLine) => l.band === STANDING_ORDER_BAND || l.band === STANDING_CONVERSION_BAND;
+
 /**
  * The rate of one line of the account's cost, as the price list prints it, from the lines the run priced; null where it cannot be said
  * plainly. `monthly`: the plan's monthly deposit; at 0 no purchase runs on a standing order, so that line is not said.
@@ -142,7 +145,6 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
   const lines = priced.lines.filter((l) => l.base === base);
   // a redemption line prices another kind of sale (makam): which of the two a sale ran on is not said by the lines alone
   if (lines.some((l) => l.band === REDEMPTION_BAND)) return null;
-  const isStanding = (l: SnapLine) => l.band === STANDING_ORDER_BAND || l.band === STANDING_CONVERSION_BAND;
   const regular = lines.filter((l) => !isStanding(l));
   const standing = monthly > 0 ? lines.filter(isStanding) : [];
   if (regular.length !== 1 || standing.length > 1) return null;
@@ -169,6 +171,8 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
 export interface MonthlyBound {
   kind: "min" | "cap" | "fixed";
   figure: Figure;
+  /** The price list's line the figure is printed on, as the run priced it: what its record says of the bound (`cap_over_min`) is said beside it. */
+  line: SnapLine;
   all: boolean;
   count: number;
   of: number;
@@ -182,7 +186,8 @@ export function monthlyBound(priced: PairCosts["priced"], monthly: number, order
   const w = words?.find((x) => x.standing) ?? words?.[0];
   // a sum per trade is printed as the line's minimum (and its maximum), its rate nothing
   const figure = w?.parts.find((p) => p.kind === (kind === "fixed" ? "min" : kind))?.value;
-  if (!figure) return null;
+  const line = w && priced.lines.find((l) => l.base === "trade" && isStanding(l) === w.standing);
+  if (!figure || !line) return null;
   const count = kind === "cap" ? orders.capped : kind === "fixed" ? orders.fixed : orders.atMinimum;
-  return { kind, figure, all: orders.skipped === 0 && count === orders.buys, count, of: orders.placed };
+  return { kind, figure, line, all: orders.skipped === 0 && count === orders.buys, count, of: orders.placed };
 }
