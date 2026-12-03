@@ -499,6 +499,22 @@ export function differenceOf(a: readonly [name: string, value: SiteValue], b: re
   return plain(computed(value, unit, formula, { [an]: av, [bk]: bv }, { ...options, working: undefined, ...(shown ? { working: shown } : {}) }), { [an]: av, [bk]: bv });
 }
 
+/** What a figure says of its catches beyond its number (`withCatchesOf`): each field a catch's mark or sheet reads. */
+const CATCH_FIELDS = ["weakest", "rulesUsed", "statements", "labels", "doubt", "doubtRules", "doubtParts", "doubtFrom", "stale", "flags", "flagMonths", "caveat", "leftOut"] as const satisfies readonly (keyof SiteValue)[];
+
+/**
+ * `v`, its number, formula, inputs and working its own, with what it says of its catches taken from `from` alone (its strength, the rules it
+ * read, statements, labels, doubt, staleness, flags, caveat and what it leaves out): for a figure worked out from one figure and others that
+ * add up many (an account line with its share of the account's fees, F-91), whose catches are that one figure's, each of the many saying
+ * its own where it stands.
+ */
+export function withCatchesOf(v: SiteValue, from: SiteValue): SiteValue {
+  const out: SiteValue = { ...v, source: { ...v.source, strength: from.weakest ?? strengthOf(from) } };
+  for (const k of CATCH_FIELDS) delete out[k];
+  for (const k of CATCH_FIELDS) if (from[k] !== undefined) Object.assign(out, { [k]: from[k] });
+  return out;
+}
+
 /**
  * A figure with another number in its place (a line's whole shekels as a receipt writes them, which may differ from the figure's own rounding
  * by a shekel): its working, which comes to the figure's own number, is left off, and its formula and inputs stay.

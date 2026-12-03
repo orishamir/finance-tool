@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildIndicesBundle } from "./providers.server";
 import { allPricedPairs } from "./receipt-fixtures";
-import { receiptAmounts, receiptChain, takenWords } from "./receipt";
+import { accountLinesOf, jointLines, receiptAmounts, receiptChain, takenWords } from "./receipt";
+import { loadFormulaTex } from "./data.server";
+import { withValues } from "./working";
 import type { PairCosts } from "./invest";
 import type { SiteValue } from "./value";
 
@@ -38,11 +40,79 @@ describe("the account's remainder is shared among its lines in proportion to the
         const where = `${pc.providerId} ${pc.fundId}`;
         const own = (pc.dealLines ?? pc.account).map((l) => l.cost.value as number);
         const sum = own.reduce((a, x) => a + x, 0);
-        if (!(sum > 0) || own.some((x) => x < 0)) continue;
         const r = receiptAmounts(pc);
+        if (!(sum > 0) || own.some((x) => x < 0) || !(pc.accountFees > 0)) {
+          // no share: each line its own, the remainder on a line of its own
+          expect(jointLines(pc), where).toBeNull();
+          own.forEach((x, i) => expect(Math.abs((r.accountLines[i] ?? Number.NaN) - x), `${where} line ${i}`).toBeLessThan(1));
+          expect(r.accountLines.reduce((a, x) => a + x, 0) + r.remainder, where).toBe(r.account);
+          continue;
+        }
         expect(r.remainder, where).toBe(0);
         // a line's share: what it costs, times the account's fees over what the lines cost alone
         own.forEach((x, i) => expect(Math.abs((r.accountLines[i] ?? Number.NaN) - (x * pc.accountFees) / sum), `${where} line ${i}`).toBeLessThan(1));
+      }
+    });
+  }
+});
+
+describe("where no share can be taken, the remainder keeps a line of its own (F-91, Rounding)", () => {
+  const n = (value: number) => ({ value, unit: "nis", state: "computed", checked: "2026-11-14", source: { url: "docs/method.md#F-91", title: "F-91", publisher: "מקור", strength: "primary" } }) as unknown as SiteValue;
+  // the whole figures: 1,000 ₪ grown to 1,100 ₪, 50 ₪ to the fund and nothing to the tax, the account's fees the rest
+  const pcOf = (lines: number[], interaction: number) => {
+    const fees = lines.reduce((a, x) => a + x, 0) + interaction;
+    return { paidIn: n(1000), base: 1100, left: n(1050 - fees), accountFees: fees, waitingN: 0, account: lines.map((x, i) => ({ line: i === 0 ? "trade" : "custody", cost: n(x) })), dealLines: undefined, interaction, remainder: n(interaction), fund: n(50), tax: n(0) } as unknown as PairCosts;
+  };
+  const kept = (pc: PairCosts, lines: number[]) => {
+    const r = receiptAmounts(pc);
+    expect(jointLines(pc)).toBeNull();
+    expect(r.accountLines).toEqual(lines.map(Math.round));
+    expect(r.remainder).toBe(Math.round(pc.interaction));
+    expect(r.accountLines.reduce((a, x) => a + x, 0) + r.remainder).toBe(r.account);
+    const written = accountLinesOf(pc, r);
+    expect(written.map((l) => l.kind)).toEqual(["list", "list", "remainder"]);
+    expect(written.at(-1)?.amount).toBe(r.remainder);
+  };
+  it("fees not above zero: a share would turn every line into money given back, so each line is its own and the remainder apart", () => {
+    kept(pcOf([5, 3], -10), [5, 3]);
+    kept(pcOf([5, 3], -8), [5, 3]);
+  });
+  it("a line below zero: no share is taken", () => kept(pcOf([20, -4], 6), [20, -4]));
+  it("lines above zero and fees above zero: each line takes its share and no remainder line is written", () => {
+    const pc = pcOf([30, 10], 4);
+    const r = receiptAmounts(pc);
+    expect(r.remainder).toBe(0);
+    expect(r.accountLines).toEqual([33, 11]);
+    expect(accountLinesOf(pc, r).map((l) => l.kind)).toEqual(["list", "list"]);
+  });
+});
+
+describe("each account line with its share is a figure of F-91 whose working gives it (L_f = ℓ_f × fees / S)", () => {
+  const tex = loadFormulaTex()["F-91"]?.[0];
+  it("method.md draws the line", () => expect(tex).toBeTruthy());
+  for (const [index, years, monthly] of [["index-ta125", 20, 500], ["index-sp500", 10, 500]] as const) {
+    it(`${index}, ${years} years, ${monthly} a month: the line alone times the fees over the lines alone is the figure, at every account that shares`, () => {
+      const pcs = allPricedPairs(bundle, index, { years, monthly }).filter((pc) => jointLines(pc));
+      expect(pcs.length).toBeGreaterThan(5);
+      for (const pc of pcs) {
+        const where = `${pc.providerId} ${pc.fundId}`;
+        const lines = jointLines(pc)!;
+        const own = (pc.dealLines ?? pc.account).map((l) => l.cost);
+        expect(lines.reduce((a, v) => a + (v.value as number), 0), where).toBeCloseTo(pc.accountFees, 6);
+        for (const [i, v] of lines.entries()) {
+          expect(v.computed_from?.formula, where).toBe("F-91");
+          const inputs = v.computed_from!.inputs as Record<string, SiteValue>;
+          const [line, fees, all] = Object.values(inputs).map((x) => x.value as number);
+          expect(line, where).toBe(own[i]!.value);
+          expect(fees, where).toBeCloseTo(pc.accountFees, 6);
+          expect(all, where).toBeCloseTo(own.reduce((a, x) => a + (x.value as number), 0), 6);
+          expect((line! * fees!) / all!, where).toBeCloseTo(v.value as number, 6);
+          // the line of math with the figure's values in it reads as a calculation
+          const w = v.computed_from!.working;
+          expect(w?.kind === "formula" && w.entry === "F-91" && withValues(tex!, w, inputs, 8), where).toBeTruthy();
+          // the line's own catches, not the other lines'
+          expect(v.flags ?? [], where).toEqual(own[i]!.flags ?? []);
+        }
       }
     });
   }

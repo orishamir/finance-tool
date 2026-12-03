@@ -449,7 +449,8 @@ export function loadNotCovered(): NotCoveredRow[] {
 export function loadFormulaTex(): Record<string, string[]> {
   const doc = readTextCached(join(root, "docs/method.md"));
   const out: Record<string, string[]> = {};
-  for (const m of doc.matchAll(/^\*\*(F-\d{2,3}) .*$/gm)) {
+  // an entry is its paragraph and the list right under it (F-91's parts), each line of math in their order
+  for (const m of doc.matchAll(/^\*\*(F-\d{2,3}) .*(?:\n- .*)*/gm)) {
     const tex = [...m[0].matchAll(/\$`([^`]+)`\$/g)].map((x) => x[1]!);
     if (tex.length) out[m[1]!] = tex;
   }

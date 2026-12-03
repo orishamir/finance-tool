@@ -1171,6 +1171,14 @@ export const formulaKeys: Record<string, { lines?: string[]; symbols: [tex: stri
       ["I_m", "מדד המחירים באותו חודש, ביחס להיום (היום הוא 1)"],
     ],
   },
+  "F-91": {
+    symbols: [
+      ["L_f", "שורה של החשבון בקבלה, עם החלק שלה במה שאף עמלה לבדה לא מסבירה"],
+      ["\\ell_f", "מה שהעמלה בשורה גובה לבדה"],
+      ["fees", "מה שהחשבון גובה, כל העמלות יחד"],
+      ["S", "מה שכל עמלות החשבון גובות, כל אחת לבדה, יחד"],
+    ],
+  },
   "F-129": {
     lines: ["כל שורה בלי להתחשב באינפלציה", "ההפקדות, כל אחת בשקלים של החודש שלה", "השורות מצטרפות למה שנשאר אחרי החשבון והקרן, בלי להתחשב באינפלציה"],
     symbols: [
@@ -5084,6 +5092,8 @@ export const invest = {
     who: { account: "החשבון:", fund: "הקרן:", state: "המדינה:" },
     lines: { trade: "עמלות קנייה ומכירה", custody: "דמי משמרת", fixed: "דמי ניהול חשבון", fx: "המרת מטבע", other: "עמלות אחרות", account: "חשבון עובר ושב בבנק" } as Record<string, string>,
     lineAbout: (line: string) => `מה החשבון גובה: ${line}`,
+    /** The inputs of an account line with its share of what no single fee explains (F-91, `jointLines`): the line alone, the fees, the lines alone. */
+    joint: { line: "העמלה בשורה לבדה", fees: "מה שהחשבון גובה", lines: "כל עמלות החשבון, כל אחת לבדה" },
     /** Where a part of a cost bar's price comes from, said in the box that opens on pointing at it or tapping it. */
     sourceFund: "מהעלויות של הקרן עצמה",
     /** F-91's fund part: the management, variable and trustee fees, A-07, the spread and the tax inside the fund (A-11). */

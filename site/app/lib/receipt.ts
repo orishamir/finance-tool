@@ -4,11 +4,12 @@
 // money, and what is left, written so that the lines add up as a reader adds them: paid in + added − account − fund − waiting − inflation − tax = left. Each figure is
 // its own rounding where it can be; the rounding that makes them agree goes to the cost lines only, the account's to its own lines (its total
 // is the account's fees, `accountFees`). What no single line of the account explains (F-91's remainder) is shared among its lines in
-// proportion to their size (`withJoint`), so the lines add up to the account's fees with no line of the remainder's own.
+// proportion to their size (`jointLines`), so the lines add up to the account's fees with no line of the remainder's own.
+import { invest as copy } from "../copy";
 import { fmt } from "./format";
 import { wholeParts } from "./whole-parts";
-import type { PairCosts } from "./invest";
-import { restated, type SiteValue } from "./value";
+import { accountSum, type PairCosts } from "./invest";
+import { computed, sumOf, withCatchesOf, type SiteValue } from "./value";
 
 export interface ReceiptAmounts {
   paidIn: number;
@@ -66,7 +67,7 @@ function amountsAt(pc: PairCosts, scale: number, paidInGiven: number): ReceiptAm
   const waiting = Math.round(pc.waitingN * scale);
   // the account's own lines: a deal's own fees where it is priced by a deal (F-128), else the tariff's lines, each with its share of the
   // remainder where it can take one, else the remainder after them
-  const joint = withJoint(pc);
+  const joint = jointShares(pc);
   const lines = joint ? [...wholeParts(joint.map((x) => x * scale), account), 0] : wholeParts([...ownLines(pc).map((l) => of(l.cost)), pc.interaction * scale], account);
   // a tax under half a shekel (zero, or the engine's float dust around it) takes no rounding: the shekel the whole figures leave goes to the
   // fund, so a zero tax never reads "+1 ₪"
@@ -77,16 +78,38 @@ function amountsAt(pc: PairCosts, scale: number, paidInGiven: number): ReceiptAm
 /** The account's own lines: a deal's own fees where it is priced by a deal (F-128), else the price list's. */
 const ownLines = (pc: PairCosts) => pc.dealLines ?? pc.account;
 
+/** The line of math F-91 draws for a line's share (`L_f = ℓ_f × fees / S`), with the input each of its symbols stands for. */
+const JOINT_WORKING = { kind: "formula", entry: "F-91", line: 0, symbols: { [copy.pair.joint.line]: String.raw`\ell_f`, [copy.pair.joint.fees]: "fees", [copy.pair.joint.lines]: "S" } } as const;
+
 /**
- * The account's lines with F-91's remainder shared among them in proportion to their size (F-91, "the receipt's account lines"), in
- * today's money: each `line × fees / Σ line`, so they add up to the account's fees. Null where no share can be taken: no line, a line under
- * zero, or lines that come to nothing.
+ * Each account line's share of the account's fees (F-91, "Rounding"), in today's money: `L_f = ℓ_f × fees / S`, so they add up to the
+ * fees. Null where no share can be taken, so the remainder keeps its own line: fees not above zero (a share would turn every line below
+ * zero, money given back), no line, a line under zero, or lines that come to nothing.
  */
-function withJoint(pc: PairCosts): number[] | null {
-  const own = ownLines(pc).map((l) => (typeof l.cost.value === "number" ? l.cost.value : Number.NaN));
-  const sum = own.reduce((a, x) => a + x, 0);
-  if (own.length === 0 || own.some((x) => !Number.isFinite(x) || x < 0) || !(sum > 0)) return null;
-  return own.map((x) => x + (pc.interaction * x) / sum);
+function jointShares(pc: PairCosts): number[] | null {
+  const at = ownLines(pc).map((l) => (typeof l.cost.value === "number" ? l.cost.value : Number.NaN));
+  const sum = at.reduce((a, x) => a + x, 0);
+  if (at.length === 0 || at.some((x) => !Number.isFinite(x) || x < 0) || !(sum > 0) || !(pc.accountFees > 0)) return null;
+  return at.map((x) => (x * pc.accountFees) / sum);
+}
+
+/**
+ * The account's lines with their shares (`jointShares`) as figures of F-91, each working the line of math F-91 draws with the line alone,
+ * the account's fees and the lines alone added up. Each keeps the line's own catches: the fees and the lines added up carry every line's,
+ * each of which its own line says. Null where the remainder keeps its own line.
+ */
+export function jointLines(pc: PairCosts): SiteValue[] | null {
+  const shares = jointShares(pc);
+  const own = ownLines(pc).map((l) => l.cost);
+  const [first] = own;
+  if (!shares || !first) return null;
+  const today = first.checked;
+  const fees = accountSum(pc, copy.pair.joint.fees, today);
+  // each line under its own name, two of one name told apart by their order
+  const named: Record<string, SiteValue> = {};
+  for (const [i, v] of own.entries()) named[v.about && !(v.about in named) ? v.about : `${v.about ?? ""} (${i + 1})`] = v;
+  const lines = sumOf(named, "F-91", { today, about: copy.pair.joint.lines });
+  return own.map((v, i) => withCatchesOf(computed(shares[i] ?? 0, "nis", "F-91", { [copy.pair.joint.line]: v, [copy.pair.joint.fees]: fees, [copy.pair.joint.lines]: lines }, { today, about: v.about, working: JOINT_WORKING }), v));
 }
 
 /**
@@ -100,7 +123,7 @@ export type AccountLine =
 
 /**
  * The account's lines in the receipt's order, each with its share of `r.account` (the remainder only where it is not zero); a line's figure
- * holds its share of the remainder where the lines take it (`withJoint`).
+ * holds its share of the remainder where the lines take it (`jointLines`).
  */
 export function accountLinesOf(pc: PairCosts, r: ReceiptAmounts): AccountLine[] {
   // `r.accountLines` holds one whole figure for each of the lines, in their order (`amountsAt`)
@@ -109,8 +132,8 @@ export function accountLinesOf(pc: PairCosts, r: ReceiptAmounts): AccountLine[] 
     if (n === undefined) throw new Error(`accountLinesOf: the receipt has no whole figure for the account's line ${i}`);
     return n;
   };
-  const joint = withJoint(pc);
-  const cost = (v: SiteValue, i: number): SiteValue => (joint ? restated(v, joint[i] ?? 0) : v);
+  const joint = jointLines(pc);
+  const cost = (v: SiteValue, i: number): SiteValue => joint?.[i] ?? v;
   const own: AccountLine[] = pc.dealLines
     ? pc.dealLines.map((l, i) => ({ kind: "deal", key: l.fee, fee: l.fee, name: l.name, cost: cost(l.cost, i), amount: amount(i) }))
     : pc.account.map((l, i) => ({ kind: "list", key: l.line, line: l.line, cost: cost(l.cost, i), amount: amount(i) }));
