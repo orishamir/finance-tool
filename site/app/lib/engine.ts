@@ -38,8 +38,11 @@ export interface Bundle {
   feeLabels?: Record<string, string>;
   rules: RuleRecord[];
   runDate: string;
-  /** P-01 as a fraction: a doubt a run bounds below it raises no flag (G-20, `RunContext.tieThreshold`). */
-  tieThreshold?: number;
+  /**
+   * P-01 as a fraction: a doubt a run bounds below it raises no flag (G-20, G-23, G-32, G-39, `RunContext.tieThreshold`). Every bundle
+   * holds it, since every run may bound one.
+   */
+  tieThreshold: number;
   /**
    * The run rests on a choice over the collected records, which the terms block says with how many were compared: an account on the tariff
    * that leaves the plan the most (F-80), a deposit on the middle of those that cannot be broken (F-86).
@@ -148,7 +151,7 @@ export function paidInToday(run: { paidIn: number; series: readonly { month: num
 }
 
 /** The context a bundle's runs are made in: its rules and day, and P-01 where it carries it. */
-export const bundleContext = (bundle: Pick<Bundle, "rules" | "runDate" | "tieThreshold">): RunContext => ({ rules: bundle.rules, runDate: bundle.runDate, ...(bundle.tieThreshold !== undefined ? { tieThreshold: bundle.tieThreshold } : {}) });
+export const bundleContext = (bundle: Pick<Bundle, "rules" | "runDate" | "tieThreshold">): RunContext => ({ rules: bundle.rules, runDate: bundle.runDate, tieThreshold: bundle.tieThreshold });
 
 export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
   try {
