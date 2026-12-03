@@ -136,8 +136,8 @@ export function gainTaxOfRecord(snapshot: { provider: Pick<FeesSnapshot["provide
   const g = snapshot.gain_tax;
   if (!g) return snapshot.provider.class === "foreign_broker" ? { by: "self" } : WITHHELD_NOTHING_CONFIRMED;
   if (g.computed_by === "self") return { by: "self" };
-  const counts = new Set(g.counts.map((c) => c.commission));
-  return { by: "withholder", counts: { purchase: counts.has("purchase"), sale: counts.has("sale") } };
+  const counts = new Set(g.counts.map((c) => c.item));
+  return { by: "withholder", counts: { purchase: counts.has("purchase_commission"), sale: counts.has("sale_commission") } };
 }
 
 /** The id a current account's source takes among a tariff's `lineSources` (F-102): it is the snapshot's, not one of its lines. */

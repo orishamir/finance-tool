@@ -1,0 +1,82 @@
+{
+  "id": "TXS-47",
+  "title": "Three banks on commissions and fees in the gain they withhold on: Hapoalim counts the sale commission and account-management, custody and broker fees; Discount measures the net consideration against the gross cost; Leumi's example leaves commissions out \"for the example\"",
+  "title_he": "מה שלושה בנקים כותבים על עמלות בחישוב המס שהם מנכים במכירת ניירות ערך",
+  "text_he": "שלושה בנקים כותבים באתרים שלהם איך הם מחשבים את המס שהם מנכים במכירת ניירות ערך. אחד כותב שדמי ניהול חשבון, עמלות מכירה, עמלות משמרת ועמלות ברוקר יובאו בחשבון בחישוב שקובע את המס, ולא מזכיר את עמלת הקנייה. השני כותב שהרווח הוא ההפרש בין התמורה נטו לבין העלות ברוטו ולא מסביר מה הם, והשלישי מחשב את הדוגמה שלו בלי עמלות, \"לצורך הדוגמא\". אלה דברי הבנקים על הדרך שלהם, ושניים מהם כותבים שאין להסתמך עליהם.",
+  "strength": "institution",
+  "dimensions": [
+    "tax-at-exit",
+    "fee-trade",
+    "fee-custody"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-06-01",
+  "il_finance_file": "tax-securities-israeli.md",
+  "checked": "2026-12-03",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "hapoalim",
+      "name_he": "בנק הפועלים"
+    },
+    {
+      "id": "discount",
+      "name_he": "בנק דיסקונט"
+    },
+    {
+      "id": "leumi",
+      "name_he": "בנק לאומי"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.bankhapoalim.co.il/he/capital-market/tax-simulator-terms",
+      "title": "בנק הפועלים: תנאי השימוש – סימולטור מס בניירות ערך",
+      "title_he": "בנק הפועלים: תנאי השימוש – סימולטור מס בניירות ערך",
+      "publisher": "Bank Hapoalim",
+      "publisher_he": "בנק הפועלים",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "ואלה יובאו בחשבון רק בחישוב הקובע לחיוב",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.bankhapoalim.co.il/he/capital-market/tax-simulator",
+      "title": "בנק הפועלים: סימולטור מס בניירות ערך",
+      "title_he": "בנק הפועלים: סימולטור מס בניירות ערך",
+      "publisher": "Bank Hapoalim",
+      "publisher_he": "בנק הפועלים",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "את סכומי המס שינוכו מחשבונכם בעת מכירת ני״ע",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.discountbank.co.il/private/savings-investments/securities-taxation/updates/",
+      "title": "דיסקונט: מיסוי ניירות ערך, עדכונים",
+      "title_he": "דיסקונט: מיסוי ניירות ערך, עדכונים",
+      "publisher": "Discount Bank",
+      "publisher_he": "בנק דיסקונט",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "בין התמורה נטו ששולמה בשקלים",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.leumi.co.il/he/fifo-investment-inventory",
+      "title": "בנק לאומי, שוק ההון בלאומי: שיטת ניהול מלאי ניירות ערך FIFO",
+      "publisher": "Bank Leumi",
+      "publisher_he": "בנק לאומי",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "quote": "לצורך הדוגמא נניח כי אין אינפלציה ועמלות",
+      "checked": "2026-12-03"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "TXS OQ12"
+    }
+  ]
+}

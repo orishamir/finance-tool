@@ -7311,11 +7311,13 @@
           "items": {
             "type": "object",
             "properties": {
-              "commission": {
+              "item": {
                 "type": "string",
                 "enum": [
-                  "purchase",
-                  "sale"
+                  "purchase_commission",
+                  "sale_commission",
+                  "custody_fee",
+                  "account_fee"
                 ]
               },
               "rule_ids": {
@@ -7387,11 +7389,19 @@
               }
             },
             "required": [
-              "commission",
+              "item",
               "rule_ids",
               "source"
             ],
             "additionalProperties": false
+          }
+        },
+        "searched_in": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
           }
         }
       },

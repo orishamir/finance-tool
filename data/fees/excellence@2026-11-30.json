@@ -671,7 +671,10 @@
     "rule_ids": [
       "TXS-05"
     ],
-    "counts": []
+    "counts": [],
+    "searched_in": [
+      "TXS-47"
+    ]
   },
   "left_out": [
     {
