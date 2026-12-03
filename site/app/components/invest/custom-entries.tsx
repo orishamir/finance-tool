@@ -8,7 +8,7 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftGapBeyond, draftKind, draftPriceUnit, lastGapYear, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, GAP_FORMS, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftGapBeyond, draftKind, draftPriceUnit, lastGapYear, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
 import { comparedGapOf, type GapList, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
@@ -773,18 +773,19 @@ function IndexVersionQuestion({ id, draft, set }: { id: string; draft: FundDraft
 
 /**
  * F-92 (a): the fund's gap to its index, as its own document prints it: the tracking difference itself, the fund's and its index's returns
- * over one period, or the two returns year by year.
+ * over one period, or the two returns year by year; a hedged fund's from its returns against the plain index only (`gapFormsFor`).
  */
 function GapQuestion({ id, draft, set, today }: { id: string; draft: FundDraft; set: SetDraft; today: string }) {
   const w = c.fields;
   const r = draft.gapReturns;
   const setReturn = (k: keyof FundDraft["gapReturns"], v: number | null) => set("gapReturns", { ...r, [k]: v });
+  const form = gapFormOf(draft);
   return (
-    <Question id={id} text={asked(c.gapFormAsk, c.gapWhere, ["ETF-08", "ETF-09"])}>
+    <Question id={id} text={draft.hedged === true ? asked(c.gapFormAsk, c.gapWhereHedged, ["ETF-75", "ETF-108"]) : asked(c.gapFormAsk, c.gapWhere, ["ETF-08", "ETF-09"])}>
       <div className="flex flex-col gap-3">
-        <ChoiceChips ids={GAP_FORMS} labels={c.gapFormNames} value={draft.gapForm} onChange={(v) => set("gapForm", v as GapForm)} ariaLabel={c.gapFormAsk} wrap />
-        {draft.gapForm === "difference" && <NumberField label={w.gap} unit="pct_per_year" value={draft.gap} isEntered={draft.gap !== null} validate={gapCheck} onCommit={(n) => set("gap", n)} onReset={() => set("gap", null)} hint={c.gapHint} signed optional />}
-        {draft.gapForm === "returns" && (
+        <ChoiceChips ids={gapFormsFor(draft.hedged)} labels={c.gapFormNames} value={form} onChange={(v) => set("gapForm", v as GapForm)} ariaLabel={c.gapFormAsk} wrap />
+        {form === "difference" && <NumberField label={w.gap} unit="pct_per_year" value={draft.gap} isEntered={draft.gap !== null} validate={gapCheck} onCommit={(n) => set("gap", n)} onReset={() => set("gap", null)} hint={c.gapHint} signed optional />}
+        {form === "returns" && (
           <div className="@container">
             <div className="grid gap-4 @xl:grid-cols-3">
               <NumberField label={w.gapFund} unit="pct" value={r.fund} isEntered={r.fund !== null} validate={periodReturnCheck} onCommit={(n) => setReturn("fund", n)} onReset={() => setReturn("fund", null)} signed optional />
@@ -793,7 +794,7 @@ function GapQuestion({ id, draft, set, today }: { id: string; draft: FundDraft; 
             </div>
           </div>
         )}
-        {draft.gapForm === "years" && <GapRows rows={draft.gapRows} onChange={(rows) => set("gapRows", rows)} today={today} />}
+        {form === "years" && <GapRows rows={draft.gapRows} onChange={(rows) => set("gapRows", rows)} today={today} />}
         {draftGapBeyond(draft, today) && <p className="text-xs text-destructive">{c.gapBeyond}</p>}
       </div>
     </Question>

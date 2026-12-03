@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { comparedGapOf, gapListOf } from "@finance-tool/engine";
-import { customFundGaps, draftGapBeyond, fundDraftOf, periodGap, fundFromDraft, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
+import { customFundGaps, draftGapBeyond, fundDraftOf, gapFormOf, gapFormsFor, periodGap, fundFromDraft, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
 import { fundWayAt, gapListFor, indexById, optionOfFund, reportGapFigure, rulesRate, typedGapList, type FundWay, type WayPrice } from "./invest";
 import { panelStateOf } from "../components/invest/custom-entries";
 import { dividendTaxLabel } from "./labels";
@@ -195,15 +195,38 @@ describe("the index's version on its own, with no gap: a swap fund's deduction (
 });
 
 describe("a typed hedged fund is priced on a gap entered that F-92 (d) compares (F-92 (c))", () => {
+  const hedged = (more: Partial<Omit<FundDraft, "buyAt">>) => typedLike(invesco, { hedged: true, ...more }, "custom-fund-hedged", "tase");
+  // a hedged fund's returns against the plain index over five years: 60% against 64%
+  const period = { gapForm: "returns" as const, gapReturns: { fund: 60, index: 64, years: 5 } };
+
   it("none entered, one against an index whose version is not said, or one against a gross index, has no price; one against the net index has", () => {
-    const hedged = (more: Partial<Omit<FundDraft, "buyAt">>) => typedLike(invesco, { hedged: true, ...more }, "custom-fund-hedged", "tase");
     expect(gapsOf(hedged({}))).toContain("no-hedge-entered");
-    expect(gapsOf(hedged({ gap: -2, indexVersion: "unsure" }))).toContain("hedge-version-unknown");
-    expect(gapsOf(hedged({ gap: -2 }))).toContain("hedge-version-unknown");
-    expect(gapsOf(hedged({ gap: -2, indexVersion: "gross" }))).toContain("hedge-gap-apart");
-    const priceable = hedged({ gap: -2, indexVersion: "net" });
+    expect(gapsOf(hedged({ ...period, indexVersion: "unsure" }))).toContain("hedge-version-unknown");
+    expect(gapsOf(hedged({ ...period }))).toContain("hedge-version-unknown");
+    expect(gapsOf(hedged({ ...period, indexVersion: "gross" }))).toContain("hedge-gap-apart");
+    const priceable = hedged({ ...period, indexVersion: "net" });
     expect(gapsOf(priceable)).toEqual([]);
     expect(Object.keys(priced(wayOf(priceable, priceable.id))).length).toBeGreaterThan(0);
+    const yearly = hedged({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }], indexVersion: "net" });
+    expect(gapsOf(yearly)).toEqual([]);
+  });
+
+  it("is asked its returns over a period or year by year, never one figure, which leaves its hedging cost out (ETF-75, ETF-108)", () => {
+    expect(gapFormsFor(true)).toEqual(["returns", "years"]);
+    expect(gapFormsFor(false)).toContain("difference");
+    expect(gapFormsFor(null)).toContain("difference");
+    // one figure typed, then the hedge answered yes: the form asks over a period, and no figure is saved
+    const draft: FundDraft = { ...fundDraftOf(null, { buyAt: "tase", country: "IE" }), hedged: true, gapForm: "difference", gap: -0.3 };
+    expect(gapFormOf(draft)).toBe("returns");
+    const figure = hedged({ gap: -0.3, indexVersion: "net" });
+    expect(figure.gap).toBeUndefined();
+    expect(gapsOf(figure)).toContain("no-hedge-entered");
+    // a hedged fund's single figure in a saved file is not read, and the fund is kept
+    const plain = typedLike(invesco, { gap: -0.3, indexVersion: "net" }, "custom-fund-hedged", "tase");
+    const [back] = validCustomFunds([{ ...plain, hedged: true }]);
+    expect(back?.id).toBe(plain.id);
+    expect(back?.gap).toBeUndefined();
+    expect(validCustomFunds([plain])[0]?.gap?.kind).toBe("difference");
   });
 });
 

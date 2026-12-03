@@ -140,6 +140,15 @@ type EnteredGapAnswer = { kind: "difference"; value: ValueObject } | { kind: "re
 export type GapForm = EnteredGapAnswer["kind"];
 export const GAP_FORMS: readonly GapForm[] = ["difference", "returns", "years"];
 /**
+ * A hedged fund's gap holds its hedging cost only from its returns set against the plain index, not hedged: its published tracking
+ * difference leaves that cost out, an Israeli fund's by the ISA's rules (ETF-75) and a foreign class's where it is measured against a hedged
+ * index, which holds the hedge (ETF-108). So it is asked over a period or year by year, never as one figure (F-92 (a), (c)).
+ */
+const HEDGED_GAP_FORMS: readonly GapForm[] = ["returns", "years"];
+export const gapFormsFor = (hedged: boolean | null): readonly GapForm[] => (hedged === true ? HEDGED_GAP_FORMS : GAP_FORMS);
+/** The form a draft's gap is asked in: its own, unless a hedged fund's forms leave it out, then over a period (`gapFormsFor`). */
+export const gapFormOf = (d: Pick<FundDraft, "gapForm" | "hedged">): GapForm => (gapFormsFor(d.hedged).includes(d.gapForm) ? d.gapForm : "returns");
+/**
  * The largest gap a fund can be entered with or worked out to, either way, percent a year; the largest return over a period, percent; the
  * shortest period, a year, as F-92 (a) takes full years only, and the longest, years; the most yearly rows, and the earliest year one may
  * hold.
@@ -394,10 +403,12 @@ export function validCustomFunds(list: unknown[]): CustomFund[] {
     const at = exchange === undefined ? null : placeOf(kind, exchange, f.tradesIn);
     const country = at ? countriesAt(at).find((x) => x === f.country) : undefined;
     if (!at || !country || kindOf(at, country) !== kind) continue;
-    // a unit price in a unit its kind is not typed in, or not a price, is not read, and the fund is kept, bought by amount
+    // a unit price in a unit its kind is not typed in, or not a price, is not read, and the fund is kept, with no price until one is entered (F-109)
     const unitPrice = unitPriceFrom(kind, f.unitPrice);
-    // a gap, or an index's version, that is not the shape the panel saves is not read, and the fund is kept, as one saved before the question
-    const gap = gapFrom(f.gap);
+    // a gap, or an index's version, that is not the shape the panel saves is not read, and the fund is kept, as one saved before the question;
+    // so is a hedged fund's single figure, which leaves its hedging cost out (`gapFormsFor`)
+    const read = gapFrom(f.gap);
+    const gap = read && gapFormsFor(f.hedged === true).includes(read.kind) ? read : null;
     const indexVersion = indexVersionFrom(f.indexVersion);
     out.push({ id: f.id, name: f.name, number: typeof f.number === "string" && f.number ? f.number : null, indexId: f.indexId, kind, fixed, variable: three ? variable : null, trustee: three ? trustee : null, hedged: f.hedged, ...(f.shekelIndex === true && !f.hedged ? { shekelIndex: true as const } : {}), payout, yield: yieldPct, perYear, country, tracking, ...(indexVersion ? { indexVersion } : {}), ...(gap ? { gap } : {}), ...(BUY_AT[at].exchange ? { exchange: BUY_AT[at].exchange } : {}), tradesIn: BUY_AT[at].tradesIn, ...(unitPrice ? { unitPrice } : {}), added: f.added });
   }
@@ -581,7 +592,8 @@ export const gapRowsDistinct = (rows: readonly DraftGapRow[]): boolean => new Se
 function gapOfDraft(d: FundDraft, today: string): EnteredGapAnswer | null {
   const w = c.fields;
   if (draftGapBeyond(d, today)) return null;
-  switch (d.gapForm) {
+  const form = gapFormOf(d);
+  switch (form) {
     case "difference":
       return d.gap === null || Math.abs(d.gap) > GAP_MAX ? null : { kind: "difference", value: entered(d.gap, "pct_per_year", today, w.gap) };
     case "returns": {
@@ -595,7 +607,7 @@ function gapOfDraft(d: FundDraft, today: string): EnteredGapAnswer | null {
       return { kind: "years", rows: rows.map((r) => ({ year: r.year, fund: entered(r.fund, "pct", today, w.gapRowFund(r.year)), index: entered(r.index, "pct", today, w.gapRowIndex(r.year)) })) };
     }
     default:
-      return assertNever(d.gapForm);
+      return assertNever(form);
   }
 }
 
@@ -604,11 +616,12 @@ function gapOfDraft(d: FundDraft, today: string): EnteredGapAnswer | null {
  * beyond `GAP_MAX` either way (`periodGap`, `yearsGap`); the panel says so under them, and the draft saves no gap.
  */
 export function draftGapBeyond(d: FundDraft, today: string): boolean {
-  if (d.gapForm === "returns") {
+  const form = gapFormOf(d);
+  if (form === "returns") {
     const r = d.gapReturns;
     return r.fund !== null && r.index !== null && r.years !== null && r.years >= PERIOD_YEARS_MIN && periodGap(r.fund, r.index, r.years) === null;
   }
-  if (d.gapForm !== "years") return false;
+  if (form !== "years") return false;
   const rows = d.gapRows.filter(rowTyped).filter((r) => r.year >= GAP_ROW_FIRST_YEAR && r.year <= lastGapYear(today));
   return rows.length > 0 && yearsGap(rows.map((r) => ({ year: r.year, fund_pct: r.fund, tracking_pct: r.index }))) === null;
 }

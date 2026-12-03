@@ -5043,6 +5043,15 @@ export const invest = {
       about: "הפרש עקיבה",
       text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. קרן שפיגרה עולה לכם את הפיגור הזה כל שנה, מעבר לדמי הניהול. איפה מוצאים: במסמכים של הקרן עצמה, בדף המידע (Factsheet) או במסמך המידע המרכזי (KID), ובקרן ישראלית בדוח השנתי, שמשווה את תשואת הקרן לנכס המעקב שלה. אם מופיע שם הפרש עקיבה (Tracking difference), מזינים אותו. אם מופיעות התשואה המצטברת של הקרן ושל המדד על אותה תקופה, בוחרים ״תשואות על תקופה״ ומזינים את שתיהן ואת אורך התקופה בשנים. אם מופיעה טבלה של תשואות לפי שנה, בוחרים ״תשואות לפי שנה״ ומזינים כל שנה. ההפרש בשנה מחושב מהן.",
     },
+    /**
+     * The same "?" on a hedged fund, which is asked its returns against the plain index only (custom-entries.ts `gapFormsFor`): its published
+     * tracking difference leaves the hedging cost out, an Israeli fund's by the ISA's rules (ETF-75), a foreign class's where it is measured
+     * against a hedged index, which holds the hedge (ETF-108).
+     */
+    gapWhereHedged: {
+      about: "הפער מהמדד בקרן מנוטרלת",
+      text: "בקרן מנוטרלת רוב העלות היא הפער מהמדד, כי לנטרול יש מחיר. הפרש העקיבה שהקרן מפרסמת לא מראה את המחיר הזה: בקרן ישראלית הוא מחושב בלי עלויות נטרול המטבע, ובקרן חוץ שנמדדת מול גרסה מנוטרלת של המדד, הנטרול כבר בתוך המדד. לכן כאן לא מזינים הפרש עקיבה. מזינים את התשואה של הקרן ואת התשואה של המדד הרגיל, לא המנוטרל, על אותה תקופה או לפי שנה. הפער בשנה מחושב מהן.",
+    },
     indexVersionNames: { net: "נטו (Net)", gross: "ברוטו (Gross)", unsure: "לא בטוח" } as Record<string, string>,
     /** How the fund's document prints its gap: the figure itself, or the two returns over one period. */
     gapFormAsk: "מה מופיע במסמך של הקרן?",
@@ -5132,8 +5141,8 @@ export const invest = {
       },
       /** Under the country in Tel Aviv, not said. */
       taseCountry: "בבורסה בתל אביב המדינה קובעת אם זו קרן ישראלית או קרן חוץ.",
-      /** Under the gap when the fund is hedged and none is entered: its cost is mostly its gap (F-92 (c)). */
-      gap: "בקרן מנוטרלת רוב העלות היא הפער מהמדד. הזינו את הפרש העקיבה כדי לחשב אותה.",
+      /** Under the gap when the fund is hedged and none is entered: its cost is mostly its gap, from its returns against the plain index (F-92 (c)). */
+      gap: "בקרן מנוטרלת רוב העלות היא הפער מהמדד. הזינו את התשואות של הקרן ושל המדד הרגיל, לא המנוטרל, כדי לחשב אותה.",
       /** Under a gap entered against a gross index on a list F-92 (d) does not compare it on. */
       gapApart: "הפער נמדד מול גרסת הברוטו של המדד, והאתר לא משווה אותו לפער מול גרסת הנטו. החישוב בלי פער: אם הקרן מפגרת, העלות שלה גבוהה ממה שמוצג.",
       /** Under a gap entered where the index's version is not said: F-92 (d) compares no such gap. */
