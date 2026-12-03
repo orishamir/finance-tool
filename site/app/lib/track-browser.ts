@@ -17,6 +17,8 @@ import { computed, depositFeeNoneByRule, expandFee, numberOf, type CompactFee, t
 /** The six products with tracks of the regulator's, in the order of the chips; the first one the page opens with is `defaultProduct`. */
 export const trackProductIds: readonly string[] = ["provident-for-annuity", "ira-provident", "keren-hishtalmut", "ira-hishtalmut", "kupat-gemel-lehashkaa", "pension-comprehensive", "pension-general", "child-savings-provident"];
 export const defaultProduct: string = "kupat-gemel-lehashkaa";
+/** The product whose fee figure is what members over 21 paid, averaged over the whole track (CS OQ9). */
+export const CHILD_SAVINGS = "child-savings-provident";
 
 // ---------------------------------------------------------------- what the loader ships
 

@@ -13,7 +13,7 @@ import { useNavigate, useParams } from "react-router";
 import { inBackground } from "../../lib/background";
 import { trackBrowser as t } from "../../copy";
 import { fmt } from "../../lib/format";
-import { HELP_TERMS, SORT_IDS, sortInForce, sortableIn, buildGroups, buildProductView, defaultProduct, defaultSort, filterTracks, sortTracks, type GroupBy, type SortId, type TbData, type TbProduct } from "../../lib/track-browser";
+import { CHILD_SAVINGS, HELP_TERMS, SORT_IDS, sortInForce, sortableIn, buildGroups, buildProductView, defaultProduct, defaultSort, filterTracks, sortTracks, type GroupBy, type SortId, type TbData, type TbProduct } from "../../lib/track-browser";
 import type { SiteValue } from "../../lib/value";
 import { useAddressSort } from "../../lib/list-sort";
 import { useAddressParams } from "../../lib/hooks";
@@ -22,7 +22,7 @@ import { ChoicePair, HelpMark, PhoneFold, SelectField, TextField, TextLink, gers
 
 /** The kind chip that stands for every kind (the regulator never names a kind so). */
 const ALL_KINDS = "*";
-import { CHILD_SAVINGS, childFeeHelp, TrackList } from "./list";
+import { childFeeHelp, TrackList } from "./list";
 
 /** The rows drawn at once when the list is new (a product, a kind): the first screens. The rest are drawn the moment after, in a transition, so a click is answered at once. */
 const FIRST_ROWS = 12;

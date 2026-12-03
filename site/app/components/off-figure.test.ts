@@ -69,7 +69,7 @@ describe("a deposit row whose rate's date is after the day it was read", () => {
       id: "a", name: "פיקדון", model: null, alsoCalled: [], type447: "פיקדון חודשי", wrapperId: "bank-deposit", currentAccount: false, term: v(1, "months"), rateType: "fixed", anchor: null, spread: null,
       rate: v(1, "pct_per_year"), asOf: v(today, "date"), asOfAfterRead, linkage: "none", linkageValue: v("none", "text"), taxBucket: v("unlinked_15", "text"), amountMin: v(1000, "ils"), amountMax: null,
       breakTerms: { penalty: "not_allowed", quotes: [], rules: [] }, exitPoints: { exists: false, everyMonths: null, firstMonths: null }, autoRenew: { value: false, maxRenewals: null }, variant: [], conditions: null,
-      doubt: null, table: { url: "https://example.org", title: "t" }, stale, snapshot: today, amountEdges: {},
+      doubt: null, table: { url: "https://example.org", title: "t" }, stale, snapshot: today, amountEdges: {}, noInterest: false,
     };
   };
   const detail = (p: ProductRowData) => rowDetail({ key: "a", lines: [p] }, sharedFacts([p]), new Set());

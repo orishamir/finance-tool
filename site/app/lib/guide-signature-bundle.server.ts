@@ -109,8 +109,8 @@ export function accountBanks(records: DepositTerms[]): AccountBank[] {
       ...(typeof r.interest_calc?.periods_per_year?.value === "number" ? { periodsPerYear: r.interest_calc.periods_per_year.value } : {}),
       balanceConditions: (r.balance_conditions ?? []).map((c) => ({ measure: c.measure, bound: c.bound, inclusive: c.inclusive, value: ownBy({ ...c.value } as SiteValue, name) })),
       until: r.rate_offered.effective_to,
-      // the record's notes quote the sentence a bank prints when it offers no interest ("לא מוצעת ריבית על יתרת זכות")
-      noOffer: /לא מוצעת ריבית/.test(r.rate_offered.notes ?? ""),
+      // the bank prints that it offers no interest (BANK-09), in the record's `no_interest`
+      noOffer: !!r.no_interest,
     });
   }
   return banks;
