@@ -24,6 +24,9 @@ describe("commissionBound", () => {
     expect(commissionBound({ rate: 0, min: 12 }, 50_000, terms)).toBe("fixed");
     // a rate beside it makes it a minimum again
     expect(commissionBound({ rate: 0.001, min: 12, max: 12 }, 500, terms)).toBe("min");
+    // the same sum in one currency: in the fund's currency both is one sum, 12 dollars beside 12 shekels is not
+    expect(commissionBound({ rate: 0, min: 12, max: 12, in: "instrument" }, 500, { fxRate: 3.7, sharePrice: undefined })).toBe("fixed");
+    expect(commissionBound({ rate: 0, min: 12, max: 12, sumIn: { min: "instrument" } }, 500, { fxRate: 3.7, sharePrice: undefined })).toBe("min");
   });
   it("none on no line or no trade", () => {
     expect(commissionBound(undefined, 500, terms)).toBeNull();

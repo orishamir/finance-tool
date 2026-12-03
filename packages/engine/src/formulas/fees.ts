@@ -118,9 +118,19 @@ export function commissionBound(line: Commission | undefined, amount: number, te
   return null;
 }
 
-/** A line of one sum per trade: no rate and no part per unit, its minimum its maximum where it has one (F-114, "פיקס 12$"). */
+/**
+ * A line of one sum per trade: no rate and no part per unit, its minimum its maximum where it has one, the same sum in one currency (F-114,
+ * "פיקס 12$"): 12 dollars beside 12 shekels is two sums.
+ */
 const isFixedSum = (line: Commission): boolean =>
-  line.rate === 0 && line.min !== undefined && line.min > 0 && (line.max === undefined || line.max === line.min) && !line.perShare && !line.perCurrencyUnit && !line.perShareAbove && !line.flatUpTo;
+  line.rate === 0 &&
+  line.min !== undefined &&
+  line.min > 0 &&
+  (line.max === undefined || (line.max === line.min && sumCurrency(line, "max") === sumCurrency(line, "min"))) &&
+  !line.perShare &&
+  !line.perCurrencyUnit &&
+  !line.perShareAbove &&
+  !line.flatUpTo;
 
 /**
  * F-12 on a buy: the cash pays for the trade and its commission, `cash = V + fee_trade(V)`. Solved by
