@@ -129,6 +129,8 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
   let surtaxPaid = 0;
   // TXI-12, TXS-05: the tax withheld at the slices' sales
   let withheldAtSlices = 0;
+  // TXS-05: what the exit sale's loss gave back of the exit year's withholding at the slices, with the year's settling
+  let givenBack = 0;
   // whether a counted custody or account fee went into a year's computation, for the rules the slices' tax rests on (TXS-47)
   let custodyCounted = false;
   let accountCounted = false;
@@ -260,6 +262,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
         else {
           tally.taxDuring += settled;
           cashAtExit -= settled;
+          givenBack = -settled;
         }
         blocked = exit.outcome;
         gainsThisYear += saleGain;
@@ -327,7 +330,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
     // what a reader needs to redo the tax: the sale's gain and the exit year's slice gains less that year's counted custody and account fees
     // (TXS-06), the gains taxed at the slices in the years with no sale, every discount taxed at a redemption (TXI-11), the loss no discount takes (G-07),
     // and the commissions the gains counted (TXS-06), which the discounts do not (G-39)
-    detail: { saleGain, sliceGain, commissionsInGains: sliceCommissions + saleCommissions, exitYearSliceGain, exitYearFees: held.length > 0 ? exitYearFees : 0, deductedFees, taxedAtSlices, lossUnused, taxedGain, taxedDiscount, withheldAtSlices, surtaxDuring: surtaxPaid },
+    detail: { saleGain, sliceGain, commissionsInGains: sliceCommissions + saleCommissions, exitYearSliceGain, exitYearFees: held.length > 0 ? exitYearFees : 0, deductedFees, taxedAtSlices, lossUnused, taxedGain, taxedDiscount, withheldAtSlices, givenBack, surtaxDuring: surtaxPaid },
     formulas: ["F-24", "F-12", ...(custodyLine ? ["F-14"] : []), ...(tariff.monthlyFee ? ["F-17"] : []), "F-40"],
   });
 }

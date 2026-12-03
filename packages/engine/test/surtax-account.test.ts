@@ -113,3 +113,18 @@ describe("an IRA hishtalmut owes no tax during the run (F-27, TXK-18)", () => {
     expect(at(ira, 12).taxDuring / at(direct, 12).taxDuring).toBeCloseTo(0.3 / 0.25, 6);
   });
 });
+
+describe("a makam that ends in a sale (F-24, F-43)", () => {
+  it("whose loss gives back the year's withholding at its slices: the run's tax during it still adds up", () => {
+    // a non-bank member's custody, paid by slices whose gains are withheld on; held past the horizon, the series is sold, and the sale's
+    // 5,000 NIS minimum, which the house's computation counts, makes a loss, so the year's settling gives the slices' withholding back
+    const r = runMakam(
+      { goal: { amountNow: 100_000, monthly: 0, months: 18 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { custody: { rate: 0.002, everyMonths: 1 }, sell: { rate: 0.001, min: 5_000 } }, memberKind: "non-bank", profile: {}, gainTax: { by: "withholder", counts: { sale: ["TXS-47"] } } },
+      ctx,
+    );
+    const d = r.detail;
+    expect(d.givenBack).toBeGreaterThan(0);
+    expect(r.taxAtExit).toBe(0);
+    expect(r.taxDuring).toBeCloseTo(0.15 * d.taxedDiscount! + d.withheldAtSlices! - d.givenBack! + d.surtaxDuring!, 6);
+  });
+});
