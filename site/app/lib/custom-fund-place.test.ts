@@ -440,6 +440,8 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
       expect(copy.labels[id].text).toBe(copy.labels["tax-fund-dividend-left-out"].text);
       expect(copy.labels[id].explain).not.toMatch(/\d+(\.\d+)?%/);
     }
+    // the checklist's note under a swap's and an unsaid country's tax says which way leaving it out moves the cost
+    for (const id of ["tax-fund-dividend-swap", "tax-fund-dividend-domicile"] as const) expect(copy.customEntries.needs.dividendTax[id], id).toContain("העלות של הקרן יכולה להיות גבוהה ממה שמוצג");
   });
 
   it("on an index the person said is in shekels, of another place, no label says its companies are outside Israel or the United States", () => {

@@ -5121,7 +5121,7 @@ export const invest = {
       dividendTax: {
         "tax-fund-dividend-left-out": "לאתר אין את תשואת הדיבידנד של המדד.",
         "tax-fund-dividend-part": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לארה״ב.",
-        "tax-fund-dividend-swap": "בעסקת החלף, מס על הדיבידנדים יכול להיות חלק מהתנאים שלה.",
+        "tax-fund-dividend-swap": "בעסקת החלף, מס על הדיבידנדים יכול להיות חלק מהתנאים שלה, והחישוב לא כולל אותו: העלות של הקרן יכולה להיות גבוהה ממה שמוצג.",
         "tax-fund-dividend-us-keeps": "המס שקרן אמריקנית משלמת על הכנסה שהיא לא מחלקת.",
         "tax-fund-dividend-need-yield": "חסרה תשואת הדיבידנד של המדד. עד שתוזן, המס לא נכלל בקרן הזאת ובשאר הקרנות על המדד.",
         "tax-fund-dividend-need-place": "חסר איפה החברות במדד. עד שיוזן, המס לא נכלל בקרן הזאת ובשאר הקרנות על המדד.",
@@ -5132,7 +5132,7 @@ export const invest = {
         "tax-fund-dividend-net-reading": "החישוב לפי גרסת הנטו של המדד, בקריאה של האתר.",
         "tax-fund-dividend-us-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לארה״ב, אם הקרן מחזיקה כאלה.",
         "tax-fund-dividend-il-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לישראל, אם הקרן מחזיקה כאלה.",
-        "tax-fund-dividend-domicile": "מס הדיבידנד בקרן תלוי גם במדינה שבה הקרן רשומה.",
+        "tax-fund-dividend-domicile": "מס הדיבידנד בקרן תלוי גם במדינה שבה הקרן רשומה, והחישוב לא כולל אותו: העלות של הקרן יכולה להיות גבוהה ממה שמוצג.",
       } as Record<string, string>,
       /** Under an item answered "not sure" where the fund is still priced: what stands in for the answer. */
       standIn: {
