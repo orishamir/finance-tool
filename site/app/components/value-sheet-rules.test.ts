@@ -7,14 +7,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { RuleRecord } from "@finance-tool/schema";
-import { numbers, provenance, r4catalogue } from "../copy";
+import { numbers, provenance, r4catalogue, rule as ruleCopy } from "../copy";
 import { taxWord } from "../lib/deposit-kind";
 import { loadRules } from "../lib/data.server";
 import { fmt } from "../lib/format";
 import { ruleTitle } from "../lib/rule-title";
 import { ruleFigure, type SiteValue } from "../lib/value";
 import { ProvenanceProvider, valueItem, type ProvenanceData } from "./provenance";
-import { RuleDetail, ValueSheet } from "./provenance-sheets";
+import { RuleCard, RuleDetail, ValueSheet } from "./provenance-sheets";
 
 const today = "2026-11-26";
 const all = loadRules();
@@ -157,6 +157,12 @@ describe("a figure's way out leads only to a place that holds what the sheet is 
     const bare = html(sourced(3));
     expect(bare).not.toContain("/rules");
     expect(bare).not.toContain("/companies");
+  });
+  it("a rule the page holds no record of: its card on the rules page, which holds every rule", () => {
+    const card = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(RuleCard, { id: "ETF-11", data })));
+    expect(card).toContain(ruleCopy.noText);
+    expect(card).toContain('href="/rules#ETF-11"');
+    expect(card).not.toContain('href="/rules"');
   });
 });
 

@@ -1322,14 +1322,25 @@ function ShownRuleTitle({ rule, slots }: { rule: RuleRecord; slots: SlotSource }
   return t.english ? <bdi dir="ltr">{t.text}</bdi> : <>{t.text}</>;
 }
 
-/** The card of a rule that has no record (none in data/rules, or none the page holds or has the head of): its code, and that its text is not written. */
+/**
+ * The card of a rule the page holds no record or head of: its code, that this page does not hold its text, and the way to its card on the
+ * rules page, which holds every rule and sends a company's term on to where that term is listed. A code that is no rule has no card there.
+ */
 function NoRecordCard({ id, headId }: { id: string; headId?: string }) {
+  const close = useContext(CloseCtx);
+  const here = pageOfHref(useLocation().pathname);
+  const to = rulesPath({ hash: id });
   return (
     <div data-code-ok className="flex flex-col gap-2">
       <h2 id={headId} className="text-lg font-semibold">
         <bdi dir="ltr" className="slashed-zero">{id}</bdi>
       </h2>
       <p className="text-sm text-muted-foreground">{ruleCopy.noText}</p>
+      {!isNotRule(id) && pageOfHref(to) !== here && (
+        <LinkButton to={to} onClick={close}>
+          {ruleCopy.all}
+        </LinkButton>
+      )}
     </div>
   );
 }
