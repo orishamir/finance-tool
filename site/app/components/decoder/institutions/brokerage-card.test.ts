@@ -20,7 +20,9 @@ import type { TermsHouse } from "../../../lib/fee-page-data";
 import { BrokerageGroupCard } from "./brokerage-card";
 import { loadTermsCode } from "./terms-code";
 import { accountOf, type InstitutionKind, type TariffCardData } from "./types";
-import type { RuleRecord } from "@finance-tool/schema";
+import type { FeesSnapshot, RuleRecord } from "@finance-tool/schema";
+
+type TariffGroups = FeesSnapshot["groups"];
 
 // the house's terms' code, a script of its own, loaded before the render as a company page's loader does
 beforeAll(async () => {
@@ -44,13 +46,13 @@ function partOf(id: string): { kind: InstitutionKind; tariff: TariffCardData; ru
 const NONE_HELD = { rules: new Set<string>(), pointed: new Set<string>() };
 
 /** The part as the server draws it, with the house's terms where its latest list fills a deal, less the rules the page holds already. */
-const render = (id: string, house?: (h: TermsHouse) => TermsHouse) => {
+const render = (id: string, house?: (h: TermsHouse) => TermsHouse, groups?: TariffGroups) => {
   const part = partOf(id);
   const filled = houseTermsData(id, TODAY, { rules: new Set(Object.keys(part.rules)), pointed: new Set() });
   const terms = filled && house ? { ...filled, house: house(filled.house) } : filled;
   const data = { rules: part.rules, terms: {}, dimensions: {}, today: TODAY };
   const { tariff, fees } = accountOf(part.tariff, terms);
-  const out = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(BrokerageGroupCard, { id, tariff, fees, kind: part.kind }) })));
+  const out = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(BrokerageGroupCard, { id, tariff, fees, kind: part.kind, groups: groups ?? null }) })));
   return { part, terms, out, text: shown(out) };
 };
 
@@ -144,6 +146,21 @@ describe("the brokerage pages whose list fills no deal", () => {
     expect(tase.flat!.where?.page).toBe(11);
     expect(out).toContain(card.flatUpTo.trade);
     expect(out).toContain(`>${card.page(11)}<`);
+  });
+  it("Pepper's custody maximum says what it applies to, with the maximum on the whole deposit beside it, as its record holds them", () => {
+    const { part, text } = render("pepper");
+    const snap = latestSnapshots().find((s) => s.id === "pepper")!;
+    const custody = snap.lines.filter((l) => l.level === "list" && l.base === "custody" && l.max);
+    expect(custody.length).toBeGreaterThan(0);
+    const sum = (n: number) => `${n.toLocaleString("en-US")} ₪`;
+    for (const l of custody) {
+      const row = part.tariff.lines.find((r) => r.id === l.id)!;
+      expect(row.maxPer).toBe(l.max_per);
+      expect(row.maxDeposit?.value ?? null).toBe(l.max_deposit?.value ?? null);
+      const plainText = text.replace(/[\u2066-\u2069\u200e\u200f]/g, "");
+      expect(plainText).toContain(`${sum(l.max!.value as number)}${card.maxScope[l.max_per!]}`);
+      if (l.max_deposit) expect(plainText).toContain(`${sum(l.max_deposit.value as number)}${card.maxScope.deposit}`);
+    }
   });
 });
 

@@ -238,6 +238,8 @@ function lineRow(l: FeeLine, t: string, snapshot: string, owner: string, tariffU
     period: l.period,
     min: l.min ? site(l.min, t, snapshot, owner) : null,
     max: l.max ? site(l.max, t, snapshot, owner) : null,
+    maxPer: l.max ? (l.max_per ?? null) : null,
+    maxDeposit: l.max_deposit ? site(l.max_deposit, t, snapshot, owner) : null,
     ...(l.open_questions ? { questions: [...l.open_questions] } : {}),
     where: whereOf(l.rate),
     // a flat price for a small order or conversion (F-12, F-13) stands on its own place in the documents

@@ -101,6 +101,10 @@ export interface TariffLineRow {
   period: "month" | "quarter" | "year" | null;
   min: SiteValue | null;
   max: SiteValue | null;
+  /** What a custody maximum applies to (data-schema §3.6a item 2): each security, the whole deposit, or a list that does not say; null on other lines. */
+  maxPer: "security" | "deposit" | "unstated" | null;
+  /** A second custody maximum, on the whole deposit, beside a maximum on each security (`max_deposit`); null where the list prints none. */
+  maxDeposit: SiteValue | null;
   /** Where the rate stands (D57): its document, the page of a PDF, the quoted words of a web page; `tariff` when it is the record's own price list. */
   where: { url: string; title: string; page?: number; fragment?: TextFragment; tariff: boolean } | null;
   /** A flat price for an order or a conversion up to a sum (the record's `flat_up_to`, F-12, F-13), with where it stands; a larger one pays the rate and its bounds. */

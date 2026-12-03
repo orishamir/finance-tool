@@ -28,8 +28,9 @@ const baseDesc = (b: string) => (guideBlocks.fees as Record<string, { base?: str
 const classWord = (c: string) => (copy.instrumentClasses as Record<string, string>)[c] ?? null;
 const classWords = (classes: string[]) => classes.map(classWord).filter((x): x is string => !!x).join(", ");
 
-/** A bound's word after its amount: a trade's bounds are each trade's, a monthly one says so; an unknown bound ("לא ידוע") has none. */
-const boundWord = (l: TariffLineRow, v: SiteValue) => (v.value === null ? null : l.base === "trade" || /per_trade$/.test(v.unit) ? copy.card.perTrade : /per_month$/.test(v.unit) ? copy.card.period.month : null);
+/** A bound's word after its amount: a trade's bounds are each trade's, a monthly one says so, a custody maximum says what it applies to; an unknown bound ("לא ידוע") has none. */
+const boundWord = (l: TariffLineRow, v: SiteValue, side: "min" | "max") =>
+  v.value === null ? null : side === "max" && l.maxPer ? copy.card.maxScope[l.maxPer] : l.base === "trade" || /per_trade$/.test(v.unit) ? copy.card.perTrade : /per_month$/.test(v.unit) ? copy.card.period.month : null;
 /** The price's word: its period, or "להעברה" for a fee per transfer, "למניה" for a price per share. */
 const priceWord = (l: TariffLineRow) => (l.period ? copy.card.period[l.period] : /per_transfer$/.test(l.rate.unit) ? copy.card.perTransfer : /per_share$/.test(l.rate.unit) ? copy.card.perShare : null);
 
@@ -73,9 +74,14 @@ const figure = (id: string, value: SiteValue, word: string | null, inline?: bool
 /** The kinds whose bounds matter: a percentage of a trade, a holding or a conversion with no printed bound charges none, and says so; the other kinds have none to print. */
 const bounded = (l: TariffLineRow) => /^pct_/.test(l.rate.unit) && (l.base === "trade" || l.base === "custody" || l.base === "fx");
 
+/** A custody maximum on the whole deposit, printed beside a maximum on each security: its amount and the words that say so. */
+const depositMax = (l: TariffLineRow, inline?: boolean) => (l.maxDeposit ? { id: "maxDeposit", figure: <Num value={l.maxDeposit} size={inline ? "inline" : "cell"} />, word: copy.card.maxScope.deposit } : null);
+
 function Bound({ l, side }: { l: TariffLineRow; side: "min" | "max" }) {
   const v = l[side];
-  if (v) return figure(side, v, boundWord(l, v));
+  const deposit = side === "max" ? depositMax(l) : null;
+  if (v && deposit) return <ProductFigures items={[{ id: side, figure: <Num value={v} size="cell" />, word: boundWord(l, v, side) }, deposit]} />;
+  if (v) return figure(side, v, boundWord(l, v, side));
   return <span className="text-sm text-muted-foreground">{bounded(l) ? copy.card.noBound[side] : "—"}</span>;
 }
 
@@ -107,11 +113,16 @@ function FlatFigure({ l, inline }: { l: TariffLineRow; inline?: boolean }) {
 function PhoneBound({ l, side }: { l: TariffLineRow; side: "min" | "max" }) {
   const v = l[side];
   if (!v) return bounded(l) ? <span className="text-muted-foreground">{copy.card.noBound[side]}</span> : null;
+  const deposit = side === "max" ? depositMax(l, true) : null;
   return (
-    <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-      <span className="text-muted-foreground">{copy.card.bounds[side]}</span>
-      {figure(side, v, boundWord(l, v), true)}
-    </span>
+    <>
+      <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+        <span className="text-muted-foreground">{copy.card.bounds[side]}</span>
+        {figure(side, v, boundWord(l, v, side), true)}
+      </span>
+      {/* the maximum on the whole deposit, its own item of the line, so it wraps whole */}
+      {deposit && <ProductFigures inline items={[deposit]} />}
+    </>
   );
 }
 

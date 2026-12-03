@@ -3393,6 +3393,8 @@ export const r4catalogue = {
     bounds: { min: "מינימום", max: "מקסימום" },
     /** a bound charged on each trade, after its amount */
     perTrade: "לפעולה",
+    /** what a custody maximum applies to, after its amount (data-schema §3.6a item 2): each security, the whole deposit, or a list that does not say */
+    maxScope: { security: "לכל נייר ערך", deposit: "לכל הפיקדון", unstated: "לא כתוב על מה" },
     /** a percentage fee whose documents print no bound: the site charges none, and says so rather than leave the cell blank */
     noBound: { min: "ללא", max: "ללא" },
     /** a flat price for a small conversion or order (F-12, F-13), after its amount and before the sum it holds up to: "3.30 $ להמרה של עד 99 $" */
