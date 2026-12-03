@@ -541,6 +541,12 @@ export function withoutParts(catches: readonly Catch[], said: readonly Catch[]):
   return catchParts(catches, (part) => !keys.has(part));
 }
 
+/** `catches` with only the parts `of` says too (a flag, a rule read or a statement alone, any other catch whole): what both say. */
+export function partsAlsoIn(catches: readonly Catch[], of: readonly Catch[]): Catch[] {
+  const keys = new Set(of.flatMap(partsOf));
+  return catchParts(catches, (part) => keys.has(part));
+}
+
 /**
  * The catches two or more of several figures carry (each figure's `catchesOf`), to say once for them all, by one mark at the head of
  * their view, list or column (`ListCatchMark`), and to leave out of each figure's own mark (`CatchesSaid`); a catch only one figure carries

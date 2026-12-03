@@ -18,7 +18,7 @@ import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/
 import { monthlyMinimum, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
 import { computed, differenceOf, ownBy, restated, sumOf, type SiteValue } from "../../lib/value";
-import { catchesOf, CatchesSaid, ListCatchMark, Num, repeatedCatches, ShortRow, shortRow, useCatchPlace, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
+import { catchesOf, CatchesSaid, ListCatchMark, Num, partsAlsoIn, repeatedCatches, ShortRow, shortRow, useCatchPlace, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
 import { DocLink, FEE_WORDS_HELP, HeldMark, HelpMark, LabelChip, MixedName, PartFacts, ProductIdLink, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, SourcedTag, Tag, TicketPart, When } from "../kit";
 import { isCustomFund } from "../../lib/custom-entries";
 import { GapCell, gapNoteOf, gapStateOf, labelsOf, mayaHrefOf, pairVerdict, phoneOf, steadyOf, whole } from "./pair";
@@ -564,7 +564,9 @@ export function receiptFigures(pc: Costs, taxName: string, today: string, leftOu
  * Where each catch of a receipt's figures is said (design.md, "Say a catch only where it earns it"), each once, on the line it concerns:
  * - `fund`: the fund's charges' catches, said on its line ("הקרן גובה"), which every other line leaves out (a run's flag about the fund's
  *   own cost, the treaty its tax inside rests on, rides on every difference of runs);
- * - `linesShared`: what two or more of the account's own lines carry, said once on the account's charges, which its lines leave out;
+ * - `linesShared`: what two or more of the account's own lines carry and the account's charges' own figure carries too, said once on the
+ *   charges, which its lines leave out; a catch the charges' figure does not carry (a caveat, what a line leaves out, a doubt: no figure
+ *   worked out from others carries them) stays on each line;
  * - `lineOwn`: what one account line carries alone, said on that line, which the account's charges leave out;
  * - `account`: the account's charges' own (`catchesOf` the sum), on paper said on its line in the middle, which its sheet leaves out;
  * - `parts`: everything the account's and the fund's parts say, which the ticket's middle lines leave out, the parts standing beside them;
@@ -574,9 +576,10 @@ export function receiptSays(shown: ReturnType<typeof receiptFigures>, place: Cat
   const at = (v: SiteValue | null) => (v ? catchesOf(place.onPage(v), place) : []);
   const fund = at(shown.fund);
   const lines = shown.accountLines.map((x) => withoutParts(at(x.value), fund));
-  const linesShared = repeatedCatches(lines).catches;
+  const charges = at(shown.account);
+  const linesShared = partsAlsoIn(repeatedCatches(lines).catches, charges);
   const lineOwn = withoutParts(lines.flat(), linesShared);
-  const account = withoutParts([...at(shown.account), ...linesShared], fund);
+  const account = withoutParts(charges, fund);
   const waiting = withoutParts(at(shown.waiting), fund);
   const parts = [...fund, ...account, ...lineOwn, ...waiting];
   const middle = [shown.paidIn, shown.added, shown.inflation, shown.tax, shown.left].flatMap((x) => withoutParts(at(x), parts));

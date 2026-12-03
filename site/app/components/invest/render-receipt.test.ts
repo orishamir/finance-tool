@@ -8,12 +8,13 @@ import { PairLists } from "./lists";
 import { termsLeftOut } from "./deal-account";
 import { asideLines, buildInvest, indexById, kindOf, pairCostsKept, type InvestView, allFunds } from "../../lib/invest";
 import { receiptAmounts, receiptChain } from "../../lib/receipt";
-import { ANCHOR, PairReceipt, PairStub, addedOf, inflationOf, leftOf, leftOutOf, nominalOf, taxOf } from "./receipt";
+import { ANCHOR, PairReceipt, PairStub, addedOf, inflationOf, leftOf, leftOutOf, nominalOf, receiptFigures, receiptSays, taxOf } from "./receipt";
+import { catchesOf, withoutParts, type CatchPlace } from "../provenance";
 import { asideParts, labelsOf, pairVerdict, steadyOf } from "./pair";
 import { pickOfHeadline } from "../../lib/pair-pick";
 import { stretchesOf } from "../../lib/stretch";
 import { bundle, plan, shown, html, inHost, nisIn, fundRow, t } from "./render-fixtures";
-import { entered, type SiteValue } from "../../lib/value";
+import { computed, entered, sumOf, type SiteValue } from "../../lib/value";
 import type { IndicesBundle } from "../../lib/providers";
 import type { GroupEntry, GroupPrice } from "@finance-tool/schema";
 import { planOf } from "../../lib/receipt-fixtures";
@@ -485,5 +486,34 @@ describe("the receipt's large figures in one form (a phone mixed \"101.33 מיל
     const large = figures.filter((b) => [...b.matchAll(/(\d{1,3}(?:,\d{3})+) ₪/g)].some((m) => Number((m[1] ?? "").replace(/,/g, "")) >= 1e8));
     expect(large.length).toBeGreaterThan(1);
     for (const b of large) expect(b, b).toContain(numbers.billion);
+  });
+});
+
+describe("a catch two or more of the account's lines carry is taken off them only where the account's charges carry it (receiptSays)", () => {
+  const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
+  const caveat = { id: "F-21", text: "החישוב לפי הריבית של היום." };
+  const src = { value: 1, unit: "nis", state: "sourced", checked: t, effective_from: null, effective_to: null, update_rule: "market", source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "primary" } } as unknown as SiteValue;
+  const line = (n: number, more: { caveat?: typeof caveat; flags?: string[] }) => computed(n, "nis", "F-91", { a: src }, { today: t, about: `line ${n}`, ...more });
+  const ta125 = indexById(bundle, "index-ta125");
+  const pc = ta125 && pairCostsKept({ bundle, index: ta125, plan, fundId: "1148808", providerId: "leumi" });
+  if (!pc) throw new Error("Leumi no longer prices the TA-125 fund 1148808: pick another pair");
+  const base = receiptFigures(pc, invest.pair.who.account, t);
+  const [first] = base.accountLines;
+  if (!first) throw new Error("Leumi's receipt has no account line");
+  const with2 = (a: SiteValue, b: SiteValue) => {
+    const charges = nominalOf(pc, sumOf({ a, b }, "F-91", { today: t, about: "fees" }), invest.receipt.parts.account, t);
+    return { ...base, account: charges, accountLines: [a, b].map((value, i) => ({ ...first, l: { ...first.l, key: `${i}` }, value })) };
+  };
+  it("a caveat the two lines share, which no sum carries, stays on each line", () => {
+    const shown = with2(line(10, { caveat }), line(20, { caveat }));
+    const said = receiptSays(shown, place);
+    expect(said.linesShared).toEqual([]);
+    for (const x of shown.accountLines) expect(withoutParts(catchesOf(x.value, place), said.linesShared).map((c) => c.kind)).toContain("caveat");
+  });
+  it("a flag the two lines share, which the charges carry, is said on the charges and left off the lines", () => {
+    const shown = with2(line(10, { flags: ["G-14"] }), line(20, { flags: ["G-14"] }));
+    const said = receiptSays(shown, place);
+    expect(said.linesShared).toEqual([{ kind: "flags", codes: ["G-14"] }]);
+    expect(said.account.some((c) => c.kind === "flags" && c.codes.includes("G-14"))).toBe(true);
   });
 });

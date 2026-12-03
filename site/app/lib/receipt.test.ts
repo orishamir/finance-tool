@@ -96,22 +96,23 @@ describe("each account line with its share is a figure of F-91 whose working giv
       expect(pcs.length).toBeGreaterThan(5);
       for (const pc of pcs) {
         const where = `${pc.providerId} ${pc.fundId}`;
-        const lines = jointLines(pc)!;
+        const lines = jointLines(pc) ?? [];
         const own = (pc.dealLines ?? pc.account).map((l) => l.cost);
         expect(lines.reduce((a, v) => a + (v.value as number), 0), where).toBeCloseTo(pc.accountFees, 6);
         for (const [i, v] of lines.entries()) {
-          expect(v.computed_from?.formula, where).toBe("F-91");
-          const inputs = v.computed_from!.inputs as Record<string, SiteValue>;
-          const [line, fees, all] = Object.values(inputs).map((x) => x.value as number);
-          expect(line, where).toBe(own[i]!.value);
+          const from = v.computed_from;
+          expect(from?.formula, where).toBe("F-91");
+          const inputs = (from?.inputs ?? {}) as Record<string, SiteValue>;
+          const [line = NaN, fees = NaN, all = NaN] = Object.values(inputs).map((x) => x.value as number);
+          expect(line, where).toBe(own[i]?.value);
           expect(fees, where).toBeCloseTo(pc.accountFees, 6);
           expect(all, where).toBeCloseTo(own.reduce((a, x) => a + (x.value as number), 0), 6);
-          expect((line! * fees!) / all!, where).toBeCloseTo(v.value as number, 6);
+          expect((line * fees) / all, where).toBeCloseTo(v.value as number, 6);
           // the line of math with the figure's values in it reads as a calculation
-          const w = v.computed_from!.working;
-          expect(w?.kind === "formula" && w.entry === "F-91" && withValues(tex!, w, inputs, 8), where).toBeTruthy();
+          const w = from?.working;
+          expect(w?.kind === "formula" && w.entry === "F-91" && tex && withValues(tex, w, inputs, 8), where).toBeTruthy();
           // the line's own catches, not the other lines'
-          expect(v.flags ?? [], where).toEqual(own[i]!.flags ?? []);
+          expect(v.flags ?? [], where).toEqual(own[i]?.flags ?? []);
         }
       }
     });
