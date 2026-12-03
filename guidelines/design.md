@@ -36,9 +36,30 @@ What goes on a page is his call. When he asks for a change, build it this way:
   `site/app/lib/fees-dead-ends.test.ts` guards it.
 - **A new fact goes into what the page already has before it becomes a
   sentence:** a line in the receipt, a column, a label, a figure's
-  details. Or a mark says it without words: a "?" in caution colour
-  says there's a catch, a pencil says it's yours. Only a fact with no
-  such place gets words, and then a few beside the figure it concerns.
+  details. Or a mark says it without words: a "*", "~" or clock says
+  what kind of catch a figure has (Number states), a pencil says it's
+  yours. Only a fact with no such place gets words, and then a few beside
+  the figure it concerns.
+- **Say a catch only where it earns it.** Before adding or keeping a mark,
+  a note or a line, read the whole page the reader is on: the section
+  they are in and what is already in sight. Then:
+  - It is said only when it touches the reader's money or choice, tells
+    them something they wouldn't assume, and reads plainly. What the page
+    already shows in sight (a field, a column head, a legend) is not said
+    again.
+  - It sits in the part of the page it concerns, on the figure or row it
+    moves, never in a pile at the top or on a column head when it touches
+    only some rows.
+  - A fact true for everything in a view is a line in that view (a field's
+    caption, a line under a result, a panel's foot, a list's head), not a
+    mark to tap.
+  - A fact the same for every option, that changes no choice, goes only
+    in the step-by-step explanation.
+  - A shortcut the site can simply compute is computed, not disclosed.
+  - Each thing is said once on a page.
+  - Every sentence of a note is about that note's subject. A sheet opens
+    with what it means for the reader's money, then why in a sentence or
+    two; no codes, no lists of figure values, no unrelated cards.
 - **Fast.** A slider or field answers in under 100 ms; work that takes longer
   waits until the hand rests. Measure it.
 - **Little movement.** When a number changes, the page shifts as little as it
@@ -76,11 +97,19 @@ What goes on a page is his call. When he asks for a change, build it this way:
   - Sourced: a solid grey underline.
   - Computed: plain, and it opens nothing. A popup on each calculated
     number mostly repeated what stood beside it, or showed only the last
-    step of a long calculation. Where one carries a catch (a doubt, a
-    company's or an old figure inside it, a flag, the site's own reading),
-    a "?" in caution colour after it opens just the catch. A page's main
-    result instead opens one explanation of its whole calculation, step
-    by step, with the reader's numbers.
+    step of a long calculation. Where one carries a catch, one mark after
+    it says what kind of catch it is and opens just the catch:
+    - a grey "*": an assumption the figure rests on;
+    - an amber "~": something uncertain, either the site's own reading of
+      the law or what is not known (open law, missing data, a part left
+      out, a source that contradicts itself);
+    - a grey clock: a date the figure changes on.
+
+    One mark per figure. The sheet heads each catch with a chip that names
+    its kind in words ("בהנחה ש…", "קריאה של האתר", "לא ידוע", or the
+    date). The grey "?" stays for what a word, a column or a legend means.
+    A page's main result instead opens one explanation of its whole
+    calculation, step by step, with the reader's numbers.
   - Entered by the person: blue ink, with no highlight behind it (the
     "entered" tag keeps its own). Not a chart's
     field: its default and what the reader types in it are plain numbers
@@ -252,8 +281,8 @@ What goes on a page is his call. When he asks for a change, build it this way:
   it** (`HelpMark`) that opens the longer explanation on a tap: a glossary
   term's card, or a short text of its own.
 - **A "?" explains. That a choice has a catch stays in sight, as a mark
-  (a caution "?") or in a few words;** what the catch is, and why, goes
-  behind it.
+  of its kind ("*", "~" or clock) or in a few words;** what the catch is,
+  and why, goes behind it.
 - **A sentence above a table may say what the table is about, never what
   one column, row or cell means.** That goes in the head or its "?". Where
   the table's title already says what it is about, keep just the title.
