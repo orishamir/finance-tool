@@ -110,11 +110,12 @@ const toneClass: Record<Exclude<Label["tone"], "neutral">, string> = {
   open: "bg-blocked-subtle text-blocked-foreground",
 };
 
-/** A neutral label takes its family's colour: the icon and words in it, a faint fill of it. The currency family has none and is the plain grey chip (theme.css). */
+/** A neutral label takes its family's colour: the icon and words in it, a faint fill of it. */
 export const familyClass: Partial<Record<Label["family"], string>> = {
   held: "text-label-held bg-label-held/10",
   trade: "text-label-trade bg-label-trade/12",
   follow: "text-label-follow bg-label-follow/14",
+  currency: "text-label-currency bg-label-currency/12",
   tax: "text-label-tax bg-label-tax/12",
   payout: "text-label-payout bg-label-payout/12",
 };

@@ -339,7 +339,7 @@ const CHART_ROLES: Record<string, string[]> = {
   "the fee page, a pension or provident product's fees": ["fee-balance", "fee-deposit", "fee-direct", "fee-other"],
   "the fee page, a money-market fund's fees": ["fee-balance", "fee-manager", "fee-trade", "fee-custody", "fee-other"],
   "the fee page, a fund held in a personally managed provident or study fund": ["fee-balance", "fee-trade", "fee-custody", "fee-fx", "fee-direct", "fee-fund", "fee-spread", "fee-account", "fee-other"],
-  LabelChip: ["label-held", "label-trade", "label-follow", "label-tax", "label-payout"],
+  LabelChip: ["label-held", "label-trade", "label-follow", "label-currency", "label-tax", "label-payout"],
 };
 /** Today's pairs below the line, as "chart: role / role". */
 const TOO_ALIKE = new Set([
