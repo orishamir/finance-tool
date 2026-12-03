@@ -2068,19 +2068,22 @@ export const kindOf = (rec: FundRecord): Kind => (rec.hedged === true ? "hedged"
  * F-92 (d): the list a fund is compared on, the funds on its index: whether its Israeli income is exempt on an index the method compares
  * gross (an exempt Israeli fund on TA-35, TA-90 or TA-125, by name) and the other funds' benchmarks, of the funds the site collected only:
  * a fund the person typed is never another fund's peer, so it changes no other fund's figure, and a gap entered for it (F-92 (a)) is
- * compared on its own list as a record's years are.
+ * compared on the same list as a record's years are.
  */
 export function gapListFor(bundle: Pick<IndicesBundle, "funds" | "exposures">, rec: FundRecord): GapList {
-  const index = bundle.exposures.find((e) => e.id === rec.exposure_id);
-  return gapListOf(rec, index, bundle.funds.filter((f) => f.exposure_id === rec.exposure_id && !isCustomFund(f)));
+  return gapListOf(rec, bundle.exposures.find((e) => e.id === rec.exposure_id), collectedOn(bundle, rec.exposure_id));
 }
 
 /**
- * F-92 (d) for a fund the person is still typing, before it is in any bundle: its index, and no peer, so a gap entered against a gross index
- * is read as compared where the fund is an exempt Israeli fund on TA-35, TA-90 or TA-125 (every fund collected there measures against the
- * gross index), and a net one everywhere, as the page's run (`gapListFor`) reads them.
+ * F-92 (d) for a fund the person is still typing, before it is in any bundle: the list `gapListFor` reads once it is saved, its index and
+ * the funds the site collected on it, so the panel and the page compare its gap alike.
  */
-export const typedGapList = (rec: FundRecord, index: IndexRef): GapList => gapListOf(rec, index.exposure ?? undefined, []);
+export const typedGapList = (bundle: Pick<IndicesBundle, "funds">, rec: FundRecord, index: IndexRef): GapList =>
+  gapListOf(rec, index.exposure ?? undefined, index.exposure ? collectedOn(bundle, index.exposure.id) : []);
+
+/** The funds the site collected on an exposure, which F-92 (d) compares a fund beside; none the person typed. */
+const collectedOn = (bundle: Pick<IndicesBundle, "funds">, exposureId: string | null | undefined): FundRecord[] =>
+  bundle.funds.filter((f) => f.exposure_id === exposureId && !isCustomFund(f));
 
 /** F-92 (a): a fund's gap to its index in percent a year, with how many full years it rests on; null with none, and with years F-92 (d) does not compare. */
 export function gapOf(rec: FundRecord, list: GapList): { pct: number; years: number } | null {

@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { comparedGapOf, gapListOf } from "@finance-tool/engine";
 import { customFundGaps, fundDraftOf, fundFromDraft, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
-import { fundWayAt, indexById, optionOfFund, reportGapFigure, rulesRate, typedGapList, type FundWay, type WayPrice } from "./invest";
+import { fundWayAt, gapListFor, indexById, optionOfFund, reportGapFigure, rulesRate, typedGapList, type FundWay, type WayPrice } from "./invest";
+import { panelStateOf } from "../components/invest/custom-entries";
 import { dividendTaxLabel } from "./labels";
 import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
@@ -136,21 +137,43 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
     }
   });
 
-  it("where F-92 (d) compares a gross gap (an exempt Israeli fund on TA-125), the net reading leaves the holder no more than the gross one", () => {
-    // F-133 (b) charges `max(w, s + D)` against a net index and (c) `max(0, s)` against a gross one, with D ≥ 0 and w ≥ 0
-    const TA = "index-ta125";
-    const israeli = (indexVersion: FundDraft["indexVersion"], gap: number) =>
-      fundFromDraft(withCent({ ...fundDraftOf(null, { buyAt: "tase", country: "IL" }, true), buyAt: "tase", name: "custom-fund-ta", fixed: 0.25, variable: 0.1, trustee: 0.02, payout: "accumulating", hedged: false, tracking: "physical", gap, indexVersion }), "custom-fund-ta", TA, t, "NIS");
-    for (const gap of [-1, -0.2, 0.3]) {
-      const value = (v: FundDraft["indexVersion"]) => {
-        const f = israeli(v, gap);
-        const b = withCustomEntries(bundle, [f]);
-        return priced(must(fundWayAt({ bundle: b, index: must(indexById(b, TA), "TA-125"), plan, fundId: f.id }), f.id));
-      };
-      const net = value("net"), gross = value("gross");
-      expect(Object.keys(net).length).toBeGreaterThan(0);
-      for (const [house, v] of Object.entries(net)) expect(v, `${gap} at ${house}`).toBeLessThanOrEqual(must(gross[house], `${house} gross`) + 1e-6);
-    }
+  it("a typed fund's gap is compared beside the funds collected on its index, in the panel as on the page (F-92 (d))", () => {
+    // TA-125: an exempt Israeli fund's gross gap is compared where every other fund with years on the index measures against a gross series
+    const ta = must(indexById(bundle, "index-ta125"), "TA-125");
+    const draft = (indexVersion: FundDraft["indexVersion"], gap: number | null) =>
+      withCent({ ...fundDraftOf(null, { buyAt: "tase", country: "IL" }, true), buyAt: "tase" as const, name: "custom-fund-ta", fixed: 0.25, variable: 0.1, trustee: 0.02, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, gap, indexVersion });
+    const fund = (d: ReturnType<typeof draft>) => fundFromDraft(d, "custom-fund-ta", ta.id, t, "NIS");
+    const gross = draft("gross", -1);
+    const rec = recordOfFund(fund(gross), "NIS");
+    // what the panel reads (`typedGapList`) and what the page reads once it is saved (`gapListFor`)
+    const panel = (b: typeof bundle) => comparedGapOf(rec, typedGapList(b, rec, ta));
+    const page = (b: typeof bundle) => comparedGapOf(rec, gapListFor(withCustomEntries(b, [fund(gross)]), must(withCustomEntries(b, [fund(gross)]).funds.find((f) => f.id === rec.id), "the typed record")));
+    const gapItem = (b: typeof bundle) => panelStateOf(gross, ta, t, b).needs.find((x) => x.id === "gap")?.state;
+
+    const peers = typedGapList(bundle, rec, ta).peers.filter((p) => p && p.years.length > 0);
+    expect(peers.length).toBeGreaterThan(0);
+    expect(peers.every((p) => p?.benchmark.dividends === "gross")).toBe(true);
+    expect(panel(bundle)).not.toBeNull();
+    expect(page(bundle)).not.toBeNull();
+    expect(gapItem(bundle)).toBe("done");
+    // compared, the gap moves the fund's price
+    const value = (d: ReturnType<typeof draft>) => {
+      const f = fund(d);
+      const b = withCustomEntries(bundle, [f]);
+      return priced(must(fundWayAt({ bundle: b, index: must(indexById(b, ta.id), "TA-125"), plan, fundId: f.id }), f.id));
+    };
+    const none = value(draft(null, null));
+    expect(Object.keys(none).length).toBeGreaterThan(0);
+    expect(value(gross)).not.toEqual(none);
+
+    // a collected fund on TA-125 measured against a net series: a gross gap would stand beside a net one, so neither the panel nor the page
+    // compares it, and the gap is left out of its price
+    const peer = must(bundle.funds.find((f) => f.exposure_id === ta.exposure?.id && (f.tracking_record?.years.length ?? 0) > 0), "a collected TA-125 fund with years");
+    const tr = must(peer.tracking_record, "its years");
+    const planted = { ...bundle, funds: [...bundle.funds, { ...peer, id: "planted-net", tracking_record: { ...tr, benchmark: { ...tr.benchmark, dividends: "net" as const } } }] };
+    expect(panel(planted)).toBeNull();
+    expect(page(planted)).toBeNull();
+    expect(gapItem(planted)).toBe("left-out");
   });
 });
 
@@ -163,7 +186,7 @@ describe("the index's version on its own, with no gap: a swap fund's deduction (
       const b = withCustomEntries(bundle, [f]);
       const rec = must(b.funds.find((x) => x.id === id), "the typed record");
       const index = must(indexById(b, SP), "the S&P 500");
-      return dividendTaxLabel(rec, index, typedGapList(rec, index), rulesRate(b));
+      return dividendTaxLabel(rec, index, typedGapList(b, rec, index), rulesRate(b));
     };
     expect(labelOf(said)).toBe("tax-fund-dividend-net-entered");
     expect(labelOf(notSaid)).toBe("tax-fund-dividend-net-reading");

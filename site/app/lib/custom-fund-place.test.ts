@@ -35,9 +35,9 @@ const gapsOf = (f: CustomFund) => {
 import { entered, ruleFigure, type SiteValue } from "./value";
 
 const bundle = buildIndicesBundle();
-/** The labels as the page reads them for a typed fund, whose years no list compares (`typedGapList`). */
-const dividendTaxLabel = (rec: FundRecord, index: IndexRef) => dividendTaxLabelOn(rec, index, typedGapList(rec, index), rulesRate(bundle));
-const fundLabels = (rec: FundRecord, index: IndexRef, option: Parameters<typeof fundLabelsOn>[2]) => fundLabelsOn(rec, index, option, typedGapList(rec, index), rulesRate(bundle));
+/** The labels as the page reads them for a typed fund, its gap compared beside the funds collected on its index (`typedGapList`). */
+const dividendTaxLabel = (rec: FundRecord, index: IndexRef) => dividendTaxLabelOn(rec, index, typedGapList(bundle, rec, index), rulesRate(bundle));
+const fundLabels = (rec: FundRecord, index: IndexRef, option: Parameters<typeof fundLabelsOn>[2]) => fundLabelsOn(rec, index, option, typedGapList(bundle, rec, index), rulesRate(bundle));
 const t = bundle.today;
 const plan: WorkbenchInputs = {
   amountNow: 20_000, monthly: 1_000, years: 15, grossReturn: 0.06, inflation: 0.02, age: null, income: null,
@@ -467,7 +467,7 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
 
 describe("the panel's checklist: an answer not given is never done (D56)", () => {
   const draftOf = (buyAt: BuyAt, country: CountryAnswer, more: Partial<FundDraft> = {}): FundDraft => withCent({ ...fundDraftOf(null, { buyAt, country }), name: "קרן", fixed: 0.07, payout: "accumulating", hedged: false, ...more }, "USD");
-  const stateOf = (d: FundDraft, index = must(indexById(bundle, SP), "S&P 500")) => panelStateOf(d, index, t, rulesRate(bundle));
+  const stateOf = (d: FundDraft, index = must(indexById(bundle, SP), "S&P 500")) => panelStateOf(d, index, t, bundle);
   const itemOf = (d: FundDraft, id: string) => stateOf(d).needs.find((x) => x.id === id);
 
   it("a fund bought abroad with its country not said, that may hold the shares, is priced without the dividend tax inside it", () => {
@@ -507,9 +507,9 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
   it("before the hedge is answered, the labels under the checklist say nothing of the currency, the one it is bought in among it", () => {
     const added: CustomIndex = { id: "custom-nikkei", name: "ניקיי", added: t };
     const draft = { ...draftOf("europe-eur", "IE"), hedged: null };
-    const ids = panelStateOf(draft, refOfCustom(added), t, rulesRate(bundle)).labels.map((x) => x.label.id);
+    const ids = panelStateOf(draft, refOfCustom(added), t, bundle).labels.map((x) => x.label.id);
     expect(ids).not.toContain("currency-bought");
-    expect(panelStateOf({ ...draft, hedged: false }, refOfCustom(added), t, rulesRate(bundle)).labels.map((x) => x.label.id)).toContain("currency-bought");
+    expect(panelStateOf({ ...draft, hedged: false }, refOfCustom(added), t, bundle).labels.map((x) => x.label.id)).toContain("currency-bought");
   });
 
   it("on an added index with no yield, the dividend tax is to fill, says what is missing, leads to the index's form, and the fund is still priced without it", () => {

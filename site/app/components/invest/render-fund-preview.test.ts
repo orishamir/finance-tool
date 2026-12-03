@@ -289,7 +289,7 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
 describe("the labels under the checklist say only what the panel doesn't", () => {
   const f = saved(draft, "custom-fund-saved");
   const rec = recordOfFund(f, "USD");
-  const labelsOf = (r: typeof rec) => fundLabels(r, sp500, optionOfFund(r, sp500.exposure ?? undefined), typedGapList(r, sp500), rulesRate(bundle));
+  const labelsOf = (r: typeof rec) => fundLabels(r, sp500, optionOfFund(r, sp500.exposure ?? undefined), typedGapList(bundle, r, sp500), rulesRate(bundle));
   const labels = labelsOf(rec);
 
   it("the preview row shows none of the fund's labels", () => {
@@ -305,7 +305,7 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
   for (const [what, d] of Object.entries(funds))
     it(`${what}: every label the site reads of it but the tax inside it, which its checklist item says, in the fund's order, each with the answer that gave it`, () => {
       const all = labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD")).map((l) => l.id);
-      const items = panelStateOf(d, sp500, t, rulesRate(bundle)).labels;
+      const items = panelStateOf(d, sp500, t, bundle).labels;
       expect(items.length).toBeGreaterThan(0);
       expect(items.map((x) => x.label.id)).toEqual(all.filter((id) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, id)));
       for (const x of items) expect(x.reason, x.label.id).toMatch(/\.$/);
@@ -321,14 +321,14 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
     const irish = answers("קרן אירית", "europe-usd", "IE", { tracking: null });
     const tax = must(labelsOf(recordOfFund(saved(irish, "custom-fund-saved"), "USD")).find((l) => l.id.startsWith("tax-fund-dividend")), "the label of the tax inside the fund");
     if (!("rules" in tax.rests)) throw new Error("the tax label rests on no rules");
-    const needs = withRuledNotes(panelStateOf(irish, sp500, t, rulesRate(bundle)).needs);
+    const needs = withRuledNotes(panelStateOf(irish, sp500, t, bundle).needs);
     const markup = html(createElement(NeedList, { items: needs }));
     expect(markup).toContain(`data-opens="${tax.rests.rules.join(" ")}"`);
   });
 
   it("an item not done that the form asks is the way to its question; a done one is words alone", () => {
     const noFee = { ...answers("קרן אירית", "europe-usd", "IE"), fixed: null };
-    const needs = withQuestionWay(panelStateOf(noFee, sp500, t, rulesRate(bundle)).needs, "panel");
+    const needs = withQuestionWay(panelStateOf(noFee, sp500, t, bundle).needs, "panel");
     const fee = must(needs.find((x) => x.id === "fee"), "the fee's item");
     expect(fee.state).toBe("missing");
     expect(fee.go).toBeTypeOf("function");
@@ -341,13 +341,13 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
     const w = copy.customEntries.needs;
     for (const [buyAt, country] of [["tase", "IL"], ["us-usd", "US"], ["europe-usd", "IE"]] as const) {
       const none = { ...answers("קרן", buyAt, country), unitPrice: null };
-      const item = must(withQuestionWay(panelStateOf(none, sp500, t, rulesRate(bundle)).needs, "panel").find((x) => x.id === "unitPrice"), `${buyAt}'s unit price item`);
+      const item = must(withQuestionWay(panelStateOf(none, sp500, t, bundle).needs, "panel").find((x) => x.id === "unitPrice"), `${buyAt}'s unit price item`);
       expect(item, buyAt).toMatchObject({ state: "missing", note: w.unitPriceNotEntered });
       expect(item.go, buyAt).toBeTypeOf("function");
-      expect(panelStateOf(answers("קרן", buyAt, country), sp500, t, rulesRate(bundle)).needs.find((x) => x.id === "unitPrice")?.state, buyAt).toBe("done");
+      expect(panelStateOf(answers("קרן", buyAt, country), sp500, t, bundle).needs.find((x) => x.id === "unitPrice")?.state, buyAt).toBe("done");
     }
     const manager = { ...answers("קרן מחקה", "manager", "IL"), unitPrice: null };
-    expect(panelStateOf(manager, sp500, t, rulesRate(bundle)).needs.find((x) => x.id === "unitPrice")).toBeUndefined();
+    expect(panelStateOf(manager, sp500, t, bundle).needs.find((x) => x.id === "unitPrice")).toBeUndefined();
   });
 
   it("the unit price's day is the saved fund's while the price stays as saved, and today once it is typed again", () => {
