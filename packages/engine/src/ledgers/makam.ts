@@ -249,8 +249,9 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
         // the exit year's gains, the sale's with its slices', less its counted fees; its slices' tax was withheld at their sales
         taxedGain = saleGain + gainsThisYear - feesThisYear;
         const exit = unlessBlocked(() => exitTax(atExit, profile, T, taxedGain, atExit.rate("TXI-12", "rate"), true, interestThisYear, first));
-        const settled = (exit.value?.tax ?? 0) - withheldThisYear;
-        // a sale whose loss takes back what the year's slices withheld gets it back with the year's settling (TXI-12, TXS-05)
+        // a sale whose loss takes back what the year's slices withheld gets it back with the year's settling (TXI-12, TXS-05); an exit whose
+        // tax is blocked has no tax to settle against, so the year's withholding stands and its value is before that tax (B3)
+        const settled = exit.value ? exit.value.tax - withheldThisYear : 0;
         if (settled >= 0) taxAtExit = settled;
         else {
           tally.taxDuring += settled;
