@@ -295,11 +295,11 @@ describe("a view says each catch once (design.md, Number states)", () => {
     expect(marks.map((m) => m.kind)).toEqual(["list-catch"]);
     expect(marks[0]?.parts).toEqual(expect.arrayContaining(["flag G-14", "flag G-27"]));
   });
-  it("a catch only one figure carries stays on it: the provident fund's balance keeps its own flags, and says the relief's flags it shares with it only at the head", () => {
+  it("a catch only one figure carries stays on it: the provident fund's balance keeps its own flags, and the relief's cap, which binds at no default salary, marks nothing", () => {
     const marks = marksOf("provident-for-annuity");
     const head = marks.find((m) => m.kind === "list-catch");
     const balance = marks.find((m) => m.about === sigCopy.pension.about.balance);
-    expect(head?.parts).toEqual(["flag TXP-OQ20"]);
+    expect(head).toBeUndefined();
     expect(balance?.parts).toContain("flag G-03");
     expect(balance?.parts).not.toContain("flag PEN-OQ7");
     expect(balance?.parts).not.toContain("flag TXP-OQ20");

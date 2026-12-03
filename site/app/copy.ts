@@ -1383,11 +1383,20 @@ export interface RuleFigureRef {
  * A flag's words: its kind for the reader, its note (`text`), and `line`, what it does to the reader's money in one short sentence, which a
  * list's line under its head says in place of a mark (`catchSentence`).
  */
-export type FlagWords =
+export type FlagWords = (
   /** `forms`: the other wordings of its text, by the flag's `Flag.form` (G-20's `unread`), each with the same line. */
   | { kind: FlagKind; line: string; text: string; forms?: Partial<Record<FlagForm, string>> }
   /** `left`: where it is a flag about the account's cost, its words on a figure of what is left, which a lower cost raises (`SiteValue.costFlags`), and `leftLine` their line. */
-  | { kind: "date"; on: RuleFigureRef; line: string; text: string; left?: string; leftLine?: string; forms?: undefined };
+  | { kind: "date"; on: RuleFigureRef; line: string; text: string; left?: string; leftLine?: string; forms?: undefined }
+) &
+  FlagPlace;
+
+/**
+ * Where a card is said, where it is not by a mark on the figure it is raised on (design.md, "Say a catch only where it earns it"): `steps`,
+ * only in the step-by-step explanation of the figure, by its `step` sentence where it has one (else the step's own words already say it);
+ * `kept`, nowhere today, its words kept for a page that may need them. Either way the figure carries no mark for it.
+ */
+export type FlagPlace = { said?: "steps" | "kept"; step?: string };
 
 /** What each engine flag means, in one line (method.md §12; copy.md 3.8), and its kind for the reader (`FlagWords`). */
 export const flags: Record<string, FlagWords> = {
@@ -1409,17 +1418,20 @@ export const flags: Record<string, FlagWords> = {
   // F-04, method §13 (`acrossReadings`): a fund whose tax index the site does not know, run under both readings, beside a figure both give:
   // an Israeli fund whose foreign-investment status is not known (TXS-14, TXS OQ26) or a TASE foreign fund whose annex states no index and
   // whose documents the site did not read (TXF-04, TXF OQ10). TXF-OQ10 shows this card (`flagSaidBy`).
-  "TXS-OQ26": { kind: "not-known", line: "מס רווחי ההון כאן יוצא אותו דבר אם הרווח בקרן נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן.", text: "מס רווחי ההון כאן יוצא אותו דבר אם הרווח בקרן נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן. לא ידוע מול מה הוא נמדד בקרן הזו, והחישוב נעשה בשתי הדרכים." },
+  // kept: a figure both readings give the same changes no choice, so no figure carries it (design.md)
+  "TXS-OQ26": { said: "kept", kind: "not-known", line: "מס רווחי ההון כאן יוצא אותו דבר אם הרווח בקרן נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן.", text: "מס רווחי ההון כאן יוצא אותו דבר אם הרווח בקרן נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן. לא ידוע מול מה הוא נמדד בקרן הזו, והחישוב נעשה בשתי הדרכים." },
   "G-14": { kind: "not-known", line: "בפועל יכול להישאר לכם פחות.", text: "בפועל יכול להישאר לכם פחות. הקופה מורידה מהכסף גם הוצאות ישירות, בנוסף לדמי הניהול, וההוצאות של המסלול עוד לא נאספו ולא נכללו בחישוב." },
   // an open reading every reading of which gave the same run (method §13, `acrossReadings`), at a falling CPI: F-119's brackets and frozen
   // amounts (TXG-09, TXG OQ17) or F-120's KGL-03 ceiling (KGL OQ15), each under the same three readings (open-readings.ts `fallReadings`).
   // KGL-OQ15 shows this card (`flagSaidBy`).
-  "TXG-OQ17": { kind: "not-known", line: "באינפלציה שלילית הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה.", text: "באינפלציה שלילית הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה. החוק לא אומר מה ירידה של המדד עושה לסכומים בחוק שעולים איתו: אם הם יורדים, נשארים כמו שהיו, או שהירידה מתקזזת מעלייה מאוחרת יותר. החישוב נעשה בכל אחת מהדרכים, ובכולן יצא אותו סכום." },
+  // kept: a sum every reading gives alike changes no choice; the guides' timelines have no step-by-step that takes a flag's line
+  "TXG-OQ17": { said: "kept", kind: "not-known", line: "באינפלציה שלילית הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה.", text: "באינפלציה שלילית הסכום כאן לא תלוי בשאלה שהחוק משאיר פתוחה. החוק לא אומר מה ירידה של המדד עושה לסכומים בחוק שעולים איתו: אם הם יורדים, נשארים כמו שהיו, או שהירידה מתקזזת מעלייה מאוחרת יותר. החישוב נעשה בכל אחת מהדרכים, ובכולן יצא אותו סכום." },
   // A-30: a yearly cap on deposits reached in the run date's tax year, which the run starts with nothing deposited (method F-01)
   "A-30": { kind: "assumption", line: "אם כבר הפקדתם השנה, נשאר לכם להפקיד עד סוף השנה פחות ממה שבחישוב.", text: "אם כבר הפקדתם השנה, נשאר לכם להפקיד עד סוף השנה פחות ממה שבחישוב. הפקדות שכבר עשיתם השנה נספרות בתקרה השנתית ומקטינות אותה, והחישוב מתחיל כאילו לא הפקדתם עוד מתחילת השנה." },
   "G-16": { kind: "assumption", line: "הסכום כאן יכול להיות גבוה ממה שאפשר למשוך בסוף התקופה.", text: "הסכום כאן יכול להיות גבוה ממה שאפשר למשוך בסוף התקופה. יש אז כסף בפיקדון שעוד לא הסתיים, והחישוב מחשיב אותו כאילו הסתיים באותו יום, עם הריבית שנצברה עד אז, ולא מחשב שבירת פיקדון. בפיקדון שאי אפשר לשבור, הכסף משתחרר רק כשהפיקדון מסתיים או בתחנת יציאה." }, // F-41: the run prices a piece inside its term at the horizon as matured and prices no break; an unlinked piece at an exit point takes G-34 instead (method G-16)
   "G-34": { kind: "assumption", line: "הסכום שמקבלים יכול להיות שונה מהסכום כאן, כי בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים, והחישוב מניח שמושכים אותו אז בתחנת יציאה עם כל הריבית שנצברה.", text: "הסכום שמקבלים יכול להיות שונה מהסכום כאן, כי בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים, והחישוב מניח שמושכים אותו אז בתחנת יציאה עם כל הריבית שנצברה. תחנת יציאה היא מועד שבו אפשר למשוך בלי לשבור את הפיקדון, אבל מה משלמים בה, ואם צריך להודיע מראש, קובע כל בנק בתנאי הפיקדון." }, // F-41: an unlinked piece at an exit point on the last day is priced with interest to date; it can be withdrawn there without a break (BANK-27); what an exit point pays and the notice it needs are each product's terms, not in the records, and a product may pay less or more (BANK OQ20, method G-34)
-  "G-21": { kind: "assumption", line: "מה שמנוכה במקור יכול להיות שונה מהמס כאן, שהוא המס אחרי הדוח השנתי.", text: "מה שמנוכה במקור יכול להיות שונה מהמס כאן, שהוא המס אחרי הדוח השנתי. חלק מהמס, או החזר של חלק ממנו, מוסדר רק בדוח השנתי." },
+  // said under the receipt's tax line (`step`): every option's tax is the tax after the annual return, so it changes no choice (design.md)
+  "G-21": { said: "steps", step: "זה המס אחרי הדוח השנתי.", kind: "assumption", line: "מה שמנוכה במקור יכול להיות שונה מהמס כאן, שהוא המס אחרי הדוח השנתי.", text: "מה שמנוכה במקור יכול להיות שונה מהמס כאן, שהוא המס אחרי הדוח השנתי. חלק מהמס, או החזר של חלק ממנו, מוסדר רק בדוח השנתי." },
   "PF-13": { kind: "assumption", line: "ההנחה בדמי הניהול יכולה להסתיים מוקדם יותר, {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות או כשמושכים או מעבירים כסף, ואז יישאר לכם פחות.", text: "ההנחה בדמי הניהול יכולה להסתיים מוקדם יותר, {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות או כשמושכים או מעבירים כסף, ואז יישאר לכם פחות. בחישוב היא נמשכת {PF-13:min_discount_years}, התקופה הקצרה ביותר שחוזר רשות שוק ההון מתיר, גם אם החברה כתבה תקופה קצרה יותר." },
   // D87, now the cautious reading (guidelines/research.md step 6): one deposit and no more, the run ends the discount after six months (PF OQ18)
   "PF-OQ18": { kind: "reading", line: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר.", text: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר. בחישוב היא מסתיימת {PF-14:months_after_deposits_stop} אחרי ההפקדה, כי חוזר של רשות שוק ההון מתיר להעלות דמי ניהול {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות. האתר לא מצא אם זה חל על מי שהפקיד פעם אחת בלבד." },
@@ -1440,7 +1452,8 @@ export const flags: Record<string, FlagWords> = {
   // F-32 leaves out TXP-07's extra credit and TXP-08's enlarged deduction (method G-13); flagged for a self-employed person and from 50
   "G-13": { kind: "not-known", line: "ההטבה במס יכולה להיות גבוהה יותר, אם חלה עליכם אחת משתי הטבות שהחישוב לא כולל.", text: "ההטבה במס יכולה להיות גבוהה יותר, אם חלה עליכם אחת משתי הטבות שהחישוב לא כולל. האחת זיכוי נוסף לעצמאי, שחל בתנאים מסוימים, והשנייה ניכוי מוגדל מגיל 50." },
   // F-24 charges TXI-11's 15% on the makam discount, interest on an unlinked asset (method G-09)
-  "G-09": { kind: "assumption", line: "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד.", text: "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד." },
+  // said by the makam guide's tax line, which names the rate where it applies it (the makam's `taxBase` lines)
+  "G-09": { said: "steps", kind: "assumption", line: "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד.", text: "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד." },
   // F-25 leaves out the accrued interest a purchase between coupon dates pays, a payment the method assumes; its tax is open (TXI OQ5, method G-10)
   "G-10": { kind: "not-known", line: "הסכום כאן לא כולל את הריבית שהצטברה מאז התשלום הקודם.", text: "הסכום כאן לא כולל את הריבית שהצטברה מאז התשלום הקודם. כשקונים אג״ח בין שני מועדי תשלום של ריבית, האתר מניח שמשלמים אותה גם למוכר. לא ברור איך הסכום הזה ממוסה." },
   // F-40 takes the real gain at no less than zero and carries no loss; F-25 sets a government bond's loss at the sale against the same bond's

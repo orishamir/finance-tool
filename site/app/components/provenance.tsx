@@ -409,8 +409,8 @@ function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): Si
  * - `doubt`: its cautious readings' doubt (`SiteValue.doubtParts`), each in words with its kind for the reader and the rule it rests on;
  * - `caveat`: an assumption its value rests on (`SiteValue.caveat`);
  * - `left-out`: what it leaves out (`SiteValue.leftOut`);
- * - `weak`: it rests on a secondary source, or, at figure size, on a company's document out of its own context, with the inputs that do,
- *   by their key (in a line or a cell each such input says its own source where it stands);
+ * - `weak`: it rests on a secondary source, with the inputs that do, by their key (in a line or a cell each such input says its own source
+ *   where it stands); the kind also holds a company's document out of its own context, which no calculated figure carries today;
  * - `open`: it rests on an open rule;
  * - `stale`: what it rests on is older than its cadence;
  * - `flags`: the engine's flags on it (`sheetFlags`); `dated-flag`: one of them that says the date the figure changes on, with the date;
@@ -615,7 +615,7 @@ export function saidAround(place: CatchPlace, catches: readonly Catch[]): CatchP
 /** What decides a figure's catches beyond the figure: the page's date, its size, the notices around it that already say a catch, and how the page shows a figure (`onPage`). */
 export interface CatchPlace {
   today: string;
-  /** At figure size (a headline): a company's document out of its own context is a catch there. */
+  /** At figure size (a headline), where a catch could differ from a figure in a line; none does today. */
   figure: boolean;
   /** A notice around it already says its source is old (`StaleSaid`). */
   staleSaid: boolean;
@@ -688,7 +688,9 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   if (v.doubtParts?.length) out.push({ kind: "doubt", parts: v.doubtParts });
   if (v.caveat) out.push({ kind: "caveat", ...v.caveat });
   const strength = strengthOf(v);
-  if (isWeak(v) && (strength === "secondary" || (strength === "institution" && place.figure))) out.push({ kind: "weak", strength, inputs: inputs.filter(([, x]) => isWeak(x)) });
+  // a company's document out of its own context is no catch on a calculated figure, at any size (design.md, "Say a catch only where it earns
+  // it"): the tag says it on /documents and on the rule cards; a secondary source is one
+  if (isWeak(v) && strength === "secondary") out.push({ kind: "weak", strength, inputs: inputs.filter(([, x]) => isWeak(x)) });
   if (strength === "open" || isOpenValue(v)) out.push({ kind: "open" });
   if (v.stale && !place.staleSaid) out.push({ kind: "stale", stale: v.stale });
   // a flag that says the date its figure changes on is said by that date where the page holds it; a flag about the account's cost on a

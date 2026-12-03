@@ -36,10 +36,12 @@ describe("a cluster of flags is one card", () => {
   });
   for (const [survivor, raisers] of Object.entries(FLAG_CLUSTERS)) {
     const text = flags[survivor]?.text ?? "";
-    it(`${raisers.join(", ")}: each shows ${survivor}'s card, and both together say it once`, () => {
+    // a card kept off the figures (`FlagPlace`) shows on none, for any of its raisers
+    const shown = flags[survivor]?.said === undefined ? 1 : 0;
+    it(`${raisers.join(", ")}: each shows ${survivor}'s card${shown ? ", and both together say it once" : ", which is kept off every figure"}`, () => {
       expect(text).not.toBe("");
-      for (const code of raisers) expect(times(sheetOf(flagged(code)), text), code).toBe(1);
-      expect(times(sheetOf(flagged(...raisers)), text)).toBe(1);
+      for (const code of raisers) expect(times(sheetOf(flagged(code)), text), code).toBe(shown);
+      expect(times(sheetOf(flagged(...raisers)), text)).toBe(shown);
     });
   }
 });

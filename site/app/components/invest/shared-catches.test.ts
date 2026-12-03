@@ -14,9 +14,9 @@ import { bundle, plan, t } from "./render-fixtures";
 const place = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v: SiteValue) => v, dateOf: () => null };
 const parts = (v: SiteValue): string[] => catchesOf(v, place).flatMap((c: Catch) => (c.kind === "reading" ? c.rules.map((r) => `reading ${r}`) : c.kind === "flags" ? c.codes.map((x) => `flag ${x}`) : [c.kind]));
 const src = { value: 1, unit: "nis", state: "sourced", checked: t, effective_from: null, effective_to: null, update_rule: "market", source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "primary" } } as unknown as SiteValue;
-/** A run's figure of `fund` at `house`: TXF-11's reading and G-21 from the fund, and a doubt in `words` on rule `rule`, from `from`. */
+/** A run's figure of `fund` at `house`: TXF-11's reading and TXS-18 from the fund, and a doubt in `words` on rule `rule`, from `from`. */
 const run = (n: number, o: { fund: string; house: string; words?: string; rule?: string; doubtFrom?: "fund" | "house" }) => {
-  const v = computed(n, "nis", "F-08", { a: src }, { today: t, labels: [{ code: "reading", ruleId: "TXF-11" }], flags: ["G-21"], origin: { fund: o.fund, house: o.house } });
+  const v = computed(n, "nis", "F-08", { a: src }, { today: t, labels: [{ code: "reading", ruleId: "TXF-11" }], flags: ["TXS-18"], origin: { fund: o.fund, house: o.house } });
   if (!o.words) return v;
   const key = `doubt:reading|${o.rule ?? "TXF-04"}`;
   return { ...v, doubt: o.words, doubtRules: [o.rule ?? "TXF-04"], doubtParts: [{ kind: "reading" as const, words: o.words, line: o.words, ruleId: o.rule ?? "TXF-04" }], origins: { ...v.origins, [key]: [o.doubtFrom === "house" ? houseOrigin(o.house) : fundOrigin(o.fund)] } };
@@ -33,7 +33,7 @@ describe("a difference of two figures", () => {
   it("keeps a catch one side alone carries", () => {
     const d = gap(run(100, { fund: "f", house: "a", words: "ספק." }), src);
     expect(d.doubt).toBe("ספק.");
-    expect(d.flags).toEqual(["G-21"]);
+    expect(d.flags).toEqual(["TXS-18"]);
   });
   it("keeps a doubt in the same words on another rule, or from another fund's record", () => {
     expect(gap(run(100, { fund: "f", house: "a", words: "ספק.", rule: "TXF-04" }), run(80, { fund: "f", house: "b", words: "ספק.", rule: "TXS-14" })).doubt).toBe("ספק.");
@@ -42,7 +42,7 @@ describe("a difference of two figures", () => {
   it("keeps the same reading from two funds: each fund's own", () => {
     const d = gap(run(100, { fund: "f", house: "a" }), run(80, { fund: "g", house: "a" }));
     expect(d.labels?.map((l) => l.ruleId)).toEqual(["TXF-11"]);
-    expect(d.flags).toEqual(["G-21"]);
+    expect(d.flags).toEqual(["TXS-18"]);
   });
   it("never drops what comes from an account, even the same words on both sides: the exchange each account is priced on is its own", () => {
     // a typed fund whose exchange is not known: each account priced on the exchange that leaves the least (F-65, ETF-95)

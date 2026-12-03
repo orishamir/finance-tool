@@ -3,7 +3,7 @@ import type { Flag, FlagForm, FundStatement, Label, P05Input } from "@finance-to
 import type { ParameterRecord, RuleRecord, ValueObject, Working } from "@finance-tool/schema";
 import type { RuleFigures } from "./rule-card-file";
 import { amountShown, fmt, formatValue, numberShown, SHORT_IN_ROW } from "./format";
-import { flagCard, invest, numbers } from "../copy";
+import { flagCard, flags, invest, numbers } from "../copy";
 import type { DoubtKind } from "./reader-kind";
 
 export type Strength = ValueObject["source"]["strength"];
@@ -326,15 +326,21 @@ export function sheetReadings(v: Pick<SiteValue, "labels" | "plain" | "computed_
 }
 
 /**
- * The flags a figure's sheet says, each by the code of the card that says it (`flagCard`), once: every flag it carries, except on a plain
+ * The flags a figure's sheet says, each by the code of the card that says it (`flagCard`), once, less a card said elsewhere or kept
+ * (`FlagPlace`): every flag it carries, except on a plain
  * difference or sum (`SiteValue.plain`), whose sheet leaves out a card one of its inputs already says: each row of its receipt is that
  * input's own figure and opens its sheet, where the flag stands in full. A flag of its own, which no input carries, stays.
  */
 export function sheetFlags(v: Pick<SiteValue, "flags" | "plain" | "computed_from">): string[] {
-  const cards = [...new Set((v.flags ?? []).map(flagCard))];
+  const cards = [...new Set((v.flags ?? []).map(flagCard))].filter((code) => flags[code]?.said === undefined);
   if (!v.plain) return cards;
   const carried = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => (x.flags ?? []).map(flagCard)));
   return cards.filter((code) => !carried.has(code));
+}
+
+/** The sentences a figure's step-by-step explanation says for the flags it carries that are said there (`FlagPlace` "steps"), each once. */
+export function stepSentences(v: Pick<SiteValue, "flags">): string[] {
+  return [...new Set((v.flags ?? []).map(flagCard).flatMap((code) => (flags[code]?.said === "steps" && flags[code]?.step ? [flags[code].step] : [])))];
 }
 
 /**
