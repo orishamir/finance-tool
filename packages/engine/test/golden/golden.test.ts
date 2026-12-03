@@ -207,6 +207,21 @@ describe("Part A: the ledger on single instruments", () => {
     g.done();
   });
 
+  it("S57 unlinked government bond above the surtax threshold: the surtax during the run leaves the account (F-43)", () => {
+    const run = (profile: { otherIncome?: number }) => runBond({ goal: { amountNow: 100_000, monthly: 0, months: 36 }, market: { inflation: 0.03 }, bond: s08Bond, tariff: s08Tariff, profile }, ctx);
+    const r = run({ otherIncome: 1_000_000 });
+    const g = golden("S57");
+    g.value("real", r.real, 98_578.95);
+    g.value("nominal", r.nominal, 107_719.88);
+    g.value("trade", r.fees.trade, 469.01);
+    g.value("custody", r.fees.custody, 1_233.94);
+    g.value("tax during", r.taxDuring, 2_068.43);
+    g.value("tax at exit", r.taxAtExit, 0);
+    g.value("less than S08", run({}).nominal - r.nominal, 353.78);
+    g.done();
+    expect(flagCodes(r)).toContain("G-21");
+  });
+
   it("S09 CPI-linked government bond", () => {
     const r = runBond(
       {

@@ -205,7 +205,7 @@ For each difference: what the method says, what the rule base says (with its sou
 
 | Status | Scenarios |
 |---|---|
-| computed — one expected result (subject to the conventions) | S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S26, S27, S28, S29, S30, S31, S32, S33, S34, S35, S36, S37, S38, S41, S42, S43, S44, S45, S46, S47, S50, S51, S52, S53, S54, S55, S56 |
+| computed — one expected result (subject to the conventions) | S01, S02, S03, S04, S05, S06, S07, S08, S09, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S26, S27, S28, S29, S30, S31, S32, S33, S34, S35, S36, S37, S38, S41, S42, S43, S44, S45, S46, S47, S50, S51, S52, S53, S54, S55, S56, S57 |
 | pending — two results, one per side of a difference you decide |  |
 | partial — some outputs computed, the rest blocked |  |
 | blocked — missing inputs or an unclear rule |  |
@@ -1258,6 +1258,27 @@ Status: computed.
 
 
 **Expected (as written to scenarios.md):** Real values after exit tax: with every fee 82,303.22, with none 87,525.89, with no deposit fee 83,595.93, with no balance fee 86,205.37. F-61: the deposit fee costs 1,292.70, the balance fee 3,902.15, total 5,222.66 (the headline under the title, after exit tax), combined effect 27.81; the chart ends at 6,563.55 before exit tax, 1,340.89 above the headline. Fees paid with every fee: balance 5,069.96, deposit 1,393.86; tax at exit 5,486.79 on a real gain of 21,947.14; ceiling not reached. With each deposit at the previous month's index the no-fee value would be 87,430.38; the method uses the deposit month's (F-03, F-05; Q1). The tax basis is each deposit after its fee (C14, Q25).
+
+### S57 Unlinked government bond above the surtax threshold
+
+Status: computed.
+
+| Step | What | Rule | Value |
+|---|---|---|---|
+| 1 | As S08, with other income of 1,000,000 a year, above the surtax threshold in every year (721,560 through 2027, then indexed) | [TXG-09](<https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf>), [TXG-06](<https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf>) | — |
+| 2 | Surtax 3% on each year's coupons, the income above the threshold; the capital-source surtax is 0, since the capital income (the coupons) stays below its threshold | [TXG-09](<https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf>), [TXG-10](<https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf>) | see table |
+| 3 | The surtax is settled through the return, never withheld, and leaves the account at the year's close: units removed at 100, oldest first, as custody is; the year-3 surtax comes off the sale's cash | [TXG-11](<https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf>); method F-43 | Σ 344.74 |
+| 4 | What the account is short of at the horizon: the surtax and the coupons the units it took would have paid | method F-43 | 353.78 less than S08 |
+
+| Year | Coupon | Surtax 3% |
+|---|---|---|
+| 1 | 3,731.30 | 111.94 |
+| 2 | 3,829.55 | 114.89 |
+| 3 | 3,930.42 | 117.91 |
+
+Result: V_T = 107,719.88; real 98,578.95; fees: trade 469.01, custody 1,233.94; tax during 2,068.43; tax at exit 0.00.
+
+**Expected (as written to scenarios.md):** Real V_T/I_T = 98,578.95; nominal V_T = 107,719.88; fees: trade 469.01, custody 1,233.94; tax during 2,068.43 (15% of coupons, and the surtax 344.74, 3% of them, paid out of the account at each year's close); tax at exit 0.00; 353.78 less than S08; flag "settled through the return", G-21.
 
 ## Rules cited
 

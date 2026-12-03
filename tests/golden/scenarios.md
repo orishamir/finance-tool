@@ -399,6 +399,13 @@ Exercises F-14 at a non-bank member (BRK-17, MF-26), F-23, F-09.
 - Expected: _(founder)_: the custody paid and its effect on the value.
   - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S55): Real V_T/I_T = 73,596.37; nominal V_T = 78,078.39; fees: fund (δ) 231.41, trade 0, custody 525.11; tax at exit 36.40 (25% of real gain 145.61).
 
+
+### S57 Unlinked government bond above the surtax threshold
+Exercises F-43 during the run (TXG-09, TXG-10, TXG-11): the surtax on a year's coupons, paid out of the account at the year's close, and G-21. Added 2026-12-03, proposed by Claude; the Expected line waits for the founder.
+- As S08 (100,000 now, 3 years, coupon 3.75% a year, π = 3%, the bank's tariff), with other income of 1,000,000 a year.
+- Expected: _(proposed, not yet the founder's)_: the surtax is 3% of each year's coupons and leaves the account at each year's close, so the run leaves less than S08 by that surtax and the coupons the units it took would have paid; the run carries G-21.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S57): Real V_T/I_T = 98,578.95; nominal V_T = 107,719.88; fees: trade 469.01, custody 1,233.94; tax during 2,068.43 (15% of coupons, and the surtax 344.74, 3% of them, paid out of the account at each year's close); tax at exit 0.00; 353.78 less than S08; flag "settled through the return", G-21.
+
 ---
 
 ## Coverage matrix

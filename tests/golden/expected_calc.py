@@ -508,7 +508,7 @@ AFTER = {
 # The date each scenario's independent check was last recomputed; the rest stand from 2026-10-22.
 CHECKED = {sid: '2026-11-14' for sid in ('S10', 'S25', 'S27', 'S29', 'S30', 'S34', 'S36', 'S53')}
 # 2026-12-03: the commissions and fees the gain counts, by who computes the tax on the sale (TXS-06, TXS OQ12; method F-08, F-09, G-20)
-CHECKED.update({sid: '2026-12-03' for sid in ('S07', 'S08', 'S09', 'S10', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S34', 'S35', 'S36', 'S38', 'S43', 'S44', 'S45', 'S47', 'S50', 'S52', 'S53', 'S55')})
+CHECKED.update({sid: '2026-12-03' for sid in ('S07', 'S08', 'S09', 'S10', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19', 'S34', 'S35', 'S36', 'S38', 'S43', 'S44', 'S45', 'S47', 'S50', 'S52', 'S53', 'S55', 'S57')})
 
 
 def section(sid, title, status, body, expected):
@@ -717,7 +717,9 @@ def s06_s07():
     return a
 
 
-def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=WITHHELD):
+def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=WITHHELD, surtax_rate=0.0):
+    """`surtax_rate`: the share of a year's coupons the surtax takes (F-43), paid at the year's close by removing units oldest first, as
+    custody is, and at the horizon off the sale's cash."""
     spec = {'pct': 0.002, 'min': 30.0}
     cust = {'pct': 0.001, 'min': 10.0}
     rate_exit = (0.25 if linked else 0.15) if rate_exit is None else rate_exit
@@ -754,8 +756,21 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
     def cost(lot):
         return lot[1] + (lot[3] if counts[0] else 0.0)  # TXS-06: the purchase commission where counted
 
+    def remove(amount, m):
+        need = amount / price(m)
+        for lot in lots:
+            if need <= 0:
+                break
+            u = min(lot[0], need)
+            lot[1] -= lot[1] * u / lot[0]
+            lot[3] -= lot[3] * u / lot[0]
+            lot[0] -= u
+            need -= u
+
     buy(cash, 0)
     last_coupon_net = 0.0
+    surtax_paid = []
+    surtax_at_exit = 0.0
     for m in range(1, T + 1):
         if m % 12 == 0:
             face = sum(l[0] for l in lots)
@@ -770,6 +785,15 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
         if m % 3 == 0:
             val = sum(l[0] for l in lots) * price(m)
             take(max(cust['min'], cust['pct'] * val), m)
+        if m % 12 == 0 and surtax_rate > 0:
+            # F-43: the year's surtax on its coupons, settled through the return at the year's close and paid out of the account
+            st = surtax_rate * sum(cp for (mm, cp, tx) in coupons if mm == m)
+            tax_during += st
+            surtax_paid.append((m, st))
+            if m < T:
+                remove(st, m)
+            else:
+                surtax_at_exit = st
     year = (T - 1) // 12 + 1
     face = sum(l[0] for l in lots)
     gross = face * price(T)
@@ -794,10 +818,10 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
     offset = min(loss, exit_coupon)
     back = coupon_tax * offset
     tax_during -= back
-    V = gross - c - tax_exit + last_coupon_net + back
+    V = gross - c - tax_exit + last_coupon_net + back - surtax_at_exit
     return {'V': V, 'real_V': V / path.I(T), 'fees': dict(fees), 'tax_during': tax_during,
             'tax_exit': tax_exit, 'real_gain': real, 'coupons': coupons, 'gross': gross,
-            'exit_comm': c, 'ded': ded, 'face': face, 'loss': loss, 'loss_offset': offset}
+            'exit_comm': c, 'ded': ded, 'face': face, 'loss': loss, 'loss_offset': offset, 'surtax': surtax_paid}
 
 
 def s08_s09_s10():
@@ -2015,6 +2039,27 @@ def s55():
             f'Real V_T/I_T = {f2(out["real_V"])}; nominal V_T = {f2(out["V"])}; fees: fund (δ) {f2(sec.fees["fund"])}, trade 0, custody {f2(sec.fees["custody"])}; tax at exit {f2(out["tax"])} (25% of real gain {f2(out["real_gain"])}).')
 
 
+def s57():
+    """S08 with other income above the surtax threshold: the surtax on each year's coupons is paid during the run (F-43, method §13)."""
+    p3 = Path(0.03)
+    base = bond_run(36, 100000.0, 0.0375, p3, False, 0.15)
+    r = bond_run(36, 100000.0, 0.0375, p3, False, 0.15, surtax_rate=0.03)
+    st = r['surtax']
+    rows = [[m // 12, f2(cp), f2(0.03 * cp)] for m, cp, tx in r['coupons']]
+    surtax_total = sum(x for _, x in st)
+    body = (
+        '| Step | What | Rule | Value |\n|---|---|---|---|\n'
+        f'| 1 | As S08, with other income of 1,000,000 a year, above the surtax threshold in every year (721,560 through 2027, then indexed) | {L("TXG-09", "TXG-06")} | — |\n'
+        f'| 2 | Surtax 3% on each year\'s coupons, the income above the threshold; the capital-source surtax is 0, since the capital income (the coupons) stays below its threshold | {L("TXG-09", "TXG-10")} | see table |\n'
+        f'| 3 | The surtax is settled through the return, never withheld, and leaves the account at the year\'s close: units removed at 100, oldest first, as custody is; the year-3 surtax comes off the sale\'s cash | {L("TXG-11")}; method F-43 | Σ {f2(surtax_total)} |\n'
+        f'| 4 | What the account is short of at the horizon: the surtax and the coupons the units it took would have paid | method F-43 | {f2(base["V"] - r["V"])} less than S08 |\n\n'
+        + table(['Year', 'Coupon', 'Surtax 3%'], rows)
+        + f'\n\nResult: V_T = {f2(r["V"])}; real {f2(r["real_V"])}; fees: trade {f2(r["fees"]["trade"])}, custody {f2(r["fees"]["custody"])}; tax during {f2(r["tax_during"])}; tax at exit {f2(r["tax_exit"])}.'
+    )
+    section('S57', 'Unlinked government bond above the surtax threshold', 'computed', body,
+            f'Real V_T/I_T = {f2(r["real_V"])}; nominal V_T = {f2(r["V"])}; fees: trade {f2(r["fees"]["trade"])}, custody {f2(r["fees"]["custody"])}; tax during {f2(r["tax_during"])} (15% of coupons, and the surtax {f2(surtax_total)}, 3% of them, paid out of the account at each year\'s close); tax at exit {f2(r["tax_exit"])}; {f2(base["V"] - r["V"])} less than S08; flag "settled through the return", G-21.')
+
+
 def s56():
     """The fee page (/deal) on kupat gemel lehashkaa: P-05's example on Harel's binding documents (data/fees/harel@2026-11-07.json),
     0.7% of the balance and 0% of deposits for PF-13's five years, then the regulation's caps 1.05% and 4% (A-19, D83)."""
@@ -2103,6 +2148,7 @@ def main():
     s54()
     s55()
     s56()
+    s57()
     missing = sorted(i for i in USED if i not in RULES or not RULES[i]['url'])
     if missing:
         sys.exit('rules cited but not in the rule base: ' + ', '.join(missing))
