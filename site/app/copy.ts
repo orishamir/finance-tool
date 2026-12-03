@@ -5019,8 +5019,8 @@ export const invest = {
     },
     /** Beside each label of a typed fund in its panel: the answer that gave it (custom-entries.tsx `reasonOf`). */
     labelBecause: {
+      place: "כי עניתם איפה קונים את הקרן ואיפה היא רשומה.",
       tracking: "כי עניתם איך הקרן עוקבת אחרי המדד.",
-      indexVersion: "כי עניתם מול איזו גרסה של המדד הקרן נמדדת.",
       payout: "כי עניתם מה הקרן עושה עם הדיבידנדים.",
       hedged: "כי עניתם שהקרן מנטרלת את שער המטבע.",
       notHedged: "כי עניתם שהקרן לא מנטרלת את שער המטבע.",
@@ -5029,6 +5029,7 @@ export const invest = {
       israeliOnForeign: "כי היא קרן ישראלית, על מדד במטבע חוץ.",
       us: "כי עניתם שהקרן רשומה בארה״ב.",
       usDistributing: "כי עניתם שהקרן רשומה בארה״ב ומחלקת דיבידנד.",
+      /** A label no answer of the panel gives, which it never shows (custom-entries.tsx `REASON_OF`). */
       other: "לפי התשובות שלכם.",
     },
     /** Under the tracking difference: which way its sign goes. */

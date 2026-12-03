@@ -4,7 +4,7 @@
 // in the receipt the one the page would then set (the person's pick, else the headline of a new run of the view).
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { draftPriceUnit, fundDraftOf, fundFromDraft, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
+import { BUY_ABROAD, BUY_IN_ISRAEL, countriesAt, draftPriceUnit, fundDraftOf, PAYOUTS, TRACKINGS, fundFromDraft, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
 import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, typedGapList, type CustomIndex, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { DIVIDEND_TAX_COUNTS, fundLabels } from "../../lib/labels";
@@ -357,5 +357,25 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
     expect(unitPriceDate(fund, { ...d, unitPrice: { value: 43, unit: "usd" } }, t)).toBe(t);
     expect(unitPriceDate(null, d, t)).toBe(t);
     expect(unitPriceDate(fund, { ...d, unitPrice: null }, t)).toBeNull();
+  });
+
+  it("every label the panel shows says the answer that gave it, on any answers, on a foreign, an Israeli and an added index: none falls back to the answers together", () => {
+    const ta = must(indexById(bundle, "index-ta125"), "TA-125");
+    const other = copy.customEntries.labelBecause.other;
+    let shownLabels = 0;
+    for (const index of [sp500, ta, nikkei])
+      for (const buyAt of [...BUY_IN_ISRAEL, ...BUY_ABROAD])
+        for (const country of countriesAt(buyAt))
+          for (const payout of PAYOUTS)
+            for (const tracking of [...TRACKINGS, null])
+              for (const hedged of index.israeli ? [false] : [false, true])
+                for (const shekelIndex of index.custom && !hedged ? [false, true] : [false]) {
+                  const d = { ...answers("קרן", buyAt, country, { payout, tracking, hedged, shekelIndex }), ...(payout === "distributing" ? { yield: 1.5, perYear: 4 as const } : {}) };
+                  for (const x of panelStateOf(d, index, t, bundle).labels) {
+                    shownLabels++;
+                    expect(x.reason, `${x.label.id} on ${index.id}, ${buyAt}, ${String(country)}`).not.toBe(other);
+                  }
+                }
+    expect(shownLabels).toBeGreaterThan(0);
   });
 });

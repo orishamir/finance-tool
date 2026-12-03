@@ -213,20 +213,28 @@ const HEDGE_LABELS: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["currency",
 type LabelReason = { label: Label; reason: string };
 
 /**
- * Which answer gave a typed fund a label, in the words of the panel's question (copy `labelBecause`); a label no one answer gives is said
- * by the answers together. A currency label comes from the hedge answered no, or from the index the person said is in shekels.
+ * Which answer gave a typed fund a label, in the words of the panel's question (copy `labelBecause`), for every label but the tax inside the
+ * fund, which its checklist item says (`readLabels`). A currency label comes from the hedge answered no, or from the index the person said is
+ * in shekels (`reasonOf`). Null: a label no answer of the panel gives, which the panel never shows: a broker's (`brokerLabels`), one read
+ * from a fund's own documents (a ruling, a stated tax index), a listing's currency apart from its index's (pair.tsx).
  */
-const REASON_OF: Partial<Record<Label["id"], Exclude<keyof typeof c.labelBecause, "notHedged" | "hedge">>> = {
+type Because = Exclude<keyof typeof c.labelBecause, "notHedged" | "hedge" | "other">;
+type FundLabelId = Exclude<RuleLabelId, DividendTaxLabelId> | "tax-index-currency" | "tax-index-cpi";
+const REASON_OF: Record<FundLabelId, Because | null> = {
+  "held-il": "place", "held-tase-foreign": "place", "held-tase-unknown": "place", "held-abroad": "place", "trade-etf": "place", "trade-tracking": "place",
   "follow-physical": "tracking", "follow-swap": "tracking", "follow-futures": "tracking", "follow-mixed": "tracking",
   "pays-accumulating": "payout", "pays-distributing": "payout", "tax-distribution": "payout",
-  hedged: "hedged", "hedged-many": "hedged", "currency-bought": "boughtIn",
+  hedged: "hedged", "hedged-many": "hedged", "currency-bought": "boughtIn", currency: null, "currency-many": null, "currency-foreign": null, "currency-mismatch": null,
   "tax-currency": "israeliOnForeign", "tax-currency-unknown": "israeliOnForeign", "ask-estate": "us", "ask-w8": "usDistributing",
+  "tax-on-sale-ruling": null, "tax-index-currency": null, "tax-index-cpi": null, "ask-self-report": null, "ask-tax-service": null, "risk-unsupervised": null, unavailable: null,
 };
 const CURRENCY_LABELS: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["currency", "currency-many", "currency-foreign"]);
-function reasonOf(l: Label, d: FundDraft): string {
+const isFundLabel = (id: Label["id"]): id is FundLabelId => Object.hasOwn(REASON_OF, id);
+/** The answer that gave a label (`REASON_OF`); one no answer gives is said by the answers together. */
+function reasonOf(l: Label, d: Pick<FundDraft, "shekelIndex">): string {
   const w = c.labelBecause;
   if (CURRENCY_LABELS.has(l.id)) return d.shekelIndex ? w.hedge : w.notHedged;
-  return w[REASON_OF[l.id] ?? "other"];
+  return w[(isFundLabel(l.id) ? REASON_OF[l.id] : null) ?? "other"];
 }
 
 /** Whether the panel asks what the fund does with the currency: on any index but an Israeli one, as the page reads it. */
