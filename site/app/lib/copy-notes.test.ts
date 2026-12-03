@@ -25,6 +25,7 @@ const COPY_NOTES: Record<string, string> = {
   "trackBrowser.yield.emptyNote": `${copy.trackBrowser.yield.emptyNote.before}5${copy.trackBrowser.yield.emptyNote.after}`,
   "trackBrowser.assets.emptyNote": copy.trackBrowser.assets.emptyNote,
   ...Object.fromEntries(Object.entries(copy.flags).map(([code, { text }]) => [`flags.${code}`, text])),
+  ...Object.fromEntries(Object.entries(copy.flags).flatMap(([code, w]) => (w.kind === "date" && w.left ? [[`flags.${code}.left`, w.left]] : []))),
 };
 
 /** By flaw, the notes above still allowed it. */

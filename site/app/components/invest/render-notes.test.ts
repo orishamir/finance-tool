@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Catch } from "../provenance";
 import type { WorkbenchInputs } from "../../lib/providers";
 
-type Mark = { about: string; list: boolean; parts: string[] };
+type Mark = { about: string; list: boolean; parts: string[]; /** A flag about the account's cost said in its words for what is left. */ left: boolean };
 
 /** The parts of a catch as the test tells them apart: each flag, each rule read and each statement alone, any other catch by its kind and words. */
 function partsOf(c: Catch): string[] {
@@ -48,7 +48,8 @@ beforeAll(async () => {
     const { useUnseen } = await import("../kit/longest-case");
     const CatchMark: typeof real.CatchMark = (props) => {
       const item = props.item;
-      if (!useUnseen()) marks.push({ about: props.about, list: item.kind === "list-catch", parts: (item.kind === "catch" || item.kind === "list-catch" ? item.catches : []).flatMap(partsOf) });
+      const catches = item.kind === "catch" || item.kind === "list-catch" ? item.catches : [];
+      if (!useUnseen()) marks.push({ about: props.about, list: item.kind === "list-catch", parts: catches.flatMap(partsOf), left: catches.some((c) => (c.kind === "flags" || c.kind === "dated-flag") && !!c.left) });
       return real.CatchMark(props);
     };
     const HelpMark: typeof real.HelpMark = (props) => {
@@ -105,6 +106,8 @@ beforeAll(async () => {
 }, 120_000);
 
 const said = (k: string) => (drawn[k]?.marks ?? []).flatMap((m) => m.parts);
+/** The text a view shows, its tags left out. */
+const shownText = (k: string) => (drawn[k]?.html ?? "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"');
 /** `x`, or a failure that says what was missing. */
 function must<T>(x: T | null | undefined, what: string): T {
   if (x === null || x === undefined) throw new Error(`missing: ${what}`);
@@ -172,19 +175,51 @@ describe("every catch the run of the chosen pair raises is said once on its rece
   });
 });
 
-describe("the account list says on each row what sets it apart, and in its head only what every row carries", () => {
-  it("what the receipt says of the chosen pair is not said again in the list", () => {
-    for (const part of ["reading TXF-11", "flag TXF-OQ7"]) expect(where("world lists", part), part).toEqual([]);
+describe("the account list marks a row only where the mark sets it apart, and says what most rows carry in a line under its head", () => {
+  it("the head carries no mark: what most rows carry is a line of words under it, its mark at the line's end", () => {
+    const html = drawn["world lists"]?.html ?? "";
+    const head = html.slice(0, html.indexOf("data-pick-key"));
+    expect(head).toContain(words.invest.lists.accounts.head);
+    // the line's words, then its mark: a list's mark stands only in a line under the head
+    const lines = [...head.matchAll(/data-list-line="">([\s\S]*?)<\/span><\/span>/g)].map((m) => m[1] ?? "");
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines) expect(l.indexOf("data-catch-list"), l).toBeGreaterThan(l.indexOf(words.invest.lists.accounts.lineAll));
   });
-  it("a reading some rows rest on is on each of those rows, not in the head", () => {
-    const rows = where("world lists", "reading TXF-04");
+  it("a reading most rows rest on (TXF-04) is a line naming the rows it does not hold for, on no row", () => {
+    expect(where("world lists", "reading TXF-04").filter((a) => a !== words.invest.lists.accounts.head)).toEqual([]);
+    expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes("reading TXF-04"))).toHaveLength(1);
+    expect(shownText("world lists")).toContain(`${words.invest.lists.accounts.lineExcept} מ`);
+  });
+  it("what the receipt says of the chosen pair is hidden from the chosen row and the head alone: another row that carries it keeps it", () => {
+    for (const part of ["reading TXF-11", "flag TXF-OQ7"]) expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes(part)), part).toEqual([]);
+    expect(where("world lists", "flag TXF-OQ7").some((a) => a.startsWith("אינטראקטיב ישראל, "))).toBe(true);
+    // no row is named by the chosen pair's account
+    expect((drawn["world lists"]?.marks ?? []).filter((m) => m.about.startsWith("Interactive Brokers, "))).toEqual([]);
+  });
+  it("July 2027's cap on a bank's current account, which Leumi's receipt says, is on each other bank's row, in words for what is left", () => {
+    const rows = (drawn["leumi lists"]?.marks ?? []).filter((m) => !m.list && m.parts.some((p) => p.startsWith("dated BANK-35 ")));
     expect(rows.length).toBeGreaterThan(1);
-    expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes("reading TXF-04"))).toEqual([]);
+    expect(rows.some((m) => m.about.startsWith("לאומי, "))).toBe(false);
+    expect(rows.every((m) => m.left)).toBe(true);
   });
   it("Interactive Israel's row says its minimum fee's currency, its sheet named by the row: the account with its fund", () => {
     const [row] = where("world lists", "flag BRK-OQ25");
     expect(row).toMatch(new RegExp(`^אינטראקטיב ישראל, ${words.invest.lists.accounts.rowName("", "").slice(2)}`));
   });
+  for (const name of Object.keys(STATES))
+    it(`${name}: at most half of each list's rows carry a mark`, () => {
+      const html = drawn[`${name} lists`]?.html ?? "";
+      for (const anchor of ["accounts", "funds"]) {
+        const from = html.indexOf(`data-anchor="${anchor}"`);
+        expect(from, anchor).toBeGreaterThan(-1);
+        const rest = html.slice(from + 1);
+        const end = rest.indexOf("data-anchor=");
+        const list = end < 0 ? rest : rest.slice(0, end);
+        const rows = list.split("data-pick-key=").slice(1);
+        const marked = rows.filter((r) => /data-catch-mark=/.test(r.split("data-case-of=")[0] ?? r));
+        expect(marked.length * 2, `${anchor}: ${marked.length} of ${rows.length} rows marked`).toBeLessThanOrEqual(rows.length);
+      }
+    });
 });
 
 describe("what the total rests on is a line under it, and what a price leaves out is on the charges it leaves it out of", () => {

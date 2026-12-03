@@ -83,6 +83,12 @@ export interface SiteValue extends ValueObject {
   /** The run month each flag first applies from, by its code, where the engine found one (`Flag.month`): a flag with none applies throughout. */
   flagMonths?: Record<string, number>;
   /**
+   * The run's flags about the account's cost (BANK-35: from a date the cost can be lower) on a figure of what is left, which that cost
+   * lowers: said with their words for what is left (copy `FlagWords`' `left`), the cost's direction turned. Never carried to a figure worked
+   * out from it.
+   */
+  costFlags?: readonly string[];
+  /**
    * A plain difference, sum or multiple of figures on the page (`differenceOf`, `sumOf`, `ratioOf`): it adds no rule of its own, so its sheet
    * names none, and it carries no catch (provenance `catchesOf`); each of its inputs opens its own rules, statements and warnings from its row.
    */
@@ -500,7 +506,7 @@ export function differenceOf(a: readonly [name: string, value: SiteValue], b: re
 }
 
 /** What a figure says of its catches beyond its number (`withCatchesOf`): each field a catch's mark or sheet reads. */
-const CATCH_FIELDS = ["weakest", "rulesUsed", "statements", "labels", "doubt", "doubtRules", "doubtParts", "doubtFrom", "stale", "flags", "flagMonths", "caveat", "leftOut"] as const satisfies readonly (keyof SiteValue)[];
+const CATCH_FIELDS = ["weakest", "rulesUsed", "statements", "labels", "doubt", "doubtRules", "doubtParts", "doubtFrom", "stale", "flags", "flagMonths", "costFlags", "caveat", "leftOut"] as const satisfies readonly (keyof SiteValue)[];
 
 /**
  * `v`, its number, formula, inputs and working its own, with what it says of its catches taken from `from` alone (its strength, the rules it

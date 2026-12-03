@@ -21,12 +21,13 @@
 import { useMemo, type ReactNode, type RefObject } from "react";
 import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
-import { fmt } from "../../lib/format";
-import { kindOf, type FundWay, type InvestView, type Reason, type WayPrice, allFunds } from "../../lib/invest";
+import { fmt, joinLead } from "../../lib/format";
+import { joinNames } from "../../lib/scope";
+import { kindOf, leftWithCost, type FundWay, type InvestView, type Reason, type WayPrice, allFunds } from "../../lib/invest";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { priced, scaleOf, stretchOf, type Scale, type Stretch } from "../../lib/stretch";
 import type { SiteValue } from "../../lib/value";
-import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, useCatchPlace, useViewCatches, type ViewCatches } from "../provenance";
+import { catchesOf, CatchesSaid, ListCatchLines, listCatches, Num, useCatchPlace, type ListLine } from "../provenance";
 import { AlsoChanged, Button, Disclosure, MixedName, PickList, StackedLists, StretchBar, StretchChart, Tag, cx, type FoldOrder, type ListedRow, type PickRow, type StretchSpot, type StretchTone } from "../kit";
 import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { AddDealButton, DealEditMark, DealMissing, DeletedLine, NotMovedLines, TermsMark, useDealAccounts, type DealTarget, type DeletedDeal } from "./deal-account";
@@ -58,25 +59,27 @@ export interface ListsProps {
 }
 
 /**
- * A list's figure column named at its end; the items' column has no name, since the side's title above already says what they are. A catch
- * two or more rows' figures carry is said once, by a catch's mark after the name (`said`, `ListCatchMark`).
+ * A list's figure column named at its end; the items' column has no name, since the side's title above already says what they are. Under it,
+ * a line for each catch most rows carry (`listCatches`), each naming the rows it does not hold for; a catch that sets some rows apart is on
+ * each of those rows, never on the head.
  */
-export function Head({ figure, lead, said = NO_VIEW_CATCHES }: { figure: string; lead?: ReactNode; said?: ViewCatches }) {
+export function Head({ figure, lead, lines = [] }: { figure: string; lead?: ReactNode; lines?: readonly ListLine[] }) {
   // `lead`: a heading on the head's own row, at its start, level with the figure's name
   return (
-    <span className={cx("col-span-full flex gap-3", lead ? "items-center justify-between" : "items-end justify-end")}>
-      {lead}
-      <span className="text-end whitespace-nowrap">
-        {figure}
-        {said.catches.length > 0 && (
-          <>
-            {" "}
-            <ListCatchMark said={said} name={figure} scope="column" />
-          </>
-        )}
+    <>
+      <span className={cx("col-span-full flex gap-3", lead ? "items-center justify-between" : "items-end justify-end")}>
+        {lead}
+        <span className="text-end whitespace-nowrap">{figure}</span>
       </span>
-    </span>
+      <ListCatchLines lines={lines} name={figure} where={accountsWhere} />
+    </>
   );
+}
+
+/** Where a list line holds in an account list: every account, or every account but those named (`ListCatchLines`). */
+function accountsWhere(except: readonly string[]): string {
+  const [first] = except;
+  return first ? `${c.lists.accounts.lineExcept} ${joinLead("מ־", first)}${joinNames(except)}` : c.lists.accounts.lineAll;
 }
 
 /** A side's heading: its title with its colour and count. */
@@ -206,7 +209,6 @@ function backAndFocus(button: HTMLElement, back: () => void) {
 export function PairLists(props: ListsProps) {
   const { view, bundle, plan, livePlan, today, pick, chosen, onPick, moved, ruler = false, above } = props;
   const dealApi = useDealAccounts();
-  const shared = useViewCatches();
   const placeAt = useCatchPlace();
   const sp = c.shownPair(chosen);
   const funds = allFunds(view);
@@ -283,7 +285,7 @@ export function PairLists(props: ListsProps) {
             <AccountName view={view} p={p} selected={selected}>
               <AccountMark bundle={bundle} p={p} />
             </AccountName>
-            {selected ? chosenWord(chosen, "text-chart-by-account") : figureCell(null, priced(best) && <Num animate value={best.value} name={c.lists.accounts.rowName(p.short, listName(view, funds.find((f) => f.rec.id === s.bestFund)?.name ?? s.bestFund))} />, s.best)}
+            {selected ? chosenWord(chosen, "text-chart-by-account") : figureCell(null, priced(best) && <Num animate value={leftWithCost(best)} name={c.lists.accounts.rowName(p.short, listName(view, funds.find((f) => f.rec.id === s.bestFund)?.name ?? s.bestFund))} />, s.best)}
             <StretchBar scale={scale} best={s.best} worst={s.worst} className="h-6 max-xl:h-8" />
             {selected && movedHere("fund")}
           </>
@@ -298,29 +300,20 @@ export function PairLists(props: ListsProps) {
       return unpricedAccountRow({ view, p, told, reason: at && "reason" in at ? at.reason : undefined, pick: none ? null : () => pickHalf(view, pick, { house: p.id }, onPick), openDeal: dealApi?.open, tail: <span aria-hidden="true" className="w-[9px]" /> });
     }),
   ];
-  // the figure each ranked account's row shows (the chosen one shows a word), and what the chosen pair leaves in the line over the lists: a
-  // catch two or more of them carry is said once, in the accounts' head, with the accounts it holds for, and every figure under the line
-  // over the lists leaves it out
-  // what the receipt above says of the chosen pair is not said again on a row; a catch every row carries is said once, in the head, and
-  // one that sets some rows apart on each row it touches
+  // where the rows' catches are said (`listCatches`): what the receipt above says of the chosen pair is the chosen row's, said there and
+  // not again over the lists; a catch most rows carry is a line under the head, naming the rows it does not hold for, or nothing where the
+  // receipt says it; one that sets some rows apart stays on each of them
   const verdict = pairVerdict(view, bundle, livePlan, pick, chosen);
   const receiptSaid = verdict.pc ? receiptSays(receiptFigures(verdict.pc, verdict.taxName, today, leftOutOf(view, bundle, pick)), placeAt(false)).all : [];
   const headLeft = ruler ? null : verdict.pc?.left;
-  const shown = shared(
-    [
-      headLeft,
-      ...pricedHouses.map((p) => {
-        const s = stretches.get(p.id);
-        const best = s && p.id !== pick.house ? funds.find((f) => f.rec.id === s.bestFund)?.byHouse[p.id] : undefined;
-        return priced(best) ? { value: best.value, name: p.short } : null;
-      }),
-    ],
-    false,
-    receiptSaid,
-  );
-  const everyRow = shown.catches.flatMap((x, i) => (shown.of[i] === null ? [x] : []));
-  const accountCatches: ViewCatches = { catches: everyRow, of: everyRow.map(() => null) };
-  const listSaid = [...receiptSaid, ...everyRow];
+  const place = placeAt(false);
+  const rowCatches = (p: (typeof providers)[number]) => {
+    if (p.id === pick.house) return receiptSaid;
+    const s = stretches.get(p.id);
+    const best = s ? funds.find((f) => f.rec.id === s.bestFund)?.byHouse[p.id] : undefined;
+    return priced(best) ? catchesOf(place.onPage(leftWithCost(best)), place) : null;
+  };
+  const rowsSaid = listCatches([...pricedHouses.map((p) => ({ name: p.short, catches: rowCatches(p), mark: p.id !== pick.house })), ...unpricedHouses.map(({ p }) => ({ name: p.short, catches: null }))], receiptSaid);
 
   // ---------------------------------------------------------------- the funds
   // what a fund's name says beside it: what tells it from a fund of the same name, and before any pick whether it is one of the tied (`fundSubOf`)
@@ -475,14 +468,14 @@ export function PairLists(props: ListsProps) {
   );
   const accountsList = (
     <div>
-      <CatchesSaid catches={listSaid}>
+      <CatchesSaid catches={rowsSaid.hidden}>
         <PickList
           look="line"
           tone="account"
           label={c.pair.listLabelAccounts}
           anchor={ANCHOR.accounts}
           columns={columnsAcc}
-          head={<Head figure={c.lists.accounts.head} said={accountCatches} />}
+          head={<Head figure={c.lists.accounts.head} lines={rowsSaid.lines} />}
           rows={withDeletedLine(accountRows, dealApi?.deleted, pricedHouses.length)}
         />
       </CatchesSaid>
@@ -535,11 +528,10 @@ export function PairLists(props: ListsProps) {
         watch={watch}
       />
     );
-  // the receipt's stub is the way back up from the stacked lists
+  // the receipt's stub is the way back up from the stacked lists; the line over them is the chosen pair's, which the receipt says
   return (
-    <CatchesSaid catches={listSaid}>
-      <StackedLists
-        top={<ListsHead view={view} bundle={bundle} livePlan={livePlan} pick={pick} chosen={chosen} left={headLeft} />}
+    <StackedLists
+        top={<CatchesSaid catches={receiptSaid}><ListsHead view={view} bundle={bundle} livePlan={livePlan} pick={pick} chosen={chosen} left={headLeft} /></CatchesSaid>}
         startHead={accountsHead}
         startList={accountsList}
         startFoot={<AccountsFoot />}
@@ -547,7 +539,6 @@ export function PairLists(props: ListsProps) {
         endList={fundsList}
         endFoot={fundsFoot}
       />
-    </CatchesSaid>
   );
 }
 

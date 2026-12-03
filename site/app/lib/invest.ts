@@ -1313,6 +1313,15 @@ export function withoutCostFlags(v: SiteValue): SiteValue {
   return { ...rest, ...(kept.length ? { flags: kept } : {}), ...(months.length ? { flagMonths: Object.fromEntries(months) } : {}) };
 }
 
+/**
+ * What an account leaves with a fund, as the account list's row shows it: its value, with the run's flags about the account's cost, which
+ * say on it that from a date the cost can be lower and so what is left higher (`SiteValue.costFlags`, BANK-35).
+ */
+export function leftWithCost(w: Pick<WayPrice, "value" | "cost">): SiteValue {
+  const codes = (w.cost.flags ?? []).filter((f) => COST_FLAGS.includes(f));
+  return codes.length ? { ...w.value, costFlags: codes } : w.value;
+}
+
 /** The open questions the house's price list leaves the run resting on (a line's `open_questions`, data-schema §3.6): said on what is left. */
 const tariffQuestions = (row: ComparedProvider): string[] => row.flags.filter((f) => /^[A-Z0-9]+-OQ\d+$/.test(f));
 
