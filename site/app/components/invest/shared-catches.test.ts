@@ -44,13 +44,18 @@ describe("a difference of two figures", () => {
     expect(d.labels?.map((l) => l.ruleId)).toEqual(["TXF-11"]);
     expect(d.flags).toEqual(["TXS-18"]);
   });
-  it("never drops what comes from an account, even the same words on both sides: the exchange each account is priced on is its own", () => {
+  it("keeps what comes from two different accounts, even the same words on both sides: the exchange each account is priced on is its own", () => {
     // a typed fund whose exchange is not known: each account priced on the exchange that leaves the least (F-65, ETF-95)
     const priced = (n: number, house: string) => computed(n, "nis", "F-65", { a: src }, { today: t, labels: [{ code: "unknown-exchange", ruleId: "ETF-95", account: true }], origin: { fund: "custom-fund-x", house } });
     expect(priced(100, "a").doubt).toBeTruthy();
     expect(gap(priced(100, "a"), priced(80, "b")).doubt).toBe(priced(100, "a").doubt);
-    // and on one account's two figures (the receipt's inflation, what is left in the horizon's shekels less in today's)
-    expect(gap(priced(100, "a"), priced(80, "a")).doubt).toBe(priced(100, "a").doubt);
+  });
+  it("drops what both sides carry from the same account, and keeps it where the accounts differ: BANK-35 on two funds at one bank", () => {
+    const at = (n: number, fund: string, house: string) => computed(n, "nis", "F-08", { a: src }, { today: t, flags: [{ code: "BANK-35", account: { charge: "current_account" } }], origin: { fund, house } });
+    expect(at(100, "f", "bank").flags).toEqual(["BANK-35"]);
+    expect(gap(at(100, "f", "bank"), at(80, "g", "bank")).flags ?? []).toEqual([]);
+    expect(gap(at(100, "f", "bank"), at(80, "g", "other")).flags).toEqual(["BANK-35"]);
+    expect(gap(at(100, "f", "bank"), at(80, "f", "other")).flags).toEqual(["BANK-35"]);
   });
   it("strips only the shared part of a doubt, and keeps a doubt of the difference's own", () => {
     const a = run(100, { fund: "f", house: "a", words: "ספק." });

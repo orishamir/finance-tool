@@ -651,9 +651,6 @@ function catchKeysOf(v: SiteValue): string[] {
   return [...(v.flags ?? []).map(flagKey), ...(v.costFlags ?? []).map(flagKey), ...(v.labels ?? []).map(labelKey), ...(v.statements ?? []).map(statementCatchKey), ...doubtUnits(v).map((u) => u.key)];
 }
 
-/** Whether a catch comes from funds alone (`fund:`), the same for every account that holds them: never one from an account. */
-const fundsOnly = (x: readonly string[] | undefined): boolean => !!x?.length && x.every((o) => o.startsWith("fund:"));
-
 /** Whether two origin lists name the same places, every one said. */
 function sameOrigins(x: readonly string[] | undefined, y: readonly string[] | undefined): boolean {
   if (!x?.length || !y?.length || x.includes(UNSAID) || y.includes(UNSAID)) return false;
@@ -662,12 +659,13 @@ function sameOrigins(x: readonly string[] | undefined, y: readonly string[] | un
 }
 
 /**
- * The catches two figures both carry from the same fund, by key. One from an account is never among them, even the same on both: each
- * account's own (a reading of the exchange it is priced on, the commissions its tax leaves out) moves the gap between them.
+ * The catches two figures both carry from the same places, by key: from the same fund, or from the same account (BANK-35 on two funds at
+ * one bank). One each side carries from another account stays, even in the same words: each account's own (a reading of the exchange it is
+ * priced on, the commissions its tax leaves out) moves the gap between them.
  */
 function sharedKeys(a: SiteValue, b: SiteValue): Set<string> {
   const inB = new Set(catchKeysOf(b));
-  return new Set(catchKeysOf(a).filter((k) => inB.has(k) && fundsOnly(a.origins?.[k]) && sameOrigins(a.origins?.[k], b.origins?.[k])));
+  return new Set(catchKeysOf(a).filter((k) => inB.has(k) && sameOrigins(a.origins?.[k], b.origins?.[k])));
 }
 
 /**
