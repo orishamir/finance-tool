@@ -40,13 +40,13 @@ const draftAt = (buyAt: BuyAt, country: CountryAnswer) => ({ ...fundDraftOf(null
 const AT_EXCHANGE: Record<FundExchange | "none", BuyAt> = { us: "us-usd", europe: "europe-usd", none: "abroad" };
 
 /**
- * An accumulating fund on the S&P 500, unhedged, its exchange as said (null: not sure), with or without a unit price in dollars, registered
- * in Ireland unless another country (null: other or not known) is given.
+ * An accumulating fund on the S&P 500, unhedged, its exchange as said (null: not sure), with a unit price in dollars (100 unless another, or
+ * null for none, which leaves it no price, F-109), registered in Ireland unless another country (null: other or not known) is given.
  */
-const typed = (exchange: FundExchange | null, unitPrice: number | null = null, domicile: CountryAnswer = "IE"): CustomFund =>
+const typed = (exchange: FundExchange | null, unitPrice: number | null = 100, domicile: CountryAnswer = "IE"): CustomFund =>
   fundFromDraft(
     { ...draftAt(AT_EXCHANGE[exchange ?? "none"], domicile), name: `שלי ${exchange ?? "לא ידוע"} ${domicile}`, fixed: 0.07, payout: "accumulating", hedged: false, unitPrice: unitPrice === null ? null : { value: unitPrice, unit: "usd" } },
-    `custom-fund-${exchange ?? "unsure"}-${domicile.toLowerCase()}${unitPrice ? "-priced" : ""}`,
+    `custom-fund-${exchange ?? "unsure"}-${domicile.toLowerCase()}${unitPrice === null ? "-bare" : unitPrice === 100 ? "" : `-${Math.round(unitPrice * 100)}`}`,
     SP,
     t,
     "USD",
@@ -117,7 +117,7 @@ describe("a fund typed abroad whose exchange is not given goes by its country on
   });
 
   it("registered in Ireland, One Zero, whose lines abroad name the United States alone, does not sell it, as it does not sell the collected iShares Core S&P 500, saying no exchange of the fund's", () => {
-    const f = typed(null, null, "IE");
+    const f = typed(null, 100, "IE");
     const b = withCustomEntries(bundle, [f]);
     expect(reasonAt(wayOf(b, "ie00b5bmr087"), "one-zero")).toBe("other-venue");
     expect(reasonAt(wayOf(b, f.id), "one-zero")).toBe("other-venue");
@@ -127,8 +127,8 @@ describe("a fund typed abroad whose exchange is not given goes by its country on
 });
 
 describe("a fund typed abroad with neither its exchange nor its country (F-65)", () => {
-  // with a unit price the exchange changes a house's whole units (F-109); without one only the lines read differ
-  describe.each([100, null])("unit price %s", (price) => {
+  // the exchange changes a house's whole units (F-109), much at a dear unit and little at a cheap one, where mostly the lines read differ
+  describe.each([100, 1])("unit price %s", (price) => {
     const funds = [typed("us", price, "unsure"), typed("europe", price, "unsure"), typed(null, price, "unsure")];
     const b = withCustomEntries(bundle, funds);
     const [us, europe, unsure] = funds.map((f) => wayOf(b, f.id)) as [FundWay, FundWay, FundWay];
@@ -160,6 +160,13 @@ describe("a fund typed abroad with neither its exchange nor its country (F-65)",
       expect(priced.length).toBeGreaterThan(3);
       for (const [h, venue] of priced) expect([h, venue === "us" || venue === "europe"]).toEqual([h, true]);
     });
+  });
+
+  it("with no unit price it has no price at any house, and the reason says so (F-109)", () => {
+    const f = typed(null, null, "unsure");
+    const w = wayOf(withCustomEntries(bundle, [f]), f.id);
+    expect(w.reason).toEqual({ code: "unit-price-unknown" });
+    expect(houses.some((h) => { const at = w.byHouse[h]; return !!at && "valueN" in at; })).toBe(false);
   });
 
   it("with a unit price, some house buys it in whole units on the exchange it is priced on (F-109)", () => {
@@ -229,7 +236,7 @@ describe("an account made from Interactive Israel's price list prices a typed fu
   // its US line is a price per share (BRK-40), so the fund's unit price is typed
   const unsureFund = typed(null, 100, "unsure");
   const funds = [typed("us", 100, "unsure"), typed("europe", 100, "unsure"), unsureFund];
-  const bare = typed("us");
+  const bare = typed("us", null);
   const b = withDeals(withCustomEntries(bundle, [...funds, bare]), [deal], data.kinds);
   const ix = indexOf(b);
   const [us, europe, unsure] = funds.map((f) => dealOnPlan({ bundle: b, index: ix, plan, fundId: f.id, providerId: pid }));
@@ -241,11 +248,10 @@ describe("an account made from Interactive Israel's price list prices a typed fu
     expect(valueOf(unsure)).toBe(Math.min(must(valueOf(us), "US"), must(valueOf(europe), "Europe")));
   });
 
-  it("with no unit price, has none on the US exchange for the reason its house's row has none", () => {
+  it("with no unit price, has none, for the reason the fund's row has none (F-109)", () => {
     const d = dealOnPlan({ bundle: b, index: ix, plan, fundId: bare.id, providerId: pid });
-    const house = wayOf(b, bare.id).byHouse["interactive-israel"];
-    expect(d?.kind === "fail" ? d.reason.code : null).toBe("needs-share-price");
-    expect(house && "reason" in house ? house.reason.code : null).toBe("needs-share-price");
+    expect(d?.kind === "fail" ? d.reason.code : null).toBe("unit-price-unknown");
+    expect(wayOf(b, bare.id).reason).toEqual({ code: "unit-price-unknown" });
   });
 
   it("its fees read for the fund not known are read on the exchange its sum is on, so none lacks a case", () => {

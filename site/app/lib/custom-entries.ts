@@ -697,7 +697,7 @@ export function fundTerms(f: CustomFund): { shown: EntryTerm[]; empty: string[] 
   // the gap entered, which the run reads in place of the site's reading of the tax inside the fund (F-92 (a), F-133 (b)): as typed, or the
   // yearly gap worked out from a period's returns or the years', whose sheet lists them
   if (f.gap) shown.push({ id: "gap", word: w.gap, figures: [{ before: null, value: asSite(gapValueOf(f.gap, f.added)) }] });
-  // a unit price left empty stops no price: the fund is bought by amount (F-109), so it is not among what is not known
+  // a unit price left empty on a fund bought on an exchange leaves it no price (F-109), and its row says why
   if (f.unitPrice) shown.push({ id: "unitPrice", word: w.unitPrice, figures: [{ before: null, value: asSite(f.unitPrice) }] });
   return { shown, empty };
 }
@@ -759,16 +759,22 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): Fun
   };
 }
 
+/** F-109: a fund bought in whole units whose record holds no unit price: a collected one is priced by amount, and its row says so; a typed one has no price (`customFundGaps`). */
+export const unitPriceMissing = (rec: FundRecord, option: OptionId): boolean => option !== "il-tracking" && typeof rec.share_price?.value !== "number";
+
 /**
- * Why a fund the person typed has no price, every reason, from what they said of it, in the order the page names the first (its row says
- * one); none: nothing they left out stops it. The page and the panel's checklist both read it.
+ * Why a fund the person typed has no price, every reason, from what they said of it and the option it is listed under, in the order the
+ * page names the first (its row says one); none: nothing they left out stops it. The page and the panel's checklist both read it.
  */
-export type CustomFundGap = "fee-unknown" | "tase-country-unknown" | "payout-unknown" | "need-yield" | "domicile-unknown" | "no-hedge-entered" | "hedge-version-unknown" | "hedge-gap-apart";
-export function customFundGaps(rec: FundRecord): CustomFundGap[] {
+export type CustomFundGap = "fee-unknown" | "unit-price-unknown" | "tase-country-unknown" | "payout-unknown" | "need-yield" | "domicile-unknown" | "no-hedge-entered" | "hedge-version-unknown" | "hedge-gap-apart";
+export function customFundGaps(rec: FundRecord, option: OptionId): CustomFundGap[] {
   const out: CustomFundGap[] = [];
   // a fee left empty is not known (D56): a foreign fund has its one yearly charge, an Israeli one its three fees
   const fees = rec.domicile === "IL" ? [rec.fees.fixed_management, rec.fees.variable_management, rec.fees.trustee] : [rec.fees.fixed_management];
   if (fees.some((v) => !v)) out.push("fee-unknown");
+  // a fund bought on an exchange is bought in whole units (F-109): by amount, with no unit price, it would buy fractions the exchange does
+  // not sell, which flatters it, and no bound is cautious for a price, so it has none until the price is entered
+  if (unitPriceMissing(rec, option)) out.push("unit-price-unknown");
   // in Tel Aviv the country decides whether the fund is an Israeli ETF or a foreign fund, which are taxed apart (F-04): not said, no price
   if (kindNotKnown(rec)) out.push("tase-country-unknown");
   if (rec.distribution_policy === null) out.push("payout-unknown");

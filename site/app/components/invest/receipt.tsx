@@ -325,7 +325,8 @@ export function fundFootOf(view: InvestView, fund: FundWay | undefined): string[
   const spreadOf = (f: FundWay) => typeof f.rec.fees.median_spread?.value === "number";
   const onExchange = (f: FundWay) => f.option !== "il-tracking";
   const spread = !onExchange(fund) || spreadOf(fund) ? null : allFunds(view).some((f) => onExchange(f) && spreadOf(f)) ? c.pair.spreadNotThis : c.pair.spreadNone;
-  const unit = fund.noUnitPrice ? (isCustomFund(fund.rec) ? c.pair.unitPriceNotTyped : c.pair.unitPriceMissing) : null;
+  // a fund the person typed with no unit price has no price at all (`customFundGaps`), so only a collected one reaches this
+  const unit = fund.noUnitPrice ? c.pair.unitPriceMissing : null;
   const lines: string[] = [];
   if (unit) lines.push(unit);
   if (spread) lines.push(spread);

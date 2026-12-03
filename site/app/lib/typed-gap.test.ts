@@ -7,11 +7,18 @@ import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { comparedGapOf, gapListOf } from "@finance-tool/engine";
 import { customFundGaps, fundDraftOf, fundFromDraft, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
-import { fundWayAt, indexById, reportGapFigure, rulesRate, typedGapList, type FundWay, type WayPrice } from "./invest";
+import { fundWayAt, indexById, optionOfFund, reportGapFigure, rulesRate, typedGapList, type FundWay, type WayPrice } from "./invest";
 import { dividendTaxLabel } from "./labels";
 import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
+
+/** Why a typed fund has no price, under the option its record is listed under, as the page reads it. */
+const gapsOf = (f: CustomFund) => {
+  const r = recordOfFund(f, "USD");
+  return customFundGaps(r, optionOfFund(r, undefined));
+};
 import { entered } from "./value";
+import { withCent } from "./typed-fund-fixtures";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
@@ -40,10 +47,13 @@ const meanGap = (r: FundRecord) => {
 /** A record's years as the yearly rows a person types from the fund's own table. */
 const rowsOf = (r: FundRecord): FundDraft["gapRows"] => must(r.tracking_record, `${r.id}'s years`).years.map((y) => ({ year: y.year, fund: y.fund_pct, index: y.tracking_pct }));
 
-/** A fund typed with a collected record's facts: bought in Europe in dollars, Irish, at its yearly fee and unit price, paying out as it does. */
+/**
+ * A fund typed with a collected record's facts: Irish, at its yearly fee, paying out as it does, bought in Europe in dollars at its unit price
+ * unless `buyAt` says otherwise, elsewhere at the least unit price (`withCent`).
+ */
 const typedLike = (r: FundRecord, more: Partial<Omit<FundDraft, "buyAt">>, id = `custom-fund-${r.id}`, buyAt: BuyAt = "europe-usd"): CustomFund =>
   fundFromDraft(
-    {
+    withCent({
       ...fundDraftOf(null, { buyAt, country: "IE" }),
       buyAt,
       name: id,
@@ -52,9 +62,9 @@ const typedLike = (r: FundRecord, more: Partial<Omit<FundDraft, "buyAt">>, id = 
       ...(r.distribution ? { yield: r.distribution.yield.value as number, perYear: r.distribution.per_year as FundDraft["perYear"] } : {}),
       hedged: false,
       tracking: r.replication?.method === "swap" ? "swap" : "physical",
-      unitPrice: { value: must(r.share_price?.value as number | undefined, "the unit price"), unit: "usd" },
+      ...(buyAt === "europe-usd" ? { unitPrice: { value: must(r.share_price?.value as number | undefined, "the unit price"), unit: "usd" as const } } : {}),
       ...more,
-    },
+    }, "USD"),
     id,
     SP,
     t,
@@ -130,7 +140,7 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
     // F-133 (b) charges `max(w, s + D)` against a net index and (c) `max(0, s)` against a gross one, with D ≥ 0 and w ≥ 0
     const TA = "index-ta125";
     const israeli = (indexVersion: FundDraft["indexVersion"], gap: number) =>
-      fundFromDraft({ ...fundDraftOf(null, { buyAt: "tase", country: "IL" }, true), buyAt: "tase", name: "custom-fund-ta", fixed: 0.25, variable: 0.1, trustee: 0.02, payout: "accumulating", hedged: false, tracking: "physical", gap, indexVersion }, "custom-fund-ta", TA, t, "NIS");
+      fundFromDraft(withCent({ ...fundDraftOf(null, { buyAt: "tase", country: "IL" }, true), buyAt: "tase", name: "custom-fund-ta", fixed: 0.25, variable: 0.1, trustee: 0.02, payout: "accumulating", hedged: false, tracking: "physical", gap, indexVersion }), "custom-fund-ta", TA, t, "NIS");
     for (const gap of [-1, -0.2, 0.3]) {
       const value = (v: FundDraft["indexVersion"]) => {
         const f = israeli(v, gap);
@@ -164,12 +174,12 @@ describe("the index's version on its own, with no gap: a swap fund's deduction (
 describe("a typed hedged fund is priced on a gap entered that F-92 (d) compares (F-92 (c))", () => {
   it("none entered, one against an index whose version is not said, or one against a gross index, has no price; one against the net index has", () => {
     const hedged = (more: Partial<Omit<FundDraft, "buyAt">>) => typedLike(invesco, { hedged: true, ...more }, "custom-fund-hedged", "tase");
-    expect(customFundGaps(recordOfFund(hedged({}), "USD"))).toContain("no-hedge-entered");
-    expect(customFundGaps(recordOfFund(hedged({ gap: -2, indexVersion: "unsure" }), "USD"))).toContain("hedge-version-unknown");
-    expect(customFundGaps(recordOfFund(hedged({ gap: -2 }), "USD"))).toContain("hedge-version-unknown");
-    expect(customFundGaps(recordOfFund(hedged({ gap: -2, indexVersion: "gross" }), "USD"))).toContain("hedge-gap-apart");
+    expect(gapsOf(hedged({}))).toContain("no-hedge-entered");
+    expect(gapsOf(hedged({ gap: -2, indexVersion: "unsure" }))).toContain("hedge-version-unknown");
+    expect(gapsOf(hedged({ gap: -2 }))).toContain("hedge-version-unknown");
+    expect(gapsOf(hedged({ gap: -2, indexVersion: "gross" }))).toContain("hedge-gap-apart");
     const priceable = hedged({ gap: -2, indexVersion: "net" });
-    expect(customFundGaps(recordOfFund(priceable, "USD"))).toEqual([]);
+    expect(gapsOf(priceable)).toEqual([]);
     expect(Object.keys(priced(wayOf(priceable, priceable.id))).length).toBeGreaterThan(0);
   });
 });

@@ -7,7 +7,7 @@ import { gershayim } from "./format";
 import { BlockedError, comparedGapOf, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, acceptedRate, heldBasisOf, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { invest as copy } from "../copy";
-import { addedIndexCurrency, customFundGaps, hedgeGapOf, isCustomFund, kindNotKnown, type AddedIndexCurrency, type FundKind } from "./custom-entries";
+import { addedIndexCurrency, customFundGaps, hedgeGapOf, isCustomFund, kindNotKnown, unitPriceMissing, type AddedIndexCurrency, type FundKind } from "./custom-entries";
 import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bundle";
 import { feeIdsOf, missingOf } from "./deal-account/plan";
 import { feeNameOf } from "./fee-deal/part-words";
@@ -181,6 +181,8 @@ export type Reason =
   | { code: "hedge-gap-apart" }
   | { code: "payout-unknown" }
   | { code: "fee-unknown" }
+  /** A fund the person typed, bought on an exchange, with no unit price (F-109). */
+  | { code: "unit-price-unknown" }
   | { code: "domicile-unknown" }
   /** A fund the person buys in Tel Aviv whose country they did not say: an Israeli ETF or a foreign fund, which are worked out apart. */
   | { code: "tase-country-unknown" }
@@ -1446,7 +1448,7 @@ function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; mismatch: boolean } 
   const subject = subjectOf(ctx.bundle, rec.id);
   if (!subject) return { reason: { code: "fund-type" } };
   // a fund the person typed: what they left unsaid is named, never filled in
-  const gap = isCustomFund(rec) ? (customFundGaps(rec)[0] ?? null) : null;
+  const gap = isCustomFund(rec) ? (customFundGaps(rec, optionOfFund(rec, ctx.bundle.exposures.find((e) => e.id === rec.exposure_id)))[0] ?? null) : null;
   if (gap) return { reason: { code: gap } };
   // a hedged fund's cost is mostly beyond its fees (F-92 (c)): with no compared gap (no year in its report, or none F-92 (d) compares; for
   // a fund the person typed, no gap entered that F-92 (d) compares) and no published figure it is not priced, never priced at A-07 = 0
@@ -1482,9 +1484,6 @@ function placeOf(rec: FundRecord, cls: string): Place {
   if (!venue) throw new Error(`fund ${rec.id} is bought abroad and names no exchange: a collected record needs an exchange ticker (validate.ts checkFundTickerExchange)`);
   return { at: "listed", listing: venue };
 }
-
-/** F-109: a fund bought in whole units whose record holds no unit price: priced by amount, and its row says the price was not collected, or, on a fund the person typed, not entered. */
-export const unitPriceMissing = (rec: FundRecord, option: OptionId): boolean => option !== "il-tracking" && typeof rec.share_price?.value !== "number";
 
 /**
  * A-28, F-12, F-109: the run's monthly purchases as it placed them: how many months bought, how many orders went out and how many waited

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, recordOfFund, taxesInFeeAt, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking } from "./custom-entries";
 import type { CustomIndex } from "./invest";
-import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, refOfCustom, rulesRate, typedGapList, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
+import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, refOfCustom, rulesRate, typedGapList, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, label, labelDefs } from "./labels";
 import { invest as copy, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
@@ -25,6 +25,13 @@ import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
 import { validCustomIndices } from "./state";
 import { ONE_COUNTRIES } from "./index-region";
+import { withCent } from "./typed-fund-fixtures";
+
+/** Why a typed fund has no price, under the option its record is listed under, as the page reads it. */
+const gapsOf = (f: CustomFund) => {
+  const r = recordOfFund(f, "USD");
+  return customFundGaps(r, optionOfFund(r, undefined));
+};
 import { entered, ruleFigure, type SiteValue } from "./value";
 
 const bundle = buildIndicesBundle();
@@ -43,9 +50,9 @@ function must<T>(v: T | null | undefined, what: string): T {
   return v;
 }
 
-/** An accumulating unhedged fund with its yearly fee typed, bought and registered as the two answers say. */
+/** An accumulating unhedged fund with its yearly fee typed and, bought on an exchange, a unit price (`withCent`), bought and registered as the two answers say. */
 const fundAt = (buyAt: BuyAt, country: CountryAnswer, more: Partial<Parameters<typeof fundFromDraft>[0]> = {}, indexId = SP, id = `custom-fund-${buyAt}-${(country ?? "none").toLowerCase()}`): CustomFund =>
-  fundFromDraft({ ...fundDraftOf(null, { buyAt, country }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, ...more }, id, indexId, t, "USD");
+  fundFromDraft(withCent({ ...fundDraftOf(null, { buyAt, country }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, ...more }, "USD"), id, indexId, t, "USD");
 
 const priced = (w: FundWay) => Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, at as WayPrice] as const] : []));
 
@@ -124,8 +131,8 @@ describe("where the person buys a fund and where it is registered make its kind,
 
   it("every reason a typed fund has no price is listed, not only the first", () => {
     const f = fundAt("tase", "unsure", { fixed: null, payout: null, hedged: true });
-    expect(customFundGaps(recordOfFund(f, "USD"))).toEqual(["fee-unknown", "tase-country-unknown", "payout-unknown", "no-hedge-entered"]);
-    expect(customFundGaps(recordOfFund(fundAt("europe-eur", "IE"), "USD"))).toEqual([]);
+    expect(gapsOf(f)).toEqual(["fee-unknown", "tase-country-unknown", "payout-unknown", "no-hedge-entered"]);
+    expect(gapsOf(fundAt("europe-eur", "IE"))).toEqual([]);
   });
 });
 
@@ -459,7 +466,7 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
 
 
 describe("the panel's checklist: an answer not given is never done (D56)", () => {
-  const draftOf = (buyAt: BuyAt, country: CountryAnswer, more: Partial<FundDraft> = {}): FundDraft => ({ ...fundDraftOf(null, { buyAt, country }), name: "קרן", fixed: 0.07, payout: "accumulating", hedged: false, ...more });
+  const draftOf = (buyAt: BuyAt, country: CountryAnswer, more: Partial<FundDraft> = {}): FundDraft => withCent({ ...fundDraftOf(null, { buyAt, country }), name: "קרן", fixed: 0.07, payout: "accumulating", hedged: false, ...more }, "USD");
   const stateOf = (d: FundDraft, index = must(indexById(bundle, SP), "S&P 500")) => panelStateOf(d, index, t, rulesRate(bundle));
   const itemOf = (d: FundDraft, id: string) => stateOf(d).needs.find((x) => x.id === id);
 

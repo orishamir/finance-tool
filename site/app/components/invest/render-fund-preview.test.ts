@@ -10,12 +10,13 @@ import type { IndicesBundle } from "../../lib/providers";
 import { DIVIDEND_TAX_COUNTS, fundLabels } from "../../lib/labels";
 import { work } from "../../lib/invest-work";
 import { invest as copy } from "../../copy";
-import { FundPreview, panelStateOf, withQuestionWay, withRuledNotes } from "./custom-entries";
+import { FundPreview, panelStateOf, unitPriceDate, withQuestionWay, withRuledNotes } from "./custom-entries";
 import type { PagePair, PanelWorld } from "./editors";
 import { NoFundLists } from "./no-fund";
 import { pickOfHeadline, type Pick, type PickAddress } from "../../lib/pair-pick";
 import { NeedList } from "../kit";
 import { bundle, html, lists, plan, shown, t } from "./render-fixtures";
+import { withCent } from "../../lib/typed-fund-fixtures";
 
 function must<T>(x: T | null | undefined, what: string): T {
   if (x === null || x === undefined) throw new Error(`no ${what}`);
@@ -25,9 +26,12 @@ const sp500 = must(indexById(bundle, "index-sp500"), "S&P 500");
 const added: CustomIndex = { id: "custom-nikkei", name: "ניקיי", added: t };
 const nikkei = refOfCustom(added);
 
-/** A fund's answers in the panel: bought and registered as `buyAt` and `country` say, accumulating, unhedged and physical, its fee `fixed`. */
+/**
+ * A fund's answers in the panel: bought and registered as `buyAt` and `country` say, accumulating, unhedged and physical, its fee `fixed`,
+ * and, bought on an exchange, a unit price (`withCent`).
+ */
 function answers(name: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Omit<FundDraft, "buyAt">> = {}): FundDraft & { buyAt: BuyAt } {
-  return { ...fundDraftOf(null, { buyAt, country }), buyAt, name, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, tracking: "physical", ...more };
+  return withCent({ ...fundDraftOf(null, { buyAt, country }), buyAt, name, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, tracking: "physical", ...more });
 }
 
 /**
@@ -331,5 +335,27 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
     expect(must(needs.find((x) => x.id === "payout"), "the payout's item").go).toBeUndefined();
     const markup = html(createElement(NeedList, { items: [fee] }));
     expect(markup).toMatch(new RegExp(`<button[^>]*>${copy.customEntries.needs.items.fee}</button>`));
+  });
+
+  it("a fund bought on an exchange without its unit price has it missing, the way to its question, and says no price until it is entered; one bought from its manager is not asked it (F-109)", () => {
+    const w = copy.customEntries.needs;
+    for (const [buyAt, country] of [["tase", "IL"], ["us-usd", "US"], ["europe-usd", "IE"]] as const) {
+      const none = { ...answers("קרן", buyAt, country), unitPrice: null };
+      const item = must(withQuestionWay(panelStateOf(none, sp500, t, rulesRate(bundle)).needs, "panel").find((x) => x.id === "unitPrice"), `${buyAt}'s unit price item`);
+      expect(item, buyAt).toMatchObject({ state: "missing", note: w.unitPriceNotEntered });
+      expect(item.go, buyAt).toBeTypeOf("function");
+      expect(panelStateOf(answers("קרן", buyAt, country), sp500, t, rulesRate(bundle)).needs.find((x) => x.id === "unitPrice")?.state, buyAt).toBe("done");
+    }
+    const manager = { ...answers("קרן מחקה", "manager", "IL"), unitPrice: null };
+    expect(panelStateOf(manager, sp500, t, rulesRate(bundle)).needs.find((x) => x.id === "unitPrice")).toBeUndefined();
+  });
+
+  it("the unit price's day is the saved fund's while the price stays as saved, and today once it is typed again", () => {
+    const d = answers("קרן אמריקנית", "us-usd", "US", { unitPrice: { value: 42.67, unit: "usd" } });
+    const fund = fundFromDraft(d, "custom-fund-saved", sp500.id, "2026-01-05", "USD");
+    expect(unitPriceDate(fund, d, t)).toBe("2026-01-05");
+    expect(unitPriceDate(fund, { ...d, unitPrice: { value: 43, unit: "usd" } }, t)).toBe(t);
+    expect(unitPriceDate(null, d, t)).toBe(t);
+    expect(unitPriceDate(fund, { ...d, unitPrice: null }, t)).toBeNull();
   });
 });

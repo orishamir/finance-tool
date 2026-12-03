@@ -24,7 +24,7 @@ import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { aboveZeroCheck, AddLine, Button, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
+import { aboveZeroCheck, AddLine, Button, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, When, type ChipLook, type NeedItem, type NeedState } from "../kit";
 
 const c = root.customEntries;
 
@@ -236,7 +236,7 @@ const asksHedge = (index: IndexRef) => !index.israeli;
  */
 function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf): Need[] {
   const w = c.needs;
-  const gaps = rec ? customFundGaps(rec) : [];
+  const gaps = rec ? customFundGaps(rec, optionOfFund(rec, seen.exposure ?? undefined)) : [];
   const item = (id: keyof typeof w.items, state: NeedState, note?: string, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
   const tax = rec ? dividendTaxLabel(rec, seen, typedGapList(rec, seen), rate) : null;
   // the rules its label rests on, which its note opens (`withRuledNotes`)
@@ -245,6 +245,8 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   const anyExchange = rec?.exchange === "unknown";
   const out: Need[] = [!d.buyAt ? item("place", "missing") : boughtInSaid(d.buyAt) ? item("place", "done") : item("place", "stand-in", w.standIn.place(anyExchange))];
   out.push(item("fee", (rec ? gaps.includes("fee-unknown") : d.fixed === null) ? "missing" : "done"));
+  // a fund bought on an exchange is bought in whole units, and has no price until its unit price is entered (F-109)
+  if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(gaps.includes("unit-price-unknown") || !rec ? item("unitPrice", "missing", w.unitPriceNotEntered) : item("unitPrice", "done"));
   out.push(item("payout", d.payout ? "done" : "missing"));
   if (d.payout === "distributing") out.push(item("yield", gaps.includes("need-yield") ? "missing" : "done"));
   if (!index.israeli && asksCountry(d.buyAt)) {
@@ -308,7 +310,17 @@ export const withRuledNotes = (needs: readonly Need[]): Need[] => needs.map((x) 
  * The question of the form each checklist item is given in, by the end of its id (`Question`'s, or the fees' box): the tax inside the fund
  * turns on how the fund follows its index.
  */
-const QUESTION_OF: Partial<Record<string, string>> = { place: "buy", fee: "fee", payout: "payout", yield: "payout", country: "country", hedge: "hedge", gap: "gap", dividendTax: "tracking" };
+const QUESTION_OF: Partial<Record<string, string>> = { place: "buy", fee: "fee", unitPrice: "unit-price", payout: "payout", yield: "payout", country: "country", hedge: "hedge", gap: "gap", dividendTax: "tracking" };
+
+/**
+ * The day a draft's unit price was entered: the saved fund's, where the draft keeps its price (`fundFromDraft` keeps its date then), else
+ * today, the day a save will stamp; null where none is typed.
+ */
+export function unitPriceDate(fund: CustomFund | null, d: FundDraft, today: string): string | null {
+  if (!d.unitPrice) return null;
+  const saved = fund?.unitPrice;
+  return saved && saved.unit === d.unitPrice.unit && saved.value === d.unitPrice.value ? saved.checked : today;
+}
 
 /** Where a question's answers start: the first control after its words (a `Question`'s line holds its "?" first), or in the box itself. */
 function goToQuestion(id: string) {
@@ -567,7 +579,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
       <div className="grid gap-6 border-t border-border pt-4 @4xl/fund:grid-cols-[minmax(0,1fr)_22rem] @4xl/fund:gap-8">
         <div className="flex flex-col gap-4 min-w-0">
           {index.custom && <IndexLine index={index.custom} lacks={indexLacks(index.custom, bearsNothingIn(data))} editId={indexEditId} onEdit={onEditIndex} />}
-          <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} currencyOfIndex={currencyOfIndex} errors={errors} today={today} />
+          <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} currencyOfIndex={currencyOfIndex} errors={errors} today={today} priceOn={unitPriceDate(fund, draft, today)} />
           <div className="@4xl/fund:hidden">{actions("bar")}</div>
         </div>
         <aside className="hidden @4xl/fund:flex flex-col gap-5 self-start sticky top-0 min-w-0">
@@ -630,7 +642,7 @@ function Question({ id, text, aside, children, after }: { id: string; text: Reac
   );
 }
 
-function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, errors, today }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ ids: string; draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; currencyOfIndex: string | null; errors: EntryError[]; today: string }) {
+function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, errors, today, priceOn }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ ids: string; draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; currencyOfIndex: string | null; errors: EntryError[]; today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ priceOn: string | null }) {
   const w = c.fields;
   // an Israeli fund has its fixed and variable fees and the trustee's; a foreign one its one yearly charge, and one whose kind is not known
   // yet one fee, named as neither
@@ -693,7 +705,11 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
                 </>
               )}
             </div>
-            {priceUnit && <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} mark={whereMark(c.where.unitPrice, ["ETF-92"])} agorot optional />}
+            {priceUnit && (
+              <div id={`${ids}-unit-price`} className="contents">
+                <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} mark={whereMark(c.where.unitPrice, ["ETF-92"])} hint={priceOn ? <When iso={priceOn} lead={w.unitPriceOn} /> : undefined} agorot />
+              </div>
+            )}
           </div>
         </div>
       </Step>

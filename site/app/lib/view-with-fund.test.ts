@@ -10,6 +10,7 @@ import { withDeals } from "./deal-account/bundle";
 import { data, fromHouse } from "./deal-account/plan-fixtures";
 import type { FeeDeal } from "./fee-deal/model";
 import { entered, fundOrigin } from "./value";
+import { withCent } from "./typed-fund-fixtures";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
@@ -29,9 +30,9 @@ const nikkei = refOfCustom(added);
 /** The id the fund panel gives the fund a draft would save, beside the person's saved funds (custom-entries.tsx). */
 const PREVIEW = "custom-fund-preview";
 
-/** A fund the person typed, accumulating and unhedged, its yearly fee 0.07% unless `more` says otherwise. */
+/** A fund the person typed, accumulating and unhedged, its yearly fee 0.07% unless `more` says otherwise, with a unit price where it is bought on an exchange (`withCent`). */
 const fundOf = (id: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Parameters<typeof fundFromDraft>[0]> = {}, index: IndexRef = sp500): CustomFund =>
-  fundFromDraft({ ...fundDraftOf(null, { buyAt, country }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, ...more }, id, index.id, t, index.exposure?.currency ?? null);
+  fundFromDraft(withCent({ ...fundDraftOf(null, { buyAt, country }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, ...more }, index.exposure?.currency ?? null), id, index.id, t, index.exposure?.currency ?? null);
 
 /** Where the page stands: the index, the data before the person's entries, and the accounts the person saved (F-128). */
 interface Page {

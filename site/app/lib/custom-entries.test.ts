@@ -15,6 +15,7 @@ import { EditorsContext, type Editors } from "../components/invest/editors";
 import { invest, numbers } from "../copy";
 import { LabelSheetHost } from "../components/kit";
 import { ProvenanceProvider } from "../components/provenance";
+import { withCent } from "./typed-fund-fixtures";
 import { fundDraftOf, fundErrors, fundFromDraft, fundTerms, validCustomBrokers, validCustomFunds, withCustomEntries, type BuyAt, type CustomBroker, type CustomFund, type CountryAnswer, type FundDraft } from "./custom-entries";
 import { feesData } from "./fees.server";
 import { fxRunInput } from "./fx";
@@ -79,8 +80,12 @@ const moveCtx: MoveContext = { houses: data.houses, kinds: data.kinds, snapshots
  * not sure where.
  */
 const PLACE = { "il-tracking": { buyAt: "manager", country: "IL" }, "il-etf": { buyAt: "tase", country: "IL" }, "tase-foreign": { buyAt: "tase", country: "IE" }, abroad: { buyAt: "abroad", country: "unsure" } } as const satisfies Record<string, { buyAt: BuyAt; country: CountryAnswer }>;
-/** A fund draft of a kind that says it accumulates and is unhedged, as the golden script prices it (since a payout not said has no price). */
-const said = (kind: keyof typeof PLACE): FundDraft & { buyAt: BuyAt } => ({ ...fundDraftOf(null, PLACE[kind]), buyAt: PLACE[kind].buyAt, payout: "accumulating" as const, hedged: false });
+/**
+ * A fund draft of a kind that says it accumulates and is unhedged, as the golden script prices it (since a payout not said has no price);
+ * a fund bought on an exchange with a unit price of one cent, or one agora, which it needs for a price (F-109) and which buys nearly as by
+ * amount.
+ */
+const said = (kind: keyof typeof PLACE): FundDraft & { buyAt: BuyAt } => withCent({ ...fundDraftOf(null, PLACE[kind]), buyAt: PLACE[kind].buyAt, payout: "accumulating" as const, hedged: false });
 const fund = fundFromDraft({ ...said("il-tracking"), name: "קרן שלי", fixed: 0.2, variable: 0.05, trustee: 0.02 }, "custom-fund-mine", "index-ta125", t);
 const abroad = fundFromDraft({ ...said("abroad"), name: "קרן בחו״ל שלי", fixed: 0.1 }, "custom-fund-abroad", "index-sp500", t);
 
@@ -360,7 +365,7 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     const usYield = must(sp.exposure?.us_dividends?.yield.value, "the S&P 500's dividend yield");
     const usRate = must(ruleFigure(must(bundle.rules.find((r) => r.id === "TXF-53"), "TXF-53"), "us", t)?.value, "TXF-53's US rate");
     for (const place of [{ buyAt: "europe-usd", country: "LU" }, { buyAt: "tase", country: "LU" }] as const) {
-      const draft = { ...fundDraftOf(null, place), buyAt: place.buyAt, hedged: false, name: "LU", fixed: 0.07, tracking: "physical" as const };
+      const draft = withCent({ ...fundDraftOf(null, place), buyAt: place.buyAt, hedged: false, name: "LU", fixed: 0.07, tracking: "physical" as const });
       const acc = priceOf(fundFromDraft({ ...draft, payout: "accumulating" }, `custom-fund-lu-acc-${place.buyAt}`, "index-sp500", t));
       expect(acc.reason, place.buyAt).toBeUndefined();
       const tax = must((acc.best?.value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[invest.pair.fundInputs.insideTax], "the tax inside the fund");

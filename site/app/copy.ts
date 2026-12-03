@@ -4699,6 +4699,7 @@ export const invest = {
         "hedge-gap-apart": "הפער מול מדד ברוטו",
         "payout-unknown": "לא ידוע אם צוברת",
         "fee-unknown": "חסרים דמי ניהול",
+        "unit-price-unknown": "חסר מחיר יחידה",
         "domicile-unknown": "חסרה מדינת הרישום",
         "tase-country-unknown": "חסרה מדינת הרישום",
         "sold-fund-by-fund": "לא ברור אם נקנית",
@@ -4975,9 +4976,11 @@ export const invest = {
       fee: "דמי ניהול",
       yield: "תשואת החלוקה (Current dividend yield)",
       perYear: "תשלומים בשנה (Distribution frequency)",
-      unitPrice: "מחיר יחידה (לא חובה)",
+      unitPrice: "מחיר יחידה (NAV per Share)",
       /** A fund bought in Tel Aviv: its price as TASE quotes it (ETF-92). */
-      unitPriceAgorot: "מחיר יחידה באגורות (לא חובה)",
+      unitPriceAgorot: "מחיר יחידה באגורות",
+      /** Beside the unit price: the day it was entered, which the run grows from with the fund's return (F-109). */
+      unitPriceOn: "הוזן ב־",
       /** Kept on the index (F-107's `y`): the name of the entered value. */
       indexYield: "תשואת הדיבידנד של המדד",
       /** F-92 (a): the gap to its index the person enters, the glossary's term (ETF-08), with the term its document prints beside it. */
@@ -5011,7 +5014,8 @@ export const invest = {
       tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות משלמת מס על הדיבידנדים שלהן. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד, ולרוב את גרסת הנטו שלו. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication: Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף (Unfunded swap או Swap-based)." },
       indexVersion: { about: "גרסת המדד", text: "למדד יש גרסת נטו, שמחשבת את הדיבידנדים אחרי מס, וגרסת ברוטו, שמחשבת אותם לפני מס. קרן שעוקבת בעסקת החלף אחרי גרסת הנטו מקבלת את תשואת המדד אחרי שהמס הזה כבר ירד ממנה. הפרש עקיבה נכלל בחישוב רק כשידוע מול איזו גרסה הוא נמדד. איפה מוצאים: ב־justETF, בשורה Index מופיע שם המדד. אם כתוב בו Net, למשל S&P 500 Net Total Return, זו גרסת הנטו. אם השם לא אומר, הגרסה כתובה בדף המידע של הקרן (Factsheet)." },
       hedged: { about: "נטרול שער המטבע", text: "קרן מנוטרלת לא זזה עם שער המטבע מול השקל, אבל לרוב מפגרת יותר אחרי המדד. איפה מוצאים: ב־justETF, בשורה Currency hedged: Yes או No. בקרן ישראלית, בקוד שבסוגריים בשם הקרן: התו השני הוא החשיפה למטבע חוץ, ו־0 אומר שאין חשיפה, כלומר מנוטרלת." },
-      unitPrice: { about: "מחיר יחידה", text: "עם מחיר, החישוב קונה יחידות שלמות, והכסף שלא מספיק ליחידה מחכה. איפה מוצאים: המחיר של יחידה אחת בבורסה שבה קונים, במטבע שבו היא נסחרת. בבורסה בתל אביב המחיר מופיע באגורות." },
+      /** Why a fund bought on an exchange needs its unit price, that today's is enough, and where justETF and a factsheet print it (F-109, D44). */
+      unitPrice: { about: "מחיר יחידה", text: "בבורסה קונים רק יחידות שלמות, והכסף שלא מספיק ליחידה מחכה, ולכן בלי מחיר יחידה הקרן תופיע בלי מחיר. מספיק המחיר של היום: החישוב מגדיל אותו עם התשואה של הקרן. איפה מוצאים: ב־\u2068justETF\u2069, המחיר הנוכחי בראש הדף של הקרן; או בדף הנתונים של הקרן (\u2068factsheet\u2069), בשורה \u2068NAV per Share\u2069, למשל ״\u2068NAV per Share USD 42.67\u2069״ אצל \u2068Xtrackers\u2069. בבורסה בתל אביב המחיר באגורות." },
     },
     /** Beside each label of a typed fund in its panel: the answer that gave it (custom-entries.tsx `reasonOf`). */
     labelBecause: {
@@ -5091,12 +5095,14 @@ export const invest = {
     needs: {
       title: "מה החישוב צריך",
       /** Each item by its question's name, with the term its source prints where the question has one. */
-      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע (Listing)", fee: "דמי ניהול", payout: "מה הקרן עושה עם הדיבידנדים (Distribution policy)", yield: "תשואת החלוקה (Current dividend yield)", country: "באיזו מדינה הקרן רשומה (Fund domicile)", hedge: "נטרול שער המטבע (Currency hedged)", gap: "הפרש עקיבה (Tracking difference)", spread: "מרווח הקנייה והמכירה", dividendTax: "מס דיבידנד בתוך הקרן" },
+      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע (Listing)", fee: "דמי ניהול", unitPrice: "מחיר יחידה (NAV per Share)", payout: "מה הקרן עושה עם הדיבידנדים (Distribution policy)", yield: "תשואת החלוקה (Current dividend yield)", country: "באיזו מדינה הקרן רשומה (Fund domicile)", hedge: "נטרול שער המטבע (Currency hedged)", gap: "הפרש עקיבה (Tracking difference)", spread: "מרווח הקנייה והמכירה", dividendTax: "מס דיבידנד בתוך הקרן" },
       /** The way from the dividend tax's item to the index's form, where the index lacks what it needs. */
       fillIndex: "להשלים את המדד",
       /** Under the gap not entered and the spread, which the panel does not ask: what the run counts in their place, and which way that moves the cost. */
       gapNotEntered: "לא הוזן. החישוב בלי פער מהמדד: אם הקרן מפגרת אחרי המדד, העלות שלה גבוהה ממה שמוצג.",
       spreadNotEntered: "לא הוזן. החישוב בלי מרווח: בפועל כל קנייה ומכירה עולה קצת יותר ממה שמוצג.",
+      /** Under the unit price not entered, on a fund bought on an exchange (F-109). */
+      unitPriceNotEntered: "הקרן תופיע בלי מחיר עד שיוזן מחיר היחידה.",
       /** What a price leaves out, as the status names it. */
       without: { gap: "הפער מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס הדיבידנד שבקרן", dividendTaxPart: "חלק ממס הדיבידנד שבקרן" },
       /** Under the dividend tax, by its label (labels.ts `dividendTaxLabel`): what is not counted. */
@@ -5372,8 +5378,6 @@ export const invest = {
     waitingWhy: { rose: "קונים כאן רק יחידות שלמות, והכסף שחיכה לא עלה עם הקרן.", fell: "קונים כאן רק יחידות שלמות, והכסף שחיכה לא ירד עם הקרן." },
     /** F-109: a fund bought in whole units whose unit price the site did not collect is priced by amount, and its row says so */
     unitPriceMissing: "מחיר יחידה של הקרן לא נאסף, אז החישוב קונה בכל סכום, גם חלק מיחידה.",
-    /** The same, on a fund the person typed: they left its unit price empty (F-109). */
-    unitPriceNotTyped: "לא הזנתם מחיר יחידה, אז החישוב קונה בכל סכום, גם חלק מיחידה.",
     /** Under the fund's part: the calculation takes no bid-ask spread (A-08) where the fund's is not collected, for every fund or this one. */
     spreadNone: "בלי מרווח בין מחיר הקנייה למחיר המכירה: הוא לא נאסף לאף קרן.",
     spreadNotThis: "בלי מרווח בין מחיר הקנייה למחיר המכירה: הוא לא נאסף לקרן הזו.",
@@ -5740,6 +5744,8 @@ export const invest = {
     payoutUnknown: "אי אפשר לחשב: לא צוין אם הקרן צוברת או מחלקת, והמס תלוי בזה.",
     /** A fund the person typed with a fee left empty (D56). */
     feeUnknown: "אי אפשר לחשב: חלק מדמי הניהול של הקרן לא הוזנו. השלימו אותם בעריכה.",
+    /** A fund the person typed, bought on an exchange, with no unit price: it is bought in whole units (F-109). */
+    unitPriceUnknown: "אי אפשר לחשב עד שיוזן מחיר היחידה: בבורסה קונים רק יחידות שלמות, והכסף שלא מספיק ליחידה מחכה. אפשר להזין את המחיר בעריכת הקרן.",
     domicileUnknown: "אי אפשר לחשב: הקרן מחלקת, והמס שמנוכה בחו״ל מכל חלוקה תלוי במדינה שבה היא רשומה. האתר יודע אותו לאירלנד ולארצות הברית בלבד.",
     /** A fund the person buys in Tel Aviv, its country not said: an Israeli ETF and a foreign fund are worked out apart (F-04). */
     taseCountryUnknown: "אי אפשר לחשב: לא בחרתם באיזו מדינה הקרן רשומה, ולכן לא ידוע אם היא קרן ישראלית או קרן חוץ, והחישוב שונה לכל אחת. אפשר לבחור את המדינה בעריכת הקרן.",
