@@ -303,12 +303,13 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
   // the US fund that pays out, and an Irish fund bought in Europe in dollars, whose label of the tax inside it the checklist says
   const funds = { "a US fund": draft, "an Irish fund": answers("קרן אירית", "europe-usd", "IE") };
   for (const [what, d] of Object.entries(funds))
-    it(`${what}: every label the site reads of it but the tax inside it, which its checklist item says, in the fund's order, each with the answer that gave it`, () => {
+    it(`${what}: every label the site reads of it but the tax inside it, which its checklist item says, in the fund's order, each with the answer that gave it where that answer is not the label itself`, () => {
       const all = labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD")).map((l) => l.id);
       const items = panelStateOf(d, sp500, t, bundle).labels;
       expect(items.length).toBeGreaterThan(0);
       expect(items.map((x) => x.label.id)).toEqual(all.filter((id) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, id)));
-      for (const x of items) expect(x.reason, x.label.id).toMatch(/\.$/);
+      const said = items.flatMap((x) => (x.reason === null ? [] : [x.reason]));
+      for (const r of said) expect(r).toMatch(/\.$/);
     });
 
   it("among the two funds' labels is the tax inside the fund, which the checklist says, so leaving it out is seen", () => {
@@ -359,10 +360,13 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
     expect(unitPriceDate(fund, { ...d, unitPrice: null }, t)).toBeNull();
   });
 
-  it("every label the panel shows says the answer that gave it, on any answers, on a foreign, an Israeli and an added index: none falls back to the answers together", () => {
+  it("every label the panel shows says the answer that gave it, on any answers, on a foreign, an Israeli and an added index: none falls back to the answers together, and the labels that are an answer itself (payout, currency hedge, how it follows) carry no reason", () => {
     const ta = must(indexById(bundle, "index-ta125"), "TA-125");
     const other = copy.customEntries.labelBecause.other;
+    // the labels whose answer is chosen just above them in the form: what the fund does with dividends, the currency hedge, how it follows its index
+    const isAnswer = (id: string) => /^(follow-|pays-|hedged|currency$|currency-many$|currency-foreign$)/.test(id);
     let shownLabels = 0;
+    let reasonless = 0;
     for (const index of [sp500, ta, nikkei])
       for (const buyAt of [...BUY_IN_ISRAEL, ...BUY_ABROAD])
         for (const country of countriesAt(buyAt))
@@ -373,10 +377,18 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
                   const d = { ...answers("קרן", buyAt, country, { payout, tracking, hedged, shekelIndex }), ...(payout === "distributing" ? { yield: 1.5, perYear: 4 as const } : {}) };
                   for (const x of panelStateOf(d, index, t, bundle).labels) {
                     shownLabels++;
-                    expect(x.reason, `${x.label.id} on ${index.id}, ${buyAt}, ${String(country)}`).not.toBe(other);
+                    const at = `${x.label.id} on ${index.id}, ${buyAt}, ${String(country)}`;
+                    if (isAnswer(x.label.id)) {
+                      reasonless++;
+                      expect(x.reason, at).toBeNull();
+                    } else {
+                      expect(x.reason, at).toBeTypeOf("string");
+                      expect(x.reason, at).not.toBe(other);
+                    }
                   }
                 }
-    expect(shownLabels).toBeGreaterThan(0);
+    expect(shownLabels).toBeGreaterThan(reasonless);
+    expect(reasonless).toBeGreaterThan(0);
   });
 
   it("the yield's item leads to the yield's field, and each item's way leads to a question of its own id", () => {

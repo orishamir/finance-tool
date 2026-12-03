@@ -5013,20 +5013,22 @@ export const invest = {
     },
     /**
      * Each question's "?": what the answer changes for the reader's money, then where to find it: justETF's line by the words it prints
-     * there (read on the funds' pages IE00B3YCGJ38, IE0031442068, IE00B3ZW0K18), else the fund's own documents; an Israeli fund's exposure
+     * there (read on the funds' pages IE00B3YCGJ38, IE0031442068, IE00B3ZW0K18: its section "Stock exchange", whose table's columns are
+     * "Listing" and "Trade Currency"; its "Replication" line, "Physical (Full replication)", "Synthetic (Unfunded swap)" or "Synthetic
+     * (Swap-based)"), else the fund's own documents; an Israeli fund's exposure
      * code in its name, its currency grade 0 then A to F (ETF-12), a hedged Israeli fund named so, as "קסם MSCI AC World (4A) ETF מנוטרלת
      * דולר" is (ETF-65's sources); a foreign hedged class hedged to its own currency (ETF-109 reg. 75(3), ETF-110); a unit's price on TASE
      * in agorot (ETF-92).
      */
     where: {
-      buyAt: { about: "איפה קונים", text: "הבורסה והמטבע קובעים אילו חשבונות מוכרים את הקרן, ואת עמלות הקנייה והמרת המטבע. איפה מוצאים: ב־justETF, בטבלה Listings בדף הקרן: הבורסה בעמודה Listing והמטבע בעמודה Trade Currency. קרן ישראלית נקנית בבורסה בתל אביב, או ישירות ממנהל הקרן אם היא קרן מחקה." },
+      buyAt: { about: "איפה קונים", text: "הבורסה והמטבע קובעים אילו חשבונות מוכרים את הקרן, ואת עמלות הקנייה והמרת המטבע. איפה מוצאים: ב־justETF, בחלק Stock exchange בדף הקרן: הטבלה מראה כל בורסה שהקרן נסחרת בה (Listing) ואת מטבע המסחר בה (Trade Currency). קרן ישראלית נקנית בבורסה בתל אביב, או ישירות ממנהל הקרן אם היא קרן מחקה." },
       country: { about: "מדינת הרישום", text: "המדינה שבה הקרן רשומה קובעת את המס על הדיבידנדים בתוך הקרן ואת המס כשהיא מחלקת. איפה מוצאים: ב־justETF, בשורה Fund domicile. אפשר גם לפי שתי האותיות הראשונות של ה־ISIN." },
       yearly: { about: "דמי ניהול שנתיים", text: "דמי הניהול יורדים מהכסף שלכם כל שנה. איפה מוצאים: ב־justETF, בשורה Total expense ratio (בכותרת: TER), למשל 0.05% p.a. אפשר גם בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID)." },
       israeliFees: { about: "דמי הניהול ושכר הנאמן", text: "דמי הניהול ושכר הנאמן יורדים מהכסף שלכם כל שנה. איפה מוצאים: במסמכים של הקרן עצמה, בתשקיף ובדוח השנתי שלה. דמי ניהול משתנים יש רק בחלק מהקרנות המחקות." },
       payout: { about: "מה הקרן עושה עם הדיבידנדים", text: "קרן שמחלקת משלמת לכם את הדיבידנדים, ומהם יורד מס בכל חלוקה. קרן שצוברת משקיעה אותם מחדש, ומס משלמים רק כשמוכרים. איפה מוצאים: ב־justETF, בשורה Distribution policy: Accumulating (צוברת) או Distributing (מחלקת)." },
       yield: { about: "תשואת החלוקה", text: "כמה הקרן מחלקת בשנה, באחוזים ממחיר היחידה: מזה יורד המס בכל חלוקה. איפה מוצאים: ב־justETF, בשורה Current dividend yield, ותדירות החלוקה בשורה Distribution frequency (למשל Quarterly: 4 פעמים בשנה)." },
       perYear: { about: "תשלומים בשנה", text: "בכל תשלום יורד מס מהדיבידנד, ומה שנשאר נקנה מחדש בקנייה שיכולה לעלות עמלה: מספר התשלומים קובע מתי יורד המס וכמה קניות כאלה יש. איפה מוצאים: ב־justETF, בשורה Distribution frequency, למשל Quarterly: 4 פעמים בשנה." },
-      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות משלמת מס על הדיבידנדים שלהן. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד מהצד השני של העסקה. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication: Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף (Unfunded swap או Swap-based)." },
+      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות משלמת מס על הדיבידנדים שלהן. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד מהצד השני של העסקה. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication, למשל ״\u2068Physical (Full replication)\u2069״ או ״\u2068Synthetic (Unfunded swap)\u2069״. Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף." },
       indexVersion: { about: "גרסת המדד", text: "למדד יש גרסת נטו, שמחשבת את הדיבידנדים אחרי מס, וגרסת ברוטו, שמחשבת אותם לפני מס. קרן שעוקבת בעסקת החלף אחרי גרסת הנטו מקבלת את תשואת המדד אחרי שהמס הזה כבר ירד ממנה. הפרש עקיבה נכלל בחישוב רק כשידוע מול איזו גרסה הוא נמדד. איפה מוצאים: ב־justETF, בשורה Index מופיע שם המדד. אם כתוב בו Net, למשל S&P 500 Net Total Return, זו גרסת הנטו. אם השם לא אומר, הגרסה כתובה בדף המידע של הקרן (Factsheet)." },
       hedged: { about: "נטרול שער המטבע", text: "קרן מנוטרלת מגדרת את שער המטבע של המניות במדד, אבל לרוב מפגרת יותר אחרי המדד. קרן ישראלית מנוטרלת מקטינה את החשיפה שלה למטבע חוץ. בקרן חוץ, יחידה מנוטרלת מגדרת למטבע של היחידה עצמה, ולכן היא עדיין זזה עם שער המטבע הזה מול השקל. איפה מוצאים: ב־justETF, בשורה Currency hedged: Yes או No. בקרן ישראלית, בשם הקרן, למשל ״(4A) ... מנוטרלת דולר״. התו השני בסוגריים הוא החשיפה המרבית למטבע חוץ: 0 בלי חשיפה, A עד 10%, וכך הלאה עד F, מעל 200%." },
       /** Why a fund bought on an exchange needs its unit price, that today's is enough, and where justETF and a factsheet print it (F-109, D44). */
@@ -5035,11 +5037,7 @@ export const invest = {
     /** Beside each label of a typed fund in its panel: the answer that gave it (custom-entries.tsx `reasonOf`). */
     labelBecause: {
       place: "כי עניתם איפה קונים את הקרן ואיפה היא רשומה.",
-      tracking: "כי עניתם איך הקרן עוקבת אחרי המדד.",
       payout: "כי עניתם מה הקרן עושה עם הדיבידנדים.",
-      hedged: "כי עניתם שהקרן מנטרלת את שער המטבע.",
-      notHedged: "כי עניתם שהקרן לא מנטרלת את שער המטבע.",
-      hedge: "כי עניתם מה הקרן עושה עם שער המטבע.",
       boughtIn: "כי עניתם באיזה מטבע קונים אותה.",
       israeliOnForeign: "כי היא קרן ישראלית, על מדד במטבע חוץ.",
       us: "כי עניתם שהקרן רשומה בארה״ב.",
@@ -5091,7 +5089,7 @@ export const invest = {
       "subscription-tax": { before: "לפי קריאה של האתר,", stated: "ה־\u2068TER\u2069 של קרן מלוקסמבורג כולל את מס המנוי שהיא משלמת שם", after: ", אם היא משלמת אותו." },
     } satisfies Record<CountryTaxName, { before: string; stated: string; after: string }>,
     ask: {
-      buyAt: "איפה קונים אותה? (Listing)",
+      buyAt: "איפה קונים אותה? (Stock exchange)",
       country: "באיזו מדינה הקרן רשומה? (Fund domicile)",
       /** Beside the country question. */
       countryWhere: "שתי האותיות הראשונות של ה־ISIN",
@@ -5114,15 +5112,15 @@ export const invest = {
     },
     payoutNames: { accumulating: "צוברת אותם (Acc)", distributing: "מחלקת דיבידנד (Dist)" } as Record<string, string>,
     trackingNames: { physical: "מחזיקה את המניות (Physical)", swap: "עסקת החלף (Synthetic)", futures: "חוזים עתידיים (Futures)", mixed: "שילוב (Mixed)" } as Record<string, string>,
-    hedgedNames: { no: "לא (No)", yes: "כן, מנוטרלת (Yes)", shekel: "המדד בשקלים" } as Record<string, string>,
+    hedgedNames: { no: "לא", yes: "כן, מנוטרלת", shekel: "המדד בשקלים" } as Record<string, string>,
     unsure: "לא בטוח",
     perYearNames: { "1": "פעם בשנה", "2": "פעמיים", "4": "4 פעמים", "12": "כל חודש" } as Record<string, string>,
     preview: "כך תיראה השורה של הקרן",
     /** The checklist beside the form: every item the calculation reads, and what each state leaves. */
     needs: {
       title: "מה החישוב צריך",
-      /** Each item by its question's name, with the term its source prints where the question has one. */
-      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע (Listing)", fee: "דמי ניהול", unitPrice: "מחיר יחידה (NAV per Share)", payout: "מה הקרן עושה עם הדיבידנדים (Distribution policy)", yield: "תשואת החלוקה (Current dividend yield)", country: "באיזו מדינה הקרן רשומה (Fund domicile)", hedge: "נטרול שער המטבע (Currency hedged)", gap: "הפרש עקיבה (Tracking difference)", spread: "מרווח הקנייה והמכירה", dividendTax: "מס דיבידנד בתוך הקרן" },
+      /** Each item by its question's name, in Hebrew alone: the term its source prints stays on the question in the form. */
+      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע", fee: "דמי ניהול", unitPrice: "מחיר יחידה", payout: "מה הקרן עושה עם הדיבידנדים", yield: "תשואת החלוקה", country: "באיזו מדינה הקרן רשומה", hedge: "נטרול שער המטבע", gap: "הפרש עקיבה", spread: "מרווח הקנייה והמכירה", dividendTax: "מס דיבידנד בתוך הקרן" },
       /** The way from the dividend tax's item to the index's form, where the index lacks what it needs. */
       fillIndex: "להשלים את המדד",
       /** Under the gap not entered and the spread, which the panel does not ask: what the run counts in their place, and which way that moves the cost. */

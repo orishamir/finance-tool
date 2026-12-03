@@ -201,40 +201,40 @@ function draftRecord(d: FundDraft, index: IndexRef, today: string): FundRecord |
 }
 
 /**
- * Every label the fund gets, as the page will show it, each with the answer that gave it (`reasonOf`), under the checklist. The tax inside
- * the fund is left out, since its checklist item says it (`needsOf`); a hedge not chosen yet says nothing of the currency.
+ * Every label the fund gets, as the page will show it, each with the answer that gave it (`reasonOf`) where that answer is not the label
+ * itself, under the checklist. The tax inside the fund is left out, since its checklist item says it (`needsOf`); a hedge not chosen yet
+ * says nothing of the currency.
  */
 function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf, list: GapList | null): LabelReason[] {
   if (!rec || !list) return [];
   const read = fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), list, rate).filter((l) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id));
-  return (d.hedged === null ? read.filter((l) => !HEDGE_LABELS.has(l.id)) : read).map((l) => ({ label: l, reason: reasonOf(l, d) }));
+  return (d.hedged === null ? read.filter((l) => !HEDGE_LABELS.has(l.id)) : read).map((l) => ({ label: l, reason: reasonOf(l) }));
 }
 const HEDGE_LABELS: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["currency", "currency-many", "currency-foreign", "currency-bought", "tax-currency"]);
-type LabelReason = { label: Label; reason: string };
+type LabelReason = { label: Label; reason: string | null };
 
 /**
  * Which answer gave a typed fund a label, in the words of the panel's question (copy `labelBecause`), for every label but the tax inside the
- * fund, which its checklist item says (`readLabels`). A currency label comes from the hedge answered no, or from the index the person said is
- * in shekels (`reasonOf`). Null: a label no answer of the panel gives, which the panel never shows: a broker's (`brokerLabels`), one read
- * from a fund's own documents (a ruling, a stated tax index), a listing's currency apart from its index's (pair.tsx).
+ * fund, which its checklist item says (`readLabels`). `answer`: the label names the answer itself, chosen just above it in the form (what
+ * the fund does with dividends, the currency hedge, how it follows its index), so it shows with no reason beside it. Null: a label no answer
+ * of the panel gives, which the panel never shows: a broker's (`brokerLabels`), one read from a fund's own documents (a ruling, a stated tax
+ * index), a listing's currency apart from its index's (pair.tsx).
  */
-type Because = Exclude<keyof typeof c.labelBecause, "notHedged" | "hedge" | "other">;
+type Because = Exclude<keyof typeof c.labelBecause, "other">;
 type FundLabelId = Exclude<RuleLabelId, DividendTaxLabelId> | "tax-index-currency" | "tax-index-cpi";
-const REASON_OF: Record<FundLabelId, Because | null> = {
+const REASON_OF: Record<FundLabelId, Because | "answer" | null> = {
   "held-il": "place", "held-tase-foreign": "place", "held-tase-unknown": "place", "held-abroad": "place", "trade-etf": "place", "trade-tracking": "place",
-  "follow-physical": "tracking", "follow-swap": "tracking", "follow-futures": "tracking", "follow-mixed": "tracking",
-  "pays-accumulating": "payout", "pays-distributing": "payout", "tax-distribution": "payout",
-  hedged: "hedged", "hedged-many": "hedged", "currency-bought": "boughtIn", currency: null, "currency-many": null, "currency-foreign": null, "currency-mismatch": null,
+  "follow-physical": "answer", "follow-swap": "answer", "follow-futures": "answer", "follow-mixed": "answer",
+  "pays-accumulating": "answer", "pays-distributing": "answer", "tax-distribution": "payout",
+  hedged: "answer", "hedged-many": "answer", currency: "answer", "currency-many": "answer", "currency-foreign": "answer", "currency-bought": "boughtIn", "currency-mismatch": null,
   "tax-currency": "israeliOnForeign", "tax-currency-unknown": "israeliOnForeign", "ask-estate": "us", "ask-w8": "usDistributing",
   "tax-on-sale-ruling": null, "tax-index-currency": null, "tax-index-cpi": null, "ask-self-report": null, "ask-tax-service": null, "risk-unsupervised": null, unavailable: null,
 };
-const CURRENCY_LABELS: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["currency", "currency-many", "currency-foreign"]);
 const isFundLabel = (id: Label["id"]): id is FundLabelId => Object.hasOwn(REASON_OF, id);
-/** The answer that gave a label (`REASON_OF`); one no answer gives is said by the answers together. */
-function reasonOf(l: Label, d: Pick<FundDraft, "shekelIndex">): string {
-  const w = c.labelBecause;
-  if (CURRENCY_LABELS.has(l.id)) return d.shekelIndex ? w.hedge : w.notHedged;
-  return w[(isFundLabel(l.id) ? REASON_OF[l.id] : null) ?? "other"];
+/** The answer that gave a label (`REASON_OF`): none beside a label that is the answer itself; one no answer gives is said by the answers together. */
+function reasonOf(l: Label): string | null {
+  const r = isFundLabel(l.id) ? REASON_OF[l.id] : null;
+  return r === "answer" ? null : c.labelBecause[r ?? "other"];
 }
 
 /** Whether the panel asks what the fund does with the currency: on any index but an Israeli one, as the page reads it. */

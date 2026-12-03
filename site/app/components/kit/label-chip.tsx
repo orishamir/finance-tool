@@ -151,16 +151,17 @@ export function LabelChip({ label, still = false, words = false }: { label: Labe
 
 /**
  * Labels, each with one short line beside it saying why the thing has it (a typed fund's labels, each by the answer that gave it): a chip
- * per line, its reason after it in the muted ink. Where why goes without saying, a `LabelRow` is enough.
+ * per line, its reason after it in the muted ink, and none where its reason is null, a label why goes without saying for. Where that is
+ * true of every label, a `LabelRow` is enough.
  */
-export function LabelReasons({ items, still, className }: { items: readonly { label: Label; reason: string }[]; /** See LabelChip. */ still?: boolean; className?: string }) {
+export function LabelReasons({ items, still, className }: { items: readonly { label: Label; reason: string | null }[]; /** See LabelChip. */ still?: boolean; className?: string }) {
   if (items.length === 0) return null;
   return (
     <ul className={cx("flex flex-col gap-1.5", className)}>
       {items.map(({ label, reason }) => (
         <li key={label.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <LabelChip label={label} still={still} />
-          <span className="text-xs text-muted-foreground">{reason}</span>
+          {reason && <span className="text-xs text-muted-foreground">{reason}</span>}
         </li>
       ))}
     </ul>

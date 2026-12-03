@@ -2793,8 +2793,8 @@ function Lists({ today, statements }: { today: string; statements: readonly TaxI
         <State label="still: drawn only, not a button: a preview of a row that is not on the page yet" wide>
           <LabelRow labels={labels} still />
         </State>
-        <State label="LabelReasons: each label with the line saying why the thing has it (a typed fund's labels, by the answer that gave each)" wide>
-          <LabelReasons items={labels.map((l) => ({ label: l, reason: g.sample.labelReason }))} still />
+        <State label="LabelReasons: each label with the line saying why the thing has it (a typed fund's labels, by the answer that gave each); the first with none, a label that is the answer itself" wide>
+          <LabelReasons items={labels.map((l, i) => ({ label: l, reason: i === 0 ? null : g.sample.labelReason }))} still />
         </State>
         <State label="a bank deposit's kinds (lib/deposit-kind.ts): grey, with no family colour; a tap opens the meaning and the bank's table" wide>
           <LabelRow labels={depositLabels(["campaign", "closed_system", "interest_during_term", "best_of"], new Set(["BANK-21"]), { url: "https://www.discountbank.co.il/", title: g.sample.depositTable })} />
