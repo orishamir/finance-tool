@@ -1268,7 +1268,7 @@ Status: computed.
 | 1 | As S08, with other income of 1,000,000 a year, above the surtax threshold in every year (721,560 through 2027, then indexed) | [TXG-09](<https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf>), [TXG-06](<https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf>) | — |
 | 2 | Surtax 3% on each year's coupons, the income above the threshold; the capital-source surtax is 0, since the capital income (the coupons) stays below its threshold | [TXG-09](<https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf>), [TXG-10](<https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf>) | see table |
 | 3 | The surtax is settled through the return, never withheld, and leaves the account at the year's close: units removed at 100, oldest first, as custody is; the year-3 surtax comes off the sale's cash | [TXG-11](<https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf>); method F-43 | Σ 344.74 |
-| 4 | What the account is short of at the horizon, in nominal terms: the surtax 344.74, plus the coupons after their 15% the units it took would have paid, 10.86, less the custody and commissions those units would have paid, 1.83; in today's money the gap is 323.75 | method F-43 | 353.78 less than S08 |
+| 4 | What the account is short of at the horizon, in nominal terms: the surtax 344.74, plus the coupons after their 15% the units it took would have paid, 10.87, less the custody and commissions those units would have paid, 1.83, each from the figures as printed; in today's money the gap is 323.76 | method F-43 | 353.78 less than S08 |
 | 5 | Year 3 is 2028: the run reads the s.120ב amounts indexed past their freeze (G-36), and, as S08, leaves out credit points (G-23) | [TXG-06](<https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf>); method F-119 | flags G-36, G-23 |
 
 | Year | Coupon | Surtax 3% |
@@ -1279,7 +1279,7 @@ Status: computed.
 
 Result: V_T = 107,719.88; real 98,578.95; fees: trade 469.01, custody 1,233.94; tax during 2,068.43; tax at exit 0.00.
 
-**Expected (as written to scenarios.md):** Real V_T/I_T = 98,578.95; nominal V_T = 107,719.88; fees: trade 469.01, custody 1,233.94; tax during 2,068.43 (15% of coupons, and the surtax 344.74, 3% of them, paid out of the account at each year's close); tax at exit 0.00; nominal V_T 353.78 less than S08 (the surtax 344.74, plus the coupons after tax the units it took would have paid, 10.86, less the custody and commissions those units would have paid, 1.83), real 323.75 less; flags "settled through the return", G-21, from month 12, the s.120ב amounts read for 2028, G-36, and credit points left out, G-23.
+**Expected (as written to scenarios.md):** Real V_T/I_T = 98,578.95; nominal V_T = 107,719.88; fees: trade 469.01, custody 1,233.94; tax during 2,068.43 (15% of coupons, and the surtax 344.74, 3% of them, paid out of the account at each year's close); tax at exit 0.00; nominal V_T 353.78 less than S08 (the surtax 344.74, plus the coupons after tax the units it took would have paid, 10.87, less the custody and commissions those units would have paid, 1.83, each from the figures as printed), real 323.76 less; flags "settled through the return", G-21, from month 12, the s.120ב amounts read for 2028, G-36, and credit points left out, G-23.
 
 ## Rules cited
 

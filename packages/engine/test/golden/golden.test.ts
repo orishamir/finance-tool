@@ -219,7 +219,7 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("tax at exit", r.taxAtExit, 0);
     const s08 = run({});
     g.value("less than S08", s08.nominal - r.nominal, 353.78);
-    g.value("real, less than S08", s08.real - r.real, 323.75);
+    g.value("real, less than S08", s08.real - r.real, 323.76);
     g.done();
     expect(r.flags).toContainEqual({ code: "G-21", month: 12 });
     expect(flagCodes(r)).toEqual(expect.arrayContaining(["G-36", "G-23"]));
