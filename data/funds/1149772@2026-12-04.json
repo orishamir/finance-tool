@@ -1,0 +1,289 @@
+{
+  "id": "1149772",
+  "names": {
+    "en": [],
+    "he": [
+      "אי.בי.אי. סל (4D) MSCI AC World",
+      "איביאי סל MSCI ACWorld"
+    ],
+    "tase": [
+      "1149772"
+    ]
+  },
+  "identifiers": {
+    "isin": "IL0011497729",
+    "tase_number": "1149772",
+    "cusip": null,
+    "ticker": {
+      "TASE_he": "אבא.ס106"
+    }
+  },
+  "manager": "אי.בי.אי קרנות נאמנות בע\"מ",
+  "domicile": "IL",
+  "legal_form": "קרן סגורה, קרן סל (Israeli ETF under the Joint Investment Trust Law 1994; traded on TASE, created and redeemed through the manager, ETF-04); קרן בלתי מוגבלת בניירות ערך חוץ; exposure profile 4D. Trustee: יובנק חברה לנאמנות בע\"מ. Tracking asset on Maya's fund page: MSCI AC WORLD INDEX - NTR 100% + דולר ארה\"ב 100%. Payment policy on Maya: 'הינה קרן צבירה-מתחייבת לא לחלק תשלומים'. REPLICATION: swap (OTC derivatives): mainly OTC derivatives on the index; ETFs, futures, the underlying assets and tracking funds allowed (annual report p. 2, 'הדרך שבה הקרן תנוהל': 'בכוונת מנהל הקרן לחשוף את הקרן למדד בעיקר באמצעות ביצוע עסקאות בנגזרי OTC'). Size used to rank the fund (not a fee input): market value 645,431 thousand NIS on 23/10/2026 (TASE security page, 'שווי שוק').",
+  "exposure_id": "index-msci-acwi",
+  "currency": "NIS",
+  "trading_currency_on_tase": "NIS",
+  "distribution_policy": "accumulating",
+  "tax_status": {
+    "il_fund_tax_track": "exempt",
+    "foreign_investment_fund": {
+      "value": "USD",
+      "unit": "text",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1727001-1728000/P1727830-00.pdf#page=1",
+        "title": "דוח שנתי 'אי.בי.אי. סל (4D) MSCI AC World' (מספר בורסה 1149772), תאריך הדוח 31 בדצמבר 2025, אי.בי.אי קרנות נאמנות בע\"מ, עמ' 1, 'מאפיינים עיקריים של הקרן': 'הקרן היא קרן להשקעות חוץ (מטבע עיקרי) שהמטבע העיקרי שלה הוא: דולר ארה\"ב'",
+        "publisher": "אי.בי.אי קרנות נאמנות בע\"מ",
+        "strength": "institution",
+        "document": "annual-report"
+      },
+      "checked": "2026-11-22",
+      "effective_from": "2025-12-31",
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "TXS-14"
+      ],
+      "state": "sourced",
+      "notes": "The report names the fund a foreign-investment fund under the 2003 regulations, with the US dollar as its principal currency (TXS-14). Whether those regulations still operate is TXS OQ26; the site reads them as operating, so a run takes the dollar as its tax index (F-04, product D119)."
+    }
+  },
+  "fees": {
+    "fixed_management": {
+      "value": 0.8,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1727001-1728000/P1727830-00.pdf",
+        "title": "דוח שנתי 'אי.בי.אי. סל (4D) MSCI AC World' (מספר בורסה 1149772), תאריך הדוח 31 בדצמבר 2025, אי.בי.אי קרנות נאמנות בע\"מ (Maya filing 1727830, PDF), עמ' 1 'שכר מנהל הקרן' / 'דמי ניהול קבועים'",
+        "publisher": "אי.בי.אי קרנות נאמנות בע\"מ",
+        "strength": "institution",
+        "document": "annual-report"
+      },
+      "checked": "2026-10-25",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "MF-16"
+      ],
+      "state": "sourced",
+      "notes": "Fixed management fee as printed in the report: 0.8% of average annual net assets. Maya's fund page (https://maya.tase.co.il/he/funds/mutual-funds/1149772, read 2026-10-25) shows the same 'דמי ניהול' 0.8%. The manager committed to the ISA outline to raise its fees only on 1 January (ETF-16). Main prospectus published on Magna on 2025-07-20, reference 2025-03-053595 (not opened; Magna returns 403 to scripts), as the report states; the prospectus block cites this report."
+    },
+    "trustee": {
+      "value": 0.02,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1727001-1728000/P1727830-00.pdf",
+        "title": "דוח שנתי 'אי.בי.אי. סל (4D) MSCI AC World' (מספר בורסה 1149772), תאריך הדוח 31 בדצמבר 2025, אי.בי.אי קרנות נאמנות בע\"מ (Maya filing 1727830, PDF), עמ' 1 'שכר הנאמן'",
+        "publisher": "אי.בי.אי קרנות נאמנות בע\"מ",
+        "strength": "institution"
+      },
+      "checked": "2026-10-25",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "MF-20"
+      ],
+      "state": "sourced",
+      "notes": "Trustee fee as printed: 0.02% of average annual net assets; Maya's fund page shows the same rate."
+    },
+    "variable_management": {
+      "value": 0.15,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1727001-1728000/P1727830-00.pdf",
+        "title": "דוח שנתי 'אי.בי.אי. סל (4D) MSCI AC World' (מספר בורסה 1149772), תאריך הדוח 31 בדצמבר 2025, אי.בי.אי קרנות נאמנות בע\"מ (Maya filing 1727830, PDF), עמ' 1 'דמי ניהול משתנים'",
+        "publisher": "אי.בי.אי קרנות נאמנות בע\"מ",
+        "strength": "institution"
+      },
+      "checked": "2026-10-25",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-14"
+      ],
+      "state": "sourced",
+      "notes": "Variable management fee rate as printed: 0.15% a year of net assets. Maya's fund page shows 0.15%. The mechanism works in both directions (ETF-14): the amount actually charged or paid depends on the gap to the tracking asset."
+    },
+    "tracking_difference_12m": {
+      "value": null,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1727001-1728000/P1727830-00.pdf",
+        "title": "דוח שנתי 'אי.בי.אי. סל (4D) MSCI AC World' (מספר בורסה 1149772), תאריך הדוח 31 בדצמבר 2025, אי.בי.אי קרנות נאמנות בע\"מ (Maya filing 1727830, PDF), עמ' 7 'תשואות, סטיות תקן ונתוני השוואה'",
+        "publisher": "אי.בי.אי קרנות נאמנות בע\"מ",
+        "strength": "institution"
+      },
+      "checked": "2026-10-25",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-07",
+        "ETF-08",
+        "ETF-09"
+      ],
+      "state": "sourced",
+      "empty_because": "not-collected",
+      "notes": "Not printed as one number. The report's table 'תשואות, סטיות תקן ונתוני השוואה' (p. 7) prints the fund's return against its tracking asset: 2025 5.27% against 6.01% (MSCI AC World 100%, US dollar 100%; the manager puts expenses at about 0.82% of net assets); 2024 19.11% against 20.48%; 2023 25.65% against 25.83%; 2022 -8.74% against -7.98%. The difference is not computed here (data-update rule). The ISA directive (ETF-07(e)) makes the manager publish the 12-month tracking difference every pricing day; this report points to the third-party page https://chart.bursagraph.co.il/funds.shtml?m=4 for it. That page (Funds Center by Guideline, run for the managers) publishes it; the figure is not collected."
+    },
+    "median_spread": {
+      "value": null,
+      "unit": "pct_of_trade",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1727001-1728000/P1727830-00.pdf",
+        "title": "דוח שנתי 'אי.בי.אי. סל (4D) MSCI AC World' (מספר בורסה 1149772), תאריך הדוח 31 בדצמבר 2025, אי.בי.אי קרנות נאמנות בע\"מ (Maya filing 1727830, PDF), עמ' 1 'עמלת יצירה' / 'עמלת פדיון' and 'הפרשים שבין שווי היחידה למחירה בבורסה'",
+        "publisher": "אי.בי.אי קרנות נאמנות בע\"מ",
+        "strength": "institution"
+      },
+      "checked": "2026-10-25",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-07"
+      ],
+      "state": "sourced",
+      "empty_because": "not-collected",
+      "notes": "No median bid-ask spread is printed in the annual report; the report prints only the range and average of the differences between unit value and exchange price, a premium/discount measure, not a spread (ETF-06). The median spread is published under ETF-07(b) on the same third-party page (https://chart.bursagraph.co.il/funds.shtml?m=4); not collected. Creation and redemption fee on direct orders to the manager: 0.30% each (p. 1; ETF-05)."
+    },
+    "fund_level_withholding_drag": {
+      "value": null,
+      "unit": "pct_per_year",
+      "source": {
+        "url": "https://mayafiles.tase.co.il/rpdf/1727001-1728000/P1727830-00.pdf",
+        "title": "דוח שנתי 'אי.בי.אי. סל (4D) MSCI AC World' (מספר בורסה 1149772), תאריך הדוח 31 בדצמבר 2025, אי.בי.אי קרנות נאמנות בע\"מ (Maya filing 1727830, PDF), עמ' 2 'הדרך שבה הקרן תנוהל'",
+        "publisher": "אי.בי.אי קרנות נאמנות בע\"מ",
+        "strength": "institution"
+      },
+      "checked": "2026-10-25",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [],
+      "state": "sourced",
+      "empty_because": "not-collected",
+      "notes": "Not collected: the report prints no withholding figure and no computation is made here. The fund takes its exposure mainly through derivatives (see REPLICATION in legal_form), so any dividend-withholding drag sits inside the instrument pricing and is not published as a rate."
+    }
+  },
+  "dimensions": {
+    "fund-tax-track": "covered",
+    "fee-management-balance": "covered:MF-16",
+    "distribution-policy": "covered",
+    "currency": "covered",
+    "fee-trade": "covered",
+    "protection": "covered"
+  },
+  "prospectus": {
+    "url": "https://mayafiles.tase.co.il/rpdf/1727001-1728000/P1727830-00.pdf",
+    "date": "2025-07-20"
+  },
+  "exposure_code": "4D",
+  "distribution_fee_type": "3",
+  "creation_redemption_fee_category": "0.30%",
+  "replication": {
+    "method": "swap",
+    "source": {
+      "url": "https://mayafiles.tase.co.il/rpdf/1727001-1728000/P1727830-00.pdf",
+      "page": 2,
+      "checked": "2026-10-25"
+    }
+  },
+  "tracking_record": {
+    "years": [
+      {
+        "year": 2025,
+        "fund_pct": 5.27,
+        "tracking_pct": 6.01,
+        "fees_charged": {
+          "fixed": 0.8,
+          "variable": 0.15,
+          "trustee": 0.02
+        }
+      },
+      {
+        "year": 2024,
+        "fund_pct": 19.11,
+        "tracking_pct": 20.48,
+        "fees_charged": {
+          "fixed": 0.8,
+          "variable": 0.07,
+          "trustee": 0.02
+        }
+      },
+      {
+        "year": 2023,
+        "fund_pct": 25.65,
+        "tracking_pct": 25.83,
+        "fees_charged": {
+          "fixed": 0.8,
+          "variable": 0.3,
+          "trustee": 0.02
+        }
+      },
+      {
+        "year": 2022,
+        "fund_pct": -8.74,
+        "tracking_pct": -7.98,
+        "fees_charged": {
+          "fixed": 0.8,
+          "variable": 0.28,
+          "trustee": 0.02
+        }
+      }
+    ],
+    "years_printed": [
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "source": {
+      "url": "https://mayafiles.tase.co.il/rpdf/1727001-1728000/P1727830-00.pdf",
+      "title": "דוח שנתי 'אי.בי.אי. סל (4D) MSCI AC World' (מספר בורסה 1149772), תאריך הדוח 31 בדצמבר 2025, אי.בי.אי קרנות נאמנות בע\"מ (Maya filing 1727830, PDF), עמ' 7 'תשואות, סטיות תקן ונתוני השוואה'",
+      "publisher": "אי.בי.אי קרנות נאמנות בע\"מ",
+      "strength": "institution"
+    },
+    "page": 7,
+    "fees_page": 9,
+    "changes_page": 8,
+    "variable_rate_since": "2025-01-01",
+    "checked": "2026-11-07",
+    "benchmark": {
+      "name": "MSCI AC WORLD INDEX - NTR",
+      "dividends": "net",
+      "page": 2
+    }
+  },
+  "snapshot": "2026-12-04",
+  "share_price": {
+    "value": 4141,
+    "unit": "agorot",
+    "source": {
+      "url": "https://market.tase.co.il/he/market_data/security/1149772/major_data",
+      "title": "עמוד נייר הערך 'אי.בי.אי. סל (4D) MSCI AC World' (מספר בורסה 1149772) באתר הבורסה לניירות ערך בתל אביב, 'נתונים עיקריים', 'שער אחרון (באגורות)'",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "strength": "primary",
+      "quote": "שער אחרון (באגורות) 4,141 נכון ל- 03/12/2026"
+    },
+    "checked": "2026-12-04",
+    "effective_from": "2026-12-03",
+    "effective_to": null,
+    "tax_year": null,
+    "update_rule": "market",
+    "rule_ids": [],
+    "state": "sourced",
+    "notes": "F-109, D94: TASE's own last price for the security, 4,141 agorot (ETF-92: TASE quotes a unit in agorot), as of the trading day 03/12/2026, from the security's page, section 'נתונים עיקריים', field 'שער אחרון (באגורות)'. The page is drawn by scripts and answers a script with no text, so no copy of it is filed in the library.",
+    "notes_he": "המחיר האחרון של יחידה בבורסה בתל אביב, באגורות כפי שהבורסה מפרסמת אותו. המחיר משתנה בכל יום מסחר."
+  }
+}
