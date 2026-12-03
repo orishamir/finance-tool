@@ -186,6 +186,12 @@ export function rateRange(products: readonly ProductRowData[]): { low: SiteValue
   return { low: sorted[0]!.rate, high: sorted.at(-1)!.rate, asOf };
 }
 
+/**
+ * The product pays no interest: each of its records holds its bank's statement that it offers none (`noInterest`, BANK-09), and none
+ * doubts its rate. A printed 0 without that statement, or one its record doubts, stays a figure.
+ */
+export const paysNoInterest = (products: readonly ProductRowData[]): boolean => products.length > 0 && products.every((p) => p.noInterest && p.doubtOn !== "rate");
+
 /** The ISO day of a record's "נכון ליום". */
 export const asOfDay = (v: SiteValue): string => String(v.value);
 

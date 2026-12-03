@@ -14,6 +14,8 @@ import { Card, ChoicePair, HoldTallest, PageHead, PhoneFold, SearchField, TextLi
 import { chooseProduct, chooseType, companyGroups, productTypes, searchFocus, searchToState, stateToSearch, toggleFromPane, typeCounts, type FocusFigures, type FocusState, type TypeChoice } from "../lib/company-focus";
 import { deviceStore } from "../lib/device-store";
 import { MQ, useMedia } from "../lib/hooks";
+import { capsFromAge } from "../lib/company-page";
+import { CHILD_SAVINGS } from "../lib/track-browser";
 
 export async function loader() {
   const { buildCompanyFocus } = await import("../lib/company-focus.server");
@@ -40,7 +42,11 @@ export async function loader() {
     return v;
   });
   const all = loadRules();
-  return { focus: data, today: today(), ...namedShipment({ named: ids, figured: [] }, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
+  // a child-savings fee's caution "?" names the age until which National Insurance pays the fee, and its rule
+  const t = today();
+  const child = capsFromAge(all, CHILD_SAVINGS, t);
+  if (child) ids.add(child.rule);
+  return { focus: data, today: t, childAge: child?.age ?? null, ...namedShipment({ named: ids, figured: [] }, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
 }
 
 export function meta({ location }: MetaPlace) {
@@ -64,7 +70,7 @@ function fetchFigures(): Promise<FocusFigures> {
 }
 
 export default function Companies() {
-  const { focus: data, today, heads, figures: ruleFigures, dimensions } = useLoaderData<typeof loader>();
+  const { focus: data, today, heads, figures: ruleFigures, dimensions, childAge } = useLoaderData<typeof loader>();
   // on a first visit the first company of the first group is in focus
   const first = useMemo(() => data.companies.find((c) => c.group === companyGroups[0])!.id, [data]);
   const [s, setS] = useState<FocusState>({ type: "all", product: null, q: "", focus: first });
@@ -121,7 +127,7 @@ export default function Companies() {
   const typeKinds = s.type === "all" ? [] : data.kinds.filter((k) => k.type === s.type);
   const focused = data.companies.find((c) => c.id === s.focus) ?? data.companies[0]!;
   const choose = (id: string) => setS((x) => ({ ...x, ...toggleFromPane(data.kinds, x, id) }));
-  const pane = (id?: string) => <FocusPane company={focused} data={data} state={s} figures={figures} onChoose={choose} headId={id} />;
+  const pane = (id?: string) => <FocusPane company={focused} data={data} state={s} figures={figures} onChoose={choose} headId={id} childAge={childAge} />;
   // what the phone's folded filters say is chosen
   const summary = [s.product ? data.kinds.find((k) => k.id === s.product)?.name : w.types[s.type], s.q.trim() ? w.quoted(s.q.trim()) : null].filter(Boolean).join(" · ");
 
@@ -152,7 +158,7 @@ export default function Companies() {
           </div>
           {/* the pane holds the height of its tallest company, so focusing another moves nothing below it */}
           <Card as="aside" pad="roomy" className="max-lg:hidden flex-1 min-w-0" aria-label={focused.name}>
-            <HoldTallest id="companies" cases={() => data.companies.map((c) => <FocusPane key={c.id} company={c} data={data} state={s} figures={null} onChoose={() => undefined} />)}>
+            <HoldTallest id="companies" cases={() => data.companies.map((c) => <FocusPane key={c.id} company={c} data={data} state={s} figures={null} onChoose={() => undefined} childAge={childAge} />)}>
               {pane()}
             </HoldTallest>
           </Card>

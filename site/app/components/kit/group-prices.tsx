@@ -10,6 +10,7 @@ import { isPdfUrl, sourceHref, type CitedPlace } from "../../lib/sources";
 import { DocLink } from "./doc-link";
 import { TableCols } from "./table-cols";
 import { MixedName } from "./name";
+import { Term, type SheetPart } from "../provenance";
 
 type Groups = NonNullable<FeesSnapshot["groups"]>;
 export type GroupEntry = Groups["entries"][number];
@@ -96,10 +97,27 @@ function SourceLinks({ entries }: { entries: readonly GroupEntry[] }) {
   );
 }
 
+/** An entry's full words, each with the document it stands in: who the price is for, and until when and on what conditions. */
+export const fullWords = (e: GroupEntry): SheetPart[] => [
+  { head: copy.colWho, text: e.who_he, doc: { href: sourceHref(e.who_source), title: e.who_source.title } },
+  { head: copy.colEnds, text: e.ends_he, ...(e.ends_source ? { doc: { href: sourceHref(e.ends_source), title: e.ends_source.title } } : {}) },
+];
+
+/** Who a group is, in its short words; on a house's own page the words open the entry's full words, conditions and dates among them. */
+function Who({ e, full }: { e: GroupEntry; full?: boolean }) {
+  const short = e.who_short_he ?? e.name_he;
+  if (!full) return <MixedName>{short}</MixedName>;
+  return (
+    <Term id={[]} name={short} parts={fullWords(e)}>
+      <MixedName>{short}</MixedName>
+    </Term>
+  );
+}
+
 /**
  * The sub-rows as a table with three heads. A sub-row of several groups gives each group its own line of who and until when, beside
  * one "what is cheaper" (one "until when" too when they all end alike). `sources`: a line under each sub-row with where its words stand
- * (a house's own page). What "names no fund" means, when a sub-row carries it, is a note under the rows, or with `headHelp` a "?" beside
+ * (a house's own page), and who a group is opens the entry's full words. What "names no fund" means, when a sub-row carries it, is a note under the rows, or with `headHelp` a "?" beside
  * "מה זול יותר", whose cells it explains (a house's own page).
  */
 export function GroupPriceRows({ entries, sources, className, headHelp }: { entries: readonly GroupEntry[]; sources?: boolean; className?: string; /** What "names no fund" means as a "?" beside the head of the cells that say it, instead of a note under the rows. */ headHelp?: boolean }) {
@@ -134,8 +152,9 @@ export function GroupPriceRows({ entries, sources, className, headHelp }: { entr
                 const own = cx(i < b.entries.length - 1 || sources ? "border-b-0 pb-1" : undefined, i > 0 && "pt-1");
                 return (
                   <tr key={e.name_he}>
-                    <td className={cx("[overflow-wrap:anywhere]", own)}>
-                      <MixedName>{e.who_short_he ?? e.name_he}</MixedName>
+                    {/* a group's words wrap in the narrow column, opening its full words or not */}
+                    <td className={cx("[overflow-wrap:anywhere] [&_.term]:whitespace-normal", own)}>
+                      <Who e={e} full={sources} />
                       {sources && e.who_short_he && e.who_short_he !== e.name_he && <span className="block text-xs text-muted-foreground"><MixedName>{e.name_he}</MixedName></span>}
                     </td>
                     {i === 0 && (

@@ -3298,6 +3298,8 @@ export const companyPage = {
     linkage: { none: "לא צמודה", cpi: "צמודה למדד", fx: "צמודה למט״ח" } as Record<string, string>,
     /** A current account's rate, where the bank pays it only on its conditions (the product's part spells them out). */
     current: (conditional: boolean) => (conditional ? "ריבית בשנה על יתרת זכות, בתנאים" : "ריבית בשנה על יתרת זכות"),
+    /** A current account's rate of 0: the bank pays no interest on it (BANK-09), the figure's word in place of "0%". */
+    noInterest: "הבנק לא משלם ריבית",
     parts: "מה יש בו",
     /** The date of the records the range is from: one day, or the oldest and the newest ("נכון לימים 23.10.2026 עד 13.11.2026"). */
     asOf: { one: "נכון ל־", from: "נכון לימים ", to: "עד " },
@@ -3487,6 +3489,8 @@ export const r4catalogue = {
     bounds: { min: "מינימום", max: "מקסימום" },
     /** a bound charged on each trade, after its amount */
     perTrade: "לפעולה",
+    /** what a custody maximum applies to, after its amount (data-schema §3.6a item 2): each security, the whole deposit, or, where the list does not say, that it is not known and why */
+    maxScope: { security: "לכל נייר ערך", deposit: "לכל הפיקדון", unstated: "המחירון לא כותב אם לכל נייר ערך או לכל הפיקדון" },
     /** a percentage fee whose documents print no bound: the site charges none, and says so rather than leave the cell blank */
     noBound: { min: "ללא", max: "ללא" },
     /** a flat price for a small conversion or order (F-12, F-13), after its amount and before the sum it holds up to: "3.30 $ להמרה של עד 99 $" */
@@ -5166,7 +5170,7 @@ export const invest = {
       amount: "סכום היום",
       monthly: "הפקדה חודשית",
       /** Under the monthly deposit's tile: it rises with prices each month (A-04), which every figure the deposits reach rests on. */
-      monthlyCaption: "עולה כל חודש עם המחירים.",
+      monthlyCaption: "עולה כל חודש עם האינפלציה.",
       years: "שנים",
       ret: "תשואה בשנה",
       /** The fifth tile, the yearly inflation the plan's figures are in today's money by (A-02). */

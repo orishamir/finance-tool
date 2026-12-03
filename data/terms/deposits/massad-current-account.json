@@ -114,7 +114,14 @@
     "value": false,
     "max_renewals": null
   },
-  "conditions_he": "בפרסום כתוב: ״לא מוצעת ריבית על יתרת זכות בחשבון״.",
+  "no_interest": {
+    "url": "https://www.bankmassad.co.il/private/depositsandsavings/interestratesondeposits/",
+    "title": "בנק מסד, 'ריביות על פיקדונות' (פרסום לפי הוראה 447; דף https://www.bankmassad.co.il/private/depositsandsavings/interestratesondeposits/ מפנה ל-https://online.bankmassad.co.il/appsng/Resources/PortalNG/deposits-details/#/details/46, הנתונים נטענים מ-https://apps.fibi.co.il/bff-depositmanagement/api/v1/bankmassad/depositDetails/46 ו-/creditBalance/46), 'effectiveDate' 2026-10-25, פריים 4.75%",
+    "publisher": "Bank Massad Ltd.",
+    "strength": "institution",
+    "quote": "לא מוצעת ריבית על יתרת זכות בחשבון",
+    "checked": "2026-10-25"
+  },
   "snapshot": "2026-10-25",
   "source": {
     "url": "https://www.bankmassad.co.il/private/depositsandsavings/interestratesondeposits/",

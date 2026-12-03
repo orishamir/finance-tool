@@ -3,7 +3,7 @@
 import type { DateSpan } from "../../../lib/date-span";
 import type { TariffDated } from "../../../lib/tariff-date";
 import type { LeftOutView } from "../../../lib/left-out";
-import type { RuleRecord } from "@finance-tool/schema";
+import type { FeeLine, RuleRecord } from "@finance-tool/schema";
 import type { TextFragment } from "../../../lib/sources";
 import type { SiteValue } from "../../../lib/value";
 import type { DepositVariant, ExitPoints } from "../../../lib/deposit-kind";
@@ -65,6 +65,8 @@ export interface ProductRowData {
   variant: DepositVariant[];
   /** The conditions the bank prints, in plain Hebrew (`conditions_he`), or null. */
   conditions: string | null;
+  /** The bank prints that it offers no interest on the product, in place of a rate (`no_interest`, BANK-09); its rate is then 0. */
+  noInterest: boolean;
   /** An open doubt about the record (`doubt_he`), or null. */
   doubt: string | null;
   /** The field the doubt is about (`doubt_on`; the rate where the record names none): a current account's card shows it under that line. Absent with no doubt. */
@@ -101,6 +103,14 @@ export interface TariffLineRow {
   period: "month" | "quarter" | "year" | null;
   min: SiteValue | null;
   max: SiteValue | null;
+  /**
+   * What a custody maximum applies to (data-schema §3.6a item 2): each security, the whole deposit, or a list that does not say (`max_per`),
+   * with where the words that say it stand when that is another document than the one the maximum quotes (`max_per_source`: the house's
+   * own sheet in TASE's fee calculator); null on other lines.
+   */
+  maxScope: { per: NonNullable<FeeLine["max_per"]>; where: TariffLineRow["where"] } | null;
+  /** A second custody maximum, on the whole deposit, beside a maximum on each security (`max_deposit`); null where the list prints none. */
+  maxDeposit: SiteValue | null;
   /** Where the rate stands (D57): its document, the page of a PDF, the quoted words of a web page; `tariff` when it is the record's own price list. */
   where: { url: string; title: string; page?: number; fragment?: TextFragment; tariff: boolean } | null;
   /** A flat price for an order or a conversion up to a sum (the record's `flat_up_to`, F-12, F-13), with where it stands; a larger one pays the rate and its bounds. */

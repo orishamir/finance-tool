@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CAPS_FROM_AGE, addressId, companyEntryHref, currentAddress, currentEntry, splitDocGroups } from "./company-page";
+import { CAPS_FROM_AGE, addressId, capsFromAge, companyEntryHref, currentAddress, currentEntry, splitDocGroups } from "./company-page";
+import type { RuleFigures } from "./rule-card-file";
 import { loadRules, loadWrappers } from "./data.server";
 
 const bank = { key: "bank-current-account-deposits.md", title: "עובר ושב ופיקדונות", ids: ["BANK-33", "BANK-38"], about: { "BANK-38": ["savings-plan"] } };
@@ -68,5 +69,20 @@ describe("an entry's address on a company page", () => {
   it("a company link leads to the entry on the company's own page, or to its group when it has none", () => {
     expect(companyEntryHref({ href: "/companies/harel", hasPage: true }, "KH-09")).toBe("/companies/harel#KH-09");
     expect(companyEntryHref({ href: "/companies#terms-x", hasPage: false }, "KH-09")).toBe("/companies#terms-x");
+  });
+});
+
+describe("capsFromAge", () => {
+  const age = { value: 21, unit: "years", source: { url: "https://example.org", title: "t", publisher: "p", strength: "primary" }, checked: "2026-10-25", effective_from: null, effective_to: null, update_rule: "fixed in law", state: "sourced" } as const;
+  const rule = (figures: Record<string, typeof age>) => ({ id: "CS-18", checked: "2026-10-25", recheck_date: null, figures, figure_names_he: { nii_pays_until_age: "הגיל" } }) as unknown as RuleFigures;
+  it("reads the age from its rule's figure, with the rule's id and the figure's name", () => {
+    const got = capsFromAge({ "CS-18": rule({ nii_pays_until_age: age }) }, "child-savings-provident", "2026-12-03");
+    expect(got?.rule).toBe("CS-18");
+    expect(got?.age).toMatchObject({ value: 21, unit: "years", about: "הגיל" });
+  });
+  it("is null for a product whose caps bind from the start, and where the rule or its figure is missing", () => {
+    expect(capsFromAge({ "CS-18": rule({ nii_pays_until_age: age }) }, "keren-hishtalmut", "2026-12-03")).toBeNull();
+    expect(capsFromAge({}, "child-savings-provident", "2026-12-03")).toBeNull();
+    expect(capsFromAge({ "CS-18": rule({ other: age }) }, "child-savings-provident", "2026-12-03")).toBeNull();
   });
 });
