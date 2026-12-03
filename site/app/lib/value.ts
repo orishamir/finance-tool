@@ -23,6 +23,8 @@ export interface Staleness {
 export interface DoubtPart {
   kind: DoubtKind;
   words: string;
+  /** What it does to the reader's money in one short sentence, which a list's line says in place of a mark (`catchSentence`). */
+  line: string;
   ruleId: string;
 }
 
@@ -30,6 +32,14 @@ export interface DoubtPart {
 export interface Caveat {
   id: string;
   text: string;
+  /** What it does to the reader's money in one short sentence, which a list's line says in place of a mark (`catchSentence`). */
+  line: string;
+}
+
+/** What a figure's own price leaves out (`SiteValue.leftOut`): its words, and its `line` for a list's line, as a caveat's. */
+export interface LeftOut {
+  text: string;
+  line: string;
 }
 
 export interface SiteValue extends ValueObject {
@@ -112,7 +122,7 @@ export interface SiteValue extends ValueObject {
    * charges of third parties and authorities): a catch of its own, what is not known, which its mark opens (provenance `catchesOf`). It is
    * the figure's own, never carried to a figure worked out from it.
    */
-  leftOut?: string;
+  leftOut?: LeftOut;
   /**
    * What the value is, in one line: under the figure in a sourced or entered figure's sheet and an obliged figure's, and the spoken name of a
    * calculated figure's caution "?", whose sheet heads with the figure alone and says only what is arguable about it.
@@ -259,7 +269,7 @@ function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValu
     // A-11 at two ends (method F-107): both ends and why there are two, with the rule of the case beside them
     if (l.ends) {
       const why = numbers.insideTaxDoubt[l.ends.why];
-      doubts.push({ kind: why.kind, words: why.text(fmt.pctNonZero(l.ends.low * 100), fmt.pctNonZero(l.ends.high * 100), l.ends.parts), ruleId: l.ruleId });
+      doubts.push({ kind: why.kind, words: why.text(fmt.pctNonZero(l.ends.low * 100), fmt.pctNonZero(l.ends.high * 100), l.ends.parts), line: why.line(l.ends.parts), ruleId: l.ruleId });
       continue;
     }
     const doubt = numbers.readingDoubt[l.ruleId]?.[l.notKnown];
@@ -271,8 +281,8 @@ function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValu
   return { doubt: parts.map((d) => d.words).join(" "), doubtRules: [...new Set(doubts.map((d) => d.ruleId))], doubtParts: parts };
 }
 
-/** A doubt's copy (`{ kind, text }`) as a part's kind and words. */
-const words = (d: { kind: DoubtKind; text: string }): Pick<DoubtPart, "kind" | "words"> => ({ kind: d.kind, words: d.text });
+/** A doubt's copy (`{ kind, line, text }`) as a part's kind, words and line. */
+const words = (d: { kind: DoubtKind; line: string; text: string }): Pick<DoubtPart, "kind" | "words" | "line"> => ({ kind: d.kind, words: d.text, line: d.line });
 
 /**
  * Whether a figure's sheet carries the tag of the site's own reading (`numbers.reading`): it does where the figure rests on a reading, except

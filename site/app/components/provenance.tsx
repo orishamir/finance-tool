@@ -12,7 +12,7 @@ import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
 import { fmt, formatValue, joinLead, SHORT_IN_ROW, shortBillions } from "../lib/format";
 import type { FundStatement } from "@finance-tool/engine";
-import { isOpenValue, isParameter, isWeak, ownBy, sheetFlags, sheetReadings, statementKey, strengthOf, type SiteValue, type DoubtPart, type Staleness, type Strength } from "../lib/value";
+import { isOpenValue, isParameter, isWeak, ownBy, sheetFlags, sheetReadings, statementKey, strengthOf, type SiteValue, type Caveat, type DoubtPart, type LeftOut, type Staleness, type Strength } from "../lib/value";
 import type { TermRow } from "../lib/data.server";
 import { IconAlert, IconClock, IconDrillIn, IconFile, IconLock, IconPencil } from "./icons";
 import { CatchesSaidCtx, OwnCompanyCtx, Sheet, StaleSaidCtx } from "./Sheet";
@@ -419,8 +419,8 @@ function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): Si
 export type Catch =
   | { kind: "ahead"; from: string }
   | { kind: "doubt"; parts: readonly DoubtPart[] }
-  | { kind: "caveat"; id: string; text: string }
-  | { kind: "left-out"; text: string }
+  | ({ kind: "caveat" } & Caveat)
+  | ({ kind: "left-out" } & LeftOut)
   | { kind: "weak"; strength: WeakStrength; inputs: readonly (readonly [key: string, input: SiteValue])[] }
   | { kind: "open" }
   | { kind: "stale"; stale: Staleness }
@@ -701,7 +701,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   if (!v.plain && v.costFlags?.length) flagsOf(v.costFlags, true);
   // what the figure's own price leaves out after the run's flags on it: a fund's charges open with the treaty its inside tax rests on, then
   // what its cost leaves out of the net index's deduction
-  if (v.leftOut) out.push({ kind: "left-out", text: v.leftOut });
+  if (v.leftOut) out.push({ kind: "left-out", ...v.leftOut });
   const rules = [...new Set(sheetReadings(v).map((l) => l.ruleId))];
   if (rules.length > 0) out.push({ kind: "reading", rules });
   if (v.statements?.length) out.push({ kind: "statements", statements: v.statements });
@@ -770,43 +770,33 @@ export function listCatches(rows: readonly { name: string; group?: string; catch
   return { hidden, lines };
 }
 
-/** A sentence's first sentence: up to its first full stop that ends a word, else all of it. */
-function firstSentence(text: string): string {
-  const end = text.search(/\.(\s|$)/);
-  return end < 0 ? text : text.slice(0, end + 1);
-}
-
 /**
- * What a catch says first, in words, for a line that says it in place of a mark: its own note's first sentence, which is what it does to
- * the reader's money (a flag's words, for what is left where it carries `left`; a caveat's, a doubt's, a statement's; a reading's effect
- * where the site words one, else the rule's own reason), its figures written as the page shows them. A catch with no words of its own (a
- * source's strength, a stale figure, an open rule, one not yet in force) says its kind.
+ * What a catch says in a list's line under its head, in place of a mark: its own `line`, what it does to the reader's money in one short
+ * sentence (a flag's words, for what is left where it carries `left`; a caveat's, a doubt's part's, what a price leaves out), a reading's
+ * effect where the site words one (`readingEffect`), a statement's sentence, its figures written as the page shows them. A catch with no
+ * words of its own (a source's strength, a stale figure, an open rule, one not yet in force, a reading the site words no effect for) says
+ * its kind.
  */
 export function catchSentence(c: Catch, data: ProvenanceData | null): string {
-  const flagWords = (code: string, left: boolean) => {
+  const flagLine = (code: string, left: boolean) => {
     const w = flagCopy[code];
-    return (left && w?.kind === "date" ? w.left : undefined) ?? w?.text ?? copy.flagOther;
+    return (left && w?.kind === "date" ? w.leftLine : undefined) ?? w?.line ?? copy.flagOther;
   };
   const text = ((): string => {
     switch (c.kind) {
       case "flags":
-        return flagWords(c.codes[0] ?? "", !!c.left);
+        return c.codes.map((code) => flagLine(code, !!c.left)).join(" ");
       case "dated-flag":
-        return flagWords(c.code, !!c.left);
+        return flagLine(c.code, !!c.left);
       case "caveat":
       case "left-out":
-        return c.text;
+        return c.line;
       case "doubt":
-        return c.parts.map((d) => d.words).join(" ");
-      case "reading": {
-        const [id = ""] = c.rules;
-        return copy.computed.readingEffect[id] ?? headOf(data, id)?.reading ?? copy.computed.listLine.reading;
-      }
-      case "statements": {
-        const [st] = c.statements;
-        if (!st) return "";
-        return st.term === "tax-index" ? copy.computed.statement["tax-index"](st) : copy.computed.statement["foreign-investment-fund"](st);
-      }
+        return [...new Set(c.parts.map((d) => d.line))].join(" ");
+      case "reading":
+        return c.rules.map((id) => copy.computed.readingEffect[id] ?? copy.computed.listLine.reading).join(" ");
+      case "statements":
+        return c.statements.map((st) => (st.term === "tax-index" ? copy.computed.statement["tax-index"](st) : copy.computed.statement["foreign-investment-fund"](st))).join(" ");
       case "weak":
         return copy.computed.listLine[c.strength];
       case "stale":
@@ -819,7 +809,7 @@ export function catchSentence(c: Catch, data: ProvenanceData | null): string {
         return assertNever(c);
     }
   })();
-  return firstSentence(data ? slotsAsText(text, data) : text);
+  return data ? slotsAsText(text, data) : text;
 }
 
 /**

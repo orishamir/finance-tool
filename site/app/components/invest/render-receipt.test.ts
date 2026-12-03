@@ -93,7 +93,7 @@ describe("the receipt", () => {
   it("a fund bought abroad: the account's charges say what their price leaves out; an Israeli fund's say nothing", () => {
     const abroad = allFunds(view).find((f) => f.option === "abroad");
     if (!abroad) throw new Error("the page's index has a fund bought abroad");
-    expect(leftOutOf(view, bundle, { house: pick.house, fund: abroad.rec.id }).account).toBe(w.pair.abroadLeftOut);
+    expect(leftOutOf(view, bundle, { house: pick.house, fund: abroad.rec.id }).account).toEqual(w.pair.abroadLeftOut);
     const index = indexById(bundle, "index-ta125");
     if (!index) throw new Error("the TA-125 index is collected");
     const ta = buildInvest({ bundle, index, plan });
@@ -491,7 +491,7 @@ describe("the receipt's large figures in one form (a phone mixed \"101.33 מיל
 
 describe("a catch two or more of the account's lines carry is taken off them only where the account's charges carry it (receiptSays)", () => {
   const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
-  const caveat = { id: "F-21", text: "החישוב לפי הריבית של היום." };
+  const caveat = { id: "F-21", text: "החישוב לפי הריבית של היום.", line: "החישוב לפי הריבית של היום." };
   const src = { value: 1, unit: "nis", state: "sourced", checked: t, effective_from: null, effective_to: null, update_rule: "market", source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "primary" } } as unknown as SiteValue;
   const line = (n: number, more: { caveat?: typeof caveat; flags?: string[] }) => computed(n, "nis", "F-91", { a: src }, { today: t, about: `line ${n}`, ...more });
   const ta125 = indexById(bundle, "index-ta125");

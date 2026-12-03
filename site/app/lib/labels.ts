@@ -10,6 +10,7 @@ import type { IndexRef, OptionId, ProviderInfo } from "./invest";
 import { assertNever, isShekel } from "@finance-tool/schema";
 import { dividendsOfTyped, typedDividendTax, type BearsNothing, type TypedDividendTax } from "./index-region";
 import { isCustomFund, type FundKind } from "./custom-entries";
+import type { LeftOut } from "./value";
 
 /** The engine's fund kind for an option's funds (F-04). */
 const OPTION_KIND = { "il-tracking": "israeli-fund", "il-etf": "israeli-fund", "tase-foreign": "tase-foreign-fund", abroad: "foreign-fund" } as const satisfies Record<OptionId, string>;
@@ -191,7 +192,7 @@ export interface Label {
   /** Where the index page's receipt says it (`LabelSay`); a chip where absent. */
   say?: LabelSay;
   /** Where it is said on the fund's charges: what that figure leaves out, its money first (`SiteValue.leftOut`). */
-  cost?: string;
+  cost?: LeftOut;
 }
 
 /** A label that rests on rules: every label but one made from a fund's statement. */
@@ -265,7 +266,7 @@ export function label(id: RuleLabelId, arg?: string): RuleLabel {
 function netIndexLabel(id: RuleLabelId, scope: LabelScope, netRule: string | null): RuleLabel {
   const def = labelDefs[id];
   if (!def.ofNetIndex) throw new Error(`label ${id} does not speak of the net index`);
-  const words = c.labels[id] as { text: string; explain: Record<LabelScope, string>; cost?: Partial<Record<LabelScope, string>> };
+  const words = c.labels[id] as { text: string; explain: Record<LabelScope, string>; cost?: Partial<Record<LabelScope, LeftOut>> };
   const tone = typeof def.tone === "string" ? def.tone : def.tone[scope];
   const said = def.say === undefined || typeof def.say === "string" ? def.say : def.say[scope];
   const cost = said === "fund-cost" ? words.cost?.[scope] : undefined;

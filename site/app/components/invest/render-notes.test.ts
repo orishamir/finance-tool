@@ -273,7 +273,7 @@ describe("what the total rests on is a line under it, and what a price leaves ou
     });
     it(`${layout}: a fund bought abroad: what the account's price leaves out is on the account's charges`, () => {
       const on = words.invest.receipt.nominal.about(words.invest.receipt.parts.account);
-      expect(where(`world ${layout}`, `left-out ${words.invest.pair.abroadLeftOut}`)).toEqual([on]);
+      expect(where(`world ${layout}`, `left-out ${words.invest.pair.abroadLeftOut.text}`)).toEqual([on]);
     });
     it(`${layout}: what MSCI World's net index deducts outside the US, which the fund's cost leaves out, is on the fund's charges beside the treaty, one mark`, () => {
       const fundLine = words.invest.receipt.nominal.about(words.invest.receipt.parts.fund);

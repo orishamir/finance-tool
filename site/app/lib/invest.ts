@@ -1721,7 +1721,7 @@ export interface PairCosts {
 }
 
 /** The deposits' caveat: the monthly deposit rises with prices each month (A-04 "constant real", F-05), which the plan's card says once. */
-export const PAID_IN_CAVEAT = { id: "A-04", text: copy.pair.paidInCaveat } as const satisfies Caveat;
+export const PAID_IN_CAVEAT = { id: "A-04", ...copy.pair.paidInCaveat } as const satisfies Caveat;
 
 /** One account and one fund on a plan, ready to price; null when the account does not sell the fund or the fund cannot be run. */
 function pairOf(ctx: Ctx, a: { index: IndexRef; fundId: string; providerId: string }) {

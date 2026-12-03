@@ -17,7 +17,7 @@ import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { monthlyMinimum, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
-import { computed, differenceOf, numberOf, ownBy, restated, sumOf, type SiteValue } from "../../lib/value";
+import { computed, differenceOf, numberOf, ownBy, restated, sumOf, type LeftOut, type SiteValue } from "../../lib/value";
 import { nisPer } from "../../lib/fx";
 import { catchesOf, CatchesSaid, ListCatchMark, Num, partsAlsoIn, repeatedCatches, ShortRow, shortRow, useCatchPlace, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
 import { DocLink, FEE_WORDS_HELP, HeldMark, HelpMark, LabelChip, MixedName, PartFacts, ProductIdLink, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, SourcedTag, Tag, TicketPart, When } from "../kit";
@@ -536,11 +536,11 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
  * What the account's and the fund's charges leave out, said on each (`SiteValue.leftOut`): for a fund bought abroad, the charges of others
  * the account's price leaves out; for the fund, what its labels say its cost leaves out (`LabelSay` "fund-cost").
  */
-export function leftOutOf(view: InvestView, bundle: IndicesBundle, pick: Pick): { account?: string; fund?: string } {
+export function leftOutOf(view: InvestView, bundle: IndicesBundle, pick: Pick): { account?: LeftOut; fund?: LeftOut } {
   const fund = allFunds(view).find((f) => f.rec.id === pick.fund);
   if (!fund) return {};
   const cost = labelsOf(view, fund, bundle).flatMap((l) => (l.say === "fund-cost" && l.cost ? [l.cost] : []));
-  return { ...(fund.option === "abroad" ? { account: c.pair.abroadLeftOut } : {}), ...(cost.length ? { fund: cost.join(" ") } : {}) };
+  return { ...(fund.option === "abroad" ? { account: c.pair.abroadLeftOut } : {}), ...(cost.length ? { fund: { text: cost.map((x) => x.text).join(" "), line: cost.map((x) => x.line).join(" ") } } : {}) };
 }
 
 /** Each pair's receipt figures (`receiptFigures`), kept per priced pair, which is itself kept per plan (`pairCostsKept`). */
@@ -550,10 +550,10 @@ const keptFigures = new WeakMap<Costs, Map<string, ReturnType<typeof figuresOf>>
  * The figures of a pair's receipt, as its lines show them: the chain in the shekels of the horizon, the account's own lines, the tax and
  * what is left. Worked out once for a priced pair and kept, so the lists under the receipt read the receipt's own figures.
  */
-export function receiptFigures(pc: Costs, taxName: string, today: string, leftOut: { account?: string; fund?: string } = {}): ReturnType<typeof figuresOf> {
+export function receiptFigures(pc: Costs, taxName: string, today: string, leftOut: { account?: LeftOut; fund?: LeftOut } = {}): ReturnType<typeof figuresOf> {
   let byKey = keptFigures.get(pc);
   if (!byKey) keptFigures.set(pc, (byKey = new Map()));
-  const key = [taxName, today, leftOut.account ?? "", leftOut.fund ?? ""].join("\n");
+  const key = [taxName, today, leftOut.account?.text ?? "", leftOut.fund?.text ?? ""].join("\n");
   const kept = byKey.get(key);
   if (kept) return kept;
   const made = figuresOf(pc, taxName, today, leftOut);
@@ -561,7 +561,7 @@ export function receiptFigures(pc: Costs, taxName: string, today: string, leftOu
   return made;
 }
 
-function figuresOf(pc: Costs, taxName: string, today: string, leftOut: { account?: string; fund?: string }) {
+function figuresOf(pc: Costs, taxName: string, today: string, leftOut: { account?: LeftOut; fund?: LeftOut }) {
   const ch = receiptChain(pc);
   const nom = (x: SiteValue, label: string) => nominalOf(pc, x, label, today);
   const accountLines = accountLinesOf(pc, ch.nominal).map((l) => ({ l, name: accountLineName(l), value: nom(l.cost, accountLineName(l)) }));

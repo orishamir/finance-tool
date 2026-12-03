@@ -2,10 +2,14 @@
 // each catch's own, a line never names the chosen row, and a kind of house is named before the houses are.
 import { describe, expect, it } from "vitest";
 import { invest } from "../../copy";
-import { catchSentence, listCatches, type Catch, type ProvenanceData } from "../provenance";
+import { catchesOf, catchSentence, listCatches, type Catch, type ProvenanceData } from "../provenance";
 import { flagSlotRecords } from "../../lib/data.server";
 import { data as fixtureData } from "./render-fixtures";
 import { accountsWhere } from "./lists";
+import { bundle, plan, t } from "./render-fixtures";
+import { allFunds, buildInvest, indexById, leftWithCost } from "../../lib/invest";
+import { priced } from "../../lib/stretch";
+import { flags as flagWords, provenance as provenanceCopy } from "../../copy";
 
 const flag = (code: string): Catch => ({ kind: "flags", codes: [code] });
 const words = invest.lists.accounts;
@@ -84,6 +88,28 @@ describe("catchSentence", () => {
   it("says a reading by what it does to the money where the site words it", () => {
     // the effect is the site's own words, so the rule's record is not needed for it
     expect(catchSentence({ kind: "reading", rules: ["TXF-04"] }, data)).toBe(catchSentence({ kind: "reading", rules: ["TXF-04"] }, null));
-    expect(catchSentence({ kind: "reading", rules: ["TXF-04"] }, data)).toContain("ויישאר לכם פחות");
+    expect(catchSentence({ kind: "reading", rules: ["TXF-04"] }, data)).toContain("יכול להיות שונה");
+  });
+});
+
+describe("every catch an account row of the index page carries has its own words for a list's line", () => {
+  it("each flag, reading and other catch on what every priced pair of every index leaves", () => {
+    const place = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v: Parameters<typeof catchesOf>[0]) => v, dateOf: () => null };
+    const missing = new Set<string>();
+    for (const exposure of bundle.exposures) {
+      const index = indexById(bundle, exposure.id);
+      if (!index) continue;
+      const view = buildInvest({ bundle, index, plan });
+      for (const f of allFunds(view))
+        for (const at of Object.values(f.byHouse)) {
+          if (!priced(at)) continue;
+          for (const c of catchesOf(leftWithCost(at), place)) {
+            if (c.kind === "flags") for (const code of c.codes) if (!flagWords[code]) missing.add(`flag ${code}`);
+            if (c.kind === "dated-flag" && !flagWords[c.code]) missing.add(`flag ${c.code}`);
+            if (c.kind === "reading") for (const id of c.rules) if (!provenanceCopy.computed.readingEffect[id]) missing.add(`reading ${id}`);
+          }
+        }
+    }
+    expect([...missing].sort()).toEqual([]);
   });
 });

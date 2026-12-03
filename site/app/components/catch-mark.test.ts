@@ -120,7 +120,7 @@ describe("the catch sheet", () => {
     expect(out.split(why)).toHaveLength(2);
   });
   it("has no way out to the rules where its only subject is an assumption of the method, which no page of rules holds", () => {
-    const v = computed(1500, "nis", "F-08", {}, { today, caveat: { id: "A-04", text: "בהנחה שההפקדה עולה עם המחירים." } });
+    const v = computed(1500, "nis", "F-08", {}, { today, caveat: { id: "A-04", text: "בהנחה שההפקדה עולה עם המחירים.", line: "בהנחה שההפקדה עולה עם המחירים." } });
     const out = wrap(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: { ...data, rulesOf: { name: "קופת גמל להשקעה", href: "/rules?product=x" } } as never, headId: "h", descId: "d" }));
     expect(out).toContain("בהנחה שההפקדה עולה עם המחירים.");
     expect(out).not.toContain("/rules");
@@ -143,14 +143,14 @@ describe("the catch sheet", () => {
     const alone = readSheet(computed(1, "nis", "F-04", {}, { today, labels: [{ code: "reading", ruleId: "TXS-14" }] }));
     expect(alone).toContain(whyFif);
     expect(alone.indexOf(whyFif)).toBeLessThan(alone.indexOf("איזה מדד מודד"));
-    const doubted = words(wrapWith(createElement(CatchSheet, { value: computed(1, "nis", "F-04", {}, { today }), catches: [{ kind: "doubt", parts: [{ kind: "reading", words: "ספק במילים.", ruleId: "TXS-14" }] }, { kind: "reading", rules: ["TXS-14"] }], exact: false, data: readData as never, headId: "h", descId: "d" }), readData));
+    const doubted = words(wrapWith(createElement(CatchSheet, { value: computed(1, "nis", "F-04", {}, { today }), catches: [{ kind: "doubt", parts: [{ kind: "reading", words: "ספק במילים.", line: "ספק.", ruleId: "TXS-14" }] }, { kind: "reading", rules: ["TXS-14"] }], exact: false, data: readData as never, headId: "h", descId: "d" }), readData));
     expect(doubted).toContain("ספק במילים.");
     expect(doubted).not.toContain(whyFif);
   });
 });
 
 describe("a figure's caveat", () => {
-  const caveat = { id: "F-21", text: "החישוב לפי הריבית של היום." };
+  const caveat = { id: "F-21", text: "החישוב לפי הריבית של היום.", line: "החישוב לפי הריבית של היום." };
   it("is a catch of its own, after its doubt, which its sheet says in words", () => {
     const v = computed(1, "nis", "F-21", { a: sourced(1) }, { today, caveat, flags: ["G-14"] });
     expect(kinds(v)).toEqual(["caveat", "flags"]);
@@ -159,9 +159,9 @@ describe("a figure's caveat", () => {
     expect(kinds(computed(1, "nis", "F-21", { a: sourced(1) }, { today }))).toEqual([]);
   });
   it("said once around a figure, is left out of the figure's mark by the assumption it states, whatever its words", () => {
-    const said: Catch[] = [{ kind: "caveat", id: "A-04", text: "ההפקדה עולה עם המחירים." }];
-    expect(withoutParts([{ kind: "caveat", id: "A-04", text: "ההפקדה החודשית עולה כל חודש עם המחירים." }], said)).toEqual([]);
-    expect(withoutParts([{ kind: "caveat", id: "F-21", text: "ההפקדה עולה עם המחירים." }], said)).toHaveLength(1);
+    const said: Catch[] = [{ kind: "caveat", id: "A-04", text: "ההפקדה עולה עם המחירים.", line: "ההפקדה עולה עם המחירים." }];
+    expect(withoutParts([{ kind: "caveat", id: "A-04", text: "ההפקדה החודשית עולה כל חודש עם המחירים.", line: "ההפקדה החודשית עולה כל חודש עם המחירים." }], said)).toEqual([]);
+    expect(withoutParts([{ kind: "caveat", id: "F-21", text: "ההפקדה עולה עם המחירים.", line: "ההפקדה עולה עם המחירים." }], said)).toHaveLength(1);
   });
   it("is not carried to a figure worked out from the one that has it", () => {
     const v = computed(1, "nis", "F-21", { a: sourced(1) }, { today, caveat });
@@ -170,7 +170,7 @@ describe("a figure's caveat", () => {
   it("on a variable-rate deposit's interest says the rate is today's (and none on a fixed one)", () => {
     const offer = (kind: DbOffer["kind"]) => ({ kind, term: "y1", rate_offered: sourced(4, { unit: "pct_per_year" }), paidOut: false, exits: { exists: false }, breakTerm: "not_allowed" }) as unknown as DbOffer;
     const at = (kind: DbOffer["kind"]) => interestOn(offer(kind), 10000, sourced(10000), today);
-    expect(at("variable")?.caveat?.text).toBe(depositBrowser.interest.variableNote);
+    expect(at("variable")?.caveat?.text).toBe(depositBrowser.interest.variableNote.text);
     const variable = at("variable");
     if (!variable) throw new Error("the variable offer has no interest");
     expect(kinds(variable)).toEqual(["caveat"]);
@@ -310,7 +310,7 @@ describe("the mark after a figure, by its catches' kind for the reader", () => {
     expect(glyphOf(html)).toBe(glyphOf(wrap(createElement(Num, { value: flagged("G-14") }))));
   });
   it("is the '*' over the clock for a figure of both kinds", () => {
-    const html = marked([{ kind: "ahead", from: "2027-07-01" }, { kind: "caveat", id: "F-21", text: "החישוב לפי הריבית של היום." }]);
+    const html = marked([{ kind: "ahead", from: "2027-07-01" }, { kind: "caveat", id: "F-21", text: "החישוב לפי הריבית של היום.", line: "החישוב לפי הריבית של היום." }]);
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(markOf(html)).toBe("assumption");
   });
@@ -472,7 +472,7 @@ describe("the order of a sheet's kinds", () => {
   it("leaves no part of any kind out of a sheet, and heads them in its order", () => {
     const catches: Catch[] = [
       { kind: "ahead", from: "2027-07-01" },
-      { kind: "caveat", id: "F-21", text: "החישוב לפי הריבית של היום." },
+      { kind: "caveat", id: "F-21", text: "החישוב לפי הריבית של היום.", line: "החישוב לפי הריבית של היום." },
       { kind: "stale", stale: { since: "2026-01-01" } },
       { kind: "weak", strength: "secondary", inputs: [] },
       { kind: "open" },
