@@ -607,13 +607,15 @@ export const provenance = {
     statementDoc: (title: string, page: number) => `${title}, עמוד ${page}`,
     /** In the sheet a list's or a view's caution "?" opens, over the catches every calculated figure there carries. */
     listCatch: { column: "נכון לכל המספרים שהאתר חישב בעמודה הזו.", list: "נכון לכל המספרים שהאתר חישב כאן." } as Record<"column" | "list", string>,
-    /** The same, over the catches only some of them carry: those figures, by their names there or as they are written. */
+    /** The same, over the catches only some of them carry: what those figures are, by their names there, never their values. */
     listCatchOf: (names: string) => `חל על ${names}.`,
+    /** The same, where the figures that carry it have no name there to say. */
+    listCatchSome: "חל על חלק מהמספרים כאן.",
     /** In the sheet of a calculated figure whose sources' terms require a line beside it (the ECB's rates): over its sources, and the date of the figures it was calculated from. */
     obliged: { sources: "מחושב מהנתונים של", dated: "הנתונים מיום" },
   },
   // a flag with no sentence of its own
-  flagOther: "הערה על החישוב:",
+  flagOther: "יש הערה על החישוב הזה, שעוד לא נכתבה במילים.",
   /** The word over the key to a formula's symbols (`formulaKeys`, the kit's FormulaBlock), kept for the step-by-step explanation of a
    *  page's main result. */
   formulaSheet: { where: "כאשר:" },
@@ -1770,8 +1772,12 @@ export const help = {
   markLabel: "מה זה {about}",
   /** The "!" variant: a fact added to a figure, not what its label means. */
   noteLabel: "עוד על {about}",
-  /** The caution "?" after a calculated figure that carries a catch (kit CatchMark). */
+  /** The mark after a calculated figure that carries a catch (kit CatchMark). */
   catchLabel: "מה צריך לדעת על {about}",
+  /** The chip that heads each part of a catch's sheet, by the catch's kind for the reader (kit KindChip); a date's chip is its date. */
+  kindChip: { assumption: "בהנחה ש…", reading: "קריאה של האתר", "not-known": "לא ידוע" } satisfies Record<FlagKind, string>,
+  /** A date chip's lead before the day a figure comes into force: "מ־01.01.2028". */
+  aheadFrom: "מ־",
 };
 
 export const trackBrowser = {
@@ -5848,7 +5854,7 @@ export const kit = {
       HouseAverageLine: "שורה שקטה מתחת למחיר מהמחירון: מה שבית ההשקעות או הבנק גבה בפועל בממוצע על סוג העמלה, מהנמוך לגבוה לפי גודל התיק, התקופה וקישור למחשבון העמלות של הבורסה. לידיעה בלבד: שום חישוב לא קורא אותה.",
       SourcedTag: "תגית קצרה על חברה שמקור עומד מאחוריה, כמו ״בטלפון בלבד״ ליד בית השקעות שמוכר סוג קרן רק בטלפון. הקשה פותחת את המקור, כמו בכל מספר. התגית לא משנה אף מספר, ושטח המגע שלה בגובה 44 פיקסלים בלי להגדיל את השורה.",
       Formula: "נוסחה בכתב מתמטי, עם מקרא שאומר מה כל סימן בה: בכרטיס של נוסחה שמסמך שיטת החישוב כותב כך, במקום קישור למסמך. בכרטיס של מספר מחושב: השורה של המספר עם הערכים שלו, או השורות של הפרש או של סכום.",
-      CatchMark: "סימן שאלה בצבע זהירות אחרי מספר שהאתר חישב, רק כשיש בו משהו שצריך לדעת: ספק, הנחה שהחישוב נשען עליה, ערך לפי מסמך של חברה או ממקור משני, נתון ישן, הערה של החישוב או קריאה של האתר. מספר מחושב בלי סימן כזה הוא טקסט רגיל, ולא נפתח. הסימן צמוד לספרה האחרונה ולא יורד לשורה לבד, ונפתח בהקשה לגיליון שאומר רק מה ההסתייגות. מה שנכון לכל המספרים בעמודה או ברשימה נאמר פעם אחת, בסימן אחד בכותרת שלה. מספר שהמקור שלו מחייב שורה לידו נראה כמו מספר ממקור, ונפתח לגיליון עם המקור והשורה.",
+      CatchMark: "סימן אחרי מספר שהאתר חישב, רק כשיש בו משהו שצריך לדעת, לפי הסוג: כוכבית אפורה להנחה שהחישוב נשען עליה, גל בצבע זהירות למשהו לא ודאי (קריאה של האתר, או משהו שלא ידוע), ושעון אפור לתאריך. למספר שיש בו כמה סוגים יש סימן אחד: הגל, ובלעדיו הכוכבית, ובלעדיה השעון. הגיליון אומר כל סוג תחת תווית משלו, עם הסימן והמילים. מספר מחושב בלי סימן הוא טקסט רגיל, ולא נפתח. הסימן צמוד לספרה האחרונה ולא יורד לשורה לבד. מה שנכון לכל המספרים בעמודה או ברשימה נאמר פעם אחת, בסימן אחד בכותרת שלה. מספר שהמקור שלו מחייב שורה לידו נראה כמו מספר ממקור, ונפתח לגיליון עם המקור והשורה.",
       HelpMark: "סימן שאלה ליד כותרת או תווית, שפותח בהקשה את כרטיס המונח ממילון המונחים, עם המקור, או הסבר קצר משלו: רק במקום שהוא מוסיף משהו שהכותרת לא אומרת.",
       TabCards: "שאלות בכרטיסים בשורה, ולוח אחד פתוח מתחתיהן: בכל כרטיס השאלה, התשובה בכמה מילים ושורה מתחתיה, והכרטיס כולו הוא הלשונית. התשובה מילים פשוטות, והמספר שבה נפתח מתוך הלוח. הכרטיס הפתוח במסגרת בצבע הפעולה, עם חץ קטן אל הלוח, ובמסך צר עם מילה שאומרת שהוא פתוח. החצים במקלדת עוברים בין הכרטיסים. כל לוח נפתח בשורה קטנה בצבע הפעולה ובמסקנה שלו (PanelHead).",
       TabStrip: "לשוניות בתוך עמוד שמחליפות חלק אחד שלו לתצוגה משלה, עם תוכן מסוג אחר, בלי לעזוב אותו (בחיפוש בעמוד החוקים והכללים: מה כתוב בחוק, ומה כתבו החברות): כל לשונית היא כפתור עם מספר השורות שבה, והחצים במקלדת עוברים ביניהן. בחירה שרק מצמצמת רשימה אחת היא ChoiceChips עם counts.",

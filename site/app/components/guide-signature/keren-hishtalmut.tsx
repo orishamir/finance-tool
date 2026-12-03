@@ -479,16 +479,11 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
     leftValue && { value: leftValue, figure: true },
     paidShown?.value,
     waitWords && { value: waitWords.at, figure: true },
-    waitWords && { value: waitWords.more, name: fmt.nisWhole(Math.abs(Number(waitWords.more.value))) },
+    waitWords?.more,
     waitWords?.saved,
     taxValue && { value: taxValue, figure: true },
     taxBeforeValue,
-    ...(barSlice
-      ? pileBarParts(barSlice).map((part) => {
-          const value = partValue(part);
-          return value && { value, name: partText(SIGN[part], false)(Number(value.value)) };
-        })
-      : []),
+    ...(barSlice ? pileBarParts(barSlice).map(partValue) : []),
     accountValue,
     ...(sv ? (sv.kind === "cross" ? [sv.year] : sv.kind === "over" ? [sv.over, sv.ownPart, sv.employerPart] : [sv.own, sv.employer]) : []),
     ...(ev ? [ev.first, ev.withheld, ev.back, ev.owed] : []),

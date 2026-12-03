@@ -1,5 +1,6 @@
-// A calculated figure is plain text that opens nothing; only a catch it carries shows, as a caution "?" after it, and that "?" opens a
-// sheet that says the catch and nothing else (docs/design-system.md 3.2). A plain difference, sum or multiple of figures in sight carries
+// A calculated figure is plain text that opens nothing; only a catch it carries shows, as a mark after it by the catch's kind for the reader
+// (a grey "*" for an assumption, an amber "~" for something uncertain, a grey clock for a date), and that mark opens a sheet that says the
+// catch and nothing else, each kind under its chip (docs/design-system.md 3.2). A plain difference, sum or multiple of figures in sight carries
 // none. A catch two or more figures of a view, a list or a column carry is said once, at its head; a figure's own caveat is a catch; a
 // figure whose source's terms require a line beside it keeps a way to its source, which says that line.
 import { createElement } from "react";
@@ -11,9 +12,10 @@ import { computed, differenceOf, ratioOf, sumOf, type SiteValue } from "../lib/v
 import { nisPer, type FxSnapshot } from "../lib/fx";
 import { interestOn, type DbOffer } from "../lib/deposit-browser";
 import { depositBrowser } from "../copy";
-import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, ProvenanceProvider, catchesOf, repeatedCatches, type CatchPlace } from "./provenance";
+import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, ProvenanceProvider, catchesOf, repeatedCatches, useViewCatches, type CatchPlace, type ViewCatches } from "./provenance";
 import { CatchSheet, SheetContent } from "./provenance-sheets";
 import { ChartTable } from "./kit";
+import { ToggleMark } from "./kit/help-mark";
 import type { ForeignInvestmentFundStatement, TaxIndexStatement } from "@finance-tool/engine";
 
 const today = "2026-11-28";
@@ -87,7 +89,8 @@ describe("the catch sheet", () => {
     expect(out).toContain("1,500");
     expect(out).not.toContain("מה נשאר בסוף");
     expect(out).toContain(flags["G-14"]?.text);
-    expect(out).toContain("G-14");
+    // the flag's code is no reader's word: it stays in a data attribute only
+    expect(out).not.toContain("G-14");
     expect(out).not.toContain("ההפקדה");
     expect(out).not.toContain(numbers.legend.sourced);
   });
@@ -188,9 +191,9 @@ describe("a catch two or more figures of a view, a list or a column carry", () =
     expect(wrap(createElement(ListCatchMark, { said: NO_VIEW_CATCHES, name: "דמי ניהול", scope: "column" }))).toBe("");
     const sheet = words(wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "דמי ניהול", scope: "column", ...said }, data, headId: "h", descId: "d" })));
     expect(sheet).toContain("דמי ניהול");
-    // the flags in one callout, each with the figures it holds for: all of them, or the two it names
-    const html = wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "דמי ניהול", scope: "column", ...said }, data, headId: "h", descId: "d" }));
-    expect(html.match(/role="note"/g)).toHaveLength(1);
+    // each flag under its kind's chip (G-14 not known, G-23 an assumption), each with the figures it holds for: all of them, or the two it names
+    expect(sheet.indexOf(help.kindChip["not-known"])).toBeLessThan(sheet.indexOf(flagSays("G-14")));
+    expect(sheet.indexOf(help.kindChip.assumption)).toBeLessThan(sheet.indexOf(flagSays("G-23")));
     expect(sheet.indexOf(flagSays("G-14"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatch.column));
     expect(sheet.indexOf(flagSays("G-23"))).toBeLessThan(sheet.indexOf(provenance.computed.listCatchOf("פסגות ומסד")));
     expect(sheet.indexOf(provenance.computed.listCatch.column)).toBeLessThan(sheet.indexOf(flagSays("G-23")));
@@ -239,5 +242,82 @@ describe("a calculated figure whose sources' terms require a line beside them (t
     const own = { ...computed(2, "nis", "F-08", { a: sourced(1) }, { today }), obligation: "שורה שהמקור מחייב." };
     expect(wrap(createElement(Num, { value: own }))).toMatch(/<button[^>]*class="[^"]*num-sourced/);
     expect(wrap(createElement(Num, { value: computed(2, "nis", "F-08", { a: sourced(1) }, { today }) }))).not.toContain("<button");
+  });
+});
+
+describe("the mark after a figure, by its catches' kind for the reader", () => {
+  const flagged = (...codes: string[]) => computed(1500, "nis", "F-08", { a: sourced(1000) }, { today, about: "מה נשאר", flags: codes });
+  const stale = computed(1500, "nis", "F-08", { a: sourced(1000, { stale: { since: "2026-01-01", cadence: "monthly" } }) }, { today, about: "מה נשאר" });
+  const markOf = (html: string) => /data-mark="([^"]+)"/.exec(html)?.[1];
+  const glyphOf = (html: string) => /<svg[\s\S]*?<\/svg>/.exec(html.slice(html.indexOf("<button")))?.[0];
+  it("is the '*' for an assumption, the '~' for something uncertain, the clock for a date, each its own drawing and none the '?'", () => {
+    const assumption = wrap(createElement(Num, { value: flagged("G-23") }));
+    const notKnown = wrap(createElement(Num, { value: flagged("G-14") }));
+    const reading = wrap(createElement(Num, { value: computed(1, "nis", "F-08", {}, { today, labels: [{ code: "reading", ruleId: "TXF-08" }] }) }));
+    const date = wrap(createElement(Num, { value: stale }));
+    expect([assumption, notKnown, reading, date].map(markOf)).toEqual(["assumption", "uncertain", "uncertain", "date"]);
+    const question = glyphOf(renderToStaticMarkup(createElement(ToggleMark, { onToggle: () => undefined })));
+    const glyphs = [assumption, notKnown, date].map(glyphOf);
+    expect(glyphs.every(Boolean)).toBe(true);
+    expect(new Set([...glyphs, question]).size).toBe(4);
+    // the reading and the not-known share the "~": the chip in the sheet says which
+    expect(glyphOf(reading)).toBe(glyphOf(notKnown));
+  });
+  it("is one mark for a figure of two kinds: the '~' over the '*', which names both kinds", () => {
+    const html = wrap(createElement(Num, { value: flagged("G-14", "G-23") }));
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(markOf(html)).toBe("uncertain");
+    expect(html).toMatch(/data-kinds="[^"]*not-known/);
+    expect(html).toMatch(/data-kinds="[^"]*assumption/);
+  });
+});
+
+describe("the catch sheet's kind chips", () => {
+  it("head each part with its kind in words: an assumption, the site's reading, what is not known, a date", () => {
+    const assumed = sheetOf(computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: ["G-23"] }));
+    expect(assumed.indexOf(help.kindChip.assumption)).toBeGreaterThanOrEqual(0);
+    expect(assumed.indexOf(help.kindChip.assumption)).toBeLessThan(assumed.indexOf(flags["G-23"]?.text ?? "none"));
+    const read = sheetOf(computed(1, "nis", "F-08", {}, { today, labels: [{ code: "reading", ruleId: "TXF-08" }] }));
+    expect(read).toContain(help.kindChip.reading);
+    const notKnown = sheetOf(computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: ["G-14"] }));
+    expect(notKnown.indexOf(help.kindChip["not-known"])).toBeLessThan(notKnown.indexOf(flags["G-14"]?.text ?? "none"));
+    const stale = sheetOf(computed(1, "nis", "F-08", { a: sourced(1, { stale: { since: "2026-01-01", cadence: "monthly" } }) }, { today }));
+    // a date's chip is the date
+    expect(stale).toContain(`${provenance.stale.before} 01.01.2026`);
+    expect(stale).not.toContain(help.kindChip.assumption);
+  });
+  it("say both kinds of a figure of two, the '~' kind first, each part under its own chip", () => {
+    const out = sheetOf(computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: ["G-23", "G-14"] }));
+    const [notKnown, assumption] = [out.indexOf(help.kindChip["not-known"]), out.indexOf(help.kindChip.assumption)];
+    expect(notKnown).toBeGreaterThanOrEqual(0);
+    expect(notKnown).toBeLessThan(out.indexOf(flags["G-14"]?.text ?? "none"));
+    expect(out.indexOf(flags["G-14"]?.text ?? "none")).toBeLessThan(assumption);
+    expect(assumption).toBeLessThan(out.indexOf(flags["G-23"]?.text ?? "none"));
+  });
+  it("leave every flag's code out of the words and keep it in a data attribute", () => {
+    const html = wrap(createElement(CatchSheet, { value: computed(1, "nis", "F-08", { a: sourced(1) }, { today }), catches: [{ kind: "flags", codes: ["G-14", "G-23", "TXF-OQ7"] }], exact: false, data, headId: "h", descId: "d" }));
+    for (const code of ["G-14", "G-23", "TXF-OQ7"]) {
+      expect(words(html)).not.toContain(code);
+      expect(html).toContain(`data-flag="${code}"`);
+    }
+  });
+});
+
+describe("a list's sheet", () => {
+  it("names what the figures a catch holds for are, never their values", () => {
+    let said: ViewCatches = NO_VIEW_CATCHES;
+    const Probe = () => {
+      said = useViewCatches()([
+        computed(66513, "nis", "F-08", { a: sourced(1) }, { today, about: "מס רווחי הון", flags: ["G-14", "G-23"] }),
+        computed(17825, "nis", "F-08", { a: sourced(1) }, { today, about: "דמי ניהול", flags: ["G-23"] }),
+        computed(5000, "nis", "F-08", { a: sourced(1) }, { today, about: "עמלות", flags: ["G-14"] }),
+      ]);
+      return null;
+    };
+    wrap(createElement(Probe));
+    const sheet = words(wrap(createElement(SheetContent, { item: { kind: "list-catch", name: "הקבלה", scope: "list", ...said }, data, headId: "h", descId: "d" })));
+    expect(sheet).toContain(provenance.computed.listCatchOf("מס רווחי הון ודמי ניהול"));
+    expect(sheet).toContain(provenance.computed.listCatchOf("מס רווחי הון ועמלות"));
+    for (const value of ["66,513", "17,825", "5,000"]) expect(sheet).not.toContain(value);
   });
 });

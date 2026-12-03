@@ -6,7 +6,8 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useS
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord } from "@finance-tool/schema";
-import { numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy } from "../copy";
+import { flags as flagCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy } from "../copy";
+import type { ReaderKind } from "../lib/reader-kind";
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
 import { fmt, formatValue, joinLead, SHORT_IN_ROW, shortBillions } from "../lib/format";
@@ -426,6 +427,46 @@ export type Catch =
   | { kind: "statements"; statements: readonly FundStatement[] };
 
 /**
+ * A fund statement's kind for the reader: a stated tax index is the fund's own word, which the calculation takes as it stands (an
+ * assumption); a document naming the fund a foreign-investment fund is run on the site's reading of TXS OQ26 (`statementReads`).
+ */
+const statementKind: { [T in FundStatement["term"]]: ReaderKind } = { "tax-index": "assumption", "foreign-investment-fund": "reading" };
+
+/** A part of a catch of one kind for the reader (`kindParts`). */
+export interface KindPart {
+  kind: ReaderKind;
+  part: Catch;
+}
+
+/**
+ * A catch split by its kind for the reader (lib/reader-kind.ts), each part a catch of its own: a date it takes effect or was last updated
+ * on; the site's reading of the rules it names, and a calculated figure's doubt, which is the site's cautious reading of an open case
+ * (lib/value.ts `readingDoubtOf`); an assumption it rests on (its caveat); what is not known, a weak or an open source; each flag by the
+ * kind its copy names (a code with no copy is not known); each fund statement by the term it states (`statementKind`).
+ */
+export function kindParts(c: Catch): KindPart[] {
+  switch (c.kind) {
+    case "ahead":
+    case "stale":
+      return [{ kind: "date", part: c }];
+    case "doubt":
+    case "reading":
+      return [{ kind: "reading", part: c }];
+    case "caveat":
+      return [{ kind: "assumption", part: c }];
+    case "weak":
+    case "open":
+      return [{ kind: "not-known", part: c }];
+    case "flags":
+      return c.codes.map((code) => ({ kind: flagCopy[code]?.kind ?? "not-known", part: { kind: "flags", codes: [code] } }));
+    case "statements":
+      return c.statements.map((st) => ({ kind: statementKind[st.term], part: { kind: "statements", statements: [st] } }));
+    default:
+      return assertNever(c);
+  }
+}
+
+/**
  * The parts of a catch that can be said once for many figures, each by a key: a flag and a rule read are each a part of their own, so a list
  * whose every figure carries one flag says that flag once while a flag some figures carry stays on them; any other catch is one part.
  */
@@ -502,12 +543,12 @@ export function repeatedCatches(each: readonly (readonly Catch[])[]): { catches:
   return { catches, of };
 }
 
-/** A figure of a view, a list or a column (`useViewCatches`): its value, or its value with its size and the words that name it there. */
+/** A figure of a view, a list or a column (`useViewCatches`): its value, or its value with its size and the words that name what it is there. */
 export type ViewFigure = SiteValue | null | undefined | false | { value: SiteValue | null | undefined | false; figure?: boolean; name?: string };
 
 /**
- * What several figures say once (`repeatedCatches`): the catches, and for each the figures that carry it, by their names there (a row's
- * name, else the figure as written), or null where every figure there does.
+ * What several figures say once (`repeatedCatches`): the catches, and for each what the figures that carry it are, by their names there (a
+ * row's name, else the figure's `about`), never their values, or null where every figure there does.
  */
 export interface ViewCatches {
   catches: readonly Catch[];
@@ -566,13 +607,13 @@ export function useViewCatches(): (figures: readonly ViewFigure[], figure?: bool
   const placeAt = useCatchPlace();
   return (figures, figure = false, around = []) => {
     const seen = new Set<SiteValue>();
-    const each: { v: SiteValue; figure: boolean; name: string }[] = [];
+    const each: { v: SiteValue; figure: boolean; name: string | undefined }[] = [];
     for (const f of figures) {
       const entry = !f ? null : "state" in f ? { value: f } : f;
       const v = entry?.value;
       if (!entry || !v || v.state !== "computed" || seen.has(v)) continue;
       seen.add(v);
-      each.push({ v, figure: figure || !!entry.figure, name: entry.name ?? formatValue(v.value, v.unit, "computed", isParameter(v)) });
+      each.push({ v, figure: figure || !!entry.figure, name: entry.name ?? v.about });
     }
     const { catches, of } = repeatedCatches(
       each.map(({ v, figure: big }) => {
@@ -580,7 +621,7 @@ export function useViewCatches(): (figures: readonly ViewFigure[], figure?: bool
         return catchesOf(place.onPage(v), place);
       }),
     );
-    // two figures written the same (a headline and its readout) are named once
+    // two figures of one name (a headline and its readout) are named once; a figure with no name there is not named
     return { catches, of: of.map((who) => who && [...new Set(who.flatMap((i) => each[i]?.name ?? []))]) };
   };
 }

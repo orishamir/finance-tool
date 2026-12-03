@@ -12,11 +12,16 @@
 // figure is not), where the label stays as it is; the colour is said again by the sheet's own words, and its spoken name is a catch's, as
 // `CatchMark`'s is.
 // `note` draws "!" instead of "?": what it opens is not what the label means but a fact added to the figure (what a total rests on).
-// `CatchMark` is the same caution "?" after a calculated figure that carries a catch (provenance `catchesOf`): it opens the catch's sheet.
+// `CatchMark` is the mark after a calculated figure that carries a catch (provenance `catchesOf`), by the catch's kind for the reader
+// (lib/reader-kind.ts): a grey "*" for an assumption, an amber "~" for something uncertain, a grey clock for a date; it opens the catch's
+// sheet, whose parts each start with their kind's chip (`KindChip`). Every mark has the same circle and 44 px target (`.help-mark`), so
+// the layout check keeps each beside its words.
 import type { ReactNode } from "react";
 import { help as copy } from "../../copy";
-import { useOpen, type Item } from "../provenance";
+import { markOf, markOfKind, type MarkKind, type ReaderKind } from "../../lib/reader-kind";
+import { kindParts, useOpen, type Item } from "../provenance";
 import { cx } from "./cx";
+import { Tag } from "./tag";
 
 /** The mark's own circle, the same in every "?" and "!". */
 const MarkDot = ({ children }: { children: ReactNode }) => (
@@ -33,6 +38,34 @@ const QuestionGlyph = () => (
     <path d="M12 20.2h.01" />
   </svg>
 );
+
+/** The "~" of something uncertain, drawn as a line for the same reason as the "?". */
+const UncertainGlyph = () => (
+  <svg viewBox="0 0 24 24" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3.5 14.5c1.8-3.4 4.6-4 7.4-2.2s5.6 2.4 9.6-2.3" />
+  </svg>
+);
+
+/** The "*" of an assumption: three strokes through one point, drawn for the same reason as the "?". */
+const AssumptionGlyph = () => (
+  <svg viewBox="0 0 24 24" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true">
+    <path d="M12 4.5v15M5.5 8.25l13 7.5M5.5 15.75l13-7.5" />
+  </svg>
+);
+
+/** A clock's two hands: the mark's own circle is its face, so the clock has the size of every other mark. */
+const ClockGlyph = () => (
+  <svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 5.5V12l4.5 3" />
+  </svg>
+);
+
+/** Each catch mark's glyph and ink: only the uncertain one is in the caution role. */
+const catchMarks: Record<MarkKind, { glyph: () => ReactNode; tone: "caution" | undefined }> = {
+  uncertain: { glyph: UncertainGlyph, tone: "caution" },
+  assumption: { glyph: AssumptionGlyph, tone: undefined },
+  date: { glyph: ClockGlyph, tone: undefined },
+};
 
 /** A bare mark's look: the 44 px target around a small circle, in the muted or the caution role. */
 const markLook = (tone: "caution" | undefined) => cx("help-mark tap-wide inline-flex items-center justify-center align-middle shrink-0 rounded-full", tone === "caution" ? "text-caution hover:text-caution-foreground" : "text-muted-foreground hover:text-foreground");
@@ -78,20 +111,48 @@ export function HelpMark({ term, about, lead, text, rules, words, tone, note, cl
 }
 
 /**
- * The caution "?" after a calculated figure that carries a catch: it opens the catch's sheet (`item`, a provenance "catch" item), which says
- * only what the catch is. The figure holds it on its line, so it never stands alone (provenance `Num`). The same mark says once the catches
- * two or more figures of a view, a list or a column carry, at its head (a "list-catch" item, provenance `ListCatchMark`).
- * `data-catch` names the kinds of catch it opens, and `data-catch-list` marks a list's, for the scripts that count them over the built pages.
+ * The mark after a calculated figure that carries a catch: it opens the catch's sheet (`item`, a provenance "catch" item), which says only
+ * what the catch is. One mark per figure: of catches of several kinds, the uncertain "~", else the assumption "*", else the clock
+ * (`markOf`), and the sheet says each under its own kind's chip. The figure holds it on its line, so it never stands alone (provenance
+ * `Num`). The same mark says once the catches two or more figures of a view, a list or a column carry, at its head (a "list-catch" item,
+ * provenance `ListCatchMark`). `data-catch` names the kinds of catch it opens, `data-kinds` their kinds for the reader, `data-mark` the
+ * mark drawn, and `data-catch-list` marks a list's, for the scripts that count them over the built pages.
  */
 export function CatchMark({ item, about, className }: { item: Item; /** What the figure is (its `about`, else its text), or what the list's figures are: the button's spoken name. */ about: string; className?: string }) {
   const open = useOpen();
   const catches = item.kind === "catch" || item.kind === "list-catch" ? item.catches : [];
+  const kinds = [...new Set(catches.flatMap(kindParts).map((p) => p.kind))];
+  const mark = catchMarks[markOf(kinds) ?? "uncertain"];
+  const Glyph = mark.glyph;
   return (
-    <button type="button" aria-label={copy.catchLabel.replace("{about}", about)} data-catch={catches.length ? [...new Set(catches.map((c) => c.kind))].join(" ") : undefined} data-catch-list={item.kind === "list-catch" ? "" : undefined} onClick={(e) => open(item, e.currentTarget)} className={cx(markLook("caution"), className)}>
+    <button
+      type="button"
+      aria-label={copy.catchLabel.replace("{about}", about)}
+      data-catch={catches.length ? [...new Set(catches.map((c) => c.kind))].join(" ") : undefined}
+      data-kinds={kinds.length ? kinds.join(" ") : undefined}
+      data-mark={markOf(kinds) ?? undefined}
+      data-catch-list={item.kind === "list-catch" ? "" : undefined}
+      onClick={(e) => open(item, e.currentTarget)}
+      className={cx(markLook(mark.tone), className)}
+    >
       <MarkDot>
-        <QuestionGlyph />
+        <Glyph />
       </MarkDot>
     </button>
+  );
+}
+
+/**
+ * The chip that heads each part of a catch's sheet: the kind's glyph in its mark's ink and the kind in words ("בהנחה ש…", "קריאה של האתר",
+ * "לא ידוע"), or for a date the date itself (`date`, a `When`), so the kind is said by a glyph and a word, never by colour alone.
+ */
+export function KindChip({ kind, date }: { kind: ReaderKind; /** A date's words: what a date chip says in place of a kind. */ date?: ReactNode }) {
+  const mark = catchMarks[markOfKind[kind]];
+  const Glyph = mark.glyph;
+  return (
+    <Tag tone={mark.tone === "caution" ? "caution" : "neutral"} icon={<MarkDot><Glyph /></MarkDot>} className="tabular-nums" wrap>
+      {kind === "date" ? date : copy.kindChip[kind]}
+    </Tag>
   );
 }
 

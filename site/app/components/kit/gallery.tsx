@@ -22,7 +22,7 @@ import { MonthPicker } from "./month-picker";
 import { AbroadNote, type AbroadPlace } from "./abroad-note";
 import { BinIcon } from "./remove-button";
 import { Sheet } from "../Sheet";
-import { ActionMenu, ConfirmAsk, DropBin, EditInPlace, Grip, KnobButton, SpanKnob, DropZone, RemoveButton, AskValues, AddSlot, CaseGrid, CaseGroup, ChangeDivider, WhenRule, CaseRow, CaseSlot, CaseTable, ConditionBand, EveryCaseParts, FeePalette, OpenCase, SharedLine, type CaseWord, FeeBlock, SlimFee, KindDot, PartChip, PartEdit, type PartKind, type PartMark, ReadForBand, Toolbox, type ToolGroup, RangeMenu, Switch, OnOffSwitch, ThingMenu, TickMenu, TrackMenu, ValueMenuSheet, FormulaBlock, HoldTallest, useSwapGlide, AskField, DidYouKnow, FilterChip, LongestCase, YearLabels, tickFade, useFadingTicks, useFlip, useGlidingNumbers, useGlidingSeries, valueOn, useChartPick, pickDim, AxisLabels, yearTicksIn, Button, Callout, EmptyState, Card, ChartLegend, CostStack, FeeFigure, FeeWordsNote, FundFeesHead, FundFeesPhoneHelp, PanelHead, TabCards, PickList, FixedTable, EmptyFigure, PairBars, StepBars, YearBars, CompanyLinks, ChartReadout, ChartTable, ChipList, ChoiceChips, ChoicePair, ChooseRow, OpenRow, GoRow, GoLink, TextLink, PageHead, SearchField, aboveZeroCheck, ageCheck, amountCheck, nonNegativeCheck, percentCheck, yearsCheck, SideNav, SidePage, SharedFacts, FigureLines, CompareTable, TableCols, PHONE_GONE, LabelIcon, LabelRow, LabelSheetHost, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, RowArrow, PageTabs, TabStrip, GroupHead, ListRow, RowGroup, RowList, InlineSelect, SortHead, SortNote, ExposureCell, FeeNum, HelpMark, HeldMark, SourcedTag, ShareNum, TrackFeeLines, TrackLabels, type SortState, Disclosure, FoldGroup, PhoneFold, GainBars, GapNote, DotLine, DoubtNote, PrintedQuotes, PrintedText, InputSlot, KeyValue, KeyValueList, LaneLabel, LinkButton, Marker, MarkerMark, NoteList, ProseList, FactList, PointList, LinkCards, CheckField, FieldGroup, TextField, NumberField, PercentField, KnobStrip, ChangeChart, MenuPicker, ShareBar, ReceiptPaper, ReceiptLine, ReceiptRule, ReceiptStub, ReceiptTicket, TicketPart, PartFacts, StretchBar, StretchChart, StackedLists, TwoLists, StairsChart, StairsTable, StairsSteps, DiffBar, DiffRow, DiffHead, DiffFigure, GreyLine, LeftOutFold, LeftOutLine, ReadOnly, RangeField, Section, SegmentedControl, SelectField, Sentence, PickCard, SourceLine, Stat, StatRow, StatTile, StepTag, Swatch, Tag, ValueBar, Tpl, cx, useWidth, keepTitleWhole, ClaimList, DocLink, TariffDate, When, gershayim, GroupPriceRows, AmountRange, AnchorSpread, PeriodBars, DotStrip, MeterBar, FigureField, MonthField, Step, StepStrip, NeedBar, NeedList, AddLine, ShareChart, ShareStack, AmountLanes, RangeFields, PeriodTrack, PERIOD_WIDE, TypedPlain, type CostPart, type GroupEntry, ProductPhoneFold, HouseAverageLine, HouseAverageTerm, type Landing, DateSpanText } from "./index";
+import { ActionMenu, ConfirmAsk, DropBin, EditInPlace, Grip, KindChip, KnobButton, SpanKnob, DropZone, RemoveButton, AskValues, AddSlot, CaseGrid, CaseGroup, ChangeDivider, WhenRule, CaseRow, CaseSlot, CaseTable, ConditionBand, EveryCaseParts, FeePalette, OpenCase, SharedLine, type CaseWord, FeeBlock, SlimFee, KindDot, PartChip, PartEdit, type PartKind, type PartMark, ReadForBand, Toolbox, type ToolGroup, RangeMenu, Switch, OnOffSwitch, ThingMenu, TickMenu, TrackMenu, ValueMenuSheet, FormulaBlock, HoldTallest, useSwapGlide, AskField, DidYouKnow, FilterChip, LongestCase, YearLabels, tickFade, useFadingTicks, useFlip, useGlidingNumbers, useGlidingSeries, valueOn, useChartPick, pickDim, AxisLabels, yearTicksIn, Button, Callout, EmptyState, Card, ChartLegend, CostStack, FeeFigure, FeeWordsNote, FundFeesHead, FundFeesPhoneHelp, PanelHead, TabCards, PickList, FixedTable, EmptyFigure, PairBars, StepBars, YearBars, CompanyLinks, ChartReadout, ChartTable, ChipList, ChoiceChips, ChoicePair, ChooseRow, OpenRow, GoRow, GoLink, TextLink, PageHead, SearchField, aboveZeroCheck, ageCheck, amountCheck, nonNegativeCheck, percentCheck, yearsCheck, SideNav, SidePage, SharedFacts, FigureLines, CompareTable, TableCols, PHONE_GONE, LabelIcon, LabelRow, LabelSheetHost, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, RowArrow, PageTabs, TabStrip, GroupHead, ListRow, RowGroup, RowList, InlineSelect, SortHead, SortNote, ExposureCell, FeeNum, HelpMark, HeldMark, SourcedTag, ShareNum, TrackFeeLines, TrackLabels, type SortState, Disclosure, FoldGroup, PhoneFold, GainBars, GapNote, DotLine, DoubtNote, PrintedQuotes, PrintedText, InputSlot, KeyValue, KeyValueList, LaneLabel, LinkButton, Marker, MarkerMark, NoteList, ProseList, FactList, PointList, LinkCards, CheckField, FieldGroup, TextField, NumberField, PercentField, KnobStrip, ChangeChart, MenuPicker, ShareBar, ReceiptPaper, ReceiptLine, ReceiptRule, ReceiptStub, ReceiptTicket, TicketPart, PartFacts, StretchBar, StretchChart, StackedLists, TwoLists, StairsChart, StairsTable, StairsSteps, DiffBar, DiffRow, DiffHead, DiffFigure, GreyLine, LeftOutFold, LeftOutLine, ReadOnly, RangeField, Section, SegmentedControl, SelectField, Sentence, PickCard, SourceLine, Stat, StatRow, StatTile, StepTag, Swatch, Tag, ValueBar, Tpl, cx, useWidth, keepTitleWhole, ClaimList, DocLink, TariffDate, When, gershayim, GroupPriceRows, AmountRange, AnchorSpread, PeriodBars, DotStrip, MeterBar, FigureField, MonthField, Step, StepStrip, NeedBar, NeedList, AddLine, ShareChart, ShareStack, AmountLanes, RangeFields, PeriodTrack, PERIOD_WIDE, TypedPlain, type CostPart, type GroupEntry, ProductPhoneFold, HouseAverageLine, HouseAverageTerm, type Landing, DateSpanText } from "./index";
 import type { AdvertisingEntry, RuleRecord } from "@finance-tool/schema";
 import { linearScale, steppedScale } from "./slider-scale";
 import { RegionMap, regionSwatch, regionTones, regionWash, type RegionArea, type RegionGuide, type RegionPoint } from "./region-map";
@@ -840,10 +840,11 @@ function WorkedStates({ today }: { today: string }) {
 }
 
 /**
- * CatchMark's states: calculated figures, plain in the ink around them, with the caution "?" only where they carry a catch (a doubt, a weak
- * input, a flag, a caveat), held to the figure's last digit in a narrow column; a difference of figures in sight carries none; a figure
- * whose source's terms require a line beside it, drawn as a sourced one; a column whose figures share a flag, said in its head; and a view
- * whose figures share a flag, said once after its title.
+ * CatchMark's states: calculated figures, plain in the ink around them, with a mark only where they carry a catch, by its kind for the
+ * reader: the grey "*" of an assumption, the amber "~" of something uncertain (the site's reading, or what is not known), the grey clock
+ * of a date, and one mark for a figure of two kinds; each held to the figure's last digit in a narrow column; a difference of figures in
+ * sight carries none; a figure whose source's terms require a line beside it, drawn as a sourced one; a column whose figures share a flag,
+ * said in its head; a view whose figures share a flag, said once after its title; and the chips that head the parts of a catch's sheet.
  */
 function CatchStates({ today }: { today: string }) {
   const s = samples(today);
@@ -855,23 +856,46 @@ function CatchStates({ today }: { today: string }) {
   const caveated = computed(1700, "nis", "F-21", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, caveat: g.sample.caveat });
   const obliged: SiteValue = { ...computed(3.62, "nis", "F-84", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout }), obligation: g.sample.obligation };
   const column = [1, 2, 3].map((i) => computed(100 * i, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: i === 3 ? ["G-14", "G-23"] : ["G-14"] }));
+  const assumed = computed(1300, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-23"] });
+  const read = computed(1400, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, labels: [{ code: "reading", ruleId: "TXF-08" }] });
+  const dated = computed(1600, "nis", "F-08", { [g.sampleAbout]: s.stale }, { today, about: g.sampleAbout });
+  const twoKinds = computed(1800, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-14", "G-23"] });
   return (
     <Grid>
       <State label="no catch: plain digits in the ink around them, nothing to tap">
         <p className="text-sm">{g.sample.sentenceBefore} <Num value={s.comp} /> {g.sample.sentenceAfter}</p>
       </State>
-      <State label="a doubt, a company's document out of its context, an engine flag: the caution '?' after the figure opens only what the catch is">
+      <State label="an assumption the figure rests on (an engine flag of that kind, a caveat): the grey '*'">
         <p className="text-sm">
-          <Num value={doubted} /> · <Num value={weak} /> · <Num value={flagged} />
+          <Num value={assumed} /> · <Num value={caveated} />
         </p>
       </State>
-      <State label="a narrow column: the '?' stays on the line of the figure's last digit">
+      <State label="something uncertain: the site's reading, a doubt (its cautious reading), what is not known (a flag of that kind, a company's document out of its context): the amber '~'">
+        <p className="text-sm">
+          <Num value={read} /> · <Num value={doubted} /> · <Num value={flagged} /> · <Num value={weak} />
+        </p>
+      </State>
+      <State label="a date: what it rests on is older than its cadence: the grey clock">
+        <p className="text-sm"><Num value={dated} /></p>
+      </State>
+      <State label="catches of two kinds on one figure: one mark, the uncertain '~' over the '*'; the sheet says each under its chip">
+        <p className="text-sm"><Num value={twoKinds} /></p>
+      </State>
+      <State label="KindChip: the chip that heads each part of a catch's sheet, the kind's glyph and its words; a date's chip is the date">
+        <span className="flex flex-wrap gap-2">
+          <KindChip kind="assumption" />
+          <KindChip kind="reading" />
+          <KindChip kind="not-known" />
+          <KindChip kind="date" date={<When iso={today} lead={provenanceWords.stale.before + " "} />} />
+        </span>
+      </State>
+      <State label="a narrow column: the mark stays on the line of the figure's last digit">
         <p className="w-20 text-sm">{g.sample.sentenceBefore} <Num value={doubted} /></p>
       </State>
       <State label="figure size: the same mark beside a headline figure">
         <span className="figure"><Num value={weak} size="figure" /></span>
       </State>
-      <State label="a difference of figures in sight: no '?', since its catches are its inputs', said where they stand">
+      <State label="a difference of figures in sight: no mark, since its catches are its inputs', said where they stand">
         <p className="text-sm"><Num value={carried} /></p>
       </State>
       <State label="a caveat, an assumption the value rests on: a catch of its own, its sentence in the sheet">
@@ -880,14 +904,14 @@ function CatchStates({ today }: { today: string }) {
       <State label="a line the source's terms require (obligation): drawn as a sourced figure, its sheet shows its sources and that line">
         <p className="text-sm"><Num value={obliged} /></p>
       </State>
-      <State label="a column whose every figure carries one flag: the '?' once in its head, the cells keep only what is theirs" wide>
+      <State label="a column whose every figure carries one flag: the mark once in its head, the cells keep only what is theirs" wide>
         <ChartTable
           rowHead={g.sample.yearWord}
           columns={[{ id: "f", head: g.sample.column, figures: { name: g.sample.column, values: column } }]}
           rows={column.map((v, i) => ({ key: i, head: i + 1, cells: [<Num key="f" size="cell" value={v} />] }))}
         />
       </State>
-      <State label="a view whose two figures share a flag: one '?' after its title says it, naming the two; a flag one figure carries stays on it" wide>
+      <State label="a view whose two figures share a flag: one mark after its title says it, naming what they are; a flag one figure carries stays on it" wide>
         <ViewCatchState today={today} />
       </State>
     </Grid>
@@ -2288,7 +2312,7 @@ function Lists({ today, statements }: { today: string; statements: readonly TaxI
           <FundFeesPhoneHelp />
         </State>
       </Demo>
-      <Demo name="CatchMark" use={g.uses.CatchMark}>
+      <Demo name="CatchMark, KindChip" use={g.uses.CatchMark}>
         <CatchStates today={today} />
       </Demo>
       <Demo name="FormulaBlock, Tex" use={g.uses.Formula}>

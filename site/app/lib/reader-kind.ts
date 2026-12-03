@@ -4,7 +4,25 @@
 // contradicts itself ("לא ידוע"); or a date the figure changes on or was last updated (a grey clock, the date as the chip).
 
 /** A catch's kind as the reader meets it. */
-type ReaderKind = "assumption" | "reading" | "not-known" | "date";
+export type ReaderKind = "assumption" | "reading" | "not-known" | "date";
 
 /** An engine flag's kind (copy.ts `flags`): a date's chip says the date, and no flag carries one, so a date is no flag's kind. */
 export type FlagKind = Exclude<ReaderKind, "date">;
+
+/** The mark after a figure: the two uncertain kinds share the amber "~", and the chip in the sheet says which. */
+export type MarkKind = "uncertain" | "assumption" | "date";
+
+/** Each kind's mark. */
+export const markOfKind: Record<ReaderKind, MarkKind> = { assumption: "assumption", reading: "uncertain", "not-known": "uncertain", date: "date" };
+
+/** One mark per figure: of several kinds, uncertain over an assumption, an assumption over a date; the sheet says the others. */
+const MARK_ORDER: readonly MarkKind[] = ["uncertain", "assumption", "date"];
+
+/** The mark a figure whose catches are of these kinds shows; none for no kind. */
+export function markOf(kinds: readonly ReaderKind[]): MarkKind | null {
+  const marks = new Set(kinds.map((k) => markOfKind[k]));
+  return MARK_ORDER.find((m) => marks.has(m)) ?? null;
+}
+
+/** The order of a sheet's parts: the kinds of the mark it was opened from first, then the others by the same order. */
+export const KIND_ORDER: readonly ReaderKind[] = ["reading", "not-known", "assumption", "date"];
