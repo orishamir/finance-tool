@@ -510,6 +510,14 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     // the receipt's one fund, its index of no stated kind: why its gap is not measured
     expect(noteOf(["unstated"])).toContain("הפער שלה מהמדד לא נמדד");
     expect(noteOf(["unstated"])).not.toContain("אין עמודה כזאת");
+    // none compared, one fund's index of no stated kind and one with no full year: no sentence on what a gap is, since no gap stands, and
+    // each of the two says its own why
+    const noneCompared = noteOf(["unstated", "none"]);
+    expect(noneCompared.startsWith("בכמה הקרן")).toBe(false);
+    expect(noneCompared).toContain("לא מצא מסמך רשמי שאומר איך המדד");
+    expect(noneCompared).toContain("״אין שנה מלאה״");
+    expect(noneCompared).not.toContain("אין עמודה כזאת");
+    expect(noneCompared).not.toContain("מדד נטו");
     // "אין שנה מלאה" is explained where an Israeli fund shows it, "עוד לא נאסף" where a foreign one does, and neither otherwise
     expect(noteOf(["gross", "none"])).toContain("״אין שנה מלאה״");
     expect(noteOf(["gross", "gross"])).not.toContain("״אין שנה מלאה״");
