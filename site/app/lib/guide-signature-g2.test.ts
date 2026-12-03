@@ -220,10 +220,11 @@ describe("pensions", () => {
   });
   it("caps the credit at the year's tax, a tax without credit points (TXP-01, TXP OQ20), and carries TXP-OQ20 only where the cap binds; the credit points may lower it (G-23)", () => {
     // the deposit is 6% of the salary, so 35% of it stays far below the 10% first band: the cap does not bind. The year's tax, 4,800, is
-    // under the 6,534 of the credit points every resident has (TXG-36, TXG-05), so at the floor there is no credit: G-23
+    // under the 6,534 of the credit points every resident has (TXG-36, TXG-05), so at the floor there is no credit: G-23, and the floor's
+    // cap cuts the whole credit, which is lost only on TXP OQ20's cautious reading, so the fall rests on it too
     const m = pensionModel(comp, "pension-comprehensive", { salary: 4000, years: 10, insurancePct: null })!;
     expect(m.relief.monthly).toBeCloseTo(0.35 * m.you, 9);
-    expect(m.relief.flags).toEqual(["G-23"]);
+    expect(m.relief.flags).toEqual(["G-23", "TXP-OQ20"]);
   });
   it("lets the engine's F-30 find the same gross deposit, so the balance is the ledger's", () => {
     const annuity = page("provident-for-annuity").signature!;
@@ -261,10 +262,11 @@ describe("pensions", () => {
     expect(balance.flags.map((f) => f.code)).not.toContain("TXP-OQ20");
     expect(balance.flags.map((f) => f.code)).not.toContain("G-23");
     expect(m.relief.flags).toEqual([]);
-    // on 5,000 a month the year's tax, 6,000, is under the points: the relief and the balance both carry it
+    // on 5,000 a month the year's tax, 6,000, is under the points: the relief and the balance both carry it, and the floor's cap that cuts
+    // the credit (TXP OQ20)
     const low = pensionModel(annuity, "provident-for-annuity", { salary: 5000, years: 10, insurancePct: null });
-    expect(low?.relief.flags).toEqual(["G-23"]);
-    expect(low.balance?.flags.map((f) => f.code)).toContain("G-23");
+    expect(low?.relief.flags).toEqual(["G-23", "TXP-OQ20"]);
+    expect(low?.balance?.flags.map((f) => f.code)).toContain("G-23");
     expect(balance.flags.map((f) => f.code)).not.toContain("G-36");
     // each as the run records it, a code with the month it applies from where the run gives one, so the figure can keep that month
     for (const f of balance.flags) expect(typeof f, String(f.code)).toBe("object");

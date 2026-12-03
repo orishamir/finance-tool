@@ -8,6 +8,9 @@ import {
   creditPointsMayLower,
   pointsFloor,
   reachesTie,
+  creditPointsOnRelief,
+  creditPointsOnSum,
+  withoutCreditPoints,
   taxLessPoints,
   employeeCredit,
   employerLinePension,
@@ -131,7 +134,18 @@ export interface StudyStoryCase {
 
 export type StudySlice = MoneyStory;
 
-export type StudyYear = { slice: StudySlice; gap: null; runs: RunResult[] } | { slice: null; gap: HishtalmutGap; runs: [] };
+/**
+ * G-23 on the year's figures, each tested against the figure it sits on (method §13): `left` on what is left and the tax, the runs' sum, the
+ * points each year shared by the two runs (`creditPointsOnSum`); `relief` on a self-employed person's tax back (`creditPointsOnRelief`).
+ */
+interface StudyMarks {
+  left: Flag[];
+  relief: Flag[];
+}
+
+export type StudyYear = { slice: StudySlice; gap: null; runs: RunResult[]; marks: StudyMarks } | { slice: null; gap: HishtalmutGap; runs: [] };
+
+const marksOf = (study: Bundle, runs: readonly RunResult[]): StudyMarks => ({ left: creditPointsOnSum(runs, study), relief: creditPointsOnRelief(runs, study) });
 
 /**
  * One withdrawal's story (F-96). An employee's own and employer's money are two runs of F-27, each with its own limit (TXH-08, TXH-01): the
@@ -155,14 +169,14 @@ export function studyYear(study: Bundle, lockYears: number, c: StudyStoryCase, y
     if (early) return { slice: null, gap: "self-employed-early", runs: [] };
     const run = runWithResult(study, entered(c.ownMonthly), months, { terms: terms(), profile: { annualIncome } });
     if ("error" in run || !settled(run.run)) return fail(run)!;
-    return { slice: moneyStory(paidInToday(run.run, 0), run.run.detail.reliefToday ?? 0, [run.run]), gap: null, runs: [run.run] };
+    return { slice: moneyStory(paidInToday(run.run, 0), run.run.detail.reliefToday ?? 0, [run.run]), gap: null, runs: [run.run], marks: marksOf(study, [run.run]) };
   }
   const employer = runWithResult(study, entered(c.employerMonthly), months, { terms: terms("employer"), profile: { annualIncome } });
   if ("error" in employer || !settled(employer.run)) return fail(employer)!;
   const stacked = early ? { otherIncome: annualIncome + (employer.run.detail.earlyEmployerDeposits ?? 0) + (employer.run.detail.earlyGains ?? 0) } : {};
   const mine = runWithResult(study, entered(c.ownMonthly), months, { terms: terms(), profile: { annualIncome, ...stacked } });
   if ("error" in mine || !settled(mine.run)) return fail(mine)!;
-  return { slice: moneyStory(paidInToday(mine.run, 0), paidInToday(employer.run, 0), [mine.run, employer.run]), gap: null, runs: [mine.run, employer.run] };
+  return { slice: moneyStory(paidInToday(mine.run, 0), paidInToday(employer.run, 0), [mine.run, employer.run]), gap: null, runs: [mine.run, employer.run], marks: marksOf(study, [mine.run, employer.run]) };
 }
 
 /** Every year of the drawing's strip, from the first to `years`. */
@@ -192,10 +206,11 @@ export type StudyStanding = LimitStanding & {
 /** F-97 over the runs of the strip's last year, which hold every deposit. */
 export function studyStanding(d: SignatureData, c: StudyStoryCase, years: readonly StudyYear[]): StudyStanding | null {
   const runs = years[years.length - 1]?.runs ?? [];
-  if (runs.length === 0) return null;
+  const study = d.bundles["keren-hishtalmut"];
+  if (runs.length === 0 || !study) return null;
   const cap = factNumber(d, "determiningCap");
   const index = runs[0]!.series[runs[0]!.series.length - 1]!.index;
-  return { ...limitStanding(runs), grows: c.employment === "employee" && cap !== null && c.income * index > cap };
+  return { ...limitStanding(runs, bundleContext(study)), grows: c.employment === "employee" && cap !== null && c.income * index > cap };
 }
 
 /** Whether any year from the lock's end has tax: what is above the limit is taxed only where it earned more than prices rose or was the employer's (F-46, F-52). */
@@ -314,8 +329,11 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
     const floorTax = taxLessPoints(reliefBook.peek.brackets("TXG-02", "brackets"), pointsFloor(reliefBook));
     // the same reads as the relief's, on the same deposit, so they change no rule's use
     const atFloor = beneficiary ? beneficiaryRelief(reliefBook, facts, 12 * you, floorTax, true) : employeeCredit(reliefBook, facts, 12 * you, floorTax);
-    const pointsCut = creditPointsMayLower(r) && reachesTie({ tieThreshold: bundle.tieThreshold ?? 0 }, r.relief - atFloor.relief, 0, r.relief);
-    const relief = { formula: r.formula, beneficiary, yearly: r.relief, monthly: r.relief / 12, credit: r.credit / 12, deductionValue: r.deductionValue / 12, flags: [...(pointsCut ? ["G-23"] : []), ...reliefFlags(r)], labels: book.labels() };
+    const pointsCut = creditPointsMayLower(r) && reachesTie(bundle, r.relief - atFloor.relief, r.relief);
+    // a fall the floor's capped credit makes rests on the cautious reading that the part above the year's tax is lost (TXP OQ20), where the
+    // person's own cap did not bind
+    const floorReadings = pointsCut ? reliefFlags(atFloor).filter((code) => !reliefFlags(r).includes(code)) : [];
+    const relief = { formula: r.formula, beneficiary, yearly: r.relief, monthly: r.relief / 12, credit: r.credit / 12, deductionValue: r.deductionValue / 12, flags: [...(pointsCut ? ["G-23"] : []), ...reliefFlags(r), ...floorReadings], labels: book.labels() };
     const total = you + employer + severance;
     const hasInsurance = id !== "provident-for-annuity";
     const relieved = { wage, rates, you, employer, severance, total, relief, netYou: you - relief.monthly };
@@ -351,10 +369,12 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
           // what is in the fund: the employer line's balance before the salary tax on any TXP-10 excess, which the salary pays (F-52)
           // the balance rests on what both runs rest on: their flags (the credit's TXP-OQ20 and the rest) and labels
           // each flag with the month its run found it from; a figure keeps the earliest (`computed`)
-          // the line's balance is before the salary tax, so a flag that tax may be lower (G-23's `tax`) is not on it
-          const flags = [...own.flags, ...line.flags.filter((f) => f.form !== "tax")];
+          // the line's balance is before the salary tax, so a flag that tax may be lower (G-23's `tax`) is not on it. The balance adds the
+          // two, so G-23 on the own run's relief is tested against the balance (method §13, `creditPointsOnSum`)
+          const nominal = own.nominal + (line.detail.grossBalance ?? line.nominal);
+          const flags = [...withoutCreditPoints(own.flags, [own]), ...creditPointsOnSum([own], ctx, nominal), ...line.flags.filter((f) => f.form !== "tax")];
           const labels = [...new Map([...own.labels, ...line.labels].map((l) => [`${l.code} ${l.ruleId}`, l])).values()];
-          balance = { real: (own.nominal + (line.detail.grossBalance ?? line.nominal)) / index, years: c.years, flags, labels, rules: mergedRules([own, line]) };
+          balance = { real: nominal / index, years: c.years, flags, labels, rules: mergedRules([own, line]) };
           for (const u of [...own.rules, ...line.rules]) used.add(u.id);
         }
       } catch {

@@ -92,12 +92,14 @@ describe("the deal's figures keep what comes from the account", () => {
     expect(left.flags).toEqual(expect.arrayContaining(["BRK-OQ25"]));
     for (const v of [left, ...deal.fees.map((f) => at.figure(-100, "עמלה", f.id))]) expect(v.flags ?? [], v.about).not.toContain("TXF-OQ7");
   });
-  it("One Zero on a US fund: the custodian's charge per dividend (G-32) is on what is left, whose exit tax it bounds, and on no fee's cost", () => {
-    // on the page's plan G-32's bound alone is below P-01 of what is left, and with G-20's beside it, which pushes the same way, the two
-    // reach it (method §13): both are said on what is left
+  it("One Zero on a US fund: the custodian's charge per dividend (G-32) does not ride on G-20, and is on no fee's cost", () => {
+    // on the page's plan G-32's bound alone is below P-01 of what is left, and G-20's, which pushes the same way, reaches it alone: a bound
+    // is added only to others below the threshold (method §13), so only G-20 is said on what is left
     const { deal, at } = dealAt("one-zero", "us-acwi");
     expect(deal.fees.some((f) => f.kind === "corporate_event")).toBe(true);
-    expect(at.left(100000, "נשאר").flags).toEqual(expect.arrayContaining(["G-32", "G-20"]));
+    const left = at.left(100000, "נשאר").flags;
+    expect(left).toContain("G-20");
+    expect(left).not.toContain("G-32");
     for (const f of deal.fees) expect(at.figure(-100, "עמלה", f.id).flags ?? []).not.toContain("G-32");
   });
 });

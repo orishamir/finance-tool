@@ -1442,15 +1442,16 @@ export const flags: Record<string, FlagWords> = {
   // D87, now the cautious reading (guidelines/research.md step 6): one deposit and no more, the run ends the discount after six months (PF OQ18)
   "PF-OQ18": { kind: "reading", line: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר.", text: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר. בחישוב היא מסתיימת {PF-14:months_after_deposits_stop} אחרי ההפקדה, כי חוזר של רשות שוק ההון מתיר להעלות דמי ניהול {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות. האתר לא מצא אם זה חל על מי שהפקיד פעם אחת בלבד." },
   // the relief on a deposit (F-30 to F-33's credit and deductions, TXH-05's deduction, F-97's year grossed up) is valued against the year's tax
-  // at the brackets, with no credit points taken off (TXP-01, TXP OQ20); credit points come off that same tax (TXG-05), so the relief can be
-  // lower. Raised where the 2¼ points every resident has (TXG-36) would lower what the run leaves by P-01; a person with more points can lose
-  // more. `tax`: the points the tax on the person's income leaves unused come off the year's whole tax, the tax a run charges included
-  // (TXG-05), so it can be lower; raised where they would leave P-01 more (method G-23)
+  // at the brackets, with no credit points taken off (TXP-01, TXP OQ20); credit points come off that same tax (TXG-05), and the site values the
+  // relief at most at the tax that is left (for a credit, TXP OQ20's cautious reading), so the relief can be lower. Raised where the 2¼ points
+  // TXG-36 counts for a resident (s.34, s.36) would lower the figure by P-01; a person with more points can lose more. `tax`: the points the
+  // tax on the person's income leaves unused come off the year's whole tax, the tax a run charges included (TXG-05), so it can be lower; tax
+  // already withheld comes back only through a return or form 0135 (TXG-25); raised where they would leave P-01 more (method G-23)
   "G-23": {
     kind: "assumption",
     line: "ההטבה במס כאן יכולה להיות נמוכה יותר.",
-    text: "ההטבה במס כאן יכולה להיות נמוכה יותר. לכל תושב ישראל יש לפחות {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, והן מורידות את המס שלכם, כך שבחישוב נשאר להטבה פחות מס להוריד. עם יותר נקודות זיכוי, למשל לאישה או להורה, ההטבה יכולה לרדת עוד, והאתר לא יודע כמה נקודות יש לכם.",
-    forms: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר. לכל תושב ישראל יש לפחות {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, ומה שהמס על שאר ההכנסה שלכם לא ניצל מהן יורד מהמס כאן. האתר חישב את המס בלי נקודות הזיכוי, כי הוא לא יודע כמה נקודות יש לכם." },
+    text: "ההטבה במס כאן יכולה להיות נמוכה יותר. בחישוב של האתר ההטבה לא גדולה מהמס שלכם, והוא חישב את המס בלי {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, שנספרות בחישוב המס של תושב ישראל. עם נקודות נוספות, למשל לאישה או להורה, היא יכולה לרדת עוד, והאתר לא יודע כמה נקודות יש לכם.",
+    forms: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר. האתר חישב אותו בלי {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, שנספרות בחישוב המס של תושב ישראל, ומה שהמס על שאר ההכנסה שלכם לא ניצל מהן יכול לרדת גם מהמס כאן. האתר לא יודע כמה נקודות יש לכם, ומס שכבר נוכה במקור חוזר רק בדוח שנתי או בבקשה להחזר מס בטופס 0135." },
     formLines: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר." },
   },
   // F-31, F-32: the s.45A credit is capped at the year's tax, the rest lost on the cautious reading (TXP-01, TXP OQ20); that tax leaves out

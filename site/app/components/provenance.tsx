@@ -11,7 +11,7 @@ import { type ChipDate, type DatedKind, type ReaderKind, type WeakStrength } fro
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
 import { fmt, formatValue, joinLead, SHORT_IN_ROW, shortBillions } from "../lib/format";
-import type { FlagForm, FundStatement } from "@finance-tool/engine";
+import { flagKey as engineFlagKey, flagOfKey, type FlagForm, type FundStatement } from "@finance-tool/engine";
 import { isOpenValue, isParameter, isWeak, ownBy, sheetFlags, sheetReadings, statementKey, strengthOf, type SiteValue, type Caveat, type DoubtPart, type LeftOut, type Staleness, type Strength } from "../lib/value";
 import type { TermRow } from "../lib/data.server";
 import { IconAlert, IconClock, IconDrillIn, IconFile, IconLock, IconPencil } from "./icons";
@@ -523,14 +523,13 @@ function partsOf(c: Catch): string[] {
   }
 }
 
-/** The catches with only the parts `keep` accepts: a flag or a rule read goes alone, any other catch goes whole; one left with no part goes. */
-/** A flag's part of a catch: its code, and its wording where that wording has a line of its own and so says another thing (G-23's `tax`). */
+/** A flag's part of a catch: its code, and its wording where that wording is a flag of its own (G-23's `tax`, the engine's `flagKey`). */
 function flagPart(c: Extract<Catch, { kind: "flags" }>, code: string): string {
   const form = c.forms?.[code];
-  const w = flagCopy[code];
-  return form !== undefined && w?.kind !== "date" && w?.formLines?.[form] !== undefined ? `flag ${code} ${form}` : `flag ${code}`;
+  return `flag ${engineFlagKey({ code, ...(form ? { form } : {}) })}`;
 }
 
+/** The catches with only the parts `keep` accepts: a flag or a rule read goes alone, any other catch goes whole; one left with no part goes. */
 function catchParts(catches: readonly Catch[], keep: (part: string) => boolean): Catch[] {
   return catches.flatMap((c): Catch[] => {
     if (c.kind === "flags") {
@@ -702,16 +701,26 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   if (v.stale && !place.staleSaid) out.push({ kind: "stale", stale: v.stale });
   // a flag that says the date its figure changes on is said by that date where the page holds it; a flag about the account's cost on a
   // figure of what is left in its words for it
-  const flagsOf = (codes: readonly string[], left: boolean) => {
-    const dated = codes.map((code) => {
-      const w = flagCopy[code];
-      return { code, from: w?.kind === "date" ? (place.dateOf?.(w.on) ?? null) : null };
+  // Each flag comes by its key (`SiteValue.flags`): a wording that is a flag of its own (G-23's `tax`) is a catch of its own under its code,
+  // so a figure carrying both of a code's wordings carries two catches
+  const flagsOf = (keys: readonly string[], left: boolean) => {
+    const dated = keys.map((key) => {
+      const w = flagCopy[flagOfKey(key).code];
+      return { key, from: w?.kind === "date" ? (place.dateOf?.(w.on) ?? null) : null };
     });
     const turned = left ? ({ left: true } as const) : {};
-    const plainCodes = dated.filter((d) => !d.from).map((d) => d.code);
-    const said = left ? {} : { ...(v.flagAmounts ? { amounts: v.flagAmounts } : {}), ...(v.flagForms ? { forms: v.flagForms } : {}) };
-    if (plainCodes.length > 0) out.push({ kind: "flags", codes: plainCodes, ...turned, ...said });
-    for (const d of dated) if (d.from) out.push({ kind: "dated-flag", code: d.code, from: d.from, ...turned });
+    const plain = dated.filter((d) => !d.from).map((d) => d.key);
+    const catchOf = (of: readonly string[]): Catch => {
+      const codes = of.map((key) => flagOfKey(key).code);
+      const by = (m: Readonly<Record<string, number | FlagForm>> | undefined) => Object.fromEntries(of.flatMap((key) => (m?.[key] !== undefined ? [[flagOfKey(key).code, m[key]]] : [])));
+      const amounts = left ? {} : (by(v.flagAmounts) as Record<string, number>);
+      const forms = left ? {} : { ...(by(v.flagForms) as Record<string, FlagForm>), ...Object.fromEntries(of.flatMap((key) => { const f = flagOfKey(key); return f.form ? [[f.code, f.form]] : []; })) };
+      return { kind: "flags", codes, ...turned, ...(Object.keys(amounts).length ? { amounts } : {}), ...(Object.keys(forms).length ? { forms } : {}) };
+    };
+    const own = plain.filter((key) => flagOfKey(key).form === undefined);
+    if (own.length > 0) out.push(catchOf(own));
+    for (const key of plain) if (flagOfKey(key).form !== undefined) out.push(catchOf([key]));
+    for (const d of dated) if (d.from) out.push({ kind: "dated-flag", code: flagOfKey(d.key).code, from: d.from, ...turned });
   };
   flagsOf(sheetFlags(v), false);
   if (!v.plain && v.costFlags?.length) flagsOf([...new Set(v.costFlags.map(flagCard))], true);
