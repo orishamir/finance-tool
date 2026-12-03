@@ -681,7 +681,6 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   if (from) out.push({ kind: "ahead", from });
   if (v.doubtParts?.length) out.push({ kind: "doubt", parts: v.doubtParts });
   if (v.caveat) out.push({ kind: "caveat", ...v.caveat });
-  if (v.leftOut) out.push({ kind: "left-out", text: v.leftOut });
   const strength = strengthOf(v);
   if (isWeak(v) && (strength === "secondary" || (strength === "institution" && place.figure))) out.push({ kind: "weak", strength, inputs: inputs.filter(([, x]) => isWeak(x)) });
   if (strength === "open" || isOpenValue(v)) out.push({ kind: "open" });
@@ -700,6 +699,9 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   };
   flagsOf(sheetFlags(v), false);
   if (!v.plain && v.costFlags?.length) flagsOf(v.costFlags, true);
+  // what the figure's own price leaves out after the run's flags on it: a fund's charges open with the treaty its inside tax rests on, then
+  // what its cost leaves out of the net index's deduction
+  if (v.leftOut) out.push({ kind: "left-out", text: v.leftOut });
   const rules = [...new Set(sheetReadings(v).map((l) => l.ruleId))];
   if (rules.length > 0) out.push({ kind: "reading", rules });
   if (v.statements?.length) out.push({ kind: "statements", statements: v.statements });

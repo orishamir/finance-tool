@@ -239,6 +239,9 @@ describe("what the total rests on is a line under it, and what a price leaves ou
       expect(marks).toHaveLength(1);
       expect(marks[0]?.parts).toContain("flag TXF-OQ7");
       expect(marks[0]?.parts.some((p) => p.startsWith("left-out "))).toBe(true);
+      // the sheet opens with the treaty, then what the cost leaves out of the net index
+      const parts = marks[0]?.parts ?? [];
+      expect(parts.indexOf("flag TXF-OQ7")).toBeLessThan(parts.findIndex((p) => p.startsWith("left-out ")));
     });
   }
   it("the fund's part shows no chip of how its inside tax is counted, and Leumi's none", () => {
