@@ -145,13 +145,25 @@ function cappedCredit(rate: number, creditedAll: number, creditedExisting: numbe
 }
 
 /**
- * The open readings a deposit's relief rests on, as the run flags them: TXP-OQ20 where the credit's cap bound, so that the part of the credit
- * above the year's tax is lost on the cautious reading and the relief is smaller than the uncapped credit. Where it did not bind, the reading
- * changes nothing and raises nothing (design.md, "Say a catch only where it earns it"). The tax it caps at leaves out credit points (method
- * G-23), which raises no flag of its own.
+ * The open readings a deposit's relief rests on, as the run flags them: G-23 where credit points could lower it (`creditPointsMayLower`), and
+ * TXP-OQ20 where the credit's cap bound, so that the part of the credit above the year's tax is lost on the cautious reading and the relief
+ * is smaller than the uncapped credit. Where it did not bind, that reading changes nothing and raises nothing (design.md, "Say a catch only
+ * where it earns it").
  */
-export function reliefFlags(r: Pick<ReliefResult, "creditCap">): string[] {
-  return r.creditCap.binds ? ["TXP-OQ20"] : [];
+export function reliefFlags(r: Pick<ReliefResult, "credit" | "creditCap" | "deductionValue">): string[] {
+  return [...(creditPointsMayLower(r) ? ["G-23"] : []), ...(r.creditCap.binds ? ["TXP-OQ20"] : [])];
+}
+
+/**
+ * Method G-23: whether credit points could lower a year's relief. The relief is a credit capped at the year's tax, or a deduction valued at
+ * the brackets, against a tax at the brackets with no credit points taken off (`YearTax.gap`); credit points come off that same tax
+ * (TXG-05), so the person's tax may be lower and the relief with it, by up to the whole relief. The rule base does not yet hold the credit
+ * points every resident gets, so no bound is computed: it holds wherever the relief rests on such a tax and is above 0. Once the rule base
+ * holds them, this is where the relief computed with them is set against it, and G-23 holds only where it falls by at least P-01 of what
+ * the run leaves (method §13, `reachesTie`).
+ */
+export function creditPointsMayLower(r: Pick<ReliefResult, "credit" | "creditCap" | "deductionValue">): boolean {
+  return r.creditCap.gap === "G-23" && (r.credit > 0 || r.deductionValue > 0);
 }
 
 /**

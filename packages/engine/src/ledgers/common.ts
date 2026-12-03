@@ -411,8 +411,9 @@ export class Tally {
     },
   ): RunResult {
     // G-23: credit points come off the whole computed tax, special-rate income included (TXG-05), but the engine has no input for the
-    // person's credit points (who gets how many is out of the rule base's scope), so none is applied. The run raises no flag for it: the
-    // site says nothing of it (method G-23).
+    // person's credit points, so none is applied. On the tax a run charges, unused points could lower it on a taxed option and not on an
+    // exempt one; that waits for the rule base to hold the points every resident gets, and the run raises no flag for it here. G-23 is
+    // raised on the deposit side, where the relief rests on a tax at the brackets (`creditPointsMayLower`, method G-23).
     // G-36: an amount s.120ב moves read for a year after its freeze (F-119) is not exact (TXG open question 16); the run raises no flag
     // for it, and the site says nothing of it (method G-36)
     return {

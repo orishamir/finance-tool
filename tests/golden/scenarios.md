@@ -213,7 +213,7 @@ Exercises F-30, F-31 (TXP-01, TXP-02 35% credit, floor), B2 employer line (PEN-0
 - Goal: extra own deposit 300/month net outlay; horizon 30 years (exit at 60).
 - Market: r_g 5%; π = 2%.
 - Expected: _(founder)_: gross deposit per month from F-30, gross balance at 60, the "exit: annuity rules, blocked (G-03)" flag, employer line value.
-  - Independent check, 2026-11-14 (steps in [workings.md](workings.md), section S27): Gross deposit D_m = 300 × I_m + 27.65 in 2026 and 2027 (credit 331.80 a year; the 7% cap binds — the scenario title says it does not, see Q18), + 32.40 in 2028 (credit 388.84) and + 35.00 from 2029 (credit 420.00); month-1 gross deposit 328.15. Gross balance at 60 (month 360): 319,652.75 nominal, 176,470.98 real; fees: deposit 1,600.15, insurance 2,400.22, balance 7,743.50. Flags "exit: annuity rules, blocked (G-03)"; listed, not ranked. Employer line (1,250/month, same fees and insurance): 957,985.61 nominal, 528,875.97 real (972,723.85 if insurance is not charged on employer money, Q18). Subject to Q1, Q18.
+  - Independent check, 2026-11-14 (steps in [workings.md](workings.md), section S27): Gross deposit D_m = 300 × I_m + 27.65 in 2026 and 2027 (credit 331.80 a year; the 7% cap binds — the scenario title says it does not, see Q18), + 32.40 in 2028 (credit 388.84) and + 35.00 from 2029 (credit 420.00); month-1 gross deposit 328.15. Gross balance at 60 (month 360): 319,652.75 nominal, 176,470.98 real; fees: deposit 1,600.15, insurance 2,400.22, balance 7,743.50. Flags "exit: annuity rules, blocked (G-03)" and G-23 (the credit is worth at most the year's tax, a tax at the brackets without credit points); listed, not ranked. Employer line (1,250/month, same fees and insurance): 957,985.61 nominal, 528,875.97 real (972,723.85 if insurance is not charged on employer money, Q18). Subject to Q1, Q18.
 
 ### S28 Pension deposit, credit cap binding
 Exercises F-31 cap (7% of 116,400 = 8,148/year) and the existing-deposit interaction.
@@ -227,13 +227,13 @@ Exercises F-32 (TXP-03 16% test, TXP-04 credit, TXP-06 deduction tiers), G-13 fl
 - Profile: self-employed, income 240,000/year, no employer deposits; deposits 40,000/year.
 - Goal: horizon 20 years.
 - Expected: _(founder)_
-  - Independent check, 2026-11-14 (steps in [workings.md](workings.md), section S29): Deposit side: deduction 20,952.00 (first tier 12,804.00, second tier 8,148.00) worth 5,510.40; credit 35% × 11,640.00 = 4,074.00; total relief 9,584.40 a year, so 40,000 deposited costs 30,415.60 net. Gross balance at 20 years: 1,273,390.37 nominal, 856,955.21 real; flag "exit: annuity rules, blocked"; 0.5% credit and age-50 enlargement blocked (G-13). Filled in: r_g 5%, π 2%, fees and insurance as the 300 NIS pension example.
+  - Independent check, 2026-11-14 (steps in [workings.md](workings.md), section S29): Deposit side: deduction 20,952.00 (first tier 12,804.00, second tier 8,148.00) worth 5,510.40; credit 35% × 11,640.00 = 4,074.00; total relief 9,584.40 a year, so 40,000 deposited costs 30,415.60 net. Gross balance at 20 years: 1,273,390.37 nominal, 856,955.21 real; flag "exit: annuity rules, blocked"; 0.5% credit and age-50 enlargement blocked (G-13); G-23 (the credit and the deduction are valued at the brackets without credit points). Filled in: r_g 5%, π 2%, fees and insurance as the 300 NIS pension example.
 
 ### S30 Provident fund for annuity vs pension, same money
 Exercises PEN-22 vs PEN-21 caps, F-53 zero insurance (PEN-35), F-49 blocked for both.
 - As S27, run in `provident-for-annuity` with fees 0.5% balance, 0% deposits, no insurance.
 - Expected: _(founder)_
-  - Independent check, 2026-11-14 (steps in [workings.md](workings.md), section S30): Gross deposit as S27 (300 × I_m + 27.65 in 2026 and 2027, + 32.40 in 2028, + 35.00 from 2029). Gross balance at 60: 312,589.94 nominal, 172,571.80 real; balance fees 17,460.65; no deposit fee, no insurance. Employer line: 933,375.45 nominal, 515,289.41 real. Exit blocked (G-03), listed; flags G-03 only. Subject to Q1, Q18.
+  - Independent check, 2026-11-14 (steps in [workings.md](workings.md), section S30): Gross deposit as S27 (300 × I_m + 27.65 in 2026 and 2027, + 32.40 in 2028, + 35.00 from 2029). Gross balance at 60: 312,589.94 nominal, 172,571.80 real; balance fees 17,460.65; no deposit fee, no insurance. Employer line: 933,375.45 nominal, 515,289.41 real. Exit blocked (G-03), listed; flags G-03 and G-23 (the credit is worth at most the year's tax, a tax at the brackets without credit points). Subject to Q1, Q18.
 
 ### S31 Child savings, provident route, doubled
 Exercises F-54 (CS-03, CS-04, CS-13 cohort, CS-18 fees) and F-50 (up to 25% of the real gain, TXK-23).

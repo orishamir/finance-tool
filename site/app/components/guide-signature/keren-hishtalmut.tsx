@@ -283,13 +283,14 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
   const crossIn: Record<string, SiteValue> = { ...deposits, ...employerLimitEntry, ...ownLimitEntry, ...(isEmployee ? capEntry : limitEntry), ...inflationEntry };
   // F-97 reads the strip's last year, whose runs hold every deposit (studyStanding)
   const standingRules = ofRuns(runsAt(YEARS), ["deposit", "relief"]);
-  const standingNum = (value: number, about: string, unit: SiteValue["unit"] = "nis", inputs = standingIn) => figure(value, unit, "F-97", inputs, today, about, standingRules);
+  const standingNum = (value: number, about: string, unit: SiteValue["unit"] = "nis", inputs = standingIn, flags: string[] = []) => figure(value, unit, "F-97", inputs, today, about, standingRules, flags);
   const capWords = cap && <Num value={cap} display={fmt.nisWhole} />;
   const inflationWords = inflationPct && <Num value={inflationPct} />;
   // the figures a standing line shows (F-97): what is above the limit, and of it each one's part where both have one; else the year a
-  // deposit first crosses it; else the room left under it
+  // deposit first crosses it; else the room left under it. The room and what is above the limit carry what they rest on: a self-employed
+  // person's year grossed up for the tax back at the brackets (G-23, `limitStanding`)
   const standingValues = (st: StudyStanding, employee: boolean) => {
-    const whole = (value: number, about: string) => standingNum(value, about, "nis", standingIn);
+    const whole = (value: number, about: string) => standingNum(value, about, "nis", standingIn, st.flags);
     const [own = 0, employer = 0] = st.over.map(Math.round);
     const over = own + employer;
     if (over >= 1) {
@@ -453,7 +454,7 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
     </div>
   );
   // the notes follow one another and only the card keeps its size: its room is the longest notes of either kind of work, so what is under the card stays where it is
-  const longest = (employee: boolean, over: StudyStanding["over"], firstOverYear: number | null): StudyStanding => ({ over, room: over.map(() => 0), per: employee ? "month" : "year", firstOverYear, grows: employee });
+  const longest = (employee: boolean, over: StudyStanding["over"], firstOverYear: number | null): StudyStanding => ({ over, room: over.map(() => 0), per: employee ? "month" : "year", firstOverYear, grows: employee, flags: [] });
   // the height the notes hold while the year is dragged: only the employment shown, so an employee's card keeps no room for a self-employed line
   const notesCases = [isEmployee].flatMap((employee) =>
     [longest(employee, employee ? [99_999, 99_999] : [99_999], 1), longest(employee, employee ? [0, 0] : [0], 12)].map((st) =>
