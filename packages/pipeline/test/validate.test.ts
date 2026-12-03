@@ -112,7 +112,7 @@ const fund = {
   trading_currency_on_tase: null,
   distribution_policy: "accumulating",
   tax_status: { il_fund_tax_track: null },
-  fees: { fixed_management: { ...vo, value: 0.07, unit: "pct_per_year", rule_ids: ["ETF-27"] }, trustee: null },
+  fees: { fixed_management: { ...vo, value: 0.07, unit: "pct_per_year", rule_ids: ["ETF-27"], source: { ...vo.source, document: "factsheet" } }, trustee: null },
   dimensions: { "foreign-withholding-domicile": "covered" },
   prospectus: { url: "https://example.org/p.pdf", date: null },
   snapshot: "2026-10-23",
@@ -251,7 +251,7 @@ describe("new collections", () => {
 
 describe("foreign-investment funds (data-schema §4 item 21)", () => {
   const run = (files: Record<string, unknown>) => validateData({ dataDir: dataDir(files), ruleBase, formulas });
-  const fif = (value: string | false | null) => ({ ...vo, value, unit: "text", tax_year: null, update_rule: "provider-set", rule_ids: ["TXS-14"], ...(value === null ? { notes: "Neither the report nor the prospectus names the status.", empty_because: "not-reported" } : {}) });
+  const fif = (value: string | false | null) => ({ ...vo, value, unit: "text", tax_year: null, update_rule: "provider-set", rule_ids: ["TXS-14"], source: { ...vo.source, document: "annual-report" }, ...(value === null ? { notes: "Neither the report nor the prospectus names the status.", empty_because: "not-reported" } : {}) });
   const israeli = (status?: string | false | null) => ({
     ...fund,
     id: "5129275",
@@ -286,6 +286,18 @@ describe("foreign-investment funds (data-schema §4 item 21)", () => {
   });
 });
 
+describe("a fund's document is named by what it is (data-schema §4 item 24)", () => {
+  const run = (files: Record<string, unknown>) => validateData({ dataDir: dataDir(files), ruleBase, formulas });
+  const files = (rec: unknown) => ({ "instruments/exposures/index-sp500.json": { ...exposure, variants: ["fund:ie00b5bmr087"] }, "funds/ie00b5bmr087@2026-10-23.json": rec });
+  it("accepts a fee whose source says what document it is, and refuses one that does not, or that says something outside the set", () => {
+    expect(run(files(fund))).toEqual([]);
+    const bare = { ...fund, fees: { ...fund.fees, fixed_management: { ...fund.fees.fixed_management, source: vo.source } } };
+    expect(run(files(bare)).map((p) => p.message)).toEqual([expect.stringMatching(/fees\.fixed_management\.source\.document/)]);
+    const odd = { ...fund, fees: { ...fund.fees, fixed_management: { ...fund.fees.fixed_management, source: { ...vo.source, document: "brochure" } } } };
+    expect(run(files(odd)).length).toBeGreaterThan(0);
+  });
+});
+
 describe("a foreign fund's legal structure (data-schema §3.5 legal_structure, §4 item 22, F-20)", () => {
   const run = (files: Record<string, unknown>) => validateData({ dataDir: dataDir(files), ruleBase, formulas });
   const structure = (form: string) => ({
@@ -304,14 +316,14 @@ describe("a foreign fund's legal structure (data-schema §3.5 legal_structure, �
     expect(messages({ ...fund, legal_structure: structure("corporation") })).toEqual([expect.stringMatching(/legal_structure/)]);
     const { page: _page, ...unpaged } = structure("company");
     expect(messages({ ...fund, legal_structure: unpaged })).toEqual([expect.stringMatching(/legal_structure/)]);
-    const israeli = { ...fund, domicile: "IL", currency: "NIS", legal_structure: structure("company"), tax_status: { il_fund_tax_track: "exempt", foreign_investment_fund: { ...vo, value: false, unit: "text", tax_year: null, update_rule: "provider-set", rule_ids: ["TXS-14"] } } };
+    const israeli = { ...fund, domicile: "IL", currency: "NIS", legal_structure: structure("company"), tax_status: { il_fund_tax_track: "exempt", foreign_investment_fund: { ...vo, value: false, unit: "text", tax_year: null, update_rule: "provider-set", rule_ids: ["TXS-14"], source: { ...vo.source, document: "annual-report" } } } };
     expect(messages(israeli)).toEqual([expect.stringMatching(/legal_structure: a foreign fund's form/)]);
   });
 });
 
 describe("a fund's stated tax index (data-schema §3.5 tax_ruling.index, F-04)", () => {
   const run = (files: Record<string, unknown>) => validateData({ dataDir: dataDir(files), ruleBase, formulas });
-  const source = { url: "https://mayafiles.tase.co.il/rpdf/1244001-1245000/P1244042-01.pdf", title: "נספח לתשקיף קרן חוץ נסחרת", publisher: "BlackRock (iShares VII plc)", strength: "institution" };
+  const source = { url: "https://mayafiles.tase.co.il/rpdf/1244001-1245000/P1244042-01.pdf", title: "נספח לתשקיף קרן חוץ נסחרת", publisher: "BlackRock (iShares VII plc)", strength: "institution", document: "prospectus-annex" };
   const ruled = (index: unknown) => ({
     ...fund,
     tax_ruling: { ruling_date: "2019-07-01", source, pages: { ruling: 15, sale: 16, distribution: 17 }, quote: "התקבלה בידי הקרן החלטת המיסוי", checked: "2026-11-04", index },

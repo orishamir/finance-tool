@@ -6,7 +6,7 @@ import { documentsPath, rulesPath } from "../lib/site-paths";
 import { Link, useLocation } from "react-router";
 import { assertNever, type RuleRecord } from "@finance-tool/schema";
 import { foreignInvestmentFundIndex, type FundStatement } from "@finance-tool/engine";
-import { system, buttons, computedInputs, flags as flagCopy, invest as investCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
+import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
 import { spanWords } from "../lib/rule-row";
 import { figureRows, fillSlot, missingSlot, wordUnits, type FigureRow, type SlotSource } from "../lib/figure-slots";
@@ -923,7 +923,7 @@ function Statements({ statements }: { statements: readonly FundStatement[] }) {
  */
 function statementShown(st: FundStatement): { sentence: string; href: string; doc: string } {
   // the document by what it is, at its page, as a link's name: its title is a full citation, quote and all
-  const name = investCopy.chosen.isReport(st.source.title) ? copy.computed.statementDocName.report : copy.computed.statementDocName.other;
+  const name = st.source.document === "annual-report" ? copy.computed.statementDocName.report : copy.computed.statementDocName.other;
   const at = (page: number | undefined) => (page === undefined ? name : copy.computed.statementDoc(name, page));
   switch (st.term) {
     case "tax-index":

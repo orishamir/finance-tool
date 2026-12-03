@@ -34,7 +34,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1732001-1733000/P1732871-00.pdf#page=1",
         "title": "דוח שנתי 'מור סל (4D) S&P 500' (מספר בורסה 1165810), תאריך הדוח 31 בדצמבר 2025, מור ניהול קרנות נאמנות (2013) בע\"מ, עמ' 1, 'מאפיינים עיקריים של הקרן': 'הקרן היא קרן להשקעות חוץ (מטבע עיקרי) שהמטבע העיקרי שלה הוא: דולר ארה\"ב'",
         "publisher": "מור ניהול קרנות נאמנות (2013) בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-11-22",
       "effective_from": "2025-12-31",
@@ -56,7 +57,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1732001-1733000/P1732871-00.pdf",
         "title": "דוח שנתי 'מור סל (4D) S&P 500' (מספר בורסה 1165810), תאריך הדוח 31 בדצמבר 2025, מור ניהול קרנות נאמנות (2013) בע\"מ (Maya filing 1732871, PDF), עמ' 1 'שכר מנהל הקרן' / 'דמי ניהול קבועים'",
         "publisher": "מור ניהול קרנות נאמנות (2013) בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-25",
       "effective_from": null,

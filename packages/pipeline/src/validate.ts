@@ -336,6 +336,7 @@ export function validateData(ctx: ValidationContext): Problem[] {
   const currencies = exposureCurrencies(files, ctx.dataDir);
   checkForeignInvestmentFunds(files, ctx.dataDir, currencies, report);
   checkLegalStructures(files, ctx.dataDir, report);
+  checkFundDocuments(files, ctx.dataDir, report);
   checkStatedTaxIndex(files, ctx.dataDir, currencies, report);
   checkPinnedRules(files, ctx.dataDir, ruleRecords, report);
   checkNetDeductionRules(files, ctx.dataDir, ruleRecords, report);
@@ -1690,6 +1691,21 @@ function checkLegalStructures(files: string[], dataDir: string, report: (file: s
     const rec = parseJson(readFileSync(file, "utf8")).value as Partial<Pick<FundRecord, "domicile" | "legal_structure">> | undefined;
     if (rec?.domicile === "IL" && rec.legal_structure !== undefined)
       report(file, "legal_structure: a foreign fund's form, which decides whether its distribution's tax is settled (F-20); an Israeli fund's record leaves it out");
+  }
+}
+
+/**
+ * data-schema §4 item 24: a fund record's sources a page names by what the document is ("הדוח של הקרן"), never by its full title, say
+ * what it is (`source.document`): the management fee's, the foreign-investment fund status's and the tax ruling's.
+ */
+function checkFundDocuments(files: string[], dataDir: string, report: (file: string, message: string) => void) {
+  for (const file of files) {
+    const rel = relative(dataDir, file).split(/[\\/]/).join("/");
+    if (!/^funds\/[^/@]+@[^/]+\.json$/.test(rel)) continue;
+    const rec = parseJson(readFileSync(file, "utf8")).value as Partial<Pick<FundRecord, "fees" | "tax_status" | "tax_ruling">> | undefined;
+    const named = { "fees.fixed_management": rec?.fees?.fixed_management, "tax_status.foreign_investment_fund": rec?.tax_status?.foreign_investment_fund, tax_ruling: rec?.tax_ruling };
+    for (const [path, at] of Object.entries(named))
+      if (at?.source && at.source.document === undefined) report(file, `${path}.source.document: a fund's document is named by what it is (annual-report, prospectus, prospectus-annex, factsheet, key-information, web-page), never by its title (data-schema §4 item 24)`);
   }
 }
 

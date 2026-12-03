@@ -32,7 +32,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1719001-1720000/P1719487-00.pdf#page=15",
         "title": "תשקיף עיקרי מגדל קרנות נאמנות, 30 בינואר 2026, עמ' 15, שורת 'MTF מחקה (4D) MSCI World' (מספר בורסה 5122569), עמודת 'קרן חייבת / פטורה ומאפייני מס מיוחדים': 'פטורה'",
         "publisher": "מגדל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "prospectus"
       },
       "checked": "2026-11-22",
       "effective_from": "2026-01-30",
@@ -54,7 +55,8 @@
         "url": "https://mayafiles.tase.co.il/rpdf/1729001-1730000/P1729627-00.pdf",
         "title": "דוח שנתי 'MTF מחקה (4D) MSCI World' (מספר בורסה 5122569), תאריך הדוח 31 בדצמבר 2025, מגדל קרנות נאמנות בע\"מ (Maya filing 1729627, PDF), עמ' 1 'שכר מנהל הקרן' / 'דמי ניהול קבועים'",
         "publisher": "מגדל קרנות נאמנות בע\"מ",
-        "strength": "institution"
+        "strength": "institution",
+        "document": "annual-report"
       },
       "checked": "2026-10-25",
       "effective_from": null,

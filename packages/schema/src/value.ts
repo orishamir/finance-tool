@@ -151,7 +151,17 @@ export const source = z.object({
    * to see the same figures. Absent when the collector read the page itself.
    */
   fetched_from: z.string().url().optional(),
+  /**
+   * What a fund's own document is, where a page names the document by what it is rather than by its full title ("הדוח של הקרן"): the
+   * fund's annual report, its manager's prospectus, the prospectus's Israeli annex, a factsheet, a key information document, or a page of
+   * the manager's or a bank's site. The data check requires it on a fund record's fee, foreign-investment-fund and tax-ruling sources
+   * (data-schema §4 item 24).
+   */
+  document: z.enum(["annual-report", "prospectus", "prospectus-annex", "factsheet", "key-information", "web-page"]).optional(),
 });
+
+/** What a fund's own document is (`source.document`). */
+export type FundDocument = NonNullable<z.infer<typeof source>["document"]>;
 
 /**
  * Where in the document a value stands, beside its source's link and name. `page` is the file's own page of a PDF (the library's count,

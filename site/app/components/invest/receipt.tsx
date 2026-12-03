@@ -258,7 +258,7 @@ function FundRefs({ fund }: { fund: FundWay }) {
       )}
       {doc && (
         <DocLink look="inline" source={doc}>
-          {c.chosen.isReport(doc.title) ? c.chosen.fundDoc : c.chosen.fundDocOther}
+          {doc.document === "annual-report" ? c.chosen.fundDoc : c.chosen.fundDocOther}
         </DocLink>
       )}
     </span>

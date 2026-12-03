@@ -4520,8 +4520,6 @@ export const invest = {
     fundDoc: "הדוח של הקרן",
     fundDocOther: "המסמך של הקרן",
     number: "מספר הקרן",
-    /** Whether a fund document's title names its report ("דוח שנתי", "דו\"ח", "דו״ח"), read with its quotes or gershayim left out. */
-    isReport: (title: string) => title.replace(/["״]/g, "").startsWith("דוח"),
   },
 
   /** The two linked lists and the heading block above them: the verdict on the chosen pair and the key to the small figure. */
