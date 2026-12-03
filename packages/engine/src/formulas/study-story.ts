@@ -1,5 +1,6 @@
 // F-96 A study fund's money, step by step: what was put in, what the return added, what fees and tax took and what is left, in today's money.
-import type { RunResult } from "../result.ts";
+import type { RunContext, RunResult } from "../result.ts";
+import { reachesTie } from "../ledgers/common.ts";
 
 export interface MoneyStory {
   own: number;
@@ -50,22 +51,32 @@ export interface LimitStanding {
   /** The first year a deposit goes above the limit; null when none does in these runs. */
   firstOverYear: number | null;
   /**
-   * The flags `over` and `room` carry: G-23 where they hold a tax valued at the brackets, which leave out the person's credit points (a
-   * self-employed person's whole year grossed up for the tax back, `detail.fullYearRelief`).
+   * The flags `over` and `room` each carry: G-23 where the figure holds a self-employed person's whole tax year grossed up for the tax back
+   * at the brackets (`detail.excessYear`, `detail.roomYear`), which leave out the credit points, and the same year grossed up at the floor of
+   * the credit points every resident has (the run at the floor, `CreditPoints.floor`) moves it by at least P-01 of itself (method G-23, §13).
    */
-  flags: string[];
+  flags: { over: string[]; room: string[] };
 }
 
-/** F-97 Where a study fund's deposits stand against the limit (TXH-08, TXH-01), from the runs that hold them. */
-export function limitStanding(runs: readonly RunResult[]): LimitStanding {
+/**
+ * F-97 Where a study fund's deposits stand against the limit (TXH-08, TXH-01), from the runs that hold them; `ctx` holds P-01, against which
+ * G-23 is tested on each figure (`LimitStanding.flags`).
+ */
+export function limitStanding(runs: readonly RunResult[], ctx: Pick<RunContext, "tieThreshold">): LimitStanding {
   const yearly = runs.some((r) => r.detail.excessYear !== undefined);
   const months = runs.flatMap((r) => (r.detail.firstExcessMonth === undefined ? [] : [r.detail.firstExcessMonth]));
+  // G-23 on a whole year's figure: how far the year at the floor moves it, against the figure, over the runs that hold one
+  const floorMoves = (key: "excessYear" | "roomYear"): string[] => {
+    const shown = runs.reduce((a, r) => a + (r.detail[key] ?? 0), 0);
+    const moved = runs.reduce((a, r) => a + Math.abs((r.detail[key] ?? 0) - (r.creditPoints?.floor?.detail[key] ?? r.detail[key] ?? 0)), 0);
+    return yearly && reachesTie(ctx, moved, shown) ? ["G-23"] : [];
+  };
   return {
     over: runs.map((r) => (yearly ? r.detail.excessYear : r.detail.excessMonthly) ?? 0),
     room: runs.map((r) => (yearly ? r.detail.roomYear : r.detail.roomMonthly) ?? 0),
     per: yearly ? "year" : "month",
     firstOverYear: months.length ? Math.ceil(Math.min(...months) / 12) : null,
-    flags: yearly && runs.some((r) => (r.detail.fullYearRelief ?? 0) > 0) ? ["G-23"] : [],
+    flags: { over: floorMoves("excessYear"), room: floorMoves("roomYear") },
   };
 }
 

@@ -1,5 +1,5 @@
 // Value objects on the site: the schema's object plus what a page needs to show it (D7, D3, D10).
-import type { Flag, FlagForm, FundStatement, Label, P05Input } from "@finance-tool/engine";
+import { flagKey as engineFlagKey, flagOfKey, type Flag, type FlagForm, type FundStatement, type Label, type P05Input } from "@finance-tool/engine";
 import type { ParameterRecord, RuleRecord, ValueObject, Working } from "@finance-tool/schema";
 import type { RuleFigures } from "./rule-card-file";
 import { amountShown, fmt, formatValue, numberShown, SHORT_IN_ROW } from "./format";
@@ -100,9 +100,13 @@ export interface SiteValue extends ValueObject {
    * exchange is not known is bought (`ExchangeLabel`), which makes the figure's doubt as well.
    */
   labels?: SiteLabel[];
-  /** Engine flags (G-IDs, open questions) that qualify the value. */
+  /**
+   * Engine flags (G-IDs, open questions) that qualify the value, each by its key (the engine's `flagKey`): its code, and its wording where
+   * that wording is a flag of its own (G-23's `tax`), so a figure carrying both of G-23's wordings carries two catches. The fields below
+   * that hold something by flag are keyed the same way.
+   */
   flags?: string[];
-  /** The run month each flag first applies from, by its code, where the engine found one (`Flag.month`): a flag with none applies throughout. */
+  /** The run month each flag first applies from, by its key, where the engine found one (`Flag.month`): a flag with none applies throughout. */
   flagMonths?: Record<string, number>;
   /**
    * Where each catch the figure carries comes from, by the catch's key (`catchKeysOf`): an account (`house:<id>`: its price list, its deal,
@@ -130,7 +134,7 @@ export interface SiteValue extends ValueObject {
   flagAmounts?: Record<string, number>;
   /** The figure each flag's words hold by the run that raised it (`Flag.run`, "" for a flag with no run), the largest each run gives, by its code. */
   flagRuns?: Record<string, Record<string, number>>;
-  /** The wording each flag's line takes, by its code, where an engine flag names one (`Flag.form`): any input's that names one gives it. */
+  /** The wording each flag's line takes, by its key, where an engine flag names one (`Flag.form`): any input's that names one gives it. */
   flagForms?: Record<string, FlagForm>;
   /**
    * A plain difference, sum or multiple of figures on the page (`differenceOf`, `sumOf`, `ratioOf`): it adds no rule of its own, so its sheet
@@ -345,15 +349,21 @@ export function sheetReadings(v: Pick<SiteValue, "labels" | "plain" | "computed_
  * input's own figure and opens its sheet, where the flag stands in full. A flag of its own, which no input carries, stays.
  */
 export function sheetFlags(v: Pick<SiteValue, "flags" | "plain" | "computed_from">): string[] {
-  const cards = [...new Set((v.flags ?? []).map(flagCard))].filter((code) => flags[code]?.said === undefined);
+  const cards = [...new Set((v.flags ?? []).map(cardKey))].filter((key) => flags[flagOfKey(key).code]?.said === undefined);
   if (!v.plain) return cards;
-  const carried = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => (x.flags ?? []).map(flagCard)));
-  return cards.filter((code) => !carried.has(code));
+  const carried = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => (x.flags ?? []).map(cardKey)));
+  return cards.filter((key) => !carried.has(key));
+}
+
+/** A flag's key (`SiteValue.flags`) with the code of the card that says it (`flagCard`) in place of its own, its wording kept. */
+function cardKey(key: string): string {
+  const { code, form } = flagOfKey(key);
+  return engineFlagKey({ code: flagCard(code), ...(form ? { form } : {}) });
 }
 
 /** The sentences a figure's step-by-step explanation says for the flags it carries that are said there (`FlagPlace` "steps"), each once. */
 export function stepSentences(v: Pick<SiteValue, "flags">): string[] {
-  return [...new Set((v.flags ?? []).map(flagCard).flatMap((code) => (flags[code]?.said === "steps" && flags[code]?.step ? [flags[code].step] : [])))];
+  return [...new Set((v.flags ?? []).map((key) => flagCard(flagOfKey(key).code)).flatMap((code) => (flags[code]?.said === "steps" && flags[code]?.step ? [flags[code].step] : [])))];
 }
 
 /**
@@ -395,13 +405,14 @@ function carriedFromInputs(inputs: Record<string, SiteValue>) {
     }
     statements.push(...(input.statements ?? []));
     if (input.stale && (!stale || input.stale.since < stale.since)) stale = input.stale;
-    for (const code of input.flags ?? []) {
+    for (const key of input.flags ?? []) {
+      const { code } = flagOfKey(key);
       const month = {
-        ...(input.flagMonths?.[code] !== undefined ? { month: input.flagMonths[code] } : {}),
-        ...(input.flagForms?.[code] !== undefined ? { form: input.flagForms[code] } : {}),
+        ...(input.flagMonths?.[key] !== undefined ? { month: input.flagMonths[key] } : {}),
+        ...(input.flagForms?.[key] !== undefined ? { form: input.flagForms[key] } : {}),
       };
       // an input whose figure holds no amount for the flag (a difference between two runs) passes none on
-      const runs = input.flagAmounts?.[code] === undefined ? [] : Object.entries(input.flagRuns?.[code] ?? {});
+      const runs = input.flagAmounts?.[key] === undefined ? [] : Object.entries(input.flagRuns?.[key] ?? {});
       if (runs.length === 0) flags.push({ code, ...month });
       for (const [run, amount] of runs) flags.push({ code, ...month, amount, ...(run === "" ? {} : { run: Number(run) }) });
     }
@@ -421,15 +432,17 @@ function withMore<T>(own: readonly T[] | undefined, more: readonly T[], key: (x:
 export type FlagIn = string | Flag;
 
 /**
- * Flags by code, each once, in order, with the earliest month given for it and the largest figure its words hold from each run that raised
- * it: the value's `flags`, `flagMonths`, `flagRuns` and, where one run raised it, `flagAmounts` (`amountsOf`).
+ * Flags by key (the engine's `flagKey`: a wording that is a flag of its own, G-23's `tax`, apart from its code's own), each once, in order,
+ * with the earliest month given for it and the largest figure its words hold from each run that raised it: the value's `flags`,
+ * `flagMonths`, `flagRuns` and, where one run raised it, `flagAmounts` (`amountsOf`).
  */
 function flagsOf(list: readonly FlagIn[]): Pick<SiteValue, "flags" | "flagMonths" | "flagAmounts" | "flagRuns" | "flagForms"> {
   const months = new Map<string, number | undefined>();
   const runs = new Map<string, Record<string, number>>();
   const forms: Record<string, FlagForm> = {};
   for (const f of list) {
-    const { code, month, amount, run, form } = typeof f === "string" ? { code: f, month: undefined, amount: undefined, run: undefined, form: undefined } : f;
+    const { month, amount, run, form } = typeof f === "string" ? { month: undefined, amount: undefined, run: undefined, form: undefined } : f;
+    const code = engineFlagKey(typeof f === "string" ? { code: f } : f);
     if (form !== undefined) forms[code] = form;
     if (amount !== undefined) {
       const byRun = runs.get(code) ?? {};
@@ -691,7 +704,7 @@ function originsOf(options: ComputedOptions, ownDoubt: readonly DoubtPart[] | un
   const o = options.origin;
   if (o) {
     const fund = fundOrigin(o.fund);
-    for (const f of options.flags ?? []) add(flagKey(typeof f === "string" ? f : f.code), typeof f !== "string" && f.account && o.house ? houseOrigin(o.house) : fund);
+    for (const f of options.flags ?? []) add(flagKey(typeof f === "string" ? f : engineFlagKey(f)), typeof f !== "string" && f.account && o.house ? houseOrigin(o.house) : fund);
     const house = o.house ? houseOrigin(o.house) : fund;
     // a label the account's own (`ExchangeLabel.account`: on which exchange this account buys this fund) comes from the account and the fund
     // together, and so does the doubt it makes, read off its rule: two funds at one account each keep theirs, as two accounts on one fund do

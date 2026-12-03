@@ -108,17 +108,18 @@ describe("moneyStory (F-96)", () => {
 describe("limitStanding (F-97)", () => {
   const months = (salary: number, monthly: number, money?: "employer", n = 144) => ({ ...plan(salary, monthly, true, money), goal: { amountNow: 0, monthly, months: n } });
   it("gives today's amounts above the limit, by the rule's share of the ceiling", () => {
-    const s = limitStanding([runProvident(months(18_000, 450), ctx), runProvident(months(18_000, 1_350, "employer"), ctx)]);
+    const s = limitStanding([runProvident(months(18_000, 450), ctx), runProvident(months(18_000, 1_350, "employer"), ctx)], ctx);
     expect(s.per).toBe("month");
     expect(s.over[0]).toBeCloseTo(450 - 0.025 * 15_712, 6);
     expect(s.over[1]).toBeCloseTo(1_350 - 0.075 * 15_712, 6);
     expect(s.room).toEqual([0, 0]);
     expect(s.firstOverYear).toBe(1);
-    // an employee's month at today's amounts holds no tax: no G-23 on it
-    expect(s.flags).toEqual([]);
+    // an employee's month at today's amounts holds no tax back valued at the brackets: no G-23 on it (method G-23, F-97)
+    expect(s.flags).toEqual({ over: [], room: [] });
   });
-  it("taxes the employer's money above the limit at the brackets when paid, even where the run owes nothing at its exit; G-23 is the relief's, and this tax is no relief (F-52)", () => {
-    // 1,350 a month from the employer on 18,000, returns at inflation: no real gain above the limit, so no tax at the exit
+  it("taxes the employer's money above the limit at the brackets when paid, even where the run owes nothing at its exit (F-52); beside a salary whose tax uses every credit point, that tax carries no G-23", () => {
+    // 1,350 a month from the employer on 18,000, returns at inflation: no real gain above the limit, so no tax at the exit. The tax on
+    // 216,000 a year is far above the 6,534 of the points every resident has, so none is left for F-52's tax (method G-23)
     const r = runProvident({ ...months(18_000, 1_350, "employer"), market: { grossReturn: 0.02, inflation: 0.02 } }, ctx);
     expect(r.taxAtExit).toBeCloseTo(0, 6);
     expect(r.taxDuring).toBe(0);
@@ -126,24 +127,24 @@ describe("limitStanding (F-97)", () => {
     expect(r.flags.map((f) => f.code)).not.toContain("G-23");
   });
   it("finds the year the deposits pass a ceiling that does not move: 14,000 at 2% in the sixth year", () => {
-    const s = limitStanding([runProvident(months(14_000, 350), ctx), runProvident(months(14_000, 1_050, "employer"), ctx)]);
+    const s = limitStanding([runProvident(months(14_000, 350), ctx), runProvident(months(14_000, 1_050, "employer"), ctx)], ctx);
     expect(s.over).toEqual([0, 0]);
     // 14,000 × 1.02^(m/12) passes 15,712 at month 70
     expect(s.firstOverYear).toBe(6);
   });
   it("gives the room left when the deposits are under the share, and no year inside the runs when none passes", () => {
-    const s = limitStanding([runProvident(months(12_000, 300), ctx), runProvident(months(12_000, 600, "employer"), ctx)]);
+    const s = limitStanding([runProvident(months(12_000, 300), ctx), runProvident(months(12_000, 600, "employer"), ctx)], ctx);
     expect(s.room[0]).toBeCloseTo(0, 6);
     expect(s.room[1]).toBeCloseTo(300, 6); // the employer's room: the own deposit at its share has none
     expect(s.firstOverYear).toBeNull();
   });
   it("measures a self-employed person's first year against the yearly amount", () => {
     const self = (monthly: number): ProvidentInput => ({ ...plan(0, monthly, false), goal: { amountNow: 0, monthly, months: 144 }, hishtalmut: { employment: "self-employed", clockStartMonth: 0 }, profile: { annualIncome: 300_000 } });
-    const under = limitStanding([runProvident(self(500), ctx)]);
+    const under = limitStanding([runProvident(self(500), ctx)], ctx);
     expect(under.per).toBe("year");
     expect(under.over[0]).toBe(0);
     expect(under.room[0]).toBeGreaterThan(0);
-    const over = limitStanding([runProvident(self(3_000), ctx)]);
+    const over = limitStanding([runProvident(self(3_000), ctx)], ctx);
     expect(over.over[0]).toBeGreaterThan(0);
     expect(over.room).toEqual([0]);
     expect(over.firstOverYear).toBe(1);

@@ -37,7 +37,7 @@ Exercises F-21 linked branch (TXI-05, TXI-02), F-03.
 - Market: real rate 1.2% a year plus CPI linkage on principal and interest (BANK-26); π = 3%.
 - Instrument: one-year fully linked deposit (A-15 = 12), three rolls; tax 25% on real interest at each maturity, linkage exempt.
 - Expected: _(founder)_
-  - Independent check, 2026-10-22 (steps in [workings.md](workings.md), section S03): Real V_T/I_T = 102,724.37; nominal V_T = 112,249.70; fees 0; tax during 963.88 (25% of real interest at each maturity, linkage exempt); tax at exit 0. Subject to Q3 (income not given; TXI-20 assumed not to apply).
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S03): Real V_T/I_T = 102,724.37; nominal V_T = 112,249.70; fees 0; tax during 963.88 (25% of real interest at each maturity, linkage exempt); tax at exit 0; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 963.88 off the run's tax, against θ × V of 561.25. Subject to Q3 (income not given; TXI-20 assumed not to apply).
 
 ### S04 Prime-linked monthly deposit (15% bucket by reading)
 Exercises F-21 partly-linked branch and its "reading" label (TXI-04).
@@ -60,13 +60,13 @@ Exercises F-24 (GOV-06 price, TXI-11 15%), F-12 trade commission on makam, no cu
 - Wrapper: bank brokerage; buy commission on makam 0.1% min 20 NIS per order; sell commission not charged at redemption; custody 0 on makam.
 - Instrument: two consecutive 365-day series bought at issue and held to redemption.
 - Expected: _(founder)_ with the flag "makam rate conflict 15/20%, TXI OQ3".
-  - Independent check, 2026-10-22 (steps in [workings.md](workings.md), section S06): Real V_T/I_T = 100,411.66; nominal V_T = 106,526.73; fees: trade 203.01, custody 0; tax on the discount 1,187.60 (15% at each redemption; the month-24 one falls on the exit day); flag "makam rate conflict 15/20%, TXI OQ3".
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S06): Real V_T/I_T = 100,411.66; nominal V_T = 106,526.73; fees: trade 203.01, custody 0; tax on the discount 1,187.60 (15% at each redemption; the month-24 one falls on the exit day); flag "makam rate conflict 15/20%, TXI OQ3"; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 1,187.60 off the run's tax, against θ × V of 532.63.
 
 ### S07 Makam sold before redemption
 Exercises F-24 sale branch (TXI-12, 15% on whole gain) and F-12 sell order.
 - As S06 but horizon 18 months: the second series is sold after 6 months at the price implied by the unchanged 3.9% yield; sell commission 0.1% min 20.
 - Expected: _(founder)_
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S07): Real V_T/I_T = 100,155.62; nominal V_T = 104,696.26; fees: trade 308.11, custody 0; tax during 584.42 (series 1 discount); tax at exit 298.71 (15% of the sale gain, no commission counted in the bank's withholding, G-20). Subject to Q22 (days to redemption at the sale).
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S07): Real V_T/I_T = 100,155.62; nominal V_T = 104,696.26; fees: trade 308.11, custody 0; tax during 584.42 (series 1 discount); tax at exit 298.71 (15% of the sale gain, no commission counted in the bank's withholding, G-20); the G-20 bound, 31.23, is below P-01's 0.5% of what is left, 523.48, alone, and a bound counts beside another only while it is itself below that, which G-23's is not, so no G-20; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 883.12 off the run's tax, against θ × V of 523.48. Subject to Q22 (days to redemption at the sale).
 
 ### S08 Unlinked fixed-rate government bond
 Exercises F-25 unlinked (TXI-15, TXI-12), coupon reinvestment lots, A-27.
@@ -74,19 +74,19 @@ Exercises F-25 unlinked (TXI-15, TXI-12), coupon reinvestment lots, A-27.
 - Market: bond coupon 3.75% paid yearly (A-23); price 100 at purchase; A-27 = 0 (sold at par at exit); π = 3%.
 - Wrapper: bank brokerage; buy and sell 0.2% min 30 NIS; custody 0.1% a quarter min 10 NIS on bonds.
 - Expected: _(founder)_
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S08): Real V_T/I_T = 98,902.71; nominal V_T = 108,073.66; fees: trade 469.47, custody 1,235.31; tax during 1,725.61 (15% of coupons); tax at exit 0.00 (gain ≤ 0). Subject to D4.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S08): Real V_T/I_T = 98,902.71; nominal V_T = 108,073.66; fees: trade 469.47, custody 1,235.31; tax during 1,725.61 (15% of coupons); tax at exit 0.00 (gain ≤ 0); G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 1,725.61 off the run's tax, against θ × V of 540.37. Subject to D4.
 
 ### S09 CPI-linked government bond
 Exercises F-25 linked (TXI-14, GOV-11, GOV-12), F-03.
 - As S08 but coupon 1.9% real, principal and coupon scale with CPI; tax 25% on real coupon and on real gain at exit.
 - Expected: _(founder)_
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S09): Real V_T/I_T = 102,625.72; nominal V_T = 112,141.89; fees: trade 481.17, custody 1,270.69; tax during 1,519.94 (25% of indexed coupons); tax at exit 0.00.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S09): Real V_T/I_T = 102,625.72; nominal V_T = 112,141.89; fees: trade 481.17, custody 1,270.69; tax during 1,519.94 (25% of indexed coupons); tax at exit 0.00; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 1,519.94 off the run's tax, against θ × V of 560.71.
 
 ### S10 CPI-linked bond under deflation (no floor)
 Exercises GOV-12 both directions and G-07 (no loss).
 - As S09 with π = −1% for the whole horizon.
 - Expected: _(founder)_ no allowable loss and no G-07: under deflation the whole nominal loss is the fall, which TXS-02 disallows; the deflation treatment, first expected as an open flag, is TXI-25 since 2026-10-31.
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S10): Real V_T/I_T = 102,622.17; nominal V_T = 99,574.19; fees: trade 456.34, custody 1,190.84; tax during 1,403.43 (25% of the reduced coupons, TXI-25); tax at exit 0.00; no loss is left, so no G-07; the bound, 115.21 in today's money, is below P-01's 0.5% of what is left, so no G-20. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S10): Real V_T/I_T = 102,622.17; nominal V_T = 99,574.19; fees: trade 456.34, custody 1,190.84; tax during 1,403.43 (25% of the reduced coupons, TXI-25); tax at exit 0.00; no loss is left, so no G-07; the bound, 115.21 in today's money, is below P-01's 0.5% of what is left, so no G-20; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 1,403.43 off the run's tax, against θ × V of 497.87. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17.
 
 ### S11 Daily money-market fund at a bank
 Exercises F-23 daily branch (A-20 proxy, MF-34), F-10 drag, F-12 zero commission at a bank (MF-26), BRK-17 no custody, F-44 exit 25% real (TXS-12), FIFO lots (TXS-06).
@@ -116,13 +116,13 @@ Exercises F-10 with fixed + variable + trustee fees (ETF-13, ETF-14), F-13 half-
 - Fund: fixed 0.80%, variable 0.30%, trustee 0.0085% (ETF-13 IBI example), tracking difference 0, half-spread 0.05%.
 - Tariff: buy/sell 0.3% min 25 NIS; custody 0.15% a quarter min 15 NIS.
 - Expected: _(founder)_
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S14): Real V_T/I_T = 142,668.13; nominal V_T = 161,415.89; paid in 147,853.75; fees: trade 2,053.41, spread 155.42, custody 2,767.14, fund (δ) 4,956.03; tax during 0; tax at exit 2,620.83 (real gain 10,483.33). Subject to Q1, Q2.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S14): Real V_T/I_T = 142,668.13; nominal V_T = 161,415.89; paid in 147,853.75; fees: trade 2,053.41, spread 155.42, custody 2,767.14, fund (δ) 4,956.03; tax during 0; tax at exit 2,620.83 (real gain 10,483.33); G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 2,620.83 off the run's tax, against θ × V of 807.08. Subject to Q1, Q2.
 
 ### S15 Israeli open tracking fund, same index, no trading costs
 Exercises F-10 with the low-fee open fund (ETF-13 Yalin example: manager 0%, trustee 0.02%), order through the distributor (MF-10, MF-11), distribution-fee-free (MF-25).
 - As S14 with δ = 0.02%, no spread, buy/sell per the bank's mutual-fund line (0.1% min 10 NIS), custody as S14.
 - Expected: _(founder)_
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S15): Real V_T/I_T = 147,551.45; nominal V_T = 166,940.92; fees: trade 791.11, spread 0.00, custody 2,846.86, fund (δ) 91.87; tax at exit 4,014.48. Subject to Q1, Q2.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S15): Real V_T/I_T = 147,551.45; nominal V_T = 166,940.92; fees: trade 791.11, spread 0.00, custody 2,846.86, fund (δ) 91.87; tax at exit 4,014.48; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 4,014.48 off the run's tax, against θ × V of 834.70. Subject to Q1, Q2.
 
 ### S16 TASE-registered foreign fund (קרן חוץ), FX index for tax
 Exercises F-04, F-40 with X as the index (TXF-04 90% test), F-20 foreign distributions withheld by the Israeli member (TXF-05), A-11 fund-level drag (TXF-16), G-05 flag.
@@ -131,7 +131,7 @@ Exercises F-04, F-40 with X as the index (TXF-04 90% test), F-20 foreign distrib
 - Fund: Irish UCITS on S&P 500, accumulating (ETF-27), fixed fee 0.07%, 90% test met; fund-level withholding drag 0.23% (A-11 computed from a 1.5% dividend yield × 15%).
 - Tariff: TASE foreign-fund units traded in shekels; buy/sell 0.3% min 25; custody 0.15%/quarter.
 - Expected: _(founder)_ with the dimension "tax-during: blocked (TXF OQ1, F4)" and the row "listed, not ranked".
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S16): Real V_T/I_T = 106,687.70; nominal V_T = 120,707.34; fees: trade 681.78, spread 0.00, custody 3,417.80, fund (δ) 1,693.24; tax at exit 6,467.52 (25% of real gain vs the exchange rate, 25,870.09); label "reading: tax only at sale, by implication from the law, not confirmed by the Tax Authority" (TXF-11; "secondary source" until 2026-11-07, when its secondary source stopped being cited); row "listed, not ranked". Subject to Q21.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S16): Real V_T/I_T = 106,687.70; nominal V_T = 120,707.34; fees: trade 681.78, spread 0.00, custody 3,417.80, fund (δ) 1,693.24; tax at exit 6,467.52 (25% of real gain vs the exchange rate, 25,870.09); label "reading: tax only at sale, by implication from the law, not confirmed by the Tax Authority" (TXF-11; "secondary source" until 2026-11-07, when its secondary source stopped being cited); row "listed, not ranked"; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 6,467.52 off the run's tax, against θ × V of 603.54. Subject to Q21.
 
 ### S17 US-domiciled distributing ETF at a foreign broker, with W-8BEN
 Exercises F-13 FX fee on contributions and exit, F-20 foreign branch (TXF-08, TXF-12, TXF-18 credit), F-22 timing note (TXF-21, TXF-22), F-40 with X index (TXF-03), F-17 fixed fees, TXF-27 estate note.
@@ -140,19 +140,19 @@ Exercises F-13 FX fee on contributions and exit, F-20 foreign branch (TXF-08, TX
 - Fund: expense ratio 0.03% (ETF-30); US withholding 25% on distributions (W-8BEN on file); Israel 25% with credit → 0 extra.
 - Broker: no custody; trade USD 2.5 minimum per order (BRK-40), FX conversion 0.2% each way; no Israeli withholding; advances by 30 April ignored in timing.
 - Expected: _(founder)_ with the flag "US estate tax exposure above USD 60,000 (TXF-27)".
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S17): Real V_T/I_T = 244,332.03; nominal V_T = 276,439.27; fees: trade 653.45, spread 0.00, custody 0.00, fund (δ) 281.95, FX 1,030.98; tax during: US 25% withheld, nothing more in Israel (foreign 3,123.76, Israeli 0.00); tax at exit 10,620.72; flag "US estate tax exposure above USD 60,000 (TXF-27)" from month 33; timing note: advances by 30 April ignored. Filled in: start rate 3.107 NIS/USD (BoI, 22 Oct 2026), share price USD 776.56 (iShares, 21 Oct 2026).
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S17): Real V_T/I_T = 244,332.03; nominal V_T = 276,439.27; fees: trade 653.45, spread 0.00, custody 0.00, fund (δ) 281.95, FX 1,030.98; tax during: US 25% withheld, nothing more in Israel (foreign 3,123.76, Israeli 0.00); tax at exit 10,620.72; flag "US estate tax exposure above USD 60,000 (TXF-27)" from month 33; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 7,036.40 off the run's tax, against θ × V of 1,382.20; timing note: advances by 30 April ignored. Filled in: start rate 3.107 NIS/USD (BoI, 22 Oct 2026), share price USD 776.56 (iShares, 21 Oct 2026).
 
 ### S18 Same ETF without a W-8BEN
 Exercises the 30% branch of F-20 (TXF-13) and the lost 5%.
 - As S17 with US withholding 30%.
 - Expected: _(founder)_
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S18): Real V_T/I_T = 243,718.17; nominal V_T = 275,744.73; fees: trade 653.45, spread 0.00, custody 0.00, fund (δ) 281.54, FX 1,029.56; tax during: US 30% withheld; the extra 5% is lost (foreign 3,743.19, Israeli 0.00); tax at exit 10,605.31; flag "US estate tax exposure above USD 60,000 (TXF-27)" from month 33; timing note: advances by 30 April ignored. Filled in: start rate 3.107 NIS/USD (BoI, 22 Oct 2026), share price USD 776.56 (iShares, 21 Oct 2026).
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S18): Real V_T/I_T = 243,718.17; nominal V_T = 275,744.73; fees: trade 653.45, spread 0.00, custody 0.00, fund (δ) 281.54, FX 1,029.56; tax during: US 30% withheld; the extra 5% is lost (foreign 3,743.19, Israeli 0.00); tax at exit 10,605.31; flag "US estate tax exposure above USD 60,000 (TXF-27)" from month 33; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 7,036.40 off the run's tax, against θ × V of 1,378.72; timing note: advances by 30 April ignored. Filled in: start rate 3.107 NIS/USD (BoI, 22 Oct 2026), share price USD 776.56 (iShares, 21 Oct 2026).
 
 ### S19 Irish distributing ETF at a foreign broker
 Exercises F-20 with unknown Irish withholding (G-05).
 - As S17 but Irish-domiciled distributing class, expense 0.07%, A-11 drag 0.23%, Irish withholding 0 with flag.
 - Expected: _(founder)_
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S19): Real V_T/I_T = 242,408.24; nominal V_T = 274,262.67; fees: trade 653.45, spread 0.00, custody 0.00, fund (δ) 2,802.40, FX 1,025.20; tax during: Irish withholding 0 (open, flagged); Israel 25% by advance (foreign 0.00, Israeli 3,103.69); tax at exit 9,913.61; no US estate exposure: an Irish fund is not US-situs (TXF-27); timing note: advances by 30 April ignored. Filled in: start rate 3.107 NIS/USD (BoI, 22 Oct 2026), share price USD 776.56 (iShares, 21 Oct 2026).
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S19): Real V_T/I_T = 242,408.24; nominal V_T = 274,262.67; fees: trade 653.45, spread 0.00, custody 0.00, fund (δ) 2,802.40, FX 1,025.20; tax during: Irish withholding 0 (open, flagged); Israel 25% by advance (foreign 0.00, Israeli 3,103.69); tax at exit 9,913.61; no US estate exposure: an Irish fund is not US-situs (TXF-27); G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 9,267.19 off the run's tax, against θ × V of 1,371.31; timing note: advances by 30 April ignored. Filled in: start rate 3.107 NIS/USD (BoI, 22 Oct 2026), share price USD 776.56 (iShares, 21 Oct 2026).
 
 ---
 
@@ -164,19 +164,19 @@ Exercises F-11 deposit fee, F-15 balance fee, A-18 direct expenses, F-27, F-44 (
 - Market: r_g 6%; π = 2.5%.
 - Fees: deposit 0%, balance 0.8% (an entered example rate, as a member would type the fee of an own agreement; not a collected price: KGL-15, rewritten 2026-11-07, records Meitav's 0.8% as its product page's advertising and its binding documents as allowing up to the legal maximum, D56), direct expenses 0.10%. The figures do not change.
 - Expected: _(founder)_: value with 25% real (the 15%-of-nominal alternative was removed 2026-11-06, D73; the base is the law's, so no label since 2026-10-25).
-  - Independent check, 2026-10-22 (steps in [workings.md](workings.md), section S20): Real V_T/I_T = 148,018.98 with 25% of the real gain (no label); nominal V_T = 167,469.89; gross balance 170,494.14; fees: balance 3,686.78, direct expenses 460.85, deposit 0; tax during 0; tax at exit 3,024.25; ceiling not reached in any year; no National Insurance on the gains (TXK-27). Subject to D15, Q1.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S20): Real V_T/I_T = 148,018.98 with 25% of the real gain (no label); nominal V_T = 167,469.89; gross balance 170,494.14; fees: balance 3,686.78, direct expenses 460.85, deposit 0; tax during 0; tax at exit 3,024.25; ceiling not reached in any year; no National Insurance on the gains (TXK-27); G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 3,024.25 off the run's tax, against θ × V of 837.35. Subject to D15, Q1.
 
 ### S21 Kupat gemel lehashkaa, ceiling breached
 Exercises F-05 ceiling routing (KGL-02, KGL-04).
 - Goal: 90,000 now; 0/month; horizon 1 year; a second goal exists in the person's order.
 - Expected: _(founder)_: 83,641 accepted, 6,359 routed to the next goal, message shown.
-  - Independent check, 2026-10-22 (steps in [workings.md](workings.md), section S21): 83,641 accepted; 6,359.00 routed to the next goal; message shown. The 83,641 figure is institution-strength only (KGL-03; D15).
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S21): 83,641 accepted; 6,359.00 routed to the next goal; message shown. The 83,641 figure is institution-strength only (KGL-03; D15). Run for its year at S20's market and fees, G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 533.20 off the run's tax, against θ × V of 436.66.
 
 ### S22 Kupat gemel lehashkaa, fee discount expiring
 Exercises F-16 (A-19) with a 2-year discount reverting to 1.05% (KGL-16, PF-13 conflict flagged, G-15).
 - As S20 with balance fee 0.5% for 24 months then 1.05%.
 - Expected: _(founder)_
-  - Independent check, 2026-10-22 (steps in [workings.md](workings.md), section S22): Real V_T/I_T = 149,026.95 (25% real), nominal 168,610.32; balance fees 2,317.48; tax at exit 3,404.39. The discount cannot revert inside 5 years (PF-13 covers kupat gemel lehashkaa), so the fee stays 0.5% for the whole 60 months; the scenario's 24-month reversion is not allowed by the rule (it would give real 147,601.56). Subject to D15.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S22): Real V_T/I_T = 149,026.95 (25% real), nominal 168,610.32; balance fees 2,317.48; tax at exit 3,404.39; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 3,404.39 off the run's tax, against θ × V of 843.05. The discount cannot revert inside 5 years (PF-13 covers kupat gemel lehashkaa), so the fee stays 0.5% for the whole 60 months; the scenario's 24-month reversion is not allowed by the rule (it would give real 147,601.56). Subject to D15.
 
 ### S23 Keren hishtalmut, employee, horizon past 6 years
 Exercises F-33, F-46 (TXH-09, TXH-08 cap), F-52 employer line (TXH-01, KH-04), F-15 within the 2% cap (KH-22), B2.
@@ -213,7 +213,7 @@ Exercises F-30, F-31 (TXP-01, TXP-02 35% credit, floor), B2 employer line (PEN-0
 - Goal: extra own deposit 300/month net outlay; horizon 30 years (exit at 60).
 - Market: r_g 5%; π = 2%.
 - Expected: _(founder)_: gross deposit per month from F-30, gross balance at 60, the "exit: annuity rules, blocked (G-03)" flag, employer line value.
-  - Independent check, 2026-11-14 (steps in [workings.md](workings.md), section S27): Gross deposit D_m = 300 × I_m + 27.65 in 2026 and 2027 (credit 331.80 a year; the 7% cap binds — the scenario title says it does not, see Q18), + 32.40 in 2028 (credit 388.84) and + 35.00 from 2029 (credit 420.00); month-1 gross deposit 328.15. Gross balance at 60 (month 360): 319,652.75 nominal, 176,470.98 real; fees: deposit 1,600.15, insurance 2,400.22, balance 7,743.50. Flags "exit: annuity rules, blocked (G-03)" and G-23 (the credit is worth at most the year's tax, a tax at the brackets without credit points); listed, not ranked. Employer line (1,250/month, same fees and insurance): 957,985.61 nominal, 528,875.97 real (972,723.85 if insurance is not charged on employer money, Q18). Subject to Q1, Q18.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S27): Gross deposit D_m = 300 × I_m + 27.65 in 2026 and 2027 (credit 331.80 a year; the 7% cap binds — the scenario title says it does not, see Q18), + 32.40 in 2028 (credit 388.84) and + 35.00 from 2029 (credit 420.00); month-1 gross deposit 328.15. Gross balance at 60 (month 360): 319,652.75 nominal, 176,470.98 real; fees: deposit 1,600.15, insurance 2,400.22, balance 7,743.50. Flags "exit: annuity rules, blocked (G-03)", G-23 (the same run with the credit valued at the 2¼-point floor, TXG-36 at TXG-05's value, leaves 5,661.07 less, against θ × V of 1,598.26) and TXP-OQ20 (at the floor the credit's cap at the year's tax binds, as the points grow with prices and the salary is held nominal); listed, not ranked. Employer line (1,250/month, same fees and insurance): 957,985.61 nominal, 528,875.97 real (972,723.85 if insurance is not charged on employer money, Q18). Subject to Q1, Q18.
 
 ### S28 Pension deposit, credit cap binding
 Exercises F-31 cap (7% of 116,400 = 8,148/year) and the existing-deposit interaction.
@@ -227,13 +227,13 @@ Exercises F-32 (TXP-03 16% test, TXP-04 credit, TXP-06 deduction tiers), G-13 fl
 - Profile: self-employed, income 240,000/year, no employer deposits; deposits 40,000/year.
 - Goal: horizon 20 years.
 - Expected: _(founder)_
-  - Independent check, 2026-11-14 (steps in [workings.md](workings.md), section S29): Deposit side: deduction 20,952.00 (first tier 12,804.00, second tier 8,148.00) worth 5,510.40; credit 35% × 11,640.00 = 4,074.00; total relief 9,584.40 a year, so 40,000 deposited costs 30,415.60 net. Gross balance at 20 years: 1,273,390.37 nominal, 856,955.21 real; flag "exit: annuity rules, blocked"; 0.5% credit and age-50 enlargement blocked (G-13); G-23 (the credit and the deduction are valued at the brackets without credit points). Filled in: r_g 5%, π 2%, fees and insurance as the 300 NIS pension example.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S29): Deposit side: deduction 20,952.00 (first tier 12,804.00, second tier 8,148.00) worth 5,510.40; credit 35% × 11,640.00 = 4,074.00; total relief 9,584.40 a year, so 40,000 deposited costs 30,415.60 net. Gross balance at 20 years: 1,273,390.37 nominal, 856,955.21 real; flag "exit: annuity rules, blocked"; 0.5% credit and age-50 enlargement blocked (G-13); no G-23: at its income the tax after the 2¼ credit points (TXG-36 at TXG-05's value) still covers the relief, so the run at that floor leaves the same. Filled in: r_g 5%, π 2%, fees and insurance as the 300 NIS pension example.
 
 ### S30 Provident fund for annuity vs pension, same money
 Exercises PEN-22 vs PEN-21 caps, F-53 zero insurance (PEN-35), F-49 blocked for both.
 - As S27, run in `provident-for-annuity` with fees 0.5% balance, 0% deposits, no insurance.
 - Expected: _(founder)_
-  - Independent check, 2026-11-14 (steps in [workings.md](workings.md), section S30): Gross deposit as S27 (300 × I_m + 27.65 in 2026 and 2027, + 32.40 in 2028, + 35.00 from 2029). Gross balance at 60: 312,589.94 nominal, 172,571.80 real; balance fees 17,460.65; no deposit fee, no insurance. Employer line: 933,375.45 nominal, 515,289.41 real. Exit blocked (G-03), listed; flags G-03 and G-23 (the credit is worth at most the year's tax, a tax at the brackets without credit points). Subject to Q1, Q18.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S30): Gross deposit as S27 (300 × I_m + 27.65 in 2026 and 2027, + 32.40 in 2028, + 35.00 from 2029). Gross balance at 60: 312,589.94 nominal, 172,571.80 real; balance fees 17,460.65; no deposit fee, no insurance. Employer line: 933,375.45 nominal, 515,289.41 real. Exit blocked (G-03), listed; flags G-03, G-23 (the same run with the credit valued at the 2¼-point floor, TXG-36 at TXG-05's value, leaves 5,712.53 less, against θ × V of 1,562.95) and TXP-OQ20 (at the floor the credit's cap at the year's tax binds, as the points grow with prices and the salary is held nominal). Subject to Q1, Q18.
 
 ### S31 Child savings, provident route, doubled
 Exercises F-54 (CS-03, CS-04, CS-13 cohort, CS-18 fees) and F-50 (up to 25% of the real gain, TXK-23).
@@ -280,7 +280,7 @@ Exercises F-42 (TXG-04, TXG-08, TXI-19, TXS-23), A-13, A-14.
 Exercises F-42 fixed-rate branch (TXG-08 (c)).
 - As S34 in the S08 bond.
 - Expected: _(founder)_
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S35): Real V_T/I_T = 302,752.55; nominal V_T = 342,536.72; fees: trade 1,383.98, custody 6,358.59; tax during 8,872.82 (15% fixed on coupons, unchanged at 60); tax at exit 0 (gain 0.00). Subject to D4, D12, Q2.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S35): Real V_T/I_T = 302,752.55; nominal V_T = 342,536.72; fees: trade 1,383.98, custody 6,358.59; tax during 8,872.82 (15% fixed on coupons, unchanged at 60); tax at exit 0 (gain 0.00); G-23 in its tax wording: the tax at the brackets on the other income of 60,000 leaves part of the 2¼ credit points (TXG-36 at TXG-05's value) unused, and what it leaves could take up to 3,666.54 off the run's tax, against θ × V of 1,712.68. Subject to D4, D12, Q2.
 
 ### S36 Surtax year
 Exercises F-43 (TXG-09, TXG-10).
@@ -334,14 +334,14 @@ Exercises F-63, A-28, D4 three levels, "not comparable" row, F-80 ties.
 - Providers: bank A (list 0.3% min 25; regulator average 0.21% band 100k–200k; custody 0.15%/q min 15); bank B (list 0.25% min 30; average 0.19%; custody 0.12%/q min 20); broker C (list 0.08% min 8; TASE average 0.07%; monthly fee 15 NIS; custody 0); broker D tariff missing.
 - Two runs: 1 order per month; 10 orders per month of 200 each.
 - Expected: _(founder)_: year-1 cost, horizon cost, deciding fee type, ties, the missing row.
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S44): Horizon cost = real V_T(no provider fees) − real V_T(provider), cheapest first. 1 order(s)/month — list level: C 1,461.78 (year 1: 317.38), B 3,952.31 (year 1: 610.13), A 4,176.40 (year 1: 596.49); deciding fee type between C and B: custody (gap 2,490.53 by type: trade commission +1,525.96, custody +1,808.01, monthly account fee -870.67); gap 1.85% → not a tie (θ = 0.5%); average level: C 1,062.99 (year 1: 232.19), B 2,350.08 (year 1: 258.59), A 2,855.66 (year 1: 302.91); deciding fee type between C and B: custody (gap 1,287.09 by type: trade commission +322.52, custody +1,828.95, monthly account fee -870.76); gap 0.95% → not a tie (θ = 0.5%) | 10 order(s)/month — list level: C 5,706.51 (year 1: 1,199.33), A 17,199.96 (year 1: 3,336.15), B 19,639.98 (year 1: 3,902.85); deciding fee type between C and A: trade commission (gap 11,493.45 by type: trade commission +10,075.33, custody +2,046.41, monthly account fee -870.67); gap 8.80% → not a tie (θ = 0.5%); average level: C 1,062.99 (year 1: 232.19), B 2,350.08 (year 1: 258.59), A 2,855.66 (year 1: 302.91); deciding fee type between C and B: custody (gap 1,287.09 by type: trade commission +322.52, custody +1,828.95, monthly account fee -870.76); gap 0.95% → not a tie (θ = 0.5%). Broker D: "not comparable, data missing". Subject to Q16.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S44): Horizon cost = real V_T(no provider fees) − real V_T(provider), cheapest first. 1 order(s)/month — list level: C 1,461.78 (year 1: 317.38), B 3,952.31 (year 1: 610.13), A 4,176.40 (year 1: 596.49); deciding fee type between C and B: custody (gap 2,490.53 by type: trade commission +1,525.96, custody +1,808.01, monthly account fee -870.67); gap 1.85% → not a tie (θ = 0.5%); average level: C 1,062.99 (year 1: 232.19), B 2,350.08 (year 1: 258.59), A 2,855.66 (year 1: 302.91); deciding fee type between C and B: custody (gap 1,287.09 by type: trade commission +322.52, custody +1,828.95, monthly account fee -870.76); gap 0.95% → not a tie (θ = 0.5%) | 10 order(s)/month — list level: C 5,706.51 (year 1: 1,199.33), A 17,199.96 (year 1: 3,336.15), B 19,639.98 (year 1: 3,902.85); deciding fee type between C and A: trade commission (gap 11,493.45 by type: trade commission +10,075.33, custody +2,046.41, monthly account fee -870.67); gap 8.80% → not a tie (θ = 0.5%); average level: C 1,062.99 (year 1: 232.19), B 2,350.08 (year 1: 258.59), A 2,855.66 (year 1: 302.91); deciding fee type between C and B: custody (gap 1,287.09 by type: trade commission +322.52, custody +1,828.95, monthly account fee -870.76); gap 0.95% → not a tie (θ = 0.5%). Broker D: "not comparable, data missing". G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take each row's whole exit tax off it, against θ × V: 1 order(s)/month — list: C 2,357.72 against 763.04, B 2,306.37 against 748.95, A 2,297.42 against 747.68; average: C 2,364.21 against 765.29, B 2,331.83 against 758.01, A 2,317.47 against 755.15 | 10 order(s)/month — list: C 2,286.67 against 739.02, A 2,081.91 against 674.00, B 2,046.17 against 660.20; average: C 2,364.21 against 765.29, B 2,331.83 against 758.01, A 2,317.47 against 755.15. Subject to Q16.
   - Note, 2026-10-24 (engine and site): the scenario's four providers are fixtures with one line per fee base at each level, so the engine ranks them. On the site's own snapshots two providers (One Zero, Psagot) carry more than one line for the same base at the same level and channel; the engine refuses to choose between them and throws `RecordInputError` by design (`providers/workbench.ts`), and the workbench page lists each of the two as not comparable with the reason "ambiguous lines" and the competing lines named, beside the "data missing" row this scenario tests. Resolved later on 2026-10-24: `buildTariff` prefers the standard (unbanded) line over a plan line unless a plan is asked for by `band`, and Psagot's bonds line now applies to bonds only (`tase_bonds`), so both providers rank; the engine still throws for a genuine ambiguity (method F-63).
 
 ### S45 Provider with "entered by you" fee
 Exercises D4 entered level in F-63.
 - As S44 bank A with an entered buy/sell fee of 0.1% min 10.
 - Expected: _(founder)_
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S45): Bank A with entered 0.1% min 10: horizon real cost 3,016.17 (1 order/month), 8,236.20 (10 orders/month); year-1 liquidation-value cost 323.07 / 1,421.14; label "entered by you". Subject to Q16.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S45): Bank A with entered 0.1% min 10: horizon real cost 3,016.17 (1 order/month), 8,236.20 (10 orders/month); year-1 liquidation-value cost 323.07 / 1,421.14; label "entered by you"; 1 order/month: G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 2,312.44 off the run's tax, against θ × V of 754.24; 10 orders/month: G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 2,226.23 off the run's tax, against θ × V of 724.71. Subject to Q16.
 
 ### S46 Holdings review: parental kupot gemel
 Exercises F-72 (PF-17, PF-18), hand-off to F-61.
@@ -359,7 +359,7 @@ Exercises F-67 with P-05.
 Exercises F-80 tie with P-01.
 - Two brokerage providers whose horizon costs differ by less than the founder's θ.
 - Expected: _(founder)_: declared tie.
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S50): Bank A2 132,240.31 vs bank A 132,167.84 (real, after fees and tax): gap 0.05% → tie (θ = 0.5%) → declared tie. Filled in: both providers constructed from the broker-comparison example.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S50): Bank A2 132,240.31 vs bank A 132,167.84 (real, after fees and tax): gap 0.05% → tie (θ = 0.5%) → declared tie; bank A2: G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 2,297.58 off the run's tax, against θ × V of 748.09; bank A: G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 2,297.42 off the run's tax, against θ × V of 747.68. Filled in: both providers constructed from the broker-comparison example.
 
 ---
 
@@ -373,19 +373,19 @@ Exercises F-44 with F-42 (TXK-06, TXG-04, TXG-07; the withholding and its settle
 - Goal: 80,000 now (within the yearly ceiling); no monthly; horizon 5 years.
 - Market: r_g 6%; π = 2.5%. Fees as S20: balance 0.8%, direct expenses 0.1%, no deposit fee.
 - Expected: _(founder)_: tax at the brackets on the real gain, each slice capped at 25%, against the full 25%.
-  - Independent check, 2026-10-22 (steps in [workings.md](workings.md), section S51): Gross balance 102,345.49; real gain 11,832.84; tax at the brackets 1,183.28 (method F-44 with F-42); at the full 25% it would be 2,958.21, so the relief is 1,774.93; V_T 101,162.21, real 89,412.65; fees: balance 3,638.76, direct expenses 454.85; flag TXK-26 (the manager withholds 20%; the final tax is settled in the return).
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S51): Gross balance 102,345.49; real gain 11,832.84; tax at the brackets 1,183.28 (method F-44 with F-42); at the full 25% it would be 2,958.21, so the relief is 1,774.93; V_T 101,162.21, real 89,412.65; fees: balance 3,638.76, direct expenses 454.85; flag TXK-26 (the manager withholds 20%; the final tax is settled in the return); G-23 in its tax wording: the tax at the brackets on the other income of 60,000 leaves part of the 2¼ credit points (TXG-36 at TXG-05's value) unused, and what it leaves could take up to 1,036.40 off the run's tax, against θ × V of 505.81.
 
 ### S52 TASE foreign fund when the shekel strengthens
 Exercises F-09 and F-40 with a falling index (TXS-02, TXF-04: a TASE foreign fund takes the exchange rate under TXF-04, not TXF-03), G-07.
 - As S16 with f = −3% for the whole horizon; (a) r_g 6%, (b) r_g −1% (a nominal loss smaller than the currency's fall).
 - Expected: _(founder)_: (a) the real gain no larger than the nominal gain; (b) no tax and no allowable loss.
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S52): (a) r_g 6%: nominal gain 30,805.42; real gain 30,805.42 (the inflationary amount is 0, not negative; without the rule it would be 44,473.20); tax at exit 7,701.36; V_T 119,473.50, real 105,597.17. (b) r_g −1%: real gain 0.00 (the nominal loss is smaller than the fall, so none of it is allowable; without the rule 7,554.80); tax at exit 0.00; V_T 90,367.21, real 79,871.45; no loss is left, so no G-07.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S52): (a) r_g 6%: nominal gain 30,805.42; real gain 30,805.42 (the inflationary amount is 0, not negative; without the rule it would be 44,473.20); tax at exit 7,701.36; V_T 119,473.50, real 105,597.17; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 7,036.40 off the run's tax, against θ × V of 597.37. (b) r_g −1%: real gain 0.00 (the nominal loss is smaller than the fall, so none of it is allowable; without the rule 7,554.80); tax at exit 0.00; V_T 90,367.21, real 79,871.45; no loss is left, so no G-07.
 
 ### S53 Israeli ETF and kupat gemel lehashkaa under CPI deflation
 Exercises F-09 and F-40 (TXS-02), F-44 (TXK-05, TXK-07) with π < 0.
 - (a) As S14 with π = −1%. (b) As S20 with π = −1%.
 - Expected: _(founder)_: in both, the taxable gain equals the nominal gain; (b) labelled a reading.
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S53): (a) ETF: nominal gain 19,717.36; real gain 19,717.36 (inflationary amount 0); tax at exit 4,929.34; V_T 147,483.40, real 155,084.06. (b) Kupat gemel lehashkaa: real gain 21,663.90, equal to the nominal gain; tax at exit 5,415.98; V_T 153,233.70, real 161,130.71; label "reading" on TXK-07. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17; the deposits to the kupat gemel lehashkaa never reach its yearly ceiling, whose fall is open too (KGL OQ15, proposed), so (b) carries KGL-OQ15 as well.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S53): (a) ETF: nominal gain 19,717.36; real gain 19,717.36 (inflationary amount 0); tax at exit 4,929.34; V_T 147,483.40, real 155,084.06; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 4,929.34 off the run's tax, against θ × V of 737.42. (b) Kupat gemel lehashkaa: real gain 21,663.90, equal to the nominal gain; tax at exit 5,415.98; V_T 153,233.70, real 161,130.71; label "reading" on TXK-07; G-23 in its tax wording: no other income is entered, so the other income is 0, and the 2¼ credit points (TXG-36 at TXG-05's value) it leaves unused could take up to 5,415.98 off the run's tax, against θ × V of 766.17. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17; the deposits to the kupat gemel lehashkaa never reach its yearly ceiling, whose fall is open too (KGL OQ15, proposed), so (b) carries KGL-OQ15 as well.
 
 ### S54 Child savings, provident route, withdrawn at 25
 Exercises F-54 after 21 (CS-18, CS-30), F-50.
@@ -462,6 +462,6 @@ Exercises F-43 during the run (TXG-09, TXG-10, TXG-11): the surtax on a year's c
 | F-82 | none: not built |
 | F-83 | S44 (the coverage line of the providers workbench); the candidate sets are not built |
 | Eligibility and ceilings (section 8) | S21, S24 |
-| Gaps G-01 to G-30 | flags appear in S06, S10, S16, S19, S20, S24, S25, S27, S31, S32, S37, S46; G-24 and G-28 in S41's coverage line |
+| Gaps G-01 to G-30 | flags appear in S06, S10, S16, S19, S20, S24, S25, S27, S31, S32, S37, S46; G-23 in S03, S06, S07, S08, S09, S10, S14, S15, S16, S17, S18, S19, S20, S21, S22, S27, S30, S35, S44, S45, S50, S51, S52, S53; G-24 and G-28 in S41's coverage line |
 
 Formulas with no scenario: F-62, F-70, F-71, F-81, F-82 and F-83's wrapper and fund-variant candidate sets, none of which is built. Formulas that cannot produce a number (F-45, F-48, F-49, F-50) are covered by scenarios that check the blocked output.
