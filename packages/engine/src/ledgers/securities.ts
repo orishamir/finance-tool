@@ -785,6 +785,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
 
   // F-20 distributions: Israeli rate, and the foreign withholding credited against it (TXF-17, TXF-18).
   let israeliDistRate = 0;
+  // F-27, F-51: the IRA hishtalmut, a provident wrapper, owes no tax during the run (TXH-18)
+  const providentWrapper = input.wrapper?.kind === "ira-hishtalmut";
   let foreignWithholding = 0;
   if (fund.distribution) {
     formulas.push("F-20");
@@ -792,7 +794,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       // The holder of a taxable fund pays nothing on its distributions; the fund has paid (TXS-11).
       during.cite("TXS-11");
     } else if (isForeign) {
-      israeliDistRate = foreignDistributionRate(during, fund);
+      israeliDistRate = providentWrapper ? 0 : foreignDistributionRate(during, fund);
       // the foreign tax credit and its cap are looked at here and taken after the run where they changed the tax
       during.peek.cite("TXF-17");
       during.peek.cite("TXF-18");
@@ -822,10 +824,13 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
           assertNever(withheld);
       }
       // A distribution at a foreign broker is not withheld in Israel: its advance is due by 30 April of the next year (TXF-21).
-      if (atForeignBroker) tally.flag("TXF-21");
+      if (atForeignBroker && !providentWrapper) tally.flag("TXF-21");
     } else {
-      israeliDistRate = during.rate("TXS-10", "rate");
+      israeliDistRate = providentWrapper ? 0 : during.rate("TXS-10", "rate");
     }
+    // F-27: a provident wrapper's gains are taxed only when received, so its distributions bear no Israeli tax during the run and add nothing
+    // to a year's surtax (TXH-18 for the IRA hishtalmut); what a fund's own country withholds stays F-20's
+    if (providentWrapper) during.cite("TXH-18");
   } else if (isForeign) {
     // An accumulating foreign fund is taxed only at sale under TXF-11, which the law supports by implication (no deemed-distribution
     // rule reaches a non-controlling holder; no sentence says it): computed and ranked on the site's reading, which its label says (F-65,
@@ -930,7 +935,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       israeliDistTax += t.israeli;
       tally.taxDuring += t.foreign + t.israeli;
       // the year's taxable distributions, for the surtax (TXG-09); a taxable fund's are exempt to the holder (TXS-11), so they are none
-      if (fund.kind !== "money-market-taxable") distThisYear += dist;
+      if (fund.kind !== "money-market-taxable" && !providentWrapper) distThisYear += dist;
       buy(t.net, m, m, false);
       units = lots.totalUnits();
       // F-103: the custodian's charge for the dividend, paid by removing units oldest first; it is not a fee the sale gain is reduced by

@@ -83,3 +83,17 @@ describe("a makam's surtax and the slice that pays it (F-24, F-43)", () => {
     expect(r.taxDuring).toBeCloseTo(0.15 * d.taxedDiscount! + d.withheldAtSlices! + d.surtaxDuring!, 6);
   });
 });
+
+describe("an IRA hishtalmut owes no tax during the run (F-27, TXH-18)", () => {
+  it("its fund's distributions bear no Israeli tax and add nothing to a year's surtax", () => {
+    const run = (profile: Profile) =>
+      runSecurities({ goal, market: { grossReturn: 0.06, inflation: 0.02 }, fund: { kind: "israeli-fund", drag: {}, distribution: { yield: 0.04, perYear: 1 } }, tariff: {}, profile, wrapper: { kind: "ira-hishtalmut", managerFee: 0.005, clockStartMonth: 0 } }, ctx);
+    const base = run({});
+    expect(base.taxDuring).toBe(0);
+    expect(base.rules.map((r) => r.id)).toContain("TXH-18");
+    expect(base.rules.map((r) => r.id)).not.toContain("TXS-10");
+    const high = run(rich);
+    expect(high.taxDuring).toBe(0);
+    expect(high.flags.map((f) => f.code)).not.toContain("G-21");
+  });
+});
