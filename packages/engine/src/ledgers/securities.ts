@@ -13,7 +13,7 @@ import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../reso
 import { acrossReadings, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
 import { memoRun } from "../run-memo.ts";
 import { RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
-import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, takeCounted, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
+import { exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, reachesTie, takeCounted, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 import { indexedCost, LotQueue, lotsAsCounted, type Lot } from "./lots.ts";
 import { dealCharges, scaled, type Charged, type DealAccount, type MonthActivity } from "./deal-account.ts";
 
@@ -901,7 +901,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   let exitYearAccount = 0;
   let accountCharged = false;
   let eventCharged = false;
-  let eventInExitYear = false;
+  // G-32: the custodian's corporate-event charges of the exit tax year, and the month of the first
+  let exitYearEvents = 0;
+  let eventMonth: number | undefined;
   let foreignTax = 0;
   let israeliDistTax = 0;
   let fundLevelTax = 0;
@@ -962,9 +964,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
         tally.fee("custody", event);
         eventCharged = true;
         // G-32: in the exit tax year it may be a custody fee the sale gain is reduced by (TXS-06), which the rule base does not settle
-        if (taxYearOf(m, first) === taxYearOf(T, first) && !eventInExitYear) {
-          eventInExitYear = true;
-          tally.accountFlag("G-32", m, { charge: "corporate_event" });
+        if (taxYearOf(m, first) === taxYearOf(T, first)) {
+          exitYearEvents += event;
+          eventMonth ??= m;
         }
       }
     }
@@ -1140,6 +1142,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   let exit = { tax: 0, withheld: 0, refund: 0, capitalGainsTax: 0, surtax: 0, capitalSurtax: 0 };
   // G-20: the exit's tax with every item counted, where the computation left one out
   let taxAllCounted: number | null = null;
+  // G-32: the exit's tax with the exit year's corporate-event charges off the gain as custody fees, where the year had any
+  let taxEventsOff: number | null = null;
   if (input.wrapper) {
     // F-51: an IRA hishtalmut follows the study fund's exit (TXK-17); after the lock everything from
     // benefited deposits is exempt (TXH-09). The account is taken as all benefited money; an excess above
@@ -1186,6 +1190,16 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
         taxAllCounted = exitTax(dry, profile, T, all - allOffset, dry.peek.rate(exitRule, "rate"), false, exitYearDist, first).tax;
         lookedAt(exitTaxes, dryBook.used());
       }
+      // G-32: the same exit with the exit year's corporate-event charges taken off the gain beside its counted fees (TXS-06), on a book of
+      // its own, the run's counting otherwise as it is
+      if (exitYearEvents > 0) {
+        const less = realGainOf(lotsLeft, counted.sale ? commission : 0, exitYearFees + exitYearEvents).realGain;
+        const lessOffset = carried ? Math.min(Math.max(0, carried.amount), Math.max(0, less)) : 0;
+        const dryBook = ruleBook(ctx, years);
+        const dry = dryBook.on("taxAtExit");
+        taxEventsOff = exitTax(dry, profile, T, less - lessOffset, dry.peek.rate(exitRule, "rate"), false, exitYearDist, first).tax;
+        lookedAt(exitTaxes, dryBook.used());
+      }
       if (step.value.settledByReturn) tally.flag("G-21");
     } else outcome = step.outcome;
     if (realGain < 0) tally.flag("G-07");
@@ -1193,6 +1207,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (atForeignBroker) tally.accountFlag("TXF-22", undefined, {});
   }
 
+  // G-32 is raised where the tax it could take off reaches P-01 of what is left: a smaller one changes no choice (method §13)
+  if (taxEventsOff !== null && reachesTie(ctx, exit.tax - taxEventsOff, proceeds - exit.tax - surtaxAtExit)) tally.accountFlag("G-32", eventMonth, { charge: "corporate_event" });
   if (taxAllCounted !== null) flagLeftOut(tally, ctx, { lower: exit.tax - taxAllCounted, left: proceeds - exit.tax - surtaxAtExit, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read });
   return reached(tally.result(book, {
     exitMonth: T,

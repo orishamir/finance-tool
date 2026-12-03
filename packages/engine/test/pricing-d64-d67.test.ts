@@ -285,11 +285,11 @@ describe("flags and records of F-102 and F-103 (finance review 2)", () => {
     expect(israeliRun({}, 24).formulas).not.toContain("F-103");
   });
 
-  it("flags G-32 on the first charge per dividend in the exit tax year (TXS-06 unsettled), and not before it", () => {
-    const run = (months: number) =>
+  it("flags G-32 on the first charge per dividend in the exit tax year (TXS-06 unsettled), not before it, and only where taking the year's charges off the gain would lower the tax by P-01 of what is left", () => {
+    const run = (months: number, amountNow = 20_000) =>
       runSecurities(
         {
-          goal: { amountNow: 50_000, monthly: 0, months, firstMonth: 1 },
+          goal: { amountNow, monthly: 0, months, firstMonth: 1 },
           market: { grossReturn: 0.06, inflation: 0.02, returnIn: "instrument", fxChange: 0 },
           fund: { kind: "foreign-fund", drag: {}, domicile: "ireland", distribution: { yield: 0.02, perYear: 4 } },
           tariff: { currency: { code: "USD", startRate: 3.7 }, fx: 0, perDividend: { amount: 50, in: "instrument" as const } },
@@ -297,10 +297,13 @@ describe("flags and records of F-102 and F-103 (finance review 2)", () => {
         },
         ctx,
       );
-    // the run starts in January: months 13 to 24 are the exit tax year of a 24-month plan, and its first dividend is month 15
+    // the run starts in January: months 13 to 24 are the exit tax year of a 24-month plan, and its first dividend is month 15; four charges
+    // of 185 NIS that year, whose 25% is 185 NIS, above P-01's 0.5% of about 20,000 NIS left
     expect(run(24).flags.filter((f) => f.code === "G-32")).toEqual([{ code: "G-32", month: 15, account: { charge: "corporate_event" } }]);
     // a plan that ends in month 14 sells before any dividend of its tax year
     expect(run(14).flags.map((f) => f.code)).not.toContain("G-32");
+    // the same charges on 200,000 NIS are below P-01 of what is left: they change no choice, and raise nothing
+    expect(run(24, 200_000).flags.map((f) => f.code)).not.toContain("G-32");
   });
 
   it("keeps the current account's sources for every stretch: the group's exemption and the ordinary minimum after it", () => {

@@ -119,8 +119,9 @@ describe("the index page says each catch once in a view", () => {
     // the price list's open question on the house's line is the account's own
     expect(israel).toContain("flag BRK-OQ25");
     const zero = drawn["deal one-zero"] ?? [];
-    // the custodian's charge per dividend is said on that fee's own cost, and on nothing that adds the fees up
-    expect(zero.filter((m) => m.parts.includes("flag G-32")).length).toBe(1);
+    // the custodian's charge per dividend would take less off this plan's tax than P-01 of what is left, so nothing says it (method G-32);
+    // where it does, it is said on that fee's own cost alone (shared-catches.test.ts)
+    expect(zero.filter((m) => m.parts.includes("flag G-32")).length).toBe(0);
     expect(zero.flatMap((m) => m.parts).filter((p) => p === "flag TXF-27")).toEqual([]);
   });
   it("an index with no fund: its lists say no part of a catch twice", () => {

@@ -556,8 +556,9 @@ describe("flags the method asks for", () => {
       { goal: { amountNow: 10_000, monthly: 0, months: 12 }, market: { inflation: 0.02 }, makam: { yield: 0.04 }, tariff: { buy: { rate: 0.001, min: 20 } } },
       ctx,
     );
-    // the series bought in month 1 is redeemed in month 12: its purchase commission is left out of the taxed discount (G-39)
-    expect(codes(makam)).toContain("G-39");
+    // the series bought in month 1 is redeemed in month 12: its purchase commission is left out of the taxed discount (G-39), whose 15% of
+    // 20 NIS is below P-01 of the 10,000 NIS left, so nothing is raised
+    expect(codes(makam)).not.toContain("G-39");
     // held past the horizon, the series is sold: the 20 NIS minimum buys 9,980 of paper, whose gain is its share of the sale less 9,980,
     // and less the commission where the gain counts it, against the same run with no commission
     const sale = (buy?: { rate: number; min: number }, gainTax?: GainTax) =>

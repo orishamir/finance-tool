@@ -111,6 +111,15 @@ export function flagLeftOut(tally: Tally, ctx: Pick<RunContext, "tieThreshold">,
   tally.accountFlag("G-20", a.exitMonth, {}, amount, a.read ? undefined : "unread");
 }
 
+/**
+ * Method §13, P-01: whether `more`, a bound on how much more a run could leave under the other reading of an open question, nominal at the
+ * exit, is above an agora and at least P-01's tie threshold of what the run leaves, `left` (`ctx.tieThreshold`): a smaller doubt changes no
+ * choice, and its flag is not raised (G-32, G-39).
+ */
+export function reachesTie(ctx: Pick<RunContext, "tieThreshold">, more: number, left: number): boolean {
+  return more >= 0.005 && more >= (ctx.tieThreshold ?? 0) * Math.max(0, left);
+}
+
 /** Records on the run's book that the person's income changed a figure (`RunResult.profileUsed`), where the profile holds one. */
 function incomeUsed(book: RuleBook, p: Profile): void {
   if (otherIncomeOf(p) > 0) book.profile("income");

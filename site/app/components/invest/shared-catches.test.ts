@@ -7,7 +7,7 @@ import { feesData } from "../../lib/fees.server";
 import { dealOnFunds, indexById, pairCosts } from "../../lib/invest";
 import { dealProviderId, withDeals } from "../../lib/deal-account/bundle";
 import { houseDeal } from "../../lib/deal-account/house-deal";
-import { computed, differenceOf, fundOrigin, houseOrigin, type SiteValue } from "../../lib/value";
+import { computed, differenceOf, entered, fundOrigin, houseOrigin, type SiteValue } from "../../lib/value";
 import { catchesOf, type Catch } from "../provenance";
 import { bundle, plan, t } from "./render-fixtures";
 
@@ -77,10 +77,10 @@ describe("the deal's figures on an accumulating foreign fund", () => {
 
 describe("the deal's figures keep what comes from the account", () => {
   const acwi = indexById(bundle, "index-msci-acwi");
-  const dealAt = (house: string, fund: string) => {
+  const dealAt = (house: string, fund: string, on: typeof plan = plan) => {
     const deal = houseDeal(`house:${house}`, feesData(), t);
     if (!acwi || !deal) throw new Error(`the MSCI ACWI index and ${house}'s deal are in the collected data`);
-    const at = dealOnFunds({ bundle: withDeals(bundle, [deal], feesData().kinds), index: acwi, plan, fundIds: [fund], providerId: dealProviderId(deal.id) }).get(fund);
+    const at = dealOnFunds({ bundle: withDeals(bundle, [deal], feesData().kinds), index: acwi, plan: on, fundIds: [fund], providerId: dealProviderId(deal.id) }).get(fund);
     if (at?.kind !== "ok") throw new Error(`${house}'s deal prices ${fund}`);
     return { deal, at };
   };
@@ -93,7 +93,11 @@ describe("the deal's figures keep what comes from the account", () => {
     for (const v of [left, ...deal.fees.map((f) => at.figure(-100, "עמלה", f.id))]) expect(v.flags ?? [], v.about).not.toContain("TXF-OQ7");
   });
   it("One Zero on a US fund: the custodian's charge per dividend (G-32) is on that fee's cost, and not on what is left, which adds the fees up", () => {
-    const { deal, at } = dealAt("one-zero", "us-acwi");
+    // G-32 is raised only where the exit year's charges off the gain would lower the tax by P-01 of what is left (method G-32): on 10,000 NIS
+    // held three years they do, and on the page's plan, which leaves far more, they do not
+    expect(dealAt("one-zero", "us-acwi").at.figure(-100, "עמלה", must(dealAt("one-zero", "us-acwi").deal.fees.find((f) => f.kind === "corporate_event")).id).flags ?? []).not.toContain("G-32");
+    const small = { ...plan, amountNow: 10_000, monthly: 0, years: 3, values: { ...plan.values, amount: entered(10_000, "nis", t), monthly: entered(0, "nis_per_month", t), years: entered(3, "years", t) } };
+    const { deal, at } = dealAt("one-zero", "us-acwi", small);
     const event = deal.fees.find((f) => f.kind === "corporate_event");
     if (!event) throw new Error("One Zero's deal charges a sum per corporate event");
     expect(at.figure(-100, "עמלה", event.id).flags).toEqual(["G-32"]);
