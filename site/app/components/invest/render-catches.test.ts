@@ -139,3 +139,77 @@ describe("the index page says each catch once in a view", () => {
     }
   });
 });
+
+// The card check of a typed fund in euros on the dollar's S&P 500 (TXF OQ34, method F-65, §13): every figure of its pair at one account,
+// on a steady dollar and at P-02's rise with the euro still, drawn with its mark and its sheet. Only the exit tax reads the tax index, so
+// the cautious reading's doubt opens on the figures after it (what is left, the tax, what is left as the account list and the dollar's
+// range price it) and on none before it (the account's lines, its whole part, the fund's part); on a steady dollar the two readings give
+// one tax, and no figure's sheet says the question.
+describe("a typed fund in euros on the S&P 500: the reading of its tax index opens only on the figures after the exit tax", () => {
+  type Drawn = { about: string; after: boolean; mark: string; sheet: string };
+  const drawnAt: Record<number, Drawn[]> = {};
+  let doubtWords = "";
+  let keptWords = "";
+  beforeAll(async () => {
+    const f = await import("./render-fixtures");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { MemoryRouter } = await import("react-router");
+    const { CatchSheet } = await import("../provenance-sheets");
+    const { Num, ProvenanceProvider, catchesOf } = await import("../provenance");
+    const { allFunds, buildInvest, indexById, pairCosts, pairValueFigure } = await import("../../lib/invest");
+    const { fundDraftOf, fundFromDraft, withCustomEntries } = await import("../../lib/custom-entries");
+    const copy = await import("../../copy");
+    // each by its second sentence, its own: the first says what it does to the money, as other doubts' and cards' do
+    const own = (w: string | undefined) => (w ? w.slice(w.indexOf(". ") + 2, w.indexOf(". ") + 62) : "the words");
+    doubtWords = own(copy.numbers.readingDoubt["TXF-03"]?.documents?.text);
+    keptWords = own(copy.flags["TXF-OQ34"]?.text);
+    const id = "custom-fund-card-eur";
+    const eur = fundFromDraft({ ...fundDraftOf(null, { buyAt: "europe-eur", country: "IE" }), buyAt: "europe-eur", name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false }, id, "index-sp500", f.t, "USD");
+    const b = withCustomEntries(f.bundle, [eur]);
+    const index = indexById(b, "index-sp500");
+    if (!index) throw new Error("the S&P 500 index is in the collected data");
+    const house = "interactive-brokers";
+    const place = { today: f.t, figure: true, staleSaid: false, aheadSaid: false, onPage: (v: Parameters<typeof catchesOf>[0]) => v };
+    const draw = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data: f.data } as never, el)));
+    for (const fxChange of [0, 3]) {
+      const pc = pairCosts({ bundle: b, index, plan: f.plan, fundId: id, providerId: house, assumptions: { fxChange } });
+      const way = allFunds(buildInvest({ bundle: b, index, plan: f.plan, assumptions: { fxChange } })).find((x) => x.rec.id === id)?.byHouse[house];
+      const range = pairValueFigure({ bundle: b, index, plan: f.plan, fundId: id, providerId: house, fxChange, about: id });
+      if (!pc || !way || !("valueN" in way) || !range) throw new Error(`${house} prices the euro fund at a dollar change of ${fxChange}%`);
+      const figures: [string, boolean, Parameters<typeof catchesOf>[0]][] = [
+        ...pc.account.map((l) => [`the account's line ${l.line}`, false, l.cost] as [string, boolean, typeof l.cost]),
+        ["the account's remainder", false, pc.remainder],
+        ["the fund's part", false, pc.fund],
+        ["the account's whole part, as the list prices it", false, way.cost],
+        ["what is left", true, pc.left],
+        ["the tax", true, pc.tax],
+        ["what is left, as the list prices it", true, way.value],
+        ["what is left, as the dollar's range prices it", true, range],
+      ];
+      drawnAt[fxChange] = figures.map(([about, after, v]) => ({
+        about,
+        after,
+        mark: draw(createElement(Num, { value: v })).split("<dialog")[0] ?? "",
+        sheet: draw(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: f.data as never, headId: "h", descId: "d" })),
+      }));
+    }
+  }, 120_000);
+
+  it("on a steady dollar no figure's sheet says the open question or its doubt: both readings give one tax", () => {
+    for (const d of drawnAt[0] ?? []) {
+      expect(d.sheet, d.about).not.toContain(keptWords);
+      expect(d.sheet, d.about).not.toContain(doubtWords);
+    }
+  });
+  it("at the dollar's rise with the euro still, every figure after the exit tax carries a mark whose sheet says the doubt, and no figure before it does", () => {
+    const drawn = drawnAt[3] ?? [];
+    expect(drawn.filter((d) => d.after).length).toBeGreaterThan(0);
+    expect(drawn.filter((d) => !d.after).length).toBeGreaterThan(0);
+    for (const d of drawn) {
+      if (d.after) {
+        expect(d.mark, d.about).toContain("data-catch-mark");
+        expect(d.sheet, d.about).toContain(doubtWords);
+      } else expect(d.sheet, d.about).not.toContain(doubtWords);
+    }
+  });
+});

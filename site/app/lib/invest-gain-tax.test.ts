@@ -10,14 +10,16 @@ import { flags as flagCopy } from "../copy";
 import { CatchSheet } from "../components/provenance-sheets";
 import { Num, ProvenanceProvider, catchesOf, type CatchPlace } from "../components/provenance";
 import { taxOf } from "../components/invest/receipt";
-import { allFunds, buildInvest, indexById, pairCostsKept, tieShareOf, type InvestView, type WayPrice } from "./invest";
+import { allFunds, buildInvest, indexById, pairCostsKept, pairRow, tieShareOf, type InvestView, type WayPrice } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
 import type { BundleSnapshot, IndicesBundle, WorkbenchInputs } from "./providers";
-import { entered } from "./value";
+import { entered, sheetFlags, type SiteValue } from "./value";
+import { fundDraftOf, fundFromDraft, withCustomEntries, type BuyAt, type CustomFund } from "./custom-entries";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
 const theta = tieShareOf(bundle);
+const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
 
 /** A plan as the page runs it: every bank's row counts its current account (D64), the rate and inflation of the site's example (P-05). */
 const planOf = (amount: number, monthly: number, years: number): WorkbenchInputs => ({
@@ -218,5 +220,86 @@ describe("the receipt's tax line carries G-20 where the run raised it, and only 
     expect((marks[0]?.[1] ?? "").split(" ")).toEqual(expect.arrayContaining(["not-known", "reading"]));
     expect(html.indexOf('data-kind="reading"')).toBeGreaterThanOrEqual(0);
     expect(html.indexOf('data-kind="reading"')).toBeLessThan(html.indexOf('data-flag="G-20"'));
+  });
+});
+
+// TXF OQ34 on the index page (method F-65, §13): a fund the person types, bought in euros on the dollar's S&P 500, moves with the dollar and
+// is run under both readings of its tax index, the euro's path and the dollar's. On a steady dollar both paths stand still and give one
+// tax: the open question changes no choice and marks no figure (its card is kept). With the dollar rising (A-03 at P-02's upper bound, 3%)
+// and the euro still, the euro's reading taxes the whole rise and leaves less: the figures after the exit tax carry the cautious reading's
+// doubt on TXF-03, and no figure before it does, since only the exit tax reads the tax index. Its dollar twin (the same fund bought in
+// dollars) meets no such case. Read off every house's run of each, on a grid of plans, at both changes of the dollar.
+describe("a typed fund in euros on the S&P 500 (TXF OQ34), on a grid of plans and the dollar steady or rising", () => {
+  const fundAt = (buyAt: BuyAt, id: string): CustomFund =>
+    fundFromDraft({ ...fundDraftOf(null, { buyAt, country: "IE" }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false }, id, "index-sp500", t, "USD");
+  const eur = fundAt("europe-eur", "custom-fund-grid-eur");
+  const usd = fundAt("europe-usd", "custom-fund-grid-usd");
+  const typed = withCustomEntries(bundle, [eur, usd]);
+  const DOLLAR = [0, 3] as const;
+  const euroViews = new Map<string, InvestView>();
+  const euroView = (plan: keyof typeof PLANS, fxChange: number): InvestView => {
+    const key = `${plan} ${fxChange}`;
+    let v = euroViews.get(key);
+    if (!v) euroViews.set(key, (v = buildInvest({ bundle: typed, index: refOf(typed, "index-sp500"), plan: PLANS[plan], assumptions: { fxChange } })));
+    return v;
+  };
+  const on = (v: InvestView, fund: string) => runsOf(v).filter((r) => r.fund === fund);
+  /** The tax the euro fund's run at `house` pays at its exit, on the reading that stood. */
+  const taxAt = (plan: keyof typeof PLANS, fxChange: number, house: string): number => pairRow({ bundle: typed, index: refOf(typed, "index-sp500"), plan: PLANS[plan], fundId: eur.id, providerId: house, fxChange })?.run.taxAtExit ?? NaN;
+  const cautious = (v: SiteValue): boolean => (v.labels ?? []).some((l) => l.code === "cautious" && l.ruleId === "TXF-03") || (v.doubtRules ?? []).includes("TXF-03");
+
+  for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[])
+    for (const fx of DOLLAR) {
+      it(`the ${plan} plan, the dollar ${fx === 0 ? "steady" : `rising ${fx}%`}: the euro fund's cost before tax never carries the reading of its tax index`, () => {
+        const runs = on(euroView(plan, fx), eur.id);
+        expect(runs.length).toBeGreaterThan(0);
+        for (const r of runs) {
+          expect(cautious(r.way.cost), `${r.house}: the cost before tax`).toBe(false);
+          expect(r.way.cost.doubtRules ?? [], `${r.house}: the cost before tax`).not.toContain("TXF-03");
+          expect((r.way.cost.flags ?? []).filter((f) => f === "TXF-OQ34"), `${r.house}: the cost before tax`).toEqual([]);
+        }
+      });
+
+      it(`the ${plan} plan, the dollar ${fx === 0 ? "steady" : `rising ${fx}%`}: what is left carries the doubt only where the readings split, with the dollar moving, and no mark of the question where they agree`, () => {
+        for (const r of on(euroView(plan, fx), eur.id)) {
+          const v = r.way.value;
+          if (fx === 0) {
+            // both paths stand still: one tax, the question flagged and its card kept, no doubt and no mark for it
+            expect(cautious(v), `${r.house}`).toBe(false);
+            expect(v.flags ?? [], `${r.house}`).toContain("TXF-OQ34");
+            expect(sheetFlags(v), `${r.house}`).not.toContain("TXF-OQ34");
+            expect(catchesOf(v, place).flatMap((c) => (c.kind === "reading" ? c.rules : [])), `${r.house}`).not.toContain("TXF-03");
+          } else if (taxAt(plan, fx, r.house) > 0) {
+            // the euro still and the dollar up: the euro's reading taxes more and leaves less, and stands, its doubt on the figure
+            expect(cautious(v), `${r.house}`).toBe(true);
+            expect(v.doubtRules ?? [], `${r.house}`).toContain("TXF-03");
+            expect(catchesOf(v, place).some((c) => c.kind === "reading" && c.rules.includes("TXF-03")), `${r.house}`).toBe(true);
+            expect(v.flags ?? [], `${r.house}`).not.toContain("TXF-OQ34");
+          } else {
+            // nothing taxed at the exit under the reading that stood (an account whose fees take the whole gain): both readings give one
+            // tax, and the question is flagged, its card kept
+            expect(cautious(v), `${r.house}`).toBe(false);
+            expect(v.flags ?? [], `${r.house}`).toContain("TXF-OQ34");
+          }
+        }
+        if (fx > 0) expect(on(euroView(plan, fx), eur.id).filter((r) => cautious(r.way.value)).length).toBeGreaterThan(0);
+      });
+
+      it(`the ${plan} plan, the dollar ${fx === 0 ? "steady" : `rising ${fx}%`}: the dollar twin meets no such case, so the mark follows the fund's record`, () => {
+        const runs = on(euroView(plan, fx), usd.id);
+        expect(runs.length).toBeGreaterThan(0);
+        for (const r of runs) {
+          expect(cautious(r.way.value), r.house).toBe(false);
+          expect(r.way.value.flags ?? [], r.house).not.toContain("TXF-OQ34");
+        }
+      });
+    }
+
+  it("the doubt is on the dollar's rise and not on its steady run, so it moves where its cause moves", () => {
+    for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
+      const at = (fx: number) => new Map(on(euroView(plan, fx), eur.id).map((r) => [r.house, r.way.value]));
+      const steady = at(0), rising = at(3);
+      for (const [house, v] of rising) if (cautious(v)) expect(cautious(got(steady, house)), `${plan} ${house} steady`).toBe(false);
+    }
   });
 });
