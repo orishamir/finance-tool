@@ -620,7 +620,7 @@ export const provenance = {
     readingEffect: {
       "TXF-11": "המס כאן נגבה רק כשמוכרים: כך האתר קורא את החוק לקרן זרה צוברת.",
       // G-35: the site's reading runs a Tel Aviv foreign fund on the CPI; should the law use the exchange rate, it overstates what is kept
-      "TXF-04": "מס רווחי ההון בפועל יכול להיות גבוה יותר, ויישאר לכם פחות.",
+      "TXF-04": "המס יכול להיות גבוה יותר, ויישאר לכם פחות.",
     } as Partial<Record<string, string>>,
     /** In the sheet a list's or a view's mark opens, over the catches every calculated figure there carries. */
     listCatch: { column: "נכון לכל המספרים שהאתר חישב בעמודה הזו.", list: "נכון לכל המספרים שהאתר חישב כאן." } as Record<"column" | "list", string>,
