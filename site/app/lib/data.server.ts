@@ -445,17 +445,24 @@ export function loadNotCovered(): NotCoveredRow[] {
   });
 }
 
-/** docs/method.md: per formula, the math its entry writes ($`…`$, GitHub's inline math), in order: the lines a calculation's working is drawn from (lib/working.ts). */
+/**
+ * docs/method.md: per formula, the math a calculation's working is drawn from (lib/working.ts), in order: each line of math its entry's
+ * own paragraph writes ($`…`$, GitHub's inline math), then each line of math anywhere in the document marked as one of its working lines
+ * (`<!-- working: F-91 -->` right before it, which GitHub shows as nothing), such as a line F-91 draws in the list under it.
+ */
 export function loadFormulaTex(): Record<string, string[]> {
   const doc = readTextCached(join(root, "docs/method.md"));
   const out: Record<string, string[]> = {};
-  // an entry is its paragraph and the list right under it (F-91's parts), each line of math in their order
-  for (const m of doc.matchAll(/^\*\*(F-\d{2,3}) .*(?:\n- .*)*/gm)) {
+  for (const m of doc.matchAll(/^\*\*(F-\d{2,3}) .*$/gm)) {
     const tex = [...m[0].matchAll(/\$`([^`]+)`\$/g)].map((x) => x[1]!);
     if (tex.length) out[m[1]!] = tex;
   }
+  for (const m of doc.matchAll(WORKING_MARK)) (out[m[1]!] ??= []).push(m[2]!);
   return out;
 }
+
+/** A line of math in docs/method.md marked as a formula's working line, wherever it stands: the formula's id and the math. */
+export const WORKING_MARK = /<!-- working: (F-\d{2,3}) -->\s*\$`([^`]+)`\$/g;
 
 /** The Hebrew name of each source host (`data/sources/publishers.json`): a data file names its company in English ("Bank Leumi le-Israel B.M."), and the sheet's source line shows the Hebrew one. */
 export function loadPublishersHe(): Record<string, string> {

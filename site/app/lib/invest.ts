@@ -1950,8 +1950,8 @@ export function dealOnFunds(a: InvestArgs & { fundIds: readonly string[]; provid
     }
     const row = got.row;
     const reads: RunReads = { house: s.id, fund: fundId, spec: fs.spec, row, profileUsed: row.run.profileUsed };
-    // a fee of the deal is what was paid on it carried to the horizon (F-91, `carriedParts`), as the pair's receipt lists it; what is left is
-    // the whole run
+    // a fee of the deal is what was paid on it carried to the horizon (F-128, F-91 `carriedParts`), with what the fees leave together apart,
+    // as the pair's receipt lists it; what is left is the whole run
     const deal = ctx.bundle.deals?.byId[s.id];
     const of = (tax: RunReads["tax"]) => (n: number, about: string, fee?: string) =>
       computed(n, "nis", "F-128", inputsOfRun(ctx, { ...reads, tax }), {

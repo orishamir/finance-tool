@@ -564,7 +564,7 @@ export function receiptFigures(pc: Costs, taxName: string, today: string, leftOu
 function figuresOf(pc: Costs, taxName: string, today: string, leftOut: { account?: LeftOut; fund?: LeftOut }) {
   const ch = receiptChain(pc);
   const nom = (x: SiteValue, label: string) => nominalOf(pc, x, label, today);
-  const accountLines = accountLinesOf(pc, ch.nominal).map((l) => ({ l, name: accountLineName(l), value: nom(l.cost, accountLineName(l)) }));
+  const accountLines = accountLinesOf(pc, ch.nominal, today).map((l) => ({ l, name: accountLineName(l), value: nom(l.cost, accountLineName(l)) }));
   return {
     paidIn: pc.paidInNominal,
     added: addedOf(pc, today),

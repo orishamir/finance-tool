@@ -313,7 +313,7 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; de
   // each fee's whole shekels as the receipt writes them on the same pair (`accountLinesOf`), so a fee reads the same in both places
   const wholeByFee = useMemo(() => {
     const pc = fundId && at?.kind === "ok" ? pairCosts({ bundle: settled, index: world.index, plan: world.plan, fundId, providerId }) : null;
-    return pc ? new Map(accountLinesOf(pc, receiptAmounts(pc)).flatMap((l) => (l.kind === "deal" ? [[l.fee, l.amount] as const] : []))) : null;
+    return pc ? new Map(accountLinesOf(pc, receiptAmounts(pc), settled.today).flatMap((l) => (l.kind === "deal" ? [[l.fee, l.amount] as const] : []))) : null;
   }, [settled, world.index, world.plan, fundId, providerId, at?.kind]);
   const listing = at?.listing;
   const run = useMemo(() => (fundId ? dealRunOf({ bundle: settled, index: world.index, plan: world.plan, fundId, listing }) : null), [settled, world.index, world.plan, fundId, listing]);

@@ -83,10 +83,13 @@ const JOINT_WORKING = { kind: "formula", entry: "F-91", line: 0, symbols: { [cop
 
 /**
  * Each account line's share of the account's fees (F-91, "Rounding"), in today's money: `L_f = ℓ_f × fees / S`, so they add up to the
- * fees. Null where no share can be taken, so the remainder keeps its own line: fees not above zero (a share would turn every line below
- * zero, money given back), no line, a line under zero, or lines that come to nothing.
+ * fees. Null where no share can be taken, so the remainder keeps its own line: where it holds more than what the lines take from each
+ * other's money, a deal's (F-128) or a whole-unit run's lines (F-109), each what was paid on it carried, whose remainder holds what the
+ * orders placed in other months did and the surtax on the carried money's distributions; fees not above zero (a share would turn every
+ * line below zero, money given back), no line, a line under zero, or lines that come to nothing.
  */
 function jointShares(pc: PairCosts): number[] | null {
+  if (pc.dealLines || pc.units) return null;
   const at = ownLines(pc).map((l) => (typeof l.cost.value === "number" ? l.cost.value : Number.NaN));
   const sum = at.reduce((a, x) => a + x, 0);
   if (at.length === 0 || at.some((x) => !Number.isFinite(x) || x < 0) || !(sum > 0) || !(pc.accountFees > 0)) return null;
@@ -98,12 +101,10 @@ function jointShares(pc: PairCosts): number[] | null {
  * the account's fees and the lines alone added up. Each keeps the line's own catches: the fees and the lines added up carry every line's,
  * each of which its own line says. Null where the remainder keeps its own line.
  */
-export function jointLines(pc: PairCosts): SiteValue[] | null {
+export function jointLines(pc: PairCosts, today: string): SiteValue[] | null {
   const shares = jointShares(pc);
   const own = ownLines(pc).map((l) => l.cost);
-  const [first] = own;
-  if (!shares || !first) return null;
-  const today = first.checked;
+  if (!shares || own.length === 0) return null;
   const fees = accountSum(pc, copy.pair.joint.fees, today);
   // each line under its own name, two of one name told apart by their order
   const named: Record<string, SiteValue> = {};
@@ -125,14 +126,14 @@ export type AccountLine =
  * The account's lines in the receipt's order, each with its share of `r.account` (the remainder only where it is not zero); a line's figure
  * holds its share of the remainder where the lines take it (`jointLines`).
  */
-export function accountLinesOf(pc: PairCosts, r: ReceiptAmounts): AccountLine[] {
+export function accountLinesOf(pc: PairCosts, r: ReceiptAmounts, today: string): AccountLine[] {
   // `r.accountLines` holds one whole figure for each of the lines, in their order (`amountsAt`)
   const amount = (i: number): number => {
     const n = r.accountLines[i];
     if (n === undefined) throw new Error(`accountLinesOf: the receipt has no whole figure for the account's line ${i}`);
     return n;
   };
-  const joint = jointLines(pc);
+  const joint = jointLines(pc, today);
   const cost = (v: SiteValue, i: number): SiteValue => joint?.[i] ?? v;
   const own: AccountLine[] = pc.dealLines
     ? pc.dealLines.map((l, i) => ({ kind: "deal", key: l.fee, fee: l.fee, name: l.name, cost: cost(l.cost, i), amount: amount(i) }))
