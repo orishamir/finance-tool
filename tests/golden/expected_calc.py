@@ -865,6 +865,10 @@ def s08_s09_s10():
     # make a loss, which the exit year's coupons take through the return (TXI-17 (a)), so the tax could be lower by their tax on it
     r10all = bond_run(36, 100000.0, 0.019, pm, True, 0.25, counts=SELF)
     g20_10 = (r10['tax_exit'] + r10['tax_during']) - (r10all['tax_exit'] + r10all['tax_during'])
+    # the run says it only where the bound is at least P-01 of what is left (method §13, as the site's runs hold it)
+    shows_g20 = g20_10 >= THETA / 100 * r10['V']
+    g20_text = (f'flag "it may leave more", G-20, by up to {f2(g20_10 / pm.I(36))} in today\'s money' if shows_g20 else
+                f'the bound, {f2(g20_10 / pm.I(36))} in today\'s money, is below P-01\'s {THETA}% of what is left, so no G-20')
     rows = [[m // 12, f2(cp), f2(tx)] for m, cp, tx in r10['coupons']]
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
@@ -872,12 +876,12 @@ def s08_s09_s10():
         f'| 2 | The reduced coupon is still taxed in full at 25%; interest and linkage are separate incomes (Supreme Court, applied here by analogy from an FX-linked deposit) | {L("TXI-25", "TXI-14")} | tax during {f2(r10["tax_during"])} |\n'
         f'| 3 | The negative linkage on the principal is not offset: a positive linkage would have been exempt | {L("TXI-25", "TXI-05")} | no loss carried |\n'
         f'| 4 | Exit at indexed par: the CPI fell, so each lot\'s inflationary amount is 0 and its nominal loss counts only beyond the fall, which here takes it all, and the bank\'s withholding counts no commission and no exit-year custody (TXS OQ12, method G-20) → no loss and no exit tax | {L("TXS-02", "TXI-12", "TXS-17")} | gain {f2(r10["real_gain"])}, tax at exit {f2(r10["tax_exit"])} |\n'
-        f'| 5 | Counted, as where the person reports the gain, the commissions would leave a loss in nominal terms after the fall\'s cap of {f2(r10all["loss"])}, set against the year-3 coupon through the return (TXI-17 (a)): the tax could be lower by up to {f2(g20_10)}, {f2(g20_10 / pm.I(36))} in today\'s money | {L("TXI-17", "TXS-02")}; method G-20 | flag G-20 |\n\n'
+        f'| 5 | Counted, as where the person reports the gain, the commissions would leave a loss in nominal terms after the fall\'s cap of {f2(r10all["loss"])}, set against the year-3 coupon through the return (TXI-17 (a)): the tax could be lower by up to {f2(g20_10)}, {f2(g20_10 / pm.I(36))} in today\'s money, against P-01\'s {THETA}% of what is left, {f2(THETA / 100 * r10["V"])} | {L("TXI-17", "TXS-02")}; method G-20, §13 | {"flag G-20" if shows_g20 else "no flag"} |\n\n'
         + table(['Year', 'Indexed coupon', 'Tax 25%'], rows)
         + f'\n\nResult: V_T = {f2(r10["V"])}; real {f2(r10["real_V"])}; fees: trade {f2(r10["fees"]["trade"])}, custody {f2(r10["fees"]["custody"])}.'
     )
     section('S10', 'CPI-linked bond under deflation', 'computed', body,
-            f'Real V_T/I_T = {f2(r10["real_V"])}; nominal V_T = {f2(r10["V"])}; fees: trade {f2(r10["fees"]["trade"])}, custody {f2(r10["fees"]["custody"])}; tax during {f2(r10["tax_during"])} (25% of the reduced coupons, TXI-25); tax at exit {f2(r10["tax_exit"])}; no loss is left, so no G-07; flag "the tax could be lower", G-20, by up to {f2(g20_10 / pm.I(36))} in today\'s money. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17.')
+            f'Real V_T/I_T = {f2(r10["real_V"])}; nominal V_T = {f2(r10["V"])}; fees: trade {f2(r10["fees"]["trade"])}, custody {f2(r10["fees"]["custody"])}; tax during {f2(r10["tax_during"])} (25% of the reduced coupons, TXI-25); tax at exit {f2(r10["tax_exit"])}; no loss is left, so no G-07; {g20_text}. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17.')
     return r8
 
 

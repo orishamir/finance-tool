@@ -148,7 +148,12 @@ describe("makam custody follows the account's member (F-14)", () => {
     // the slices sell more paper than the fees alone, by that tax: the run leaves less than the one whose fees come off
     expect(one.detail.sliceGain).toBeGreaterThan(self.detail.sliceGain!);
     expect(one.nominal).toBeLessThan(self.nominal);
-    expect(one.flags.map((f) => f.code)).toContain("G-20");
+    // the run says so where the bound reaches P-01 of what is left; this one's, under it, a run with no threshold says
+    const bound = self.nominal - one.nominal;
+    expect(bound / one.nominal).toBeLessThan(ctx.tieThreshold!);
+    expect(one.flags.map((f) => f.code)).not.toContain("G-20");
+    const noThreshold = runMakam({ ...base, goal: { ...base.goal, months: 12 }, memberKind: "non-bank" }, { rules: ctx.rules, runDate: ctx.runDate });
+    expect(noThreshold.flags.map((f) => f.code)).toContain("G-20");
   });
 
   it("at redemption the run states the discount taxed, and the tax is the rate on it (TXI-11)", () => {

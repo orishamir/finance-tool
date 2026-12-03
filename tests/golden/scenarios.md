@@ -85,8 +85,8 @@ Exercises F-25 linked (TXI-14, GOV-11, GOV-12), F-03.
 ### S10 CPI-linked bond under deflation (no floor)
 Exercises GOV-12 both directions and G-07 (no loss).
 - As S09 with π = −1% for the whole horizon.
-- Expected: _(founder)_ with the flag "real loss not carried, G-07"; the deflation treatment, first expected as an open flag, is TXI-25 since 2026-10-31.
-  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S10): Real V_T/I_T = 102,622.17; nominal V_T = 99,574.19; fees: trade 456.34, custody 1,190.84; tax during 1,403.43 (25% of the reduced coupons, TXI-25); tax at exit 0.00; no loss is left, so no G-07; flag "the tax could be lower", G-20, by up to 115.21 in today's money. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17.
+- Expected: _(founder)_ no allowable loss and no G-07: under deflation the whole nominal loss is the fall, which TXS-02 disallows; the deflation treatment, first expected as an open flag, is TXI-25 since 2026-10-31.
+  - Independent check, 2026-12-03 (steps in [workings.md](workings.md), section S10): Real V_T/I_T = 102,622.17; nominal V_T = 99,574.19; fees: trade 456.34, custody 1,190.84; tax during 1,403.43 (25% of the reduced coupons, TXI-25); tax at exit 0.00; no loss is left, so no G-07; the bound, 115.21 in today's money, is below P-01's 0.5% of what is left, so no G-20. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17.
 
 ### S11 Daily money-market fund at a bank
 Exercises F-23 daily branch (A-20 proxy, MF-34), F-10 drag, F-12 zero commission at a bank (MF-26), BRK-17 no custody, F-44 exit 25% real (TXS-12), FIFO lots (TXS-06).

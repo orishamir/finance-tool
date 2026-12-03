@@ -595,13 +595,14 @@ describe("flags the method asks for", () => {
     expect((big.taxAtExit - bigCounted.taxAtExit) / big.nominal).toBeLessThan(0.005);
     expect(g20(big)).toBeUndefined();
     // a run made with no threshold says any bound above 0
-    expect(g20(runSecurities(fund({ fund: { kind: "israeli-fund", drag: {} } }), ctx))?.amount).toBeCloseTo((big.taxAtExit - bigCounted.taxAtExit) / atExit(big), 2);
+    expect(g20(runSecurities(fund({ fund: { kind: "israeli-fund", drag: {} } }), { rules: ctx.rules, runDate: ctx.runDate }))?.amount).toBeCloseTo((big.taxAtExit - bigCounted.taxAtExit) / atExit(big), 2);
     // a gain the commissions would not have lowered (the flat market's, no gain at all) raises none
     expect(g20(runSecurities(fund({ market: { grossReturn: 0, inflation: 0 }, fund: { kind: "israeli-fund", drag: {} } }), ctx))).toBeUndefined();
     // a CPI-linked bond sold at par plus its index (A-27) has no real gain before its commissions: counting them makes a loss, which the
-    // bond's own coupons of the exit year take through the return (TXI-17 (a)), so the bound is that coupons' tax back
+    // bond's own coupons of the exit year take through the return (TXI-17 (a)), so the bound is that coupons' tax back, under P-01 of what is
+    // left here, so said by a run with no threshold
     const linked = (gainTax?: GainTax) =>
-      runBond({ goal: { amountNow: 0, monthly: 300, months: 36 }, market: { inflation: 0.03 }, bond: { coupon: 0.01, linkage: "cpi", couponEveryMonths: 12 }, tariff: { buy: { rate: 0.002, min: 30 }, sell: { rate: 0.002, min: 30 } }, profile: {}, ...(gainTax ? { gainTax } : {}) }, ctx);
+      runBond({ goal: { amountNow: 0, monthly: 300, months: 36 }, market: { inflation: 0.03 }, bond: { coupon: 0.01, linkage: "cpi", couponEveryMonths: 12 }, tariff: { buy: { rate: 0.002, min: 30 }, sell: { rate: 0.002, min: 30 } }, profile: {}, ...(gainTax ? { gainTax } : {}) }, { rules: ctx.rules, runDate: ctx.runDate });
     const bondLeft = linked();
     const bondCounted = linked({ by: "self" });
     expect(bondLeft.taxAtExit).toBeCloseTo(bondCounted.taxAtExit, 9);
