@@ -14,18 +14,18 @@
 // `note` draws "!" instead of "?": what it opens is not what the label means but a fact added to the figure (what a total rests on).
 // `CatchMark` is the mark after a calculated figure that carries a catch (provenance `catchesOf`), by the catch's kind for the reader
 // (lib/reader-kind.ts): a grey "*" for an assumption, an amber "~" for something uncertain, a grey clock for a date; it opens the catch's
-// sheet, whose parts each start with their kind's chip (`KindChip`). Every mark has the same circle and 44 px target (`.help-mark`), so
-// the layout check keeps each beside its words.
+// sheet, whose parts each start with their kind's chip (`KindChip`). A "?" is an outlined circle: it explains a word. A catch's mark is a
+// filled one, in its kind's fill and ink, the same as its chip's, so a mark that says a figure has a catch never reads as a word's "?".
+// Every mark has the same size and 44 px target (`.help-mark`), so the layout check keeps each beside its words.
 import type { ReactNode } from "react";
 import { help as copy } from "../../copy";
 import { markOf, markOfKind, type MarkKind, type ReaderKind } from "../../lib/reader-kind";
 import { kindParts, useOpen, type Item } from "../provenance";
 import { cx } from "./cx";
-import { Tag } from "./tag";
 
-/** The mark's own circle, the same in every "?" and "!". */
-const MarkDot = ({ children }: { children: ReactNode }) => (
-  <span aria-hidden="true" className="inline-flex items-center justify-center size-3.5 rounded-full border border-current/40 text-[0.625rem] font-medium leading-none">
+/** The mark's own circle, the same size in every mark: outlined for a "?" and a "!", filled for a catch's mark (`fill`, its kind's). */
+const MarkDot = ({ fill, children }: { fill?: string; children: ReactNode }) => (
+  <span aria-hidden="true" className={cx("inline-flex items-center justify-center size-3.5 rounded-full text-[0.625rem] font-medium leading-none", fill ?? "border border-current/40")}>
     {children}
   </span>
 );
@@ -53,18 +53,23 @@ const AssumptionGlyph = () => (
   </svg>
 );
 
-/** A clock's two hands: the mark's own circle is its face, so the clock has the size of every other mark. */
+/** A clock, its face and two hands: on the mark's filled circle and on the chip's fill alike, the face is what makes it read as a clock. */
 const ClockGlyph = () => (
-  <svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M12 5.5V12l4.5 3" />
+  <svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M12 7v5l3.5 2.2" />
   </svg>
 );
 
-/** Each catch mark's glyph and ink: only the uncertain one is in the caution role. */
-const catchMarks: Record<MarkKind, { glyph: () => ReactNode; tone: "caution" | undefined }> = {
-  uncertain: { glyph: UncertainGlyph, tone: "caution" },
-  assumption: { glyph: AssumptionGlyph, tone: undefined },
-  date: { glyph: ClockGlyph, tone: undefined },
+/**
+ * Each catch mark's glyph, ink and fill, which its mark and its kind's chip share: the uncertain one in the caution role, its words and
+ * glyph in `caution` on `caution-subtle`; an assumption and a date in the muted ink on the `secondary` grey, which stands off a card and a
+ * sheet alike.
+ */
+const catchMarks: Record<MarkKind, { glyph: () => ReactNode; tone: "caution" | undefined; fill: string }> = {
+  uncertain: { glyph: UncertainGlyph, tone: "caution", fill: "bg-caution-subtle" },
+  assumption: { glyph: AssumptionGlyph, tone: undefined, fill: "bg-secondary" },
+  date: { glyph: ClockGlyph, tone: undefined, fill: "bg-secondary" },
 };
 
 /** A bare mark's look: the 44 px target around a small circle, in the muted or the caution role. */
@@ -135,7 +140,7 @@ export function CatchMark({ item, about, className }: { item: Item; /** What the
       onClick={(e) => open(item, e.currentTarget)}
       className={cx(markLook(mark.tone), className)}
     >
-      <MarkDot>
+      <MarkDot fill={mark.fill}>
         <Glyph />
       </MarkDot>
     </button>
@@ -143,16 +148,20 @@ export function CatchMark({ item, about, className }: { item: Item; /** What the
 }
 
 /**
- * The chip that heads each part of a catch's sheet: the kind's glyph in its mark's ink and the kind in words ("בהנחה ש…", "קריאה של האתר",
- * "לא ידוע"), or for a date the date itself (`date`, a `When`), so the kind is said by a glyph and a word, never by colour alone.
+ * The chip that heads each part of a catch's sheet: a pill in its mark's fill, with the kind's glyph and the kind in words in its mark's
+ * ink ("בהנחה ש…", "קריאה של האתר", "לא ידוע", a weak source's strength: "לפי החברה", "מקור משני"), or for a date the date itself (`date`,
+ * a `When`), so the kind is said by a glyph and a word, never by colour alone.
  */
 export function KindChip({ kind, date }: { kind: ReaderKind; /** A date's words: what a date chip says in place of a kind. */ date?: ReactNode }) {
   const mark = catchMarks[markOfKind[kind]];
   const Glyph = mark.glyph;
   return (
-    <Tag tone={mark.tone === "caution" ? "caution" : "neutral"} icon={<MarkDot><Glyph /></MarkDot>} className="tabular-nums" wrap>
+    <span className={cx("inline-flex w-fit max-w-full items-center gap-1 rounded-[6px] px-2 py-px text-xs font-medium tabular-nums", mark.fill, mark.tone === "caution" ? "text-caution" : "text-muted-foreground")}>
+      <span aria-hidden="true" className="inline-flex shrink-0 [&_svg]:size-2.5">
+        <Glyph />
+      </span>
       {kind === "date" ? date : copy.kindChip[kind]}
-    </Tag>
+    </span>
   );
 }
 

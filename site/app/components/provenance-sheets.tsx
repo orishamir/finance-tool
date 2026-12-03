@@ -24,7 +24,7 @@ import { Card, CompanyLinks, DocLink, GroupHead, KindChip, PrintedText, StatRow,
 import { companyLinksOf, generalOnly, isGeneral, isNotRule, isOwnSourceOf, joinNames, listedCompanies, noCompanyAnchor, ownDocCompanies, sameCompanies, scopeCompanies, tagCompanies, pageScope, pageView, sourceCompany, sourcesForPage, type OwnDocs } from "../lib/scope";
 import type { FigureKey, SheetPart } from "./provenance";
 import { CloseCtx, DataCtx, IdRef, pageCompaniesOf, IdText, InsideSheetCtx, Num, ReadingTag, RuleRef, RuleTitleList, RuleTitleRow, StateTag, StrengthLabel, TitleRow, TodayCtx, headOf, idKind, kindParts, openQuestionOf, questionOf, ruleOf, scopeTag, startsAfter, textDir, useOpen, type Item, type KindPart, type ProvenanceData, type Catch } from "./provenance";
-import { KIND_ORDER, type ReaderKind } from "../lib/reader-kind";
+import { KIND_ORDER, type ReaderKind, type WeakStrength } from "../lib/reader-kind";
 import { proofOf } from "../content/proofs";
 import { companyEntryHref } from "../lib/company-page";
 
@@ -1018,13 +1018,14 @@ function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: Re
 
 /**
  * The inputs a calculated figure's weak strength comes from, each named with its figure, under a line by its strength; a secondary strength,
- * and one no input carries (a rule or a fund's statement the calculation read), is said as a sourced figure's is (`StrengthNote`).
+ * and one no input carries (a rule or a fund's statement the calculation read), is said by its strength's line in its callout. The chip
+ * above it (`KindChip`) already names the strength in its word, so the callout carries no title.
  */
-function WeakInputs({ strength, inputs }: { strength: "institution" | "secondary"; inputs: Extract<Catch, { kind: "weak" }>["inputs"] }) {
+function WeakInputs({ strength, inputs }: { strength: WeakStrength; inputs: Extract<Catch, { kind: "weak" }>["inputs"] }) {
   const groups = (["institution", "secondary"] as const).map((st) => [st, inputs.filter(([, x]) => strengthOf(x) === st)] as const).filter(([, list]) => list.length > 0);
   return (
     <>
-      {(strength === "secondary" || groups.length === 0) && <StrengthNote strength={strength} />}
+      {(strength === "secondary" || groups.length === 0) && <Callout tone="caution">{strengthCopy[strength].line}</Callout>}
       {groups.map(([st, list]) => (
         <div key={st} className="flex flex-col gap-1.5">
           <span className="text-sm text-muted-foreground">{copy.computed.weakInputs[st]}</span>

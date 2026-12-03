@@ -5,7 +5,7 @@ import type { EmptyBecause, FeeCap, SourceStanding } from "@finance-tool/schema"
 import type { ChangeKind, CompanyCountry, CountryTaxName, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { IndexRegion } from "./lib/index-region";
-import type { FlagKind } from "./lib/reader-kind";
+import type { FlagKind, ReaderKind } from "./lib/reader-kind";
 
 /**
  * F-04, D84: the tax index a Tel Aviv foreign fund's own annex states under its ruling, said as the fund's statement and not a rule: the
@@ -1774,8 +1774,9 @@ export const help = {
   noteLabel: "עוד על {about}",
   /** The mark after a calculated figure that carries a catch (kit CatchMark). */
   catchLabel: "מה צריך לדעת על {about}",
-  /** The chip that heads each part of a catch's sheet, by the catch's kind for the reader (kit KindChip); a date's chip is its date. */
-  kindChip: { assumption: "בהנחה ש…", reading: "קריאה של האתר", "not-known": "לא ידוע" } satisfies Record<FlagKind, string>,
+  /** The chip that heads each part of a catch's sheet, by the catch's kind for the reader (kit KindChip): a weak source's is its strength's
+   *  one word (docs/copy.md 1); a date's chip is its date. */
+  kindChip: { assumption: "בהנחה ש…", reading: "קריאה של האתר", "not-known": "לא ידוע", institution: strength.institution.label, secondary: strength.secondary.label } satisfies Record<Exclude<ReaderKind, "date">, string>,
   /** A date chip's lead before the day a figure comes into force: "מ־01.01.2028". */
   aheadFrom: "מ־",
 };

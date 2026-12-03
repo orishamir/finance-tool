@@ -15,7 +15,7 @@ import { depositBrowser } from "../copy";
 import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, ProvenanceProvider, catchesOf, repeatedCatches, useViewCatches, type CatchPlace, type ViewCatches } from "./provenance";
 import { CatchSheet, SheetContent } from "./provenance-sheets";
 import { ChartTable } from "./kit";
-import { ToggleMark } from "./kit/help-mark";
+import { HelpMark, KindChip, ToggleMark } from "./kit/help-mark";
 import type { ForeignInvestmentFundStatement, TaxIndexStatement } from "@finance-tool/engine";
 
 const today = "2026-11-28";
@@ -270,9 +270,56 @@ describe("the mark after a figure, by its catches' kind for the reader", () => {
     expect(html).toMatch(/data-kinds="[^"]*not-known/);
     expect(html).toMatch(/data-kinds="[^"]*assumption/);
   });
+  // the drawing's look: a catch's mark is a filled circle in its kind's fill and ink, the word's "?" an outlined one
+  const circleOf = (html: string) => /<button[^>]*class="([^"]*)"[^>]*>\s*<span aria-hidden="true" class="([^"]*)"/.exec(html);
+  it("is a filled circle: the '~' in the caution ink on the caution fill, the '*' and the clock in the muted ink on a grey fill, and none outlined", () => {
+    const [uncertain, assumption, date] = [flagged("G-14"), flagged("G-23"), stale].map((v) => circleOf(wrap(createElement(Num, { value: v }))));
+    expect(uncertain?.[1]).toMatch(/(^|\s)text-caution(\s|$)/);
+    expect(uncertain?.[2]).toMatch(/(^|\s)bg-caution-subtle(\s|$)/);
+    for (const m of [assumption, date]) {
+      expect(m?.[1]).toMatch(/(^|\s)text-muted-foreground(\s|$)/);
+      expect(m?.[2]).toMatch(/(^|\s)bg-secondary(\s|$)/);
+    }
+    for (const m of [uncertain, assumption, date]) expect(m?.[2]).not.toMatch(/(^|\s)border(\s|$)/);
+  });
+  it("leaves the '?' of a word an outlined circle with no fill", () => {
+    for (const html of [renderToStaticMarkup(createElement(ToggleMark, { onToggle: () => undefined })), wrap(createElement(HelpMark, { about: "x", text: "y" }))]) {
+      const circle = circleOf(html)?.[2];
+      expect(circle).toMatch(/(^|\s)border(\s|$)/);
+      expect(circle).not.toMatch(/(^|\s)bg-/);
+    }
+  });
 });
 
 describe("the catch sheet's kind chips", () => {
+  it("are filled pills in their mark's fill and ink, the glyph before the words", () => {
+    const chip = (kind: "reading" | "assumption") => renderToStaticMarkup(createElement(KindChip, { kind }));
+    expect(chip("reading")).toMatch(/^<span class="[^"]*bg-caution-subtle[^"]*text-caution[\s"]/);
+    expect(chip("assumption")).toMatch(/^<span class="[^"]*bg-secondary[^"]*text-muted-foreground[\s"]/);
+    for (const html of [chip("reading"), chip("assumption")]) {
+      expect(html).not.toMatch(/^<span class="[^"]*(^|\s)border(\s|")/);
+      expect(html.indexOf("<svg")).toBeLessThan(html.indexOf(words(html).trim()));
+    }
+  });
+  it("name a weak source by its strength's one word, never 'not known', and its callout does not say that word again", () => {
+    const own = sheetOf(computed(1500, "nis", "F-08", { "עמלת קנייה": company(25) }, { today }), { figure: true });
+    expect(own).toContain(strength.institution.label);
+    expect(own).not.toContain(help.kindChip["not-known"]);
+    const second = sheetOf(computed(1, "nis", "F-08", { "ריבית": sourced(1, { source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "secondary" } }) }, { today }));
+    // the word once in the chip and once in the line over the inputs it names, never again as the callout's title
+    const inLine = provenance.computed.weakInputs.secondary.split(strength.secondary.label).length - 1;
+    expect(second.split(strength.secondary.label).length - 1).toBe(1 + inLine);
+    expect(second).toContain(strength.secondary.line);
+    expect(second).not.toContain(help.kindChip["not-known"]);
+    // and the mark is still the amber "~"
+    const mark = wrap(createElement(Num, { value: computed(1500, "nis", "F-08", { "עמלת קנייה": company(25) }, { today, about: "מה נשאר" }), size: "figure" }));
+    expect(mark).toContain('data-mark="uncertain"');
+  });
+  it("say an open source is not known", () => {
+    const open = words(wrap(createElement(CatchSheet, { value: computed(1, "nis", "F-08", { a: sourced(1) }, { today }), catches: [{ kind: "open" }], exact: false, data, headId: "h", descId: "d" })));
+    expect(open).toContain(help.kindChip["not-known"]);
+    expect(open).toContain(strength.open.line);
+  });
   it("head each part with its kind in words: an assumption, the site's reading, what is not known, a date", () => {
     const assumed = sheetOf(computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: ["G-23"] }));
     expect(assumed.indexOf(help.kindChip.assumption)).toBeGreaterThanOrEqual(0);

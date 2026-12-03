@@ -841,8 +841,8 @@ function WorkedStates({ today }: { today: string }) {
 
 /**
  * CatchMark's states: calculated figures, plain in the ink around them, with a mark only where they carry a catch, by its kind for the
- * reader: the grey "*" of an assumption, the amber "~" of something uncertain (the site's reading, or what is not known), the grey clock
- * of a date, and one mark for a figure of two kinds; each held to the figure's last digit in a narrow column; a difference of figures in
+ * reader, each a filled circle (a "?" stays outlined): the grey "*" of an assumption, the amber "~" of something uncertain (the site's
+ * reading, what is not known, or a weak source), the grey clock of a date, and one mark for a figure of two kinds; each held to the figure's last digit in a narrow column; a difference of figures in
  * sight carries none; a figure whose source's terms require a line beside it, drawn as a sourced one; a column whose figures share a flag,
  * said in its head; a view whose figures share a flag, said once after its title; and the chips that head the parts of a catch's sheet.
  */
@@ -870,7 +870,7 @@ function CatchStates({ today }: { today: string }) {
           <Num value={assumed} /> · <Num value={caveated} />
         </p>
       </State>
-      <State label="something uncertain: the site's reading, a doubt (its cautious reading), what is not known (a flag of that kind, a company's document out of its context): the amber '~'">
+      <State label="something uncertain: the site's reading, a doubt (its cautious reading), what is not known (a flag of that kind), a weak source (a company's document out of its context): the amber '~'">
         <p className="text-sm">
           <Num value={read} /> · <Num value={doubted} /> · <Num value={flagged} /> · <Num value={weak} />
         </p>
@@ -881,11 +881,13 @@ function CatchStates({ today }: { today: string }) {
       <State label="catches of two kinds on one figure: one mark, the uncertain '~' over the '*'; the sheet says each under its chip">
         <p className="text-sm"><Num value={twoKinds} /></p>
       </State>
-      <State label="KindChip: the chip that heads each part of a catch's sheet, the kind's glyph and its words; a date's chip is the date">
+      <State label="KindChip: the chip that heads each part of a catch's sheet, a pill in its mark's fill with the kind's glyph and its words; a weak source's chip is its strength's word; a date's chip is the date">
         <span className="flex flex-wrap gap-2">
           <KindChip kind="assumption" />
           <KindChip kind="reading" />
           <KindChip kind="not-known" />
+          <KindChip kind="institution" />
+          <KindChip kind="secondary" />
           <KindChip kind="date" date={<When iso={today} lead={provenanceWords.stale.before + " "} />} />
         </span>
       </State>

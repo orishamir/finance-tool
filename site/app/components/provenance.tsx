@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord } from "@finance-tool/schema";
 import { flags as flagCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy } from "../copy";
-import type { ReaderKind } from "../lib/reader-kind";
+import type { ReaderKind, WeakStrength } from "../lib/reader-kind";
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
 import { fmt, formatValue, joinLead, SHORT_IN_ROW, shortBillions } from "../lib/format";
@@ -418,7 +418,7 @@ export type Catch =
   | { kind: "ahead"; from: string }
   | { kind: "doubt"; doubt: string; rules: readonly string[]; from?: readonly string[] }
   | { kind: "caveat"; text: string }
-  | { kind: "weak"; strength: "institution" | "secondary"; inputs: readonly (readonly [key: string, input: SiteValue])[] }
+  | { kind: "weak"; strength: WeakStrength; inputs: readonly (readonly [key: string, input: SiteValue])[] }
   | { kind: "open" }
   | { kind: "stale"; stale: Staleness }
   | { kind: "flags"; codes: readonly string[] }
@@ -441,8 +441,9 @@ export interface KindPart {
 /**
  * A catch split by its kind for the reader (lib/reader-kind.ts), each part a catch of its own: a date it takes effect or was last updated
  * on; the site's reading of the rules it names, and a calculated figure's doubt, which is the site's cautious reading of an open case
- * (lib/value.ts `readingDoubtOf`); an assumption it rests on (its caveat); what is not known, a weak or an open source; each flag by the
- * kind its copy names (a code with no copy is not known); each fund statement by the term it states (`statementKind`).
+ * (lib/value.ts `readingDoubtOf`); an assumption it rests on (its caveat); a weak source, by its strength; what is not known, an open
+ * source; each flag by the kind its copy names (a code with no copy is not known); each fund statement by the term it states
+ * (`statementKind`).
  */
 export function kindParts(c: Catch): KindPart[] {
   switch (c.kind) {
@@ -455,6 +456,7 @@ export function kindParts(c: Catch): KindPart[] {
     case "caveat":
       return [{ kind: "assumption", part: c }];
     case "weak":
+      return [{ kind: c.strength, part: c }];
     case "open":
       return [{ kind: "not-known", part: c }];
     case "flags":
