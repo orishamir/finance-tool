@@ -136,6 +136,41 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
     deductedFees += Math.min(fees, Math.max(0, gains));
     lossUnused += Math.max(0, -gains);
   };
+  // A slice of each series held, sold to pay `fromSeries` of `heldValue` (F-14, F-17). A slice is a sale before redemption: its own gain is a capital gain
+  // of the month's tax year (TXI-12), withheld at the sale where it is above what the year's fees the computation counts take off the year's
+  // gains (TXS-05, TXS-06), so the slice also pays that tax.
+  const sellSlice = (fromSeries: number, heldValue: number, year: number) => {
+    // a slice's cost holds its share of the purchase commission where the gain's computation counts it (TXS-06, G-20)
+    const heldPrice = held.reduce((c, s) => c + s.cost, 0);
+    const heldCommission = held.reduce((c, s) => c + s.commission, 0);
+    if (!counted.purchase && heldCommission > 0) leftOut = true;
+    const perValue = (heldValue - heldPrice - (counted.purchase ? heldCommission : 0)) / heldValue;
+    // the year's tax on its gains less its counted fees, less what its earlier slices withheld: the part a slice of `v` adds
+    const owed = (v: number) => gainRate() * Math.max(0, gainsThisYear + perValue * v - feesThisYear) - withheldThisYear;
+    // the slice pays the fees and the tax on its own gain: v = fees + owed(v), each step closer by the rate times the gain's share
+    let v = fromSeries;
+    for (let k = 0; k < 60; k++) {
+      const next = Math.min(heldValue, Math.max(0, fromSeries + owed(v)));
+      if (Math.abs(next - v) <= 1e-12 * Math.max(1, v)) {
+        v = next;
+        break;
+      }
+      v = next;
+    }
+    const tax = v - fromSeries;
+    if (tax !== 0) {
+      tally.taxDuring += tax;
+      withheldThisYear += tax;
+      during.took("TXI-12");
+    }
+    const sold = v / heldValue;
+    if (counted.purchase) sliceCommissions += sold * heldCommission;
+    held = held.map((s) => ({ ...s, face: s.face * (1 - sold), cost: s.cost * (1 - sold), commission: s.commission * (1 - sold) }));
+    const gain = perValue * v;
+    gainsThisYear += gain;
+    sliceGain += gain;
+    if (year === taxYearOf(T, first)) exitYearSliceGain += gain;
+  };
   tally.point(0, 1, 0);
 
   for (let m = 1; m <= T; m++) {
@@ -181,38 +216,7 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
       if (countedFees < fee + fixed) leftOut = true;
       feesThisYear += countedFees;
       if (year === taxYearOf(T, first)) exitYearFees += countedFees;
-      if (fromSeries > 0 && heldValue > 0) {
-        // a slice's cost holds its share of the purchase commission where the gain's computation counts it (TXS-06, G-20)
-        const heldPrice = held.reduce((c, s) => c + s.cost, 0);
-        const heldCommission = held.reduce((c, s) => c + s.commission, 0);
-        if (!counted.purchase && heldCommission > 0) leftOut = true;
-        const perValue = (heldValue - heldPrice - (counted.purchase ? heldCommission : 0)) / heldValue;
-        // the year's tax on its gains less its counted fees, less what its earlier slices withheld: the part a slice of `v` adds
-        const owed = (v: number) => gainRate() * Math.max(0, gainsThisYear + perValue * v - feesThisYear) - withheldThisYear;
-        // the slice pays the fees and the tax on its own gain: v = fees + owed(v), each step closer by the rate times the gain's share
-        let v = fromSeries;
-        for (let k = 0; k < 60; k++) {
-          const next = Math.min(heldValue, Math.max(0, fromSeries + owed(v)));
-          if (Math.abs(next - v) <= 1e-12 * Math.max(1, v)) {
-            v = next;
-            break;
-          }
-          v = next;
-        }
-        const tax = v - fromSeries;
-        if (tax !== 0) {
-          tally.taxDuring += tax;
-          withheldThisYear += tax;
-          during.took("TXI-12");
-        }
-        const sold = v / heldValue;
-        if (counted.purchase) sliceCommissions += sold * heldCommission;
-        held = held.map((s) => ({ ...s, face: s.face * (1 - sold), cost: s.cost * (1 - sold), commission: s.commission * (1 - sold) }));
-        const gain = perValue * v;
-        gainsThisYear += gain;
-        sliceGain += gain;
-        if (year === taxYearOf(T, first)) exitYearSliceGain += gain;
-      }
+      if (fromSeries > 0 && heldValue > 0) sellSlice(fromSeries, heldValue, year);
       tally.fee("custody", fee);
       tally.fee("fixed", fixed);
     }
@@ -252,9 +256,9 @@ function runMakamUnder(input: MakamInput, ctx: RunContext): RunResult {
       const year = taxYearOf(m, first);
       // F-43: the year's discounts and, before the exit year, its capital gains above its fees, which a year's surtax is on
       const taxedThisYear = Math.max(0, gainsThisYear - feesThisYear);
-      // a year with no exit sale has its gains taxed at its slices' sales
-      if (!(m === T && held.length > 0)) taxedAtSlices += taxedThisYear;
       tally.taxDuring += yearlySurtax(during, profile, interestThisYear + (m === T && held.length > 0 ? 0 : taxedThisYear), year);
+      // a year with no exit sale has its gains taxed at its slices' sales
+      if (!(m === T && held.length > 0)) taxedAtSlices += Math.max(0, gainsThisYear - feesThisYear);
       closeYear(gainsThisYear, feesThisYear);
       interestThisYear = gainsThisYear = feesThisYear = withheldThisYear = 0;
     }
