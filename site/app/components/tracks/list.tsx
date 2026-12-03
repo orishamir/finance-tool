@@ -38,6 +38,17 @@ export const CHILD_SAVINGS = "child-savings-provident";
  *  the question open (CS OQ9, its chip in the sheet). CS-18 is listed under it. Nothing without the age. */
 export const childFeeHelp = (age: SiteValue | null | undefined): { text: string; rules: readonly string[] } | null => (age ? { text: t.childFee.help(String(age.value)), rules: ["CS-18"] } : null);
 
+/** After a child-savings fee outside its track list (a company's overview, the companies pane): the words the track page labels the figure
+ *  with, "על כל המסלול", and the same caution "?" (CS OQ9), held to the last word. The words alone without the age. */
+export function ChildFeeWords({ age }: { age: SiteValue | null | undefined }) {
+  const help = childFeeHelp(age);
+  return (
+    <span className="text-muted-foreground">
+      {help ? <HeldMark words={trackCopy.feeOver21} mark={<HelpMark about={t.childFee.about} text={help.text} rules={help.rules} tone="caution" />} /> : trackCopy.feeOver21}
+    </span>
+  );
+}
+
 const mutedWord = "text-sm text-muted-foreground";
 /** An empty figure's sheet says in a sentence what is missing, where the data's note is only the bare word; a note with a reason stays. */
 const sayEmpty = (value: SiteValue, sentence: string): SiteValue => (!value.notes || value.notes.trim() === `${t.yield.missing}.` ? { ...value, notes: sentence } : value);

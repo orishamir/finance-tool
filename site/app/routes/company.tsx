@@ -19,7 +19,7 @@ import { loadTermsCode } from "../components/decoder/institutions/terms-code";
 import { Num, NumAfter, OwnCompanyPage, StaleSaid } from "../components/provenance";
 import { PageShell } from "../components/shell";
 import { CompanyTracks } from "../components/tracks/company-browser";
-import { CapLead, type ProductCaps } from "../components/tracks/list";
+import { CapLead, CHILD_SAVINGS, ChildFeeWords, type ProductCaps } from "../components/tracks/list";
 import { assetsText, buildProductView, feeRangeOf, tracksPhrase, type ProductView, type TbData } from "../lib/track-browser";
 import { Callout, Card, Disclosure, FeeWordsNote, TariffDate, When, gershayim, MixedName } from "../components/kit";
 import { CompanyTemplate, type CompanyPart } from "../components/company/template";
@@ -285,15 +285,24 @@ function ManagerCompany({ data }: { data: CompanyData }) {
         count: tracksPhrase(v.tracks.length),
         assets: assets && (typeof assets.value === "number" ? <Num value={assets} display={assetsText(assets.value)} /> : <Num value={assets} />),
         fees: fees ? (
-          <span className="whitespace-nowrap">
-            <Num value={fees.low} />
-            {fees.high.value !== fees.low.value && (
+          <>
+            <span className="whitespace-nowrap">
+              <Num value={fees.low} />
+              {fees.high.value !== fees.low.value && (
+                <>
+                  {" "}
+                  {w.overviewLine.to} <Num value={fees.high} />
+                </>
+              )}
+            </span>
+            {/* a child-savings fee is what members past National Insurance's age paid, over the whole track (CS OQ9), as its track page says */}
+            {v.id === CHILD_SAVINGS && (
               <>
                 {" "}
-                {w.overviewLine.to} <Num value={fees.high} />
+                <ChildFeeWords age={data.caps[v.id]?.from} />
               </>
             )}
-          </span>
+          </>
         ) : (
           "—"
         ),

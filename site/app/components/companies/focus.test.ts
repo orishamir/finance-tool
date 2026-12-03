@@ -4,7 +4,9 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { companyFocus as w } from "../../copy";
+import { companyFocus as w, help, track, trackBrowser } from "../../copy";
+import type { SiteValue } from "../../lib/value";
+import { CHILD_SAVINGS } from "../tracks/list";
 import type { FocusProduct } from "../../lib/company-focus";
 import { ProvenanceProvider } from "../provenance";
 import { ProductLine } from "./focus";
@@ -26,5 +28,22 @@ describe("the focus pane's date line", () => {
     const out = line({ from: "2026-10-23", to: "2026-11-14" });
     expect(out).toContain(`${w.asOf.from}23.10.2026`);
     expect(out).toContain(`${w.asOf.to}14.11.2026`);
+  });
+});
+
+describe("the focus pane's fee line", () => {
+  const age = { value: 21, unit: "years", state: "sourced" } as unknown as SiteValue;
+  const fees = (id: string) =>
+    renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(ProductLine, { p: { id, count: 4, fees: { low: 0.01, high: 0.02 }, href: "/x" } as FocusProduct, figures: undefined, childAge: age }) } as never)));
+  const caution = `aria-label="${help.catchLabel.replace("{about}", trackBrowser.childFee.about)}"`;
+  it("labels a child-savings fee as the track page does, over the whole track, with its caution \"?\"", () => {
+    const out = fees(CHILD_SAVINGS);
+    expect(out.replace(/<[^>]+>/g, "")).toContain(track.feeOver21);
+    expect(out).toContain(caution);
+  });
+  it("leaves any other product's fee as it is", () => {
+    const out = fees("keren-hishtalmut");
+    expect(out).not.toContain(track.feeOver21);
+    expect(out).not.toContain(caution);
   });
 });

@@ -20,6 +20,7 @@ import { fmt, formatValue } from "../../lib/format";
 import type { SiteValue } from "../../lib/value";
 import { Num } from "../provenance";
 import { IconDrillIn } from "../icons";
+import { CHILD_SAVINGS, ChildFeeWords } from "../tracks/list";
 import {
   ChooseRow,
   DateSpanText,
@@ -128,9 +129,12 @@ const pct = (n: number) => formatValue(n, "pct_per_year", "computed");
 export function ProductLine({
   p,
   figures,
+  childAge,
 }: {
   p: FocusProduct;
   figures: FocusFigures[string]["products"][string] | undefined;
+  /** CS-18's age until which National Insurance pays a child-savings fund's fee, for that product's fee words and caution "?". */
+  childAge?: SiteValue | null;
 }) {
   if (p.tariffGroups)
     return <>{`${w.tariffGroups} ${p.tariffGroups.join(", ")}`}</>;
@@ -175,6 +179,13 @@ export function ProductLine({
             {w.to} <Fig value={figures?.fees?.high} text={pct(p.fees.high)} />
           </>
         )}
+        {/* a child-savings fee is what members past National Insurance's age paid, over the whole track (CS OQ9), as its track page says */}
+        {p.id === CHILD_SAVINGS && (
+          <>
+            {" "}
+            <ChildFeeWords age={childAge} />
+          </>
+        )}
       </span>,
     );
   }
@@ -200,12 +211,15 @@ export function FocusPane({
   figures,
   onChoose,
   headId,
+  childAge,
 }: {
   company: FocusCompany;
   data: FocusData;
   state: FocusState;
   figures: FocusFigures | null;
   onChoose: (productId: string) => void;
+  /** CS-18's age, for a child-savings fee's caution "?" (`ProductLine`). */
+  childAge?: SiteValue | null;
   headId?: string;
 }) {
   const kindOf = (id: string) => data.kinds.find((k) => k.id === id)!;
@@ -260,7 +274,7 @@ export function FocusPane({
                     key={p.id}
                     title={k.name}
                     end={countWords(k.unit, p.count)}
-                    line={<ProductLine p={p} figures={own?.products[p.id]} />}
+                    line={<ProductLine p={p} figures={own?.products[p.id]} childAge={childAge} />}
                     chosen={state.product === p.id}
                     onChoose={() => onChoose(p.id)}
                     label={k.name}
