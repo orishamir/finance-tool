@@ -77,21 +77,30 @@ export function Head({ figure, lead, lines = [] }: { figure: string; lead?: Reac
 }
 
 /**
- * Where a list line holds in an account list (`ListCatchLines`), never naming the chosen account, which the receipt speaks for: every
- * account; every account of one kind of house or of some kinds, and no other ("בבנקים"); every account but up to three, by name; up to three
+ * Where a list line holds in an account list (`ListCatchLines`), never naming the chosen account, which the receipt speaks for, and never
+ * covering it where it does not carry the catch (`outside`: "בשאר החשבונות"): every account; every account of one kind of house or of some
+ * kinds, and no other ("בבנקים"), where the chosen one is of none of them or carries it; those kinds but up to three of their accounts
+ * ("בבנקים חוץ מיהב"); every account but up to three, by name; up to three
  * accounts, by name; else most accounts, whose names its sheet says. `lead`: the same at the head of its sheet, the names where the line
  * gives none.
  */
 export function accountsWhere(line: ListLine): { words: string; lead: string } {
-  const { holds, except } = line;
+  const { holds, except, outside } = line;
   const said = (words: string) => ({ words, lead: `${words}.` });
-  if (except.length === 0) return said(c.lists.accounts.lineAll);
+  if (except.length === 0) return said(outside ? c.lists.accounts.lineOthers : c.lists.accounts.lineAll);
   const kinds = [...new Set(holds.map((r) => r.group ?? ""))];
   const kindWords = kinds.map((k) => c.lists.accounts.lineIn[k]);
-  if (kinds.every((k) => k && except.every((r) => r.group !== k)) && kindWords.every((w): w is string => !!w)) return said(joinNames(kindWords));
+  const kindFits = kinds.every((k) => k && except.every((r) => r.group !== k) && outside?.group !== k);
+  if (kindFits && kindWords.every((w): w is string => !!w)) return said(joinNames(kindWords));
   const names = (rows: readonly ListRowRef[]) => joinNames(rows.map((r) => r.name));
+  // the kinds it holds for, but up to three of their accounts, by name ("בבנקים חוץ מיהב")
+  const inKinds = except.filter((r) => kinds.includes(r.group ?? ""));
+  const [firstIn0] = inKinds;
+  const otherKind = [...except, ...(outside ? [outside] : [])].some((r) => !kinds.includes(r.group ?? ""));
+  if (firstIn0 && otherKind && inKinds.length <= 3 && kinds.every((k) => k && outside?.group !== k) && kindWords.every((w): w is string => !!w))
+    return said(`${joinNames(kindWords)} ${c.lists.accounts.lineInExcept} ${joinLead("מ־", firstIn0.name)}${names(inKinds)}`);
   const [firstOut] = except;
-  if (firstOut && except.length <= 3) return said(`${c.lists.accounts.lineExcept} ${joinLead("מ־", firstOut.name)}${names(except)}`);
+  if (firstOut && except.length <= 3) return said(`${outside ? c.lists.accounts.lineOthersExcept : c.lists.accounts.lineExcept} ${joinLead("מ־", firstOut.name)}${names(except)}`);
   const [firstIn] = holds;
   const at = firstIn ? `${joinLead(c.lists.accounts.lineAt, firstIn.name)}${names(holds)}` : "";
   if (firstIn && holds.length <= 3) return said(at);

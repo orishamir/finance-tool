@@ -726,19 +726,22 @@ export interface ListRowRef {
 }
 
 /**
- * A line under a list's head (`listCatches`): one catch more than half the rows carry, the rows with a figure it holds for and those it does
- * not, never the chosen row, which the view around speaks for.
+ * A line under a list's head (`listCatches`): one catch more than half the rows with a figure carry, the rows it holds for and those it does
+ * not, never the chosen row, which the view around speaks for; `outside`, the chosen row where it does not carry the catch, so the line's
+ * words leave it out ("בשאר החשבונות") rather than cover it.
  */
 export interface ListLine {
   catches: readonly Catch[];
   holds: readonly ListRowRef[];
   except: readonly ListRowRef[];
+  outside: ListRowRef | null;
 }
 
 /**
  * Where a list's catches are said (design.md, "Say a catch only where it earns it"): a row's mark says only what sets the row apart, so no
- * one catch marks more than half the list's rows. A part more than half the rows carry is no mark: one line under the list's head says it,
- * naming where it holds, unless the view around already says it (`around`), where the list says it nowhere. Any other part stays on each row
+ * one catch marks more than half the list's rows with a figure. A part more than half of them carry is no mark: one line under the list's head says it,
+ * naming where it holds, unless the view around already says it (`around`) and every row with a figure carries it, where the list says it
+ * nowhere: the view around speaks for the chosen row alone. Any other part stays on each row
  * that carries it, however many rows such parts mark together. `rows`: every row of the list by its name and group, with its figure's
  * catches (`catchesOf`), or with what the view around says of it where its figure is said there and the row shows none (`mark: false`, the
  * chosen pair's row), or null where it has no figure (a row that prices nothing). Returns the parts no row says (`hidden`, for a
@@ -762,10 +765,17 @@ export function listCatches(rows: readonly { name: string; group?: string; catch
   const named = (keep: (i: number) => boolean) => rows.flatMap((r, i) => (r.catches && r.mark !== false && keep(i) ? [ref(r)] : []));
   const hidden: Catch[] = [];
   const lines: ListLine[] = [];
+  // the half is of the rows with a figure: a row that prices nothing carries no catch and is no row the catch could set apart
+  const figured = rows.filter((r) => r.catches).length;
+  const chosenAt = rows.findIndex((r) => r.catches && r.mark === false);
+  const chosen = rows[chosenAt];
   for (const [key, { part, who }] of carriers) {
-    if (who.size * 2 <= rows.length) continue;
+    if (who.size * 2 <= figured) continue;
     hidden.push(part);
-    if (!aroundKeys.has(key)) lines.push({ catches: [part], holds: named((i) => who.has(i)), except: named((i) => !who.has(i)) });
+    // the view around speaks for the chosen row: it says the catch for the whole list only where every row with a figure carries it
+    const except = named((i) => !who.has(i));
+    if (aroundKeys.has(key) && except.length === 0) continue;
+    lines.push({ catches: [part], holds: named((i) => who.has(i)), except, outside: chosen && !who.has(chosenAt) ? ref(chosen) : null });
   }
   return { hidden, lines };
 }

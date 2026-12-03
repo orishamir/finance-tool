@@ -215,8 +215,11 @@ describe("the account list marks a row only where the mark sets it apart, and sa
     const effect = must(words.provenance.computed.readingEffect["TXF-04"], "TXF-04's effect");
     const [line, ...more] = lineTexts("world lists").filter((l) => l.includes(effect));
     expect(more).toEqual([]);
-    // where it holds: every account but the few it does not, by name; the chosen one, which the receipt speaks for, never
-    expect(line).toContain(`${words.invest.lists.accounts.lineExcept} מ`);
+    // where it holds: the kinds of house it holds for but the few it does not, by name; the chosen one, Interactive Brokers, carries TXF-11
+    // and not TXF-04, so no words cover it, and it is never named
+    expect(line?.startsWith(words.invest.lists.accounts.lineAll)).toBe(false);
+    expect(line).toContain(`${words.invest.lists.accounts.lineInExcept} מ`);
+    expect(line).not.toContain(words.invest.lists.accounts.lineIn.foreign_broker);
     expect(line).not.toContain("Interactive Brokers");
     // the line says the catch, not its kind
     expect(line).not.toContain(words.provenance.computed.listLine.reading);
@@ -227,17 +230,25 @@ describe("the account list marks a row only where the mark sets it apart, and sa
       for (const l of lineTexts(`${name} lists`)) expect(l, name).not.toContain(short);
     }
   });
-  it("what the receipt says of the chosen pair is hidden from the chosen row and the head alone: another row that carries it keeps it", () => {
-    for (const part of ["reading TXF-11", "flag TXF-OQ7"]) expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes(part)), part).toEqual([]);
+  it("what the receipt says of the chosen pair is no mark on the chosen row: where other rows carry it, it is on them, or a line where more than half do", () => {
+    // the treaty (TXF-OQ7) on Interactive Israel's row, the one other row that carries it
+    expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes("flag TXF-OQ7"))).toEqual([]);
     expect(where("world lists", "flag TXF-OQ7").some((a) => a.startsWith("אינטראקטיב ישראל, "))).toBe(true);
+    // TXF-11's reading, which most rows carry, a line naming where it holds
+    expect((drawn["world lists"]?.marks ?? []).filter((m) => m.list && m.parts.includes("reading TXF-11"))).toHaveLength(1);
+    expect((drawn["world lists"]?.marks ?? []).filter((m) => !m.list && m.parts.includes("reading TXF-11"))).toEqual([]);
     // no row is named by the chosen pair's account
     expect((drawn["world lists"]?.marks ?? []).filter((m) => m.about.startsWith("Interactive Brokers, "))).toEqual([]);
   });
-  it("July 2027's cap on a bank's current account, which Leumi's receipt says, is on each other bank's row, in words for what is left", () => {
+  it("July 2027's cap on a bank's current account, which Leumi's receipt says of Leumi and most rows carry, is a line for the banks in words for what is left, on no row", () => {
     const rows = (drawn["leumi lists"]?.marks ?? []).filter((m) => !m.list && m.parts.some((p) => p.startsWith("dated BANK-35 ")));
-    expect(rows.length).toBeGreaterThan(1);
-    expect(rows.some((m) => m.about.startsWith("לאומי, "))).toBe(false);
-    expect(rows.every((m) => m.left)).toBe(true);
+    expect(rows).toEqual([]);
+    const lines = (drawn["leumi lists"]?.marks ?? []).filter((m) => m.list && m.parts.some((p) => p.startsWith("dated BANK-35 ")));
+    expect(lines).toHaveLength(1);
+    expect(lines.every((m) => m.left)).toBe(true);
+    const [line] = lineTexts("leumi lists");
+    expect(line?.startsWith(words.invest.lists.accounts.lineIn.bank ?? "")).toBe(true);
+    expect(line).not.toContain("לאומי");
   });
   it("beside Interactive Brokers the cap, on fewer than half the rows, is a clock on each bank's row and no line, however many rows other catches mark", () => {
     const rows = (drawn["world lists"]?.marks ?? []).filter((m) => !m.list && m.parts.some((p) => p.startsWith("dated BANK-35 ")));

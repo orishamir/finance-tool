@@ -4587,6 +4587,11 @@ export const invest = {
       /** A line under the head says where a catch more than half the rows carry holds (`accountsWhere`): every account, or every account but some, by name. */
       lineAll: "בכל החשבונות",
       lineExcept: "בכל החשבונות חוץ",
+      /** The same where the chosen account, which the receipt speaks for, does not carry it: the other accounts, or the other accounts but some. */
+      lineOthers: "בשאר החשבונות",
+      lineOthersExcept: "בשאר החשבונות חוץ",
+      /** Between a kind of house it holds for and the few of its accounts it does not hold for. */
+      lineInExcept: "חוץ",
       /** Where a line holds for every account of one kind, or of some kinds, and for no other (`accountsWhere`), by the house's class. */
       lineIn: { bank: "בבנקים", broker: "בבתי ההשקעות", foreign_broker: "אצל הברוקרים הזרים" } as Record<string, string>,
       /** Where it holds for a few accounts, before their names. */
