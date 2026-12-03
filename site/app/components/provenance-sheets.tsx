@@ -313,7 +313,7 @@ export function SheetContent({ item, data: page, headId, descId }: { item: Item;
       {item.kind === "term" && <TermCard id={item.id} data={data} headId={headId} />}
       {item.kind === "terms" && <TermsSheet ids={item.ids} name={item.name} lead={item.lead} rules={item.rules} parts={item.parts} data={data} headId={headId} />}
       {item.kind === "catch" && <CatchSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} name={item.name} data={data} headId={headId} descId={descId} />}
-      {item.kind === "list-catch" && <ListCatchSheet name={item.name} scope={item.scope} at={item.at} catches={item.catches} of={item.of} data={data} headId={headId} descId={descId} />}
+      {item.kind === "list-catch" && <ListCatchSheet name={item.name} scope={item.scope} catches={item.catches} of={item.of} data={data} headId={headId} descId={descId} />}
       {item.kind === "obliged" && <ObligedSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} data={data} headId={headId} descId={descId} />}
       {item.kind === "question" && <QuestionSheet id={item.id} data={data} headId={headId} />}
       {item.kind === "proof" && <ProofSheet id={item.id} headId={headId} />}
@@ -760,11 +760,8 @@ function FlagLines({ codes, left = false, amounts, forms, data }: { codes: reado
   );
 }
 
-/**
- * A catch's part in a sheet (`kindParts`), with what the figures it holds for are, in a list's sheet where it does not hold for all: after
- * it, by their names (`on`), or before it, by the list's words for its rows (`at`, a list's head).
- */
-type SheetPartOf = KindPart & { on?: string; at?: string };
+/** A catch's part in a sheet (`kindParts`), with what the figures it holds for are, in a list's sheet where it does not hold for all (`on`). */
+type SheetPartOf = KindPart & { on?: string };
 
 /** The parts under one chip: of one kind, or one dated part, whose chip is its date. */
 type KindGroup = { key: string; head: SheetPartOf; parts: SheetPartOf[] };
@@ -785,7 +782,7 @@ function kindGroups(parts: readonly SheetPartOf[]): KindGroup[] {
 /** A group's chip: its kind's words, or a dated part's date. */
 const chipOf = (p: KindPart) => ("date" in p ? <KindChip kind={p.kind} date={p.date} /> : <KindChip kind={p.kind} />);
 
-/** A sheet's catches, each kind under its chip, then its parts (`CatchPart`), each led or followed by what the figures it holds for are in a list's sheet. */
+/** A sheet's catches, each kind under its chip, then its parts (`CatchPart`), each followed by what the figures it holds for are in a list's sheet. */
 function KindParts({ parts, data, said }: { parts: readonly SheetPartOf[]; data: ProvenanceData; said: ReadonlySet<string> }) {
   return (
     <>
@@ -794,7 +791,6 @@ function KindParts({ parts, data, said }: { parts: readonly SheetPartOf[]; data:
           {chipOf(g.head)}
           {g.parts.map((p, i) => (
             <div key={i} className="flex flex-col gap-1 self-stretch">
-              {p.at && <p className="text-sm text-muted-foreground">{p.at}</p>}
               <CatchPart c={p.part} data={data} said={said} />
               {p.on && <p className="text-sm text-muted-foreground">{p.on}</p>}
             </div>
@@ -851,21 +847,17 @@ export function CatchSheet({ value, catches, exact, display, name, data, headId,
  * The sheet of the mark that says once what several calculated figures carry (provenance `ListCatchMark`): what the figures are, then the
  * catches under their kinds' chips, as a figure's own sheet says them. Where a catch holds for some of the figures and not all, what those
  * figures are is named under it (under each flag, for a flag), never their values; where every catch holds for all of them, one line
- * under the title says so. A list's head (`at`) leads each catch with where it holds instead, and has no line under the title. Then the
- * way to the rules.
+ * under the title says so. Then the way to the rules.
  */
-function ListCatchSheet({ name, scope, at, catches, of, data, headId, descId }: { name: string; scope: "column" | "list"; at?: readonly string[] | undefined; catches: readonly Catch[]; of: readonly (readonly string[] | null)[]; data: ProvenanceData; headId: string; descId: string }) {
+function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { name: string; scope: "column" | "list"; catches: readonly Catch[]; of: readonly (readonly string[] | null)[]; data: ProvenanceData; headId: string; descId: string }) {
   const all = of.every((who) => !who);
   const onLine = (who: readonly string[] | null | undefined) => (!who ? copy.computed.listCatch[scope] : who.length ? copy.computed.listCatchOf(joinNames(who)) : copy.computed.listCatchSome);
-  const parts = catches.flatMap((c, i) => kindParts(c).map((p): SheetPartOf => {
-    const lead = at?.[i];
-    return lead ? { ...p, at: lead } : all ? p : { ...p, on: onLine(of[i]) };
-  }));
+  const parts = catches.flatMap((c, i) => kindParts(c).map((p): SheetPartOf => (all ? p : { ...p, on: onLine(of[i]) })));
   return (
     <div className="flex flex-col gap-3.5">
       <header className="flex flex-col gap-1">
         <h2 id={headId} className="text-lg font-semibold">{name}</h2>
-        {all && !at && <p id={descId} className="text-sm text-muted-foreground">{copy.computed.listCatch[scope]}</p>}
+        {all && <p id={descId} className="text-sm text-muted-foreground">{copy.computed.listCatch[scope]}</p>}
       </header>
       <KindParts parts={parts} data={data} said={readingsSaid(catches)} />
     </div>

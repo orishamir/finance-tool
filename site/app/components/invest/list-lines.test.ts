@@ -1,135 +1,36 @@
-// Where a list says what its rows carry (`listCatches`) and where a catch of its head holds in an account list (`accountsWhere`): the half
-// cap is each catch's own, the head never names the chosen row nor says one row's amount or wording for others, and a kind of house is
-// named before the houses are.
+// Where a list says what its rows carry (`listCatches`): each row keeps its own catches, with its own amount and wording, however many rows
+// carry them; only a part every row with a figure carries alike leaves the rows, for one line under the head, or for nowhere where the view
+// around already says it.
 import { describe, expect, it } from "vitest";
-import { invest } from "../../copy";
 import { catchesOf, listCatches, type Catch } from "../provenance";
-import { accountsWhere } from "./lists";
 import { bundle, plan, t } from "./render-fixtures";
 import { allFunds, buildInvest, indexById, leftWithCost } from "../../lib/invest";
 import { priced } from "../../lib/stretch";
 import { flags as flagWords, provenance as provenanceCopy } from "../../copy";
 
 const flag = (code: string): Catch => ({ kind: "flags", codes: [code] });
-const words = invest.lists.accounts;
+const g20 = (amount: number, unread: boolean): Catch => ({ kind: "flags", codes: ["G-20"], amounts: { "G-20": amount }, ...(unread ? { forms: { "G-20": "unread" as const } } : {}) });
 
 describe("listCatches", () => {
-  it("keeps a catch on fewer than half the rows on each row, however many rows such catches mark together", () => {
-    // A on 2 rows of 5, B on 2 others: 4 of 5 rows marked, each catch on fewer than half
-    const rows = [
-      { name: "a", catches: [flag("A")] },
-      { name: "b", catches: [flag("A")] },
-      { name: "c", catches: [flag("B")] },
-      { name: "d", catches: [flag("B")] },
-      { name: "e", catches: [] },
-    ];
-    expect(listCatches(rows, [])).toEqual({ hidden: [], lines: [] });
+  it("keeps on each row a catch more than half the rows carry, where some row carries none", () => {
+    expect(listCatches([[flag("A")], [flag("A")], [flag("A")], []], [])).toEqual({ hidden: [], line: [] });
   });
-  it("makes a catch on more than half the rows a line, which names neither the chosen row nor a row with no figure", () => {
-    const rows = [
-      { name: "chosen", catches: [flag("A")], mark: false },
-      { name: "a", catches: [flag("A")] },
-      { name: "b", catches: [flag("A")] },
-      { name: "c", catches: [] },
-      { name: "none", catches: null },
-    ];
-    const { hidden, lines } = listCatches(rows, []);
-    expect(hidden).toEqual([flag("A")]);
-    expect(lines).toEqual([{ catches: [flag("A")], holds: [{ name: "a" }, { name: "b" }], except: [{ name: "c" }], outside: null }]);
+  it("keeps on each row a flag every row carries at its own amount, or in its own wording", () => {
+    expect(listCatches([[g20(890, true)], [g20(551, true)], [g20(922, true)]], [])).toEqual({ hidden: [], line: [] });
+    expect(listCatches([[g20(551, true)], [g20(551, false)]], [])).toEqual({ hidden: [], line: [] });
   });
-  it("counts the half among the rows with a figure: a row that prices nothing neither carries a catch nor sets one apart", () => {
-    // A on 2 rows of 3 with a figure, and 2 rows with none: a line, though 2 is not more than half of 5
-    const rows = [{ name: "a", catches: [flag("A")] }, { name: "b", catches: [flag("A")] }, { name: "c", catches: [] }, { name: "x", catches: null }, { name: "y", catches: null }];
-    expect(listCatches(rows, []).lines).toHaveLength(1);
+  it("lifts a part every row with a figure carries alike into the line, the part alone, and leaves the rest on the rows", () => {
+    const rows = [[{ kind: "flags", codes: ["G-20", "B"], amounts: { "G-20": 551, B: 3 } } as Catch], [g20(551, false), flag("C")], [g20(551, false)], null];
+    expect(listCatches(rows, [])).toEqual({ hidden: [g20(551, false)], line: [g20(551, false)] });
   });
-  it("marks the chosen row as outside a line whose catch it does not carry, and as nothing where it carries it", () => {
-    const rows = (chosen: Catch[]) => [{ name: "chosen", group: "foreign_broker", catches: chosen, mark: false }, { name: "a", catches: [flag("A")] }, { name: "b", catches: [flag("A")] }];
-    expect(listCatches(rows([]), []).lines[0]?.outside).toEqual({ name: "chosen", group: "foreign_broker" });
-    expect(listCatches(rows([flag("A")]), [flag("B")]).lines[0]?.outside).toBeNull();
+  it("counts the chosen row, which the view around speaks for, among the rows: a part it carries in another wording stays on the rows", () => {
+    expect(listCatches([[g20(890, true)], [g20(551, true)], [g20(551, true)]], [g20(890, true)])).toEqual({ hidden: [], line: [] });
   });
-  it("says nothing of a catch the view around says where every row with a figure carries it, and hides it from the rows", () => {
-    const rows = [{ name: "a", catches: [flag("A")] }, { name: "b", catches: [flag("A")] }, { name: "c", catches: [flag("A")] }];
-    expect(listCatches(rows, [flag("A")])).toEqual({ hidden: [flag("A")], lines: [] });
+  it("says nowhere a part every row carries alike that the view around says, and hides it from the rows", () => {
+    expect(listCatches([[flag("A")], [flag("A")], [flag("A")]], [flag("A")])).toEqual({ hidden: [flag("A")], line: [] });
   });
-  it("still says where it holds a catch the view around says of the chosen row alone, which other rows carry and some do not", () => {
-    const rows = [{ name: "chosen", catches: [flag("A")], mark: false }, { name: "a", catches: [flag("A")] }, { name: "b", catches: [flag("A")] }, { name: "c", catches: [] }];
-    expect(listCatches(rows, [flag("A")]).lines).toEqual([{ catches: [flag("A")], holds: [{ name: "a" }, { name: "b" }], except: [{ name: "c" }], outside: null }]);
-  });
-});
-
-describe("listCatches says of the rows it names only what is true of each", () => {
-  const g20 = (amount: number, unread: boolean): Catch => ({ kind: "flags", codes: ["G-20"], amounts: { "G-20": amount }, ...(unread ? { forms: { "G-20": "unread" as const } } : {}) });
-  it("rows that carry a flag at different amounts: the head says it with no amount", () => {
-    const rows = [{ name: "a", catches: [g20(890, true)] }, { name: "b", catches: [g20(551, true)] }, { name: "c", catches: [] }];
-    expect(listCatches(rows, []).lines).toEqual([{ catches: [{ kind: "flags", codes: ["G-20"], forms: { "G-20": "unread" } }], holds: [{ name: "a" }, { name: "b" }], except: [{ name: "c" }], outside: null }]);
-  });
-  it("rows that carry it at one amount: the head keeps it", () => {
-    const rows = [{ name: "a", catches: [g20(551, false)] }, { name: "b", catches: [g20(551, false)] }];
-    expect(listCatches(rows, []).lines[0]?.catches).toEqual([g20(551, false)]);
-  });
-  it("rows that word it differently: one line per wording, each holding for the rows that word it so, with no amount where the rows' differ", () => {
-    const rows = [{ name: "a", catches: [g20(890, true)] }, { name: "b", catches: [g20(551, false)] }, { name: "c", catches: [g20(922, false)] }];
-    expect(listCatches(rows, []).lines).toEqual([
-      { catches: [{ kind: "flags", codes: ["G-20"], forms: { "G-20": "unread" } }], holds: [{ name: "a" }], except: [{ name: "b" }, { name: "c" }], outside: null },
-      { catches: [{ kind: "flags", codes: ["G-20"] }], holds: [{ name: "b" }, { name: "c" }], except: [{ name: "a" }], outside: null },
-    ]);
-  });
-  it("the chosen row's amount and wording, which the view around says, neither split the rows it names nor take away their amount", () => {
-    const rows = [{ name: "chosen", catches: [g20(890, true)], mark: false }, { name: "a", catches: [g20(551, false)] }, { name: "b", catches: [g20(551, false)] }];
-    expect(listCatches(rows, []).lines).toEqual([{ catches: [g20(551, false)], holds: [{ name: "a" }, { name: "b" }], except: [], outside: null }]);
-  });
-});
-
-describe("accountsWhere", () => {
-  const bank = (name: string) => ({ name, group: "bank" });
-  const broker = (name: string) => ({ name, group: "broker" });
-  const foreign = (name: string) => ({ name, group: "foreign_broker" });
-  const line = (holds: { name: string; group?: string }[], except: { name: string; group?: string }[], outside: { name: string; group?: string } | null = null) => accountsWhere({ catches: [], holds, except, outside });
-  it("every account", () => {
-    expect(line([bank("א"), broker("ב")], [])).toBe(`${words.lineAll}.`);
-  });
-  it("every account of one kind and no other names the kind", () => {
-    expect(line([bank("א"), bank("ב"), bank("ג"), bank("ד")], [broker("ה"), foreign("Z")])).toBe(`${words.lineIn.bank}.`);
-  });
-  it("every account of two kinds and no other names both", () => {
-    const at = line([bank("א"), bank("ב"), broker("ג"), broker("ד")], [foreign("Z"), foreign("Y")]);
-    expect(at).toContain(words.lineIn.bank);
-    expect(at).toContain(words.lineIn.broker);
-  });
-  it("kinds with a few accounts the line does not hold for: the kinds, but those accounts by name", () => {
-    const at = line([bank("א"), bank("ב"), broker("ג"), broker("ד")], [bank("ה"), foreign("Z")]);
-    expect(at).toContain(words.lineIn.bank);
-    expect(at).toContain(words.lineInExcept);
-    expect(at).toContain("ה");
-    expect(at).not.toContain("Z");
-  });
-  it("where the kinds it holds for are every kind, every account but up to three, by name", () => {
-    const at = line([bank("א"), bank("ב"), broker("ג"), foreign("Y")], [bank("ה"), foreign("Z")]);
-    expect(at.startsWith(words.lineExcept)).toBe(true);
-    expect(at).toContain("ה");
-    expect(at).toContain("Z");
-  });
-  it("never covers a chosen account that does not carry the catch: the other accounts, in each form", () => {
-    const ib = foreign("IB");
-    // every other account
-    expect(line([bank("א"), broker("ב")], [], ib)).toBe(`${words.lineOthers}.`);
-    // a kind the chosen one is of is not named for it: the other accounts but the few, or by name
-    const kindOfChosen = line([foreign("Y"), foreign("Z")], [bank("א"), bank("ב"), bank("ג"), bank("ד")], ib);
-    expect(kindOfChosen).not.toBe(`${words.lineIn.foreign_broker}.`);
-    expect(kindOfChosen).not.toContain("IB");
-    // a kind the chosen one is not of stays named
-    expect(line([bank("א"), bank("ב")], [broker("ג")], ib)).toBe(`${words.lineIn.bank}.`);
-    // every other account but a few, where the kinds it holds for are every kind
-    const except = line([bank("א"), bank("ב"), foreign("Y"), broker("ד")], [foreign("Z"), bank("ה")], ib);
-    expect(except.startsWith(words.lineOthersExcept)).toBe(true);
-    expect(except).not.toContain("IB");
-  });
-  it("too many to name either way: the accounts it holds for, by name", () => {
-    const holds = ["אלון", "ברוש", "גפן", "דקל", "הדס"].map(bank);
-    const except = ["ורד", "זית", "חצב", "טופח"].map(bank);
-    const at = line(holds, except);
-    for (const h of holds) expect(at).toContain(h.name);
-    for (const e of except) expect(at).not.toContain(e.name);
+  it("lifts nothing from a list with one row that has a figure", () => {
+    expect(listCatches([[flag("A")], null], [])).toEqual({ hidden: [], line: [] });
   });
 });
 

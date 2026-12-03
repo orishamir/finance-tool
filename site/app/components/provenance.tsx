@@ -20,12 +20,12 @@ import { cx, Disclosure, Tag } from "./ui";
 import { CatchMark, CompanyLinks, LongestCase, When, gershayim, useAheadSaid, countsByItself, useCounting, useGlidingNumbers, useUnseen } from "./kit";
 import { chipName, companyLinksOf, isGeneral, joinNames, listedCompanies, ownDocCompanies, shownCompanies, type CompanyLink, type OwnDocs, type PageCompanies } from "../lib/scope";
 import { decodedPart } from "../lib/address-hash";
-import { fillSlot } from "../lib/figure-slots";
+import { fillSlot, slotsAsText } from "../lib/figure-slots";
 import { useHydrated } from "../lib/hooks";
 
 // ---------------------------------------------------------------- context
 
-export type Item = { kind: "value"; value: SiteValue; /** The figure was shown with two decimals (a table cell, or near a threshold): the sheet shows the same digits. */ exact?: boolean; /** The word a value that is not a number was shown as ("אין", "עוד לא דווח", "לא צמוד"): the sheet heads with the same word. */ display?: string; /** The rules the place the figure was opened from already opens (`opensAround`): its sheet leaves their chips out. */ shown?: readonly string[]; /** The rule figure it is (`FigureKey`): that rule's card, opened from its sheet, marks the figure's row. */ figure?: FigureKey } | { kind: "rule"; id: string; /** The figure of the rule the card was opened from (a figure's sheet): its row is marked and scrolled to. */ figure?: string } | { kind: "rules"; ids: readonly string[]; /** What the list backs: the fact it closes, under the sheet's title. */ name?: string } | { kind: "term"; id: string } | { kind: "terms"; ids: readonly string[]; /** What the terms make up (a column's head): the sheet's title. */ name: string; /** One line under the title, before the terms; with no terms, the sheet's whole text (a "?" with a text of its own). */ lead?: string; /** After the line: the chip of the rules it rests on (a "?" with a sentence of its own and its rules). */ rules?: readonly string[]; /** After the lead: sentences of the sheet's own, each with what it is about and the document it rests on (why an account sells no fund on an index, a sentence and a source for each kind of fund). */ parts?: readonly SheetPart[] } | { kind: "catch"; value: SiteValue; /** What its "?" says, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; /** As a value's: the figure was shown with two decimals. */ exact?: boolean; /** As a value's: the word a value that is not a number was shown as. */ display?: string; /** What the figure is where it stands among others (a list's row: its account and fund), under the figure in its sheet. */ name?: string } | { kind: "list-catch"; /** What the figures are (a column's head): the sheet's title. */ name: string; scope: "column" | "list"; /** Where each catch holds, by the list's words for its rows, opening that catch in place of the scope's line under the title (`ListHeadMark`). */ at?: readonly string[]; /** The catches two or more figures there carry (`repeatedCatches`). */ catches: readonly Catch[]; /** For each catch, the names of the figures that carry it, or null where every figure there does. */ of: readonly (readonly string[] | null)[] } | { kind: "obliged"; value: SiteValue; /** Its catches, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; exact?: boolean; display?: string } | { kind: "question"; id: string } | { kind: "proof"; id: string } | { kind: "proofs"; ids: readonly string[] };
+export type Item = { kind: "value"; value: SiteValue; /** The figure was shown with two decimals (a table cell, or near a threshold): the sheet shows the same digits. */ exact?: boolean; /** The word a value that is not a number was shown as ("אין", "עוד לא דווח", "לא צמוד"): the sheet heads with the same word. */ display?: string; /** The rules the place the figure was opened from already opens (`opensAround`): its sheet leaves their chips out. */ shown?: readonly string[]; /** The rule figure it is (`FigureKey`): that rule's card, opened from its sheet, marks the figure's row. */ figure?: FigureKey } | { kind: "rule"; id: string; /** The figure of the rule the card was opened from (a figure's sheet): its row is marked and scrolled to. */ figure?: string } | { kind: "rules"; ids: readonly string[]; /** What the list backs: the fact it closes, under the sheet's title. */ name?: string } | { kind: "term"; id: string } | { kind: "terms"; ids: readonly string[]; /** What the terms make up (a column's head): the sheet's title. */ name: string; /** One line under the title, before the terms; with no terms, the sheet's whole text (a "?" with a text of its own). */ lead?: string; /** After the line: the chip of the rules it rests on (a "?" with a sentence of its own and its rules). */ rules?: readonly string[]; /** After the lead: sentences of the sheet's own, each with what it is about and the document it rests on (why an account sells no fund on an index, a sentence and a source for each kind of fund). */ parts?: readonly SheetPart[] } | { kind: "catch"; value: SiteValue; /** What its "?" says, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; /** As a value's: the figure was shown with two decimals. */ exact?: boolean; /** As a value's: the word a value that is not a number was shown as. */ display?: string; /** What the figure is where it stands among others (a list's row: its account and fund), under the figure in its sheet. */ name?: string } | { kind: "list-catch"; /** What the figures are (a column's head): the sheet's title. */ name: string; scope: "column" | "list"; /** The catches two or more figures there carry (`repeatedCatches`). */ catches: readonly Catch[]; /** For each catch, the names of the figures that carry it, or null where every figure there does. */ of: readonly (readonly string[] | null)[] } | { kind: "obliged"; value: SiteValue; /** Its catches, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; exact?: boolean; display?: string } | { kind: "question"; id: string } | { kind: "proof"; id: string } | { kind: "proofs"; ids: readonly string[] };
 
 /** A figure of a rule record, by the rule and the figure's key in its `figures`: the row its card marks when opened from the figure. */
 export interface FigureKey {
@@ -556,7 +556,7 @@ export function partsAlsoIn(catches: readonly Catch[], of: readonly Catch[]): Ca
 }
 
 /**
- * One catch as several figures carry it, to say once for them all (`repeatedCatches`, `listCatches`): only what is true of each of them. A
+ * One catch as several figures carry it, to say once for them all (`repeatedCatches`): only what is true of each of them. A
  * figure's flag holds its own amount and wording (`amounts`, `forms`), which another figure's flag of the same code may not share, so a flag
  * keeps its amount only where every figure there carries the same one, and where the figures word it differently it splits into one catch
  * per wording, each with the figures that word it so. `c` is the catch as one of them carries it; `each`, every carrier's own catches.
@@ -769,85 +769,98 @@ export function ListCatchMark({ said, name, scope, className }: { said: ViewCatc
   return <CatchMark about={name} item={{ kind: "list-catch", name, scope, catches: said.catches, of: said.of }} className={className} />;
 }
 
-/** A row of a list a line names (`ListLine`): its name, and the kind of house or thing it is, by which a line can name the rows it holds for as one. */
-export interface ListRowRef {
-  name: string;
-  group?: string;
+/**
+ * A part of a catch as one figure carries it (`partsOf`'s `key`), with only that part's own amount and wording: two figures carry the part
+ * alike where these are equal.
+ */
+function ownPart(c: Catch, key: string): Catch | undefined {
+  const [part] = catchParts([c], (k) => k === key);
+  if (!part || part.kind !== "flags") return part;
+  const [code] = part.codes;
+  if (code === undefined) return undefined;
+  const amount = part.amounts?.[code];
+  const form = part.forms?.[code];
+  return { kind: "flags", codes: [code], ...(part.left ? { left: part.left } : {}), ...(amount !== undefined ? { amounts: { [code]: amount } } : {}), ...(form !== undefined ? { forms: { [code]: form } } : {}) };
 }
 
 /**
- * A catch a list says at its head (`listCatches`, `ListHeadMark`): one more than half the rows with a figure carry, or one wording of it
- * (`sharedWording`), the rows it holds for and those it does not, never the chosen row, which the view around speaks for; `outside`, the
- * chosen row where it does not carry the catch, so the words for where it holds leave it out ("בשאר החשבונות") rather than cover it.
+ * Where a list's catches are said (design.md, "Say a catch only where it earns it" and Number states): each row's own mark says every catch
+ * it carries, with its own amount and wording, however many rows carry the same catch. A part every row with a figure carries alike (the
+ * same amount and wording on each, `ownPart`), where two rows or more have a figure, is true of everything in the list: no row's mark says
+ * it, and one line of words under the list's head does (`ListCatchLine`), unless the view around already says it (`around`), where the
+ * list says it nowhere. `rows`: each row's figure's catches (`catchesOf`), or what the view around says of it where its figure is said
+ * there (the chosen pair's row), or null where it has no figure (a row that prices nothing). Returns the parts no row says (`hidden`, for a
+ * `CatchesSaid` around the rows) and those of them the line under the head says (`line`).
  */
-export interface ListLine {
-  catches: readonly Catch[];
-  holds: readonly ListRowRef[];
-  except: readonly ListRowRef[];
-  outside: ListRowRef | null;
-}
-
-/**
- * Where a list's catches are said (design.md, "Say a catch only where it earns it"): a row's mark says only what sets the row apart, so no
- * one catch marks more than half the list's rows with a figure. A part more than half of them carry is no row's mark: the list's head says it
- * (`ListHeadMark`), naming where it holds, unless the view around already says it (`around`) and every row with a figure carries it, where the list says it
- * nowhere: the view around speaks for the chosen row alone. Any other part stays on each row
- * that carries it, however many rows such parts mark together. `rows`: every row of the list by its name and group, with its figure's
- * catches (`catchesOf`), or with what the view around says of it where its figure is said there and the row shows none (`mark: false`, the
- * chosen pair's row), or null where it has no figure (a row that prices nothing). Returns the parts no row says (`hidden`, for a
- * `CatchesSaid` around the rows) and a line for each of them the view around does not say, one for each wording where the rows word it
- * differently.
- */
-export function listCatches(rows: readonly { name: string; group?: string; catches: readonly Catch[] | null; mark?: boolean }[], around: readonly Catch[]): { hidden: Catch[]; lines: ListLine[] } {
-  const carriers = new Map<string, { part: Catch; who: Set<number> }>();
-  rows.forEach((r, i) => {
-    for (const c of r.catches ?? [])
-      for (const key of partsOf(c)) {
-        const [part] = catchParts([c], (k) => k === key);
-        if (!part) continue;
-        const at = carriers.get(key) ?? { part, who: new Set<number>() };
-        at.who.add(i);
-        carriers.set(key, at);
-      }
-  });
+export function listCatches(rows: readonly (readonly Catch[] | null)[], around: readonly Catch[]): { hidden: Catch[]; line: Catch[] } {
+  const figured = rows.filter((r): r is readonly Catch[] => !!r);
+  const [first] = figured;
+  if (!first || figured.length < 2) return { hidden: [], line: [] };
   const aroundKeys = new Set(around.flatMap(partsOf));
-  const ref = (r: (typeof rows)[number]): ListRowRef => ({ name: r.name, ...(r.group ? { group: r.group } : {}) });
-  // the rows a line names: those with a figure of their own on the list, never the chosen row
-  const named = (keep: (i: number) => boolean) => rows.flatMap((r, i) => (r.catches && r.mark !== false && keep(i) ? [ref(r)] : []));
+  const versionOf = (cs: readonly Catch[], key: string) => cs.flatMap((c) => (partsOf(c).includes(key) ? (ownPart(c, key) ?? []) : []))[0];
   const hidden: Catch[] = [];
-  const lines: ListLine[] = [];
-  // the half is of the rows with a figure: a row that prices nothing carries no catch and is no row the catch could set apart
-  const figured = rows.filter((r) => r.catches).length;
-  const chosenAt = rows.findIndex((r) => r.catches && r.mark === false);
-  const chosen = rows[chosenAt];
-  for (const [key, { part, who }] of carriers) {
-    if (who.size * 2 <= figured) continue;
+  const line: Catch[] = [];
+  for (const key of new Set(first.flatMap(partsOf))) {
+    const part = versionOf(first, key);
+    if (!part) continue;
+    const said = JSON.stringify(part);
+    if (!figured.every((cs) => JSON.stringify(versionOf(cs, key)) === said)) continue;
     hidden.push(part);
-    // the view around speaks for the chosen row: it says the catch for the whole list only where every row with a figure carries it
-    if (aroundKeys.has(key) && named((i) => !who.has(i)).length === 0) continue;
-    // what the line says is true of each row it names (`sharedWording`), never the chosen row's, which the view around says; where the rows
-    // word it differently, a line for each wording, holding for the rows that word it so and for no other
-    const speak = [...who].filter((i) => rows[i]?.mark !== false);
-    const by = speak.length > 0 ? speak : [...who];
-    for (const w of sharedWording(part, by.map((i) => rows[i]?.catches ?? []))) {
-      const at = w.who.length === by.length ? who : new Set(w.who.flatMap((j) => by[j] ?? []));
-      lines.push({ catches: [w.c], holds: named((i) => at.has(i)), except: named((i) => !at.has(i)), outside: chosen && !at.has(chosenAt) ? ref(chosen) : null });
-    }
+    if (!aroundKeys.has(key)) line.push(part);
   }
-  return { hidden, lines };
+  return { hidden, line };
 }
 
 /**
- * The mark at the end of a list's figure column's head that says what more than half its rows carry (`listCatches`), in place of a sentence:
- * one mark however many catches, of the kind of the most serious (`CatchMark`), so no catch's sentence stands in sight beside it. It opens
- * every catch under its kind's chip, under the list's figures' name, each led by where it holds (`where`, the list's words for the rows it
- * holds for); nothing where the list says none.
+ * What a catch says in a line of words, in place of a mark: its own `line`, what it does to the reader's money in one short sentence (a
+ * flag's words, for what is left where it carries `left`; a caveat's, a doubt's part's, what a price leaves out), a reading's effect where
+ * the site words one (`readingEffect`), a statement's sentence, its figures written as the page shows them. A catch with no words of its
+ * own (a source's strength, a stale figure, an open rule, one not yet in force, a reading the site words no effect for) says its kind.
  */
-export function ListHeadMark({ lines, name, where, className }: { lines: readonly ListLine[]; /** What the list's figures are: the sheet's title. */ name: string; where: (line: ListLine) => string; className?: string }) {
-  if (lines.length === 0) return null;
-  const catches = lines.flatMap((l) => l.catches);
-  const at = lines.flatMap((l) => l.catches.map(() => where(l)));
-  return <CatchMark about={name} item={{ kind: "list-catch", name, scope: "list", catches, of: catches.map(() => null), at }} className={className} />;
+function catchSentence(c: Catch, data: ProvenanceData | null): string {
+  const flagLine = (code: string, left: boolean) => {
+    const w = flagCopy[code];
+    return (left && w?.kind === "date" ? w.leftLine : undefined) ?? w?.line ?? copy.flagOther;
+  };
+  const text = ((): string => {
+    switch (c.kind) {
+      case "flags":
+        return c.codes.map((code) => flagLine(code, !!c.left)).join(" ");
+      case "dated-flag":
+        return flagLine(c.code, !!c.left);
+      case "caveat":
+      case "left-out":
+        return c.line;
+      case "doubt":
+        return [...new Set(c.parts.map((d) => d.line))].join(" ");
+      case "reading":
+        return c.rules.map((id) => copy.computed.readingEffect[id] ?? copy.computed.listLine.reading).join(" ");
+      case "statements":
+        return c.statements.map((st) => (st.term === "tax-index" ? copy.computed.statement["tax-index"](st) : copy.computed.statement["foreign-investment-fund"](st))).join(" ");
+      case "weak":
+        return copy.computed.listLine[c.strength];
+      case "stale":
+        return copy.computed.listLine.stale;
+      case "open":
+        return copy.computed.listLine["not-known"];
+      case "ahead":
+        return copy.sourced.notYetInForce;
+      default:
+        return assertNever(c);
+    }
+  })();
+  return data ? slotsAsText(text, data) : text;
+}
+
+/**
+ * The line under a list's head that says what every row carries alike (`listCatches`'s `line`): the list's words for all its rows
+ * (`every`), then what each catch says (`catchSentence`), with no mark beside it, since the words are the catch (design.md, "A mark stands
+ * in place of its words"); nothing where every row carries none.
+ */
+export function ListCatchLine({ catches, every }: { catches: readonly Catch[]; every: string }) {
+  const data = useContext(DataCtx);
+  if (catches.length === 0) return null;
+  return <span className="col-span-full pt-1 text-xs text-muted-foreground">{copy.computed.listLineOf(every, catches.map((c) => catchSentence(c, data)).join(" "))}</span>;
 }
 
 /**
