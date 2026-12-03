@@ -1310,9 +1310,15 @@ export const formulaKeys: Record<string, { lines?: string[]; symbols: [tex: stri
 /**
  * What an engine flag means and what kind of catch it is for the reader (lib/reader-kind.ts), which picks the mark after the figure and the
  * chip over the line in its sheet: a kind in words, or a date the figure changes on, named by the rule figure whose start it is
- * (`RULE:key`, as a slot names it), which the chip says.
+ * (`RuleFigureRef`, the rule and its figure's key, as a slot names them), which the chip says.
  */
-export type FlagWords = { kind: FlagKind; text: string } | { kind: "date"; on: string; text: string };
+/** A rule's figure, by the rule's id and the figure's key in its record, as a slot `{RULE:key}` names it. */
+export interface RuleFigureRef {
+  rule: string;
+  figure: string;
+}
+
+export type FlagWords = { kind: FlagKind; text: string } | { kind: "date"; on: RuleFigureRef; text: string };
 
 /** What each engine flag means, in one line (method.md §12; copy.md 3.8), and its kind for the reader (`FlagWords`). */
 export const flags: Record<string, FlagWords> = {
@@ -1358,7 +1364,7 @@ export const flags: Record<string, FlagWords> = {
   "CS-18": { kind: "assumption", text: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר. הם חושבו לפי התקרה שבתקנות, ובקופה שלכם השיעור יכול להיות נמוך ממנה." }, // the child-savings fee after 21 runs on CS-18's cap unless the person enters a rate (F-54)
   "TXK-06": { kind: "assumption", text: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה. המס כאן הוא מה שהחברה המנהלת מנכה במקור, {TXK-26:withholding_on_gains} מהרווח הריאלי, כי בחישוב הזה לא מגישים דוח או בקשה. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם על הרווח." }, // F-44 applies the brackets (F-42); the flag marks only a run with the refund not claimed (A-14 off). The manager withholds 25% of the gains (TXK-26, Tax Authority file 856), so the flat rate is what is withheld, not an upper bound
   "TXK-26": { kind: "assumption", text: "בלי דוח שנתי או בקשת החזר מס, המס יכול להיות גבוה מהסכום כאן, שהוא המס אחרי ההחזר. החברה המנהלת מנכה במקור {TXK-26:withholding_on_gains} מהרווח הריאלי. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם, ועל חלק הרווח שהמדרגה שלו נמוכה מזה מקבלים את ההפרש בחזרה אחרי הדוח." }, // the kupat gemel lehashkaa exit from 60 settles against the manager's withholding (TXK-26), not G-21 (a bank's or TASE member's withholding). That withholding is 25% of the gains (Tax Authority file 856), the maximum rate of TXK-06, so no part is above it
-  "BANK-35": { kind: "date", on: "BANK-35:account_fee_up_to_2_actions", text: "מ{BANK-35:account_fee_up_to_2_actions.from} אפשר לשלם פחות מהסכום כאן. צו של נגיד בנק ישראל קובע אז תקרה לדמי הניהול של חשבון עו״ש לפי מספר הפעולות בחודש, ובחשבון עם עד שתי פעולות בחודש היא נמוכה ממה שנספר כאן בחודש על ״חשבון עובר ושב בבנק״. האתר לא מצא בכללים שקרא אם קנייה חודשית של ניירות ערך, או ההעברה שמשלמת עליה, נספרת כפעולה, ולכן החישוב לא מחיל את התקרה." }, // D64: F-102 keeps the prices for the whole plan; the indices page flags the first month from the cap's start charged above the cap for 0 to 2 actions, the fee page a year of holding in a period that reaches it, where the deal's current accounts together are above it; a cap with no start reads "מהיום" (`provenance.fromNoDate`)
+  "BANK-35": { kind: "date", on: { rule: "BANK-35", figure: "account_fee_up_to_2_actions" }, text: "מ{BANK-35:account_fee_up_to_2_actions.from} אפשר לשלם פחות מהסכום כאן. צו של נגיד בנק ישראל קובע אז תקרה לדמי הניהול של חשבון עו״ש לפי מספר הפעולות בחודש, ובחשבון עם עד שתי פעולות בחודש היא נמוכה ממה שנספר כאן בחודש על ״חשבון עובר ושב בבנק״. האתר לא מצא בכללים שקרא אם קנייה חודשית של ניירות ערך, או ההעברה שמשלמת עליה, נספרת כפעולה, ולכן החישוב לא מחיל את התקרה." }, // D64: F-102 keeps the prices for the whole plan; the indices page flags the first month from the cap's start charged above the cap for 0 to 2 actions, the fee page a year of holding in a period that reaches it, where the deal's current accounts together are above it; a cap with no start reads "מהיום" (`provenance.fromNoDate`)
   "G-32": { kind: "not-known", text: "ייתכן שהמס כאן מעט גבוה מדי, ויישאר לכם מעט יותר. על כל דיבידנד נגבה סכום בשביל הגוף ששומר את ניירות הערך בחו״ל, והחישוב לא הפחית אותו מהרווח במכירה. החוק מפחית מהרווח את דמי המשמרת של שנת המכירה, ולא ברור אם גם הסכום הזה נחשב דמי משמרת." }, // D67: F-103 stays out of the sale gain; the engine flags a charge in the exit tax year (method G-32)
   // F-49 (method G-03): the pension's exit is an annuity, whose part above the minimum annuity may be commuted (PEN-28, TXA-20); its value needs each fund's conversion factors (PEN OQ7) and its exemption needs them (TXP-14 to TXP-17)
   "G-03": { kind: "not-known", text: "זה הסכום בקופה, לא מה שתקבלו. בפועל מקבלים ממנו קצבה חודשית, ואת החלק שלה שמעל סכום הקצבה המזערי אפשר גם להוון לסכום חד־פעמי. כמה תהיה הקצבה, וכמה ממנה פטור ממס, תלוי במקדמי ההמרה של כל קרן, שעוד לא נאספו, ולכן אין כאן חישוב של הקצבה." },

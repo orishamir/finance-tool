@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useS
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord } from "@finance-tool/schema";
-import { flags as flagCopy, help as helpCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy } from "../copy";
+import { flags as flagCopy, help as helpCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy, type RuleFigureRef } from "../copy";
 import type { ChipDate, DatedKind, ReaderKind, WeakStrength } from "../lib/reader-kind";
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
 import { ruleHeadOf } from "../lib/rule-head";
@@ -419,7 +419,7 @@ function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): Si
 export type Catch =
   | { kind: "ahead"; from: string }
   | { kind: "doubt"; parts: readonly DoubtPart[] }
-  | { kind: "caveat"; text: string }
+  | { kind: "caveat"; id: string; text: string }
   | { kind: "left-out"; text: string }
   | { kind: "weak"; strength: WeakStrength; inputs: readonly (readonly [key: string, input: SiteValue])[] }
   | { kind: "open" }
@@ -494,7 +494,7 @@ function partsOf(c: Catch): string[] {
     case "doubt":
       return [["doubt", ...c.parts.map((d) => `${d.kind} ${d.ruleId} ${d.words}`)].join("|")];
     case "caveat":
-      return [`caveat ${c.text}`];
+      return [`caveat ${c.id}`];
     case "left-out":
       return [`left-out ${c.text}`];
     case "weak":
@@ -611,8 +611,8 @@ export interface CatchPlace {
   /** The parts of catches said once around it (`CatchesSaid`), which it leaves out. */
   said?: ReadonlySet<string>;
   onPage: (v: SiteValue) => SiteValue;
-  /** The start of a rule figure (`RULE:key`) as the page holds it, for a flag that says the date its figure changes on; none without it. */
-  dateOf?: (on: string) => string | null;
+  /** The start of a rule figure as the page holds it, for a flag that says the date its figure changes on; none without it. */
+  dateOf?: (on: RuleFigureRef) => string | null;
 }
 
 /** Where a figure stands, for its catches (`CatchPlace`): the page's date, the notices around it and the page's company, at a size. */
@@ -626,11 +626,9 @@ export function useCatchPlace(): (figure: boolean) => CatchPlace {
   return (figure) => ({ today, figure, staleSaid, aheadSaid, said, onPage: (v) => onPage(v, ownPage, data), dateOf: (on) => (data ? figureStart(data, on) : null) });
 }
 
-/** The day a rule figure (`RULE:key`) starts, as the page's data holds it (a slot's `.from`); null where it holds none. */
-function figureStart(data: ProvenanceData, on: string): string | null {
-  const [id, key] = on.split(":");
-  if (!id || !key) return null;
-  const fill = fillSlot({ id, figure: `${key}.from` }, data);
+/** The day a rule figure starts, as the page's data holds it (a slot's `.from`); null where it holds none. */
+function figureStart(data: ProvenanceData, on: RuleFigureRef): string | null {
+  const fill = fillSlot({ id: on.rule, figure: `${on.figure}.from` }, data);
   return fill.kind === "figure" && typeof fill.value.value === "string" ? fill.value.value : null;
 }
 
@@ -675,7 +673,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   const from = place.aheadSaid ? null : startsAfter(v, place.today);
   if (from) out.push({ kind: "ahead", from });
   if (v.doubtParts?.length) out.push({ kind: "doubt", parts: v.doubtParts });
-  if (v.caveat) out.push({ kind: "caveat", text: v.caveat });
+  if (v.caveat) out.push({ kind: "caveat", ...v.caveat });
   if (v.leftOut) out.push({ kind: "left-out", text: v.leftOut });
   const strength = strengthOf(v);
   if (isWeak(v) && (strength === "secondary" || (strength === "institution" && place.figure))) out.push({ kind: "weak", strength, inputs: inputs.filter(([, x]) => isWeak(x)) });

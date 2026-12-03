@@ -853,7 +853,7 @@ function CatchStates({ today }: { today: string }) {
   const weak = computed(1900, "nis", "F-08", { [g.sampleAbout]: weakInput }, { today, about: g.sampleAbout });
   const flagged = computed(2100, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-14"] });
   const carried = differenceOf([g.sample.barA, flagged], [g.sample.barB, s.sourced], "F-08", { today, about: g.sample.diff });
-  const caveated = computed(1700, "nis", "F-21", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, caveat: g.sample.caveat });
+  const caveated = computed(1700, "nis", "F-21", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, caveat: { id: "F-21", text: g.sample.caveat } });
   const obliged: SiteValue = { ...computed(3.62, "nis", "F-84", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout }), obligation: g.sample.obligation };
   const column = [1, 2, 3].map((i) => computed(100 * i, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: i === 3 ? ["G-14", "G-23"] : ["G-14"] }));
   const assumed = computed(1300, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags: ["G-23"] });

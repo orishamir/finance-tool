@@ -16,7 +16,7 @@ import { aliasRows } from "./search-aliases";
 import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-region";
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
-import { computed, ownBy, ruleFigure, sumOf, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
+import { computed, ownBy, ruleFigure, sumOf, type Caveat, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
 import { joinNames, scopeCompanies } from "./scope";
@@ -1701,6 +1701,9 @@ export interface PairCosts {
   priced: { lines: FeesSnapshot["lines"]; currentAccount: FeesSnapshot["current_account"] | null; house: string; entered: boolean };
 }
 
+/** The deposits' caveat: the monthly deposit rises with prices each month (A-04 "constant real", F-05), which the plan's card says once. */
+export const PAID_IN_CAVEAT = { id: "A-04", text: copy.pair.paidInCaveat } as const satisfies Caveat;
+
 /** One account and one fund on a plan, ready to price; null when the account does not sell the fund or the fund cannot be run. */
 function pairOf(ctx: Ctx, a: { index: IndexRef; fundId: string; providerId: string }) {
   const rec = ctx.bundle.funds.find((f) => f.id === a.fundId);
@@ -1772,7 +1775,7 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }
   const payout = !!distribution;
   const at = (n: number, formula: string, about: string, from: Record<string, SiteValue>, parts: RunParts, flags: readonly FlagIn[] = []) => computed(n, "nis", formula, from, { today: ctx.bundle.today, rules: rulesOf(row, parts), about, ...(flags.length ? { flags } : {}) });
   const paidInReal = paidInAsEntered(ctx.plan.amountNow, ctx.plan.monthly, ctx.plan.years);
-  const depositsRise = ctx.plan.monthly > 0 ? { caveat: copy.pair.paidInCaveat } : {};
+  const depositsRise = ctx.plan.monthly > 0 ? { caveat: PAID_IN_CAVEAT } : {};
   // the run's own price index at the horizon (F-03): the last month of its path, which is the horizon's
   const end = row.run.series.at(-1);
   if (!end || end.month !== row.run.exitMonth) throw new Error(`pairCosts: the run's index path ends at month ${String(end?.month)}, not at its exit, ${row.run.exitMonth}`);

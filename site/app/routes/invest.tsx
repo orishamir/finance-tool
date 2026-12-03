@@ -360,14 +360,13 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
       <DealAccountsHost data={feesData} onWant={wantFees} failed={feesFailed} left={notMoved} saved={savedDeals} writable={stored.writable} today={deviceDay} world={dealWorld} opening={opening} onOpened={onOpened} onOpenChange={setDealOpen} onDeleted={onDealDeleted}>
       <CustomEntriesHost index={pageIndex} funds={typedFunds} customs={customs} data={wb} writable={invest.status !== "unavailable"} onSaveFund={invest.saveFund} onSaveIndex={invest.add} onRemoveFund={invest.removeFund} world={world}>
       <Frame title={title}>
-        {/* what the plan's card says for every figure, which none of them says again */}
-        <CatchesSaid catches={PLAN_SAYS}>
         <div ref={swap.ref} className="flex flex-col gap-5 lg:gap-6">
           {customId && !exposureId && !pageIndex && <Callout tone="caution">{c.custom.missing}</Callout>}
           {!index || !view ? (
             <p className="text-muted-foreground">{index ? c.loading : c.chips.none}</p>
           ) : (
-            <>
+            // what the plan's card says for every figure, which none of the figures under it says again
+            <CatchesSaid catches={PLAN_SAYS}>
               {/* the plan, the receipt and the choice of account and fund, one under the other, across the page's column */}
               <div ref={pairArea} className="@container flex min-w-0 flex-col gap-5 lg:gap-6">
                 {planCard}
@@ -407,10 +406,9 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
                   stairs={{ view, bundle, startHouse: picks ? pick.house : null, startFund: picks ? pick.fund : null }}
                 />
               )}
-            </>
+            </CatchesSaid>
           )}
         </div>
-        </CatchesSaid>
       </Frame>
       {/* outside the block that glides on an index's change: a moving ancestor would carry a pinned element with it */}
       {!wide && pick && view && fund && (

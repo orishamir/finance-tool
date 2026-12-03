@@ -9,7 +9,7 @@ import { invest as c, values as valuesCopy } from "../../copy";
 import { enteredPlan, type EnteredPlan } from "../../lib/entered-plan";
 import { fmt } from "../../lib/format";
 import { useInputs } from "../../lib/inputs";
-import { type InvestView, type PlanInput } from "../../lib/invest";
+import { PAID_IN_CAVEAT, type InvestView, type PlanInput } from "../../lib/invest";
 import type { PlanChanges as PlanChangesRun } from "../../lib/invest-work";
 import { usePlanChangesRun } from "../../lib/invest-run";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
@@ -60,7 +60,7 @@ const valueOf = (entered: EnteredPlan, id: Id) => {
  */
 export const PLAN_SAYS: readonly Catch[] = [
   { kind: "flags", codes: ["G-23"] },
-  { kind: "caveat", text: c.pair.paidInCaveat },
+  { kind: "caveat", ...PAID_IN_CAVEAT },
 ];
 
 /**

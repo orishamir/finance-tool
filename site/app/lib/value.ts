@@ -26,6 +26,12 @@ export interface DoubtPart {
   ruleId: string;
 }
 
+/** An assumption a figure rests on (`SiteValue.caveat`): the method's id that states it, and its one Hebrew sentence. */
+export interface Caveat {
+  id: string;
+  text: string;
+}
+
 export interface SiteValue extends ValueObject {
   /** Set by the loader when the value is older than its cadence (D3): shows the clock. */
   stale?: Staleness | null;
@@ -91,8 +97,9 @@ export interface SiteValue extends ValueObject {
    * An assumption the figure's value rests on, in one Hebrew sentence, that the reader should know before trusting it (a variable rate taken
    * as it stands today): a catch of its own, which a calculated figure's caution "?" opens (provenance `catchesOf`). It is the figure's
    * own, never carried to a figure worked out from it. Not `notes`, which also holds working notes in English and a source's attribution.
+   * `id` is the method's assumption, formula or rule it states (A-04, F-92, CAT-44), by which a place that says it already leaves it out.
    */
-  caveat?: string;
+  caveat?: Caveat;
   /**
    * What the figure leaves out, in one Hebrew sentence that opens with what that means for the reader's money (a fund bought abroad: the
    * charges of third parties and authorities): a catch of its own, what is not known, which its mark opens (provenance `catchesOf`). It is
@@ -371,7 +378,7 @@ export interface ComputedOptions {
   about?: string;
   notes?: string;
   /** An assumption the value rests on (`SiteValue.caveat`). */
-  caveat?: string;
+  caveat?: Caveat;
   lead?: string;
   signed?: boolean;
   unitText?: string;

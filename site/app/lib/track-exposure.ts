@@ -4,7 +4,7 @@
 import { currencyExposureShare, stockExposureShare } from "@finance-tool/engine";
 import { cmaAbout, company as copy } from "../copy";
 import { fmt } from "./format";
-import { compactFee, computed, expandFee, staleCma, templateRow, type CompactFee, type SiteValue } from "./value";
+import { compactFee, computed, expandFee, staleCma, templateRow, type Caveat, type CompactFee, type SiteValue } from "./value";
 import type { ValueObject } from "@finance-tool/schema";
 
 /** A track's amounts of data-schema 3.13 `holdings`, NIS millions at the period end. */
@@ -71,8 +71,8 @@ function shareNote(value: number | null, reported: boolean): string | undefined 
 }
 
 /** A share above 100% says why exposure can pass the assets (CAT-44), as a caveat, so its "?" shows it; at or below, nothing. */
-function shareCaveat(value: number | null): string | undefined {
-  return value !== null && value > 100 ? copy.stock.above100 : undefined;
+function shareCaveat(value: number | null): Caveat | undefined {
+  return value !== null && value > 100 ? { id: "CAT-44", text: copy.stock.above100 } : undefined;
 }
 
 /**

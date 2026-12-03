@@ -12,7 +12,7 @@ import { computed, differenceOf, ratioOf, sumOf, type SiteValue } from "../lib/v
 import { nisPer, type FxSnapshot } from "../lib/fx";
 import { interestOn, type DbOffer } from "../lib/deposit-browser";
 import { depositBrowser } from "../copy";
-import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, ProvenanceProvider, catchesOf, repeatedCatches, useViewCatches, type Catch, type CatchPlace, type ViewCatches } from "./provenance";
+import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, Num, ProvenanceProvider, catchesOf, repeatedCatches, useViewCatches, withoutParts, type Catch, type CatchPlace, type ViewCatches } from "./provenance";
 import { CatchSheet, SheetContent } from "./provenance-sheets";
 import { ChartTable } from "./kit";
 import { CatchMark, HelpMark, KindChip, ToggleMark } from "./kit/help-mark";
@@ -120,7 +120,7 @@ describe("the catch sheet", () => {
     expect(out.split(why)).toHaveLength(2);
   });
   it("leaves out the reason another part of the sheet already says: a fund's statement that says the reading, a doubt that names the rule", () => {
-    const fif: ForeignInvestmentFundStatement = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=3", title: "דוח שנתי", publisher: "x", strength: "institution" }, checked: "2026-10-01" };
+    const fif: ForeignInvestmentFundStatement = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=3", title: "דוח שנתי", publisher: "x", strength: "institution", document: "annual-report" }, checked: "2026-10-01" };
     const stated = readSheet(computed(1, "nis", "F-04", {}, { today, labels: [{ code: "reading", ruleId: "TXS-14" }], statements: [fif] }));
     expect(stated).toContain(provenance.computed.statement["foreign-investment-fund"](fif));
     expect(stated).toContain("איזה מדד מודד");
@@ -135,13 +135,18 @@ describe("the catch sheet", () => {
 });
 
 describe("a figure's caveat", () => {
-  const caveat = "החישוב לפי הריבית של היום.";
+  const caveat = { id: "F-21", text: "החישוב לפי הריבית של היום." };
   it("is a catch of its own, after its doubt, which its sheet says in words", () => {
     const v = computed(1, "nis", "F-21", { a: sourced(1) }, { today, caveat, flags: ["G-14"] });
     expect(kinds(v)).toEqual(["caveat", "flags"]);
-    expect(sheetOf(v)).toContain(caveat);
+    expect(sheetOf(v)).toContain(caveat.text);
     // a figure with no caveat and no other catch has none
     expect(kinds(computed(1, "nis", "F-21", { a: sourced(1) }, { today }))).toEqual([]);
+  });
+  it("said once around a figure, is left out of the figure's mark by the assumption it states, whatever its words", () => {
+    const said: Catch[] = [{ kind: "caveat", id: "A-04", text: "ההפקדה עולה עם המחירים." }];
+    expect(withoutParts([{ kind: "caveat", id: "A-04", text: "ההפקדה החודשית עולה כל חודש עם המחירים." }], said)).toEqual([]);
+    expect(withoutParts([{ kind: "caveat", id: "F-21", text: "ההפקדה עולה עם המחירים." }], said)).toHaveLength(1);
   });
   it("is not carried to a figure worked out from the one that has it", () => {
     const v = computed(1, "nis", "F-21", { a: sourced(1) }, { today, caveat });
@@ -150,7 +155,7 @@ describe("a figure's caveat", () => {
   it("on a variable-rate deposit's interest says the rate is today's (and none on a fixed one)", () => {
     const offer = (kind: DbOffer["kind"]) => ({ kind, term: "y1", rate_offered: sourced(4, { unit: "pct_per_year" }), paidOut: false, exits: { exists: false }, breakTerm: "not_allowed" }) as unknown as DbOffer;
     const at = (kind: DbOffer["kind"]) => interestOn(offer(kind), 10000, sourced(10000), today);
-    expect(at("variable")?.caveat).toBe(depositBrowser.interest.variableNote);
+    expect(at("variable")?.caveat?.text).toBe(depositBrowser.interest.variableNote);
     const variable = at("variable");
     if (!variable) throw new Error("the variable offer has no interest");
     expect(kinds(variable)).toEqual(["caveat"]);
@@ -221,9 +226,9 @@ describe("a fund's own statement a figure rests on", () => {
     expect(out).not.toContain("נספח מס");
     expect(out).toContain("1.10.2026");
   });
-  it("a report naming the fund a foreign-investment fund is named as the fund's report at the page its address opens, never by its citation", () => {
+  it("a report naming the fund a foreign-investment fund is named by what its source says it is, the fund's report, at the page its address opens, never by its citation", () => {
     const title = "דוח שנתי 'קרן לדוגמה', עמ' 1, 'מאפיינים עיקריים של הקרן': 'הקרן היא קרן להשקעות חוץ'";
-    const fif = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=1", title, publisher: "x", strength: "institution" }, checked: "2026-10-01" } as const;
+    const fif = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=1", title, publisher: "x", strength: "institution", document: "annual-report" }, checked: "2026-10-01" } as const;
     const out = sheetOf(computed(1, "nis", "F-65", { a: sourced(1) }, { today, flags: ["G-14"], statements: [fif] }));
     expect(out).toContain(provenance.computed.statementDoc(provenance.computed.statementDocName.report, 1));
     expect(out).not.toContain("מאפיינים עיקריים");
@@ -290,7 +295,7 @@ describe("the mark after a figure, by its catches' kind for the reader", () => {
     expect(glyphOf(html)).toBe(glyphOf(wrap(createElement(Num, { value: flagged("G-14") }))));
   });
   it("is the '*' over the clock for a figure of both kinds", () => {
-    const html = marked([{ kind: "ahead", from: "2027-07-01" }, { kind: "caveat", text: "החישוב לפי הריבית של היום." }]);
+    const html = marked([{ kind: "ahead", from: "2027-07-01" }, { kind: "caveat", id: "F-21", text: "החישוב לפי הריבית של היום." }]);
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(markOf(html)).toBe("assumption");
   });
@@ -402,7 +407,7 @@ describe("the catch sheet's kind chips", () => {
   });
   it("head a fund's statement by the term it states: a stated tax index as an assumption, a document naming a foreign-investment fund as the site's reading", () => {
     const index: TaxIndexStatement = { term: "tax-index", index: "cpi", page: 7, quote: "x", source: { url: "https://example.org/annex.pdf", title: "נספח מס", publisher: "x", strength: "institution" }, checked: "2026-10-01" };
-    const fif: ForeignInvestmentFundStatement = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=3", title: "דוח שנתי", publisher: "x", strength: "institution" }, checked: "2026-10-01" };
+    const fif: ForeignInvestmentFundStatement = { term: "foreign-investment-fund", currency: "USD", source: { url: "https://example.org/report.pdf#page=3", title: "דוח שנתי", publisher: "x", strength: "institution", document: "annual-report" }, checked: "2026-10-01" };
     const out = sheetOf(computed(1, "nis", "F-65", { a: sourced(1) }, { today, statements: [index, fif] }));
     const at = [help.kindChip.reading, provenance.computed.statement["foreign-investment-fund"](fif), help.kindChip.assumption, provenance.computed.statement["tax-index"](index)].map((x) => out.indexOf(x));
     expect(at.every((i) => i >= 0)).toBe(true);
@@ -452,7 +457,7 @@ describe("the order of a sheet's kinds", () => {
   it("leaves no part of any kind out of a sheet, and heads them in its order", () => {
     const catches: Catch[] = [
       { kind: "ahead", from: "2027-07-01" },
-      { kind: "caveat", text: "החישוב לפי הריבית של היום." },
+      { kind: "caveat", id: "F-21", text: "החישוב לפי הריבית של היום." },
       { kind: "stale", stale: { since: "2026-01-01" } },
       { kind: "weak", strength: "secondary", inputs: [] },
       { kind: "open" },

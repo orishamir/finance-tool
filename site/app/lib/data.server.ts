@@ -90,7 +90,7 @@ export function loadRules(): Record<string, RuleRecord> {
  */
 export function flagSlotRecords(all: Record<string, RuleRecord> = loadRules()): Record<string, RuleRecord> {
   // a flag's slots, and the rule whose figure's start a dated flag's chip says
-  const ids = new Set(Object.values(flagCopy).flatMap((w) => [...parseAnswer(w.text).flatMap((p) => (p.kind === "slot" ? [p.id] : [])), ...(w.kind === "date" ? [w.on.split(":")[0] ?? ""] : [])]));
+  const ids = new Set(Object.values(flagCopy).flatMap((w) => [...parseAnswer(w.text).flatMap((p) => (p.kind === "slot" ? [p.id] : [])), ...(w.kind === "date" ? [w.on.rule] : [])]));
   return Object.fromEntries([...ids].filter((id) => all[id]).map((id) => [id, all[id]!]));
 }
 
