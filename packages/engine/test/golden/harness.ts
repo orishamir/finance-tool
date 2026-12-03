@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect } from "vitest";
 import type { RuleRecord } from "@finance-tool/schema";
-import { tieThreshold, type RunContext } from "../../src/index.ts";
+import { flagKey, flagOfKey, pointsUnusedTogether, tieThreshold, type RunContext, type RunResult } from "../../src/index.ts";
 import { isPrinted, printed, sectionText, withinTolerance } from "./expected.ts";
 
 const rulesDir = new URL("../../../../data/rules/", import.meta.url);
@@ -44,4 +44,19 @@ export function golden(id: string) {
       expect(problems, `${id}\n${problems.join("\n")}`).toEqual([]);
     },
   };
+}
+
+/** The wordings of G-23 a run raises (`flagKey`): "G-23" on the relief on its deposits, "G-23 tax" on a tax it charges (method G-23). */
+export function g23Keys(r: Pick<RunResult, "flags">): string[] {
+  return r.flags.map(flagKey).filter((k) => flagOfKey(k).code === "G-23");
+}
+
+/** Method G-23's tax side of a run, nominal: how much the credit points its income leaves unused could take off its taxes. */
+export function pointsBound(r: Pick<RunResult, "creditPoints">): number {
+  return pointsUnusedTogether(r.creditPoints?.taxes ?? []);
+}
+
+/** Method G-23 on the relief: how much less the same run leaves with its relief valued at the floor of credit points, nominal at the exit. */
+export function floorFall(r: Pick<RunResult, "nominal" | "creditPoints">): number {
+  return r.creditPoints?.floor ? r.nominal - r.creditPoints.floor.nominal : 0;
 }

@@ -1,6 +1,7 @@
 // A flag about the relief on deposits (G-23, TXP-OQ20) moves what the deposits buy and so what is left, never the tax a run charges: no
-// figure of that tax carries it (`onTaxFigure`). The study fund's guide runs a self-employed person with P-05's income, so its run reaches
-// TXH-05's deduction and raises G-23.
+// figure of that tax carries it (`onTaxFigure`). The study fund's guide runs a self-employed person, so its run reaches TXH-05's deduction;
+// on 60,000 a year the tax, 6,000, is under the 6,534 of the credit points every resident has (TXG-36, TXG-05), so at the floor the
+// deduction is worth nothing and the run raises G-23 (method G-23).
 import { describe, expect, it } from "vitest";
 import { RELIEF_FLAG_CODES } from "@finance-tool/engine";
 import { buildGuidePage } from "./guide.server";
@@ -13,7 +14,7 @@ describe("a relief flag is on no tax figure", () => {
     const b = buildGuidePage("keren-hishtalmut")?.bundle;
     if (!b) throw new Error("the study fund's guide has a timeline");
     expect(b.terms.hishtalmut?.employment).toBe("self-employed");
-    const t = runTimeline(b, { entered: {}, age: null });
+    const t = runTimeline(b, { entered: { annual_income: 60_000 }, age: null });
     if (t.kind !== "ok") throw new Error("the study fund's timeline runs");
     // what is left carries every flag of the run (Timeline.tsx), the tax total those `onTaxFigure` keeps
     expect(t.flags).toContain("G-23");
@@ -22,6 +23,9 @@ describe("a relief flag is on no tax figure", () => {
   it("keeps the fee flags and every relief flag off a tax figure, and the rest on it", () => {
     for (const code of [...RELIEF_FLAG_CODES, "G-14", "PF-13"]) expect(onTaxFigure(code), code).toBe(false);
     for (const code of ["G-21", "G-07", "TXS-18"]) expect(onTaxFigure(code), code).toBe(true);
+    // G-23 in its tax wording is about the tax itself (method G-23), and stays on it
+    expect(onTaxFigure({ code: "G-23", form: "tax" })).toBe(true);
+    expect(onTaxFigure({ code: "G-23" })).toBe(false);
   });
 });
 

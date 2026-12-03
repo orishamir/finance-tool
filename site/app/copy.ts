@@ -1373,8 +1373,11 @@ export interface RuleFigureRef {
  * A flag's words: its kind for the reader, its note (`text`), and `line`, what it does to the reader's money in one short sentence.
  */
 export type FlagWords = (
-  /** `forms`: the other wordings of its text, by the flag's `Flag.form` (G-20's `unread`), each with the same line. */
-  | { kind: FlagKind; line: string; text: string; forms?: Partial<Record<FlagForm, string>> }
+  /**
+   * `forms`: the other wordings of its text, by the flag's `Flag.form` (G-20's `unread`), each with the same line unless `formLines` gives
+   * the wording a line of its own (G-23's `tax`, which says the other way from its own).
+   */
+  | { kind: FlagKind; line: string; text: string; forms?: Partial<Record<FlagForm, string>>; formLines?: Partial<Record<FlagForm, string>> }
   /** `left`: where it is a flag about the account's cost, its words on a figure of what is left, which a lower cost raises (`SiteValue.costFlags`), and `leftLine` their line. */
   | { kind: "date"; on: RuleFigureRef; line: string; text: string; left?: string; leftLine?: string; forms?: undefined }
 ) &
@@ -1425,12 +1428,30 @@ export const flags: Record<string, FlagWords> = {
   // D87, now the cautious reading (guidelines/research.md step 6): one deposit and no more, the run ends the discount after six months (PF OQ18)
   "PF-OQ18": { kind: "reading", line: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר.", text: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר. בחישוב היא מסתיימת {PF-14:months_after_deposits_stop} אחרי ההפקדה, כי חוזר של רשות שוק ההון מתיר להעלות דמי ניהול {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות. האתר לא מצא אם זה חל על מי שהפקיד פעם אחת בלבד." },
   // the relief on a deposit (F-30 to F-33's credit and deductions, TXH-05's deduction, F-97's year grossed up) is valued against the year's tax
-  // at the brackets, with no credit points taken off (TXP-01, TXP OQ20); credit points come off that same tax (TXG-05), so the relief can be
-  // lower, by up to all of it; the site has no input for the person's points (method G-23)
-  "G-23": { kind: "assumption", line: "ההטבה במס כאן יכולה להיות נמוכה יותר.", text: "ההטבה במס כאן יכולה להיות נמוכה יותר. נקודות זיכוי מורידות את המס שלכם בכל שנה, וההטבה לא יכולה להיות גדולה מהמס שנשאר. האתר לא יודע כמה נקודות זיכוי יש לכם, ולכן חישב את ההטבה בלעדיהן." },
+  // at the brackets, with no credit points taken off (TXP-01, TXP OQ20); credit points come off that same tax (TXG-05), and the site values the
+  // relief at most at the tax that is left (for a credit, TXP OQ20's cautious reading), so the relief can be lower. Raised where the 2¼ points
+  // TXG-36 counts for a resident (s.34, s.36) would lower the figure by P-01; a person with more points can lose more. `tax`: the points the
+  // tax on the person's income leaves unused come off the year's whole tax, the tax a run charges included (TXG-05), so it can be lower; tax
+  // withheld without them comes back through a return or form 0135 (TXG-25), and payroll gives them month by month (TXG-36), so F-52's
+  // salary tax is withheld without them only where they were not given; raised where they would leave P-01 more (method G-23)
+  "G-23": {
+    kind: "assumption",
+    line: "ההטבה במס כאן יכולה להיות נמוכה יותר.",
+    text: "ההטבה במס כאן יכולה להיות נמוכה יותר. בחישוב של האתר ההטבה לא גדולה מהמס שלכם, והוא חישב את המס בלי {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, שנספרות בחישוב המס של תושב ישראל. עם נקודות נוספות, למשל לאישה או בעד ילדים, היא יכולה לרדת עוד, והאתר לא יודע כמה נקודות יש לכם.",
+    forms: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר. האתר חישב אותו בלי {TXG-36:resident_points} נקודות זיכוי ועוד {TXG-36:travel_points} נקודה בעד נסיעה, שנספרות בחישוב המס של תושב ישראל, ומה שהמס על שאר ההכנסה שלכם לא ניצל מהן יכול לרדת גם מהמס כאן. האתר לא יודע כמה נקודות יש לכם, ואת המס שכבר נוכה במקור בלי הנקודות האלה אפשר לקבל בחזרה בדוח שנתי או בבקשה להחזר מס בטופס 0135." },
+    formLines: { tax: "המס כאן יכול להיות נמוך יותר, ויישאר לכם יותר." },
+  },
   // F-31, F-32: the s.45A credit is capped at the year's tax, the rest lost on the cautious reading (TXP-01, TXP OQ20); that tax leaves out
-  // credit points, which G-23 says (method G-23)
-  "TXP-OQ20": { kind: "reading", line: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר.", text: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר. הזיכוי נספר עד גובה מס ההכנסה שלכם באותה שנה. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות." },
+  // credit points, which G-23 says (method G-23). `floor`: only the relief at the 2¼-point floor is capped, so the figure counts the whole
+  // credit and only G-23's possible fall rests on the reading; on a reading that refunds or carries the part above the tax, the credit at the
+  // floor would not fall (method G-23 (a), `ReliefReading.atFloor`)
+  "TXP-OQ20": {
+    kind: "reading",
+    line: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר.",
+    text: "החלק של הזיכוי שמעל המס שלכם באותה שנה לא נספר כאן, ואם החוק מחזיר אותו, תקבלו יותר. הזיכוי נספר עד גובה מס ההכנסה שלכם באותה שנה. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות.",
+    forms: { floor: "אם החוק מחזיר את החלק של הזיכוי שמעל המס, ההטבה כאן יורדת פחות, או לא יורדת בכלל. הסכום כאן כולל את כל הזיכוי, אבל עם נקודות הזיכוי שלכם המס יכול להיות נמוך מהזיכוי. האתר לא מצא חוק שמחזיר את החלק שמעל המס או מעביר אותו לשנים הבאות, ולכן חישב שהחלק הזה הולך לאיבוד." },
+    formLines: { floor: "אם החוק מחזיר את החלק של הזיכוי שמעל המס, ההטבה כאן יורדת פחות, או לא יורדת בכלל." },
+  },
   "CS-18": { kind: "assumption", line: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר.", text: "דמי הניהול אחרי גיל עשרים ואחת יכולים להיות נמוכים יותר, ואז יישאר לכם יותר. הם חושבו לפי התקרה שבתקנות, ובקופה שלכם השיעור יכול להיות נמוך ממנה." }, // the child-savings fee after 21 runs on CS-18's cap unless the person enters a rate (F-54)
   "TXK-06": { kind: "assumption", line: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה.", text: "מי שמגיש דוח שנתי או בקשת החזר מס יכול לקבל חלק מהמס כאן בחזרה. המס כאן הוא מה שהחברה המנהלת מנכה במקור, {TXK-26:withholding_on_gains} מהרווח הריאלי, כי בחישוב הזה לא מגישים דוח או בקשה. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם על הרווח." }, // F-44 applies the brackets (F-42); the flag marks only a run with the refund not claimed (A-14 off). The manager withholds 25% of the gains (TXK-26, Tax Authority file 856), so the flat rate is what is withheld, not an upper bound
   "TXK-26": { kind: "assumption", line: "בלי דוח שנתי או בקשת החזר מס, המס יכול להיות גבוה מהסכום כאן, שהוא המס אחרי ההחזר.", text: "בלי דוח שנתי או בקשת החזר מס, המס יכול להיות גבוה מהסכום כאן, שהוא המס אחרי ההחזר. החברה המנהלת מנכה במקור {TXK-26:withholding_on_gains} מהרווח הריאלי. למי שמלאו לו {TXG-04:age} מדרגות המס המופחתות חלות קודם, ועל חלק הרווח שהמדרגה שלו נמוכה מזה מקבלים את ההפרש בחזרה אחרי הדוח." }, // the kupat gemel lehashkaa exit from 60 settles against the manager's withholding (TXK-26), not G-21 (a bank's or TASE member's withholding). That withholding is 25% of the gains (Tax Authority file 856), the maximum rate of TXK-06, so no part is above it

@@ -10,12 +10,15 @@ import {
   type RunResult,
   type SecuritiesInput,
 } from "../../src/index.ts";
-import { context, golden } from "./harness.ts";
+import { context, g23Keys, golden, pointsBound } from "./harness.ts";
 
 const ctx = context();
 const flagCodes = (r: RunResult) => r.flags.map((f) => f.code);
 const labelOf = (r: RunResult, ruleId: string) => r.labels.find((l) => l.ruleId === ruleId)?.code;
 const yearEnd = (r: RunResult, year: number) => r.series[12 * year]!;
+
+// Method G-23: a run with no other income entered leaves the 2¼ credit points every resident has unused beside its tax, so G-23 is raised in its
+// tax wording where what they could take off the run's tax reaches P-01 of what it leaves (§13); the bound is the independent check's.
 
 // S14's Israeli accumulating ETF at a bank brokerage: reused by S33, S34, S36 and S47.
 const s14Fund = {
@@ -102,7 +105,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("tax during", r.taxDuring, 963.88);
     g.value("tax at exit", r.taxAtExit, 0);
     g.value("year 1 tax", yearEnd(r, 1).taxDuring, 309);
+    g.value("G-23 bound", pointsBound(r), 963.88);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
   });
 
   it("S04 prime-linked monthly deposit, 15% bucket (TXI-04)", () => {
@@ -160,7 +165,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("trade", r.fees.trade, 203.01);
     g.value("custody", r.fees.custody, 0);
     g.value("tax on the discount", r.taxDuring, 1_187.6);
+    g.value("G-23 bound", pointsBound(r), 1_187.6);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     expect(r.taxAtExit).toBe(0);
     expect(flagCodes(r)).toContain("G-09");
   });
@@ -181,7 +188,11 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("trade", r.fees.trade, 308.11);
     g.value("tax during", r.taxDuring, 584.42);
     g.value("tax at exit", r.taxAtExit, 298.71);
+    g.value("G-23 bound", pointsBound(r), 883.12);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
+    // the G-20 bound, 31.23, is below P-01 of what is left alone, and G-23's is not below it, so it counts beside nothing (method §13)
+    expect(flagCodes(r)).not.toContain("G-20");
   });
 
   it("S08 unlinked fixed-rate government bond", () => {
@@ -204,7 +215,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("tax at exit", r.taxAtExit, 0);
     g.value("year 1 coupon", r.detail.coupon1, 3_731.3);
     g.value("gain at exit", r.detail.gain, 0);
+    g.value("G-23 bound", pointsBound(r), 1_725.61);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
   });
 
   it("S57 unlinked government bond above the surtax threshold: the surtax during the run leaves the account (F-43)", () => {
@@ -222,8 +235,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("real, less than S08", s08.real - r.real, 323.75);
     g.done();
     expect(r.flags).toContainEqual({ code: "G-21", month: 12 });
-    // the brackets read past their freeze raise no flag (method G-36), and a run with no relief on a deposit carries no G-23: the credit
-    // points the exit's tax leaves out wait for the rule base to hold the points every resident gets (method G-23)
+    // the brackets read past their freeze raise no flag (method G-36), and no G-23: a run with no relief on a deposit has none on the relief,
+    // and the other income of 1,000,000 is taxed far above the 2¼ points every resident has, so it leaves none unused for the tax the run
+    // charges (method G-23)
     expect(flagCodes(r)).not.toContain("G-36");
     expect(flagCodes(r)).not.toContain("G-23");
   });
@@ -247,7 +261,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("tax during", r.taxDuring, 1_519.94);
     g.value("tax at exit", r.taxAtExit, 0);
     g.value("real gain at exit", r.detail.gain, 0);
+    g.value("G-23 bound", pointsBound(r), 1_519.94);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
   });
 
   const s10 = { goal: { amountNow: 100_000, monthly: 0, months: 36 }, market: { inflation: -0.01 }, bond: { coupon: 0.019, linkage: "cpi" as const, couponEveryMonths: 12 }, tariff: s08Tariff, profile: {} };
@@ -264,7 +280,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("custody", r.fees.custody, 1_190.84);
     g.value("tax during", r.taxDuring, 1_403.43);
     g.value("tax at exit", r.taxAtExit, 0);
+    g.value("G-23 bound", pointsBound(r), 1_403.43);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     // the bank's withholding counts no commission, so the fall leaves no loss (no G-07); counted, the commissions would make one in nominal
     // terms after the fall's cap, which the exit year's coupon would take through the return (TXI-17 (a)): a bound under P-01 of what is
     // left, so no G-20 (method §13)
@@ -288,6 +306,7 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("real gain", r.detail.realGain, 146.29);
     g.value("year 1 balance", yearEnd(r, 1).balance, 63_927.1);
     g.done();
+    expect(g23Keys(r)).toEqual([]);
     expect(labelOf(r, "MF-34")).toBe("proxy");
   });
 
@@ -307,6 +326,7 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("real at the exit date", r.real, 100_415.05);
     g.value("tax at exit", r.taxAtExit, 142.5);
     g.done();
+    expect(g23Keys(r)).toEqual([]);
     expect(r.exitMonth).toBe(12);
     expect(Object.values(r.fees).reduce((a, b) => a + b, 0)).toBe(0);
   });
@@ -349,7 +369,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("exit-year custody deducted", r.detail.exitYearFees, 0);
     g.value("year 1 balance", yearEnd(r, 1).balance, 45_310.46);
     g.value("year 3 fees to date", yearEnd(r, 3).fees, 4_139.61);
+    g.value("G-23 bound", pointsBound(r), 2_620.83);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
   });
 
   it("S15 Israeli open tracking fund, same index, no trading costs", () => {
@@ -371,7 +393,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("custody", r.fees.custody, 2_846.86);
     g.value("fund", r.fees.fund, 91.87);
     g.value("tax at exit", r.taxAtExit, 4_014.48);
+    g.value("G-23 bound", pointsBound(r), 4_014.48);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
   });
 
   it("S16 TASE-registered foreign fund, FX index for tax", () => {
@@ -394,7 +418,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("fund", r.fees.fund, 1_693.24);
     g.value("tax at exit", r.taxAtExit, 6_467.52);
     g.value("real gain vs the exchange rate", r.detail.realGain, 25_870.09);
+    g.value("G-23 bound", pointsBound(r), 6_467.52);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     expect(labelOf(r, "TXF-11")).toBe("reading");
     expect(r.outcome).toEqual({ code: "eligible" });
   });
@@ -435,7 +461,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("Israeli tax", r.detail.israeliTaxOnDistributions, 0);
     g.value("tax at exit", r.taxAtExit, 10_620.72);
     g.value("real gain", r.detail.realGain, 42_482.87);
+    g.value("G-23 bound", pointsBound(r), 7_036.4);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     expect(r.flags).toContainEqual({ code: "TXF-27", month: 33 });
     // the distributions' advance by 30 April (TXF-21), and the sale's report and advance by 31 July or 31 January (TXF-22)
     expect(flagCodes(r)).toContain("TXF-21");
@@ -458,7 +486,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("foreign tax", r.detail.foreignTax, 3_743.19);
     g.value("Israeli tax", r.detail.israeliTaxOnDistributions, 0);
     g.value("tax at exit", r.taxAtExit, 10_605.31);
+    g.value("G-23 bound", pointsBound(r), 7_036.4);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     expect(r.flags).toContainEqual({ code: "TXF-27", month: 33 });
   });
 
@@ -479,7 +509,9 @@ describe("Part A: the ledger on single instruments", () => {
     g.value("foreign tax", r.detail.foreignTax, 0);
     g.value("Israeli tax", r.detail.israeliTaxOnDistributions, 3_103.69);
     g.value("tax at exit", r.taxAtExit, 9_913.61);
+    g.value("G-23 bound", pointsBound(r), 9_267.19);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     // 2026-10-26: Ireland deducts nothing from an Irish ETF's distribution to an Israeli resident (TXF-28), so G-05 is closed and no longer flagged.
     expect(flagCodes(r)).not.toContain("G-05");
     expect(r.rules.map((u) => u.id)).toContain("TXF-28");
@@ -508,7 +540,9 @@ describe("Part B: provident-family wrappers", () => {
     g.value("tax during", r.taxDuring, 0);
     g.value("tax at exit", r.taxAtExit, 3_024.25);
     g.value("year 2 balance", yearEnd(r, 2).balance, 73_920.26);
+    g.value("G-23 bound", pointsBound(r), 3_024.25);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     expect(r.routed).toEqual([]);
     // 2026-11-07: G-02 is answered by law (TXK-07), so the run no longer flags it.
     expect(flagCodes(r)).not.toContain("G-02");
@@ -524,7 +558,9 @@ describe("Part B: provident-family wrappers", () => {
     const g = golden("S21");
     g.value("accepted", r.paidIn, 83_641);
     g.value("routed", r.routed.reduce((a, x) => a + x.amount, 0), 6_359);
+    g.value("G-23 bound", pointsBound(r), 533.2);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     expect(r.routed).toEqual([{ month: 0, amount: 6_359 }]);
   });
 
@@ -538,7 +574,9 @@ describe("Part B: provident-family wrappers", () => {
     g.value("nominal", r.nominal, 168_610.32);
     g.value("balance fees", r.fees.balance, 2_317.48);
     g.value("tax at exit", r.taxAtExit, 3_404.39);
+    g.value("G-23 bound", pointsBound(r), 3_404.39);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
     expect(flagCodes(r)).toContain("PF-13");
   });
 
@@ -659,6 +697,8 @@ describe("Part C: exit-year tax features", () => {
     g.value("custody", r.fees.custody, 10_026.38);
     g.value("fund", r.fees.fund, 18_378.58);
     g.done();
+    // what the other income of 60,000 leaves of the points unused is below P-01 of what is left, so no G-23 (method §13)
+    expect(g23Keys(r)).toEqual([]);
   });
 
   it("S35 exit at 60 holding an unlinked bond: fixed 15% unchanged", () => {
@@ -680,7 +720,9 @@ describe("Part C: exit-year tax features", () => {
     g.value("tax during", r.taxDuring, 8_872.82);
     g.value("tax at exit", r.taxAtExit, 0);
     g.value("gain", r.detail.gain, 0);
+    g.value("G-23 bound", pointsBound(r), 3_666.54);
     g.done();
+    expect(g23Keys(r)).toEqual(["G-23 tax"]);
   });
 
   it("S36 surtax year", () => {

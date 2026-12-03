@@ -5,7 +5,7 @@
 // also names the site's own reading of the law (`TaxIndexOpenReading.siteReading`, D119), which a fund whose documents the site read is run
 // under alone, so its run never meets the case.
 import type { ProfileInput, UsedRule } from "./resolver.ts";
-import { labelWeight, READING_LABEL_RULES, type CautiousLabel, type FieldRole, type Flag, type InsideTaxEndsLabel, type Label, type NotKnown, type Outcome, type ResultFields, type RunContext } from "./result.ts";
+import { flagKey, labelWeight, READING_LABEL_RULES, type CautiousLabel, type FieldRole, type Flag, type InsideTaxEndsLabel, type Label, type NotKnown, type Outcome, type ResultFields, type RunContext } from "./result.ts";
 import type { YearlyMove } from "./formulas/indexation.ts";
 import { assertNever } from "@finance-tool/schema";
 
@@ -256,7 +256,7 @@ function cautiousAcross<R extends { labels?: Label[]; outcome: Outcome }>(result
 }
 
 /**
- * The flags of every reading's result, one per code in the order they first appear, each from the earliest month any reading raises it, a
+ * The flags of every reading's result, one per code (`flagKey`) in the order they first appear, each from the earliest month any reading raises it, a
  * flag with no month (the whole run) counting as the earliest, as `Tally.flag` keeps a code's first occurrence: a caveat raised under one
  * reading only still stands beside a figure all readings give. The readings are one run's, so a flag's amount is the largest any reading
  * gives it (method G-20).
@@ -265,9 +265,10 @@ export function mergedFlags(results: readonly { flags: readonly Flag[] }[]): Fla
   const byCode = new Map<string, Flag>();
   for (const r of results) {
     for (const f of r.flags) {
-      const seen = byCode.get(f.code);
+      const key = flagKey(f);
+      const seen = byCode.get(key);
       if (!seen) {
-        byCode.set(f.code, f);
+        byCode.set(key, f);
         continue;
       }
       const month = seen.month === undefined || f.month === undefined ? undefined : Math.min(seen.month, f.month);
@@ -276,7 +277,7 @@ export function mergedFlags(results: readonly { flags: readonly Flag[] }[]): Fla
       const form = seen.form ?? f.form;
       // what else the first raise holds (the account a flag rests on) stays
       const { month: _month, amount: _amount, form: _form, ...rest } = seen;
-      byCode.set(f.code, { ...rest, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
+      byCode.set(key, { ...rest, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
     }
   }
   return [...byCode.values()];

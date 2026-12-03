@@ -80,6 +80,29 @@ describe("listCatches says of the rows it names only what is true of each", () =
   });
 });
 
+describe("G-23 in its tax wording on a list (method G-23)", () => {
+  const tax: Catch = { kind: "flags", codes: ["G-23"], forms: { "G-23": "tax" } };
+  it("is said once under the list where every row carries it, in its own line: the tax may be lower, and more may be left", () => {
+    // every option on the index page is taxed alike, so where the income leaves credit points unused every row carries it
+    const rows = [{ name: "a", catches: [tax] }, { name: "b", catches: [tax] }, { name: "c", catches: [tax] }];
+    const { hidden, lines } = listCatches(rows, []);
+    expect(hidden).toEqual([tax]);
+    expect(lines).toHaveLength(1);
+    // the tax wording, not the relief's: its sheet says it in its own line (`formLines.tax`)
+    expect(lines[0]?.catches).toEqual([tax]);
+    const words = flagWords["G-23"];
+    expect(words && words.kind !== "date" ? words.formLines?.tax : undefined).toBeTruthy();
+  });
+  it("is not the relief's G-23: a row with each says two things", () => {
+    const relief = flag("G-23");
+    const rows = [{ name: "a", catches: [tax] }, { name: "b", catches: [tax] }, { name: "c", catches: [relief] }];
+    const { lines } = listCatches(rows, []);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.except).toEqual([{ name: "c" }]);
+    expect(lines[0]?.catches).toEqual([tax]);
+  });
+});
+
 describe("accountsWhere", () => {
   const bank = (name: string) => ({ name, group: "bank" });
   const broker = (name: string) => ({ name, group: "broker" });
