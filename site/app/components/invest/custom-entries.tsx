@@ -9,7 +9,7 @@ import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
-import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, dividendTaxWhy, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
+import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, dividendTaxWhy, fundLabels, versionReadDearer, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
 import { type InsideTaxWhy, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
 import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
@@ -248,7 +248,8 @@ const asksHedge = (index: IndexRef) => !index.israeli;
  * What the calculation needs, each item with its state, from the record the draft saves (`customFundGaps`, the reasons the page gives a
  * fund no price) and from the label of the tax inside the fund (`dividendTaxLabel`): what that label says is not counted, the checklist
  * says too, and what an added index lacks is to fill, in its form. A question answered "not sure" is never done: where the fund is still
- * priced it says what stands in, and where the answer changes nothing the item is left out.
+ * priced it says what stands in, and where the answer changes nothing the item is left out, or, for the version of a gap entered, the gap
+ * is done (`gapNeed`).
  */
 function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf): Need[] {
   const w = c.needs;
@@ -270,7 +271,7 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
     if (country) out.push(item("country", country.state, country.note));
   }
   if (asksHedge(index)) out.push(item("hedge", d.hedged === null ? "missing" : "done"));
-  out.push(gapNeed(rec, gaps));
+  out.push(gapNeed(rec, gaps, !!rec && versionReadDearer(rec, seen, rate)));
   // the spread on each trade (A-08) is not asked: zero in the run, so not counted, never done (D56)
   if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.spreadNotEntered, w.without.spread));
   // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
@@ -281,16 +282,16 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
 
 /**
  * The gap to the index (A-07, F-92): entered against the version said, done; entered with the version not said, read at the net version,
- * the cautious end, which stands in (F-92 (d)); not entered, not counted (D56), and a hedged fund, whose cost is mostly its gap, has no
- * price then (F-92 (c)).
+ * the cautious end, which stands in (F-92 (d)) where that reading charges more than the gross one would (`dearer`), and is done where the
+ * two charge alike; not entered, not counted (D56), and a hedged fund, whose cost is mostly its gap, has no price then (F-92 (c)).
  */
-function gapNeed(rec: FundRecord | null, gaps: readonly string[]): Need {
+function gapNeed(rec: FundRecord | null, gaps: readonly string[], dearer: boolean): Need {
   const w = c.needs;
   const item = (state: NeedState, note?: string, without?: string): Need => ({ id: "gap", text: w.items.gap, state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
   if (gaps.includes("no-hedge-entered")) return item("missing", w.gap);
   const entered = rec?.entered_tracking;
   if (!entered?.gap) return item("left-out", w.gapNotEntered, w.without.gap);
-  return entered.benchmark === "unstated" ? item("stand-in", w.gapVersion) : item("done");
+  return entered.benchmark === "unstated" && dearer ? item("stand-in", w.gapVersion) : item("done");
 }
 
 /**

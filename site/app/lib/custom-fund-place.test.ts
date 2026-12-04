@@ -560,6 +560,19 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(stateOf(draftOf("us-usd", "US", { hedged: true })).needs.find((x) => x.id === "gap")).toMatchObject({ state: "missing", note: w.gap });
   });
 
+  it("a gap entered with its index's version not said stands in where the net reading charges more than the gross one, and is done where the two charge alike (F-92 (d))", () => {
+    const w = copy.customEntries.needs;
+    const unsure = draftOf("europe-usd", "IE", { tracking: "physical", indexVersion: "unsure", gap: -0.5 });
+    expect(itemOf(unsure, "gap")).toMatchObject({ state: "stand-in", note: w.gapVersion });
+    expect(itemOf({ ...unsure, indexVersion: "net" }, "gap")).toMatchObject({ state: "done" });
+    // the NASDAQ-100's record holds no part whose yield the site has, and the TA-125 no net deduction: A-07 is the same at either version
+    for (const id of ["index-nasdaq100", "index-ta125"]) {
+      const gap = stateOf(unsure, must(indexById(bundle, id), id)).needs.find((x) => x.id === "gap");
+      expect(gap, id).toMatchObject({ state: "done" });
+      expect(gap?.note, id).toBeUndefined();
+    }
+  });
+
   it("an Irish fund holding MSCI World's shares is priced without part of the dividend tax, and the status says only part", () => {
     const s = stateOf(draftOf("europe-usd", "IE", { tracking: "physical" }), must(indexById(bundle, "index-msci-world"), "MSCI World"));
     expect(s.without).toContain(copy.customEntries.needs.without.dividendTaxPart);

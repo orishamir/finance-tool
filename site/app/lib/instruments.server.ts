@@ -431,13 +431,16 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     // rules, with F-133 (b)'s A-07 from the fund's years against a net index in place of the record's; the terms block shows the inside
     // tax and that A-07 as the indices page's sheets do (`insideTaxFigure`, `reportGapFigure`)
     const exposureRec = loadExposures().find((e) => e.id === rec.exposure_id);
-    const inside = fundOf(rec, kind, { dividends: dividendsOf(exposureRec) }).fund.drag?.insideTax;
+    const caseDrag = fundOf(rec, kind, { dividends: dividendsOf(exposureRec) }).fund.drag;
+    const inside = caseDrag?.insideTax;
     if (inside) {
       drag.insideTax = inside;
+      // F-92 (d): a gap whose index's version is not said runs at the net reading, with the doubt the indices page's run gives it
+      if (caseDrag?.gapVersionNotSaid) drag.gapVersionNotSaid = caseDrag.gapVersionNotSaid;
       // the record's own figure, where it holds one, is the case's own basis (F-107 (a)), not a withholding charged beside it
       delete drag.foreignWithholding;
       const read = { rules: Object.values(src.rules), exposures: loadExposures(), today: src.today };
-      const tax = insideTaxFigure(read, exposureRec, inside);
+      const tax = insideTaxFigure(read, exposureRec, inside, drag.gapVersionNotSaid);
       if (tax) feeValues.fundInsideTax = tax;
       // the A-07 from the fund's reports under its own label, which names the years it rests on, as the indices page's sheets list it
       const gap = inside.years ? reportGapFigure(read, rec) : null;

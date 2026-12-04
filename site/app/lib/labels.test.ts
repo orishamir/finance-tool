@@ -177,9 +177,11 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
     expect(() => label("tax-fund-dividend-years")).toThrow(/net index/);
   });
 
+  // with years against the net index, a way not recorded is read as the shares' dearest answer (F-133 (b)), which bears none on US
+  // companies either: none at either end, so its years say no tax inside it; what they add is the net reading of its gap
   it("a US fund that pays out its income and holds the shares bears none on an index of US companies, one whose record does not say how it follows it runs at the cautious end of two, and either may on one with companies elsewhere (TXF-56, F-107)", () => {
     const sp = funds((x) => x.domicile === "US" && x.distribution_policy === "distributing" && x.exposure_id === "index-sp500");
-    for (const f of sp) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${orYears(f, f.replication?.method === "physical" ? null : "tax-fund-dividend-range")}`);
+    for (const f of sp) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${f.replication?.method === "physical" || netYears(f, indexOf(f)) ? null : "tax-fund-dividend-range"}`);
     expect(sp.some((f) => f.replication?.method === "physical") && sp.some((f) => (f.replication?.method ?? null) === null)).toBe(true);
     for (const f of funds((x) => x.domicile === "US" && x.distribution_policy === "distributing" && weighed(x))) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${orYears(f, "tax-fund-dividend-us-fund")}`);
   });

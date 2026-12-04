@@ -9,10 +9,10 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { comparedGapOf } from "@finance-tool/engine";
 import type { FundRecord } from "@finance-tool/schema";
-import { numbers } from "../copy";
+import { invest, numbers } from "../copy";
 import { CatchSheet } from "../components/provenance-sheets";
 import { ProvenanceProvider, catchesOf, type CatchPlace } from "../components/provenance";
-import { allFunds, buildInvest, indexById, pairCostsKept, rulesRate, type InvestView, type WayPrice } from "./invest";
+import { allFunds, buildInvest, indexById, pairCostsKept, pairRow, rulesRate, type InvestView, type WayPrice } from "./invest";
 import { dividendTaxLabel } from "./labels";
 import { buildIndicesBundle } from "./providers.server";
 import type { IndicesBundle, WorkbenchInputs } from "./providers";
@@ -47,6 +47,11 @@ const typedFunds: CustomFund[] = (() => {
     ["gross", { tracking: "physical", indexVersion: "gross", gap: -0.5 }],
     ["futures", { tracking: "futures", indexVersion: "net", gap: -0.3 }],
     ["mixed", { tracking: "mixed", indexVersion: "unsure", gap: -0.3 }],
+    // what they leave unsaid takes the dearest answer's w; with a lag this deep both ends cost the same (F-133 (b))
+    ["way", { tracking: null, indexVersion: "net", gap: -0.5 }],
+    ["country", { tracking: "physical", indexVersion: "net", gap: -0.5, country: "unsure" }],
+    // ahead of its index: A-07 is 0 at either version, and only w, which the gross reading does not count, sets the net reading dearer
+    ["lead", { tracking: "physical", indexVersion: "unsure", gap: 0.5 }],
   ];
   return forms.map(([form, more]) => fundFromDraft(withCent({ ...base, ...more, name: `typed ${form}` }, "USD"), `custom-fund-marks-${form}`, "index-sp500", t, "USD"));
 })();
@@ -168,6 +173,7 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
     return pc;
   };
   const first = (s: string) => s.slice(0, 60);
+  const inputsOf = (v: SiteValue) => (v.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
   /** A-07 from the fund's reports or its gap entered, as the fund's part lists it among its inputs (F-92 (b), F-133 (b)). */
   const a07Of = (fund: SiteValue): SiteValue | undefined => Object.values((fund.computed_from?.inputs ?? {}) as Record<string, SiteValue>).find((v) => v.computed_from?.formula === "F-133" || v.computed_from?.formula === "F-92");
   it("VOO's figures say its documents do not state the version, in the years' words, never the typed fund's", () => {
@@ -188,6 +194,50 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
       expect(versionMark(v)).toBe(true);
       expect(sheetText(v)).toContain(first(numbers.gapVersionDoubt.entered.text.slice(numbers.gapVersionDoubt.entered.line.length + 1)));
     }
+  });
+  it("a typed fund's A-07 line is a collected one's: the gap with the net index's deduction and its own counted tax among its inputs (F-133 (b))", () => {
+    const keys = (v: SiteValue | undefined) => Object.keys((must(v, "an A-07 line").computed_from?.inputs ?? {}) as Record<string, SiteValue>);
+    const w = invest.pair.fundInputs;
+    for (const [set, fund] of [["collected", "ie00b5bmr087"], ["typed", "custom-fund-marks-net"], ["typed", "custom-fund-marks-unsure"]] as const) {
+      const a07 = a07Of(pairOf(set, fund).fund);
+      expect(a07?.computed_from?.formula, fund).toBe("F-133");
+      expect(keys(a07), fund).toEqual(expect.arrayContaining([w.netDeduction, w.insideTax]));
+    }
+  });
+  it("where the two ends of w cost the same, the sheets split as the run does, at the high end, with no doubt (F-133 (b))", () => {
+    // S&P 500, fee 0.07%, −0.50 against the net index: A-07 = 0.43 + 0.339 − w, w Ireland's 0.1695 (way not said) or Luxembourg's 0.339
+    // (country not said), 0.839% a year with the fee either way
+    for (const [fund, a07, tax] of [["custom-fund-marks-way", 0.5995, 0.1695], ["custom-fund-marks-country", 0.43, 0.339]] as const) {
+      const pc = pairOf("typed", fund);
+      const line = must(a07Of(pc.fund), `${fund}'s A-07`);
+      expect(line.value, fund).toBeCloseTo(a07, 2);
+      const inside = must(inputsOf(pc.fund)[invest.pair.fundInputs.insideTax], `${fund}'s inside tax`);
+      expect(inside.value, fund).toBeCloseTo(tax, 2);
+      for (const v of [line, inside, pc.left, pc.tax]) expect(v.doubt, fund).toBeUndefined();
+    }
+  });
+  it("where A-07 is the same at either version and only the fund's counted tax is not, that tax carries it, and A-07 does not (F-92 (d))", () => {
+    const pc = pairOf("typed", "custom-fund-marks-lead");
+    const line = must(a07Of(pc.fund), "the A-07 line");
+    expect(line.value).toBe(0);
+    expect(versionMark(line)).toBe(false);
+    const inner = must(inputsOf(line)[invest.pair.fundInputs.insideTax], "the A-07 line's inside tax");
+    const inside = must(inputsOf(pc.fund)[invest.pair.fundInputs.insideTax], "the run's inside tax");
+    for (const v of [inner, inside, pc.left, pc.tax]) {
+      expect(v.value).toBeGreaterThan(0);
+      expect(versionMark(v)).toBe(true);
+      expect(sheetText(v)).toContain(first(numbers.gapVersionDoubt.entered.text.slice(numbers.gapVersionDoubt.entered.line.length + 1)));
+    }
+  });
+  it("a run whose A-07 is replaced whole carries no doubt of a version, which only its years' reading had (F-92 (d))", () => {
+    const b = BUNDLES.typed;
+    const fundId = "custom-fund-marks-unsure";
+    const f = must(allFunds(viewAt("index-sp500", "default", "typed")).find((x) => x.rec.id === fundId), fundId);
+    const providerId = must(Object.keys(f.byHouse).find((h) => "valueN" in (f.byHouse[h] ?? {})), `a house that prices ${fundId}`);
+    const run = (tracking?: number) => must(pairRow({ bundle: b, index: refOf(b, "index-sp500"), plan: PLANS.default, fundId, providerId, fxChange: 0, ...(tracking === undefined ? {} : { tracking }) }), `${fundId}'s run`).run;
+    const marked = (r: ReturnType<typeof run>) => r.labels.some((l) => l.code === "cautious" && "version" in l && !!l.version);
+    expect(marked(run())).toBe(true);
+    expect(marked(run(0.002))).toBe(false);
   });
   it("a fund whose version is stated carries no such mark, and its sheets do not say it", () => {
     for (const [set, fund] of [["collected", "ie00b5bmr087"], ["typed", "custom-fund-marks-net"], ["typed", "custom-fund-marks-gross"]] as const) {
