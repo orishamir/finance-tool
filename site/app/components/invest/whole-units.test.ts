@@ -67,7 +67,7 @@ describe("whole units on the indices page (F-109, D94)", () => {
     expect(w.units?.monthly).toBe(240);
     expect(w.units?.skipped).toBe(0);
   });
-  it("the receipt's account part says why the cash waited, behind a \"?\", and a fund with no unit price is marked on its row", () => {
+  it("the receipt says why the cash waited, behind a \"?\" on its line in the total, and a fund with no unit price is marked on its row", () => {
     // with, built for the test, a second ETF on the index with no unit price (the priced one's twin under its own number), so a ranked
     // ETF with none is there whatever the records carry
     const base = priced.funds.find((f) => f.id === etfId);

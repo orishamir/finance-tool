@@ -452,9 +452,10 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
     </CatchesSaid>
   );
   const accountValue = <Num value={shown.account} display={minus(r.account)} />;
-  // F-109: what the cash waiting for a whole unit did, beside the account's fees and never among them: a minus where the fund rose while it
-  // waited, a plus where it fell; on the account's own lines with why, and among the lines that add up to the total without it
+  // F-109: what the cash waiting for a whole unit did, never among the account's fees (it is no charge of the house): a minus where the
+  // fund rose while it waited, a plus where it fell; written once, among the lines that add up to the total, with why behind its "?"
   const waitingValue = shown.waiting && <Num value={shown.waiting} display={minus(r.waiting)} />;
+  const waitingLabel = <HeldMark words={c.pair.waiting} mark={<HelpMark about={c.pair.waiting} text={r.waiting > 0 ? c.pair.waitingWhy.rose : c.pair.waitingWhy.fell} />} />;
   const fundValue = <Num value={shown.fund} display={minus(r.fund)} />;
   // the account's and the fund's own facts and lines, written once: the ticket's side parts, and on paper the sheet each one's name opens,
   // which leaves out what the line that opened it says
@@ -462,7 +463,6 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
     <CatchesSaid catches={ticket ? said.fund : [...said.fund, ...said.account]}>
       <AccountFacts view={view} bundle={bundle} plan={plan} pick={pick} refs={!ticket} />
       <ReceiptLine size="sm" edge="border-chart-by-account" label={c.receipt.accountCharges} value={<CatchesSaid catches={said.lineOwn}>{accountValue}</CatchesSaid>} parts={accountParts} />
-      {waits && <ReceiptLine size="sm" label={<HeldMark words={c.pair.waiting} mark={<HelpMark about={c.pair.waiting} text={r.waiting > 0 ? c.pair.waitingWhy.rose : c.pair.waitingWhy.fell} />} />} value={waitingValue} />}
     </CatchesSaid>
   );
   const fundOwn = (
@@ -488,7 +488,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
         <ReceiptLine size="sm" label={c.pair.paidIn} value={<Num value={shown.paidIn} display={fmt.nisWhole(r.paidIn)} />} />
         <ReceiptLine size="sm" label={c.receipt.added} value={<Num value={shown.added} display={fmt.signedNisWhole(r.added)} />} />
         <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-account" : undefined} label={accountName} value={accountValue} opens={ticket ? undefined : { title: accountName, body: accountOwn }} />
-        {waits && <ReceiptLine size="sm" label={c.pair.waiting} value={waitingValue} />}
+        {waits && <ReceiptLine size="sm" label={waitingLabel} value={waitingValue} />}
       </CatchesSaid>
       <CatchesSaid catches={ticket ? said.parts : []}>
         <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-fund" : undefined} label={fundLabel} value={fundValue} opens={ticket ? undefined : { title: <>{c.pair.who.fund} {fundName}</>, body: fundOwn }} />
