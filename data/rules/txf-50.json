@@ -1,0 +1,208 @@
+{
+  "id": "TXF-50",
+  "title": "US law does not forbid a US fund (a RIC) to keep its income: paying out 90% is the condition for the RIC regime, and what the fund keeps is taxed inside it",
+  "title_he": "קרן אמריקנית רשאית להשאיר אצלה הכנסה, ומה שהיא משאירה ממוסה בתוכה",
+  "text_he": "החוק האמריקני לא אוסר על קרן אמריקנית (RIC) להשאיר אצלה הכנסה: חלוקה של רוב ההכנסה הרגילה שלה היא תנאי למשטר המס של קרן כזו. מה שהקרן משאירה ממוסה בתוכה, ועל חלוקה שחסרה ממה שהחוק דורש חל גם מס בלו. שקרן שלא עומדת בתנאי ממוסה כתאגיד רגיל על כל הכנסתה הוא היסק, שאף טקסט של רשות המסים האמריקנית שנקרא לא אומר.",
+  "strength": "primary",
+  "dimensions": [
+    "distribution-policy",
+    "foreign-withholding-domicile",
+    "tax-during"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-11-27",
+  "il_finance_file": "tax-securities-foreign.md",
+  "checked": "2026-11-27",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s852/#:~:text=shall%20not%20be%20applicable%20to%20a%20regulated%20investment%20company%20for%20a%20taxable",
+      "title": "26 U.S.C. 852, US Code, Office of the Law Revision Counsel",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "a)(1",
+      "quote": "shall not be applicable to a regulated investment company for a taxable year unless",
+      "checked": "2026-11-27"
+    },
+    {
+      "url": "https://www.irs.gov/pub/irs-drop/n-26-62.pdf#page=1",
+      "title": "IRS, Notice 2026-62: Guidance and Other Actions Being Considered Regarding Certain Potentially Abusive Investment Fund Strategies Involving Financial Products (Internal Revenue Bulletin 2026-43)",
+      "publisher": "IRS",
+      "publisher_he": "רשות המס האמריקאית (IRS)",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.1, s.1",
+      "locator_he": "עמוד 1, סעיף 1",
+      "page": 1,
+      "quote": "novel investment fund strategies that purport to produce tax results that may be inconsistent",
+      "checked": "2026-11-27",
+      "qualifier": "(library 0f95f8c57098cf1a)"
+    },
+    {
+      "url": "https://www.irs.gov/pub/irs-drop/n-26-62.pdf#page=2",
+      "title": "IRS, Notice 2026-62: Guidance and Other Actions Being Considered Regarding Certain Potentially Abusive Investment Fund Strategies Involving Financial Products (Internal Revenue Bulletin 2026-43)",
+      "publisher": "IRS",
+      "publisher_he": "רשות המס האמריקאית (IRS)",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.2, s.1",
+      "locator_he": "עמוד 2, סעיף 1",
+      "page": 2,
+      "quote": "Any such guidance could apply prospectively only or retroactively",
+      "checked": "2026-11-27",
+      "qualifier": "(library 0f95f8c57098cf1a)"
+    },
+    {
+      "url": "https://www.irs.gov/pub/irs-drop/n-26-62.pdf#page=13",
+      "title": "IRS, Notice 2026-62: Guidance and Other Actions Being Considered Regarding Certain Potentially Abusive Investment Fund Strategies Involving Financial Products (Internal Revenue Bulletin 2026-43)",
+      "publisher": "IRS",
+      "publisher_he": "רשות המס האמריקאית (IRS)",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.13, s.2.05",
+      "locator_he": "עמוד 13, סעיף 2.05",
+      "page": 13,
+      "quote": "taking the position under § 852(b)(6) that recognition of dividend income can be avoided",
+      "checked": "2026-11-27",
+      "qualifier": "(library 0f95f8c57098cf1a)"
+    },
+    {
+      "url": "https://www.irs.gov/pub/irs-drop/n-26-62.pdf#page=25",
+      "title": "IRS, Notice 2026-62: Guidance and Other Actions Being Considered Regarding Certain Potentially Abusive Investment Fund Strategies Involving Financial Products (Internal Revenue Bulletin 2026-43)",
+      "publisher": "IRS",
+      "publisher_he": "רשות המס האמריקאית (IRS)",
+      "kind": "official_pdf",
+      "strength": "primary",
+      "locator": "p.25, s.4.02",
+      "locator_he": "עמוד 25, סעיף 4.02",
+      "page": 25,
+      "quote": "Written comments should be submitted by October 28, 2026",
+      "checked": "2026-11-27",
+      "qualifier": "(library 0f95f8c57098cf1a)"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s852/#:~:text=90%20percent%20of%20its%20investment%20company%20taxable%20income%20for%20the%20taxable%20year",
+      "title": "§ 852(a)(1)(A)",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s852/#:~:text=There%20is%20hereby%20imposed%20for%20each%20taxable%20year%20upon%20the%20investment%20company",
+      "title": "§ 852(b)(1)",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s852/#:~:text=There%20shall%20be%20excluded%20the%20amount%20of%20the%20net%20capital%20gain%2C%20if",
+      "title": "§ 852(b)(2)(A)",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s852/#:~:text=on%20the%20excess%2C%20if%20any%2C%20of%20the%20net%20capital%20gain%20over%20the",
+      "title": "§ 852(b)(3)(A)",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s852/#:~:text=shall%20include%2C%20in%20computing%20his%20long-term%20capital%20gains%20in%20his%20return",
+      "title": "§ 852(b)(3)(D)",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s852/#:~:text=Section%20311(b)%20shall%20not%20apply%20to%20any%20distribution%20by%20a%20regulated%20investment",
+      "title": "§ 852(b)(6)",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27",
+      "qualifier": "(library 3c0988fdf3b252c5; current through Public Law 119-142)"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s4982/#:~:text=equal%20to%204%20percent%20of%20the%20excess%20(if%20any)%20of",
+      "title": "26 U.S.C. 4982, US Code, Office of the Law Revision Counsel",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s4982/#:~:text=98%20percent%20of%20the%20regulated%20investment%20company%E2%80%99s%20ordinary%20income%20for%20such%20calendar",
+      "title": "§ 4982(b)(1)",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s4982/#:~:text=any%20amount%20on%20which%20tax%20is%20imposed%20under%20subsection%20(b)(1)%20or%20(b)(3)(A)",
+      "title": "§ 4982(c)(1)(B)",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27",
+      "qualifier": "(library 0c0c9fd4a6b648ea)"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s11/#:~:text=shall%20be%2021%20percent%20of%20taxable%20income",
+      "title": "26 U.S.C. 11, US Code, Office of the Law Revision Counsel",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "quote": "shall be 21 percent of taxable income",
+      "checked": "2026-11-27"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t26/s11/#:~:text=on%20the%20taxable%20income%20of%20every%20corporation",
+      "title": "§ 11(a)",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27",
+      "qualifier": "(library c394db8dd880d155)"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t15/s80a-19/#:~:text=unless%20such%20payment%20is%20accompanied%20by%20a%20written%20statement%20which%20adequately%20discloses",
+      "title": "15 U.S.C. 80a-19, US Code, Office of the Law Revision Counsel",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27"
+    },
+    {
+      "url": "https://uscode.house.gov/us/usc/t15/s80a-19/#:~:text=to%20distribute%20long-term%20capital%20gains%2C%20as%20defined%20in%20title%2026%2C%20more%20often",
+      "title": "§ 80a-19(b)",
+      "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+      "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
+      "kind": "law",
+      "strength": "primary",
+      "checked": "2026-11-27",
+      "qualifier": "(library 52621e3598a850e0)"
+    }
+  ]
+}
