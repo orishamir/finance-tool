@@ -93,13 +93,27 @@ describe("an ISIN of another country than the one chosen is kept as pasted, the 
   it.todo("a twelfth character that is not the ISIN's check digit says it may be a typo: waits for ISO 6166 Annex C's steps (ETF-134, ETF OQ67)");
 });
 
-describe("a TASE security number is no ISIN", () => {
+describe("a TASE security number is no ISIN, and means Tel Aviv", () => {
   it("fills no country and puts no letters before it, and a number typed behind the letters stands alone", () => {
     expect(readFundNumber("1159235")).toEqual({ kind: "tase" });
     const d = typed(draftWithChosenCountry(fresh(), "IE"), "1159235");
     expect(d.number).toBe("1159235");
     expect(prefixOf(d)).toBeNull();
     expect(typed(fresh(), "1159235").country).toBe("unsure");
+  });
+  it("seven or eight digits typed while where it is bought is empty choose Tel Aviv, said as filled from the number; a choice stands", () => {
+    for (const n of ["1159235", "11592350"]) {
+      const d = typed(fresh(), n);
+      expect([d.buyAt, d.fromNumber.buyAt], n).toEqual(["tase", true]);
+    }
+    expect(typed(fresh(), "115923").buyAt).toBeNull();
+    expect(typed(fresh("us-usd"), "1159235").buyAt).toBe("us-usd");
+    // a number no longer one takes its fill back; a choice made is the person's
+    const filled = typed(fresh(), "1159235");
+    expect(draftWithNumber(filled, "115923", null, true).buyAt).toBeNull();
+    const chosen = draftWithChosenPlace(filled, { buyAt: "tase", country: "unsure" }, "buyAt", null);
+    expect(chosen.fromNumber.buyAt).toBe(false);
+    expect(draftWithNumber(chosen, "115923", null, true).buyAt).toBe("tase");
   });
 });
 

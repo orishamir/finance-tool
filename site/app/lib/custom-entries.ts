@@ -538,9 +538,9 @@ export interface FundDraft {
   unitPrice: DraftUnitPrice | null;
   /**
    * The answers the fund's number filled, which the panel says so beside (fund-number.ts `draftWithNumber`): the country from an ISIN's
-   * letters. A choice the person makes clears it.
+   * letters, where it is bought from a TASE security number. A choice the person makes clears its own.
    */
-  fromNumber: { country: boolean };
+  fromNumber: { country: boolean; buyAt: boolean };
 }
 
 export interface DraftGapRow {
@@ -566,7 +566,7 @@ export const fundDraftOf = (f: CustomFund | null, start: { buyAt: BuyAt | null; 
     : { name: "", number: "", ...start, fixed: null, variable: null, trustee: null, hedged: israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), unitPrice: null, fromNumber: NOT_FROM_NUMBER };
 
 /** A draft no answer of which its number filled. */
-export const NOT_FROM_NUMBER: FundDraft["fromNumber"] = { country: false };
+export const NOT_FROM_NUMBER: FundDraft["fromNumber"] = { country: false, buyAt: false };
 
 /** An empty yearly row, as the panel adds one. */
 export const EMPTY_GAP_ROW: DraftGapRow = { year: null, fund: null, index: null };

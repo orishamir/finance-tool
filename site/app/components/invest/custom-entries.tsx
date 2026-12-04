@@ -730,7 +730,7 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
   return (
     <div className="flex flex-col gap-4">
       <Step n={1} done={step1} title={c.steps.place}>
-        <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt)} after={errors.includes("place-none") && <p className="text-xs text-destructive">{c.errors["place-none"]}</p>}>
+        <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt)} after={errors.includes("place-none") ? <p className="text-xs text-destructive">{c.errors["place-none"]}</p> : filled(draft.fromNumber.buyAt, c.numberFilled.buyAt)}>
           <div className="@container">
             <div className="grid gap-x-4 gap-y-2 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
               <span className="text-sm text-muted-foreground">{c.buyGroups.israel}</span>

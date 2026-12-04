@@ -1,6 +1,6 @@
 // The number a person types for a fund they add ("סימול או ISIN"), read for what it says of the fund's other answers: an ISIN's first two
-// letters, for a fund the country it is registered in; a TASE security number is no ISIN. What the number fills is a default the person
-// can change, and the panel says it was filled from the number (`FundDraft.fromNumber`).
+// letters, for a fund the country it is registered in; a TASE security number, that it is bought in Tel Aviv. What the number fills is a
+// default the person can change, and the panel says it was filled from the number (`FundDraft.fromNumber`).
 import type { FundRecord } from "@finance-tool/schema";
 import { countryChoicesAt, draftWithPlace, isCustomFund, type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
 
@@ -42,12 +42,16 @@ function answerAt(country: CountryAnswer, buyAt: BuyAt | null): CountryAnswer {
 
 /**
  * The draft with the number typed, and what the number fills: an ISIN whose letters name a country fills the country where the person has
- * not chosen one ("not sure", or one the number filled before). A fill the number no longer gives goes back to unanswered. `asksCountry`:
- * the panel asks the country (not on an Israeli index, nor for a fund bought from its manager, which is Israeli).
+ * not chosen one ("not sure", or one the number filled before), and a TASE security number fills Tel Aviv where they have not said where
+ * the fund is bought. A fill the number no longer gives goes back to unanswered. `asksCountry`: the panel asks the country (not on an
+ * Israeli index, nor for a fund bought from its manager, which is Israeli).
  */
 export function draftWithNumber(d: FundDraft, text: string, currencyOfIndex: string | null, asksCountry: boolean): FundDraft {
   const read = readFundNumber(text);
   let next: FundDraft = { ...d, number: text };
+  // where it is bought: Tel Aviv from a TASE security number, where nothing is chosen
+  if (read.kind === "tase" && d.buyAt === null) next = { ...draftWithPlace(next, { buyAt: "tase", country: next.country }, currencyOfIndex), fromNumber: { ...next.fromNumber, buyAt: true } };
+  else if (read.kind !== "tase" && d.fromNumber.buyAt) next = { ...next, buyAt: null, unitPrice: null, fromNumber: { ...next.fromNumber, buyAt: false } };
   // the country: from an ISIN's letters, where none is chosen
   const fill = read.kind === "isin" && asksCountry ? read.country : null;
   if (fill && (d.country === "unsure" || d.fromNumber.country)) {
@@ -63,7 +67,7 @@ export function draftWithChosenPlace(d: FundDraft, place: { buyAt: BuyAt; countr
   const next = draftWithPlace(d, place, currencyOfIndex);
   // a country the new answer closed gave way: it is no longer the number's
   const countryKept = next.country === d.country;
-  return { ...next, fromNumber: { country: chose === "country" || !countryKept ? false : d.fromNumber.country } };
+  return { ...next, fromNumber: { buyAt: chose === "buyAt" ? false : d.fromNumber.buyAt, country: chose === "country" || !countryKept ? false : d.fromNumber.country } };
 }
 
 /** A country chosen before where the fund is bought is: the number's fill of it is the person's now. */
