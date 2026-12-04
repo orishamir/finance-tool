@@ -99,6 +99,8 @@ interface TimelineResult {
   /** The labels of every year's run, one per rule, the strongest any gives it: the site's cautious reading among them makes the doubt of a figure that rests on the exit tax. */
   labels: Label[];
   enteredReturn: boolean;
+  /** What the deposit ceiling kept out of the amount put in now (F-05, month 0 of every year's run): the chart's start is the rest. */
+  notCountedNow: number;
 }
 
 export type TimelineError =
@@ -159,14 +161,15 @@ export function paidInToday(run: { paidIn: number; series: readonly { month: num
 }
 
 /**
- * What a run's deposit ceiling kept out of it, nominal (F-05): the provident ledger reports each deposit the ceiling cut
- * (`ProvidentResult.routed`); no other ledger drops part of a deposit.
+ * What a run's deposit ceiling kept out of it, deposit by deposit, nominal (F-05): the provident ledger reports each deposit the ceiling
+ * cut (`ProvidentResult.routed`); no other ledger drops part of a deposit.
  */
-function notCountedOf(plan: RunPlan, run: RunResult): number {
-  if (plan.run !== "runProvident") return 0;
+function keptOutOf(plan: RunPlan, run: RunResult): ProvidentResult["routed"] {
+  if (plan.run !== "runProvident") return [];
   // `runPlanned` ran this plan through `runProvident` (the check above), whose result is a ProvidentResult
-  return (run as ProvidentResult).routed.reduce((sum, r) => sum + r.amount, 0);
+  return (run as ProvidentResult).routed;
 }
+const sumOf = (parts: ProvidentResult["routed"]): number => parts.reduce((sum, r) => sum + r.amount, 0);
 
 /** The context a bundle's runs are made in: its rules and day, and P-01 where it carries it. */
 export const bundleContext = (bundle: Pick<Bundle, "rules" | "runDate" | "tieThreshold">): RunContext => ({ rules: bundle.rules, runDate: bundle.runDate, tieThreshold: bundle.tieThreshold });
@@ -201,7 +204,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
         nominal: run.nominal,
         real: run.real,
         paidIn: run.paidIn,
-        notCounted: notCountedOf(yearPlan, run),
+        notCounted: sumOf(keptOutOf(yearPlan, run)),
         paidInReal: paidInToday(run, plan.input.goal.amountNow),
         fees: Object.values(run.fees).reduce((a, b) => a + b, 0),
         feesReal: totalToday(run.series, (x) => x.fees, Object.values(run.fees).reduce((a, b) => a + b, 0)),
@@ -221,7 +224,10 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
       });
       runs.push(run);
     }
-    return { kind: "ok", horizon, years, rules: mergedRules(runs), flags: [...flags], taxWorded: [...taxWorded.values()], labels: mergedLabels(runs), enteredReturn: "A-01" in entered };
+    // the amount put in now is month 0 of every year's run, so the first year's says what the ceiling kept out of it
+    const first = runs[0];
+    const notCountedNow = first ? sumOf(keptOutOf(plan, first).filter((r) => r.month === 0)) : 0;
+    return { kind: "ok", horizon, years, rules: mergedRules(runs), flags: [...flags], taxWorded: [...taxWorded.values()], labels: mergedLabels(runs), enteredReturn: "A-01" in entered, notCountedNow };
   } catch (e) {
     if (e instanceof BlockedError) return { kind: "blocked", ruleId: e.ruleId, ...(e.question ? { question: e.question } : {}), ...(e.gap ? { gap: e.gap } : {}), messageHe: blockedHe };
     if (e instanceof FigureNotUpdatedError) return { kind: "figure-not-updated", ruleId: e.ruleId, figure: e.figure, messageHe: figureNotUpdatedHe };

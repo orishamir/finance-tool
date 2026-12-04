@@ -209,7 +209,8 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
 
   const points = useMemo<ChartPoint[]>(() => {
     if (timeline.kind !== "ok") return [];
-    const amountNow = state.entered.amount_now ?? p05Number(bundle.p05, "amount_now");
+    // what the deposit ceiling took of the amount put in now (F-05), never the part it kept out, which no figure counts
+    const amountNow = (state.entered.amount_now ?? p05Number(bundle.p05, "amount_now")) - timeline.notCountedNow;
     return [{ year: 0, net: amountNow, tax: 0, fees: 0, contributions: amountNow }, ...timeline.years.map((p) => ({ year: p.year, net: p.real, tax: p.taxReal, fees: p.feesReal, contributions: p.paidInReal }))];
   }, [timeline, state.entered.amount_now, bundle.p05]);
 

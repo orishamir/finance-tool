@@ -69,6 +69,14 @@ describe("a deposit above the investment provident fund's yearly ceiling", () =>
     expect(over.paidIn).toBeCloseTo(ceilingNis, 6);
   });
 
+  it("starts the chart at what the ceiling took of the amount put in now, never at the amount entered", () => {
+    const t = runTimeline(withAmounts(500_000, 0), { entered: {}, age: null });
+    if (t.kind !== "ok") throw new Error("the run runs");
+    expect(500_000 - t.notCountedNow).toBeCloseTo(ceilingNis, 6);
+    const under = runTimeline(withAmounts(Math.floor(ceilingNis / 2), 0), { entered: {}, age: null });
+    expect(under.kind === "ok" && under.notCountedNow).toBe(0);
+  });
+
   it("is said where the result is read: the headline names what was entered as what went in from, and the line under it the ceiling a year", () => {
     const { text, note } = textOf(withAmounts(500_000, 20_000));
     expect(text).toContain(`${guideCopy.headlineExample.lead} ${guideCopy.headlineExample.counted} ${fmt.nisWhole(500_000)}`);
