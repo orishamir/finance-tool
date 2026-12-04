@@ -408,11 +408,11 @@ describe("invest page computation", () => {
     const world = indexById(bundle, "index-msci-world")!;
     const id = "5139696";
     // on a plan where the two readings of TXS OQ26 agree, so the fund's status as a foreign-investment fund does not list it
-    const wayOf = (b: typeof bundle) => buildInvest({ bundle: b, index: world, plan: steady() }).options.flatMap((o) => o.funds).find((f) => f.rec.id === id)!;
-    const as = (change: (t: NonNullable<FundRecord["tracking_record"]>) => FundRecord["tracking_record"]) => wayOf({ ...bundle, funds: bundle.funds.map((f) => (f.id === id ? { ...f, tracking_record: change(f.tracking_record!) } : f)) });
-    const net = wayOf(bundle).best!;
-    const unstated = as((t) => ({ ...t, benchmark: { ...t.benchmark, dividends: "unstated" } })).best!;
-    const gross = as((t) => ({ ...t, benchmark: { ...t.benchmark, dividends: "gross" } })).best!;
+    const wayOf = (b: typeof bundle) => need(buildInvest({ bundle: b, index: world, plan: steady() }).options.flatMap((o) => o.funds).find((f) => f.rec.id === id), id);
+    const as = (change: (t: NonNullable<FundRecord["tracking_record"]>) => FundRecord["tracking_record"]) => wayOf({ ...bundle, funds: bundle.funds.map((f) => (f.id === id && f.tracking_record ? { ...f, tracking_record: change(f.tracking_record) } : f)) });
+    const net = need(wayOf(bundle).best, "net");
+    const unstated = need(as((t) => ({ ...t, benchmark: { ...t.benchmark, dividends: "unstated" } })).best, "unstated");
+    const gross = need(as((t) => ({ ...t, benchmark: { ...t.benchmark, dividends: "gross" } })).best, "gross");
     // a version not stated runs as the net version does, and leaves no more than the gross reading
     expect(unstated.valueN).toBeCloseTo(net.valueN, 6);
     expect(unstated.valueN).toBeLessThanOrEqual(gross.valueN + 1e-6);

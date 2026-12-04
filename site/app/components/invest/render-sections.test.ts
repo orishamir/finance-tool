@@ -436,13 +436,15 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     // IUSA's factsheet and prospectus, IVV's and VOO's pages name the index and not whether it counts dividends after the tax withheld at
     // source: the gap stands with its years and the words that its version is not known, and its sheet says it is read at the net version
     for (const id of ["ie0031442068", "us-ivv", "us-voo"]) {
-      const t = rec(id).tracking_record!;
+      const t = rec(id).tracking_record;
+      const s = sheet(id);
+      if (!t || !s) throw new Error(`${id} has years and a gap sheet`);
       expect(t.benchmark.dividends, id).toBe("unstated");
       expect(gapStateOf(rec(id)), id).toBe("unstated");
-      expect(cell(id), id).toContain(invest.kinds.gapYearsUnstated(t.years.length, t.years[0]!.year));
+      expect(cell(id), id).toContain(invest.kinds.gapYearsUnstated(t.years.length, t.years[0]?.year));
       expect(cell(id), id).toContain("%");
-      expect(sheet(id)!.about, id).toBe(invest.kinds.gapHead.unstated);
-      expect(sheet(id)!.lead, id).toContain("גרסת הנטו");
+      expect(s.about, id).toBe(invest.kinds.gapHead.unstated);
+      expect(s.lead, id).toContain("גרסת הנטו");
       expect(kindIn(id).value, id).toBe(invest.kinds.gapKindWord.unstated);
     }
     // iShares VII plc's prospectus and CSPX's Israeli annex ("net total return performance", "תשואתו הכוללת הנקייה"), Invesco's Israeli annexes
@@ -829,7 +831,7 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
         const n = f.tracking_record!.years.length;
         const plain = `בשנה · ${n === 2 ? "שנתיים" : `${n} שנים`}`;
         // years whose index's version the fund's documents do not state say it after them
-        expect(head, f.id).toBe(f.tracking_record!.benchmark.dividends === "unstated" ? invest.kinds.gapYearsUnstated(n) : plain);
+        expect(head, f.id).toBe(f.tracking_record?.benchmark.dividends === "unstated" ? invest.kinds.gapYearsUnstated(n) : plain);
       }
     }
     expect(one).toBeGreaterThan(0);

@@ -44,7 +44,7 @@ export function comparedYears(record: TrackingRecordLike | undefined): readonly 
  * kinds is measured against, so a gross or unstated index does not set one fund against another kind of index (F-92 (d) reads them all).
  */
 export function kindGapCounted(record: TrackingRecordLike | undefined): boolean {
-  return comparedYears(record) !== null && record!.benchmark.dividends === "net";
+  return comparedYears(record) !== null && record?.benchmark.dividends === "net";
 }
 
 /**

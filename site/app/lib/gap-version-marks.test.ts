@@ -23,6 +23,11 @@ import { withCent } from "./typed-fund-fixtures";
 const bundle = buildIndicesBundle();
 const t = bundle.today;
 
+function must<T>(v: T | null | undefined, what: string): T {
+  if (v === null || v === undefined) throw new Error(`missing: ${what}`);
+  return v;
+}
+
 /** A plan as the page runs it, at the rate and inflation of the site's example (P-05). */
 const planOf = (amount: number, monthly: number, years: number): WorkbenchInputs => ({
   amountNow: amount, monthly, years, grossReturn: 0.07, inflation: 0.02, age: null, income: null, currentAccounts: true,
@@ -140,7 +145,7 @@ describe("the labels of the tax inside a fund that does not hold its index's sha
     });
   it("a typed futures or mixed fund with a gap and a collected one with years take the same words but their source", () => {
     const view = viewAt("index-sp500", "default", "typed");
-    const of = (id: string) => dividendTaxLabel(allFunds(view).find((f) => f.rec.id === id)!.rec, view.index, rate);
+    const of = (id: string) => dividendTaxLabel(must(allFunds(view).find((f) => f.rec.id === id), id).rec, view.index, rate);
     expect(of("custom-fund-marks-futures")).toBe("tax-fund-dividend-synthetic-entered");
     expect(of("custom-fund-marks-mixed")).toBe("tax-fund-dividend-synthetic-entered");
     expect(of("5127527")).toBe("tax-fund-dividend-synthetic-years");
@@ -168,7 +173,7 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
   it("VOO's figures say its documents do not state the version, in the years' words, never the typed fund's", () => {
     const pc = pairOf("collected", "us-voo");
     // what is left and the state's part carry it, and the fund's part lists the A-07 it rests on, which carries it on its own row
-    for (const v of [pc.left, pc.tax, a07Of(pc.fund)!]) {
+    for (const v of [pc.left, pc.tax, must(a07Of(pc.fund), "VOO's A-07")]) {
       expect(versionMark(v)).toBe(true);
       const text = sheetText(v);
       expect(text).toContain(first(numbers.gapVersionDoubt.years.text));
@@ -187,7 +192,7 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
   it("a fund whose version is stated carries no such mark, and its sheets do not say it", () => {
     for (const [set, fund] of [["collected", "ie00b5bmr087"], ["typed", "custom-fund-marks-net"], ["typed", "custom-fund-marks-gross"]] as const) {
       const pc = pairOf(set, fund);
-      for (const v of [pc.left, pc.fund, pc.tax, ...(a07Of(pc.fund) ? [a07Of(pc.fund)!] : [])]) {
+      for (const v of [pc.left, pc.fund, pc.tax, ...[a07Of(pc.fund)].filter((x): x is SiteValue => x !== undefined)]) {
         expect(versionMark(v), fund).toBe(false);
         const text = sheetText(v);
         for (const d of Object.values(numbers.gapVersionDoubt)) expect(text, fund).not.toContain(first(d.text.slice(d.line.length + 1)));
