@@ -5024,7 +5024,8 @@ export const invest = {
      */
     where: {
       buyAt: { about: "איפה קונים", text: "הבורסה והמטבע קובעים אילו חשבונות מוכרים את הקרן, ואת עמלות הקנייה והמרת המטבע. איפה מוצאים: ב־justETF, בחלק Stock exchange בדף הקרן: הטבלה מראה כל בורסה שהקרן נסחרת בה (Listing) ואת מטבע המסחר בה (Trade Currency). קרן ישראלית נקנית בבורסה בתל אביב, או ישירות ממנהל הקרן אם היא קרן מחקה." },
-      country: { about: "מדינת הרישום", text: "המדינה שבה הקרן רשומה קובעת את המס על הדיבידנדים בתוך הקרן ואת המס כשהיא מחלקת. איפה מוצאים: ב־justETF, בשורה Fund domicile. אפשר גם לפי שתי האותיות הראשונות של ה־ISIN." },
+      /** With ETF-133 on its rules: an ISIN's first two letters are, by the numbering agencies' guidelines (s.2.2.12), the country where a fund is registered; a fund that moved may keep its old letters (s.4.17); codes that name no country fill nothing (fund-number.ts `NO_COUNTRY`). */
+      country: { about: "מדינת הרישום", text: "המדינה שבה הקרן רשומה קובעת את המס על הדיבידנדים בתוך הקרן ואת המס כשהיא מחלקת. איפה מוצאים: ב־justETF, בשורה Fund domicile. אפשר גם לפי שתי האותיות הראשונות של ה־ISIN: לפי הכלל של הגופים שמקצים את הקוד, הן המדינה שבה הקרן רשומה. קרן שעברה למדינה אחרת יכולה לשמור על האותיות הקודמות, ולכן בדקו גם במסמכים של הקרן. קוד שלא מציין מדינה (\u2068XS, EU, EZ, XT, QZ\u2069 ו־\u2068XA\u2069 עד \u2068XD\u2069) לא ממלא כאן את המדינה." },
       yearly: { about: "דמי ניהול שנתיים", text: "דמי הניהול יורדים מהכסף שלכם כל שנה. איפה מוצאים: ב־justETF, בשורה Total expense ratio (בכותרת: TER), למשל 0.05% p.a. אפשר גם בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID)." },
       israeliFees: { about: "דמי הניהול ושכר הנאמן", text: "דמי הניהול ושכר הנאמן יורדים מהכסף שלכם כל שנה. איפה מוצאים: במסמכים של הקרן עצמה, בתשקיף ובדוח השנתי שלה. דמי ניהול משתנים יש רק בחלק מהקרנות המחקות." },
       payout: { about: "מה הקרן עושה עם הדיבידנדים", text: "קרן שמחלקת משלמת לכם את הדיבידנדים, ומהם יורד מס בכל חלוקה. קרן שצוברת משקיעה אותם מחדש, ומס משלמים רק כשמוכרים. איפה מוצאים: ב־justETF, בשורה Distribution policy: Accumulating (צוברת) או Distributing (מחלקת)." },
@@ -5112,7 +5113,8 @@ export const invest = {
     numberNote: {
       otherCountry: (letters: string, isin: string, chosen: string) => `ה־ISIN מתחיל ב־\u2068${letters}\u2069 (${isin}), ובחרתם ${chosen}.`,
       switchTo: (country: string) => `לבחור ב${country}`,
-      notIsin: "ה־ISIN לא נראה שלם או תקין: ב־ISIN יש 12 תווים, שתי אותיות בהתחלה וספרה בסוף.",
+      /** The shape ETF-134 backs checking, its stated words opening that rule; the last digit's value is not checked, as ISO 6166 Annex C's steps were not read (ETF OQ67). */
+      notIsin: { before: "ה־ISIN לא נראה שלם או תקין:", stated: "ב־ISIN יש 12 תווים, שתי אותיות בהתחלה וספרה בסוף", after: "." },
     },
     /** A country by its name alone, in the line under the fund's number. */
     countryPlain: { IE: "אירלנד", LU: "לוקסמבורג", US: "ארה״ב", IL: "ישראל", other: "מדינה אחרת", unsure: "מדינה אחרת" } as Record<string, string>,

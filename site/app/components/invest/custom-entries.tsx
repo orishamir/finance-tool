@@ -662,7 +662,12 @@ function NumberLines({ draft, asksCountry: asks, onSwitch, site }: { draft: Fund
   const w = c.numberNote;
   return (
     <span className="flex flex-col gap-1">
-      {note?.kind === "not-isin" && <span className="text-caution-foreground">{w.notIsin}</span>}
+      {note?.kind === "not-isin" && (
+        <span className="text-caution-foreground">
+          {w.notIsin.before} <Ruled id="ETF-134">{w.notIsin.stated}</Ruled>
+          {w.notIsin.after}
+        </span>
+      )}
       {note?.kind === "other-country" && (
         <span className="text-caution-foreground">
           {w.otherCountry(note.letters, c.countryPlain[note.isin] ?? note.isin, c.countryPlain[note.chosen] ?? note.chosen)}
@@ -753,7 +758,7 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
         ) : (
           <Question
             id={`${ids}-country`}
-            text={asked(c.ask.country, c.where.country, ["TXF-53", "TXF-54"])}
+            text={asked(c.ask.country, c.where.country, ["TXF-53", "TXF-54", "ETF-133"])}
             aside={c.ask.countryWhere}
             after={
               <>
