@@ -536,6 +536,11 @@ export interface FundDraft {
   gapRows: readonly DraftGapRow[];
   /** As typed, with the unit it was typed in (`unitPriceUnit` of the kind it was typed for); null: not typed. */
   unitPrice: DraftUnitPrice | null;
+  /**
+   * The answers the fund's number filled, which the panel says so beside (fund-number.ts `draftWithNumber`): the country from an ISIN's
+   * letters. A choice the person makes clears it.
+   */
+  fromNumber: { country: boolean };
 }
 
 export interface DraftGapRow {
@@ -557,8 +562,11 @@ const norm = (s: string) => s.trim().replace(/\s+/g, " ");
  */
 export const fundDraftOf = (f: CustomFund | null, start: { buyAt: BuyAt | null; country: CountryAnswer } = { buyAt: null, country: "unsure" }, israeliIndex = false): FundDraft =>
   f
-    ? { name: f.name, number: f.number ?? "", buyAt: buyAtOf(f), country: f.country, fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, shekelIndex: f.shekelIndex === true, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: f.tracking, indexVersion: f.indexVersion ?? null, ...draftGapOf(f.gap), unitPrice: draftPriceOf(f.unitPrice) }
-    : { name: "", number: "", ...start, fixed: null, variable: null, trustee: null, hedged: israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), unitPrice: null };
+    ? { name: f.name, number: f.number ?? "", buyAt: buyAtOf(f), country: f.country, fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, shekelIndex: f.shekelIndex === true, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: f.tracking, indexVersion: f.indexVersion ?? null, ...draftGapOf(f.gap), unitPrice: draftPriceOf(f.unitPrice), fromNumber: NOT_FROM_NUMBER }
+    : { name: "", number: "", ...start, fixed: null, variable: null, trustee: null, hedged: israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), unitPrice: null, fromNumber: NOT_FROM_NUMBER };
+
+/** A draft no answer of which its number filled. */
+export const NOT_FROM_NUMBER: FundDraft["fromNumber"] = { country: false };
 
 /** An empty yearly row, as the panel adds one. */
 export const EMPTY_GAP_ROW: DraftGapRow = { year: null, fund: null, index: null };

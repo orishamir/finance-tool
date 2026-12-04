@@ -8,7 +8,7 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftGapBeyond, draftKind, draftPriceUnit, lastGapYear, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftGapBeyond, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, dividendTaxWhy, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
 import { comparedGapOf, type GapList, type InsideTaxWhy, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
@@ -26,6 +26,7 @@ import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, ga
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
 import { aboveZeroCheck, AddLine, Button, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, When, type ChipLook, type NeedItem, type NeedState } from "../kit";
+import { boxText, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf } from "../../lib/fund-number";
 
 const c = root.customEntries;
 
@@ -643,6 +644,33 @@ function IndexLine({ index, lacks, editId, onEdit }: { index: CustomIndex; lacks
 
 // ---------------------------------------------------------------- the questions
 
+/**
+ * Under the fund's number: what it says against the country chosen (`numberNoteOf`), an ISIN of another country with the tap that chooses
+ * its.
+ */
+function NumberLines({ draft, asksCountry: asks, onSwitch }: { draft: FundDraft; asksCountry: boolean; onSwitch: (c: CountryAnswer) => void }) {
+  const note = numberNoteOf(draft, asks);
+  if (!note) return null;
+  const w = c.numberNote;
+  return (
+    <span className="flex flex-col gap-1">
+      {note && (
+        <span className="text-caution-foreground">
+          {w.otherCountry(note.letters, c.countryPlain[note.isin] ?? note.isin, c.countryPlain[note.chosen] ?? note.chosen)}
+          {note.switchTo && (
+            <>
+              {" "}
+              <Button variant="inline" onClick={() => note.switchTo && onSwitch(note.switchTo)}>
+                {w.switchTo(c.countryPlain[note.switchTo] ?? note.switchTo)}
+              </Button>
+            </>
+          )}
+        </span>
+      )}
+    </span>
+  );
+}
+
 type SetDraft = <K extends keyof FundDraft>(k: K, v: FundDraft[K]) => void;
 
 /** A question's "?": what the answer changes and where to find it (`copy.where`), kept on one line with the question's last word. */
@@ -669,11 +697,14 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
   const registered = registeredOf(draftKind(draft));
   const yearly = registered !== "israel";
   const priceUnit = draftPriceUnit(draft, currencyOfIndex);
-  const setPlace = (buyAt: BuyAt, country: CountryAnswer) => setMany(draftWithPlace(draft, { buyAt, country }, currencyOfIndex));
+  const choosePlace = (buyAt: BuyAt, country: CountryAnswer, chose: "buyAt" | "country") => setMany(draftWithChosenPlace(draft, { buyAt, country }, chose, currencyOfIndex));
+  const chooseCountry = (v: CountryAnswer) => (draft.buyAt ? choosePlace(draft.buyAt, v, "country") : setMany(draftWithChosenCountry(draft, v)));
   // no "0" in an empty field: an empty fee is not known, not a fee of zero
   const percent = (k: "fixed" | "variable" | "trustee", label: string, hint?: ReactNode, mark?: ReactNode) => <NumberField label={label} mark={mark} unit="pct_per_year" value={draft[k]} isEntered={draft[k] !== null} validate={pctCheck} onCommit={(n) => set(k, n)} onReset={() => set(k, null)} hint={hint} optional />;
   const choices = countryChoicesAt(draft.buyAt);
   const onlyIsrael = index.israeli || !asksCountry(draft.buyAt);
+  const prefix = onlyIsrael ? null : prefixOf(draft);
+  const filled = (on: boolean, words: string) => on && <p className="text-xs text-muted-foreground">{words}</p>;
   const countryIds = COUNTRIES.filter((x) => choices.open.includes(x) || choices.closed.includes(x));
   const countryLook: Partial<Record<string, ChipLook>> = { unsure: "unsure", ...Object.fromEntries(choices.closed.map((x) => [x, "closed" as const])) };
   const countryLabels = choices.unsureIsOther ? { ...c.countryNames, unsure: c.countryOtherOrUnsure } : c.countryNames;
@@ -687,11 +718,11 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
           <div className="@container">
             <div className="grid gap-x-4 gap-y-2 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
               <span className="text-sm text-muted-foreground">{c.buyGroups.israel}</span>
-              <ChoiceChips ids={BUY_IN_ISRAEL} labels={c.buyAtNames} value={draft.buyAt} onChange={(at) => setPlace(at, draft.country)} ariaLabel={`${c.ask.buyAt} ${c.buyGroups.israel}`} wrap />
+              <ChoiceChips ids={BUY_IN_ISRAEL} labels={c.buyAtNames} value={draft.buyAt} onChange={(at) => choosePlace(at, draft.country, "buyAt")} ariaLabel={`${c.ask.buyAt} ${c.buyGroups.israel}`} wrap />
               {optionsOf(index.israeli).includes("abroad") && (
                 <>
                   <span className="text-sm text-muted-foreground">{c.buyGroups.abroad}</span>
-                  <ChoiceChips ids={BUY_ABROAD} labels={c.buyAtNames} value={draft.buyAt} onChange={(at) => setPlace(at, draft.country)} ariaLabel={`${c.ask.buyAt} ${c.buyGroups.abroad}`} look={{ abroad: "unsure" }} wrap />
+                  <ChoiceChips ids={BUY_ABROAD} labels={c.buyAtNames} value={draft.buyAt} onChange={(at) => choosePlace(at, draft.country, "buyAt")} ariaLabel={`${c.ask.buyAt} ${c.buyGroups.abroad}`} look={{ abroad: "unsure" }} wrap />
                 </>
               )}
             </div>
@@ -702,8 +733,18 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
             <p className="text-xs text-muted-foreground">{index.israeli ? c.countryWhy.israeliIndex : c.countryWhy.manager}</p>
           </Question>
         ) : (
-          <Question id={`${ids}-country`} text={asked(c.ask.country, c.where.country, ["TXF-53", "TXF-54"])} aside={c.ask.countryWhere} after={choices.closed.includes("IL") && <p className="text-xs text-muted-foreground">{c.countryWhy.abroad}</p>}>
-            <ChoiceChips ids={countryIds} labels={countryLabels} value={draft.country} onChange={(v) => (draft.buyAt ? setPlace(draft.buyAt, v) : set("country", v))} ariaLabel={c.ask.country} look={countryLook} wrap />
+          <Question
+            id={`${ids}-country`}
+            text={asked(c.ask.country, c.where.country, ["TXF-53", "TXF-54"])}
+            aside={c.ask.countryWhere}
+            after={
+              <>
+                {choices.closed.includes("IL") && <p className="text-xs text-muted-foreground">{c.countryWhy.abroad}</p>}
+                {filled(draft.fromNumber.country, c.numberFilled.country)}
+              </>
+            }
+          >
+            <ChoiceChips ids={countryIds} labels={countryLabels} value={draft.country} onChange={chooseCountry} ariaLabel={c.ask.country} look={countryLook} wrap />
           </Question>
         )}
       </Step>
@@ -711,7 +752,15 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
         <div className="@container">
           <div className="grid gap-4 @xl:grid-cols-2">
             <TextField label={w.fundName} value={draft.name} onChange={(v) => set("name", v)} maxLength={NAME_MAX} dir="auto" error={errors.includes("name-empty") ? c.errors["name-empty"] : errors.includes("name-taken") ? c.errors["name-taken"] : null} />
-            <TextField label={w.number} value={draft.number} onChange={(v) => set("number", v)} maxLength={20} dir="ltr" />
+            <TextField
+              label={w.number}
+              value={boxText(draft.number, prefix)}
+              onChange={(v) => setMany(draftWithNumber(draft, numberFromBox(v, prefix), currencyOfIndex, !onlyIsrael))}
+              maxLength={20}
+              dir="ltr"
+              prefix={prefix}
+              hint={<NumberLines draft={draft} asksCountry={!onlyIsrael} onSwitch={chooseCountry} />}
+            />
             <div id={`${ids}-fee`} className="contents">
               {registered === "abroad" ? (
                 percent("fixed", w.yearly, <FeeHint country={draft.country} />, whereMark(c.where.yearly))

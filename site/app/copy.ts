@@ -5106,6 +5106,15 @@ export const invest = {
     countryNames: { IL: "ישראל (IL)", IE: "אירלנד (IE)", LU: "לוקסמבורג (LU)", US: "ארה״ב (US)", other: "אחרת", unsure: "לא בטוח" } as Record<string, string>,
     /** Abroad, where another country and not sure lead to the same fund: one answer for both. */
     countryOtherOrUnsure: "אחרת, או לא בטוח",
+    /** Under the country the fund's ISIN filled (fund-number.ts `draftWithNumber`). */
+    numberFilled: { country: "מולא לפי ה־ISIN." },
+    /** Under the fund's number (fund-number.ts `numberNoteOf`): an ISIN of another country than the one chosen, and the tap that chooses its. */
+    numberNote: {
+      otherCountry: (letters: string, isin: string, chosen: string) => `ה־ISIN מתחיל ב־\u2068${letters}\u2069 (${isin}), ובחרתם ${chosen}.`,
+      switchTo: (country: string) => `לבחור ב${country}`,
+    },
+    /** A country by its name alone, in the line under the fund's number. */
+    countryPlain: { IE: "אירלנד", LU: "לוקסמבורג", US: "ארה״ב", IL: "ישראל", other: "מדינה אחרת", unsure: "מדינה אחרת" } as Record<string, string>,
     /** Why a country is closed, or the only one, for where the fund is bought: what the site works out, not a rule. */
     countryWhy: {
       abroad: "קרן שקונים בחו״ל מחושבת כאן כקרן חוץ, ולכן ״ישראל״ סגורה.",
@@ -6416,7 +6425,7 @@ export const kit = {
       ],
       dotLine: { site: "הנחות לדוגמה, לא תחזית", ret: "תשואה 5% בשנה, לדוגמה", today: "הסכומים בהתחשב באינפלציה" },
       list: { heading: "הרשימה שלכם", note: "הערה קטנה ליד הכותרת, שיורדת שורה כשאין מקום", items: ["ראשון", "שני", "שלישי"], longItem: "פריט עם שם ארוך מאוד כדי לראות איך השורה יורדת", add: "פריט נוסף", confirm: "למחוק את הפריט?", confirmBody: "הוא ייצא מהרשימה ולא יחזור.", yes: "מחיקה", no: "ביטול", rename: "שינוי השם", remove: "מחיקת הפריט", renameField: "שם הפריט", foot: "שורה מתחת לרשימה." },
-      text: { label: "שם לדוגמה", check: "סימון לדוגמה", group: "קבוצת שדות" },
+      text: { label: "שם לדוגמה", isin: "ISIN לדוגמה", check: "סימון לדוגמה", group: "קבוצת שדות" },
       select: { label: "חשבון לדוגמה", none: "לא נבחר", options: [{ id: "a", name: "ראשון" }, { id: "b", name: "שני" }, { id: "c", name: "שלישי" }], help: "שורת עזר קצרה מתחת לשדה." },
       title: "כותרת לדוגמה",
       /** Section `under`: a line that belongs to the heading. */

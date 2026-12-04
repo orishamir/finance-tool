@@ -1,0 +1,109 @@
+// The number a person types for a fund they add ("סימול או ISIN"), read for what it says of the fund's other answers: an ISIN's first two
+// letters, for a fund the country it is registered in; a TASE security number is no ISIN. What the number fills is a default the person
+// can change, and the panel says it was filled from the number (`FundDraft.fromNumber`).
+import { countryChoicesAt, draftWithPlace, type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
+
+/** An ISIN: twelve characters, the first two letters, the last a digit (ETF-133, ETF-134). */
+const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
+/** A TASE security number: digits alone, seven or eight of them. */
+const TASE_NUMBER = /^\d{7,8}$/;
+/** The first two letters of an ISIN that name no country (ETF-133): an international, European or other code a fund's country is not read from. */
+const NO_COUNTRY = new Set(["XS", "EU", "EZ", "XT", "QZ", "XA", "XB", "XC", "XD"]);
+/** The country answers an ISIN's letters name; any other country's letters are "another country". */
+const COUNTRY_OF_LETTERS: Readonly<Record<string, CountryAnswer>> = { IE: "IE", LU: "LU", US: "US", IL: "IL" };
+
+/**
+ * What a fund's number is: an ISIN with its letters, which name its country (`country`) or none (a code of ETF-133's that names no
+ * country); a TASE security number; or anything else, a number still being typed among it.
+ */
+export type FundNumber = { kind: "isin"; letters: string; country: CountryAnswer | null } | { kind: "tase" } | { kind: "other" };
+
+export function readFundNumber(text: string): FundNumber {
+  const t = text.trim().toUpperCase();
+  if (TASE_NUMBER.test(t)) return { kind: "tase" };
+  if (ISIN.test(t)) {
+    const letters = t.slice(0, 2);
+    return { kind: "isin", letters, country: NO_COUNTRY.has(letters) ? null : (COUNTRY_OF_LETTERS[letters] ?? "other") };
+  }
+  return { kind: "other" };
+}
+
+/** The two letters an ISIN of a fund registered in this country starts with; none for another country or not sure. */
+export function lettersOf(country: CountryAnswer): string | null {
+  return Object.entries(COUNTRY_OF_LETTERS).find(([, c]) => c === country)?.[0] ?? null;
+}
+
+/** The answer a country stands as among the country question's answers after this answer to where the fund is bought: abroad, "not sure" stands for another country too. */
+function answerAt(country: CountryAnswer, buyAt: BuyAt | null): CountryAnswer {
+  return country === "other" && countryChoicesAt(buyAt).unsureIsOther ? "unsure" : country;
+}
+
+/**
+ * The draft with the number typed, and what the number fills: an ISIN whose letters name a country fills the country where the person has
+ * not chosen one ("not sure", or one the number filled before). A fill the number no longer gives goes back to unanswered. `asksCountry`:
+ * the panel asks the country (not on an Israeli index, nor for a fund bought from its manager, which is Israeli).
+ */
+export function draftWithNumber(d: FundDraft, text: string, currencyOfIndex: string | null, asksCountry: boolean): FundDraft {
+  const read = readFundNumber(text);
+  let next: FundDraft = { ...d, number: text };
+  // the country: from an ISIN's letters, where none is chosen
+  const fill = read.kind === "isin" && asksCountry ? read.country : null;
+  if (fill && (d.country === "unsure" || d.fromNumber.country)) {
+    const placed = next.buyAt ? draftWithPlace(next, { buyAt: next.buyAt, country: fill }, currencyOfIndex) : { ...next, country: fill };
+    // filled where the answer it stands as is open after where the fund is bought, not where a closed one gave way to "not sure"
+    next = { ...placed, fromNumber: { ...placed.fromNumber, country: placed.country === answerAt(fill, placed.buyAt) } };
+  } else if (!fill && d.fromNumber.country) next = { ...next, country: "unsure", fromNumber: { ...next.fromNumber, country: false } };
+  return next;
+}
+
+/** The draft with an answer the person chose to where it is bought or where it is registered: what the number filled of it is theirs now. */
+export function draftWithChosenPlace(d: FundDraft, place: { buyAt: BuyAt; country: CountryAnswer }, chose: "buyAt" | "country", currencyOfIndex: string | null): FundDraft {
+  const next = draftWithPlace(d, place, currencyOfIndex);
+  // a country the new answer closed gave way: it is no longer the number's
+  const countryKept = next.country === d.country;
+  return { ...next, fromNumber: { country: chose === "country" || !countryKept ? false : d.fromNumber.country } };
+}
+
+/** A country chosen before where the fund is bought is: the number's fill of it is the person's now. */
+export const draftWithChosenCountry = (d: FundDraft, country: CountryAnswer): FundDraft => ({ ...d, country, fromNumber: { ...d.fromNumber, country: false } });
+
+/**
+ * The fixed letters before the number's box: the chosen country's, where it has them and the number is empty or starts with them; none
+ * for a TASE security number, which is no ISIN, nor for a number that starts with other letters (an ISIN of another country).
+ */
+export function prefixOf(d: Pick<FundDraft, "country" | "number">): string | null {
+  const letters = lettersOf(d.country);
+  if (!letters || readFundNumber(d.number).kind === "tase") return null;
+  return d.number === "" || d.number.toUpperCase().startsWith(letters) ? letters : null;
+}
+
+/** What the box shows of the number behind its prefix. */
+export const boxText = (number: string, prefix: string | null): string => (prefix ? number.slice(prefix.length) : number);
+
+/**
+ * The number from what is in the box behind a prefix: text that starts with the prefix's letters keeps them once (no "LULU…"); a whole ISIN
+ * of other letters, or a TASE security number, stands as typed; an empty box is no number; anything else follows the prefix.
+ */
+export function numberFromBox(box: string, prefix: string | null): string {
+  if (!prefix) return box;
+  const t = box.trim().toUpperCase();
+  if (t === "" || t.startsWith(prefix)) return box.trim() === "" ? "" : box;
+  const alone = readFundNumber(box).kind;
+  return alone === "isin" || alone === "tase" ? box : `${prefix}${box}`;
+}
+
+/**
+ * What the number says against the country chosen: an ISIN whose letters name another country than the one the person chose (the run uses
+ * theirs), with the answer a tap switches to where the question offers it. Null where they agree, or the number says nothing of it.
+ */
+export type NumberNote = { kind: "other-country"; letters: string; isin: CountryAnswer; chosen: CountryAnswer; switchTo: CountryAnswer | null };
+
+export function numberNoteOf(d: Pick<FundDraft, "number" | "country" | "buyAt" | "fromNumber">, asksCountry: boolean): NumberNote | null {
+  const read = readFundNumber(d.number);
+  if (read.kind !== "isin" || !read.country || !asksCountry || d.country === "unsure" || d.fromNumber.country) return null;
+  const isin = answerAt(read.country, d.buyAt);
+  if (isin === d.country) return null;
+  const choices = countryChoicesAt(d.buyAt);
+  return { kind: "other-country", letters: read.letters, isin: read.country, chosen: d.country, switchTo: choices.open.includes(isin) ? isin : null };
+}
+

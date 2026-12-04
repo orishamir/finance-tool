@@ -1511,6 +1511,9 @@ function Fields({ today }: { today: string }) {
           <State label={g.states.error}>
             <TextField label={g.sample.text.label} value="" onChange={() => undefined} error={g.sample.error} />
           </State>
+          <State label={`prefix: fixed letters before what is typed, an identifier left to right (a fund's ISIN after its country is chosen), ${g.states.interactive}`}>
+            <TextField label={g.sample.text.isin} value={typed} onChange={setTyped} dir="ltr" prefix="IE" />
+          </State>
           <State label={`inline: a name typed in place in a line of other facts, ${g.states.interactive}`}>
             <TextField inline label={dealWords.bar.label} value={typed} onChange={setTyped} placeholder={dealWords.bar.namePlaceholder(null)} />
           </State>
