@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { useIsoLayoutEffect } from "../../lib/hooks";
 import { buttons, values as copy } from "../../copy";
-import { fmt, formatTyped, groupTyped, isDotThousands, parseNumber, unitWord, type NumberKind } from "../../lib/format";
+import { fmt, formatTyped, groupTyped, isDotThousands, parseNumber, pastedNumberText, unitWord, type NumberKind } from "../../lib/format";
 import { IconChevronDown, IconClose, IconReset, IconSearch } from "../icons";
 import { cx } from "./cx";
 import { useErrorRest } from "./error-rest";
@@ -274,6 +274,17 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { u
         data-wrong={wrong ? "" : undefined}
         aria-describedby={[hint ? `${ids}-hint` : null, shownError ? `${ids}-err` : null].filter(Boolean).join(" ") || undefined}
         onChange={(e) => change(e.target.value, e.target.selectionStart)}
+        // a number pasted with the words and signs a page prints around it ("USD 42.67", "0.04% p.a.") is taken as the number alone, in
+        // place of what was selected; any other paste goes in as it is
+        onPaste={(e) => {
+          const bare = pastedNumberText(e.clipboardData.getData("text"), rules.kind);
+          if (bare === null) return;
+          e.preventDefault();
+          const el = e.currentTarget;
+          const from = el.selectionStart ?? text.length;
+          const to = el.selectionEnd ?? from;
+          change(text.slice(0, from) + bare + text.slice(to));
+        }}
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
           // Enter is the hand resting, as leaving the box is: a right text is written in the field's form, a wrong one shows its error
