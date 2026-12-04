@@ -325,8 +325,8 @@ export function pairVerdict(view: InvestView, bundle: IndicesBundle, plan: Workb
  * A fund's figure rests on a steady currency, and says which: the fund's own where it is in a foreign currency and moves with it, else its
  * index's (a fund bought in another currency than its index's moves with the index's, F-65); on an index the person added, the currency
  * they said the fund is bought in, else the index's, unnamed. A hedged class in a foreign currency other than its index's moves with its
- * own (F-65), so its figure rests on that, unnamed where the person did not say the currency it is bought in; any other hedged fund's, and
- * an Israeli index's, rest on none.
+ * own (F-65), so its figure rests on that, unnamed where the person did not say the currency it is bought in, as is the currency a fund on
+ * an index in shekels moves with where they did not say it; any other hedged fund's, and an Israeli index's, rest on none.
  */
 export function steadyOf(view: InvestView, bundle: IndicesBundle, fund: string): string | null {
   if (view.index.israeli) return null;
@@ -334,6 +334,7 @@ export function steadyOf(view: InvestView, bundle: IndicesBundle, fund: string):
   const rec = way?.rec;
   if (way?.otherCurrency?.kind === "hedged") return c.pair.steadyIn(currencyWord(way.otherCurrency.currency));
   if (way?.otherCurrency?.kind === "line-not-said" && way.otherCurrency.moves === "line") return c.pair.steadyFundCurrency;
+  if (way?.otherCurrency?.kind === "own" && way.otherCurrency.currency === null) return c.pair.steadyFundCurrency;
   if (!rec || kindOf(rec) !== "unhedged") return null;
   const seen = indexSeenBy(view.index, rec, bundle);
   if (seen.israeli) return null;

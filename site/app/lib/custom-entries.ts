@@ -282,6 +282,12 @@ function fundCurrencyOf(kind: FundKind, tradesIn: TradingCurrency | null, curren
   return currencyOfIndex && !isShekel(currencyOfIndex) ? currencyOfIndex : "USD";
 }
 
+/**
+ * Whether a fund's record is of a fund the person typed whose currency they did not say, so its record's stands in (`fundCurrencyOf`): a
+ * foreign fund in Tel Aviv, and one bought abroad on an exchange not said. Nothing the page shows names that currency as theirs.
+ */
+export const currencyNotSaid = (rec: Pick<FundRecord, "id" | "trading_currency_on_tase" | "exchange" | "domicile">): boolean => isCustomFund(rec) && rec.domicile !== "IL" && (rec.trading_currency_on_tase !== null || rec.exchange === "unknown");
+
 /** The foreign currency a fund is bought in, where the answer to where it is bought names one (`BUY_AT`); null for the shekel, or none said. */
 const foreignOf = (tradesIn: TradingCurrency | null): TradingCurrency | null => (tradesIn && !isShekel(tradesIn) ? tradesIn : null);
 

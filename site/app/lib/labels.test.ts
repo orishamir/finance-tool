@@ -4,7 +4,7 @@ import { INDEX_VERSIONS_RULE, comparedYears, taxIndexStatementOf } from "@financ
 import { loadRules } from "./data.server";
 import { loadExposures, loadFunds } from "./instruments.server";
 import { knownIndices, rulesRate, type IndexRef } from "./invest";
-import { allLabels, dividendTaxLabel, fundLabels, label, labelDefs, statementExamples, versionReadLabel } from "./labels";
+import { allLabels, dividendTaxLabel, fundLabels, isHedgeLabel, label, labelDefs, statementExamples, versionReadLabel } from "./labels";
 import { invest as copy } from "../copy";
 import { labelDoc, labelRules } from "./label-rests";
 import { buildIndicesBundle } from "./providers.server";
@@ -43,6 +43,10 @@ describe("label icons (2026-11-05 sweep)", () => {
   it("labels about different things never share an icon", () => {
     const all = allLabels(statementExamples(loadFunds()));
     for (const a of all) for (const b of all) if (a.id < b.id && !kin(a.id, b.id)) expect(`${a.id} ${a.icon}`).not.toBe(`${a.id} ${b.icon}`);
+  });
+
+  it("the hedge's chip, which the stairs pick out of a fund's labels, is every label that draws the shield", () => {
+    for (const id of Object.keys(labelDefs) as (keyof typeof labelDefs)[]) expect(isHedgeLabel(id), id).toBe(labelDefs[id].icon === "shield");
   });
 
   it("a currency label draws that currency's sign, and the general sign for one without its own", () => {

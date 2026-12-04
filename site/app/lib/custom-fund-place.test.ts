@@ -799,6 +799,24 @@ describe("a hedged fund bought abroad, not sure where, is not moved by the dolla
   });
 });
 
+// A foreign fund in Tel Aviv on an index the person added and said is in shekels: they name no currency of its own (it is bought in shekels),
+// and the run stands the dollar in for it (F-65); its row names no currency they never entered.
+describe("a typed foreign fund in Tel Aviv on an index in shekels names no currency of its own (F-65)", () => {
+  const index: CustomIndex = { id: "custom-shekel", name: "Shekel index", added: t };
+  const f = fundAt("tase", "IE", { tracking: "physical", shekelIndex: true }, index.id, "custom-fund-tase-ie-shekel");
+  const b = withCustomEntries(bundle, [f], [index]);
+  const view = buildInvest({ bundle: b, index: refOfCustom(index), plan });
+  const way = must(allFunds(view).find((x) => x.rec.id === f.id), "its row");
+
+  it("its row says its own currency is not known, and neither its label nor its steady currency names the dollar that stands in", () => {
+    expect(way.otherCurrency).toEqual({ kind: "own", currency: null });
+    const own = must(labelsOf(view, way, b).find((l) => l.id === "currency-own"), "its label");
+    expect(own.text).toBe(copy.labels["currency-own"].notSaid.text);
+    expect(own.explain).not.toContain(must(copy.currencies.USD, "the dollar's word"));
+    expect(steadyOf(view, b, f.id)).toBe(copy.pair.steadyFundCurrency);
+  });
+});
+
 describe("funds on an index the person added that all lack its yield", () => {
   const index: CustomIndex = { id: "custom-us-two", name: "US", added: t, region: "us" };
   const funds = [fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-two-a"), fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-two-b")];

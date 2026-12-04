@@ -7,7 +7,7 @@ import { gershayim } from "./format";
 import { BlockedError, comparedGapOf, countedTaxEnds, gapVersionNotSaid, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, netReadingDearer, acceptedRate, heldBasisOf, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { currencyWord, invest as copy } from "../copy";
-import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, unitPriceMissing, type AddedIndexCurrency, type FundKind } from "./custom-entries";
+import { addedIndexCurrency, currencyNotSaid, customFundGaps, isCustomFund, kindNotKnown, unitPriceMissing, type AddedIndexCurrency, type FundKind } from "./custom-entries";
 import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bundle";
 import { feeIdsOf, missingOf } from "./deal-account/plan";
 import { feeNameOf } from "./fee-deal/part-words";
@@ -275,16 +275,17 @@ export interface WayPrice {
  * `follows-index`, bought on a line in that currency and not neutralising its index's, moves with its index's currency like any unhedged
  * fund on the index, its conversion charged in its own currency; `hedged`, a class that neutralises its index's currency into its own
  * (ETF-109), moves with its own. Either way its tax is measured on the currency that leaves the holder less (TXF OQ34, TXF-63). `own`, one
- * on an index in shekels, moves with its own currency (F-04), which F-65 holds a known limitation. `line-not-said`, a fund the person typed as
- * bought abroad, not sure where, whose index's currency stands in for the one it is bought in: it may be bought in another, so its tax is
- * measured the same way; unhedged (`moves` "index") it moves with its index's currency, and a hedged class (`moves` "line") with its own, not
+ * on an index in shekels, moves with its own currency (F-04), which F-65 holds a known limitation, `currency` null where the person did not
+ * say it and the run stands another in (`currencyNotSaid`), so nothing names a currency they never entered. `line-not-said`, a fund the
+ * person typed as bought abroad, not sure where, whose index's currency stands in for the one it is bought in: it may be bought in another,
+ * so its tax is measured the same way; unhedged (`moves` "index") it moves with its index's currency, and a hedged class (`moves` "line") with its own, not
  * known. Only `follows-index` and an unhedged `line-not-said` take a difference across the dollar (F-94). `currency` is the fund's own,
  * `index` its index's.
  */
 export type OtherCurrency =
   | { kind: "follows-index"; currency: string; index: string }
   | { kind: "hedged"; currency: string; index: string }
-  | { kind: "own"; currency: string }
+  | { kind: "own"; currency: string | null }
   | { kind: "line-not-said"; index: string; moves: "index" | "line" };
 
 export interface FundWay {
@@ -1528,7 +1529,7 @@ function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; other: OtherCurrency
   const other: OtherCurrency | null =
     ic?.line === "not-said" ? { kind: "line-not-said", index: ic.code, moves: ic.moves }
     : !differs ? null
-    : !ic ? { kind: "own", currency: rec.currency }
+    : !ic ? { kind: "own", currency: currencyNotSaid(rec) ? null : rec.currency }
     : ic.moves === "index" ? { kind: "follows-index", currency: rec.currency, index: ic.code }
     : { kind: "hedged", currency: rec.currency, index: ic.code };
   return { spec, other };

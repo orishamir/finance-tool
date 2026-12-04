@@ -105,6 +105,10 @@ const LISTING_LABELS = ["currency-follows-index", "currency-own"] as const satis
 type ListingLabelId = (typeof LISTING_LABELS)[number];
 const isListing = (id: RuleLabelId): id is ListingLabelId => (LISTING_LABELS as readonly RuleLabelId[]).includes(id);
 
+/** The labels that say a fund neutralises its index's currency, each of a different case (F-04, F-65): the hedge's chip wherever it is shown. */
+const HEDGE_LABELS = ["hedged", "hedged-many", "hedged-into"] as const satisfies readonly RuleLabelId[];
+export const isHedgeLabel = (id: string): boolean => (HEDGE_LABELS as readonly string[]).includes(id);
+
 /**
  * Whether a fund is a UCITS, whose exchange line ETF-129 (Irish and EU rules) says a market maker keeps near the units' value: one registered
  * in Ireland or Luxembourg, as every such fund the site collected is a UCITS ETF. Any other fund's line is held near it by the site's
