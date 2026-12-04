@@ -324,12 +324,14 @@ export function pairVerdict(view: InvestView, bundle: IndicesBundle, plan: Workb
 /**
  * A fund's figure rests on a steady currency, and says which: the fund's own where it is in a foreign currency and moves with it, else its
  * index's (a fund bought in another currency than its index's moves with the index's, F-65); on an index the person added, the currency
- * they said the fund is bought in, else the index's, unnamed. A hedged fund's and an Israeli index's figures rest on none.
+ * they said the fund is bought in, else the index's, unnamed. A hedged class in a foreign currency other than its index's moves with its
+ * own (F-65), so its figure rests on that; any other hedged fund's, and an Israeli index's, rest on none.
  */
 export function steadyOf(view: InvestView, bundle: IndicesBundle, fund: string): string | null {
   if (view.index.israeli) return null;
   const way = allFunds(view).find((f) => f.rec.id === fund);
   const rec = way?.rec;
+  if (way?.otherCurrency?.kind === "hedged") return c.pair.steadyIn(currencyWord(way.otherCurrency.currency));
   if (!rec || kindOf(rec) !== "unhedged") return null;
   const seen = indexSeenBy(view.index, rec, bundle);
   if (seen.israeli) return null;
@@ -394,16 +396,21 @@ export const listChipsOf = (view: InvestView, bundle: IndicesBundle): Label[] =>
 export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): Label[] => [
   f.option === "tase-foreign" ? optionLabels(f.kind)[0]! : optionLabels(f.kind)[1] ?? optionLabels(f.kind)[0]!,
   ...fundLabels(f.rec, indexSeenBy(view.index, f.rec, bundle), f.option, gapListFor(bundle, f.rec), rulesRate(bundle)),
-  ...(f.otherCurrency ? [otherCurrencyLabel(f.otherCurrency)] : []),
+  ...(f.otherCurrency ? otherCurrencyLabels(f.otherCurrency) : []),
 ];
 
-/** F-65: the label of a fund in a currency other than its index's, by how its run moves it (`OtherCurrency`). */
-const otherCurrencyLabel = (o: OtherCurrency): Label => {
+/**
+ * F-65: the label of a fund in a currency other than its index's, by how its run moves it (`OtherCurrency`); a hedged class has none here,
+ * its hedge's label saying it (`fundLabels`, "hedged-into").
+ */
+const otherCurrencyLabels = (o: OtherCurrency): Label[] => {
   switch (o.kind) {
     case "follows-index":
-      return currencyPairLabel("currency-follows-index", o.currency, o.index);
+      return [currencyPairLabel("currency-follows-index", o.currency, o.index)];
+    case "hedged":
+      return [];
     case "own":
-      return label("currency-own", o.currency);
+      return [label("currency-own", o.currency)];
     default:
       return assertNever(o);
   }

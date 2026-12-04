@@ -162,8 +162,11 @@ export const taseForeignFundIndex: TaxIndexOpenReading = { kind: "tax-index", ru
 
 /**
  * TXF OQ34: which currency a unit bought abroad is "הנקוב במטבע חוץ" in, for TXF-03's exchange-rate index, where its class, the line it is
- * bought on and its holdings are in different currencies. Nothing read settles it. Its candidates here are the line's currency and the
- * index's: a fund the person typed names only the currency it is bought in, and a collected record its own `currency`. The rule base holds
+ * bought on and its holdings are in different currencies, a hedged class among them (TXF-63). Nothing read settles it. Its candidates here
+ * are the line's currency and the index's: a fund the person typed names only the currency it is bought in, and a collected record its own
+ * `currency`. The class's currency, the rule base's reading, is the third candidate: a hedged class is bought in its own currency, so it is
+ * the line's; for any other fund it is the line's, the index's or one the run does not move, held at A-03's default as the line's is, so its
+ * path is one of the two and two readings cover the three. The rule base holds
  * the figure to the gain worked out on each and the one that leaves the holder less, as F-04 does between the exchange rate and the CPI.
  */
 export const denominationIndex: DenominationOpenReading = { kind: "denomination", ruleId: "TXF-03", question: "TXF OQ34", onSplit: "cautious", readings: [{ id: "line" }, { id: "index" }] };

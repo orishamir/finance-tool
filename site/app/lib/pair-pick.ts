@@ -75,15 +75,27 @@ export function pricedOrderAt(funds: readonly FundWay[], house: string, kinds: b
 
 /**
  * Whether a fund's row shows its difference over the dollar's range (F-94, `crossOf`) against the pair whose fund is `pickFund` at `house`:
- * where the list shows the two kinds, a fund of the other kind the account prices. A fund bought in another currency than its index's that
- * moves with its own (`OtherCurrency` "own", a hedged one) is not moved by the dollar's range: it is left out, and a pair whose fund is one
- * gives no range. One that moves with its index's currency (`follows-index`) crosses like any unhedged fund on the index.
+ * where the list shows the two kinds, a fund of the other kind the account prices. A fund in another currency than its index's that moves
+ * with its own (`OtherCurrency` "hedged" or "own") is not moved by the dollar's range: it is left out, and a pair whose fund is one gives no
+ * range. One that moves with its index's currency (`follows-index`) crosses like any unhedged fund on the index.
  */
 export const crossesWith = (kinds: boolean, pickFund: FundWay, house: string) => (f: FundWay): boolean =>
   kinds && movesAcross(pickFund) && kindOf(f.rec) !== kindOf(pickFund.rec) && movesAcross(f) && priced(f.byHouse[house]);
 
 /** F-94: whether the dollar's range reaches a fund's figure as it reaches its kind's: every fund but one that moves with a currency of its own. */
-const movesAcross = (f: FundWay): boolean => f.otherCurrency?.kind !== "own";
+const movesAcross = (f: FundWay): boolean => {
+  const o = f.otherCurrency;
+  if (!o) return true;
+  switch (o.kind) {
+    case "follows-index":
+      return true;
+    case "hedged":
+    case "own":
+      return false;
+    default:
+      return assertNever(o);
+  }
+};
 
 /** The pair in the receipt's name in a difference's inputs: the receipt's words for it (`invest.shownPair`) and its fund. */
 export const pickKeyOf = (chosen: boolean, fundName: string) => c.pair.input(`${c.shownPair(chosen).name}, ${fundName}`, c.pair.colLeft);

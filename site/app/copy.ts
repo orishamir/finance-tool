@@ -5740,6 +5740,12 @@ export const invest = {
     "follow-mixed": { text: "כמה דרכים יחד", explain: "הקרן משלבת כמה דרכים לעקוב אחרי המדד, למשל עסקאות החלף וחוזים עתידיים." },
     currency: { text: (ccy: string) => `חשיפה ל${ccy}`, explain: (ccy: string) => `ערך הקרן עולה ויורד גם עם שער ה${ccy} מול השקל, כי המדד מחושב בו.` },
     hedged: { text: "מנוטרלת מט״ח", explain: (ccy: string) => `הקרן מנטרלת את החשיפה לשער ה${ccy} מול השקל, חוץ מחשיפה מזערית לצרכים תפעוליים. הנטרול יכול להוסיף לקרן או לקחת ממנה, לפי פער הריביות בין המטבעות ולפי האופן שבו המדד והמטבע זזים יחד. התוצאה נראית בפער של הקרן מהמדד שלה, והחישוב באתר כולל אותו.` },
+    /**
+     * A class in a foreign currency other than its index's that neutralises the index's currency into its own (F-65, `OtherCurrency`
+     * "hedged", ETF-109): its shekel value moves with its own currency; its tax index is the currency of the two that leaves less (TXF-63,
+     * TXF OQ34).
+     */
+    "hedged-into": { text: "מנוטרלת מט״ח", explain: (ccy: string) => `הקרן נקנית ב${ccy}, והיא מנטרלת את שער המטבע של המדד מול ה${ccy}. ככל שהנטרול מצליח, ערכה בשקלים עולה ויורד עם שער ה${ccy} מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.` },
     "hedged-many": { text: (ccy: string) => `מנוטרלת ${ccy}`, explain: (ccy: string) => `הקרן מנטרלת רק את החשיפה לשער ה${ccy} מול השקל, חוץ מחשיפה מזערית לצרכים תפעוליים. המדד מחושב ב${ccy} מתוך מניות בכמה מטבעות, ולכן המטבעות האחרים שבמדד עדיין משנים את ערכה, מול ה${ccy}. הנטרול יכול להוסיף לקרן או לקחת ממנה, לפי פער הריביות בין המטבעות ולפי האופן שבו המדד והמטבע זזים יחד. התוצאה נראית בפער של הקרן מהמדד שלה, והחישוב באתר כולל אותו.` },
     /**
      * On an index the person added, a fund they said is bought in a foreign currency: the site does not know the index's currency, which the
@@ -5753,10 +5759,11 @@ export const invest = {
      */
     "currency-follows-index": { text: (ccy: string) => `נקנית ב${ccy}`, explain: (ccy: string, index: string) => `הקרן נקנית ב${ccy}, אבל ערכה בשקלים זז עם שער ה${index} מול השקל, כמו כל קרן על המדד הזה שלא מנטרלת את ה${index}. מחיר היחידה ב${ccy} הוא הערך שלה ב${index} לפי שער ה${ccy} מול ה${index}, ולכן בשקלים נשאר רק שער ה${index}. החישוב כולל את ההמרה של השקלים ל${ccy}. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער ה${index}, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות. זו קריאה של האתר.` },
     /**
-     * Any other fund in a foreign currency other than its index's (F-65, `OtherCurrency` "own": a hedged one, or one on an index in shekels):
-     * the run moves it with its own currency and does not model that currency against the index's.
+     * A fund in a foreign currency on an index in shekels (F-65, `OtherCurrency` "own"): its price in that currency follows the unit's
+     * shekel value, so in shekels it moves with its index, and the run, which moves it with its own currency, holds only while that currency
+     * stands still against the shekel: a known limitation.
      */
-    "currency-own": { text: "מטבע שונה ממטבע המדד", explain: (ccy: string) => `הקרן נקנית ב${ccy}, והמדד מחושב במטבע אחר. החישוב מזיז את ערך הקרן עם שער ה${ccy} מול השקל, ולא מחשב את השינוי בין ה${ccy} לבין המטבע של המדד, ולכן הוא מדויק רק כששני המטבעות זזים יחד.` },
+    "currency-own": { text: "מטבע שונה ממטבע המדד", explain: (ccy: string) => `הקרן נקנית ב${ccy}, והמדד מחושב בשקלים. המחיר שלה ב${ccy} עוקב בערך אחרי השווי של היחידה בשקלים לפי השער, ולכן בשקלים היא אמורה לזוז עם המדד, גם כששער ה${ccy} זז. החישוב מזיז את ערך הקרן עם שער ה${ccy} מול השקל, ולכן הוא מדויק רק כשה${ccy} לא זז מול השקל.` },
     "currency-foreign": { text: "חשיפה למט״ח", explain: "את המדד הזה הוספתם, והאתר לא יודע באיזה מטבע הוא מחושב. ערך הקרן עולה ויורד גם עם שער המטבע הזה מול השקל. בדיקת השער באתר זהה לכל מטבע, ולכן היא לא תלויה בשאלה איזה מטבע זה." },
     "currency-many": { text: (ccy: string) => `חשיפה ל${ccy} ולמטבעות נוספים`, explain: (ccy: string) => `ערך הקרן עולה ויורד עם שער ה${ccy} מול השקל, ועם המטבעות האחרים שבמדד, כי המדד מחושב ב${ccy} מתוך מניות בכמה מטבעות.` },
     "tax-currency": { text: "מס גם על שינויי המטבע", explain: "ביחידות שקליות של קרן ישראלית שאינה קרן נאמנות להשקעות חוץ, הרווח הריאלי נמדד מול מדד המחירים לצרכן, ולכן גם עליית המטבע שבתוך הרווח ממוסה." },

@@ -268,13 +268,14 @@ export interface WayPrice {
 }
 
 /**
- * F-65: a fund in a foreign currency other than its index's, by how its run moves its value: `follows-index`, bought on a line in that
- * currency and not neutralising its index's (the engine's `Fund.indexCurrency`), moves with its index's currency like any unhedged fund on
- * the index, its conversion charged in its own currency and its tax measured on the currency that leaves the holder less (TXF OQ34);
- * `own`, any other (a hedged fund, or one on an index in shekels), moves with its own currency (F-04), and so takes no difference across the
- * dollar (F-94). `currency` is the fund's own, `index` the index's it moves with.
+ * F-65: a fund in a foreign currency other than its index's, by how its run moves its value (the engine's `Fund.indexCurrency`):
+ * `follows-index`, bought on a line in that currency and not neutralising its index's, moves with its index's currency like any unhedged
+ * fund on the index, its conversion charged in its own currency; `hedged`, a class that neutralises its index's currency into its own
+ * (ETF-109), moves with its own. Either way its tax is measured on the currency that leaves the holder less (TXF OQ34, TXF-63). `own`, one
+ * on an index in shekels, moves with its own currency (F-04), which F-65 holds a known limitation. Only `follows-index` takes a difference
+ * across the dollar (F-94). `currency` is the fund's own, `index` its index's.
  */
-export type OtherCurrency = { kind: "follows-index"; currency: string; index: string } | { kind: "own"; currency: string };
+export type OtherCurrency = { kind: "follows-index"; currency: string; index: string } | { kind: "hedged"; currency: string; index: string } | { kind: "own"; currency: string };
 
 export interface FundWay {
   rec: FundRecord;
@@ -1455,8 +1456,8 @@ function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; other: OtherCurrency
   }
   // F-65: a fund in a foreign currency other than its index's; a shekel fund on a dollar index is the usual case, not one
   const differs = !!exposure && !isShekel(rec.currency) && rec.currency !== exposure.currency;
-  const moves = spec.fund.indexCurrency;
-  const other: OtherCurrency | null = !differs ? null : moves !== undefined ? { kind: "follows-index", currency: rec.currency, index: moves } : { kind: "own", currency: rec.currency };
+  const ic = spec.fund.indexCurrency;
+  const other: OtherCurrency | null = !differs ? null : !ic ? { kind: "own", currency: rec.currency } : ic.moves === "index" ? { kind: "follows-index", currency: rec.currency, index: ic.code } : { kind: "hedged", currency: rec.currency, index: ic.code };
   return { spec, other };
 }
 

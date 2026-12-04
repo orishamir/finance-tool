@@ -353,12 +353,12 @@ export function fundRun(
     return { fund: built.fund, market };
   }
   market.returnIn = "instrument";
-  // F-65: a fund bought in another currency than its index's that does not neutralise it moves with its index's currency, which A-03 moves;
-  // the currency it is bought in stays at A-03's default (flat) and prices its conversion and its unit price. A hedged one moves with its own.
-  if (built.fund.indexCurrency !== undefined) {
-    market.indexFxChange = f;
-    market.fxChange = 0;
-  } else market.fxChange = f;
+  // F-65: A-03 moves the currency a fund's value moves with, and the other of a fund bought in another currency than its index's stays at
+  // A-03's default (flat): one that does not neutralise its index's currency moves with it, the currency it is bought in pricing its
+  // conversion and its unit price; a hedged class moves with its own, the index's currency standing still for the index reading of its tax
+  const other = built.fund.indexCurrency;
+  market.fxChange = other?.moves === "index" ? 0 : f;
+  if (other) market.indexFxChange = other.moves === "index" ? f : 0;
   const quote = rec.trading_currency_on_tase;
   if (quote === null || !isShekel(quote)) {
     const rate = fx ? nisPerNumber(fx, fundCurrency) : null;

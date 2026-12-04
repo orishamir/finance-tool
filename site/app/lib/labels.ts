@@ -43,6 +43,7 @@ type LabelId =
   | "currency"
   | "hedged"
   | "hedged-many"
+  | "hedged-into"
   | "currency-many"
   | "currency-foreign"
   | "currency-bought"
@@ -126,12 +127,16 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   currency: { icon: "sign", tone: "neutral", rules: ["ETF-12"] },
   hedged: { icon: "shield", tone: "neutral", rules: ["ETF-12", "ETF-10", "ETF-75"] },
   "hedged-many": { icon: "shield", tone: "neutral", rules: ["ETF-12", "ETF-10", "ETF-75"] },
+  // F-65: a class that neutralises its index's currency into its own (ETF-109); its tax index is open between the two (TXF-63)
+  "hedged-into": { icon: "shield", tone: "caution", rules: ["ETF-109", "TXF-63"] },
   "currency-many": { icon: "sign", tone: "neutral", rules: ["ETF-12"] },
   "currency-foreign": { icon: "currency", tone: "neutral", rules: ["ETF-12"] },
   "currency-bought": { icon: "sign", tone: "neutral", rules: ["TXF-03"] },
   // F-65: one unit on lines in several currencies, so it moves with its index's (ETF-28); its tax index is open between the two (TXF-03)
   "currency-follows-index": { icon: "coins", tone: "caution", rules: ["ETF-28", "TXF-03"] },
-  "currency-own": { icon: "unlink", tone: "caution", rules: ["ETF-28"] },
+  // F-65: on an index in shekels the unit's shekel value follows the index (ETF-129, ETF-130), which the run, moving it with the fund's
+  // own currency, holds only while that currency stands still
+  "currency-own": { icon: "unlink", tone: "caution", rules: ["ETF-28", "ETF-129", "ETF-130"] },
   "tax-currency": { icon: "trendUpDown", tone: "neutral", rules: ["TXS-09", "TXS-14"] },
   "tax-currency-unknown": { icon: "scale", tone: "open", rules: ["TXS-14"] },
   "tax-fund-dividend": { icon: "badgePercent", tone: "neutral", rules: ["TXF-16", "TXF-53"] },
@@ -219,6 +224,7 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   currency: "currency",
   hedged: "currency",
   "hedged-many": "currency",
+  "hedged-into": "currency",
   "currency-many": "currency",
   "currency-foreign": "currency",
   "currency-bought": "currency",
@@ -341,7 +347,9 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, l
   const indexCurrency = index.exposure?.currency;
   // an index priced in several currencies (ETF-48): a hedge removes only its own currency, and the unhedged fund carries them all
   const many = index.exposure?.other_currencies === true;
-  if (rec.hedged === true) out.push(label(many ? "hedged-many" : "hedged", indexCurrency && !isShekel(indexCurrency) ? indexCurrency : index.custom ? c.indexCurrency : undefined));
+  // a class in a foreign currency other than its index's that neutralises the index's currency into its own moves with its own (F-65)
+  if (rec.hedged === true && indexCurrency && !isShekel(indexCurrency) && !isShekel(rec.currency) && rec.currency !== indexCurrency) out.push(label("hedged-into", rec.currency));
+  else if (rec.hedged === true) out.push(label(many ? "hedged-many" : "hedged", indexCurrency && !isShekel(indexCurrency) ? indexCurrency : index.custom ? c.indexCurrency : undefined));
   else if (indexCurrency && !isShekel(indexCurrency)) out.push(label(many ? "currency-many" : "currency", indexCurrency));
   // an index the person added: the site does not know its currency. The run moves the fund with the foreign currency the person said it
   // is bought in (invest.ts `exposureOf`), on the site's reading, and the label says that is the currency it is bought in, not the index's;
