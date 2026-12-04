@@ -831,6 +831,32 @@ describe("a typed US fund bought in euros is measured against the US estate thre
   });
 });
 
+// On an index the person added the site does not know its currency: a fund they say is bought in euros moves with the euro, which stands in
+// for it (F-65), so the dollar's range does not reach it and its figure lists no dollar change; one bought in dollars moves with the dollar.
+describe("a fund bought in euros on an index the person added takes no range across the dollar (F-65, F-94)", () => {
+  const index: CustomIndex = { id: "custom-euro-stand-in", name: "Euro stand-in", added: t };
+  const eur = fundAt("europe-eur", "IE", { tracking: "physical", unitPrice: { value: 100, unit: "eur" } }, index.id, "custom-fund-added-eur");
+  const usd = fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-added-usd");
+  const hedged = fundAt("europe-usd", "IE", { tracking: "physical", hedged: true, gapForm: "returns", gapReturns: { fund: 60, index: 64, years: 5 } }, index.id, "custom-fund-added-hedged");
+  const b = withCustomEntries(bundle, [eur, usd, hedged], [index]);
+  const ref = refOfCustom(index);
+  const view = buildInvest({ bundle: b, index: ref, plan });
+  const way = (id: string) => must(allFunds(view).find((f) => f.rec.id === id), id);
+  const house = must(Object.keys(way(eur.id).byHouse).find((h) => [eur, usd, hedged].every((f) => "valueN" in (way(f.id).byHouse[h] ?? {}))), "a house that prices all three");
+
+  it("the dollar's range against a hedged pick reaches the fund bought in dollars and not the one bought in euros", () => {
+    expect(crossesWith(true, way(hedged.id), house)(way(usd.id))).toBe(true);
+    expect(crossesWith(true, way(hedged.id), house)(way(eur.id))).toBe(false);
+  });
+
+  it("at the dollar's bound the euro fund's figure lists no dollar change; the dollar fund's does", () => {
+    const bound = must(dollarBound(b, "hi"), "P-02's upper bound");
+    const at = (fundId: string) => must(pairValueFigure({ bundle: b, index: ref, plan, fundId, providerId: house, fxChange: bound.value as number, about: fundId, dollarChange: bound }), fundId).computed_from?.inputs as Record<string, SiteValue>;
+    expect(at(eur.id)[copy.kinds.dollarChangeInput]).toBeUndefined();
+    expect(at(usd.id)[copy.kinds.dollarChangeInput]).toBe(bound);
+  });
+});
+
 describe("funds on an index the person added that all lack its yield", () => {
   const index: CustomIndex = { id: "custom-us-two", name: "US", added: t, region: "us" };
   const funds = [fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-two-a"), fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-two-b")];

@@ -5,7 +5,7 @@
 import { rankByValue } from "./rank";
 import { gershayim } from "./format";
 import { BlockedError, comparedGapOf, countedTaxEnds, gapVersionNotSaid, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, netReadingDearer, acceptedRate, heldBasisOf, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
-import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
+import { assertNever, exchangeOfTicker, fundExchange, isoCurrency, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { currencyWord, invest as copy } from "../copy";
 import { addedIndexCurrency, currencyNotSaid, customFundGaps, isCustomFund, kindNotKnown, unitPriceMissing, type AddedIndexCurrency, type FundKind } from "./custom-entries";
 import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bundle";
@@ -303,6 +303,8 @@ export interface FundWay {
   reason?: Reason;
   /** F-65: the fund is in a foreign currency other than its index's, and how its value moves for it (`OtherCurrency`); null where it is not. */
   otherCurrency: OtherCurrency | null;
+  /** F-04, F-65: the currency A-03 moves in the fund's run, which F-94's dollar bound sets (`a03CurrencyOf`); null where it moves none or the fund has no run. */
+  a03: string | null;
   /** F-109: the fund is bought in whole units and its record holds no unit price, so it is priced by amount and its row says so. */
   noUnitPrice: boolean;
 }
@@ -1502,7 +1504,7 @@ function exposureOf(ctx: Ctx, rec: FundRecord) {
   }
 }
 
-function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; other: OtherCurrency | null } | { reason: Reason } {
+function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; other: OtherCurrency | null; a03: string | null } | { reason: Reason } {
   const exposure = exposureOf(ctx, rec);
   const subject = subjectOf(ctx.bundle, rec.id);
   if (!subject) return { reason: { code: "fund-type" } };
@@ -1532,7 +1534,7 @@ function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; other: OtherCurrency
     : !ic ? { kind: "own", currency: currencyNotSaid(rec) ? null : rec.currency }
     : ic.moves === "index" ? { kind: "follows-index", currency: rec.currency, index: ic.code }
     : { kind: "hedged", currency: rec.currency, index: ic.code };
-  return { spec, other };
+  return { spec, other, a03: a03CurrencyOf(spec, rec, exposure) };
 }
 
 /**
@@ -1590,7 +1592,7 @@ const numberOf = (rec: FundRecord) => rec.identifiers.tase_number ?? rec.identif
 
 /** One fund of an option at every house (F-63, F-65): its price at each house that sells it, or why it has none, and its cheapest ranked house. */
 function fundWayOf(ctx: Ctx, rec: FundRecord, option: OptionId): FundWay {
-  const base = { rec, name: nameOf(rec), number: numberOf(rec), option, kind: kindOfFund(rec, option), otherCurrency: null, noUnitPrice: unitPriceMissing(rec, option), byHouse: {} as FundWay["byHouse"] };
+  const base = { rec, name: nameOf(rec), number: numberOf(rec), option, kind: kindOfFund(rec, option), otherCurrency: null, a03: null, noUnitPrice: unitPriceMissing(rec, option), byHouse: {} as FundWay["byHouse"] };
   const fs = fundSpec(ctx, rec);
   const venue = option === "abroad" ? venueOfFund(rec) : null;
   // the houses that sell this fund: the kind, and where a house sells it fund by fund, the fund itself (BRK-38)
@@ -1627,7 +1629,7 @@ function fundWayOf(ctx: Ctx, rec: FundRecord, option: OptionId): FundWay {
     }
   }
   const best = rankByValue(ways, (w) => w.valueN)[0];
-  return { ...base, otherCurrency: fs.other, ...(best ? { best } : failure ? { reason: failure } : { reason: { code: "no-applicable-line", detail: "no broker" } }) };
+  return { ...base, otherCurrency: fs.other, a03: fs.a03, ...(best ? { best } : failure ? { reason: failure } : { reason: { code: "no-applicable-line", detail: "no broker" } }) };
 }
 
 /** An option's funds' order: by what each leaves at its best account, those with no price last. */
@@ -2183,21 +2185,29 @@ export function pairValue(a: PairValueArgs): number | null {
   return pairRun(a)?.row.real ?? null;
 }
 
-/** The fund's value moves with the dollar's change (A-03, F-04): a fund in a foreign currency, or a shekel fund on a foreign index that does not neutralise it. */
-function movesWithDollar(ctx: Ctx, rec: FundRecord): boolean {
-  const exposure = exposureOf(ctx, rec);
-  return !isShekel(rec.currency) || (rec.hedged !== true && !!exposure && !isShekel(exposure.currency));
+/**
+ * F-04, F-65: the currency A-03 moves in a fund's run (`fundRun`), so the one F-94's dollar bound sets: the index's for a fund bought in
+ * another currency that follows it; the line's for a hedged class whose line is known, and none for one whose currency was not said; else
+ * the fund's own where it is in a foreign currency, which on an index the person added is the currency they said it is bought in, standing
+ * in for the index's (`exposureOf`); for a shekel fund, its index's where that is foreign and the fund does not neutralise it; else none. The
+ * dollar's range moves a figure as the dollar's only where it is the dollar.
+ */
+function a03CurrencyOf(spec: Spec, rec: FundRecord, exposure: Pick<ExposureRecord, "currency"> | undefined): string | null {
+  const ic = spec.fund.indexCurrency;
+  if (ic) return ic.moves === "index" ? ic.code : ic.line === "known" ? (spec.currency?.code ?? null) : null;
+  if (spec.market.returnIn === "instrument") return spec.currency?.code ?? isoCurrency(rec.currency);
+  return rec.hedged !== true && exposure && !isShekel(exposure.currency) ? exposure.currency : null;
 }
 
 /**
  * The same as a figure, with what its run reads (F-65): `dollarChange` is the A-03 figure the run is at (P-02's bound), listed where the
- * fund moves with the dollar (a hedged fund's run does not read it, F-04); beside it, for a fund bought in another currency than its
+ * dollar is the currency A-03 moves in its run (`a03CurrencyOf`; a hedged fund's run does not read it, F-04); beside it, for a fund bought in another currency than its
  * index's that moves with the index's, the currency it is bought in held still (F-94: its A-03 at 0, F-94 stating it).
  */
 export function pairValueFigure(a: PairValueArgs & { about: string; dollarChange?: SiteValue | null }): SiteValue | null {
   const r = pairRun(a);
   if (!r) return null;
-  const extra: Record<string, SiteValue> = a.dollarChange && movesWithDollar(r.ctx, r.rec) ? { [copy.kinds.dollarChangeInput]: a.dollarChange } : {};
+  const extra: Record<string, SiteValue> = a.dollarChange && a03CurrencyOf(r.spec, r.rec, exposureOf(r.ctx, r.rec)) === "USD" ? { [copy.kinds.dollarChangeInput]: a.dollarChange } : {};
   const ic = r.spec.fund.indexCurrency;
   if (a.dollarChange && ic?.moves === "index") {
     // the currency it is bought in, by name where the person said it; not said, the index's stands in for it, and the words name none
