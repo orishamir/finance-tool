@@ -1,6 +1,6 @@
-// F-65: a fund bought on a line in another currency than its index's. One unit trades on lines in several currencies (ETF-28, ETF-63), the
-// euro line's price being the unit's dollar value over the euro's rate in dollars, so in shekels the euro cancels (method F-65, with F-84's
-// cross rate) and the fund moves with the dollar like a dollar line of the same unit. Expected: the dollar line's own run, which is the
+// F-65: a fund bought on a line in another currency than its index's. On Xetra one ISIN trades in several currencies (ETF-130, Xetra's own
+// rule), and on F-65's assumption the euro line's price is the unit's dollar value over the euro's rate in dollars, so in shekels the euro
+// cancels (method F-65, with F-84's cross rate) and the fund moves with the dollar like a dollar line of the same unit. Expected: the dollar line's own run, which is the
 // proof's right-hand side; and, for the tax, each reading of TXF OQ34 forced in turn, the run keeping the one that leaves less.
 import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
@@ -26,7 +26,7 @@ const dollarLine = (f: number, tariff: SecuritiesInput["tariff"] = {}): Securiti
 const euroLine = (f: number, tariff: SecuritiesInput["tariff"] = {}): SecuritiesInput => ({
   ...dollarLine(f),
   market: { grossReturn: 0.06, inflation: 0.025, returnIn: "instrument", fxChange: 0, indexFxChange: f },
-  fund: { kind: "foreign-fund", drag, indexCurrency: { code: "USD", moves: "index" } },
+  fund: { kind: "foreign-fund", drag, indexCurrency: { code: "USD", moves: "index", line: "known" } },
   tariff: { currency: { code: "EUR", startRate: rate.EUR }, ...tariff },
 });
 const under = (reading: "line" | "index"): RunContext => ({ ...ctx, readings: { [denominationIndex.question]: reading } });
@@ -64,7 +64,7 @@ describe("a fund on a euro line of a dollar index moves with the dollar (F-65)",
   it("is run with A-03 for its index's currency, or not at all", () => {
     const { indexFxChange: _, ...market } = euroLine(0).market;
     expect(() => runSecurities({ ...euroLine(0), market }, ctx)).toThrow(/indexFxChange/);
-    expect(() => runSecurities({ ...euroLine(0), fund: { kind: "tase-foreign-fund", drag, indexCurrency: { code: "USD", moves: "index" }, recordCurrency: "USD" } }, ctx)).toThrow(/F-65/);
+    expect(() => runSecurities({ ...euroLine(0), fund: { kind: "tase-foreign-fund", drag, indexCurrency: { code: "USD", moves: "index", line: "known" }, recordCurrency: "USD" } }, ctx)).toThrow(/F-65/);
   });
 
   it("is run on a line whose currency it names, other than its index's, or not at all", () => {
@@ -104,7 +104,7 @@ describe("its tax is measured on the currency that leaves less (TXF-03, TXF OQ34
     // 10,000 shekels now, no deposit, no fee, a return of 0 in dollars, the dollar falling 3% a year and the euro still for ten years: the
     // units are worth 10,000 × 0.97^10 shekels at the end, a loss on both readings (on the euro's flat path the whole fall is a loss; on
     // the dollar's the fall is the index's own), so nothing is taxed, and what is left in today's money is that over 1.025^10
-    const loss: SecuritiesInput = { ...euroLine(-0.03), goal: { amountNow: 10_000, monthly: 0, months: 120 }, market: { grossReturn: 0, inflation: 0.025, returnIn: "instrument", fxChange: 0, indexFxChange: -0.03 }, fund: { kind: "foreign-fund", drag: {}, indexCurrency: { code: "USD", moves: "index" } } };
+    const loss: SecuritiesInput = { ...euroLine(-0.03), goal: { amountNow: 10_000, monthly: 0, months: 120 }, market: { grossReturn: 0, inflation: 0.025, returnIn: "instrument", fxChange: 0, indexFxChange: -0.03 }, fund: { kind: "foreign-fund", drag: {}, indexCurrency: { code: "USD", moves: "index", line: "known" } } };
     const nominal = 10_000 * 0.97 ** 10;
     for (const reading of ["line", "index"] as const) {
       const r = runSecurities(loss, under(reading));
@@ -132,7 +132,7 @@ describe("a hedged euro class on a dollar index moves with the euro, and its tax
   const hedgedClass = (f: number): SecuritiesInput => ({
     ...euroLine(0),
     market: { grossReturn: 0.06, inflation: 0.025, returnIn: "instrument", fxChange: f, indexFxChange: 0 },
-    fund: { kind: "foreign-fund", drag, indexCurrency: { code: "USD", moves: "line" } },
+    fund: { kind: "foreign-fund", drag, indexCurrency: { code: "USD", moves: "line", line: "known" } },
   });
   /** A fund in euros with no other currency: the euro its only one, its value and tax index both. */
   const euroFund = (f: number): SecuritiesInput => ({ ...hedgedClass(f), fund: { kind: "foreign-fund", drag } });
@@ -162,6 +162,46 @@ describe("a hedged euro class on a dollar index moves with the euro, and its tax
   });
 });
 
+// A fund the person typed as bought abroad, not sure where, names no currency it is bought in: the index's stands in for it, and it may be
+// bought in another, so it meets TXF OQ34's two readings as a fund bought in another currency does, its line's measured by a currency held
+// still (F-65). Saying less must never leave more: at the dollar's upper bound it leaves what the euro line leaves, not the dollar line's.
+describe("a fund bought abroad, not sure where, is measured as one bought in another currency (F-65, TXF OQ34)", () => {
+  /** On a dollar index at A-03 `f`, the dollar standing in for the currency it is bought in. */
+  const notSaid = (f: number): SecuritiesInput => ({
+    ...dollarLine(f),
+    market: { grossReturn: 0.06, inflation: 0.025, returnIn: "instrument", fxChange: f, indexFxChange: f },
+    fund: { kind: "foreign-fund", drag, indexCurrency: { code: "USD", moves: "index", line: "not-said" } },
+  });
+
+  it("with the dollar steady the two readings agree, and it leaves what the dollar line leaves: flagged, with no cautious label", () => {
+    const run = runSecurities(notSaid(0), ctx);
+    expect(run.real).toBeCloseTo(runSecurities(dollarLine(0), ctx).real, 6);
+    expect(run.flags.some((x) => x.code === "TXF-OQ34")).toBe(true);
+    expect(run.labels.some((l) => l.code === "cautious")).toBe(false);
+  });
+
+  it("at the dollar's upper bound it leaves what the euro line leaves, less than the dollar line, on the cautious reading", () => {
+    const run = runSecurities(notSaid(0.03), ctx);
+    const euro = runSecurities(euroLine(0.03), ctx);
+    expect(run.real).toBeCloseTo(euro.real, 6);
+    expect(run.real).toBeLessThan(runSecurities(dollarLine(0.03), ctx).real);
+    expect(run.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "line-not-said" });
+  });
+
+  for (const f of BOUNDS) {
+    it(`at A-03 = ${f * 100}% it never leaves more than the dollar line or the euro line`, () => {
+      const run = runSecurities(notSaid(f), ctx);
+      expect(run.real).toBeLessThanOrEqual(runSecurities(dollarLine(f), ctx).real + 1e-6);
+      expect(run.real).toBeLessThanOrEqual(runSecurities(euroLine(f), ctx).real + 1e-6);
+    });
+  }
+
+  it("is run in its index's currency, whose path is the index's", () => {
+    expect(() => runSecurities({ ...notSaid(0), tariff: { currency: { code: "EUR", startRate: rate.EUR } } }, ctx)).toThrow(/F-65/);
+    expect(() => runSecurities({ ...notSaid(0.03), market: { ...notSaid(0.03).market, fxChange: 0 } }, ctx)).toThrow(/F-65/);
+  });
+});
+
 describe("which fund is bought in another currency than its index's (fundOf, F-65)", () => {
   const record = (over: Partial<FundRecord>): FundRecord =>
     ({
@@ -179,11 +219,18 @@ describe("which fund is bought in another currency than its index's (fundOf, F-6
     }) as unknown as FundRecord;
 
   it("one bought abroad in euros on a dollar index that keeps the dollar moves with the dollar", () => {
-    expect(fundOf(record({}), "foreign-fund", { foreignCurrency: "USD" }).fund.indexCurrency).toEqual({ code: "USD", moves: "index" });
+    expect(fundOf(record({}), "foreign-fund", { foreignCurrency: "USD" }).fund.indexCurrency).toEqual({ code: "USD", moves: "index", line: "known" });
   });
 
   it("a hedged euro class on a dollar index moves with the euro, its tax index still open between the two (TXF-63)", () => {
-    expect(fundOf(record({ hedged: true }), "foreign-fund", { foreignCurrency: "USD" }).fund.indexCurrency).toEqual({ code: "USD", moves: "line" });
+    expect(fundOf(record({ hedged: true }), "foreign-fund", { foreignCurrency: "USD" }).fund.indexCurrency).toEqual({ code: "USD", moves: "line", line: "known" });
+  });
+
+  it("a typed one bought abroad on an exchange not said, its index's currency standing in, may be bought in another (TXF OQ34)", () => {
+    const typed = record({ currency: "USD", exchange: "unknown" });
+    expect(fundOf(typed, "foreign-fund", { foreignCurrency: "USD", typed: true }).fund.indexCurrency).toEqual({ code: "USD", moves: "index", line: "not-said" });
+    expect(fundOf({ ...typed, hedged: true }, "foreign-fund", { foreignCurrency: "USD", typed: true }).fund.indexCurrency).toEqual({ code: "USD", moves: "line", line: "not-said" });
+    expect(fundOf(typed, "foreign-fund", { typed: true }).fund.indexCurrency).toBeUndefined();
   });
 
   it("one in the index's currency, and one on an index in shekels, are not bought in another currency than their index's", () => {

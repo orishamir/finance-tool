@@ -275,10 +275,17 @@ export interface WayPrice {
  * `follows-index`, bought on a line in that currency and not neutralising its index's, moves with its index's currency like any unhedged
  * fund on the index, its conversion charged in its own currency; `hedged`, a class that neutralises its index's currency into its own
  * (ETF-109), moves with its own. Either way its tax is measured on the currency that leaves the holder less (TXF OQ34, TXF-63). `own`, one
- * on an index in shekels, moves with its own currency (F-04), which F-65 holds a known limitation. Only `follows-index` takes a difference
- * across the dollar (F-94). `currency` is the fund's own, `index` its index's.
+ * on an index in shekels, moves with its own currency (F-04), which F-65 holds a known limitation. `line-not-said`, a fund the person typed as
+ * bought abroad, not sure where, whose index's currency stands in for the one it is bought in: it may be bought in another, so its tax is
+ * measured the same way; unhedged (`moves` "index") it moves with its index's currency, and a hedged class (`moves` "line") with its own, not
+ * known. Only `follows-index` and an unhedged `line-not-said` take a difference across the dollar (F-94). `currency` is the fund's own,
+ * `index` its index's.
  */
-export type OtherCurrency = { kind: "follows-index"; currency: string; index: string } | { kind: "hedged"; currency: string; index: string } | { kind: "own"; currency: string };
+export type OtherCurrency =
+  | { kind: "follows-index"; currency: string; index: string }
+  | { kind: "hedged"; currency: string; index: string }
+  | { kind: "own"; currency: string }
+  | { kind: "line-not-said"; index: string; moves: "index" | "line" };
 
 export interface FundWay {
   rec: FundRecord;
@@ -1518,7 +1525,12 @@ function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; other: OtherCurrency
   // F-65: a fund in a foreign currency other than its index's; a shekel fund on a dollar index is the usual case, not one
   const differs = !!exposure && !isShekel(rec.currency) && rec.currency !== exposure.currency;
   const ic = spec.fund.indexCurrency;
-  const other: OtherCurrency | null = !differs ? null : !ic ? { kind: "own", currency: rec.currency } : ic.moves === "index" ? { kind: "follows-index", currency: rec.currency, index: ic.code } : { kind: "hedged", currency: rec.currency, index: ic.code };
+  const other: OtherCurrency | null =
+    ic?.line === "not-said" ? { kind: "line-not-said", index: ic.code, moves: ic.moves }
+    : !differs ? null
+    : !ic ? { kind: "own", currency: rec.currency }
+    : ic.moves === "index" ? { kind: "follows-index", currency: rec.currency, index: ic.code }
+    : { kind: "hedged", currency: rec.currency, index: ic.code };
   return { spec, other };
 }
 
@@ -2185,10 +2197,12 @@ export function pairValueFigure(a: PairValueArgs & { about: string; dollarChange
   const r = pairRun(a);
   if (!r) return null;
   const extra: Record<string, SiteValue> = a.dollarChange && movesWithDollar(r.ctx, r.rec) ? { [copy.kinds.dollarChangeInput]: a.dollarChange } : {};
-  const line = r.spec.fund.indexCurrency?.moves === "index" ? r.spec.currency?.code : undefined;
-  if (a.dollarChange && line) {
-    const word = currencyWord(line);
-    extra[copy.kinds.heldStillInput(word)] = computed(0, "pct_per_year", "F-94", {}, { today: r.ctx.bundle.today, about: copy.kinds.heldStillAbout(word) });
+  const ic = r.spec.fund.indexCurrency;
+  if (a.dollarChange && ic?.moves === "index") {
+    // the currency it is bought in, by name where the person said it; not said, the index's stands in for it, and the words name none
+    const word = ic.line === "known" && r.spec.currency ? currencyWord(r.spec.currency.code) : null;
+    const held = word ? { input: copy.kinds.heldStillInput(word), about: copy.kinds.heldStillAbout(word) } : copy.kinds.heldStillNotSaid;
+    extra[held.input] = computed(0, "pct_per_year", "F-94", {}, { today: r.ctx.bundle.today, about: held.about });
   }
   return valueFigure(r.ctx, r.row, { house: a.providerId, fund: a.fundId, spec: r.spec, row: r.row }, a.about, extra);
 }
@@ -2266,8 +2280,12 @@ export interface KindMoney {
   /** Value left on a steady dollar with the shortfall the reports give. */
   unhedged: number;
   hedged: number;
-  /** The same two as figures (F-65), with what their runs read: the figures F-95's sentence is worked out from. */
-  figures: { unhedged: SiteValue; hedged: SiteValue };
+  /**
+   * The same two as figures (F-65), with what their runs read, and the unhedged pair's with the dollar a point down and a point up (`down`,
+   * `up`): the figures F-95's sentence is worked out from. A pick bought in another currency than its index's, or abroad not sure where,
+   * is run a point from 0 on F-65's cautious tax index, whose doubt those two carry.
+   */
+  figures: { unhedged: SiteValue; hedged: SiteValue; down: SiteValue; up: SiteValue };
   /** What a point a year is worth in value left: of the dollar, either way from 0, and of the hedged fund's shortfall, either way from the reports (F-95). */
   worth: { low: number; high: number };
   /** The share of a difference between the two that goes to tax (F-95), in percent, with the four figures it is worked out from; null where
@@ -2277,15 +2295,14 @@ export interface KindMoney {
 
 /** F-95's sentence on the plan, over two pairs, one of each kind. */
 export function kindMoney(a: InvestArgs & { unhedged: { fundId: string; providerId: string }; hedged: { fundId: string; providerId: string } }): KindMoney | null {
-  const u = (fx: number) => pairValue({ ...a, ...a.unhedged, fxChange: fx });
-  const figure = (p: { fundId: string; providerId: string }) => {
+  const figure = (p: { fundId: string; providerId: string }, fxChange = 0) => {
     const rec = a.bundle.funds.find((f) => f.id === p.fundId);
-    return pairValueFigure({ ...a, ...p, fxChange: 0, about: rec ? nameOf(rec) : p.fundId });
+    return pairValueFigure({ ...a, ...p, fxChange, about: rec ? nameOf(rec) : p.fundId });
   };
-  const uFig = figure(a.unhedged), hFig = figure(a.hedged);
-  const u0 = (uFig?.value as number | undefined) ?? null, uDown = u(-1), uUp = u(1);
+  const uFig = figure(a.unhedged), hFig = figure(a.hedged), downFig = figure(a.unhedged, -1), upFig = figure(a.unhedged, 1);
+  const u0 = (uFig?.value as number | undefined) ?? null, uDown = (downFig?.value as number | undefined) ?? null, uUp = (upFig?.value as number | undefined) ?? null;
   const h0 = (hFig?.value as number | undefined) ?? null;
-  if (u0 === null || uDown === null || uUp === null || h0 === null || !uFig || !hFig) return null;
+  if (u0 === null || uDown === null || uUp === null || h0 === null || !uFig || !hFig || !downFig || !upFig) return null;
   const steps = [u0 - uDown, uUp - u0];
   const rec = a.bundle.funds.find((f) => f.id === a.hedged.fundId);
   const reported = rec ? comparedGapOf(rec) : null;
@@ -2307,7 +2324,7 @@ export function kindMoney(a: InvestArgs & { unhedged: { fundId: string; provider
     cDown && cUp && leftGap + taxGap > 0 && taxGap > 0
       ? computed(Math.round((taxGap / (leftGap + taxGap)) * 100), "pct", "F-95", { [w.leftDown]: cDown.left, [w.leftUp]: cUp.left, [w.taxDown]: cDown.tax, [w.taxUp]: cUp.tax }, { today: a.bundle.today, about: copy.dollar.taxAbout })
       : null;
-  return { unhedged: u0, hedged: h0, figures: { unhedged: uFig, hedged: hFig }, worth: { low: Math.min(...steps), high: Math.max(...steps) }, taxShare };
+  return { unhedged: u0, hedged: h0, figures: { unhedged: uFig, hedged: hFig, down: downFig, up: upFig }, worth: { low: Math.min(...steps), high: Math.max(...steps) }, taxShare };
 }
 
 /** P-01 as the page reads it: the share of the larger value below which two pairs are a tie (F-80). */

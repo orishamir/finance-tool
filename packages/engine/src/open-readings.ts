@@ -5,7 +5,7 @@
 // also names the site's own reading of the law (`TaxIndexOpenReading.siteReading`, D119), which a fund whose documents the site read is run
 // under alone, so its run never meets the case.
 import type { ProfileInput, UsedRule } from "./resolver.ts";
-import { flagKey, labelWeight, READING_LABEL_RULES, type CautiousLabel, type FieldRole, type Flag, type InsideTaxEndsLabel, type Label, type NotKnown, type Outcome, type ResultFields, type RunContext } from "./result.ts";
+import { flagKey, labelWeight, READING_LABEL_RULES, type CautiousLabel, type DenominationWhy, type FieldRole, type Flag, type InsideTaxEndsLabel, type Label, type NotKnown, type Outcome, type ResultFields, type RunContext } from "./result.ts";
 import type { YearlyMove } from "./formulas/indexation.ts";
 import { assertNever } from "@finance-tool/schema";
 
@@ -164,10 +164,13 @@ export const taseForeignFundIndex: TaxIndexOpenReading = { kind: "tax-index", ru
  * TXF OQ34: which currency a unit bought abroad is "הנקוב במטבע חוץ" in, for TXF-03's exchange-rate index, where its class, the line it is
  * bought on and its holdings are in different currencies, a hedged class among them (TXF-63). Nothing read settles it. Its candidates here
  * are the line's currency and the index's: a fund the person typed names only the currency it is bought in, and a collected record its own
- * `currency`. The class's currency, the rule base's reading, is the third candidate: a hedged class is bought in its own currency, so it is
- * the line's; for any other fund it is the line's, the index's or one the run does not move, held at A-03's default as the line's is, so its
- * path is one of the two and two readings cover the three. The rule base holds
- * the figure to the gain worked out on each and the one that leaves the holder less, as F-04 does between the exchange rate and the CPI.
+ * `currency`; one typed as bought abroad, not sure where, names none, and its line's reading takes a currency held at A-03's default, the
+ * path of a line in another currency than the index's. The class's currency, the rule base's reading, is the third candidate. That a hedged
+ * class is bought in its own currency is the site's assumption (ETF-109 does not say it, and on Xetra one ISIN can trade in other
+ * currencies, ETF-130), so its class's currency is taken to be the line's; for any other fund it is the line's, the index's or one the run
+ * does not move, held at A-03's default as the line's is, so its path is one of the two and two readings cover the three. The rule base
+ * holds the figure to the gain worked out on each and the one that leaves the holder less, as F-04 does between the exchange rate and the
+ * CPI.
  */
 export const denominationIndex: DenominationOpenReading = { kind: "denomination", ruleId: "TXF-03", question: "TXF OQ34", onSplit: "cautious", readings: [{ id: "line" }, { id: "index" }] };
 
@@ -179,7 +182,8 @@ export const denominationIndex: DenominationOpenReading = { kind: "denomination"
  *   (KGL-02) and says nothing of a fall; met the same way.
  * - TXS OQ26: the tax index of a foreign-investment fund (`foreignInvestmentFundIndex`, F-04).
  * - TXF OQ10: the tax index of a TASE foreign fund whose annex states none (`taseForeignFundIndex`, F-04).
- * - TXF OQ34: the currency of the tax index of a fund bought on a line in another currency than its index's (`denominationIndex`, F-65).
+ * - TXF OQ34: the currency of the tax index of a fund bought on a line in another currency than its index's, or abroad on a line not said
+ *   (`denominationIndex`, F-65).
  * The two tax-index cases are met only for a fund whose documents the site did not read, the denomination case for every fund it covers;
  * the three take the cautious reading where their readings split. The two falling-CPI cases stop.
  * A figure linked to the CPI every 1 January of a rule not named here has no reading at a fall: the resolver stops on its rule, naming G-38.
@@ -218,8 +222,8 @@ function cautiousLabelOf(e: OpenReadingError): CautiousLabel {
     case "inside-tax":
       return { code: "cautious", ruleId: o.ruleId, ends: o.ends };
     case "denomination":
-      if (e.notKnown === "status") throw new Error(`${o.question} is met only for a fund bought abroad, whose status as an Israeli foreign-investment fund is no question`);
-      return { code: "cautious", ruleId: o.ruleId, denomination: e.notKnown === "documents" ? "documents" : "law" };
+      if (!e.denomination) throw new Error(`${o.question} met with no word of why the site holds no reading of its own (RuleBook.denomination)`);
+      return { code: "cautious", ruleId: o.ruleId, denomination: e.denomination };
     case "tax-index":
     case "fall":
       if (!e.notKnown) throw new Error(`${o.question} takes the cautious reading only for a fund the site does not know; it was met for one it knows (RuleBook.taxIndex)`);
@@ -237,10 +241,13 @@ export class OpenReadingError extends Error {
   readonly open: OpenReading;
   /** What the site does not know of the fund the case is met for, which the label of a cautious reading carries (`CautiousLabel`). */
   readonly notKnown: NotKnown | undefined;
-  constructor(open: OpenReading, notKnown?: NotKnown) {
+  /** For TXF OQ34, why the site holds no reading of its own (`DenominationCautiousLabel`). */
+  readonly denomination: DenominationWhy | undefined;
+  constructor(open: OpenReading, notKnown?: NotKnown, denomination?: DenominationWhy) {
     super(`${open.question} (${open.ruleId}) holds this case open between readings; the run is evaluated under each (acrossReadings)`);
     this.open = open;
     this.notKnown = notKnown;
+    this.denomination = denomination;
   }
 }
 

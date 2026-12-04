@@ -185,17 +185,23 @@ export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | Gap
 /**
  * TXF OQ34's cautious reading (method F-65): which currency a unit bought on a line in another currency than its index's is denominated in
  * for TXF-03. The rule base holds the figure to the cautious one until the law is settled, so every such fund meets the case, a fund whose
- * documents the site read too. `denomination`: why the site holds no reading of its own, the law alone (`law`, a collected fund) or the law
- * and the fund's own documents, of which the site read none (`documents`, a fund the person typed, whose class's currency is not known).
+ * documents the site read too. `denomination`: why the site holds no reading of its own (`DenominationWhy`).
  */
 export interface DenominationCautiousLabel {
   code: "cautious";
   ruleId: string;
-  denomination: "law" | "documents";
+  denomination: DenominationWhy;
   notKnown?: never;
   ends?: never;
   version?: never;
 }
+
+/**
+ * Why TXF OQ34 holds a fund's figure to its cautious reading: the law alone (`law`, a collected fund); the law and the fund's own documents,
+ * of which the site read none (`documents`, a fund the person typed, whose class's currency is not known); or those and the currency it is
+ * bought in, which the person did not say (`line-not-said`, a fund bought abroad, not sure where).
+ */
+export type DenominationWhy = "law" | "documents" | "line-not-said";
 
 /** A tax-index case's cautious reading, met for a fund the site does not know (`notKnown`). */
 export interface TaxIndexCautiousLabel {

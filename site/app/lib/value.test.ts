@@ -264,11 +264,12 @@ describe("the doubt of the site's cautious reading (method §13)", () => {
     }
     expect(numbers.readingDoubt[foreignInvestmentFundIndex.ruleId]?.status).toBeTruthy();
   });
-  it("has words for the denomination case (TXF OQ34), which every fund it covers meets: one the person typed, and one whose documents were read, the law alone open", () => {
-    expect(Object.keys(numbers.denominationDoubt).sort()).toEqual(["documents", "law"]);
-    const of = (denomination: "law" | "documents") => computed(1, "nis", "F-65", {}, { today, labels: [{ code: "cautious", ruleId: denominationIndex.ruleId, denomination }] });
+  it("has words for the denomination case (TXF OQ34), which every fund it covers meets: one the person typed, one typed with no currency it is bought in, and one whose documents were read, the law alone open", () => {
+    expect(Object.keys(numbers.denominationDoubt).sort()).toEqual(["documents", "law", "line-not-said"]);
+    const of = (denomination: "law" | "documents" | "line-not-said") => computed(1, "nis", "F-65", {}, { today, labels: [{ code: "cautious", ruleId: denominationIndex.ruleId, denomination }] });
     expect(of("law").doubt).toBe(numbers.denominationDoubt.law.text);
     expect(of("documents").doubt).toBe(numbers.denominationDoubt.documents.text);
+    expect(of("line-not-said").doubt).toBe(numbers.denominationDoubt["line-not-said"].text);
     expect(of("law").doubtRules).toEqual([denominationIndex.ruleId]);
   });
   it("takes the words for what the label says the site does not know, and wears no doubt for a rule's own reading", () => {

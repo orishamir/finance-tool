@@ -298,7 +298,7 @@ export type SiteLabel = Label | ExchangeLabel;
  * engine's `cautious` label (method §13, `SplitPolicy` "cautious"), the site's cautious reading of an open case for a fund it does not know,
  * in the words for what it does not know of the fund (`notKnown`), for the tax inside a fund at two ends, both ends and why (`ends`), or a
  * typed fund's gap read at the net version of an index whose version was not said (`version`), or TXF OQ34's tax index of a fund bought in
- * another currency than its index's, by whether the law alone is open or the fund's documents too (`denomination`);
+ * another currency than its index's, by why the site holds no reading of its own: the law, the fund's documents, or the currency it is bought in (`denomination`);
  * and the site's cautious reading of a fund's exchange (`ExchangeLabel`); each with the kind for the reader its copy names beside its words
  * (`DoubtPart`). None for any other label, the site's own `reading` of an open tax index among them (D119), which its sheet tags. A cautious case with no
  * words is a broken invariant (a test holds the words to the cases).

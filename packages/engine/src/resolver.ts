@@ -7,7 +7,7 @@ import type { RuleRecord, ValueObject } from "@finance-tool/schema";
 import { amountInYear, movesBy, movingYears, yearlyMoveOf } from "./formulas/indexation.ts";
 import { PERCENT_UNITS } from "./units.ts";
 import { OpenReadingError, openReadingOf, type DenominationOpenReading, type DenominationReadingId, type OpenReading, type TaxIndexOpenReading, type TaxIndexReadingId } from "./open-readings.ts";
-import { labelWeight, type FeeType, type GapVersionCautiousLabel, type Label, type NotKnown, type RuleLabel, type RuleUse, type RunContext, type RunPart, type TaxLine } from "./result.ts";
+import { labelWeight, type DenominationWhy, type FeeType, type GapVersionCautiousLabel, type Label, type NotKnown, type RuleLabel, type RuleUse, type RunContext, type RunPart, type TaxLine } from "./result.ts";
 
 type Strength = RuleRecord["strength"] | ValueObject["source"]["strength"];
 
@@ -131,10 +131,10 @@ export interface RuleBook {
   /**
    * F-65, TXF OQ34: the currency a fund bought on a line in another currency than its index's is measured by. The case names no site
    * reading, so every such fund meets it: the run is made under the reading its context chooses, or stops so that `acrossReadings` can make
-   * it under each (`OpenReadingError`, carrying `notKnown` where the site read none of the fund's documents, for the label of the cautious
-   * reading, `DenominationCautiousLabel`).
+   * it under each (`OpenReadingError`, carrying why the site holds no reading of its own, for the label of the cautious reading,
+   * `DenominationCautiousLabel`).
    */
-  denomination(open: DenominationOpenReading, notKnown: NotKnown | undefined): DenominationReadingId;
+  denomination(open: DenominationOpenReading, why: DenominationWhy): DenominationReadingId;
   used(): UsedRule[];
   /** The labels of the rules with a changed use (`RuleUse`), and those added (`label`, `taxIndex`). */
   labels(): Label[];
@@ -251,9 +251,9 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
     return readingOf(open).amount(amount, Array.from({ length: movingYears(move, runYear, year) }, () => years.inflation));
   }
 
-  function readingOf<O extends OpenReading>(open: O, notKnown?: NotKnown): O["readings"][number] {
+  function readingOf<O extends OpenReading>(open: O, notKnown?: NotKnown, why?: DenominationWhy): O["readings"][number] {
     const choice = ctx.readings?.[open.question];
-    if (choice === undefined) throw new OpenReadingError(open, notKnown);
+    if (choice === undefined) throw new OpenReadingError(open, notKnown, why);
     if (choice === null) throw new BlockedError(open.ruleId, open.question);
     const readings: readonly O["readings"][number][] = open.readings;
     const reading = readings.find((r) => r.id === choice);
@@ -312,7 +312,7 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
       extraLabels.push({ code: "reading", ruleId: open.ruleId });
       return open.siteReading;
     },
-    denomination: (open, notKnown) => readingOf(open, notKnown).id,
+    denomination: (open, why) => readingOf(open, undefined, why).id,
     label(code, ruleId) {
       rule(ruleId, at, true);
       extraLabels.push({ code, ruleId });
