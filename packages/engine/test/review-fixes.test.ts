@@ -538,10 +538,10 @@ describe("flags the method asks for", () => {
     expect(codes(noReturn)).toContain("G-07");
     expect(codes(bondSelf)).toContain("G-10");
     // a capital loss is measured in nominal terms only (TXS-02; circular 10/2025 s.2.1): a CPI-linked bond whose real gain is the
-    // commissions below zero while the index lifted its nominal gain above it has none, so nothing is set against its coupons and no
-    // loss is left unused
+    // commissions below zero while the index lifted its nominal gain above it has none: its gain for tax is 0 (F-09), so nothing is set
+    // against its coupons and no loss is left unused
     const linked = runBond({ goal: { amountNow: 10_000, monthly: 500, months: 24 }, market: { inflation: 0.03 }, bond: { coupon: 0.01, linkage: "cpi", couponEveryMonths: 12 }, tariff: { buy: { rate: 0.002, min: 30 }, sell: { rate: 0.002, min: 30 } }, profile: {}, gainTax: { by: "self" } }, ctx);
-    expect(linked.detail.gain).toBeLessThan(0);
+    expect(linked.detail.gain).toBe(0);
     expect(linked.detail.loss).toBe(0);
     expect(linked.detail.lossOffset).toBe(0);
     expect(codes(linked)).not.toContain("G-07");

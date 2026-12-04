@@ -128,12 +128,12 @@ describe("Part E: follow-ups of 2026-10-26", () => {
   it("S53 (a) Israeli ETF under CPI deflation: the inflationary amount is zero", () => {
     const r = runSecurities(s53a, ctx);
     const g = golden("S53");
-    g.value("nominal gain", r.detail.nominalGain, 19_696.04);
-    g.value("real gain", r.detail.realGain, 19_696.04);
-    g.value("tax at exit", r.taxAtExit, 4_924.01);
-    g.value("nominal", r.nominal, 147_387.25);
-    g.value("real", r.real, 154_982.96);
-    g.value("G-23 bound", pointsBound(r), 5_020.7);
+    g.value("nominal gain", r.detail.nominalGain, 19_695.8);
+    g.value("real gain", r.detail.realGain, 19_695.8);
+    g.value("tax at exit", r.taxAtExit, 4_923.95);
+    g.value("nominal", r.nominal, 147_386.17);
+    g.value("real", r.real, 154_981.82);
+    g.value("G-23 bound", pointsBound(r), 5_020.33);
     g.done();
     expect(g23Keys(r)).toEqual(["G-23 tax"]);
   });

@@ -106,6 +106,8 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
   // to the exit at the coupon before tax and the index, which no unit outgrows (first order, as the securities run's)
   let salesAllGains = 0;
   let salesLower = 0;
+  // each year's part of that, before it grows, so a year's tax is lowered once with G-23's (method §13)
+  const g20ByYear = new Map<number, number>();
   let salesCouponTaxBack = 0;
   const saleGainOf = (m: number, v: number, purchase: boolean) => {
     const sold = lotsAsCounted(firstFifo(lots, v / price(m)), purchase);
@@ -187,6 +189,8 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
         if (m < T) sell(Math.min(surtax, totalUnits(lots) * price(m)), m);
         else couponCashAtExit -= surtax;
       }
+      // the coupons' tax the year's sales' loss takes back (TXI-17 (a)), before the exit's year
+      let yearBack = 0;
       if (m < T) {
         // TXI-17 (a): a year's loss on its sales is set against the same bond's coupons of that year through the return, their tax on the
         // part it covers coming back with the year's refund and bought back as it is; what they cannot take is left unused (G-07)
@@ -197,9 +201,11 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
         const used = offsetIn(yearLoss);
         const back = backIn(yearLoss);
         if (used > 0) {
-          atExit.cite("TXI-17");
+          // it lowers the year's tax during the run, so its rule is on the run's book of the tax during it
+          during.cite("TXI-17");
           if (back > 0) {
-            atExit.took("TXI-17");
+            during.took("TXI-17");
+            yearBack = back;
             tally.taxDuring -= back;
             salesCouponTaxBack += back;
             buy(back, m, I[m] ?? Number.NaN);
@@ -208,7 +214,9 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
         if (yearLoss > used) tally.flag("G-07", m);
         const grown = (1 + bond.coupon) ** ((T - m) / 12) * (price(T) / price(m));
         const allLoss = Math.max(0, -salesAllGains);
-        salesLower += Math.max(0, backIn(allLoss < 0.005 ? 0 : allLoss) - back) * grown;
+        const lower = Math.max(0, backIn(allLoss < 0.005 ? 0 : allLoss) - back);
+        salesLower += lower * grown;
+        if (lower > 0) g20ByYear.set(taxYearOf(m, first), lower);
         sales.closeYear(used);
         salesAllGains = 0;
       }
@@ -216,8 +224,8 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
         exitYearCoupons = couponsThisYear;
         exitYearCouponTax = withheldThisYear - refund;
       }
-      // G-23: the year's tax on the coupons, which unused credit points could lower
-      tally.capitalTax(taxYearOf(m, first), withheldThisYear - refund, taxedBeside(during, profile, m, first));
+      // G-23: the year's tax on the coupons, less what its sales' loss took back, which unused credit points could lower
+      tally.capitalTax(taxYearOf(m, first), withheldThisYear - refund - yearBack, taxedBeside(during, profile, m, first));
       couponsThisYear = withheldThisYear = 0;
     }
     tally.point(m, I[m]!, lots.reduce((s, l) => s + l.units, 0) * price(m) + orders.waiting);
@@ -246,7 +254,7 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     const adjusted = linked ? indexedCost(held, I[T]!, gross > 0 ? (price(T) * consideration) / gross : 0) : undefined;
     const before = adjusted ? consideration - adjusted.indexed + adjusted.fallDisallowed : nominalGain;
     const own = before >= 0 ? before : Math.min(0, Math.max(before, nominalGain));
-    const base = before + salesGains;
+    const base = own + salesGains;
     const loss = Math.max(0, -(own + salesGains));
     return { gain: base - Math.min(fees, Math.max(0, base)), loss: loss < 0.005 ? 0 : loss };
   };
@@ -284,9 +292,10 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
   if (sells) takeCounted(atExit, counted, entered);
   if ((exit?.value?.capitalGainsTax ?? 0) > 0) atExit.took(exitRule);
   if (exit?.value?.settledByReturn) tally.flag("G-21");
-  // what the exit year's sales withheld comes off the exit's tax, and where the year's tax is below it, the rest comes back (TXS-05)
+  // what the exit year's sales withheld comes off the exit's tax, and where the year's tax is below it, the rest comes back (TXS-19, reg.
+  // 9(א)(1)-(2)); what sales that drained the account left unpaid in an earlier year is paid here
   const settled = (exit?.value?.tax ?? 0) - sales.withheld;
-  const taxAtExit = Math.max(0, settled);
+  const taxAtExit = Math.max(0, settled) + sales.total.unpaid;
   const givenBack = Math.max(0, -settled);
   tally.taxDuring -= givenBack;
   // the cash of orders not placed is part of what is left, and no gain (F-25)
@@ -300,14 +309,16 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     const dryBook = ruleBook(ctx, years);
     const all = exitOn(dryBook.on("taxAtExit"), allCounted.gain);
     lookedAt(atExit, dryBook.used());
-    g20 = settled - back - (all.tax - sales.withheld - backOf(allCounted.loss)) + salesLower;
+    const exitLower = settled - back - (all.tax - sales.withheld - backOf(allCounted.loss));
+    g20 = exitLower + salesLower;
+    g20ByYear.set(taxYearOf(T, first), Math.max(0, exitLower));
   }
   // G-23: the exit's tax on the gain, and the exit year's coupons' tax less what the sale's loss takes back, which unused credit points
   // could lower
   tally.capitalTax(taxYearOf(T, first), (exit?.value?.capitalGainsTax ?? 0) - back, taxedBeside(atExit, profile, T, first));
   // G-20 and G-23 each bound how much lower the run's tax could be, so how much more it leaves, and are tested together, never past that
   // tax (method §13)
-  const raised = boundsRaised(ctx, { g20: Math.max(0, g20 ?? 0), g23: tally.pointsUnused(atExit, profile) }, nominal, tally.taxDuring + taxAtExit);
+  const raised = boundsRaised(ctx, { g20: Math.max(0, g20 ?? 0), g23: tally.pointsUnused(atExit, profile, g20 !== null ? g20ByYear : new Map()) }, nominal, tally.taxDuring + taxAtExit);
   if (raised.g23) tally.flag("G-23", undefined, undefined, "tax");
   if (g20 !== null && raised.g20) flagLeftOut(tally, { lower: g20, indexAtExit: cpiAt(I, T), exitMonth: T, read: counted.read });
 

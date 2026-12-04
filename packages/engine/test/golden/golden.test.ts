@@ -356,20 +356,20 @@ describe("Part A: the ledger on single instruments", () => {
       ctx,
     );
     const g = golden("S14");
-    g.value("real", r.real, 142_623.27);
-    g.value("nominal", r.nominal, 161_365.13);
+    g.value("real", r.real, 142_622.28);
+    g.value("nominal", r.nominal, 161_364.01);
     g.value("paid in", r.paidIn, 147_853.75);
     g.value("trade", r.fees.trade, 2_053.25);
-    g.value("spread", r.fees.spread, 155.39);
-    g.value("custody", r.fees.custody, 2_766.76);
-    g.value("fund", r.fees.fund, 4_955.33);
-    g.value("tax during", r.taxDuring, 49.74);
-    g.value("tax at exit", r.taxAtExit, 2_619.45);
-    g.value("real gain", r.detail.realGain, 10_477.8);
+    g.value("spread", r.fees.spread, 156.8);
+    g.value("custody", r.fees.custody, 2_766.75);
+    g.value("fund", r.fees.fund, 4_955.31);
+    g.value("tax during", r.taxDuring, 49.4);
+    g.value("tax at exit", r.taxAtExit, 2_619.42);
+    g.value("real gain", r.detail.realGain, 10_477.68);
     g.value("exit-year custody deducted", r.detail.exitYearFees, 0);
-    g.value("year 1 balance", yearEnd(r, 1).balance, 45_309.66);
-    g.value("year 3 fees to date", yearEnd(r, 3).fees, 4_139.46);
-    g.value("G-23 bound", pointsBound(r), 2_669.19);
+    g.value("year 1 balance", yearEnd(r, 1).balance, 45_309.58);
+    g.value("year 3 fees to date", yearEnd(r, 3).fees, 4_140.02);
+    g.value("G-23 bound", pointsBound(r), 2_668.82);
     g.done();
     expect(g23Keys(r)).toEqual(["G-23 tax"]);
   });
@@ -660,15 +660,15 @@ describe("Part B: provident-family wrappers", () => {
       ctx,
     );
     const g = golden("S33");
-    g.value("real", r.real, 272_096.32);
-    g.value("nominal", r.nominal, 307_852.01);
+    g.value("real", r.real, 272_092.92);
+    g.value("nominal", r.nominal, 307_848.16);
     g.value("trade", r.fees.trade, 557.91);
-    g.value("spread", r.fees.spread, 278.97);
-    g.value("custody", r.fees.custody, 2_795.48);
-    g.value("fund", r.fees.fund, 15_380.19);
-    g.value("IRA manager", r.fees.manager, 4_178.85);
+    g.value("spread", r.fees.spread, 282.46);
+    g.value("custody", r.fees.custody, 2_795.46);
+    g.value("fund", r.fees.fund, 15_380.09);
+    g.value("IRA manager", r.fees.manager, 4_178.82);
     g.value("tax", r.taxAtExit + r.taxDuring, 0);
-    g.value("year 1 balance", yearEnd(r, 1).balance, 260_393.3);
+    g.value("year 1 balance", yearEnd(r, 1).balance, 260_392.65);
     g.done();
   });
 });
@@ -686,21 +686,22 @@ describe("Part C: exit-year tax features", () => {
       ctx,
     );
     const g = golden("S34");
-    g.value("real gain", r.detail.realGain, 38_792.33);
-    g.value("tax at the brackets", r.taxAtExit, 4_183.24);
-    g.value("withheld", r.detail.withheld, 9_753.01);
-    g.value("refund", r.detail.refund, 5_514.85);
-    g.value("nominal after refund", r.nominal, 361_764.46);
-    g.value("real", r.real, 319_747.07);
-    g.value("trade", r.fees.trade, 1_998.45);
-    g.value("spread", r.fees.spread, 333.09);
-    g.value("custody", r.fees.custody, 10_024.93);
-    g.value("fund", r.fees.fund, 18_375.93);
+    g.value("real gain", r.detail.realGain, 38_791.88);
+    g.value("tax at the brackets", r.taxAtExit, 4_183.29);
+    g.value("withheld", r.detail.withheld, 9_752.64);
+    g.value("refund", r.detail.refund, 5_514.68);
+    g.value("nominal after refund", r.nominal, 361_760.16);
+    g.value("real", r.real, 319_743.27);
+    g.value("trade", r.fees.trade, 1_998.44);
+    g.value("spread", r.fees.spread, 338.18);
+    g.value("custody", r.fees.custody, 10_024.88);
+    g.value("fund", r.fees.fund, 18_375.83);
     g.done();
-    // what the other income of 60,000 leaves of the points unused is below P-01 of what is left, and so is G-20's bound, but together, with
-    // the tax the sales that paid custody bore (F-08 step 5), they reach it, so both are raised (method §13, `boundsRaised`)
-    expect(g23Keys(r)).toEqual(["G-23 tax"]);
-    expect(r.flags.map((f) => f.code)).toContain("G-20");
+    // what the other income of 60,000 leaves of the points unused and G-20's bound are each below P-01 of what is left, and so are they
+    // together: each year's tax is lowered once, so the tax G-20 takes off the years whose sales paid custody (F-08 step 5) comes off
+    // what the points can take off those years, which held all of it (method §13, `boundsRaised`)
+    expect(g23Keys(r)).toEqual([]);
+    expect(r.flags.map((f) => f.code)).not.toContain("G-20");
   });
 
   it("S35 exit at 60 holding an unlinked bond: fixed 15% unchanged", () => {
@@ -739,16 +740,16 @@ describe("Part C: exit-year tax features", () => {
       ctx,
     );
     const g = golden("S36");
-    g.value("real gain", r.detail.realGain, 306_047.08);
-    g.value("capital-gains tax", r.detail.capitalGainsTax, 76_922.1);
-    g.value("surtax 3%", r.detail.surtax, 5_150.92);
+    g.value("real gain", r.detail.realGain, 306_044.93);
+    g.value("capital-gains tax", r.detail.capitalGainsTax, 76_919.92);
+    g.value("surtax 3%", r.detail.surtax, 5_150.65);
     g.value("surtax 2%", r.detail.capitalSurtax, 0);
-    g.value("nominal", r.nominal, 2_294_844.02);
-    g.value("real", r.real, 2_162_482.78);
-    g.value("trade", r.fees.trade, 13_133.03);
-    g.value("spread", r.fees.spread, 2_188.94);
-    g.value("custody", r.fees.custody, 39_652.55);
-    g.value("fund", r.fees.fund, 72_458.1);
+    g.value("nominal", r.nominal, 2_294_828.16);
+    g.value("real", r.real, 2_162_467.83);
+    g.value("trade", r.fees.trade, 13_132.98);
+    g.value("spread", r.fees.spread, 2_209.13);
+    g.value("custody", r.fees.custody, 39_652.42);
+    g.value("fund", r.fees.fund, 72_457.86);
     g.done();
   });
 
@@ -804,12 +805,12 @@ describe("Part D: capability outputs (release 1 part)", () => {
     const g = golden("S47");
     g.value("deposit exit", runs.deposit.exitReal, 74_245.96);
     g.value("MMF exit", runs.mmf.exitReal, 73_339.31);
-    g.value("ETF exit", runs.etf.exitReal, 70_049.4);
+    g.value("ETF exit", runs.etf.exitReal, 70_048.42);
     g.value("KGL exit", runs.kgl.exitReal, 76_594.44);
     g.value("deposit year 1", runs.deposit.years[0]!.real, 16_141.88);
     g.value("MMF year 5", runs.mmf.years[4]!.real, 41_389.71);
-    g.value("ETF year 7", runs.etf.years[6]!.real, 52_614.7);
-    g.value("ETF year 10", runs.etf.years[9]!.real, 72_062.45);
+    g.value("ETF year 7", runs.etf.years[6]!.real, 52_614.16);
+    g.value("ETF year 10", runs.etf.years[9]!.real, 72_061.43);
     g.value("KGL year 3", runs.kgl.years[2]!.real, 29_214.49);
     g.value("KGL year 10", runs.kgl.years[9]!.real, 78_792.58);
     g.done();
