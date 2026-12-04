@@ -992,5 +992,39 @@
       "vanguard.com",
       "vanguard.co.uk"
     ]
+  },
+  {
+    "id": "stoxx",
+    "name_he": "STOXX",
+    "kind": "index-provider",
+    "scope_names": [
+      {
+        "name": "STOXX"
+      }
+    ],
+    "cma_legal_id": null,
+    "fees_id": null,
+    "deposit_bank_id": null,
+    "own_hosts": [
+      "stoxx.com"
+    ],
+    "note": "Index provider and indicative-NAV calculator; ETF-131 cites its own iNAV calculation guide."
+  },
+  {
+    "id": "tradeweb",
+    "name_he": "Tradeweb",
+    "kind": "other",
+    "scope_names": [
+      {
+        "name": "Tradeweb"
+      }
+    ],
+    "cma_legal_id": null,
+    "fees_id": null,
+    "deposit_bank_id": null,
+    "own_hosts": [
+      "tradeweb.com"
+    ],
+    "note": "Trading platform that calculates indicative NAVs, iShares' among them (ETF-132); ETF-131 cites its own iNAV methodology."
   }
 ]

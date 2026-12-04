@@ -1,0 +1,125 @@
+{
+  "id": "ETF-129",
+  "title": "A UCITS ETF's listing trades the fund's own units, and a market maker acts so that its exchange price does not vary significantly from the units' NAV and indicative NAV",
+  "title_he": "קרן סל UCITS: עושה שוק פועל כדי שמחיר היחידה בבורסה לא יתרחק הרבה מהשווי הנקי",
+  "text_he": "לפי תקנות UCITS של הבנק המרכזי של אירלנד מ־2026, ולפי ההנחיות של הרשות האירופית לניירות ערך ושווקים, לקרן סל UCITS יש לפחות עושה שוק אחד שפועל כדי שמחיר היחידה בבורסה לא יתרחק הרבה משווי הנכסים הנקי, ומהשווי ההוגן האינדיקטיבי כשיש כזה. לפי התקנות האיריות, מה שנסחר בבורסה הוא סדרה של הקרן עצמה, ומי שקנה בבורסה רשאי למכור את היחידה ישירות לקרן כשהמחיר בבורסה רחוק הרבה מהשווי הנקי. התקנות לא קובעות מה נחשב רחוק הרבה, ולא קובעות שהמחיר שווה לשווי הנקי: בקנייה אפשר לשלם יותר ממנו, ובמכירה לקבל פחות. התקנות וההנחיות לא אומרות באיזה מטבע נקבע המחיר בבורסה, ובאיזה מטבע מוצג השווי ההוגן האינדיקטיבי.",
+  "strength": "primary",
+  "dimensions": [
+    "currency",
+    "fee-trade",
+    "regulator"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-03",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.irishstatutebook.ie/pdf/2026/en.si.2026.0316.pdf#page=13",
+      "title": "S.I. No. 316 of 2026, Central Bank (Supervision and Enforcement) Act 2013 (Section 48(1)) (Undertakings for Collective Investment in Transferable Securities) Regulations 2026",
+      "publisher": "Irish Statute Book (Office of the Attorney General)",
+      "publisher_he": "ספר החוקים של אירלנד (Irish Statute Book)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.13, reg. 2(1)",
+      "locator_he": "עמוד הקובץ 13, תקנה 2(1)",
+      "page": 13,
+      "quote": "takes action to ensure that the stock exchange value of its units does not vary significantly from its net asset value",
+      "checked": "2026-12-03",
+      "qualifier": "(foreign regulator)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.irishstatutebook.ie/pdf/2026/en.si.2026.0316.pdf#page=12",
+      "title": "S.I. No. 316 of 2026, Central Bank (Supervision and Enforcement) Act 2013 (Section 48(1)) (Undertakings for Collective Investment in Transferable Securities) Regulations 2026",
+      "publisher": "Irish Statute Book (Office of the Attorney General)",
+      "publisher_he": "ספר החוקים של אירלנד (Irish Statute Book)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.12, reg. 2(1)",
+      "locator_he": "עמוד הקובץ 12, תקנה 2(1)",
+      "page": 12,
+      "quote": "means a measure of the intraday value of the net asset value of a UCITS ETF based on the most up-to-date information",
+      "checked": "2026-12-03",
+      "qualifier": "(foreign regulator)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.irishstatutebook.ie/pdf/2026/en.si.2026.0316.pdf#page=64",
+      "title": "S.I. No. 316 of 2026, Central Bank (Supervision and Enforcement) Act 2013 (Section 48(1)) (Undertakings for Collective Investment in Transferable Securities) Regulations 2026",
+      "publisher": "Irish Statute Book (Office of the Attorney General)",
+      "publisher_he": "ספר החוקים של אירלנד (Irish Statute Book)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.64, reg. 88(1)",
+      "locator_he": "עמוד הקובץ 64, תקנה 88(1)",
+      "page": 64,
+      "checked": "2026-12-03",
+      "qualifier": "(foreign regulator)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.irishstatutebook.ie/pdf/2026/en.si.2026.0316.pdf#page=65",
+      "title": "S.I. No. 316 of 2026, Central Bank (Supervision and Enforcement) Act 2013 (Section 48(1)) (Undertakings for Collective Investment in Transferable Securities) Regulations 2026",
+      "publisher": "Irish Statute Book (Office of the Attorney General)",
+      "publisher_he": "ספר החוקים של אירלנד (Irish Statute Book)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.65, reg. 88(4)",
+      "locator_he": "עמוד הקובץ 65, תקנה 88(4)",
+      "page": 65,
+      "checked": "2026-12-03",
+      "qualifier": "(foreign regulator)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.irishstatutebook.ie/pdf/2026/en.si.2026.0316.pdf#page=65",
+      "title": "S.I. No. 316 of 2026, Central Bank (Supervision and Enforcement) Act 2013 (Section 48(1)) (Undertakings for Collective Investment in Transferable Securities) Regulations 2026",
+      "publisher": "Irish Statute Book (Office of the Attorney General)",
+      "publisher_he": "ספר החוקים של אירלנד (Irish Statute Book)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "file p.65, reg. 90(2)",
+      "locator_he": "עמוד הקובץ 65, תקנה 90(2)",
+      "page": 65,
+      "checked": "2026-12-03",
+      "qualifier": "(foreign regulator)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.esma.europa.eu/sites/default/files/library/2015/11/esma-2014-0011-01-00_en_0.pdf#page=4",
+      "title": "ESMA, Guidelines on ETFs and other UCITS issues, ESMA/2014/937 (1.8.2014)",
+      "publisher": "ESMA (European Securities and Markets Authority)",
+      "publisher_he": "רשות ניירות הערך והשווקים האירופית (ESMA)",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.4",
+      "locator_he": "עמוד 4",
+      "page": 4,
+      "quote": "does not significantly vary from its net asset value",
+      "checked": "2026-12-03",
+      "qualifier": "(foreign regulator)",
+      "standing": "foreign-view"
+    },
+    {
+      "url": "https://www.esma.europa.eu/sites/default/files/library/2015/11/esma-2014-0011-01-00_en_0.pdf#page=6",
+      "title": "ESMA, Guidelines on ETFs and other UCITS issues, ESMA/2014/937 (1.8.2014)",
+      "publisher": "ESMA (European Securities and Markets Authority)",
+      "publisher_he": "רשות ניירות הערך והשווקים האירופית (ESMA)",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.6",
+      "locator_he": "עמוד 6",
+      "page": 6,
+      "checked": "2026-12-03",
+      "qualifier": "(foreign regulator)",
+      "standing": "foreign-view"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ65"
+    }
+  ]
+}
