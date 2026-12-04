@@ -33,8 +33,11 @@ export function removeFifo(lots: readonly Lot[], units: number): Lot[] {
 
 export const totalUnits = (lots: readonly Lot[]) => lots.reduce((s, l) => s + l.units, 0);
 
-/** F-08 step 5: the first `units` units of `lots`, oldest first, which `removeFifo` takes, as a sale of them counts them. */
-export function firstFifo(lots: readonly Lot[], units: number): Lot[] {
+/**
+ * F-08 step 5: the first `units` units of `lots`, oldest first, which `removeFifo` (or `LotQueue.removeFifo`) takes, each with its share
+ * of its lot's basis and commission, as a sale of them counts them, without taking them.
+ */
+export function firstFifo(lots: Iterable<Lot>, units: number): Lot[] {
   const out: Lot[] = [];
   let left = units;
   for (const lot of lots) {
@@ -136,20 +139,9 @@ export class LotQueue {
     return s;
   }
 
-  /**
-   * F-08 step 5: the first `units` units, oldest first, as a sale of them in a month counts them, without taking them (`saleOfFirst`).
-   */
-  peekFirst(units: number): Lot[] {
-    const out: Lot[] = [];
-    let left = units;
-    for (let i = this.head; i < this.end && left > 0; i++) {
-      const lotUnits = this.units[i] ?? 0;
-      const take = Math.min(lotUnits, left);
-      const share = lotUnits > 0 ? take / lotUnits : 0;
-      out.push({ units: take, basis: (this.basis[i] ?? 0) * share, commission: (this.commission[i] ?? 0) * share, index: this.index[i] ?? 1 });
-      left -= take;
-    }
-    return out;
+  /** The lots left, oldest first, one at a time, without copying the queue (`firstFifo`). */
+  *iter(): Generator<Lot> {
+    for (let i = this.head; i < this.end; i++) yield { units: lotAt(this.units, i), basis: lotAt(this.basis, i), commission: lotAt(this.commission, i), index: lotAt(this.index, i) };
   }
 
   /** The lots left, oldest first. */

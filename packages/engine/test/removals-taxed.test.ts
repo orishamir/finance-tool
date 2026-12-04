@@ -3,6 +3,7 @@
 // sale's; a year that ends in a loss leaves it unused (G-07, TXS-18).
 import { describe, expect, it } from "vitest";
 import { runBond, runSecurities, type RunResult, type SecuritiesInput } from "../src/index.ts";
+import { firstFifo, LotQueue } from "../src/ledgers/lots.ts";
 import { context } from "./golden/harness.ts";
 
 const ctx = context();
@@ -83,5 +84,36 @@ describe("a bond's removal of units is a sale for tax (F-08 step 5)", () => {
     const r = runBond(s10, ctx);
     expect(Math.abs(num(r.detail.salesGain))).toBeLessThan(1e-6);
     expect(num(r.detail.salesCouponTaxBack)).toBe(0);
+  });
+});
+
+describe("the units a removal sells, read before they are taken (F-08 step 5, `firstFifo`)", () => {
+  it("reads the oldest units with their share of basis and commission, takes nothing, and is what `removeFifo` then takes", () => {
+    const q = new LotQueue();
+    q.push(10, 100, 2, 1);
+    q.push(20, 300, 6, 1.1);
+    q.push(5, 90, 1, 1.2);
+    q.removeFifo(4);
+    expect([...q.iter()]).toEqual(q.lots());
+    const before = q.lots();
+    const first = firstFifo(q.iter(), 16);
+    expect(q.lots()).toEqual(before);
+    expect(first).toHaveLength(2);
+    expect(first[0]).toEqual({ units: 6, basis: 60, commission: 1.2, index: 1 });
+    expect(first[1]?.units).toBeCloseTo(10, 12);
+    expect(first[1]?.basis).toBeCloseTo(150, 9);
+    expect(first[1]?.commission).toBeCloseTo(3, 12);
+    expect(first[1]?.index).toBe(1.1);
+    q.removeFifo(16);
+    // what is left is the lots less the units read: the rest of the second lot and the third whole
+    const left = q.lots();
+    expect(left).toHaveLength(2);
+    expect(left[0]?.units).toBeCloseTo(10, 12);
+    expect(left[0]?.basis).toBeCloseTo(300 - (first[1]?.basis ?? 0), 9);
+    expect(left[1]).toEqual({ units: 5, basis: 90, commission: 1, index: 1.2 });
+    // past the units held it reads every lot, and from an empty queue nothing
+    expect(firstFifo(q.iter(), 1_000).reduce((s, l) => s + l.units, 0)).toBeCloseTo(15, 12);
+    q.removeFifo(1_000);
+    expect(firstFifo(q.iter(), 1)).toEqual([]);
   });
 });

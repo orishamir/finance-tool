@@ -14,7 +14,7 @@ import { acrossReadings, foreignInvestmentFundIndex, insideTaxReading, OpenReadi
 import { memoRun } from "../run-memo.ts";
 import { RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
 import { boundsRaised, exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, SalesDuringRun, takeCounted, taxedBeside, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
-import { indexedCost, LotQueue, lotsAsCounted, saleGain, type Lot } from "./lots.ts";
+import { firstFifo, indexedCost, LotQueue, lotsAsCounted, saleGain, type Lot } from "./lots.ts";
 import { dealCharges, scaled, type Charged, type DealAccount, type MonthActivity } from "./deal-account.ts";
 
 export interface Fund {
@@ -945,7 +945,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       return 0;
     }
     const indexNow = J[m] ?? Number.NaN;
-    const gainOf = (v: number, purchase: boolean) => saleGain(lotsAsCounted(lots.peekFirst(v / nav), purchase), indexNow, nav);
+    const gainOf = (v: number, purchase: boolean) => saleGain(lotsAsCounted(firstFifo(lots.iter(), v / nav), purchase), indexNow, nav);
     const sold = sales.solve(pay, units * nav, (v) => gainOf(v, counted.purchase), more);
     salesAll.gains += gainOf(sold.value, true);
     lots.removeFifo(sold.value / nav);
