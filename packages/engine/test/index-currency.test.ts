@@ -202,6 +202,39 @@ describe("a fund bought abroad, not sure where, is measured as one bought in ano
   });
 });
 
+// TXF-27's threshold is in dollars, so a US-domiciled fund's holding is measured in dollars whatever line it is bought on: on a euro line of
+// a dollar index, at the dollar's path (F-65), never in euros. 200,000 shekels is about 64,000 dollars and 57,000 euros at F-84's example rates.
+describe("a US-domiciled fund on a euro line is measured against the US estate threshold in dollars (TXF-27)", () => {
+  /** Held a year with no return: the dollar at A-03 `f`, the euro held still. */
+  const usFund = (f: number): SecuritiesInput => ({
+    ...euroLine(f),
+    goal: { amountNow: 200_000, monthly: 0, months: 12 },
+    market: { grossReturn: 0, inflation: 0, returnIn: "instrument", fxChange: 0, indexFxChange: f },
+    fund: { kind: "foreign-fund", drag: {}, domicile: "us", indexCurrency: { code: "USD", moves: "index", line: "known" } },
+    tariff: { currency: { code: "EUR", startRate: rate.EUR, dollarRate: rate.USD } },
+  });
+  const flagged = (run: ReturnType<typeof runSecurities>) => run.flags.some((x) => x.code === "TXF-27");
+
+  it("over 60,000 dollars and under 60,000 euros, it is over the threshold", () => {
+    expect(flagged(runSecurities(usFund(0), under("index")))).toBe(true);
+  });
+
+  it("at the dollar's bounds it is measured on the dollar's path, on which its holding in dollars holds still", () => {
+    // its shekel value moves with the dollar, so in dollars it holds still whatever the dollar does
+    for (const f of BOUNDS) expect(flagged(runSecurities(usFund(f), under("index"))), `A-03 ${f}`).toBe(true);
+  });
+
+  it("a run given no dollar rate does not measure it in euros: the threshold is left unlooked at", () => {
+    const noRate: SecuritiesInput = { ...usFund(0), tariff: { currency: { code: "EUR", startRate: rate.EUR } } };
+    expect(flagged(runSecurities(noRate, under("index")))).toBe(false);
+  });
+
+  it("a fund in euros that moves with nothing but the euro is measured at the dollar's start rate, held for the run (F-12)", () => {
+    const euroOnly: SecuritiesInput = { ...usFund(0), market: { grossReturn: 0, inflation: 0, returnIn: "instrument", fxChange: 0.03 }, fund: { kind: "foreign-fund", drag: {}, domicile: "us" } };
+    expect(flagged(runSecurities(euroOnly, ctx))).toBe(true);
+  });
+});
+
 describe("which fund is bought in another currency than its index's (fundOf, F-65)", () => {
   const record = (over: Partial<FundRecord>): FundRecord =>
     ({

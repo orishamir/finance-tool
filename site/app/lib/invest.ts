@@ -482,7 +482,7 @@ const readsEachExchange = (place: Place): boolean => place.at === "any-exchange"
 interface Spec {
   fund: Parameters<typeof providerWorkbench>[0]["fund"];
   market: { grossReturn: number; returnIn?: "instrument" | "nis"; fxChange?: number; indexFxChange?: number; principalFxChange?: number };
-  currency?: { code: string; startRate: number };
+  currency?: { code: string; startRate: number; dollarRate?: number };
   cls: string;
   place: Place;
 }

@@ -817,6 +817,20 @@ describe("a typed foreign fund in Tel Aviv on an index in shekels names no curre
   });
 });
 
+// TXF-27's threshold is in dollars: a fund registered in the United States and bought in euros is measured against it in dollars, so its run
+// takes the dollar's rate beside the euro's (F-84).
+describe("a typed US fund bought in euros is measured against the US estate threshold in dollars (TXF-27)", () => {
+  it("is priced, its run holding the dollar's rate beside the euro's, and flags the threshold where its holding passes it", () => {
+    const f = fundAt("europe-eur", "US", { tracking: "physical", unitPrice: { value: 100, unit: "eur" } }, SP, "custom-fund-us-in-eur");
+    const b = withCustomEntries(bundle, [f]);
+    const way = must(fundWayAt({ bundle: b, index: must(indexById(b, SP), "S&P 500"), plan, fundId: f.id }), "its row");
+    const at = priced(way);
+    expect(at.length).toBeGreaterThan(0);
+    // the plan's 20,000 shekels and 1,000 a month for 15 years pass 60,000 dollars
+    for (const [house, p] of at) expect(p.value.flags ?? [], house).toContain("TXF-27");
+  });
+});
+
 describe("funds on an index the person added that all lack its yield", () => {
   const index: CustomIndex = { id: "custom-us-two", name: "US", added: t, region: "us" };
   const funds = [fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-two-a"), fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-two-b")];

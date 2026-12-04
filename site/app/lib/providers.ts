@@ -308,7 +308,7 @@ export function fundRun(
   grossReturn: number,
   assumptions: FundAssumptions,
   fx?: FxSnapshot,
-): { fund: NonNullable<ReturnType<typeof fundOf>>["fund"]; market: FundMarket; currency?: { code: string; startRate: number } } | RunSpecError {
+): { fund: NonNullable<ReturnType<typeof fundOf>>["fund"]; market: FundMarket; currency?: { code: string; startRate: number; dollarRate?: number } } | RunSpecError {
   const rec = s.record;
   if (!exposure || exposure.cash_like) return { kind: "fund-type" };
   const israeli = rec.domicile === "IL";
@@ -368,7 +368,11 @@ export function fundRun(
   if (quote === null || !isShekel(quote)) {
     const rate = fx ? nisPerNumber(fx, fundCurrency) : null;
     if (rate === null) return { kind: "need-rate", currency: fundCurrency };
-    return { fund: built.fund, market, currency: { code: fundCurrency, startRate: rate } };
+    // TXF-27: a US-domiciled fund in another currency than the dollar is measured against the estate threshold in dollars, at F-84's rate
+    if (fundCurrency === "USD" || rec.domicile !== "US") return { fund: built.fund, market, currency: { code: fundCurrency, startRate: rate } };
+    const dollarRate = fx ? nisPerNumber(fx, "USD") : null;
+    if (dollarRate === null) return { kind: "need-rate", currency: "USD" };
+    return { fund: built.fund, market, currency: { code: fundCurrency, startRate: rate, dollarRate } };
   }
   return { fund: built.fund, market };
 }

@@ -179,8 +179,11 @@ export type SecuritiesTariff = {
    * and spread. Unset, a sale converts at `fx` and `fxSpread`. Read through `saleConversionOf`.
    */
   fxSale?: SaleConversionPrice;
-  /** The instrument's currency, for tariff lines set in it: code and NIS per unit at the start. */
-  currency?: { code: string; startRate: number };
+  /**
+   * The instrument's currency, for tariff lines set in it: code and NIS per unit at the start; `dollarRate`, F-84's NIS per dollar at the
+   * start where the currency is another, which a sum fixed in dollars is measured at (TXF-27's threshold for a US-domiciled fund).
+   */
+  currency?: { code: string; startRate: number; dollarRate?: number };
   /**
    * F-12 (own account): the group or the person set the regular trade price over the house's standing-order price. A monthly purchase
    * may then be placed the regular way, and the order pays the cheaper whole order (see `buy` in the securities ledger). Unset, `buyStanding`
@@ -943,8 +946,27 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (fund.saleOnlyRuling) during.cite("TXF-11");
     else during.label("reading", "TXF-11");
   }
-  // The dollar value is known only when the tariff gives the currency's rate. It is looked at for a flag and changes no number.
+  // The dollar value is known only when the tariff gives the currency's rate. It is looked at for a flag and changes no number. TXF-27's
+  // threshold is in dollars, so the holding is measured in dollars: on the instrument's path where it is in dollars, on the index's where
+  // the fund moves with a dollar index on a line in another currency (F-65), else at F-84's dollar rate held for the run, as F-12 holds a
+  // sum in a currency the run has no path for. A run given no dollar rate beside another currency (a caller with no F-84 rate for it) cannot
+  // set the holding against the threshold, and leaves it unlooked at rather than measure it in that currency
   const estateThreshold = fund.domicile === "us" && tariff.currency ? book.peek.amount("TXF-27", "estate_threshold", "USD") : undefined;
+  const dollarRate = ((): ((m: number) => number) | null => {
+    const cur = tariff.currency;
+    if (estateThreshold === undefined || !cur) return null;
+    if (cur.code === "USD") return fxRate;
+    if (cur.dollarRate === undefined) return null;
+    const start = cur.dollarRate;
+    if (indexPath && fund.indexCurrency?.code === "USD") {
+      return (m: number) => {
+        const x = indexPath[m];
+        if (x === undefined) throw new Error(`F-65: the index's currency's path has no month ${m}`);
+        return start * x;
+      };
+    }
+    return () => start;
+  })();
 
   // the IRA manager's fee cap is looked at, and taken where it cut the fee
   const managerCap = input.wrapper ? book.on("fees", "manager").peek.rate("PF-06", "balance_cap") : 0;
@@ -1222,7 +1244,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
         yearReturnLow = Number.POSITIVE_INFINITY;
       }
     }
-    if (estateThreshold !== undefined && (units * nav) / fxRate(m) > estateThreshold) tally.flag("TXF-27", m);
+    if (estateThreshold !== undefined && dollarRate && (units * nav) / dollarRate(m) > estateThreshold) tally.flag("TXF-27", m);
     tally.point(m, I[m]!, units * nav + waiting(m));
   }
 
