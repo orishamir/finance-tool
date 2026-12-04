@@ -480,7 +480,7 @@ export function gapNoteOf(recs: readonly FundWay["rec"][], states: readonly GapS
   });
 }
 
-/** F-92 (a) after its words (the fund's part of the receipt): the gap with its sign, then the years it rests on, on one line where it fits; the document that says what the index is opens from its sheet. */
+/** F-92 (a) after its words (the fund's part of the receipt): the gap with its sign, then the years it rests on, on one line where it fits; the document that says what the index is opens from its sheet. One-off: the receipt's gap cell, a kit `Num` with its words. */
 export function GapCell({ rec, today }: { rec: FundWay["rec"]; today: string }) {
   const state = gapStateOf(rec);
   // a word in place of a figure stands where the figure would

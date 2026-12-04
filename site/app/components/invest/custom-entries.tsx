@@ -554,6 +554,7 @@ export const FundPreview = memo(function FundPreview({ draft, index, world, edit
   );
 });
 
+/** The typed-fund panel: its questions, checklist and labels beside each other. One-off: the only form that types a fund, built from kit pieces. */
 function FundPanel({ headId, indexEditId, data, index, fund, start, others, writable, onSave, onCancel, onRemove, onEditIndex }: { headId: string; indexEditId: string; data: PanelData; index: IndexRef; fund: CustomFund | null; start: Editing["start"]; others: readonly CustomFund[]; writable: boolean; onSave: (f: CustomFund, again: { buyAt: BuyAt; country: CountryAnswer } | null) => void; onCancel: () => void; onRemove: (id: string) => void; onEditIndex: () => void }) {
   const [today] = useState(isoToday);
   const { draft, now, set, setMany } = useDraft<FundDraft>(() => fundDraftOf(fund, start ?? { buyAt: null, country: index.israeli ? "IL" : "unsure" }, index.israeli));
@@ -653,7 +654,8 @@ type NumberSite = { funds: readonly FundRecord[]; exposures: IndicesBundle["expo
 
 /**
  * Under the fund's number: what it says against the country chosen (`numberNoteOf`), an ISIN of another country with the tap that chooses
- * its, or a text that is no ISIN; and a collected fund it names, on any index, with the way to it there.
+ * its, or a text that is no ISIN; and a collected fund it names, on any index, with the way to it there. One-off: only a typed fund's
+ * number is read against the funds the site collected.
  */
 function NumberLines({ draft, asksCountry: asks, onSwitch, site }: { draft: FundDraft; asksCountry: boolean; onSwitch: (c: CountryAnswer) => void; site: NumberSite }) {
   const note = numberNoteOf(draft, asks);
@@ -714,6 +716,7 @@ function Question({ id, text, aside, children, after }: { id: string; text: Reac
   );
 }
 
+/** The typed fund's questions in order, each with its "?". One-off: the questions are this form's own; each field is a kit field. */
 function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, errors, today, priceOn, site }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ ids: string; draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; currencyOfIndex: string | null; errors: EntryError[]; today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ priceOn: string | null; /** The collected funds and indices a number typed may name (`collectedOf`), and the panel's close, which the way to such a fund takes first. */ site: NumberSite }) {
   const w = c.fields;
   // an Israeli fund has its fixed and variable fees and the trustee's; a foreign one its one yearly charge, and one whose kind is not known
@@ -848,7 +851,7 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
 /**
  * F-133 (a), F-92 (d): how the index the fund measures itself against counts dividends, asked on its own, since a swap fund's deduction
  * reads it with no gap typed; not answered and "not sure" are one answer, which the record holds as unstated, and a gap against it runs at
- * the net reading.
+ * the net reading. One-off: a question only a typed fund asks, a kit `ChoiceChips` with its own answers.
  */
 function IndexVersionQuestion({ id, draft, set }: { id: string; draft: FundDraft; set: SetDraft }) {
   return (
@@ -862,7 +865,8 @@ function IndexVersionQuestion({ id, draft, set }: { id: string; draft: FundDraft
  * F-92 (a): the fund's gap to its index, as its own document prints it: the tracking difference itself, the fund's and its index's returns
  * over one period, or the two returns year by year; a hedged fund's from its returns against the plain index only (`gapFormsFor`). What
  * holds a save shows under it (`gapProblemOf`): returns beyond the site's bound and a year named twice as they are typed, returns typed in
- * part once a save was held for them (`held`), since a row is typed one box at a time.
+ * part once a save was held for them (`held`), since a row is typed one box at a time. One-off: the gap's three forms are this question's
+ * own, each built from kit fields.
  */
 function GapQuestion({ id, draft, set, today, held }: { id: string; draft: FundDraft; set: SetDraft; today: string; held: boolean }) {
   const w = c.fields;
@@ -899,7 +903,7 @@ function withKeys(keys: readonly number[], count: number): readonly number[] {
   return out;
 }
 
-/** F-92 (a)'s years as the fund's own table prints them: a row each, the year and the fund's and its index's return that year. */
+/** F-92 (a)'s years as the fund's own table prints them: a row each, the year and the fund's and its index's return that year. One-off: only this question types a table of years, in kit number fields with the kit's `AddLine`. */
 function GapRows({ rows, onChange, today }: { rows: readonly DraftGapRow[]; onChange: (rows: readonly DraftGapRow[]) => void; today: string }) {
   const w = c.fields;
   // the calendar years a fund's table can print, the latest first: from `GAP_ROW_FIRST_YEAR` to the one before this one

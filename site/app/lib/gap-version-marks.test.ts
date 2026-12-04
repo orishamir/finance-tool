@@ -36,7 +36,7 @@ const INDICES = ["index-sp500", "index-msci-world", "index-msci-acwi"] as const;
 /** Funds the person typed on the S&P 500, each with a gap entered: its version not said, net, gross, and a futures and a mixed fund on net. */
 const typedFunds: CustomFund[] = (() => {
   const base = { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.07, payout: "accumulating" as const, hedged: false };
-  const forms: [string, Partial<FundDraft>][] = [
+  const forms: [string, Partial<Omit<FundDraft, "buyAt">>][] = [
     ["unsure", { tracking: "physical", indexVersion: "unsure", gap: -0.5 }],
     ["net", { tracking: "physical", indexVersion: "net", gap: -0.5 }],
     ["gross", { tracking: "physical", indexVersion: "gross", gap: -0.5 }],
