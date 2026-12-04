@@ -1,5 +1,6 @@
-// The marks F-92 (d) and F-133 (b) put on the index page (guidelines/working.md 4.3): the "~" of a gap read at the net version because
-// nothing states which version of the index it is against (`gapVersionNotSaid`), and the labels of the tax inside a fund that follows its
+// The marks F-92 (d), (e) and F-133 (b) put on the index page (guidelines/working.md 4.3): the "~" of a gap read at the net version because
+// nothing states which version of the index it is against (`gapVersionNotSaid`), the label of a version read from the fund's printed
+// returns instead (`index-version-read`), and the labels of the tax inside a fund that follows its
 // index without holding its shares (`tax-fund-dividend-swap-years`, `-synthetic-years`, and their typed twins). The plan grid runs the page
 // over plans and indices, collected and with typed funds in it; the card check opens the figures' sheets for a few pairs. Patterns only,
 // never pinned amounts, so a data refresh does not break them.
@@ -11,9 +12,10 @@ import { comparedGapOf } from "@finance-tool/engine";
 import type { FundRecord } from "@finance-tool/schema";
 import { invest, numbers } from "../copy";
 import { CatchSheet } from "../components/provenance-sheets";
+import { gapStateOf, gapValue } from "../components/invest/pair";
 import { ProvenanceProvider, catchesOf, type CatchPlace } from "../components/provenance";
 import { allFunds, buildInvest, indexById, pairCostsKept, pairRow, rulesRate, type InvestView, type WayPrice } from "./invest";
-import { dividendTaxLabel } from "./labels";
+import { dividendTaxLabel, fundLabels } from "./labels";
 import { buildIndicesBundle } from "./providers.server";
 import type { IndicesBundle, WorkbenchInputs } from "./providers";
 import { entered, type SiteValue } from "./value";
@@ -55,7 +57,20 @@ const typedFunds: CustomFund[] = (() => {
   ];
   return forms.map(([form, more]) => fundFromDraft(withCent({ ...base, ...more, name: `typed ${form}` }, "USD"), `custom-fund-marks-${form}`, "index-sp500", t, "USD"));
 })();
-const BUNDLES = { collected: bundle, typed: withCustomEntries(bundle, typedFunds) } as const;
+/**
+ * The collected data with no version read from printed returns (F-92 (e)): each record whose documents do not name its version as it would
+ * stand with no documented record to set it beside, so the "~" of a version not stated is met on collected records too.
+ */
+const unread: IndicesBundle = {
+  ...bundle,
+  funds: bundle.funds.map((f) => {
+    const t = f.tracking_record;
+    if (!t?.benchmark.read) return f;
+    const { read: _read, ...benchmark } = t.benchmark;
+    return { ...f, tracking_record: { ...t, benchmark } };
+  }),
+};
+const BUNDLES = { collected: bundle, typed: withCustomEntries(bundle, typedFunds), unread } as const;
 type Data = keyof typeof BUNDLES;
 
 const refOf = (b: IndicesBundle, index: string) => {
@@ -78,6 +93,8 @@ const runsOf = (view: InvestView): { house: string; rec: FundRecord; way: WayPri
 /** The "~" of a gap read at the net version: the run's label, and its words in the figure's doubt. */
 const versionMark = (v: SiteValue): boolean => (v.labels ?? []).some((l) => l.code === "cautious" && "version" in l && !!l.version);
 const versionWords = (v: SiteValue): boolean => Object.values(numbers.gapVersionDoubt).some((d) => (v.doubt ?? "").includes(d.text));
+/** Whether a record's version was read from its printed returns (F-92 (e)). */
+const versionRead = (rec: FundRecord): boolean => !!rec.tracking_record?.benchmark.read;
 /** Whether nothing states the version a fund's gap is against (F-92 (d)): its record's benchmark `unstated`, or "not sure" for a typed one. */
 const notSaid = (rec: FundRecord): boolean => comparedGapOf(rec)?.said === false && typeof rec.fees.tracking_difference_12m?.value !== "number";
 
@@ -97,6 +114,16 @@ describe("the \"~\" of a gap read at the net version, on a grid of plans", () =>
           // the mark comes from the fund's record, so a fund carries it at every house that prices it, or at none
           for (const [id, marks] of byFund) expect(new Set(marks).size, id).toBe(1);
         });
+        it(`${index}, the ${plan} plan, ${set}: a fund whose version was read from its printed returns never carries it, and carries the reading's label instead`, () => {
+          const rate = rulesRate(BUNDLES[set]);
+          const view = viewAt(index, plan, set);
+          for (const r of runsOf(view).filter((x) => versionRead(x.rec))) {
+            expect(versionMark(r.way.value), `${r.rec.id} at ${r.house}`).toBe(false);
+            const f = must(allFunds(view).find((x) => x.rec.id === r.rec.id), r.rec.id);
+            expect(fundLabels(f.rec, view.index, f.option, rate, BUNDLES[set].rules).map((l) => l.id), r.rec.id).toContain("index-version-read");
+          }
+          for (const f of allFunds(view).filter((x) => !versionRead(x.rec))) expect(fundLabels(f.rec, view.index, f.option, rate, BUNDLES[set].rules).map((l) => l.id), f.rec.id).not.toContain("index-version-read");
+        });
         it(`${index}, the ${plan} plan, ${set}: it is never on every fund a house prices`, () => {
           const byHouse = new Map<string, boolean[]>();
           for (const r of runsOf(viewAt(index, plan, set))) byHouse.set(r.house, [...(byHouse.get(r.house) ?? []), versionMark(r.way.value)]);
@@ -104,18 +131,27 @@ describe("the \"~\" of a gap read at the net version, on a grid of plans", () =>
         });
       }
 
-  it("the collected data's funds whose documents do not state their index's version carry it on the S&P 500, and the typed \"not sure\" funds do; the funds that say it do not", () => {
+  it("on the S&P 500 the typed \"not sure\" funds carry it, and the collected funds whose documents do not state the version do only where their printed returns do not show it (F-92 (e))", () => {
     const runs = runsOf(viewAt("index-sp500", "default", "typed"));
     const marked = new Set(runs.filter((r) => versionMark(r.way.value)).map((r) => r.rec.id));
-    for (const id of ["ie0031442068", "us-ivv", "us-voo", "custom-fund-marks-unsure"]) expect(marked.has(id), id).toBe(true);
+    expect(marked.has("custom-fund-marks-unsure")).toBe(true);
+    // today every such collected record's returns show its version: VOO and IVV gross, IE0031442068 net
+    for (const id of ["ie0031442068", "us-ivv", "us-voo"]) {
+      const rec = must(bundle.funds.find((f) => f.id === id), id);
+      expect(versionRead(rec), id).toBe(true);
+      expect(marked.has(id), id).toBe(false);
+    }
     for (const id of ["ie00b5bmr087", "ie00b3ycgj38", "custom-fund-marks-net", "custom-fund-marks-gross", "custom-fund-marks-futures"]) expect(marked.has(id), id).toBe(false);
+    const unreadRuns = runsOf(viewAt("index-sp500", "default", "unread"));
+    for (const id of ["ie0031442068", "us-ivv", "us-voo"]) expect(unreadRuns.some((r) => r.rec.id === id && versionMark(r.way.value)), `${id} with nothing read`).toBe(true);
   });
 
   it("it follows its cause: the same record with its version stated as net loses it and leaves the same, stated as gross loses it and leaves at least as much", () => {
     for (const id of ["ie0031442068", "us-voo"]) {
+      // the version as each answer would give it, with nothing read from the printed returns (F-92 (e))
       const as = (dividends: "net" | "gross" | "unstated") => {
-        const funds = bundle.funds.map((f) => (f.id === id && f.tracking_record ? { ...f, tracking_record: { ...f.tracking_record, benchmark: { ...f.tracking_record.benchmark, dividends } } } : f));
-        const b = { ...bundle, funds };
+        const funds = unread.funds.map((f) => (f.id === id && f.tracking_record ? { ...f, tracking_record: { ...f.tracking_record, benchmark: { ...f.tracking_record.benchmark, dividends } } } : f));
+        const b = { ...unread, funds };
         return runsOf(buildInvest({ bundle: b, index: refOf(b, "index-sp500"), plan: PLANS.default })).filter((r) => r.rec.id === id);
       };
       const unstated = as("unstated"), net = as("net"), gross = as("gross");
@@ -176,8 +212,8 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
   const inputsOf = (v: SiteValue) => (v.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
   /** A-07 from the fund's reports or its gap entered, as the fund's part lists it among its inputs (F-92 (b), F-133 (b)). */
   const a07Of = (fund: SiteValue): SiteValue | undefined => Object.values((fund.computed_from?.inputs ?? {}) as Record<string, SiteValue>).find((v) => v.computed_from?.formula === "F-133" || v.computed_from?.formula === "F-92");
-  it("VOO's figures say its documents do not state the version, in the years' words, never the typed fund's", () => {
-    const pc = pairOf("collected", "us-voo");
+  it("VOO's figures, with nothing read from its printed returns, say its documents do not state the version, in the years' words, never the typed fund's", () => {
+    const pc = pairOf("unread", "us-voo");
     // what is left and the state's part carry it, and the fund's part lists the A-07 it rests on, which carries it on its own row
     for (const v of [pc.left, pc.tax, must(a07Of(pc.fund), "VOO's A-07")]) {
       expect(versionMark(v)).toBe(true);
@@ -238,6 +274,35 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
     const marked = (r: ReturnType<typeof run>) => r.labels.some((l) => l.code === "cautious" && "version" in l && !!l.version);
     expect(marked(run())).toBe(true);
     expect(marked(run(0.002))).toBe(false);
+  });
+  it("VOO and IVV, whose printed returns show the gross version, run on it: A-07 is the shortfall beyond the fees, with no net deduction and no \"~\" (F-92 (e), F-133 (c))", () => {
+    for (const fund of ["us-voo", "us-ivv"]) {
+      const pc = pairOf("collected", fund);
+      const line = must(a07Of(pc.fund), `${fund}'s A-07`);
+      expect(line.computed_from?.formula, fund).toBe("F-92");
+      expect(Object.keys(inputsOf(line)), fund).not.toContain(invest.pair.fundInputs.netDeduction);
+      for (const v of [pc.left, pc.fund, pc.tax, line]) expect(versionMark(v), fund).toBe(false);
+      // the same record with nothing read runs at the net reading, which charges its deduction beside its shortfall
+      const before = must(a07Of(pairOf("unread", fund).fund), `${fund}'s A-07 with nothing read`);
+      expect(Number(before.value), fund).toBeGreaterThan(Number(line.value));
+    }
+  });
+  it("the gap's sheet says the version was read from the fund's printed returns, and the column reads it as that version", () => {
+    for (const [id, version] of [["us-voo", "gross"], ["us-ivv", "gross"], ["ie0031442068", "net"]] as const) {
+      const rec = must(bundle.funds.find((f) => f.id === id), id);
+      expect(gapStateOf(rec), id).toBe(version);
+      const kind = inputsOf(must(gapValue(rec, t), `${id}'s gap`))[invest.kinds.gapInputKind];
+      expect(kind?.value, id).toBe(invest.kinds.gapKindRead[version]);
+    }
+  });
+  it("IE0031442068, whose printed returns equal the net version's, runs at the net version as a fund that states it, with no \"~\"", () => {
+    const pc = pairOf("collected", "ie0031442068");
+    const line = must(a07Of(pc.fund), "its A-07");
+    expect(line.computed_from?.formula).toBe("F-133");
+    expect(Object.keys(inputsOf(line))).toEqual(expect.arrayContaining([invest.pair.fundInputs.netDeduction, invest.pair.fundInputs.insideTax]));
+    for (const v of [pc.left, pc.fund, pc.tax, line, ...Object.values(inputsOf(line))]) expect(versionMark(v)).toBe(false);
+    // its sheet's words are a stated version's
+    expect(line.about).toBe(invest.pair.fundInputs.beyondNetAbout(must(bundle.funds.find((f) => f.id === "ie0031442068")?.tracking_record, "its years").years.map((y) => y.year), "S&P Dow Jones Indices", false));
   });
   it("a fund whose version is stated carries no such mark, and its sheets do not say it", () => {
     for (const [set, fund] of [["collected", "ie00b5bmr087"], ["typed", "custom-fund-marks-net"], ["typed", "custom-fund-marks-gross"]] as const) {

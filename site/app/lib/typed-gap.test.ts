@@ -39,7 +39,8 @@ const record = (file: string): FundRecord => JSON.parse(readFileSync(new URL(`..
 const invesco = record("ie00b3ycgj38@2026-11-29.json");
 const ishares = record("ie00b5bmr087@2026-11-07.json");
 const vanguardDist = record("ie00b3xxrp09@2026-11-07.json");
-const iusa = record("ie0031442068@2026-11-07.json");
+// as the site loads it, with the version its printed returns show (F-92 (e)), which a record read from its file does not hold
+const iusa = must(bundle.funds.find((f) => f.id === "ie0031442068"), "ie0031442068");
 
 /** F-92 (a): the mean of a record's yearly gaps, fund less index, percent a year. */
 const meanGap = (r: FundRecord) => {
@@ -90,12 +91,18 @@ describe("a typed fund with a collected fund's facts and its gap runs to the col
     ["Invesco's S&P 500 swap fund (ie00b3ycgj38)", invesco],
     ["iShares' S&P 500 fund that holds the shares (ie00b5bmr087)", ishares],
     ["Vanguard's S&P 500 fund that pays out its dividends (ie00b3xxrp09)", vanguardDist],
-    // its documents do not say which version of the index it measures against: typed "not sure", it runs as the record does, both at the
-    // net reading with the same "~" (F-92 (d), one rule for both)
+    // its documents do not say which version of the index it measures against, and its printed returns show the net one (F-92 (e)): typed
+    // as that version, it runs as the record does, neither with the "~"
     ["iShares' S&P 500 fund that pays out, its index's version not stated (ie0031442068)", iusa],
   ] as const;
-  /** The version the person picks for a record's benchmark: what its documents say, or "not sure" where they say nothing. */
-  const versionOf = (r: FundRecord): FundDraft["indexVersion"] => (r.tracking_record?.benchmark.dividends === "unstated" ? "unsure" : (r.tracking_record?.benchmark.dividends ?? null));
+  /**
+   * The version the person picks for a record's benchmark: what its documents say, or what its printed returns show (F-92 (e)), which a
+   * person reading those returns would pick; "not sure" where neither says it.
+   */
+  const versionOf = (r: FundRecord): FundDraft["indexVersion"] => {
+    const b = r.tracking_record?.benchmark;
+    return b?.read?.dividends ?? (b?.dividends === "unstated" ? "unsure" : (b?.dividends ?? null));
+  };
   for (const [name, r] of funds) {
     it(`${name}, the gap typed as one figure`, () => {
       sameFigures(priced(wayOf(typedLike(r, { gap: meanGap(r), indexVersion: versionOf(r) }), `custom-fund-${r.id}`)), priced(wayOf(null, r.id)));
@@ -107,7 +114,7 @@ describe("a typed fund with a collected fund's facts and its gap runs to the col
       const doubts = (w: FundWay) => Object.fromEntries(Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, Object.values(numbers.gapVersionDoubt).some((d) => ((at as WayPrice).value.doubt ?? "").includes(d.text))]] : [])));
       const theirs = doubts(wayOf(null, r.id));
       expect(doubts(wayOf(typedLike(r, { gap: meanGap(r), indexVersion: versionOf(r) }), `custom-fund-${r.id}`))).toEqual(theirs);
-      expect(Object.values(theirs).every((d) => d === (r.tracking_record?.benchmark.dividends === "unstated")), r.id).toBe(true);
+      expect(Object.values(theirs).every((d) => d === (r.tracking_record?.benchmark.dividends === "unstated" && !r.tracking_record.benchmark.read)), r.id).toBe(true);
     });
   }
 

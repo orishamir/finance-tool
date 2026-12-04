@@ -26,7 +26,7 @@ const beyondInYear = (y: GapYear, fees: number) => -(y.fund_pct - y.tracking_pct
 /** A record's yearly figures as `tracking_record` holds them, with the benchmark the document names (data-schema §3.5). */
 export interface TrackingRecordLike {
   years: readonly GapYear[];
-  benchmark: { name: string; dividends: "net" | "gross" | "unstated" };
+  benchmark: { name: string; dividends: "net" | "gross" | "unstated"; read?: { dividends: "net" | "gross"; rule_ids: readonly string[]; from: readonly string[] } };
 }
 
 /**

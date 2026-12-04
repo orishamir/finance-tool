@@ -222,13 +222,13 @@ type LabelReason = { label: Label; reason: string | null };
  * fund, which its checklist item says (`readLabels`). `answer`: the label names the answer itself, chosen just above it in the form (what
  * the fund does with dividends, the currency hedge, how it follows its index), so it shows with no reason beside it. Null: a label no answer
  * of the panel gives, which the panel never shows: a broker's (`brokerLabels`), one read from a fund's own documents (a ruling, a stated tax
- * index), a listing's currency apart from its index's (pair.tsx).
+ * index, an index version read from its printed returns), a listing's currency apart from its index's (pair.tsx).
  */
 type Because = Exclude<keyof typeof c.labelBecause, "other">;
 type FundLabelId = Exclude<RuleLabelId, DividendTaxLabelId> | "tax-index-currency" | "tax-index-cpi";
 const REASON_OF: Record<FundLabelId, Because | "answer" | null> = {
   "held-il": "place", "held-tase-foreign": "place", "held-tase-unknown": "place", "held-abroad": "place", "trade-etf": "place", "trade-tracking": "place",
-  "follow-physical": "answer", "follow-swap": "answer", "follow-futures": "answer", "follow-mixed": "answer",
+  "follow-physical": "answer", "follow-swap": "answer", "follow-futures": "answer", "follow-mixed": "answer", "index-version-read": null,
   "pays-accumulating": "answer", "pays-distributing": "answer", "tax-distribution": "payout",
   hedged: "answer", "hedged-many": "answer", currency: "answer", "currency-many": "answer", "currency-foreign": "answer", "currency-bought": "boughtIn", "currency-mismatch": null,
   "tax-currency": "israeliOnForeign", "tax-currency-unknown": "israeliOnForeign", "ask-estate": "us", "ask-w8": "usDistributing",
@@ -852,11 +852,13 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
 /**
  * F-133 (a), F-92 (d): how the index the fund measures itself against counts dividends, asked on its own, since a swap fund's deduction
  * reads it with no gap typed; not answered and "not sure" are one answer, which the record holds as unstated, and a gap against it runs at
- * the net reading. One-off: a question only a typed fund asks, a kit `ChoiceChips` with its own answers.
+ * the net reading. Its words name no index provider, so they open only general rules (D30): what the fund tracks is set by its policy
+ * (ETF-10), and a net version deducts at a rate its provider sets (ETF-53). One-off: a question only a typed fund asks, a kit
+ * `ChoiceChips` with its own answers.
  */
 function IndexVersionQuestion({ id, draft, set }: { id: string; draft: FundDraft; set: SetDraft }) {
   return (
-    <Question id={id} text={asked(c.ask.indexVersion, c.where.indexVersion, ["ETF-10", "ETF-40", "ETF-53"])}>
+    <Question id={id} text={asked(c.ask.indexVersion, c.where.indexVersion, ["ETF-10", "ETF-53"])}>
       <ChoiceChips ids={INDEX_VERSIONS} labels={c.indexVersionNames} value={draft.indexVersion ?? UNSURE} onChange={(v) => set("indexVersion", v as IndexVersion)} ariaLabel={c.ask.indexVersion} look={{ [UNSURE]: "unsure" }} wrap />
     </Question>
   );

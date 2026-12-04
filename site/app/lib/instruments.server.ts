@@ -5,7 +5,7 @@
 import { paysAtPlanEnd } from "./plan-end";
 import { computedInputs, invest as investCopy } from "../copy";
 import { exposurePath, guidePath } from "./site-paths";
-import { dividendsOf, fundOf, gainTaxOfRecord, interestCalcOf, variableForwardYears, memberKindOf, recordDistribution, saleOnlyRulingOf, REDEMPTION_BAND, STANDING_ORDER_BAND, type InstrumentTerms } from "@finance-tool/engine";
+import { dividendsOf, fundOf, gainTaxOfRecord, interestCalcOf, variableForwardYears, memberKindOf, recordDistribution, saleOnlyRulingOf, REDEMPTION_BAND, STANDING_ORDER_BAND, withIndexVersionsRead, type InstrumentTerms } from "@finance-tool/engine";
 import { feeAbsent, instrumentClassOf } from "./providers";
 import {
   catalogEntry,
@@ -48,8 +48,12 @@ export function loadDepositTerms(): DepositTerms[] {
   return latestPerId(readDirFiles("data/terms/deposits", depositTerms));
 }
 
+/**
+ * Every fund record, its latest snapshot, with the version of the index each record whose documents do not name it shows in its printed
+ * returns (method F-92 (e), `withIndexVersionsRead`): derived here on every load, never written into `data/`.
+ */
 export function loadFunds(): FundRecord[] {
-  return latestPerId(readDirFiles("data/funds", fundRecord));
+  return withIndexVersionsRead(latestPerId(readDirFiles("data/funds", fundRecord)));
 }
 
 export function loadExposures(): ExposureRecord[] {

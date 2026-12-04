@@ -38,6 +38,11 @@ describe("checkTrackingRecord", () => {
     expect(rec("index-sp500", [2025], [2025], { dividends: "gross" })[0]).toMatch(/names the document/);
     expect(rec("index-sp500", [2025], [2025], gross125)[0]).toMatch(/ETF-42 records another index/);
   });
+  it("refuses a version read from the printed returns in data/: the site derives it on every load (F-92 (e))", () => {
+    expect(rec("index-sp500", [2025], [2025], { dividends: "unstated" })).toEqual([]);
+    const read = { dividends: "gross", rule_ids: ["ETF-40"], from: ["ie00b5bmr087"], years: 5 };
+    expect(rec("index-sp500", [2025], [2025], { dividends: "unstated", read }).join()).toMatch(/benchmark.read: the version read from the printed returns is derived/);
+  });
 });
 
 describe("checkTrackingRecord: the fees charged each year (F-92 (b), 2026-11-07)", () => {

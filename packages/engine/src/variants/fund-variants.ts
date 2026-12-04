@@ -227,10 +227,24 @@ export type EnteredGap = Extract<ComparedGap, { kind: "entered" }>;
  * neither says it, the net reading (`said: false`), which charges at least what the gross one would, as D ≥ 0 and w ≥ 0: the cautious end
  * of the two versions the fund may use (ETF-10), one rule for a collected fund and a typed one.
  */
-export type GapVersion = { benchmark: "gross"; said: true } | { benchmark: "net"; said: boolean };
+export type GapVersion = ({ benchmark: "gross"; said: true } | { benchmark: "net"; said: boolean }) & { read?: GapVersionRead };
 
-/** F-92 (d): the version a gap is read against (`GapVersion`), from how the benchmark counts dividends, `unstated` where nothing says it. */
-export function gapVersionOf(dividends: TrackingRecordLike["benchmark"]["dividends"]): GapVersion {
+/** F-92 (e): a version read from the record's printed index returns: the provider's rule it rests on and the documented records it was set beside. */
+export interface GapVersionRead {
+  rule_ids: readonly string[];
+  from: readonly string[];
+}
+
+/**
+ * F-92 (d): the version a gap is read against (`GapVersion`), from how the benchmark counts dividends, `unstated` where nothing says it; an
+ * `unstated` one whose printed returns show its version (F-92 (e), `read`) is read at that version, as settled as a stated one, and says
+ * it was read.
+ */
+export function gapVersionOf(dividends: TrackingRecordLike["benchmark"]["dividends"], read?: TrackingRecordLike["benchmark"]["read"]): GapVersion {
+  if (dividends === "unstated" && read) {
+    const r = { rule_ids: read.rule_ids, from: read.from };
+    return read.dividends === "gross" ? { benchmark: "gross", said: true, read: r } : { benchmark: "net", said: true, read: r };
+  }
   return dividends === "gross" ? { benchmark: "gross", said: true } : { benchmark: "net", said: dividends === "net" };
 }
 
@@ -238,7 +252,7 @@ export function gapVersionOf(dividends: TrackingRecordLike["benchmark"]["dividen
 export function comparedGapOf(rec: Pick<FundRecord, "id" | "tracking_record" | "entered_tracking">): ComparedGap | null {
   const t = rec.tracking_record;
   const years = comparedYears(t);
-  if (years && t) return { kind: "years", years, ...gapVersionOf(t.benchmark.dividends) };
+  if (years && t) return { kind: "years", years, ...gapVersionOf(t.benchmark.dividends, t.benchmark.read) };
   const e = enteredTrackingOf(rec);
   if (!e || e.gap === null) return null;
   return { kind: "entered", gap: e.gap, ...gapVersionOf(e.benchmark) };

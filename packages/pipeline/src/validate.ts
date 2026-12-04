@@ -432,6 +432,8 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
   const extra = held.filter((y) => !printed.includes(y));
   if (missing.length) out.push(`tracking_record.years: the report prints ${missing.join(", ")} and the record leaves ${missing.length > 1 ? "them" : "it"} out; copy every full year the report prints (F-92 (a))`);
   if (extra.length) out.push(`tracking_record.years: ${extra.join(", ")} ${extra.length > 1 ? "are" : "is"} not in years_printed; a part year is left out, and a year the report does not print has no source`);
+  // F-92 (e): the version read from printed returns is the site's, derived on every load; a record's own version is its documents'
+  if (t.benchmark.read !== undefined) out.push("tracking_record.benchmark.read: the version read from the printed returns is derived when the site loads the records (F-92 (e)); a record names only the version its own documents say");
   const charged = t.years.filter((y) => y.fees_charged);
   if (charged.length && !t.fees_page) out.push("tracking_record.fees_page: the fees charged in each year name the page of the report that prints them");
   if (record.domicile === "IL") {

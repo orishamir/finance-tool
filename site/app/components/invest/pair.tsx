@@ -392,7 +392,7 @@ export const listChipsOf = (view: InvestView, bundle: IndicesBundle): Label[] =>
  */
 export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): Label[] => [
   f.option === "tase-foreign" ? optionLabels(f.kind)[0]! : optionLabels(f.kind)[1] ?? optionLabels(f.kind)[0]!,
-  ...fundLabels(f.rec, indexSeenBy(view.index, f.rec, bundle), f.option, rulesRate(bundle)),
+  ...fundLabels(f.rec, indexSeenBy(view.index, f.rec, bundle), f.option, rulesRate(bundle), bundle.rules),
   ...(f.currencyMismatch ? [label("currency-mismatch", f.rec.currency)] : []),
 ];
 
@@ -403,12 +403,13 @@ export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): L
  */
 export type GapState = "net" | "gross" | "unstated" | "none" | "entered";
 
-/** F-92 (d) the state of one fund's cell. */
+/** F-92 (d) the state of one fund's cell: a version its printed returns show, where its documents name none, as that version (F-92 (e)). */
 export function gapStateOf(rec: FundWay["rec"]): GapState {
   const e = rec.entered_tracking;
   if (e?.gap) return "entered";
   if (!gapOf(rec) || !rec.fees.tracking_difference_12m) return "none";
-  return rec.tracking_record!.benchmark.dividends;
+  const b = rec.tracking_record!.benchmark;
+  return b.read?.dividends ?? b.dividends;
 }
 
 /**
@@ -438,14 +439,17 @@ export function gapValue(rec: FundWay["rec"], today: string): SiteValue | null {
     inputs[c.kinds.gapInputFund(y.year)] = ownBy({ ...(td as SiteValue), value: y.fund_pct, unit: "pct", notes: undefined } as SiteValue, rec.manager);
     inputs[c.kinds.gapInputBenchmark(bench.name, y.year)] = ownBy({ ...(td as SiteValue), value: y.tracking_pct, unit: "pct", notes: undefined } as SiteValue, rec.manager);
   }
-  // the document that says the index is net or gross: its own source, else the record's (the same report), at its page
-  const doc = bench.source ?? rec.tracking_record.source;
-  const page = bench.page ?? (bench.source ? undefined : (rec.tracking_record.page ?? undefined));
+  // the document that says the index is net or gross: its own source, else the record's (the same report), at its page; for a version read
+  // from the printed returns (F-92 (e)), the document of the fund they were set beside, which names its net version, and words that say
+  // the version was read, not stated
+  const read = bench.read;
+  const doc = read?.source ?? bench.source ?? rec.tracking_record.source;
+  const page = read ? read.page : (bench.page ?? (bench.source ? undefined : (rec.tracking_record.page ?? undefined)));
   // the same report as the years' is cited once for all three (one citation per sheet); another document, at its page
   const sameDoc = doc.url === (td as SiteValue).source.url;
   const kindDoc = sameDoc ? (td as SiteValue).source : { ...doc, ...(page ? { page, locator_he: c.kinds.gapPage(page) } : {}) };
-  const kindValue = { ...(td as SiteValue), value: c.kinds.gapKindWord[state], unit: "text", source: kindDoc, checked: rec.tracking_record.checked, notes: undefined } as SiteValue;
-  inputs[c.kinds.gapInputKind] = doc.strength === "institution" ? ownBy(kindValue, rec.manager) : kindValue;
+  const kindValue = { ...(td as SiteValue), value: read ? c.kinds.gapKindRead[read.dividends] : c.kinds.gapKindWord[state], unit: "text", source: kindDoc, checked: rec.tracking_record.checked, notes: undefined } as SiteValue;
+  inputs[c.kinds.gapInputKind] = doc.strength === "institution" && !read ? ownBy(kindValue, rec.manager) : kindValue;
   // the returns are in shekels in an Israeli fund's annual report, in the fund's own currency in a foreign issuer's documents
   const israeli = rec.domicile === "IL" && !isCustomFund(rec);
   const lead = c.kinds.gapLead(state, israeli ? c.kinds.currencyIn.ILS! : (c.kinds.currencyIn[rec.currency] ?? c.kinds.currencyInOther), israeli, g.years);

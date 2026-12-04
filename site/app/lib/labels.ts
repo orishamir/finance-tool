@@ -2,8 +2,8 @@
 // is computed from records, never typed per row. The words and explanations are in copy.ts (`invest.labels`). A label states
 // a sourced fact or an open rule; it never praises. A label shows on every row it is true of, even when every row has it
 // ; its colour is its family's (the kit's LabelChip).
-import type { FundRecord } from "@finance-tool/schema";
-import { comparedGapOf, coversIndex, dividendsOf, gapFromNet, gapShortfall, sumFees, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type ComparedGap, type InsideTax, type InsideTaxCase, type InsideTaxWhy, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
+import type { FundRecord, RuleRecord } from "@finance-tool/schema";
+import { VERSION_MIN_YEARS, comparedGapOf, coversIndex, dividendsOf, gapFromNet, gapShortfall, sumFees, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type ComparedGap, type InsideTax, type InsideTaxCase, type InsideTaxWhy, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
@@ -26,7 +26,7 @@ export type LabelIconKey =
   | "trendUpDown" | "badgePercent" | "percent" | "lock" | "gavel"
   | "piggy" | "handCoins"
   | "filePen" | "receipt" | "scroll" | "eyeOff" | "fileSignature" | "ban"
-  | "megaphone" | "building" | "coins" | "scale" | "userPlus" | "unlink";
+  | "megaphone" | "building" | "coins" | "scale" | "userPlus" | "unlink" | "chartLine";
 type IconDef = LabelIconKey | "sign";
 
 type LabelId =
@@ -40,6 +40,7 @@ type LabelId =
   | "follow-swap"
   | "follow-futures"
   | "follow-mixed"
+  | "index-version-read"
   | "currency"
   | "hedged"
   | "hedged-many"
@@ -67,6 +68,7 @@ type LabelId =
   | "tax-fund-dividend-synthetic-entered"
   | "tax-fund-dividend-net-entered"
   | "tax-fund-dividend-gap"
+  | "tax-fund-dividend-gap-read"
   | "tax-fund-dividend-gap-entered"
   | "tax-fund-dividend-net"
   | "tax-fund-dividend-net-reading"
@@ -125,6 +127,9 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "follow-swap": { icon: "swap", tone: "neutral", rules: ["ETF-51", "ETF-11", "ETF-53"] },
   "follow-futures": { icon: "fileClock", tone: "neutral", rules: ["ETF-11"] },
   "follow-mixed": { icon: "blend", tone: "neutral", rules: ["ETF-11", "ETF-53"] },
+  // F-92 (e): its rule is the index provider's on its versions, which a gross reading rests on, and its document the fund it was set beside;
+  // made with the reading (`versionReadLabel`)
+  "index-version-read": { icon: "chartLine", tone: "caution", rules: [] },
   currency: { icon: "sign", tone: "neutral", rules: ["ETF-12"] },
   hedged: { icon: "shield", tone: "neutral", rules: ["ETF-12", "ETF-10", "ETF-75"] },
   "hedged-many": { icon: "shield", tone: "neutral", rules: ["ETF-12", "ETF-10", "ETF-75"] },
@@ -153,6 +158,8 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   // a typed swap fund with no gap whose net index is the person's answer (F-133 (a)), where a collected fund's own document would stand
   "tax-fund-dividend-net-entered": { icon: "badgePercent", tone: "neutral", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
   "tax-fund-dividend-gap": { icon: "badgePercent", tone: "neutral", rules: ["ETF-44", "TXF-57"], say: "none" },
+  // a collected fund's years read as against the gross version from its printed returns (F-92 (e)): its tax is in its gap (F-133 (c))
+  "tax-fund-dividend-gap-read": { icon: "badgePercent", tone: "neutral", rules: ["ETF-08", "TXF-16"], say: "none" },
   // a typed fund's gap the person said is against the gross version, on any index: the fund's tax is in it (F-92 (d), F-133 (c))
   "tax-fund-dividend-gap-entered": { icon: "badgePercent", tone: "neutral", rules: ["ETF-08", "TXF-16"], say: "none" },
   "tax-fund-dividend-net": { icon: "badgePercent", tone: "neutral", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
@@ -233,6 +240,7 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "follow-swap": "follow",
   "follow-futures": "follow",
   "follow-mixed": "follow",
+  "index-version-read": "follow",
   currency: "currency",
   hedged: "currency",
   "hedged-many": "currency",
@@ -260,6 +268,7 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "tax-fund-dividend-synthetic-entered": "tax",
   "tax-fund-dividend-net-entered": "tax",
   "tax-fund-dividend-gap": "tax",
+  "tax-fund-dividend-gap-read": "tax",
   "tax-fund-dividend-gap-entered": "tax",
   "tax-fund-dividend-net": "tax",
   "tax-fund-dividend-net-reading": "tax",
@@ -284,6 +293,7 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
 export function label(id: RuleLabelId, arg?: string): RuleLabel {
   const def = labelDefs[id];
   if (def.ofNetIndex) throw new Error(`label ${id} speaks of the net index: it is made with its scope and the index's net rule (netIndexLabel)`);
+  if (id === "index-version-read") throw new Error("label index-version-read says a version read from a fund's printed returns: it is made with the reading (versionReadLabel)");
   const words = c.labels[id] as { text: string | ((ccy: string) => string); explain: string | ((ccy: string) => string) };
   const say = (w: string | ((ccy: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD")) : w);
   return { id, text: say(words.text), explain: say(words.explain), icon: def.icon === "sign" ? signOf(arg ?? "USD") : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: def.rules }, ...(def.say ? { say: def.say } : {}) };
@@ -303,6 +313,27 @@ function netIndexLabel(id: RuleLabelId, scope: LabelScope, netRule: string | nul
   const cost = said === "fund-cost" ? words.cost?.[scope] : undefined;
   if (said === "fund-cost" && !cost) throw new Error(`label ${id} is said on the fund's charges for ${scope}, and copy.ts gives it no words there (labels.${id}.cost)`);
   return { id, text: words.text, explain: words.explain[scope], icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone, family: familyOf[id], rests: { rules: netRule ? [netRule, ...def.rules] : def.rules }, ...(said ? { say: said } : {}), ...(cost ? { cost: { id: `label:${id}`, ...cost } } : {}) };
+}
+
+/**
+ * F-92 (e): the label of an index version read from the fund's printed index returns (`benchmark.read`), not the fund's statement: its
+ * words say which version and how many years, a gross reading naming the index provider whose rule on its versions it rests on (D30);
+ * it opens that rule and the document of the fund its returns were set beside. Null for a record whose version was not read.
+ */
+export function versionReadLabel(rec: FundRecord, rules: readonly Pick<RuleRecord, "id" | "scope_institutions">[]): RuleLabel | null {
+  const read = rec.tracking_record?.benchmark.read;
+  if (!read) return null;
+  const cited = read.dividends === "gross" ? read.rule_ids : [];
+  const provider = cited.length > 0 ? cited.flatMap((id) => rules.find((r) => r.id === id)?.scope_institutions?.map((x) => x.name_he) ?? []).join(", ") || null : null;
+  if (cited.length > 0 && !provider) throw new Error(`F-92 (e): ${rec.id}'s gross reading rests on ${cited.join(", ")}, whose record names no index provider (D30)`);
+  return withDoc(versionReadWords(read.dividends, read.years, provider, cited), { href: sourceHref({ url: read.source.url, ...(read.page ? { page: read.page } : {}) }), title: read.source.title });
+}
+
+/** The words of a version read (F-92 (e)), resting on the rules given: `versionReadLabel`'s, and the kit gallery's example. */
+function versionReadWords(version: "net" | "gross", years: number, provider: string | null, rules: readonly string[]): RuleLabel {
+  const def = labelDefs["index-version-read"];
+  const words = c.labels["index-version-read"];
+  return { id: "index-version-read", text: words.text, explain: words.explain(version, years, provider), icon: def.icon as LabelIconKey, tone: def.tone as LabelTone, family: familyOf["index-version-read"], rests: { rules: [...rules] } };
 }
 
 /**
@@ -338,11 +369,16 @@ export function optionLabels(option: FundKind): RuleLabel[] {
 
 /**
  * What differs between the funds of an option, from the record; `rate` reads the rule files' rates, which say whether the tax inside the fund is borne at all and at one end or two (F-107).
+ * `rules`, where given, name the index provider of a version read from the fund's printed returns (`versionReadLabel`); without them that
+ * label is left out, for a caller that keeps only other labels.
  */
-export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, rate: RateOf): Label[] {
+export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, rate: RateOf, rules?: readonly Pick<RuleRecord, "id" | "scope_institutions">[]): Label[] {
   const out: Label[] = [];
   const method = rec.replication?.method;
   if (method) out.push(label(method === "physical" ? "follow-physical" : method === "swap" ? "follow-swap" : method === "futures" ? "follow-futures" : "follow-mixed"));
+  // the version of its index read from its printed returns (F-92 (e)), where the caller gives the rules that name the index provider
+  const versionRead = rules ? versionReadLabel(rec, rules) : null;
+  if (versionRead) out.push(versionRead);
   // what it does with dividends and interest: the label says it; the tax that follows is a label of its own
   if (rec.distribution_policy === "accumulating") out.push(label("pays-accumulating"));
   else if (rec.distribution_policy === "distributing") out.push(label("pays-distributing"));
@@ -401,6 +437,7 @@ export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend-synthetic-entered": "counted",
   "tax-fund-dividend-net-entered": "counted",
   "tax-fund-dividend-gap": "counted",
+  "tax-fund-dividend-gap-read": "counted",
   "tax-fund-dividend-gap-entered": "counted",
   "tax-fund-dividend-net": "counted",
   "tax-fund-dividend-net-reading": "reading",
@@ -462,9 +499,10 @@ function dividendTaxCaseOf(rec: FundRecord, index: IndexRef): CaseWithGap {
   const dividends = index.custom ? dividendsOfTyped(index.custom) : index.exposure ? dividendsOf(index.exposure) : undefined;
   const published = typeof rec.fees.tracking_difference_12m?.value === "number";
   const c = insideTaxCaseOf(rec, { dividends, typed: isCustomFund(rec), published });
-  // what the case's years are: a record's, or the gap a person entered for a fund they typed (F-92 (a)), which its label names
-  const gap = published ? undefined : comparedGapOf(rec)?.kind;
-  return gap ? { ...c, gap } : c;
+  // what the case's years are: a record's, or the gap a person entered for a fund they typed (F-92 (a)), which its label names, and whether
+  // their version was read from the printed returns (F-92 (e))
+  const compared = published ? null : comparedGapOf(rec);
+  return compared ? { ...c, gap: compared.kind, ...(compared.read ? { read: true as const } : {}) } : c;
 }
 
 /**
@@ -477,7 +515,7 @@ export function dividendTaxLabel(rec: FundRecord, index: IndexRef, rate: RateOf)
 }
 
 /** A fund's inside-tax case with what its years are: a record's, or the gap a person entered for a fund they typed (F-92 (a)), which its label names. */
-type CaseWithGap = InsideTaxCase & { gap?: ComparedGap["kind"] };
+type CaseWithGap = InsideTaxCase & { gap?: ComparedGap["kind"]; read?: true };
 
 /**
  * Why the tax inside a fund on its index runs at two ends (the engine's `InsideTaxWhy`, method F-107, F-133 (b)), as the run reads it; null
@@ -533,9 +571,10 @@ function labelIdOfCase(c: CaseWithGap, rec: FundRecord, index: IndexRef, rate: R
     // only an Irish fund's figure of its own speaks of a tax the run counts; any other fund counted so has nothing left out to say
     case "own-figure":
       return rec.domicile === "IE" ? "tax-fund-dividend" : null;
-    // a record's years against a gross index, or a gap the person entered against one (F-92 (d)), which its words name
+    // a record's years against a gross index, its version stated or read from its printed returns (F-92 (e)), or a gap the person entered
+    // against one (F-92 (d)), which its words name
     case "gap-gross":
-      return c.gap === "entered" ? "tax-fund-dividend-gap-entered" : "tax-fund-dividend-gap";
+      return c.gap === "entered" ? "tax-fund-dividend-gap-entered" : c.read ? "tax-fund-dividend-gap-read" : "tax-fund-dividend-gap";
     case "counted":
       return countedLabel(c.tax, rate, rec, c.gap);
     case "not-counted":
@@ -661,7 +700,8 @@ const withDoc = (l: RuleLabel, doc: { href: string; title: string }): RuleLabel 
  * document makes (`statementExamples`).
  */
 export function allLabels(statements: readonly TaxIndexStatement[]): Label[] {
-  return [...(Object.keys(labelDefs) as RuleLabelId[]).map((id) => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : label(id))), ...statements.map(statementLabel)];
+  const made = (id: RuleLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : label(id));
+  return [...(Object.keys(labelDefs) as RuleLabelId[]).map(made), ...statements.map(statementLabel)];
 }
 
 /** One statement for each label the records' statements make, the first record's: real ones, with their documents, to show the labels by. */
