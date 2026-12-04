@@ -36,15 +36,21 @@ export interface RuleFigure {
  * dividend's withholding under the treaty (`treaty`), whose rate depends on a form the payer holds: one rate with it (`withForm`), another
  * without it (`withoutForm`), whose rule also says what happens without the form.
  */
-export type DistributionWithholding = { kind: "none"; rule: string } | { kind: "treaty-dividend-by-form"; treaty: string; withForm: RuleFigure; withoutForm: RuleFigure };
+export type DistributionWithholding = { kind: "none"; rule: string } | { kind: "treaty-dividend-by-form"; treaty: string; withForm: RuleFigure; withoutForm: RuleFigure; noTreaty: string };
 
 /** F-20, by the fund's country: its withholding on a distribution. */
 export const DISTRIBUTION_WITHHOLDING: Record<ForeignFundCountry, DistributionWithholding> = {
   ireland: { kind: "none", rule: "TXF-28" },
   luxembourg: { kind: "none", rule: "TXF-62" },
   // a US fund is a US corporation for the treaty, so the tax withheld on its distribution is a dividend's (TXF-41), at the treaty's rate
-  // with a W-8BEN (TXF-12) and TXF-13's without one
-  us: { kind: "treaty-dividend-by-form", treaty: "TXF-41", withForm: { rule: "TXF-12", figure: "us_withholding" }, withoutForm: { rule: "TXF-13", figure: "us_withholding_without_form" } },
+  // with a W-8BEN (TXF-12) and TXF-13's without one; with no treaty at all, the country's own rate, TXF-53's 30%, the most it withholds
+  us: {
+    kind: "treaty-dividend-by-form",
+    treaty: "TXF-41",
+    withForm: { rule: "TXF-12", figure: "us_withholding" },
+    withoutForm: { rule: "TXF-13", figure: "us_withholding_without_form" },
+    noTreaty: "TXF-53",
+  },
 };
 
 /** A record's domicile as the run's `Fund.domicile`: a foreign country whose withholding on a distribution F-20 reads. */

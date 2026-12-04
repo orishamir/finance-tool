@@ -34,6 +34,23 @@ export function removeFifo(lots: readonly Lot[], units: number): Lot[] {
 export const totalUnits = (lots: readonly Lot[]) => lots.reduce((s, l) => s + l.units, 0);
 
 /**
+ * F-08 step 5: the first `units` units of `lots`, oldest first, which `removeFifo` (or `LotQueue.removeFifo`) takes, each with its share
+ * of its lot's basis and commission, as a sale of them counts them, without taking them.
+ */
+export function firstFifo(lots: Iterable<Lot>, units: number): Lot[] {
+  const out: Lot[] = [];
+  let left = units;
+  for (const lot of lots) {
+    if (!(left > 0)) break;
+    const take = Math.min(lot.units, left);
+    const share = lot.units > 0 ? take / lot.units : 0;
+    out.push({ units: take, basis: lot.basis * share, commission: lot.commission * share, index: lot.index });
+    left -= take;
+  }
+  return out;
+}
+
+/**
  * The lots of one run, oldest first, kept in place: `removeFifo` and `totalUnits` over a list that only grows at its end and is taken from
  * its start. A fee paid by selling units each month copied every lot left, which over 40 years of monthly purchases made a run's lot work
  * grow with the square of its months; here a lot sold whole moves the start past it, and the lot sold in part is changed where it stands.
@@ -122,6 +139,11 @@ export class LotQueue {
     return s;
   }
 
+  /** The lots left, oldest first, one at a time, without copying the queue (`firstFifo`). */
+  *iter(): Generator<Lot> {
+    for (let i = this.head; i < this.end; i++) yield { units: lotAt(this.units, i), basis: lotAt(this.basis, i), commission: lotAt(this.commission, i), index: lotAt(this.index, i) };
+  }
+
   /** The lots left, oldest first. */
   lots(): Lot[] {
     const out: Lot[] = [];
@@ -168,4 +190,22 @@ export function indexedCost(lots: readonly Lot[], indexAtSale: number, unitValue
     if (consideration < lot.basis) fallDisallowed += Math.min(lot.basis - consideration, lot.basis - (lot.basis * indexAtSale) / lot.index);
   }
   return { indexed, fallDisallowed, fell };
+}
+
+/**
+ * F-08 step 5, F-09: what a sale of `lots` at `unitValue` a unit in a month whose tax index is `indexAtSale` counts for the year's tax:
+ * its real gain (`indexedCost`, the fall's cap with it) where that is 0 or more; below 0, a loss measured in nominal terms only, so the
+ * smaller of the real and the nominal loss, and none where the nominal gain is 0 or more (TXS-02; circular 10/2025 s.2.1). `lots` as the
+ * gain counts them (`lotsAsCounted`).
+ */
+export function saleGain(lots: readonly Lot[], indexAtSale: number, unitValue: number): number {
+  let consideration = 0;
+  let cost = 0;
+  for (const l of lots) {
+    consideration += l.units * unitValue;
+    cost += l.basis;
+  }
+  const a = indexedCost(lots, indexAtSale, unitValue);
+  const real = consideration - a.indexed + a.fallDisallowed;
+  return real >= 0 ? real : Math.min(0, Math.max(real, consideration - cost));
 }

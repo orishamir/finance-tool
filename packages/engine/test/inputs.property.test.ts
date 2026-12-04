@@ -326,7 +326,7 @@ describe("a golden scenario rebuilt from equivalent records gives the golden res
     const g = golden("S47");
     g.value("deposit exit", built.deposit.exitReal, 74_245.96);
     g.value("MMF exit", built.mmf.exitReal, 73_339.31);
-    g.value("ETF exit", built.etf.exitReal, 70_116.54);
+    g.value("ETF exit", built.etf.exitReal, 70_048.42);
     g.value("KGL exit", built.kgl.exitReal, 76_594.44);
     g.value("KGL year 10", built.kgl.years[9]!.real, 78_792.58);
     g.done();
@@ -359,9 +359,9 @@ describe("a golden scenario rebuilt from equivalent records gives the golden res
       ),
     );
     const g = golden("S33");
-    g.value("real", r.real, 272_096.32);
-    g.value("nominal", r.nominal, 307_852.01);
-    g.value("IRA manager", r.fees.manager, 4_178.85);
+    g.value("real", r.real, 272_092.92);
+    g.value("nominal", r.nominal, 307_848.16);
+    g.value("IRA manager", r.fees.manager, 4_178.82);
     g.done();
   });
 

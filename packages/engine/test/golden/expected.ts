@@ -49,7 +49,7 @@ export function isPrinted(text: string, value: number): boolean {
 // each against its scenario text. `g23A2` and `g23A`: how much the credit points no other income uses could take off each bank's tax
 // (method G-23, nominal).
 export const r2Expected = {
-  s50: { bankA2: 132_240.31, bankA: 132_167.84, gapPct: 0.05, g23A2: 2_297.58, g23A: 2_297.42 },
+  s50: { bankA2: 132_199.09, bankA: 132_126.64, gapPct: 0.05, g23A2: 2_340.8, g23A: 2_340.63 },
 };
 
 // Release 4 scenarios: S44, S45 (provider workbench, F-63), copied from the
@@ -70,30 +70,30 @@ interface S44Row {
 export const r4Expected = {
   s44: {
     oneOrder: {
-      cAverage: { cost: 1_062.99, year1: 232.19, fees1: 228.65, trade: 191.6, custody: 0, fixed: 870.76, g23: 2_364.21 },
-      cList: { cost: 1_461.78, year1: 317.38, fees1: 312.09, trade: 590.39, custody: 0, fixed: 870.67, g23: 2_357.72 },
-      bAverage: { cost: 2_350.08, year1: 258.59, fees1: 255.77, trade: 514.12, custody: 1_828.95, fixed: 0, g23: 2_331.83 },
-      aAverage: { cost: 2_855.66, year1: 302.91, fees1: 299.66, trade: 566.15, custody: 2_279.78, fixed: 0, g23: 2_317.47 },
+      cAverage: { cost: 1_074.99, year1: 232.79, fees1: 228.64, trade: 191.59, custody: 0, fixed: 882.76, g23: 2_376.27 },
+      cList: { cost: 1_473.77, year1: 317.98, fees1: 312.09, trade: 590.38, custody: 0, fixed: 882.67, g23: 2_369.78 },
+      bAverage: { cost: 2_383.51, year1: 259.11, fees1: 255.76, trade: 513.99, custody: 1_862.37, fixed: 0, g23: 2_366.8 },
+      aAverage: { cost: 2_897.26, year1: 303.55, fees1: 299.65, trade: 565.97, custody: 2_321.39, fixed: 0, g23: 2_361.07 },
       /** S45: bank A with an entered 0.1% min 10. */
-      aEntered: { cost: 3_016.17, year1: 323.07, fees1: 318.78, trade: 726.66, custody: 2_277.41, fixed: 0, g23: 2_312.44 },
-      bList: { cost: 3_952.31, year1: 610.13, fees1: 600.06, trade: 2_116.35, custody: 1_808.01, fixed: 0, g23: 2_306.37 },
-      aList: { cost: 4_176.4, year1: 596.49, fees1: 587.49, trade: 1_886.89, custody: 2_257.99, fixed: 0, g23: 2_297.42 },
+      aEntered: { cost: 3_057.73, year1: 323.72, fees1: 318.78, trade: 726.44, custody: 2_318.97, fixed: 0, g23: 2_355.94 },
+      bList: { cost: 3_985.34, year1: 610.64, fees1: 600.06, trade: 2_115.83, custody: 1_841.04, fixed: 0, g23: 2_340.95 },
+      aList: { cost: 4_217.59, year1: 597.13, fees1: 587.49, trade: 1_886.3, custody: 2_299.18, fixed: 0, g23: 2_340.63 },
     } satisfies Record<string, S44Row>,
     tenOrders: {
-      cAverage: { cost: 1_062.99, year1: 232.19, fees1: 228.65, trade: 191.6, custody: 0, fixed: 870.76, g23: 2_364.21 },
-      bAverage: { cost: 2_350.08, year1: 258.59, fees1: 255.77, trade: 514.12, custody: 1_828.95, fixed: 0, g23: 2_331.83 },
-      aAverage: { cost: 2_855.66, year1: 302.91, fees1: 299.66, trade: 566.15, custody: 2_279.78, fixed: 0, g23: 2_317.47 },
-      cList: { cost: 5_706.51, year1: 1_199.33, fees1: 1_175.38, trade: 4_835.12, custody: 0, fixed: 870.67, g23: 2_286.67 },
-      aEntered: { cost: 8_236.2, year1: 1_421.14, fees1: 1_393.56, trade: 5_946.69, custody: 2_192.61, fixed: 0, g23: 2_226.23 },
-      aList: { cost: 17_199.96, year1: 3_336.15, fees1: 3_268.92, trade: 14_910.45, custody: 2_046.41, fixed: 0, g23: 2_081.91 },
-      bList: { cost: 19_639.98, year1: 3_902.85, fees1: 3_822.86, trade: 17_804.01, custody: 1_605.43, fixed: 0, g23: 2_046.17 },
+      cAverage: { cost: 1_074.99, year1: 232.79, fees1: 228.64, trade: 191.59, custody: 0, fixed: 882.76, g23: 2_376.27 },
+      bAverage: { cost: 2_383.51, year1: 259.11, fees1: 255.76, trade: 513.99, custody: 1_862.37, fixed: 0, g23: 2_366.8 },
+      aAverage: { cost: 2_897.26, year1: 303.55, fees1: 299.65, trade: 565.97, custody: 2_321.39, fixed: 0, g23: 2_361.07 },
+      cList: { cost: 5_718.5, year1: 1_199.92, fees1: 1_175.38, trade: 4_835.11, custody: 0, fixed: 882.67, g23: 2_298.73 },
+      aEntered: { cost: 8_276.17, year1: 1_421.76, fees1: 1_393.55, trade: 5_944.88, custody: 2_232.58, fixed: 0, g23: 2_268.06 },
+      aList: { cost: 17_237.19, year1: 3_336.74, fees1: 3_268.91, trade: 14_905.9, custody: 2_083.64, fixed: 0, g23: 2_120.95 },
+      bList: { cost: 19_669.19, year1: 3_903.32, fees1: 3_822.86, trade: 17_799.67, custody: 1_634.63, fixed: 0, g23: 2_076.74 },
     } satisfies Record<string, S44Row>,
     /** The two cheapest at each level, the gap between their costs, the deciding fee type's gap by type (second minus top), and the tie measure in percent. */
     deciding: {
-      oneOrderList: { costGap: 2_490.53, trade: 1_525.96, custody: 1_808.01, fixed: -870.67, tiePct: 1.85 },
-      oneOrderAverage: { costGap: 1_287.09, trade: 322.52, custody: 1_828.95, fixed: -870.76, tiePct: 0.95 },
-      tenOrdersList: { costGap: 11_493.45, trade: 10_075.33, custody: 2_046.41, fixed: -870.67, tiePct: 8.8 },
-      tenOrdersAverage: { costGap: 1_287.09, trade: 322.52, custody: 1_828.95, fixed: -870.76, tiePct: 0.95 },
+      oneOrderList: { costGap: 2_511.57, trade: 1_525.45, custody: 1_841.04, fixed: -882.67, tiePct: 1.86 },
+      oneOrderAverage: { costGap: 1_308.52, trade: 322.4, custody: 1_862.37, fixed: -882.76, tiePct: 0.97 },
+      tenOrdersList: { costGap: 11_518.69, trade: 10_070.79, custody: 2_083.64, fixed: -882.67, tiePct: 8.82 },
+      tenOrdersAverage: { costGap: 1_308.52, trade: 322.4, custody: 1_862.37, fixed: -882.76, tiePct: 0.97 },
     },
   },
 };

@@ -13,7 +13,8 @@ The sale gain is a loss in every case here (the dividends lower the price, the f
 With a return (lens review S8, 2026-11-07): the same two formulas on a growing fund, through the securities ledger of
 tests/golden/expected_calc.py (`Sec`: units, lots oldest first, the real gain against the CPI or the exchange rate, 25% at the sale), the current
 account taken out of the holding after custody each month and never deducted from the gain (TXS-06), the corporate-event charge after the
-dividend is taxed and reinvested, not deducted either.
+dividend is taxed and reinvested, not deducted either. Each is a sale of units, oldest first, whose gain is taxed at 25% that year, the tax
+paid by selling more (method F-08 step 5; `Sec.sell`).
 
 Run it and copy nothing by hand: `python3 tests/golden/expected_d64_d67.py`.
 """
@@ -114,9 +115,7 @@ def grown_account(a, amount_now=10_000.0, monthly=500.0, horizon=120, r=0.06, pi
         for cash, jm in sched.get(m, []):
             sec.buy(cash, jm)
         sec.grow(g)
-        sec.month_end(m)
-        if a:
-            sec.take(min(a, sec.value()), "account", (m - 1) // 12 + 1, False)
+        sec.month_end(m, account=a)
     out = sec.liquidate(horizon)
     return {"nominal": out["V"], "real": out["real_V"], "taxAtExit": out["tax"], "account": sec.fees["account"]}
 
@@ -132,7 +131,7 @@ def grown_events(per_event_usd, usd=3.7, amount_now=50_000.0, horizon=60, r=0.06
         if m % 3 == 0:
             sec.distribute(m, 0.015 / 4, 0.0)
             if per_event_usd:
-                sec.take(min(per_event_usd * usd, sec.value()), "custody", (m - 1) // 12 + 1, False)
+                sec.take(min(per_event_usd * usd, sec.value()), "custody", m, False)
         sec.month_end(m)
     out = sec.liquidate(horizon)
     return {"nominal": out["V"], "real": out["real_V"], "taxDuring": sec.tax_during, "taxAtExit": out["tax"], "custody": sec.fees["custody"]}

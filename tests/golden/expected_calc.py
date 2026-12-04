@@ -280,6 +280,40 @@ def g23_tax(bound, left, income=0.0):
     return f'{g23_why(income)} could take up to {f2(bound)} off the run\'s tax, against θ × V of {f2(tie)}'
 
 
+def g23_capped(taxes, g20_by_year, pi, income=0.0):
+    """G-23's bound where G-20 bounds the same taxes: a year's tax is lowered once, so what G-20 takes off a year's tax comes off what
+    the points can take off it (method §13)."""
+    by_year = defaultdict(float)
+    for k, t in taxes:
+        by_year[k] += t
+    for k, t in g20_by_year.items():
+        if t > 0:
+            by_year[k] -= t
+    return sum(min(max(0.0, t), points_unused(k, pi, income)) for k, t in by_year.items())
+
+
+def bounds_raised(bounds, left, tax):
+    """Method §13, P-01: which of the bounds on one figure are raised: one at least P-01's share of what is left alone, and those below
+    it together where their sum, never past the run's tax, reaches it; a bound below half an agora never."""
+    tie = THETA / 100 * left
+    below = sum(b for b in bounds.values() if 0.005 <= b < tie)
+    together = min(below, max(0.0, tax)) >= tie
+    return {k: b >= 0.005 and (b >= tie or together) for k, b in bounds.items()}
+
+
+def sec_bounds(out, tax_of, pi, income=0.0, tax_total=None, left=None):
+    """G-20 and G-23 on a securities run's exit `out` (`Sec.liquidate`), the exit year's tax `tax_of(base)`: G-20 the exit's tax less
+    the same tax with every item counted, and each earlier year's part grown to the exit; G-23 on the run's taxes less G-20's part of
+    each year. Returns the two bounds, nominal, and which are raised."""
+    exit_lower = max(0.0, tax_of(max(0.0, out['base'])) - tax_of(max(0.0, out['base_all'])))
+    g20 = exit_lower + out['lowers_grown']
+    by_year = dict(out['lowers'])
+    by_year[out['year']] = by_year.get(out['year'], 0.0) + exit_lower
+    g23 = g23_capped(out['taxes'], by_year, pi, income)
+    tax = tax_total if tax_total is not None else sum(t for _, t in out['taxes'])
+    return g20, g23, bounds_raised({'g20': g20, 'g23': g23}, out['V'] if left is None else left, tax)
+
+
 def g23_floor(fall, left):
     """G-23 on a credit, with TXP-OQ20, where the run at the floor of credit points leaves at least P-01's share of what this run
     leaves less (method §13): at the floor the credit's cap at the year's tax binds, so the floor run rests on TXP OQ20's reading."""
@@ -340,6 +374,24 @@ class Sec:
         self.foreign_tax = 0.0
         self.invested = 0.0  # cash put in by the person (nominal)
         self.notes = []
+        # sales during the run to pay a fee or a charge: each a sale for tax at `rate`, its year's gains one base less the year's fees the
+        # computation counts, the tax withheld at the sales (TXS-05, TXS-06); a year that ends in a loss leaves it unused (TXS-18 carries a
+        # loss only through a return)
+        self.yr = None
+        self.yr_gains = 0.0
+        self.yr_withheld = 0.0
+        self.sales_gain = 0.0
+        self.withheld_at_sales = 0.0
+        self.sales_loss_unused = 0.0
+        self.closed = {}  # tax year -> its sales' gains, for the years before the exit's
+        self.closed_withheld = {}  # tax year -> the tax its sales paid
+        # G-20 (method §13): the same sales with every item counted (the purchase commission in the cost, the year's custody and account
+        # fee off its gains), each earlier year's lower tax grown to the exit by the fund's total return from the lowest it stood at in the year
+        self.ret = 1.0
+        self.yr_ret_low = float('inf')
+        self.yr_gains_all = 0.0
+        self.yr_fees_all = 0.0
+        self.lowers = {}  # tax year -> (what counting every item lowers its tax by, the total return at its lowest in the year)
 
     def J(self, m):
         return self.path.I(m) if self.index == 'I' else self.path.X(m)
@@ -364,15 +416,46 @@ class Sec:
     def grow(self, g_m):
         self.fees['fund'] += self.value() * self.delta / 12.0
         self.P *= (1.0 + g_m - self.delta / 12.0)
+        self.ret *= (1.0 + g_m - self.delta / 12.0)
 
-    def take(self, amount, kind, year, deductible):
-        """Remove `amount` of value from the holding to pay a fee."""
-        if amount <= 0:
-            return
-        self.fees[kind] += amount
-        if deductible:
-            self.deductible[year] += amount
-        need = amount / self.P
+    def _year(self, m):
+        """The tax year of month m on the January grid; a new year closes the one before (its loss, if any, left unused)."""
+        y = (m - 1) // 12 + 1
+        if y != self.yr:
+            if self.yr is not None:
+                loss = max(0.0, -self.yr_gains)
+                self.sales_loss_unused += loss if loss >= 0.005 else 0.0
+                self.closed[self.yr] = self.yr_gains
+                self.closed_withheld[self.yr] = self.yr_withheld
+                lower = self.rate * (max(0.0, self.yr_gains - self.deductible[self.yr]) - max(0.0, self.yr_gains_all - self.yr_fees_all))
+                if lower > 0:
+                    self.lowers[self.yr] = (lower, self.yr_ret_low if self.yr_ret_low < float('inf') else self.ret)
+            self.yr, self.yr_gains, self.yr_withheld = y, 0.0, 0.0
+            self.yr_gains_all, self.yr_fees_all, self.yr_ret_low = 0.0, 0.0, float('inf')
+        return y
+
+    def _gain_of_first(self, v, m, every=False):
+        """The gain of selling value v at the bid, NAV less the half-spread, oldest units first: the real gain per lot (TXS-02, the fall's
+        cap), and below 0 a loss measured in nominal terms only (circular 10/2025 s.2.1)."""
+        bid = self.P * (1.0 - self.spread)
+        need = v / bid
+        real = nominal = 0.0
+        for lot in self.lots:
+            if need <= 1e-15:
+                break
+            u = min(lot[0], need)
+            share = u / lot[0] if lot[0] > 0 else 0.0
+            cons = u * bid
+            cost = (lot[1] + lot[3] if every else self.cost(lot)) * share
+            real += lot_real(cons, cost, lot[2], self.J(m))
+            nominal += cons - cost
+            need -= u
+        return real if real >= 0 else min(0.0, max(real, nominal))
+
+    def _remove(self, v):
+        """Takes the units a sale of value v at the bid sells, oldest first; the half-spread they leave is a spread cost."""
+        need = v / (self.P * (1.0 - self.spread))
+        self.fees['spread'] += v * self.spread / (1.0 - self.spread)
         for lot in self.lots:
             if need <= 0:
                 break
@@ -384,16 +467,73 @@ class Sec:
             need -= u
         self.lots = [l for l in self.lots if l[0] > 1e-12]
 
-    def month_end(self, m):
-        year = (m - 1) // 12 + 1
+    def sell(self, pay, m):
+        """Sell units worth `pay` and the tax the sale's own gain adds to its year: v = pay + rate x max(0, year's gains + g(v) − year's
+        counted fees) − withheld so far, found by bisection (v − that is increasing in v, since a shekel sold gains at most a shekel)."""
+        if pay <= 0:
+            return
+        y = self._year(m)
+        fees = self.deductible[y]
+        cap = self.value() * (1.0 - self.spread)
+
+        def rhs(v):
+            owed = self.rate * max(0.0, self.yr_gains + self._gain_of_first(v, m) - fees) - self.yr_withheld
+            return min(cap, max(0.0, pay + owed))
+        lo, hi = 0.0, cap
+        for _ in range(200):
+            mid = (lo + hi) / 2
+            if mid - rhs(mid) > 0:
+                hi = mid
+            else:
+                lo = mid
+        v = (lo + hi) / 2
+        g = self._gain_of_first(v, m)
+        self.yr_gains_all += self._gain_of_first(v, m, every=True)
+        self.yr_ret_low = min(self.yr_ret_low, self.ret)
+        tax = v - pay
+        self._remove(v)
+        self.yr_gains += g
+        self.yr_withheld += tax
+        self.sales_gain += g
+        self.withheld_at_sales += tax
+        self.tax_during += tax
+
+    def take(self, amount, kind, m, deductible):
+        """Remove `amount` of value from the holding to pay a fee: a sale of units, oldest first, with its tax (`sell`)."""
+        if amount <= 0:
+            return
+        year = self._year(m)
+        self.fees[kind] += amount
+        if deductible:
+            self.deductible[year] += amount
+        self.sell(amount, m)
+
+    def month_end(self, m, account=0.0):
+        """The month's fees out of the holding, one sale: the IRA manager's, custody at a quarter's end on what the manager left, the fixed
+        account fee, and a current account of `account` a month (F-102, never off the gain); the year's account fee and custody come off
+        its gains where the computation counts them (TXS-06)."""
+        year = self._year(m)
+        held = self.value()
+        parts = []
         if self.mgr_fee:
-            self.take(self.value() * self.mgr_fee / 12.0, 'manager', year, False)
-        # TXS-06: the year's account fee and custody come off its gain where the computation counts them
-        if self.fixed_month:
-            self.take(self.fixed_month, 'fixed', year, self.fixed_deductible and self.counts[3])
+            parts.append((held * self.mgr_fee / 12.0, 'manager', False))
         if self.custody and m % 3 == 0 and self.units() > 0:
-            fee = max(self.custody.get('min', 0.0), self.custody['pct'] * self.value())
-            self.take(fee, 'custody', year, self.counts[2])
+            left = held - sum(a for a, _, _ in parts)
+            parts.append((max(self.custody.get('min', 0.0), self.custody['pct'] * left), 'custody', self.counts[2]))
+        if self.fixed_month:
+            parts.append((self.fixed_month, 'fixed', self.fixed_deductible and self.counts[3]))
+        if account:
+            left = held - sum(a for a, _, _ in parts)
+            parts.append((min(account, max(0.0, left)), 'account', False))
+        total = 0.0
+        for amount, kind, deductible in parts:
+            self.fees[kind] += amount
+            if deductible:
+                self.deductible[year] += amount
+            if kind in ('custody', 'fixed'):
+                self.yr_fees_all += amount
+            total += amount
+        self.sell(total, m)
 
     def distribute(self, m, y_q, w_foreign, il_rate=0.25):
         d = self.value() * y_q
@@ -414,7 +554,7 @@ class Sec:
     def liquidate(self, m, rate=None, extra=None):
         """Sell everything at the end of month m. Returns dict with V and the tax computation."""
         rate = self.rate if rate is None else rate
-        year = (m - 1) // 12 + 1
+        year = self._year(m)
         jt = self.J(m)
         ded = self.deductible[year]
         gross = self.units() * self.P * (1.0 - self.spread)
@@ -426,14 +566,39 @@ class Sec:
         per_lot = [lot_real(l[0] * self.P * (1.0 - self.spread) * share, self.cost(l), l[2], jt) for l in self.lots]
         nominal_gain = cons - sum(self.cost(l) for l in self.lots) - ded
         real = sum(per_lot) - ded
+        # what the sale adds to its year's base with the year's sales: its real gain, and below 0 a loss measured in nominal terms only
+        # (TXS-02), before the year's fees, which come off after it
+        before_fees = sum(per_lot)
+        joined = (before_fees if before_fees >= 0 else min(0.0, max(before_fees, nominal_gain + ded))) - ded
         neg_lots = sum(1 for x in per_lot if x < 0)
         proceeds = gross - c - fxfee
-        tax = rate * max(0.0, real)
+        # the exit year's sales during the run are one base with the exit sale's; what they withheld comes off its tax, and where the
+        # year's whole tax is below it, the rest comes back with the year's settling (TXS-05)
+        base = joined + self.yr_gains
+        tax_year = rate * max(0.0, base)
+        # G-20: the same exit with every item counted, the year's sales measured so too
+        cons_all = gross - c
+        share_all = cons_all / gross if gross > 0 else 0.0
+        before_all = sum(lot_real(l[0] * self.P * (1.0 - self.spread) * share_all, l[1] + l[3], l[2], jt) for l in self.lots)
+        nominal_all = cons_all - sum(l[1] + l[3] for l in self.lots)
+        joined_all = (before_all if before_all >= 0 else min(0.0, max(before_all, nominal_all))) - self.yr_fees_all
+        settled = tax_year - self.yr_withheld
+        given_back = max(0.0, -settled)
+        self.tax_during -= given_back
         out = {
             'gross_or_B': gross, 'consideration': cons,
             'exit_commission': c, 'exit_spread': spread_cost, 'exit_fx': fxfee,
             'deductible_exit_year': ded, 'nominal_gain': nominal_gain, 'real_gain': real,
-            'tax': tax, 'V': proceeds - tax, 'neg_real_lots': neg_lots, 'I_T': self.path.I(m),
+            'sales_gain_exit_year': self.yr_gains, 'withheld_exit_year': self.yr_withheld, 'base': base,
+            'tax_year': tax_year, 'given_back': given_back,
+            # the run's taxes on capital income by grid year, which unused credit points could lower (G-23): each earlier year's at its
+            # sales, and the exit year's whole tax
+            'taxes': [(y, w) for y, w in sorted(self.closed_withheld.items()) if w] + [(year, tax_year)],
+            'tax': max(0.0, settled), 'V': proceeds - settled, 'neg_real_lots': neg_lots, 'I_T': self.path.I(m),
+            'base_all': joined_all + self.yr_gains_all, 'year': year,
+            # each earlier year's G-20 part, at face for that year's tax and grown to the exit for the bound
+            'lowers': {y: lw for y, (lw, _) in self.lowers.items()},
+            'lowers_grown': sum(lw * self.ret / low for lw, low in self.lowers.values()),
         }
         out['real_V'] = out['V'] / self.path.I(m)
         return out
@@ -783,7 +948,9 @@ def s06_s07():
 
 def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=WITHHELD, surtax_rate=0.0):
     """`surtax_rate`: the share of a year's coupons the surtax takes (F-43), paid at the year's close by removing units oldest first, as
-    custody is, and at the horizon off the sale's cash."""
+    custody is, and at the horizon off the sale's cash. Each removal is a sale for tax (F-08 step 5): at par, or at the index for a linked
+    series, it gains nothing, and where the gain counts the purchase commission it leaves a loss, set against that year's coupons through the
+    return (TXI-17 (a)), the rest left unused; the exit year's join the exit sale's."""
     spec = {'pct': 0.002, 'min': 30.0}
     cust = {'pct': 0.001, 'min': 10.0}
     rate_exit = (0.25 if linked else 0.15) if rate_exit is None else rate_exit
@@ -797,39 +964,53 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
     tax_during = 0.0
     coupons = []
 
+    wait = {'cash': 0.0}
+
     def buy(c, m):
-        v, cm = solve_buy(c, spec)
+        """An order with `c` and the cash waiting; cash too little to pay its commission places none and waits for the next (F-12)."""
+        total = c + wait['cash']
+        v, cm = solve_buy(total, spec)
+        if not v > 0:
+            wait['cash'] = total
+            return
+        wait['cash'] = 0.0
         fees['trade'] += cm
         lots.append([v / price(m), v, path.I(m), cm])
+
+    def cost(lot):
+        return lot[1] + (lot[3] if counts[0] else 0.0)  # TXS-06: the purchase commission where counted
+
+    yr = {'gains': 0.0}
+    sales = {'gain': 0.0, 'loss_unused': 0.0, 'back': 0.0}
+
+    def remove(amount, m):
+        """A sale of `amount` of units at price(m), oldest first: its gain, nominal on an unlinked bond, real with the fall's cap on a
+        linked one and a loss measured in nominal terms (TXS-02), joins its year's. Such a sale never gains, so it withholds nothing."""
+        need = amount / price(m)
+        real = nominal = 0.0
+        for lot in lots:
+            if need <= 1e-15:
+                break
+            u = min(lot[0], need)
+            share = u / lot[0]
+            cons, c = u * price(m), cost(lot) * share
+            real += lot_real(cons, c, lot[2], path.I(m)) if linked else cons - c
+            nominal += cons - c
+            lot[1] -= lot[1] * share
+            lot[3] -= lot[3] * share
+            lot[0] -= u
+            need -= u
+        g = real if real >= 0 else min(0.0, max(real, nominal))
+        assert g <= 1e-9
+        yr['gains'] += g
+        sales['gain'] += g
 
     def take(amount, m):
         year = (m - 1) // 12 + 1
         fees['custody'] += amount
         if counts[2]:  # TXS-06: the year's custody off its gain where the computation counts it
             deductible[year] += amount
-        need = amount / price(m)
-        for lot in lots:
-            if need <= 0:
-                break
-            u = min(lot[0], need)
-            lot[1] -= lot[1] * u / lot[0]
-            lot[3] -= lot[3] * u / lot[0]
-            lot[0] -= u
-            need -= u
-
-    def cost(lot):
-        return lot[1] + (lot[3] if counts[0] else 0.0)  # TXS-06: the purchase commission where counted
-
-    def remove(amount, m):
-        need = amount / price(m)
-        for lot in lots:
-            if need <= 0:
-                break
-            u = min(lot[0], need)
-            lot[1] -= lot[1] * u / lot[0]
-            lot[3] -= lot[3] * u / lot[0]
-            lot[0] -= u
-            need -= u
+        remove(amount, m)
 
     buy(cash, 0)
     last_coupon_net = 0.0
@@ -858,6 +1039,20 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
                 remove(st, m)
             else:
                 surtax_at_exit = st
+        if m % 12 == 0 and m < T:
+            # TXI-17 (a): the year's loss on its sales against the same bond's coupons of that year, through the return; their tax on the
+            # part it covers comes back at the year's close and is bought back; the rest is left unused
+            loss_y = max(0.0, -yr['gains'])
+            loss_y = 0.0 if loss_y < 0.005 else loss_y  # none under an agora, as the exit's
+            cp_y = sum(cp for (mm, cp, tx) in coupons if mm == m)
+            used = min(loss_y, cp_y)
+            back_y = coupon_tax * used
+            tax_during -= back_y
+            sales['back'] += back_y
+            sales['loss_unused'] += loss_y - used
+            if back_y > 0:
+                buy(back_y, m)
+            yr['gains'] = 0.0
     year = (T - 1) // 12 + 1
     face = sum(l[0] for l in lots)
     gross = face * price(T)
@@ -870,11 +1065,14 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
         before = sum(lot_real(l[0] * price(T) * cons / gross, cost(l), l[2], path.I(T)) for l in lots)
     else:
         before = nominal
+    # the exit year's sales during the run are one base with the exit sale's (F-08 step 5)
+    base = (before if before >= 0 else min(0.0, max(before, nominal))) + yr['gains']
     # TXS-06: the year's fees come off the gain only up to it; fees past it as a loss are open (s.92(א)(5), TX2 OQ11)
-    real = before - min(ded, max(0.0, before))
+    real = base - min(ded, max(0.0, base))
     tax_exit = rate_exit * max(0.0, real)
     # a capital loss is measured in nominal terms only, after the fall's cap (TXS-02; circular 10/2025 s.2.1), none under an agora
-    loss = max(0.0, -max(before, nominal))
+    own = before if before >= 0 else min(0.0, max(before, nominal))
+    loss = max(0.0, -(own + yr['gains']))
     loss = 0.0 if loss < 0.005 else loss
     # TXI-17 (a): the loss is set against the same bond's coupons of the exit year through the return (A-14),
     # their tax on the part it covers coming back
@@ -882,10 +1080,11 @@ def bond_run(T, cash, coupon, path, linked, coupon_tax, rate_exit=None, counts=W
     offset = min(loss, exit_coupon)
     back = coupon_tax * offset
     tax_during -= back
-    V = gross - c - tax_exit + last_coupon_net + back - surtax_at_exit
+    V = gross - c - tax_exit + last_coupon_net + back - surtax_at_exit + wait['cash']
     return {'V': V, 'real_V': V / path.I(T), 'fees': dict(fees), 'tax_during': tax_during,
             'tax_exit': tax_exit, 'real_gain': real, 'coupons': coupons, 'gross': gross,
-            'exit_comm': c, 'ded': ded, 'face': face, 'loss': loss, 'loss_offset': offset, 'surtax': surtax_paid}
+            'exit_comm': c, 'ded': ded, 'face': face, 'loss': loss, 'loss_offset': offset, 'surtax': surtax_paid,
+            'sales_gain': sales['gain'], 'sales_back': sales['back'], 'sales_loss_unused': sales['loss_unused']}
 
 
 def bond_taxes(r, T):
@@ -947,7 +1146,7 @@ def s08_s09_s10():
         f'| 2 | The reduced coupon is still taxed in full at 25%; interest and linkage are separate incomes (Supreme Court, applied here by analogy from an FX-linked deposit) | {L("TXI-25", "TXI-14")} | tax during {f2(r10["tax_during"])} |\n'
         f'| 3 | The negative linkage on the principal is not offset: a positive linkage would have been exempt | {L("TXI-25", "TXI-05")} | no loss carried |\n'
         f'| 4 | Exit at indexed par: the CPI fell, so each lot\'s inflationary amount is 0 and its nominal loss counts only beyond the fall, which here takes it all, and the bank\'s withholding counts no commission and no exit-year custody (TXS OQ12, method G-20) → no loss and no exit tax | {L("TXS-02", "TXI-12", "TXS-17")} | gain {f2(r10["real_gain"])}, tax at exit {f2(r10["tax_exit"])} |\n'
-        f'| 5 | Counted, as where the person reports the gain, the commissions would leave a loss in nominal terms after the fall\'s cap of {f2(r10all["loss"])}, set against the year-3 coupon through the return (TXI-17 (a)): the tax could be lower by up to {f2(g20_10)}, {f2(g20_10 / pm.I(36))} in today\'s money, against P-01\'s {THETA}% of what is left, {f2(THETA / 100 * r10["V"])} | {L("TXI-17", "TXS-02")}; method G-20, §13 | {"flag G-20" if shows_g20 else "no flag"} |\n\n'
+        f'| 5 | Counted, as where the person reports the gain, the commissions would leave losses in nominal terms after the fall\'s cap, at the sales of units that paid custody (method F-08 step 5) and at the exit, each year\'s set against its coupon through the return (TXI-17 (a)): {f2(r10all["sales_back"])} of the tax of years 1 and 2 back, and in year 3 a loss of {f2(r10all["loss"])}, the exit\'s and that year\'s custody sales\'; the tax could be lower by up to {f2(g20_10)}, {f2(g20_10 / pm.I(36))} in today\'s money, against P-01\'s {THETA}% of what is left, {f2(THETA / 100 * r10["V"])} | {L("TXI-17", "TXS-02")}; method G-20, §13 | {"flag G-20" if shows_g20 else "no flag"} |\n\n'
         + table(['Year', 'Indexed coupon', 'Tax 25%'], rows)
         + f'\n\nResult: V_T = {f2(r10["V"])}; real {f2(r10["real_V"])}; fees: trade {f2(r10["fees"]["trade"])}, custody {f2(r10["fees"]["custody"])}.'
     )
@@ -1063,10 +1262,10 @@ def etf_steps(delta_txt, comm_txt, cust_txt, spread_txt, index_txt, extra=''):
         f'| 2 | Fund costs inside the price, δ/12 a month: {delta_txt} | {L("ETF-13", "ETF-14", "MF-16")} | — |\n'
         f'| 3 | Each contribution is one order: trade value V and commission c with V + c = cash, c = {comm_txt} | {L("BRK-16")} | — |\n'
         f'| 4 | Bought at the ask: NAV × (1 + half-spread {spread_txt}); the price paid is the cost basis. The bank withholds the tax, and no document of the bank confirms that its withholding counts a commission, so the gain counts none (G-20) | {L("ETF-06", "ETF-07", "TXG-12", "TXS-06")}, TXS OQ12; method G-20 (TXS OQ12) | — |\n'
-        f'| 5 | Custody {cust_txt} of market value at each quarter end, taken from the holding (units leave FIFO with their cost) | {L("BRK-16")}; convention C9 | — |\n'
+        f'| 5 | Custody {cust_txt} of market value at each quarter end, taken from the holding by a sale of units at the bid, NAV less the half-spread, oldest first and with no commission counted: a sale for tax, its real gain (the fall\'s cap; a loss measured in nominal terms) one base with the year\'s other such sales, 25% of it withheld that year, and the tax itself paid by selling more units (method F-08 step 5); a year that ends in a loss leaves it unused | {L("BRK-16", "TXS-02", "TXS-05", "TXS-18")}; convention C9 | — |\n'
         f'| 6 | Exit: sell at the bid, commission on the gross sale; consideration = gross sale value (no commission off it, as step 4) | {L("BRK-16", "TXG-12", "TXS-06")} | — |\n'
         f'| 7 | Real gain per lot = sale value − cost × J_T/J_buy, index J = {index_txt}; FIFO; the exit year\'s custody and account fees deducted once where the gain counts them, and the banks here withhold and confirm none (TXS OQ12, method G-20) | {L("TXS-06", "TXG-12", "TXS-02")} | — |\n'
-        f'| 8 | Tax 25% of the real gain, withheld by the bank (under 60: 25% binds) | {L("TXS-13", "TXS-09", "TXS-05", "TXG-08")} | — |\n'
+        f'| 8 | Tax 25% of the exit year\'s real gain, the sale\'s and its custody sales\', withheld by the bank (under 60: 25% binds), less what those sales withheld | {L("TXS-13", "TXS-09", "TXS-05", "TXG-08")} | — |\n'
         + extra
     )
 
@@ -1089,7 +1288,7 @@ def s14_s15_s16():
               f'exit-year custody deducted {f2(out["deductible_exit_year"])}, real gain {f2(out["real_gain"])}, tax {f2(out["tax"])}.  \n'
             + f'Result: V_T = {f2(out["V"])}; real {f2(out["real_V"])}.')
     section('S14', 'Israeli accumulating ETF on a foreign index, bank brokerage', 'computed', body,
-            f'Real V_T/I_T = {f2(out["real_V"])}; nominal V_T = {f2(out["V"])}; paid in {f2(sec.invested)}; fees: {fees_line(sec, out)}; tax during 0; tax at exit {f2(out["tax"])} (real gain {f2(out["real_gain"])}); {g23_tax(g23_bound([(5, out["tax"])], 0.025), out["V"])}. Subject to Q1, Q2.')
+            f'Real V_T/I_T = {f2(out["real_V"])}; nominal V_T = {f2(out["V"])}; paid in {f2(sec.invested)}; fees: {fees_line(sec, out)}; tax during {f2(sec.tax_during)} (withheld at the sales of units that paid custody); tax at exit {f2(out["tax"])} (real gain {f2(out["real_gain"])}, the exit year\'s custody sales {f2(out["sales_gain_exit_year"])}); {g23_tax(g23_bound(out['taxes'], 0.025), out["V"])}. Subject to Q1, Q2.')
 
     s15, sn15, o15, _ = run_etf(60, 20000.0, 2000.0, 0.06, 0.025, delta=0.0002, spread=0.0,
                                 comm={'pct': 0.001, 'min': 10.0})
@@ -1098,7 +1297,7 @@ def s14_s15_s16():
             + '\n' + year_table(sn15) + '\n\n'
             + f'Result: V_T = {f2(o15["V"])}; real {f2(o15["real_V"])}; tax {f2(o15["tax"])}.')
     section('S15', 'Israeli open tracking fund, same index, no trading costs', 'computed', body,
-            f'Real V_T/I_T = {f2(o15["real_V"])}; nominal V_T = {f2(o15["V"])}; fees: {fees_line(s15, o15)}; tax at exit {f2(o15["tax"])}; {g23_tax(g23_bound([(5, o15["tax"])], 0.025), o15["V"])}. Subject to Q1, Q2.')
+            f'Real V_T/I_T = {f2(o15["real_V"])}; nominal V_T = {f2(o15["V"])}; fees: {fees_line(s15, o15)}; tax during {f2(s15.tax_during)} (withheld at the sales of units that paid custody); tax at exit {f2(o15["tax"])}; {g23_tax(g23_bound(o15['taxes'], 0.025), o15["V"])}. Subject to Q1, Q2.')
 
     # S16 TASE-registered foreign fund, FX index
     s16, sn16, o16, p16 = run_etf(60, 100000.0, 0.0, 0.06, 0.025, f=0.01, index='X', delta=0.0007 + 0.0023,
@@ -1110,7 +1309,7 @@ def s14_s15_s16():
             + '\n' + year_table(sn16) + '\n\n'
             + f'Under the TXF-11 reading: real gain vs X {f2(o16["real_gain"])}, tax {f2(o16["tax"])}, V_T {f2(o16["V"])}, real {f2(o16["real_V"])}.')
     section('S16', 'TASE-registered foreign fund (קרן חוץ), FX index for tax', 'computed', body,
-            f'Real V_T/I_T = {f2(o16["real_V"])}; nominal V_T = {f2(o16["V"])}; fees: {fees_line(s16, o16)}; tax at exit {f2(o16["tax"])} (25% of real gain vs the exchange rate, {f2(o16["real_gain"])}); label "reading: tax only at sale, by implication from the law, not confirmed by the Tax Authority" (TXF-11; "secondary source" until 2026-11-07, when its secondary source stopped being cited); row "listed, not ranked"; {g23_tax(g23_bound([(5, o16["tax"])], 0.025), o16["V"])}. Subject to Q21.')
+            f'Real V_T/I_T = {f2(o16["real_V"])}; nominal V_T = {f2(o16["V"])}; fees: {fees_line(s16, o16)}; tax during {f2(s16.tax_during)} (withheld at the sales of units that paid custody); tax at exit {f2(o16["tax"])} (25% of the real gain vs the exchange rate, {f2(o16["real_gain"])}, with the exit year\'s custody sales {f2(o16["sales_gain_exit_year"])}, less what they withheld); label "reading: tax only at sale, by implication from the law, not confirmed by the Tax Authority" (TXF-11; "secondary source" until 2026-11-07, when its secondary source stopped being cited); row "listed, not ranked"; {g23_tax(g23_bound(o16['taxes'], 0.025), o16["V"])}. Subject to Q21.')
     return out
 
 
@@ -1439,22 +1638,31 @@ def s34_s35_s36_s38():
     path = Path(0.025)
     sec, snaps, out, _ = run_etf(60, 300000.0, 0.0, 0.06, 0.025)
     Y = 60000.0
-    r = max(0.0, out['real_gain'])
+    # the exit year's gain: the sale's and that year's custody sales' (F-08 step 5), at the brackets as one
+    r = max(0.0, out['base'])
     # exit in grid year 5 (2030): the brackets grown by 2.5% for 2028, 2029 and 2030
     ts = slice_tax_capped(Y, r, 0.25, sched_in(5, 0.025))
     w = 0.25 * r
-    V = out['V'] + out['tax'] - ts
+    V = out['V'] + out['tax_year'] - ts
+
+    def tax34(b):
+        return slice_tax_capped(Y, b, 0.25, sched_in(5, 0.025))
+    taxes34 = out['taxes'][:-1] + [(5, ts)]
+    g20_34, g23_34, raised34 = sec_bounds(dict(out, taxes=taxes34), tax34, 0.025, Y, left=V)
+    tie34 = THETA / 100 * V
+    assert not raised34['g20'] and not raised34['g23']
+    USED.update(('TXG-36', 'TXG-05'))
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
-        f'| 1 | Ledger as S14 with 300,000 now, no monthly | as S14 | real gain {f2(r)} |\n'
+        f'| 1 | Ledger as S14 with 300,000 now, no monthly; the exit year\'s gain is the sale\'s real gain {f2(out["real_gain"])} and that year\'s custody sales\' {f2(out["sales_gain_exit_year"])}, which withheld {f2(out["withheld_exit_year"])} (method F-08 step 5) | as S14 | {f2(r)} |\n'
         f'| 2 | Person reaches 60 in the exit tax year: the 10/14/20/31% brackets apply to all taxable income | {L("TXG-04", "TXS-23")} | — |\n'
         f'| 3 | Real capital gain is taxed at a maximum rate of 25% as the top slice; lower brackets apply first | {L("TXG-07", "TXG-08", "TXS-01")} | — |\n'
         f'| 4 | Tax = Σ over the slice from Y = 60,000 to Y + real of min(bracket rate, 25%), the brackets of the exit year 2030: the 2026 bounds × 1.025³ (frozen to 2027, then the CPI rise of each year before; π = 2.5%) | {L("TXG-07", "TXG-09", "TXG-06")} | {f2(ts)} |\n'
         f'| 5 | Bank withholds 25% regardless; difference refunded through a return or form 0135 (A-14 on) | {L("TXS-23", "TXS-05", "TXG-25")} | withheld {f2(w)}, refund {f2(w - ts)} |\n'
-        f'| 6 | Credit points come off the whole computed tax, special-rate income included; the person\'s points are not an input, so none are applied (no flag: G-23 is raised on the relief of deposits alone) | {L("TXG-05")} | — |\n'
+        f'| 6 | Credit points come off the whole computed tax, special-rate income included; the person\'s points are not an input, so none are applied. What the tax on the other income of 60,000 leaves unused of the 2¼ points (TXG-36 at TXG-05\'s value) bounds how much lower the run\'s taxes could be (G-23), and so does counting every item the bank\'s withholding leaves out, the commissions and the custody, at the exit and at each earlier year\'s custody sales grown to the exit (G-20). A year\'s tax is lowered once, so G-20\'s part of each year comes off what the points can take off it | {L("TXG-05", "TXG-36", "TXS-06")}; method G-20, G-23, §13 | G-20 {f2(g20_34)}, G-23 {f2(g23_34)}; together {f2(g20_34 + g23_34)}, below P-01\'s {THETA}% of what is left, {f2(tie34)}: no flag |\n'
     )
     section('S34', 'Exit at age 60 with low other income', 'computed', body,
-            f'Real gain {f2(r)}; tax at the brackets {f2(ts)} (capped at 25% slice by slice, method F-42); 25% withheld {f2(w)}; refund {f2(w - ts)}; V_T after refund {f2(V)}, real {f2(V / path.I(60))}; fees: {fees_line(sec, out)}. Subject to Q2 (exit year = year 5, age 60 reached in it).')
+            f'Real gain {f2(out["real_gain"])}, with the exit year\'s custody sales {f2(r)}; tax at the brackets {f2(ts)} (capped at 25% slice by slice, method F-42), {f2(ts - out["withheld_exit_year"])} at the exit after the {f2(out["withheld_exit_year"])} those sales withheld; 25% withheld {f2(w)}; refund {f2(w - ts)}; V_T after refund {f2(V)}, real {f2(V / path.I(60))}; fees: {fees_line(sec, out)}; no G-20 and no G-23: their bounds, {f2(g20_34)} and {f2(g23_34)}, are below P-01\'s {THETA}% of what is left, {f2(tie34)}, alone and together. Subject to Q2 (exit year = year 5, age 60 reached in it).')
 
     r35 = bond_run(60, 300000.0, 0.0375, path, False, 0.15)
     body = (
@@ -1476,18 +1684,22 @@ def s34_s35_s36_s38():
         a = 0.03 * max(0.0, Y + real - thr) - 0.03 * max(0.0, Y - thr)
         b = 0.02 * max(0.0, real - thr)
         return a, b
-    a3, b2 = surtax(600000.0, max(0.0, o36['real_gain']))
+    # the exit year's income: the sale's real gain and that year's custody sales' (F-08 step 5); in the years before, 600,000 and their
+    # custody sales' gains stay under the threshold, so no year's surtax is charged during the run
+    for y, gains in s36.closed.items():
+        assert 600000.0 + max(0.0, gains - s36.deductible[y]) <= indexed(721560.0, y, 0.02)
+    a3, b2 = surtax(600000.0, max(0.0, o36['base']))
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
         f'| 1 | Ledger as S14 with 2,000,000 now, r_g 8%, π 2%, 36 months | as S14 | real gain {f2(o36["real_gain"])} |\n'
-        f'| 2 | Capital-gains tax 25% of real gain (under 60) | {L("TXS-13", "TXS-09")} | {f2(o36["tax"])} |\n'
-        f'| 3 | Surtax 3% on taxable income above the exit year\'s threshold, 721,560 × 1.02 = {f2(thr)} in 2028 (frozen to 2027, then the 2027 CPI rise); taxable income excludes the inflationary amount: Z = 600,000 + real gain | {L("TXG-09", "TXG-06")} | {f2(a3)} |\n'
+        f'| 2 | Capital-gains tax 25% of the exit year\'s real gain, the sale\'s and that year\'s custody sales\' (under 60), less the {f2(o36["withheld_exit_year"])} those sales withheld | {L("TXS-13", "TXS-09", "TXS-05")} | {f2(o36["tax_year"])}, {f2(o36["tax"])} at the exit |\n'
+        f'| 3 | Surtax 3% on taxable income above the exit year\'s threshold, 721,560 × 1.02 = {f2(thr)} in 2028 (frozen to 2027, then the 2027 CPI rise); taxable income excludes the inflationary amount: Z = 600,000 + real gain + the exit year\'s custody sales\' gain {f2(o36["sales_gain_exit_year"])} | {L("TXG-09", "TXG-06")} | {f2(a3)} |\n'
         f'| 4 | Extra 2% on capital-source income above the same threshold, tested on capital income alone (real gain {f2(o36["real_gain"])} < {f2(thr)}) | {L("TXG-10")} | {f2(b2)} |\n'
         f'| 5 | Settled through the annual return | {L("TXG-11")} | — |\n'
     )
     V36 = o36['V'] - a3 - b2
     section('S36', 'Surtax year', 'computed', body,
-            f'Real gain {f2(o36["real_gain"])}; capital-gains tax {f2(o36["tax"])}; surtax 3% {f2(a3)} on {f2(600000 + o36["real_gain"] - thr)} above {f2(thr)}; 2% capital-source surtax {f2(b2)} (capital income below the threshold); V_T {f2(V36)}, real {f2(V36 / p36.I(36))}; fees: {fees_line(s36, o36)}.')
+            f'Real gain {f2(o36["real_gain"])}, with the exit year\'s custody sales {f2(o36["base"])}; capital-gains tax {f2(o36["tax_year"])}, {f2(o36["tax"])} at the exit after the {f2(o36["withheld_exit_year"])} those sales withheld; surtax 3% {f2(a3)} on {f2(600000 + o36["base"] - thr)} above {f2(thr)}; 2% capital-source surtax {f2(b2)} (capital income below the threshold); V_T {f2(V36)}, real {f2(V36 / p36.I(36))}; fees: {fees_line(s36, o36)}.')
 
     # S38 switching
     def run_switch(switch):
@@ -1662,15 +1874,34 @@ def s44_s45():
                          f'(gap {f2(second[1] - top[1])} by type: ' + ', '.join(f'{names[k]} {gaps[k]:+,.2f}' for k in ('trade', 'custody', 'fixed')) + ')'
                          + f'; {tie_text(v0 - top[1], v0 - second[1])}')
         texts.append(f'{orders} order(s)/month — ' + '; '.join(parts))
-    # G-23 on each row's run: its tax is the exit's, in grid year 5
-    def g23_row(r):
-        return g23_bound([(5, r[5]['tax'])], 0.025), THETA / 100 * r[5]['V']
-    g23_rows = {orders: {level: [(r[0].split()[0], *g23_row(r)) for r in sorted([r for r in rows if r[0].endswith(level)], key=lambda r: r[1])]
-                         for level in ('list', 'average')} for orders, (rows, _) in out.items()}
-    g23_all = all(b >= t for lv in g23_rows.values() for rs in lv.values() for _, b, t in rs)
+    # G-23 on each row's run, its taxes the custody sales' and the exit's; G-20 on the same taxes, every commission and fee counted; a
+    # year's tax is lowered once, so G-20's part of each year comes off what the points can take off it (method §13)
+    def flags_row(r):
+        g20, g23, raised = sec_bounds(r[5], lambda b: 0.25 * b, 0.025)
+        return dict(name=r[0], g23=g23_bound(r[5]['taxes'], 0.025), g23_left=g23, g20=g20, tie=THETA / 100 * r[5]['V'], raised=raised)
+    rows_f = {orders: [flags_row(r) for r in sorted(rows, key=lambda r: (('list', 'average', 'entered').index(r[0].split()[1]), r[1]))] for orders, (rows, _) in out.items()}
+    for rs in rows_f.values():
+        for f in rs:
+            assert f['g23'] >= f['tie'] and (f['raised']['g23'] or f['raised']['g20'])
+
+    def short(f):
+        return f'{f["name"].split()[0]} {f["name"].split()[1]}' if not f['name'].endswith('(S45)') else 'A entered'
+
+    def g23_flag_text(fs):
+        off = [(o, f) for o, f in fs if not f['raised']['g23']]
+        return ('raised on each of them' if not off else
+                'raised on each of them but ' + ', '.join(f'{short(f)} at {o} order(s)/month' for o, f in off)
+                + ', where G-20 takes the exit tax off first and leaves the points '
+                + ('nothing to take off' if all(f['g23_left'] < 0.005 for _, f in off) else ', '.join(f2(f['g23_left']) for _, f in off)))
+    rows44 = {o: [f for f in rs if not f['name'].endswith('(S45)')] for o, rs in rows_f.items()}
     g23_44 = (g23_why() + ' could take each row\'s whole exit tax off it, against θ × V: '
-              + ' | '.join(f'{orders} order(s)/month — ' + '; '.join(f'{level}: ' + ', '.join(f'{n} {f2(b)} against {f2(t)}' for n, b, t in rs)
-                                                          for level, rs in lv.items()) for orders, lv in g23_rows.items())) if g23_all else None
+              + ' | '.join(f'{orders} order(s)/month — ' + ', '.join(f'{short(f)} {f2(f["g23"])} against {f2(f["tie"])}' for f in rs)
+                           for orders, rs in rows44.items())
+              + '; G-23 is ' + g23_flag_text([(o, f) for o, rs in rows44.items() for f in rs])
+              + ' (a year\'s tax is lowered once, method §13). G-20, the commissions and the custody the banks\' withholding counts none of, '
+              'counted at the exit and at each year\'s custody sales grown to the exit, is raised where its bound reaches θ × V: '
+              + ' | '.join(f'{orders} order(s)/month — ' + ', '.join(f'{short(f)} {f2(f["g20"])}' for f in rs if f['raised']['g20'])
+                           for orders, rs in rows44.items()))
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
         f'| 1 | Instrument and market as S14 (r_g 6%, π 2.5%, δ 1.1085%, half-spread 0.05%); 10,000 now + 2,000 × I_m | as S14 | — |\n'
@@ -1685,7 +1916,10 @@ def s44_s45():
             'Horizon cost = real V_T(no provider fees) − real V_T(provider), cheapest first. ' + ' | '.join(texts) + f'. Broker D: "not comparable, data missing". {g23_44}. Subject to Q16.')
     a1 = [r for r in out[1][0] if r[0] == 'A entered (S45)'][0]
     a10 = [r for r in out[10][0] if r[0] == 'A entered (S45)'][0]
-    g23_45 = [g23_tax(g23_bound([(5, a[5]['tax'])], 0.025), a[5]['V']) for a in (a1, a10)]
+    f45 = [[f for f in rows_f[o] if f['name'].endswith('(S45)')][0] for o in (1, 10)]
+    g23_45 = [f'{g23_why()} could take up to {f2(f["g23"])} off the run\'s tax, against θ × V of {f2(f["tie"])}'
+              + ('' if f['raised']['g23'] else f'; G-20, the commissions counted, takes {f2(f["g20"])} off it first, so G-20 is raised and '
+                 f'G-23 is not (a year\'s tax is lowered once, method §13)') for f in f45]
     section('S45', 'Provider with "entered by you" fee', 'computed', 'See S44 tables, row "A entered (S45)".',
             f'Bank A with entered 0.1% min 10: horizon real cost {f2(a1[1])} (1 order/month), {f2(a10[1])} (10 orders/month); year-1 liquidation-value cost {f2(a1[2])} / {f2(a10[2])}; label "entered by you"; 1 order/month: {g23_45[0]}; 10 orders/month: {g23_45[1]}. Subject to Q16.')
 
@@ -2011,7 +2245,7 @@ def s50_fill():
         return sec.liquidate(60)
     oa, ob = run(0.003), run(0.0025)
     va, vb = oa['real_V'], ob['real_V']
-    g23_50 = [g23_tax(g23_bound([(5, o['tax'])], 0.025), o['V']) for o in (ob, oa)]
+    g23_50 = [g23_tax(g23_bound(o['taxes'], 0.025), o['V']) for o in (ob, oa)]
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
         f'| 0 | Filled-in inputs | — | {filled("two brokers built from the broker-comparison example: bank A as listed (0.3% min 25, custody 0.15%/q min 15) and a bank A2 identical except 0.25% commission; 10,000 now + 2,000 a month, 5 years, ETF and market as that example")} |\n'
@@ -2075,7 +2309,7 @@ def s52():
         + f'(b) V_T {f2(ob["V"])}, real {f2(ob["real_V"])}; fees: {fees_line(sb, ob)}.'
     )
     section('S52', 'TASE foreign fund when the shekel strengthens', 'computed', body,
-            f'(a) r_g 6%: nominal gain {f2(nom_a)}; real gain {f2(oa["real_gain"])} (the inflationary amount is 0, not negative; without the rule it would be {f2(ua)}); tax at exit {f2(oa["tax"])}; V_T {f2(oa["V"])}, real {f2(oa["real_V"])}; {g23_tax(g23_bound([(5, oa["tax"])], 0.025), oa["V"])}. (b) r_g −1%: real gain {f2(ob["real_gain"])} (the nominal loss is smaller than the fall, so none of it is allowable; without the rule {f2(ub)}); tax at exit {f2(ob["tax"])}; V_T {f2(ob["V"])}, real {f2(ob["real_V"])}; no loss is left, so no G-07.')
+            f'(a) r_g 6%: nominal gain {f2(nom_a)}; real gain {f2(oa["real_gain"])} (the inflationary amount is 0, not negative; without the rule it would be {f2(ua)}); tax at exit {f2(oa["tax"])}; V_T {f2(oa["V"])}, real {f2(oa["real_V"])}; {g23_tax(g23_bound(oa["taxes"], 0.025), oa["V"])}. (b) r_g −1%: real gain {f2(ob["real_gain"])} (the nominal loss is smaller than the fall, so none of it is allowable; without the rule {f2(ub)}); tax at exit {f2(ob["tax"])}; V_T {f2(ob["V"])}, real {f2(ob["real_V"])}; no loss is left, so no G-07.')
 
 
 def s53():
@@ -2096,7 +2330,7 @@ def s53():
         + f'(b) gross {f2(res["B"])}; V_T {f2(ex["V25"])}, real {f2(ex["realV25"])}; fees: balance {f2(res["fees"]["balance"])}, direct {f2(res["fees"]["direct"])}.'
     )
     section('S53', 'Israeli ETF and kupat gemel lehashkaa under CPI deflation', 'computed', body,
-            f'(a) ETF: nominal gain {f2(nom)}; real gain {f2(out["real_gain"])} (inflationary amount 0); tax at exit {f2(out["tax"])}; V_T {f2(out["V"])}, real {f2(out["real_V"])}; {g23_tax(g23_bound([(5, out["tax"])], -0.01), out["V"])}. (b) Kupat gemel lehashkaa: real gain {f2(ex["real_gain"])}, equal to the nominal gain; tax at exit {f2(ex["tax25real"])}; V_T {f2(ex["V25"])}, real {f2(ex["realV25"])}; label "reading" on TXK-07; {g23_tax(g23_bound([(5, ex["tax25real"])], -0.01), ex["V25"])}. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17; the deposits to the kupat gemel lehashkaa never reach its yearly ceiling, whose fall is open too (KGL OQ15, proposed), so (b) carries KGL-OQ15 as well.')
+            f'(a) ETF: nominal gain {f2(nom)}; real gain {f2(out["real_gain"])} (inflationary amount 0); tax at exit {f2(out["tax"])}; V_T {f2(out["V"])}, real {f2(out["real_V"])}; {g23_tax(g23_bound(out["taxes"], -0.01), out["V"])}. (b) Kupat gemel lehashkaa: real gain {f2(ex["real_gain"])}, equal to the nominal gain; tax at exit {f2(ex["tax25real"])}; V_T {f2(ex["V25"])}, real {f2(ex["realV25"])}; label "reading" on TXK-07; {g23_tax(g23_bound([(5, ex["tax25real"])], -0.01), ex["V25"])}. The run reads a year after 2027 at a falling CPI, and what a fall does to the s.120ב amounts is open (TXG OQ17, method F-119) between three readings (lowered, held, carried); the income in the scenario never reaches the amounts under any of them, so every reading gives these figures and the run carries the flag TXG-OQ17; the deposits to the kupat gemel lehashkaa never reach its yearly ceiling, whose fall is open too (KGL OQ15, proposed), so (b) carries KGL-OQ15 as well.')
 
 
 def s54():
@@ -2172,21 +2406,29 @@ def s57():
     lost_coupons = sum(cp for _, cp, _ in base['coupons']) - sum(cp for _, cp, _ in r['coupons'])
     lost_net = lost_coupons * (1 - 0.15)
     saved_fees = (base['fees']['custody'] - r['fees']['custody']) + (base['fees']['trade'] - r['fees']['trade'])
-    gap = base['V'] - r['V']
-    assert abs(surtax_total + lost_net - saved_fees - gap) < 0.005, (surtax_total, lost_net, saved_fees, gap)
-    real_gap = base['real_V'] - r['real_V']
+    gap_exact = base['V'] - r['V']
+    assert abs(surtax_total + lost_net - saved_fees - gap_exact) < 0.005, (surtax_total, lost_net, saved_fees, gap_exact)
+    # the parts as the reader can add them: each from the figures as printed (S08's and S57's values and fees, the table's surtax by year),
+    # the coupons the units would have paid as what is left of the gap, which is the unrounded part to the agora
+    P = lambda x: float(f2(x).replace(',', ''))
+    gap = P(base['V']) - P(r['V'])
+    surtax_total = sum(P(0.03 * cp) for _, cp, _ in r['coupons'])
+    saved_fees = (P(base['fees']['custody']) - P(r['fees']['custody'])) + (P(base['fees']['trade']) - P(r['fees']['trade']))
+    lost_net = round(gap - surtax_total + saved_fees, 2)
+    assert abs(lost_net - lost_coupons * (1 - 0.15)) < 0.015, (lost_net, lost_coupons * (1 - 0.15))
+    real_gap = P(base['real_V']) - P(r['real_V'])
     body = (
         '| Step | What | Rule | Value |\n|---|---|---|---|\n'
         f'| 1 | As S08, with other income of 1,000,000 a year, above the surtax threshold in every year (721,560 through 2027, then indexed) | {L("TXG-09", "TXG-06")} | — |\n'
         f'| 2 | Surtax 3% on each year\'s coupons, the income above the threshold; the capital-source surtax is 0, since the capital income (the coupons) stays below its threshold | {L("TXG-09", "TXG-10")} | see table |\n'
         f'| 3 | The surtax is settled through the return, never withheld, and leaves the account at the year\'s close: units removed at 100, oldest first, as custody is; the year-3 surtax comes off the sale\'s cash | {L("TXG-11")}; method F-43 | Σ {f2(surtax_total)} |\n'
-        f'| 4 | What the account is short of at the horizon, in nominal terms: the surtax {f2(surtax_total)}, plus the coupons after their 15% the units it took would have paid, {f2(lost_net)}, less the custody and commissions those units would have paid, {f2(saved_fees)}; in today\'s money the gap is {f2(real_gap)} | method F-43 | {f2(gap)} less than S08 |\n'
+        f'| 4 | What the account is short of at the horizon, in nominal terms: the surtax {f2(surtax_total)}, plus the coupons after their 15% the units it took would have paid, {f2(lost_net)}, less the custody and commissions those units would have paid, {f2(saved_fees)}, each from the figures as printed; in today\'s money the gap is {f2(real_gap)} | method F-43 | {f2(gap)} less than S08 |\n'
         f'| 5 | Year 3 is 2028: the run reads the s.120ב amounts indexed past their freeze, and, as S08, leaves out credit points; neither raises a flag (methods G-36, G-23: G-23 is raised on the relief of deposits alone) | {L("TXG-06")}; method F-119 | no flag |\n\n'
         + table(['Year', 'Coupon', 'Surtax 3%'], rows)
         + f'\n\nResult: V_T = {f2(r["V"])}; real {f2(r["real_V"])}; fees: trade {f2(r["fees"]["trade"])}, custody {f2(r["fees"]["custody"])}; tax during {f2(r["tax_during"])}; tax at exit {f2(r["tax_exit"])}.'
     )
     section('S57', 'Unlinked government bond above the surtax threshold', 'computed', body,
-            f'Real V_T/I_T = {f2(r["real_V"])}; nominal V_T = {f2(r["V"])}; fees: trade {f2(r["fees"]["trade"])}, custody {f2(r["fees"]["custody"])}; tax during {f2(r["tax_during"])} (15% of coupons, and the surtax {f2(surtax_total)}, 3% of them, paid out of the account at each year\'s close); tax at exit {f2(r["tax_exit"])}; nominal V_T {f2(gap)} less than S08 (the surtax {f2(surtax_total)}, plus the coupons after tax the units it took would have paid, {f2(lost_net)}, less the custody and commissions those units would have paid, {f2(saved_fees)}), real {f2(real_gap)} less; flags "settled through the return", G-21, from month 12.')
+            f'Real V_T/I_T = {f2(r["real_V"])}; nominal V_T = {f2(r["V"])}; fees: trade {f2(r["fees"]["trade"])}, custody {f2(r["fees"]["custody"])}; tax during {f2(r["tax_during"])} (15% of coupons, and the surtax {f2(surtax_total)}, 3% of them, paid out of the account at each year\'s close); tax at exit {f2(r["tax_exit"])}; nominal V_T {f2(gap)} less than S08 (the surtax {f2(surtax_total)}, plus the coupons after tax the units it took would have paid, {f2(lost_net)}, less the custody and commissions those units would have paid, {f2(saved_fees)}, each from the figures as printed), real {f2(real_gap)} less; flags "settled through the return", G-21, from month 12.')
 
 
 def s56():
