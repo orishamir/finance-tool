@@ -5094,8 +5094,6 @@ export const invest = {
     ask: {
       buyAt: "איפה קונים אותה? (Stock exchange)",
       country: "באיזו מדינה הקרן רשומה? (Fund domicile)",
-      /** Beside the country question. */
-      countryWhere: "שתי האותיות הראשונות של ה־ISIN",
       payout: "מה הקרן עושה עם הדיבידנדים? (Distribution policy)",
       tracking: "איך הקרן עוקבת אחרי המדד? (Replication)",
       indexVersion: "מול איזו גרסה של המדד הקרן נמדדת? (Benchmark)",

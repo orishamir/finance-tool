@@ -759,7 +759,6 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
           <Question
             id={`${ids}-country`}
             text={asked(c.ask.country, c.where.country, ["TXF-53", "TXF-54", "ETF-133"])}
-            aside={c.ask.countryWhere}
             after={
               <>
                 {choices.closed.includes("IL") && <p className="text-xs text-muted-foreground">{c.countryWhy.abroad}</p>}
