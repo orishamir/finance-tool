@@ -381,7 +381,9 @@ export const guide = {
   },
   // the headline says it is an example and names its inputs; each gap is filled by a Num
   // a cash-like page runs on a rate, not a return; a lump-sum page (lumpSumIds) names one amount, with no monthly deposit
-  headlineExample: { lead: "דוגמה:", plus: "ועוד", perMonth: "בחודש, בתשואה של", perMonthCash: "בחודש, בריבית של", lump: "בתשואה של", lumpCash: "בריבית של", perYear: "בשנה, משאירים לכם אחרי" },
+  // where a deposit ceiling kept part of the amounts out of the run (F-05), the sentence names them as what the counted part came from,
+  // so it never says that money the run did not count leaves the result
+  headlineExample: { lead: "דוגמה:", counted: "מה שנכנס מתוך", plus: "ועוד", perMonth: "בחודש, בתשואה של", perMonthCash: "בחודש, בריבית של", lump: "בתשואה של", lumpCash: "בריבית של", perYear: "בשנה, משאירים לכם אחרי", perYearCounted: "בשנה, משאיר לכם אחרי" },
   // the fees band is what was charged, a total to date, not a rate
   legend: { net: "נשאר לכם", tax: "מס", fees: "דמי ניהול שנגבו", feesTariff: "עמלות ודמי ניהול שנגבו", contributions: "ההפקדות שלכם" },
   chips: { amount_now: "סכום היום", monthly_deposit: "הפקדה חודשית", horizon_years: "תקופה", "A-01": "תשואה בשנה", cash_rate: "ריבית בשנה", "A-02": "אינפלציה בשנה", all: "כל ההנחות" },

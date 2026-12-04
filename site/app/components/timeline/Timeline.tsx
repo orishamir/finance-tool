@@ -42,6 +42,13 @@ export interface TimelineProps {
    */
   lumpSum?: { note: ReactNode } | null;
   /**
+   * The wrapper has a yearly deposit ceiling that keeps the excess out of the run (F-05, KGL-03): `note`, the guide's line saying how much
+   * a year goes in and that the rest is not counted. Shown under the example, which then names what was entered as what part went in
+   * from, only where the run kept something out. A run that keeps money out with no note fails, rather than show a result on less than
+   * the example names in silence.
+   */
+  ceiling?: { note: ReactNode } | null;
+  /**
    * `wide`: from `lg` the assumptions are a panel beside the chart, below it a row of chips that opens them in a sheet. `narrow`: the chips
    * and the sheet at every width, for a column too narrow for the panel beside the chart (a beginner guide's chart beside its explanation).
    */
@@ -71,7 +78,7 @@ export function Timeline(props: TimelineProps) {
   );
 }
 
-function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, lock, employment = false, cash = null, lumpSum = null, variant = "wide" }: TimelineProps) {
+function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, lock, employment = false, cash = null, lumpSum = null, ceiling = null, variant = "wide" }: TimelineProps) {
   const { state, ready, resetAll: resetInputs } = useInputs();
   const [ownRates, setOwnRate] = useOwnRates("guide");
   const ownRate = cash ? ownRates[cash.id] : undefined;
@@ -226,6 +233,9 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   const readout = values && readoutPoint ? values.yearValues(readoutPoint) : null;
   const atHorizon = values && timeline.kind === "ok" ? values.yearValues(timeline.years[timeline.years.length - 1]!) : null;
   const headline = atHorizon?.net ?? null;
+  // the horizon's run holds every year's deposits, so it kept money out if any year did; under half a shekel no figure shows
+  const keptOut = timeline.kind === "ok" && (timeline.years[timeline.years.length - 1]?.notCounted ?? 0) >= 0.5;
+  if (keptOut && !ceiling) throw new Error(`Timeline ${wrapperName}: the run's deposit ceiling kept money out of it, and the page passed no words for it (\`ceiling\`)`);
   // the graph's card is one view: a catch two or more of its figures carry (the headline and the readout, as it reads at the horizon, so the
   // mark stays while the pointer moves) is said once, after its title, and the readout, the table and the headline leave it out
   const viewSaid = viewOf([headline && { value: headline, figure: true }, atHorizon?.tax, atHorizon?.fees, atHorizon?.contributions]);
@@ -307,7 +317,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
             {values ? (
               <>
                 {/* each number the reader sets is a fixed-width blank, so the line does not jump as it changes */}
-                {copy.headlineExample.lead} {slot("amount_now", <Num value={values.inputs[ci.amountNow]!} />)}
+                {copy.headlineExample.lead} {keptOut ? `${copy.headlineExample.counted} ` : null}{slot("amount_now", <Num value={values.inputs[ci.amountNow]!} />)}
                 {lumpSum ? (
                   <>, {cash ? copy.headlineExample.lumpCash : copy.headlineExample.lump}</>
                 ) : (
@@ -316,7 +326,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
                     {copy.headlineExample.plus} {slot("monthly_deposit", <Num value={values.inputs[ci.monthly]!} />)} {cash ? copy.headlineExample.perMonthCash : copy.headlineExample.perMonth}
                   </>
                 )}{" "}
-                {slot(returnKey, <Num value={values.inputs[returnLabel]!} />)} {copy.headlineExample.perYear} {slot("horizon_years", <Num value={horizonValue} display={fmt.years(horizonYears)} />)}, {tail}
+                {slot(returnKey, <Num value={values.inputs[returnLabel]!} />)} {keptOut ? copy.headlineExample.perYearCounted : copy.headlineExample.perYear} {slot("horizon_years", <Num value={horizonValue} display={fmt.years(horizonYears)} />)}, {tail}
               </>
             ) : (
               <>
@@ -325,6 +335,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
             )}
           </span>
           {lumpSum?.note ? <span className="text-sm text-muted-foreground max-w-measure">{lumpSum.note}</span> : null}
+          {keptOut && ceiling ? <span className="text-sm text-muted-foreground max-w-measure" data-ceiling-note="">{ceiling.note}</span> : null}
           <div className="flex items-center gap-3 flex-wrap">
             {headline ? (
               <span className="figure" ref={headlineRef} style={{ scrollMarginTop: "124px" }}>

@@ -146,7 +146,6 @@
   },
   "eslint(no-unused-vars)": {
    "packages/engine/test/fund-gap.test.ts": 2,
-   "site/app/components/timeline/Timeline.tsx": 1,
    "site/app/lib/own-account.test.ts": 1,
    "tools/library.mjs": 1,
    "tools/rank-flags.mjs": 2,

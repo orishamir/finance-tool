@@ -19,7 +19,9 @@ import {
   type Label,
   type Flag,
   type P05Input,
+  type ProvidentResult,
   type RunContext,
+  type RunPlan,
   type RunResult,
   type UsedRule,
 } from "@finance-tool/engine";
@@ -55,7 +57,13 @@ export interface YearPoint {
   year: number;
   nominal: number;
   real: number;
+  /** What was paid in, nominal: only what the wrapper's deposit ceiling took (F-05), never what it kept out (`notCounted`). */
   paidIn: number;
+  /**
+   * What the wrapper's yearly deposit ceiling kept out of that year's run, nominal (F-05: KGL-03 on an investment provident fund, the
+   * provident ledger's `routed`); 0 where nothing was kept out. The run counts none of it, so the page says so where its result is read.
+   */
+  notCounted: number;
   /** What was paid in, in today's money: each deposit at the price level of the month it was made (F-06), not the sum at the end's. */
   paidInReal: number;
   fees: number;
@@ -150,6 +158,16 @@ export function paidInToday(run: { paidIn: number; series: readonly { month: num
   return total;
 }
 
+/**
+ * What a run's deposit ceiling kept out of it, nominal (F-05): the provident ledger reports each deposit the ceiling cut
+ * (`ProvidentResult.routed`); no other ledger drops part of a deposit.
+ */
+function notCountedOf(plan: RunPlan, run: RunResult): number {
+  if (plan.run !== "runProvident") return 0;
+  // `runPlanned` ran this plan through `runProvident` (the check above), whose result is a ProvidentResult
+  return (run as ProvidentResult).routed.reduce((sum, r) => sum + r.amount, 0);
+}
+
 /** The context a bundle's runs are made in: its rules and day, and P-01 where it carries it. */
 export const bundleContext = (bundle: Pick<Bundle, "rules" | "runDate" | "tieThreshold">): RunContext => ({ rules: bundle.rules, runDate: bundle.runDate, tieThreshold: bundle.tieThreshold });
 
@@ -183,6 +201,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
         nominal: run.nominal,
         real: run.real,
         paidIn: run.paidIn,
+        notCounted: notCountedOf(yearPlan, run),
         paidInReal: paidInToday(run, plan.input.goal.amountNow),
         fees: Object.values(run.fees).reduce((a, b) => a + b, 0),
         feesReal: totalToday(run.series, (x) => x.fees, Object.values(run.fees).reduce((a, b) => a + b, 0)),
