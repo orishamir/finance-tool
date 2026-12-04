@@ -407,9 +407,9 @@ export function checkFundDistribution(record: Pick<FundRecord, "distribution_pol
   return out;
 }
 
-/** The rule that records how each Tel Aviv index counts dividends (gross, GTR), by the exposure the fund follows: the only indices a record
- * may name a gross benchmark on, each with the rule that says so (data-schema §3.5); the engine reads a gross gap at the gross reading on
- * any index (F-92 (d)). */
+/** The rule that records how each Tel Aviv index counts dividends (gross, GTR), by the exposure the fund follows: a gross benchmark on one of
+ * them names that rule beside its document (data-schema §3.5). On any other index a gross benchmark stands on its document alone, as a
+ * typed fund may answer gross on any index and the engine reads a gross gap at the gross reading on any index (F-92 (d)). */
 export const GROSS_INDEX_RULE: Record<string, string> = { "index-ta125": "ETF-42", "index-ta35": "ETF-44", "index-ta90": "ETF-45" };
 
 /**
@@ -456,12 +456,11 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
   }
   if (t.benchmark.dividends === "gross") {
     const rule = GROSS_INDEX_RULE[record.exposure_id];
-    if (!rule) out.push(`tracking_record.benchmark: a gross benchmark on ${record.exposure_id}, which is not a Tel Aviv index the method compares gross (F-92 (d))`);
-    // the document that says the index is gross: its own `source`, or the record's report at `page`
+    // the document that says the index is gross, on any index: its own `source`, or the record's report at `page`
     if (!t.benchmark.source && !t.benchmark.page) out.push("tracking_record.benchmark: a gross benchmark names the document that says so, in its own source or by the page of the record's report");
     if (rule && !(t.benchmark.rule_ids ?? []).includes(rule)) out.push(`tracking_record.benchmark.rule_ids: ${record.exposure_id} is recorded by ${rule}, not ${(t.benchmark.rule_ids ?? []).join(", ") || "nothing"}`);
     const wrong = (t.benchmark.rule_ids ?? []).filter((id) => Object.values(GROSS_INDEX_RULE).includes(id) && id !== rule);
-    if (rule && wrong.length) out.push(`tracking_record.benchmark.rule_ids: ${wrong.join(", ")} records another index`);
+    if (wrong.length) out.push(`tracking_record.benchmark.rule_ids: ${wrong.join(", ")} records another index`);
   }
   return out;
 }

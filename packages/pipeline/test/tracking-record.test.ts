@@ -1,5 +1,5 @@
 // data-schema §4 item 17 (recheck 3 of the indices data, 2026-11-07): a tracking record holds every full year its report prints, and a
-// gross benchmark stands only on a Tel Aviv index the method names, with its document and its own rule.
+// gross benchmark stands on its document on any index, and on a Tel Aviv index with that index's own rule too.
 import { describe, expect, it } from "vitest";
 import { checkTrackingRecord } from "../src/index.ts";
 
@@ -32,8 +32,11 @@ describe("checkTrackingRecord", () => {
     expect(rec("index-msci-world", [], [], { dividends: "net", page: 3 })).toEqual([]);
     expect(rec("index-msci-world", [], [], { dividends: "net" })[0]).toMatch(/no full year keeps the field for its tracking asset/);
   });
-  it("fails a gross benchmark on an index the method does not compare gross", () => {
-    expect(rec("index-sp500", [2025], [2025], gross125)[0]).toMatch(/not a Tel Aviv index/);
+  it("takes a gross benchmark on any index where its document says so, and fails one with no document or with a Tel Aviv index's rule", () => {
+    expect(rec("index-sp500", [2025], [2025], { dividends: "gross", source })).toEqual([]);
+    expect(rec("index-sp500", [2025], [2025], { dividends: "gross", page: 3 })).toEqual([]);
+    expect(rec("index-sp500", [2025], [2025], { dividends: "gross" })[0]).toMatch(/names the document/);
+    expect(rec("index-sp500", [2025], [2025], gross125)[0]).toMatch(/ETF-42 records another index/);
   });
 });
 
