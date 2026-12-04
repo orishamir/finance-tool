@@ -1,5 +1,5 @@
 {
-  "id": "ETF-130",
+  "id": "ETF-134",
   "title": "An ISIN's twelfth character is a check digit by ISO 6166's modulus 10 \"Double-Add-Double\" formula, whose steps were not read",
   "title_he": "התו האחרון של ISIN הוא ספרת ביקורת",
   "text_he": "ל־ISIN יש 12 תווים: שני הראשונים אותיות, והאחרון ספרת ביקורת. לפי ANNA, הגוף שמנהל את התקן, הספרה מחושבת משאר התווים בנוסחת ״Double-Add-Double״ במודולו 10, שבנספח C של התקן ISO 6166. האתר לא יודע את שלבי הנוסחה, שמפורטים בנוסח התקן.",
@@ -52,7 +52,7 @@
   "see_also": [
     {
       "kind": "question",
-      "id": "ETF OQ65"
+      "id": "ETF OQ67"
     }
   ]
 }
