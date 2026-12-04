@@ -1,8 +1,8 @@
 {
   "id": "ETF-131",
-  "title": "STOXX and Tradeweb: how their indicative NAVs are converted into another currency, at real-time exchange rates",
-  "title_he": "STOXX ו־Tradeweb: השווי ההוגן האינדיקטיבי מומר למטבע אחר לפי שער חליפין בזמן אמת",
-  "text_he": "לפי המדריך של STOXX, היא מחשבת את השווי ההוגן האינדיקטיבי של קרן באירו: המחיר של כל נכס במטבע שלו מוכפל בשער המרה. לכל מטבע אחר שהיא מציעה, ובהם השקל, היא מכפילה את השווי באירו בשער האמצע של Refinitiv בזמן אמת, שהוא הממוצע של שער הקנייה ושער המכירה, או בשערי WM. לפי המסמך של Tradeweb, השווי ההוגן האינדיקטיבי שהיא מחשבת לקרנות סל שרשומות באירופה מתפרסם בכל מטבעות הרישום של הקרן, ומניות שמחירן במטבע אחר ממטבע הקרן מומרות לפי שערי חליפין בזמן אמת. STOXX כותבת שהשווי יכול לקפוץ מעט בגלל חוסר יעילות בשוק, הבדלים בין שיטות הערכה והצורך להמיר מטבע.",
+  "title": "STOXX: how its indicative NAVs are converted into another currency, at a real-time exchange rate",
+  "title_he": "STOXX: השווי ההוגן האינדיקטיבי שהיא מחשבת מומר למטבע אחר לפי שער חליפין בזמן אמת",
+  "text_he": "לפי המדריך של STOXX, היא מחשבת את השווי ההוגן האינדיקטיבי של קרן באירו: המחיר של כל נכס במטבע שלו מוכפל בשער המרה. לכל מטבע אחר שהיא מציעה, ובהם השקל, היא מכפילה את השווי באירו בשער האמצע של Refinitiv בזמן אמת, שהוא הממוצע של שער הקנייה ושער המכירה. במקום זה אפשר להשתמש גם בשערי WM. STOXX כותבת שהשווי יכול לקפוץ מעט בגלל חוסר יעילות בשוק, הבדלים בין שיטות הערכה והצורך להמיר מטבע.",
   "strength": "institution",
   "dimensions": [
     "currency"
@@ -16,10 +16,6 @@
     {
       "id": "stoxx",
       "name_he": "STOXX"
-    },
-    {
-      "id": "tradeweb",
-      "name_he": "Tradeweb"
     }
   ],
   "sources": [
@@ -72,31 +68,6 @@
       "locator_he": "עמוד 8",
       "page": 8,
       "quote": "the iNAV® value in Euro is multiplied with the Refinitiv real-time f/x mid-rate to derive the corresponding iNAV® level in foreign currency",
-      "checked": "2026-12-03"
-    },
-    {
-      "url": "https://www.tradeweb.com/49ab64/globalassets/our-businesses/inav-page/tradeweb_inav_overview_and_methodology.pdf#page=1",
-      "title": "Tradeweb iNav Overview and Methodology, as of April 2023",
-      "publisher": "Tradeweb",
-      "publisher_he": "Tradeweb",
-      "kind": "other",
-      "strength": "institution",
-      "locator": "p.1",
-      "locator_he": "עמוד 1",
-      "page": 1,
-      "checked": "2026-12-03"
-    },
-    {
-      "url": "https://www.tradeweb.com/49ab64/globalassets/our-businesses/inav-page/tradeweb_inav_overview_and_methodology.pdf#page=4",
-      "title": "Tradeweb iNav Overview and Methodology, as of April 2023",
-      "publisher": "Tradeweb",
-      "publisher_he": "Tradeweb",
-      "kind": "other",
-      "strength": "institution",
-      "locator": "p.4",
-      "locator_he": "עמוד 4",
-      "page": 4,
-      "quote": "Real-time exchange rates are used to convert these securities to the same currency as the ETF",
       "checked": "2026-12-03"
     }
   ],

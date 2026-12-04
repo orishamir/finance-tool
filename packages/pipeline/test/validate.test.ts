@@ -629,7 +629,7 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // an employer's deposit base as insured income (TXP OQ21; TXP-04)
     // 2026-12-03 two more from the research on a listing in another currency: how far UCITS ETF prices stray from their NAV in
     // practice (ETF OQ65; ETF-129, ETF-130), and which exchange rate converts an indicative NAV into another currency (ETF OQ66;
-    // ETF-130, ETF-131)
+    // ETF-130, ETF-131, ETF-135)
     // 2026-12-04 one more from the ISIN records for the typed-fund form: ISO 6166's own text, its Annex A on prefixes and Annex C on
     // the check digit, not read (ETF OQ67; ETF-133, ETF-134)
     expect(items.length).toBe(499);

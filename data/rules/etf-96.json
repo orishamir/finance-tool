@@ -10,7 +10,7 @@
   ],
   "likely_to_change": "yes",
   "il_finance_file": "etfs-and-index-funds.md",
-  "checked": "2026-11-26",
+  "checked": "2026-12-04",
   "recheck_date": "2027-04-01",
   "scope": "institution",
   "scope_institutions": [
@@ -22,7 +22,7 @@
   "sources": [
     {
       "url": "https://www.ishares.com/uk/individual/en/literature/prospectus/ishares-plc-prospectus-en.pdf#page=2",
-      "title": "iShares plc prospectus, dated 21 September 2026",
+      "title": "iShares plc prospectus, dated 27 November 2026",
       "publisher": "iShares",
       "publisher_he": "iShares",
       "kind": "institution_doc",
@@ -31,7 +31,7 @@
       "locator_he": "עמוד הקובץ 2",
       "page": 2,
       "quote": "The Shares of each Fund will normally be primarily listed and admitted for trading on the main market of the LSE",
-      "checked": "2026-11-26"
+      "checked": "2026-12-04"
     },
     {
       "url": "https://www.ishares.com/gls-download/literature/prospectus/ishares-iii-plc-prospectus-en.pdf#page=2",
