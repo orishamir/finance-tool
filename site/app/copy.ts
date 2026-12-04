@@ -662,6 +662,19 @@ export const provenance = {
     listCatchOf: (names: string) => `חל על ${names}.`,
     /** The same, where the figures that carry it have no name there to say. */
     listCatchSome: "חל על חלק מהמספרים כאן.",
+    /** The line under a list's head that says what every row carries alike (`ListCatchLine`): the list's words for all its rows, then what it says. */
+    listLineOf: (every: string, said: string) => `${every}: ${said}`,
+    /**
+     * What such a line says of a catch with no words of its own (`catchSentence`): a source's strength, a stale figure, an open rule, and a
+     * reading whose rule's record says no reason.
+     */
+    listLine: {
+      reading: "המספר נשען על קריאה של האתר.",
+      "not-known": "יש במספר חלק שלא ידוע.",
+      institution: "המספר נשען על מספר לפי החברה.",
+      secondary: "המספר נשען על מקור משני.",
+      stale: "המספר נשען על נתון שלא עודכן.",
+    } satisfies Partial<Record<ReaderKind, string>>,
     /** In the sheet of a calculated figure whose sources' terms require a line beside it (the ECB's rates): over its sources, and the date of the figures it was calculated from. */
     obliged: { sources: "מחושב מהנתונים של", dated: "הנתונים מיום" },
   },
@@ -4684,18 +4697,8 @@ export const invest = {
       head: "נשאר בסוף, עם הקרן הזולה שם",
       /** What a row's figure is, under it in its catch's sheet: the account, with the fund the figure is of. */
       rowName: (house: string, fund: string) => `${house}, עם ${fund}`,
-      /** The head's sheet opens each catch more than half the rows carry with where it holds (`accountsWhere`): every account, or every account but some, by name. */
+      /** The words for every account, before what the line under the head says every account carries alike (`ListCatchLine`). */
       lineAll: "בכל החשבונות",
-      lineExcept: "בכל החשבונות חוץ",
-      /** The same where the chosen account, which the receipt speaks for, does not carry it: the other accounts, or the other accounts but some. */
-      lineOthers: "בשאר החשבונות",
-      lineOthersExcept: "בשאר החשבונות חוץ",
-      /** Between a kind of house it holds for and the few of its accounts it does not hold for. */
-      lineInExcept: "חוץ",
-      /** Where a catch holds for every account of one kind, or of some kinds, and for no other (`accountsWhere`), by the house's class. */
-      lineIn: { bank: "בבנקים", broker: "בבתי ההשקעות", foreign_broker: "אצל הברוקרים הזרים" } as Record<string, string>,
-      /** Where it holds for accounts named one by one, before their names. */
-      lineAt: "ב־",
     },
     /** The funds' side: a fund is a spot inside the chosen account's stretch. */
     funds: {
@@ -6117,6 +6120,7 @@ export const kit = {
       OnOffSwitch: "מתג שאומר במילה אם הדבר דלוק או כבוי, לא רק בצבע: העמלה בפינה של הכרטיס שלה, ״בחישוב״ או ״לא בחישוב״. הכפתור באותו רוחב בשני המצבים, כך שלחיצה לא מזיזה דבר לידו.",
       ValueMenus: "מה שנפתח כשמקישים על מקום של ערך במקרה הפתוח. TickMenu: רשימה לסימון, אפשר כמה, ושורה אחרונה לערך בשם משלכם. TrackMenu: שם המסלול כמו שהוא כתוב, ומתג ״זה המסלול שלי״. RangeMenu: ״עד״ או ״מעל״, המספר והיחידה, ושורה שאומרת מה המקרה שלפניו. ValueMenuSheet: הכרטיס שמחזיק אותם, ליד המקום במחשב ומלמטה בטלפון. ThingMenu: מה שנפתח כשמקישים על דבר בראש הפס בזמן שהעמלה פתוחה: הערכים שלו במקרים, ״להפסיק להבחין לפי …״, ושורה שאומרת מה יקרה למקרים.",
       ReadForBand: "השורה הראשונה של קריאת העסקה, בכחול של הפס: בשביל איזה מקרה קוראים, בחירה אחת לכל דבר שהעמלות משתנות לפיו, ושורה מתחת. עסקה בלי פס לא מראה אותה.",
+      Sheet: "גיליון: מה שנפתח מעל העמוד, מלמטה בטלפון, ובמחשב באמצע המסך או ליד מה שפתח אותו. רואים גיליון אחד בכל פעם: מונח או כלל שמקישים עליו בתוך גיליון נפתחים במקומו, עם חץ שמחזיר אליו. חלון גדול שעובדים בו, כמו עורך העסקה, נשאר מאחורי גיליון שנפתח ממנו, כהה ובלי שאפשר ללחוץ עליו, וסגירת הגיליון מחזירה אליו כמו שהיה.",
       ClaimCheck: "טענה מהפרסום של חברה מול המסמך שמחייב אותה: העמלה והמסקנה במילים, ואז שני הצדדים במילים שלהם, כל אחד עם קישור למקום שבו הוא כתוב. ClaimList: כמה טענות זו אחר זו.",
     },
     sample: {
@@ -6320,6 +6324,8 @@ export const kit = {
       pickCardLink: "קישור בתוך הכרטיס",
       legendAfter: "הנחה לדוגמה",
       helpText: { head: "ריבית בשנה", text: "כך כל בנק פרסם את הריבית שלו. היא לא מגיעה לכל לקוח: כל בנק קובע תנאים." },
+      /** The window demo: its button, its title, and a line repeated so it has something to scroll. */
+      window: { open: "לפתוח חלון עבודה", title: "חלון עבודה לדוגמה", line: "שורה לדוגמה, כדי שיהיה בחלון מה לגלול." },
       lead: "שורת פתיחה קצרה שמסבירה מה יש בקבוצה.",
       body: "גוף הקבוצה: טקסט, רשימה או טבלה.",
       foldLabel: "הצגת הפרטים",

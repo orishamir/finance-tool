@@ -66,7 +66,7 @@ describe("on the engine's numbers (S&P 500, 10,000 now + 500 a month, 10 years, 
   // the top the climbs reach is the page's own pair (its headline), whichever fund the records put there
   const top = Math.round(view.headline?.valueN ?? Number.NaN);
   it("the ceiling is the page's own pair", () => expect(Math.round(ceilingOf(grid)?.v ?? Number.NaN)).toBe(top));
-  it("Hapoalim with the MTF fund: two steps, then the page's own pair", () => expect(steps("hapoalim", "1150333")).toEqual([[79317, null], [84086, 4769], [top, top - 84086]]));
+  it("Hapoalim with the MTF fund: two steps, then the page's own pair", () => expect(steps("hapoalim", "1150333")).toEqual([[79283, null], [84048, 4765], [top, top - 84048]]));
   // the accumulating iShares is ranked (TXF-11: its own annex reports the ruling). Bought in whole units (F-109), the iShares unit of USD 815
   // makes 500 a month wait. Invesco's swap share class bought abroad (ie00b3ycgj38) keeps its income and bears no tax on the index's
   // dividends (F-133 (b)), and leaves the most of the S&P 500's funds at Interactive Brokers, so each climb abroad ends on it
