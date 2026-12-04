@@ -159,6 +159,8 @@ export const numbers = {
     mixed: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בשילוב של דרכים, והמס על הדיבידנדים שונה בין הדרכים. לא ידוע כמה מהקרן בכל דרך.` },
     "way-not-said": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} לא הזנתם אם הקרן מחזיקה את המניות או עוקבת אחרי המדד בעסקת החלף או בחוזים עתידיים, והמס שונה בין הדרכים. אפשר לבחור את הדרך בעריכת הקרן.` },
     "way-not-recorded": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} במסמכים של הקרן שהאתר קרא לא כתוב אם היא מחזיקה את המניות או עוקבת אחרי המדד בעסקת החלף או בחוזים עתידיים, והמס שונה בין הדרכים.` },
+    "swap-deduction-unknown": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בעסקת החלף, ומה שהעסקה מנכה מהדיבידנדים נקבע בתנאים שלה. האתר לא יודע כמה מנכה גרסת הנטו של מדד שהוספתם, ולכן הקצה הגבוה הוא השיעור הגבוה ביותר שהמדינות של החברות במדד מנכות מדיבידנד.` },
+    "country-not-said": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי במדינה שבה הקרן רשומה: לא הזנתם אותה, או שלאתר אין שיעורים למדינה שהזנתם. הקצוות הם השיעור הנמוך והגבוה של קרן שרשומה באירלנד או בלוקסמבורג, ובקרן שמחלקת גם בארה״ב, כשהבקשה של הקרן לשיעור מופחת מתקבלת. אפשר לבחור את המדינה בעריכת הקרן.` },
   } satisfies Record<InsideTaxWhy, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
   yes: "כן",
   no: "לא",
@@ -5145,12 +5147,11 @@ export const invest = {
         "tax-fund-dividend-net-reading": "החישוב לפי גרסת הנטו של המדד, בקריאה של האתר.",
         "tax-fund-dividend-us-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לארה״ב, אם הקרן מחזיקה כאלה.",
         "tax-fund-dividend-il-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לישראל, אם הקרן מחזיקה כאלה.",
-        "tax-fund-dividend-domicile": "מס הדיבידנד בקרן תלוי גם במדינה שבה הקרן רשומה, והחישוב לא כולל אותו: העלות של הקרן יכולה להיות גבוהה ממה שמוצג.",
       } as Record<string, string>,
       /** Under an item answered "not sure" where the fund is still priced: what stands in for the answer. */
       standIn: {
         place: (anyExchange: boolean) => (anyExchange ? "החישוב במטבע של המדד, ובבורסה שמשאירה לכם פחות." : "החישוב במטבע של המדד."),
-        countryTax: "החישוב בלי מס הדיבידנד שבתוך הקרן.",
+        countryTax: "החישוב לפי המדינה שמשאירה לכם פחות.",
         countryExchange: "החישוב בבורסה שמשאירה לכם פחות.",
       },
       /** Under the country in Tel Aviv, not said. */
@@ -5875,7 +5876,6 @@ export const invest = {
     /** An Israeli fund that may hold shares of companies outside Israel: on a foreign index, and on an Israeli one, which may hold foreign shares too (ETF-44). */
     "tax-fund-dividend-il-fund": { text: "מס דיבידנד בקרן: לא נכלל", explain: "אם הקרן מחזיקה מניות של חברות מחוץ לישראל, מהדיבידנדים שלהן עשוי להיות מנוכה מס, בשיעור שתלוי במדינה של כל חברה. המס הזה הוא עלות של הקרן, ולא מזוכה בישראל: זו קריאה של האתר. האתר לא כולל אותו בחישוב: הוא לא יודע אם הקרן מחזיקה מניות כאלה ומה החלק שלהן במדד. לכן העלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
     /** A foreign fund of another country, or of a country not known, that may hold the shares. */
-    "tax-fund-dividend-domicile": { text: "מס דיבידנד בקרן: לא נכלל", explain: "אם הקרן מחזיקה מניות, מהדיבידנדים שלהן עשוי להיות מנוכה מס, בשיעור שתלוי במדינה של כל חברה ובמדינה שבה הקרן רשומה. המס הזה הוא עלות של הקרן, ולא מזוכה בישראל: זו קריאה של האתר. האתר לא כולל אותו בחישוב: יש לו שיעורים רק לקרן שרשומה באירלנד, בלוקסמבורג, בארה״ב או בישראל, והקרן הזו רשומה במדינה אחרת, או שלא ידוע איפה היא רשומה. לכן העלות של הקרן יכולה להיות גבוהה ממה שמוצג כאן." },
     "tax-distribution": { text: "מס על כל חלוקה", explain: "קרן שמחלקת משלמת לכם דיבידנד, וממנו משלמים מס בכל חלוקה, לפני המכירה." },
     "pays-accumulating": { text: "צוברת", explain: "הקרן לא מחלקת תשלומים: הכנסות כמו דיבידנד וריבית מושקעות בה מחדש." },
     "pays-distributing": { text: "מחלקת דיבידנד", explain: "הקרן מחלקת תשלומים לבעלי היחידות, פעם בשנה או יותר, לפי שיקול דעת המנהל." },

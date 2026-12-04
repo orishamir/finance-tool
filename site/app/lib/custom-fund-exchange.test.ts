@@ -336,8 +336,10 @@ describe("what the record says of the exchange (F-65)", () => {
 });
 
 describe("the caution of a fund whose exchange is not known is on its figure (F-65)", () => {
-  const unsure = typed(null, 100, "unsure");
-  const known = typed("us", 100, "unsure");
+  // on a swap, whose tax inside it is the net index's deduction whatever its country, one figure on the site's reading (F-133 (a)): its
+  // exchange is the one thing not given that the figure doubts
+  const unsure: CustomFund = { ...typed(null, 100, "unsure"), tracking: "swap" };
+  const known: CustomFund = { ...typed("us", 100, "unsure"), tracking: "swap" };
   const b = withCustomEntries(bundle, [unsure, known]);
   const pricedAt = (w: FundWay) => houses.flatMap((h) => { const at = w.byHouse[h]; return at && "valueN" in at ? [at as WayPrice] : []; });
 

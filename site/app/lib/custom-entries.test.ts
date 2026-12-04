@@ -92,18 +92,18 @@ const abroad = fundFromDraft({ ...said("abroad"), name: "קרן בחו״ל של�
 type Expected = { cheapIl: number; dearIl: number; cheapAbroad: number; ibiIl: number; zerosIl: number };
 /** Printed by the script, by the calendar month of month 1: the run starts in its run date's month (F-01). */
 const EXPECTED_BY_MONTH: Record<number, Expected> = {
-  1: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  2: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  3: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  4: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  5: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  6: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  7: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  8: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  9: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  10: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  11: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  12: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
+  1: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  2: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  3: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  4: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  5: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  6: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  7: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  8: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  9: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  10: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  11: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  12: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
 };
 const EXPECTED = EXPECTED_BY_MONTH[calendarMonthOf(t)]!;
 
@@ -177,8 +177,12 @@ describe("a fund the person types is priced at the collected houses under its ki
     expect(stretchOf([mineAbroad], dealProviderId(movedDealId(cheap.id)))?.best).toBe(at.valueN);
     expect(at.valueN).toBeCloseTo(EXPECTED.cheapAbroad, 1);
     expect(at.value.labels).toContainEqual({ code: "reading", ruleId: "TXF-11" });
-    // the reading makes no doubt: the figure's only doubt is that the fund's exchange and country were not given (F-65)
-    expect(at.value.doubt).toBe(invest.customEntries.exchangeUnknownDoubt.text);
+    // the reading makes no doubt: the figure's doubts are what the person did not give, its exchange (F-65) and its country and way of
+    // following, which put the tax inside it at the cautious end of two (F-107), each its own part
+    const words = at.value.doubtParts?.map((d) => d.words) ?? [];
+    expect(words).toHaveLength(2);
+    expect(words).toContain(invest.customEntries.exchangeUnknownDoubt.text);
+    expect(words.some((w) => w.endsWith(numbers.insideTaxDoubt["way-not-said"].text("", "", "whole").slice(-40)))).toBe(true);
   });
 
   it("a fund typed as US-domiciled and distributing is priced on the site's reading that its distribution is a dividend, its figures tagged with it, as a collected one's are (F-20, D85)", () => {

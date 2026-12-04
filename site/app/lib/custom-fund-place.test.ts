@@ -324,10 +324,10 @@ describe("what the person says of an index they added feeds F-107, and the label
     }
   });
 
-  it("a swap fund on an index the person added, whose net version's deduction no rule names, is not counted, as a collected swap fund on such an index (F-133 (a))", () => {
+  it("a swap fund on an index the person added, whose net version's deduction no rule names, runs at the cautious end of two, up to the highest own rate of its countries (F-107, F-133 (d))", () => {
     const f = fundAt("europe-usd", "IE", { tracking: "swap" }, "custom-us", "custom-fund-swap");
     const index: CustomIndex = { id: "custom-us", name: "US", added: t, region: "us", dividendYield: yieldTyped };
-    expect(dividendTaxLabel(must(withCustomEntries(bundle, [f], [index]).funds.at(-1), "the record"), refOfCustom(index))).toBe("tax-fund-dividend-swap");
+    expect(dividendTaxLabel(must(withCustomEntries(bundle, [f], [index]).funds.at(-1), "the record"), refOfCustom(index))).toBe("tax-fund-dividend-range");
   });
   it("a swap or futures fund on an added index in a region with a rule but no yield typed asks for the yield, as a fund that holds the shares does", () => {
     for (const tracking of ["swap", "futures"] as const) {
@@ -384,8 +384,10 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
     expect(labelOn(tracked("europe-usd", "IE", "swap"))).toBe("tax-fund-dividend-net-reading");
   });
 
-  it("a fund bought abroad whose country is not said, holding the shares or maybe: not counted", () => {
-    for (const tracking of ["physical", null] as const) expect(labelOn(tracked("abroad", "unsure", tracking))).toBe("tax-fund-dividend-domicile");
+  it("a fund bought abroad whose country is not said, holding the shares or maybe, runs at the cautious end of the countries it may be registered in, and its checklist's country item says that stands in (F-107)", () => {
+    for (const tracking of ["physical", null] as const) expect(labelOn(tracked("abroad", "unsure", tracking)), String(tracking)).toBe("tax-fund-dividend-range");
+    // a fund of another country, bought in Tel Aviv, alike
+    expect(labelOn(tracked("tase", "other", "physical"))).toBe("tax-fund-dividend-range");
     // what a futures fund's price deducts is the index's, whatever its country, and no rule says it: the cautious end of two, the net index's
     // deduction, for a futures fund as for a collected one (F-107, F-133)
     expect(labelOn(tracked("abroad", "unsure", "futures"))).toBe("tax-fund-dividend-range");
@@ -435,13 +437,13 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
   });
 
   it("each label not counted is an open tax label that says so in words and states no rate", () => {
-    for (const id of ["tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-domicile"] as const) {
+    for (const id of ["tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund"] as const) {
       expect(labelDefs[id].tone).toBe("open");
       expect(copy.labels[id].text).toBe(copy.labels["tax-fund-dividend-left-out"].text);
       expect(copy.labels[id].explain).not.toMatch(/\d+(\.\d+)?%/);
     }
-    // the checklist's note under a swap's and an unsaid country's tax says which way leaving it out moves the cost
-    for (const id of ["tax-fund-dividend-swap", "tax-fund-dividend-domicile"] as const) expect(copy.customEntries.needs.dividendTax[id], id).toContain("העלות של הקרן יכולה להיות גבוהה ממה שמוצג");
+    // the checklist's note under a swap's tax says which way leaving it out moves the cost
+    expect(copy.customEntries.needs.dividendTax["tax-fund-dividend-swap"]).toContain("העלות של הקרן יכולה להיות גבוהה ממה שמוצג");
   });
 
   it("on an index the person said is in shekels, of another place, no label says its companies are outside Israel or the United States", () => {
@@ -472,11 +474,13 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
   const stateOf = (d: FundDraft, index = must(indexById(bundle, SP), "S&P 500")) => panelStateOf(d, index, t, bundle);
   const itemOf = (d: FundDraft, id: string) => stateOf(d).needs.find((x) => x.id === id);
 
-  it("a fund bought abroad with its country not said, that may hold the shares, is priced without the dividend tax inside it", () => {
+  it("a fund bought abroad with its country not said, that holds the shares, is priced at the cautious end of the countries it may be registered in, which its country item says stands in, and leaves nothing out (F-107)", () => {
     const s = stateOf(draftOf("us-usd", "unsure", { tracking: "physical" }));
-    expect(s.status).toBe("left-out");
-    expect(s.needs.find((x) => x.id === "dividendTax")?.state).toBe("left-out");
+    expect(s.needs.find((x) => x.id === "dividendTax")).toMatchObject({ state: "range", note: copy.customEntries.needs.dividendTax["tax-fund-dividend-range"] });
     expect(s.needs.find((x) => x.id === "country")).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.standIn.countryTax });
+    expect(s.without).not.toContain(copy.customEntries.needs.without.dividendTax);
+    // on a swap the country changes nothing of the tax inside it, and its item says nothing of it
+    expect(itemOf(draftOf("us-usd", "unsure", { tracking: "swap" }), "country")?.note).not.toBe(copy.customEntries.needs.standIn.countryTax);
   });
 
   it("an Irish fund whose way of following the S&P 500 is not said is counted at the cautious end of two, and one on a swap on the site's reading of the net index's deduction (F-107, F-133 (a))", () => {

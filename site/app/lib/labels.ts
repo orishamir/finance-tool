@@ -3,7 +3,7 @@
 // a sourced fact or an open rule; it never praises. A label shows on every row it is true of, even when every row has it
 // ; its colour is its family's (the kit's LabelChip).
 import type { FundRecord } from "@finance-tool/schema";
-import { comparedGapOf, coversIndex, dividendsOf, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type ComparedGap, type GapList, type InsideTax, type InsideTaxCase, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
+import { comparedGapOf, coversIndex, dividendsOf, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type ComparedGap, type GapList, type InsideTax, type InsideTaxCase, type InsideTaxWhy, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
@@ -70,7 +70,6 @@ type LabelId =
   | "tax-fund-dividend-range"
   | "tax-fund-dividend-us-fund"
   | "tax-fund-dividend-il-fund"
-  | "tax-fund-dividend-domicile"
   | "tax-distribution"
   | "tax-on-sale-ruling"
   | "tax-index-currency"
@@ -155,7 +154,6 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-fund-dividend-place": { icon: "badgePercent", tone: "open", rules: ["TXF-53"] },
   "tax-fund-dividend-us-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-56", "TXF-53", "TXF-16"] },
   "tax-fund-dividend-il-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-57", "TXF-53", "TXF-16"] },
-  "tax-fund-dividend-domicile": { icon: "badgePercent", tone: "open", rules: ["TXF-53", "TXF-16"] },
   // the receipt's tax line names the tax on each distribution
   "tax-distribution": { icon: "percent", tone: "neutral", rules: ["TXF-08", "TXS-10"], say: "none" },
   "tax-on-sale-ruling": { icon: "gavel", tone: "neutral", rules: ["TXF-11"] },
@@ -247,7 +245,6 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "tax-fund-dividend-range": "tax",
   "tax-fund-dividend-us-fund": "tax",
   "tax-fund-dividend-il-fund": "tax",
-  "tax-fund-dividend-domicile": "tax",
   "tax-distribution": "tax",
   "tax-on-sale-ruling": "tax",
   "pays-accumulating": "payout",
@@ -394,7 +391,6 @@ export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend-place": "not-counted",
   "tax-fund-dividend-us-fund": "not-counted",
   "tax-fund-dividend-il-fund": "not-counted",
-  "tax-fund-dividend-domicile": "not-counted",
 } as const satisfies Record<DividendTaxLabelId, "counted" | "reading" | "range" | "part" | "fill" | "not-counted">;
 
 /**
@@ -452,6 +448,16 @@ function dividendTaxCaseOf(rec: FundRecord, index: IndexRef, list: GapList): Ins
  */
 export function dividendTaxLabel(rec: FundRecord, index: IndexRef, list: GapList, rate: RateOf): DividendTaxLabelId | null {
   return labelOfCase(dividendTaxCaseOf(rec, index, list), rec, index, rate)?.id ?? null;
+}
+
+/**
+ * Why the tax inside a fund on its index runs at two ends (the engine's `InsideTaxWhy`, method F-107), as the run reads it; null at one
+ * figure, through its years, or where it is not counted. The panel's checklist reads it, to say which answer stands in.
+ */
+export function dividendTaxWhy(rec: FundRecord, index: IndexRef, list: GapList, rate: RateOf): InsideTaxWhy | null {
+  const c = dividendTaxCaseOf(rec, index, list);
+  if (c.kind !== "counted" || c.tax.years) return null;
+  return insideTaxEnds(c.tax, rate).open?.why ?? null;
 }
 
 /**
@@ -515,9 +521,10 @@ function countedLabel(t: InsideTax, rate: RateOf, rec: FundRecord, gap: Compared
       return b.statement === "fund" ? "tax-fund-dividend-net" : b.statement === "entered" ? "tax-fund-dividend-net-entered" : "tax-fund-dividend-net-reading";
     case "held":
       return "tax-fund-dividend";
-    // at the cautious end its two ends always differ where its high end is above 0
+    // at the cautious end its two ends differ where its high end is above 0, but for a fund that holds the shares of a country not said,
+    // whose rows may all bear the same: one figure, as a fund that holds them
     case "cautious":
-      return "tax-fund-dividend-range";
+      return b.why === "country-not-said" ? "tax-fund-dividend" : "tax-fund-dividend-range";
     case "none":
     case "own":
       throw new Error(`an inside tax of kind ${b.kind} is counted through its years`);
@@ -540,8 +547,6 @@ function notCountedLabel(why: NotCounted, rec: FundRecord, index: IndexRef, bear
     // on an index the person added that lacks its yield or its place, what is missing is that, as for a fund that holds the shares
     case "synthetic":
       return typedNeed(index, bearsNothing) ?? "tax-fund-dividend-swap";
-    case "domicile":
-      return "tax-fund-dividend-domicile";
     case "no-parts":
       // a US fund that holds the shares of an index of US companies alone bears nothing on them (TXF-56), whatever else the index lacks
       if (country === "us" && rec.replication?.method === "physical" && onlyUsCompanies(index)) return null;

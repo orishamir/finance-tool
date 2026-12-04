@@ -209,12 +209,14 @@ export type InsideTaxParts = "whole" | "part" | "region";
  * its region, so which of its countries' accepted rates their dividends bear is not known; or what the fund holds does not say what it
  * bears, with no years against a net index to show it: `futures`, a futures fund, since no rule says what dividend tax a futures price
  * holds; `mixed`, a fund of co-equal parts; `way-not-said`, a fund the person typed whose way of following they did not say;
- * `way-not-recorded`, a collected fund whose record does not say it.
+ * `way-not-recorded`, a collected fund whose record does not say it; `swap-deduction-unknown`, a swap fund on an index whose net deduction
+ * no rule names (an index the person added); or `country-not-said`, a fund that holds the shares whose country is not one F-107 (b) has a
+ * row for, or not said, so which row's accepted rates it bears is not known.
  */
 export type InsideTaxWhy = "region" | CautiousWay;
 
 /** Why a fund's A-11 is taken at the cautious end of what the rules allow it, from what it holds (`InsideTaxWhy`). */
-export type CautiousWay = "futures" | "mixed" | "way-not-said" | "way-not-recorded";
+export type CautiousWay = "futures" | "mixed" | "way-not-said" | "way-not-recorded" | "swap-deduction-unknown" | "country-not-said";
 
 /** A-11 at its two ends, fractions of the fund a year, why there are two, and what of the index they are on. */
 export interface InsideTaxEndsLabel {
