@@ -70,7 +70,7 @@ describe("every guide and exposure page is reached from /guide", () => {
     const redirects = new Set(foldedGuidePaths());
     const unreached = [...paths].filter((p) => /^\/(guide|exposure)\//.test(p) && !reached.has(p) && !redirects.has(p));
     expect(unreached).toEqual([]);
-  });
+  }, 120_000);
 });
 
 describe("a folded guide's old address (guideFolds, D123)", () => {

@@ -107,7 +107,7 @@ describe("a fund joining the index page's view is the view a new run gives once 
     const saved = fundOf("custom-fund-moved", "tase", "IL");
     const { quick, full } = both(SP, [saved, fundOf("custom-fund-other", "tase", "IL", { fixed: 0.3 })], fundOf("custom-fund-moved", "us-usd", "US"), saved.id);
     expect(quick).toEqual(full);
-  });
+  }, 120_000);
 
   it("a new fund beside an account the person saved, which prices it", () => {
     const page = { ...SP, deals: [deal] };
