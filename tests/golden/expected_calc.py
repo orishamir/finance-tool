@@ -1879,7 +1879,7 @@ def s44_s45():
     def flags_row(r):
         g20, g23, raised = sec_bounds(r[5], lambda b: 0.25 * b, 0.025)
         return dict(name=r[0], g23=g23_bound(r[5]['taxes'], 0.025), g23_left=g23, g20=g20, tie=THETA / 100 * r[5]['V'], raised=raised)
-    rows_f = {orders: [flags_row(r) for r in sorted(rows, key=lambda r: (r[0].split()[1], r[1]))] for orders, (rows, _) in out.items()}
+    rows_f = {orders: [flags_row(r) for r in sorted(rows, key=lambda r: (('list', 'average', 'entered').index(r[0].split()[1]), r[1]))] for orders, (rows, _) in out.items()}
     for rs in rows_f.values():
         for f in rs:
             assert f['g23'] >= f['tie'] and (f['raised']['g23'] or f['raised']['g20'])
