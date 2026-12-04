@@ -393,7 +393,9 @@ export const guide = {
   },
   // the headline says it is an example and names its inputs; each gap is filled by a Num
   // a cash-like page runs on a rate, not a return; a lump-sum page (lumpSumIds) names one amount, with no monthly deposit
-  headlineExample: { lead: "דוגמה:", plus: "ועוד", perMonth: "בחודש, בתשואה של", perMonthCash: "בחודש, בריבית של", lump: "בתשואה של", lumpCash: "בריבית של", perYear: "בשנה, משאירים לכם אחרי" },
+  // where a deposit ceiling kept part of the amounts out of the run (F-05), the sentence names them as what the counted part came from,
+  // so it never says that money the run did not count leaves the result
+  headlineExample: { lead: "דוגמה:", counted: "מה שנכנס מתוך", plus: "ועוד", perMonth: "בחודש, בתשואה של", perMonthCash: "בחודש, בריבית של", lump: "בתשואה של", lumpCash: "בריבית של", perYear: "בשנה, משאירים לכם אחרי", perYearCounted: "בשנה, משאיר לכם אחרי" },
   // the fees band is what was charged, a total to date, not a rate
   legend: { net: "נשאר לכם", tax: "מס", fees: "דמי ניהול שנגבו", feesTariff: "עמלות ודמי ניהול שנגבו", contributions: "ההפקדות שלכם" },
   chips: { amount_now: "סכום היום", monthly_deposit: "הפקדה חודשית", horizon_years: "תקופה", "A-01": "תשואה בשנה", cash_rate: "ריבית בשנה", "A-02": "אינפלציה בשנה", all: "כל ההנחות" },
@@ -1498,10 +1500,12 @@ export const flags: Record<string, FlagWords> = {
   "G-09": { said: "steps", kind: "assumption", line: "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד.", text: "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד." },
   // F-25 leaves out the accrued interest a purchase between coupon dates pays, a payment the method assumes; its tax is open (TXI OQ5, method G-10)
   "G-10": { kind: "not-known", line: "הסכום כאן לא כולל את הריבית שהצטברה מאז התשלום הקודם.", text: "הסכום כאן לא כולל את הריבית שהצטברה מאז התשלום הקודם. כשקונים אג״ח בין שני מועדי תשלום של ריבית, האתר מניח שמשלמים אותה גם למוכר. לא ברור איך הסכום הזה ממוסה." },
-  // F-40 takes the real gain at no less than zero and carries no loss; F-25 sets a government bond's loss at the sale against the same bond's
-  // coupons of the exit year (TXI-17 (a)) and carries the rest nowhere; F-24 sets a makam year's loss against no discount (TXI OQ22) and
-  // carries it nowhere, so the year with the loss may not be the exit's (method G-07)
-  "G-07": { kind: "not-known", line: "באחת משנות החישוב הרווח הריאלי ממכירה שלילי.", text: "באחת משנות החישוב הרווח הריאלי ממכירה שלילי. את מה שנשאר ממנו החישוב לא מקזז מרווחים אחרים שלכם ולא מעביר לשנים הבאות. לכן אם יש כאן הפסד שאפשר לקזז, הוא לא מופיע בחישוב." },
+  // F-40 takes the real gain at no less than zero and carries no loss; F-25 sets a government bond's loss at the sale, and at the sales that pay
+  // its fees, against the same bond's coupons of that year (TXI-17 (a)) and carries the rest nowhere; F-08 step 5 leaves a year's loss on the
+  // sales that pay a holding's fees unused; F-24 sets a makam year's loss against no discount (TXI OQ22) and carries it nowhere, so the year
+  // with the loss may not be the exit's. What the loss could lower: gains and securities' interest of its year, or later gains through a
+  // return (TXS-17, TXS-18) (method G-07)
+  "G-07": { kind: "not-known", line: "יכול להיות שהמס כאן גבוה מדי.", text: "יכול להיות שהמס כאן גבוה מדי, כי באחת משנות החישוב יש הפסד ממכירה שהחישוב לא קיזז. הפסד כזה אפשר לקזז מרווחים אחרים שלכם באותה שנה, או להעביר לשנים הבאות אם מגישים דוח שנתי. החישוב לא עושה את זה, ולכן ההפסד לא מוריד כאן את המס." },
   // a loss carried from an earlier leg offset the gain (TXS-18; circular 10/2025 s.4.3: a return for both years)
   "TXS-18": { kind: "assumption", line: "בלי דוח שנתי לשנה שבה היה ההפסד ולשנה שבה מקזזים אותו, המס יכול להיות גבוה מהסכום כאן.", text: "בלי דוח שנתי לשנה שבה היה ההפסד ולשנה שבה מקזזים אותו, המס יכול להיות גבוה מהסכום כאן. החישוב קיזז מהרווח הפסד משנים קודמות, והפסד כזה עובר לשנים הבאות רק אם הגשתם דוח שנתי לשתי השנים." },
   // F-09, F-24, F-25 at a withholding house: the purchase and sale commissions and the exit year's custody and account fees its own

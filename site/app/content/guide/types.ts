@@ -87,6 +87,11 @@ export interface BeginnerGuideContent {
   explain: (p: BeginnerContentProps) => ReactNode;
   /** The facts under "מה חשוב לדעת", in order. */
   facts: (p: BeginnerProps) => KeyFact[];
+  /**
+   * The line under the chart's example where the product's yearly deposit ceiling kept part of what was entered out of the run (F-05):
+   * how much a year goes in, and that the rest is not counted. Required of a guide whose run has such a ceiling (`TimelineProps.ceiling`).
+   */
+  ceilingNote?: (p: BeginnerContentProps) => ReactNode;
   /** The cards under "רוצים להעמיק?", in order; a card whose page the product does not have is left out. */
   deeper: readonly DeeperCard[];
   /** The guides under "כדאי להכיר גם": a product's id, or an idea guide's (lib/idea-guides.ts). */

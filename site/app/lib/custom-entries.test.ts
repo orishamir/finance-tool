@@ -92,18 +92,18 @@ const abroad = fundFromDraft({ ...said("abroad"), name: "קרן בחו״ל של�
 type Expected = { cheapIl: number; dearIl: number; cheapAbroad: number; ibiIl: number; zerosIl: number };
 /** Printed by the script, by the calendar month of month 1: the run starts in its run date's month (F-01). */
 const EXPECTED_BY_MONTH: Record<number, Expected> = {
-  1: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
-  2: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
-  3: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
-  4: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
-  5: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
-  6: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
-  7: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
-  8: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
-  9: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
-  10: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
-  11: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
-  12: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 145410.51, ibiIl: 148159.28, zerosIl: 154017.67 },
+  1: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  2: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  3: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  4: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  5: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  6: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  7: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  8: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  9: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  10: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  11: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  12: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
 };
 const EXPECTED = EXPECTED_BY_MONTH[calendarMonthOf(t)]!;
 
