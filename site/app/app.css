@@ -1633,6 +1633,12 @@
    attribute or a class of this stylesheet, never by an escaped Tailwind class name; the short-screen rule names the one utility it
    undoes, `sticky`. */
 @layer overrides {
+  /* A sheet open over a window (Sheet.tsx, `kind="window"`: the deal editor) dims that window behind it, so the window reads as waiting under
+     the sheet. Here, so it wins over a card's own clear backdrop on a computer (the rule and term cards'), which a utility sets. */
+  .sheet[data-over-window]::backdrop {
+    background: var(--overlay);
+  }
+
   /* Under a table's caption row (ProductTable `band`), a head's "?" takes its 44 px tap area from 6 px over its mark downward, as a
      sorting head's button beside it does, instead of centred on it: centred, it reached up into the caption row, where a cap's figure
      ("4%") stands over the deposit fee's "?" and took part of it. Here, so it wins over the `tap-wide` utility's own placing. */
