@@ -566,7 +566,7 @@ export const fundDraftOf = (f: CustomFund | null, start: { buyAt: BuyAt | null; 
     : { name: "", number: "", ...start, fixed: null, variable: null, trustee: null, hedged: israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), unitPrice: null, fromNumber: NOT_FROM_NUMBER };
 
 /** A draft no answer of which its number filled. */
-export const NOT_FROM_NUMBER: FundDraft["fromNumber"] = { country: false, buyAt: false };
+const NOT_FROM_NUMBER: FundDraft["fromNumber"] = { country: false, buyAt: false };
 
 /** An empty yearly row, as the panel adds one. */
 export const EMPTY_GAP_ROW: DraftGapRow = { year: null, fund: null, index: null };

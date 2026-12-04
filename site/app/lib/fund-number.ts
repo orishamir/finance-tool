@@ -31,7 +31,7 @@ export function readFundNumber(text: string): FundNumber {
 }
 
 /** The two letters an ISIN of a fund registered in this country starts with; none for another country or not sure. */
-export function lettersOf(country: CountryAnswer): string | null {
+function lettersOf(country: CountryAnswer): string | null {
   return Object.entries(COUNTRY_OF_LETTERS).find(([, c]) => c === country)?.[0] ?? null;
 }
 
