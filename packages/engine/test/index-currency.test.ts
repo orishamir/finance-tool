@@ -100,6 +100,23 @@ describe("its tax is measured on the currency that leaves less (TXF-03, TXF OQ34
     expect(index.real).toBeCloseTo(line.real, 6);
   });
 
+  it("a loss under the dollar's fall pays no tax on either reading, and leaves the shekels the fall leaves, by hand", () => {
+    // 10,000 shekels now, no deposit, no fee, a return of 0 in dollars, the dollar falling 3% a year and the euro still for ten years: the
+    // units are worth 10,000 × 0.97^10 shekels at the end, a loss on both readings (on the euro's flat path the whole fall is a loss; on
+    // the dollar's the fall is the index's own), so nothing is taxed, and what is left in today's money is that over 1.025^10
+    const loss: SecuritiesInput = { ...euroLine(-0.03), goal: { amountNow: 10_000, monthly: 0, months: 120 }, market: { grossReturn: 0, inflation: 0.025, returnIn: "instrument", fxChange: 0, indexFxChange: -0.03 }, fund: { kind: "foreign-fund", drag: {}, indexCurrency: { code: "USD", moves: "index" } } };
+    const nominal = 10_000 * 0.97 ** 10;
+    for (const reading of ["line", "index"] as const) {
+      const r = runSecurities(loss, under(reading));
+      expect(r.nominal, reading).toBeCloseTo(nominal, 4);
+      expect(r.taxAtExit, reading).toBe(0);
+      expect(r.real, reading).toBeCloseTo(nominal / 1.025 ** 10, 4);
+    }
+    const run = runSecurities(loss, ctx);
+    expect(run.labels.some((l) => l.code === "cautious")).toBe(false);
+    expect(run.flags.some((x) => x.code === "TXF-OQ34")).toBe(true);
+  });
+
   it("the cautious label says what the site does not know: a typed fund's documents, else the law alone", () => {
     const typed = runSecurities({ ...euroLine(0.03), fund: { ...euroLine(0.03).fund, notKnown: "documents" } }, ctx);
     const collected = runSecurities(euroLine(0.03), ctx);

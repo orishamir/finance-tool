@@ -62,18 +62,20 @@ const taxIndexUnknownDoubt = {
  * The doubt of a figure that rests on the cautious reading of the tax index of a fund bought on a line in another currency than its index's
  * (`numbers.readingDoubt` "TXF-03"; TXF-03, TXF OQ34, method F-65): which currency the law takes its units to be denominated in is open, so
  * the run took the reading that leaves less (method §13) and the tax can only be lower. `law`, a collected fund, where the law alone is
- * open; `typed`, a fund the person typed, whose class's currency the site does not know either.
+ * open; `typed`, a fund the person typed, whose class's currency the site does not know either. The readings split only where the two
+ * currencies' paths differ: on the pages, at the dollar's bounds (method F-94) with the currency the fund is bought in held still, which
+ * the words say. A hedged class would split only at an A-03 of its own currency, which no page runs.
  */
 const denominationDoubt = {
   law: {
     kind: "reading",
     line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.",
-    text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות.",
+    text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המספר כאן מניח ששער המטבע שבו הקרן נקנית לא זז מול השקל, בזמן ששער המטבע של המדד זז. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות.",
   },
   typed: {
     kind: "reading",
     line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.",
-    text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות.",
+    text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המספר כאן מניח ששער המטבע שבו הקרן נקנית לא זז מול השקל, בזמן ששער המטבע של המדד זז. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות.",
   },
 } as const satisfies Record<string, { kind: DoubtKind; line: string; text: string }>;
 
@@ -5523,6 +5525,9 @@ export const invest = {
     crossLine: (lo: string, hi: string) => `ההפרש תלוי בדולר: מירידה של ${lo} בשנה עד עלייה של ${hi}.`,
     /** The dollar's yearly change a run is at (A-03, P-02's bound), among the inputs of what a pair leaves (F-94). */
     dollarChangeInput: "השינוי של הדולר מול השקל בכל שנה",
+    /** F-94: the currency a fund in another currency than its index's is bought in, held still while the dollar is at its bound. */
+    heldStillInput: (ccy: string) => `השינוי של ה${ccy} מול השקל בכל שנה`,
+    heldStillAbout: (ccy: string) => `ה${ccy} לא זז מול השקל`,
   },
 
   /**
@@ -5757,7 +5762,7 @@ export const invest = {
      * the currency it is bought in, then the index's. Its value moves with the index's currency; its conversion is in its own; its tax index
      * is the currency of the two that leaves less (TXF OQ34).
      */
-    "currency-follows-index": { text: (ccy: string) => `נקנית ב${ccy}`, explain: (ccy: string, index: string) => `הקרן נקנית ב${ccy}, אבל ערכה בשקלים זז עם שער ה${index} מול השקל, כמו כל קרן על המדד הזה שלא מנטרלת את ה${index}. מחיר היחידה ב${ccy} הוא הערך שלה ב${index} לפי שער ה${ccy} מול ה${index}, ולכן בשקלים נשאר רק שער ה${index}. החישוב כולל את ההמרה של השקלים ל${ccy}. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער ה${index}, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות. זו קריאה של האתר.` },
+    "currency-follows-index": { text: (ccy: string) => `נקנית ב${ccy}`, explain: (ccy: string, index: string) => `הקרן נקנית ב${ccy}, אבל ערכה בשקלים זז עם שער ה${index} מול השקל, כמו כל קרן על המדד הזה שלא מנטרלת את ה${index}. החישוב מניח שמחיר היחידה ב${ccy} הוא הערך שלה ב${index} לפי שער ה${ccy} מול ה${index}, ולכן בשקלים נשאר רק שער ה${index}. בפועל המחיר יכול להיות שונה מעט מהערך הזה. החישוב כולל את ההמרה של השקלים ל${ccy}. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער ה${index}, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.` },
     /**
      * A fund in a foreign currency on an index in shekels (F-65, `OtherCurrency` "own"): its price in that currency follows the unit's
      * shekel value, so in shekels it moves with its index, and the run, which moves it with its own currency, holds only while that currency

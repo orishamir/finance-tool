@@ -6,7 +6,7 @@ import { rankByValue } from "./rank";
 import { gershayim } from "./format";
 import { BlockedError, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, cellRates, dividendPartsOf, placeBearsNothing, placeCountries, shortfallBeyondFees, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, trackingBeyondFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
-import { invest as copy } from "../copy";
+import { currencyWord, invest as copy } from "../copy";
 import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, type AddedIndexCurrency, type FundKind } from "./custom-entries";
 import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bundle";
 import { feeIdsOf, missingOf } from "./deal-account/plan";
@@ -2135,12 +2135,18 @@ function movesWithDollar(ctx: Ctx, rec: FundRecord): boolean {
 
 /**
  * The same as a figure, with what its run reads (F-65): `dollarChange` is the A-03 figure the run is at (P-02's bound), listed where the
- * fund moves with the dollar (a hedged fund's run does not read it, F-04).
+ * fund moves with the dollar (a hedged fund's run does not read it, F-04); beside it, for a fund bought in another currency than its
+ * index's that moves with the index's, the currency it is bought in held still (F-94: its A-03 at 0, F-94 stating it).
  */
 export function pairValueFigure(a: PairValueArgs & { about: string; dollarChange?: SiteValue | null }): SiteValue | null {
   const r = pairRun(a);
   if (!r) return null;
   const extra: Record<string, SiteValue> = a.dollarChange && movesWithDollar(r.ctx, r.rec) ? { [copy.kinds.dollarChangeInput]: a.dollarChange } : {};
+  const line = r.spec.fund.indexCurrency?.moves === "index" ? r.spec.currency?.code : undefined;
+  if (a.dollarChange && line) {
+    const word = currencyWord(line);
+    extra[copy.kinds.heldStillInput(word)] = computed(0, "pct_per_year", "F-94", {}, { today: r.ctx.bundle.today, about: copy.kinds.heldStillAbout(word) });
+  }
   return valueFigure(r.ctx, r.row, { house: a.providerId, fund: a.fundId, spec: r.spec, row: r.row }, a.about, extra);
 }
 

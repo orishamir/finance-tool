@@ -134,9 +134,9 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "currency-bought": { icon: "sign", tone: "neutral", rules: ["TXF-03"] },
   // F-65: one unit on lines in several currencies, so it moves with its index's (ETF-28); its tax index is open between the two (TXF-03)
   "currency-follows-index": { icon: "coins", tone: "caution", rules: ["ETF-28", "TXF-03"] },
-  // F-65: on an index in shekels the unit's shekel value follows the index (ETF-129, ETF-130), which the run, moving it with the fund's
-  // own currency, holds only while that currency stands still
-  "currency-own": { icon: "unlink", tone: "caution", rules: ["ETF-28", "ETF-129", "ETF-130"] },
+  // F-65: on an index in shekels the unit's shekel value follows the index, on the proof's assumption, which the run, moving it with the
+  // fund's own currency, holds only while that currency stands still
+  "currency-own": { icon: "unlink", tone: "caution", rules: ["ETF-28"] },
   "tax-currency": { icon: "trendUpDown", tone: "neutral", rules: ["TXS-09", "TXS-14"] },
   "tax-currency-unknown": { icon: "scale", tone: "open", rules: ["TXS-14"] },
   "tax-fund-dividend": { icon: "badgePercent", tone: "neutral", rules: ["TXF-16", "TXF-53"] },

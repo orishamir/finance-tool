@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, recordOfFund, taxesInFeeAt, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking } from "./custom-entries";
 import type { CustomIndex } from "./invest";
-import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, pairValueFigure, refOfCustom, rulesRate, typedGapList, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
+import { buildInvest, dollarBound, fundWayAt, indexById, indexSeenBy, kindOf, pairCosts, pairValueFigure, refOfCustom, rulesRate, typedGapList, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
 import { currencyPairLabel, dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, labelDefs } from "./labels";
 import { invest as copy, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
@@ -594,12 +594,30 @@ describe("a fund in euros on an index in dollars says so, and moves with the dol
   const view = buildInvest({ bundle: b, index: must(indexById(b, SP), "S&P 500"), plan });
   const way = (id: string) => must(allFunds(view).find((f) => f.rec.id === id), id);
 
-  it("the label says it is bought in euros and moves with the dollar, and that its tax is the site's reading", () => {
+  it("the label says it is bought in euros and moves with the dollar, that its price can differ a little, and that its tax is the figure that leaves less (method §13), not a reading", () => {
     const { text, explain } = currencyPairLabel("currency-follows-index", "EUR", "USD");
     expect(text).toContain(copy.currencies.EUR);
     expect(explain).toContain("הקרן נקנית באירו");
     expect(explain).toContain(`זז עם שער ה${copy.currencies.USD} מול השקל`);
-    expect(explain).toContain("זו קריאה של האתר");
+    expect(explain).toContain("שונה מעט");
+    expect(explain).toContain("לפי הדרך שמשאירה לכם פחות");
+    expect(explain).not.toContain("קריאה של האתר");
+  });
+
+  it("its figure at the dollar's upper bound lists the dollar at the bound and the euro held still, and its doubt says the euro holds still while the dollar moves (F-94)", () => {
+    const sp = must(indexById(b, SP), "S&P 500");
+    const house = must(Object.keys(way(eur.id).byHouse).find((h) => "valueN" in (way(eur.id).byHouse[h] ?? {})), "a house that prices it");
+    const bound = must(dollarBound(b, "hi"), "P-02's upper bound");
+    const at = (fundId: string) => must(pairValueFigure({ bundle: b, index: sp, plan, fundId, providerId: house, fxChange: bound.value as number, about: fundId, dollarChange: bound }), fundId);
+    const inputs = at(eur.id).computed_from?.inputs as Record<string, SiteValue>;
+    expect(inputs[copy.kinds.dollarChangeInput]).toBe(bound);
+    const held = inputs[copy.kinds.heldStillInput(must(copy.currencies.EUR, "the euro's word"))];
+    expect(held?.value).toBe(0);
+    expect(at(eur.id).doubt).toContain("לא זז מול השקל, בזמן ששער המטבע של המדד זז");
+    // the dollar twin is bought in its index's currency: nothing is held still beside the bound
+    const twin = at(usd.id).computed_from?.inputs as Record<string, SiteValue>;
+    expect(twin[copy.kinds.heldStillInput(must(copy.currencies.EUR, "the euro's word"))]).toBeUndefined();
+    expect(twin[copy.kinds.dollarChangeInput]).toBe(bound);
   });
 
   it("its row carries the label that it is bought in another currency than its index's; the dollar twin's does not", () => {
