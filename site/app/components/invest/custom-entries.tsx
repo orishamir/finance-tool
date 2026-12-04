@@ -79,7 +79,9 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
   return (
     <EditorsContext.Provider value={api}>
       {children}
-      <Sheet open={fundOpen} onClose={close} pc="center" height={100} labelledBy={headId} className={fundOpen ? "sheet-fund" : undefined}>
+      {/* the fund's panel and the index's form are windows the person works in: a rule opened from one, or the index's form from the fund's
+          panel, opens over it, the panel dimmed behind (sheet-stack.ts) */}
+      <Sheet open={fundOpen} onClose={close} kind="window" pc="center" height={100} labelledBy={headId} className={fundOpen ? "sheet-fund" : undefined}>
         {editing && index && data && fundOpen && (
           <FundPanel
             key={`${editing.id ?? "new"}-${round}`}
@@ -110,7 +112,7 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
           />
         )}
       </Sheet>
-      <Sheet open={indexOpen && !!custom} onClose={() => setIndexOpen(false)} pc="center" height={100} labelledBy={indexHead} focusAfter={() => document.getElementById(indexEdit)} className={indexOpen && custom ? "sheet-fund" : undefined}>
+      <Sheet open={indexOpen && !!custom} onClose={() => setIndexOpen(false)} kind="window" pc="center" height={100} labelledBy={indexHead} focusAfter={() => document.getElementById(indexEdit)} className={indexOpen && custom ? "sheet-fund" : undefined}>
         {indexOpen && custom && (
           <IndexPanel
             headId={indexHead}

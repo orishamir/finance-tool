@@ -1,6 +1,6 @@
 // The gallery at /kit: every component of the kit in its states, with its name beside it. A page for builders and for reviewing the look
 // in one place; not in the menu, not in the search, noindex. Every number on it is a labelled example.
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { brands, companyFocus, computedInputs, dealCases as caseWords, feeDeal as dealWords, guideBlocks, formulaKeys, formulaNames, help as helpWords, invest as investWords, kit as copy, provenance as provenanceWords, rulesFront, trackBrowser } from "../../copy";
 import type { SiteValue } from "../../lib/value";
@@ -4111,6 +4111,38 @@ function LiftSheetDemo({ today }: { today: string }) {
   );
 }
 
+/**
+ * A window the person works in (`kind="window"`, as the deal editor's popup): a field, lines to scroll, a "?" whose sheet opens over the
+ * window, which stays shown behind it, dimmed, and a label whose sheet, drawn inside the window as the editor's menus are, holds a rule
+ * whose sheet takes the label sheet's place over the window.
+ */
+function WindowSheetDemo() {
+  const [open, setOpen] = useState(false);
+  const [sum, setSum] = useState(1000);
+  const id = useId();
+  const w = g.sample.window;
+  const lines = (from: number) => Array.from({ length: 8 }, (_, i) => <p key={from + i}>{w.line}</p>);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{w.open}</Button>
+      <Sheet open={open} onClose={() => setOpen(false)} kind="window" pc="center" height={100} labelledBy={id} className="sheet-wide">
+        <h2 id={id} className="text-lg font-semibold">
+          {w.title}
+        </h2>
+        <NumberField label={g.sample.field} unit="nis" value={sum} start={1000} isEntered={sum !== 1000} validate={() => null} onCommit={setSum} onReset={() => setSum(1000)} />
+        {lines(0)}
+        <p>
+          {g.sample.helpText.head} <HelpMark about={g.sample.helpText.head} text={g.sample.helpText.text} />
+        </p>
+        <LabelSheetHost>
+          <LabelRow labels={[label("follow-physical")]} />
+        </LabelSheetHost>
+        {lines(8)}
+      </Sheet>
+    </>
+  );
+}
+
 /** The fees a deal can still take, while none is open; `carried`, each can also be carried with a mouse (to nowhere on the kit page). */
 function PaletteDemo({ carried = false }: { carried?: boolean }) {
   const [added, setAdded] = useState<string[]>([]);
@@ -4251,6 +4283,11 @@ function CaseDemos({ today }: { today: string }) {
           <div className="max-w-sm">
             <PaletteDemo />
           </div>
+        </State>
+      </Demo>
+      <Demo name="Sheet" use={g.uses.Sheet}>
+        <State label={`a window the person works in (kind="window"), ${g.states.interactive}: the "?" in it opens its sheet over the window, which stays shown behind it, dimmed and inert, with its scroll and its field; Escape, Back or the X close the sheet alone, the focus back on the "?"; the label's sheet holds a rule whose sheet takes its place, the window still behind both`}>
+          <WindowSheetDemo />
         </State>
       </Demo>
       <Demo name="ConfirmAsk" use={g.uses.ConfirmAsk}>

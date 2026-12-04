@@ -15,7 +15,13 @@
 - The local `main` is always up to date, and only `main` itself is
   pushed. To land: run the checks in the worktree (4); in the main
   checkout, bring `main` up to date (`git fetch` and `git merge --ff-only
-  origin/main`), merge the branch into it, and push `main`. Never push a
+  origin/main`), merge the branch into it, and push `main`. Merge
+  `origin/main` into the branch and run the checks there, on what will go
+  live. Then merge the branch into `main` and push in one command, with
+  nothing run between them: a merge left on the local `main` while checks
+  run can be pushed untested by another session that lands on top of it.
+  If `origin/main` moved since the checks, merge it into the branch again
+  and check again first. Never push a
   branch, and never push to `main` from anywhere but the local `main`.
   Then remove the worktree and branch.
 
