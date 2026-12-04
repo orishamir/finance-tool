@@ -116,7 +116,7 @@ describe("a typed fund with a collected fund's facts and its gap runs to the col
   });
 });
 
-describe("a gap left empty changes nothing; one whose index's version is not said is not compared", () => {
+describe("a gap left empty changes nothing; one whose index's version is not said runs at the net reading, the cautious end (F-92 (d))", () => {
   it("an empty gap runs as a fund saved before the questions were asked", () => {
     const empty = typedLike(invesco, {});
     expect(empty.gap).toBeUndefined();
@@ -127,13 +127,19 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
     expect(priced(wayOf(empty, empty.id))).toEqual(priced(wayOf(before, before.id)));
   });
 
-  it("a gap whose index's version is \"not sure\", or not answered, runs as no gap entered (F-92 (d) compares no unstated gap)", () => {
+  it("a gap whose index's version is \"not sure\", or not answered, is never dropped: it runs as the same gap against the net version, which charges at least the gross one", () => {
     const id = `custom-fund-${invesco.id}`;
     const none = priced(wayOf(typedLike(invesco, { indexVersion: "unsure" }), id));
+    const net = priced(wayOf(typedLike(invesco, { gap: -2, indexVersion: "net" }, id), id));
+    const gross = priced(wayOf(typedLike(invesco, { gap: -2, indexVersion: "gross" }, id), id));
+    expect(net).not.toEqual(none);
     for (const indexVersion of ["unsure", null] as const) {
       const typed = typedLike(invesco, { gap: -2, indexVersion }, id);
-      expect(comparedGapOf(recordOfFund(typed, "USD"), undefined)).toBeNull();
-      expect(priced(wayOf(typed, id)), String(indexVersion)).toEqual(none);
+      expect(comparedGapOf(recordOfFund(typed, "USD"), undefined)).toEqual({ kind: "entered", gap: -2, benchmark: "net", said: false });
+      const mine = priced(wayOf(typed, id));
+      expect(mine, String(indexVersion)).toEqual(net);
+      // what is left: the net reading leaves at most what the gross one does, at every account
+      for (const [house, v] of Object.entries(mine)) expect(v, house).toBeLessThanOrEqual((gross[house] ?? Number.NaN) + 1e-9);
     }
   });
 
@@ -166,22 +172,23 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
     expect(Object.keys(none).length).toBeGreaterThan(0);
     expect(value(gross)).not.toEqual(none);
 
-    // a collected fund on TA-125 measured against a net series: a gross gap would stand beside a net one, so neither the panel nor the page
-    // compares it, and the gap is left out of its price
+    // a collected fund on TA-125 measured against a net series: a typed fund's gross gap is still compared, at the gross reading, its tax in
+    // its gap, whatever the funds beside it measure against (F-92 (d))
     const peer = must(bundle.funds.find((f) => f.exposure_id === ta.exposure?.id && (f.tracking_record?.years.length ?? 0) > 0), "a collected TA-125 fund with years");
     const tr = must(peer.tracking_record, "its years");
     const planted = { ...bundle, funds: [...bundle.funds, { ...peer, id: "planted-net", tracking_record: { ...tr, benchmark: { ...tr.benchmark, dividends: "net" as const } } }] };
-    expect(panel(planted)).toBeNull();
-    expect(page(planted)).toBeNull();
-    expect(gapItem(planted)).toBe("left-out");
+    expect(panel(planted)).toMatchObject({ kind: "entered", benchmark: "gross" });
+    expect(page(planted)).toMatchObject({ kind: "entered", benchmark: "gross" });
+    expect(gapItem(planted)).toBe("done");
   });
 });
 
 describe("the index's version on its own, with no gap: a swap fund's deduction (F-133 (a))", () => {
-  it("net, as the person said it, is their statement; not said, the site's reading; the deduction the same", () => {
+  it("net, as the person said it, is their statement; not said, or gross, the site's reading, which says the answer; the deduction the same", () => {
     const id = `custom-fund-${invesco.id}`;
     const said = typedLike(invesco, { indexVersion: "net" }, id);
     const notSaid = typedLike(invesco, {}, id);
+    const gross = typedLike(invesco, { indexVersion: "gross" }, id);
     const labelOf = (f: CustomFund) => {
       const b = withCustomEntries(bundle, [f]);
       const rec = must(b.funds.find((x) => x.id === id), "the typed record");
@@ -189,24 +196,25 @@ describe("the index's version on its own, with no gap: a swap fund's deduction (
       return dividendTaxLabel(rec, index, typedGapList(b, rec, index), rulesRate(b));
     };
     expect(labelOf(said)).toBe("tax-fund-dividend-net-entered");
-    expect(labelOf(notSaid)).toBe("tax-fund-dividend-net-reading");
+    expect(labelOf(notSaid)).toBe("tax-fund-dividend-net-reading-unsure");
+    expect(labelOf(gross)).toBe("tax-fund-dividend-net-reading-gross");
     expect(priced(wayOf(said, id))).toEqual(priced(wayOf(notSaid, id)));
+    expect(priced(wayOf(said, id))).toEqual(priced(wayOf(gross, id)));
   });
 });
 
-describe("a typed hedged fund is priced on a gap entered that F-92 (d) compares (F-92 (c))", () => {
+describe("a typed hedged fund is priced on the gap entered, which F-92 (d) always compares (F-92 (c))", () => {
   const hedged = (more: Partial<Omit<FundDraft, "buyAt">>) => typedLike(invesco, { hedged: true, ...more }, "custom-fund-hedged", "tase");
   // a hedged fund's returns against the plain index over five years: 60% against 64%
   const period = { gapForm: "returns" as const, gapReturns: { fund: 60, index: 64, years: 5 } };
 
-  it("none entered, one against an index whose version is not said, or one against a gross index, has no price; one against the net index has", () => {
+  it("none entered has no price; one entered has, against the version said or, not said, at the net reading", () => {
     expect(gapsOf(hedged({}))).toContain("no-hedge-entered");
-    expect(gapsOf(hedged({ ...period, indexVersion: "unsure" }))).toContain("hedge-version-unknown");
-    expect(gapsOf(hedged({ ...period }))).toContain("hedge-version-unknown");
-    expect(gapsOf(hedged({ ...period, indexVersion: "gross" }))).toContain("hedge-gap-apart");
-    const priceable = hedged({ ...period, indexVersion: "net" });
-    expect(gapsOf(priceable)).toEqual([]);
-    expect(Object.keys(priced(wayOf(priceable, priceable.id))).length).toBeGreaterThan(0);
+    for (const indexVersion of ["net", "gross", "unsure", null] as const) {
+      const priceable = hedged({ ...period, indexVersion });
+      expect(gapsOf(priceable), String(indexVersion)).toEqual([]);
+      expect(Object.keys(priced(wayOf(priceable, priceable.id))).length, String(indexVersion)).toBeGreaterThan(0);
+    }
     const yearly = hedged({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }], indexVersion: "net" });
     expect(gapsOf(yearly)).toEqual([]);
   });

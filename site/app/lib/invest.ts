@@ -4,10 +4,10 @@
 // exchange rates are the ECB's (D26). Nothing is chosen for the person (D27): an index is always an argument.
 import { rankByValue } from "./rank";
 import { gershayim } from "./format";
-import { BlockedError, comparedGapOf, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, acceptedRate, heldBasisOf, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
+import { BlockedError, comparedGapOf, GAP_VERSION_NOT_SAID, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, acceptedRate, heldBasisOf, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { invest as copy } from "../copy";
-import { addedIndexCurrency, customFundGaps, hedgeGapOf, isCustomFund, kindNotKnown, unitPriceMissing, type AddedIndexCurrency, type FundKind } from "./custom-entries";
+import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, unitPriceMissing, type AddedIndexCurrency, type FundKind } from "./custom-entries";
 import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bundle";
 import { feeIdsOf, missingOf } from "./deal-account/plan";
 import { feeNameOf } from "./fee-deal/part-words";
@@ -177,10 +177,6 @@ export type Reason =
   | { code: "no-hedge-record" }
   /** A hedged fund the person typed with no gap entered, whose cost is mostly its gap (F-92 (c)). */
   | { code: "no-hedge-entered" }
-  /** A hedged fund the person typed whose gap they entered with the index's version not said, which F-92 (d) never compares. */
-  | { code: "hedge-version-unknown" }
-  /** A hedged fund the person typed whose gap they entered against a gross index F-92 (d) does not compare it on. */
-  | { code: "hedge-gap-apart" }
   | { code: "payout-unknown" }
   | { code: "fee-unknown" }
   /** A fund the person typed, bought on an exchange, with no unit price (F-109). */
@@ -1219,7 +1215,8 @@ function raisedGap(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">,
   const own = ruleRates(bundle);
   const ownEnds = insideTaxEnds({ basis: c.tax.basis, parts: c.tax.parts }, own.rate);
   for (const id of ownEnds.cites) own.cite(id);
-  const counted = ownEnds.low;
+  // where what the fund holds or where it is registered is not said, w at two ends, the run ranks the dearest (F-133 (b)): its high end
+  const counted = ownEnds.high;
   const parts = partInputs(exposure, c.tax);
   const provider = netRuleProvider(bundle, netRule);
   const inputs: Record<string, SiteValue> = {
@@ -1314,7 +1311,8 @@ function listedFeeInputs(rec: FundRecord): Record<string, SiteValue> {
 /**
  * A-07 from the gap the person entered for a typed fund (F-92 (a), (b)): the gap less today's listed fees, floored at 0, or F-133 (b)'s, raised
  * by the net index's deduction less the fund's own counted tax; with the gap as entered and the fees among its inputs. A gap whose index's
- * version the person did not say is not compared (F-92 (d)), so never comes here.
+ * version the person did not say is read at the net version (F-92 (d)), and where that raises it, the figure carries the doubt
+ * (`GAP_VERSION_NOT_SAID`).
  */
 function enteredGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">, rec: FundRecord, list: GapList, gap: ComparedGap & { kind: "entered" }, a07: number): { label: string; value: SiteValue } {
   const w = copy.pair.fundInputs;
@@ -1322,11 +1320,15 @@ function enteredGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules" | "t
   if (!entered) throw new Error(`F-92 (a): ${rec.id}'s entered gap comes from its entered_tracking`);
   const inputs: Record<string, SiteValue> = { [w.enteredGap]: entered as SiteValue, ...listedFeeInputs(rec) };
   const raised = raisedGap(bundle, rec, list, gap);
+  const notSaid = !gap.said && raised !== null && raised.value > a07FromGross(rec, gap) + 1e-12;
   const value = raised
-    ? computed(Math.round(raised.value * 100 * 1000) / 1000, "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today: bundle.today, rules: raised.rules, about: w.beyondNetEnteredAbout(raised.provider, rec.domicile === "IL") })
+    ? computed(Math.round(raised.value * 100 * 1000) / 1000, "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today: bundle.today, rules: raised.rules, about: w.beyondNetEnteredAbout(raised.provider, rec.domicile === "IL"), ...(notSaid ? { labels: [GAP_VERSION_NOT_SAID] } : {}) })
     : computed(Math.round(a07 * 100 * 1000) / 1000, "pct_per_year", "F-92", inputs, { today: bundle.today, about: w.beyondEnteredAbout(rec.domicile === "IL") });
   return { label: w.beyond([], rec.domicile === "IL"), value };
 }
+
+/** F-92 (d)'s gross reading of an entered gap's A-07, the fund's tax in its gap: the shortfall beyond today's listed fees, floored at 0. */
+const a07FromGross = (rec: FundRecord, gap: ComparedGap & { kind: "entered" }): number => Math.max(0, gapShortfall(gap, sumFees(rec)));
 
 /**
  * The run's flags that are about the account's cost, not about what is left: BANK-35 says the current account counted in the cost may be too high
@@ -1457,9 +1459,9 @@ function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; mismatch: boolean } 
   const gap = isCustomFund(rec) ? (customFundGaps(rec, optionOfFund(rec, ctx.bundle.exposures.find((e) => e.id === rec.exposure_id)))[0] ?? null) : null;
   if (gap) return { reason: { code: gap } };
   // a hedged fund's cost is mostly beyond its fees (F-92 (c)): with no compared gap (no year in its report, or none F-92 (d) compares; for
-  // a fund the person typed, no gap entered that F-92 (d) compares) and no published figure it is not priced, never priced at A-07 = 0
+  // a fund the person typed, no gap entered, which F-92 (d) always compares) and no published figure it is not priced, never priced at A-07 = 0
   const list = gapListFor(ctx.bundle, rec);
-  if (rec.hedged === true && !comparedGapOf(rec, list) && typeof rec.fees.tracking_difference_12m?.value !== "number") return { reason: { code: isCustomFund(rec) ? hedgeGapOf(rec.entered_tracking) : "no-hedge-record" } };
+  if (rec.hedged === true && !comparedGapOf(rec, list) && typeof rec.fees.tracking_difference_12m?.value !== "number") return { reason: { code: isCustomFund(rec) ? "no-hedge-entered" : "no-hedge-record" } };
   const run = fundRun(subject, exposure, ctx.plan.grossReturn, ctx.assumptions, ctx.bundle.fx, list);
   if ("kind" in run) return { reason: run.kind === "need-rate" ? { code: "need-rate", currency: run.currency } : run.kind === "need-yield" ? { code: "need-yield" } : { code: "fund-type" } };
   const spec: Spec = { fund: run.fund, market: run.market, ...(run.currency ? { currency: run.currency } : {}), cls: subject.instrumentClass, place: placeOf(rec, subject.instrumentClass) };

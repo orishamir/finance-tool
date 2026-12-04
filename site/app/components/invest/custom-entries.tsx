@@ -10,7 +10,7 @@ import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftGapBeyond, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, dividendTaxWhy, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
-import { comparedGapOf, type GapList, type InsideTaxWhy, type RateOf } from "@finance-tool/engine";
+import { type GapList, type InsideTaxWhy, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
 import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, typedGapList, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
@@ -270,7 +270,7 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
     if (country) out.push(item("country", country.state, country.note));
   }
   if (asksHedge(index)) out.push(item("hedge", d.hedged === null ? "missing" : "done"));
-  out.push(gapNeed(rec, list, gaps));
+  out.push(gapNeed(rec, gaps));
   // the spread on each trade (A-08) is not asked: zero in the run, so not counted, never done (D56)
   if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.spreadNotEntered, w.without.spread));
   // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
@@ -280,20 +280,17 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
 }
 
 /**
- * The gap to the index (A-07, F-92): entered and compared, done; not entered, or entered against an index whose version is not said or
- * against a gross one F-92 (d) does not compare it on, not counted (D56), and a hedged fund, whose cost is mostly its gap, has no price
- * then (F-92 (c)).
+ * The gap to the index (A-07, F-92): entered against the version said, done; entered with the version not said, read at the net version,
+ * the cautious end, which stands in (F-92 (d)); not entered, not counted (D56), and a hedged fund, whose cost is mostly its gap, has no
+ * price then (F-92 (c)).
  */
-function gapNeed(rec: FundRecord | null, list: GapList | null, gaps: readonly string[]): Need {
+function gapNeed(rec: FundRecord | null, gaps: readonly string[]): Need {
   const w = c.needs;
   const item = (state: NeedState, note?: string, without?: string): Need => ({ id: "gap", text: w.items.gap, state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
   if (gaps.includes("no-hedge-entered")) return item("missing", w.gap);
-  if (gaps.includes("hedge-version-unknown")) return item("missing", w.gapVersion);
-  if (gaps.includes("hedge-gap-apart")) return item("missing", w.gapApart);
   const entered = rec?.entered_tracking;
-  if (!rec || !list || !entered?.gap) return item("left-out", w.gapNotEntered, w.without.gap);
-  if (!comparedGapOf(rec, list)) return item("left-out", entered.benchmark === "unstated" ? w.gapVersion : w.gapApart, w.without.gap);
-  return item("done");
+  if (!entered?.gap) return item("left-out", w.gapNotEntered, w.without.gap);
+  return entered.benchmark === "unstated" ? item("stand-in", w.gapVersion) : item("done");
 }
 
 /**

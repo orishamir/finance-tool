@@ -180,7 +180,7 @@ export interface RuleLabel {
  * whose own documents the site read takes its own reading and meets no such case (D119). A-11's two ends (method F-107) are met by any fund
  * whose case has them, and say both ends and why.
  */
-export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel;
+export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | GapVersionCautiousLabel;
 
 /** A tax-index case's cautious reading, met for a fund the site does not know (`notKnown`). */
 export interface TaxIndexCautiousLabel {
@@ -188,6 +188,7 @@ export interface TaxIndexCautiousLabel {
   ruleId: string;
   notKnown: NotKnown;
   ends?: never;
+  version?: never;
 }
 
 /** A-11 at two ends (method F-107), met for any fund whose case has them: its two ends and why, which the figure's doubt says. */
@@ -196,7 +197,24 @@ export interface InsideTaxCautiousLabel {
   ruleId: string;
   ends: InsideTaxEndsLabel;
   notKnown?: never;
+  version?: never;
 }
+
+/**
+ * A gap a person entered for a fund they typed against an index whose version they did not say (method F-92 (d)): read at the net version,
+ * the cautious end of the two versions the fund may measure against, where the gross one would charge less. `ruleId`: the rule that makes
+ * the version the fund's own statement (ETF-10).
+ */
+export interface GapVersionCautiousLabel {
+  code: "cautious";
+  ruleId: string;
+  version: "not-said";
+  notKnown?: never;
+  ends?: never;
+}
+
+/** The label a run carries where the version of the index a typed fund's entered gap is measured against was not said (`GapVersionCautiousLabel`). */
+export const GAP_VERSION_NOT_SAID: GapVersionCautiousLabel = { code: "cautious", ruleId: "ETF-10", version: "not-said" };
 
 /**
  * What of the index A-11's parts are (method F-107): the whole index; the part of it the site holds a yield for, its US shares, where they

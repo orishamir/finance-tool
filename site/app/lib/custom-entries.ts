@@ -4,10 +4,10 @@
 // typed account is read back only to move it into a deal (the move, method §10.4; lib/deal-account/move.ts).
 //
 // state.ts reads this file on every page, so it takes invest.ts and providers.ts for their types only; of the engine it runs only the
-// fund-country table F-20 reads (`distributionTaxKnown`, `countryTaxesInFee`) and F-92's own gap functions, (a)'s yearly gap
-// (`gapOverPeriod`, `gapToIndex`) and (d)'s comparison (`comparedGapOf`, `gapListOf`).
+// fund-country table F-20 reads (`distributionTaxKnown`, `countryTaxesInFee`) and F-92 (a)'s own gap functions, the yearly gap
+// (`gapOverPeriod`, `gapToIndex`).
 import { assertNever, fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject } from "@finance-tool/schema";
-import { comparedGapOf, countryTaxesInFee, distributionTaxKnown, gapListOf, gapOverPeriod, gapToIndex, type AddedDividends, type CountryTax, type GapYear, type ProviderInput } from "@finance-tool/engine";
+import { countryTaxesInFee, distributionTaxKnown, gapOverPeriod, gapToIndex, type AddedDividends, type CountryTax, type GapYear, type ProviderInput } from "@finance-tool/engine";
 import { invest as copy } from "../copy";
 import type { CustomIndex, OptionId } from "./invest";
 import { dividendsOfTyped } from "./index-region";
@@ -719,12 +719,6 @@ export function fundFromDraft(d: FundDraft & { buyAt: BuyAt }, id: string, index
 /** The benchmark of a typed fund's record (`entered_tracking.benchmark`) from the answer on its index's version: "not sure" is unstated. */
 const BENCHMARK_OF = { net: "net", gross: "gross", unsure: "unstated" } as const satisfies Record<IndexVersion, NonNullable<FundRecord["entered_tracking"]>["benchmark"]>;
 
-/** Why a typed hedged fund's gap is not compared (F-92 (d)): none entered, its index's version not said, or a gross one. */
-export function hedgeGapOf(e: FundRecord["entered_tracking"]): "no-hedge-entered" | "hedge-version-unknown" | "hedge-gap-apart" {
-  if (!e?.gap) return "no-hedge-entered";
-  return e.benchmark === "unstated" ? "hedge-version-unknown" : "hedge-gap-apart";
-}
-
 // ---------------------------------------------------------------- what the row says
 
 /** A term of a fund for its row: the figures typed, and the words of what was left empty and so is not known. */
@@ -803,7 +797,7 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): Fun
     ...(f.payout === "distributing" && f.yield && f.perYear ? { distribution: { yield: f.yield, per_year: f.perYear } } : {}),
     ...(f.tracking ? { replication: { method: f.tracking, source: { url: "local", checked: f.added } } } : {}),
     // F-92 (a), F-133 (a): the index's version and the gap as the person said them, which F-92 (b) and F-133 read as they read a collected
-    // fund's `tracking_record`; a version not said, or "not sure", is unstated, and a gap against it is not compared (F-92 (d))
+    // fund's `tracking_record`; a version not said, or "not sure", is unstated, and a gap against it runs at the net reading (F-92 (d))
     ...(f.indexVersion || f.gap ? { entered_tracking: { benchmark: BENCHMARK_OF[f.indexVersion ?? "unsure"], ...(f.gap ? { gap: gapValueOf(f.gap, f.added) } : {}) } } : {}),
     // F-65, F-109, F-128: the exchange abroad as the person said it; not said, a fund registered in the United States is listed there
     // (ETF-93); any other is not known, its issuer not known either (ETF-95: Irish law does not fix the market). The unit price as they
@@ -821,7 +815,7 @@ export const unitPriceMissing = (rec: FundRecord, option: OptionId): boolean => 
  * Why a fund the person typed has no price, every reason, from what they said of it and the option it is listed under, in the order the
  * page names the first (its row says one); none: nothing they left out stops it. The page and the panel's checklist both read it.
  */
-export type CustomFundGap = "fee-unknown" | "unit-price-unknown" | "tase-country-unknown" | "payout-unknown" | "need-yield" | "domicile-unknown" | "no-hedge-entered" | "hedge-version-unknown" | "hedge-gap-apart";
+export type CustomFundGap = "fee-unknown" | "unit-price-unknown" | "tase-country-unknown" | "payout-unknown" | "need-yield" | "domicile-unknown" | "no-hedge-entered";
 export function customFundGaps(rec: FundRecord, option: OptionId): CustomFundGap[] {
   const out: CustomFundGap[] = [];
   // a fee left empty is not known (D56): a foreign fund has its one yearly charge, an Israeli one its three fees
@@ -833,10 +827,9 @@ export function customFundGaps(rec: FundRecord, option: OptionId): CustomFundGap
   // in Tel Aviv the country decides whether the fund is an Israeli ETF or a foreign fund, which are taxed apart (F-04): not said, no price
   if (kindNotKnown(rec)) out.push("tase-country-unknown");
   if (rec.distribution_policy === null) out.push("payout-unknown");
-  // a hedged fund's cost is mostly its gap (F-92 (c)): it is priced on the gap entered where F-92 (d) compares it. A gap against an index
-  // whose version is not said is never compared, and one against a gross index only on TA-35, TA-90 and TA-125, which no hedged fund
-  // follows; its list compares a typed fund against no peer
-  if (rec.hedged === true && !comparedGapOf(rec, gapListOf(rec, { id: rec.exposure_id }, []))) out.push(hedgeGapOf(rec.entered_tracking));
+  // a hedged fund's cost is mostly its gap (F-92 (c)): it is priced on the gap entered, which F-92 (d) always compares, against the version
+  // said or, not said, at the net reading
+  if (rec.hedged === true && !rec.entered_tracking?.gap) out.push("no-hedge-entered");
   if (rec.distribution_policy === "distributing") {
     // the tax on a distribution is known by the fund's country (F-20, the engine's `distributionTaxKnown`): a country not named or not
     // said has no price

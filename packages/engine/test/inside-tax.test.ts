@@ -247,7 +247,9 @@ describe("the case of each fund (method F-107, F-133)", () => {
     const years = { net: { shortfall: 0.001 }, gross: false };
     const held = insideTaxOf(base, dividendsOf(world), years);
     expect(held).toMatchObject({ kind: "counted", tax: { basis: { kind: "held", ends: "accepted" }, years: { shortfall: 0.001 } } });
-    for (const replication of ["swap", "futures", "mixed", null] as const) expect(insideTaxOf({ ...base, domicile: "IL", replication }, dividendsOf(world), years), String(replication)).toMatchObject({ kind: "counted", tax: { basis: { kind: "none" } } });
+    for (const replication of ["swap", "futures", "mixed"] as const) expect(insideTaxOf({ ...base, domicile: "IL", replication }, dividendsOf(world), years), replication).toMatchObject({ kind: "counted", tax: { basis: { kind: "none" } } });
+    // a way not recorded may be the shares, whose w is the dearest of the ways: at two ends, 0 to the shares' (F-133 (b))
+    expect(insideTaxOf({ ...base, domicile: "IL", replication: null }, dividendsOf(world), years)).toMatchObject({ kind: "counted", tax: { basis: { kind: "cautious", why: "way-not-recorded", funds: ["israel"] }, years: { shortfall: 0.001 } } });
     // the S&P 500's are counted so too, its deduction known (ETF-126); on an index whose deduction is not known, years change nothing (F-133
     // (d)): a swap fund runs at the cautious end, as with none
     for (const replication of ["swap", "mixed"] as const) expect(insideTaxOf({ ...base, domicile: "IL", replication }, dividendsOf(sp500), years), replication).toMatchObject({ kind: "counted", tax: { basis: { kind: "none" }, netRule: "ETF-126", years: { shortfall: 0.001 } } });
@@ -575,6 +577,61 @@ describe("the run", () => {
       checked.push(rec.id);
     }
     expect(checked.sort()).toEqual(["1159250", "ie00b3xxrp09", "ie00b5bmr087", "ie00bfmxxd54"]);
+  });
+  /**
+   * A fund typed with the facts of iShares' S&P 500 fund, its yearly fee 0.07%, and a gap entered as the person said it: its index's version
+   * (`unstated` where they were not sure), its domicile and way of following as given (none: not said). The S&P 500's figures: y = 1.13%, D
+   * = 30% × 1.13% = 0.339% (ETF-126), an Irish fund's w = 15% × 1.13% = 0.1695% (TXF-16), a Luxembourg fund's 30% × 1.13% = 0.339% (TXF-55).
+   */
+  const typedGap = (benchmark: "net" | "gross" | "unstated", gap: number, more: { domicile?: string; replication?: "physical" | "swap" | "futures" | "mixed" | null } = {}) => {
+    const { tracking_record: _years, replication, ...facts } = ishares;
+    const method = more.replication === undefined ? replication.method : more.replication;
+    return { ...facts, id: "custom-fund-gap", domicile: more.domicile ?? "IE", ...(method ? { replication: { ...replication, method } } : {}), entered_tracking: { benchmark, gap: { ...ishares.fees.fixed_management, value: gap } } };
+  };
+  const costOf = (rec: ReturnType<typeof typedGap>) => {
+    const run = runOf(rec, { typed: true });
+    return { a07: must(run.detail.trackingGap, "A-07"), a11: must(run.detail.insideTax, "A-11"), labels: run.labels };
+  };
+  it("runs an entered gap whose index's version is not said at the net reading, the cautious end, and one against gross at the gross reading (F-92 (d))", () => {
+    // tracking difference −0.50, fee 0.07%: s = 0.50% − 0.07% = 0.43%. Net: A-07 = s + D − w = 0.43 + 0.339 − 0.1695 = 0.5995% a year, with
+    // w beside it 0.1695%; gross: A-07 = max(0, s) = 0.43%, the fund's tax in its gap
+    const net = costOf(typedGap("net", -0.5));
+    expect(net.a07).toBeCloseTo(0.005995, 12);
+    expect(net.a11).toBeCloseTo(0.001695, 12);
+    expect(net.labels.some((l) => l.code === "cautious")).toBe(false);
+    const unsure = costOf(typedGap("unstated", -0.5));
+    expect(unsure.a07).toBeCloseTo(0.005995, 12);
+    expect(unsure.a11).toBeCloseTo(0.001695, 12);
+    expect(unsure.labels).toContainEqual({ code: "cautious", ruleId: "ETF-10", version: "not-said" });
+    const gross = costOf(typedGap("gross", -0.5));
+    expect(gross.a07).toBeCloseTo(0.0043, 12);
+    expect(gross.a11).toBe(0);
+    expect(gross.labels.some((l) => l.code === "cautious")).toBe(false);
+    // not sure never ranks better than either answer it could have given
+    for (const g of [-2, -0.5, 0, 0.2, 1]) {
+      const total = (b: "net" | "gross" | "unstated") => { const c = costOf(typedGap(b, g)); return c.a07 + c.a11; };
+      expect(total("unstated"), String(g)).toBeGreaterThanOrEqual(total("net") - 1e-12);
+      expect(total("unstated"), String(g)).toBeGreaterThanOrEqual(total("gross") - 1e-12);
+    }
+  });
+  it("takes, for what a fund with a net gap entered does not say, the w of the dearest answer it could give (F-133 (b))", () => {
+    // tracking difference +0.20 against the net index, fee 0.07%: s = −0.20% − 0.07% = −0.27%, s + D = 0.069%, below every held w
+    const total = (more: Parameters<typeof typedGap>[2]) => { const c = costOf(typedGap("net", 0.2, more)); return c.a07 + c.a11; };
+    const ireland = total({ domicile: "IE", replication: "physical" });
+    const luxembourg = total({ domicile: "LU", replication: "physical" });
+    expect(ireland).toBeCloseTo(0.001695, 12);
+    expect(luxembourg).toBeCloseTo(0.00339, 12);
+    // the shares of a country not said, or one with no row, cost the dearest row's, Luxembourg's; a way not said in Ireland Ireland's shares
+    for (const domicile of ["unknown", "other", "DE"]) expect(total({ domicile, replication: "physical" }), domicile).toBeGreaterThanOrEqual(luxembourg - 1e-12);
+    expect(total({ domicile: "IE", replication: null })).toBeGreaterThanOrEqual(ireland - 1e-12);
+    expect(total({ domicile: "unknown", replication: null })).toBeGreaterThanOrEqual(luxembourg - 1e-12);
+    // at the cautious end of the two, its figure says both ends and why
+    const notSaid = costOf(typedGap("net", 0.2, { domicile: "unknown", replication: "physical" }));
+    expect(notSaid.labels).toContainEqual(expect.objectContaining({ code: "cautious", ends: expect.objectContaining({ low: 0.001695, high: 0.00339, why: "country-not-said" }) }));
+    const wayNotSaid = costOf(typedGap("net", 0.2, { domicile: "IE", replication: null }));
+    expect(wayNotSaid.labels).toContainEqual(expect.objectContaining({ code: "cautious", ends: expect.objectContaining({ low: 0, high: 0.001695, why: "way-not-said" }) }));
+    // a swap, futures or mixed fund's years carry what its swap or futures deduct: w = 0, as a collected one's (5127527 below)
+    for (const replication of ["swap", "futures", "mixed"] as const) expect(total({ domicile: "IE", replication }), replication).toBeCloseTo(0.00069, 12);
   });
   it("raises a fund that fell short of the S&P 500's net index by D: Harel's mixed fund 5127527, w = 0, A-07 = s + D", () => {
     const files = readdirSync(new URL("../../../data/funds/", import.meta.url)).filter((f) => f.endsWith(".json")).sort();

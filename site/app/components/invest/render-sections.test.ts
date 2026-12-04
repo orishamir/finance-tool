@@ -407,12 +407,13 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
       const noteT = gapNoteOf([typed], ["none"]);
       expect(noteT, domicile).toContain(`״${invest.kinds.gapTyped}״`);
       expect(noteT, domicile).not.toContain(`״${invest.kinds.gapNotCollected}״`);
-      // a gap typed with the index's version not said: not compared, and the note says the person did not say it, not that the site found
-      // no document
+      // a gap typed with the index's version not said: read at the net version (F-92 (d)), and the note says the person did not say it, not
+      // that the site found no document
       const unsaid = { ...typed, entered_tracking: { benchmark: "unstated" as const, gap: entered(-0.5, "pct_per_year", today) } };
-      expect(gapStateOf(unsaid, gapListFor(bundle, unsaid)), domicile).toBe("unstated");
-      const noteU = gapNoteOf([unsaid], ["unstated"]);
-      expect(noteU, domicile).toContain("ליד קרן שהזנתם");
+      expect(gapStateOf(unsaid, gapListFor(bundle, unsaid)), domicile).toBe("entered");
+      const noteU = gapNoteOf([unsaid], ["entered"]);
+      expect(noteU, domicile).toContain(`״${invest.kinds.gapEnteredWord.unstated.split(" · ")[1]}״`);
+      expect(noteU, domicile).toContain("המדד כאן הוא מדד נטו");
       expect(noteU, domicile).not.toContain("האתר לא מצא מסמך");
       // a gap typed against the net index: compared, and its "?" says what the gap is, against the version the person said
       const net = { ...typed, entered_tracking: { benchmark: "net" as const, gap: entered(-0.5, "pct_per_year", today) } };

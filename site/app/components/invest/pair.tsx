@@ -5,7 +5,7 @@
 // from its index.
 import { mayaFundHref } from "../../lib/sources";
 import { type ReactNode } from "react";
-import { comparedGapOf, isTie, type GapList } from "@finance-tool/engine";
+import { isTie, type GapList } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../../copy";
 import { isShekel } from "@finance-tool/schema";
 import { isCustomFund, type FundKind } from "../../lib/custom-entries";
@@ -398,15 +398,15 @@ export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): L
 
 /**
  * What a fund's gap cell shows (F-92): a compared gap against a net or gross index, years not compared, or no years; for a fund the person
- * typed, the gap they entered (`entered`, F-92 (a)), or, as for a record's years, "unstated" where they did not say the index's version
- * and "gross-apart" against a gross index F-92 (d) does not compare it on.
+ * typed, the gap they entered (`entered`, F-92 (a)), which F-92 (d) always compares, against the version they said or, not said, at the net
+ * reading.
  */
 export type GapState = "net" | "gross" | "unstated" | "gross-apart" | "none" | "entered";
 
 /** F-92 (d) the state of one fund's cell on its list; "gross-apart": a gross index the fund is not fairly measured against there. */
 export function gapStateOf(rec: FundWay["rec"], list: GapList): GapState {
   const e = rec.entered_tracking;
-  if (e?.gap) return comparedGapOf(rec, list) ? "entered" : e.benchmark === "gross" ? "gross-apart" : "unstated";
+  if (e?.gap) return "entered";
   if (gapUnstated(rec, list)) return rec.tracking_record!.benchmark.dividends === "gross" ? "gross-apart" : "unstated";
   if (!gapOf(rec, list) || !rec.fees.tracking_difference_12m) return "none";
   return rec.tracking_record!.benchmark.dividends === "gross" ? "gross" : "net";
@@ -460,30 +460,25 @@ export function gapValue(rec: FundWay["rec"], list: GapList, today: string): Sit
   return computed(Math.round(g.pct * 100) / 100, g.years === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, about: c.kinds.gapHead[state], lead, ...(positiveOnly ? { caveat: { id: "F-92", form: positiveOnly, ...c.kinds.gapPositiveOnly[positiveOnly] } } : {}), signed: true, unitText: c.kinds.gapYears(g.years, year) });
 }
 
-/** Each fund's state, a gap entered and compared read as the version of the index the person said it is measured against (F-92 (d)). */
+/**
+ * Each fund's state, a gap entered read as the version of the index the person said it is measured against, and one whose version they did
+ * not say as the net version it is read at (F-92 (d)).
+ */
 const comparedKindsOf = (recs: readonly FundWay["rec"][], states: readonly GapState[]) =>
-  states.map((x, i) => {
-    const said = recs[i]?.entered_tracking?.benchmark;
-    return x === "entered" && (said === "net" || said === "gross") ? said : x;
-  });
+  states.map((x, i) => (x === "entered" ? (recs[i]?.entered_tracking?.benchmark === "gross" ? "gross" : "net") : x));
 
 /** The note under the gap column: a sentence for each state the list shows and none for the others. */
 export function gapNoteOf(recs: readonly FundWay["rec"][], states: readonly GapState[]): string {
   const israeliNone = (i: number) => states[i] === "none" && recs[i]!.domicile === "IL" && !isCustomFund(recs[i]!);
-  // a fund the person typed: its states are said in their own words
-  const typedAt = (i: number) => {
-    const r = recs[i];
-    return r !== undefined && isCustomFund(r);
-  };
   return c.funds.gapNote({
     kind: gapKindOf(comparedKindsOf(recs, states)),
-    unstated: states.filter((x, i) => x === "unstated" && !typedAt(i)).length,
+    unstated: states.filter((x) => x === "unstated").length,
     grossApart: states.includes("gross-apart"),
     funds: states.length,
     noYear: states.filter((_, i) => israeliNone(i)).length,
     notCollected: states.filter((x, i) => x === "none" && !israeliNone(i) && !isCustomFund(recs[i]!)).length,
     typed: states.filter((x, i) => x === "none" && isCustomFund(recs[i]!)).length,
-    typedUnstated: states.filter((x, i) => x === "unstated" && typedAt(i)).length,
+    typedUnstated: states.filter((x, i) => x === "entered" && recs[i]?.entered_tracking?.benchmark === "unstated").length,
     entered: states.filter((x) => x === "entered").length,
   });
 }
@@ -495,9 +490,9 @@ export function GapCell({ rec, today, list }: { rec: FundWay["rec"]; today: stri
   const note = (words: string) => <span className="text-muted-foreground">{words}</span>;
   // F-92 (d): an index of unstated kind, or a gross one the fund is not fairly measured against on this list: no gap stands beside the others
   if (state === "unstated" || state === "gross-apart") return note(c.kinds.gapUnstated);
-  // F-92 (a): the gap the person entered, in their ink, with the index's version they said it is measured against
+  // F-92 (a): the gap the person entered, in their ink, with the index's version they said it is measured against, or that they did not say
   const e = rec.entered_tracking;
-  if (state === "entered" && e?.gap && e.benchmark !== "unstated") {
+  if (state === "entered" && e?.gap) {
     return (
       <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
         <span className="font-semibold">
