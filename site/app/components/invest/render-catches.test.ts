@@ -70,7 +70,7 @@ describe("the index page says each catch once in a view", () => {
     {
       const { fundDraftOf, fundFromDraft, withCustomEntries } = await import("../../lib/custom-entries");
       const { withCent } = await import("../../lib/typed-fund-fixtures");
-      const { allFunds, gapListFor, reportGapFigure } = await import("../../lib/invest");
+      const { allFunds, reportGapFigure } = await import("../../lib/invest");
       const { catchesOf } = await import("../provenance");
       const invesco = f.bundle.funds.find((r) => r.id === INVESCO);
       const fee = invesco?.fees.fixed_management?.value;
@@ -79,7 +79,7 @@ describe("the index page says each catch once in a view", () => {
       const mean = years.reduce((a, y) => a + (y.fund_pct - y.tracking_pct), 0) / years.length;
       const place: CatchPlace = { today: f.t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
       const a07Parts = (b: typeof f.bundle, rec: (typeof f.bundle.funds)[number]) => {
-        const g = reportGapFigure(b, rec, gapListFor(b, rec));
+        const g = reportGapFigure(b, rec);
         if (!g) throw new Error(`${rec.id}: an A-07 from its gap`);
         return catchesOf(g.value, place).flatMap(partsOf);
       };

@@ -5,7 +5,7 @@
 import { paysAtPlanEnd } from "./plan-end";
 import { computedInputs, invest as investCopy } from "../copy";
 import { exposurePath, guidePath } from "./site-paths";
-import { dividendsOf, fundOf, gainTaxOfRecord, gapListOf, interestCalcOf, variableForwardYears, memberKindOf, recordDistribution, saleOnlyRulingOf, REDEMPTION_BAND, STANDING_ORDER_BAND, type InstrumentTerms } from "@finance-tool/engine";
+import { dividendsOf, fundOf, gainTaxOfRecord, interestCalcOf, variableForwardYears, memberKindOf, recordDistribution, saleOnlyRulingOf, REDEMPTION_BAND, STANDING_ORDER_BAND, type InstrumentTerms } from "@finance-tool/engine";
 import { feeAbsent, instrumentClassOf } from "./providers";
 import {
   catalogEntry,
@@ -407,7 +407,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
   if (kind !== "money-market-renewable") {
     const drag: NonNullable<Fund["drag"]> = {};
     const notCollected: string[] = [];
-    const take = (field: keyof FundRecord["fees"], key: Exclude<keyof typeof drag, "insideTax" | "promotions" | "gapVersion">, label: string) => {
+    const take = (field: keyof FundRecord["fees"], key: Exclude<keyof typeof drag, "insideTax" | "promotions" | "gapVersionNotSaid">, label: string) => {
       const v = rec.fees[field];
       if (!v || v.value === null) {
         // a fee the record could not collect runs as 0; the terms block shows the manager's and the trustee's, which every fund charges,
@@ -431,8 +431,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     // rules, with F-133 (b)'s A-07 from the fund's years against a net index in place of the record's; the terms block shows the inside
     // tax and that A-07 as the indices page's sheets do (`insideTaxFigure`, `reportGapFigure`)
     const exposureRec = loadExposures().find((e) => e.id === rec.exposure_id);
-    const list = gapListOf(rec, exposureRec, src.funds.filter((f) => f.exposure_id === rec.exposure_id));
-    const inside = fundOf(rec, kind, { dividends: dividendsOf(exposureRec), list }).fund.drag?.insideTax;
+    const inside = fundOf(rec, kind, { dividends: dividendsOf(exposureRec) }).fund.drag?.insideTax;
     if (inside) {
       drag.insideTax = inside;
       // the record's own figure, where it holds one, is the case's own basis (F-107 (a)), not a withholding charged beside it
@@ -441,7 +440,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
       const tax = insideTaxFigure(read, exposureRec, inside);
       if (tax) feeValues.fundInsideTax = tax;
       // the A-07 from the fund's reports under its own label, which names the years it rests on, as the indices page's sheets list it
-      const gap = inside.years ? reportGapFigure(read, rec, list) : null;
+      const gap = inside.years ? reportGapFigure(read, rec) : null;
       if (gap) {
         feeValues.fundReportGap = gap.value;
         feeLabels.fundReportGap = gap.label;
@@ -454,7 +453,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     // today's rate where the reports give A-07, so the comparison prices a fund's way at the value the invest page gives it
     const exposure = (rec as { exposure_id?: string }).exposure_id;
     if (kind === "israeli-fund" && exposure && rec.tracking_record) {
-      const forward = fundOf(rec, kind, { list: gapListOf(rec, { id: exposure }, src.funds.filter((f) => (f as { exposure_id?: string }).exposure_id === exposure)) }).fund.drag?.variable;
+      const forward = fundOf(rec, kind).fund.drag?.variable;
       const listed = rec.fees.variable_management;
       if (forward !== undefined && forward !== drag.variable && listed) {
         drag.variable = forward;

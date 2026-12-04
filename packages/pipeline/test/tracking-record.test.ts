@@ -67,11 +67,6 @@ describe("checkTrackingRecord: the fees charged each year (F-92 (b), 2026-11-07)
 });
 
 describe("the gross indices", () => {
-  it("are the same three in the validator and the engine", async () => {
-    const { GROSS_INDEX_RULE } = await import("../src/index.ts");
-    const { GROSS_COMPARED_INDICES } = await import("../../engine/src/index.ts");
-    expect(Object.keys(GROSS_INDEX_RULE).sort()).toEqual([...GROSS_COMPARED_INDICES].sort());
-  });
   it("fails a year printed twice", () => {
     expect(rec("index-sp500", [2025], [2025, 2025], { dividends: "net" })[0]).toMatch(/years_printed: a year appears twice/);
   });

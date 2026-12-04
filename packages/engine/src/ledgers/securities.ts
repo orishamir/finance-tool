@@ -12,7 +12,7 @@ import { promotedDrag } from "../formulas/fund-promotion.ts";
 import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../resolver.ts";
 import { acrossReadings, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
 import { memoRun } from "../run-memo.ts";
-import { GAP_VERSION_NOT_SAID, RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
+import { gapVersionNotSaid, RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
 import { boundsRaised, exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, takeCounted, taxedBeside, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 import { indexedCost, LotQueue, lotsAsCounted, type Lot } from "./lots.ts";
 import { dealCharges, scaled, type Charged, type DealAccount, type MonthActivity } from "./deal-account.ts";
@@ -43,10 +43,11 @@ export interface Fund {
      */
     insideTax?: InsideTax;
     /**
-     * F-92 (d): the gap a person entered for a fund they typed is against an index whose version they did not say, and runs at the net
-     * reading, the cautious end of the two; the run carries `GAP_VERSION_NOT_SAID` where the gross reading would charge less.
+     * F-92 (d): the fund's gap, its report's years or the gap a person entered for a fund they typed, is against an index whose version
+     * neither its documents nor the person say, and runs at the net reading, the cautious end of the two; the run carries
+     * `gapVersionNotSaid` where the gross reading would charge less. Its value says whose gap it is.
      */
-    gapVersion?: "not-said";
+    gapVersionNotSaid?: "years" | "entered";
     /**
      * F-121: a fee lowered for a stated period (the fund record's `promotions`): the drag part it lowers, the rate charged during it as a
      * fraction a year, and its first and last days. The part's own value is the rate outside it; a promotion of a part the drag does not
@@ -455,9 +456,9 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   const tracking = t.years && ends.deduction !== undefined ? gapFromNet(t.years.shortfall, ends.deduction, withheld) : (d.tracking ?? 0);
   // F-92 (d): a gap whose index's version was not said, read at the net version; the gross reading counts the fund's tax in its gap, A-07
   // = max(0, s), which a net reading's A-07 without F-133 (b) already is. Where the two charge alike there is one figure and no doubt
-  if (d.gapVersion === "not-said") {
+  if (d.gapVersionNotSaid) {
     const gross = t.years ? Math.max(0, t.years.shortfall) : (d.tracking ?? 0);
-    if (withheld + tracking > gross + 1e-12) book.cautious(GAP_VERSION_NOT_SAID);
+    if (withheld + tracking > gross + 1e-12) book.cautious(gapVersionNotSaid(d.gapVersionNotSaid));
   }
   return { withheld, tracking, formulas: ends.formulas, flags: ends.flags };
 }

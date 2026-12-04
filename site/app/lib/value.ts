@@ -307,9 +307,9 @@ function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValu
   for (const l of labels ?? []) {
     if (l.code === "unknown-exchange") doubts.push({ ...words(invest.customEntries.exchangeUnknownDoubt), ruleId: l.ruleId });
     if (l.code !== "cautious") continue;
-    // a typed fund's gap whose index's version was not said, read at the net version (method F-92 (d))
+    // a fund's gap whose index's version is not said, by its documents or by the person, read at the net version (method F-92 (d))
     if (l.version) {
-      doubts.push({ ...words(numbers.gapVersionDoubt), ruleId: l.ruleId });
+      doubts.push({ ...words(numbers.gapVersionDoubt[l.gap]), ruleId: l.ruleId });
       continue;
     }
     // A-11 at two ends (method F-107): both ends and why there are two, with the rule of the case beside them
@@ -341,7 +341,7 @@ export function sheetReading(v: Pick<SiteValue, "labels" | "plain" | "computed_f
 
 /**
  * The readings (`reading` and `cautious` labels) a figure's sheet tags, by the rule each reads: as `sheetReading`, a plain difference or sum
- * keeps only those no input carries. A-11's two ends (a cautious label with `ends`) and a typed fund's index version not said (`version`) are
+ * keeps only those no input carries. A-11's two ends (a cautious label with `ends`) and a fund's index version not said (`version`) are
  * no reading of the site's: what they rest on is not known, which their doubt says, with its own kind and rule (`readingDoubtOf`).
  */
 export function sheetReadings(v: Pick<SiteValue, "labels" | "plain" | "computed_from">): SiteLabel[] {

@@ -158,10 +158,13 @@ describe("a fund joining the index page's view is the view a new run gives once 
 });
 
 describe("a fund with a yearly record of its own", () => {
-  it("is refused: the other funds' gap lists read it, so their ways would change with it", () => {
-    const view = buildInvest({ bundle, index: sp500, plan });
-    const recorded = allFunds(view).find((f) => !!f.rec.tracking_record);
-    if (!recorded) throw new Error("no fund on the S&P 500 with a yearly record");
-    expect(() => viewWithFund({ bundle, index: sp500, plan }, view, recorded, null)).toThrow(/yearly record/);
+  it("joins as any fund does: F-92 (d) compares each fund's gap alone, so no other fund's way moves with it", () => {
+    const full = buildInvest({ bundle, index: sp500, plan });
+    const recorded = allFunds(full).find((f) => !!f.rec.tracking_record && !!f.best);
+    if (!recorded) throw new Error("no priced fund on the S&P 500 with a yearly record");
+    const before = buildInvest({ bundle: { ...bundle, funds: bundle.funds.filter((f) => f.id !== recorded.rec.id) }, index: sp500, plan });
+    const way = fundWayAt({ bundle, index: sp500, plan, fundId: recorded.rec.id });
+    if (!way) throw new Error(`no way for ${recorded.rec.id}`);
+    expect(viewWithFund({ bundle, index: sp500, plan }, before, way, null)).toEqual(full);
   });
 });

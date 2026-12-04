@@ -433,6 +433,15 @@ const needNet = (t: InsideTax): string => {
   return t.netRule;
 };
 
+/**
+ * F-133 (b)'s `w` at its ends: the fund's own counted tax beside its years, as the run reads it (`insideTaxEnds`), with nothing of the net
+ * index's deduction read, so a figure of `w` lists only the rates `w` rests on.
+ */
+export function countedTaxEnds(t: InsideTax, rate: RateOf): Omit<InsideTaxEnds, "deduction"> {
+  const b = t.basis;
+  return t.years && b.kind === "cautious" ? yearsCautiousEnds(t, b, rate) : insideTaxEnds({ basis: b, parts: t.parts }, rate);
+}
+
 /** A-11 at its ends for a counted case (method F-107, F-133), every rate read through `rate`. */
 export function insideTaxEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
   const b = t.basis;

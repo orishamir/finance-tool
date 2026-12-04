@@ -1,6 +1,7 @@
 // "השקעה במדד" on the collected data (spec §8): the founder's plan, the grid, the custom index and D27.
 import { describe, expect, it } from "vitest";
 import { BlockedError } from "@finance-tool/engine";
+import type { FundRecord } from "@finance-tool/schema";
 import { accountSum, blockedReason, buildInvest, dealOnFunds, listReading, pairCosts, pairRow, indexById, knownIndices, matchKnownIndex, optionOfFund, refOfCustom, venueOfBand, type CustomIndex, doubtOf, placesOf, firstCount, phoneOnlyOf, phoneOnlyValue } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
 import { fundDraftOf, fundFromDraft, withCustomEntries } from "./custom-entries";
@@ -77,13 +78,16 @@ describe("invest page computation", () => {
         const priced = Object.values(f.byHouse).flatMap((w) => ("valueN" in w ? [w] : []));
         expect(priced.length, f.rec.id).toBeGreaterThan(0);
         for (const w of priced) {
-          // the site's reading, said in the figure's sheet: no doubt of it on the figure, and TXF-08 among the rules it rests on; the one doubt
-          // a US fund may carry is the tax inside it at two ends, where its record does not say how it follows its index (F-107)
+          // the site's reading, said in the figure's sheet: no doubt of it on the figure, and TXF-08 among the rules it rests on; the doubts
+          // a US fund may carry are the tax inside it at two ends, where its record does not say how it follows its index (F-107), and its
+          // years read at the net version, where its documents do not say which version of the index it measures against (F-92 (d))
           expect(w.value.labels, f.rec.id).toContainEqual({ code: "reading", ruleId: "TXF-08" });
           const ends = (w.value.labels ?? []).filter((l) => l.code === "cautious" && "ends" in l && l.ends);
-          expect(w.value.labels?.filter((l) => l.code === "cautious").length ?? 0, f.rec.id).toBe(ends.length);
+          const version = (w.value.labels ?? []).filter((l) => l.code === "cautious" && "version" in l && l.version);
+          expect(w.value.labels?.filter((l) => l.code === "cautious").length ?? 0, f.rec.id).toBe(ends.length + version.length);
           if (ends.length > 0) expect(f.rec.replication?.method ?? null, f.rec.id).toBeNull();
-          expect(w.value.doubtRules ?? [], f.rec.id).toEqual(ends.map((l) => l.ruleId));
+          if (version.length > 0) expect(f.rec.tracking_record?.benchmark.dividends, f.rec.id).toBe("unstated");
+          expect(w.value.doubtRules ?? [], f.rec.id).toEqual([...new Set([...ends, ...version].map((l) => l.ruleId))]);
         }
       }
     }
@@ -400,18 +404,22 @@ describe("invest page computation", () => {
     expect(v.headline!.valueN).toBe(Math.max(...unhedged.map((f) => f.best!.valueN)));
   });
 
-  it("a hedged fund whose years F-92 (d) does not compare falls back to the hedged rule: listed with its reason, never priced at A-07 = 0 (finance review F3)", () => {
+  it("a hedged fund's years are priced whatever version of the index they are against, never dropped for it: a version not stated at the net reading, the cautious end, a gross one at the gross reading (F-92 (d)); one with no years falls back to the hedged rule", () => {
     const world = indexById(bundle, "index-msci-world")!;
     const id = "5139696";
     // on a plan where the two readings of TXS OQ26 agree, so the fund's status as a foreign-investment fund does not list it
-    const reasonOf = (b: typeof bundle) => buildInvest({ bundle: b, index: world, plan: steady() }).options.flatMap((o) => o.funds).find((f) => f.rec.id === id)!;
-    expect(reasonOf(bundle).best).toBeDefined();
-    for (const dividends of ["unstated", "gross"] as const) {
-      const funds = bundle.funds.map((f) => (f.id === id ? { ...f, tracking_record: { ...f.tracking_record!, benchmark: { ...f.tracking_record!.benchmark, dividends } } } : f));
-      const way = reasonOf({ ...bundle, funds });
-      expect(way.best, dividends).toBeUndefined();
-      expect(way.reason, dividends).toEqual({ code: "no-hedge-record" });
-    }
+    const wayOf = (b: typeof bundle) => buildInvest({ bundle: b, index: world, plan: steady() }).options.flatMap((o) => o.funds).find((f) => f.rec.id === id)!;
+    const as = (change: (t: NonNullable<FundRecord["tracking_record"]>) => FundRecord["tracking_record"]) => wayOf({ ...bundle, funds: bundle.funds.map((f) => (f.id === id ? { ...f, tracking_record: change(f.tracking_record!) } : f)) });
+    const net = wayOf(bundle).best!;
+    const unstated = as((t) => ({ ...t, benchmark: { ...t.benchmark, dividends: "unstated" } })).best!;
+    const gross = as((t) => ({ ...t, benchmark: { ...t.benchmark, dividends: "gross" } })).best!;
+    // a version not stated runs as the net version does, and leaves no more than the gross reading
+    expect(unstated.valueN).toBeCloseTo(net.valueN, 6);
+    expect(unstated.valueN).toBeLessThanOrEqual(gross.valueN + 1e-6);
+    // with no year, there is no gap to price at, and the hedged rule lists it with its reason
+    const none = as(() => undefined);
+    expect(none.best).toBeUndefined();
+    expect(none.reason).toEqual({ code: "no-hedge-record" });
   });
 
   it("a hedged fund is not moved by the dollar against the shekel; an unhedged one is (F-04, 2026-10-29)", () => {
@@ -769,7 +777,7 @@ describe("what each figure's sheet lists", () => {
     expect(of[words.pair.fundInputs.usWeight]).toBeUndefined();
     expect(tax.value).toBeCloseTo(0.15 * (of[words.pair.fundInputs.usYield]!.value as number), 3);
     // the swap funds collected trade in Tel Aviv, whose tax is open (F-04): the same Irish fund abroad, held as a swap, is the case
-    const asSwap = { ...irish.rec, id: "ie-swap-case", replication: { ...irish.rec.replication!, method: "swap" as const } };
+    const asSwap = { ...irish.rec, id: "ie-swap-case", replication: { ...irish.rec.replication!, method: "swap" as const }, tracking_record: undefined };
     const swapView = buildInvest({ bundle: { ...bundle, funds: [...bundle.funds, asSwap] }, index: sp, plan: plan({ currentAccounts: true }) });
     const swap = swapView.options.flatMap((o) => o.funds).find((f) => f.rec.id === "ie-swap-case");
     expect(swap?.best).toBeDefined();

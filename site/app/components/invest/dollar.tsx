@@ -2,11 +2,11 @@
 // first, then what the dollar did each year and what each kind of fund did in the same years, from the funds' own reports, and one sentence
 // on the plan in a box. No forecast, no ranking.
 import { useMemo } from "react";
-import { comparedYears, kindRecord, stretchRange, yearlyChanges, type GapYear, type Spread, type Stretch } from "@finance-tool/engine";
+import { kindGapCounted, kindRecord, stretchRange, yearlyChanges, type GapYear, type Spread, type Stretch } from "@finance-tool/engine";
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
 import { dollarStretchChange, dollarYearChange, type FxHistory } from "../../lib/fx";
-import { gapListFor, kindMoney, kindOf, reportFigure, reportsInShekels, type InvestView, allFunds } from "../../lib/invest";
+import { kindMoney, kindOf, reportFigure, reportsInShekels, type InvestView, allFunds } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import { computed, differenceOf, ownBy, sumOf, type SiteValue } from "../../lib/value";
 import { Num, Ruled } from "../provenance";
@@ -28,10 +28,10 @@ export function useDollarCase(view: InvestView | null, bundle: IndicesBundle, pl
   const years = useMemo(() => yearlyChanges(history?.points ?? []), [history]);
   // F-95 compares shekel returns: a foreign fund's yearly figures are in its own currency and stay out (reportsInShekels)
   const reporting = useMemo(() => funds.filter((f) => reportsInShekels(f.rec)), [funds]);
-  // the gaps (a return less its index) only over the years F-92 (d) compares; the returns over every year of the reports
+  // the gaps (a return less its index) only over the years against a net index (`kindGapCounted`); the returns over every year of the reports
   const rec = useMemo(
-    () => kindRecord(reporting.map((f) => ({ hedged: kindOf(f.rec) === "hedged", years: f.rec.tracking_record!.years as readonly GapYear[], compared: comparedYears(f.rec.tracking_record, gapListFor(bundle, f.rec)) !== null })), years),
-    [reporting, years, bundle],
+    () => kindRecord(reporting.map((f) => ({ hedged: kindOf(f.rec) === "hedged", years: f.rec.tracking_record!.years as readonly GapYear[], compared: kindGapCounted(f.rec.tracking_record) })), years),
+    [reporting, years],
   );
   const pairs = view && pick ? kindPairs(view, pick) : null;
   const money = useMemo(
@@ -74,8 +74,8 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   const legendPick = useChartPick();
 
   const hedgedFunds = reporting.filter((f) => kindOf(f.rec) === "hedged" && f.rec.tracking_record!.years.some((y) => rec.years.some((r) => r.year === y.year)));
-  // the sentence beside the gap range counts only the reports the range rests on, those F-92 (d) compares, and names their years
-  const gapFunds = hedgedFunds.filter((f) => comparedYears(f.rec.tracking_record, gapListFor(bundle, f.rec)) !== null);
+  // the sentence beside the gap range counts only the reports the range rests on (`kindGapCounted`), and names their years
+  const gapFunds = hedgedFunds.filter((f) => kindGapCounted(f.rec.tracking_record));
   const gapYears = [...new Set(gapFunds.flatMap((f) => f.rec.tracking_record!.years.map((y) => y.year)).filter((y) => rec.years.some((r) => r.year === y)))].sort((a, b) => a - b);
   const single = gapFunds.length === 1 ? gapFunds[0]! : null;
   const first = gapYears[0] ?? rec.years[0]!.year, last = gapYears[gapYears.length - 1] ?? rec.years[rec.years.length - 1]!.year;
@@ -180,7 +180,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
     const out: Record<string, SiteValue> = {};
     for (const f of reporting) {
       const t = f.rec.tracking_record!;
-      if (kindOf(f.rec) !== kind || comparedYears(t, gapListFor(bundle, f.rec)) === null) continue;
+      if (kindOf(f.rec) !== kind || !kindGapCounted(t)) continue;
       for (const y of t.years) {
         if (!rec.years.some((r) => r.year === y.year)) continue;
         out[c.dollar.inputFund(f.name, y.year)] = reportFigure(f.rec, y.fund_pct, t.page);

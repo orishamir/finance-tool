@@ -5,7 +5,7 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { BUY_ABROAD, BUY_IN_ISRAEL, countriesAt, draftPriceUnit, fundDraftOf, PAYOUTS, TRACKINGS, fundFromDraft, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
-import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, typedGapList, type CustomIndex, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
+import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, type CustomIndex, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { DIVIDEND_TAX_COUNTS, fundLabels } from "../../lib/labels";
 import { work } from "../../lib/invest-work";
@@ -289,7 +289,7 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
 describe("the labels under the checklist say only what the panel doesn't", () => {
   const f = saved(draft, "custom-fund-saved");
   const rec = recordOfFund(f, "USD");
-  const labelsOf = (r: typeof rec) => fundLabels(r, sp500, optionOfFund(r, sp500.exposure ?? undefined), typedGapList(bundle, r, sp500), rulesRate(bundle));
+  const labelsOf = (r: typeof rec) => fundLabels(r, sp500, optionOfFund(r, sp500.exposure ?? undefined), rulesRate(bundle));
   const labels = labelsOf(rec);
 
   it("the preview row shows none of the fund's labels", () => {

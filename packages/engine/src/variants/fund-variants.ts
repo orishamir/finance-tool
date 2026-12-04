@@ -2,7 +2,7 @@
 // principal currency, a Tel Aviv line's currency and unit price, read from `data/funds/`, with the record's distribution (A-10) and the exposure's F-107 inputs. The provider workbench and
 // the site build each fund they run through it. No I/O: the records arrive as data.
 import { isoCurrency, isUnitPriceUnit, unitPriceUnits, type ExposureRecord, type FundRecord, type ValueObject } from "@finance-tool/schema";
-import { comparedYears, type EnteredTracking, shortfallBeyondFees, shortfallOfGap, variableForward, type GapList, type GapYear } from "../formulas/fund-gap.ts";
+import { comparedYears, type EnteredTracking, shortfallBeyondFees, shortfallOfGap, variableForward, type GapYear, type TrackingRecordLike } from "../formulas/fund-gap.ts";
 import type { Fund } from "../ledgers/securities.ts";
 import { RecordInputError } from "../resolver.ts";
 import type { ForeignInvestmentFundStatement, TaxIndexStatement } from "../result.ts";
@@ -81,8 +81,6 @@ export interface FundOfOptions {
   distribution?: { yield: number; perYear: number };
   /** W-8BEN on file with the US payer (TXF-12, TXF-13): absent, taken as given (D121); `false` where the person said it was not. */
   w8ben?: boolean;
-  /** The list the fund is ranked on, for F-92 (d); without it a gross benchmark gives no A-07 from its years. */
-  list?: GapList;
   /** What the site holds of the index's dividends (`dividendsOf`, or an added index's place and yield): F-107's and F-133's inputs. */
   dividends?: IndexDividends;
   /**
@@ -97,7 +95,7 @@ export interface FundOfOptions {
 }
 
 /** The fund the engine runs for a record, and the fee fields the record leaves empty. */
-export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist, w8ben, list, dividends, foreignCurrency, exposureKind, typed }: FundOfOptions = {}) {
+export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist, w8ben, dividends, foreignCurrency, exposureKind, typed }: FundOfOptions = {}) {
   const notCollected: string[] = [];
   const f = rec.fees;
   const get = (key: keyof FundRecord["fees"], unit: ValueObject["unit"]) => {
@@ -110,7 +108,7 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   const listedVariable = get("variable_management", "pct_per_year");
   // A-07: the published 12-month figure when the record has one, else F-92 from the yearly returns the fund's report prints
   const published = fraction(f.tracking_difference_12m, "pct_per_year", `fund ${rec.id} fees.tracking_difference_12m`);
-  const gap = published === undefined ? comparedGapOf(rec, list) : null;
+  const gap = published === undefined ? comparedGapOf(rec) : null;
   const fromReports = gap ? Math.max(0, gapShortfall(gap, sumFees(rec))) : null;
   // F-92 (b): where A-07 comes from the reports, measured against the fees charged, the variable fee counted forward is the mean
   // charged in the record's years at today's rate; a record without such years (a foreign one, a rate new this year, an entered gap)
@@ -122,16 +120,16 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   const spread = get("median_spread", "pct_of_trade");
   const withholding = get("fund_level_withholding_drag", "pct_per_year");
   // A-11 and F-133: the case of the tax on what the fund receives from its index, which sets F-133 (b)'s A-07 in place of F-92 (b)'s
-  const inside = insideTaxCaseOf(rec, { dividends, list, typed: typed === true, published: published !== undefined });
+  const inside = insideTaxCaseOf(rec, { dividends, typed: typed === true, published: published !== undefined });
   const fromNet = inside.kind === "counted" && inside.tax.years !== undefined;
   const drag: NonNullable<Fund["drag"]> = {};
   if (management !== undefined) drag.management = management;
   if (trustee !== undefined) drag.trustee = trustee;
   if (variable !== undefined) drag.variable = variable;
   if (tracking !== undefined && !fromNet) drag.tracking = tracking;
-  // F-92 (d): a typed fund's gap whose index's version the person did not say runs at the net reading, which the run says where the gross
-  // one would charge less
-  if (gap?.kind === "entered" && !gap.said) drag.gapVersion = "not-said";
+  // F-92 (d): a gap whose index's version is not said, by the fund's documents or by the person, runs at the net reading, which the run
+  // says where the gross one would charge less
+  if (gap && !gap.said) drag.gapVersionNotSaid = gap.kind;
   // the record's own figure stands as A-11 where its case does not set it against its years (F-107 (a), F-133 (b))
   if (withholding !== undefined && inside.kind !== "counted") drag.foreignWithholding = withholding;
   // F-121: a fee lowered for a stated period, charged at the promotion's rate in the months it covers
@@ -192,7 +190,6 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
 /** What `insideTaxCaseOf` reads beside the record. */
 export interface InsideTaxContext {
   dividends: IndexDividends | undefined;
-  list: GapList | undefined;
   typed: boolean;
   /** The record holds a published 12-month gap (`fees.tracking_difference_12m`). */
   published: boolean;
@@ -203,8 +200,8 @@ export interface InsideTaxContext {
  * of tracking asset its document names), its index and its years as F-92 (d) compares them: against a net benchmark, F-92 (b)'s shortfall
  * before its floor; against a gross one, counted in the gap. The run (`fundOf`) and every label read it here.
  */
-export function insideTaxCaseOf(rec: FundRecord, { dividends, list, typed, published }: InsideTaxContext): InsideTaxCase {
-  const gap = published ? null : comparedGapOf(rec, list);
+export function insideTaxCaseOf(rec: FundRecord, { dividends, typed, published }: InsideTaxContext): InsideTaxCase {
+  const gap = published ? null : comparedGapOf(rec);
   // the fund's own document names a net index, or the person said so of a fund they typed
   const tracksNet = (rec.tracking_record ? rec.tracking_record.benchmark.dividends : rec.entered_tracking?.benchmark) === "net";
   const withholding = fraction(rec.fees.fund_level_withholding_drag, "pct_per_year", `fund ${rec.id} fees.fund_level_withholding_drag`) ?? null;
@@ -216,28 +213,35 @@ export function insideTaxCaseOf(rec: FundRecord, { dividends, list, typed, publi
 }
 
 /**
- * What a fund's gap to its index rests on, where F-92 (d) compares it: the years its report prints (`years`), on its list, against a net or
- * a gross index; or, for a fund the person typed, the gap they entered (`entered`, F-92 (a)), always compared: against the version they said,
- * net or gross, on any index, and where they were not sure, at the net reading (`said: false`), the cautious end of the two (F-92 (d)). A
- * typed fund has no years and a collected one nothing entered (the data check, data-schema §3.5).
+ * What a fund's gap to its index rests on (F-92 (d)): the years its report prints (`years`), or, for a fund the person typed, the gap they
+ * entered (`entered`, F-92 (a)); a typed fund has no years and a collected one nothing entered (the data check, data-schema §3.5). Either is
+ * always compared, at the version of the index it is measured against (`GapVersion`).
  */
-export type ComparedGap = { kind: "years"; years: readonly GapYear[]; benchmark: "net" | "gross" } | EnteredGap;
+export type ComparedGap = ({ kind: "years"; years: readonly GapYear[] } | { kind: "entered"; gap: number }) & GapVersion;
 
-/** A typed fund's gap as F-92 (d) compares it (`ComparedGap`): the version said, or, not said, the net reading (`said: false`). */
-export type EnteredGap = { kind: "entered"; gap: number; benchmark: "gross"; said: true } | { kind: "entered"; gap: number; benchmark: "net"; said: boolean };
+/** A typed fund's gap as F-92 (d) compares it (`ComparedGap`). */
+export type EnteredGap = Extract<ComparedGap, { kind: "entered" }>;
 
-/** F-92 (d): the record's gap as compared (`ComparedGap`); null where it has none, or years the list does not compare. */
-export function comparedGapOf(rec: Pick<FundRecord, "id" | "tracking_record" | "entered_tracking">, list: GapList | undefined): ComparedGap | null {
+/**
+ * F-92 (d): the version of the index a gap is read against. Net or gross as the fund's documents, or the person, say it (`said`); where
+ * neither says it, the net reading (`said: false`), which charges at least what the gross one would, as D ≥ 0 and w ≥ 0: the cautious end
+ * of the two versions the fund may use (ETF-10), one rule for a collected fund and a typed one.
+ */
+export type GapVersion = { benchmark: "gross"; said: true } | { benchmark: "net"; said: boolean };
+
+/** F-92 (d): the version a gap is read against (`GapVersion`), from how the benchmark counts dividends, `unstated` where nothing says it. */
+export function gapVersionOf(dividends: TrackingRecordLike["benchmark"]["dividends"]): GapVersion {
+  return dividends === "gross" ? { benchmark: "gross", said: true } : { benchmark: "net", said: dividends === "net" };
+}
+
+/** F-92 (d): the record's gap as compared (`ComparedGap`); null where it has none: no year in its report, and no gap entered. */
+export function comparedGapOf(rec: Pick<FundRecord, "id" | "tracking_record" | "entered_tracking">): ComparedGap | null {
   const t = rec.tracking_record;
-  const years = comparedYears(t, list);
-  // compared years are against a net or a gross index: an unstated one is never compared
-  if (years && t && t.benchmark.dividends !== "unstated") return { kind: "years", years, benchmark: t.benchmark.dividends };
+  const years = comparedYears(t);
+  if (years && t) return { kind: "years", years, ...gapVersionOf(t.benchmark.dividends) };
   const e = enteredTrackingOf(rec);
   if (!e || e.gap === null) return null;
-  // an entered gap is never dropped for its version: gross is the gross reading on any index, and a version not said is read as net, which
-  // charges at least what gross would, as D ≥ 0 and w ≥ 0 (F-92 (d)); the version stays the fund's statement (ETF-10), which the person may
-  // not know
-  return e.benchmark === "gross" ? { kind: "entered", gap: e.gap, benchmark: "gross", said: true } : { kind: "entered", gap: e.gap, benchmark: "net", said: e.benchmark === "net" };
+  return { kind: "entered", gap: e.gap, ...gapVersionOf(e.benchmark) };
 }
 
 /** What a person said of a typed fund's benchmark and gap, as the engine reads it (`EnteredTracking`); undefined where they said nothing. */

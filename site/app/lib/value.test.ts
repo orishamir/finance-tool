@@ -1,6 +1,6 @@
 // D31: a company's figure about its own product is not weak; the same figure out of context is.
 import { describe, expect, it } from "vitest";
-import { foreignInvestmentFundIndex, GAP_VERSION_NOT_SAID, openReadings, type FundStatement, type Label } from "@finance-tool/engine";
+import { foreignInvestmentFundIndex, gapVersionNotSaid, openReadings, type FundStatement, type Label } from "@finance-tool/engine";
 import type { RuleRecord } from "@finance-tool/schema";
 import { numbers } from "../copy";
 import { figureRows } from "./figure-slots";
@@ -272,11 +272,14 @@ describe("the doubt of the site's cautious reading (method §13)", () => {
     expect(of({ code: "reading", ruleId: "TXF-04" }).doubt).toBeUndefined();
     expect(of({ code: "reading", ruleId: "TXS-14" }).doubt).toBeUndefined();
   });
-  it("says a typed fund's gap was read at the net version where the index's version was not said, as a doubt, not as the site's reading (F-92 (d))", () => {
-    const v = computed(1, "pct_per_year", "F-133", {}, { today, labels: [GAP_VERSION_NOT_SAID] });
-    expect(v.doubt).toBe(numbers.gapVersionDoubt.text);
-    expect(v.doubtRules).toEqual(["ETF-10"]);
-    expect(sheetReading(v)).toBe(false);
+  it("says a fund's gap was read at the net version where the index's version is not said, in words for whose gap it is, as a doubt, not as the site's reading (F-92 (d))", () => {
+    for (const gap of ["years", "entered"] as const) {
+      const v = computed(1, "pct_per_year", "F-133", {}, { today, labels: [gapVersionNotSaid(gap)] });
+      expect(v.doubt, gap).toBe(numbers.gapVersionDoubt[gap].text);
+      expect(v.doubtRules, gap).toEqual(["ETF-10"]);
+      expect(sheetReading(v), gap).toBe(false);
+    }
+    expect(numbers.gapVersionDoubt.years.text).not.toContain("שהזנתם");
   });
   it("names in the sheet the open rule the site reads for the fund, which the run did not read, after the rules it read (D119)", () => {
     const read = [{ id: "TXS-09", strength: "primary" as const }];

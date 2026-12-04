@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, recordOfFund, taxesInFeeAt, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking } from "./custom-entries";
 import type { CustomIndex } from "./invest";
-import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, refOfCustom, rulesRate, typedGapList, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
+import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, refOfCustom, rulesRate, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, label, labelDefs } from "./labels";
 import { invest as copy, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
@@ -35,9 +35,9 @@ const gapsOf = (f: CustomFund) => {
 };
 
 const bundle = buildIndicesBundle();
-/** The labels as the page reads them for a typed fund, its gap compared beside the funds collected on its index (`typedGapList`). */
-const dividendTaxLabel = (rec: FundRecord, index: IndexRef) => dividendTaxLabelOn(rec, index, typedGapList(bundle, rec, index), rulesRate(bundle));
-const fundLabels = (rec: FundRecord, index: IndexRef, option: Parameters<typeof fundLabelsOn>[2]) => fundLabelsOn(rec, index, option, typedGapList(bundle, rec, index), rulesRate(bundle));
+/** The labels as the page reads them for a typed fund. */
+const dividendTaxLabel = (rec: FundRecord, index: IndexRef) => dividendTaxLabelOn(rec, index, rulesRate(bundle));
+const fundLabels = (rec: FundRecord, index: IndexRef, option: Parameters<typeof fundLabelsOn>[2]) => fundLabelsOn(rec, index, option, rulesRate(bundle));
 const t = bundle.today;
 const plan: WorkbenchInputs = {
   amountNow: 20_000, monthly: 1_000, years: 15, grossReturn: 0.06, inflation: 0.02, age: null, income: null,

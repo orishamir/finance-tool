@@ -4,7 +4,7 @@
 // state. Pure: no storage; the bundle is fetched once.
 import type { DealsInBundle } from "./deal-account/bundle";
 import type { Missing } from "./deal-account/plan";
-import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, tieThreshold, type AddedDividends, type GapList, type RunContext } from "@finance-tool/engine";
+import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, tieThreshold, type AddedDividends, type RunContext } from "@finance-tool/engine";
 import { isoCurrency, isShekel, isTaseForeignLine, type ExposureRecord, type FeesSnapshot, type FundListFile, type FundRecord, type ParameterRecord, type RuleRecord } from "@finance-tool/schema";
 import { nisPerNumber, type FxHistory, type FxSnapshot } from "./fx";
 import { withoutLtd } from "./company-name";
@@ -305,8 +305,6 @@ export function fundRun(
   grossReturn: number,
   assumptions: FundAssumptions,
   fx?: FxSnapshot,
-  /** F-92 (d): the list the fund is ranked on (`gapListFor`); without it a gross benchmark gives no A-07 from its years. */
-  list?: GapList,
 ): { fund: NonNullable<ReturnType<typeof fundOf>>["fund"]; market: FundMarket; currency?: { code: string; startRate: number } } | RunSpecError {
   const rec = s.record;
   if (!exposure || exposure.cash_like) return { kind: "fund-type" };
@@ -322,7 +320,6 @@ export function fundRun(
   const built = fundOf(rec, kind, {
     distribution: rec.distribution_policy === "distributing" ? dist : undefined,
     w8ben: assumptions.w8ben,
-    list,
     // F-107, F-133: an index the person added carries what they said of it; a collected one its provider's parts and net rule
     dividends: exposure.dividends ?? (exposure.id ? dividendsOf({ id: exposure.id, us_dividends: exposure.us_dividends, net_deduction_rule: exposure.net_deduction_rule }) : undefined),
     foreignCurrency: isShekel(exposure.currency) ? undefined : exposure.currency,

@@ -10,9 +10,9 @@ import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, dividendTaxWhy, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
-import { type GapList, type InsideTaxWhy, type RateOf } from "@finance-tool/engine";
+import { type InsideTaxWhy, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
-import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, typedGapList, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
+import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { isoToday } from "../../lib/state";
 import { priced } from "../../lib/stretch";
@@ -209,9 +209,9 @@ function draftRecord(d: FundDraft, index: IndexRef, today: string): FundRecord |
  * itself, under the checklist. The tax inside the fund is left out, since its checklist item says it (`needsOf`); a hedge not chosen yet
  * says nothing of the currency.
  */
-function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf, list: GapList | null): LabelReason[] {
-  if (!rec || !list) return [];
-  const read = fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), list, rate).filter((l) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id));
+function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf): LabelReason[] {
+  if (!rec) return [];
+  const read = fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), rate).filter((l) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id));
   return (d.hedged === null ? read.filter((l) => !HEDGE_LABELS.has(l.id)) : read).map((l) => ({ label: l, reason: reasonOf(l) }));
 }
 const HEDGE_LABELS: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["currency", "currency-many", "currency-foreign", "currency-bought", "tax-currency"]);
@@ -250,13 +250,13 @@ const asksHedge = (index: IndexRef) => !index.israeli;
  * says too, and what an added index lacks is to fill, in its form. A question answered "not sure" is never done: where the fund is still
  * priced it says what stands in, and where the answer changes nothing the item is left out.
  */
-function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf, list: GapList | null): Need[] {
+function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf): Need[] {
   const w = c.needs;
   const gaps = rec ? customFundGaps(rec, optionOfFund(rec, seen.exposure ?? undefined)) : [];
   const item = (id: keyof typeof w.items, state: NeedState, note?: string, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
-  const tax = rec && list ? dividendTaxLabel(rec, seen, list, rate) : null;
+  const tax = rec ? dividendTaxLabel(rec, seen, rate) : null;
   // the rules its label rests on, which its note opens (`withRuledNotes`)
-  const taxRules = rec && list ? dividendTaxChip(rec, seen, list, rate)?.rests.rules : undefined;
+  const taxRules = rec ? dividendTaxChip(rec, seen, rate)?.rests.rules : undefined;
   // no exchange named: the fund is priced on the exchange that leaves the least (F-65)
   const anyExchange = rec?.exchange === "unknown";
   const out: Need[] = [!d.buyAt ? item("place", "missing") : boughtInSaid(d.buyAt) ? item("place", "done") : item("place", "stand-in", w.standIn.place(anyExchange))];
@@ -266,7 +266,7 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   out.push(item("payout", d.payout ? "done" : "missing"));
   if (d.payout === "distributing") out.push(item("yield", gaps.includes("need-yield") ? "missing" : "done"));
   if (!index.israeli && asksCountry(d.buyAt)) {
-    const country = countryNeed(d, gaps, rec && list ? dividendTaxWhy(rec, seen, list, rate) : null, anyExchange);
+    const country = countryNeed(d, gaps, rec ? dividendTaxWhy(rec, seen, rate) : null, anyExchange);
     if (country) out.push(item("country", country.state, country.note));
   }
   if (asksHedge(index)) out.push(item("hedge", d.hedged === null ? "missing" : "done"));
@@ -387,17 +387,16 @@ function countryNeed(d: FundDraft, gaps: readonly string[], taxWhy: InsideTaxWhy
 
 /**
  * What the panel shows beside the questions, from the draft as it stands, read off the index as the fund would see it and the record it
- * would save: the checklist, the labels under it and where the calculation stands; `data` gives the funds collected on the index, beside
- * which F-92 (d) compares a gap entered (`typedGapList`), and the rule files' rates the tax inside the fund rests on (F-107).
+ * would save: the checklist, the labels under it and where the calculation stands; `data` gives the rule files' rates the tax inside the
+ * fund rests on (F-107).
  */
 export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, data: PanelData): { labels: LabelReason[]; needs: Need[]; status: PanelStatus; without: string[] } {
   const seen = seenBy(draft, index);
   const rec = draftRecord(draft, index, today);
   const rate = rulesRate(data);
-  const list = rec ? typedGapList(data, rec, seen) : null;
-  const needs = needsOf(draft, rec, index, seen, rate, list);
+  const needs = needsOf(draft, rec, index, seen, rate);
   const without = withoutOf(needs);
-  return { labels: readLabels(draft, rec, seen, rate, list), needs, status: statusOf(needs), without };
+  return { labels: readLabels(draft, rec, seen, rate), needs, status: statusOf(needs), without };
 }
 
 /**

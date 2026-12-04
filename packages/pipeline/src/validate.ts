@@ -407,8 +407,9 @@ export function checkFundDistribution(record: Pick<FundRecord, "distribution_pol
   return out;
 }
 
-/** The rule that records how each Tel Aviv index counts dividends (gross, GTR), by the exposure the fund follows (F-92 (d)); the same three
- * indices as the engine's GROSS_COMPARED_INDICES (fund-gap.ts), which a pipeline test holds together. */
+/** The rule that records how each Tel Aviv index counts dividends (gross, GTR), by the exposure the fund follows: the only indices a record
+ * may name a gross benchmark on, each with the rule that says so (data-schema §3.5); the engine reads a gross gap at the gross reading on
+ * any index (F-92 (d)). */
 export const GROSS_INDEX_RULE: Record<string, string> = { "index-ta125": "ETF-42", "index-ta35": "ETF-44", "index-ta90": "ETF-45" };
 
 /**

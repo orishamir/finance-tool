@@ -30,67 +30,21 @@ export interface TrackingRecordLike {
 }
 
 /**
- * F-92 (d) The list a record is compared on: whether the fund's Israeli income is exempt on an index the method compares gross, and the
- * benchmarks of the funds ranked beside it.
+ * F-92 (d) The years a record's gap and A-07 rest on: every full year its report prints, whatever version of the index it names, since a
+ * gap is never dropped for its version; `comparedGapOf` reads them at that version's reading (net, gross, or, where no official document
+ * states it, the net reading). Null for a record with no year (never an empty list, so no guard that reads "compared" passes on nothing).
  */
-export interface GapList {
-  /** An exempt Israeli fund on TA-35, TA-90 or TA-125 (`incomeUntaxed`, a name kept from before: not a claim that the fund pays no tax): its index counts dividends before tax. */
-  untaxed: boolean;
-  /** The tracking records of every other fund on the same list; a fund with no years is `undefined` and compares against nothing. */
-  peers: readonly (TrackingRecordLike | undefined)[];
+export function comparedYears(record: TrackingRecordLike | undefined): readonly GapYear[] | null {
+  return record && record.years.length > 0 ? record.years : null;
 }
 
 /**
- * F-92 (d) The years a record's gap and A-07 rest on. A record whose own documents say its index counts dividends after the tax withheld
- * at source (`net`) is compared, on a foreign fund and an Israeli one alike. A gross index (`gross`) is compared only on a list where every
- * fund faces the same before-tax index (every other fund with years uses a gross series too, so no gap against a net index stands beside
- * it, former ground rule 2) and the fund is an exempt Israeli fund (`incomeUntaxed`: on TA-35, TA-90 or TA-125; TXS-08, s.129ג(א)(1), exempts its
- * income and gains; ETF-42 says a TA-125 fund is compared with a before-tax benchmark). Tax can still fall inside such a fund: foreign tax
- * (TXS-08 (b), TXS-15), and TA-35 admits foreign shares (ETF-44); tax withheld from REIT income, final in the fund (TXS-08 (a)). So the gap
- * is what the fund bore against that index, whatever the cause.
- * Otherwise a gross index, and one whose kind no official document states (`unstated`), give none; so does a record with no year (null,
- * never an empty list, so no guard that reads "compared" passes on nothing).
+ * F-95's gaps: whether a record's years count in a kind's gap, its return less its index set beside other funds' as they are, with no
+ * reading of the version between them: only against an index its documents name net, the version every fund on a foreign index with both
+ * kinds is measured against, so a gross or unstated index does not set one fund against another kind of index (F-92 (d) reads them all).
  */
-export function comparedYears(record: TrackingRecordLike | undefined, list?: GapList): readonly GapYear[] | null {
-  if (!record || record.years.length === 0) return null;
-  return benchmarkCompared(record.benchmark.dividends, list) ? record.years : null;
-}
-
-/**
- * F-92 (d) Whether a record's years against an index that counts dividends this way are compared on its list: a net one always; a gross one
- * where the fund is an exempt Israeli fund on TA-35, TA-90 or TA-125 (`untaxed`) and every other fund with years on the list measures
- * against a gross series too (a peer with no year compares against nothing); an unstated one never. A gap a person entered is compared
- * apart (`comparedGapOf`).
- */
-function benchmarkCompared(dividends: TrackingRecordLike["benchmark"]["dividends"], list?: GapList): boolean {
-  if (dividends === "net") return true;
-  return dividends === "gross" && !!list?.untaxed && list.peers.every((p) => !p || p.years.length === 0 || p.benchmark.dividends === "gross");
-}
-
-/** What `incomeUntaxed` and `gapListOf` read of a fund record. */
-export interface GapFund {
-  id: string;
-  domicile: string;
-  tax_status: { il_fund_tax_track?: string | null };
-  tracking_record?: TrackingRecordLike | undefined;
-}
-
-/** The indices F-92 (d) compares gross: TASE's TA-35, TA-90 and TA-125, gross total return by TASE's own guidelines (ETF-44, ETF-45, ETF-42). */
-export const GROSS_COMPARED_INDICES: readonly string[] = ["index-ta35", "index-ta90", "index-ta125"];
-
-/**
- * F-92 (d) The fund is an exempt Israeli fund (TXS-08: "הכנסותיה ורווחיה של קרן נאמנות פטורה פטורים ממס") and its index is one the method
- * compares gross, TA-35, TA-90 or TA-125, admitted by name. Not a claim that nothing is withheld from what the index counts: foreign tax on a
- * foreign share in the index (TXS-15) and tax withheld from REIT income (TXS-08 (a)) fall inside the fund.
- */
-export function incomeUntaxed(fund: Pick<GapFund, "domicile" | "tax_status">, index: { id: string } | undefined): boolean {
-  if (!index || !GROSS_COMPARED_INDICES.includes(index.id)) return false;
-  return fund.domicile === "IL" && fund.tax_status.il_fund_tax_track === "exempt";
-}
-
-/** F-92 (d) The list a fund is compared on: every fund of `list` (the funds on its index) but itself. */
-export function gapListOf(fund: GapFund, index: { id: string } | undefined, list: readonly GapFund[]): GapList {
-  return { untaxed: incomeUntaxed(fund, index), peers: list.filter((f) => f.id !== fund.id).map((f) => f.tracking_record) };
+export function kindGapCounted(record: TrackingRecordLike | undefined): boolean {
+  return comparedYears(record) !== null && record!.benchmark.dividends === "net";
 }
 
 /**
@@ -225,7 +179,7 @@ export interface Stretch<P extends RatePoint = RatePoint> {
 export interface KindFund {
   hedged: boolean;
   years: readonly GapYear[];
-  /** F-92 (d) compares the record's years with its index (`comparedYears`); false leaves them out of the gaps, never out of the returns. Omitted: compared. */
+  /** The record's years count in its kind's gap (`kindGapCounted`); false leaves them out of the gaps, never out of the returns. Omitted: counted. */
   compared?: boolean;
 }
 

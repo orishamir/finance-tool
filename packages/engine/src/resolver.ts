@@ -114,8 +114,9 @@ export interface RuleBook {
   /** Adds a label the rule's strength does not imply (a reading, a derivation, a proxy). */
   label(code: RuleLabel["code"], ruleId: string): void;
   /**
-   * Adds the site's cautious reading of a case the run settles itself, with no reading to explore: a typed fund's entered gap against an
-   * index whose version was not said, read at the net version (method F-92 (d), `GapVersionCautiousLabel`).
+   * Adds the site's cautious reading of a case the run settles itself, with no reading to explore: a fund's gap, its report's years or a
+   * gap entered for a typed fund, against an index whose version is not said, read at the net version (method F-92 (d),
+   * `GapVersionCautiousLabel`).
    */
   cautious(label: GapVersionCautiousLabel): void;
   /**

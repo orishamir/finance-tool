@@ -7,7 +7,6 @@ import {
   dividendsOf,
   fundOf,
   gapFromNet,
-  gapListOf,
   heldDividendTax,
   INSIDE_TAX_ROWS,
   insideTaxEnds,
@@ -22,7 +21,6 @@ import {
   sumFees,
   usDividendsOf,
   type AddedDividends,
-  type GapList,
   type InsideTax,
   type RateOf,
 } from "../src/index.ts";
@@ -447,7 +445,7 @@ describe("the cautious end: a fund whose holdings do not say what it bears, with
       {
         goal: { amountNow: 20_000, monthly: 500, months: 120 },
         market: { grossReturn: 0.07, inflation: 0.025, returnIn: "instrument", fxChange: 0 },
-        fund: fundOf(mixed, "israeli-fund", { list: gapListOf(mixed, sp500, [mixed]), dividends: dividendsOf(sp500) }).fund,
+        fund: fundOf(mixed, "israeli-fund", { dividends: dividendsOf(sp500) }).fund,
         tariff: { buy: { rate: 0.001, min: 5 }, sell: { rate: 0.001, min: 5 } },
         profile: {},
       },
@@ -460,14 +458,14 @@ describe("the cautious end: a fund whose holdings do not say what it bears, with
 });
 
 describe("the run", () => {
-  /** A run of the fund as the page runs it: by default a foreign fund compared on a list of itself alone; `list` and `kind` as a test gives them. */
-  const runOf = (rec: typeof ishares, opts: { typed?: boolean; exposure?: typeof sp500; list?: GapList; kind?: Parameters<typeof fundOf>[1] } = {}) => {
+  /** A run of the fund as the page runs it: by default a foreign fund; `kind` as a test gives it. */
+  const runOf = (rec: typeof ishares, opts: { typed?: boolean; exposure?: typeof sp500; kind?: Parameters<typeof fundOf>[1] } = {}) => {
     const exposure = opts.exposure ?? sp500;
     return runSecurities(
       {
         goal: { amountNow: 20_000, monthly: 500, months: 120 },
         market: { grossReturn: 0.07, inflation: 0.025, returnIn: "instrument", fxChange: 0 },
-        fund: fundOf(rec, opts.kind ?? "foreign-fund", { distribution: rec.distribution_policy === "distributing" ? recordDistribution(rec) : undefined, list: opts.list ?? gapListOf(rec, exposure, [rec]), dividends: dividendsOf(exposure), typed: opts.typed }).fund,
+        fund: fundOf(rec, opts.kind ?? "foreign-fund", { distribution: rec.distribution_policy === "distributing" ? recordDistribution(rec) : undefined, dividends: dividendsOf(exposure), typed: opts.typed }).fund,
         tariff: { buy: { rate: 0.001, min: 5 }, sell: { rate: 0.001, min: 5 }, currency: { code: "USD", startRate: 3.7 } },
         profile: {},
       },
@@ -488,10 +486,9 @@ describe("the run", () => {
     expect(written.flags.map((f) => f.code)).not.toContain("TXF-OQ7");
   });
   it("charges a swap fund on the S&P 500 with years against its net index F-133 (b), w = 0: its years carry what its swap deducts", () => {
-    const list = gapListOf(swap, sp500, [swap]);
-    expect(fundOf(swap, "tase-foreign-fund", { list, dividends: dividendsOf(sp500) }).fund.drag?.insideTax).toMatchObject({ basis: { kind: "none" }, netRule: "ETF-126", years: {} });
+    expect(fundOf(swap, "tase-foreign-fund", { dividends: dividendsOf(sp500) }).fund.drag?.insideTax).toMatchObject({ basis: { kind: "none" }, netRule: "ETF-126", years: {} });
     // on an index whose deduction is not known it runs at the cautious end (F-133 (d), F-107)
-    expect(fundOf(swap, "tase-foreign-fund", { list, dividends: dividendsOf(noNet) }).fund.drag?.insideTax?.basis).toEqual({ kind: "cautious", why: "swap-deduction-unknown", funds: [] });
+    expect(fundOf(swap, "tase-foreign-fund", { dividends: dividendsOf(noNet) }).fund.drag?.insideTax?.basis).toEqual({ kind: "cautious", why: "swap-deduction-unknown", funds: [] });
   });
   it("puts the case in the drag and no longer calls the record's own figure uncollected; the record's figure or a published gap stands instead", () => {
     const { fund, notCollected } = fundOf(ishares, "foreign-fund", { dividends: dividendsOf(noNet) });
@@ -535,7 +532,7 @@ describe("the run", () => {
     const swdaRec = must(latest.get("ie00b4l5y983"), "SWDA");
     const swda = runOf(swdaRec, { exposure: world });
     const w = 0.15 * worldUs.yield * worldUs.weight;
-    const s = must(shortfallBeyondFees(must(comparedYears(swdaRec.tracking_record, gapListOf(swdaRec, world, [swdaRec])), "SWDA's years"), sumFees(swdaRec)), "SWDA's shortfall");
+    const s = must(shortfallBeyondFees(must(comparedYears(swdaRec.tracking_record), "SWDA's years"), sumFees(swdaRec)), "SWDA's shortfall");
     expect(swda.detail.insideTax).toBeCloseTo(w, 12);
     expect(swda.detail.trackingGap).toBeCloseTo(Math.max(0, s + D - w), 12);
     expect(swda.formulas).toEqual(expect.arrayContaining(["F-107", "F-133"]));
@@ -545,7 +542,7 @@ describe("the run", () => {
     const kesem = runOf(kesemRec, { exposure: acwi });
     const acwiUs = must(usDividendsOf(acwi), "ACWI's US part");
     const Dacwi = netDeduction([{ rate: 0.3, ...acwiUs }]);
-    const sKesem = must(shortfallBeyondFees(must(comparedYears(kesemRec.tracking_record, gapListOf(kesemRec, acwi, [kesemRec])), "1147362's years"), sumFees(kesemRec)), "1147362's shortfall");
+    const sKesem = must(shortfallBeyondFees(must(comparedYears(kesemRec.tracking_record), "1147362's years"), sumFees(kesemRec)), "1147362's shortfall");
     expect(sKesem).toBeGreaterThan(0);
     expect(kesem.detail.insideTax).toBe(0);
     expect(kesem.detail.trackingGap).toBeCloseTo(sKesem + Dacwi, 12);
@@ -556,7 +553,7 @@ describe("the run", () => {
     expect(own.detail.trackingGap).toBeCloseTo(sKesem + Dacwi - ownW, 12);
     expect(own.formulas).toContain("F-133");
   });
-  it("raises every Irish fund on the S&P 500 that holds the shares and has years by F-133 (b), and each stays at its floor: it led the net index by more than D − w", () => {
+  it("raises every Irish fund on the S&P 500 that holds the shares and has years by F-133 (b), its index's version stated or not, and each stays at its floor: it led the net index by more than D − w", () => {
     const files = readdirSync(new URL("../../../data/funds/", import.meta.url)).filter((f) => f.endsWith(".json")).sort();
     const latest = new Map<string, ReturnType<typeof read>>();
     for (const f of files) { const r = read(`funds/${f}`); latest.set(r.id, r); }
@@ -564,8 +561,7 @@ describe("the run", () => {
     const checked: string[] = [];
     for (const rec of all) {
       if (rec.domicile !== "IE" || rec.replication?.method !== "physical" || !rec.tracking_record) continue;
-      const list = gapListOf(rec, sp500, all);
-      const drag = fundOf(rec, "foreign-fund", { list, dividends: dividendsOf(sp500) }).fund.drag;
+      const drag = fundOf(rec, "foreign-fund", { dividends: dividendsOf(sp500) }).fund.drag;
       const t = drag?.insideTax;
       if (!t?.years) continue;
       const ends = insideTaxEnds(t, rate);
@@ -573,10 +569,11 @@ describe("the run", () => {
       expect(gapFromNet(t.years.shortfall, must(ends.deduction, `${rec.id}'s D`), ends.low), rec.id).toBe(0);
       // F-92's unraised A-07 is not charged beside it, and the run charges the floor (G-33: what the floor misses is costs up to the lead)
       expect(drag?.tracking, rec.id).toBeUndefined();
-      expect(runOf(rec, { list, kind: "foreign-fund" }).detail.trackingGap, rec.id).toBe(0);
+      expect(runOf(rec, { kind: "foreign-fund" }).detail.trackingGap, rec.id).toBe(0);
       checked.push(rec.id);
     }
-    expect(checked.sort()).toEqual(["1159250", "ie00b3xxrp09", "ie00b5bmr087", "ie00bfmxxd54"]);
+    // ie0031442068's documents do not state its index's version: its years are read at the net version all the same (F-92 (d))
+    expect(checked.sort()).toEqual(["1159250", "ie0031442068", "ie00b3xxrp09", "ie00b5bmr087", "ie00bfmxxd54"]);
   });
   /**
    * A fund typed with the facts of iShares' S&P 500 fund, its yearly fee 0.07%, and a gap entered as the person said it: its index's version
@@ -602,7 +599,7 @@ describe("the run", () => {
     const unsure = costOf(typedGap("unstated", -0.5));
     expect(unsure.a07).toBeCloseTo(0.005995, 12);
     expect(unsure.a11).toBeCloseTo(0.001695, 12);
-    expect(unsure.labels).toContainEqual({ code: "cautious", ruleId: "ETF-10", version: "not-said" });
+    expect(unsure.labels).toContainEqual({ code: "cautious", ruleId: "ETF-10", version: "not-said", gap: "entered" });
     const gross = costOf(typedGap("gross", -0.5));
     expect(gross.a07).toBeCloseTo(0.0043, 12);
     expect(gross.a11).toBe(0);
@@ -638,16 +635,15 @@ describe("the run", () => {
     const latest = new Map<string, ReturnType<typeof read>>();
     for (const f of files) { const r = read(`funds/${f}`); latest.set(r.id, r); }
     const harel = must(latest.get("5127527"), "5127527");
-    const list = gapListOf(harel, sp500, [...latest.values()].filter((x) => x.exposure_id === sp500.id));
-    const s = must(shortfallBeyondFees(must(comparedYears(harel.tracking_record, list), "5127527's years"), sumFees(harel)), "5127527's shortfall");
+    const s = must(shortfallBeyondFees(must(comparedYears(harel.tracking_record), "5127527's years"), sumFees(harel)), "5127527's shortfall");
     const D = netDeduction([{ rate: 0.3, ...must(usDividendsOf(sp500), "the S&P 500's US part") }]);
     expect(s).toBeGreaterThan(0);
-    const drag = must(fundOf(harel, "israeli-fund", { list, dividends: dividendsOf(sp500) }).fund.drag, "5127527's drag");
+    const drag = must(fundOf(harel, "israeli-fund", { dividends: dividendsOf(sp500) }).fund.drag, "5127527's drag");
     expect(drag.insideTax?.basis).toEqual({ kind: "none" });
     // F-92's unraised A-07 is not charged beside F-133 (b)'s
     expect(drag.tracking).toBeUndefined();
-    // the run, on the same list and kind, charges it so, with nothing inside the fund beside it
-    const run = runOf(harel, { list, kind: "israeli-fund" });
+    // the run, of the same kind, charges it so, with nothing inside the fund beside it
+    const run = runOf(harel, { kind: "israeli-fund" });
     expect(run.detail.insideTax).toBe(0);
     expect(run.detail.trackingGap).toBeCloseTo(s + D, 12);
     expect(run.formulas).toContain("F-133");
