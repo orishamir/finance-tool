@@ -51,6 +51,27 @@ describe("a removal of units is a sale for tax (F-08 step 5)", () => {
     expect(num(r.detail.withheldAtSales)).toBe(0);
     expect(num(r.detail.salesLossUnused)).toBe(0);
   });
+
+  it("measures the exit's loss as a removal's when it joins its year's sales: a real loss with a nominal gain gives back nothing they paid", () => {
+    // a house that withholds and confirms it counts the sale's commission (TXS-47), not the custody: the exit's 2% commission comes off its
+    // consideration and leaves a real loss with a nominal gain, while the exit year's custody sales, the oldest units at the bid with no
+    // commission, gain in real terms and pay their tax. The exit adds 0 to their base (F-09), so none of that tax comes back
+    const r = runSecurities(
+      {
+        goal: { amountNow: 100_000, monthly: 0, months: 18 },
+        market: { grossReturn: 0.04, inflation: 0.03 },
+        fund: { kind: "israeli-fund", drag: {} },
+        tariff: { custody: { rate: 0.003, everyMonths: 1 }, sell: { rate: 0.02 } },
+        profile: {},
+        gainTax: { by: "withholder", counts: { sale: ["TXS-47"] } },
+      },
+      ctx,
+    );
+    expect(num(r.detail.realGain)).toBeLessThan(0);
+    expect(num(r.detail.nominalGain)).toBeGreaterThan(0);
+    expect(num(r.detail.withheldExitYear)).toBeGreaterThan(0);
+    expect(num(r.detail.givenBack)).toBe(0);
+  });
 });
 
 describe("a bond's removal of units is a sale for tax (F-08 step 5)", () => {
