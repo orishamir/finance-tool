@@ -302,7 +302,9 @@ export function cleanLocator(text: string): string {
       t,
     );
   if (prose) t = t.slice(0, prose.index);
-  t = t.replace(/\s+/g, " ").replace(/^[\s,;:.()]+/, "");
+  // leading punctuation goes, but not the bracket that opens a subsection's own label, "(a)(1)" (a US Code locator, TXF-50), which left
+  // as "a)(1" before
+  t = t.replace(/\s+/g, " ").replace(/^(?:[\s,;:.)]|\((?![0-9A-Za-z\u05D0-\u05EA]{1,4}\)))+/, "");
   t = t.replace(/(?:[\s,;:.(]|\b(?:definitions?|definition of|of|and|paragraph|footnote|items?|the|read)\b)+$/gi, "");
   t = t.replace(/\s+/g, " ").trim();
   // an opening parenthesis the cut left unmatched ends the locator there (QA 2026-10-24, F3); a space before a comma is tidied
@@ -448,11 +450,39 @@ function straightSpans(s: string): { at: number; text: string }[] {
   return depth === 0 ? out : [...s.matchAll(/"([^"]+)"/g)].map((m) => ({ at: m.index!, text: m[1]! }));
 }
 
+/** The words of a link's own text fragment (`#:~:text=…`), lower-cased: the words the link was cut to land on, which are the document's. */
+function fragmentWords(url: string): string[] {
+  const m = /#:~:text=([^&]+)/.exec(url);
+  if (!m?.[1]) return [];
+  let text: string;
+  try {
+    text = decodeURIComponent(m[1].split(",")[0] ?? "");
+  } catch {
+    return [];
+  }
+  return text.toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+/** The fewest words in a row a quoted span must share with its link's text fragment to be the document's words. */
+const FRAGMENT_RUN = 5;
+
+/** Whether a span shares `FRAGMENT_RUN` words in a row with a link's text fragment (`fragmentWords`). */
+function sharesFragment(span: string, fragment: readonly string[]): boolean {
+  if (fragment.length < FRAGMENT_RUN) return false;
+  const words = span.toLowerCase().split(/\s+/).filter(Boolean);
+  const runs = new Set<string>();
+  for (let i = 0; i + FRAGMENT_RUN <= fragment.length; i++) runs.add(fragment.slice(i, i + FRAGMENT_RUN).join(" "));
+  for (let i = 0; i + FRAGMENT_RUN <= words.length; i++) if (runs.has(words.slice(i, i + FRAGMENT_RUN).join(" "))) return true;
+  return false;
+}
+
 /**
- * The quoted words of a segment: the first span that is mostly Hebrew, else the first that is an English sentence (`isEnglishSentence`);
- * 8 to 240 characters, without elision. Hebrew is tried first, so a line that quotes both keeps its Hebrew words as before.
+ * The quoted words of a segment: the first span that is mostly Hebrew, else the first that is an English sentence (`isEnglishSentence`) or
+ * shares five words in a row with the link's own text fragment (`url`, `sharesFragment`): a phrase of a statute, "equal to 4 percent of
+ * the excess (if any) of", is no sentence, but the fragment the link lands on was cut from the same text; 8 to 240 characters, without
+ * elision. Hebrew is tried first, so a line that quotes both keeps its Hebrew words as before.
  */
-export function findQuote(segment: string): string | undefined {
+export function findQuote(segment: string, url = ""): string | undefined {
   // a quote mark between two Hebrew letters is an abbreviation's gershayim (ק"ת, התשע״ה), never a quotation's edge: it is masked while
   // the spans are cut, so "ק״ת 7469, התשע״ה" yields no quote "ת 7469, התשע" (BANK-07, 2026-11-12); it comes back as gershayim, as it
   // always has (ק"ת is written ק״ת in a quote)
@@ -461,7 +491,8 @@ export function findQuote(segment: string): string | undefined {
     .sort((a, b) => a.at - b.at)
     .map(({ text: x }) => x.replace(/\uE000/g, '"').replace(/\uE001/g, "״").trim())
     .filter((x) => x.length >= 8 && x.length <= 240 && !/\.\.\.|…/.test(x));
-  const pick = spans.find((x) => hebrewRatio(x) >= 0.6) ?? spans.find(isEnglishSentence);
+  const fragment = fragmentWords(url);
+  const pick = spans.find((x) => hebrewRatio(x) >= 0.6) ?? spans.find((x) => isEnglishSentence(x) || sharesFragment(x, fragment));
   return pick?.replace(/[\s,;:]+$/, "");
 }
 
@@ -743,7 +774,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
     if (publisherHe) entry.publisher_he = publisherHe;
     // a source opens at the first page its own locator names, so the locator the card shows and the page the link opens agree
     const locate = (e: ExtractedSource, loc: string, quoteText: string) => {
-      const quote = findQuote(quoteText);
+      const quote = findQuote(quoteText, url);
       if (loc) {
         e.locator = loc;
         const he = toHebrewLocator(loc, url);
@@ -763,7 +794,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
     const passages = splitPassages(body);
     const firstQuoted = passages.findIndex((x) => /["“]/.test(x.replace(/(?<=[\u05D0-\u05EA])"(?=[\u05D0-\u05EA])/g, "")));
     // a passage whose quote marks hold no quote (a title, a term, an English heading) stays with the passages before it, as before
-    const quoteApart = firstQuoted > 0 && findQuote(passages[firstQuoted]!) !== undefined;
+    const quoteApart = firstQuoted > 0 && findQuote(passages[firstQuoted]!, url) !== undefined;
     const covered = firstQuoted < 0 ? passages : passages.slice(0, firstQuoted + 1);
     const lead = quoteApart ? passages.slice(0, firstQuoted) : covered;
     // a lead before a quoted passage takes its locator from its own text alone; with no place of its own it is no source

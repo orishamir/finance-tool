@@ -2,7 +2,10 @@
   "id": "TXF-50",
   "title": "US law does not forbid a US fund (a RIC) to keep its income: paying out 90% is the condition for the RIC regime, and what the fund keeps is taxed inside it",
   "title_he": "קרן אמריקנית רשאית להשאיר אצלה הכנסה, ומה שהיא משאירה ממוסה בתוכה",
-  "text_he": "החוק האמריקני לא אוסר על קרן אמריקנית (RIC) להשאיר אצלה הכנסה: חלוקה של רוב ההכנסה הרגילה שלה היא תנאי למשטר המס של קרן כזו. מה שהקרן משאירה ממוסה בתוכה, ועל חלוקה שחסרה ממה שהחוק דורש חל גם מס בלו. שקרן שלא עומדת בתנאי ממוסה כתאגיד רגיל על כל הכנסתה הוא היסק, שאף טקסט של רשות המסים האמריקנית שנקרא לא אומר.",
+  "text_he": "החוק האמריקני לא אוסר על קרן אמריקנית (RIC) להשאיר אצלה הכנסה: חלוקה של {TXF-50:ric_distribution_share} לפחות מההכנסה הרגילה שלה היא תנאי למשטר המס של קרן כזו. מה שהקרן משאירה ממוסה בתוכה, ועל חלוקה שחסרה ממה שהחוק דורש חל גם מס בלו. שקרן שלא עומדת בתנאי ממוסה כתאגיד רגיל על כל הכנסתה הוא היסק, שאף טקסט של רשות המסים האמריקנית שנקרא לא אומר.",
+  "figure_names_he": {
+    "ric_distribution_share": "החלק מההכנסה הרגילה שקרן אמריקנית צריכה לחלק"
+  },
   "strength": "primary",
   "dimensions": [
     "distribution-policy",
@@ -11,6 +14,28 @@
   ],
   "likely_to_change": "yes",
   "recheck_date": "2027-11-27",
+  "figures": {
+    "ric_distribution_share": {
+      "value": 90,
+      "unit": "pct",
+      "source": {
+        "url": "https://uscode.house.gov/us/usc/t26/s852/#:~:text=90%20percent%20of%20its%20investment%20company%20taxable%20income%20for%20the%20taxable%20year",
+        "title": "26 U.S.C. 852(a)(1)(A), US Code, Office of the Law Revision Counsel: \"90 percent of its investment company taxable income for the taxable year\"",
+        "publisher": "U.S. Code (Office of the Law Revision Counsel, U.S. House of Representatives)",
+        "strength": "primary"
+      },
+      "checked": "2026-11-27",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "fixed in law",
+      "rule_ids": [
+        "TXF-50"
+      ],
+      "state": "sourced",
+      "notes": "The share of its investment company taxable income (its ordinary income: dividends, interest, short-term gains, less expenses; long-term gains left out, 852(b)(2)(A)) a US fund must pay out for the RIC regime to apply (852(a)(1)(A)); the Code as current through Public Law 119-142."
+    }
+  },
   "il_finance_file": "tax-securities-foreign.md",
   "checked": "2026-11-27",
   "scope": "general",
@@ -22,7 +47,8 @@
       "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
       "kind": "law",
       "strength": "primary",
-      "locator": "a)(1",
+      "locator": "(a)(1)",
+      "locator_he": "(א)(1)",
       "quote": "shall not be applicable to a regulated investment company for a taxable year unless",
       "checked": "2026-11-27"
     },
@@ -144,6 +170,7 @@
       "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
       "kind": "law",
       "strength": "primary",
+      "quote": "equal to 4 percent of the excess (if any) of",
       "checked": "2026-11-27"
     },
     {
@@ -192,6 +219,7 @@
       "publisher_he": "קובץ החוקים הפדרלי של ארצות הברית (U.S. Code)",
       "kind": "law",
       "strength": "primary",
+      "quote": "a written statement which adequately discloses the source",
       "checked": "2026-11-27"
     },
     {

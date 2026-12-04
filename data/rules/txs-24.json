@@ -2,11 +2,14 @@
   "id": "TXS-24",
   "title": "Most money-market funds are exempt, a few are taxable (a count over Maya's fund export)",
   "title_he": "רוב הקרנות הכספיות פטורות, ומעטות חייבות במס",
-  "text_he": "רוב הקרנות הכספיות הן קרנות פטורות, ומעטות חייבות במס: בייצוא נתוני הקרנות של מאיה מ{TXS-24:money_market_funds_count.from}, {TXS-24:money_market_funds_taxable} מתוך {TXS-24:money_market_funds_count} הקרנות הכספיות היו חייבות. אחת החייבות היא קרן כספית במטבע חוץ, ואחת היא קרן שקלית שמחלקת כל חודש. מה החוסך משלם נקבע לפי הכללים על קרן פטורה ועל קרן חייבת, ואת המעמד צריך לקרוא לכל קרן בנפרד. המספרים משתנים כשקרנות נפתחות או משתנות.",
-  "reading_he": "האתר לא קורא את המסמכים של קרן ישראלית שהזנתם בעצמכם, ולכן לא יודע אם היא קרן פטורה או קרן חייבת. ברשימת הקרנות של מאיה כמעט כל הקרנות הפתוחות בישראל פטורות, ולכן האתר מחשב קרן כזו כקרן פטורה.",
+  "text_he": "רוב הקרנות הכספיות הן קרנות פטורות, ומעטות חייבות במס: בייצוא נתוני הקרנות של מאיה מ{TXS-24:money_market_funds_count.from}, {TXS-24:money_market_funds_taxable} מתוך {TXS-24:money_market_funds_count} הקרנות הכספיות היו חייבות, אחת קרן כספית במטבע חוץ ואחת קרן שקלית שמחלקת כל חודש. בכל הקרנות הפתוחות באותו ייצוא, {TXS-24:all_funds_exempt} קרנות היו פטורות, {TXS-24:all_funds_taxable} היו חייבות ו־{TXS-24:all_funds_taxable_nonresident} היו חייבות לתושבי חוץ. מה החוסך משלם נקבע לפי הכללים על קרן פטורה ועל קרן חייבת, ואת המעמד צריך לקרוא לכל קרן בנפרד. המספרים משתנים כשקרנות נפתחות או משתנות.",
+  "reading_he": "האתר לא קורא את המסמכים של קרן ישראלית שהזנתם בעצמכם, ולכן לא יודע אם היא קרן פטורה או קרן חייבת. בספירה של כל הקרנות הפתוחות ברשימה של מאיה, כמעט כולן פטורות, ולכן האתר מחשב קרן כזו כקרן פטורה.",
   "figure_names_he": {
     "money_market_funds_count": "קרנות כספיות ברשימת הבורסה",
-    "money_market_funds_taxable": "מתוכן קרנות חייבות"
+    "money_market_funds_taxable": "מתוכן קרנות חייבות",
+    "all_funds_exempt": "קרנות פתוחות פטורות ברשימת הבורסה",
+    "all_funds_taxable": "קרנות פתוחות חייבות ברשימת הבורסה",
+    "all_funds_taxable_nonresident": "קרנות פתוחות חייבות לתושבי חוץ ברשימת הבורסה"
   },
   "strength": "primary",
   "dimensions": [
@@ -57,6 +60,66 @@
       ],
       "state": "sourced",
       "notes": "Taxable (\"חייבת\") money-market funds: 5103403 הראל כספית דולר נזיל חיבת (a foreign-currency fund) and 5137559 מגדל כספית מחלקת חודשי (a shekel fund that distributes monthly). The other 71 are exempt (\"פטורה\"). The status must be read per fund."
+    },
+    "all_funds_exempt": {
+      "value": 1986,
+      "unit": "count",
+      "source": {
+        "url": "https://maya.tase.co.il/he/funds/mutual-funds",
+        "title": "Maya (TASE), רשימת קרנות, \"הורדת נתונים\" export, field \"מעמד מס\", every fund, 2026-10-22",
+        "publisher": "Tel Aviv Stock Exchange (Maya)",
+        "strength": "primary"
+      },
+      "checked": "2026-10-25",
+      "effective_from": "2026-10-22",
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "market",
+      "rule_ids": [
+        "TXS-24"
+      ],
+      "state": "sourced",
+      "notes": "Exempt (\"פטורה\") funds among every fund in the Maya open-end fund export on 2026-10-22, a count from the rule base's TXS-24 entry. Changes as funds open or change."
+    },
+    "all_funds_taxable": {
+      "value": 21,
+      "unit": "count",
+      "source": {
+        "url": "https://maya.tase.co.il/he/funds/mutual-funds",
+        "title": "Maya (TASE), רשימת קרנות, \"הורדת נתונים\" export, field \"מעמד מס\", every fund, 2026-10-22",
+        "publisher": "Tel Aviv Stock Exchange (Maya)",
+        "strength": "primary"
+      },
+      "checked": "2026-10-25",
+      "effective_from": "2026-10-22",
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "market",
+      "rule_ids": [
+        "TXS-24"
+      ],
+      "state": "sourced",
+      "notes": "Taxable (\"חייבת\") funds among every fund in the same export on 2026-10-22; several of them are distributing funds (\"מחלקת\"). Changes as funds open or change."
+    },
+    "all_funds_taxable_nonresident": {
+      "value": 2,
+      "unit": "count",
+      "source": {
+        "url": "https://maya.tase.co.il/he/funds/mutual-funds",
+        "title": "Maya (TASE), רשימת קרנות, \"הורדת נתונים\" export, field \"מעמד מס\", every fund, 2026-10-22",
+        "publisher": "Tel Aviv Stock Exchange (Maya)",
+        "strength": "primary"
+      },
+      "checked": "2026-10-25",
+      "effective_from": "2026-10-22",
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "market",
+      "rule_ids": [
+        "TXS-24"
+      ],
+      "state": "sourced",
+      "notes": "Funds taxable for non-residents among every fund in the same export on 2026-10-22. Changes as funds open or change."
     }
   },
   "il_finance_file": "tax-securities-israeli.md",
