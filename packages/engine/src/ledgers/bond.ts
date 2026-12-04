@@ -121,8 +121,10 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     salesAllGains += saleGainOf(m, sold.value, true);
     lots = removeFifo(lots, sold.value / price(m));
     sales.record(sold.gain, sold.tax);
-    if (sold.tax !== 0) {
-      tally.taxDuring += sold.tax;
+    tally.taxDuring += sold.tax;
+    // the rule is on the book where the sale paid a tax: a sale the year's tax asks nothing of can leave a fraction of an agora from
+    // the order of its sums, which is no tax
+    if (Math.abs(sold.tax) >= 1e-9) {
       during.took(exitRule);
     }
   };

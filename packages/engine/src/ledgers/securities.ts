@@ -960,8 +960,10 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     tally.fee("spread", (sold.value * spread) / (1 - spread));
     sales.record(sold.gain, sold.tax);
     yearReturnLow = Math.min(yearReturnLow, totalReturn);
-    if (sold.tax !== 0) {
-      tally.taxDuring += sold.tax;
+    tally.taxDuring += sold.tax;
+    // the rule is on the book where the sale paid a tax: a sale the year's tax asks nothing of can leave a fraction of an agora from
+    // the order of its sums, which is no tax
+    if (Math.abs(sold.tax) >= 1e-9) {
       during.took(exitRule);
     }
     return sold.extra;
