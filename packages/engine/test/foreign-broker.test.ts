@@ -2,7 +2,7 @@
 // bad record as its own row; and the fund a record runs as (`fundOf`).
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildTariff, fundOf, gapListOf, providerWorkbench, tradeCommission, type NotComparableProvider, type ProviderRow, type WorkbenchInput } from "../src/index.ts";
+import { buildTariff, fundOf, providerWorkbench, tradeCommission, type NotComparableProvider, type ProviderRow, type WorkbenchInput } from "../src/index.ts";
 import { context, loadRules } from "./golden/harness.ts";
 
 const ctx = context(loadRules());
@@ -166,8 +166,7 @@ describe("fundOf with F-92 (b): the variable fee a fund was charged, counted for
   it("no fund's forward cost is negative, now that a variable fee paid back is counted forward (finance review of pass 6, F1)", () => {
     const all = readdirSync(new URL("../../../data/funds/", import.meta.url)).filter((f) => f.endsWith(".json")).map((f) => read(`funds/${f}`));
     const neg = all.flatMap((rec) => {
-      const list = gapListOf(rec, { id: rec.exposure_id }, all.filter((x) => x.exposure_id === rec.exposure_id));
-      const d = fundOf(rec, rec.domicile === "IL" ? "israeli-fund" : "foreign-fund", { list }).fund.drag ?? {};
+      const d = fundOf(rec, rec.domicile === "IL" ? "israeli-fund" : "foreign-fund").fund.drag ?? {};
       const sum = (d.management ?? 0) + (d.variable ?? 0) + (d.trustee ?? 0) + (d.tracking ?? 0);
       return sum < 0 ? [`${rec.id} ${sum}`] : [];
     });

@@ -112,6 +112,12 @@ export const content: BeginnerGuideContent = {
       </>
     );
   },
+  // under the chart's example where the amounts entered pass the ceiling: the run counts only what KGL-03's ceiling takes each year (F-05)
+  ceilingNote: ({ figure }) => (
+    <>
+      הקופה מקבלת עד <N v={figure("KGL-03", "ceiling")} /> בשנה, ומה שהזנתם מעבר לזה לא נספר כאן.
+    </>
+  ),
   facts: ({ figure, reportedFee }) => {
     const year = reportedFee ? feeYear(reportedFee.low) : null;
     return [

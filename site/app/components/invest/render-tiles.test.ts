@@ -91,7 +91,8 @@ describe("the tie set of F-80 in the fees panel and the lists", () => {
   const key = (x: { house: string; fund: string }) => `${x.house} ${x.fund}`;
   // A fixed input built for the ties: the collected data with a twin of the S&P 500 page's top fund, the same record under its own number
   // and the same name, so the two leave the same at every house that sells both. IBI sells the twin's kind fund by fund here, under an
-  // agreement that names the top fund alone (BRK-38), so the twin has no price there. Whatever the collected data's tie set T is, the
+  // agreement that names the top fund and every other fund it has in the collected data's tie sets, but not the twin (BRK-38), so the twin
+  // has no price there. Whatever the collected data's tie set T is, the
   // twin's is T with (h, twin) beside every (h, top fund) of T at a house that sells the twin: every expected count below is derived from T.
   const real = (p: WorkbenchInputs) => buildInvest({ bundle, index: sure(indexById(bundle, "index-sp500"), "the S&P 500"), plan: p });
   const top = sure(pickOfHeadline(real(base)), "the S&P 500 page's top pair");
@@ -100,16 +101,20 @@ describe("the tie set of F-80 in the fees panel and the lists", () => {
   const twin = { ...rec, id: twinId, identifiers: { ...rec.identifiers, isin: null, tase_number: twinId } };
   const ibi = sure(bundle.snapshots.find((s) => s.id === "ibi"), "IBI's price list");
   const one = sure(bundle.snapshots.find((s) => s.fundByFund)?.fundByFund, "a house's distribution agreements");
+  const t10 = tieSet(real(base), top, theta);
+  const t30 = tieSet(real(long), sure(pickOfHeadline(real(long)), "the 30-year top pair"), theta);
+  const numberOf = (id: string) => bundle.funds.find((f) => f.id === id)?.identifiers.tase_number ?? id;
+  const ibiNamed = [...new Set([rec.id, ...[...t10, ...t30].filter((x) => x.house === "ibi").map((x) => x.fund)].map(numberOf))];
   const tied = {
     ...bundle,
     funds: [...bundle.funds, twin],
-    snapshots: bundle.snapshots.map((s) => (s.id === "ibi" ? { ...ibi, fundByFund: { ...one, applies_to: ["mutual_fund_units"], named: [rec.id] } } : s)),
+    snapshots: bundle.snapshots.map((s) => (s.id === "ibi" ? { ...ibi, fundByFund: { ...one, applies_to: ["mutual_fund_units"], named: ibiNamed } } : s)),
   };
-  /** A house sells the twin where it sells the top fund, except IBI, whose agreement here names the top fund alone. */
+  /** A house sells the twin where it sells the top fund, except IBI, whose agreement here does not name it. */
   const sellsTwin = (house: string) => house !== "ibi";
   const expected = (t0: { house: string; fund: string }[]) => new Set([...t0.map(key), ...t0.filter((x) => x.fund === rec.id && sellsTwin(x.house)).map((x) => key({ house: x.house, fund: twinId }))]);
-  const e10 = expected(tieSet(real(base), top, theta));
-  const e30 = expected(tieSet(real(long), sure(pickOfHeadline(real(long)), "the 30-year top pair"), theta));
+  const e10 = expected(t10);
+  const e30 = expected(t30);
   const fundsOf = (e: Set<string>) => new Set([...e].map((k) => k.split(" ")[1]));
   const spIndex = sure(indexById(tied, "index-sp500"), "the S&P 500");
   const sp = buildInvest({ bundle: tied, index: spIndex, plan: base });

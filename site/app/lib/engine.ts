@@ -19,7 +19,9 @@ import {
   type Label,
   type Flag,
   type P05Input,
+  type ProvidentResult,
   type RunContext,
+  type RunPlan,
   type RunResult,
   type UsedRule,
 } from "@finance-tool/engine";
@@ -38,8 +40,11 @@ export interface Bundle {
   feeLabels?: Record<string, string>;
   rules: RuleRecord[];
   runDate: string;
-  /** P-01 as a fraction: a doubt a run bounds below it raises no flag (G-20, `RunContext.tieThreshold`). */
-  tieThreshold?: number;
+  /**
+   * P-01 as a fraction: a doubt a run bounds below it raises no flag (G-20, G-23, G-32, G-39, `RunContext.tieThreshold`). Every bundle
+   * holds it, since every run may bound one.
+   */
+  tieThreshold: number;
   /**
    * The run rests on a choice over the collected records, which the terms block says with how many were compared: an account on the tariff
    * that leaves the plan the most (F-80), a deposit on the middle of those that cannot be broken (F-86).
@@ -52,7 +57,13 @@ export interface YearPoint {
   year: number;
   nominal: number;
   real: number;
+  /** What was paid in, nominal: only what the wrapper's deposit ceiling took (F-05), never what it kept out (`notCounted`). */
   paidIn: number;
+  /**
+   * What the wrapper's yearly deposit ceiling kept out of that year's run, nominal (F-05: KGL-03 on an investment provident fund, the
+   * provident ledger's `routed`); 0 where nothing was kept out. The run counts none of it, so the page says so where its result is read.
+   */
+  notCounted: number;
   /** What was paid in, in today's money: each deposit at the price level of the month it was made (F-06), not the sum at the end's. */
   paidInReal: number;
   fees: number;
@@ -78,11 +89,18 @@ interface TimelineResult {
   years: YearPoint[];
   /** The rules of every year's run, their uses merged (`mergedRules`): a use changed in any year is changed. */
   rules: UsedRule[];
-  /** The flags of every year's run, except those whose words hold a year's own figure (`YearPoint.amountFlags`). */
+  /** The flags of every year's run, except those whose words hold a year's own figure (`YearPoint.amountFlags`) or are worded for a tax (`taxWorded`). */
   flags: string[];
+  /**
+   * The flags of every year's run in their tax wording (G-23's `tax`: a tax the run charges may be lower): the timeline's tax and what is
+   * left carry them, which a flag about the relief on deposits under the same code is not.
+   */
+  taxWorded: Flag[];
   /** The labels of every year's run, one per rule, the strongest any gives it: the site's cautious reading among them makes the doubt of a figure that rests on the exit tax. */
   labels: Label[];
   enteredReturn: boolean;
+  /** What the deposit ceiling kept out of the amount put in now (F-05, month 0 of every year's run): the chart's start is the rest. */
+  notCountedNow: number;
 }
 
 export type TimelineError =
@@ -142,8 +160,19 @@ export function paidInToday(run: { paidIn: number; series: readonly { month: num
   return total;
 }
 
+/**
+ * What a run's deposit ceiling kept out of it, deposit by deposit, nominal (F-05): the provident ledger reports each deposit the ceiling
+ * cut (`ProvidentResult.routed`); no other ledger drops part of a deposit.
+ */
+function keptOutOf(plan: RunPlan, run: RunResult): ProvidentResult["routed"] {
+  if (plan.run !== "runProvident") return [];
+  // `runPlanned` ran this plan through `runProvident` (the check above), whose result is a ProvidentResult
+  return (run as ProvidentResult).routed;
+}
+const sumOf = (parts: ProvidentResult["routed"]): number => parts.reduce((sum, r) => sum + r.amount, 0);
+
 /** The context a bundle's runs are made in: its rules and day, and P-01 where it carries it. */
-export const bundleContext = (bundle: Pick<Bundle, "rules" | "runDate" | "tieThreshold">): RunContext => ({ rules: bundle.rules, runDate: bundle.runDate, ...(bundle.tieThreshold !== undefined ? { tieThreshold: bundle.tieThreshold } : {}) });
+export const bundleContext = (bundle: Pick<Bundle, "rules" | "runDate" | "tieThreshold">): RunContext => ({ rules: bundle.rules, runDate: bundle.runDate, tieThreshold: bundle.tieThreshold });
 
 export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
   try {
@@ -157,6 +186,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
     const horizon = plan.input.goal.months / 12;
     const years: YearPoint[] = [];
     const flags = new Set<string>();
+    const taxWorded = new Map<string, Flag>();
     const runs: RunResult[] = [];
     for (let n = 1; n <= horizon; n++) {
       const yearPlan = { ...plan, input: { ...plan.input, goal: { ...plan.input.goal, months: 12 * n } } } as typeof plan;
@@ -174,6 +204,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
         nominal: run.nominal,
         real: run.real,
         paidIn: run.paidIn,
+        notCounted: sumOf(keptOutOf(yearPlan, run)),
         paidInReal: paidInToday(run, plan.input.goal.amountNow),
         fees: Object.values(run.fees).reduce((a, b) => a + b, 0),
         feesReal: totalToday(run.series, (x) => x.fees, Object.values(run.fees).reduce((a, b) => a + b, 0)),
@@ -187,11 +218,16 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
         rules: run.rules,
       });
       run.flags.forEach((f) => {
-        if (f.amount === undefined) flags.add(f.code);
+        if (f.amount !== undefined) return;
+        if (f.form === "tax") taxWorded.set(f.code, { code: f.code, form: f.form });
+        else flags.add(f.code);
       });
       runs.push(run);
     }
-    return { kind: "ok", horizon, years, rules: mergedRules(runs), flags: [...flags], labels: mergedLabels(runs), enteredReturn: "A-01" in entered };
+    // the amount put in now is month 0 of every year's run, so the first year's says what the ceiling kept out of it
+    const first = runs[0];
+    const notCountedNow = first ? sumOf(keptOutOf(plan, first).filter((r) => r.month === 0)) : 0;
+    return { kind: "ok", horizon, years, rules: mergedRules(runs), flags: [...flags], taxWorded: [...taxWorded.values()], labels: mergedLabels(runs), enteredReturn: "A-01" in entered, notCountedNow };
   } catch (e) {
     if (e instanceof BlockedError) return { kind: "blocked", ruleId: e.ruleId, ...(e.question ? { question: e.question } : {}), ...(e.gap ? { gap: e.gap } : {}), messageHe: blockedHe };
     if (e instanceof FigureNotUpdatedError) return { kind: "figure-not-updated", ruleId: e.ruleId, figure: e.figure, messageHe: figureNotUpdatedHe };

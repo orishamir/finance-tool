@@ -81,7 +81,10 @@ export interface Flag {
   run?: number;
   /**
    * Which of its line's wordings the flag takes, where its line has more than one: G-20's `unread`, where the house's documents were not read
-   * for what its computation counts (an account typed by hand, or a house whose record names no search, `gain_tax.searched_in`).
+   * for what its computation counts (an account typed by hand, or a house whose record names no search, `gain_tax.searched_in`); G-23's
+   * `tax`, where credit points could lower a tax the run charges, against its own wording, where they could lower the relief on a deposit;
+   * an open reading's `floor` (`ReliefReading.atFloor`), where only the relief at the floor of credit points rests on it, so only G-23's
+   * possible fall does. A run raises a flag once in each wording that is a flag of its own (`flagKey`).
    */
   form?: FlagForm;
   /**
@@ -94,8 +97,50 @@ export interface Flag {
   account?: AccountFlag;
 }
 
+/**
+ * Method G-23: a tax a run charged in one tax year of its grid that credit points could lower, nominal, and `unused`, the points the tax on
+ * the income beside it (`TaxedBeside`) leaves unused that year (`pointsUnused`).
+ */
+export interface PointsTax {
+  year: number;
+  tax: number;
+  unused: number;
+}
+
+/**
+ * Method G-23's bounds of a run, which a figure built from several runs tests against itself (`creditPointsOnSum`, §13): `taxes`, the
+ * run's taxes the points could lower; `floor`, where the run's relief rests on a tax at the brackets, the same run with the relief valued at
+ * the floor of credit points (`taxLessPoints`): what it leaves, nominal at the exit, its named figures (`RunResult.detail`), and the open
+ * readings its relief rests on that the run's own does not, each in its floor wording (TXP-OQ20's `floor` where only the floor's cap binds,
+ * `floorOnlyReadings`), which a G-23 its fall raises carries.
+ */
+export interface CreditPoints {
+  taxes: PointsTax[];
+  floor?: { nominal: number; detail: Record<string, number>; readings: Flag[] };
+}
+
 /** The wordings a flag's line may take beside its own (`Flag.form`). */
-export type FlagForm = "unread";
+export type FlagForm = "unread" | "tax" | "floor";
+
+/**
+ * Whether a wording is a flag of its own beside its code's own wording, because it says something else (`flagKey`): G-23's `tax`, a tax that
+ * may be lower, beside its own, a relief that may be lower; a reading's `floor`, that only G-23's fall rests on it, beside its own, that the
+ * figure leaves a part out. G-20's `unread` says the same as its own in other words: one flag.
+ */
+const OWN_FLAG: Record<FlagForm, boolean> = { unread: false, tax: true, floor: true };
+
+const isFlagForm = (s: string | undefined): s is FlagForm => s === "unread" || s === "tax" || s === "floor";
+
+/** Which flag a raise is, for keeping each once: its code, and its wording where that wording is a flag of its own (`OWN_FLAG`). */
+export function flagKey(f: Pick<Flag, "code" | "form">): string {
+  return f.form !== undefined && OWN_FLAG[f.form] ? `${f.code} ${f.form}` : f.code;
+}
+
+/** The flag a key names (`flagKey`): its code, and the wording the key holds where it holds one. */
+export function flagOfKey(key: string): Pick<Flag, "code" | "form"> {
+  const [code = key, form] = key.split(" ");
+  return isFlagForm(form) && OWN_FLAG[form] ? { code, form } : { code };
+}
 
 /**
  * Gives the flags with an amount of one run's result the run's own number (`Flag.run`), read off what the run left, its tax at the exit and
@@ -131,16 +176,48 @@ export interface RuleLabel {
 /**
  * The site's cautious reading of an open case (method §13, `SplitPolicy` "cautious"): its readings split, and the run took the one that
  * leaves the holder less, so the figure is the site's conclusion and a page marks it on the figure itself. `ruleId` is the case's rule, which
- * may be open. `notKnown`: what the site does not know of the fund the case is met for, beside the open law (`NotKnown`); a fund whose own
- * documents the site read takes its own reading and meets no such case (D119).
+ * may be open. A tax-index case is met only for a fund the site does not know, and says what it does not know of it (`notKnown`); a fund
+ * whose own documents the site read takes its own reading and meets no such case (D119). A-11's two ends (method F-107) are met by any fund
+ * whose case has them, and say both ends and why.
  */
-export interface CautiousLabel {
+export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | GapVersionCautiousLabel;
+
+/** A tax-index case's cautious reading, met for a fund the site does not know (`notKnown`). */
+export interface TaxIndexCautiousLabel {
   code: "cautious";
   ruleId: string;
   notKnown: NotKnown;
-  /** A-11's two ends where the case is the inside tax (method F-107), so the figure's doubt says both and why. */
-  ends?: InsideTaxEndsLabel;
+  ends?: never;
+  version?: never;
 }
+
+/** A-11 at two ends (method F-107), met for any fund whose case has them: its two ends and why, which the figure's doubt says. */
+export interface InsideTaxCautiousLabel {
+  code: "cautious";
+  ruleId: string;
+  ends: InsideTaxEndsLabel;
+  notKnown?: never;
+  version?: never;
+}
+
+/**
+ * A fund's gap, its report's years or the gap a person entered for a fund they typed, against an index whose version neither its documents
+ * nor the person say (method F-92 (d)): read at the net version,
+ * the cautious end of the two versions the fund may measure against, where the gross one would charge less. `ruleId`: the rule that makes
+ * the version the fund's own statement (ETF-10).
+ */
+export interface GapVersionCautiousLabel {
+  code: "cautious";
+  ruleId: string;
+  version: "not-said";
+  /** Whose gap it is: a record's years, whose documents do not state the version, or the gap a person entered, who did not say it. */
+  gap: "years" | "entered";
+  notKnown?: never;
+  ends?: never;
+}
+
+/** The label a run carries where the version of the index a fund's gap is measured against is not said (`GapVersionCautiousLabel`). */
+export const gapVersionNotSaid = (gap: GapVersionCautiousLabel["gap"]): GapVersionCautiousLabel => ({ code: "cautious", ruleId: "ETF-10", version: "not-said", gap });
 
 /**
  * What of the index A-11's parts are (method F-107): the whole index; the part of it the site holds a yield for, its US shares, where they
@@ -148,11 +225,25 @@ export interface CautiousLabel {
  */
 export type InsideTaxParts = "whole" | "part" | "region";
 
-/** A-11 at its two ends, fractions of the fund a year, why there are two (the case's `InsideTaxWhy`), and what of the index they are on. */
+/**
+ * Why A-11 has two ends (method F-107, "One reading, or two ends"): `region`, the companies of an index the person added are known only by
+ * its region, so which of its countries' accepted rates their dividends bear is not known; or what the fund holds does not say what it
+ * bears, with no years against a net index to show it: `futures`, a futures fund, since no rule says what dividend tax a futures price
+ * holds; `mixed`, a fund of co-equal parts; `way-not-said`, a fund the person typed whose way of following they did not say;
+ * `way-not-recorded`, a collected fund whose record does not say it; `swap-deduction-unknown`, a swap fund on an index whose net deduction
+ * no rule names (an index the person added); or `country-not-said`, a fund that holds the shares whose country is not one F-107 (b) has a
+ * row for, or not said, so which row's accepted rates it bears is not known.
+ */
+export type InsideTaxWhy = "region" | CautiousWay;
+
+/** Why a fund's A-11 is taken at the cautious end of what the rules allow it, from what it holds (`InsideTaxWhy`). */
+export type CautiousWay = "futures" | "mixed" | "way-not-said" | "way-not-recorded" | "swap-deduction-unknown" | "country-not-said";
+
+/** A-11 at its two ends, fractions of the fund a year, why there are two, and what of the index they are on. */
 export interface InsideTaxEndsLabel {
   low: number;
   high: number;
-  why: "claim" | "futures" | "synthetic" | "way";
+  why: InsideTaxWhy;
   parts: InsideTaxParts;
 }
 
@@ -176,7 +267,7 @@ export const labelWeight: Record<Label["code"], number> = {
 /**
  * Every flag code a ledger run can raise (`RunResult.flags`): the method gaps, assumptions, rules and open questions a page must say beside
  * a figure, each of which has a line on the site. A test holds this list to the engine: every code a ledger flags, the blocked exits' gaps
- * and open questions, the reliefs' (`reliefFlags`) and the open readings' (`readingFlag`).
+ * and open questions, the reliefs' (`reliefReadings`) and the open readings' (`readingFlag`).
  */
 export const RUN_FLAG_CODES: readonly string[] = [
   "A-30", "BANK-35", "G-03", "G-07", "G-09", "G-10", "G-12", "G-13", "G-14", "G-16", "G-20", "G-21", "G-23", "G-27", "G-32",
@@ -190,7 +281,7 @@ export const RUN_FLAG_CODES: readonly string[] = [
  * site's reading (`RuleBook.taxIndex`, the `openReadings` of kind "tax-index") and an index's net-deduction rule read for a swap fund
  * (`InsideTax.netRule`, an exposure's `net_deduction_rule`); those come from their own lists. A test holds this list to the ledgers.
  */
-export const READING_LABEL_RULES: readonly string[] = ["KH-12", "TXF-08", "TXF-11", "TXH-11", "TXK-07"];
+export const READING_LABEL_RULES: readonly string[] = ["KH-12", "TXF-08", "TXF-11", "TXH-11", "TXK-07", "TXS-24"];
 
 /**
  * A fund's own document stating a tax term for its own units: its Israeli prospectus annex stating its tax index under the tax ruling given
@@ -285,6 +376,8 @@ export interface RunResult {
   rules: UsedRule[];
   /** Every fund statement the run read in place of a rule (D84): absent where it read none. */
   statements?: FundStatement[];
+  /** Method G-23's bounds, for a figure built from several runs to test the credit points against itself (§13): absent where it has none. */
+  creditPoints?: CreditPoints;
   /**
    * The person's age and income where they changed the result (A-12): the age where it brought in the age-60 brackets (F-42) or a lawful
    * exit at an age (TXH-10); the income where it set those brackets' slice, a surtax (F-43), a deduction (TXI-20, TXH-05). A figure's sheet
@@ -347,6 +440,7 @@ export const RUN_RESULT_FIELDS: ResultFields<RunResult> = {
   formulas: "trail",
   rules: "trail",
   statements: "trail",
+  creditPoints: "trail",
   profileUsed: "trail",
 };
 

@@ -8,11 +8,12 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, NAME_MAX, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type FundTracking, type PerYear } from "../../lib/custom-entries";
-import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
-import type { RateOf } from "@finance-tool/engine";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
+import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, dividendTaxWhy, fundLabels, versionReadDearer, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
+import { type InsideTaxWhy, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
-import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, typedGapList, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
+import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
+import type { IndicesBundle } from "../../lib/providers";
 import { isoToday } from "../../lib/state";
 import { priced } from "../../lib/stretch";
 import { useFundWayRun, type Asked } from "../../lib/invest-run";
@@ -24,9 +25,14 @@ import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { aboveZeroCheck, Button, ChoiceChips, LabelRow, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, Step, TextField, type ChipLook, type NeedItem, type NeedState } from "../kit";
+import { aboveZeroCheck, AddLine, Button, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, TextLink, When, type ChipLook, type NeedItem, type NeedState } from "../kit";
+import { boxText, collectedOf, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf } from "../../lib/fund-number";
+import { fundOnIndexPath } from "../../lib/site-paths";
 
 const c = root.customEntries;
+
+/** What the panels read of the data: the index form's (`IndexFormData`), and the funds collected, beside which F-92 (d) compares a fund's gap. */
+type PanelData = IndexFormData & Pick<IndicesBundle, "funds">;
 
 /** Holds what is being edited and the one panel; the rows and buttons below it reach it through the context. */
 export function CustomEntriesHost({ index, funds, customs, data, writable, onSaveFund, onSaveIndex, onRemoveFund, world, children }: {
@@ -37,7 +43,7 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
   /** The indices the person added, for the index form's check that a name is not taken. */
   customs: readonly CustomIndex[];
   /** What the index form reads: the known indices a name may be, and the rules its preview reads the tax rates from; null before the data arrives. */
-  data: IndexFormData | null;
+  data: PanelData | null;
   writable: boolean;
   onSaveFund: (f: CustomFund) => void;
   /** An index the person added, as its form saves it. */
@@ -73,7 +79,9 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
   return (
     <EditorsContext.Provider value={api}>
       {children}
-      <Sheet open={fundOpen} onClose={close} pc="center" height={100} labelledBy={headId} className={fundOpen ? "sheet-fund" : undefined}>
+      {/* the fund's panel and the index's form are windows the person works in: a rule opened from one, or the index's form from the fund's
+          panel, opens over it, the panel dimmed behind (sheet-stack.ts) */}
+      <Sheet open={fundOpen} onClose={close} kind="window" pc="center" height={100} labelledBy={headId} className={fundOpen ? "sheet-fund" : undefined}>
         {editing && index && data && fundOpen && (
           <FundPanel
             key={`${editing.id ?? "new"}-${round}`}
@@ -104,7 +112,7 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
           />
         )}
       </Sheet>
-      <Sheet open={indexOpen && !!custom} onClose={() => setIndexOpen(false)} pc="center" height={100} labelledBy={indexHead} focusAfter={() => document.getElementById(indexEdit)} className={indexOpen && custom ? "sheet-fund" : undefined}>
+      <Sheet open={indexOpen && !!custom} onClose={() => setIndexOpen(false)} kind="window" pc="center" height={100} labelledBy={indexHead} focusAfter={() => document.getElementById(indexEdit)} className={indexOpen && custom ? "sheet-fund" : undefined}>
         {indexOpen && custom && (
           <IndexPanel
             headId={indexHead}
@@ -164,6 +172,12 @@ export function FundEditMark({ id }: { id: string }) {
 // ---------------------------------------------------------------- the panel
 
 const pctCheck = percentCheck();
+/** A tracking difference: below zero where the fund did worse than its index (F-92 (a)). */
+const gapCheck = percentCheck({ min: -GAP_MAX, max: GAP_MAX });
+/** A return over a period: no fund loses more than all of it. */
+const periodReturnCheck = percentCheck({ min: -100, max: PERIOD_RETURN_MAX });
+/** A period's length, at least a year (F-92 (a) takes full years only). */
+const periodYearsCheck = (n: number) => (n < PERIOD_YEARS_MIN || n > PERIOD_YEARS_MAX ? c.periodYearsError : null);
 const UNSURE = "unsure";
 
 /**
@@ -191,20 +205,41 @@ function draftRecord(d: FundDraft, index: IndexRef, today: string): FundRecord |
 }
 
 /**
- * What the site reads of the fund that the panel doesn't already say, as labels under the checklist: the currency it moves with, the tax on
- * that currency's move and on what it pays out, its tax statement or ruling, and what to ask about the US estate tax and the W-8 form. Left
- * out are the labels that restate an answer the chips beside them show (`ANSWERED`: where it is held and traded, how it follows its index,
- * what it does with dividends, its hedge) and the tax inside the fund, which its checklist item says (`needsOf`); a hedge not chosen yet
+ * Every label the fund gets, as the page will show it, each with the answer that gave it (`reasonOf`) where that answer is not the label
+ * itself, under the checklist. The tax inside the fund is left out, since its checklist item says it (`needsOf`); a hedge not chosen yet
  * says nothing of the currency.
  */
-function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf): Label[] {
+function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf): LabelReason[] {
   if (!rec) return [];
-  const read = fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), typedGapList(rec, seen), rate).filter((l) => !ANSWERED.has(l.id) && !Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id));
-  return d.hedged === null ? read.filter((l) => !HEDGE_LABELS.has(l.id)) : read;
+  const read = fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), rate).filter((l) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id));
+  return (d.hedged === null ? read.filter((l) => !HEDGE_LABELS.has(l.id)) : read).map((l) => ({ label: l, reason: reasonOf(l) }));
 }
-/** The fund's labels that say an answer of the panel's again: how it follows its index, what it does with dividends, its hedge. */
-const ANSWERED: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["follow-physical", "follow-swap", "follow-futures", "follow-mixed", "pays-accumulating", "pays-distributing", "hedged", "hedged-many"]);
 const HEDGE_LABELS: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["currency", "currency-many", "currency-foreign", "currency-bought", "tax-currency"]);
+type LabelReason = { label: Label; reason: string | null };
+
+/**
+ * Which answer gave a typed fund a label, in the words of the panel's question (copy `labelBecause`), for every label but the tax inside the
+ * fund, which its checklist item says (`readLabels`). `answer`: the label names the answer itself, chosen just above it in the form (what
+ * the fund does with dividends, the currency hedge, how it follows its index), so it shows with no reason beside it. Null: a label no answer
+ * of the panel gives, which the panel never shows: a broker's (`brokerLabels`), one read from a fund's own documents (a ruling, a stated tax
+ * index, an index version read from its printed returns), a listing's currency apart from its index's (pair.tsx).
+ */
+type Because = Exclude<keyof typeof c.labelBecause, "other">;
+type FundLabelId = Exclude<RuleLabelId, DividendTaxLabelId> | "tax-index-currency" | "tax-index-cpi";
+const REASON_OF: Record<FundLabelId, Because | "answer" | null> = {
+  "held-il": "place", "held-tase-foreign": "place", "held-tase-unknown": "place", "held-abroad": "place", "trade-etf": "place", "trade-tracking": "place",
+  "follow-physical": "answer", "follow-swap": "answer", "follow-futures": "answer", "follow-mixed": "answer", "index-version-read": null,
+  "pays-accumulating": "answer", "pays-distributing": "answer", "tax-distribution": "payout",
+  hedged: "answer", "hedged-many": "answer", currency: "answer", "currency-many": "answer", "currency-foreign": "answer", "currency-bought": "boughtIn", "currency-mismatch": null,
+  "tax-currency": "israeliOnForeign", "tax-currency-unknown": "israeliOnForeign", "ask-estate": "us", "ask-w8": "usDistributing",
+  "tax-on-sale-ruling": null, "tax-index-currency": null, "tax-index-cpi": null, "ask-self-report": null, "ask-tax-service": null, "risk-unsupervised": null, unavailable: null,
+};
+const isFundLabel = (id: Label["id"]): id is FundLabelId => Object.hasOwn(REASON_OF, id);
+/** The answer that gave a label (`REASON_OF`): none beside a label that is the answer itself; one no answer gives is said by the answers together. */
+function reasonOf(l: Label): string | null {
+  const r = isFundLabel(l.id) ? REASON_OF[l.id] : null;
+  return r === "answer" ? null : c.labelBecause[r ?? "other"];
+}
 
 /** Whether the panel asks what the fund does with the currency: on any index but an Israeli one, as the page reads it. */
 const asksHedge = (index: IndexRef) => !index.israeli;
@@ -213,30 +248,32 @@ const asksHedge = (index: IndexRef) => !index.israeli;
  * What the calculation needs, each item with its state, from the record the draft saves (`customFundGaps`, the reasons the page gives a
  * fund no price) and from the label of the tax inside the fund (`dividendTaxLabel`): what that label says is not counted, the checklist
  * says too, and what an added index lacks is to fill, in its form. A question answered "not sure" is never done: where the fund is still
- * priced it says what stands in, and where the answer changes nothing the item is left out.
+ * priced it says what stands in, and where the answer changes nothing the item is left out, or, for the version of a gap entered, the gap
+ * is done (`gapNeed`).
  */
 function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf): Need[] {
   const w = c.needs;
-  const gaps = rec ? customFundGaps(rec) : [];
+  const gaps = rec ? customFundGaps(rec, optionOfFund(rec, seen.exposure ?? undefined)) : [];
   const item = (id: keyof typeof w.items, state: NeedState, note?: string, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
-  const tax = rec ? dividendTaxLabel(rec, seen, typedGapList(rec, seen), rate) : null;
+  const tax = rec ? dividendTaxLabel(rec, seen, rate) : null;
   // the rules its label rests on, which its note opens (`withRuledNotes`)
-  const taxRules = rec ? dividendTaxChip(rec, seen, typedGapList(rec, seen), rate)?.rests.rules : undefined;
+  const taxRules = rec ? dividendTaxChip(rec, seen, rate)?.rests.rules : undefined;
   // no exchange named: the fund is priced on the exchange that leaves the least (F-65)
   const anyExchange = rec?.exchange === "unknown";
   const out: Need[] = [!d.buyAt ? item("place", "missing") : boughtInSaid(d.buyAt) ? item("place", "done") : item("place", "stand-in", w.standIn.place(anyExchange))];
   out.push(item("fee", (rec ? gaps.includes("fee-unknown") : d.fixed === null) ? "missing" : "done"));
+  // a fund bought on an exchange is bought in whole units, and has no price until its unit price is entered (F-109)
+  if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(gaps.includes("unit-price-unknown") || !rec ? item("unitPrice", "missing", w.unitPriceNotEntered) : item("unitPrice", "done"));
   out.push(item("payout", d.payout ? "done" : "missing"));
   if (d.payout === "distributing") out.push(item("yield", gaps.includes("need-yield") ? "missing" : "done"));
   if (!index.israeli && asksCountry(d.buyAt)) {
-    const country = countryNeed(d, gaps, tax, anyExchange);
+    const country = countryNeed(d, gaps, rec ? dividendTaxWhy(rec, seen, rate) : null, anyExchange);
     if (country) out.push(item("country", country.state, country.note));
   }
   if (asksHedge(index)) out.push(item("hedge", d.hedged === null ? "missing" : "done"));
-  // the gap to the index (A-07) and the spread on each trade (A-08) are not asked: zero in the run, so not counted, never done (D56); a
-  // hedged fund's cost is mostly its gap, so without one it has no price (F-92 (c))
-  out.push(d.hedged === true ? item("gap", "missing", w.gap) : item("gap", "left-out", w.notEntered, w.without.gap));
-  if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.notEntered, w.without.spread));
+  out.push(gapNeed(rec, gaps, !!rec && versionReadDearer(rec, seen, rate)));
+  // the spread on each trade (A-08) is not asked: zero in the run, so not counted, never done (D56)
+  if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.spreadNotEntered, w.without.spread));
   // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
   // end said under it; part or none is left out
   if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}), ...(taxRules ? { rules: taxRules } : {}) });
@@ -244,14 +281,29 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
 }
 
 /**
- * Under a foreign fund's yearly fee: where its figure is printed, then, for a country that charges the fund itself a tax that figure already
- * holds, a sentence saying so, opening the tax's rule (F-20, `taxesInFeeAt`).
+ * The gap to the index (A-07, F-92): entered against the version said, done; entered with the version not said, read at the net version,
+ * the cautious end, which stands in (F-92 (d)) where that reading charges more than the gross one would (`dearer`), and is done where the
+ * two charge alike; not entered, not counted (D56), and a hedged fund, whose cost is mostly its gap, has no price then (F-92 (c)).
+ */
+function gapNeed(rec: FundRecord | null, gaps: readonly string[], dearer: boolean): Need {
+  const w = c.needs;
+  const item = (state: NeedState, note?: string, without?: string): Need => ({ id: "gap", text: w.items.gap, state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
+  if (gaps.includes("no-hedge-entered")) return item("missing", w.gap);
+  const entered = rec?.entered_tracking;
+  if (!entered?.gap) return item("left-out", w.gapNotEntered, w.without.gap);
+  return entered.benchmark === "unstated" && dearer ? item("stand-in", w.gapVersion) : item("done");
+}
+
+/**
+ * Under a foreign fund's yearly fee, for a country that charges the fund itself a tax that figure already holds, a sentence saying so,
+ * opening the tax's rule (F-20, `taxesInFeeAt`); where the figure is printed, its "?" says.
  */
 function FeeHint({ country }: { country: CountryAnswer }) {
+  const taxes = taxesInFeeAt(country);
+  if (taxes.length === 0) return null;
   return (
     <>
-      {c.feeHint}
-      {taxesInFeeAt(country).map((t) => {
+      {taxes.map((t) => {
         const w = c.feeHolds[t.tax];
         return (
           <span key={t.tax}>
@@ -267,6 +319,44 @@ function FeeHint({ country }: { country: CountryAnswer }) {
 
 /** The checklist with each note that states a rule opening that rule and its source (`Ruled`), as the fund's label for it does. */
 export const withRuledNotes = (needs: readonly Need[]): Need[] => needs.map((x) => (x.rules && x.note ? { ...x, note: <Ruled id={x.rules}>{x.note}</Ruled> } : x));
+
+/**
+ * The question of the form each checklist item is given in, by the end of its id (`Question`'s, or the fees' box): the tax inside the fund
+ * turns on how the fund follows its index.
+ */
+const QUESTION_OF: Partial<Record<string, string>> = { place: "buy", fee: "fee", unitPrice: "unit-price", payout: "payout", yield: "yield", country: "country", hedge: "hedge", gap: "gap", dividendTax: "tracking" };
+
+/**
+ * The day a draft's unit price was entered: the saved fund's, where the draft keeps its price (`fundFromDraft` keeps its date then), else
+ * today, the day a save will stamp; null where none is typed.
+ */
+export function unitPriceDate(fund: CustomFund | null, d: FundDraft, today: string): string | null {
+  if (!d.unitPrice) return null;
+  const saved = fund?.unitPrice;
+  return saved && saved.unit === d.unitPrice.unit && saved.value === d.unitPrice.value ? saved.checked : today;
+}
+
+/**
+ * Where a question's answers start: the first box after its words (a `Question`'s line holds its "?" first), or in the block itself (a
+ * field's "?" stands before its box), else its first button, focused and brought to the middle of what scrolls, clear of a phone's bar at
+ * its foot (`NeedBar`).
+ */
+function goToQuestion(id: string) {
+  const at = document.getElementById(id);
+  const answers = at?.tagName === "P" ? at.nextElementSibling : at;
+  // a box before any button: a field's "?" stands before its box, and the box is what is to fill
+  const control = answers?.querySelector<HTMLElement>("input, select") ?? answers?.querySelector<HTMLElement>("button");
+  control?.focus({ preventScroll: true });
+  control?.scrollIntoView({ block: "center" });
+}
+
+/** The checklist with the way to its question on each item not done that the form asks, by the panel's id (`ids`). */
+export function withQuestionWay(needs: readonly Need[], ids: string): Need[] {
+  return needs.map((x) => {
+    const q = QUESTION_OF[x.id];
+    return q && x.state !== "done" && x.state !== "fill" ? { ...x, go: () => goToQuestion(`${ids}-${q}`) } : x;
+  });
+}
 
 /** The checklist with the way to the index's form on each item to fill, which is filled there. */
 export function withIndexWay(needs: readonly Need[], onEditIndex: () => void): Need[] {
@@ -286,40 +376,44 @@ type Need = NeedItem & { without?: string; short?: string; rules?: readonly stri
 const withoutOf = (needs: readonly Need[]): string[] => needs.flatMap((x) => ((x.state === "left-out" || x.state === "fill") && x.without ? [x.without] : []));
 
 /** The country item: missing where the fund has no price without it; "not sure" with what stands in, or none where it changes nothing. */
-function countryNeed(d: FundDraft, gaps: readonly string[], tax: DividendTaxLabelId | null, anyExchange: boolean): { state: NeedState; note?: string } | null {
+function countryNeed(d: FundDraft, gaps: readonly string[], taxWhy: InsideTaxWhy | null, anyExchange: boolean): { state: NeedState; note?: string } | null {
   const w = c.needs;
   if (gaps.includes("tase-country-unknown")) return { state: "missing", note: w.taseCountry };
   if (gaps.includes("domicile-unknown")) return { state: "missing" };
   if (d.country !== "unsure") return { state: "done" };
-  if (tax === "tax-fund-dividend-domicile") return { state: "stand-in", note: w.standIn.countryTax };
+  // the tax inside the fund at the cautious end of the countries it may be registered in (F-107)
+  if (taxWhy === "country-not-said") return { state: "stand-in", note: w.standIn.countryTax };
   return anyExchange ? { state: "stand-in", note: w.standIn.countryExchange } : null;
 }
 
 /**
  * What the panel shows beside the questions, from the draft as it stands, read off the index as the fund would see it and the record it
- * would save: the checklist, the labels under it and where the calculation stands; `rate` reads the rule files' rates the tax inside the
+ * would save: the checklist, the labels under it and where the calculation stands; `data` gives the rule files' rates the tax inside the
  * fund rests on (F-107).
  */
-export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, rate: RateOf): { labels: Label[]; needs: Need[]; status: PanelStatus; without: string[] } {
+export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, data: PanelData): { labels: LabelReason[]; needs: Need[]; status: PanelStatus; without: string[] } {
   const seen = seenBy(draft, index);
   const rec = draftRecord(draft, index, today);
+  const rate = rulesRate(data);
   const needs = needsOf(draft, rec, index, seen, rate);
   const without = withoutOf(needs);
   return { labels: readLabels(draft, rec, seen, rate), needs, status: statusOf(needs), without };
 }
 
 /**
- * Where the calculation stands: a missing item leaves the fund with no price; else its price leaves out what is not counted, which is never
- * nothing, since the gap to the index is not asked (`needsOf`).
+ * Where the calculation stands: a missing item leaves the fund with no price; else its price leaves out what is not counted, where
+ * anything is (`withoutOf`), or nothing.
  */
-type PanelStatus = "left-out" | "missing";
-const statusOf = (needs: readonly NeedItem[]): PanelStatus => (needs.some((x) => x.state === "missing") ? "missing" : "left-out");
+type PanelStatus = "left-out" | "missing" | "complete";
+const statusOf = (needs: readonly Need[]): PanelStatus => (needs.some((x) => x.state === "missing") ? "missing" : withoutOf(needs).length > 0 ? "left-out" : "complete");
 
 /** The status in words, in full beside the checklist and short in a phone's bar: what a price leaves out, by name. */
 export function statusWords(status: PanelStatus, without: readonly string[], needs: readonly Need[]): { full: string; short: string } {
   switch (status) {
     case "missing":
       return { full: c.status.missing, short: c.statusShort.missing };
+    case "complete":
+      return { full: c.status.complete, short: c.statusShort.complete };
     case "left-out":
       return { full: c.status.leftOut(c.listWords([...without])), short: needs.find((x) => x.state === "fill")?.short ?? (needs.some((x) => x.id === "dividendTax" && x.state === "left-out") ? c.statusShort.dividendTax : c.statusShort.notEntered) };
     default:
@@ -461,7 +555,8 @@ export const FundPreview = memo(function FundPreview({ draft, index, world, edit
   );
 });
 
-function FundPanel({ headId, indexEditId, data, index, fund, start, others, writable, onSave, onCancel, onRemove, onEditIndex }: { headId: string; indexEditId: string; data: IndexFormData; index: IndexRef; fund: CustomFund | null; start: Editing["start"]; others: readonly CustomFund[]; writable: boolean; onSave: (f: CustomFund, again: { buyAt: BuyAt; country: CountryAnswer } | null) => void; onCancel: () => void; onRemove: (id: string) => void; onEditIndex: () => void }) {
+/** The typed-fund panel: its questions, checklist and labels beside each other. One-off: the only form that types a fund, built from kit pieces. */
+function FundPanel({ headId, indexEditId, data, index, fund, start, others, writable, onSave, onCancel, onRemove, onEditIndex }: { headId: string; indexEditId: string; data: PanelData; index: IndexRef; fund: CustomFund | null; start: Editing["start"]; others: readonly CustomFund[]; writable: boolean; onSave: (f: CustomFund, again: { buyAt: BuyAt; country: CountryAnswer } | null) => void; onCancel: () => void; onRemove: (id: string) => void; onEditIndex: () => void }) {
   const [today] = useState(isoToday);
   const { draft, now, set, setMany } = useDraft<FundDraft>(() => fundDraftOf(fund, start ?? { buyAt: null, country: index.israeli ? "IL" : "unsure" }, index.israeli));
   const [errors, setErrors] = useState<EntryError[]>([]);
@@ -469,14 +564,18 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
   const currencyOfIndex = index.exposure?.currency ?? null;
   const world = useEditors()?.world ?? null;
   const previewDraft = useDeferredValue(draft);
-  const state = panelStateOf(draft, index, today, rulesRate(data));
+  const state = panelStateOf(draft, index, today, data);
   const { labels, status, without } = state;
-  const needs = withIndexWay(withRuledNotes(state.needs), onEditIndex);
+  const ids = useId();
+  const needs = withQuestionWay(withIndexWay(withRuledNotes(state.needs), onEditIndex), ids);
   const words = statusWords(status, without, needs);
   const save = (again: boolean) => {
     const d = now.current;
-    const e = fundErrors(d, others, fund?.id ?? null);
+    // a gap with a problem holds the save as a wrong field does, and the way goes to it, so nothing typed there drops out unseen
+    const gap = gapProblemOf(d, today);
+    const e: EntryError[] = [...fundErrors(d, others, fund?.id ?? null), ...(gap ? ["gap" as const] : [])];
     setErrors(e);
+    if (gap) goToQuestion(`${ids}-gap`);
     if (e.length > 0 || isInvalid(form.current) || !d.buyAt) return;
     const f = fundFromDraft({ ...d, buyAt: d.buyAt }, fund?.id ?? newFundId(), fund?.indexId ?? index.id, isoToday(), currencyOfIndex, fund);
     onSave(f, again ? { buyAt: d.buyAt, country: d.country } : null);
@@ -491,7 +590,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{c.needs.title}</p>
         <NeedList items={needs} />
-        {labels.length > 0 && <LabelRow labels={labels} still />}
+        <LabelReasons items={labels} still />
       </div>
       <p className="text-sm">{words.full}</p>
     </>
@@ -507,7 +606,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
       <div className="grid gap-6 border-t border-border pt-4 @4xl/fund:grid-cols-[minmax(0,1fr)_22rem] @4xl/fund:gap-8">
         <div className="flex flex-col gap-4 min-w-0">
           {index.custom && <IndexLine index={index.custom} lacks={indexLacks(index.custom, bearsNothingIn(data))} editId={indexEditId} onEdit={onEditIndex} />}
-          <FundQuestions draft={draft} set={set} setMany={setMany} index={index} currencyOfIndex={currencyOfIndex} errors={errors} />
+          <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} currencyOfIndex={currencyOfIndex} errors={errors} today={today} priceOn={unitPriceDate(fund, draft, today)} site={{ funds: data.funds, exposures: data.exposures, leave: onCancel }} />
           <div className="@4xl/fund:hidden">{actions("bar")}</div>
         </div>
         <aside className="hidden @4xl/fund:flex flex-col gap-5 self-start sticky top-0 min-w-0">
@@ -551,7 +650,59 @@ function IndexLine({ index, lacks, editId, onEdit }: { index: CustomIndex; lacks
 
 // ---------------------------------------------------------------- the questions
 
+/** What a fund's number may name: the collected funds and their indices, and the panel's close, which the way to such a fund takes first. */
+type NumberSite = { funds: readonly FundRecord[]; exposures: IndicesBundle["exposures"]; leave: () => void };
+
+/**
+ * Under the fund's number: what it says against the country chosen (`numberNoteOf`), an ISIN of another country with the tap that chooses
+ * its, or a text that is no ISIN; and a collected fund it names, on any index, with the way to it there. One-off: only a typed fund's
+ * number is read against the funds the site collected.
+ */
+function NumberLines({ draft, asksCountry: asks, onSwitch, site }: { draft: FundDraft; asksCountry: boolean; onSwitch: (c: CountryAnswer) => void; site: NumberSite }) {
+  const note = numberNoteOf(draft, asks);
+  const found = collectedOf(draft.number, site.funds);
+  const foundIndex = found ? site.exposures.find((e) => e.id === found.exposure_id) : undefined;
+  if (!note && !(found && foundIndex)) return null;
+  const w = c.numberNote;
+  return (
+    <span className="flex flex-col gap-1">
+      {note?.kind === "not-isin" && (
+        <span className="text-caution-foreground">
+          {w.notIsin.before} <Ruled id="ETF-134">{w.notIsin.stated}</Ruled>
+          {w.notIsin.after}
+        </span>
+      )}
+      {note?.kind === "other-country" && (
+        <span className="text-caution-foreground">
+          {w.otherCountry(note.letters, c.countryPlain[note.isin] ?? note.isin, c.countryPlain[note.chosen] ?? note.chosen)}
+          {note.switchTo && (
+            <>
+              {" "}
+              <Button variant="inline" onClick={() => note.switchTo && onSwitch(note.switchTo)}>
+                {w.switchTo(c.countryPlain[note.switchTo] ?? note.switchTo)}
+              </Button>
+            </>
+          )}
+        </span>
+      )}
+      {found && foundIndex && (
+        <span>
+          {c.onSite.lead} <MixedName>{found.names.he[0] ?? found.names.en[0] ?? found.id}</MixedName>
+          {c.onSite.index(foundIndex.names.he[0] ?? foundIndex.id)}{" "}
+          <TextLink to={fundOnIndexPath(found.exposure_id, found.id)} onClick={site.leave}>
+            {c.onSite.go}
+          </TextLink>
+        </span>
+      )}
+    </span>
+  );
+}
+
 type SetDraft = <K extends keyof FundDraft>(k: K, v: FundDraft[K]) => void;
+
+/** A question's "?": what the answer changes and where to find it (`copy.where`), kept on one line with the question's last word. */
+const whereMark = (where: { about: string; text: string }, rules?: readonly string[]) => <HelpMark about={where.about} text={where.text} {...(rules ? { rules } : {})} />;
+const asked = (words: string, where: { about: string; text: string }, rules?: readonly string[]) => <HeldMark words={words} mark={whereMark(where, rules)} />;
 
 function Question({ id, text, aside, children, after }: { id: string; text: ReactNode; aside?: ReactNode; children: ReactNode; after?: ReactNode }) {
   return (
@@ -566,19 +717,22 @@ function Question({ id, text, aside, children, after }: { id: string; text: Reac
   );
 }
 
-function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: { draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; currencyOfIndex: string | null; errors: EntryError[] }) {
-  const ids = useId();
+/** The typed fund's questions in order, each with its "?". One-off: the questions are this form's own; each field is a kit field. */
+function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, errors, today, priceOn, site }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ ids: string; draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; currencyOfIndex: string | null; errors: EntryError[]; today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ priceOn: string | null; /** The collected funds and indices a number typed may name (`collectedOf`), and the panel's close, which the way to such a fund takes first. */ site: NumberSite }) {
   const w = c.fields;
   // an Israeli fund has its fixed and variable fees and the trustee's; a foreign one its one yearly charge, and one whose kind is not known
   // yet one fee, named as neither
   const registered = registeredOf(draftKind(draft));
   const yearly = registered !== "israel";
   const priceUnit = draftPriceUnit(draft, currencyOfIndex);
-  const setPlace = (buyAt: BuyAt, country: CountryAnswer) => setMany(draftWithPlace(draft, { buyAt, country }, currencyOfIndex));
+  const choosePlace = (buyAt: BuyAt, country: CountryAnswer, chose: "buyAt" | "country") => setMany(draftWithChosenPlace(draft, { buyAt, country }, chose, currencyOfIndex));
+  const chooseCountry = (v: CountryAnswer) => (draft.buyAt ? choosePlace(draft.buyAt, v, "country") : setMany(draftWithChosenCountry(draft, v)));
   // no "0" in an empty field: an empty fee is not known, not a fee of zero
-  const percent = (k: "fixed" | "variable" | "trustee", label: string, hint?: ReactNode) => <NumberField label={label} unit="pct_per_year" value={draft[k]} isEntered={draft[k] !== null} validate={pctCheck} onCommit={(n) => set(k, n)} onReset={() => set(k, null)} hint={hint} optional />;
+  const percent = (k: "fixed" | "variable" | "trustee", label: string, hint?: ReactNode, mark?: ReactNode) => <NumberField label={label} mark={mark} unit="pct_per_year" value={draft[k]} isEntered={draft[k] !== null} validate={pctCheck} onCommit={(n) => set(k, n)} onReset={() => set(k, null)} hint={hint} optional />;
   const choices = countryChoicesAt(draft.buyAt);
   const onlyIsrael = index.israeli || !asksCountry(draft.buyAt);
+  const prefix = onlyIsrael ? null : prefixOf(draft);
+  const filled = (on: boolean, words: string) => on && <p className="text-xs text-muted-foreground">{words}</p>;
   const countryIds = COUNTRIES.filter((x) => choices.open.includes(x) || choices.closed.includes(x));
   const countryLook: Partial<Record<string, ChipLook>> = { unsure: "unsure", ...Object.fromEntries(choices.closed.map((x) => [x, "closed" as const])) };
   const countryLabels = choices.unsureIsOther ? { ...c.countryNames, unsure: c.countryOtherOrUnsure } : c.countryNames;
@@ -588,15 +742,15 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
   return (
     <div className="flex flex-col gap-4">
       <Step n={1} done={step1} title={c.steps.place}>
-        <Question id={`${ids}-buy`} text={c.ask.buyAt} after={errors.includes("place-none") && <p className="text-xs text-destructive">{c.errors["place-none"]}</p>}>
+        <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt)} after={errors.includes("place-none") && <p className="text-xs text-destructive">{c.errors["place-none"]}</p>}>
           <div className="@container">
             <div className="grid gap-x-4 gap-y-2 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
               <span className="text-sm text-muted-foreground">{c.buyGroups.israel}</span>
-              <ChoiceChips ids={BUY_IN_ISRAEL} labels={c.buyAtNames} value={draft.buyAt} onChange={(at) => setPlace(at, draft.country)} ariaLabel={`${c.ask.buyAt} ${c.buyGroups.israel}`} wrap />
+              <ChoiceChips ids={BUY_IN_ISRAEL} labels={c.buyAtNames} value={draft.buyAt} onChange={(at) => choosePlace(at, draft.country, "buyAt")} ariaLabel={`${c.ask.buyAt} ${c.buyGroups.israel}`} wrap />
               {optionsOf(index.israeli).includes("abroad") && (
                 <>
                   <span className="text-sm text-muted-foreground">{c.buyGroups.abroad}</span>
-                  <ChoiceChips ids={BUY_ABROAD} labels={c.buyAtNames} value={draft.buyAt} onChange={(at) => setPlace(at, draft.country)} ariaLabel={`${c.ask.buyAt} ${c.buyGroups.abroad}`} look={{ abroad: "unsure" }} wrap />
+                  <ChoiceChips ids={BUY_ABROAD} labels={c.buyAtNames} value={draft.buyAt} onChange={(at) => choosePlace(at, draft.country, "buyAt")} ariaLabel={`${c.ask.buyAt} ${c.buyGroups.abroad}`} look={{ abroad: "unsure" }} wrap />
                 </>
               )}
             </div>
@@ -607,8 +761,17 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
             <p className="text-xs text-muted-foreground">{index.israeli ? c.countryWhy.israeliIndex : c.countryWhy.manager}</p>
           </Question>
         ) : (
-          <Question id={`${ids}-country`} text={c.ask.country} aside={c.ask.countryWhere} after={choices.closed.includes("IL") && <p className="text-xs text-muted-foreground">{c.countryWhy.abroad}</p>}>
-            <ChoiceChips ids={countryIds} labels={countryLabels} value={draft.country} onChange={(v) => (draft.buyAt ? setPlace(draft.buyAt, v) : set("country", v))} ariaLabel={c.ask.country} look={countryLook} wrap />
+          <Question
+            id={`${ids}-country`}
+            text={asked(c.ask.country, c.where.country, ["TXF-53", "TXF-54", "ETF-133"])}
+            after={
+              <>
+                {choices.closed.includes("IL") && <p className="text-xs text-muted-foreground">{c.countryWhy.abroad}</p>}
+                {filled(draft.fromNumber.country, c.numberFilled.country)}
+              </>
+            }
+          >
+            <ChoiceChips ids={countryIds} labels={countryLabels} value={draft.country} onChange={chooseCountry} ariaLabel={c.ask.country} look={countryLook} wrap />
           </Question>
         )}
       </Step>
@@ -616,32 +779,46 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
         <div className="@container">
           <div className="grid gap-4 @xl:grid-cols-2">
             <TextField label={w.fundName} value={draft.name} onChange={(v) => set("name", v)} maxLength={NAME_MAX} dir="auto" error={errors.includes("name-empty") ? c.errors["name-empty"] : errors.includes("name-taken") ? c.errors["name-taken"] : null} />
-            <TextField label={w.number} value={draft.number} onChange={(v) => set("number", v)} maxLength={20} dir="ltr" />
-            {registered === "abroad" ? (
-              percent("fixed", w.yearly, <FeeHint country={draft.country} />)
-            ) : registered === "not-known" ? (
-              percent("fixed", w.fee)
-            ) : (
-              <>
-                {percent("fixed", w.fixed)}
-                {percent("variable", w.variable)}
-                {percent("trustee", w.trustee)}
-              </>
+            <TextField
+              label={w.number}
+              value={boxText(draft.number, prefix)}
+              onChange={(v) => setMany(draftWithNumber(draft, numberFromBox(v, prefix), currencyOfIndex, !onlyIsrael))}
+              maxLength={20}
+              dir="ltr"
+              prefix={prefix}
+              hint={<NumberLines draft={draft} asksCountry={!onlyIsrael} onSwitch={chooseCountry} site={site} />}
+            />
+            <div id={`${ids}-fee`} className="contents">
+              {registered === "abroad" ? (
+                percent("fixed", w.yearly, <FeeHint country={draft.country} />, whereMark(c.where.yearly))
+              ) : registered === "not-known" ? (
+                percent("fixed", w.fee, undefined, whereMark(c.where.yearly))
+              ) : (
+                <>
+                  {percent("fixed", w.fixed, undefined, whereMark(c.where.israeliFees, ["ETF-14"]))}
+                  {percent("variable", w.variable)}
+                  {percent("trustee", w.trustee)}
+                </>
+              )}
+            </div>
+            {priceUnit && (
+              <div id={`${ids}-unit-price`} className="contents">
+                <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} mark={whereMark(c.where.unitPrice, ["ETF-92"])} hint={priceOn ? <When iso={priceOn} lead={w.unitPriceOn} /> : undefined} agorot />
+              </div>
             )}
-            {priceUnit && <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} hint={c.unitPriceHint} agorot optional />}
           </div>
         </div>
       </Step>
       <Step n={3} done={step3} title={c.steps.traits} value={c.stepNotes.traits}>
         <Question
           id={`${ids}-payout`}
-          text={c.ask.payout}
+          text={asked(c.ask.payout, c.where.payout, ["TXS-10", "TXF-10"])}
           after={
             draft.payout === "distributing" && (
-              <div className="flex flex-col gap-3">
-                <NumberField label={w.yield} unit="pct_per_year" value={draft.yield} isEntered={draft.yield !== null} validate={pctCheck} onCommit={(n) => set("yield", n)} onReset={() => set("yield", null)} optional />
+              <div id={`${ids}-yield`} className="flex flex-col gap-3">
+                <NumberField label={w.yield} mark={whereMark(c.where.yield)} unit="pct_per_year" value={draft.yield} isEntered={draft.yield !== null} validate={pctCheck} onCommit={(n) => set("yield", n)} onReset={() => set("yield", null)} optional />
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-sm">{w.perYear}</span>
+                  <span className="text-sm">{asked(w.perYear, c.where.perYear)}</span>
                   <ChoiceChips ids={PER_YEAR.map(String)} labels={c.perYearNames} value={draft.perYear === null ? null : String(draft.perYear)} onChange={(v) => set("perYear", Number(v) as PerYear)} ariaLabel={w.perYear} wrap />
                 </div>
               </div>
@@ -650,11 +827,13 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
         >
           <ChoiceChips ids={[...PAYOUTS, UNSURE]} labels={{ ...c.payoutNames, [UNSURE]: c.unsure }} value={draft.payout ?? UNSURE} onChange={(v) => set("payout", v === UNSURE ? null : (v as FundPayout))} ariaLabel={c.ask.payout} look={{ [UNSURE]: "unsure" }} wrap />
         </Question>
-        <Question id={`${ids}-tracking`} text={c.ask.tracking}>
+        <Question id={`${ids}-tracking`} text={asked(c.ask.tracking, c.where.tracking, ["ETF-11", "ETF-53", "TXF-53"])}>
           <ChoiceChips ids={[...TRACKINGS, UNSURE]} labels={{ ...c.trackingNames, [UNSURE]: c.unsure }} value={draft.tracking ?? UNSURE} onChange={(v) => set("tracking", v === UNSURE ? null : (v as FundTracking))} ariaLabel={c.ask.tracking} look={{ [UNSURE]: "unsure" }} wrap />
         </Question>
+        <IndexVersionQuestion id={`${ids}-index-version`} draft={draft} set={set} />
+        <GapQuestion id={`${ids}-gap`} draft={draft} set={set} today={today} held={errors.includes("gap")} />
         {asksHedge(index) && (
-          <Question id={`${ids}-hedge`} text={c.ask.hedged} after={errors.includes("hedged-none") && <p className="text-xs text-destructive">{c.errors["hedged-none"]}</p>}>
+          <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={errors.includes("hedged-none") && <p className="text-xs text-destructive">{c.errors["hedged-none"]}</p>}>
             <ChoiceChips
               ids={index.custom ? HEDGE_ON_CUSTOM : HEDGE}
               labels={c.hedgedNames}
@@ -666,6 +845,99 @@ function FundQuestions({ draft, set, setMany, index, currencyOfIndex, errors }: 
           </Question>
         )}
       </Step>
+    </div>
+  );
+}
+
+/**
+ * F-133 (a), F-92 (d): how the index the fund measures itself against counts dividends, asked on its own, since a swap fund's deduction
+ * reads it with no gap typed; not answered and "not sure" are one answer, which the record holds as unstated, and a gap against it runs at
+ * the net reading. Its words name no index provider, so they open only general rules (D30): what the fund tracks is set by its policy
+ * (ETF-10), and a net version deducts at a rate its provider sets (ETF-53). One-off: a question only a typed fund asks, a kit
+ * `ChoiceChips` with its own answers.
+ */
+function IndexVersionQuestion({ id, draft, set }: { id: string; draft: FundDraft; set: SetDraft }) {
+  return (
+    <Question id={id} text={asked(c.ask.indexVersion, c.where.indexVersion, ["ETF-10", "ETF-53"])}>
+      <ChoiceChips ids={INDEX_VERSIONS} labels={c.indexVersionNames} value={draft.indexVersion ?? UNSURE} onChange={(v) => set("indexVersion", v as IndexVersion)} ariaLabel={c.ask.indexVersion} look={{ [UNSURE]: "unsure" }} wrap />
+    </Question>
+  );
+}
+
+/**
+ * F-92 (a): the fund's gap to its index, as its own document prints it: the tracking difference itself, the fund's and its index's returns
+ * over one period, or the two returns year by year; a hedged fund's from its returns against the plain index only (`gapFormsFor`). What
+ * holds a save shows under it (`gapProblemOf`): returns beyond the site's bound and a year named twice as they are typed, returns typed in
+ * part once a save was held for them (`held`), since a row is typed one box at a time. One-off: the gap's three forms are this question's
+ * own, each built from kit fields.
+ */
+function GapQuestion({ id, draft, set, today, held }: { id: string; draft: FundDraft; set: SetDraft; today: string; held: boolean }) {
+  const w = c.fields;
+  const r = draft.gapReturns;
+  const setReturn = (k: keyof FundDraft["gapReturns"], v: number | null) => set("gapReturns", { ...r, [k]: v });
+  const form = gapFormOf(draft);
+  const problem = gapProblemOf(draft, today);
+  return (
+    <Question id={id} text={draft.hedged === true ? asked(c.gapFormAsk, c.gapWhereHedged, ["ETF-75"]) : asked(c.gapFormAsk, c.gapWhere, ["ETF-08", "ETF-09"])}>
+      <div className="flex flex-col gap-3">
+        <ChoiceChips ids={gapFormsFor(draft.hedged)} labels={c.gapFormNames} value={form} onChange={(v) => set("gapForm", v as GapForm)} ariaLabel={c.gapFormAsk} wrap />
+        {form === "difference" && <NumberField label={w.gap} unit="pct_per_year" value={draft.gap} isEntered={draft.gap !== null} validate={gapCheck} onCommit={(n) => set("gap", n)} onReset={() => set("gap", null)} hint={c.gapHint} signed optional />}
+        {form === "returns" && (
+          <div className="@container">
+            <div className="grid gap-4 @xl:grid-cols-3">
+              <NumberField label={w.gapFund} unit="pct" value={r.fund} isEntered={r.fund !== null} validate={periodReturnCheck} onCommit={(n) => setReturn("fund", n)} onReset={() => setReturn("fund", null)} signed optional />
+              <NumberField label={w.gapIndex} unit="pct" value={r.index} isEntered={r.index !== null} validate={periodReturnCheck} onCommit={(n) => setReturn("index", n)} onReset={() => setReturn("index", null)} signed optional />
+              <NumberField label={w.gapYears} unit="years" value={r.years} isEntered={r.years !== null} validate={periodYearsCheck} onCommit={(n) => setReturn("years", n)} onReset={() => setReturn("years", null)} inputMode="decimal" optional />
+            </div>
+          </div>
+        )}
+        {form === "years" && <GapRows rows={draft.gapRows} onChange={(rows) => set("gapRows", rows)} today={today} />}
+        {problem === "beyond" && <p className="text-xs text-destructive">{c.gapBeyond}</p>}
+        {problem === "partial" && held && form !== "difference" && <p className="text-xs text-destructive">{c.gapPartial[form]}</p>}
+      </div>
+    </Question>
+  );
+}
+
+/** `keys` with new keys after it, none taken, up to `count`. */
+function withKeys(keys: readonly number[], count: number): readonly number[] {
+  const out = [...keys];
+  while (out.length < count) out.push(Math.max(-1, ...out) + 1);
+  return out;
+}
+
+/** F-92 (a)'s years as the fund's own table prints them: a row each, the year and the fund's and its index's return that year. One-off: only this question types a table of years, in kit number fields with the kit's `AddLine`. */
+function GapRows({ rows, onChange, today }: { rows: readonly DraftGapRow[]; onChange: (rows: readonly DraftGapRow[]) => void; today: string }) {
+  const w = c.fields;
+  // the calendar years a fund's table can print, the latest first: from `GAP_ROW_FIRST_YEAR` to the one before this one
+  const last = lastGapYear(today);
+  const years = Array.from({ length: last - GAP_ROW_FIRST_YEAR + 1 }, (_, i) => String(last - i)).map((y) => ({ id: y, name: y }));
+  const setRow = (k: number, row: DraftGapRow) => onChange(rows.map((x, i) => (i === k ? row : x)));
+  // each row's own key, kept while rows above it are removed, so a row's fields keep what is typed in them; rows read in from outside
+  // with another count take keys again, while rendering (React's way to adjust state to new props)
+  const [keys, setKeys] = useState<readonly number[]>(() => rows.map((_, i) => i));
+  if (keys.length !== rows.length) setKeys(withKeys(keys.slice(0, rows.length), rows.length));
+  const add = () => {
+    setKeys(withKeys(keys, rows.length + 1));
+    onChange([...rows, EMPTY_GAP_ROW]);
+  };
+  const remove = (k: number) => {
+    setKeys(keys.filter((_, i) => i !== k));
+    onChange(rows.filter((_, i) => i !== k));
+  };
+  const twice = !gapRowsDistinct(rows);
+  return (
+    <div className="@container flex flex-col gap-2">
+      {rows.map((row, k) => (
+        <div key={keys[k] ?? `new-${k}`} className="grid items-end gap-x-3 gap-y-2 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <SelectField label={w.gapRowYear} options={years} value={row.year === null ? null : String(row.year)} onChange={(y) => setRow(k, { ...row, year: y === null ? null : Number(y) })} none={c.gapRowYearNone} wide />
+          <NumberField label={w.gapRowFundShort} unit="pct" value={row.fund} isEntered={row.fund !== null} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, fund: n })} onReset={() => setRow(k, { ...row, fund: null })} signed optional />
+          <NumberField label={w.gapRowIndexShort} unit="pct" value={row.index} isEntered={row.index !== null} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, index: n })} onReset={() => setRow(k, { ...row, index: null })} signed optional />
+          {rows.length > 1 ? <RemoveButton label={c.gapRowRemove} tabIndex={0} onRemove={() => remove(k)} /> : <span />}
+        </div>
+      ))}
+      {twice && <p className="text-xs text-destructive">{c.gapRowsTwice}</p>}
+      {rows.length < GAP_ROWS_MAX && <AddLine lead={c.gapRowsLead} items={[{ id: "row", label: c.gapRowAdd, usual: true }]} onAdd={add} />}
     </div>
   );
 }

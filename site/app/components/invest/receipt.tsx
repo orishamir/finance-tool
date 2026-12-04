@@ -11,7 +11,7 @@
 import { Fragment, type ReactNode, type Ref, type RefObject } from "react";
 import { brands, feeDeal, invest as c, site } from "../../copy";
 import { amountShown, fmt, wholeSum } from "../../lib/format";
-import { gapListFor, pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds } from "../../lib/invest";
+import { pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds } from "../../lib/invest";
 import { priced } from "../../lib/stretch";
 import { assertNever, filingHosts, isOwnDocument, type FundDocument, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
@@ -96,7 +96,7 @@ export function verdictOf(v: ReturnType<typeof pairVerdict>, chosen: boolean): {
  * place of a rate are said in a "?" beside the first of them (wording.md: a note beside what it qualifies).
  */
 function feeRows(rec: FundRecord, bundle: IndicesBundle, today: string) {
-  const items = fundFeeItems(rec, { inline: true, priced: pricedVariable(rec, gapListFor(bundle, rec), today), today });
+  const items = fundFeeItems(rec, { inline: true, priced: pricedVariable(rec, today), today });
   const noted = rec.domicile !== "IL" && !isCustomFund(rec) ? items.find((it) => it.missing)?.id : undefined;
   // what "אין" says, and what "עוד לא נאסף" says only where a fee says it
   const help = items.some((it) => it.notCollected) ? FEE_WORDS_HELP.text : FEE_WORDS_HELP.none;
@@ -288,8 +288,7 @@ function FundRefs({ fund }: { fund: FundWay }) {
 function FundFacts({ view, bundle, fund, refs }: { view: InvestView; bundle: IndicesBundle; fund: FundWay; /** Its number and document among the details (a sheet), or left to the part's caption (the ticket). */ refs: boolean }) {
   const today = bundle.today;
   const own = labelsOf(view, fund, bundle);
-  const list = gapListFor(bundle, fund.rec);
-  const state = gapStateOf(fund.rec, list);
+  const state = gapStateOf(fund.rec);
   const gapNote = gapNoteOf([fund.rec], [state]);
   // a label said elsewhere on the receipt (on the fund's charges, or nowhere, `LabelSay`) is no chip here, nor one every fund on the list
   // carries, which a line under the list says (`listChipsOf`)
@@ -308,7 +307,7 @@ function FundFacts({ view, bundle, fund, refs }: { view: InvestView; bundle: Ind
     ) : null,
     <span key="gap" className="inline-flex items-baseline gap-1.5">
       {state === "net" || state === "gross" ? c.kinds.gapHead[state] : c.kinds.colGap}
-      <GapCell rec={fund.rec} today={today} list={list} />
+      <GapCell rec={fund.rec} today={today} />
       {gapNote && <HelpMark about={c.kinds.colGap} text={gapNote} className="self-center" />}
     </span>,
   ];
@@ -325,7 +324,8 @@ export function fundFootOf(view: InvestView, fund: FundWay | undefined): string[
   const spreadOf = (f: FundWay) => typeof f.rec.fees.median_spread?.value === "number";
   const onExchange = (f: FundWay) => f.option !== "il-tracking";
   const spread = !onExchange(fund) || spreadOf(fund) ? null : allFunds(view).some((f) => onExchange(f) && spreadOf(f)) ? c.pair.spreadNotThis : c.pair.spreadNone;
-  const unit = fund.noUnitPrice ? (isCustomFund(fund.rec) ? c.pair.unitPriceNotTyped : c.pair.unitPriceMissing) : null;
+  // a fund the person typed with no unit price has no price at all (`customFundGaps`), so only a collected one reaches this
+  const unit = fund.noUnitPrice ? c.pair.unitPriceMissing : null;
   const lines: string[] = [];
   if (unit) lines.push(unit);
   if (spread) lines.push(spread);

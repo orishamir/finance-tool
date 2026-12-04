@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { ValueObject, WrapperRecord } from "@finance-tool/schema";
 import type { P05Input } from "../../src/index.ts";
 import { isTie, relativeGap, runInputs, runPlanned, tieThreshold } from "../../src/index.ts";
-import { context, golden } from "./harness.ts";
+import { context, g23Keys, golden, pointsBound } from "./harness.ts";
 import { r2Expected as x } from "./expected.ts";
 
 const ctx = context();
@@ -58,18 +58,25 @@ const plan: Partial<Record<P05Input, ValueObject>> = {
   "A-01": entered(6, "pct_per_year"),
   "A-02": entered(2.5, "pct_per_year"),
 };
-/** The account's real value at the horizon at one commission on buys and sells. */
-const real = (commission: number) =>
-  runPlanned(runInputs(brokerage, parameters, { fund: s14Fund, tariff: { ...s14Tariff, buy: { rate: commission, min: 25 }, sell: { rate: commission, min: 25 } } }, { entered: plan }), ctx).real;
+/** The account's run to the horizon at one commission on buys and sells. */
+const run = (commission: number) =>
+  runPlanned(runInputs(brokerage, parameters, { fund: s14Fund, tariff: { ...s14Tariff, buy: { rate: commission, min: 25 }, sell: { rate: commission, min: 25 } } }, { entered: plan }), ctx);
 
 describe("S50 tie (F-80, P-01)", () => {
   it("declares a tie when the gap is under the threshold", () => {
-    const a = real(0.003);
-    const a2 = real(0.0025);
+    const runA = run(0.003);
+    const runA2 = run(0.0025);
+    const a = runA.real;
+    const a2 = runA2.real;
     const g = golden("S50");
     g.value("bank A2", a2, x.s50.bankA2);
     g.value("bank A", a, x.s50.bankA);
+    // no other income is entered, so the 2¼ credit points every resident has could take each run's whole exit tax off it (method G-23)
+    g.value("bank A2 G-23 bound", pointsBound(runA2), x.s50.g23A2);
+    g.value("bank A G-23 bound", pointsBound(runA), x.s50.g23A);
     g.done();
+    expect(g23Keys(runA2)).toEqual(["G-23 tax"]);
+    expect(g23Keys(runA)).toEqual(["G-23 tax"]);
     expect(a2).toBeGreaterThan(a);
     expect(relativeGap(a2, a) * 100).toBeCloseTo(x.s50.gapPct, 2);
     expect(isTie(a2, a, tieThreshold(parameters))).toBe(true);

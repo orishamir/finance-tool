@@ -458,6 +458,22 @@ export function parseNumber(text: string, kind: NumberKind = "amount"): number {
 }
 
 /**
+ * The number in a text pasted into a number field, where the text holds it with the words and signs a page prints around one ("0.04%
+ * p.a.", "USD 42.67", "€42.67", "42.67 USD"): those taken off, the number as `parseNumber` reads it. Null where the text is a number as it
+ * stands, which pastes as typed, or holds anything else, which pastes as it is and is said wrong, never guessed: three capital letters (a
+ * currency's code), a currency's sign, a percent sign and "p.a." are what is taken off.
+ */
+export function pastedNumberText(text: string, kind: NumberKind = "amount"): string | null {
+  if (!Number.isNaN(parseNumber(text, kind))) return null;
+  const bare = text
+    .replace(/\bp\.\s?a\.?(?=\s|$)/gi, "")
+    .replace(/(^|[\s\d])[A-Z]{3}(?=[\s\d]|$)/g, "$1")
+    .replace(/[$€£¥₪%]/g, "")
+    .trim();
+  return bare !== "" && bare !== text.trim() && !Number.isNaN(parseNumber(bare, kind)) ? bare : null;
+}
+
+/**
  * An amount with its unit as plain words inside Hebrew (a fee's name, a case's step, a menu's line): left to right in an isolate of its
  * own, its number and sign joined by a no-break space, so it is neither reordered ("עד 10 $", never "$ 10 עד") nor wrapped apart.
  */
@@ -475,9 +491,13 @@ export function texNumber(v: number, significant: number): string {
   return numberFormat({ maximumFractionDigits: decimals }, "en-US").format(v).replace(/,/g, "{,}");
 }
 
-/** Thousands separators for a typed field, left to right (`1,500`, `5`, `-2.5`). */
-export function formatTyped(n: number): string {
-  return numberFormat({ maximumFractionDigits: 4 }, "en-US").format(n);
+/**
+ * A typed field's number as its box writes it, left to right: an amount with thousands separators (`1,500`, `5`, `-2.5`); a rate (a
+ * percent) with none (`1234.5`), since a rate's box reads a lone comma as a decimal comma (`parseNumber`), so a separator would read back
+ * as another number.
+ */
+export function formatTyped(n: number, kind: NumberKind = "amount"): string {
+  return numberFormat({ maximumFractionDigits: 4, ...(kind === "rate" ? { useGrouping: false } : {}) }, "en-US").format(n);
 }
 
 /**

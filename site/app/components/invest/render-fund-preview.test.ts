@@ -4,18 +4,19 @@
 // in the receipt the one the page would then set (the person's pick, else the headline of a new run of the view).
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { draftPriceUnit, fundDraftOf, fundFromDraft, PAYOUTS, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
-import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, typedGapList, type CustomIndex, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
+import { BUY_ABROAD, BUY_IN_ISRAEL, countriesAt, draftPriceUnit, fundDraftOf, PAYOUTS, TRACKINGS, fundFromDraft, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
+import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, type CustomIndex, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { DIVIDEND_TAX_COUNTS, fundLabels } from "../../lib/labels";
 import { work } from "../../lib/invest-work";
 import { invest as copy } from "../../copy";
-import { FundPreview, panelStateOf, withRuledNotes } from "./custom-entries";
+import { FundPreview, panelStateOf, unitPriceDate, withQuestionWay, withRuledNotes } from "./custom-entries";
 import type { PagePair, PanelWorld } from "./editors";
 import { NoFundLists } from "./no-fund";
 import { pickOfHeadline, type Pick, type PickAddress } from "../../lib/pair-pick";
 import { NeedList } from "../kit";
 import { bundle, html, lists, plan, shown, t } from "./render-fixtures";
+import { withCent } from "../../lib/typed-fund-fixtures";
 
 function must<T>(x: T | null | undefined, what: string): T {
   if (x === null || x === undefined) throw new Error(`no ${what}`);
@@ -25,9 +26,12 @@ const sp500 = must(indexById(bundle, "index-sp500"), "S&P 500");
 const added: CustomIndex = { id: "custom-nikkei", name: "ניקיי", added: t };
 const nikkei = refOfCustom(added);
 
-/** A fund's answers in the panel: bought and registered as `buyAt` and `country` say, accumulating, unhedged and physical, its fee `fixed`. */
+/**
+ * A fund's answers in the panel: bought and registered as `buyAt` and `country` say, accumulating, unhedged and physical, its fee `fixed`,
+ * and, bought on an exchange, a unit price (`withCent`).
+ */
 function answers(name: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Omit<FundDraft, "buyAt">> = {}): FundDraft & { buyAt: BuyAt } {
-  return { ...fundDraftOf(null, { buyAt, country }), buyAt, name, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, tracking: "physical", ...more };
+  return withCent({ ...fundDraftOf(null, { buyAt, country }), buyAt, name, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, tracking: "physical", ...more });
 }
 
 /**
@@ -285,7 +289,7 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
 describe("the labels under the checklist say only what the panel doesn't", () => {
   const f = saved(draft, "custom-fund-saved");
   const rec = recordOfFund(f, "USD");
-  const labelsOf = (r: typeof rec) => fundLabels(r, sp500, optionOfFund(r, sp500.exposure ?? undefined), typedGapList(r, sp500), rulesRate(bundle));
+  const labelsOf = (r: typeof rec) => fundLabels(r, sp500, optionOfFund(r, sp500.exposure ?? undefined), rulesRate(bundle));
   const labels = labelsOf(rec);
 
   it("the preview row shows none of the fund's labels", () => {
@@ -295,31 +299,112 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
 
   // what the panel says elsewhere: its chips' answers (how the fund follows its index, what it does with dividends, its hedge) and, in its
   // checklist, the tax inside the fund
-  const answered = new Set<string>([...TRACKINGS.map((x) => `follow-${x}`), ...PAYOUTS.map((x) => `pays-${x}`), "hedged", "hedged-many", ...Object.keys(DIVIDEND_TAX_COUNTS)]);
 
   // the US fund that pays out, and an Irish fund bought in Europe in dollars, whose label of the tax inside it the checklist says
   const funds = { "a US fund": draft, "an Irish fund": answers("קרן אירית", "europe-usd", "IE") };
   for (const [what, d] of Object.entries(funds))
-    it(`${what}: every label the site reads of it but those that say what the panel says elsewhere, in the fund's order`, () => {
+    it(`${what}: every label the site reads of it but the tax inside it, which its checklist item says, in the fund's order, each with the answer that gave it where that answer is not the label itself`, () => {
       const all = labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD")).map((l) => l.id);
-      const shown = panelStateOf(d, sp500, t, rulesRate(bundle)).labels.map((l) => l.id);
-      expect(shown.length).toBeGreaterThan(0);
-      expect(shown).toEqual(all.filter((id) => !answered.has(id)));
+      const items = panelStateOf(d, sp500, t, bundle).labels;
+      expect(items.length).toBeGreaterThan(0);
+      expect(items.map((x) => x.label.id)).toEqual(all.filter((id) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, id)));
+      const said = items.flatMap((x) => (x.reason === null ? [] : [x.reason]));
+      for (const r of said) expect(r).toMatch(/\.$/);
     });
 
-  it("among the two funds' labels are ones of each kind the panel says elsewhere, so leaving them out is seen", () => {
+  it("among the two funds' labels is the tax inside the fund, which the checklist says, so leaving it out is seen", () => {
     const all = Object.values(funds).flatMap((d) => labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD")).map((l) => l.id));
     expect(all.some((id) => Object.hasOwn(DIVIDEND_TAX_COUNTS, id))).toBe(true);
-    expect(all.some((id) => answered.has(id) && !Object.hasOwn(DIVIDEND_TAX_COUNTS, id))).toBe(true);
   });
 
   it("the checklist's item for the tax inside the fund opens the rules its label rests on", () => {
-    // an Irish fund bought in Europe in dollars: the tax inside it is counted in part, which its label says
-    const irish = answers("קרן אירית", "europe-usd", "IE");
+    // an Irish fund bought in Europe in dollars whose way of following is not said: the tax inside it is not counted, which its label says
+    const irish = answers("קרן אירית", "europe-usd", "IE", { tracking: null });
     const tax = must(labelsOf(recordOfFund(saved(irish, "custom-fund-saved"), "USD")).find((l) => l.id.startsWith("tax-fund-dividend")), "the label of the tax inside the fund");
     if (!("rules" in tax.rests)) throw new Error("the tax label rests on no rules");
-    const needs = withRuledNotes(panelStateOf(irish, sp500, t, rulesRate(bundle)).needs);
+    const needs = withRuledNotes(panelStateOf(irish, sp500, t, bundle).needs);
     const markup = html(createElement(NeedList, { items: needs }));
     expect(markup).toContain(`data-opens="${tax.rests.rules.join(" ")}"`);
+  });
+
+  it("an item not done that the form asks is the way to its question; a done one is words alone", () => {
+    const noFee = { ...answers("קרן אירית", "europe-usd", "IE"), fixed: null };
+    const needs = withQuestionWay(panelStateOf(noFee, sp500, t, bundle).needs, "panel");
+    const fee = must(needs.find((x) => x.id === "fee"), "the fee's item");
+    expect(fee.state).toBe("missing");
+    expect(fee.go).toBeTypeOf("function");
+    expect(must(needs.find((x) => x.id === "payout"), "the payout's item").go).toBeUndefined();
+    const markup = html(createElement(NeedList, { items: [fee] }));
+    expect(markup).toMatch(new RegExp(`<button[^>]*>${copy.customEntries.needs.items.fee}</button>`));
+  });
+
+  it("a fund bought on an exchange without its unit price has it missing, the way to its question, and says no price until it is entered; one bought from its manager is not asked it (F-109)", () => {
+    const w = copy.customEntries.needs;
+    for (const [buyAt, country] of [["tase", "IL"], ["us-usd", "US"], ["europe-usd", "IE"]] as const) {
+      const none = { ...answers("קרן", buyAt, country), unitPrice: null };
+      const item = must(withQuestionWay(panelStateOf(none, sp500, t, bundle).needs, "panel").find((x) => x.id === "unitPrice"), `${buyAt}'s unit price item`);
+      expect(item, buyAt).toMatchObject({ state: "missing", note: w.unitPriceNotEntered });
+      expect(item.go, buyAt).toBeTypeOf("function");
+      expect(panelStateOf(answers("קרן", buyAt, country), sp500, t, bundle).needs.find((x) => x.id === "unitPrice")?.state, buyAt).toBe("done");
+    }
+    const manager = { ...answers("קרן מחקה", "manager", "IL"), unitPrice: null };
+    expect(panelStateOf(manager, sp500, t, bundle).needs.find((x) => x.id === "unitPrice")).toBeUndefined();
+  });
+
+  it("the unit price's day is the saved fund's while the price stays as saved, and today once it is typed again", () => {
+    const d = answers("קרן אמריקנית", "us-usd", "US", { unitPrice: { value: 42.67, unit: "usd" } });
+    const fund = fundFromDraft(d, "custom-fund-saved", sp500.id, "2026-01-05", "USD");
+    expect(unitPriceDate(fund, d, t)).toBe("2026-01-05");
+    expect(unitPriceDate(fund, { ...d, unitPrice: { value: 43, unit: "usd" } }, t)).toBe(t);
+    expect(unitPriceDate(null, d, t)).toBe(t);
+    expect(unitPriceDate(fund, { ...d, unitPrice: null }, t)).toBeNull();
+  });
+
+  it("every label the panel shows says the answer that gave it, on any answers, on a foreign, an Israeli and an added index: none falls back to the answers together, and the labels that are an answer itself (payout, currency hedge, how it follows) carry no reason", () => {
+    const ta = must(indexById(bundle, "index-ta125"), "TA-125");
+    const other = copy.customEntries.labelBecause.other;
+    // the labels whose answer is chosen just above them in the form: what the fund does with dividends, the currency hedge, how it follows its index
+    const isAnswer = (id: string) => /^(follow-|pays-|hedged|currency$|currency-many$|currency-foreign$)/.test(id);
+    let shownLabels = 0;
+    let reasonless = 0;
+    for (const index of [sp500, ta, nikkei])
+      for (const buyAt of [...BUY_IN_ISRAEL, ...BUY_ABROAD])
+        for (const country of countriesAt(buyAt))
+          for (const payout of PAYOUTS)
+            for (const tracking of [...TRACKINGS, null])
+              for (const hedged of index.israeli ? [false] : [false, true])
+                for (const shekelIndex of index.custom && !hedged ? [false, true] : [false]) {
+                  const d = { ...answers("קרן", buyAt, country, { payout, tracking, hedged, shekelIndex }), ...(payout === "distributing" ? { yield: 1.5, perYear: 4 as const } : {}) };
+                  for (const x of panelStateOf(d, index, t, bundle).labels) {
+                    shownLabels++;
+                    const at = `${x.label.id} on ${index.id}, ${buyAt}, ${String(country)}`;
+                    if (isAnswer(x.label.id)) {
+                      reasonless++;
+                      expect(x.reason, at).toBeNull();
+                    } else {
+                      expect(x.reason, at).toBeTypeOf("string");
+                      expect(x.reason, at).not.toBe(other);
+                    }
+                  }
+                }
+    expect(shownLabels).toBeGreaterThan(reasonless);
+    expect(reasonless).toBeGreaterThan(0);
+  });
+
+  it("the yield's item leads to the yield's field, and each item's way leads to a question of its own id", () => {
+    // what the way asks the page for, read off a stand-in document (the tests run with none)
+    const asked: string[] = [];
+    const doc = globalThis as { document?: unknown };
+    const before = doc.document;
+    doc.document = { getElementById: (id: string) => (asked.push(id), null) };
+    try {
+      const d = { ...answers("קרן", "europe-usd", "IE", { payout: "distributing" }), yield: null };
+      const item = must(withQuestionWay(panelStateOf(d, sp500, t, bundle).needs, "panel").find((x) => x.id === "yield"), "the yield's item");
+      expect(item.state).toBe("missing");
+      item.go?.();
+      expect(asked).toEqual(["panel-yield"]);
+    } finally {
+      doc.document = before;
+    }
   });
 });

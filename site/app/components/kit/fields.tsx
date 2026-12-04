@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { useIsoLayoutEffect } from "../../lib/hooks";
 import { buttons, values as copy } from "../../copy";
-import { fmt, formatTyped, groupTyped, isDotThousands, parseNumber, unitWord, type NumberKind } from "../../lib/format";
+import { fmt, formatTyped, groupTyped, isDotThousands, parseNumber, pastedNumberText, unitWord, type NumberKind } from "../../lib/format";
 import { IconChevronDown, IconClose, IconReset, IconSearch } from "../icons";
 import { cx } from "./cx";
 import { useErrorRest } from "./error-rest";
@@ -97,13 +97,13 @@ export function flippedText(text: string, rules: FieldRules): { n: number; text:
   const r = readFieldText(text, rules);
   if (r.kind !== "number" || r.n === 0) return null;
   const n = -r.n;
-  return { n, text: formatTyped(n), message: rules.validate(n) };
+  return { n, text: formatTyped(n, rules.kind), message: rules.validate(n) };
 }
 
 /** How a field writes its start value in its reset: "10", "12,000 ₪", "4.5%", as the field shows it. */
 export function startText(n: number, unit: string): string {
   if (/^nis/.test(unit)) return fmt.nis(n);
-  if (/^pct/.test(unit)) return `${formatTyped(n)}%`;
+  if (/^pct/.test(unit)) return `${formatTyped(n, "rate")}%`;
   return formatTyped(n);
 }
 
@@ -178,7 +178,7 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { u
   const [draft, setDraft] = useState<{ text: string; base?: number | null } | null>(null);
   const [focused, setFocused] = useState(false);
   const errorRest = useErrorRest();
-  const written = value === null ? "" : formatTyped(value);
+  const written = value === null ? "" : formatTyped(value, rules.kind);
   const own = draft !== null && (focused || draft.base === value);
   const text = own ? draft.text : (outsideText ?? written);
   const read = (t: string): FieldText => readFieldText(t, rules);
@@ -274,11 +274,22 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { u
         data-wrong={wrong ? "" : undefined}
         aria-describedby={[hint ? `${ids}-hint` : null, shownError ? `${ids}-err` : null].filter(Boolean).join(" ") || undefined}
         onChange={(e) => change(e.target.value, e.target.selectionStart)}
+        // a number pasted with the words and signs a page prints around it ("USD 42.67", "0.04% p.a.") is taken as the number alone, in
+        // place of what was selected; any other paste goes in as it is
+        onPaste={(e) => {
+          const bare = pastedNumberText(e.clipboardData.getData("text"), rules.kind);
+          if (bare === null) return;
+          e.preventDefault();
+          const el = e.currentTarget;
+          const from = el.selectionStart ?? text.length;
+          const to = el.selectionEnd ?? from;
+          change(text.slice(0, from) + bare + text.slice(to));
+        }}
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
           // Enter is the hand resting, as leaving the box is: a right text is written in the field's form, a wrong one shows its error
           const r = read(text);
-          if (r.kind === "number") setDraft({ text: formatTyped(r.n) });
+          if (r.kind === "number") setDraft({ text: formatTyped(r.n, rules.kind) });
           else if (r.kind === "wrong") errorRest.rest();
         }}
         onFocus={() => {
@@ -611,9 +622,11 @@ export function SearchField({ label, labelHidden, value, onChange, clearLabel, i
  * words can be typed over (the pencil of the fee page's deal name). `grow`, with `inline`: the box takes the free space of its line, from its
  * usual width on, and words too long for it end in an ellipsis while it is not being typed in; the words keep their own direction, so a
  * cut never shows half of a bracket pair. `labelHidden`: the label is spoken, not shown, where the box stands in the place of what it names
- * (the fee page's panel, whose heading is the name of a fee of the person's own, typed in place).
+ * (the fee page's panel, whose heading is the name of a fee of the person's own, typed in place). An identifier (`dir="ltr"`) reads from the
+ * box's left. `prefix`: fixed text before what is typed, in the box and in the muted ink, which the box's own direction places (an
+ * identifier's first letters, "IE" before the rest of an ISIN).
  */
-export function TextField({ label, value, onChange, hint, error, placeholder, maxLength, dir = "rtl", inline, grow, icon, labelHidden, autoFocus, className }: { label: ReactNode; value: string; onChange: (v: string) => void; hint?: ReactNode; error?: ReactNode | null; placeholder?: string; maxLength?: number; /** `ltr` for an identifier, `auto` for a name the reader typed. */ dir?: "rtl" | "ltr" | "auto"; inline?: boolean; grow?: boolean; icon?: ReactNode; labelHidden?: boolean; /** The first thing to act on in the sheet it is in, which takes the focus as the sheet opens (`data-autofocus`). */ autoFocus?: boolean; className?: string }) {
+export function TextField({ label, value, onChange, hint, error, placeholder, maxLength, dir = "rtl", inline, grow, icon, labelHidden, autoFocus, prefix, className }: { label: ReactNode; value: string; onChange: (v: string) => void; hint?: ReactNode; error?: ReactNode | null; placeholder?: string; maxLength?: number; /** `ltr` for an identifier, `auto` for a name the reader typed. */ dir?: "rtl" | "ltr" | "auto"; inline?: boolean; grow?: boolean; icon?: ReactNode; labelHidden?: boolean; /** The first thing to act on in the sheet it is in, which takes the focus as the sheet opens (`data-autofocus`). */ autoFocus?: boolean; prefix?: string | null; className?: string }) {
   const id = useId();
   return (
     <div className={cx(inline ? cx("flex items-center gap-2", grow ? "min-w-0 flex-1" : "flex-wrap") : "field", className)}>
@@ -621,8 +634,9 @@ export function TextField({ label, value, onChange, hint, error, placeholder, ma
         {label}
       </label>
       <div className={cx("field-body", grow && "min-w-0 flex-1")}>
-        <div className={cx("field-box", inline && "field-box-compact max-w-full", inline && (grow ? "w-full min-w-56" : "w-56"), error ? "field-box-error" : false)}>
-          <input id={id} type="text" dir={dir} value={value} placeholder={placeholder} maxLength={maxLength} autoComplete="off" data-autofocus={autoFocus || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined} onChange={(e) => onChange(e.target.value)} className={cx("field-input text-mixed", inline && "font-semibold", grow && "text-ellipsis focus:text-clip")} />
+        <div dir={dir === "ltr" ? "ltr" : undefined} className={cx("field-box", inline && "field-box-compact max-w-full", inline && (grow ? "w-full min-w-56" : "w-56"), error ? "field-box-error" : false)}>
+          {prefix && <span className="shrink-0 -me-1.5 text-muted-foreground">{prefix}</span>}
+          <input id={id} type="text" dir={dir} value={value} placeholder={placeholder} maxLength={maxLength} autoComplete="off" data-autofocus={autoFocus || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined} onChange={(e) => onChange(e.target.value)} className={cx("field-input", dir === "ltr" ? "text-start" : "text-mixed", inline && "font-semibold", grow && "text-ellipsis focus:text-clip")} />
           {icon && (
             <span aria-hidden="true" className="inline-flex shrink-0 text-muted-foreground">
               {icon}

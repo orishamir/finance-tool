@@ -22,7 +22,7 @@ import {
   type ComparedProvider,
   type WorkbenchInput,
 } from "../../src/index.ts";
-import { context, golden, loadRules } from "./harness.ts";
+import { context, g23Keys, golden, loadRules, pointsBound } from "./harness.ts";
 import { r4Expected as x } from "./expected.ts";
 
 const dataDir = new URL("../../../../data/", import.meta.url);
@@ -126,13 +126,17 @@ const at = (wb: ProviderWorkbench, id: string) => {
 const cost = (r: ComparedProvider) => r.horizonCost.value as number;
 const byType = (r: ComparedProvider, line: "trade" | "custody" | "fixed") => r.byType.find((t) => t.line === line)?.cost ?? 0;
 
-function checkRow(g: ReturnType<typeof golden>, label: string, r: ComparedProvider, e: { cost: number; year1: number; fees1: number; trade: number; custody: number; fixed: number }) {
+function checkRow(g: ReturnType<typeof golden>, label: string, r: ComparedProvider, e: { cost: number; year1: number; fees1: number; trade: number; custody: number; fixed: number; g23: number }, g23Raised = true) {
   g.value(`${label} horizon cost`, cost(r), e.cost);
   g.value(`${label} year-1 cost`, r.yearOneCost.value as number, e.year1);
   g.value(`${label} year-1 fees paid`, r.yearOneFeesPaid, e.fees1);
   g.value(`${label} trade`, byType(r, "trade"), e.trade);
   g.value(`${label} custody`, byType(r, "custody"), e.custody);
   g.value(`${label} account fee`, byType(r, "fixed"), e.fixed);
+  // no other income is entered, so the 2¼ credit points every resident has could take the row's whole exit tax off it: G-23 in its tax
+  // wording, unless G-20 already takes that tax off (each year's tax is lowered once, method §13), where the row is passed `g23Raised` false
+  g.value(`${label} G-23 bound`, pointsBound(r.run), e.g23);
+  expect(g23Keys(r.run), label).toEqual(g23Raised ? ["G-23 tax"] : []);
 }
 
 describe("S44 provider workbench, F-63", () => {
@@ -191,8 +195,9 @@ describe("S44 provider workbench, F-63", () => {
     const { list, average } = level(10);
     const e = x.s44.tenOrders;
     const g = golden("S44");
-    checkRow(g, "A list", at(list, "bank-a"), e.aList);
-    checkRow(g, "B list", at(list, "bank-b"), e.bList);
+    // at ten orders the list commissions G-20 counts take A's and B's whole exit tax off, so no tax is left for the points (G-23)
+    checkRow(g, "A list", at(list, "bank-a"), e.aList, false);
+    checkRow(g, "B list", at(list, "bank-b"), e.bList, false);
     checkRow(g, "C list", at(list, "broker-c"), e.cList);
     checkRow(g, "A average", at(average, "bank-a"), e.aAverage);
     checkRow(g, "B average", at(average, "bank-b"), e.bAverage);
@@ -277,6 +282,9 @@ describe("S45 provider with an entered fee, F-63", () => {
       const r = at(wb, "bank-a");
       g.value(`${orders} order(s) horizon cost`, cost(r), e.cost);
       g.value(`${orders} order(s) year-1 cost`, r.yearOneCost.value as number, e.year1);
+      g.value(`${orders} order(s) G-23 bound`, pointsBound(r.run), e.g23);
+          // at ten orders the commissions G-20 counts take the whole exit tax off, so no tax is left for the points (method §13)
+      expect(g23Keys(r.run), `${orders} order(s)`).toEqual(orders === 1 ? ["G-23 tax"] : []);
       expect(r.feeState).toBe("entered");
       expect(r.horizonCost.source.strength).toBe("entered");
       // The rest of A's tariff stays at the list price: custody 0.15% a quarter, min 15.

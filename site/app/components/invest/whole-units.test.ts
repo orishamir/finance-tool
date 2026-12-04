@@ -7,6 +7,7 @@ import { help, invest } from "../../copy";
 import { buildInvest, indexById, knownIndices, pairCosts, type WayPrice } from "../../lib/invest";
 import { fundDraftOf, fundFromDraft, withCustomEntries, type BuyAt } from "../../lib/custom-entries";
 import { PairReceipt } from "./receipt";
+import { reasonText } from "./parts";
 import { bundle, plan, html, lists, shown } from "./render-fixtures";
 
 type Funds = typeof bundle.funds;
@@ -92,7 +93,7 @@ describe("whole units on the indices page (F-109, D94)", () => {
     expect(byAmount.waiting).toBeNull();
     expect(byAmount.accountFees).toBe(byAmount.accountCost);
   });
-  it("a fund the person typed has no unit price: an ETF or a fund abroad says so on its row; a tracking fund is bought by amount anyway", () => {
+  it("a fund the person typed and buys on an exchange has no price until its unit price is entered; a tracking fund is bought by amount without one", () => {
     // the panel's answers for a fund abroad not sure where, an Israeli ETF and an Israeli tracking fund
     const typed = (kind: string, buyAt: BuyAt) =>
       fundFromDraft({ ...fundDraftOf(null, { buyAt, country: buyAt === "abroad" ? "unsure" : "IL" }), buyAt, payout: "accumulating" as const, hedged: false, name: kind, fixed: 0.1, variable: 0, trustee: 0 }, `custom-fund-${kind}`, "index-sp500", bundle.today);
@@ -100,12 +101,32 @@ describe("whole units on the indices page (F-109, D94)", () => {
     const view = buildInvest({ bundle: b, index: indexById(b, "index-sp500")!, plan });
     const all = view.options.flatMap((o) => o.funds);
     const of = (kind: string) => all.find((f) => f.rec.id === `custom-fund-${kind}`)!;
-    expect(of("abroad").noUnitPrice).toBe(true);
-    expect(of("il-etf").noUnitPrice).toBe(true);
+    for (const kind of ["abroad", "il-etf"]) {
+      expect(of(kind).reason, kind).toEqual({ code: "unit-price-unknown" });
+      expect(Object.values(of(kind).byHouse).some((x) => "valueN" in x), kind).toBe(false);
+    }
+    expect(of("il-tracking").reason).toBeUndefined();
     expect(of("il-tracking").noUnitPrice).toBe(false);
-    // the row says the person did not enter it, not that the site did not collect it
-    const words = shown(lists(view, b, plan, { house: "leumi", fund: "custom-fund-il-etf" }, { today: b.today }));
-    expect(words).toContain(invest.pair.unitPriceNotTyped);
-    expect(words).not.toContain(invest.pair.unitPriceMissing);
+    // its row's word and its sheet's sentence say why it has no price
+    expect(invest.lists.funds.whyCode["unit-price-unknown"]).toBeDefined();
+    const reason = of("il-etf").reason;
+    if (!reason) throw new Error("the typed ETF has a reason");
+    expect(reasonText(reason, "etf_units")).toBe(invest.reasons.unitPriceUnknown);
+  });
+  it("a typed fund with its unit price runs in whole units as the collected record with that price does (F-109)", () => {
+    // the Israeli ETF of the index at 2,500 ₪ a unit, and the same fund typed with its facts and its price in agorot
+    const rec = priced.funds.find((f) => f.id === etfId);
+    if (!rec) throw new Error(`${etfId} is in the priced data`);
+    const fixed = (rec.fees.fixed_management?.value as number) ?? 0;
+    const variable = (rec.fees.variable_management?.value as number) ?? 0;
+    const trustee = (rec.fees.trustee?.value as number) ?? 0;
+    const draft = { ...fundDraftOf(null, { buyAt: "tase", country: "IL" }), buyAt: "tase" as const, payout: rec.distribution_policy, hedged: false, name: "typed", fixed, variable, trustee, tracking: rec.replication?.method ?? null, unitPrice: { value: 250_000, unit: "agorot" as const } };
+    const f = fundFromDraft(draft, "custom-fund-units", "index-sp500", bundle.today, "USD");
+    expect(f.unitPrice?.value).toBe(250_000);
+    const b = withCustomEntries(priced, [f]);
+    const typedAt = at(b, "custom-fund-units", "leumi");
+    const collectedAt = at(priced, etfId, "leumi");
+    expect(typedAt.units).not.toBeNull();
+    expect(typedAt.units).toEqual(collectedAt.units);
   });
 });

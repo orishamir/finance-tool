@@ -5,7 +5,7 @@
 import { paysAtPlanEnd } from "./plan-end";
 import { computedInputs, invest as investCopy } from "../copy";
 import { exposurePath, guidePath } from "./site-paths";
-import { dividendsOf, fundOf, gainTaxOfRecord, gapListOf, interestCalcOf, variableForwardYears, memberKindOf, recordDistribution, saleOnlyRulingOf, REDEMPTION_BAND, STANDING_ORDER_BAND, type InstrumentTerms } from "@finance-tool/engine";
+import { dividendsOf, fundOf, gainTaxOfRecord, interestCalcOf, variableForwardYears, memberKindOf, recordDistribution, saleOnlyRulingOf, REDEMPTION_BAND, STANDING_ORDER_BAND, withIndexVersionsRead, type InstrumentTerms } from "@finance-tool/engine";
 import { feeAbsent, instrumentClassOf } from "./providers";
 import {
   catalogEntry,
@@ -48,8 +48,12 @@ export function loadDepositTerms(): DepositTerms[] {
   return latestPerId(readDirFiles("data/terms/deposits", depositTerms));
 }
 
+/**
+ * Every fund record, its latest snapshot, with the version of the index each record whose documents do not name it shows in its printed
+ * returns (method F-92 (e), `withIndexVersionsRead`): derived here on every load, never written into `data/`.
+ */
 export function loadFunds(): FundRecord[] {
-  return latestPerId(readDirFiles("data/funds", fundRecord));
+  return withIndexVersionsRead(latestPerId(readDirFiles("data/funds", fundRecord)));
 }
 
 export function loadExposures(): ExposureRecord[] {
@@ -407,7 +411,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
   if (kind !== "money-market-renewable") {
     const drag: NonNullable<Fund["drag"]> = {};
     const notCollected: string[] = [];
-    const take = (field: keyof FundRecord["fees"], key: Exclude<keyof typeof drag, "insideTax" | "promotions">, label: string) => {
+    const take = (field: keyof FundRecord["fees"], key: Exclude<keyof typeof drag, "insideTax" | "promotions" | "gapVersionNotSaid">, label: string) => {
       const v = rec.fees[field];
       if (!v || v.value === null) {
         // a fee the record could not collect runs as 0; the terms block shows the manager's and the trustee's, which every fund charges,
@@ -431,17 +435,19 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     // rules, with F-133 (b)'s A-07 from the fund's years against a net index in place of the record's; the terms block shows the inside
     // tax and that A-07 as the indices page's sheets do (`insideTaxFigure`, `reportGapFigure`)
     const exposureRec = loadExposures().find((e) => e.id === rec.exposure_id);
-    const list = gapListOf(rec, exposureRec, src.funds.filter((f) => f.exposure_id === rec.exposure_id));
-    const inside = fundOf(rec, kind, { dividends: dividendsOf(exposureRec), list }).fund.drag?.insideTax;
+    const caseDrag = fundOf(rec, kind, { dividends: dividendsOf(exposureRec) }).fund.drag;
+    const inside = caseDrag?.insideTax;
     if (inside) {
       drag.insideTax = inside;
+      // F-92 (d): a gap whose index's version is not said runs at the net reading, with the doubt the indices page's run gives it
+      if (caseDrag?.gapVersionNotSaid) drag.gapVersionNotSaid = caseDrag.gapVersionNotSaid;
       // the record's own figure, where it holds one, is the case's own basis (F-107 (a)), not a withholding charged beside it
       delete drag.foreignWithholding;
       const read = { rules: Object.values(src.rules), exposures: loadExposures(), today: src.today };
-      const tax = insideTaxFigure(read, exposureRec, inside, fund.notKnown);
+      const tax = insideTaxFigure(read, exposureRec, inside, drag.gapVersionNotSaid);
       if (tax) feeValues.fundInsideTax = tax;
       // the A-07 from the fund's reports under its own label, which names the years it rests on, as the indices page's sheets list it
-      const gap = inside.years ? reportGapFigure(read, rec, list) : null;
+      const gap = inside.years ? reportGapFigure(read, rec) : null;
       if (gap) {
         feeValues.fundReportGap = gap.value;
         feeLabels.fundReportGap = gap.label;
@@ -454,7 +460,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     // today's rate where the reports give A-07, so the comparison prices a fund's way at the value the invest page gives it
     const exposure = (rec as { exposure_id?: string }).exposure_id;
     if (kind === "israeli-fund" && exposure && rec.tracking_record) {
-      const forward = fundOf(rec, kind, { list: gapListOf(rec, { id: exposure }, src.funds.filter((f) => (f as { exposure_id?: string }).exposure_id === exposure)) }).fund.drag?.variable;
+      const forward = fundOf(rec, kind).fund.drag?.variable;
       const listed = rec.fees.variable_management;
       if (forward !== undefined && forward !== drag.variable && listed) {
         drag.variable = forward;

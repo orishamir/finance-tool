@@ -1,7 +1,7 @@
 // F-92 to F-94 (2026-10-29): a fund's gap to its index from its reports, the dollar against the shekel from month-end rates, and where
 // two results meet. Expected figures are the reports' own numbers worked through each formula's definition.
 import { describe, expect, it } from "vitest";
-import { comparedYears, firstFullYear, gapListOf, gapToIndex, incomeUntaxed, kindRecord, stretchRange, trackingBeyondFees, variableForward, yearlyChanges } from "../src/index.ts";
+import { comparedGapOf, comparedYears, gapOverPeriod, gapVersionOf, firstFullYear, shortfallBeyondFees, shortfallOfGap, gapToIndex, kindRecord, stretchRange, trackingBeyondFees, variableForward, yearlyChanges } from "../src/index.ts";
 
 // Harel's hedged S&P 500 fund 5127527, annual report 31.12.2025: fund against the index in dollars
 const hedged = [
@@ -176,53 +176,51 @@ describe("F-95 with F-92 (d): the gaps only over compared years", () => {
   });
 });
 
-describe("F-92 (d) the years a gap rests on", () => {
+describe("F-92 (d) the years a gap rests on, and the version they are read against", () => {
   const years = [{ year: 2025, fund_pct: 17.58, tracking_pct: 17.43 }];
-  it("takes a record's years against a net index, foreign or Israeli alike", () => {
-    expect(comparedYears({ years, benchmark: { name: "MSCI World Index (Net)", dividends: "net" } })).toBe(years);
-    expect(comparedYears({ years, benchmark: { name: "S&P 500 - NTR", dividends: "net" } })).toBe(years);
-  });
-  it("takes none where no official document says how the index counts dividends, Israeli reports included ('ת\"א-35')", () => {
-    expect(comparedYears({ years, benchmark: { name: "S&P 500 Index", dividends: "unstated" } })).toBeNull();
-    expect(comparedYears({ years, benchmark: { name: 'ת"א-35', dividends: "unstated" } })).toBeNull();
-    expect(comparedYears(undefined)).toBeNull();
-  });
-  const gross = { years, benchmark: { name: 'ת"א 90', dividends: "gross" as const } };
   const net = { years, benchmark: { name: "S&P 500 - NTR", dividends: "net" as const } };
-  it("takes a gross index's years for an exempt fund on TA-35, TA-90 or TA-125 when every fund on its list uses a gross series (TA-90's GTR, ETF-45)", () => {
-    expect(comparedYears(gross, { untaxed: true, peers: [gross, undefined, gross] })).toBe(years);
-    // a fund with no years compares against nothing, so it does not stop the others
-    expect(comparedYears(gross, { untaxed: true, peers: [] })).toBe(years);
-  });
-  it("takes none against a gross index without the list, when the fund pays tax on the dividends, or beside a fund measured against a net or unstated index", () => {
-    expect(comparedYears(gross)).toBeNull();
-    expect(comparedYears(gross, { untaxed: false, peers: [gross] })).toBeNull();
-    expect(comparedYears(gross, { untaxed: true, peers: [gross, net] })).toBeNull();
-    expect(comparedYears(gross, { untaxed: true, peers: [{ ...gross, benchmark: { ...gross.benchmark, dividends: "unstated" } }] })).toBeNull();
-    // a net record stands whatever its list
-    expect(comparedYears(net, { untaxed: false, peers: [gross] })).toBe(years);
-  });
-  it("an exempt Israeli fund on TA-35, TA-90 or TA-125, by name, has its Israeli income exempt (TXS-08); no other index, and no taxable or foreign fund (S2)", () => {
-    const exempt = { domicile: "IL", tax_status: { il_fund_tax_track: "exempt" } };
-    for (const id of ["index-ta35", "index-ta90", "index-ta125"]) expect(incomeUntaxed(exempt, { id }), id).toBe(true);
-    // a shekel equity index the method does not name is not admitted, nor a foreign or bond index
-    for (const id of ["index-ta-sector-banks", "index-tel-bond-60", "index-sp500", "index-msci-world"]) expect(incomeUntaxed(exempt, { id }), id).toBe(false);
-    expect(incomeUntaxed({ ...exempt, tax_status: { il_fund_tax_track: "taxable" } }, { id: "index-ta125" })).toBe(false);
-    expect(incomeUntaxed({ ...exempt, domicile: "IE" }, { id: "index-ta125" })).toBe(false);
-    expect(incomeUntaxed(exempt, undefined)).toBe(false);
+  const gross = { years, benchmark: { name: 'ת"א 90', dividends: "gross" as const } };
+  const unstated = { years, benchmark: { name: "S&P 500 Index", dividends: "unstated" as const } };
+  it("takes every record's years, whatever version of the index it names: a gap is never dropped for its version", () => {
+    for (const t of [net, gross, unstated, { years, benchmark: { name: 'ת"א-35', dividends: "unstated" as const } }]) expect(comparedYears(t), t.benchmark.name).toBe(years);
+    expect(comparedYears(undefined)).toBeNull();
   });
   it("a record with no year is not compared: null, never an empty list (S4)", () => {
     const empty = { years: [], benchmark: { name: "x", dividends: "net" as const } };
     expect(comparedYears(empty)).toBeNull();
-    expect(comparedYears({ ...empty, benchmark: { name: "x", dividends: "gross" as const } }, { untaxed: true, peers: [] })).toBeNull();
+    expect(comparedYears({ ...empty, benchmark: { name: "x", dividends: "gross" as const } })).toBeNull();
     // the guard that reads "compared" (comparedYears !== null) does not pass on nothing
     expect(comparedYears(empty) !== null).toBe(false);
   });
-  it("the list is every other fund on the index", () => {
-    const a = { id: "a", domicile: "IL", tax_status: { il_fund_tax_track: "exempt" }, tracking_record: gross };
-    const b = { id: "b", domicile: "IL", tax_status: { il_fund_tax_track: "exempt" } };
-    const list = gapListOf(a, { id: "index-ta125" }, [a, b]);
-    expect(list).toEqual({ untaxed: true, peers: [undefined] });
-    expect(comparedYears(a.tracking_record, list)).toBe(years);
+  it("reads net and gross as said, and a version nothing says at the net reading, not said: one rule for a record's years and a gap entered", () => {
+    expect(gapVersionOf("net")).toEqual({ benchmark: "net", said: true });
+    expect(gapVersionOf("gross")).toEqual({ benchmark: "gross", said: true });
+    expect(gapVersionOf("unstated")).toEqual({ benchmark: "net", said: false });
+    const rec = (tracking_record: typeof net | typeof gross | typeof unstated) => ({ id: "x", tracking_record, entered_tracking: undefined });
+    expect(comparedGapOf(rec(net) as never)).toEqual({ kind: "years", years, benchmark: "net", said: true });
+    expect(comparedGapOf(rec(gross) as never)).toEqual({ kind: "years", years, benchmark: "gross", said: true });
+    expect(comparedGapOf(rec(unstated) as never)).toEqual({ kind: "years", years, benchmark: "net", said: false });
+    const typed = (benchmark: "net" | "gross" | "unstated") => ({ id: "t", tracking_record: undefined, entered_tracking: { benchmark, gap: { value: -0.5, unit: "pct_per_year" } } });
+    for (const b of ["net", "gross", "unstated"] as const) expect(comparedGapOf(typed(b) as never), b).toEqual({ kind: "entered", gap: -0.5, ...gapVersionOf(b) });
+  });
+});
+
+describe("F-92 (a), (b) a gap entered for a typed fund", () => {
+  it("its shortfall beyond today's listed fees is the years' shortfall, for years whose mean is that gap and that print no fees", () => {
+    const cases = [
+      [{ year: 2024, fund_pct: 24.9, tracking_pct: 24.5 }, { year: 2025, fund_pct: 17.8, tracking_pct: 17.4 }],
+      [{ year: 2023, fund_pct: 10, tracking_pct: 12.5 }],
+      [{ year: 2022, fund_pct: -18.2, tracking_pct: -18.5 }, { year: 2023, fund_pct: 26.2, tracking_pct: 25.7 }, { year: 2024, fund_pct: 1, tracking_pct: 3 }],
+    ];
+    for (const years of cases) for (const fees of [0, 0.0005, 0.0122]) {
+      const mean = years.reduce((a, y) => a + (y.fund_pct - y.tracking_pct), 0) / years.length;
+      expect(shortfallOfGap(mean, fees)).toBeCloseTo(shortfallBeyondFees(years, fees) ?? Number.NaN, 12);
+    }
+  });
+  it("from the fund's and its index's returns over one period, is the difference of the two compounded yearly returns", () => {
+    // 1.08^5 = 1.4693280768, 1.07^5 = 1.4025517307: a fund up 46.93280768% over 5 years against 40.25517307% is one point a year ahead
+    expect(gapOverPeriod(46.93280768, 40.25517307, 5)).toBeCloseTo(1, 6);
+    expect(gapOverPeriod(12.4, 12.1, 1)).toBeCloseTo(0.3, 12);
+    expect(gapOverPeriod(10, 9, 0)).toBeNull();
   });
 });

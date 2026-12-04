@@ -87,6 +87,8 @@ export const INDICES_PATH = "/indices";
 export const indexPath = (exposureId: string): string => `${INDICES_PATH}/${exposureId.replace(/^index-/, "")}`;
 export const customIndexPath = (id: string): string => `${INDICES_PATH}?custom=${encodeURIComponent(id)}`;
 export const exposureIdOfSlug = (slug: string): string => `index-${slug}`;
+/** The index page with one fund picked, at the account where it leaves the most (pair-pick.ts `pickAt`). */
+export const fundOnIndexPath = (exposureId: string, fundId: string): string => `${indexPath(exposureId)}?fund=${encodeURIComponent(fundId)}`;
 /** The index page with one house picked, for a house's own page. */
 export const housePath = (houseId: string, exposureId = "index-sp500"): string => `${indexPath(exposureId)}?house=${encodeURIComponent(houseId)}`;
 /** A house's page opens the index page with a new deal filled from its price list, in the popup that edits a deal on the page (`own`). */

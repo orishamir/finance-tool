@@ -1,6 +1,6 @@
 // The gallery at /kit: every component of the kit in its states, with its name beside it. A page for builders and for reviewing the look
 // in one place; not in the menu, not in the search, noindex. Every number on it is a labelled example.
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { brands, companyFocus, computedInputs, dealCases as caseWords, feeDeal as dealWords, guideBlocks, formulaKeys, formulaNames, help as helpWords, invest as investWords, kit as copy, provenance as provenanceWords, rulesFront, trackBrowser } from "../../copy";
 import type { SiteValue } from "../../lib/value";
@@ -22,7 +22,7 @@ import { MonthPicker } from "./month-picker";
 import { AbroadNote, type AbroadPlace } from "./abroad-note";
 import { BinIcon } from "./remove-button";
 import { Sheet } from "../Sheet";
-import { ActionMenu, ConfirmAsk, DropBin, EditInPlace, Grip, KindChip, KnobButton, SpanKnob, DropZone, RemoveButton, AskValues, AddSlot, CaseGrid, CaseGroup, ChangeDivider, WhenRule, CaseRow, CaseSlot, CaseTable, ConditionBand, EveryCaseParts, FeePalette, OpenCase, SharedLine, type CaseWord, FeeBlock, SlimFee, KindDot, PartChip, PartEdit, type PartKind, type PartMark, ReadForBand, Toolbox, type ToolGroup, RangeMenu, Switch, OnOffSwitch, ThingMenu, TickMenu, TrackMenu, ValueMenuSheet, FormulaBlock, HoldTallest, useSwapGlide, AskField, DidYouKnow, FilterChip, LongestCase, YearLabels, tickFade, useFadingTicks, useFlip, useGlidingNumbers, useGlidingSeries, valueOn, useChartPick, pickDim, AxisLabels, yearTicksIn, Button, Callout, EmptyState, Card, ChartLegend, CostStack, FeeFigure, FeeWordsNote, FundFeesHead, FundFeesPhoneHelp, PanelHead, TabCards, PickList, FixedTable, EmptyFigure, PairBars, StepBars, YearBars, CompanyLinks, ChartReadout, ChartTable, ChipList, ChoiceChips, ChoicePair, ChooseRow, OpenRow, GoRow, GoLink, TextLink, PageHead, SearchField, aboveZeroCheck, ageCheck, amountCheck, nonNegativeCheck, percentCheck, yearsCheck, SideNav, SidePage, SharedFacts, FigureLines, CompareTable, TableCols, PHONE_GONE, LabelIcon, LabelRow, LabelSheetHost, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, RowArrow, PageTabs, TabStrip, GroupHead, ListRow, RowGroup, RowList, InlineSelect, SortHead, SortNote, ExposureCell, FeeNum, HelpMark, HeldMark, SourcedTag, ShareNum, TrackFeeLines, TrackLabels, type SortState, Disclosure, FoldGroup, PhoneFold, GainBars, GapNote, DotLine, DoubtNote, PrintedQuotes, PrintedText, InputSlot, KeyValue, KeyValueList, LaneLabel, LinkButton, Marker, MarkerMark, NoteList, ProseList, FactList, PointList, LinkCards, CheckField, FieldGroup, TextField, NumberField, PercentField, KnobStrip, ChangeChart, MenuPicker, ShareBar, ReceiptPaper, ReceiptLine, ReceiptRule, ReceiptStub, ReceiptTicket, TicketPart, PartFacts, StretchBar, StretchChart, StackedLists, TwoLists, StairsChart, StairsTable, StairsSteps, DiffBar, DiffRow, DiffHead, DiffFigure, GreyLine, LeftOutFold, LeftOutLine, ReadOnly, RangeField, Section, SegmentedControl, SelectField, Sentence, PickCard, SourceLine, Stat, StatRow, StatTile, StepTag, Swatch, Tag, ValueBar, Tpl, cx, useWidth, keepTitleWhole, ClaimList, DocLink, TariffDate, When, gershayim, GroupPriceRows, AmountRange, AnchorSpread, PeriodBars, DotStrip, MeterBar, FigureField, MonthField, Step, StepStrip, NeedBar, NeedList, AddLine, ShareChart, ShareStack, AmountLanes, RangeFields, PeriodTrack, PERIOD_WIDE, TypedPlain, type CostPart, type GroupEntry, ProductPhoneFold, HouseAverageLine, HouseAverageTerm, type Landing, DateSpanText } from "./index";
+import { ActionMenu, ConfirmAsk, DropBin, EditInPlace, Grip, KindChip, KnobButton, SpanKnob, DropZone, RemoveButton, AskValues, AddSlot, CaseGrid, CaseGroup, ChangeDivider, WhenRule, CaseRow, CaseSlot, CaseTable, ConditionBand, EveryCaseParts, FeePalette, OpenCase, SharedLine, type CaseWord, FeeBlock, SlimFee, KindDot, PartChip, PartEdit, type PartKind, type PartMark, ReadForBand, Toolbox, type ToolGroup, RangeMenu, Switch, OnOffSwitch, ThingMenu, TickMenu, TrackMenu, ValueMenuSheet, FormulaBlock, HoldTallest, useSwapGlide, AskField, DidYouKnow, FilterChip, LongestCase, YearLabels, tickFade, useFadingTicks, useFlip, useGlidingNumbers, useGlidingSeries, valueOn, useChartPick, pickDim, AxisLabels, yearTicksIn, Button, Callout, EmptyState, Card, ChartLegend, CostStack, FeeFigure, FeeWordsNote, FundFeesHead, FundFeesPhoneHelp, PanelHead, TabCards, PickList, FixedTable, EmptyFigure, PairBars, StepBars, YearBars, CompanyLinks, ChartReadout, ChartTable, ChipList, ChoiceChips, ChoicePair, ChooseRow, OpenRow, GoRow, GoLink, TextLink, PageHead, SearchField, aboveZeroCheck, ageCheck, amountCheck, nonNegativeCheck, percentCheck, yearsCheck, SideNav, SidePage, SharedFacts, FigureLines, CompareTable, TableCols, PHONE_GONE, LabelIcon, LabelReasons, LabelRow, LabelSheetHost, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, RowArrow, PageTabs, TabStrip, GroupHead, ListRow, RowGroup, RowList, InlineSelect, SortHead, SortNote, ExposureCell, FeeNum, HelpMark, HeldMark, SourcedTag, ShareNum, TrackFeeLines, TrackLabels, type SortState, Disclosure, FoldGroup, PhoneFold, GainBars, GapNote, DotLine, DoubtNote, PrintedQuotes, PrintedText, InputSlot, KeyValue, KeyValueList, LaneLabel, LinkButton, Marker, MarkerMark, NoteList, ProseList, FactList, PointList, LinkCards, CheckField, FieldGroup, TextField, NumberField, PercentField, KnobStrip, ChangeChart, MenuPicker, ShareBar, ReceiptPaper, ReceiptLine, ReceiptRule, ReceiptStub, ReceiptTicket, TicketPart, PartFacts, StretchBar, StretchChart, StackedLists, TwoLists, StairsChart, StairsTable, StairsSteps, DiffBar, DiffRow, DiffHead, DiffFigure, GreyLine, LeftOutFold, LeftOutLine, ReadOnly, RangeField, Section, SegmentedControl, SelectField, Sentence, PickCard, SourceLine, Stat, StatRow, StatTile, StepTag, Swatch, Tag, ValueBar, Tpl, cx, useWidth, keepTitleWhole, ClaimList, DocLink, TariffDate, When, gershayim, GroupPriceRows, AmountRange, AnchorSpread, PeriodBars, DotStrip, MeterBar, FigureField, MonthField, Step, StepStrip, NeedBar, NeedList, AddLine, ShareChart, ShareStack, AmountLanes, RangeFields, PeriodTrack, PERIOD_WIDE, TypedPlain, type CostPart, type GroupEntry, ProductPhoneFold, HouseAverageLine, HouseAverageTerm, type Landing, DateSpanText } from "./index";
 import type { AdvertisingEntry, RuleRecord } from "@finance-tool/schema";
 import { linearScale, steppedScale } from "./slider-scale";
 import { RegionMap, regionSwatch, regionTones, regionWash, type RegionArea, type RegionGuide, type RegionPoint } from "./region-map";
@@ -1511,6 +1511,9 @@ function Fields({ today }: { today: string }) {
           <State label={g.states.error}>
             <TextField label={g.sample.text.label} value="" onChange={() => undefined} error={g.sample.error} />
           </State>
+          <State label={`prefix: fixed letters before what is typed, an identifier left to right (a fund's ISIN after its country is chosen), ${g.states.interactive}`}>
+            <TextField label={g.sample.text.isin} value={typed} onChange={setTyped} dir="ltr" prefix="IE" />
+          </State>
           <State label={`inline: a name typed in place in a line of other facts, ${g.states.interactive}`}>
             <TextField inline label={dealWords.bar.label} value={typed} onChange={setTyped} placeholder={dealWords.bar.namePlaceholder(null)} />
           </State>
@@ -2793,6 +2796,9 @@ function Lists({ today, statements }: { today: string; statements: readonly TaxI
         <State label="still: drawn only, not a button: a preview of a row that is not on the page yet" wide>
           <LabelRow labels={labels} still />
         </State>
+        <State label="LabelReasons: each label with the line saying why the thing has it (a typed fund's labels, by the answer that gave each); the first with none, a label that is the answer itself" wide>
+          <LabelReasons items={labels.map((l, i) => ({ label: l, reason: i === 0 ? null : g.sample.labelReason }))} still />
+        </State>
         <State label="a bank deposit's kinds (lib/deposit-kind.ts): grey, with no family colour; a tap opens the meaning and the bank's table" wide>
           <LabelRow labels={depositLabels(["campaign", "closed_system", "interest_during_term", "best_of"], new Set(["BANK-21"]), { url: "https://www.discountbank.co.il/", title: g.sample.depositTable })} />
         </State>
@@ -3185,7 +3191,7 @@ function DealDemos({ today }: { today: string }) {
       </Demo>
       <Demo name="NeedList" use={g.uses.NeedList}>
         <div className="flex max-w-sm flex-col gap-4">
-          <NeedList items={[{ id: "a", text: g.sample.chip[0], state: "done" }, { id: "r", text: g.sample.needRange, state: "range", note: g.sample.body }, { id: "b", text: g.sample.chip[1], state: "missing" }, { id: "f", text: g.sample.needFill, state: "fill", note: g.sample.body, action: <Button variant="quiet" size="sm">{g.sample.needFillGo}</Button> }, { id: "c", text: g.sample.chip[2], state: "left-out", note: g.sample.body }, { id: "d", text: g.sample.chip[3], state: "stand-in", note: g.sample.body }]} />
+          <NeedList items={[{ id: "a", text: g.sample.chip[0], state: "done" }, { id: "r", text: g.sample.needRange, state: "range", note: g.sample.body }, { id: "b", text: g.sample.chip[1], state: "missing", go: () => undefined }, { id: "f", text: g.sample.needFill, state: "fill", note: g.sample.body, action: <Button variant="quiet" size="sm">{g.sample.needFillGo}</Button> }, { id: "c", text: g.sample.chip[2], state: "left-out", note: g.sample.body }, { id: "d", text: g.sample.chip[3], state: "stand-in", note: g.sample.body }]} />
         </div>
       </Demo>
       <Demo name="NeedBar" use={g.uses.NeedBar}>
@@ -4105,6 +4111,38 @@ function LiftSheetDemo({ today }: { today: string }) {
   );
 }
 
+/**
+ * A window the person works in (`kind="window"`, as the deal editor's popup): a field, lines to scroll, a "?" whose sheet opens over the
+ * window, which stays shown behind it, dimmed, and a label whose sheet, drawn inside the window as the editor's menus are, holds a rule
+ * whose sheet takes the label sheet's place over the window.
+ */
+function WindowSheetDemo() {
+  const [open, setOpen] = useState(false);
+  const [sum, setSum] = useState(1000);
+  const id = useId();
+  const w = g.sample.window;
+  const lines = (from: number) => Array.from({ length: 8 }, (_, i) => <p key={from + i}>{w.line}</p>);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{w.open}</Button>
+      <Sheet open={open} onClose={() => setOpen(false)} kind="window" pc="center" height={100} labelledBy={id} className="sheet-wide">
+        <h2 id={id} className="text-lg font-semibold">
+          {w.title}
+        </h2>
+        <NumberField label={g.sample.field} unit="nis" value={sum} start={1000} isEntered={sum !== 1000} validate={() => null} onCommit={setSum} onReset={() => setSum(1000)} />
+        {lines(0)}
+        <p>
+          {g.sample.helpText.head} <HelpMark about={g.sample.helpText.head} text={g.sample.helpText.text} />
+        </p>
+        <LabelSheetHost>
+          <LabelRow labels={[label("follow-physical")]} />
+        </LabelSheetHost>
+        {lines(8)}
+      </Sheet>
+    </>
+  );
+}
+
 /** The fees a deal can still take, while none is open; `carried`, each can also be carried with a mouse (to nowhere on the kit page). */
 function PaletteDemo({ carried = false }: { carried?: boolean }) {
   const [added, setAdded] = useState<string[]>([]);
@@ -4245,6 +4283,11 @@ function CaseDemos({ today }: { today: string }) {
           <div className="max-w-sm">
             <PaletteDemo />
           </div>
+        </State>
+      </Demo>
+      <Demo name="Sheet" use={g.uses.Sheet}>
+        <State label={`a window the person works in (kind="window"), ${g.states.interactive}: the "?" in it opens its sheet over the window, which stays shown behind it, dimmed and inert, with its scroll and its field; Escape, Back or the X close the sheet alone, the focus back on the "?"; the label's sheet holds a rule whose sheet takes its place, the window still behind both`}>
+          <WindowSheetDemo />
         </State>
       </Demo>
       <Demo name="ConfirmAsk" use={g.uses.ConfirmAsk}>

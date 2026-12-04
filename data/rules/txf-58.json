@@ -1,0 +1,63 @@
+{
+  "id": "TXF-58",
+  "title": "Invesco's S&P 500 swap fund: the swap pays the index's net total return, and may assume less withholding than the index",
+  "title_he": "קרן ההחלף של Invesco על המדד האמריקאי: ההחלף משלם את תשואת הנטו של המדד",
+  "text_he": "לפי הנספח לתשקיף של קרן ההחלף של Invesco על המדד האמריקאי, הקרן עשויה להתקשר בעסקאות החלף כדי לקבל את התשואה הכוללת נטו של המדד. לפי אותו נספח, כדי להקטין את הפרש העקיבה התשואה שעסקת ההחלף משלמת עשויה לשקף ניכוי מס במקור נמוך מזה של המדד. כך, לפי המסמכים של Invesco, המס על הדיבידנדים מגיע לקרן דרך תנאי עסקת ההחלף, ולא בניכוי מהקרן עצמה.",
+  "strength": "institution",
+  "dimensions": [
+    "foreign-withholding-domicile"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-11-07",
+  "il_finance_file": "tax-securities-foreign.md",
+  "checked": "2026-11-07",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "invesco",
+      "name_he": "Invesco"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1428001-1429000/P1428719-01.pdf#page=10",
+      "title": "נספח לתשקיף קרן חוץ נסחרת: Invesco S&P 500 UCITS ETF Acc (Invesco Markets plc)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.10",
+      "locator_he": "עמוד 10",
+      "page": 10,
+      "quote": "התשואה הכוללת נטו של מדד היחס",
+      "checked": "2026-11-07",
+      "qualifier": "(library 438ff46e945eccc0, read in the library's copy)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1428001-1429000/P1428719-01.pdf#page=11",
+      "title": "נספח לתשקיף קרן חוץ נסחרת: Invesco S&P 500 UCITS ETF Acc (Invesco Markets plc)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.11",
+      "locator_he": "עמוד 11",
+      "page": 11,
+      "quote": "עשויה לשקף שיעור נמוך יותר של ניכוי מס במקור ממה שחל בדרך כלל במסגרת",
+      "checked": "2026-11-07",
+      "qualifier": "(library 438ff46e945eccc0, read in the library's copy)"
+    },
+    {
+      "url": "https://www.invesco.com/content/dam/invesco/uk/en/product-documents/etf/share-class/kiid/IE00B3YCGJ38_kiid_en-uk.pdf",
+      "title": "Key Investor Information, Invesco S&P 500 UCITS ETF Acc (IE00B3YCGJ38)",
+      "publisher": "invesco.com",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "checked": "2026-11-07",
+      "qualifier": "(library 274a61f844329e87, read in the library's copy)"
+    }
+  ],
+  "derived_from": [
+    "TXS-41"
+  ]
+}

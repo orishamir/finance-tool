@@ -26,63 +26,25 @@ const beyondInYear = (y: GapYear, fees: number) => -(y.fund_pct - y.tracking_pct
 /** A record's yearly figures as `tracking_record` holds them, with the benchmark the document names (data-schema §3.5). */
 export interface TrackingRecordLike {
   years: readonly GapYear[];
-  benchmark: { name: string; dividends: "net" | "gross" | "unstated" };
+  benchmark: { name: string; dividends: "net" | "gross" | "unstated"; read?: { dividends: "net" | "gross"; rule_ids: readonly string[]; from: readonly string[] } };
 }
 
 /**
- * F-92 (d) The list a record is compared on: whether the fund's Israeli income is exempt on an index the method compares gross, and the
- * benchmarks of the funds ranked beside it.
+ * F-92 (d) The years a record's gap and A-07 rest on: every full year its report prints, whatever version of the index it names, since a
+ * gap is never dropped for its version; `comparedGapOf` reads them at that version's reading (net, gross, or, where no official document
+ * states it, the net reading). Null for a record with no year (never an empty list, so no guard that reads "compared" passes on nothing).
  */
-export interface GapList {
-  /** An exempt Israeli fund on TA-35, TA-90 or TA-125 (`incomeUntaxed`, a name kept from before: not a claim that the fund pays no tax): its index counts dividends before tax. */
-  untaxed: boolean;
-  /** The tracking records of every other fund on the same list; a fund with no years is `undefined` and compares against nothing. */
-  peers: readonly (TrackingRecordLike | undefined)[];
+export function comparedYears(record: TrackingRecordLike | undefined): readonly GapYear[] | null {
+  return record && record.years.length > 0 ? record.years : null;
 }
 
 /**
- * F-92 (d) The years a record's gap and A-07 rest on. A record whose own documents say its index counts dividends after the tax withheld
- * at source (`net`) is compared, on a foreign fund and an Israeli one alike. A gross index (`gross`) is compared only on a list where every
- * fund faces the same before-tax index (every other fund with years uses a gross series too, so no gap against a net index stands beside
- * it, former ground rule 2) and the fund is an exempt Israeli fund (`incomeUntaxed`: on TA-35, TA-90 or TA-125; TXS-08, s.129ג(א)(1), exempts its
- * income and gains; ETF-42 says a TA-125 fund is compared with a before-tax benchmark). Tax can still fall inside such a fund: foreign tax
- * (TXS-08 (b), TXS-15), and TA-35 admits foreign shares (ETF-44); tax withheld from REIT income, final in the fund (TXS-08 (a)). So the gap
- * is what the fund bore against that index, whatever the cause.
- * Otherwise a gross index, and one whose kind no official document states (`unstated`), give none; so does a record with no year (null,
- * never an empty list, so no guard that reads "compared" passes on nothing).
+ * F-95's gaps: whether a record's years count in a kind's gap, its return less its index set beside other funds' as they are, with no
+ * reading of the version between them: only against an index its documents name net, the version every fund on a foreign index with both
+ * kinds is measured against, so a gross or unstated index does not set one fund against another kind of index (F-92 (d) reads them all).
  */
-export function comparedYears(record: TrackingRecordLike | undefined, list?: GapList): readonly GapYear[] | null {
-  if (!record || record.years.length === 0) return null;
-  const kind = record.benchmark.dividends;
-  if (kind === "net") return record.years;
-  if (kind === "gross" && list?.untaxed && list.peers.every((p) => !p || p.benchmark.dividends === "gross")) return record.years;
-  return null;
-}
-
-/** What `incomeUntaxed` and `gapListOf` read of a fund record. */
-export interface GapFund {
-  id: string;
-  domicile: string;
-  tax_status: { il_fund_tax_track?: string | null };
-  tracking_record?: TrackingRecordLike | undefined;
-}
-
-/** The indices F-92 (d) compares gross: TASE's TA-35, TA-90 and TA-125, gross total return by TASE's own guidelines (ETF-44, ETF-45, ETF-42). */
-export const GROSS_COMPARED_INDICES: readonly string[] = ["index-ta35", "index-ta90", "index-ta125"];
-
-/**
- * F-92 (d) The fund is an exempt Israeli fund (TXS-08: "הכנסותיה ורווחיה של קרן נאמנות פטורה פטורים ממס") and its index is one the method
- * compares gross, TA-35, TA-90 or TA-125, admitted by name. Not a claim that nothing is withheld from what the index counts: foreign tax on a
- * foreign share in the index (TXS-15) and tax withheld from REIT income (TXS-08 (a)) fall inside the fund.
- */
-export function incomeUntaxed(fund: Pick<GapFund, "domicile" | "tax_status">, index: { id: string } | undefined): boolean {
-  if (!index || !GROSS_COMPARED_INDICES.includes(index.id)) return false;
-  return fund.domicile === "IL" && fund.tax_status.il_fund_tax_track === "exempt";
-}
-
-/** F-92 (d) The list a fund is compared on: every fund of `list` (the funds on its index) but itself. */
-export function gapListOf(fund: GapFund, index: { id: string } | undefined, list: readonly GapFund[]): GapList {
-  return { untaxed: incomeUntaxed(fund, index), peers: list.filter((f) => f.id !== fund.id).map((f) => f.tracking_record) };
+export function kindGapCounted(record: TrackingRecordLike | undefined): boolean {
+  return comparedYears(record) !== null && record?.benchmark.dividends === "net";
 }
 
 /**
@@ -113,6 +75,33 @@ export function shortfallBeyondFees(years: readonly GapYear[], fees: number): nu
   if (years.length === 0) return null;
   return years.reduce((a, y) => a + beyondInYear(y, fees), 0) / years.length;
 }
+
+/**
+ * F-92 (a) What a person said of a fund they typed that a record's `tracking_record` says: how the index it measures itself against counts
+ * dividends (`unstated` where they were not sure), and its gap `G` to that index, percent a year after every cost the fund bore, null where
+ * they gave none.
+ */
+export interface EnteredTracking {
+  benchmark: TrackingRecordLike["benchmark"]["dividends"];
+  gap: number | null;
+}
+
+/**
+ * F-92 (a) A typed fund's gap from the fund's and its index's cumulative returns over one period its own document prints, percent, and the
+ * period's length in years, each annualised by compounding: `G = ((1 + U)^(1/n) − (1 + T)^(1/n)) × 100`, percent a year. Null for a period
+ * of no length.
+ */
+export function gapOverPeriod(fundPct: number, indexPct: number, years: number): number | null {
+  if (years <= 0) return null;
+  const yearly = (pct: number) => Math.pow(1 + pct / 100, 1 / years);
+  return (yearly(fundPct) - yearly(indexPct)) * 100;
+}
+
+/**
+ * F-92 (b) for an entered gap: the shortfall beyond the fees, before its floor, `−G/100 − c`, with `c` today's listed fees as a fraction, as
+ * a foreign record's years are set against them; the same as `shortfallBeyondFees` over years whose mean is `G` and that print no fees.
+ */
+export const shortfallOfGap = (gap: number, fees: number): number => -gap / 100 - fees;
 
 /** The first calendar year wholly at a rate in force from `since` (YYYY-MM-DD): its own year when it starts on 1 January, else the next. */
 export const firstFullYear = (since: string): number => Number(since.slice(0, 4)) + (since.slice(5) === "01-01" ? 0 : 1);
@@ -190,7 +179,7 @@ export interface Stretch<P extends RatePoint = RatePoint> {
 export interface KindFund {
   hedged: boolean;
   years: readonly GapYear[];
-  /** F-92 (d) compares the record's years with its index (`comparedYears`); false leaves them out of the gaps, never out of the returns. Omitted: compared. */
+  /** The record's years count in its kind's gap (`kindGapCounted`); false leaves them out of the gaps, never out of the returns. Omitted: counted. */
   compared?: boolean;
 }
 
@@ -216,7 +205,7 @@ export interface KindRecord {
   years: KindYear[];
   /** The years compounded, over the funds of each kind with every one of them; null with one year, or a kind with no such fund. */
   together: { dollar: number; index: number; unhedged: Spread; hedged: Spread } | null;
-  /** Each kind's return less its index over those years, in points: every fund-year F-92 (d) compares; null for a kind with none. */
+  /** Each kind's return less its index over those years, in points: every fund-year whose record counts in its kind's gap (`kindGapCounted`); null for a kind with none. */
   gaps: { unhedged: Spread | null; hedged: Spread | null };
   /** The year the index fell as the dollar rose the most, and the year it rose as the dollar fell the most; null without one. */
   fell: KindYear | null;
@@ -251,7 +240,8 @@ export function kindRecord(funds: readonly KindFund[], dollar: readonly { year: 
     years.length > 1 && un.length > 0 && he.length > 0
       ? { dollar: compound(years.map((y) => y.dollar)), index: compound(years.map((y) => y.index)), unhedged: spread(un.map((f) => compound(f.map((y) => y.fund_pct)))), hedged: spread(he.map((f) => compound(f.map((y) => y.fund_pct)))) }
       : null;
-  // F-92 (d): a gap is a return less its index, so only a fund whose years are compared gives one; its returns count either way
+  // a gap is a return less its index, so only a fund whose years are against an index its documents name net gives one (`kindGapCounted`),
+  // and no fund's is set beside another version of the index; its returns count either way
   const gaps = (kind: readonly KindFund[]) => {
     const xs = reports(kind.filter((f) => f.compared !== false)).map((y) => y.fund_pct - y.tracking_pct);
     return xs.length === 0 ? null : spread(xs);

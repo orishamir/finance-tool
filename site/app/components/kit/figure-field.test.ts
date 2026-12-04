@@ -1,7 +1,7 @@
 // A figure or a month typed in place: what its box does with what is typed, the arrows' step, and the month picker's months, keys and place.
 import { describe, expect, it } from "vitest";
 import { values as valuesCopy } from "../../copy";
-import { monthFault, monthText, onTyping, parseInBox, parseMonth, readTyped, stepped } from "./figure-field";
+import { monthFault, monthText, onTyping, parseInBox, parseMonth, readTyped, stepped, writtenInBox } from "./figure-field";
 import { floatAt, moveMonth, offered, pickCommit, shiftMonth, startMonth, yearMonths, yearOffered } from "./month-picker";
 
 describe("the arrows' step", () => {
@@ -31,6 +31,13 @@ describe("a number typed in a box", () => {
     expect(parseInBox("1,000", "$")).toBe(1000);
     expect(parseInBox("0,125", "$")).toBe(0.125);
     expect(parseInBox("0,0035", "$", "rate")).toBe(0.0035);
+  });
+  it("writes its number in the form it reads back as the same number: a percent's with no thousands comma, a sum's grouped", () => {
+    expect(writtenInBox(1234.5, "%")).toBe("1234.5");
+    expect(writtenInBox(1234.5, "$")).toBe("1,234.5");
+    expect(writtenInBox(1234.5, "$", "rate")).toBe("1234.5");
+    for (const [n, sign, kind] of [[1234.5, "%", undefined], [-25000, "%", undefined], [1234567.25, "$", undefined], [0.0035, "$", "rate"], [12500, undefined, undefined]] as const)
+      expect(parseInBox(writtenInBox(n, sign, kind), sign, kind), `${n} ${sign}`).toBe(n);
   });
 });
 

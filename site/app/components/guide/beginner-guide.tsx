@@ -79,7 +79,7 @@ export function BeginnerGuideBody({ content, data, figures }: { content: Beginne
   const chart = hasSignatureVisual(data.id, data.signature) ? (
     <SignatureCard id={data.id} data={data.signature} today={data.today} />
   ) : data.timeline ? (
-    <Timeline variant="narrow" bundle={data.timeline.bundle} initial={data.timeline.initial} wrapperName={data.name} ageMarker={{ ruleId: "TXG-04", figure: "age" }} lock={data.timeline.lock} cash={data.timeline.cash} lumpSum={data.timeline.lumpSum ? { note: null } : null} />
+    <Timeline variant="narrow" bundle={data.timeline.bundle} initial={data.timeline.initial} wrapperName={data.name} ageMarker={{ ruleId: "TXG-04", figure: "age" }} lock={data.timeline.lock} cash={data.timeline.cash} lumpSum={data.timeline.lumpSum ? { note: null } : null} ceiling={content.ceilingNote ? { note: content.ceilingNote(cp) } : null} />
   ) : null;
   return <BeginnerFrame title={data.name} lede={data.lede} explainTitle={content.titles.explain} explain={content.explain(cp)} chart={chart} facts={content.facts({ ...cp, reportedFee: data.reportedFee })} cards={cards} related={data.related} didYouKnow={abroad} />;
 }

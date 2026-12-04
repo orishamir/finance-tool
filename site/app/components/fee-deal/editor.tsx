@@ -64,6 +64,7 @@ import { useUnitPrice } from "./use-unit-price";
 import { refusalWords, useDealDocument } from "./use-deal-document";
 import { useOpenCase } from "./use-open-case";
 import { useTemplatePicker } from "./use-template-picker";
+import { sheetOver } from "../sheet-stack";
 
 /**
  * How wide the editor must be for the toolbox to have a column of its own (28rem) beside the fees, which take the rest: 75rem, the fee
@@ -104,12 +105,13 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
   const still = useReadOnly();
   // another deal on screen (a saved one, a new one, one a template filled, or one an undo brought back): what belonged to the deal before
   // goes, and a new deal is saved once it is worth saving
-  const doc = useDealDocument({ first, saved, today, data, onShown: () => afterShow(), remember });
+  // the editor's columns: the toolbox has a column of its own where its host gives the editor the room (`TOOLBOX_COLUMN`), whatever the
+  // window, and the history's keys must reach them
+  const columnsRef = useRef<HTMLDivElement>(null);
+  const doc = useDealDocument({ first, saved, today, data, onShown: () => afterShow(), within: columnsRef, remember });
   const { deal, change, kept } = doc;
   // read-only, no fee is open
   const chosen = still ? null : doc.chosen;
-  // the toolbox has a column of its own where its host gives the editor the room (`TOOLBOX_COLUMN`), whatever the window
-  const columnsRef = useRef<HTMLDivElement>(null);
   const windowWide = useMedia(MQ.xl);
   const panelColumn = useWiderThan(columnsRef, TOOLBOX_COLUMN_PX, () => windowWide);
   const phone = useMedia(PHONE);
@@ -191,10 +193,11 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
   };
   // the price stops changing by a thing: the cases that then differ in nothing merge, kept for the undo, whose line says what merged. The
   // menu it is chosen in closes first: while it is open the page behind it takes no focus, and on closing it gives the focus back to its
-  // chip, so the change is made once it has closed, and the undo line then takes the focus from the chip it takes away
+  // chip, so the change is made once it has closed, and the undo line then takes the focus from the chip it takes away (a window that holds
+  // the editor, the index page's popup, stays open and is not the menu)
   const onRemoveBy = (feeId: string, t: number) => {
     const r = removeByKept(deal, feeId, t, chosen);
-    const menuOpen = document.querySelector("dialog[open]");
+    const menuOpen = sheetOver(columnsRef.current);
     oc.menus.closeThing();
     oc.menus.closeSlot();
     if (menuOpen) menuOpen.addEventListener("close", () => kept(r), { once: true });

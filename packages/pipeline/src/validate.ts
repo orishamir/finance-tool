@@ -145,15 +145,15 @@ export function checkDealOnlyUnit(record: unknown): string[] {
   return pathsInUnit(record, "agorot_per_usd").map((at) => `${at}: unit agorot_per_usd is a deal's, not a record's; a record prices a dollar converted in nis_per_usd (data-schema §2)`);
 }
 
-/** data-schema §2: `agorot` is a typed fund's unit, the unit price a person types for a fund bought in Tel Aviv as TASE quotes it (F-109). */
-const TYPED_FUND_UNIT = "agorot";
+/** data-schema §2: `agorot` is the unit of a Tel Aviv unit price, as TASE quotes a unit (ETF-92, F-109). */
+const TASE_QUOTE_UNIT = "agorot";
 
 /**
- * data-schema §2: no record holds a value in agorot, the unit of a unit price a person types (`TYPED_FUND_UNIT`); a record's amounts are in
- * shekels. A fund record's `share_price` is `checkSharePrice`'s, which says what unit it takes instead.
+ * data-schema §2: agorot are a Tel Aviv unit price's unit (`TASE_QUOTE_UNIT`), so only a fund record's `share_price` holds one, and
+ * `checkSharePrice` says on which record; every other amount of a record is in shekels.
  */
-export function checkTypedFundUnit(record: unknown): string[] {
-  return pathsInUnit(record, TYPED_FUND_UNIT, ["share_price"]).map((at) => `${at}: unit ${TYPED_FUND_UNIT} is a typed fund's unit price, not a record's; a record's amounts are in nis (data-schema §2)`);
+export function checkAgorotUnit(record: unknown): string[] {
+  return pathsInUnit(record, TASE_QUOTE_UNIT, ["share_price"]).map((at) => `${at}: unit ${TASE_QUOTE_UNIT} is a Tel Aviv unit price's (share_price), not another field's; a record's amounts are in nis (data-schema §2)`);
 }
 
 /** The path of every object in a parsed record whose `unit` is `unit` ("(record)" for the record itself), skipping the top-level `skip` keys. */
@@ -246,7 +246,7 @@ export function validateData(ctx: ValidationContext): Problem[] {
     for (const message of checkCitedPages(parsed.value, ctx.filePages)) report(file, message);
     for (const message of checkEffectiveRateUnit(collection, parsed.value)) report(file, message);
     for (const message of checkDealOnlyUnit(parsed.value)) report(file, message);
-    for (const message of checkTypedFundUnit(parsed.value)) report(file, message);
+    for (const message of checkAgorotUnit(parsed.value)) report(file, message);
     if (collection === "terms/deposits" && result.success) for (const message of checkFirstExitPoint(parsed.value)) report(file, message);
     if (collection === "rules" && result.success) {
       const rec = parsed.value as RuleLike;
@@ -271,8 +271,10 @@ export function validateData(ctx: ValidationContext): Problem[] {
       for (const message of checkFundDistribution(parsed.value as Pick<FundRecord, "distribution_policy" | "distribution">)) report(file, message);
       for (const message of checkFundNames(parsed.value as Pick<FundRecord, "names">)) report(file, message);
       for (const message of checkTrackingRecord(parsed.value as Pick<FundRecord, "exposure_id" | "tracking_record" | "domicile" | "fees">)) report(file, message);
-      for (const message of checkSharePrice(parsed.value as Pick<FundRecord, "share_price">)) report(file, message);
+      for (const message of checkSharePrice(parsed.value as Pick<FundRecord, "share_price" | "domicile" | "trading_currency_on_tase">)) report(file, message);
+      if (latestFund && staleSharePrice(parsed.value as Pick<FundRecord, "share_price">, ctx.today ?? israelToday())) warn("unit price more than a year old: read it again (D94)", fundFile);
       for (const message of checkFundExchange(parsed.value as Pick<FundRecord, "exchange">)) report(file, message);
+      for (const message of checkFundEnteredTracking(parsed.value as Pick<FundRecord, "entered_tracking">)) report(file, message);
       for (const message of checkFundTickerExchange(parsed.value as Pick<FundRecord, "domicile" | "trading_currency_on_tase" | "identifiers">)) report(file, message);
       for (const message of checkFundPromotions(parsed.value as Pick<FundRecord, "fees" | "promotions">)) report(file, message);
     }
@@ -405,8 +407,9 @@ export function checkFundDistribution(record: Pick<FundRecord, "distribution_pol
   return out;
 }
 
-/** The rule that records how each Tel Aviv index counts dividends (gross, GTR), by the exposure the fund follows (F-92 (d)); the same three
- * indices as the engine's GROSS_COMPARED_INDICES (fund-gap.ts), which a pipeline test holds together. */
+/** The rule that records how each Tel Aviv index counts dividends (gross, GTR), by the exposure the fund follows: a gross benchmark on one of
+ * them names that rule beside its document (data-schema §3.5). On any other index a gross benchmark stands on its document alone, as a
+ * typed fund may answer gross on any index and the engine reads a gross gap at the gross reading on any index (F-92 (d)). */
 export const GROSS_INDEX_RULE: Record<string, string> = { "index-ta125": "ETF-42", "index-ta35": "ETF-44", "index-ta90": "ETF-45" };
 
 /**
@@ -429,6 +432,8 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
   const extra = held.filter((y) => !printed.includes(y));
   if (missing.length) out.push(`tracking_record.years: the report prints ${missing.join(", ")} and the record leaves ${missing.length > 1 ? "them" : "it"} out; copy every full year the report prints (F-92 (a))`);
   if (extra.length) out.push(`tracking_record.years: ${extra.join(", ")} ${extra.length > 1 ? "are" : "is"} not in years_printed; a part year is left out, and a year the report does not print has no source`);
+  // F-92 (e): the version read from printed returns is the site's, derived on every load; a record's own version is its documents'
+  if (t.benchmark.read !== undefined) out.push("tracking_record.benchmark.read: the version read from the printed returns is derived when the site loads the records (F-92 (e)); a record names only the version its own documents say");
   const charged = t.years.filter((y) => y.fees_charged);
   if (charged.length && !t.fees_page) out.push("tracking_record.fees_page: the fees charged in each year name the page of the report that prints them");
   if (record.domicile === "IL") {
@@ -453,12 +458,11 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
   }
   if (t.benchmark.dividends === "gross") {
     const rule = GROSS_INDEX_RULE[record.exposure_id];
-    if (!rule) out.push(`tracking_record.benchmark: a gross benchmark on ${record.exposure_id}, which is not a Tel Aviv index the method compares gross (F-92 (d))`);
-    // the document that says the index is gross: its own `source`, or the record's report at `page`
+    // the document that says the index is gross, on any index: its own `source`, or the record's report at `page`
     if (!t.benchmark.source && !t.benchmark.page) out.push("tracking_record.benchmark: a gross benchmark names the document that says so, in its own source or by the page of the record's report");
     if (rule && !(t.benchmark.rule_ids ?? []).includes(rule)) out.push(`tracking_record.benchmark.rule_ids: ${record.exposure_id} is recorded by ${rule}, not ${(t.benchmark.rule_ids ?? []).join(", ") || "nothing"}`);
     const wrong = (t.benchmark.rule_ids ?? []).filter((id) => Object.values(GROSS_INDEX_RULE).includes(id) && id !== rule);
-    if (rule && wrong.length) out.push(`tracking_record.benchmark.rule_ids: ${wrong.join(", ")} records another index`);
+    if (wrong.length) out.push(`tracking_record.benchmark.rule_ids: ${wrong.join(", ")} records another index`);
   }
   return out;
 }
@@ -858,15 +862,40 @@ export function checkByAmount(snap: ByAmountSnapshot): string[] {
   return out;
 }
 
-/** F-109, D94: a unit's price is the issuer's NAV from its own page, never TASE's or Maya's. */
-export function checkSharePrice(rec: Pick<FundRecord, "share_price">): string[] {
+/** The host of TASE's own security pages, the one host of the exchange a unit price may cite (D94); Maya's hosts and TASE's others stay out. */
+const TASE_PRICE_HOST = "market.tase.co.il";
+
+/**
+ * F-109, D94, data-schema §3.5: a unit's price is the issuer's NAV from its own page, in the currency it prints; or, on a fund bought in Tel
+ * Aviv, TASE's own last price from its security page, in agorot as TASE quotes a unit (ETF-92), dated the trading day it is for. A fund
+ * bought abroad keeps its currency, and no price comes from Maya.
+ */
+export function checkSharePrice(rec: Pick<FundRecord, "share_price" | "domicile" | "trading_currency_on_tase">): string[] {
   const p = rec.share_price;
   if (!p) return [];
   const out: string[] = [];
-  // agorot are TASE's quote of a unit, which only a fund the person types carries (data-schema §3.5)
-  if (!isUnitPriceUnit(p.unit) || p.unit === TYPED_FUND_UNIT) out.push(`share_price: unit ${p.unit} is not a currency an issuer's NAV is printed in`);
-  if (/tase\.co\.il/i.test(p.source.url)) out.push(`share_price: ${p.source.url} is TASE's or Maya's; a unit's price is the issuer's NAV from its own page (D94)`);
+  const telAviv = boughtInTelAviv(rec);
+  const host = hostOf(p.source.url);
+  const fromTase = host === TASE_PRICE_HOST;
+  if (!isUnitPriceUnit(p.unit)) out.push(`share_price: unit ${p.unit} is neither a currency nor agorot`);
+  else if (p.unit === TASE_QUOTE_UNIT && !telAviv) out.push(`share_price: unit agorot is TASE's quote of a unit; a fund bought abroad keeps its own currency (D94)`);
+  if (onHost(host, ["tase.co.il"]) && !fromTase) out.push(`share_price: ${p.source.url} is Maya's or not TASE's security page; a unit's price is the issuer's NAV or TASE's last price on ${TASE_PRICE_HOST} (D94)`);
+  if (fromTase && !telAviv) out.push(`share_price: TASE's price is a Tel Aviv line's; a fund bought abroad takes its issuer's NAV (D94)`);
+  if (fromTase && p.unit !== TASE_QUOTE_UNIT) out.push(`share_price: TASE quotes a unit in agorot (ETF-92), not ${p.unit}`);
+  if (fromTase && !p.effective_from) out.push(`share_price: TASE's last price names the trading day it is for in effective_from (D94)`);
   return out;
+}
+
+/**
+ * D94: a unit price is read again once it is more than a year old, counted from the day it is for (`effective_from`, else the day it was
+ * read). A price 20% off moves a fund's real value left by under 1% (site/app/lib/unit-price-sensitivity.test.ts), so a yearly refresh is
+ * enough.
+ */
+export function staleSharePrice(rec: Pick<FundRecord, "share_price">, today: string): boolean {
+  const p = rec.share_price;
+  if (!p || typeof p.value !== "number") return false;
+  const yearBefore = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
+  return (p.effective_from ?? p.checked) < yearBefore;
 }
 
 /** data-schema §3.5, F-65: `exchange` is a typed fund's answer; a collected record's tickers name its exchange (`checkFundTickerExchange`). */
@@ -874,12 +903,20 @@ export function checkFundExchange(rec: Pick<FundRecord, "exchange">): string[] {
   return rec.exchange === undefined ? [] : [`exchange: a collected record names its exchange by its tickers; the field is a typed fund's only (F-65)`];
 }
 
+/** data-schema §3.5, F-92 (a): `entered_tracking` is what the person said of a fund they typed; a collected record's is its tracking_record. */
+export function checkFundEnteredTracking(rec: Pick<FundRecord, "entered_tracking">): string[] {
+  return rec.entered_tracking === undefined ? [] : [`entered_tracking: a collected record's benchmark and gap are its tracking_record; the field is a typed fund's only (F-92 (a))`];
+}
+
+/** A collected fund bought in Tel Aviv: registered in Israel, or a foreign fund's Tel Aviv line; every other record is a fund bought abroad. */
+const boughtInTelAviv = (rec: Pick<FundRecord, "domicile" | "trading_currency_on_tase">): boolean => rec.domicile === "IL" || isTaseForeignLine(rec);
+
 /**
  * data-schema §3.5, F-65: a collected fund bought abroad (registered outside Israel, with no Tel Aviv line) names the exchange it trades on
  * by a ticker key (`exchangeOfTicker`), since its domicile does not say where it lists (ETF-95, ETF OQ42), so no page guesses it.
  */
 export function checkFundTickerExchange(rec: Pick<FundRecord, "domicile" | "trading_currency_on_tase" | "identifiers">): string[] {
-  if (rec.domicile === "IL" || isTaseForeignLine(rec)) return [];
+  if (boughtInTelAviv(rec)) return [];
   const keys = Object.keys(rec.identifiers.ticker);
   if (keys.some((k) => exchangeOfTicker(k) !== null)) return [];
   return [`identifiers.ticker: a fund bought abroad names its exchange by a ticker key (LSE, Euronext, Xetra, Deutsche Boerse, SIX, NYSE, NASDAQ, Cboe, BATS); ${keys.length ? `${keys.join(", ")} name none` : "it has none"} (F-65)`];
