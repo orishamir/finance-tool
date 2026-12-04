@@ -681,3 +681,35 @@ describe("funds on an index the person added that all lack its yield", () => {
     expect(receipt).not.toContain(need);
   });
 });
+
+// A typed hedged fund never prices (`customFundGaps`: "no-hedge-entered"), so its row stops before its run knows how it moves; the hedged
+// class here is the collected Irish S&P 500 fund's record given a euro currency, a hedge and a 12-month gap, so it runs end to end.
+describe("a euro-hedged class on the S&P 500 moves with the euro, takes no range across the dollar, and says so (F-65, F-94, TXF-63)", () => {
+  const base = must(bundle.funds.find((f) => f.id === "ie00b5bmr087"), "the Irish S&P 500 fund's record");
+  const gap = { ...base.fees.fixed_management, value: 0.2 } as NonNullable<FundRecord["fees"]["tracking_difference_12m"]>;
+  const hedged: FundRecord = { ...base, id: "test-eur-hedged-class", currency: "EUR", hedged: true, fees: { ...base.fees, tracking_difference_12m: gap } };
+  const b = { ...bundle, funds: [...bundle.funds, hedged] };
+  const view = buildInvest({ bundle: b, index: must(indexById(b, SP), "S&P 500"), plan });
+  const way = must(allFunds(view).find((f) => f.rec.id === hedged.id), "its row");
+
+  it("is priced, and its run moves it with its own currency, not its index's", () => {
+    expect(priced(way).length).toBeGreaterThan(0);
+    expect(way.otherCurrency).toEqual({ kind: "hedged", currency: "EUR", index: "USD" });
+  });
+
+  it("takes no difference across the dollar beside an unhedged pick, and a pick that is it gives none", () => {
+    const unhedged = must(allFunds(view).find((f) => kindOf(f.rec) === "unhedged" && f.otherCurrency === null && priced(f).some(([h]) => h in way.byHouse && "valueN" in (way.byHouse[h] ?? {}))), "an unhedged fund priced at a house that prices it");
+    const house = must(priced(unhedged).map(([h]) => h).find((h) => "valueN" in (way.byHouse[h] ?? {})), "a house that prices both");
+    expect(crossesWith(true, unhedged, house)(way)).toBe(false);
+    expect(crossesWith(true, way, house)(unhedged)).toBe(false);
+  });
+
+  it("its chip says it neutralises the index's currency into the euro, and its figure rests on the euro holding still", () => {
+    const ids = labelsOf(view, way, b).map((l) => l.id);
+    expect(ids).toContain("hedged-into");
+    expect(ids).not.toContain("hedged");
+    expect(ids).not.toContain("currency-follows-index");
+    expect(must(labelsOf(view, way, b).find((l) => l.id === "hedged-into"), "the chip").explain).toContain(`שער ה${copy.currencies.EUR} מול השקל`);
+    expect(steadyOf(view, b, hedged.id)).toBe(copy.pair.steadyIn(must(copy.currencies.EUR, "the euro's word")));
+  });
+});
