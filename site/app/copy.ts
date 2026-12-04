@@ -1485,10 +1485,12 @@ export const flags: Record<string, FlagWords> = {
   "G-09": { said: "steps", kind: "assumption", line: "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד.", text: "המס על דמי הניכיון במק״ם חושב לפי 15%, השיעור שבחוק על ריבית מנכס לא צמוד." },
   // F-25 leaves out the accrued interest a purchase between coupon dates pays, a payment the method assumes; its tax is open (TXI OQ5, method G-10)
   "G-10": { kind: "not-known", line: "הסכום כאן לא כולל את הריבית שהצטברה מאז התשלום הקודם.", text: "הסכום כאן לא כולל את הריבית שהצטברה מאז התשלום הקודם. כשקונים אג״ח בין שני מועדי תשלום של ריבית, האתר מניח שמשלמים אותה גם למוכר. לא ברור איך הסכום הזה ממוסה." },
-  // F-40 takes the real gain at no less than zero and carries no loss; F-25 sets a government bond's loss at the sale against the same bond's
-  // coupons of the exit year (TXI-17 (a)) and carries the rest nowhere; F-24 sets a makam year's loss against no discount (TXI OQ22) and
-  // carries it nowhere, so the year with the loss may not be the exit's (method G-07)
-  "G-07": { kind: "not-known", line: "באחת משנות החישוב הרווח הריאלי ממכירה שלילי.", text: "באחת משנות החישוב הרווח הריאלי ממכירה שלילי. את מה שנשאר ממנו החישוב לא מקזז מרווחים אחרים שלכם ולא מעביר לשנים הבאות. לכן אם יש כאן הפסד שאפשר לקזז, הוא לא מופיע בחישוב." },
+  // F-40 takes the real gain at no less than zero and carries no loss; F-25 sets a government bond's loss at the sale, and at the sales that pay
+  // its fees, against the same bond's coupons of that year (TXI-17 (a)) and carries the rest nowhere; F-08 step 5 leaves a year's loss on the
+  // sales that pay a holding's fees unused; F-24 sets a makam year's loss against no discount (TXI OQ22) and carries it nowhere, so the year
+  // with the loss may not be the exit's. What the loss could lower: gains and securities' interest of its year, or later gains through a
+  // return (TXS-17, TXS-18) (method G-07)
+  "G-07": { kind: "not-known", line: "יכול להיות שהמס כאן גבוה מדי.", text: "יכול להיות שהמס כאן גבוה מדי, כי באחת משנות החישוב יש הפסד ממכירה שהחישוב לא קיזז. הפסד כזה אפשר לקזז מרווחים אחרים שלכם באותה שנה, או להעביר לשנים הבאות אם מגישים דוח שנתי. החישוב לא עושה את זה, ולכן ההפסד לא מוריד כאן את המס." },
   // a loss carried from an earlier leg offset the gain (TXS-18; circular 10/2025 s.4.3: a return for both years)
   "TXS-18": { kind: "assumption", line: "בלי דוח שנתי לשנה שבה היה ההפסד ולשנה שבה מקזזים אותו, המס יכול להיות גבוה מהסכום כאן.", text: "בלי דוח שנתי לשנה שבה היה ההפסד ולשנה שבה מקזזים אותו, המס יכול להיות גבוה מהסכום כאן. החישוב קיזז מהרווח הפסד משנים קודמות, והפסד כזה עובר לשנים הבאות רק אם הגשתם דוח שנתי לשתי השנים." },
   // F-09, F-24, F-25 at a withholding house: the purchase and sale commissions and the exit year's custody and account fees its own
@@ -6120,6 +6122,7 @@ export const kit = {
       OnOffSwitch: "מתג שאומר במילה אם הדבר דלוק או כבוי, לא רק בצבע: העמלה בפינה של הכרטיס שלה, ״בחישוב״ או ״לא בחישוב״. הכפתור באותו רוחב בשני המצבים, כך שלחיצה לא מזיזה דבר לידו.",
       ValueMenus: "מה שנפתח כשמקישים על מקום של ערך במקרה הפתוח. TickMenu: רשימה לסימון, אפשר כמה, ושורה אחרונה לערך בשם משלכם. TrackMenu: שם המסלול כמו שהוא כתוב, ומתג ״זה המסלול שלי״. RangeMenu: ״עד״ או ״מעל״, המספר והיחידה, ושורה שאומרת מה המקרה שלפניו. ValueMenuSheet: הכרטיס שמחזיק אותם, ליד המקום במחשב ומלמטה בטלפון. ThingMenu: מה שנפתח כשמקישים על דבר בראש הפס בזמן שהעמלה פתוחה: הערכים שלו במקרים, ״להפסיק להבחין לפי …״, ושורה שאומרת מה יקרה למקרים.",
       ReadForBand: "השורה הראשונה של קריאת העסקה, בכחול של הפס: בשביל איזה מקרה קוראים, בחירה אחת לכל דבר שהעמלות משתנות לפיו, ושורה מתחת. עסקה בלי פס לא מראה אותה.",
+      Sheet: "גיליון: מה שנפתח מעל העמוד, מלמטה בטלפון, ובמחשב באמצע המסך או ליד מה שפתח אותו. רואים גיליון אחד בכל פעם: מונח או כלל שמקישים עליו בתוך גיליון נפתחים במקומו, עם חץ שמחזיר אליו. חלון גדול שעובדים בו, כמו עורך העסקה, נשאר מאחורי גיליון שנפתח ממנו, כהה ובלי שאפשר ללחוץ עליו, וסגירת הגיליון מחזירה אליו כמו שהיה.",
       ClaimCheck: "טענה מהפרסום של חברה מול המסמך שמחייב אותה: העמלה והמסקנה במילים, ואז שני הצדדים במילים שלהם, כל אחד עם קישור למקום שבו הוא כתוב. ClaimList: כמה טענות זו אחר זו.",
     },
     sample: {
@@ -6323,6 +6326,8 @@ export const kit = {
       pickCardLink: "קישור בתוך הכרטיס",
       legendAfter: "הנחה לדוגמה",
       helpText: { head: "ריבית בשנה", text: "כך כל בנק פרסם את הריבית שלו. היא לא מגיעה לכל לקוח: כל בנק קובע תנאים." },
+      /** The window demo: its button, its title, and a line repeated so it has something to scroll. */
+      window: { open: "לפתוח חלון עבודה", title: "חלון עבודה לדוגמה", line: "שורה לדוגמה, כדי שיהיה בחלון מה לגלול." },
       lead: "שורת פתיחה קצרה שמסבירה מה יש בקבוצה.",
       body: "גוף הקבוצה: טקסט, רשימה או טבלה.",
       foldLabel: "הצגת הפרטים",

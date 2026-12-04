@@ -161,8 +161,9 @@ function usePreloadSheets(): void {
 const NestedCtx = createContext(false);
 
 export function ProvenanceProvider({ data, children }: { data: ProvenanceData; children: ReactNode }) {
-  // A nested provider's sheet opens over the sheet that holds it, which then closes as a dialog (sheet-stack): drawn inside that sheet, it
-  // would close with it, out of sight yet modal, and leave the whole page inert. So it is drawn at the body's end, once in the browser.
+  // A nested provider stands inside a dialog that holds it (the deal popup, a window whose sheets open over it, sheet-stack). Its sheet is
+  // drawn at the body's end, once in the browser, so it never depends on that dialog: inside a sheet, which closes as a dialog under the one
+  // opened from it, it would close with it, out of sight yet modal, and leave the whole page inert.
   const nested = useContext(NestedCtx);
   const hydrated = useHydrated();
   const [stack, setStack] = useState<Item[]>([]);

@@ -136,18 +136,22 @@ describe("both readings of TXS OQ26 (method §13)", () => {
     expect(securitiesStopOf(input({ principalFxChange: 0 }), { ...ctx, readings: { "TXS OQ26": null } })).toEqual({ ruleId: "TXS-14", question: "TXS OQ26" });
   });
 
-  it("the value before tax, B = V_T real + the tax paid over I_T (F-91), is the same under both readings where they split: an account's cost before tax reads no tax index", () => {
-    // monthly purchases at a house with a commission, a minimum and custody: the after-tax values differ by reading, B does not
-    const account: SecuritiesInput = {
-      ...input({ principalFxChange: 0 }),
-      goal: { amountNow: 10_000, monthly: 500, months: 120 },
-      tariff: { buy: { rate: 0.004, min: 26 }, sell: { rate: 0.004, min: 26 }, custody: { rate: 0.0015, everyMonths: 3, min: 15 } },
-    };
+  it("the value before tax, B = V_T real + the tax paid over I_T (F-91), is the same under both readings where they split and no tax is paid before the exit: an account's cost before tax reads no tax index", () => {
+    // monthly purchases at a house with a commission and a minimum: the after-tax values differ by reading, B does not
+    const tariff = { buy: { rate: 0.004, min: 26 }, sell: { rate: 0.004, min: 26 } };
+    const account = (t: SecuritiesInput["tariff"]): SecuritiesInput => ({ ...input({ principalFxChange: 0 }), goal: { amountNow: 10_000, monthly: 500, months: 120 }, tariff: t });
     const B = (r: ReturnType<typeof runSecurities>) => r.real + (r.taxDuring + r.taxAtExit) / (r.series.at(-1)?.index ?? Number.NaN);
-    const principal = runSecurities(account, under("principal"));
-    const cpi = runSecurities(account, under("cpi"));
+    const principal = runSecurities(account(tariff), under("principal"));
+    const cpi = runSecurities(account(tariff), under("cpi"));
     expect(principal.taxAtExit).not.toBeCloseTo(cpi.taxAtExit, 0);
     expect(B(principal)).toBeCloseTo(B(cpi), 6);
+    // with custody, its units are sold with their tax (F-08 step 5), measured on the reading's index; B counts that tax at face, not the
+    // growth the units it took would have earned, so B parts by no more than that growth, the return over ten years on the tax paid
+    const withCustody = { ...tariff, custody: { rate: 0.0015, everyMonths: 3, min: 15 } };
+    const p = runSecurities(account(withCustody), under("principal"));
+    const c = runSecurities(account(withCustody), under("cpi"));
+    expect(p.taxDuring).toBeGreaterThan(0);
+    expect(Math.abs(B(p) - B(c))).toBeLessThan(Math.max(p.taxDuring, c.taxDuring) * (1.06 ** 10 - 1));
   });
 });
 

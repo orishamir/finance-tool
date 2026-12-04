@@ -166,10 +166,10 @@ const EXPECTED = {
   account_runs_out: { account: 20.0, custody: 0.0, left: 0.0, trade: 0.0 },
   dividends_24: { custody: 1480.0, fx: 392.7085267985702, left: 96161.55487248652, taxDuring: 1965.7366007149062 },
   dividends_run_out: { custody: 398.3938375, fx: 0.0, left: 0.0, taxDuring: 1.6061625000000002 },
-  grown_account: { account: 660.0, nominal: 96154.9611210037, real: 78880.55888017702, taxAtExit: 4946.907618218536 },
-  grown_events: { custody: 5342.63488697252, nominal: 56448.13041299854, real: 51126.810872349866, taxAtExit: 2783.761004877726, taxDuring: 1031.0821939146194 },
-  grown_no_account: { account: 0.0, nominal: 96946.86656129015, real: 79530.1971617779, taxAtExit: 5014.093913469089 },
-  grown_no_events: { custody: 1705.6400918414527, nominal: 60395.672265245084, real: 54702.22115102262, taxAtExit: 2980.5958241408316, taxDuring: 1067.0253937075088 },
+  grown_account: { account: 660.0, nominal: 95935.66083820218, real: 78700.65626601866, taxAtExit: 4928.301894859062 },
+  grown_events: { custody: 5340.997867923974, nominal: 56298.14548713527, real: 50990.96490398545, taxAtExit: 2776.244207665118, taxDuring: 1176.2654275181599 },
+  grown_no_account: { account: 0.0, nominal: 96758.18180501803, real: 79375.40994275772, taxAtExit: 4998.085651498329 },
+  grown_no_events: { custody: 1705.1684138049072, nominal: 60346.48718506517, real: 54657.67270851972, taxAtExit: 2978.129816556215, taxDuring: 1114.7230630949493 },
 };
 
 describe("golden figures of F-102 and F-103 (finance review 2, should-fix 10)", () => {

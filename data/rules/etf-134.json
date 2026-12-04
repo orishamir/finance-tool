@@ -1,0 +1,58 @@
+{
+  "id": "ETF-134",
+  "title": "An ISIN's twelfth character is a check digit by ISO 6166's modulus 10 \"Double-Add-Double\" formula, whose steps were not read",
+  "title_he": "התו האחרון של ISIN הוא ספרת ביקורת",
+  "text_he": "ל־ISIN יש 12 תווים: שני הראשונים אותיות, והאחרון ספרת ביקורת. לפי ANNA, הגוף שמנהל את התקן, הספרה מחושבת משאר התווים בנוסחת ״Double-Add-Double״ במודולו 10, שבנספח C של התקן ISO 6166. האתר לא יודע את שלבי הנוסחה, שמפורטים בנוסח התקן.",
+  "strength": "primary",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-04",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://anna-web.org/wp-content/uploads/2026/06/ISIN-Guidelines-Version-26-Jun-2026.pdf#page=23",
+      "title": "ANNA, ISIN Uniform Guidelines relating to ISO 6166 (8th edition), Version 26, June 2026",
+      "publisher": "ANNA (Association of National Numbering Agencies)",
+      "publisher_he": "איגוד סוכנויות המספור הלאומיות (ANNA)",
+      "kind": "other",
+      "strength": "primary",
+      "locator": "p.23, s.7",
+      "locator_he": "עמוד 23, סעיף 7",
+      "page": 23,
+      "quote": "ISIN code is a 12-character alphanumeric code allocated in accordance with ISO 6166 containing first two alpha-characters as ISIN prefix and last digit as check digit.",
+      "checked": "2026-12-04",
+      "qualifier": "(as published by ISO 6166's registration authority)"
+    },
+    {
+      "url": "https://anna-web.org/wp-content/uploads/2026/06/ISIN-Guidelines-Version-26-Jun-2026.pdf#page=23",
+      "title": "ANNA, ISIN Uniform Guidelines relating to ISO 6166 (8th edition), Version 26, June 2026",
+      "publisher": "ANNA (Association of National Numbering Agencies)",
+      "publisher_he": "איגוד סוכנויות המספור הלאומיות (ANNA)",
+      "kind": "other",
+      "strength": "primary",
+      "locator": "p.23, s.7, paragraph 4",
+      "page": 23,
+      "quote": "The methodology applied must also comply with ISO 6166 (Annex C – Normative) - Formula for computing modulus 10 “Double-Add-Double” check digit requirements.",
+      "checked": "2026-12-04",
+      "qualifier": "(as published by ISO 6166's registration authority)"
+    },
+    {
+      "url": "https://anna-web.org/identifiers/",
+      "title": "ANNA, Identifiers: ISIN (ISO 6166)",
+      "publisher": "ANNA (Association of National Numbering Agencies)",
+      "publisher_he": "איגוד סוכנויות המספור הלאומיות (ANNA)",
+      "kind": "other",
+      "strength": "primary",
+      "quote": "The final character is a check digit computed according to the modulus 10 “Double-Add-Double” formula",
+      "checked": "2026-12-04",
+      "qualifier": "(as published by ISO 6166's registration authority)"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ67"
+    }
+  ]
+}
