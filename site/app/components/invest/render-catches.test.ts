@@ -214,7 +214,7 @@ describe("a typed fund in euros on the S&P 500: the reading of its tax index ope
     const copy = await import("../../copy");
     // each by its second sentence, its own: the first says what it does to the money, as other doubts' and cards' do
     const own = (w: string | undefined) => (w ? w.slice(w.indexOf(". ") + 2, w.indexOf(". ") + 62) : "the words");
-    doubtWords = own(copy.numbers.readingDoubt["TXF-03"]?.documents?.text);
+    doubtWords = own(copy.numbers.denominationDoubt.documents.text);
     keptWords = own(copy.flags["TXF-OQ34"]?.text);
     const id = "custom-fund-card-eur";
     const { withCent } = await import("../../lib/typed-fund-fixtures");

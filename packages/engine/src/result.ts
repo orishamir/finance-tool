@@ -180,7 +180,22 @@ export interface RuleLabel {
  * whose own documents the site read takes its own reading and meets no such case (D119). A-11's two ends (method F-107) are met by any fund
  * whose case has them, and say both ends and why.
  */
-export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | GapVersionCautiousLabel;
+export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | GapVersionCautiousLabel | DenominationCautiousLabel;
+
+/**
+ * TXF OQ34's cautious reading (method F-65): which currency a unit bought on a line in another currency than its index's is denominated in
+ * for TXF-03. The rule base holds the figure to the cautious one until the law is settled, so every such fund meets the case, a fund whose
+ * documents the site read too. `denomination`: why the site holds no reading of its own, the law alone (`law`, a collected fund) or the law
+ * and the fund's own documents, of which the site read none (`documents`, a fund the person typed, whose class's currency is not known).
+ */
+export interface DenominationCautiousLabel {
+  code: "cautious";
+  ruleId: string;
+  denomination: "law" | "documents";
+  notKnown?: never;
+  ends?: never;
+  version?: never;
+}
 
 /** A tax-index case's cautious reading, met for a fund the site does not know (`notKnown`). */
 export interface TaxIndexCautiousLabel {
@@ -189,6 +204,7 @@ export interface TaxIndexCautiousLabel {
   notKnown: NotKnown;
   ends?: never;
   version?: never;
+  denomination?: never;
 }
 
 /** A-11 at two ends (method F-107), met for any fund whose case has them: its two ends and why, which the figure's doubt says. */
@@ -198,6 +214,7 @@ export interface InsideTaxCautiousLabel {
   ends: InsideTaxEndsLabel;
   notKnown?: never;
   version?: never;
+  denomination?: never;
 }
 
 /**
@@ -214,6 +231,7 @@ export interface GapVersionCautiousLabel {
   gap: "years" | "entered";
   notKnown?: never;
   ends?: never;
+  denomination?: never;
 }
 
 /** The label a run carries where the version of the index a fund's gap is measured against is not said (`GapVersionCautiousLabel`). */
@@ -250,14 +268,9 @@ export interface InsideTaxEndsLabel {
 /**
  * What the site does not know of a fund whose tax index is an open reading (F-04), so that it has no reading of its own to apply (D119) and
  * the doubt on its figures says why beside the open law: whether it is a foreign-investment fund, where the documents read do not settle it
- * (`status`); anything its own documents say, since the site read none (`documents`: a fund the person typed, D44); or, for a collected
- * fund bought on a line in another currency than its index's, which of the two currencies its units are denominated in for the tax
- * (`denomination`, TXF OQ34, F-65), which no document the site read settles. That last is a point of law rather than of the fund, and it
- * is here because a cautious label's doubt is chosen by why the site holds no reading of its own for the fund (`CautiousLabel`, copy.ts
- * `numbers.readingDoubt`): for TXF OQ34 the rule base itself holds the figure to the cautious one until the law is settled, so even a fund
- * whose documents the site read meets the case, and its doubt says the law alone is open.
+ * (`status`); or anything its own documents say, since the site read none (`documents`: a fund the person typed, D44).
  */
-export type NotKnown = "status" | "documents" | "denomination";
+export type NotKnown = "status" | "documents";
 
 /** How much a label says, so a rule keeps its strongest one: the site's cautious reading, then a reading, derivation or proxy, over a source's strength. */
 export const labelWeight: Record<Label["code"], number> = {

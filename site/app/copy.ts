@@ -74,7 +74,7 @@ const taxIndexUnknownDoubt = {
  * The doubt of a figure that rests on the cautious reading of the tax index of a fund bought on a line in another currency than its index's
  * (`numbers.readingDoubt` "TXF-03"; TXF-03, TXF OQ34, method F-65): which currency the law takes its units to be denominated in is open, so
  * the run took the reading that leaves less (method §13) and the tax can only be lower. `law`, a collected fund, where the law alone is
- * open; `typed`, a fund the person typed, whose class's currency the site does not know either. The readings split only where the two
+ * open; `documents`, a fund the person typed, whose class's currency the site does not know either. The readings split only where the two
  * currencies' paths differ: on the pages, at the dollar's bounds (method F-94) with the currency the fund is bought in held still, which
  * the words say. A hedged class would split only at an A-03 of its own currency, which no page runs.
  */
@@ -84,12 +84,12 @@ const denominationDoubt = {
     line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.",
     text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המספר כאן מניח ששער המטבע שבו הקרן נקנית לא זז מול השקל, בזמן ששער המטבע של המדד זז. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות.",
   },
-  typed: {
+  documents: {
     kind: "reading",
     line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.",
     text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המספר כאן מניח ששער המטבע שבו הקרן נקנית לא זז מול השקל, בזמן ששער המטבע של המדד זז. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות.",
   },
-} as const satisfies Record<string, { kind: DoubtKind; line: string; text: string }>;
+} as const satisfies Record<"law" | "documents", { kind: DoubtKind; line: string; text: string }>;
 
 /** A name's gender and number, which the words after it agree with: masculine, feminine, and each plural. */
 export type NameForm = "m" | "f" | "mp" | "fp";
@@ -167,16 +167,15 @@ export const numbers = {
    * site does not know the fund well enough to apply its own reading, its readings split, and the run took the one that leaves less (method
    * §13, product D119). Its sheet opens the rule beside it. A text for each thing the site may not know of the fund (the engine's
    * `NotKnown`): `status`, its documents do not say whether it is a foreign-investment fund; `documents`, the person typed the fund and the
-   * site read none of them; `denomination`, a collected fund bought in another currency than its index's, which the law alone leaves open
-   * (TXF OQ34). Each with its kind for the reader (lib/reader-kind.ts `DoubtKind`), whose chip heads it in the catch's sheet.
-   * The two tax-index cases say one thing to the reader, the tax index not known (`taxIndexUnknownDoubt`); the denomination case says which
-   * two currencies it is between (`denominationDoubt`).
+   * site read none of them. Each with its kind for the reader (lib/reader-kind.ts `DoubtKind`), whose chip heads it in the catch's sheet.
+   * Both tax-index cases say one thing to the reader, the tax index not known (`taxIndexUnknownDoubt`).
    */
   readingDoubt: {
     "TXF-04": { documents: taxIndexUnknownDoubt },
     "TXS-14": { status: taxIndexUnknownDoubt, documents: taxIndexUnknownDoubt },
-    "TXF-03": { denomination: denominationDoubt.law, documents: denominationDoubt.typed },
   } as Record<string, Partial<Record<NotKnown, { kind: DoubtKind; line: string; text: string }>>>,
+  /** The doubt of TXF OQ34's cautious reading, by why the site holds no reading of its own (the engine's `DenominationCautiousLabel`). */
+  denominationDoubt,
   /**
    * The doubt of a figure that rests on a fund's inside tax at two ends (method F-107, "One reading, or two ends", lib/value.ts
    * `readingDoubtOf`): both ends as percents of the fund a year, what of the index they are on (the engine's `InsideTaxParts`: the whole

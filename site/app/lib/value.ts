@@ -297,7 +297,8 @@ export type SiteLabel = Label | ExchangeLabel;
  * The doubt a figure carries for the labels it rests on, each cautious reading's words in order, with each case's rule beside them: the
  * engine's `cautious` label (method §13, `SplitPolicy` "cautious"), the site's cautious reading of an open case for a fund it does not know,
  * in the words for what it does not know of the fund (`notKnown`), for the tax inside a fund at two ends, both ends and why (`ends`), or a
- * typed fund's gap read at the net version of an index whose version was not said (`version`);
+ * typed fund's gap read at the net version of an index whose version was not said (`version`), or TXF OQ34's tax index of a fund bought in
+ * another currency than its index's, by whether the law alone is open or the fund's documents too (`denomination`);
  * and the site's cautious reading of a fund's exchange (`ExchangeLabel`); each with the kind for the reader its copy names beside its words
  * (`DoubtPart`). None for any other label, the site's own `reading` of an open tax index among them (D119), which its sheet tags. A cautious case with no
  * words is a broken invariant (a test holds the words to the cases).
@@ -310,6 +311,11 @@ function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValu
     // a fund's gap whose index's version is not said, by its documents or by the person, read at the net version (method F-92 (d))
     if (l.version) {
       doubts.push({ ...words(numbers.gapVersionDoubt[l.gap]), ruleId: l.ruleId });
+      continue;
+    }
+    // TXF OQ34 (method F-65): the law alone open, or the fund's documents too
+    if (l.denomination) {
+      doubts.push({ ...words(numbers.denominationDoubt[l.denomination]), ruleId: l.ruleId });
       continue;
     }
     // A-11 at two ends (method F-107): both ends and why there are two, with the rule of the case beside them

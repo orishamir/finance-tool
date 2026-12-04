@@ -359,7 +359,7 @@ export function taxIndexRule(fund: Pick<Fund, "kind">): "TXF-03" | "TXS-14" | nu
 export function taxIndexOf(fund: Pick<Fund, "kind" | "recordCurrency" | "principalCurrency" | "statedIndex" | "notKnown" | "indexCurrency">, book: RuleBook, reads: Pick<RuleBook, "cite"> = book): TaxIndex {
   const rule = taxIndexRule(fund);
   if (rule) reads.cite(rule);
-  if (fund.kind === "foreign-fund" && fund.indexCurrency) return book.denomination(denominationIndex, fund.notKnown ?? "denomination") === "index" ? "index" : "fx";
+  if (fund.kind === "foreign-fund" && fund.indexCurrency) return book.denomination(denominationIndex, fund.notKnown) === "index" ? "index" : "fx";
   if (fund.kind === "foreign-fund") return "fx";
   if (fund.kind === "israeli-fund" && fund.principalCurrency !== undefined) return book.taxIndex(foreignInvestmentFundIndex, fund.notKnown);
   if (fund.kind === "israeli-fund") return "cpi";

@@ -687,7 +687,7 @@ describe("a fund in euros on an index in dollars says so, and moves with the dol
     expect(steady.doubt).toBeUndefined();
     const rising = at(3);
     expect(rising.flags ?? []).not.toContain("TXF-OQ34");
-    expect(rising.doubt).toBe(numbers.readingDoubt["TXF-03"]?.documents?.text);
+    expect(rising.doubt).toBe(numbers.denominationDoubt.documents.text);
   });
 
   it("a fund that moves with a currency of its own takes no range, and a pick that is one gives none (F-94)", () => {

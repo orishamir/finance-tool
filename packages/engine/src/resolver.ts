@@ -131,9 +131,10 @@ export interface RuleBook {
   /**
    * F-65, TXF OQ34: the currency a fund bought on a line in another currency than its index's is measured by. The case names no site
    * reading, so every such fund meets it: the run is made under the reading its context chooses, or stops so that `acrossReadings` can make
-   * it under each (`OpenReadingError`, carrying `notKnown` for the label of the cautious reading).
+   * it under each (`OpenReadingError`, carrying `notKnown` where the site read none of the fund's documents, for the label of the cautious
+   * reading, `DenominationCautiousLabel`).
    */
-  denomination(open: DenominationOpenReading, notKnown: NotKnown): DenominationReadingId;
+  denomination(open: DenominationOpenReading, notKnown: NotKnown | undefined): DenominationReadingId;
   used(): UsedRule[];
   /** The labels of the rules with a changed use (`RuleUse`), and those added (`label`, `taxIndex`). */
   labels(): Label[];

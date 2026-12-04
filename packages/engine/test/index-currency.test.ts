@@ -120,8 +120,8 @@ describe("its tax is measured on the currency that leaves less (TXF-03, TXF OQ34
   it("the cautious label says what the site does not know: a typed fund's documents, else the law alone", () => {
     const typed = runSecurities({ ...euroLine(0.03), fund: { ...euroLine(0.03).fund, notKnown: "documents" } }, ctx);
     const collected = runSecurities(euroLine(0.03), ctx);
-    expect(typed.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", notKnown: "documents" });
-    expect(collected.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", notKnown: "denomination" });
+    expect(typed.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "documents" });
+    expect(collected.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "law" });
   });
 });
 
@@ -158,7 +158,7 @@ describe("a hedged euro class on a dollar index moves with the euro, and its tax
     expect(index.real).toBeLessThan(line.real);
     const run = runSecurities(hedgedClass(0.03), ctx);
     expect(run.real).toBeCloseTo(index.real, 9);
-    expect(run.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", notKnown: "denomination" });
+    expect(run.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "law" });
   });
 });
 

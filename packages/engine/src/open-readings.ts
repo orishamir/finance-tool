@@ -217,8 +217,10 @@ function cautiousLabelOf(e: OpenReadingError): CautiousLabel {
   switch (o.kind) {
     case "inside-tax":
       return { code: "cautious", ruleId: o.ruleId, ends: o.ends };
-    case "tax-index":
     case "denomination":
+      if (e.notKnown === "status") throw new Error(`${o.question} is met only for a fund bought abroad, whose status as an Israeli foreign-investment fund is no question`);
+      return { code: "cautious", ruleId: o.ruleId, denomination: e.notKnown === "documents" ? "documents" : "law" };
+    case "tax-index":
     case "fall":
       if (!e.notKnown) throw new Error(`${o.question} takes the cautious reading only for a fund the site does not know; it was met for one it knows (RuleBook.taxIndex)`);
       return { code: "cautious", ruleId: o.ruleId, notKnown: e.notKnown };
@@ -389,7 +391,7 @@ export function acrossReadings<R extends { flags: Flag[]; labels?: Label[]; rule
    * the question stopping it; under `cautious`, the reading that leaves the holder less stands (`cautiousAcross`). Each gives null where the
    * readings agree. A cautious tax-index case met for a fund the site knows is a broken invariant: such a fund takes the site's reading
    * (`RuleBook.taxIndex`), and its label would have no `notKnown` to say; A-11's two ends are met by any fund, and their label says the ends;
-   * the denomination case is met by every fund it covers, and its label always says what the site does not know (`RuleBook.denomination`).
+   * the denomination case is met by every fund it covers, and its label says whether the law alone is open or the fund's documents too.
    */
   const splitOf = (e: OpenReadingError, chosen: ReadingChoice): ((results: readonly R[], first: R) => R | null) => {
     const q = e.open.question;
