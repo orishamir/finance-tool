@@ -5108,10 +5108,11 @@ export const invest = {
     countryOtherOrUnsure: "אחרת, או לא בטוח",
     /** Under the country the fund's ISIN filled (fund-number.ts `draftWithNumber`). */
     numberFilled: { country: "מולא לפי ה־ISIN." },
-    /** Under the fund's number (fund-number.ts `numberNoteOf`): an ISIN of another country than the one chosen, and the tap that chooses its. */
+    /** Under the fund's number (fund-number.ts `numberNoteOf`): an ISIN of another country than the one chosen, the tap that chooses its, and a text that is no ISIN. */
     numberNote: {
       otherCountry: (letters: string, isin: string, chosen: string) => `ה־ISIN מתחיל ב־\u2068${letters}\u2069 (${isin}), ובחרתם ${chosen}.`,
       switchTo: (country: string) => `לבחור ב${country}`,
+      notIsin: "ה־ISIN לא נראה שלם או תקין: ב־ISIN יש 12 תווים, שתי אותיות בהתחלה וספרה בסוף.",
     },
     /** A country by its name alone, in the line under the fund's number. */
     countryPlain: { IE: "אירלנד", LU: "לוקסמבורג", US: "ארה״ב", IL: "ישראל", other: "מדינה אחרת", unsure: "מדינה אחרת" } as Record<string, string>,

@@ -646,7 +646,7 @@ function IndexLine({ index, lacks, editId, onEdit }: { index: CustomIndex; lacks
 
 /**
  * Under the fund's number: what it says against the country chosen (`numberNoteOf`), an ISIN of another country with the tap that chooses
- * its.
+ * its, or a text that is no ISIN.
  */
 function NumberLines({ draft, asksCountry: asks, onSwitch }: { draft: FundDraft; asksCountry: boolean; onSwitch: (c: CountryAnswer) => void }) {
   const note = numberNoteOf(draft, asks);
@@ -654,7 +654,8 @@ function NumberLines({ draft, asksCountry: asks, onSwitch }: { draft: FundDraft;
   const w = c.numberNote;
   return (
     <span className="flex flex-col gap-1">
-      {note && (
+      {note?.kind === "not-isin" && <span className="text-caution-foreground">{w.notIsin}</span>}
+      {note?.kind === "other-country" && (
         <span className="text-caution-foreground">
           {w.otherCountry(note.letters, c.countryPlain[note.isin] ?? note.isin, c.countryPlain[note.chosen] ?? note.chosen)}
           {note.switchTo && (

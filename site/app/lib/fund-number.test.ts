@@ -81,6 +81,15 @@ describe("an ISIN of another country than the one chosen is kept as pasted, the 
     expect(numberNoteOf(typed(draftWithChosenCountry(fresh(), "IE"), IE.slice(2)), true)).toBeNull();
     expect(numberNoteOf(typed(fresh(), LU), true)).toBeNull();
   });
+  it("a text that starts as an ISIN would and is not one says so instead, since a typo can make its letters wrong", () => {
+    for (const wrong of ["IE00B6R5225X", "IE00B6R522591", "IE00B6R5-259"]) {
+      const d = typed(draftWithChosenCountry(fresh(), "LU"), wrong);
+      expect(numberNoteOf(d, true), wrong).toEqual({ kind: "not-isin" });
+    }
+    // still being typed: nothing yet
+    expect(numberNoteOf({ ...fresh(), number: "IE00B6" }, true)).toBeNull();
+  });
+  it.todo("a twelfth character that is not the ISIN's check digit says it may be a typo: waits for ISO 6166 Annex C's steps (ETF-134, ETF OQ67)");
 });
 
 describe("a TASE security number is no ISIN", () => {

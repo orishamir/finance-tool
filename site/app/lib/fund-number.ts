@@ -3,7 +3,7 @@
 // can change, and the panel says it was filled from the number (`FundDraft.fromNumber`).
 import { countryChoicesAt, draftWithPlace, type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
 
-/** An ISIN: twelve characters, the first two letters, the last a digit (ETF-133, ETF-134). */
+/** An ISIN as the rule base backs reading one: twelve characters, the first two letters, the last a digit (ETF-133, ETF-134). */
 const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 /** A TASE security number: digits alone, seven or eight of them. */
 const TASE_NUMBER = /^\d{7,8}$/;
@@ -14,9 +14,10 @@ const COUNTRY_OF_LETTERS: Readonly<Record<string, CountryAnswer>> = { IE: "IE", 
 
 /**
  * What a fund's number is: an ISIN with its letters, which name its country (`country`) or none (a code of ETF-133's that names no
- * country); a TASE security number; or anything else, a number still being typed among it.
+ * country); a TASE security number; text that starts as an ISIN would, twelve characters or more, that is not one (`not-isin`); or
+ * anything else, a number still being typed among it.
  */
-export type FundNumber = { kind: "isin"; letters: string; country: CountryAnswer | null } | { kind: "tase" } | { kind: "other" };
+export type FundNumber = { kind: "isin"; letters: string; country: CountryAnswer | null } | { kind: "tase" } | { kind: "not-isin" } | { kind: "other" };
 
 export function readFundNumber(text: string): FundNumber {
   const t = text.trim().toUpperCase();
@@ -25,7 +26,7 @@ export function readFundNumber(text: string): FundNumber {
     const letters = t.slice(0, 2);
     return { kind: "isin", letters, country: NO_COUNTRY.has(letters) ? null : (COUNTRY_OF_LETTERS[letters] ?? "other") };
   }
-  return { kind: "other" };
+  return /^[A-Z]{2}/.test(t) && t.length >= 12 ? { kind: "not-isin" } : { kind: "other" };
 }
 
 /** The two letters an ISIN of a fund registered in this country starts with; none for another country or not sure. */
@@ -94,12 +95,14 @@ export function numberFromBox(box: string, prefix: string | null): string {
 
 /**
  * What the number says against the country chosen: an ISIN whose letters name another country than the one the person chose (the run uses
- * theirs), with the answer a tap switches to where the question offers it. Null where they agree, or the number says nothing of it.
+ * theirs), with the answer a tap switches to where the question offers it; or a text that starts as an ISIN would and is not one, which
+ * may be a typo, said instead, since a typo can make the letters wrong. Null where they agree, or the number says nothing of it.
  */
-export type NumberNote = { kind: "other-country"; letters: string; isin: CountryAnswer; chosen: CountryAnswer; switchTo: CountryAnswer | null };
+export type NumberNote = { kind: "other-country"; letters: string; isin: CountryAnswer; chosen: CountryAnswer; switchTo: CountryAnswer | null } | { kind: "not-isin" };
 
 export function numberNoteOf(d: Pick<FundDraft, "number" | "country" | "buyAt" | "fromNumber">, asksCountry: boolean): NumberNote | null {
   const read = readFundNumber(d.number);
+  if (read.kind === "not-isin") return { kind: "not-isin" };
   if (read.kind !== "isin" || !read.country || !asksCountry || d.country === "unsure" || d.fromNumber.country) return null;
   const isin = answerAt(read.country, d.buyAt);
   if (isin === d.country) return null;
