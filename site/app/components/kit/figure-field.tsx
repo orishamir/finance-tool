@@ -112,11 +112,20 @@ const SIGNS = /[₪$€£%]/g;
  * A number as typed in a box whose unit's sign is `sign`: that sign may be typed with it, any other sign makes it no number; the rest is
  * `parseNumber`'s, a comma read by the figure's kind (`kind`: a percent's box reads a rate's).
  */
-export function parseInBox(text: string, sign: string | undefined, kind: NumberKind = sign === "%" ? "rate" : "amount"): number {
+export function parseInBox(text: string, sign: string | undefined, kind: NumberKind = boxKind(sign)): number {
   const signs = text.match(SIGNS) ?? [];
   if (signs.some((s) => s !== sign)) return Number.NaN;
   return parseNumber(text.replace(SIGNS, ""), kind);
 }
+
+/** How a box whose unit's sign is `sign` reads a comma, unless its figure says (`kind`): a percent's box a rate's, any other an amount's. */
+const boxKind = (sign: string | undefined, kind?: NumberKind): NumberKind => kind ?? (sign === "%" ? "rate" : "amount");
+
+/**
+ * A number as a box whose unit's sign is `sign` writes it, in the form `parseInBox` reads back as the same number: a rate's with no
+ * thousands comma, which a rate's box reads as a decimal comma (`formatTyped`).
+ */
+export const writtenInBox = (n: number, sign: string | undefined, kind?: NumberKind): string => formatTyped(n, boxKind(sign, kind));
 
 /**
  * What a figure's box makes of its text: a number to commit; nothing yet, while the person is still in the box and it is empty; the figure
@@ -266,12 +275,12 @@ type FigureFieldProps = {
 };
 
 /** A figure read-only (`ReadOnly`): the figure in its number state with its unit, then its words; no box to type in. */
-function StillFigure({ value, unit, words }: FigureFieldProps) {
+function StillFigure({ value, unit, sign, kind, words }: FigureFieldProps) {
   return (
     <span className="text-sm">
       {typeof value?.value === "number" && (
         <span dir="ltr" className="whitespace-nowrap tabular-nums">
-          <Num value={value} display={formatTyped(value.value)} />
+          <Num value={value} display={writtenInBox(value.value, sign, kind)} />
           {unit !== undefined && <span className="ms-1">{unit}</span>}
         </span>
       )}
@@ -284,7 +293,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
   const ownId = useId();
   const id = givenId ?? ownId;
   const open = useOpen();
-  const shown = typeof value?.value === "number" ? formatTyped(value.value) : "";
+  const shown = typeof value?.value === "number" ? writtenInBox(value.value, sign, kind) : "";
   // what the person typed, and the figure as the page showed it when the box was left (`base`): while the box has the focus its text is
   // theirs, and a text that is no number stays after it is left, with its message, until the page's figure changes
   const [draft, setDraft] = useState<{ text: string; base?: string } | null>(null);
@@ -362,7 +371,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
     if (settles) {
       if (r.kind === "commit" && given.current !== r.n) {
         given.current = r.n;
-        setDraft({ text: formatTyped(r.n), base: shown });
+        setDraft({ text: writtenInBox(r.n, sign, kind), base: shown });
         onCommit(r.n, by);
       } else if (r.kind !== "commit") setDraft(null);
       return true;
@@ -399,7 +408,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
       e.preventDefault();
       const now = parseInBox(text, sign, kind);
       if (Number.isNaN(now)) return;
-      change(formatTyped(stepped(now, step, e.key === "ArrowUp")));
+      change(writtenInBox(stepped(now, step, e.key === "ArrowUp"), sign, kind));
     }
   };
   const state = value === null ? "empty" : value.state === "sourced" ? "sourced" : "entered";
