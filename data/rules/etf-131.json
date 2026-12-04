@@ -1,0 +1,80 @@
+{
+  "id": "ETF-131",
+  "title": "STOXX: how its indicative NAVs are converted into another currency, at a real-time exchange rate",
+  "title_he": "STOXX: השווי ההוגן האינדיקטיבי שהיא מחשבת מומר למטבע אחר לפי שער חליפין בזמן אמת",
+  "text_he": "לפי המדריך של STOXX, היא מחשבת את השווי ההוגן האינדיקטיבי של קרן באירו: המחיר של כל נכס במטבע שלו מוכפל בשער המרה. לכל מטבע אחר שהיא מציעה, ובהם השקל, היא מכפילה את השווי באירו בשער האמצע של Refinitiv בזמן אמת, שהוא הממוצע של שער הקנייה ושער המכירה. במקום זה אפשר להשתמש גם בשערי WM. STOXX כותבת שהשווי יכול לקפוץ מעט בגלל חוסר יעילות בשוק, הבדלים בין שיטות הערכה והצורך להמיר מטבע.",
+  "strength": "institution",
+  "dimensions": [
+    "currency"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-06-01",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-03",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "stoxx",
+      "name_he": "STOXX"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.stoxx.com/documents/stoxxnet/Documents/Indices/Common/Indexguide/iNAV_Guide.pdf#page=5",
+      "title": "Guide to iNAV® Calculation, Version 3.1, November 2026",
+      "publisher": "STOXX",
+      "publisher_he": "STOXX",
+      "kind": "other",
+      "strength": "institution",
+      "locator": "p.5",
+      "locator_he": "עמוד 5",
+      "page": 5,
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.stoxx.com/documents/stoxxnet/Documents/Indices/Common/Indexguide/iNAV_Guide.pdf#page=6",
+      "title": "Guide to iNAV® Calculation, Version 3.1, November 2026",
+      "publisher": "STOXX",
+      "publisher_he": "STOXX",
+      "kind": "other",
+      "strength": "institution",
+      "locator": "p.6",
+      "locator_he": "עמוד 6",
+      "page": 6,
+      "quote": "iNAV® levels may jump slightly due to market inefficiencies or differences between valuation methods and the necessity of currency conversion",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.stoxx.com/documents/stoxxnet/Documents/Indices/Common/Indexguide/iNAV_Guide.pdf#page=7",
+      "title": "Guide to iNAV® Calculation, Version 3.1, November 2026",
+      "publisher": "STOXX",
+      "publisher_he": "STOXX",
+      "kind": "other",
+      "strength": "institution",
+      "locator": "p.7",
+      "locator_he": "עמוד 7",
+      "page": 7,
+      "quote": "All iNAV® calculations are primarily carried out in Euro prices",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.stoxx.com/documents/stoxxnet/Documents/Indices/Common/Indexguide/iNAV_Guide.pdf#page=8",
+      "title": "Guide to iNAV® Calculation, Version 3.1, November 2026",
+      "publisher": "STOXX",
+      "publisher_he": "STOXX",
+      "kind": "other",
+      "strength": "institution",
+      "locator": "p.8",
+      "locator_he": "עמוד 8",
+      "page": 8,
+      "quote": "the iNAV® value in Euro is multiplied with the Refinitiv real-time f/x mid-rate to derive the corresponding iNAV® level in foreign currency",
+      "checked": "2026-12-03"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ66"
+    }
+  ]
+}
