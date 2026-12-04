@@ -10,7 +10,7 @@ import { countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, f
 import type { CustomIndex } from "./invest";
 import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, refOfCustom, rulesRate, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, label, labelDefs } from "./labels";
-import { invest as copy, numbers } from "../copy";
+import { help, invest as copy, kit, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
 import { labelsOf, listChipsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
 import { PairReceipt } from "../components/invest/receipt";
@@ -537,12 +537,32 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     }
   });
 
-  it("on an added index in a region with its yield, the fund's tax is a range; on one country with its claim settled, done", () => {
+  it("on an added index in a region with its yield, a fund whose answers are complete has its tax done, following the index, whose form says the range; a range its own answers open stays one", () => {
     const y = entered(3.1, "pct_per_year", t);
-    const europe: CustomIndex = { id: "custom-europe", name: "MSCI Europe", added: t, region: "europe", dividendYield: y };
-    expect(stateOf(draftOf("europe-eur", "IE", { tracking: "physical" }), refOfCustom(europe)).needs.find((x) => x.id === "dividendTax")?.state).toBe("range");
-    const japan: CustomIndex = { id: "custom-japan", name: "Nikkei 225", added: t, region: "country", country: "jp", dividendYield: y };
-    expect(stateOf(draftOf("europe-eur", "IE", { tracking: "physical" }), refOfCustom(japan)).needs.find((x) => x.id === "dividendTax")?.state).toBe("done");
+    const europe = refOfCustom({ id: "custom-europe", name: "MSCI Europe", added: t, region: "europe", dividendYield: y });
+    const taxOn = (d: FundDraft, index: IndexRef) => must(stateOf(d, index).needs.find((x) => x.id === "dividendTax"), "the dividend tax item");
+    const w = copy.customEntries.needs;
+    // an Irish and a Luxembourg fund holding the shares: the range is only the region's, the same for every fund of their country on it
+    for (const country of ["IE", "LU"] as const) {
+      const item = taxOn(draftOf("europe-eur", country, { tracking: "physical" }), europe);
+      expect(item.state, country).toBe("done");
+      const html = renderToString(createElement(NeedList, { items: [item] }));
+      expect(html.replace(/<[^>]+>/g, ""), country).toContain(w.dividendTaxByIndex.text);
+      expect(html, country).toContain(`aria-label="${help.markLabel.replace("{about}", w.items.dividendTax)}"`);
+      expect(html, country).not.toContain(kit.needStates.range);
+      expect(html, country).not.toContain(w.dividendTax["tax-fund-dividend-range"]);
+    }
+    // what the fund itself did not say opens or widens the range: its country, or how it follows the index
+    for (const d of [draftOf("abroad", "unsure", { tracking: "physical" }), draftOf("europe-eur", "IE", { tracking: null }), draftOf("europe-eur", "IE", { tracking: "futures" })]) {
+      expect(taxOn(d, europe), `${d.country} ${String(d.tracking)}`).toMatchObject({ state: "range", note: w.dividendTax["tax-fund-dividend-range"] });
+    }
+    // a US fund that keeps its income: its own answer, said on its checklist (the index's form never says it)
+    expect(taxOn(draftOf("us-usd", "US", { tracking: "physical" }), europe)).toMatchObject({ state: "left-out", note: w.dividendTax["tax-fund-dividend-us-keeps"] });
+    // one country with its claim settled: one figure, done, with nothing under it
+    const japan = refOfCustom({ id: "custom-japan", name: "Nikkei 225", added: t, region: "country", country: "jp", dividendYield: y });
+    const jp = taxOn(draftOf("europe-eur", "IE", { tracking: "physical" }), japan);
+    expect(jp.state).toBe("done");
+    expect(jp.note).toBeUndefined();
   });
 
   it("the gap to the index, when not entered, is named as not counted and the status names it; the spread, which no fund counts, is not in the list (the funds list says it once)", () => {

@@ -4578,20 +4578,20 @@ export const invest = {
     reach: {
       title: "מה אפשר לחשב בקרנות על המדד",
       short: "מה אפשר לחשב",
-      /** A fund's country, after "בתוך קרן": a US fund as one that pays out, since one that keeps its income is not counted. */
-      places: { luxembourg: "בלוקסמבורג", ireland: "באירלנד", israel: "בישראל", us: "אמריקנית שמחלקת" },
-      /** For a fund that holds the index's shares: a swap or futures fund bears what its swap or futures deduct (F-107). */
-      held: (places: string[]) => `המס על הדיבידנדים בתוך קרן ${places.join(" או ")}, כשהיא מחזיקה את המניות`,
-      figure: (v: string) => `${v} מהקרן בשנה`,
+      /** A fund's country, after "קרן". */
+      places: { luxembourg: "בלוקסמבורג", ireland: "באירלנד", israel: "בישראל", us: "בארה״ב" },
+      /** A kind of fund, by its countries: one that holds the index's shares (a swap or futures fund bears what its swap or futures deduct, F-107). */
+      held: (places: string[]) => `קרן ${places.length < 2 ? (places[0] ?? "") : `${places.slice(0, -1).join(", ")} או ${places[places.length - 1]}`} שמחזיקה את המניות`,
+      figure: (v: string) => `${v} בשנה`,
+      /** At two ends on a region, ranked by the high end. */
+      range: (low: string, high: string) => `${low} עד ${high} בשנה, לפי הקצה הגבוה`,
       /**
-       * At two ends on a region: both, and why the range is wide: the site does not know the index's share in each country, from the
-       * country whose dividend loses least (its rate null where it loses nothing) to the one whose loses most for this fund, each with the
-       * fund's claim to a lower rate accepted (F-107's table), and the list ranks by the high end.
+       * Behind that line's "?": why the range is wide: the site does not know the index's share in each country, from the country whose
+       * dividend loses least (its rate null where it loses nothing) to the one whose loses most for this fund, each with the fund's claim to a
+       * lower rate accepted (F-107's table).
        */
-      mix: (low: string, high: string, least: { country: string; rate: string | null }, most: { country: string; rate: string }) =>
-        `${low} עד ${high} מהקרן בשנה. הטווח רחב כי האתר לא יודע כמה מהמדד בכל מדינה: דיבידנד מ${least.country} ${least.rate === null ? "לא מאבד כלום" : `מאבד ${least.rate}`} בתוך הקרן, ומ${most.country} ${most.rate}, כשהמדינה מקבלת את הבקשה של הקרן לשיעור מופחת. הקרנות ברשימה לפי הקצה הגבוה. מס על דיבידנדים ממדינות שהאתר עוד לא קרא את השיעורים שלהן לא בטווח.`,
-      usKeeps: "המס בתוך קרן אמריקנית שצוברת",
-      usKeepsNote: "היא משלמת מס על הכנסה שהיא שומרת, והאתר לא יודע כמה היא שומרת.",
+      rangeWhy: (least: { country: string; rate: string | null }, most: { country: string; rate: string }) =>
+        `האתר לא יודע כמה מהמדד בכל מדינה, ולכן המס על הדיבידנדים בתוך הקרן הוא טווח: דיבידנד מ${least.country} ${least.rate === null ? "לא מאבד כלום" : `מאבד ${least.rate}`} בתוך הקרן, ומ${most.country} ${most.rate}, כשהמדינה מקבלת את הבקשה של הקרן לשיעור מופחת. החישוב והסדר ברשימה לפי הקצה הגבוה, שמשאיר לכם פחות. מס על דיבידנדים ממדינות שהאתר עוד לא קרא את השיעורים שלהן לא בטווח.`,
       /** Where no rule reaches the index's place: Israeli companies, or another place (G-44). */
       none: "המס על הדיבידנדים בתוך הקרנות על המדד",
       noneWhy: {
@@ -5189,6 +5189,14 @@ export const invest = {
         "tax-fund-dividend-us-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לארה״ב, אם הקרן מחזיקה כאלה.",
         "tax-fund-dividend-il-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לישראל, אם הקרן מחזיקה כאלה.",
       } as Record<string, string>,
+      /**
+       * Under the dividend tax, done, where its two ends come only from the index the person added (its countries' shares not known): the
+       * same range for every fund of the country on that index, said on the index's form; the why behind its "?".
+       */
+      dividendTaxByIndex: {
+        text: "לפי המדד",
+        explain: "האתר לא יודע כמה מהמדד בכל מדינה, ולכן המס על הדיבידנדים בתוך הקרן הוא טווח. הטווח זהה לכל קרן מאותה מדינה שמחזיקה את המניות של המדד, והוא מופיע בטופס של המדד. החישוב לפי הקצה הגבוה, שמשאיר לכם פחות.",
+      },
       /** Under an item answered "not sure" where the fund is still priced: what stands in for the answer. */
       standIn: {
         place: (anyExchange: boolean) => (anyExchange ? "החישוב במטבע של המדד, ובבורסה שמשאירה לכם פחות." : "החישוב במטבע של המדד."),
@@ -6247,7 +6255,7 @@ export const kit = {
       MonthField: "חודש ושנה באותה תיבה של FigureField, עם סימן של לוח שנה. לחיצה על התיבה פותחת לידה את השנה ואת שנים־עשר החודשים שלה (MonthPicker), ובחירה בחודש שומרת אותו. אפשר גם להקליד, כמו 03.2027: נשמר כשיוצאים מהשדה או לוחצים Enter, ושדה רשות שמרוקנים נמחק. חודש שהעמוד לא מקבל מופיע מחוק ואי אפשר לבחור בו, וחודש כזה שמקלידים נדחה, והסיבה כתובה מתחת לתיבה.",
       TypedPlain: "עוטף סיכום שעומד ליד התיבות שהמספרים הוקלדו בהן: מספר שהאדם הקליד נקרא בו כמילים רגילות, בלי הכחול ובלי לחיצה, כי התיבה לידו כבר מראה של מי הוא. מספר מחושב שומר על הקו המנוקד, ומספר ממקור על הקו האפור.",
       Step: "שלב בעמוד שבונים בו משהו לפי סדר: מספר בעיגול, או סימן וי כשהשלב הושלם, הכותרת, מה נבחר, והדרך לשנות בסוף השורה. קו דק בין השלבים.",
-      NeedList: "מה החישוב צריך, בזמן שממלאים טופס: כל פריט עם סימן של המצב שלו בצבע שלו, ומתחת לפריט שלא הושלם מילה שאומרת את המצב ומה הוא משאיר: חסר, ולכן אין תוצאה; חסר שאפשר להשלים, עם הדרך למקום שבו משלימים אותו, והתוצאה בלעדיו עד אז; או לא נכלל, והתוצאה בלעדיו.",
+      NeedList: "מה החישוב צריך, בזמן שממלאים טופס: כל פריט עם סימן של המצב שלו בצבע שלו, ומתחת לפריט שלא הושלם מילה שאומרת את המצב ומה הוא משאיר: חסר, ולכן אין תוצאה; חסר שאפשר להשלים, עם הדרך למקום שבו משלימים אותו, והתוצאה בלעדיו עד אז; או לא נכלל, והתוצאה בלעדיו. מתחת לפריט שהושלם יכולות להופיע כמה מילים על מה שהוא נשען עליו.",
       NeedBar: "התחתית של טופס בקופסה צרה, שנשארת למטה בזמן הגלילה: איפה החישוב עומד בכמה מילים, כפתור שפותח מעליה את מה שהחישוב צריך, והפעולה היחידה של הטופס.",
       StepStrip: "השלבים אחרי שנעשו, בשורה אחת מעל מה שנבנה בהם, כשכמעט לא חוזרים לשנות אותם: השם של כל שלב ומה נבחר, נקודה, והדרך לשנות. מתחת לשורה מה ששלב פותח כדי לשנות אותו או מה שנאמר על הבחירה, צמוד אליה. כשאין מקום, השורה נשברת.",
       ShareChart: "מה משהו עולה באחוזים מסכום, והסכום על ציר לוגריתמי. העקומה היא קו אחד (מה עולה פעולה אחת) או שכבות זו על זו מאפס והסכום שלהן כקו מעליהן (מה עולה שנה של החזקה), עם שם של כל קבוצת שכבות בתוך אחת השכבות שלה, איפה שיש לשם מקום שלם. מעל הגרף אזורים עם השם שלהם, ובסכומים שבהם העלות משנה התנהגות נקודות עם המילים שלהן צמודות אליהן, בלי קו מחבר. כשהעקומה יוצאת מראש הציר, הערך שלה בתחילת הציר כתוב מעל ציר הערכים. נקודה שגוררים קוראת סכום אחד; בלעדיה המצביע קורא את הסכום שמתחתיו, הקשה בטלפון, וגרירה בעכבר בוחרת טווח להתקרב אליו.",
@@ -6511,6 +6519,9 @@ export const kit = {
       /** NeedList's item the person can fill elsewhere, and the way there. */
       needFill: "פריט שאפשר להשלים",
       needFillGo: "להשלים",
+      /** NeedList's done item with a note on what it follows. */
+      needDoneNote: "פריט שהושלם, עם מה שהוא נשען עליו",
+      needDoneNoteText: "לפי המדד",
       field: "סכום לדוגמה",
       longTag: "של קרן לדוגמה בעלת שם ארוך מאוד, ועוד קרן לדוגמה עם שם ארוך",
       knobStep: "עוד צעד:",

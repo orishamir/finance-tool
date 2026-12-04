@@ -1,6 +1,6 @@
 // The form of an index the person adds or edits (D44, method F-107): its name, where its companies are (a region, one country whose rates
 // the site has read, Israel, or another place) and its dividend yield, as the index's factsheet gives it. Beside them, what the tax inside
-// a fund on it comes to by the fund's country, worked out as it is typed (`addedIndexReach`), and what is not counted. The same panel as a
+// a fund on it comes to by the fund's country, worked out as it is typed (`addedIndexReach`), and what the index leaves not counted. The same panel as a
 // fund's: a dialog on a computer, a sheet on a phone, whose foot holds the save and opens that list.
 import { useRef, useState } from "react";
 import { assertNever, type ValueObject } from "@finance-tool/schema";
@@ -14,7 +14,7 @@ import { fmt } from "../../lib/format";
 import { todayLocal } from "../../lib/today";
 import { entered } from "../../lib/value";
 import { isInvalid } from "./editors";
-import { Button, ChoiceChips, HelpMark, MixedName, NeedBar, NeedList, NumberField, Step, TextField, percentCheck, type NeedItem } from "../kit";
+import { Button, ChoiceChips, HeldMark, HelpMark, MixedName, NeedBar, NeedList, NumberField, Step, TextField, percentCheck, type NeedItem, type NeedState } from "../kit";
 
 const c = root.indexForm;
 
@@ -49,38 +49,53 @@ function factsOf(saved: IndexFacts | null, draft: Pick<IndexDraft, "region" | "c
  */
 const bearsNothingOf = (data: IndexFormData | null): BearsNothing => (data ? bearsNothingIn(data) : () => false);
 
-/** A fund-country group's line in the reach: one figure, or a region's two ends with why (the mix of its countries). */
-function heldItem(g: AddedReach): NeedItem {
+/**
+ * A line of the reach: its words and state as the list draws them, with what stands behind its "?" where it has one (`help`, the mark's
+ * subject `about`).
+ */
+export interface ReachLine {
+  id: string;
+  text: string;
+  state: NeedState;
+  note?: string;
+  help?: { about: string; text: string };
+}
+
+/** A fund-country group's line in the reach, one short line: one figure, or a region's two ends, ranked by the high end, with why behind its "?". */
+function heldLine(g: AddedReach): ReachLine {
   const w = c.reach;
   const id = `held-${g.funds.join("-")}`;
   const text = w.held(g.funds.map((x) => w.places[x]));
   const pct = (x: number) => fmt.pctNonZero(x * 100);
   if (g.low === g.high) return { id, text: `${text}: ${w.figure(pct(g.low))}`, state: "done" };
-  const note = w.mix(pct(g.low), pct(g.high), { country: c.countries[g.least.country], rate: g.least.rate > 0 ? fmt.pctPrinted(g.least.rate * 100) : null }, { country: c.countries[g.most.country], rate: fmt.pctPrinted(g.most.rate * 100) });
-  return { id, text, state: "range", note };
+  const why = w.rangeWhy({ country: c.countries[g.least.country], rate: g.least.rate > 0 ? fmt.pctPrinted(g.least.rate * 100) : null }, { country: c.countries[g.most.country], rate: fmt.pctPrinted(g.most.rate * 100) });
+  return { id, text: `${text}: ${w.range(pct(g.low), pct(g.high))}`, state: "done", help: { about: text, text: why } };
 }
+
+/** A line of the reach as the list draws it: its "?" held to its last word. */
+const needOf = ({ help, ...x }: ReachLine): NeedItem => (help ? { ...x, text: <HeldMark words={x.text} mark={<HelpMark about={help.about} text={help.text} />} /> } : x);
 
 /** Where the tax inside the index's funds stands, in full and short. */
 type Standing = keyof typeof c.status;
 
 /**
  * What a fund on the index can be counted for, as the form stands (method F-107): what the index still lacks, to fill here; the tax inside a
- * fund by its country, at two ends or one; where no rule reaches its place, why; and a US fund that keeps its income, never counted (TXF-50).
+ * fund by its country, at two ends or one; where no rule reaches its place, why. Only what follows from the index: what follows from a
+ * fund's own answers (a US fund that keeps its income, TXF-50) is said on that fund's checklist.
  */
-export function reachOf(data: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): { items: NeedItem[]; standing: Standing } {
+export function reachOf(data: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): { items: ReachLine[]; standing: Standing } {
   const w = c.reach;
-  const items: NeedItem[] = [];
+  const items: ReachLine[] = [];
   const bearsNothing = bearsNothingIn(data);
   const lacks = indexLacks(facts, bearsNothing);
   if (lacks === "place" || lacks === "both") items.push({ id: "need-place", text: w.needPlace, state: "fill", note: w.needNote });
   if (lacks === "yield" || lacks === "both") items.push({ id: "need-yield", text: w.needYield, state: "fill", note: w.needNote });
   const t = typedDividendTax(facts, bearsNothing);
-  if (t === "israel" || t === "other-place") items.push({ id: "none", text: w.none, state: "left-out", note: w.noneWhy[t === "israel" ? "israel" : "other"] });
+  if (t === "israel" || t === "other-place") items.push({ id: "none", text: w.none, state: "left-out", help: { about: w.none, text: w.noneWhy[t === "israel" ? "israel" : "other"] } });
   // a place whose every rate is 0: no fund on it bears the tax, whatever the yield (TXF-53)
   if (t === "untaxed" && facts.region !== undefined) items.push({ id: "untaxed", text: w.untaxed(untaxedNames(facts)), state: "done" });
   const groups = t === "untaxed" ? [] : (addedIndexReach(data, facts) ?? []);
-  items.push(...groups.map(heldItem));
-  if (t !== "israel" && t !== "other-place") items.push({ id: "us-keeps", text: w.usKeeps, state: "left-out", note: w.usKeepsNote });
+  items.push(...groups.map(heldLine));
   const standing: Standing = lacks !== null ? "missing" : t === "untaxed" ? "counted" : groups.length === 0 ? "notCounted" : groups.some((g) => g.low !== g.high) ? "range" : "counted";
   return { items, standing };
 }
@@ -189,7 +204,7 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
     <>
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{c.reach.title}</p>
-        <NeedList items={reach.items} />
+        <NeedList items={reach.items.map(needOf)} />
       </div>
       <p className="text-sm">{words.full}</p>
     </>

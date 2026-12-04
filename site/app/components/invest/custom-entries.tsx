@@ -254,7 +254,7 @@ const asksHedge = (index: IndexRef) => !index.israeli;
 function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf): Need[] {
   const w = c.needs;
   const gaps = rec ? customFundGaps(rec, optionOfFund(rec, seen.exposure ?? undefined)) : [];
-  const item = (id: keyof typeof w.items, state: NeedState, note?: string, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
+  const item = (id: keyof typeof w.items, state: NeedState, note?: ReactNode, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
   const tax = rec ? dividendTaxLabel(rec, seen, rate) : null;
   // the rules its label rests on, which its note opens (`withRuledNotes`)
   const taxRules = rec ? dividendTaxChip(rec, seen, rate)?.rests.rules : undefined;
@@ -266,16 +266,20 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(gaps.includes("unit-price-unknown") || !rec ? item("unitPrice", "missing", w.unitPriceNotEntered) : item("unitPrice", "done"));
   out.push(item("payout", d.payout ? "done" : "missing"));
   if (d.payout === "distributing") out.push(item("yield", gaps.includes("need-yield") ? "missing" : "done"));
+  // why the tax inside the fund runs at two ends, where it does (F-107)
+  const taxWhy = rec ? dividendTaxWhy(rec, seen, rate) : null;
   if (!index.israeli && asksCountry(d.buyAt)) {
-    const country = countryNeed(d, gaps, rec ? dividendTaxWhy(rec, seen, rate) : null, anyExchange);
+    const country = countryNeed(d, gaps, taxWhy, anyExchange);
     if (country) out.push(item("country", country.state, country.note));
   }
   if (asksHedge(index)) out.push(item("hedge", d.hedged === null ? "missing" : "done"));
   out.push(gapNeed(rec, gaps, !!rec && versionReadDearer(rec, seen, rate)));
   // the spread on each trade (A-08) is not asked: no fund on the site counts one, which the funds list says once (founder, 2026-12-05)
   // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
-  // end said under it; part or none is left out
-  if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}), ...(taxRules ? { rules: taxRules } : {}) });
+  // end said under it; part or none is left out. Two ends that only the added index's region opens (`region`: its countries' shares not
+  // known) are the same for every fund of the country on it, said once on the index's form: done, its note saying it follows the index
+  if (tax && DIVIDEND_TAX_COUNTS[tax] === "range" && taxWhy === "region") out.push(item("dividendTax", "done", byIndexNote(taxRules)));
+  else if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}), ...(taxRules ? { rules: taxRules } : {}) });
   return out;
 }
 
@@ -360,6 +364,12 @@ export function withQuestionWay(needs: readonly Need[], ids: string): Need[] {
 /** The checklist with the way to the index's form on each item to fill, which is filled there. */
 export function withIndexWay(needs: readonly Need[], onEditIndex: () => void): Need[] {
   return needs.map((x) => (x.state === "fill" ? { ...x, action: <Button variant="quiet" size="sm" onClick={onEditIndex}>{c.needs.fillIndex}</Button> } : x));
+}
+
+/** The dividend tax's note where its range is the added index's: that it follows the index, the why and the rules behind its "?". */
+function byIndexNote(rules: readonly string[] | undefined) {
+  const w = c.needs.dividendTaxByIndex;
+  return <HeldMark words={w.text} mark={<HelpMark about={c.needs.items.dividendTax} text={w.explain} {...(rules ? { rules } : {})} />} />;
 }
 
 /** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */
