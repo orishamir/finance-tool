@@ -141,20 +141,22 @@ export type GapForm = EnteredGapAnswer["kind"];
 const GAP_FORMS: readonly GapForm[] = ["difference", "returns", "years"];
 /**
  * A hedged fund's gap holds its hedging cost only from its returns set against the plain index, not hedged: its published tracking
- * difference leaves that cost out, an Israeli fund's by the ISA's rules (ETF-75) and a foreign class's where it is measured against a hedged
- * index, which holds the hedge (ETF-108). So it is asked over a period or year by year, never as one figure (F-92 (a), (c)).
+ * difference leaves that cost out, an Israeli fund's by the ISA's rules (ETF-75), and a foreign class's, on the site's reading, where it is
+ * measured against a hedged version of its index, which holds the hedge. So it is asked over a period or year by year, never as one figure
+ * (F-92 (a), (c)).
  */
 const HEDGED_GAP_FORMS: readonly GapForm[] = ["returns", "years"];
 export const gapFormsFor = (hedged: boolean | null): readonly GapForm[] => (hedged === true ? HEDGED_GAP_FORMS : GAP_FORMS);
 /** The form a draft's gap is asked in: its own, unless a hedged fund's forms leave it out, then over a period (`gapFormsFor`). */
 export const gapFormOf = (d: Pick<FundDraft, "gapForm" | "hedged">): GapForm => (gapFormsFor(d.hedged).includes(d.gapForm) ? d.gapForm : "returns");
 /**
- * The largest gap a fund can be entered with or worked out to, either way, percent a year; the largest return over a period, percent; the
- * shortest period, a year, as F-92 (a) takes full years only, and the longest, years; the most yearly rows, and the earliest year one may
- * hold.
+ * The form's bounds, the site's own and no rule's (method F-92 (a)): the largest gap a fund can be entered with or worked out to, either
+ * way, percent a year; the largest return over a period or in one year, percent, above what 50 years compound to at 20% a year (910,044%),
+ * so it refuses no period the period's bound takes at such a rate; the shortest period, a year, as F-92 (a) takes full years only, and the
+ * longest, years; the most yearly rows, and the earliest year one may hold.
  */
 export const GAP_MAX = 100;
-export const PERIOD_RETURN_MAX = 10_000;
+export const PERIOD_RETURN_MAX = 1_000_000;
 export const PERIOD_YEARS_MIN = 1;
 export const PERIOD_YEARS_MAX = 50;
 export const GAP_ROWS_MAX = 30;
@@ -454,7 +456,7 @@ export const lastGapYear = (day: string): number => Number(day.slice(0, 4)) - 1;
 
 /**
  * F-92 (a): the gap worked out from the fund's and its index's returns over a period, compounded to a year (`gapOverPeriod`); null over a
- * period shorter than a year, and where it comes out beyond `GAP_MAX` either way, or not a number, which no fund's gap is.
+ * period shorter than a year, and where it comes out beyond `GAP_MAX` either way, the site's bound, or not a number.
  */
 export function periodGap(fundPct: number, indexPct: number, years: number): number | null {
   return years < PERIOD_YEARS_MIN ? null : withinGap(gapOverPeriod(fundPct, indexPct, years));
@@ -537,10 +539,10 @@ export interface FundDraft {
   /** As typed, with the unit it was typed in (`unitPriceUnit` of the kind it was typed for); null: not typed. */
   unitPrice: DraftUnitPrice | null;
   /**
-   * The answers the fund's number filled, which the panel says so beside (fund-number.ts `draftWithNumber`): the country from an ISIN's
-   * letters, where it is bought from a TASE security number. A choice the person makes clears its own.
+   * The answer the fund's number filled, which the panel says so beside (fund-number.ts `draftWithNumber`): the country from an ISIN's
+   * letters. A choice the person makes clears it.
    */
-  fromNumber: { country: boolean; buyAt: boolean };
+  fromNumber: { country: boolean };
 }
 
 export interface DraftGapRow {
@@ -566,7 +568,7 @@ export const fundDraftOf = (f: CustomFund | null, start: { buyAt: BuyAt | null; 
     : { name: "", number: "", ...start, fixed: null, variable: null, trustee: null, hedged: israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), unitPrice: null, fromNumber: NOT_FROM_NUMBER };
 
 /** A draft no answer of which its number filled. */
-const NOT_FROM_NUMBER: FundDraft["fromNumber"] = { country: false, buyAt: false };
+const NOT_FROM_NUMBER: FundDraft["fromNumber"] = { country: false };
 
 /** An empty yearly row, as the panel adds one. */
 export const EMPTY_GAP_ROW: DraftGapRow = { year: null, fund: null, index: null };
@@ -595,7 +597,8 @@ export const gapRowsDistinct = (rows: readonly DraftGapRow[]): boolean => new Se
 
 /**
  * The gap a draft saves, in the form it is asked in; none where that form is not wholly typed, or what it gives is no gap (`draftGapBeyond`).
- * Of the yearly rows, the ones wholly typed, where each names a different year from `GAP_ROW_FIRST_YEAR` to the last that is over.
+ * Of the yearly rows, the ones wholly typed, where each names a different year from `GAP_ROW_FIRST_YEAR` to the last that is over. The panel
+ * saves no draft whose gap has a problem (`gapProblemOf`), so a row or a period typed in part never drops out unseen.
  */
 function gapOfDraft(d: FundDraft, today: string): EnteredGapAnswer | null {
   const w = c.fields;
@@ -634,6 +637,24 @@ export function draftGapBeyond(d: FundDraft, today: string): boolean {
   return rows.length > 0 && yearsGap(rows.map((r) => ({ year: r.year, fund_pct: r.fund, tracking_pct: r.index }))) === null;
 }
 
+/**
+ * What holds a draft's save in its gap, in the form it is asked in: returns typed in part (`partial`: a period's returns or length, or a
+ * yearly row's year or returns, some typed and some not); rows that name a year twice (`twice`); or returns that work out to no gap
+ * (`beyond`, `draftGapBeyond`). Null where the gap saves as typed, or nothing of it is typed. A tracking difference is checked by its own
+ * field.
+ */
+export type GapProblem = "partial" | "twice" | "beyond";
+export function gapProblemOf(d: FundDraft, today: string): GapProblem | null {
+  const form = gapFormOf(d);
+  const some = (xs: readonly (number | null)[]) => xs.some((x) => x !== null) && xs.some((x) => x === null);
+  if (form === "returns" && some([d.gapReturns.fund, d.gapReturns.index, d.gapReturns.years])) return "partial";
+  if (form === "years") {
+    if (d.gapRows.some((r) => some([r.year, r.fund, r.index]))) return "partial";
+    if (!gapRowsDistinct(d.gapRows)) return "twice";
+  }
+  return draftGapBeyond(d, today) ? "beyond" : null;
+}
+
 /** The kind a draft makes, or null before the first question is answered. */
 export const draftKind = (d: Pick<FundDraft, "buyAt" | "country">): FundKind | null => (d.buyAt ? kindOf(d.buyAt, d.country) : null);
 
@@ -661,7 +682,8 @@ export function draftWithPlace(d: FundDraft, place: { buyAt: BuyAt; country: Cou
   return { ...next, unitPrice: d.unitPrice?.unit === draftPriceUnit(next, currencyOfIndex) ? d.unitPrice : null };
 }
 
-export type EntryError = "name-empty" | "name-taken" | "hedged-none" | "place-none";
+/** What holds a save: the four `fundErrors` finds, and a problem in the gap (`gapProblemOf`), which the gap's question says under it. */
+export type EntryError = "name-empty" | "name-taken" | "hedged-none" | "place-none" | "gap";
 
 /** A name is required and not taken by another fund of the index; where it is bought and a currency answer are required. A typed number is checked by its own field. */
 export function fundErrors(d: FundDraft, others: readonly { id: string; name: string }[], id: string | null): EntryError[] {

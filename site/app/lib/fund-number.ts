@@ -1,13 +1,13 @@
 // The number a person types for a fund they add ("סימול או ISIN"), read for what it says of the fund's other answers: an ISIN's first two
-// letters, for a fund the country it is registered in; a TASE security number, that it is bought in Tel Aviv. What the number fills is a
-// default the person can change, and the panel says it was filled from the number (`FundDraft.fromNumber`).
+// letters, for a fund the country it is registered in. What the number fills is a default the person can change, and the panel says it was
+// filled from the number (`FundDraft.fromNumber`). A number of digits alone says nothing of where the fund is bought: an Israeli open
+// tracking fund, bought from its manager, has a seven-digit number as a Tel Aviv ETF does, and no rule ties the one to the other; such a
+// number only finds a collected fund (`collectedOf`).
 import type { FundRecord } from "@finance-tool/schema";
 import { countryChoicesAt, draftWithPlace, isCustomFund, type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
 
 /** An ISIN as the rule base backs reading one: twelve characters, the first two letters, the last a digit (ETF-133, ETF-134). */
 const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
-/** A TASE security number: digits alone, seven or eight of them. */
-const TASE_NUMBER = /^\d{7,8}$/;
 /** The first two letters of an ISIN that name no country (ETF-133): an international, European or other code a fund's country is not read from. */
 const NO_COUNTRY = new Set(["XS", "EU", "EZ", "XT", "QZ", "XA", "XB", "XC", "XD"]);
 /** The country answers an ISIN's letters name; any other country's letters are "another country". */
@@ -15,14 +15,13 @@ const COUNTRY_OF_LETTERS: Readonly<Record<string, CountryAnswer>> = { IE: "IE", 
 
 /**
  * What a fund's number is: an ISIN with its letters, which name its country (`country`) or none (a code of ETF-133's that names no
- * country); a TASE security number; text that starts as an ISIN would, twelve characters or more, that is not one (`not-isin`); or
- * anything else, a number still being typed among it.
+ * country); text that starts as an ISIN would, twelve characters or more, that is not one (`not-isin`); or anything else, a number still
+ * being typed or a TASE security number among it.
  */
-export type FundNumber = { kind: "isin"; letters: string; country: CountryAnswer | null } | { kind: "tase" } | { kind: "not-isin" } | { kind: "other" };
+export type FundNumber = { kind: "isin"; letters: string; country: CountryAnswer | null } | { kind: "not-isin" } | { kind: "other" };
 
 export function readFundNumber(text: string): FundNumber {
   const t = text.trim().toUpperCase();
-  if (TASE_NUMBER.test(t)) return { kind: "tase" };
   if (ISIN.test(t)) {
     const letters = t.slice(0, 2);
     return { kind: "isin", letters, country: NO_COUNTRY.has(letters) ? null : (COUNTRY_OF_LETTERS[letters] ?? "other") };
@@ -42,44 +41,49 @@ function answerAt(country: CountryAnswer, buyAt: BuyAt | null): CountryAnswer {
 
 /**
  * The draft with the number typed, and what the number fills: an ISIN whose letters name a country fills the country where the person has
- * not chosen one ("not sure", or one the number filled before), and a TASE security number fills Tel Aviv where they have not said where
- * the fund is bought. A fill the number no longer gives goes back to unanswered. `asksCountry`: the panel asks the country (not on an
- * Israeli index, nor for a fund bought from its manager, which is Israeli).
+ * not chosen one ("not sure", or one the number filled before). A fill the number no longer gives goes back to unanswered; an ISIN being
+ * edited that still starts with the letters of the country it filled keeps it, so its prefix stays and the box is not rewritten under the
+ * person's caret. Nothing else of the draft moves: where the fund is bought, and its unit price, are the person's. `asksCountry`: the panel
+ * asks the country (not on an Israeli index, nor for a fund bought from its manager, which is Israeli).
  */
 export function draftWithNumber(d: FundDraft, text: string, currencyOfIndex: string | null, asksCountry: boolean): FundDraft {
   const read = readFundNumber(text);
   let next: FundDraft = { ...d, number: text };
-  // where it is bought: Tel Aviv from a TASE security number, where nothing is chosen
-  if (read.kind === "tase" && d.buyAt === null) next = { ...draftWithPlace(next, { buyAt: "tase", country: next.country }, currencyOfIndex), fromNumber: { ...next.fromNumber, buyAt: true } };
-  else if (read.kind !== "tase" && d.fromNumber.buyAt) next = { ...next, buyAt: null, unitPrice: null, fromNumber: { ...next.fromNumber, buyAt: false } };
   // the country: from an ISIN's letters, where none is chosen
   const fill = read.kind === "isin" && asksCountry ? read.country : null;
   if (fill && (d.country === "unsure" || d.fromNumber.country)) {
     const placed = next.buyAt ? draftWithPlace(next, { buyAt: next.buyAt, country: fill }, currencyOfIndex) : { ...next, country: fill };
     // filled where the answer it stands as is open after where the fund is bought, not where a closed one gave way to "not sure"
-    next = { ...placed, fromNumber: { ...placed.fromNumber, country: placed.country === answerAt(fill, placed.buyAt) } };
-  } else if (!fill && d.fromNumber.country) next = { ...next, country: "unsure", fromNumber: { ...next.fromNumber, country: false } };
+    next = { ...placed, fromNumber: { country: placed.country === answerAt(fill, placed.buyAt) } };
+  } else if (!fill && d.fromNumber.country && !startsWithLettersOf(text, d.country)) next = { ...next, country: "unsure", fromNumber: { country: false } };
   return next;
 }
+
+/** Whether a number starts with the two letters of an ISIN of a fund registered in this country. */
+const startsWithLettersOf = (number: string, country: CountryAnswer): boolean => {
+  const letters = lettersOf(country);
+  return !!letters && number.trim().toUpperCase().startsWith(letters);
+};
 
 /** The draft with an answer the person chose to where it is bought or where it is registered: what the number filled of it is theirs now. */
 export function draftWithChosenPlace(d: FundDraft, place: { buyAt: BuyAt; country: CountryAnswer }, chose: "buyAt" | "country", currencyOfIndex: string | null): FundDraft {
   const next = draftWithPlace(d, place, currencyOfIndex);
   // a country the new answer closed gave way: it is no longer the number's
   const countryKept = next.country === d.country;
-  return { ...next, fromNumber: { buyAt: chose === "buyAt" ? false : d.fromNumber.buyAt, country: chose === "country" || !countryKept ? false : d.fromNumber.country } };
+  return { ...next, fromNumber: { country: chose === "country" || !countryKept ? false : d.fromNumber.country } };
 }
 
 /** A country chosen before where the fund is bought is: the number's fill of it is the person's now. */
-export const draftWithChosenCountry = (d: FundDraft, country: CountryAnswer): FundDraft => ({ ...d, country, fromNumber: { ...d.fromNumber, country: false } });
+export const draftWithChosenCountry = (d: FundDraft, country: CountryAnswer): FundDraft => ({ ...d, country, fromNumber: { country: false } });
 
 /**
  * The fixed letters before the number's box: the chosen country's, where it has them and the number is empty or starts with them; none
- * for a TASE security number, which is no ISIN, nor for a number that starts with other letters (an ISIN of another country).
+ * for a number that starts with anything else (digits, or an ISIN of another country). None for Israel: an Israeli fund is also known by
+ * its TASE security number, which, typed behind Israel's letters, would be read as the rest of an ISIN (`numberFromBox`) and be neither.
  */
 export function prefixOf(d: Pick<FundDraft, "country" | "number">): string | null {
-  const letters = lettersOf(d.country);
-  if (!letters || readFundNumber(d.number).kind === "tase") return null;
+  const letters = d.country === "IL" ? null : lettersOf(d.country);
+  if (!letters) return null;
   return d.number === "" || d.number.toUpperCase().startsWith(letters) ? letters : null;
 }
 
@@ -88,14 +92,14 @@ export const boxText = (number: string, prefix: string | null): string => (prefi
 
 /**
  * The number from what is in the box behind a prefix: text that starts with the prefix's letters keeps them once (no "LULU…"); a whole ISIN
- * of other letters, or a TASE security number, stands as typed; an empty box is no number; anything else follows the prefix.
+ * of other letters stands as typed; an empty box is no number; anything else follows the prefix, digits among it, so the rest of an ISIN
+ * typed key by key is never read as a number of its own along the way.
  */
 export function numberFromBox(box: string, prefix: string | null): string {
   if (!prefix) return box;
   const t = box.trim().toUpperCase();
   if (t === "" || t.startsWith(prefix)) return box.trim() === "" ? "" : box;
-  const alone = readFundNumber(box).kind;
-  return alone === "isin" || alone === "tase" ? box : `${prefix}${box}`;
+  return readFundNumber(box).kind === "isin" ? box : `${prefix}${box}`;
 }
 
 /**

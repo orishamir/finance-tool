@@ -5003,9 +5003,12 @@ export const invest = {
       indexYield: "תשואת הדיבידנד של המדד",
       /** F-92 (a): the gap to its index the person enters, the glossary's term (ETF-08), with the term its document prints beside it. */
       gap: "הפרש עקיבה בשנה (Tracking difference)",
-      /** The other way a document prints it: the fund's and its index's cumulative returns over one period, and the period. */
-      gapFund: "תשואת הקרן בתקופה (Cumulative)",
-      gapIndex: "תשואת המדד באותה תקופה",
+      /**
+       * The other way a document prints it: the fund's and its index's cumulative returns over one period, and the period; "Cumulative" is
+       * the word a factsheet prints beside them, apart from the yearly rate ("Annualised") a multi-year figure may be printed as.
+       */
+      gapFund: "תשואת הקרן המצטברת (Cumulative)",
+      gapIndex: "תשואת המדד המצטברת (Cumulative)",
       gapYears: "אורך התקופה בשנים",
       gapFromReturns: "הפרש העקיבה בשנה: התשואה של הקרן בשנה פחות התשואה של המדד בשנה, כשכל אחת מהתשואות המצטברות נפרשת על שנות התקופה בריבית דריבית",
       /** The third way: the fund's and its index's return each calendar year, as its own table prints them. */
@@ -5028,17 +5031,17 @@ export const invest = {
     where: {
       buyAt: { about: "איפה קונים", text: "הבורסה והמטבע קובעים אילו חשבונות מוכרים את הקרן, ואת עמלות הקנייה והמרת המטבע. איפה מוצאים: ב־justETF, בחלק Stock exchange בדף הקרן: הטבלה מראה כל בורסה שהקרן נסחרת בה (Listing) ואת מטבע המסחר בה (Trade Currency). קרן ישראלית נקנית בבורסה בתל אביב, או ישירות ממנהל הקרן אם היא קרן מחקה." },
       /** With ETF-133 on its rules: an ISIN's first two letters are, by the numbering agencies' guidelines (s.2.2.12), the country where a fund is registered; a fund that moved may keep its old letters (s.4.17); codes that name no country fill nothing (fund-number.ts `NO_COUNTRY`). */
-      country: { about: "מדינת הרישום", text: "המדינה שבה הקרן רשומה קובעת את המס על הדיבידנדים בתוך הקרן ואת המס כשהיא מחלקת. איפה מוצאים: ב־justETF, בשורה Fund domicile. אפשר גם לפי שתי האותיות הראשונות של ה־ISIN: לפי הכלל של הגופים שמקצים את הקוד, הן המדינה שבה הקרן רשומה. קרן שעברה למדינה אחרת יכולה לשמור על האותיות הקודמות, ולכן בדקו גם במסמכים של הקרן. קוד שלא מציין מדינה (\u2068XS, EU, EZ, XT, QZ\u2069 ו־\u2068XA\u2069 עד \u2068XD\u2069) לא ממלא כאן את המדינה." },
+      country: { about: "מדינת הרישום", text: "המדינה שבה הקרן רשומה קובעת את המס כשהיא מחלקת, ובקרן שמחזיקה את המניות גם את המס על הדיבידנדים בתוך הקרן. איפה מוצאים: ב־justETF, בשורה Fund domicile. אפשר גם לפי שתי האותיות הראשונות של ה־ISIN: לפי הכלל של הגופים שמקצים את הקוד, הן המדינה שבה הקרן רשומה. קרן שעברה למדינה אחרת יכולה לשמור על האותיות הקודמות, ולכן בדקו גם במסמכים של הקרן. קוד שלא מציין מדינה (\u2068XS, EU, EZ, XT, QZ\u2069 ו־\u2068XA\u2069 עד \u2068XD\u2069) לא ממלא כאן את המדינה." },
       yearly: { about: "דמי ניהול שנתיים", text: "דמי הניהול יורדים מהכסף שלכם כל שנה. איפה מוצאים: ב־justETF, בשורה Total expense ratio (בכותרת: TER), למשל 0.05% p.a. אפשר גם בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID)." },
       israeliFees: { about: "דמי הניהול ושכר הנאמן", text: "דמי הניהול ושכר הנאמן יורדים מהכסף שלכם כל שנה. איפה מוצאים: במסמכים של הקרן עצמה, בתשקיף ובדוח השנתי שלה. דמי ניהול משתנים יש רק בחלק מהקרנות המחקות." },
-      payout: { about: "מה הקרן עושה עם הדיבידנדים", text: "קרן שמחלקת משלמת לכם את הדיבידנדים, ומהם יורד מס בכל חלוקה. קרן שצוברת משקיעה אותם מחדש, ומס משלמים רק כשמוכרים. איפה מוצאים: ב־justETF, בשורה Distribution policy: Accumulating (צוברת) או Distributing (מחלקת)." },
+      payout: { about: "מה הקרן עושה עם הדיבידנדים", text: "קרן שמחלקת משלמת לכם את הדיבידנדים, ומהם יורד מס בכל חלוקה. קרן שצוברת משקיעה אותם מחדש, ומס משלמים כשמוכרים. בקרן חוץ שצוברת זו קריאה של האתר: אין הוראה של רשות המסים שאומרת את זה במפורש. איפה מוצאים: ב־justETF, בשורה Distribution policy: Accumulating (צוברת) או Distributing (מחלקת)." },
       yield: { about: "תשואת החלוקה", text: "כמה הקרן מחלקת בשנה, באחוזים ממחיר היחידה: מזה יורד המס בכל חלוקה. איפה מוצאים: ב־justETF, בשורה Current dividend yield, ותדירות החלוקה בשורה Distribution frequency (למשל Quarterly: 4 פעמים בשנה)." },
       perYear: { about: "תשלומים בשנה", text: "בכל תשלום יורד מס מהדיבידנד, ומה שנשאר נקנה מחדש בקנייה שיכולה לעלות עמלה: מספר התשלומים קובע מתי יורד המס וכמה קניות כאלה יש. איפה מוצאים: ב־justETF, בשורה Distribution frequency, למשל Quarterly: 4 פעמים בשנה." },
-      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות משלמת מס על הדיבידנדים שלהן. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד מהצד השני של העסקה. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication, למשל ״\u2068Physical (Full replication)\u2069״ או ״\u2068Synthetic (Unfunded swap)\u2069״. Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף." },
-      indexVersion: { about: "גרסת המדד", text: "למדד יש גרסת נטו, שמחשבת את הדיבידנדים אחרי מס, וגרסת ברוטו, שמחשבת אותם לפני מס. קרן שעוקבת בעסקת החלף אחרי גרסת הנטו מקבלת את תשואת המדד אחרי שהמס הזה כבר ירד ממנה. הפרש עקיבה נכלל בחישוב רק כשידוע מול איזו גרסה הוא נמדד. איפה מוצאים: בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID), בשם המדד שהקרן נמדדת מולו (Benchmark). אם כתוב בו Net, למשל ״\u2068S&P 500 Net Total Return\u2069״ או ״\u2068S&P 500 Net Dividends Reinvested\u2069״, זו גרסת הנטו. ב־justETF הגרסה לא כתובה." },
+      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות יכולה לשלם מס על הדיבידנדים שלהן, לפי המדינה שבה היא רשומה והמדינה של כל חברה. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד מהצד השני של העסקה. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication, למשל ״\u2068Physical (Full replication)\u2069״ או ״\u2068Synthetic (Unfunded swap)\u2069״. Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף." },
+      indexVersion: { about: "גרסת המדד", text: "גרסת ברוטו של מדד משקיעה מחדש את הדיבידנדים לפני מס. לחלק מהמדדים יש גם גרסת נטו, שמשקיעה אותם אחרי ניכוי מס. לפי קריאה של האתר, קרן שעוקבת בעסקת החלף אחרי גרסת הנטו מקבלת את תשואת המדד אחרי הניכוי הזה. אם לא בטוחים, הפרש העקיבה נקרא מול גרסת הנטו, שמשאירה לכם פחות. איפה מוצאים: בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID), בשם המדד שהקרן נמדדת מולו (Benchmark). אם כתוב בו Net, למשל ״\u2068S&P 500 Net Total Return\u2069״, זו גרסת הנטו. ב־justETF הגרסה לא כתובה." },
       hedged: { about: "נטרול שער המטבע", text: "קרן מנוטרלת מגדרת את שער המטבע של המניות במדד, אבל לרוב מפגרת יותר אחרי המדד. קרן ישראלית מנוטרלת מקטינה את החשיפה שלה למטבע חוץ. בקרן חוץ, יחידה מנוטרלת מגדרת למטבע של היחידה עצמה, ולכן היא עדיין זזה עם שער המטבע הזה מול השקל. איפה מוצאים: ב־justETF, בשורה Currency hedged: Yes או No. בקרן ישראלית, בשם הקרן, למשל ״(4A) ... מנוטרלת דולר״. התו השני בסוגריים הוא החשיפה המרבית למטבע חוץ: 0 בלי חשיפה, A עד 10%, וכך הלאה עד F, מעל 200%." },
       /** Why a fund bought on an exchange needs its unit price, that today's is enough, and where justETF and a factsheet print it (F-109, D44). */
-      unitPrice: { about: "מחיר יחידה", text: "בבורסה קונים רק יחידות שלמות, והכסף שלא מספיק ליחידה מחכה, ולכן בלי מחיר יחידה הקרן תופיע בלי מחיר. מספיק המחיר של היום: החישוב מגדיל אותו עם התשואה של הקרן. איפה מוצאים: ב־\u2068justETF\u2069, המחיר הנוכחי בראש הדף של הקרן; או בדף הנתונים של הקרן (\u2068factsheet\u2069), בשורה \u2068NAV per Share\u2069, למשל ״\u2068NAV per Share USD 42.67\u2069״ אצל \u2068Xtrackers\u2069. בבורסה בתל אביב המחיר באגורות." },
+      unitPrice: { about: "מחיר יחידה", text: "בבורסה קונים יחידות שלמות, אלא אם בית ההשקעות מוכר את הקרן בסכום. הכסף שלא מספיק ליחידה מחכה, ולכן בלי מחיר יחידה הקרן תופיע בלי מחיר. מספיק המחיר של היום: החישוב מגדיל אותו עם התשואה של הקרן. איפה מוצאים: ב־\u2068justETF\u2069, המחיר הנוכחי בראש הדף של הקרן; או בדף הנתונים של הקרן (\u2068factsheet\u2069), בשורה \u2068NAV per Share\u2069, למשל ״\u2068NAV per Share USD 42.67\u2069״ אצל \u2068Xtrackers\u2069. בבורסה בתל אביב המחיר באגורות." },
     },
     /** Beside each label of a typed fund in its panel: the answer that gave it (custom-entries.tsx `reasonOf`). */
     labelBecause: {
@@ -5061,31 +5064,33 @@ export const invest = {
      */
     gapWhere: {
       about: "הפרש עקיבה",
-      text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. קרן שפיגרה עולה לכם את הפיגור הזה כל שנה, מעבר לדמי הניהול. איפה מוצאים: במסמכים של הקרן עצמה, בדף המידע (Factsheet) או במסמך המידע המרכזי (KID), ובקרן ישראלית בדוח השנתי, שמשווה את תשואת הקרן לנכס המעקב שלה. אם מופיע שם הפרש עקיבה (Tracking difference), מזינים אותו. אם מופיעות התשואה המצטברת של הקרן ושל המדד על אותה תקופה, בוחרים ״תשואות על תקופה״ ומזינים את שתיהן ואת אורך התקופה בשנים. אם מופיעה טבלה של תשואות לפי שנה, בוחרים ״תשואות לפי שנה״ ומזינים כל שנה. ההפרש בשנה מחושב מהן.",
+      text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. הפיגור כבר כולל את דמי הניהול: קרן שפיגרה עולה לכם בשנה את הפיגור או את דמי הניהול, הגדול מהשניים, ולא את שניהם יחד. איפה מוצאים: במסמכים של הקרן עצמה, בדף המידע (Factsheet) או במסמך המידע המרכזי (KID), ובקרן ישראלית בדוח השנתי, שמשווה את תשואת הקרן לנכס המעקב שלה. אם מופיע שם הפרש עקיבה (Tracking difference), מזינים אותו. אם מופיעות התשואה המצטברת של הקרן ושל המדד על אותה תקופה (Cumulative), בוחרים ״תשואות על תקופה״ ומזינים את שתיהן ואת אורך התקופה בשנים. לא מזינים שם תשואה שנתית ממוצעת על כמה שנים (Annualised): החישוב יפרוש אותה שוב על השנים, והפער ייצא קטן מדי. אם מופיעה טבלה של תשואות לפי שנה, בוחרים ״תשואות לפי שנה״ ומזינים כל שנה. ההפרש בשנה מחושב מהן.",
     },
     /**
      * The same "?" on a hedged fund, which is asked its returns against the plain index only (custom-entries.ts `gapFormsFor`): its published
-     * tracking difference leaves the hedging cost out, an Israeli fund's by the ISA's rules (ETF-75), a foreign class's where it is measured
-     * against a hedged index, which holds the hedge (ETF-108).
+     * tracking difference leaves the hedging cost out, an Israeli fund's by the ISA's rules (ETF-75), and a foreign class's on the site's
+     * reading, where it is measured against a hedged version of its index (method F-92 (c)).
      */
     gapWhereHedged: {
       about: "הפער מהמדד בקרן מנוטרלת",
-      text: "בקרן מנוטרלת רוב העלות היא הפער מהמדד, כי לנטרול יש מחיר. הפרש העקיבה שהקרן מפרסמת לא מראה את המחיר הזה: בקרן ישראלית הוא מחושב בלי עלויות נטרול המטבע, ובקרן חוץ שנמדדת מול גרסה מנוטרלת של המדד, הנטרול כבר בתוך המדד. לכן כאן לא מזינים הפרש עקיבה. מזינים את התשואה של הקרן ואת התשואה של המדד הרגיל, לא המנוטרל, על אותה תקופה או לפי שנה. הפער בשנה מחושב מהן.",
+      text: "בקרנות המנוטרלות שבנתוני האתר רוב העלות היא הפער מהמדד, מעבר לדמי הניהול. הפרש העקיבה שהקרן מפרסמת לא מראה את מה שהנטרול עולה: בקרן ישראלית הוא מחושב בלי עלויות נטרול המטבע. בקרן חוץ שנמדדת מול גרסה מנוטרלת של המדד, הנטרול כבר בתוך המדד: זו קריאה של האתר. לכן כאן לא מזינים הפרש עקיבה. מזינים את התשואה המצטברת של הקרן ושל המדד הרגיל, לא המנוטרל, על אותה תקופה (Cumulative), ולא תשואה שנתית ממוצעת (Annualised); או את התשואות לפי שנה. הפער בשנה מחושב מהן.",
     },
     indexVersionNames: { net: "נטו (Net)", gross: "ברוטו (Gross)", unsure: "לא בטוח" } as Record<string, string>,
     /** How the fund's document prints its gap: the figure itself, the two returns over one period, or their returns by year; "Performance" names the factsheet's or key information document's section that prints them. */
     gapFormAsk: "מה מופיע במסמך של הקרן? (Performance)",
     /** Under the period's length when it is under a year, as F-92 (a) takes full years only, or longer than the form takes (custom-entries.ts `PERIOD_YEARS_MIN`, `PERIOD_YEARS_MAX`). */
     periodYearsError: "הזינו תקופה של שנה לפחות, עד 50 שנים.",
-    /** Under returns that work out to a gap beyond 100% a year either way (custom-entries.ts `GAP_MAX`, `draftGapBeyond`): no fund's gap is that. */
-    gapBeyond: "מהתשואות האלה יוצא פער של יותר מ־100% בשנה, ואין קרן עם פער כזה. ההפרש לא יחושב עד שתתקנו.",
+    /** Under returns that work out to a gap beyond 100% a year either way (custom-entries.ts `GAP_MAX`, `gapProblemOf`): the site's bound, which holds a save. */
+    gapBeyond: "מהתשואות האלה יוצא פער של יותר מ־100% בשנה, מעבר לגבול שהאתר מקבל. תקנו אותן כדי לשמור.",
+    /** Under a gap's returns typed in part (custom-entries.ts `gapProblemOf`): a period's return or its length missing, or a yearly row's year or return, which holds a save. */
+    gapPartial: { returns: "חסרה תשואה או אורך התקופה. השלימו, או מחקו את מה שהזנתם, כדי לשמור.", years: "בשורה חסרה שנה או תשואה. השלימו אותה או הסירו אותה כדי לשמור." },
     gapFormNames: { difference: "הפרש עקיבה", returns: "תשואות על תקופה", years: "תשואות לפי שנה" } as Record<string, string>,
-    /** The yearly rows: the line that adds one, the bin of one, the first choice of a row's year, and under rows that name a year twice. */
+    /** The yearly rows: the line that adds one, the bin of one, the first choice of a row's year, and under rows that name a year twice, which holds a save. */
     gapRowsLead: "עוד שנה מהטבלה",
     gapRowAdd: "הוספת שנה",
     gapRowRemove: "הסרת השנה",
     gapRowYearNone: "בחרו שנה",
-    gapRowsTwice: "כל שנה מופיעה פעם אחת. ההפרש לא יחושב עד שתתקנו.",
+    gapRowsTwice: "כל שנה מופיעה פעם אחת. תקנו כדי לשמור.",
     /**
      * After that hint, for a country that charges the fund itself a tax its yearly fee already holds (the engine's `COUNTRY_FUND_TAX`), by
      * the tax's name: the sentence that says so, its stated words opening the tax's rule (the subscription tax's is TXF-65's, the method's
@@ -5108,8 +5113,8 @@ export const invest = {
     countryNames: { IL: "ישראל (IL)", IE: "אירלנד (IE)", LU: "לוקסמבורג (LU)", US: "ארה״ב (US)", other: "אחרת", unsure: "לא בטוח" } as Record<string, string>,
     /** Abroad, where another country and not sure lead to the same fund: one answer for both. */
     countryOtherOrUnsure: "אחרת, או לא בטוח",
-    /** Under an answer the fund's number filled (fund-number.ts `draftWithNumber`): the country from an ISIN, Tel Aviv from a TASE security number. */
-    numberFilled: { country: "מולא לפי ה־ISIN.", buyAt: "מולא לפי מספר הנייר בבורסה בתל אביב." },
+    /** Under the country the fund's number filled (fund-number.ts `draftWithNumber`), from an ISIN. */
+    numberFilled: { country: "מולא לפי ה־ISIN." },
     /** Under the fund's number (fund-number.ts `numberNoteOf`): an ISIN of another country than the one chosen, the tap that chooses its, and a text that is no ISIN. */
     numberNote: {
       otherCountry: (letters: string, isin: string, chosen: string) => `ה־ISIN מתחיל ב־\u2068${letters}\u2069 (${isin}), ובחרתם ${chosen}.`,

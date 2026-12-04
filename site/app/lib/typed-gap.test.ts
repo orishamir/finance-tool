@@ -6,13 +6,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { comparedGapOf, gapListOf } from "@finance-tool/engine";
-import { customFundGaps, draftGapBeyond, fundDraftOf, gapFormOf, gapFormsFor, periodGap, fundFromDraft, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
+import { customFundGaps, draftGapBeyond, fundDraftOf, gapFormOf, gapFormsFor, gapProblemOf, periodGap, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, fundFromDraft, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
 import { fundWayAt, gapListFor, indexById, optionOfFund, reportGapFigure, rulesRate, typedGapList, type FundWay, type WayPrice } from "./invest";
 import { panelStateOf } from "../components/invest/custom-entries";
 import { dividendTaxLabel } from "./labels";
 import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
 import { entered } from "./value";
+import { numbers } from "../copy";
 import { withCent } from "./typed-fund-fixtures";
 
 /** Why a typed fund has no price (`customFundGaps`), under the option its record falls in with no index read (`optionOfFund`). */
@@ -140,7 +141,11 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
       expect(mine, String(indexVersion)).toEqual(net);
       // what is left: the net reading leaves at most what the gross one does, at every account
       for (const [house, v] of Object.entries(mine)) expect(v, house).toBeLessThanOrEqual((gross[house] ?? Number.NaN) + 1e-9);
+      // and each figure says the version was not said, with the "~" of a cautious reading; the net answer's says nothing of it
+      const way = wayOf(typed, id);
+      for (const at of Object.values(way.byHouse)) if ("valueN" in at) expect((at as WayPrice).value.doubt, String(indexVersion)).toContain(numbers.gapVersionDoubt.text);
     }
+    for (const at of Object.values(wayOf(typedLike(invesco, { gap: -2, indexVersion: "net" }, id), id).byHouse)) if ("valueN" in at) expect((at as WayPrice).value.doubt ?? "").not.toContain(numbers.gapVersionDoubt.text);
   });
 
   it("a typed fund's gap is compared beside the funds collected on its index, in the panel as on the page (F-92 (d))", () => {
@@ -300,6 +305,33 @@ describe("a saved fund with a gap (F-92 (a))", () => {
     const trailing = typedLike(invesco, { gap: -1.2, indexVersion: "net" });
     const back = validCustomFunds([trailing])[0]?.gap;
     expect(back?.kind === "difference" ? back.value.value : null).toBe(-1.2);
+  });
+});
+
+describe("a gap with a problem holds the save, so nothing typed there drops out unseen", () => {
+  const draft = (more: Partial<FundDraft>): FundDraft => ({ ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), ...more });
+  it("a period's returns or its length typed in part, a yearly row with its year or a return missing, a year twice, returns beyond the site's bound", () => {
+    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 60, index: null, years: 5 } }), t)).toBe("partial");
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }, { year: 2023, fund: null, index: 26 }] }), t)).toBe("partial");
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: null, index: null }] }), t)).toBe("partial");
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 1, index: 2 }, { year: 2024, fund: 3, index: 3 }] }), t)).toBe("twice");
+    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 10_000, index: -99, years: 1 } }), t)).toBe("beyond");
+  });
+  it("none where the gap saves as typed, or nothing of it is typed: an empty row added is no row", () => {
+    expect(gapProblemOf(draft({}), t)).toBeNull();
+    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 60, index: 64, years: 5 } }), t)).toBeNull();
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }, { year: null, fund: null, index: null }] }), t)).toBeNull();
+    // a form not asked holds nothing: returns typed in part while the form asked is the tracking difference
+    expect(gapProblemOf(draft({ gapForm: "difference", gapReturns: { fund: 60, index: null, years: null }, gap: -0.3 }), t)).toBeNull();
+  });
+  it("takes a return of a long period that a factsheet prints: 45 years at 11% a year, about 10,800%, is a return the form takes (F-92 (a)'s bounds)", () => {
+    const fund = (Math.pow(1.11, 45) - 1) * 100;
+    expect(fund).toBeGreaterThan(10_000);
+    expect(fund).toBeLessThan(PERIOD_RETURN_MAX);
+    expect(Math.pow(1.2, PERIOD_YEARS_MAX) * 100 - 100).toBeLessThan(PERIOD_RETURN_MAX);
+    const saved = typedLike(invesco, { gapForm: "returns", gapReturns: { fund, index: (Math.pow(1.112, 45) - 1) * 100, years: 45 }, indexVersion: "net" }, "custom-fund-long");
+    expect(saved.gap?.kind).toBe("returns");
+    expect(validCustomFunds([saved])[0]?.gap?.kind).toBe("returns");
   });
 });
 

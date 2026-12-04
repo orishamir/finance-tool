@@ -8,7 +8,7 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftGapBeyond, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
+import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, dividendTaxWhy, fundLabels, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
 import { type GapList, type InsideTaxWhy, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
@@ -336,13 +336,15 @@ export function unitPriceDate(fund: CustomFund | null, d: FundDraft, today: stri
 }
 
 /**
- * Where a question's answers start: the first control after its words (a `Question`'s line holds its "?" first), or in the box itself,
- * focused and brought to the middle of what scrolls, clear of a phone's bar at its foot (`NeedBar`).
+ * Where a question's answers start: the first box after its words (a `Question`'s line holds its "?" first), or in the block itself (a
+ * field's "?" stands before its box), else its first button, focused and brought to the middle of what scrolls, clear of a phone's bar at
+ * its foot (`NeedBar`).
  */
 function goToQuestion(id: string) {
   const at = document.getElementById(id);
   const answers = at?.tagName === "P" ? at.nextElementSibling : at;
-  const control = answers?.querySelector<HTMLElement>("input, select, button");
+  // a box before any button: a field's "?" stands before its box, and the box is what is to fill
+  const control = answers?.querySelector<HTMLElement>("input, select") ?? answers?.querySelector<HTMLElement>("button");
   control?.focus({ preventScroll: true });
   control?.scrollIntoView({ block: "center" });
 }
@@ -568,8 +570,11 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
   const words = statusWords(status, without, needs);
   const save = (again: boolean) => {
     const d = now.current;
-    const e = fundErrors(d, others, fund?.id ?? null);
+    // a gap with a problem holds the save as a wrong field does, and the way goes to it, so nothing typed there drops out unseen
+    const gap = gapProblemOf(d, today);
+    const e: EntryError[] = [...fundErrors(d, others, fund?.id ?? null), ...(gap ? ["gap" as const] : [])];
     setErrors(e);
+    if (gap) goToQuestion(`${ids}-gap`);
     if (e.length > 0 || isInvalid(form.current) || !d.buyAt) return;
     const f = fundFromDraft({ ...d, buyAt: d.buyAt }, fund?.id ?? newFundId(), fund?.indexId ?? index.id, isoToday(), currencyOfIndex, fund);
     onSave(f, again ? { buyAt: d.buyAt, country: d.country } : null);
@@ -734,7 +739,7 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
   return (
     <div className="flex flex-col gap-4">
       <Step n={1} done={step1} title={c.steps.place}>
-        <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt)} after={errors.includes("place-none") ? <p className="text-xs text-destructive">{c.errors["place-none"]}</p> : filled(draft.fromNumber.buyAt, c.numberFilled.buyAt)}>
+        <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt)} after={errors.includes("place-none") && <p className="text-xs text-destructive">{c.errors["place-none"]}</p>}>
           <div className="@container">
             <div className="grid gap-x-4 gap-y-2 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
               <span className="text-sm text-muted-foreground">{c.buyGroups.israel}</span>
@@ -819,11 +824,11 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
         >
           <ChoiceChips ids={[...PAYOUTS, UNSURE]} labels={{ ...c.payoutNames, [UNSURE]: c.unsure }} value={draft.payout ?? UNSURE} onChange={(v) => set("payout", v === UNSURE ? null : (v as FundPayout))} ariaLabel={c.ask.payout} look={{ [UNSURE]: "unsure" }} wrap />
         </Question>
-        <Question id={`${ids}-tracking`} text={asked(c.ask.tracking, c.where.tracking, ["ETF-11", "ETF-53"])}>
+        <Question id={`${ids}-tracking`} text={asked(c.ask.tracking, c.where.tracking, ["ETF-11", "ETF-53", "TXF-53"])}>
           <ChoiceChips ids={[...TRACKINGS, UNSURE]} labels={{ ...c.trackingNames, [UNSURE]: c.unsure }} value={draft.tracking ?? UNSURE} onChange={(v) => set("tracking", v === UNSURE ? null : (v as FundTracking))} ariaLabel={c.ask.tracking} look={{ [UNSURE]: "unsure" }} wrap />
         </Question>
         <IndexVersionQuestion id={`${ids}-index-version`} draft={draft} set={set} />
-        <GapQuestion id={`${ids}-gap`} draft={draft} set={set} today={today} />
+        <GapQuestion id={`${ids}-gap`} draft={draft} set={set} today={today} held={errors.includes("gap")} />
         {asksHedge(index) && (
           <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={errors.includes("hedged-none") && <p className="text-xs text-destructive">{c.errors["hedged-none"]}</p>}>
             <ChoiceChips
@@ -843,11 +848,12 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
 
 /**
  * F-133 (a), F-92 (d): how the index the fund measures itself against counts dividends, asked on its own, since a swap fund's deduction
- * reads it with no gap typed; not answered and "not sure" are one answer, which the record holds as unstated.
+ * reads it with no gap typed; not answered and "not sure" are one answer, which the record holds as unstated, and a gap against it runs at
+ * the net reading.
  */
 function IndexVersionQuestion({ id, draft, set }: { id: string; draft: FundDraft; set: SetDraft }) {
   return (
-    <Question id={id} text={asked(c.ask.indexVersion, c.where.indexVersion, ["ETF-10", "ETF-40"])}>
+    <Question id={id} text={asked(c.ask.indexVersion, c.where.indexVersion, ["ETF-10", "ETF-40", "ETF-53"])}>
       <ChoiceChips ids={INDEX_VERSIONS} labels={c.indexVersionNames} value={draft.indexVersion ?? UNSURE} onChange={(v) => set("indexVersion", v as IndexVersion)} ariaLabel={c.ask.indexVersion} look={{ [UNSURE]: "unsure" }} wrap />
     </Question>
   );
@@ -855,15 +861,18 @@ function IndexVersionQuestion({ id, draft, set }: { id: string; draft: FundDraft
 
 /**
  * F-92 (a): the fund's gap to its index, as its own document prints it: the tracking difference itself, the fund's and its index's returns
- * over one period, or the two returns year by year; a hedged fund's from its returns against the plain index only (`gapFormsFor`).
+ * over one period, or the two returns year by year; a hedged fund's from its returns against the plain index only (`gapFormsFor`). What
+ * holds a save shows under it (`gapProblemOf`): returns beyond the site's bound and a year named twice as they are typed, returns typed in
+ * part once a save was held for them (`held`), since a row is typed one box at a time.
  */
-function GapQuestion({ id, draft, set, today }: { id: string; draft: FundDraft; set: SetDraft; today: string }) {
+function GapQuestion({ id, draft, set, today, held }: { id: string; draft: FundDraft; set: SetDraft; today: string; held: boolean }) {
   const w = c.fields;
   const r = draft.gapReturns;
   const setReturn = (k: keyof FundDraft["gapReturns"], v: number | null) => set("gapReturns", { ...r, [k]: v });
   const form = gapFormOf(draft);
+  const problem = gapProblemOf(draft, today);
   return (
-    <Question id={id} text={draft.hedged === true ? asked(c.gapFormAsk, c.gapWhereHedged, ["ETF-75", "ETF-108"]) : asked(c.gapFormAsk, c.gapWhere, ["ETF-08", "ETF-09"])}>
+    <Question id={id} text={draft.hedged === true ? asked(c.gapFormAsk, c.gapWhereHedged, ["ETF-75"]) : asked(c.gapFormAsk, c.gapWhere, ["ETF-08", "ETF-09"])}>
       <div className="flex flex-col gap-3">
         <ChoiceChips ids={gapFormsFor(draft.hedged)} labels={c.gapFormNames} value={form} onChange={(v) => set("gapForm", v as GapForm)} ariaLabel={c.gapFormAsk} wrap />
         {form === "difference" && <NumberField label={w.gap} unit="pct_per_year" value={draft.gap} isEntered={draft.gap !== null} validate={gapCheck} onCommit={(n) => set("gap", n)} onReset={() => set("gap", null)} hint={c.gapHint} signed optional />}
@@ -877,7 +886,8 @@ function GapQuestion({ id, draft, set, today }: { id: string; draft: FundDraft; 
           </div>
         )}
         {form === "years" && <GapRows rows={draft.gapRows} onChange={(rows) => set("gapRows", rows)} today={today} />}
-        {draftGapBeyond(draft, today) && <p className="text-xs text-destructive">{c.gapBeyond}</p>}
+        {problem === "beyond" && <p className="text-xs text-destructive">{c.gapBeyond}</p>}
+        {problem === "partial" && held && form !== "difference" && <p className="text-xs text-destructive">{c.gapPartial[form]}</p>}
       </div>
     </Question>
   );

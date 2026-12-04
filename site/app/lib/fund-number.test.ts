@@ -93,27 +93,46 @@ describe("an ISIN of another country than the one chosen is kept as pasted, the 
   it.todo("a twelfth character that is not the ISIN's check digit says it may be a typo: waits for ISO 6166 Annex C's steps (ETF-134, ETF OQ67)");
 });
 
-describe("a TASE security number is no ISIN, and means Tel Aviv", () => {
-  it("fills no country and puts no letters before it, and a number typed behind the letters stands alone", () => {
-    expect(readFundNumber("1159235")).toEqual({ kind: "tase" });
-    const d = typed(draftWithChosenCountry(fresh(), "IE"), "1159235");
-    expect(d.number).toBe("1159235");
-    expect(prefixOf(d)).toBeNull();
-    expect(typed(fresh(), "1159235").country).toBe("unsure");
-  });
-  it("seven or eight digits typed while where it is bought is empty choose Tel Aviv, said as filled from the number; a choice stands", () => {
-    for (const n of ["1159235", "11592350"]) {
+describe("a number of digits alone, a TASE security number among them, says nothing of where the fund is bought", () => {
+  it("fills no country and no place: an Israeli open tracking fund bought from its manager has seven digits too", () => {
+    for (const n of ["1159235", "11592350", "5124573"]) {
+      expect(readFundNumber(n), n).toEqual({ kind: "other" });
       const d = typed(fresh(), n);
-      expect([d.buyAt, d.fromNumber.buyAt], n).toEqual(["tase", true]);
+      expect([d.buyAt, d.country, d.number], n).toEqual([null, "unsure", n]);
     }
-    expect(typed(fresh(), "115923").buyAt).toBeNull();
     expect(typed(fresh("us-usd"), "1159235").buyAt).toBe("us-usd");
-    // a number no longer one takes its fill back; a choice made is the person's
-    const filled = typed(fresh(), "1159235");
-    expect(draftWithNumber(filled, "115923", null, true).buyAt).toBeNull();
-    const chosen = draftWithChosenPlace(filled, { buyAt: "tase", country: "unsure" }, "buyAt", null);
-    expect(chosen.fromNumber.buyAt).toBe(false);
-    expect(draftWithNumber(chosen, "115923", null, true).buyAt).toBe("tase");
+  });
+  it("typed or fixed digit by digit, never clears where the fund is bought nor its unit price", () => {
+    let d: FundDraft = { ...fresh("tase", "IL"), unitPrice: { value: 4250, unit: "agorot" } };
+    for (const n of ["1", "11", "115", "1159", "11592", "115923", "1159235", "1159285", "115928", "1159287"]) {
+      d = typed(d, n);
+      expect([d.buyAt, d.country, d.unitPrice], n).toEqual(["tase", "IL", { value: 4250, unit: "agorot" }]);
+    }
+    expect([d.number, prefixOf(d)]).toEqual(["1159287", null]);
+  });
+});
+
+describe("behind a country's letters, the rest of its ISIN typed key by key keeps them, and editing an ISIN that filled the country keeps it", () => {
+  it("keeps LU before every prefix of 0274208692, at its seventh and eighth digits among them, and ends on the whole ISIN", () => {
+    let d = draftWithChosenCountry(fresh("europe-eur"), "LU");
+    const rest = LU.slice(2);
+    for (let k = 1; k <= rest.length; k++) {
+      const box = boxText(d.number, prefixOf(d)) + rest[k - 1];
+      d = typed(d, box);
+      expect([prefixOf(d), d.number, d.country], box).toEqual(["LU", `LU${rest.slice(0, k)}`, "LU"]);
+    }
+    expect(d.number).toBe(LU);
+  });
+  it("deleting a character inside an ISIN that filled the country keeps the country and its letters, so the box holds what was left in it", () => {
+    const filled = typed(fresh("europe-eur"), LU);
+    expect([filled.country, filled.fromNumber.country, prefixOf(filled)]).toEqual(["LU", true, "LU"]);
+    const box = boxText(filled.number, prefixOf(filled));
+    const cut = box.slice(0, 4) + box.slice(5);
+    const after = typed(filled, cut);
+    expect([after.country, after.fromNumber.country, prefixOf(after)]).toEqual(["LU", true, "LU"]);
+    expect(boxText(after.number, prefixOf(after))).toBe(cut);
+    // emptied, the fill goes back to not sure
+    expect(typed(after, "").country).toBe("unsure");
   });
 });
 
