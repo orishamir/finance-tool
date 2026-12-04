@@ -194,7 +194,10 @@ describe("every figure marked as a line of math comes to its head when its line 
   });
 
   it("what was paid in, the US tax inside an Irish fund, a receipt line in the shekels of the horizon and what the inflation takes (F-106, F-107, F-129, F-130)", () => {
-    const bundle = buildIndicesBundle();
+    const collected = buildIndicesBundle();
+    // every Irish fund that holds the shares has years, which carry its US tax inside the F-133 figure: one without them shows the F-107
+    // line of its own (iShares' distributing S&P 500 fund, its years taken out)
+    const bundle = { ...collected, funds: collected.funds.map((f) => (f.id === "ie0031442068" ? { ...f, tracking_record: undefined } : f)) };
     const roots: SiteValue[] = [];
     for (const [index, years, monthly] of [["index-sp500", 10, 500], ["index-msci-world", 25, 0], ["index-msci-acwi", 7, 1000]] as const) {
       for (const pc of allPricedPairs(bundle, index, { years, monthly })) {

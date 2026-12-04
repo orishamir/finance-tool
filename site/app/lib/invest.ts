@@ -4,10 +4,10 @@
 // exchange rates are the ECB's (D26). Nothing is chosen for the person (D27): an index is always an argument.
 import { rankByValue } from "./rank";
 import { gershayim } from "./format";
-import { BlockedError, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, cellRates, dividendPartsOf, placeBearsNothing, placeCountries, shortfallBeyondFees, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, gapListOf, type GapList, costByWho, countsCurrentAccount, gapToIndex, sumFees, trackingBeyondFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
+import { BlockedError, comparedGapOf, countedTaxEnds, gapVersionNotSaid, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, netReadingDearer, acceptedRate, heldBasisOf, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { currencyWord, invest as copy } from "../copy";
-import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, type AddedIndexCurrency, type FundKind } from "./custom-entries";
+import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, unitPriceMissing, type AddedIndexCurrency, type FundKind } from "./custom-entries";
 import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bundle";
 import { feeIdsOf, missingOf } from "./deal-account/plan";
 import { feeNameOf } from "./fee-deal/part-words";
@@ -175,9 +175,12 @@ export type Reason =
   | { code: "need-rate"; currency: string }
   | { code: "no-fund-rate" }
   | { code: "no-hedge-record" }
+  /** A hedged fund the person typed with no gap entered, whose cost is mostly its gap (F-92 (c)). */
   | { code: "no-hedge-entered" }
   | { code: "payout-unknown" }
   | { code: "fee-unknown" }
+  /** A fund the person typed, bought on an exchange, with no unit price (F-109). */
+  | { code: "unit-price-unknown" }
   | { code: "domicile-unknown" }
   /** A fund the person buys in Tel Aviv whose country they did not say: an Israeli ETF or a foreign fund, which are worked out apart. */
   | { code: "tase-country-unknown" }
@@ -1035,8 +1038,9 @@ const inputsOfRun = (ctx: Ctx, r: RunReads): Record<string, SiteValue> => {
   const fund = fundId ? ctx.bundle.funds.find((f) => f.id === fundId) : undefined;
   const typedOf = (id: string, origin: string) => Object.fromEntries(Object.entries(ctx.bundle.entered?.inputs[id] ?? {}).map(([k, v]) => [k, withOrigin(v, origin)]));
   const typed = [...(r.house ? [typedOf(r.house, houseOrigin(r.house))] : []), ...(fundId ? [typedOf(fundId, fundOrigin(fundId))] : [])];
-  // a typed fund's costs are what was typed (below); its inside tax comes from what was said of it and of the index (F-107)
-  const own = fund ? { ...(isCustomFund(fund) ? {} : fundInputsOf(ctx.bundle, fund)), ...stamped(insideTaxInput(ctx, r, fund), fundOrigin(fund.id)) } : {};
+  // a typed fund's costs are what was typed (below), and its A-07 from the gap entered, the same line as a collected fund's with the net
+  // index's deduction (F-92 (b), F-133 (b)); its inside tax comes from what was said of it and of the index (F-107)
+  const own = fund ? { ...(isCustomFund(fund) ? stamped(enteredGapInput(ctx.bundle, fund), fundOrigin(fund.id)) : fundInputsOf(ctx.bundle, fund)), ...stamped(insideTaxInput(ctx, r, fund), fundOrigin(fund.id)) } : {};
   // the income and the age the run's tax reads (`profile.annualIncome` and `ageAtStart` in `runSlot`), on the figures that read that tax
   // (`RunReads.tax`), each only where it changed the result (`RunReads.profileUsed`): an age that never reaches 60 by the sale, an income
   // whose surtax test the gain never passes, changes nothing
@@ -1058,7 +1062,7 @@ const keptFundInputs = new WeakMap<FundRecord, { funds: readonly FundRecord[]; e
 function fundInputsOf(bundle: IndicesBundle, rec: FundRecord): Record<string, SiteValue> {
   const kept = keptFundInputs.get(rec);
   if (kept && kept.funds === bundle.funds && kept.exposures === bundle.exposures && kept.today === bundle.today) return kept.inputs;
-  const inputs = stamped(fundInputs(bundle, rec, gapListFor(bundle, rec)), fundOrigin(rec.id));
+  const inputs = stamped(fundInputs(bundle, rec), fundOrigin(rec.id));
   keptFundInputs.set(rec, { funds: bundle.funds, exposures: bundle.exposures, today: bundle.today, inputs });
   return inputs;
 }
@@ -1108,9 +1112,15 @@ function partInputs(exposure: ReturnType<typeof exposureOf>, t: InsideTax): Reco
  * A-11 where the fund's run counts it by F-107 or F-133 (`fundOf` puts the case in the drag): the fund's inside tax, with the rates and the
  * index's yield and share it multiplies.
  */
+/** A typed fund's A-07 from the gap the person entered, under the label a collected fund's A-07 has (`reportGapFigure`); none with no gap entered. */
+function enteredGapInput(bundle: IndicesBundle, rec: FundRecord): Record<string, SiteValue> {
+  const g = reportGapFigure(bundle, rec);
+  return g ? { [g.label]: g.value } : {};
+}
+
 function insideTaxInput(ctx: Ctx, r: RunReads, rec: FundRecord): Record<string, SiteValue> {
   const t = r.spec?.fund.drag?.insideTax;
-  const v = t ? insideTaxFigure(ctx.bundle, exposureOf(ctx, rec), t, r.spec?.fund.notKnown) : null;
+  const v = t ? insideTaxFigure(ctx.bundle, exposureOf(ctx, rec), t, r.spec?.fund.drag?.gapVersionNotSaid) : null;
   return v ? { [copy.pair.fundInputs.insideTax]: v } : {};
 }
 
@@ -1127,10 +1137,12 @@ function netRuleProvider(bundle: Pick<IndicesBundle, "rules">, netRule: string):
 /**
  * A-11 as a figure, for a case the run counts by F-107 or F-133, with the rates and the index's yield and share it multiplies: the index
  * page's sheets list it, and a guide's terms block shows it. At two ends it is the cautious end, with a doubt that says both and why (method
- * F-107, "One reading, or two ends"), `notKnown` being what the run says the site does not know of the fund. Null where it is 0 or the case
+ * F-107, "One reading, or two ends"). Null where it is 0 or the case
  * has nothing of the fund's own: its years carry it all (`none`, F-133 (b)), or the record's own figure is its fee line's (`own`, F-107 (a)).
+ * Where the gap's version was not said (`notSaid`, the run's `gapVersionNotSaid`), it carries that doubt as the run does, where the net
+ * reading charges more in all than the gross reading, whose `w` is 0 (F-92 (d), `netReadingDearer`).
  */
-export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, exposure: ReturnType<typeof exposureOf>, t: InsideTax, notKnown: Spec["fund"]["notKnown"]): SiteValue | null {
+export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, exposure: ReturnType<typeof exposureOf>, t: InsideTax, notSaid?: "years" | "entered"): SiteValue | null {
   if (t.basis.kind === "none" || t.basis.kind === "own") return null;
   const reads = ruleRates(bundle);
   const ends = insideTaxEnds(t, reads.rate);
@@ -1146,8 +1158,9 @@ export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, 
   const single = !two && rateName !== undefined && moreRates.length === 0 && t.parts.length === 1;
   const sym = formula === "F-107" ? String.raw`\rho_p` : String.raw`\tau_p`;
   const working = single ? ({ kind: "formula", entry: formula, line: 0, symbols: { [rateName]: sym, ...Object.fromEntries(Object.keys(parts).map((k) => [k, k === w.usWeight ? "s_p" : "y_p"])) } } as const) : undefined;
-  // the cautious label the run gives the two ends (method F-107), with what the run says the site does not know of the fund
-  const doubt = { labels: two && ends.open && notKnown ? [{ code: "cautious" as const, ruleId: ends.open.rule, notKnown, ends: { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts } }] : [] };
+  // the cautious label the run gives the two ends (method F-107)
+  const doubt: { labels: SiteLabel[] } = { labels: two && ends.open ? [{ code: "cautious" as const, ruleId: ends.open.rule, ends: { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts } }] : [] };
+  if (notSaid && netReadingDearer(t, ends.high, ends.deduction)) doubt.labels.push(gapVersionNotSaid(notSaid));
   const value = (two ? ends.high : ends.low) * 100;
   const about = formula === "F-133" && t.netRule ? w.insideTaxNetAbout(netRuleProvider(bundle, t.netRule)) : w.insideTaxAbout;
   return computed(Math.round(value * 1000) / 1000, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about, ...(working ? { working } : {}) });
@@ -1156,7 +1169,7 @@ export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, 
 /** The fund countries F-107 has a row for, in the order the index form says them. */
 const REACH_FUNDS = ["luxembourg", "ireland", "israel", "us"] as const satisfies readonly FundCountry[];
 
-/** A company country's rate on a dividend for a fund, at one end of F-107 (b)'s cell: a fraction of the dividend. */
+/** A company country's rate on a dividend for a fund, F-107 (b)'s cell with the fund's claim accepted: a fraction of the dividend. */
 interface CountryRate {
   country: CompanyCountry;
   rate: number;
@@ -1164,9 +1177,8 @@ interface CountryRate {
 
 /**
  * The tax inside funds of some countries on an index the person added (method F-107), one figure or two ends, fractions of the fund a
- * year; with the company country whose dividend loses least for them at the low end and the one whose loses most at the high (F-107
- * (b)'s cells over the place's countries), which say why a region's range is wide; `one` where the place is one country, whose range is
- * only its cell's open claim.
+ * year; with the company country whose dividend loses least for them and the one whose loses most (F-107 (b)'s cells over the place's
+ * countries, each with the fund's claim accepted), which say why a region's range is wide.
  */
 export interface AddedReach {
   funds: FundCountry[];
@@ -1174,14 +1186,13 @@ export interface AddedReach {
   high: number;
   least: CountryRate;
   most: CountryRate;
-  one: boolean;
 }
 
 /**
  * What the tax inside a fund on an index the person added comes to, by the fund's country (method F-107), for the index form: for a fund
- * that holds the shares and the person typed, the case `insideTaxOf` gives it, so at two ends; a US fund as one that pays out, since one
- * that keeps its income is not counted (TXF-50). Countries whose ends and extremes are the same stand together. Null where no part is
- * counted (the index lacks its yield or its place, or no rule reaches its place).
+ * that holds the shares, the case `insideTaxOf` gives it (`heldBasisOf`), one figure on one country and two ends on a region; a US fund as
+ * one that pays out, since one that keeps its income is not counted (TXF-50). Countries whose ends and extremes are the same stand together.
+ * Null where no part is counted (the index lacks its yield or its place, or no rule reaches its place).
  */
 export function addedIndexReach(bundle: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): AddedReach[] | null {
   const d = dividendsOfTyped(facts);
@@ -1191,14 +1202,14 @@ export function addedIndexReach(bundle: Pick<IndicesBundle, "rules" | "today">, 
   const parts = dividendPartsOf(d);
   const out: AddedReach[] = [];
   for (const fund of REACH_FUNDS) {
-    const { low, high } = insideTaxEnds({ basis: { kind: "held", fund, ends: "both" }, parts }, rate);
-    // each country of the place alone, its cell at both ends, as a rate on the dividend
-    const cells = countries.map((country) => ({ country, ...cellRates(fund, country, rate) }));
+    const { low, high } = insideTaxEnds({ basis: heldBasisOf(fund, parts), parts }, rate);
+    // each country of the place alone, its cell with the fund's claim accepted, as a rate on the dividend
+    const cells = countries.map((country) => ({ country, rate: acceptedRate(fund, country, rate) }));
     const [first, ...more] = cells;
     if (!first) throw new Error("F-107: an added index's place has no country");
-    const least = more.reduce((a, x) => (x.low < a.low ? x : a), first);
-    const most = more.reduce((a, x) => (x.high > a.high ? x : a), first);
-    const r: AddedReach = { funds: [fund], low, high, least: { country: least.country, rate: least.low }, most: { country: most.country, rate: most.high }, one: countries.length === 1 };
+    const least = more.reduce((a, x) => (x.rate < a.rate ? x : a), first);
+    const most = more.reduce((a, x) => (x.rate > a.rate ? x : a), first);
+    const r: AddedReach = { funds: [fund], low, high, least, most };
     const same = out.find((x) => Math.abs(x.low - r.low) < 1e-12 && Math.abs(x.high - r.high) < 1e-12 && x.least.country === r.least.country && x.most.country === r.most.country);
     if (same) same.funds.push(fund);
     else out.push(r);
@@ -1207,36 +1218,39 @@ export function addedIndexReach(bundle: Pick<IndicesBundle, "rules" | "today">, 
 }
 
 /**
- * F-133 (b): A-07 from a collected fund's years against a net index whose deduction is known, raised by that deduction less the fund's own
+ * F-133 (b): A-07 from a fund's years, or the gap entered for a typed one (F-92 (a)), against a net index whose deduction is known, raised by that deduction less the fund's own
  * counted tax, with the two as figures of their own; null where the fund's case has no such years. The run charges the same (`fundOf`).
  */
-function raisedGap(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">, rec: FundRecord, list: GapList, years: readonly NonNullable<FundRecord["tracking_record"]>["years"][number][]): { value: number; inputs: Record<string, SiteValue>; rules: { id: string; strength: Strength }[]; provider: string | null } | null {
+function raisedGap(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">, rec: FundRecord, gap: ComparedGap): { value: number; counted: number; inputs: Record<string, SiteValue>; rules: { id: string; strength: Strength }[]; provider: string | null } | null {
   const exposure = bundle.exposures.find((e) => e.id === rec.exposure_id);
-  const c = insideTaxCaseOf(rec, { dividends: dividendsOf(exposure), list, typed: false, published: false });
+  const c = insideTaxCaseOf(rec, { dividends: dividendsOf(exposure), typed: isCustomFund(rec), published: false });
   if (c.kind !== "counted" || !c.tax.years) return null;
   const w = copy.pair.fundInputs;
   const netRule = c.tax.netRule;
-  const s = shortfallBeyondFees(years, sumFees(rec));
-  if (s === null || !netRule) return null;
+  const s = gapShortfall(gap, sumFees(rec));
+  if (!netRule) return null;
   // D on the index's parts at its provider's rates (the case's own deduction, read with nothing of the fund's), and the fund's own counted
   // tax on them, each read apart so each sheet lists its own
   const net = ruleRates(bundle);
   const deduction = insideTaxEnds({ basis: { kind: "none" }, parts: c.tax.parts, netRule, years: c.tax.years }, net.rate).deduction;
   if (deduction === undefined) throw new Error(`F-133: ${rec.id} has years against a net index and no deduction was read`);
   const own = ruleRates(bundle);
-  const ownEnds = insideTaxEnds({ basis: c.tax.basis, parts: c.tax.parts }, own.rate);
+  const ownEnds = countedTaxEnds(c.tax, own.rate, deduction);
   for (const id of ownEnds.cites) own.cite(id);
-  const counted = ownEnds.low;
+  // where what the fund holds or where it is registered is not said, w at two ends, the run ranks the dearest (F-133 (b)): its high end
+  const counted = ownEnds.high;
   const parts = partInputs(exposure, c.tax);
   const provider = netRuleProvider(bundle, netRule);
   const inputs: Record<string, SiteValue> = {
     [w.netDeduction]: computed(Math.round(deduction * 100 * 1e6) / 1e6, "pct_per_year", "F-133", { ...net.read, ...parts }, { today: bundle.today, rules: net.rules, about: w.netDeductionAbout(provider) }),
   };
-  // the record's own figure stands as w where it holds one (F-107 (a)); else F-107 (b)'s, where it counts any
+  const value = gapFromNet(s, deduction, counted);
+  // the record's own figure stands as w where it holds one (F-107 (a)); else F-107 (b)'s, where it counts any, with the doubt of a version
+  // not said, which the gross reading, counting the fund's tax in its gap, does not have (`versionNotSaid`)
   const ownFigure = rec.fees.fund_level_withholding_drag;
   if (c.tax.basis.kind === "own" && ownFigure) inputs[w.insideTax] = ownFigure as SiteValue;
-  else if (counted > 0) inputs[w.insideTax] = computed(Math.round(counted * 100 * 1e6) / 1e6, "pct_per_year", "F-107", { ...own.read, ...parts }, { today: bundle.today, rules: own.rules, about: w.insideTaxAbout });
-  return { value: gapFromNet(s, deduction, counted), inputs, rules: [...net.rules, ...own.rules], provider };
+  else if (counted > 0) inputs[w.insideTax] = computed(Math.round(counted * 100 * 1e6) / 1e6, "pct_per_year", "F-107", { ...own.read, ...parts }, { today: bundle.today, rules: own.rules, about: w.insideTaxAbout, ...versionNotSaid(rec, gap, { a07: value, w: counted }, "w") });
+  return { value, counted, inputs, rules: [...net.rules, ...own.rules], provider };
 }
 
 /** A figure of a fund's annual report (a year's return, its index's, a fee it charged), from the report at its page: the fund's own document (D31). */
@@ -1251,20 +1265,20 @@ export function reportFigure(rec: FundRecord, value: number, page: number | null
  * years it rests on; and, for a fund that pays out, its payout yield (A-10). Among the inputs of a figure that runs the fund, so two funds'
  * sheets show why one costs less.
  */
-function fundInputs(bundle: IndicesBundle, rec: FundRecord, list: GapList): Record<string, SiteValue> {
+function fundInputs(bundle: IndicesBundle, rec: FundRecord): Record<string, SiteValue> {
   const today = bundle.today;
   const w = copy.pair.fundInputs;
   const out: Record<string, SiteValue> = {};
   const own = (v: unknown) => (v && typeof (v as SiteValue).value === "number" ? ownBy(v as SiteValue, rec.manager) : null);
   const fixed = own(rec.fees.fixed_management), trustee = own(rec.fees.trustee);
-  const variable = pricedVariable(rec, list, today)?.value ?? own(rec.fees.variable_management);
+  const variable = pricedVariable(rec, today)?.value ?? own(rec.fees.variable_management);
   if (fixed) out[w.fixed] = fixed;
   if (variable) out[w.variable] = variable;
   if (trustee) out[w.trustee] = trustee;
   // A-10: the yield the run pays out at, as the record holds it from the fund's own documents (`recordDistribution`)
   const payout = rec.distribution_policy === "distributing" ? own(rec.distribution?.yield) : null;
   if (payout) out[w.payout] = payout;
-  const gap = reportGapFigure(bundle, rec, list);
+  const gap = reportGapFigure(bundle, rec);
   if (gap) out[gap.label] = gap.value;
   return out;
 }
@@ -1275,14 +1289,16 @@ function fundInputs(bundle: IndicesBundle, rec: FundRecord, list: GapList): Reco
  * Null where the reports give none (a published 12-month figure, or no years F-92 (d) compares). The index page's sheets list it, and a
  * guide's terms block shows it.
  */
-export function reportGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">, rec: FundRecord, list: GapList): { label: string; value: SiteValue } | null {
+export function reportGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">, rec: FundRecord): { label: string; value: SiteValue } | null {
   const today = bundle.today;
   const w = copy.pair.fundInputs;
-  const own = (v: unknown) => (v && typeof (v as SiteValue).value === "number" ? ownBy(v as SiteValue, rec.manager) : null);
-  const a07 = a07FromReports(rec, list);
-  const years = comparedYears(rec.tracking_record, list);
+  const a07 = a07FromReports(rec);
+  const gap = comparedGapOf(rec);
+  if (a07 === null || !gap) return null;
+  if (gap.kind === "entered") return enteredGapFigure(bundle, rec, gap, a07);
+  const years = gap.years;
   const t = rec.tracking_record;
-  if (a07 === null || !years || !t) return null;
+  if (!t) throw new Error(`F-92: ${rec.id}'s compared years come from its tracking_record`);
   // the years' own figures, each from the report at its page: the fund's return, its index's, and the fees it charged that year
   const inputs: Record<string, SiteValue> = {};
   for (const y of years) {
@@ -1296,19 +1312,65 @@ export function reportGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules
     }
   }
   // F-92 (b): a year whose report prints no fees charged (a foreign fund's factsheet) is measured against today's listed fees (`feesInYear`)
-  if (years.some((y) => !y.fees_charged)) {
-    const listed: [string, unknown][] = [[w.listedFixed, rec.fees.fixed_management], [w.listedVariable, rec.fees.variable_management], [w.listedTrustee, rec.fees.trustee]];
-    for (const [name, v] of listed) {
-      const fee = own(v);
-      if (fee) inputs[name] = fee;
-    }
-  }
+  if (years.some((y) => !y.fees_charged)) Object.assign(inputs, listedFeeInputs(rec));
   const ys = years.map((y) => y.year);
-  const raised = raisedGap(bundle, rec, list, years);
+  const israeli = rec.domicile === "IL";
+  // F-92 (b): the fees each year is set against, those it charged or today's listed ones, which the words say
+  const charged = years.filter((y) => y.fees_charged).length;
+  const fees = charged === years.length ? "charged" : charged === 0 ? "listed" : "mixed";
+  const raised = raisedGap(bundle, rec, gap);
+  // F-92 (e): a version read from the printed returns rests on the rules the reading cites, as its label does
+  const readRules = (gap.read?.rule_ids ?? []).map((id) => {
+    const r = bundle.rules.find((x) => x.id === id);
+    if (!r) throw new Error(`F-92 (e): ${rec.id}'s version rests on ${id}, which has no record`);
+    return { id, strength: r.strength as Strength };
+  });
   const value = raised
-    ? computed(Math.round(raised.value * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today, rules: raised.rules, about: w.beyondNetAbout(ys, raised.provider) })
-    : computed(Math.round(a07 * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, about: w.beyondAbout(ys) });
-  return { label: w.beyond(ys), value };
+    ? computed(Math.round(raised.value * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today, rules: [...raised.rules, ...readRules], about: w.beyondNetAbout(ys, raised.provider, israeli, fees, gap.said), ...versionNotSaid(rec, gap, { a07: raised.value, w: raised.counted }, "a07") })
+    : computed(Math.round(a07 * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, ...(readRules.length ? { rules: readRules } : {}), about: w.beyondAbout(ys, israeli, fees) });
+  return { label: w.beyond(ys, israeli), value };
+}
+
+/**
+ * The fund's listed fees, from its own documents or as the person typed them: what F-92 (b) sets a year with no fees charged against; a
+ * foreign fund's one figure is its TER.
+ */
+function listedFeeInputs(rec: FundRecord): Record<string, SiteValue> {
+  const w = copy.pair.fundInputs;
+  const listed: [string, unknown][] = [[rec.domicile === "IL" ? w.listedFixed : w.listedTer, rec.fees.fixed_management], [w.listedVariable, rec.fees.variable_management], [w.listedTrustee, rec.fees.trustee]];
+  return Object.fromEntries(listed.flatMap(([name, v]) => (v && typeof (v as SiteValue).value === "number" ? [[name, ownBy(v as SiteValue, rec.manager)]] : [])));
+}
+
+/**
+ * A-07 from the gap the person entered for a typed fund (F-92 (a), (b)): the gap less today's listed fees, floored at 0, or F-133 (b)'s, raised
+ * by the net index's deduction less the fund's own counted tax; with the gap as entered and the fees among its inputs. A gap whose index's
+ * version the person did not say is read at the net version (F-92 (d)), and where that raises it, the figure carries the doubt
+ * (`versionNotSaid`), as a record's years whose version its documents do not state.
+ */
+function enteredGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">, rec: FundRecord, gap: ComparedGap & { kind: "entered" }, a07: number): { label: string; value: SiteValue } {
+  const w = copy.pair.fundInputs;
+  const entered = rec.entered_tracking?.gap;
+  if (!entered) throw new Error(`F-92 (a): ${rec.id}'s entered gap comes from its entered_tracking`);
+  const inputs: Record<string, SiteValue> = { [w.enteredGap]: entered as SiteValue, ...listedFeeInputs(rec) };
+  const raised = raisedGap(bundle, rec, gap);
+  const value = raised
+    ? computed(Math.round(raised.value * 100 * 1000) / 1000, "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today: bundle.today, rules: raised.rules, about: w.beyondNetEnteredAbout(raised.provider, rec.domicile === "IL", gap.said), ...versionNotSaid(rec, gap, { a07: raised.value, w: raised.counted }, "a07") })
+    : computed(Math.round(a07 * 100 * 1000) / 1000, "pct_per_year", "F-92", inputs, { today: bundle.today, about: w.beyondEnteredAbout(rec.domicile === "IL") });
+  return { label: w.beyond([], rec.domicile === "IL"), value };
+}
+
+/**
+ * F-92 (d): the doubt of a figure read at the net version because nothing says which version the fund's gap, years or entered, is against
+ * (`gapVersionNotSaid`), on A-07 or on the fund's counted tax `w`, where the net reading charges more in all than the gross reading, as the
+ * run's label is (`insideTaxDrag`), and that figure is not the gross reading's: A-07 there is the shortfall beyond the fees floored at 0, the
+ * fund's tax in its gap, and `w` is 0.
+ */
+function versionNotSaid(rec: FundRecord, gap: ComparedGap, net: { a07: number; w: number }, figure: "a07" | "w"): { labels?: SiteLabel[] } {
+  if (gap.said) return {};
+  const gross = Math.max(0, gapShortfall(gap, sumFees(rec)));
+  if (net.a07 + net.w <= gross + 1e-12) return {};
+  const changes = figure === "a07" ? Math.abs(net.a07 - gross) > 1e-12 : net.w > 0;
+  return changes ? { labels: [gapVersionNotSaid(gap.kind)] } : {};
 }
 
 /**
@@ -1437,13 +1499,12 @@ function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; other: OtherCurrency
   const subject = subjectOf(ctx.bundle, rec.id);
   if (!subject) return { reason: { code: "fund-type" } };
   // a fund the person typed: what they left unsaid is named, never filled in
-  const gap = isCustomFund(rec) ? (customFundGaps(rec)[0] ?? null) : null;
+  const gap = isCustomFund(rec) ? (customFundGaps(rec, optionOfFund(rec, ctx.bundle.exposures.find((e) => e.id === rec.exposure_id)))[0] ?? null) : null;
   if (gap) return { reason: { code: gap } };
-  // a hedged fund's cost is mostly beyond its fees (F-92 (c)): with no compared year in its report (none, or none F-92 (d) compares) and
-  // no published figure it is not priced, never priced at A-07 = 0
-  const list = gapListFor(ctx.bundle, rec);
-  if (rec.hedged === true && !comparedYears(rec.tracking_record, list) && typeof rec.fees.tracking_difference_12m?.value !== "number") return { reason: { code: isCustomFund(rec) ? "no-hedge-entered" : "no-hedge-record" } };
-  const run = fundRun(subject, exposure, ctx.plan.grossReturn, ctx.assumptions, ctx.bundle.fx, list);
+  // a hedged fund's cost is mostly beyond its fees (F-92 (c)): with no compared gap (no year in its report, or none F-92 (d) compares; for
+  // a fund the person typed, no gap entered, which F-92 (d) always compares) and no published figure it is not priced, never priced at A-07 = 0
+  if (rec.hedged === true && !comparedGapOf(rec) && typeof rec.fees.tracking_difference_12m?.value !== "number") return { reason: { code: isCustomFund(rec) ? "no-hedge-entered" : "no-hedge-record" } };
+  const run = fundRun(subject, exposure, ctx.plan.grossReturn, ctx.assumptions, ctx.bundle.fx);
   if ("kind" in run) return { reason: run.kind === "need-rate" ? { code: "need-rate", currency: run.currency } : run.kind === "need-yield" ? { code: "need-yield" } : { code: "fund-type" } };
   const spec: Spec = { fund: run.fund, market: run.market, ...(run.currency ? { currency: run.currency } : {}), cls: subject.instrumentClass, place: placeOf(rec, subject.instrumentClass) };
   // a fund whose tax rests on an open rule is listed with the reason and no rank (F-04); a fund whose tax index is an open reading (TXS OQ26,
@@ -1475,9 +1536,6 @@ function placeOf(rec: FundRecord, cls: string): Place {
   if (!venue) throw new Error(`fund ${rec.id} is bought abroad and names no exchange: a collected record needs an exchange ticker (validate.ts checkFundTickerExchange)`);
   return { at: "listed", listing: venue };
 }
-
-/** F-109: a fund bought in whole units whose record holds no unit price: priced by amount, and its row says the price was not collected, or, on a fund the person typed, not entered. */
-export const unitPriceMissing = (rec: FundRecord, option: OptionId): boolean => option !== "il-tracking" && typeof rec.share_price?.value !== "number";
 
 /**
  * A-28, F-12, F-109: the run's monthly purchases as it placed them: how many months bought, how many orders went out and how many waited
@@ -1690,14 +1748,12 @@ function build(a: InvestArgs): InvestView {
 /**
  * The view once one fund joins it, or takes the place of the one `replacing` names, from that fund's way (`fundWayAt`, priced at every
  * account) rather than a new run of every fund: the same view `buildInvest` gives on `a.bundle` with the fund saved in the place of the one
- * it replaces. That holds because a fund's runs read its own record and, for its gap list (F-92 (d), `gapListFor`), its peers' yearly
- * records (`tracking_record`): a fund the person typed has none, so the other funds' ways stand as they are, and a fund that has one is
- * refused. The fund joins its option where `computeOption` runs one (an option that exists for the index and has a rate to run on), in
+ * it replaces. That holds because a fund's runs read only its own record (F-92 (d) compares each fund's gap alone), so the other funds'
+ * ways stand as they are. The fund joins its option where `computeOption` runs one (an option that exists for the index and has a rate to run on), in
  * `computeOption`'s order, and the option's best way, the headline and the houses are read again from the options as `build` reads them.
  * `a.bundle` holds the fund.
  */
 export function viewWithFund(a: InvestArgs, view: InvestView, way: FundWay, replacing: string | null): InvestView {
-  if (way.rec.tracking_record) throw new Error(`viewWithFund: fund ${way.rec.id} has a yearly record, which the other funds' gap lists read (F-92 (d)): their ways would change with it`);
   // where `build` meets each fund: its record's place in the bundle, the fund replaced's for the one taking its place
   const place = new Map(a.bundle.funds.map((f, i) => [f.id, i]));
   const at = (f: FundWay) => place.get(f === way && replacing ? replacing : f.rec.id) ?? Infinity;
@@ -2058,27 +2114,12 @@ export function accountSum(pc: PairCosts, about: string, today: string, round?: 
 export type Kind = "unhedged" | "hedged";
 export const kindOf = (rec: FundRecord): Kind => (rec.hedged === true ? "hedged" : "unhedged");
 
-/**
- * F-92 (d): the list a fund is compared on, the funds on its index: whether its Israeli income is exempt on an index the method compares
- * gross (an exempt Israeli fund on TA-35, TA-90 or TA-125, by name) and the other funds' benchmarks. A typed fund has no years and compares against nothing.
- */
-export function gapListFor(bundle: Pick<IndicesBundle, "funds" | "exposures">, rec: FundRecord): GapList {
-  const index = bundle.exposures.find((e) => e.id === rec.exposure_id);
-  return gapListOf(rec, index, bundle.funds.filter((f) => f.exposure_id === rec.exposure_id));
-}
-
-/** F-92 (d) for a fund the person is still typing, before it is in any bundle: it has no years, so no list compares them; it names its index. */
-export const typedGapList = (rec: FundRecord, index: IndexRef): GapList => gapListOf(rec, index.exposure ?? undefined, []);
-
 /** F-92 (a): a fund's gap to its index in percent a year, with how many full years it rests on; null with none, and with years F-92 (d) does not compare. */
-export function gapOf(rec: FundRecord, list: GapList): { pct: number; years: number } | null {
-  const years = comparedYears(rec.tracking_record, list) ?? [];
+export function gapOf(rec: FundRecord): { pct: number; years: number } | null {
+  const years = comparedYears(rec.tracking_record) ?? [];
   const pct = gapToIndex(years);
   return pct === null ? null : { pct, years: years.length };
 }
-
-/** F-92 (d): the record has years, but they are not compared (an index of unstated kind, or a gross one the fund is not measured fairly against). */
-export const gapUnstated = (rec: FundRecord, list: GapList): boolean => !!rec.tracking_record && comparedYears(rec.tracking_record, list) === null;
 
 /**
  * F-95: the funds whose yearly figures are returns in shekels, which the dollar section compares: the Israeli funds, whose annual reports
@@ -2107,11 +2148,13 @@ function pairRun(a: PairValueArgs) {
   if (!pair) return null;
   let spec = pair.fs.spec;
   if (a.tracking !== undefined) {
-    // A-07 replaced whole: F-133 (b)'s years, which would set it, are dropped with it
-    const fund = spec.fund as { drag?: { insideTax?: InsideTax } & Record<string, unknown> };
-    const inside = fund.drag?.insideTax;
+    // A-07 replaced whole: F-133 (b)'s years, which would set it, are dropped with it, and so is the doubt of their version (F-92 (d)),
+    // which no reading of a gap replaced has
+    const fund = spec.fund as { drag?: { insideTax?: InsideTax; gapVersionNotSaid?: unknown } & Record<string, unknown> };
+    const { gapVersionNotSaid: _notSaid, ...drag } = fund.drag ?? {};
+    const inside = drag.insideTax;
     const kept = inside ? { insideTax: { basis: inside.basis, parts: inside.parts, ...(inside.netRule ? { netRule: inside.netRule } : {}) } } : {};
-    spec = { ...spec, fund: { ...fund, drag: { ...fund.drag, ...kept, tracking: a.tracking } } } as Spec;
+    spec = { ...spec, fund: { ...fund, drag: { ...drag, ...kept, tracking: a.tracking } } } as Spec;
   }
   const row = pair.price(spec);
   return row ? { ctx, rec: pair.rec, spec, row } : null;
@@ -2168,12 +2211,13 @@ export function pairLeft(a: InvestArgs & { fundId: string; providerId: string })
 
 /**
  * F-92 (b): A-07 comes from the fund's reports (no published 12-month figure, and years F-92 (d) compares), measured against the fees the
- * fund charged each year: the engine then counts the variable fee forward as the mean charged in the years at today's rate.
+ * fund charged each year, or from the gap entered for a typed fund (F-92 (a)), measured against its listed fees: the engine then counts the
+ * variable fee forward as the mean charged in the years at today's rate, where the years print it.
  */
-function a07FromReports(rec: FundRecord, list: GapList): number | null {
+function a07FromReports(rec: FundRecord): number | null {
   if (typeof rec.fees.tracking_difference_12m?.value === "number") return null;
-  const years = comparedYears(rec.tracking_record, list);
-  return years ? trackingBeyondFees(years, sumFees(rec)) : null;
+  const gap = comparedGapOf(rec);
+  return gap ? Math.max(0, gapShortfall(gap, sumFees(rec))) : null;
 }
 
 /**
@@ -2181,12 +2225,12 @@ function a07FromReports(rec: FundRecord, list: GapList): number | null {
  * percent a year, with those years (newest first, as the record holds them) and each year's figure from the report's table of fees
  * charged, at its page. Null where the listed rate is what is priced (the card showed 0.3% on Kesem 5139696, priced at −0.215%).
  */
-export function pricedVariable(rec: FundRecord, list: GapList, today: string): { value: SiteValue; years: number[] } | null {
+export function pricedVariable(rec: FundRecord, today: string): { value: SiteValue; years: number[] } | null {
   const t = rec.tracking_record;
   const listed = rec.fees.variable_management;
   // the engine prices the mean charged even where no listed rate was collected (fundOf), so the sheet does too
   const like = (typeof listed?.value === "number" ? listed : rec.fees.fixed_management) as SiteValue | undefined;
-  if (!t || !like || a07FromReports(rec, list) === null) return null;
+  if (!t || !like || a07FromReports(rec) === null) return null;
   const at = variableForwardYears(t.years, t.variable_rate_since);
   if (!at) return null;
   const mean = at.reduce((a, y) => a + y.fees_charged!.variable, 0) / at.length;
@@ -2207,12 +2251,13 @@ export function pricedVariable(rec: FundRecord, list: GapList, today: string): {
  * above the floor over the same years, where the fee charged cancels out of the forward cost (A-07 is measured after it), so a fee paid back
  * and not printed changes nothing (the sentence stood on 1165844 too, whose A-07 is 2.62).
  */
-export function unprintedPaybackMove(rec: FundRecord, list: GapList): CaveatForm | null {
-  const a07 = a07FromReports(rec, list);
+export function unprintedPaybackMove(rec: FundRecord): CaveatForm | null {
+  const a07 = a07FromReports(rec);
   if (a07 === null) return null;
   const t = rec.tracking_record;
-  const priced = t ? variableForwardYears(t.years, t.variable_rate_since) : null;
-  if (priced?.length !== comparedYears(t, list)?.length) return "either";
+  if (!t) return null;
+  const priced = variableForwardYears(t.years, t.variable_rate_since);
+  if (priced?.length !== comparedYears(t)?.length) return "either";
   return a07 === 0 ? "lower" : null;
 }
 
@@ -2243,7 +2288,7 @@ export function kindMoney(a: InvestArgs & { unhedged: { fundId: string; provider
   if (u0 === null || uDown === null || uUp === null || h0 === null || !uFig || !hFig) return null;
   const steps = [u0 - uDown, uUp - u0];
   const rec = a.bundle.funds.find((f) => f.id === a.hedged.fundId);
-  const reported = rec ? comparedYears(rec.tracking_record, gapListFor(a.bundle, rec)) : null;
+  const reported = rec ? comparedGapOf(rec) : null;
   // the A-07 the hedged pair's run charged (F-92 (b), or F-133 (b) against a net index whose deduction is known)
   const used = rec && reported && typeof rec.fees.tracking_difference_12m?.value !== "number" ? (pairRow({ ...a, ...a.hedged, fxChange: 0 })?.run.detail.trackingGap ?? null) : null;
   if (used !== null) {

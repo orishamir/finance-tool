@@ -6,7 +6,6 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { flagSaidBy, flags, numbers } from "../copy";
 import { computed, differenceOf, houseOrigin, onlyFrom, sheetFlags, type SiteValue } from "../lib/value";
-import { fmt } from "../lib/format";
 import { ProvenanceProvider, catchesOf, type CatchPlace } from "./provenance";
 import { CatchSheet } from "./provenance-sheets";
 
@@ -57,19 +56,6 @@ describe("the doubt of a fund whose tax index is not known is one card", () => {
     for (const r of raisers) {
       const v = computed(1, "nis", "F-08", { a: source(1) }, { today, labels: [{ code: "cautious", ...r }] });
       expect(times(sheetOf(v), text), `${r.ruleId} ${r.notKnown}`).toBe(1);
-    }
-  });
-});
-
-describe("the doubt of a typed swap or futures fund's inside tax is one card", () => {
-  it("a fund on futures and one on a swap show the same words", () => {
-    const d = numbers.insideTaxDoubt;
-    expect(d.futures.text("0%", "0.3%", "whole")).toBe(d.synthetic.text("0%", "0.3%", "whole"));
-    for (const why of ["futures", "synthetic"] as const) {
-      const v = computed(1, "nis", "F-08", { a: source(1) }, { today, labels: [{ code: "cautious", ruleId: "TXF-53", notKnown: "documents", ends: { low: 0, high: 0.003, why, parts: "whole" } }] });
-      // the figures stand isolated in the sheet, so its last sentence, which has none, is what is counted
-      const last = d.synthetic.text(fmt.pctNonZero(0), fmt.pctNonZero(0.3), "whole").split(". ").at(-1) ?? "";
-      expect(times(sheetOf(v), last), why).toBe(1);
     }
   });
 });

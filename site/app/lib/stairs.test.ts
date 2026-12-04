@@ -66,12 +66,12 @@ describe("on the engine's numbers (S&P 500, 10,000 now + 500 a month, 10 years, 
   // the top the climbs reach is the page's own pair (its headline), whichever fund the records put there
   const top = Math.round(view.headline?.valueN ?? Number.NaN);
   it("the ceiling is the page's own pair", () => expect(Math.round(ceilingOf(grid)?.v ?? Number.NaN)).toBe(top));
-  it("Hapoalim with the MTF fund: two steps, then the page's own pair", () => expect(steps("hapoalim", "1150333")).toEqual([[79357, null], [84122, 4765], [top, top - 84122]]));
+  it("Hapoalim with the MTF fund: two steps, then the page's own pair", () => expect(steps("hapoalim", "1150333")).toEqual([[79283, null], [84048, 4765], [top, top - 84048]]));
   // the accumulating iShares is ranked (TXF-11: its own annex reports the ruling). Bought in whole units (F-109), the iShares unit of USD 815
   // makes 500 a month wait. Invesco's swap share class bought abroad (ie00b3ycgj38) keeps its income and bears no tax on the index's
   // dividends (F-133 (b)), and leaves the most of the S&P 500's funds at Interactive Brokers, so each climb abroad ends on it
   const invescoAtIb = () => Math.round(grid.cell("interactive-brokers", "ie00b3ycgj38")?.v ?? Number.NaN);
-  it("Bank Jerusalem with the accumulating iShares: to Interactive Brokers, then Invesco's swap fund there", () => expect(steps("jerusalem", "ie00b5bmr087")).toEqual([[76516, null], [83553, 7037], [invescoAtIb(), invescoAtIb() - 83553]]));
+  it("Bank Jerusalem with the accumulating iShares: to Interactive Brokers, then Invesco's swap fund there", () => expect(steps("jerusalem", "ie00b5bmr087")).toEqual([[76282, null], [83553, 7271], [invescoAtIb(), invescoAtIb() - 83553]]));
   it("Interactive Israel with the same iShares: to Invesco's swap fund there, then to Interactive Brokers (Tiered, the automatic conversion) with it", () => {
     const c = chainOf(grid, { start: { a: "interactive-israel", f: "ie00b5bmr087" }, taken: [] })!;
     expect(c.chain.map((s) => [Math.round(s.v), s.d])).toEqual([[83486, null], [84283, 797], [invescoAtIb(), invescoAtIb() - 84283]]);

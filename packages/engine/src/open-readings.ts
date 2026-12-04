@@ -5,7 +5,7 @@
 // also names the site's own reading of the law (`TaxIndexOpenReading.siteReading`, D119), which a fund whose documents the site read is run
 // under alone, so its run never meets the case.
 import type { ProfileInput, UsedRule } from "./resolver.ts";
-import { labelWeight, READING_LABEL_RULES, type CautiousLabel, type FieldRole, type Flag, type InsideTaxEndsLabel, type Label, type NotKnown, type Outcome, type ResultFields, type RunContext } from "./result.ts";
+import { flagKey, labelWeight, READING_LABEL_RULES, type CautiousLabel, type FieldRole, type Flag, type InsideTaxEndsLabel, type Label, type NotKnown, type Outcome, type ResultFields, type RunContext } from "./result.ts";
 import type { YearlyMove } from "./formulas/indexation.ts";
 import { assertNever } from "@finance-tool/schema";
 
@@ -16,7 +16,7 @@ export type FallReadingId = "lower" | "hold" | "carry";
  * (`principal`), a TASE foreign fund's own currency's exchange rate (`fx`), or the CPI.
  */
 export type TaxIndexReadingId = "principal" | "fx" | "cpi";
-/** The two ends of A-11 for a fund the site does not know (method F-107, "One reading, or two ends"). */
+/** The two ends of A-11 (method F-107, "One reading, or two ends"). */
 export type InsideTaxReadingId = "low" | "high";
 /**
  * The currency whose exchange rate measures the real gain of a unit bought on a line in another currency than its index's (F-04, F-65): the
@@ -95,9 +95,9 @@ export interface TaxIndexOpenReading extends OpenReadingBase {
 }
 
 /**
- * A-11 at two ends (method F-107, F-133): met by a fund the site does not know (`NotKnown`) whose inside tax the rules bound but do not settle.
- * Its readings are the two ends; a split takes the cautious one, and its label carries both ends and why there are two (`ends`), so the
- * figure's doubt can say them.
+ * A-11 at two ends (method F-107, F-133): met by any fund, collected or typed, whose inside tax the rules bound but do not settle. Its
+ * readings are the two ends; a split takes the cautious one, and its label carries both ends and why there are two (`ends`), so the figure's
+ * doubt can say them.
  */
 export interface InsideTaxOpenReading extends OpenReadingBase {
   kind: "inside-tax";
@@ -208,6 +208,25 @@ export function openReadingOf(move: YearlyMove, ruleId: string): FallOpenReading
   return openReadings.find((o): o is FallOpenReading => o.kind === "fall" && o.covers.move === move.kind && (!o.covers.rules || o.covers.rules.includes(ruleId))) ?? null;
 }
 
+/**
+ * The label a cautious case's split puts on the run (`CautiousLabel`): A-11's two ends with why; a tax-index case's rule with what the site
+ * does not know of the fund, which it is met only for.
+ */
+function cautiousLabelOf(e: OpenReadingError): CautiousLabel {
+  const o = e.open;
+  switch (o.kind) {
+    case "inside-tax":
+      return { code: "cautious", ruleId: o.ruleId, ends: o.ends };
+    case "tax-index":
+    case "denomination":
+    case "fall":
+      if (!e.notKnown) throw new Error(`${o.question} takes the cautious reading only for a fund the site does not know; it was met for one it knows (RuleBook.taxIndex)`);
+      return { code: "cautious", ruleId: o.ruleId, notKnown: e.notKnown };
+    default:
+      return assertNever(o);
+  }
+}
+
 /** The reading a run is under for each question it met (`RunContext.readings`); null stops the run on the question. */
 export type ReadingChoice = Readonly<Record<string, ReadingId | null>>;
 
@@ -285,7 +304,7 @@ function cautiousAcross<R extends { labels?: Label[]; outcome: Outcome }>(result
 }
 
 /**
- * The flags of every reading's result, one per code in the order they first appear, each from the earliest month any reading raises it, a
+ * The flags of every reading's result, one per code (`flagKey`) in the order they first appear, each from the earliest month any reading raises it, a
  * flag with no month (the whole run) counting as the earliest, as `Tally.flag` keeps a code's first occurrence: a caveat raised under one
  * reading only still stands beside a figure all readings give. The readings are one run's, so a flag's amount is the largest any reading
  * gives it (method G-20).
@@ -294,9 +313,10 @@ export function mergedFlags(results: readonly { flags: readonly Flag[] }[]): Fla
   const byCode = new Map<string, Flag>();
   for (const r of results) {
     for (const f of r.flags) {
-      const seen = byCode.get(f.code);
+      const key = flagKey(f);
+      const seen = byCode.get(key);
       if (!seen) {
-        byCode.set(f.code, f);
+        byCode.set(key, f);
         continue;
       }
       const month = seen.month === undefined || f.month === undefined ? undefined : Math.min(seen.month, f.month);
@@ -305,7 +325,7 @@ export function mergedFlags(results: readonly { flags: readonly Flag[] }[]): Fla
       const form = seen.form ?? f.form;
       // what else the first raise holds (the account a flag rests on) stays
       const { month: _month, amount: _amount, form: _form, ...rest } = seen;
-      byCode.set(f.code, { ...rest, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
+      byCode.set(key, { ...rest, ...(month === undefined ? {} : { month }), ...(amount === undefined ? {} : { amount }), ...(form === undefined ? {} : { form }) });
     }
   }
   return [...byCode.values()];
@@ -367,9 +387,9 @@ export function acrossReadings<R extends { flags: Flag[]; labels?: Label[]; rule
   /**
    * What a split between the readings of the case `e` met does, decided before they are explored: under `stop`, a split makes the run with
    * the question stopping it; under `cautious`, the reading that leaves the holder less stands (`cautiousAcross`). Each gives null where the
-   * readings agree. A cautious case met with nothing the site does not know is a broken invariant: a tax-index case meets only a fund the
-   * site does not know, a fund it knows taking the site's reading (`RuleBook.taxIndex`), and the denomination case always says what it
-   * does not know (`RuleBook.denomination`), so the label always has a `notKnown` to say.
+   * readings agree. A cautious tax-index case met for a fund the site knows is a broken invariant: such a fund takes the site's reading
+   * (`RuleBook.taxIndex`), and its label would have no `notKnown` to say; A-11's two ends are met by any fund, and their label says the ends;
+   * the denomination case is met by every fund it covers, and its label always says what the site does not know (`RuleBook.denomination`).
    */
   const splitOf = (e: OpenReadingError, chosen: ReadingChoice): ((results: readonly R[], first: R) => R | null) => {
     const q = e.open.question;
@@ -377,8 +397,7 @@ export function acrossReadings<R extends { flags: Flag[]; labels?: Label[]; rule
       case "stop":
         return (results, first) => (results.every((r) => sameResult(r, first, fields)) ? null : explore({ ...chosen, [q]: null }));
       case "cautious": {
-        if (!e.notKnown) throw new Error(`${q} takes the cautious reading only for a fund the site does not know; it was met for one it knows (RuleBook.taxIndex)`);
-        const label: CautiousLabel = { code: "cautious", ruleId: e.open.ruleId, notKnown: e.notKnown, ...(e.open.kind === "inside-tax" ? { ends: e.open.ends } : {}) };
+        const label = cautiousLabelOf(e);
         return (results) => cautiousAcross(results, fields, label);
       }
       default:

@@ -8,6 +8,7 @@ import { beginnerGuide } from "../../copy";
 import { Num, Ruled, Term } from "../../components/provenance";
 import { PointList } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
+import { StateGuarantee } from "./guarantee-parts";
 
 const N = ({ v, prefix }: { v: SiteValue; prefix?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} />;
 
@@ -72,12 +73,12 @@ export const content: BeginnerGuideContent = {
         </GuidePart>
         <GuidePart title="במה הכסף מושקע">
           <p>
-            הכסף מושקע לפי <Term id="מסלול השקעה">מסלול השקעה</Term>, וכל מסלול מחזיק <Ruled id={["CAT-15", "CAT-47"]}>תמהיל אחר</Ruled>: למשל בעיקר מניות, או בעיקר <Term id="איגרות חוב ממשלתיות">איגרות חוב ממשלתיות</Term>. מי שלא בוחר מושקע במסלול <Ruled id="PEN-17">לפי הגיל</Ruled> שלו, ואפשר לבחור מסלול אחר ולעבור ביניהם, <Ruled id={["PF-23", "TXP-32"]}>בלי לשלם</Ruled> מס הכנסה. על <N v={figure("PEN-18", "guaranteed_share")} /> מנכסי הקרן <Ruled id="PEN-18">המדינה מבטיחה</Ruled> <Term id="תשואה">תשואה</Term>: אם לאורך <N v={figure("PEN-18", "check_period_months")} /> חודשים הם הרוויחו פחות <Term prefix="מה" id="אינפלציה">אינפלציה</Term> ועוד <N v={figure("PEN-18", "target_return")} /> בשנה, היא משלימה את ההפרש. על שאר הכסף, הרווח וההפסד הם <Ruled id={["PEN-69", "PF-29"]}>של החוסכים</Ruled>.
+            הכסף מושקע לפי <Term id="מסלול השקעה">מסלול השקעה</Term>, וכל מסלול מחזיק <Ruled id={["CAT-15", "CAT-47"]}>תמהיל אחר</Ruled>: למשל בעיקר מניות, או בעיקר <Term id="איגרות חוב ממשלתיות">איגרות חוב ממשלתיות</Term>. מי שלא בוחר מושקע במסלול <Ruled id="PEN-17">לפי הגיל</Ruled> שלו, ואפשר לבחור מסלול אחר ולעבור ביניהם, <Ruled id={["PF-23", "TXP-32"]}>בלי לשלם</Ruled> מס הכנסה. <StateGuarantee figure={figure} annuity="לקצבה" /> על שאר הכסף, הרווח וההפסד הם <Ruled id="PF-29">של החוסכים</Ruled>.
           </p>
         </GuidePart>
         <GuidePart title="ולמה יש גם קרן כללית">
           <p>
-            הקרן שתיארנו עד עכשיו <Ruled id="PEN-68">נקראת</Ruled> קרן פנסיה מקיפה, ויש לה <Ruled id="PEN-08">תקרה</Ruled>: ב־<bdi>{yearOf(ceiling, "PEN-08's ceiling")}</bdi> עד <N v={ceiling} /> הפקדות בחודש. מה שמעל התקרה עובר לבד <Ruled id="PEN-10">לקרן הכללית</Ruled> של אותה חברה. גם שם הכסף <Ruled id="PEN-70">הופך לקצבה</Ruled>, אבל המדינה <Ruled id="PEN-69">לא מבטיחה</Ruled> בה תשואה.
+            הקרן שתיארנו עד עכשיו <Ruled id="PEN-68">נקראת</Ruled> קרן פנסיה מקיפה, ויש לה <Ruled id="PEN-08">תקרה</Ruled>: ב־<bdi>{yearOf(ceiling, "PEN-08's ceiling")}</bdi> עד <N v={ceiling} /> הפקדות בחודש. מה שמעל התקרה עובר לבד <Ruled id="PEN-10">לקרן הכללית</Ruled> של אותה חברה. גם שם הכסף <Ruled id="PEN-70">הופך לקצבה</Ruled>, אבל המדינה <Ruled id="PEN-69">לא מבטיחה</Ruled> בה <Term id="תשואה">תשואה</Term>.
           </p>
         </GuidePart>
         <GuidePart title="מתי אפשר לגעת בכסף">
@@ -172,5 +173,5 @@ export const content: BeginnerGuideContent = {
   ],
   relatedIds: ["provident-for-annuity", "keren-hishtalmut", "kupat-gemel-lehashkaa"],
   // the explanation's terms, those the chart beside it opens, and the pension terms whose row opens this page from the search
-  termIds: ["גיל הפרישה", "קצבה", "קצבת נכות", "קצבת שאירים", "רשות שוק ההון ביטוח וחיסכון", "מסלול השקעה", "איגרות חוב ממשלתיות", "תשואה", "אינפלציה", "משיכה", "דמי ניהול", "קרן נבחרת", "עמלה", "מרכיב הפיצויים", "תקרת הפקדה", "זיכוי ממס", "עמית מוטב", "קצבת זקנה", "קרן פנסיה", "עמית פעיל", "דמי ביטוח", "השכר הממוצע במשק", "מסלול ביטוח"],
+  termIds: ["גיל הפרישה", "קצבה", "קצבת נכות", "קצבת שאירים", "רשות שוק ההון ביטוח וחיסכון", "מסלול השקעה", "איגרות חוב ממשלתיות", "תשואה", "אינפלציה", "השלמת תשואה", "משיכה", "דמי ניהול", "קרן נבחרת", "עמלה", "מרכיב הפיצויים", "תקרת הפקדה", "זיכוי ממס", "עמית מוטב", "קצבת זקנה", "קרן פנסיה", "עמית פעיל", "דמי ביטוח", "השכר הממוצע במשק", "מסלול ביטוח"],
 };

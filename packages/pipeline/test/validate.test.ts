@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { readFilePages, readFormulaIds, readQuestionPrefixes, readRuleBaseIds, validateData } from "../src/index.ts";
-import { checkCitedPages, checkDealOnlyUnit, checkEffectiveRateUnit, checkFirstExitPoint, checkTypedFundUnit } from "../src/validate.ts";
+import { checkCitedPages, checkDealOnlyUnit, checkEffectiveRateUnit, checkFirstExitPoint, checkAgorotUnit } from "../src/validate.ts";
 import * as values from "../src/checks/values.ts";
 import { isMachineUrl, valuesFile } from "../src/checks/values.ts";
 import { testData } from "../src/checks/lib/kit.ts";
@@ -627,7 +627,9 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // 2026-12-03 three more from the tax research for the credit-point warning and the day's card sweep: a part-year resident's credit
     // points (TXG OQ18; TXG-36), a custodian's charge per corporate event abroad as a custody fee (TXS OQ30; TXS-06), and salary above
     // an employer's deposit base as insured income (TXP OQ21; TXP-04)
-    expect(items.length).toBe(496);
+    // 2026-12-04 one more from the ISIN records for the typed-fund form: ISO 6166's own text, its Annex A on prefixes and Annex C on
+    // the check digit, not read (ETF OQ67; ETF-133, ETF-134)
+    expect(items.length).toBe(497);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);
@@ -917,14 +919,32 @@ describe("a price per dollar in agorot, a deal's unit (data-schema §2)", () => 
   });
 });
 
-describe("an amount in agorot, a typed fund's unit price (data-schema §2)", () => {
-  it("is refused in every field of a record, the share price left to its own check", () => {
+describe("an amount in agorot, a Tel Aviv unit price (data-schema §2)", () => {
+  it("is refused in every field of a record but the share price, left to its own check", () => {
     const amount = (unit: string) => ({ value: unit === "agorot" ? 990 : 9.9, unit });
-    expect(checkTypedFundUnit({ lines: [{ id: "x-trade", min: amount("nis") }] })).toEqual([]);
-    expect(checkTypedFundUnit({ lines: [{ id: "x-trade", min: amount("agorot") }] })).toEqual([expect.stringContaining("lines[0].min: unit agorot is a typed fund's unit price")]);
-    expect(checkTypedFundUnit({ fees: { trustee: amount("agorot") } })).toEqual([expect.stringContaining("fees.trustee: unit agorot")]);
-    expect(checkTypedFundUnit({ share_price: amount("agorot") })).toEqual([]);
-    expect(checkTypedFundUnit(amount("agorot"))).toEqual([expect.stringContaining("(record): unit agorot")]);
+    expect(checkAgorotUnit({ lines: [{ id: "x-trade", min: amount("nis") }] })).toEqual([]);
+    expect(checkAgorotUnit({ lines: [{ id: "x-trade", min: amount("agorot") }] })).toEqual([expect.stringContaining("lines[0].min: unit agorot is a Tel Aviv unit price's")]);
+    expect(checkAgorotUnit({ fees: { trustee: amount("agorot") } })).toEqual([expect.stringContaining("fees.trustee: unit agorot")]);
+    expect(checkAgorotUnit({ share_price: amount("agorot") })).toEqual([]);
+    expect(checkAgorotUnit(amount("agorot"))).toEqual([expect.stringContaining("(record): unit agorot")]);
+  });
+});
+
+describe("a unit price more than a year old (D94)", () => {
+  const priced = (effective_from: string) => ({ ...fund, share_price: { ...vo, value: 640.5, unit: "usd", tax_year: null, rule_ids: [], update_rule: "provider-set", effective_from, source: src } });
+  const warned = (files: Record<string, unknown>) => {
+    const lines: string[] = [];
+    const problems = validateData({ dataDir: dataDir({ "instruments/exposures/index-sp500.json": exposure, ...files }), ruleBase, formulas, today: "2026-12-04", warn: (l) => lines.push(l) });
+    return { problems, stale: lines.filter((l) => l.includes("unit price more than a year old")) };
+  };
+  it("warns on a fund's latest record only, and fails nothing", () => {
+    const fresh = warned({ "funds/ie00b5bmr087@2026-10-23.json": priced("2025-12-04") });
+    expect(fresh).toEqual({ problems: [], stale: [] });
+    const old = warned({ "funds/ie00b5bmr087@2026-10-23.json": priced("2025-12-03") });
+    expect(old).toEqual({ problems: [], stale: [expect.stringContaining("ie00b5bmr087@2026-10-23.json")] });
+    // an older snapshot stands as it was read
+    const behind = warned({ "funds/ie00b5bmr087@2025-12-03.json": priced("2025-12-03"), "funds/ie00b5bmr087@2026-10-23.json": priced("2026-10-23") });
+    expect(behind.stale).toEqual([]);
   });
 });
 

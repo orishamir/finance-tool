@@ -15,7 +15,13 @@
 - The local `main` is always up to date, and only `main` itself is
   pushed. To land: run the checks in the worktree (4); in the main
   checkout, bring `main` up to date (`git fetch` and `git merge --ff-only
-  origin/main`), merge the branch into it, and push `main`. Never push a
+  origin/main`), merge the branch into it, and push `main`. Merge
+  `origin/main` into the branch and run the checks there, on what will go
+  live. Then merge the branch into `main` and push in one command, with
+  nothing run between them: a merge left on the local `main` while checks
+  run can be pushed untested by another session that lands on top of it.
+  If `origin/main` moved since the checks, merge it into the branch again
+  and check again first. Never push a
   branch, and never push to `main` from anywhere but the local `main`.
   Then remove the worktree and branch.
 
@@ -48,6 +54,11 @@
 - For a page that refuses scripts, tell researchers that FlareSolverr runs on
   this machine (`docker start flaresolverr`, then `http://localhost:8191`);
   the rest of how they get past a bot check is up to them.
+- Tell builders how to wait for the machine: run one build or full test
+  run at a time, and wait only on `tools/busy.sh` (`until [ "$(bash
+  tools/busy.sh)" -lt 2 ]; do sleep 15; done`). Never wait on `pgrep -f`
+  or `ps | grep` for a build's name: the waiting loop's own command line
+  holds that name, so it finds itself and waits forever.
 - Builders and code reviewers run on Opus 5.5 at medium effort; the strict
   guidelines and the checks carry what more effort would add. A finance
   review (the finance-reviewer, the finance-sweeper) runs at xhigh. Every
@@ -127,6 +138,10 @@
 
 - Report as [working-with-the-founder.md](working-with-the-founder.md) says,
   under "How to report".
+- Before saying an agent is running, look at what it last did (its
+  transcript's last command and when). One that has done nothing for
+  20 minutes is stuck until shown otherwise: find why, unstick it, and
+  say so.
 
 ## 7. When the founder reports a flaw
 
@@ -139,6 +154,9 @@
 - There are no GitHub issues, milestones, labels or project board. Don't
   create them. What waits
   on him or comes later goes in the report.
+- Keep working notes (what waits on him, what is queued, a session's
+  findings) in `.claude/notes/`, which git ignores and a restart keeps,
+  never in `/tmp`, which a restart clears.
 
 ## The founder's Chrome
 

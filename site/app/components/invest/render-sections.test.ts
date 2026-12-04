@@ -1,4 +1,5 @@
 // The index page's sections rendered on the collected data (part of render.test.ts, which says why it is split).
+import type { FundRecord } from "@finance-tool/schema";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -8,11 +9,11 @@ import { taxIndexStatementOf } from "@finance-tool/engine";
 import { invest, numbers, provenance } from "../../copy";
 import { fmt } from "../../lib/format";
 import { feeAbsent } from "../../lib/providers";
-import { unprintedPaybackMove, phoneOnlyValue, pricedVariable, buildInvest, doubtOf, gapListFor, indexById, knownIndices, refOfCustom, kindOf, rulesRate, allFunds } from "../../lib/invest";
+import { unprintedPaybackMove, phoneOnlyValue, pricedVariable, buildInvest, doubtOf, indexById, knownIndices, refOfCustom, kindOf, rulesRate, allFunds } from "../../lib/invest";
 import { fundDraftOf, fundFromDraft, withCustomEntries } from "../../lib/custom-entries";
 import { EditorsContext } from "./editors";
 import { brokerLabels, fundLabels, optionLabels } from "../../lib/labels";
-import type { SiteValue } from "../../lib/value";
+import { entered, type SiteValue } from "../../lib/value";
 import { Fees } from "./funds";
 import { reasonText } from "./parts";
 import { NoFundCall, NoFundLists } from "./no-fund";
@@ -365,7 +366,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
   it("a fund bought abroad carries no reporting label; a bank none, Interactive Brokers reports, Interactive Israel offers its service", () => {
     const abroad = view.options.find((o) => o.id === "abroad")!;
     expect(optionLabels(abroad.id).map((l) => l.id)).not.toContain("ask-self-report");
-    for (const f of abroad.funds) expect(fundLabels(f.rec, view.index, f.option, gapListFor(bundle, f.rec), rulesRate(bundle)).map((l) => l.id)).not.toContain("ask-self-report");
+    for (const f of abroad.funds) expect(fundLabels(f.rec, view.index, f.option, rulesRate(bundle)).map((l) => l.id)).not.toContain("ask-self-report");
     expect(ids("leumi")).toEqual([]);
     expect(ids("interactive-brokers")).toContain("ask-self-report");
     expect(ids("interactive-israel")).toContain("ask-tax-service");
@@ -388,39 +389,87 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     expect(israeli).not.toContain(invest.funds.noSuchFee);
   });
   it("a foreign fund with no yearly figures says they were not collected, never that it has no full year", () => {
+    const rec125 = () => bundle.funds.find((f) => f.exposure_id === "index-ta125" && f.tracking_record)!;
     const today = "2026-11-01";
     const iusa = allFunds(view).find((f) => f.rec.id === "ie0031442068")!.rec;
     const none = { ...iusa, tracking_record: undefined, fees: { ...iusa.fees, tracking_difference_12m: null } };
-    const cell = html(createElement(GapCell, { rec: none, today, list: gapListFor(bundle, none) }));
+    const cell = html(createElement(GapCell, { rec: none, today }));
     expect(cell).toContain(invest.kinds.gapNotCollected);
     expect(cell).not.toContain(invest.kinds.gapNone);
-    const young = html(createElement(GapCell, { rec: { ...none, domicile: "IL" }, today, list: gapListFor(bundle, none) }));
+    const young = html(createElement(GapCell, { rec: { ...none, domicile: "IL" }, today }));
     expect(young).toContain(invest.kinds.gapNone);
     // a fund the person typed: the site reads no report of it, so nothing waits to be collected, and the note says so (D105)
     for (const domicile of ["IE", "IL"]) {
       const typed = { ...none, id: "custom-fund-x", domicile };
-      const cellT = html(createElement(GapCell, { rec: typed, today, list: gapListFor(bundle, typed) }));
+      const cellT = html(createElement(GapCell, { rec: typed, today }));
       expect(cellT, domicile).toContain(invest.kinds.gapTyped);
       expect(cellT, domicile).not.toContain(invest.kinds.gapNotCollected);
       expect(cellT, domicile).not.toContain(invest.kinds.gapNone);
       const noteT = gapNoteOf([typed], ["none"]);
       expect(noteT, domicile).toContain(`״${invest.kinds.gapTyped}״`);
       expect(noteT, domicile).not.toContain(`״${invest.kinds.gapNotCollected}״`);
+      // a gap typed with the index's version not said: read at the net version (F-92 (d)), and the note says the person did not say it, not
+      // that the site found no document
+      const unsaid = { ...typed, entered_tracking: { benchmark: "unstated" as const, gap: entered(-0.5, "pct_per_year", today) } };
+      expect(gapStateOf(unsaid), domicile).toBe("entered");
+      const noteU = gapNoteOf([unsaid], ["entered"]);
+      expect(noteU, domicile).toContain(`״${invest.kinds.gapEnteredWord.unstated.split(" · ")[1]}״`);
+      expect(noteU, domicile).toContain("מדד נטו סופר את הדיבידנדים");
+      expect(noteU, domicile).not.toContain("המדד כאן הוא מדד נטו");
+      expect(noteU, domicile).not.toContain("האתר לא מצא מסמך");
+      // a gap typed against the net index: compared, and its "?" says what the gap is, against the version the person said
+      const net = { ...typed, entered_tracking: { benchmark: "net" as const, gap: entered(-0.5, "pct_per_year", today) } };
+      expect(gapStateOf(net), domicile).toBe("entered");
+      const noteN = gapNoteOf([net], ["entered"]);
+      expect(noteN, domicile).toContain("המדד כאן הוא מדד נטו");
+      expect(noteN, domicile).toContain("״הזנתם״");
+      // beside a collected fund on a gross index, the list mixes the two
+      expect(gapNoteOf([net, rec125()], ["entered", "gross"]), domicile).toContain("חלק מהקרנות נמדדות מול מדד נטו וחלק מול מדד ברוטו");
     }
   });
-  it("a foreign fund's gap is measured against the benchmark its own documents name, and none stands where the kind of index is unstated (F-92 (d))", () => {
+  it("a foreign fund's gap is measured against the benchmark its own documents name, and where they do not name its version it stands, read at the version its printed returns show (F-92 (e)), else at the net version (F-92 (d))", () => {
     const today = "2026-11-07";
-    const rec = (id: string) => bundle.funds.find((f) => f.id === id)!;
-    const cell = (id: string) => html(createElement(GapCell, { rec: rec(id), today, list: gapListFor(bundle, rec(id)) }));
-    const sheet = (id: string) => gapValue(rec(id), gapListFor(bundle, rec(id)), today);
+    const loaded = (id: string): FundRecord => {
+      const f = bundle.funds.find((x) => x.id === id);
+      if (!f) throw new Error(`${id} is a collected fund`);
+      return f;
+    };
+    // the record as it would stand with no version read from its printed returns
+    const unread = (id: string): FundRecord => {
+      const f = loaded(id);
+      const t = f.tracking_record;
+      if (!t) throw new Error(`${id} has years`);
+      const { read: _read, ...benchmark } = t.benchmark;
+      return { ...f, tracking_record: { ...t, benchmark } };
+    };
+    const kindOf = (s: SiteValue) => (s.computed_from!.inputs as Record<string, SiteValue>)[invest.kinds.gapInputKind]!;
+    const rec = loaded;
+    const cell = (id: string) => html(createElement(GapCell, { rec: rec(id), today }));
+    const sheet = (id: string) => gapValue(rec(id), today);
     // the sheet's "סוג המדד" input: the word and the document that says it, at its page
-    const kindIn = (id: string) => (sheet(id)!.computed_from!.inputs as Record<string, SiteValue>)[invest.kinds.gapInputKind]!;
-    // IUSA's factsheet and prospectus, IVV's and VOO's pages name the index and not whether it counts dividends after the tax withheld at source
-    for (const id of ["ie0031442068", "us-ivv", "us-voo"]) {
-      expect(rec(id).tracking_record?.benchmark?.dividends, id).toBe("unstated");
-      expect(cell(id), id).toContain(invest.kinds.gapUnstated);
-      expect(cell(id), id).not.toContain("%");
-      expect(sheet(id), id).toBeNull();
+    const kindIn = (id: string) => kindOf(sheet(id)!);
+    // IUSA's factsheet and prospectus, IVV's and VOO's pages name the index and not whether it counts dividends after the tax withheld at
+    // source; their printed index returns show it beside CSPX's, whose prospectus names the net version: IUSA's equal it, VOO's and IVV's
+    // are above it in every year. The gap stands with its years at that version, its sheet saying the version was read from the returns
+    for (const [id, version] of [["ie0031442068", "net"], ["us-ivv", "gross"], ["us-voo", "gross"]] as const) {
+      const t = rec(id).tracking_record;
+      const s = sheet(id);
+      if (!t || !s) throw new Error(`${id} has years and a gap sheet`);
+      expect(t.benchmark.dividends, id).toBe("unstated");
+      expect(t.benchmark.read?.dividends, id).toBe(version);
+      expect(gapStateOf(rec(id)), id).toBe(version);
+      expect(cell(id), id).toContain(invest.kinds.gapYears(t.years.length, t.years[0]?.year));
+      expect(cell(id), id).not.toContain("גרסה לא ידועה");
+      expect(s.about, id).toBe(invest.kinds.gapHead[version]);
+      expect(kindIn(id).value, id).toBe(invest.kinds.gapKindRead[version]);
+      // with nothing read, its version is not known, and its sheet says it is read at the net version
+      const u = unread(id);
+      const us = gapValue(u, today)!;
+      expect(gapStateOf(u), id).toBe("unstated");
+      expect(html(createElement(GapCell, { rec: u, today })), id).toContain(invest.kinds.gapYearsUnstated(t.years.length, t.years[0]?.year));
+      expect(us.about, id).toBe(invest.kinds.gapHead.unstated);
+      expect(us.lead, id).toContain("גרסת הנטו");
+      expect(kindOf(us).value, id).toBe(invest.kinds.gapKindWord.unstated);
     }
     // iShares VII plc's prospectus and CSPX's Israeli annex ("net total return performance", "תשואתו הכוללת הנקייה"), Invesco's Israeli annexes
     // ("התשואה הכוללת נטו"): the issuer's binding document states the benchmark is the net index, so the gap stands with its source and page
@@ -430,7 +479,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
       expect(b.source?.url, id).toMatch(/^https:\/\/mayafiles\.tase\.co\.il\//);
       expect(b.page, id).toBeGreaterThan(0);
       expect(cell(id), id).toContain(invest.kinds.gapYears(years));
-      expect(cell(id), id).not.toContain(invest.kinds.gapUnstated);
+      expect(cell(id), id).not.toContain("גרסה לא ידועה");
       expect(kindIn(id).value, id).toBe(invest.kinds.gapKindWord.net);
       // a foreign fund's years are in its own currency, from its issuer's documents
       expect(sheet(id)!.lead, id).toContain(invest.kinds.currencyIn.USD);
@@ -464,22 +513,16 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     const telAviv = bundle.funds.filter((f) => /^index-ta(35|90|125)$/.test(f.exposure_id) && f.tracking_record);
     expect(telAviv).toHaveLength(17);
     for (const f of telAviv) expect(f.tracking_record!.benchmark.dividends, f.id).toBe("gross");
-    // an exempt Israeli fund's Israeli income is exempt (TXS-08), and every fund on its list measures against the same gross index:
-    // its gap stands against the gross index (F-92 (d))
+    // a fund whose index is gross by its own guidelines: its gap stands against the gross index (F-92 (d))
     // one year is named, not called a yearly mean; three years are a yearly mean over the three the report prints
     for (const [id, n] of [["1209444", 1], ["1143783", 3]] as const) {
       expect(rec(id).tracking_record!.years, id).toHaveLength(n);
       expect(cell(id), id).toContain(invest.kinds.gapYears(n, rec(id).tracking_record!.years[0]!.year));
       expect(cell(id), id).not.toContain("שנה אחת");
-      expect(cell(id), id).not.toContain(invest.kinds.gapUnstated);
+      expect(cell(id), id).not.toContain("גרסה לא ידועה");
       expect(kindIn(id).value, id).toBe(invest.kinds.gapKindWord.gross);
     }
     expect(kindIn("1143783").source!.url).toBe("https://market.tase.co.il/he/market_data/index/143/about");
-    // the same gross record on a list where another fund measures against a net index is not compared
-    const ta90 = rec("1143783");
-    const mixed = { untaxed: true, peers: [{ ...ta90.tracking_record!, benchmark: { ...ta90.tracking_record!.benchmark, dividends: "net" as const } }] };
-    expect(html(createElement(GapCell, { rec: ta90, today, list: mixed }))).toContain(invest.kinds.gapUnstated);
-    expect(gapStateOf(ta90, mixed)).toBe("gross-apart");
     // the document that says the index is net opens from the sheet, at its page (every number traces to its source)
     expect(kindIn("1159250").source).toMatchObject({ url: "https://mayafiles.tase.co.il/rpdf/1244001-1245000/P1244042-01.pdf", page: 9 });
     // the same report as the years': one citation for the three inputs
@@ -490,38 +533,35 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
   it("the gap column names its kind of index once, and the note says only what the list shows (re-check F1, F5)", () => {
     const rec = (id: string) => bundle.funds.find((f) => f.id === id)!;
     const recsOn = (id: string) => allFunds(buildInvest({ bundle, index: indexById(bundle, id)!, plan })).map((f) => f.rec);
-    const statesOn = (id: string) => recsOn(id).map((r) => gapStateOf(r, gapListFor(bundle, r)));
+    const statesOn = (id: string) => recsOn(id).map((r) => gapStateOf(r));
     const sp = statesOn("index-sp500"), ta = statesOn("index-ta125");
-    expect(gapKindOf(sp)).toBe("net");
+    // on the S&P 500, VOO's and IVV's printed returns show the gross version (F-92 (e)), every other fund's documents name the net one
+    expect(gapKindOf(sp)).toBe("mixed");
     expect(gapKindOf(ta)).toBe("gross");
     expect(gapKindOf(["unstated", "none"])).toBeNull();
     expect(gapKindOf(["net", "gross", "none"])).toBe("mixed");
     const il = rec("1143783");
     const noteOf = (states: typeof sp) => gapNoteOf(states.map(() => il), states);
-    // the page's own note, from the page's own funds
-    expect(gapNoteOf(recsOn("index-sp500"), sp)).toContain("״לא מושווה״");
-    // S&P 500: net gaps and three funds whose index is of no stated kind
-    expect(noteOf(sp)).toContain("מדד נטו");
-    expect(noteOf(sp)).toContain("״לא מושווה״");
-    // TA-125: every gap against the gross index, nothing "not compared", so no sentence for it
+    // the page's own note, from the page's own funds: the S&P 500's three funds whose index's version no document states show it in their
+    // printed returns (F-92 (e)), so none is read at the net version for want of it, and the note says nothing of that; a list with one
+    // that does says it once
+    const unstatedWords = "״גרסה לא ידועה״";
+    expect(gapNoteOf(recsOn("index-sp500"), sp)).not.toContain(unstatedWords);
+    expect(noteOf(["net", "unstated"])).toContain(unstatedWords);
+    expect(noteOf(["net", "unstated"])).toContain("והחישוב קורא את הפער מול גרסת הנטו");
+    expect(noteOf(["net", "unstated"])).toContain("מדד נטו");
+    // beside a version not stated, the net sentence says what a net index is, not that every index on the list is one
+    expect(noteOf(["net", "unstated"])).not.toContain("המדד כאן הוא מדד נטו");
+    expect(noteOf(["net", "net"])).toContain("המדד כאן הוא מדד נטו");
+    // TA-125: every gap against the gross index, no version unknown, so no sentence for it
     expect(noteOf(ta)).toContain("מדד ברוטו");
-    expect(noteOf(ta)).not.toContain("״לא מושווה״");
+    expect(noteOf(ta)).not.toContain(unstatedWords);
     expect(noteOf(ta)).not.toContain("מדד נטו");
-    // the receipt's one fund, its index of no stated kind: why its gap is not measured
-    expect(noteOf(["unstated"])).toContain("הפער שלה מהמדד לא נמדד");
-    expect(noteOf(["unstated"])).not.toContain("אין עמודה כזאת");
-    // none compared, one fund's index of no stated kind and one with no full year: no sentence on what a gap is, since no gap stands, and
-    // each of the two says its own why
-    const noneCompared = noteOf(["unstated", "none"]);
-    expect(noneCompared.startsWith("בכמה הקרן")).toBe(false);
-    expect(noneCompared).toContain("לא מצא מסמך רשמי שאומר איך המדד");
-    expect(noneCompared).toContain("״אין שנה מלאה״");
-    expect(noneCompared).not.toContain("אין עמודה כזאת");
-    expect(noneCompared).not.toContain("מדד נטו");
-    // one fund of two whose index is of no stated kind is "קרן אחת", never a count of 1
-    expect(noneCompared).toContain("אצל קרן אחת");
-    expect(noneCompared).not.toContain("אצל 1");
-    expect(noteOf(["unstated", "unstated", "none"])).toContain("אצל 2 מהקרנות");
+    // the receipt's one fund, its index's version not stated: its gap stands, and the note says how it is read
+    expect(noteOf(["unstated"]).startsWith("בכמה הקרן")).toBe(true);
+    expect(noteOf(["unstated"])).toContain("המסמכים של הקרן לא אומרים");
+    expect(noteOf(["unstated", "unstated", "none"])).toContain("המסמכים של הקרנות האלה לא אומרים");
+    expect(noteOf(["unstated", "none"])).toContain("״אין שנה מלאה״");
     // "אין שנה מלאה" is explained where an Israeli fund shows it, "עוד לא נאסף" where a foreign one does, and neither otherwise
     expect(noteOf(["gross", "none"])).toContain("״אין שנה מלאה״");
     expect(noteOf(["gross", "gross"])).not.toContain("״אין שנה מלאה״");
@@ -551,7 +591,9 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     // a sheet as a page shows it, with the rule records its chips name
     const rules = loadRules();
     const withRules = (el: React.ReactElement) => renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data: { ...data, rules } } as never, el)));
-    const named = allFunds(sp).filter((f) => f.rec.domicile === "IL" && typeof f.rec.tax_status.foreign_investment_fund?.value === "string" && f.byHouse[pick.house] && "valueN" in f.byHouse[pick.house]!);
+    // a fund whose inside tax is at two ends carries that doubt of its own (F-107), so is not among those that wear none
+    const twoEnds = (v: SiteValue) => (v.labels ?? []).some((l) => l.code === "cautious" && "ends" in l && !!l.ends);
+    const named = allFunds(sp).filter((f) => { const at = f.byHouse[pick.house]; return f.rec.domicile === "IL" && typeof f.rec.tax_status.foreign_investment_fund?.value === "string" && !!at && "valueN" in at && !twoEnds(at.value); });
     const cases = [{ id: "1183441", rule: "TXF-04" }, ...named.map((f) => ({ id: f.rec.id, rule: "TXS-14" }))];
     expect(named.length).toBeGreaterThan(0);
     for (const { id, rule } of cases) {
@@ -601,13 +643,13 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     expect(row).not.toMatch(new RegExp(`<button[^>]*aria-label="[^"]*${numbers.doubt}[^"]*"`));
     expect(at.value.doubt).toBeUndefined();
     // its labels carry no chip on its tax (the one a fund whose annex reports a ruling has, citing it)
-    expect(fundLabels(f.rec, sp.index, f.option, gapListFor(bundle, f.rec), rulesRate(bundle)).map((l) => l.id).filter((id) => id.startsWith("tax-on-sale"))).toEqual([]);
+    expect(fundLabels(f.rec, sp.index, f.option, rulesRate(bundle)).map((l) => l.id).filter((id) => id.startsWith("tax-on-sale"))).toEqual([]);
     const ruled = allFunds(sp).find((x) => x.rec.id === "1159250");
-    expect(ruled && fundLabels(ruled.rec, sp.index, ruled.option, gapListFor(bundle, ruled.rec), rulesRate(bundle)).map((l) => l.id)).toContain("tax-on-sale-ruling");
+    expect(ruled && fundLabels(ruled.rec, sp.index, ruled.option, rulesRate(bundle)).map((l) => l.id)).toContain("tax-on-sale-ruling");
     // the same units bought abroad carry the Tel Aviv annex's ruling on their record, and are run on the site's reading with no chip
     const abroad = allFunds(sp).find((x) => x.rec.id === "ie00b5bmr087");
     if (!abroad?.rec.tax_ruling || abroad.option !== "abroad") throw new Error("ie00b5bmr087 is bought abroad and its record carries the ruling");
-    expect(fundLabels(abroad.rec, sp.index, abroad.option, gapListFor(bundle, abroad.rec), rulesRate(bundle)).map((l) => l.id).filter((id) => id.startsWith("tax-on-sale"))).toEqual([]);
+    expect(fundLabels(abroad.rec, sp.index, abroad.option, rulesRate(bundle)).map((l) => l.id).filter((id) => id.startsWith("tax-on-sale"))).toEqual([]);
     const abroadValues = Object.values(abroad.byHouse).flatMap((w) => ("valueN" in w ? [w] : []));
     expect(abroadValues.length).toBeGreaterThan(0);
     for (const w of abroadValues) expect(w.value.labels).toContainEqual({ code: "reading", ruleId: "TXF-11" });
@@ -633,7 +675,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
       for (const words of ["לא מדורג", "לא מדרג", "בלי דירוג"]) expect(text, `${house}: ${words}`).not.toContain(words);
     }
   });
-  it("a US fund organised as a trust is priced on the list with no caution mark, its sheet tagging the site's reading that its distribution is a dividend (F-20, D85)", () => {
+  it("a US fund organised as a trust is priced on the list with no caution mark for the site's reading that its distribution is a dividend, which its sheet tags (F-20, D85)", () => {
     const index = indexById(bundle, "index-sp500");
     const voo = bundle.funds.find((r) => r.id === "us-voo");
     if (!index || !voo) throw new Error("the S&P 500 is an index of the collected data, and VOO a fund of it");
@@ -651,13 +693,13 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     const rest = raw.slice(a + 1);
     const end = rest.search(/data-pick-key=|data-case-of=/);
     const row = end < 0 ? rest : rest.slice(0, end);
-    // priced and ranked: a spot on the ruler, and no caution mark in its row
+    // priced and ranked: a spot on the ruler, with no doubt: the version of its index its documents do not state is the one its printed
+    // returns show (F-92 (e)), and the reading of its distribution is tagged on its sheet, not marked
     expect(row).toContain("data-spot-dot");
-    expect(row).not.toMatch(new RegExp(`<button[^>]*aria-label="[^"]*${numbers.doubt}[^"]*"`));
     expect(at.value.doubt).toBeUndefined();
     expect(at.value.labels).toContainEqual({ code: "reading", ruleId: "TXF-08" });
     // no chip on its row says the reading: its labels are those of a distributing US fund
-    expect(fundLabels(f.rec, sp.index, f.option, gapListFor(bundle, f.rec), rulesRate(bundle)).map((l) => l.id)).toEqual(fundLabels(voo, sp.index, f.option, gapListFor(bundle, voo), rulesRate(bundle)).map((l) => l.id));
+    expect(fundLabels(f.rec, sp.index, f.option, rulesRate(bundle)).map((l) => l.id)).toEqual(fundLabels(voo, sp.index, f.option, rulesRate(bundle)).map((l) => l.id));
     // its sheet tags the site's reading and names TXF-08 by its title
     const rules = loadRules();
     const record = rules["TXF-08"];
@@ -686,13 +728,13 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
 describe("the receipt's fund line names the variable fee the site prices beside the listed rate (independent check of pass 7: no test held it)", () => {
   it("1147362 on the MSCI ACWI: 0.3% listed, the mean charged over 2024 and 2025 priced; a fund charged its listed rate every year shows one figure", () => {
     const rec = bundle.funds.find((f) => f.id === "1147362")!;
-    const priced = pricedVariable(rec, gapListFor(bundle, rec), t)!;
+    const priced = pricedVariable(rec, t)!;
     // recomputed from the record: 0.249 (2025) and 0.201 (2024), the years from 1.1.2024, when the rate changed
     expect(priced.years).toEqual([2025, 2024]);
     expect(priced.value.value).toBeCloseTo((0.249 + 0.201) / 2, 9);
     // 1144237 charged 0.3% in each of its years at a 0.3% rate: nothing to name beside it
     const same = bundle.funds.find((f) => f.id === "1144237")!;
-    expect(pricedVariable(same, gapListFor(bundle, same), t)).toBeNull();
+    expect(pricedVariable(same, t)).toBeNull();
     // the receipt draws a priced pair: of every index's priced Israeli funds, each one's ticket
     // shows one variable line, its figure the mean charged where the site prices one (the run's), not the listed rate beside it
     let named = 0;
@@ -707,7 +749,7 @@ describe("the receipt's fund line names the variable fee the site prices beside 
         return out.slice(out.indexOf(invest.receipt.fundCharges), out.indexOf(invest.receipt.fundCharges) + 300);
       };
       for (const f of allFunds(view).filter((x) => x.rec.domicile === "IL" && x.rec.tracking_record && "valueN" in (x.byHouse[head.house] ?? {}))) {
-        const p = pricedVariable(f.rec, gapListFor(bundle, f.rec), t);
+        const p = pricedVariable(f.rec, t);
         if (p && p.value.value !== f.rec.fees.variable_management?.value) {
           named++;
           expect(card(f.rec.id), f.rec.id).toContain(fmt.pct(p.value.value as number));
@@ -756,11 +798,10 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
     const sheetOf = (v: SiteValue) => html(createElement(CatchSheet, { value: v, catches: catchesHere(v), exact: false, data, headId: "h", descId: "d" })).replace(/<!-- -->/g, "");
     const said: Record<string, boolean> = {};
     for (const f of bundle.funds.filter((x) => x.tracking_record)) {
-      const list = gapListFor(bundle, f);
-      const v = gapValue(f, list, t);
+      const v = gapValue(f, t);
       if (!v) continue;
       said[f.id] = sheetOf(v).includes(words);
-      expect(said[f.id], f.id).toBe(!!f.tracking_record!.variable_positive_only && unprintedPaybackMove(f, list) !== null);
+      expect(said[f.id], f.id).toBe(!!f.tracking_record!.variable_positive_only && unprintedPaybackMove(f) !== null);
     }
     expect(bundle.funds.filter((f) => f.tracking_record?.variable_positive_only).map((f) => f.id).sort()).toEqual(["1165810", "1165844"]);
     // both cases, by name: 1165810 is floored (its shortfall is within its fees) and says it; 1165844 falls 2.62 points short beyond its
@@ -770,7 +811,7 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
     // the floored one says its cost can be lower; one over other years than its gap's would say it can differ either way (F-92 (b))
     const floored = bundle.funds.find((f) => f.id === "1165810");
     if (!floored) throw new Error("1165810 is a collected fund");
-    expect(unprintedPaybackMove(floored, gapListFor(bundle, floored))).toBe("lower");
+    expect(unprintedPaybackMove(floored)).toBe("lower");
   });
   it("a variable fee averaged over other years than the gap's says the cost can differ either way, a caveat of its own beside the floored one's (F-92 (b))", () => {
     const rec = bundle.funds.find((f) => f.id === "1165844");
@@ -778,11 +819,10 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
     if (!rec?.tracking_record || !floored?.tracking_record) throw new Error("1165844 and 1165810 are collected funds with years");
     // a typed record: the variable rate changed on 1.1.2024, so the mean counts 2024 and 2025 while the gap counts four years
     const changed = { ...rec, tracking_record: { ...rec.tracking_record, variable_rate_since: "2024-01-01" } };
-    const list = gapListFor(bundle, changed);
-    expect(unprintedPaybackMove(changed, list)).toBe("either");
-    const v = gapValue(changed, list, t);
+    expect(unprintedPaybackMove(changed)).toBe("either");
+    const v = gapValue(changed, t);
     expect(v?.caveat?.text).toBe(invest.kinds.gapPositiveOnly.either.text);
-    const lower = gapValue(floored, gapListFor(bundle, floored), t);
+    const lower = gapValue(floored, t);
     expect(lower?.caveat?.text).toBe(invest.kinds.gapPositiveOnly.lower.text);
     // two figures in one list, one with each wording: neither is said once for both, so each keeps its own
     if (!v || !lower) throw new Error("both gaps are priced");
@@ -795,18 +835,16 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
     if (!floored?.tracking_record) throw new Error("1165810 is a collected fund with years");
     // a typed record: the floored fund with its variable rate changed on 1.1.2024, so the mean counts 2024 and 2025 of its four years
     const changed = { ...floored, tracking_record: { ...floored.tracking_record, variable_rate_since: "2024-01-01" } };
-    const list = gapListFor(bundle, changed);
-    expect(unprintedPaybackMove(floored, gapListFor(bundle, floored))).toBe("lower");
-    expect(unprintedPaybackMove(changed, list)).toBe("either");
-    expect(gapValue(changed, list, t)?.caveat?.text).toBe(invest.kinds.gapPositiveOnly.either.text);
+    expect(unprintedPaybackMove(floored)).toBe("lower");
+    expect(unprintedPaybackMove(changed)).toBe("either");
+    expect(gapValue(changed, t)?.caveat?.text).toBe(invest.kinds.gapPositiveOnly.either.text);
   });
   it("on every compared record: the head's words open the row's, and one year is named in both", () => {
     let one = 0, many = 0;
     for (const f of bundle.funds.filter((x) => x.tracking_record)) {
-      const list = gapListFor(bundle, f);
-      const v = gapValue(f, list, t);
+      const v = gapValue(f, t);
       if (!v) continue;
-      const head = headOf(v), row = rowOf(html(createElement(GapCell, { rec: f, today: t, list })));
+      const head = headOf(v), row = rowOf(html(createElement(GapCell, { rec: f, today: t })));
       expect(head, f.id).not.toBe("");
       // the head carries the row's full words: "בשנה · 3 שנים", not "בשנה"
       expect(head, `${f.id}: head "${head}", row "${row}"`).toBe(row);
@@ -817,7 +855,9 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
       } else {
         many++;
         const n = f.tracking_record!.years.length;
-        expect(head, f.id).toBe(`בשנה · ${n === 2 ? "שנתיים" : `${n} שנים`}`);
+        const plain = `בשנה · ${n === 2 ? "שנתיים" : `${n} שנים`}`;
+        // years whose index's version the fund's documents do not state, nor its printed returns show (F-92 (e)), say it after them
+        expect(head, f.id).toBe(gapStateOf(f) === "unstated" ? invest.kinds.gapYearsUnstated(n) : plain);
       }
     }
     expect(one).toBeGreaterThan(0);

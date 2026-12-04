@@ -265,7 +265,7 @@ describe("open readings at a falling CPI (method §13, TXG OQ17, KGL OQ15)", () 
     // and the fields that are not compared are exactly these: re-declaring an output (`detail`, `routed`, `years`) as working or trail fails;
     // the value, what a cautious reading reads (`SplitPolicy`), is compared as an output, and every type declares the one, what is left
     const notOutputs = (fields: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(fields).filter(([, role]) => role !== "output" && role !== "value"));
-    const trail = { flags: "trail", labels: "trail", formulas: "trail", rules: "trail", statements: "trail", profileUsed: "trail" };
+    const trail = { flags: "trail", labels: "trail", formulas: "trail", rules: "trail", statements: "trail", creditPoints: "trail", profileUsed: "trail" };
     expect(notOutputs(RUN_RESULT_FIELDS)).toEqual(trail);
     expect(notOutputs(PROVIDENT_RESULT_FIELDS)).toEqual(trail);
     expect(notOutputs(PENSION_RESULT_FIELDS)).toEqual({ ...trail, working: "working" });
@@ -278,7 +278,7 @@ describe("open readings at a falling CPI (method §13, TXG OQ17, KGL OQ15)", () 
     expect(PENSION_RESULT_FIELDS).toMatchObject({ detail: "output", years: "output", deposits: "output", exit: "output" });
     expect(EMPLOYER_LINE_FIELDS).toMatchObject({ line: "output", ranked: "output", exit: "output" });
     expect(Object.keys(RUN_RESULT_FIELDS).sort()).toEqual(
-      ["dealReach", "detail", "exitMonth", "fees", "feesCarried", "feesCarriedBy", "flags", "formulas", "labels", "nominal", "outcome", "paidIn", "profileUsed", "real", "rules", "series", "statements", "taxAtExit", "taxDuring", "waitingCarried"],
+      ["creditPoints", "dealReach", "detail", "exitMonth", "fees", "feesCarried", "feesCarriedBy", "flags", "formulas", "labels", "nominal", "outcome", "paidIn", "profileUsed", "real", "rules", "series", "statements", "taxAtExit", "taxDuring", "waitingCarried"],
     );
   });
 });
@@ -343,7 +343,8 @@ describe("F-119 in a run", () => {
   it("taxes the exit year's surtax above that year's threshold, and raises no flag when a year after the freeze is read (method G-36)", () => {
     const r = s36(36);
     // workings S36: 3% of 600,000 + 292,128.70 − 735,991.20 = 156,137.50, 4,684.12
-    expect(r.detail.surtax).toBeCloseTo(0.03 * (600_000 + (r.detail.realGain as number) - 735_991.2), 6);
+    // the exit year's sales during the run (its custody) are in its income with the exit's gain (F-08 step 5)
+    expect(r.detail.surtax).toBeCloseTo(0.03 * (600_000 + (r.detail.realGain as number) + (r.detail.salesGainExitYear as number) - 735_991.2), 6);
     expect(r.flags.map((f) => f.code)).not.toContain("G-36");
   });
 });

@@ -313,7 +313,7 @@ export function SheetContent({ item, data: page, headId, descId }: { item: Item;
       {item.kind === "term" && <TermCard id={item.id} data={data} headId={headId} />}
       {item.kind === "terms" && <TermsSheet ids={item.ids} name={item.name} lead={item.lead} rules={item.rules} parts={item.parts} data={data} headId={headId} />}
       {item.kind === "catch" && <CatchSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} name={item.name} data={data} headId={headId} descId={descId} />}
-      {item.kind === "list-catch" && <ListCatchSheet name={item.name} scope={item.scope} lead={item.lead} catches={item.catches} of={item.of} data={data} headId={headId} descId={descId} />}
+      {item.kind === "list-catch" && <ListCatchSheet name={item.name} scope={item.scope} catches={item.catches} of={item.of} data={data} headId={headId} descId={descId} />}
       {item.kind === "obliged" && <ObligedSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} data={data} headId={headId} descId={descId} />}
       {item.kind === "question" && <QuestionSheet id={item.id} data={data} headId={headId} />}
       {item.kind === "proof" && <ProofSheet id={item.id} headId={headId} />}
@@ -849,7 +849,7 @@ export function CatchSheet({ value, catches, exact, display, name, data, headId,
  * figures are is named under it (under each flag, for a flag), never their values; where every catch holds for all of them, one line
  * under the title says so. Then the way to the rules.
  */
-function ListCatchSheet({ name, scope, lead, catches, of, data, headId, descId }: { name: string; scope: "column" | "list"; lead?: string | undefined; catches: readonly Catch[]; of: readonly (readonly string[] | null)[]; data: ProvenanceData; headId: string; descId: string }) {
+function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { name: string; scope: "column" | "list"; catches: readonly Catch[]; of: readonly (readonly string[] | null)[]; data: ProvenanceData; headId: string; descId: string }) {
   const all = of.every((who) => !who);
   const onLine = (who: readonly string[] | null | undefined) => (!who ? copy.computed.listCatch[scope] : who.length ? copy.computed.listCatchOf(joinNames(who)) : copy.computed.listCatchSome);
   const parts = catches.flatMap((c, i) => kindParts(c).map((p): SheetPartOf => (all ? p : { ...p, on: onLine(of[i]) })));
@@ -857,7 +857,7 @@ function ListCatchSheet({ name, scope, lead, catches, of, data, headId, descId }
     <div className="flex flex-col gap-3.5">
       <header className="flex flex-col gap-1">
         <h2 id={headId} className="text-lg font-semibold">{name}</h2>
-        {all && <p id={descId} className="text-sm text-muted-foreground">{lead ?? copy.computed.listCatch[scope]}</p>}
+        {all && <p id={descId} className="text-sm text-muted-foreground">{copy.computed.listCatch[scope]}</p>}
       </header>
       <KindParts parts={parts} data={data} said={readingsSaid(catches)} />
     </div>

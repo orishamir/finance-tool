@@ -92,6 +92,7 @@
   "hilan.co.il": { "publisher": "Hilan", "publisher_he": "חילן", "kind": "other" },
   "prisha.co.il": { "publisher": "Prisha.co.il", "publisher_he": "אתר פרישה (prisha.co.il)", "kind": "circular" },
   "olaw.org.il": { "publisher": "Open Law (copy of Reshumot)", "publisher_he": "החוק הפתוח (צילום רשומות)", "kind": "regulation" },
+  "anna-web.org": { "publisher": "ANNA (Association of National Numbering Agencies)", "publisher_he": "איגוד סוכנויות המספור הלאומיות (ANNA)", "kind": "other" },
   "esma.europa.eu": { "publisher": "ESMA (European Securities and Markets Authority)", "publisher_he": "רשות ניירות הערך והשווקים האירופית (ESMA)", "kind": "regulator_page" },
   "eur-lex.europa.eu": { "publisher": "EUR-Lex (Publications Office of the European Union)", "publisher_he": "מאגר הדין של האיחוד האירופי (EUR-Lex)", "kind": "law" },
   "irishstatutebook.ie": { "publisher": "Irish Statute Book (Office of the Attorney General)", "publisher_he": "ספר החוקים של אירלנד (Irish Statute Book)", "kind": "law" },

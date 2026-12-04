@@ -122,6 +122,9 @@ describe("extract-sources: fixture Source lines", () => {
   it("a numbered note, row, chapter, question or table stays in the locator, and reads in Hebrew (2026-11-12)", () => {
     // each of these words used to cut the locator where it stood, as prose does: "p.5, note 10" came out "p.5"
     expect(cleanLocator(", p.5, note 10")).toBe("p.5, note 10");
+    // a subsection's own bracket opens the locator and stays (TXF-50's "(a)(1)", TXF-41's "(c)(2)(i)(D)"; "a)(1" before)
+    expect(cleanLocator(', (a)(1) ("shall not be applicable to a regulated investment company for a taxable year unless")')).toBe("(a)(1)");
+    expect(cleanLocator(" (c)(2)(i)(D)")).toBe("(c)(2)(i)(D)");
     expect(cleanLocator(", p.14, table 2, rows סחורות")).toBe("p.14, table 2, rows סחורות");
     expect(cleanLocator(", p.3, question 5; p.4, question 6")).toBe("p.3, question 5; p.4, question 6");
     expect(cleanLocator(", p.9, chapter ב s.2(6)")).toBe("p.9, chapter ב s.2(6)");
@@ -339,6 +342,13 @@ describe("extract-sources: parts", () => {
     expect(findQuote('"Can I trade Israeli stocks in my account?"')).toBeUndefined();
     // Hebrew words come first when both are quoted
     expect(findQuote(`"${sentence}" and "קרנות נאמנות הנסחרות בבורסה"`)).toBe("קרנות נאמנות הנסחרות בבורסה");
+  });
+  it("a statute's phrase is its quote where it shares five words in a row with the link's own text fragment (TXF-50)", () => {
+    const url = "https://uscode.house.gov/us/usc/t15/s80a-19/#:~:text=unless%20such%20payment%20is%20accompanied%20by%20a%20written%20statement%20which%20adequately%20discloses";
+    expect(findQuote('(a) ("a written statement which adequately discloses the source")', url)).toBe("a written statement which adequately discloses the source");
+    // without the fragment, or sharing fewer words with it, the phrase is no sentence and no quote
+    expect(findQuote('(a) ("a written statement which adequately discloses the source")')).toBeUndefined();
+    expect(findQuote('(a) ("a written statement on the source of the payment")', url)).toBeUndefined();
   });
   it("an abbreviation's gershayim is no quote mark; quoted words inside a quote stay in it (BANK-07, TXF-10, 2026-11-12)", () => {
     expect(findQuote("ק״ת 7469, התשע״ה, p.3")).toBeUndefined();

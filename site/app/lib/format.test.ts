@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countPhrase, fmt, formatValue, nisShown, parseNumber, typedSum, withMinus } from "./format";
+import { countPhrase, fmt, formatValue, nisShown, parseNumber, pastedNumberText, typedSum, withMinus } from "./format";
 import { hasHebrew, isHebrewTitle, sourceLabel } from "./source-label";
 
 describe("parseNumber (audit A6)", () => {
@@ -59,6 +59,24 @@ describe("parseNumber (audit A6)", () => {
     expect(parseNumber("1,234,567", "rate")).toBe(1234567);
     expect(parseNumber("1.234,5", "rate")).toBe(1234.5);
     expect(parseNumber("2,5,5", "rate")).toBeNaN();
+  });
+});
+
+describe("a number pasted with the words and signs a page prints around it", () => {
+  it("keeps the number of a fee, a price and an amount as a fund's page prints them", () => {
+    expect(pastedNumberText("0.04% p.a.", "rate")).toBe("0.04");
+    expect(pastedNumberText("0.04 % p. a.", "rate")).toBe("0.04");
+    expect(pastedNumberText("USD 42.67", "rate")).toBe("42.67");
+    expect(pastedNumberText("42.67 USD", "rate")).toBe("42.67");
+    expect(pastedNumberText("€42.67", "rate")).toBe("42.67");
+    expect(pastedNumberText("$1,603.35")).toBe("1,603.35");
+    expect(parseNumber(pastedNumberText("EUR 1,603.35") ?? "")).toBe(1603.35);
+  });
+  it("leaves a paste that is a number as it stands to go in as typed, a comma decimal among them, and never guesses at other words", () => {
+    for (const t of ["1,603.35", "0,04", "42.67"]) expect(pastedNumberText(t, "rate"), t).toBeNull();
+    expect(parseNumber("1,603.35")).toBe(1603.35);
+    expect(parseNumber("0,04", "rate")).toBe(0.04);
+    for (const t of ["NAV per Share 42.67", "about 42", "USD", "42.67 dollars", "AB 42"]) expect(pastedNumberText(t, "rate"), t).toBeNull();
   });
 });
 

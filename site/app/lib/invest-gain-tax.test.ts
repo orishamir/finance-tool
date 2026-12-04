@@ -2,6 +2,7 @@
 // and what its gain counts (`gain_tax`), so the bound G-20 carries is that house's own, the same run with every item counted against this
 // run, and the receipt's tax line carries it where the run raised it. Read off every fund's run at every house (`FundWay.byHouse`), on a grid
 // of plans, at the indices the page opens most.
+import { flagKey } from "@finance-tool/engine";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -14,7 +15,8 @@ import { allFunds, buildInvest, indexById, pairCostsKept, pairRow, tieShareOf, t
 import { buildIndicesBundle } from "./providers.server";
 import type { BundleSnapshot, IndicesBundle, WorkbenchInputs } from "./providers";
 import { entered, sheetFlags, type SiteValue } from "./value";
-import { fundDraftOf, fundFromDraft, withCustomEntries, type BuyAt, type CustomFund } from "./custom-entries";
+import { fundDraftOf, fundFromDraft, isCustomFund, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
+import { withCent } from "./typed-fund-fixtures";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
@@ -50,63 +52,95 @@ function runsOf(view: InvestView): { house: string; fund: string; way: WayPrice 
 
 const g20 = (way: Pick<WayPrice, "value">): number | undefined => (way.value.flags?.includes("G-20") ? (way.value.flagAmounts?.["G-20"] ?? NaN) : undefined);
 /** The other bounds on what is left that push the way G-20 does, a lower tax and more left (G-32, G-39). */
-const beside = (way: Pick<WayPrice, "value">): string[] => (way.value.flags ?? []).filter((c) => c === "G-32" || c === "G-39");
+// the flags that push the way G-20 does: G-32, G-39 and G-23 in its tax wording (its key, `SiteValue.flags`)
+const beside = (way: Pick<WayPrice, "value">): string[] => (way.value.flags ?? []).filter((c) => c === "G-32" || c === "G-39" || c === flagKey({ code: "G-23", form: "tax" }));
 const snapOf = (b: IndicesBundle, id: string): BundleSnapshot => {
   const s = b.snapshots.find((x) => x.id === id);
   if (!s) throw new Error(`${id}: no such house in the collected data`);
   return s;
 };
 
+/**
+ * Funds the person typed on each index, their gaps entered against the net index as one figure and year by year: on the S&P 500 an Irish
+ * fund bought in Europe in dollars, on the TA-125 an Israeli ETF in Tel Aviv.
+ */
+const typedOn = (index: (typeof INDICES)[number]): CustomFund[] => {
+  const start: Omit<FundDraft, "buyAt"> & { buyAt: "europe-usd" | "tase" } =
+    index === "index-sp500"
+      ? { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd", fixed: 0.07 }
+      : { ...fundDraftOf(null, { buyAt: "tase", country: "IL" }, true), buyAt: "tase", fixed: 0.25, variable: 0.1, trustee: 0.02 };
+  const base = { ...start, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, indexVersion: "net" as const };
+  const forms = { figure: { gap: -0.3 }, years: { gapForm: "years" as const, gapRows: [{ year: 2024, fund: 24.5, index: 24.9 }, { year: 2025, fund: 17.2, index: 17.6 }] } };
+  return Object.entries(forms).map(([form, gap]) => fundFromDraft(withCent({ ...base, ...gap, name: `typed ${form}` }, "USD"), `custom-fund-${index}-${form}`, index, t, index === "index-sp500" ? "USD" : "NIS"));
+};
+/** The collected data, and the same with the typed funds in it. */
+const BUNDLES = { collected: bundle, typed: withCustomEntries(bundle, INDICES.flatMap(typedOn)) } as const;
+type Data = keyof typeof BUNDLES;
+
 const views = new Map<string, InvestView>();
-const viewAt = (index: string, plan: keyof typeof PLANS): InvestView => {
-  const key = `${index} ${plan}`;
+const viewAt = (index: string, plan: keyof typeof PLANS, set: Data = "collected"): InvestView => {
+  const key = `${index} ${plan} ${set}`;
   let v = views.get(key);
-  if (!v) views.set(key, (v = viewOf(bundle, index, PLANS[plan])));
+  if (!v) views.set(key, (v = viewOf(BUNDLES[set], index, PLANS[plan])));
   return v;
 };
+/** The runs a grid row checks: every fund's on the collected data, the typed funds' alone where they are in it. */
+const runsAt = (index: string, plan: keyof typeof PLANS, set: Data) => runsOf(viewAt(index, plan, set)).filter((r) => set === "collected" || r.fund.startsWith("custom-fund-"));
 
 describe("G-20 on the index page, on a grid of plans", () => {
-  for (const index of INDICES)
-    for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
-      it(`${index}, the ${plan} plan: never at Interactive Brokers, where the person reports and every item counts`, () => {
-        const at = runsOf(viewAt(index, plan)).filter((r) => r.house === "interactive-brokers");
-        for (const r of at) expect(g20(r.way), `${r.fund}`).toBeUndefined();
-      });
+  for (const set of Object.keys(BUNDLES) as Data[])
+    for (const index of INDICES)
+      for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
+        const of = set === "typed" ? `, the typed funds' runs` : "";
+        it(`${index}, the ${plan} plan${of}: never at Interactive Brokers, where the person reports and every item counts`, () => {
+          const at = runsAt(index, plan, set).filter((r) => r.house === "interactive-brokers");
+          for (const r of at) expect(g20(r.way), `${r.fund}`).toBeUndefined();
+        });
 
-      it(`${index}, the ${plan} plan: raised only at P-01 of what is left or more, alone or with a bound beside it, with an amount`, () => {
-        for (const r of runsOf(viewAt(index, plan))) {
-          const amount = g20(r.way);
-          if (amount === undefined) continue;
-          expect(amount, `${r.house} ${r.fund}`).toBeGreaterThan(0);
-          // the engine compares the bound with what is left before either is rounded to the agora; below P-01 alone it is raised only with
-          // another bound on what is left that pushes the same way, which the run then raises too (`reachesTie`, method G-20 and §13)
-          if (amount >= theta * r.way.valueN - 0.01) continue;
-          expect(beside(r.way), `${r.house} ${r.fund}: ${amount} below P-01 alone`).not.toEqual([]);
-        }
-      });
+        it(`${index}, the ${plan} plan${of}: raised only at P-01 of what is left or more, alone or with a bound beside it, with an amount`, () => {
+          for (const r of runsAt(index, plan, set)) {
+            const amount = g20(r.way);
+            if (amount === undefined) continue;
+            expect(amount, `${r.house} ${r.fund}`).toBeGreaterThan(0);
+            // the engine compares the bound with what is left before either is rounded to the agora; below P-01 alone it is raised only with
+            // another bound on what is left that pushes the same way and is itself below it, which the run then raises too (`boundsRaised`,
+            // method G-20 and §13)
+            if (amount >= theta * r.way.valueN - 0.01) continue;
+            expect(beside(r.way), `${r.house} ${r.fund}: ${amount} below P-01 alone`).not.toEqual([]);
+          }
+        });
 
-      it(`${index}, the ${plan} plan: worded as not checked only where the house's documents were not read for it`, () => {
-        for (const r of runsOf(viewAt(index, plan))) {
-          if (g20(r.way) === undefined) continue;
-          const read = (snapOf(bundle, r.house).gain_tax?.searched_in?.length ?? 0) > 0;
-          expect(r.way.value.flagForms?.["G-20"], `${r.house} ${r.fund}`).toBe(read ? undefined : "unread");
-        }
-      });
+        it(`${index}, the ${plan} plan${of}: worded as not checked only where the house's documents were not read for it`, () => {
+          for (const r of runsAt(index, plan, set)) {
+            if (g20(r.way) === undefined) continue;
+            const read = (snapOf(bundle, r.house).gain_tax?.searched_in?.length ?? 0) > 0;
+            expect(r.way.value.flagForms?.["G-20"], `${r.house} ${r.fund}`).toBe(read ? undefined : "unread");
+          }
+        });
 
-      it(`${index}, the ${plan} plan: each house's bound is its own, so houses whose accounts cost differently give different bounds`, () => {
-        for (const f of allFunds(viewAt(index, plan))) {
-          const bounds = Object.entries(f.byHouse).flatMap(([house, way]) => {
-            const amount = "valueN" in way ? g20(way) : undefined;
-            return "valueN" in way && amount !== undefined ? [{ house, amount, cost: way.accountCost }] : [];
-          });
-          for (const a of bounds)
-            for (const b of bounds) if (a.house < b.house && Math.abs(a.cost - b.cost) > 1) expect(a.amount, `${f.rec.id}: ${a.house} and ${b.house}`).not.toBe(b.amount);
-        }
-      });
-    }
+        it(`${index}, the ${plan} plan${of}: each house's bound is its own, so houses whose accounts cost differently give different bounds`, () => {
+          for (const f of allFunds(viewAt(index, plan, set)).filter((x) => set === "collected" || isCustomFund(x.rec))) {
+            const bounds = Object.entries(f.byHouse).flatMap(([house, way]) => {
+              const amount = "valueN" in way ? g20(way) : undefined;
+              return "valueN" in way && amount !== undefined ? [{ house, amount, cost: way.accountCost }] : [];
+            });
+            for (const a of bounds)
+              for (const b of bounds) if (a.house < b.house && Math.abs(a.cost - b.cost) > 1) expect(a.amount, `${f.rec.id}: ${a.house} and ${b.house}`).not.toBe(b.amount);
+          }
+        });
+      }
 
   it("the default plan has bounds to compare: G-20 is raised at several houses on each index", () => {
     for (const index of INDICES) expect(new Set(runsOf(viewAt(index, "default")).filter((r) => g20(r.way) !== undefined).map((r) => r.house)).size).toBeGreaterThan(3);
+  });
+
+  it("the typed funds are on the grid: each, in each form of its gap, is priced at several houses and carries G-20 at some on the default plan", () => {
+    for (const index of INDICES)
+      for (const f of typedOn(index)) {
+        const runs = runsAt(index, "default", "typed").filter((r) => r.fund === f.id);
+        expect(runs.length, f.id).toBeGreaterThan(3);
+        expect(runs.some((r) => g20(r.way) !== undefined), f.id).toBe(true);
+      }
   });
 
   it("a bank with a high minimum commission carries G-20, worded on its own documents, on the small monthly plan", () => {
@@ -231,7 +265,7 @@ describe("the receipt's tax line carries G-20 where the run raised it, and only 
 // dollars) meets no such case. Read off every house's run of each, on a grid of plans, at both changes of the dollar.
 describe("a typed fund in euros on the S&P 500 (TXF OQ34), on a grid of plans and the dollar steady or rising", () => {
   const fundAt = (buyAt: BuyAt, id: string): CustomFund =>
-    fundFromDraft({ ...fundDraftOf(null, { buyAt, country: "IE" }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false }, id, "index-sp500", t, "USD");
+    fundFromDraft(withCent({ ...fundDraftOf(null, { buyAt, country: "IE" }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false }, "USD"), id, "index-sp500", t, "USD");
   const eur = fundAt("europe-eur", "custom-fund-grid-eur");
   const usd = fundAt("europe-usd", "custom-fund-grid-usd");
   const typed = withCustomEntries(bundle, [eur, usd]);

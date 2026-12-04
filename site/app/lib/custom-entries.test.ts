@@ -15,6 +15,7 @@ import { EditorsContext, type Editors } from "../components/invest/editors";
 import { invest, numbers } from "../copy";
 import { LabelSheetHost } from "../components/kit";
 import { ProvenanceProvider } from "../components/provenance";
+import { withCent } from "./typed-fund-fixtures";
 import { fundDraftOf, fundErrors, fundFromDraft, fundTerms, validCustomBrokers, validCustomFunds, withCustomEntries, type BuyAt, type CustomBroker, type CustomFund, type CountryAnswer, type FundDraft } from "./custom-entries";
 import { feesData } from "./fees.server";
 import { fxRunInput } from "./fx";
@@ -22,14 +23,13 @@ import { dealProviderId, withDeals } from "./deal-account/bundle";
 import { dealOfTypedAccount, movedDealId, type MoveContext } from "./deal-account/move";
 import { fundLabels } from "./labels";
 import { baseOf, startingPointsOf } from "./own-account";
-import { buildInvest, gapListFor, indexById, indexSeenBy, optionOfFund, refOfCustom, rulesRate, type WayPrice, allFunds } from "./invest";
+import { buildInvest, indexById, indexSeenBy, optionOfFund, refOfCustom, rulesRate, type WayPrice, allFunds } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
 import { applyImport, buildStateFile, dropTypedAccounts, replaceState, ensureLoaded, exportCounts, flush, getSnapshot, isEmptyState, readImport, removeCustomFund, removeCustomIndex, resetStore, saveCustomFund, saveCustomIndex, STATE_KEY, stateFileText, type StateV3 } from "./state";
 import type { PlanBounds } from "./plan-bounds";
 import { entered, ruleFigure, type SiteValue } from "./value";
 import { stretchOf } from "./stretch";
-import { fmt } from "./format";
 
 /** The plan numbers' bounds an import checks against, fixed here (P-05's as written on 2026-11-23: the horizon slider's 1 to 40 years, its
  *  `pct` and `age` ranges). */
@@ -80,26 +80,30 @@ const moveCtx: MoveContext = { houses: data.houses, kinds: data.kinds, snapshots
  * not sure where.
  */
 const PLACE = { "il-tracking": { buyAt: "manager", country: "IL" }, "il-etf": { buyAt: "tase", country: "IL" }, "tase-foreign": { buyAt: "tase", country: "IE" }, abroad: { buyAt: "abroad", country: "unsure" } } as const satisfies Record<string, { buyAt: BuyAt; country: CountryAnswer }>;
-/** A fund draft of a kind that says it accumulates and is unhedged, as the golden script prices it (since a payout not said has no price). */
-const said = (kind: keyof typeof PLACE): FundDraft & { buyAt: BuyAt } => ({ ...fundDraftOf(null, PLACE[kind]), buyAt: PLACE[kind].buyAt, payout: "accumulating" as const, hedged: false });
+/**
+ * A fund draft of a kind that says it accumulates and is unhedged, as the golden script prices it (since a payout not said has no price);
+ * a fund bought on an exchange with a unit price of one cent, or one agora, which it needs for a price (F-109) and which buys nearly as by
+ * amount.
+ */
+const said = (kind: keyof typeof PLACE): FundDraft & { buyAt: BuyAt } => withCent({ ...fundDraftOf(null, PLACE[kind]), buyAt: PLACE[kind].buyAt, payout: "accumulating" as const, hedged: false });
 const fund = fundFromDraft({ ...said("il-tracking"), name: "קרן שלי", fixed: 0.2, variable: 0.05, trustee: 0.02 }, "custom-fund-mine", "index-ta125", t);
 const abroad = fundFromDraft({ ...said("abroad"), name: "קרן בחו״ל שלי", fixed: 0.1 }, "custom-fund-abroad", "index-sp500", t);
 
 type Expected = { cheapIl: number; dearIl: number; cheapAbroad: number; ibiIl: number; zerosIl: number };
 /** Printed by the script, by the calendar month of month 1: the run starts in its run date's month (F-01). */
 const EXPECTED_BY_MONTH: Record<number, Expected> = {
-  1: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  2: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  3: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  4: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  5: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  6: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  7: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  8: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  9: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  10: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  11: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
-  12: { cheapIl: 153270.83, dearIl: 131961.91, cheapAbroad: 150669.52, ibiIl: 148159.28, zerosIl: 154017.67 },
+  1: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  2: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  3: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  4: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  5: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  6: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  7: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  8: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  9: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  10: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  11: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
+  12: { cheapIl: 153229.01, dearIl: 130830.70, cheapAbroad: 145359.78, ibiIl: 147832.35, zerosIl: 154017.67 },
 };
 const EXPECTED = EXPECTED_BY_MONTH[calendarMonthOf(t)]!;
 
@@ -173,8 +177,12 @@ describe("a fund the person types is priced at the collected houses under its ki
     expect(stretchOf([mineAbroad], dealProviderId(movedDealId(cheap.id)))?.best).toBe(at.valueN);
     expect(at.valueN).toBeCloseTo(EXPECTED.cheapAbroad, 1);
     expect(at.value.labels).toContainEqual({ code: "reading", ruleId: "TXF-11" });
-    // the reading makes no doubt: the figure's only doubt is that the fund's exchange and country were not given (F-65)
-    expect(at.value.doubt).toBe(invest.customEntries.exchangeUnknownDoubt.text);
+    // the reading makes no doubt: the figure's doubts are what the person did not give, its exchange (F-65) and its country and way of
+    // following, which put the tax inside it at the cautious end of two (F-107), each its own part
+    const words = at.value.doubtParts?.map((d) => d.words) ?? [];
+    expect(words).toHaveLength(2);
+    expect(words).toContain(invest.customEntries.exchangeUnknownDoubt.text);
+    expect(words.some((w) => w.endsWith(numbers.insideTaxDoubt["way-not-said"].text("", "", "whole").slice(-40)))).toBe(true);
   });
 
   it("a fund typed as US-domiciled and distributing is priced on the site's reading that its distribution is a dividend, its figures tagged with it, as a collected one's are (F-20, D85)", () => {
@@ -196,7 +204,7 @@ describe("a fund the person types is priced at the collected houses under its ki
       const rec = withCustomEntries(bundle, [f]).funds.at(-1);
       if (!rec) throw new Error("the typed fund is in the bundle");
       expect(rec.tax_status.foreign_investment_fund?.value).toBeNull();
-      const ids = fundLabels(rec, sp, kind, gapListFor(bundle, rec), rulesRate(bundle)).map((l) => l.id);
+      const ids = fundLabels(rec, sp, kind, rulesRate(bundle)).map((l) => l.id);
       expect(ids).toContain("tax-currency-unknown");
       expect(ids).not.toContain("tax-currency");
     }
@@ -234,12 +242,13 @@ describe("a fund the person types is priced at the collected houses under its ki
     const typed = allFunds(v).find((x) => x.rec.id === f.id);
     const figures = Object.values(typed?.byHouse ?? {}).filter((x): x is WayPrice => "valueN" in x);
     expect(figures.length).toBeGreaterThan(0);
-    // beside it, an Irish fund whose way of following is not said: the tax inside it at 0 to TXF-53's 30% of the yield (F-107)
-    const usYield = must(sp.exposure?.us_dividends?.yield.value, "the S&P 500's dividend yield") as number;
-    const high = (must(ruleFigure(must(bundle.rules.find((r) => r.id === "TXF-53"), "TXF-53"), "us", t)?.value, "TXF-53 us") as number / 100) * usYield;
+    // its way of following not said, the tax inside it is at the cautious end of two, as for a collected fund whose way is not recorded
+    // (F-107): that doubt stands beside TXF-04's, each with its own rule
     for (const at of figures) {
-      expect(at.value.doubt).toBe(`${numbers.insideTaxDoubt.way.text(fmt.pctNonZero(0), fmt.pctNonZero(high), "whole")} ${numbers.readingDoubt["TXF-04"]?.documents?.text}`);
-      expect(at.value.doubtRules).toEqual(["TXF-54", "TXF-04"]);
+      expect(at.value.doubt).toContain(must(numbers.readingDoubt["TXF-04"]?.documents?.text, "TXF-04's doubt"));
+      expect(at.value.doubtParts?.map((d) => d.words).some((w) => w.includes(numbers.insideTaxDoubt["way-not-said"].text("", "", "whole").slice(-40)))).toBe(true);
+      // the Irish row's rule holds the two ends open (F-107), beside TXF-04's
+      expect([...(at.value.doubtRules ?? [])].sort()).toEqual(["TXF-04", "TXF-54"]);
     }
   });
 
@@ -276,12 +285,12 @@ describe("a fund the person types is priced at the collected houses under its ki
     const custom = { id: "custom-nikkei", name: "ניקיי", added: t };
     const onCustom = fundFromDraft({ ...said("il-tracking"), name: "על ניקיי", fixed: 0.3 }, "custom-fund-nikkei", custom.id, t);
     const rec = withCustomEntries(bundle, [onCustom], [custom]).funds.at(-1)!;
-    const labels = fundLabels(rec, refOfCustom(custom), optionOfFund(rec, undefined), gapListFor(bundle, rec), rulesRate(bundle));
+    const labels = fundLabels(rec, refOfCustom(custom), optionOfFund(rec, undefined), rulesRate(bundle));
     expect(labels.map((l) => l.id)).toContain("currency-foreign");
     expect(labels.map((l) => l.id)).not.toContain("currency");
     expect(labels.map((l) => l.text).join(" ")).not.toContain("דולר");
     const hedgedRec = withCustomEntries(bundle, [{ ...onCustom, hedged: true }], [custom]).funds.at(-1)!;
-    expect(fundLabels(hedgedRec, refOfCustom(custom), optionOfFund(hedgedRec, undefined), gapListFor(bundle, hedgedRec), rulesRate(bundle)).map((l) => l.explain).join(" ")).not.toContain("דולר");
+    expect(fundLabels(hedgedRec, refOfCustom(custom), optionOfFund(hedgedRec, undefined), rulesRate(bundle)).map((l) => l.explain).join(" ")).not.toContain("דולר");
   });
 
   it("on an index the person added, \"המדד בשקלים\" is the fund's own answer: no currency label, and it is priced, at home or abroad (2026-11-05)", () => {
@@ -294,7 +303,7 @@ describe("a fund the person types is priced at the collected houses under its ki
       const b = withCustomEntries(bundle, [f], [custom]);
       expect(b.entered!.shekelFunds).toEqual([f.id]);
       const rec = b.funds.at(-1)!;
-      const ids = fundLabels(rec, indexSeenBy(index, rec, b), kind, gapListFor(b, rec), rulesRate(b)).map((l) => l.id);
+      const ids = fundLabels(rec, indexSeenBy(index, rec, b), kind, rulesRate(b)).map((l) => l.id);
       expect(ids).not.toContain("currency-foreign");
       expect(ids).not.toContain("tax-currency");
       const way = allFunds(buildInvest({ bundle: b, index, plan })).find((x) => x.rec.id === f.id)!;
@@ -304,7 +313,7 @@ describe("a fund the person types is priced at the collected houses under its ki
     const foreignFund = fundFromDraft({ ...said("il-tracking"), name: "זר", fixed: 0.2 }, "custom-fund-zar", custom.id, t);
     const b2 = withCustomEntries(bundle, [foreignFund], [custom]);
     const r2 = must(b2.funds.at(-1), "the record");
-    expect(fundLabels(r2, indexSeenBy(index, r2, b2), "il-tracking", gapListFor(b2, r2), rulesRate(b2)).map((l) => l.id)).toContain("currency-foreign");
+    expect(fundLabels(r2, indexSeenBy(index, r2, b2), "il-tracking", rulesRate(b2)).map((l) => l.id)).toContain("currency-foreign");
   });
 
   it("a hedge and \"המדד בשקלים\" never stand together", () => {
@@ -323,7 +332,7 @@ describe("a fund the person types is priced at the collected houses under its ki
 
 describe("what the person says the fund does (2026-11-05): nothing is filled in for them", () => {
   const priceOf = (f: CustomFund) => allFunds(buildInvest({ bundle: withCustomEntries(bundle, [f]), index: sp, plan })).find((x) => x.rec.id === f.id)!;
-  const ids = (f: CustomFund) => { const rec = withCustomEntries(bundle, [f]).funds.at(-1)!; return fundLabels(rec, sp, optionOfFund(rec, sp.exposure ?? undefined), gapListFor(bundle, rec), rulesRate(bundle)).map((l) => l.id); };
+  const ids = (f: CustomFund) => { const rec = withCustomEntries(bundle, [f]).funds.at(-1)!; return fundLabels(rec, sp, optionOfFund(rec, sp.exposure ?? undefined), rulesRate(bundle)).map((l) => l.id); };
   const abroadDraft = { ...said("abroad"), name: "חו״ל", fixed: 0.07 };
 
   it("a payout not said is no price, with its reason, and no payout label", () => {
@@ -349,9 +358,9 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     // the form bears only on what a US fund pays out: a fund that pays nothing out has no figure that assumes it
     expect(ids(f)).not.toContain("ask-w8");
     expect(ids(fundFromDraft({ ...abroadDraft, country: "US", payout: "distributing", yield: 1.2, perYear: 4 }, "custom-fund-us-dist", "index-sp500", t))).toContain("ask-w8");
-    // the tax inside an Irish fund on the S&P 500 is charged, and said, only where the fund holds the index's shares (F-107), at two ends
-    // since its documents were not read: not on a swap, and not where the person did not say how the fund follows its index
-    expect(ids(fundFromDraft({ ...abroadDraft, country: "IE", tracking: "physical" }, "custom-fund-ie", "index-sp500", t))).toContain("tax-fund-dividend-range");
+    // the tax inside an Irish fund on the S&P 500 is charged, and said, where the fund holds the index's shares (F-107), at the one reading
+    // a collected Irish fund that holds them runs on: not on a swap, and not where the person did not say how the fund follows its index
+    expect(ids(fundFromDraft({ ...abroadDraft, country: "IE", tracking: "physical" }, "custom-fund-ie", "index-sp500", t))).toContain("tax-fund-dividend");
     expect(ids(fundFromDraft({ ...abroadDraft, country: "IE", tracking: "swap" }, "custom-fund-ie-swap", "index-sp500", t))).not.toContain("tax-fund-dividend");
     expect(ids(fundFromDraft({ ...abroadDraft, country: "IE" }, "custom-fund-ie-silent", "index-sp500", t))).not.toContain("tax-fund-dividend");
   });
@@ -360,14 +369,14 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     const usYield = must(sp.exposure?.us_dividends?.yield.value, "the S&P 500's dividend yield");
     const usRate = must(ruleFigure(must(bundle.rules.find((r) => r.id === "TXF-53"), "TXF-53"), "us", t)?.value, "TXF-53's US rate");
     for (const place of [{ buyAt: "europe-usd", country: "LU" }, { buyAt: "tase", country: "LU" }] as const) {
-      const draft = { ...fundDraftOf(null, place), buyAt: place.buyAt, hedged: false, name: "LU", fixed: 0.07, tracking: "physical" as const };
+      const draft = withCent({ ...fundDraftOf(null, place), buyAt: place.buyAt, hedged: false, name: "LU", fixed: 0.07, tracking: "physical" as const });
       const acc = priceOf(fundFromDraft({ ...draft, payout: "accumulating" }, `custom-fund-lu-acc-${place.buyAt}`, "index-sp500", t));
       expect(acc.reason, place.buyAt).toBeUndefined();
       const tax = must((acc.best?.value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[invest.pair.fundInputs.insideTax], "the tax inside the fund");
       expect(tax.value).toBeCloseTo(((usRate as number) / 100) * (usYield as number), 3);
       expect(tax.doubt).toBeUndefined();
-      // the Irish twin differs only in its country: its inside tax runs at two ends, ranked at the cautious one, TXF-53's US rate, which
-      // is the Luxembourg fund's one figure (F-107), and Ireland deducts nothing from the distribution either (TXF-28)
+      // the Irish twin differs only in its country: its inside tax is F-107 (b)'s accepted reading, the treaty rate (TXF-16), below the
+      // Luxembourg fund's domestic rate, and Ireland deducts nothing from the distribution either (TXF-28): it leaves at least as much
       const paying = { ...draft, payout: "distributing" as const, yield: 1.2, perYear: 4 as const };
       const lu = priceOf(fundFromDraft(paying, `custom-fund-lu-dist-${place.buyAt}`, "index-sp500", t));
       const ie = priceOf(fundFromDraft({ ...paying, country: "IE" }, `custom-fund-ie-dist-${place.buyAt}`, "index-sp500", t));
@@ -375,12 +384,17 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
       expect(must(lu.best, "the Luxembourg fund's best house").valueN).toBeGreaterThan(0);
       const priced = (w: (typeof lu)["byHouse"]) => Object.fromEntries(Object.entries(w).flatMap(([id, x]) => ("valueN" in x ? [[id, x.valueN]] : [])));
       expect(Object.keys(priced(lu.byHouse)).length, place.buyAt).toBeGreaterThan(0);
-      expect(priced(lu.byHouse), place.buyAt).toEqual(priced(ie.byHouse));
+      const ieTax = must((ie.best?.value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[invest.pair.fundInputs.insideTax], "the Irish twin's tax inside");
+      const treaty = must(ruleFigure(must(bundle.rules.find((r) => r.id === "TXF-16"), "TXF-16"), "irish_fund_us_dividend_treaty_rate", t)?.value, "TXF-16's treaty rate");
+      expect(ieTax.value).toBeCloseTo(((treaty as number) / 100) * (usYield as number), 3);
+      const ieAt = priced(ie.byHouse);
+      expect(Object.keys(ieAt).sort(), place.buyAt).toEqual(Object.keys(priced(lu.byHouse)).sort());
+      for (const [house, v] of Object.entries(priced(lu.byHouse))) expect(must(ieAt[house], house), `${place.buyAt} at ${house}`).toBeGreaterThanOrEqual(v as number);
     }
   });
 
   it("a Luxembourg fund, collected or typed, paying out or not, has no label resting on its subscription tax and no figure flagging it: its yearly fee already holds it (TXF-65)", () => {
-    const rulesOf = (rec: FundRecord) => fundLabels(rec, sp, optionOfFund(rec, sp.exposure ?? undefined), gapListFor(bundle, rec), rulesRate(bundle)).flatMap((l) => ("rules" in l.rests ? l.rests.rules : []));
+    const rulesOf = (rec: FundRecord) => fundLabels(rec, sp, optionOfFund(rec, sp.exposure ?? undefined), rulesRate(bundle)).flatMap((l) => ("rules" in l.rests ? l.rests.rules : []));
     // every house the fund is priced at, each with its figure's flags
     const pricedAt = (f: ReturnType<typeof allFunds>[number]) => Object.values(f.byHouse).flatMap((x) => ("valueN" in x ? [x.value.flags ?? []] : []));
     const collectedIe = must(bundle.funds.find((f) => f.id === "ie00b5bmr087"), "a collected Irish fund on the S&P 500");
@@ -400,16 +414,13 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     }
   });
 
-  it("an Irish fund holding the S&P 500's shares, typed, runs at its cautious end, and the figure's \"?\" says both ends a year and why (F-107)", () => {
+  it("an Irish fund holding the S&P 500's shares, typed, runs at the treaty rate F-107 (b) accepts, the one reading a collected Irish fund runs on, with no doubt of two ends", () => {
     const usYield = must(sp.exposure?.us_dividends?.yield.value, "the S&P 500's dividend yield") as number;
-    const rule = (id: string, figure: string) => must(ruleFigure(must(bundle.rules.find((r) => r.id === id), id), figure, t)?.value, `${id} ${figure}`) as number;
-    const low = (rule("TXF-16", "irish_fund_us_dividend_treaty_rate") / 100) * usYield;
-    const high = (rule("TXF-53", "us") / 100) * usYield;
+    const low = (must(ruleFigure(must(bundle.rules.find((r) => r.id === "TXF-16"), "TXF-16"), "irish_fund_us_dividend_treaty_rate", t)?.value, "TXF-16") as number / 100) * usYield;
     const held = priceOf(fundFromDraft({ ...abroadDraft, country: "IE", tracking: "physical" }, "custom-fund-ie-ends", "index-sp500", t));
     const tax = must((held.best?.value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[invest.pair.fundInputs.insideTax], "the tax inside the fund");
-    expect(tax.value).toBeCloseTo(high, 3);
-    expect(tax.doubt).toBe(numbers.insideTaxDoubt.claim.text(fmt.pctNonZero(low), fmt.pctNonZero(high), "whole"));
-    expect(held.best?.value.doubt).toContain(numbers.insideTaxDoubt.claim.text(fmt.pctNonZero(low), fmt.pctNonZero(high), "whole"));
+    expect(tax.value).toBeCloseTo(low, 3);
+    expect(tax.doubt).toBeUndefined();
   });
 
   it("an Irish fund said to hold the shares runs with the US tax on their dividends (F-107), and its figure's sheet lists it", () => {
@@ -418,12 +429,15 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     const swapped = priceOf(fundFromDraft({ ...abroadDraft, payout: "accumulating", country: "IE", tracking: "swap" }, "custom-fund-swapped", "index-sp500", t));
     const tax = (held.best!.value.computed_from!.inputs as Record<string, SiteValue>)[words.insideTax];
     expect(tax?.computed_from?.formula).toBe("F-107");
-    // the swap fund, read as paying S&P's net index, is charged its deduction D = 30% × y (F-133 (a), ETF-126 on the site's reading), the
-    // cautious end of the fund that holds the shares (the US's own 30%, TXF-53): it is never ranked better for saying less (F-107)
+    // the swap fund, read as paying S&P's net index, is charged its deduction D = 30% × y (F-133 (a), ETF-126 on the site's reading), above
+    // the treaty rate the fund that holds the shares bears (TXF-16): it leaves less
+    const usYield = must(sp.exposure?.us_dividends?.yield.value, "the S&P 500's dividend yield") as number;
+    const high = (must(ruleFigure(must(bundle.rules.find((r) => r.id === "TXF-53"), "TXF-53"), "us", t)?.value, "TXF-53 us") as number / 100) * usYield;
     const swappedBest = must(swapped.best, "the swap fund's best house");
     const swapTax = (must(swappedBest.value.computed_from, "its working").inputs as Record<string, SiteValue>)[words.insideTax];
-    expect(swapTax?.value).toBe(tax?.value);
-    expect(must(held.best, "the held fund's best house").valueN).toBe(swappedBest.valueN);
+    expect(swapTax?.value).toBeCloseTo(high, 3);
+    expect(must(tax?.value, "the held fund's tax") as number).toBeLessThan(swapTax?.value as number);
+    expect(must(held.best, "the held fund's best house").valueN).toBeGreaterThan(swappedBest.valueN);
   });
 
   it("all of it is kept through a save and a reload", () => {
