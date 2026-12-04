@@ -587,8 +587,10 @@ describe("a bank's current account on the indices page (D64, F-102)", () => {
 
   it("re-sorts the list where the gap is smaller than the account (evidence: 8dd1f013:research/audit/2026-11-06-indices-pricing)", () => {
     const order = (v: typeof before) => v.houses.filter((h) => h.best?.price).sort((a, b) => b.best!.price!.valueN - a.best!.price!.valueN).map((h) => h.provider.id);
-    // Massad's current account (6.30 shekels) is cheaper than Mizrahi-Tefahot's (6.80): over ten years Mizrahi-Tefahot leaves a few shekels
-    // more before the accounts are counted, and Massad passes it once they are
+    // The example was found by listing the houses in order on this plan over ten years, with the current accounts and without, and taking
+    // the banks whose order the accounts change: before them Mizrahi-Tefahot leaves a few shekels more than Massad, and once they are
+    // counted its account (6.80 shekels a month, against Massad's 6.30) puts it behind Massad (and FIBI). The audit's own pair, Yahav and
+    // Hapoalim, keeps its order on this data.
     const tenYears = (over: Partial<WorkbenchInputs>): WorkbenchInputs => ({ ...plan(over), years: 10, values: { ...plan(over).values, years: entered(10, "years", t) } });
     const before10 = buildInvest({ bundle, index: sp, plan: tenYears({}) });
     const counted10 = buildInvest({ bundle, index: sp, plan: tenYears({ currentAccounts: true }) });
