@@ -296,7 +296,8 @@ export type SiteLabel = Label | ExchangeLabel;
 /**
  * The doubt a figure carries for the labels it rests on, each cautious reading's words in order, with each case's rule beside them: the
  * engine's `cautious` label (method §13, `SplitPolicy` "cautious"), the site's cautious reading of an open case for a fund it does not know,
- * in the words for what it does not know of the fund (`notKnown`), or, for the tax inside a fund at two ends, both ends and why (`ends`);
+ * in the words for what it does not know of the fund (`notKnown`), for the tax inside a fund at two ends, both ends and why (`ends`), or a
+ * typed fund's gap read at the net version of an index whose version was not said (`version`);
  * and the site's cautious reading of a fund's exchange (`ExchangeLabel`); each with the kind for the reader its copy names beside its words
  * (`DoubtPart`). None for any other label, the site's own `reading` of an open tax index among them (D119), which its sheet tags. A cautious case with no
  * words is a broken invariant (a test holds the words to the cases).
@@ -306,6 +307,11 @@ function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValu
   for (const l of labels ?? []) {
     if (l.code === "unknown-exchange") doubts.push({ ...words(invest.customEntries.exchangeUnknownDoubt), ruleId: l.ruleId });
     if (l.code !== "cautious") continue;
+    // a fund's gap whose index's version is not said, by its documents or by the person, read at the net version (method F-92 (d))
+    if (l.version) {
+      doubts.push({ ...words(numbers.gapVersionDoubt[l.gap]), ruleId: l.ruleId });
+      continue;
+    }
     // A-11 at two ends (method F-107): both ends and why there are two, with the rule of the case beside them
     if (l.ends) {
       const why = numbers.insideTaxDoubt[l.ends.why];
@@ -333,9 +339,13 @@ export function sheetReading(v: Pick<SiteValue, "labels" | "plain" | "computed_f
   return sheetReadings(v).length > 0;
 }
 
-/** The readings (`reading` and `cautious` labels) a figure's sheet tags, by the rule each reads: as `sheetReading`, a plain difference or sum keeps only those no input carries. */
+/**
+ * The readings (`reading` and `cautious` labels) a figure's sheet tags, by the rule each reads: as `sheetReading`, a plain difference or sum
+ * keeps only those no input carries. A-11's two ends (a cautious label with `ends`) and a fund's index version not said (`version`) are
+ * no reading of the site's: what they rest on is not known, which their doubt says, with its own kind and rule (`readingDoubtOf`).
+ */
 export function sheetReadings(v: Pick<SiteValue, "labels" | "plain" | "computed_from">): SiteLabel[] {
-  const readings = (v.labels ?? []).filter((l) => l.code === "reading" || l.code === "cautious");
+  const readings = (v.labels ?? []).filter((l) => l.code === "reading" || (l.code === "cautious" && !l.ends && !l.version));
   if (!v.plain) return readings;
   const key = (l: SiteLabel) => `${l.code} ${l.ruleId}`;
   const carried = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => (x.labels ?? []).map(key)));

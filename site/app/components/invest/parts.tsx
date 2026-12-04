@@ -47,6 +47,8 @@ export function reasonText(r: Reason, cls: string): string {
       return w.payoutUnknown;
     case "fee-unknown":
       return w.feeUnknown;
+    case "unit-price-unknown":
+      return w.unitPriceUnknown;
     case "domicile-unknown":
       return w.domicileUnknown;
     case "tase-country-unknown":

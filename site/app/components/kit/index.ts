@@ -32,7 +32,7 @@ export { AxisLabels, ChartLegend, ChartReadout, ChartTable, FixedTable, Swatch, 
 export { FormulaBlock, Tex } from "./formula";
 export { CompanyLinks, type CompanyLinkItem } from "./company-links";
 export { CompareTable, ValueBar, type CompareRow } from "./compare-table";
-export { LabelChip, LabelIcon, LabelRow, LabelSheetHost } from "./label-chip";
+export { LabelChip, LabelIcon, LabelReasons, LabelRow, LabelSheetHost } from "./label-chip";
 export { CostStack, wholeParts, type CostPart } from "./cost-stack";
 export { ShareBar, type SharePart } from "./share-bar";
 export { PartFacts, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, TicketPart, clearOfReceiptStub } from "./receipt";

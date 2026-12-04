@@ -274,6 +274,7 @@ export function validateData(ctx: ValidationContext): Problem[] {
       for (const message of checkSharePrice(parsed.value as Pick<FundRecord, "share_price" | "domicile" | "trading_currency_on_tase">)) report(file, message);
       if (latestFund && staleSharePrice(parsed.value as Pick<FundRecord, "share_price">, ctx.today ?? israelToday())) warn("unit price more than a year old: read it again (D94)", fundFile);
       for (const message of checkFundExchange(parsed.value as Pick<FundRecord, "exchange">)) report(file, message);
+      for (const message of checkFundEnteredTracking(parsed.value as Pick<FundRecord, "entered_tracking">)) report(file, message);
       for (const message of checkFundTickerExchange(parsed.value as Pick<FundRecord, "domicile" | "trading_currency_on_tase" | "identifiers">)) report(file, message);
       for (const message of checkFundPromotions(parsed.value as Pick<FundRecord, "fees" | "promotions">)) report(file, message);
     }
@@ -406,8 +407,9 @@ export function checkFundDistribution(record: Pick<FundRecord, "distribution_pol
   return out;
 }
 
-/** The rule that records how each Tel Aviv index counts dividends (gross, GTR), by the exposure the fund follows (F-92 (d)); the same three
- * indices as the engine's GROSS_COMPARED_INDICES (fund-gap.ts), which a pipeline test holds together. */
+/** The rule that records how each Tel Aviv index counts dividends (gross, GTR), by the exposure the fund follows: a gross benchmark on one of
+ * them names that rule beside its document (data-schema §3.5). On any other index a gross benchmark stands on its document alone, as a
+ * typed fund may answer gross on any index and the engine reads a gross gap at the gross reading on any index (F-92 (d)). */
 export const GROSS_INDEX_RULE: Record<string, string> = { "index-ta125": "ETF-42", "index-ta35": "ETF-44", "index-ta90": "ETF-45" };
 
 /**
@@ -430,6 +432,8 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
   const extra = held.filter((y) => !printed.includes(y));
   if (missing.length) out.push(`tracking_record.years: the report prints ${missing.join(", ")} and the record leaves ${missing.length > 1 ? "them" : "it"} out; copy every full year the report prints (F-92 (a))`);
   if (extra.length) out.push(`tracking_record.years: ${extra.join(", ")} ${extra.length > 1 ? "are" : "is"} not in years_printed; a part year is left out, and a year the report does not print has no source`);
+  // F-92 (e): the version read from printed returns is the site's, derived on every load; a record's own version is its documents'
+  if (t.benchmark.read !== undefined) out.push("tracking_record.benchmark.read: the version read from the printed returns is derived when the site loads the records (F-92 (e)); a record names only the version its own documents say");
   const charged = t.years.filter((y) => y.fees_charged);
   if (charged.length && !t.fees_page) out.push("tracking_record.fees_page: the fees charged in each year name the page of the report that prints them");
   if (record.domicile === "IL") {
@@ -454,12 +458,11 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
   }
   if (t.benchmark.dividends === "gross") {
     const rule = GROSS_INDEX_RULE[record.exposure_id];
-    if (!rule) out.push(`tracking_record.benchmark: a gross benchmark on ${record.exposure_id}, which is not a Tel Aviv index the method compares gross (F-92 (d))`);
-    // the document that says the index is gross: its own `source`, or the record's report at `page`
+    // the document that says the index is gross, on any index: its own `source`, or the record's report at `page`
     if (!t.benchmark.source && !t.benchmark.page) out.push("tracking_record.benchmark: a gross benchmark names the document that says so, in its own source or by the page of the record's report");
     if (rule && !(t.benchmark.rule_ids ?? []).includes(rule)) out.push(`tracking_record.benchmark.rule_ids: ${record.exposure_id} is recorded by ${rule}, not ${(t.benchmark.rule_ids ?? []).join(", ") || "nothing"}`);
     const wrong = (t.benchmark.rule_ids ?? []).filter((id) => Object.values(GROSS_INDEX_RULE).includes(id) && id !== rule);
-    if (rule && wrong.length) out.push(`tracking_record.benchmark.rule_ids: ${wrong.join(", ")} records another index`);
+    if (wrong.length) out.push(`tracking_record.benchmark.rule_ids: ${wrong.join(", ")} records another index`);
   }
   return out;
 }
@@ -898,6 +901,11 @@ export function staleSharePrice(rec: Pick<FundRecord, "share_price">, today: str
 /** data-schema §3.5, F-65: `exchange` is a typed fund's answer; a collected record's tickers name its exchange (`checkFundTickerExchange`). */
 export function checkFundExchange(rec: Pick<FundRecord, "exchange">): string[] {
   return rec.exchange === undefined ? [] : [`exchange: a collected record names its exchange by its tickers; the field is a typed fund's only (F-65)`];
+}
+
+/** data-schema §3.5, F-92 (a): `entered_tracking` is what the person said of a fund they typed; a collected record's is its tracking_record. */
+export function checkFundEnteredTracking(rec: Pick<FundRecord, "entered_tracking">): string[] {
+  return rec.entered_tracking === undefined ? [] : [`entered_tracking: a collected record's benchmark and gap are its tracking_record; the field is a typed fund's only (F-92 (a))`];
 }
 
 /** A collected fund bought in Tel Aviv: registered in Israel, or a foreign fund's Tel Aviv line; every other record is a fund bought abroad. */

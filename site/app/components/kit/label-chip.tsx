@@ -2,7 +2,7 @@
 // a chip of an icon and two or three words, a row of them, and the one sheet per page that a tap opens with the label's meaning
 // and its rules. The words and the rules come from lib/labels.ts.
 import { createContext, useContext, useId, useState, type ReactNode } from "react";
-import { Activity, ArrowRightLeft, Ban, BadgePercent, Blend, Building2, CalendarClock, Coins, Currency, DollarSign, Euro, EyeOff, FileCheck, FileClock, FilePen, FileSignature, Gavel, Globe, HandCoins, House, JapaneseYen, Landmark, Lock, Megaphone, Percent, Package, PiggyBank, PoundSterling, ReceiptText, Scale, ScrollText, ShieldCheck, SwissFranc, TrendingUpDown, Unlink, UserPlus, type LucideProps } from "lucide-react";
+import { Activity, ArrowRightLeft, Ban, BadgePercent, Blend, Building2, CalendarClock, ChartLine, Coins, Currency, DollarSign, Euro, EyeOff, FileCheck, FileClock, FilePen, FileSignature, Gavel, Globe, HandCoins, House, JapaneseYen, Landmark, Lock, Megaphone, Percent, Package, PiggyBank, PoundSterling, ReceiptText, Scale, ScrollText, ShieldCheck, SwissFranc, TrendingUpDown, Unlink, UserPlus, type LucideProps } from "lucide-react";
 import { invest as c } from "../../copy";
 import type { Label, LabelIconKey } from "../../lib/labels";
 import { labelDoc, labelRules } from "../../lib/label-rests";
@@ -49,6 +49,7 @@ const icons: Record<LabelIconKey, React.ComponentType<LucideProps>> = {
   coins: Coins,
   scale: Scale,
   unlink: Unlink,
+  chartLine: ChartLine,
 };
 
 export function LabelIcon({ name, size = 14 }: { name: LabelIconKey; size?: number }) {
@@ -146,6 +147,25 @@ export function LabelChip({ label, still = false, words = false }: { label: Labe
       <LabelIcon name={label.icon} />
       {label.text}
     </button>
+  );
+}
+
+/**
+ * Labels, each with one short line beside it saying why the thing has it (a typed fund's labels, each by the answer that gave it): a chip
+ * per line, its reason after it in the muted ink, and none where its reason is null, a label why goes without saying for. Where that is
+ * true of every label, a `LabelRow` is enough.
+ */
+export function LabelReasons({ items, still, className }: { items: readonly { label: Label; reason: string | null }[]; /** See LabelChip. */ still?: boolean; className?: string }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className={cx("flex flex-col gap-1.5", className)}>
+      {items.map(({ label, reason }) => (
+        <li key={label.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <LabelChip label={label} still={still} />
+          {reason && <span className="text-xs text-muted-foreground">{reason}</span>}
+        </li>
+      ))}
+    </ul>
   );
 }
 

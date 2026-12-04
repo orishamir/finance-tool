@@ -223,9 +223,39 @@ export const fundRecord = z.strictObject({
         source: source.optional(),
         page: z.number().int().positive().optional(),
         rule_ids: z.array(z.string()).optional(),
+        /**
+         * F-92 (e): the version an `unstated` benchmark's printed yearly returns show, set by the site when it loads the records
+         * (`indexVersionsRead` in the engine), never in `data/`: the data check refuses it there, as a record's own version is its
+         * documents'. `dividends` the version read; `rule_ids` the index provider's rule on its versions the reading rests on (ETF-40,
+         * ETF-49), which a gross reading needs and cites, and a net one, resting on none, leaves empty; `from` the records whose own documents name the
+         * net version its returns were set beside, each that gave the reading; `years` the full years it shares with the one of them that
+         * shares the most, whose document `source` and `page` name, `manager` that record's manager and `checked` the date its years
+         * were read: the gap's sheet lists that document as the input the reading compares, a company's statement of its own fund.
+         */
+        read: z
+          .strictObject({
+            dividends: z.enum(["net", "gross"]),
+            rule_ids: z.array(z.string()),
+            from: z.array(z.string()).min(1),
+            years: z.number().int().min(1),
+            /** the document in which that record names its net version, and its PDF page, which the reading's label links */
+            source,
+            page: z.number().int().positive().optional(),
+            manager: z.string().min(1),
+            checked: isoDate,
+          })
+          .optional(),
       }),
     })
     .optional(),
+  /**
+   * data-schema §3.5, F-92 (a), F-133 (a), D44: what the person said of a fund they typed that a collected record's `tracking_record` says:
+   * how the index it measures itself against counts dividends (`benchmark`: net, gross, or `unstated` where they were not sure), and its
+   * gap to that index (`gap`, `G` in percent a year after every cost the fund bore, below zero where the fund did worse, an entered value
+   * or one computed from what they entered), absent where they gave none. Only a typed fund's record holds it; the data check refuses it in
+   * `data/`.
+   */
+  entered_tracking: z.strictObject({ benchmark: z.enum(["net", "gross", "unstated"]), gap: valueObject.optional() }).optional(),
   /**
    * A-10: a distributing fund's yield, a value object in `pct_per_year`, and the payments a year the manager prints. The yield is the
    * manager's own 12-month trailing figure, read from its factsheet or page with its date; or, where the manager publishes none, the site's

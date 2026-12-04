@@ -163,7 +163,19 @@ def ibi_on_tracking_fund():
 
 
 FUND_IL = 0.2 + 0.05 + 0.02  # fixed, variable and trustee, percent a year
-FUND_FOREIGN = 0.1
+
+
+def sp500_net_deduction_pct():
+    """F-133's D on the S&P 500, percent a year: its net index's rate on a US company (its `net_deduction_rule`'s figure) times its yield."""
+    with open(os.path.join(ROOT, "data", "instruments", "exposures", "index-sp500.json"), encoding="utf8") as f:
+        exposure = json.load(f)
+    return rule_rate(exposure["net_deduction_rule"].lower() + ".json", "us") * exposure["us_dividends"]["yield"]["value"]
+
+
+# the fund typed abroad, on the S&P 500, its country and its way of following not said: its yearly fee, and the tax inside it at F-107's
+# cautious end, the high end the run ranks: the swap's side, the net index's deduction (a fund of a row not known that may hold the shares
+# bears no more, F-107)
+FUND_FOREIGN = 0.1 + sp500_net_deduction_pct()
 
 CHEAP = dict(trade_rate=0.0005, trade_min=1.0, custody_year=0.0002, custody_min=0.0, fx_rate=0.002, monthly_fee=0.0)
 DEAR = dict(trade_rate=0.005, trade_min=30.0, custody_year=0.004, custody_min=10.0, fx_rate=0.01, monthly_fee=20.0)

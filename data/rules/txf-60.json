@@ -1,0 +1,51 @@
+{
+  "id": "TXF-60",
+  "title": "BlackRock: an iShares fund's tracking error includes the withholding tax it suffers, and CSPX measures itself against the net total return",
+  "title_he": "BlackRock: הקרן האירית של iShares על המדד האמריקאי נמדדת מול תשואת הנטו שלו",
+  "text_he": "לפי התשקיף של iShares VII plc, המטרה של הקרן של iShares על המדד האמריקאי היא להשיג את התשואה הכוללת נטו של המדד, פחות העמלות וההוצאות של הקרן. לפי אותו תשקיף, לקרן עשויה להיות טעות עקיבה בגלל מס במקור שנוכה ממנה על הכנסות מהשקעותיה, וגודלה תלוי בין השאר בהחזרי מס, באמנות מס ובהשאלת ניירות ערך.",
+  "strength": "institution",
+  "dimensions": [
+    "foreign-withholding-domicile"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-10-31",
+  "il_finance_file": "tax-securities-foreign.md",
+  "checked": "2026-10-31",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "blackrock",
+      "name_he": "BlackRock"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1763001-1764000/P1763539-00.pdf#page=33",
+      "title": "iShares VII plc prospectus, 2 June 2026",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.33",
+      "locator_he": "עמוד 33",
+      "page": 33,
+      "quote": "is to deliver the net total return performance of the Benchmark Index (being the S&P 500 Index)",
+      "checked": "2026-10-31",
+      "qualifier": "(library f8089f5a78e06c48, read in the library's copy)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/rpdf/1763001-1764000/P1763539-00.pdf#page=53",
+      "title": "iShares VII plc prospectus, 2 June 2026",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.53",
+      "locator_he": "עמוד 53",
+      "page": 53,
+      "quote": "may also have a tracking error due to withholding tax suffered by the Company and/or a Fund on any income received from its Investments",
+      "checked": "2026-10-31",
+      "qualifier": "(library f8089f5a78e06c48, read in the library's copy)"
+    }
+  ]
+}

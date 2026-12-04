@@ -7,7 +7,7 @@ import type { RuleRecord, ValueObject } from "@finance-tool/schema";
 import { amountInYear, movesBy, movingYears, yearlyMoveOf } from "./formulas/indexation.ts";
 import { PERCENT_UNITS } from "./units.ts";
 import { OpenReadingError, openReadingOf, type OpenReading, type TaxIndexOpenReading, type TaxIndexReadingId } from "./open-readings.ts";
-import { labelWeight, type FeeType, type Label, type NotKnown, type RuleLabel, type RuleUse, type RunContext, type RunPart, type TaxLine } from "./result.ts";
+import { labelWeight, type FeeType, type GapVersionCautiousLabel, type Label, type NotKnown, type RuleLabel, type RuleUse, type RunContext, type RunPart, type TaxLine } from "./result.ts";
 
 type Strength = RuleRecord["strength"] | ValueObject["source"]["strength"];
 
@@ -113,6 +113,12 @@ export interface RuleBook {
   took(ruleId: string): void;
   /** Adds a label the rule's strength does not imply (a reading, a derivation, a proxy). */
   label(code: RuleLabel["code"], ruleId: string): void;
+  /**
+   * Adds the site's cautious reading of a case the run settles itself, with no reading to explore: a fund's gap, its report's years or a
+   * gap entered for a typed fund, against an index whose version is not said, read at the net version (method F-92 (d),
+   * `GapVersionCautiousLabel`).
+   */
+  cautious(label: GapVersionCautiousLabel): void;
   /**
    * D119, F-04: the reading of a tax-index case a fund's run is made under. A fund whose own documents the site read (`notKnown` absent) is
    * run under the site's own reading (`siteReading`), with a `reading` label on the case's rule, which may be open and so is not read; the
@@ -302,6 +308,10 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
     label(code, ruleId) {
       rule(ruleId, at, true);
       extraLabels.push({ code, ruleId });
+    },
+    cautious(l) {
+      rule(l.ruleId, at, true);
+      extraLabels.push(l);
     },
     used: () => [...used.values()],
     labels() {

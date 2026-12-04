@@ -131,6 +131,19 @@ describe("surtax on the year's total (F-43, TXG-09, TXG-10)", () => {
   });
 });
 
+describe("an Israeli fund the person typed, run on the exempt track (F-04, TXS-24)", () => {
+  it("carries the reading on its tax at exit, and on its tax during the run where it distributes, whose tax is an exempt fund's (TXS-10)", () => {
+    const typed = { kind: "israeli-fund", notKnown: "documents", drag: { management: 0.003 } } as const;
+    const usesOf = (r: ReturnType<typeof runSecurities>) => (r.rules.find((u) => u.id === "TXS-24")?.uses ?? []).map((u) => u.part);
+    const pays = runSecurities(fund({ fund: { ...typed, distribution: { yield: 0.02, perYear: 1 } } }), ctx);
+    expect(pays.labels).toContainEqual({ code: "reading", ruleId: "TXS-24" });
+    expect(usesOf(pays)).toEqual(expect.arrayContaining(["taxAtExit", "taxDuring"]));
+    expect(usesOf(runSecurities(fund({ fund: typed }), ctx))).toEqual(["taxAtExit"]);
+    // a collected fund's track is its record's: no reading
+    expect(runSecurities(fund({ fund: { kind: "israeli-fund", drag: { management: 0.003 }, distribution: { yield: 0.02, perYear: 1 } } }), ctx).rules.some((u) => u.id === "TXS-24")).toBe(false);
+  });
+});
+
 describe("an accumulating foreign fund (TXF-11, G-18, product D120)", () => {
   /** The same run of an accumulating foreign fund with and without the ruling its own annex reports (`saleOnlyRuling`). */
   const pair = (f: Pick<SecuritiesInput["fund"], "kind" | "domicile" | "recordCurrency">, market: SecuritiesInput["market"]) => {

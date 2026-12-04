@@ -904,6 +904,7 @@ in the kit fits is added to the kit.
 - `Tag`: a one-to-three-word label with a tone (state, kind, flag), always with a word or an icon.
 - `StepTag`: a step on an ordered scale of four (how soon the money is back); for an order, not a measure: never a bar or slices for it.
 - `LabelChip`, `LabelRow`, `LabelSheetHost`, `LabelIcon`: what a fund is or does, from the shared set in `lib/labels.ts`, one sheet host
+- `LabelReasons`: labels each with one short line saying why the thing has it, where that is not plain from the page around them (a typed fund's labels in its panel, each by the answer that gave it).
   per page; a bank deposit's kind is a grey label from `lib/deposit-kind.ts`, whose sheet gives the bank's own table, since each kind's
   terms are the bank's.
 - `HelpMark`: a "?" beside a head or a label, only where its card says what the label leaves out; `tone="caution"` where what it opens
@@ -1000,8 +1001,9 @@ in the kit fits is added to the kit.
 - `Step`, `StepStrip`: the steps of a page that builds something in order; once made and seldom changed, they fold into one `StepStrip`
   line.
 - `NeedList`, `NeedBar`: what a calculation needs while a form fills it, each item done, counted as a range of two ends, missing, to fill
-  elsewhere (with the way there, the result standing without it until then), left out or not known with what that leaves or what stands in; on a
-  narrow box the form's foot holds the status, the list it opens and the save.
+  elsewhere (with the way there, the result standing without it until then), left out or not known with what that leaves or what stands in; an
+  item not done that the form beside it asks takes the person to its question; on a narrow box the form's foot holds the status, the list it
+  opens and the save.
 - `AddLine`: what can be added to a list the person builds, as one quiet line under it; the one place a page speaks of what the list
   lacks.
 

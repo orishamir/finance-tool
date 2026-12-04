@@ -2,7 +2,7 @@
 // rules (lib/format.ts `parseNumber`), a percent's box reads a comma as a rate's, a whole amount's box says a point and three digits is
 // unclear, a field of years or an age says a fraction must be whole, and an amount of money has a largest (guidelines/design.md, "Fields").
 import { describe, expect, it } from "vitest";
-import { fmt, groupTyped } from "../../lib/format";
+import { fmt, formatTyped, groupTyped, parseNumber } from "../../lib/format";
 import { values as copy } from "../../copy";
 import { ageCheck, amountCheck, fieldRules, flippedText, nonNegativeCheck, percentCheck, readFieldText, yearsCheck } from "./fields";
 
@@ -113,5 +113,22 @@ describe("a signed field's ± (the sign turned)", () => {
     expect(flippedText("0", change)).toBeNull();
     expect(flippedText("", change)).toBeNull();
     expect(flippedText("abc", change)).toBeNull();
+  });
+  it("turns a percent of a thousand or more whole, as its box writes it: with no thousands separator, whose comma would read as a decimal comma", () => {
+    const wide = fieldRules({ unit: "pct", validate: percentCheck({ min: -100_000, max: 1_000_000 }) });
+    expect(flippedText(formatTyped(1234, wide.kind), wide)).toEqual({ n: -1234, text: "-1234", message: null });
+    expect(flippedText(formatTyped(-1234.5, wide.kind), wide)).toEqual({ n: 1234.5, text: "1234.5", message: null });
+  });
+});
+
+describe("a typed field writes its own number so that it reads it back as the same number", () => {
+  it("a percent with no thousands separator, an amount with them", () => {
+    for (const n of [1234, 1234.5, 10_800, 910_044.25, -99.5, 0.07]) {
+      const text = formatTyped(n, "rate");
+      expect(text, String(n)).not.toContain(",");
+      expect(parseNumber(text, "rate"), String(n)).toBe(n);
+    }
+    expect(formatTyped(1234)).toBe("1,234");
+    expect(parseNumber(formatTyped(1234), "amount")).toBe(1234);
   });
 });

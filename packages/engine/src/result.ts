@@ -176,16 +176,48 @@ export interface RuleLabel {
 /**
  * The site's cautious reading of an open case (method §13, `SplitPolicy` "cautious"): its readings split, and the run took the one that
  * leaves the holder less, so the figure is the site's conclusion and a page marks it on the figure itself. `ruleId` is the case's rule, which
- * may be open. `notKnown`: what the site does not know of the fund the case is met for, beside the open law (`NotKnown`); a fund whose own
- * documents the site read takes its own reading and meets no such case (D119).
+ * may be open. A tax-index case is met only for a fund the site does not know, and says what it does not know of it (`notKnown`); a fund
+ * whose own documents the site read takes its own reading and meets no such case (D119). A-11's two ends (method F-107) are met by any fund
+ * whose case has them, and say both ends and why.
  */
-export interface CautiousLabel {
+export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | GapVersionCautiousLabel;
+
+/** A tax-index case's cautious reading, met for a fund the site does not know (`notKnown`). */
+export interface TaxIndexCautiousLabel {
   code: "cautious";
   ruleId: string;
   notKnown: NotKnown;
-  /** A-11's two ends where the case is the inside tax (method F-107), so the figure's doubt says both and why. */
-  ends?: InsideTaxEndsLabel;
+  ends?: never;
+  version?: never;
 }
+
+/** A-11 at two ends (method F-107), met for any fund whose case has them: its two ends and why, which the figure's doubt says. */
+export interface InsideTaxCautiousLabel {
+  code: "cautious";
+  ruleId: string;
+  ends: InsideTaxEndsLabel;
+  notKnown?: never;
+  version?: never;
+}
+
+/**
+ * A fund's gap, its report's years or the gap a person entered for a fund they typed, against an index whose version neither its documents
+ * nor the person say (method F-92 (d)): read at the net version,
+ * the cautious end of the two versions the fund may measure against, where the gross one would charge less. `ruleId`: the rule that makes
+ * the version the fund's own statement (ETF-10).
+ */
+export interface GapVersionCautiousLabel {
+  code: "cautious";
+  ruleId: string;
+  version: "not-said";
+  /** Whose gap it is: a record's years, whose documents do not state the version, or the gap a person entered, who did not say it. */
+  gap: "years" | "entered";
+  notKnown?: never;
+  ends?: never;
+}
+
+/** The label a run carries where the version of the index a fund's gap is measured against is not said (`GapVersionCautiousLabel`). */
+export const gapVersionNotSaid = (gap: GapVersionCautiousLabel["gap"]): GapVersionCautiousLabel => ({ code: "cautious", ruleId: "ETF-10", version: "not-said", gap });
 
 /**
  * What of the index A-11's parts are (method F-107): the whole index; the part of it the site holds a yield for, its US shares, where they
@@ -193,11 +225,25 @@ export interface CautiousLabel {
  */
 export type InsideTaxParts = "whole" | "part" | "region";
 
-/** A-11 at its two ends, fractions of the fund a year, why there are two (the case's `InsideTaxWhy`), and what of the index they are on. */
+/**
+ * Why A-11 has two ends (method F-107, "One reading, or two ends"): `region`, the companies of an index the person added are known only by
+ * its region, so which of its countries' accepted rates their dividends bear is not known; or what the fund holds does not say what it
+ * bears, with no years against a net index to show it: `futures`, a futures fund, since no rule says what dividend tax a futures price
+ * holds; `mixed`, a fund of co-equal parts; `way-not-said`, a fund the person typed whose way of following they did not say;
+ * `way-not-recorded`, a collected fund whose record does not say it; `swap-deduction-unknown`, a swap fund on an index whose net deduction
+ * no rule names (an index the person added); or `country-not-said`, a fund that holds the shares whose country is not one F-107 (b) has a
+ * row for, or not said, so which row's accepted rates it bears is not known.
+ */
+export type InsideTaxWhy = "region" | CautiousWay;
+
+/** Why a fund's A-11 is taken at the cautious end of what the rules allow it, from what it holds (`InsideTaxWhy`). */
+export type CautiousWay = "futures" | "mixed" | "way-not-said" | "way-not-recorded" | "swap-deduction-unknown" | "country-not-said";
+
+/** A-11 at its two ends, fractions of the fund a year, why there are two, and what of the index they are on. */
 export interface InsideTaxEndsLabel {
   low: number;
   high: number;
-  why: "claim" | "futures" | "synthetic" | "way";
+  why: InsideTaxWhy;
   parts: InsideTaxParts;
 }
 
@@ -235,7 +281,7 @@ export const RUN_FLAG_CODES: readonly string[] = [
  * site's reading (`RuleBook.taxIndex`, the `openReadings` of kind "tax-index") and an index's net-deduction rule read for a swap fund
  * (`InsideTax.netRule`, an exposure's `net_deduction_rule`); those come from their own lists. A test holds this list to the ledgers.
  */
-export const READING_LABEL_RULES: readonly string[] = ["KH-12", "TXF-08", "TXF-11", "TXH-11", "TXK-07"];
+export const READING_LABEL_RULES: readonly string[] = ["KH-12", "TXF-08", "TXF-11", "TXH-11", "TXK-07", "TXS-24"];
 
 /**
  * A fund's own document stating a tax term for its own units: its Israeli prospectus annex stating its tax index under the tax ruling given

@@ -2,7 +2,7 @@
 // with F-133 (b)'s A-07 from its years against a net index, and the terms block shows the inside tax and that A-07 as the indices page's
 // sheets do. Over the live data: each figure is held to the formula worked from the record's own years and the rule's own rate.
 import { describe, expect, it } from "vitest";
-import { comparedYears, tieThreshold, dividendsOf, gapFromNet, gapListOf, netDeduction, shortfallBeyondFees, sumFees, usDividendsOf } from "@finance-tool/engine";
+import { comparedYears, tieThreshold, dividendsOf, gapFromNet, netDeduction, shortfallBeyondFees, sumFees, usDividendsOf } from "@finance-tool/engine";
 import type { FundRecord } from "@finance-tool/schema";
 import { invest as investCopy } from "../copy";
 import { loadFees, loadParameters, loadProducts, loadRules, today } from "./data.server";
@@ -42,8 +42,7 @@ function workedDeduction(rec: FundRecord): number {
 /** F-133 (b) worked from the record: its shortfall beyond the fees charged against the net index, and that index's deduction on its US part. */
 function workedGap(rec: FundRecord, w: number): { s: number; D: number; a07: number; years: number[] } {
   const D = workedDeduction(rec);
-  const list = gapListOf(rec, { id: rec.exposure_id }, funds.filter((f) => f.exposure_id === rec.exposure_id));
-  const years = need(comparedYears(rec.tracking_record, list), `${rec.id}'s years`);
+  const years = need(comparedYears(rec.tracking_record), `${rec.id}'s years`);
   const s = need(shortfallBeyondFees(years, sumFees(rec)), `${rec.id}'s shortfall`);
   return { s, D, a07: gapFromNet(s, D, w), years: years.map((y) => y.year) };
 }
@@ -71,8 +70,8 @@ describe("the tax inside a fund on the guides (A-11, F-107, F-133)", () => {
     expect(shown.computed_from?.formula).toBe("F-133");
     expect(Number(shown.value)).toBeCloseTo(a07 * 100, 3);
     // its row is under the figure's own label, with the years it rests on, and its sentences name MSCI, whose rule sets D (TXF-59, D30)
-    expect(feeLabels.fundReportGap).toBe(investCopy.pair.fundInputs.beyond(years));
-    expect(shown.about).toBe(investCopy.pair.fundInputs.beyondNetAbout(years, providerOf(rec)));
+    expect(feeLabels.fundReportGap).toBe(investCopy.pair.fundInputs.beyond(years, rec.domicile === "IL"));
+    expect(shown.about).toBe(investCopy.pair.fundInputs.beyondNetAbout(years, providerOf(rec), true, "charged"));
     const inputs = (shown.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
     const deduction = need(inputs[investCopy.pair.fundInputs.netDeduction], "the net index's deduction");
     expect(Number(deduction.value)).toBeCloseTo(D * 100, 6);
@@ -89,7 +88,7 @@ describe("the tax inside a fund on the guides (A-11, F-107, F-133)", () => {
     const shown = need(feeValues.fundReportGap, "the terms block's A-07");
     expect(shown.computed_from?.formula).toBe("F-133");
     expect(Number(shown.value)).toBeCloseTo(a07 * 100, 3);
-    expect(feeLabels.fundReportGap).toBe(investCopy.pair.fundInputs.beyond(years));
+    expect(feeLabels.fundReportGap).toBe(investCopy.pair.fundInputs.beyond(years, rec.domicile === "IL"));
     expect(providerOf(rec)).toBe("S&P Dow Jones Indices");
     expect(shown.about).toContain("S&P Dow Jones Indices");
     const inputs = (shown.computed_from?.inputs ?? {}) as Record<string, SiteValue>;

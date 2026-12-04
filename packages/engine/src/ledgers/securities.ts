@@ -4,7 +4,7 @@
 import { assertNever, isShekel, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
 import { buyWithCash, commissionBound, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
 import { gapFromNet } from "../formulas/inside-tax.ts";
-import { insideTaxEnds, type InsideTax } from "../variants/inside-tax.ts";
+import { insideTaxEnds, netReadingDearer, type InsideTax } from "../variants/inside-tax.ts";
 import { DISTRIBUTION_WITHHOLDING, taxesInFeeOf, type ForeignFundCountry } from "../variants/fund-country.ts";
 import { distributionTax } from "../formulas/holding-tax.ts";
 import { annualToMonthly, closesTaxYear, contributions, cpiAt, cpiPath, fxPath, monthOfDate, taxYearOf, type Goal } from "../formulas/time.ts";
@@ -12,7 +12,7 @@ import { promotedDrag } from "../formulas/fund-promotion.ts";
 import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../resolver.ts";
 import { acrossReadings, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
 import { memoRun } from "../run-memo.ts";
-import { RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
+import { gapVersionNotSaid, RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
 import { boundsRaised, exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, SalesDuringRun, takeCounted, taxedBeside, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 import { firstFifo, indexedCost, LotQueue, lotsAsCounted, saleGain, type Lot } from "./lots.ts";
 import { dealCharges, scaled, type Charged, type DealAccount, type MonthActivity } from "./deal-account.ts";
@@ -42,6 +42,12 @@ export interface Fund {
      * own figure, stands where there is no case (F-107 (a)); with years against a net index the case carries it instead (`own`).
      */
     insideTax?: InsideTax;
+    /**
+     * F-92 (d): the fund's gap, its report's years or the gap a person entered for a fund they typed, is against an index whose version
+     * neither its documents nor the person say, and runs at the net reading, the cautious end of the two; the run carries
+     * `gapVersionNotSaid` where the gross reading would charge less. Its value says whose gap it is.
+     */
+    gapVersionNotSaid?: "years" | "entered";
     /**
      * F-121: a fee lowered for a stated period (the fund record's `promotions`): the drag part it lowers, the rate charged during it as a
      * fraction a year, and its first and last days. The part's own value is the rate outside it; a promotion of a part the drag does not
@@ -427,8 +433,9 @@ export function securitiesStopOf(input: SecuritiesInput, ctx: RunContext): Secur
  */
 /**
  * A-11 and A-07 as the run charges them (method F-107, F-133): the fund's case at its ends, read from the rules (the record's own figure
- * is the case `own` where its years against a net index are set against it); with no case, the record's own withholding, if any. A fund the site does not know whose case has two ends meets the open reading of A-11 (`insideTaxReading`):
- * the run is made at each end and the one that leaves the holder less stands (`acrossReadings`). A-07 is F-133 (b)'s where the case has
+ * is the case `own` where its years against a net index are set against it); with no case, the record's own withholding, if any. A fund
+ * whose case has two ends, collected or typed, meets the open reading of A-11 (`insideTaxReading`): the run is made at each end and the one
+ * that leaves the holder less stands (`acrossReadings`). A-07 is F-133 (b)'s where the case has
  * years against a net index, else the drag's own.
  */
 function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook, ctx: RunContext): { withheld: number; tracking: number; formulas: string[]; flags: string[] } {
@@ -440,14 +447,16 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   let withheld = ends.low;
   if (ends.low !== ends.high) {
     if (!ends.open) throw new Error("A-11 has two ends and no rule that holds them open");
-    if (fund.notKnown !== "documents") throw new Error("A-11 has two ends for a fund whose documents the site read; such a fund runs on the accepted rate (method F-107)");
     const open = insideTaxReading(ends.open.rule, { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts });
     const choice = ctx.readings?.[open.question];
-    if (choice === undefined) throw new OpenReadingError(open, fund.notKnown);
+    if (choice === undefined) throw new OpenReadingError(open);
     if (choice === null) throw new Error(`${open.question} has no reading that stops the run`);
     withheld = choice === "high" ? ends.high : ends.low;
   }
   const tracking = t.years && ends.deduction !== undefined ? gapFromNet(t.years.shortfall, ends.deduction, withheld) : (d.tracking ?? 0);
+  // F-92 (d): a gap whose index's version was not said, read at the net version; the gross reading counts the fund's tax in its gap, A-07
+  // = max(0, s), which a net reading's A-07 without F-133 (b) already is. Where the two charge alike there is one figure and no doubt
+  if (d.gapVersionNotSaid && netReadingDearer(t, withheld, ends.deduction)) book.cautious(gapVersionNotSaid(d.gapVersionNotSaid));
   return { withheld, tracking, formulas: ends.formulas, flags: ends.flags };
 }
 
@@ -517,6 +526,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   // the surtax on the year's distributions is on its own line of the tax during the run (`TaxLine`)
   const surtaxDuring = book.on("taxDuring", "surtax");
   const taxIndex = taxIndexOf(fund, exitTaxes, exitTaxes.peek);
+  // F-04: an Israeli fund the person typed is run on the exempt track, the site's reading of what nearly every Israeli fund's own documents
+  // set (TXS-24): its tax at exit, the exempt fund's, carries the reading
+  if (fund.kind === "israeli-fund" && fund.notKnown === "documents") exitTaxes.label("reading", "TXS-24");
   const tally = new Tally();
   // D84: an index a fund's own annex states is the fund's statement, carried with the run's figures as a rule it reads is
   const stated = statedTaxIndexOf(fund);
@@ -853,6 +865,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       if (atForeignBroker && !providentWrapper) tally.accountFlag("TXF-21", undefined, {});
     } else {
       israeliDistRate = providentWrapper ? 0 : during.rate("TXS-10", "rate");
+      // F-04: a typed Israeli fund's distributions are taxed as an exempt fund's (TXS-10), the same reading as its exit (TXS-24)
+      if (!providentWrapper && fund.kind === "israeli-fund" && fund.notKnown === "documents") during.label("reading", "TXS-24");
     }
     // F-27: a provident fund's dividends and interest are exempt fund income (s.9(2)(א), TXK-18), so a provident wrapper's distributions
     // bear no Israeli tax during the run and add nothing to a year's surtax; what a fund's own country withholds stays F-20's

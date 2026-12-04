@@ -6,6 +6,7 @@ export * from "./formulas/track-groups.ts";
 export * from "./formulas/index-move.ts";
 export * from "./formulas/fall-and-rise.ts";
 export * from "./formulas/fund-gap.ts";
+export * from "./formulas/index-version.ts";
 export * from "./formulas/inside-tax.ts";
 export * from "./variants/inside-tax.ts";
 export * from "./variants/fund-country.ts";
