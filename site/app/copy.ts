@@ -4722,6 +4722,8 @@ export const invest = {
       same: "אותו סכום",
       /** Before the chips of the tax inside a fund that every fund in a list carries alike (labels.ts `chipsEveryFundCarries`), in one line under the list; the index page's and a company page's. */
       allCarry: "בכל הקרנות ברשימה:",
+      /** Once under the funds list, where no fund bought on an exchange has its bid-ask spread collected (A-08): true of every such fund, so said once (founder, 2026-12-05). */
+      noSpread: "החישוב לא כולל לאף קרן את מרווח הקנייה והמכירה בבורסה: בפועל כל קנייה ומכירה בבורסה עולה קצת יותר.",
       /** A grey fund row's figure: why the chosen account gives it no price, in a few words that open the full reason (founder,
        *  2026-11-28). By `whyNoFundAt`'s state, and for "other" by the engine's reason code (`whyCode`). */
       why: { doubt: "לא ברור המחיר", missing: "התעריפון לא נאסף", notSold: "לא ניתן לקנות", other: "אין מחיר" },
@@ -5160,16 +5162,15 @@ export const invest = {
     needs: {
       title: "מה החישוב צריך",
       /** Each item by its question's name, in Hebrew alone: the term its source prints stays on the question in the form. */
-      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע", fee: "דמי ניהול", unitPrice: "מחיר יחידה", payout: "מה הקרן עושה עם הדיבידנדים", yield: "תשואת החלוקה", country: "באיזו מדינה הקרן רשומה", hedge: "נטרול שער המטבע", gap: "הפרש עקיבה", spread: "מרווח הקנייה והמכירה", dividendTax: "מס דיבידנד בתוך הקרן" },
+      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע", fee: "דמי ניהול", unitPrice: "מחיר יחידה", payout: "מה הקרן עושה עם הדיבידנדים", yield: "תשואת החלוקה", country: "באיזו מדינה הקרן רשומה", hedge: "נטרול שער המטבע", gap: "הפרש עקיבה", dividendTax: "מס דיבידנד בתוך הקרן" },
       /** The way from the dividend tax's item to the index's form, where the index lacks what it needs. */
       fillIndex: "להשלים את המדד",
       /** Under the gap not entered and the spread, which the panel does not ask: what the run counts in their place, and which way that moves the cost. */
       gapNotEntered: "לא הוזן. החישוב בלי פער מהמדד: אם הקרן מפגרת אחרי המדד, העלות שלה גבוהה ממה שמוצג.",
-      spreadNotEntered: "לא הוזן. החישוב בלי מרווח: בפועל כל קנייה ומכירה עולה קצת יותר ממה שמוצג.",
       /** Under the unit price not entered, on a fund bought on an exchange (F-109). */
       unitPriceNotEntered: "הקרן תופיע בלי מחיר עד שיוזן מחיר היחידה.",
       /** What a price leaves out, as the status names it. */
-      without: { gap: "הפער מהמדד", spread: "מרווח הקנייה והמכירה", dividendTax: "מס הדיבידנד שבקרן", dividendTaxPart: "חלק ממס הדיבידנד שבקרן" },
+      without: { gap: "הפער מהמדד", dividendTax: "מס הדיבידנד שבקרן", dividendTaxPart: "חלק ממס הדיבידנד שבקרן" },
       /** Under the dividend tax, by its label (labels.ts `dividendTaxLabel`): what is not counted. */
       dividendTax: {
         "tax-fund-dividend-left-out": "לאתר אין את תשואת הדיבידנד של המדד.",
@@ -5448,7 +5449,6 @@ export const invest = {
     /** F-109: a fund bought in whole units whose unit price the site did not collect is priced by amount, and its row says so */
     unitPriceMissing: "מחיר יחידה של הקרן לא נאסף, אז החישוב קונה בכל סכום, גם חלק מיחידה.",
     /** Under the fund's part: the calculation takes no bid-ask spread (A-08) where the fund's is not collected, for every fund or this one. */
-    spreadNone: "בלי מרווח בין מחיר הקנייה למחיר המכירה: הוא לא נאסף לאף קרן.",
     spreadNotThis: "בלי מרווח בין מחיר הקנייה למחיר המכירה: הוא לא נאסף לקרן הזו.",
     /** The head of the account list's figure on an index with no fund: what the account charges over the plan for the cheapest kind of fund at it. */
     colCharges: (years: number) => `מה החשבון גובה ${inYears(years)}`,

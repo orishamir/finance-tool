@@ -545,16 +545,16 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     expect(stateOf(draftOf("europe-eur", "IE", { tracking: "physical" }), refOfCustom(japan)).needs.find((x) => x.id === "dividendTax")?.state).toBe("done");
   });
 
-  it("the gap to the index and the spread, which the panel does not ask, are named as not entered and not counted, and the status names them", () => {
+  it("the gap to the index, when not entered, is named as not counted and the status names it; the spread, which no fund counts, is not in the list (the funds list says it once)", () => {
     const w = copy.customEntries.needs;
     const onExchange = stateOf(draftOf("us-usd", "US", { tracking: "swap", payout: "distributing", yield: 1.2, perYear: 4 }));
     expect(onExchange.needs.find((x) => x.id === "gap")).toMatchObject({ state: "left-out", note: w.gapNotEntered });
-    expect(onExchange.needs.find((x) => x.id === "spread")).toMatchObject({ state: "left-out", note: w.spreadNotEntered });
+    expect(onExchange.needs.find((x) => (x.id as string) === "spread")).toBeUndefined();
     expect(onExchange.status).toBe("left-out");
-    expect(onExchange.without).toEqual(expect.arrayContaining([w.without.gap, w.without.spread]));
+    expect(onExchange.without).toEqual([w.without.gap]);
     // bought from its manager, a fund trades on no exchange (A-08): no spread, but the gap still
     const fromManager = stateOf(draftOf("manager", "IL", { tracking: "physical" }));
-    expect(fromManager.needs.find((x) => x.id === "spread")).toBeUndefined();
+    expect(fromManager.needs.find((x) => (x.id as string) === "spread")).toBeUndefined();
     expect(fromManager.needs.find((x) => x.id === "gap")?.state).toBe("left-out");
     // a hedged fund's gap is missing: no price without it (F-92 (c))
     expect(stateOf(draftOf("us-usd", "US", { hedged: true })).needs.find((x) => x.id === "gap")).toMatchObject({ state: "missing", note: w.gap });
@@ -586,8 +586,8 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
       expect(lu.needs.map((x) => x.id)).toEqual(ie.needs.map((x) => x.id));
       expect(lu.needs.find((x) => x.id === "country")?.state).toBe("done");
       expect(lu.status).toBe("left-out");
-      // what is left out is only what was not entered: the gap to the index and the spread
-      expect(lu.without).toEqual([copy.customEntries.needs.without.gap, copy.customEntries.needs.without.spread]);
+      // what is left out is only what was not entered: the gap to the index
+      expect(lu.without).toEqual([copy.customEntries.needs.without.gap]);
       expect(statusWords(lu.status, lu.without, lu.needs).short).toBe(copy.customEntries.statusShort.notEntered);
     }
     expect(taxesInFeeAt("LU")).toEqual([{ tax: "subscription-tax", rule: "TXF-65" }]);

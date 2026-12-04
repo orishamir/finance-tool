@@ -316,20 +316,28 @@ function FundFacts({ view, bundle, fund, refs }: { view: InvestView; bundle: Ind
 
 /**
  * What holds for the chosen fund in the whole calculation, said as lines at the foot of its part (the ticket's, or, below 1280 px, under
- * the fund list's title): its unit price not collected, so it is bought by amount (F-109), and no bid-ask spread where none is collected
- * (A-08) for a fund bought on an exchange, for every fund of the index or this one.
+ * the fund list's title): its unit price not collected, so it is bought by amount (F-109), and, where some funds of the index have their
+ * bid-ask spread collected, that this one has none (A-08); where none has, the funds list says it once (`noSpreadOnPage`).
  */
 export function fundFootOf(view: InvestView, fund: FundWay | undefined): string[] {
   if (!fund) return [];
   const spreadOf = (f: FundWay) => typeof f.rec.fees.median_spread?.value === "number";
   const onExchange = (f: FundWay) => f.option !== "il-tracking";
-  const spread = !onExchange(fund) || spreadOf(fund) ? null : allFunds(view).some((f) => onExchange(f) && spreadOf(f)) ? c.pair.spreadNotThis : c.pair.spreadNone;
+  // where no fund has one, the funds list says so once (`noSpreadOnPage`); only where some do is this fund's own lack said here
+  const spread = !onExchange(fund) || spreadOf(fund) || noSpreadOnPage(view) ? null : c.pair.spreadNotThis;
   // a fund the person typed with no unit price has no price at all (`customFundGaps`), so only a collected one reaches this
   const unit = fund.noUnitPrice ? c.pair.unitPriceMissing : null;
   const lines: string[] = [];
   if (unit) lines.push(unit);
   if (spread) lines.push(spread);
   return lines;
+}
+
+/** Whether funds bought on an exchange are on the page and none has its bid-ask spread collected (A-08): then the funds list says once
+ *  that the calculation takes none, and no fund's part says it again (founder, 2026-12-05). */
+export function noSpreadOnPage(view: InvestView): boolean {
+  const onExchange = allFunds(view).filter((f) => f.option !== "il-tracking");
+  return onExchange.length > 0 && onExchange.every((f) => typeof f.rec.fees.median_spread?.value !== "number");
 }
 
 /** The lines of `fundFootOf`, small and muted. */
