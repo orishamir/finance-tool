@@ -491,9 +491,13 @@ export function texNumber(v: number, significant: number): string {
   return numberFormat({ maximumFractionDigits: decimals }, "en-US").format(v).replace(/,/g, "{,}");
 }
 
-/** Thousands separators for a typed field, left to right (`1,500`, `5`, `-2.5`). */
-export function formatTyped(n: number): string {
-  return numberFormat({ maximumFractionDigits: 4 }, "en-US").format(n);
+/**
+ * A typed field's number as its box writes it, left to right: an amount with thousands separators (`1,500`, `5`, `-2.5`); a rate (a
+ * percent) with none (`1234.5`), since a rate's box reads a lone comma as a decimal comma (`parseNumber`), so a separator would read back
+ * as another number.
+ */
+export function formatTyped(n: number, kind: NumberKind = "amount"): string {
+  return numberFormat({ maximumFractionDigits: 4, ...(kind === "rate" ? { useGrouping: false } : {}) }, "en-US").format(n);
 }
 
 /**

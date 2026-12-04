@@ -97,13 +97,13 @@ export function flippedText(text: string, rules: FieldRules): { n: number; text:
   const r = readFieldText(text, rules);
   if (r.kind !== "number" || r.n === 0) return null;
   const n = -r.n;
-  return { n, text: formatTyped(n), message: rules.validate(n) };
+  return { n, text: formatTyped(n, rules.kind), message: rules.validate(n) };
 }
 
 /** How a field writes its start value in its reset: "10", "12,000 ₪", "4.5%", as the field shows it. */
 export function startText(n: number, unit: string): string {
   if (/^nis/.test(unit)) return fmt.nis(n);
-  if (/^pct/.test(unit)) return `${formatTyped(n)}%`;
+  if (/^pct/.test(unit)) return `${formatTyped(n, "rate")}%`;
   return formatTyped(n);
 }
 
@@ -178,7 +178,7 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { u
   const [draft, setDraft] = useState<{ text: string; base?: number | null } | null>(null);
   const [focused, setFocused] = useState(false);
   const errorRest = useErrorRest();
-  const written = value === null ? "" : formatTyped(value);
+  const written = value === null ? "" : formatTyped(value, rules.kind);
   const own = draft !== null && (focused || draft.base === value);
   const text = own ? draft.text : (outsideText ?? written);
   const read = (t: string): FieldText => readFieldText(t, rules);
@@ -289,7 +289,7 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { u
           if (e.key !== "Enter") return;
           // Enter is the hand resting, as leaving the box is: a right text is written in the field's form, a wrong one shows its error
           const r = read(text);
-          if (r.kind === "number") setDraft({ text: formatTyped(r.n) });
+          if (r.kind === "number") setDraft({ text: formatTyped(r.n, rules.kind) });
           else if (r.kind === "wrong") errorRest.rest();
         }}
         onFocus={() => {
