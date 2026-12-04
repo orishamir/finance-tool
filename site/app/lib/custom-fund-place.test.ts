@@ -674,3 +674,18 @@ describe("funds on an index the person added that all lack its yield", () => {
     expect(receipt).not.toContain(need);
   });
 });
+
+describe("an Israeli fund the person typed is run on the exempt track, the site's reading (F-04, TXS-24)", () => {
+  it("its figures carry the reading on TXS-24, whose record says it in words; a collected Israeli fund's, whose track its record holds, do not", () => {
+    const ta = "index-ta125";
+    const f = fundAt("manager", "IL", {}, ta);
+    const b = withCustomEntries(bundle, [f]);
+    const index = must(indexById(b, ta), "TA-125");
+    const typed = priced(must(fundWayAt({ bundle: b, index, plan, fundId: f.id }), "the typed fund on TA-125"));
+    expect(typed.length).toBeGreaterThan(0);
+    for (const [house, at] of typed) expect(at.value.labels, house).toContainEqual({ code: "reading", ruleId: "TXS-24" });
+    const collected = must(allFunds(buildInvest({ bundle, index: must(indexById(bundle, ta), "TA-125"), plan })).find((x) => x.rec.domicile === "IL" && priced(x).length > 0), "a collected Israeli fund priced on TA-125");
+    for (const [house, at] of priced(collected)) expect(at.value.labels ?? [], `${collected.rec.id} at ${house}`).not.toContainEqual({ code: "reading", ruleId: "TXS-24" });
+    expect(must(bundle.rules.find((r) => r.id === "TXS-24"), "TXS-24's record").reading_he).toBeTruthy();
+  });
+});

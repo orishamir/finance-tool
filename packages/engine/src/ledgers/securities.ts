@@ -529,6 +529,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   // the surtax on the year's distributions is on its own line of the tax during the run (`TaxLine`)
   const surtaxDuring = book.on("taxDuring", "surtax");
   const taxIndex = taxIndexOf(fund, exitTaxes, exitTaxes.peek);
+  // F-04: an Israeli fund the person typed is run on the exempt track, the site's reading of what nearly every Israeli fund's own documents
+  // set (TXS-24): its tax at exit, the exempt fund's, carries the reading
+  if (fund.kind === "israeli-fund" && fund.notKnown === "documents") exitTaxes.label("reading", "TXS-24");
   const tally = new Tally();
   // D84: an index a fund's own annex states is the fund's statement, carried with the run's figures as a rule it reads is
   const stated = statedTaxIndexOf(fund);

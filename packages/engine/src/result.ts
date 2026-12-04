@@ -281,7 +281,7 @@ export const RUN_FLAG_CODES: readonly string[] = [
  * site's reading (`RuleBook.taxIndex`, the `openReadings` of kind "tax-index") and an index's net-deduction rule read for a swap fund
  * (`InsideTax.netRule`, an exposure's `net_deduction_rule`); those come from their own lists. A test holds this list to the ledgers.
  */
-export const READING_LABEL_RULES: readonly string[] = ["KH-12", "TXF-08", "TXF-11", "TXH-11", "TXK-07"];
+export const READING_LABEL_RULES: readonly string[] = ["KH-12", "TXF-08", "TXF-11", "TXH-11", "TXK-07", "TXS-24"];
 
 /**
  * A fund's own document stating a tax term for its own units: its Israeli prospectus annex stating its tax index under the tax ruling given
