@@ -1,0 +1,81 @@
+{
+  "id": "ETF-130",
+  "title": "Xetra: one ISIN can trade in several currencies without a separate share class, and the issuer must publish the indicative NAV in each line's trading currency at least every 60 seconds",
+  "title_he": "Xetra בפרנקפורט: קרן סל יכולה להיסחר בכמה מטבעות עם ISIN אחד, והשווי ההוגן האינדיקטיבי מוצג בכל מטבע מסחר",
+  "text_he": "לפי הכללים של דויטשה בורזה ל־Xetra, מערכת המסחר של הבורסה בפרנקפורט, מנפיק של קרן סל יכול לבקש מטבע מסחר נוסף לאותו ISIN בלי לרשום סדרה נפרדת, והמסחר בו נעשה תחת סימול נוסף. המנפיק מחשב את השווי ההוגן האינדיקטיבי לפחות פעם ב־60 שניות לאורך המסחר, במטבע שבו נקבע המחיר של היחידה בבורסה. אלה כללים של Xetra בלבד, ובורסות אחרות שונות: הבורסה השווייצרית SIX ממליצה מאוד על שווי הוגן אינדיקטיבי, אבל לא מחייבת אותו. הכללים של Xetra קובעים באיזה מטבע מוצג השווי, ולא באיזה שער חליפין הוא מומר.",
+  "strength": "primary",
+  "dimensions": [
+    "currency",
+    "fee-trade",
+    "regulator"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-06-01",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-03",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.cashmarket.deutsche-boerse.com/resource/blob/4513420/0c4192245d937b3e9d9e392de530f676/data/etf-etp-segment-teilnahmebedingungen_DB.pdf#page=4",
+      "title": "ETF & ETP Segment, Teilnahmebedingungen (FWB24, 11.03.2014)",
+      "publisher": "Deutsche Börse",
+      "publisher_he": "דויטשה בורזה (Deutsche Börse)",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "file p.4, s.3(1); file p.5, s.5(2); file p.11, annex 3 (1), (3), (6)",
+      "locator_he": "עמוד הקובץ 4, סעיף 3(1); עמוד הקובץ 5, סעיף 5(2); עמוד הקובץ 11, נספח 3 (1), (3), (6)",
+      "page": 4,
+      "checked": "2026-12-03",
+      "qualifier": "(exchange rules, Deutsche Börse's own, for Xetra)"
+    },
+    {
+      "url": "https://www.cashmarket.deutsche-boerse.com/resource/blob/4513428/c12cce9eb89fa0a4d8914cf8110b9a68/data/conditions-of-participation-to-the-etf-etp-segment_DB.pdf#page=5",
+      "title": "ETF & ETP Segment, Conditions for Participation (FSE24e, March 11, 2014)",
+      "publisher": "Deutsche Börse",
+      "publisher_he": "דויטשה בורזה (Deutsche Börse)",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "file p.5, s.5(2)",
+      "locator_he": "עמוד הקובץ 5, סעיף 5(2)",
+      "page": 5,
+      "quote": "The Participant shall be obligated to continuously calculate indicative information on the intrinsic value of the fund shares traded in the sub-segment XTF Exchange Traded Funds",
+      "checked": "2026-12-03",
+      "qualifier": "(exchange rules, Deutsche Börse's English translation)",
+      "standing": "translation"
+    },
+    {
+      "url": "https://www.cashmarket.deutsche-boerse.com/resource/blob/4513428/c12cce9eb89fa0a4d8914cf8110b9a68/data/conditions-of-participation-to-the-etf-etp-segment_DB.pdf#page=11",
+      "title": "ETF & ETP Segment, Conditions for Participation (FSE24e, March 11, 2014)",
+      "publisher": "Deutsche Börse",
+      "publisher_he": "דויטשה בורזה (Deutsche Börse)",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "file p.11, annex 3 (6)",
+      "locator_he": "עמוד הקובץ 11, נספח 3 (6)",
+      "page": 11,
+      "quote": "The indicative NAV must be nominated in the currency in which the Exchange prices of the fund share are determined in the electronic trading system of FSE",
+      "checked": "2026-12-03",
+      "qualifier": "(exchange rules, Deutsche Börse's English translation)",
+      "standing": "translation"
+    },
+    {
+      "url": "https://www.cashmarket.deutsche-boerse.com/cash-en/Get-Listed/ipo-line-going-public/ETFs-ETPs/FAQs",
+      "title": "FAQs for the admission procedure of ETFs & ETPs",
+      "publisher": "Deutsche Börse",
+      "publisher_he": "דויטשה בורזה (Deutsche Börse)",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "question 12",
+      "locator_he": "שאלה 12",
+      "quote": "the issuer may apply for an additional trading currency for the same ISIN even without admission of a separate share class",
+      "checked": "2026-12-03",
+      "qualifier": "(exchange rules, Deutsche Börse's own FAQ page)"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ66"
+    }
+  ]
+}

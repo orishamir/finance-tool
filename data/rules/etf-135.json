@@ -1,0 +1,54 @@
+{
+  "id": "ETF-135",
+  "title": "Tradeweb: its indicative NAVs for European-listed ETFs are published in each listing currency, and holdings priced in another currency are converted at real-time exchange rates",
+  "title_he": "Tradeweb: השווי ההוגן האינדיקטיבי מתפרסם בכל מטבעות הרישום של הקרן, ומניות במטבע אחר מומרות לפי שער חליפין בזמן אמת",
+  "text_he": "לפי המסמך של Tradeweb על השיטה שלה, היא מחשבת שווי הוגן אינדיקטיבי לקרנות סל שרשומות למסחר באירופה. השווי שהיא מחשבת מתפרסם בכל מטבעות הרישום של הקרן. כשמניות שהקרן מחזיקה מתומחרות במטבע אחר ממטבע הקרן, היא ממירה אותן למטבע הקרן לפי שערי חליפין בזמן אמת. המסמך הוא מאפריל 2023.",
+  "strength": "institution",
+  "dimensions": [
+    "currency"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-06-01",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-03",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "tradeweb",
+      "name_he": "Tradeweb"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.tradeweb.com/49ab64/globalassets/our-businesses/inav-page/tradeweb_inav_overview_and_methodology.pdf#page=1",
+      "title": "Tradeweb iNav Overview and Methodology, as of April 2023",
+      "publisher": "Tradeweb",
+      "publisher_he": "Tradeweb",
+      "kind": "other",
+      "strength": "institution",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.tradeweb.com/49ab64/globalassets/our-businesses/inav-page/tradeweb_inav_overview_and_methodology.pdf#page=4",
+      "title": "Tradeweb iNav Overview and Methodology, as of April 2023",
+      "publisher": "Tradeweb",
+      "publisher_he": "Tradeweb",
+      "kind": "other",
+      "strength": "institution",
+      "locator": "p.4",
+      "locator_he": "עמוד 4",
+      "page": 4,
+      "quote": "Real-time exchange rates are used to convert these securities to the same currency as the ETF",
+      "checked": "2026-12-03"
+    }
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ66"
+    }
+  ]
+}

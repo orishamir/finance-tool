@@ -1,0 +1,49 @@
+{
+  "id": "ETF-132",
+  "title": "iShares: its shares trade in several currencies, Tradeweb calculates each class's iNAV, and exchange-rate moves between the investor's currency and the holdings' currencies affect the investment's value",
+  "title_he": "iShares: היחידות נסחרות בכמה מטבעות, ושינויים בשערי החליפין משפיעים על שווי ההשקעה",
+  "text_he": "לפי התשקיף של iShares plc מ־27.11.2026, היחידות של הקרנות יכולות להיסחר במטבעות שונים בבורסות שונות. לפי התשקיף, שינויים בשער החליפין בין המטבע שבו המשקיע השקיע, מטבע ההערכה של היחידות, מטבע הבסיס של הקרן והמטבעות של ההשקעות שלה משפיעים על שווי ההשקעה, ויכולים לפגוע בו. Tradeweb, שמנהל ההשקעות מינה, מחשבת ומפרסמת את השווי ההוגן האינדיקטיבי של כל סדרה כל 15 שניות בשעות המסחר, והבורסות מפרסמות אותו. התשקיף לא אומר שינוי של איזה מטבע משפיע על המחיר במטבע מסחר מסוים.",
+  "strength": "institution",
+  "dimensions": [
+    "currency"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-03-01",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-03",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "ishares",
+      "name_he": "iShares"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.ishares.com/uk/individual/en/literature/prospectus/ishares-plc-prospectus-en.pdf#page=93",
+      "title": "iShares plc prospectus, dated 27 November 2026",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.93",
+      "locator_he": "עמוד 93",
+      "page": 93,
+      "quote": "Shares may be traded in various currencies on various stock exchanges",
+      "checked": "2026-12-03"
+    },
+    {
+      "url": "https://www.ishares.com/uk/individual/en/literature/prospectus/ishares-plc-prospectus-en.pdf#page=97",
+      "title": "iShares plc prospectus, dated 27 November 2026",
+      "publisher": "iShares",
+      "publisher_he": "iShares",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.97",
+      "locator_he": "עמוד 97",
+      "page": 97,
+      "quote": "The Investment Manager has appointed Tradeweb Markets LLC to calculate and publish the iNAVs of each class of Shares",
+      "checked": "2026-12-03"
+    }
+  ]
+}
