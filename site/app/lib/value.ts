@@ -315,7 +315,7 @@ function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValu
     }
     // TXF OQ34 (method F-65): the law alone open, or the fund's documents too
     if (l.denomination) {
-      doubts.push({ ...words(numbers.denominationDoubt[l.denomination]), ruleId: l.ruleId });
+      doubts.push({ ...words(numbers.denominationDoubt[l.denomination][l.taken]), ruleId: l.ruleId });
       continue;
     }
     // A-11 at two ends (method F-107): both ends and why there are two, with the rule of the case beside them

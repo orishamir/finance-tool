@@ -90,10 +90,11 @@ const movesAcross = (f: FundWay): boolean => {
   // a fund on an index the person added whose stand-in is the currency it is bought in, not the dollar, moves with that one (F-65)
   if (!o) return f.a03 === null || f.a03 === "USD";
   switch (o.kind) {
+    // it moves with its index's currency, which the dollar's range reaches only where that is the dollar
     case "follows-index":
-      return true;
+      return f.a03 === "USD";
     case "line-not-said":
-      return o.moves === "index";
+      return o.moves === "index" && f.a03 === "USD";
     case "hedged":
     case "own":
       return false;

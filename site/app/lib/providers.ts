@@ -368,11 +368,10 @@ export function fundRun(
   if (quote === null || !isShekel(quote)) {
     const rate = fx ? nisPerNumber(fx, fundCurrency) : null;
     if (rate === null) return { kind: "need-rate", currency: fundCurrency };
-    // TXF-27: a US-domiciled fund in another currency than the dollar is measured against the estate threshold in dollars, at F-84's rate
-    if (fundCurrency === "USD" || rec.domicile !== "US") return { fund: built.fund, market, currency: { code: fundCurrency, startRate: rate } };
-    const dollarRate = fx ? nisPerNumber(fx, "USD") : null;
-    if (dollarRate === null) return { kind: "need-rate", currency: "USD" };
-    return { fund: built.fund, market, currency: { code: fundCurrency, startRate: rate, dollarRate } };
+    // TXF-27: a US-domiciled fund in another currency than the dollar is measured against the estate threshold in dollars, at F-84's rate;
+    // with no dollar rate it is priced all the same, and the run leaves the threshold unlooked at (method F-65)
+    const dollarRate = fundCurrency !== "USD" && rec.domicile === "US" && fx ? nisPerNumber(fx, "USD") : null;
+    return { fund: built.fund, market, currency: { code: fundCurrency, startRate: rate, ...(dollarRate !== null ? { dollarRate } : {}) } };
   }
   return { fund: built.fund, market };
 }

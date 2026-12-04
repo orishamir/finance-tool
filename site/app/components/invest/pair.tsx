@@ -11,7 +11,7 @@ import { assertNever, isShekel } from "@finance-tool/schema";
 import { isCustomFund, type FundKind } from "../../lib/custom-entries";
 import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, unprintedPaybackMove, gapOf, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type OtherCurrency, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
-import { chipsEveryFundCarries, fundLabels, isUcits, listingLabel, optionLabels, type Label } from "../../lib/labels";
+import { chipsEveryFundCarries, fundLabels, listingLabel, ucitsDomicile, optionLabels, type Label } from "../../lib/labels";
 import { computed, differenceOf, numberOf, ownBy, type SiteValue } from "../../lib/value";
 import { fmt } from "../../lib/format";
 import { Num, Ruled, Term, type SheetPart } from "../provenance";
@@ -409,12 +409,12 @@ export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): L
 const otherCurrencyLabels = (o: OtherCurrency, domicile: string): Label[] => {
   switch (o.kind) {
     case "follows-index":
-      return [listingLabel("currency-follows-index", o.currency, o.index, isUcits(domicile))];
+      return [listingLabel("currency-follows-index", o.currency, o.index, ucitsDomicile(domicile))];
     case "hedged":
     case "line-not-said":
       return [];
     case "own":
-      return [listingLabel("currency-own", o.currency, "ILS", isUcits(domicile))];
+      return [listingLabel("currency-own", o.currency, "ILS", ucitsDomicile(domicile))];
     default:
       return assertNever(o);
   }

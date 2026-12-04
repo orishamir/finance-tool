@@ -214,16 +214,18 @@ export function openReadingOf(move: YearlyMove, ruleId: string): FallOpenReading
 
 /**
  * The label a cautious case's split puts on the run (`CautiousLabel`): A-11's two ends with why; a tax-index case's rule with what the site
- * does not know of the fund, which it is met only for.
+ * does not know of the fund, which it is met only for; the denomination case's rule with why the site holds no reading and the reading
+ * the split took (`taken`).
  */
-function cautiousLabelOf(e: OpenReadingError): CautiousLabel {
+function cautiousLabelOf(e: OpenReadingError, taken: ReadingId | undefined): CautiousLabel {
   const o = e.open;
   switch (o.kind) {
     case "inside-tax":
       return { code: "cautious", ruleId: o.ruleId, ends: o.ends };
     case "denomination":
       if (!e.denomination) throw new Error(`${o.question} met with no word of why the site holds no reading of its own (RuleBook.denomination)`);
-      return { code: "cautious", ruleId: o.ruleId, denomination: e.denomination };
+      if (taken !== "line" && taken !== "index") throw new Error(`${o.question} took no reading of its own ("${taken}")`);
+      return { code: "cautious", ruleId: o.ruleId, denomination: e.denomination, taken };
     case "tax-index":
     case "fall":
       if (!e.notKnown) throw new Error(`${o.question} takes the cautious reading only for a fund the site does not know; it was met for one it knows (RuleBook.taxIndex)`);
@@ -298,9 +300,10 @@ function valueReader<R extends object>(fields: ResultFields<R>): (r: R) => numbe
  *   as the reading that stopped, as it would outside the case: the first stopped on a question or a method gap (`stoppedOnQuestion`,
  *   `stoppedOnGap`), else the first not eligible; no label, since no reading was taken;
  * - one outcome and the same value (to a billionth of the larger): the readings agree, whatever else differs (null);
- * - one outcome and different values: the lowest value stands, the first such reading where two give it alike, labelled `label`.
+ * - one outcome and different values: the lowest value stands, the first such reading where two give it alike, labelled with that
+ *   reading's label in `labels` (one per reading, in the readings' order).
  */
-function cautiousAcross<R extends { labels?: Label[]; outcome: Outcome }>(results: readonly R[], fields: ResultFields<R>, label: CautiousLabel): R | null {
+function cautiousAcross<R extends { labels?: Label[]; outcome: Outcome }>(results: readonly R[], fields: ResultFields<R>, labels: readonly CautiousLabel[]): R | null {
   const [first, ...rest] = results;
   if (!first) throw new Error("an open case has at least one reading");
   if (!rest.every((r) => sameValue(r.outcome, first.outcome))) {
@@ -309,6 +312,8 @@ function cautiousAcross<R extends { labels?: Label[]; outcome: Outcome }>(result
   const valueOf = valueReader(fields);
   if (rest.every((r) => sameValue(valueOf(r), valueOf(first)))) return null;
   const low = results.reduce((a, r) => (valueOf(r) < valueOf(a) ? r : a));
+  const label = labels[results.indexOf(low)];
+  if (!label) throw new Error(`a cautious case has a label for each of its ${results.length} readings; it has ${labels.length}`);
   return { ...low, labels: mergedLabels([low, { labels: [label] }]) };
 }
 
@@ -406,8 +411,8 @@ export function acrossReadings<R extends { flags: Flag[]; labels?: Label[]; rule
       case "stop":
         return (results, first) => (results.every((r) => sameResult(r, first, fields)) ? null : explore({ ...chosen, [q]: null }));
       case "cautious": {
-        const label = cautiousLabelOf(e);
-        return (results) => cautiousAcross(results, fields, label);
+        const labels = e.open.readings.map((r) => cautiousLabelOf(e, r.id));
+        return (results) => cautiousAcross(results, fields, labels);
       }
       default:
         return assertNever(e.open.onSplit);

@@ -266,10 +266,15 @@ describe("the doubt of the site's cautious reading (method §13)", () => {
   });
   it("has words for the denomination case (TXF OQ34), which every fund it covers meets: one the person typed, one typed with no currency it is bought in, and one whose documents were read, the law alone open", () => {
     expect(Object.keys(numbers.denominationDoubt).sort()).toEqual(["documents", "law", "line-not-said"]);
-    const of = (denomination: "law" | "documents" | "line-not-said") => computed(1, "nis", "F-65", {}, { today, labels: [{ code: "cautious", ruleId: denominationIndex.ruleId, denomination }] });
-    expect(of("law").doubt).toBe(numbers.denominationDoubt.law.text);
-    expect(of("documents").doubt).toBe(numbers.denominationDoubt.documents.text);
-    expect(of("line-not-said").doubt).toBe(numbers.denominationDoubt["line-not-said"].text);
+    const of = (denomination: "law" | "documents" | "line-not-said", taken: "line" | "index" = "line") => computed(1, "nis", "F-65", {}, { today, labels: [{ code: "cautious", ruleId: denominationIndex.ruleId, denomination, taken }] });
+    expect(of("law").doubt).toBe(numbers.denominationDoubt.law.line.text);
+    expect(of("documents").doubt).toBe(numbers.denominationDoubt.documents.line.text);
+    expect(of("line-not-said").doubt).toBe(numbers.denominationDoubt["line-not-said"].line.text);
+    // the reading taken is the index's: the words say no currency held still
+    for (const why of ["law", "documents", "line-not-said"] as const) {
+      expect(of(why, "index").doubt).toBe(numbers.denominationDoubt[why].index.text);
+      expect(of(why, "index").doubt).not.toContain("לא זז מול השקל");
+    }
     expect(of("law").doubtRules).toEqual([denominationIndex.ruleId]);
   });
   it("takes the words for what the label says the site does not know, and wears no doubt for a rule's own reading", () => {

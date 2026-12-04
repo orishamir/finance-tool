@@ -1,7 +1,8 @@
 // A fund the person types abroad (D44): the exchange it trades on and its unit price, as they say them (F-65, F-109, F-128). Said, the fund
 // is read on that exchange everywhere, as a collected fund whose tickers name it; not said, a fund registered in the United States is read
 // there (ETF-93), as a collected fund with no exchange ticker; any other is of no known exchange (ETF-95), and every account is read on each
-// exchange and priced on the one that leaves the least, a deal filled from a house's list among them. No figure here is written by hand: each side of a comparison is the page's own
+// exchange and priced on the one that leaves the least, a deal filled from a house's list among them; abroad not sure where names no currency
+// either, so it is read on every line the panel's answers abroad name, in dollars on either exchange and in euros in Europe. No figure here is written by hand: each side of a comparison is the page's own
 // pricing of another fund or another answer.
 import { describe, expect, it } from "vitest";
 import type { FundExchange, FundRecord } from "@finance-tool/schema";
@@ -18,6 +19,7 @@ import { fillDeal } from "./fee-deal/templates";
 import { newDeal } from "./fee-deal/model";
 import { dealProviderId, planContextOf, withDeals } from "./deal-account/bundle";
 import { feesOnPlan, whatOfRun } from "./deal-account/plan";
+import { fxRunInput } from "./fx";
 import { dealTiles } from "./deal-account/tiles";
 
 const bundle = buildIndicesBundle();
@@ -51,6 +53,22 @@ const typed = (exchange: FundExchange | null, unitPrice: number | null = 100, do
     t,
     "USD",
   );
+
+/** F-84's shekels per unit of each currency on the bundle's day, at which the euro line prices a unit typed in dollars (the workbench's `fundForRun`). */
+const rates = fxRunInput(must(bundle.fx, "the bundle's rates"));
+/** The same fund bought in euros in Europe, its unit price the dollar price at F-84's cross rate: the euro line abroad not sure where could be. */
+const typedEur = (unitPrice: number, domicile: CountryAnswer): CustomFund =>
+  fundFromDraft(
+    { ...draftAt("europe-eur", domicile), name: `שלי אירו ${domicile}`, fixed: 0.07, payout: "accumulating", hedged: false, unitPrice: { value: (unitPrice * must(rates.USD, "USD")) / must(rates.EUR, "EUR"), unit: "eur" } },
+    `custom-fund-europe-eur-${domicile.toLowerCase()}${unitPrice === 100 ? "" : `-${Math.round(unitPrice * 100)}`}`,
+    SP,
+    t,
+    "USD",
+  );
+/** The least of what each line leaves, none where one has none (a house with no price on a line the fund could be on has none). */
+const leastOf = (xs: (number | null)[]): number | null => (xs.some((x) => x === null) ? null : Math.min(...(xs as number[])));
+/** Equal as priced, to a millionth of a shekel: the euro line's unit price is the dollar price at a cross rate, as the twin's is typed. */
+const near = (a: number | null, b: number | null) => (a === null || b === null ? a === b : Math.abs(a - b) < 1e-6);
 
 /** A collected fund with the typed fund's terms, its exchange named by a ticker as a collected record names it. */
 function twinOf(f: CustomFund, exchange: FundExchange): FundRecord {
@@ -103,16 +121,15 @@ describe("a fund typed abroad whose exchange is not given goes by its country on
     for (const h of houses) expect([h, left(a, h), reasonAt(a, h)]).toEqual([h, left(k, h), reasonAt(k, h)]);
   });
 
-  it("registered in Ireland, every house reads it as a fund of no known exchange: the less of the two, none where either has none (ETF-95)", () => {
-    const funds = [typed("us", 100, "IE"), typed("europe", 100, "IE"), typed(null, 100, "IE")];
+  it("registered in Ireland, every house reads it as a fund of no known exchange and currency: the least of its lines, none where one has none (ETF-95, F-65)", () => {
+    const funds = [typed("us", 100, "IE"), typed("europe", 100, "IE"), typedEur(100, "IE"), typed(null, 100, "IE")];
     const b = withCustomEntries(bundle, funds);
     expect(venueOfFund(recordOfFund(typed(null, 100, "IE"), "USD"))).toBeNull();
-    const [us, europe, unsure] = funds.map((f) => wayOf(b, f.id)) as [FundWay, FundWay, FundWay];
+    const [us, europe, euro, unsure] = funds.map((f) => wayOf(b, f.id)) as [FundWay, FundWay, FundWay, FundWay];
     expect(houses.filter((h) => left(unsure, h) !== null).length).toBeGreaterThan(3);
     for (const h of houses) {
-      const a = left(us, h);
-      const e = left(europe, h);
-      expect([h, left(unsure, h)]).toEqual([h, a === null || e === null ? null : Math.min(a, e)]);
+      const want = leastOf([left(us, h), left(europe, h), left(euro, h)]);
+      expect([h, near(left(unsure, h), want)], `${left(unsure, h)} against ${want}`).toEqual([h, true]);
     }
   });
 
@@ -129,17 +146,17 @@ describe("a fund typed abroad whose exchange is not given goes by its country on
 describe("a fund typed abroad with neither its exchange nor its country (F-65)", () => {
   // the exchange changes a house's whole units (F-109), much at a dear unit and little at a cheap one, where mostly the lines read differ
   describe.each([100, 1])("unit price %s", (price) => {
-    const funds = [typed("us", price, "unsure"), typed("europe", price, "unsure"), typed(null, price, "unsure")];
+    const funds = [typed("us", price, "unsure"), typed("europe", price, "unsure"), typedEur(price, "unsure"), typed(null, price, "unsure")];
     const b = withCustomEntries(bundle, funds);
-    const [us, europe, unsure] = funds.map((f) => wayOf(b, f.id)) as [FundWay, FundWay, FundWay];
+    const [us, europe, euro, unsure] = funds.map((f) => wayOf(b, f.id)) as [FundWay, FundWay, FundWay, FundWay];
 
-    it("each house leaves the less of what it leaves on the two exchanges, and has no price where either has none", () => {
+    it("each house leaves the least of what it leaves on its lines, in dollars on either exchange and in euros in Europe, and has no price where one has none", () => {
       let both = 0;
       for (const h of houses) {
         const a = left(us, h);
         const e = left(europe, h);
-        const want = a === null || e === null ? null : Math.min(a, e);
-        expect([h, left(unsure, h)]).toEqual([h, want]);
+        const want = leastOf([a, e, left(euro, h)]);
+        expect([h, near(left(unsure, h), want)], `${left(unsure, h)} against ${want}`).toEqual([h, true]);
         if (a !== null && e !== null && a !== e) both++;
       }
       // the comparison means something: some house prices the two exchanges differently
@@ -160,6 +177,18 @@ describe("a fund typed abroad with neither its exchange nor its country (F-65)",
       expect(priced.length).toBeGreaterThan(3);
       for (const [h, venue] of priced) expect([h, venue === "us" || venue === "europe"]).toEqual([h, true]);
     });
+  });
+
+  it("at a unit of 100 dollars, where a house's euro line leaves less than its dollar lines it is priced on the euro line, saying less leaving no more (Psagot's conversion, BRK-79; Interactive Israel's European minimum in the trade's currency, BRK-40)", () => {
+    const funds = [typed("us", 100, "unsure"), typed("europe", 100, "unsure"), typedEur(100, "unsure"), typed(null, 100, "unsure")];
+    const b = withCustomEntries(bundle, funds);
+    const [us, europe, euro, unsure] = funds.map((f) => wayOf(b, f.id)) as [FundWay, FundWay, FundWay, FundWay];
+    for (const h of ["psagot", "interactive-israel"]) {
+      const e = left(euro, h);
+      expect([h, e !== null && e < must(left(europe, h), h) && e < must(left(us, h), h)]).toEqual([h, true]);
+      expect([h, near(left(unsure, h), e)]).toEqual([h, true]);
+      expect((unsure.byHouse[h] as WayPrice).currency).toBe("EUR");
+    }
   });
 
   it("with no unit price it has no price at any house, and the reason says so (F-109)", () => {
@@ -236,16 +265,20 @@ describe("an account made from Interactive Israel's price list prices a typed fu
   // its US line is a price per share (BRK-40), so the fund's unit price is typed
   const unsureFund = typed(null, 100, "unsure");
   const funds = [typed("us", 100, "unsure"), typed("europe", 100, "unsure"), unsureFund];
+  const euroFund = typedEur(100, "unsure");
   const bare = typed("us", null);
-  const b = withDeals(withCustomEntries(bundle, [...funds, bare]), [deal], data.kinds);
+  const b = withDeals(withCustomEntries(bundle, [...funds, euroFund, bare]), [deal], data.kinds);
   const ix = indexOf(b);
   const [us, europe, unsure] = funds.map((f) => dealOnPlan({ bundle: b, index: ix, plan, fundId: f.id, providerId: pid }));
+  const euro = dealOnPlan({ bundle: b, index: ix, plan, fundId: euroFund.id, providerId: pid });
   const valueOf = (d: DealOnPlan | null | undefined) => (d?.kind === "ok" ? d.valueN : null);
+  // the line the fund not known is priced on: the one of the three that leaves the least
+  const lines = [{ at: us, listing: "us", currency: "USD" }, { at: europe, listing: "europe", currency: "USD" }, { at: euro, listing: "europe", currency: "EUR" }] as const;
+  const least = lines.reduce((a, x) => (must(valueOf(x.at), x.listing) < must(valueOf(a.at), a.listing) ? x : a));
 
-  it("has a sum on each exchange and, with neither the exchange nor the country, the less of the two", () => {
-    expect(valueOf(us)).not.toBeNull();
-    expect(valueOf(europe)).not.toBeNull();
-    expect(valueOf(unsure)).toBe(Math.min(must(valueOf(us), "US"), must(valueOf(europe), "Europe")));
+  it("has a sum on each line and, with neither the exchange nor the country, the least of them, in dollars on either exchange and in euros in Europe", () => {
+    for (const x of lines) expect(valueOf(x.at)).not.toBeNull();
+    expect(near(valueOf(unsure), valueOf(least.at))).toBe(true);
   });
 
   it("with no unit price, has none, for the reason the fund's row has none (F-109)", () => {
@@ -254,13 +287,15 @@ describe("an account made from Interactive Israel's price list prices a typed fu
     expect(wayOf(b, bare.id).reason).toEqual({ code: "unit-price-unknown" });
   });
 
-  it("its fees read for the fund not known are read on the exchange its sum is on, so none lacks a case", () => {
+  it("its fees read for the fund not known are read on the exchange and in the currency its sum is on, so none lacks a case", () => {
     const listing = unsure?.listing;
-    expect(listing).toBe(must(valueOf(us), "US") <= must(valueOf(europe), "Europe") ? "us" : "europe");
-    // the page's own entry for the fund at the deal carries the same exchange
-    expect(wayOf(b, unsureFund.id).byHouse[pid]?.listing).toBe(listing);
-    const run = must(dealRunOf({ bundle: b, index: ix, plan, fundId: unsureFund.id, listing }), "the deal's run");
-    expect(run.listing).toBe(listing);
+    const currency = unsure?.kind === "ok" ? (unsure.currency ?? "USD") : null;
+    expect([listing, currency]).toEqual([least.listing, least.currency]);
+    // the page's own entry for the fund at the deal carries the same exchange and currency
+    const entry = wayOf(b, unsureFund.id).byHouse[pid];
+    expect([entry?.listing, entry?.currency ?? "USD"]).toEqual([listing, currency]);
+    const run = must(dealRunOf({ bundle: b, index: ix, plan, fundId: unsureFund.id, listing, currency: unsure?.currency }), "the deal's run");
+    expect([run.listing, run.currency]).toEqual([listing, currency]);
     const on = feesOnPlan(deal, run, planContextOf(b, deal, data.kinds, false));
     expect(on.filter((x) => x.on === "missing")).toEqual([]);
   });

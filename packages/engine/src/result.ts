@@ -1,7 +1,7 @@
 // What every run returns (docs/architecture.md 3.4): numbers with the formulas, rules, labels and flags
 // behind them. The engine returns codes, never Hebrew text; the site maps codes to copy.
 import type { RuleRecord, ValueObject } from "@finance-tool/schema";
-import type { ReadingChoice } from "./open-readings.ts";
+import type { DenominationReadingId, ReadingChoice } from "./open-readings.ts";
 import type { ProfileInput, UsedRule } from "./resolver.ts";
 import type { Fund } from "./ledgers/securities.ts";
 
@@ -185,12 +185,14 @@ export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | Gap
 /**
  * TXF OQ34's cautious reading (method F-65): which currency a unit bought on a line in another currency than its index's is denominated in
  * for TXF-03. The rule base holds the figure to the cautious one until the law is settled, so every such fund meets the case, a fund whose
- * documents the site read too. `denomination`: why the site holds no reading of its own (`DenominationWhy`).
+ * documents the site read too. `denomination`: why the site holds no reading of its own (`DenominationWhy`); `taken`, the reading the run
+ * took, the line's currency or the index's, which a page says the figure rests on.
  */
 export interface DenominationCautiousLabel {
   code: "cautious";
   ruleId: string;
   denomination: DenominationWhy;
+  taken: DenominationReadingId;
   notKnown?: never;
   ends?: never;
   version?: never;

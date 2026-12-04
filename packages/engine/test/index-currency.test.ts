@@ -120,8 +120,8 @@ describe("its tax is measured on the currency that leaves less (TXF-03, TXF OQ34
   it("the cautious label says what the site does not know: a typed fund's documents, else the law alone", () => {
     const typed = runSecurities({ ...euroLine(0.03), fund: { ...euroLine(0.03).fund, notKnown: "documents" } }, ctx);
     const collected = runSecurities(euroLine(0.03), ctx);
-    expect(typed.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "documents" });
-    expect(collected.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "law" });
+    expect(typed.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "documents", taken: "line" });
+    expect(collected.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "law", taken: "line" });
   });
 });
 
@@ -158,7 +158,7 @@ describe("a hedged euro class on a dollar index moves with the euro, and its tax
     expect(index.real).toBeLessThan(line.real);
     const run = runSecurities(hedgedClass(0.03), ctx);
     expect(run.real).toBeCloseTo(index.real, 9);
-    expect(run.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "law" });
+    expect(run.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "law", taken: "index" });
   });
 });
 
@@ -185,7 +185,7 @@ describe("a fund bought abroad, not sure where, is measured as one bought in ano
     const euro = runSecurities(euroLine(0.03), ctx);
     expect(run.real).toBeCloseTo(euro.real, 6);
     expect(run.real).toBeLessThan(runSecurities(dollarLine(0.03), ctx).real);
-    expect(run.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "line-not-said" });
+    expect(run.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "line-not-said", taken: "line" });
   });
 
   for (const f of BOUNDS) {
@@ -226,7 +226,11 @@ describe("a US-domiciled fund on a euro line is measured against the US estate t
 
   it("a run given no dollar rate does not measure it in euros: the threshold is left unlooked at", () => {
     const noRate: SecuritiesInput = { ...usFund(0), tariff: { currency: { code: "EUR", startRate: rate.EUR } } };
-    expect(flagged(runSecurities(noRate, under("index")))).toBe(false);
+    const run = runSecurities(noRate, under("index"));
+    expect(flagged(run)).toBe(false);
+    // nor is the rule recorded as read: nothing was set against it
+    expect(run.rules.some((r) => r.id === "TXF-27")).toBe(false);
+    expect(runSecurities(usFund(0), under("index")).rules.some((r) => r.id === "TXF-27")).toBe(true);
   });
 
   it("a fund in euros that moves with nothing but the euro is measured at the dollar's start rate, held for the run (F-12)", () => {

@@ -76,26 +76,25 @@ const taxIndexUnknownDoubt = {
  * the run took the reading that leaves less (method §13) and the tax can only be lower. `law`, a collected fund, where the law alone is
  * open; `documents`, a fund the person typed, whose class's currency the site does not know either; `line-not-said`, a fund the person typed
  * as bought abroad, not sure where, which may be bought in its index's currency or in another. The readings split only where the two
- * currencies' paths differ: on the pages, at the dollar's bounds (method F-94) with the currency the fund is bought in held still, which
- * the words say. A hedged class would split only at an A-03 of its own currency, which no page runs.
+ * currencies' paths differ: on the pages, at the dollar's bounds (method F-94). By the reading taken (`DenominationCautiousLabel.taken`):
+ * `line`, the currency the fund is bought in held still while the index's moves, which the words say; `index`, the index's currency's, where
+ * that leaves less (a loss at a falling dollar, TXF-03), and the words say no currency held. A hedged class would split only at an A-03 of
+ * its own currency, which no page runs.
  */
 const denominationDoubt = {
   law: {
-    kind: "reading",
-    line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.",
-    text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המספר כאן מניח ששער המטבע שבו הקרן נקנית לא זז מול השקל, בזמן ששער המטבע של המדד זז. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות.",
+    line: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המספר כאן מניח ששער המטבע שבו הקרן נקנית לא זז מול השקל, בזמן ששער המטבע של המדד זז. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
+    index: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. המספר כאן לפי שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
   },
   documents: {
-    kind: "reading",
-    line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.",
-    text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המספר כאן מניח ששער המטבע שבו הקרן נקנית לא זז מול השקל, בזמן ששער המטבע של המדד זז. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות.",
+    line: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המספר כאן מניח ששער המטבע שבו הקרן נקנית לא זז מול השקל, בזמן ששער המטבע של המדד זז. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
+    index: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. המספר כאן לפי שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
   },
   "line-not-said": {
-    kind: "reading",
-    line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.",
-    text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. לא אמרתם באיזה מטבע הקרן נקנית, ואולי היא נקנית במטבע אחר מזה שהמדד מחושב בו. אין נוסח רשמי שאומר אם הרווח ביחידה כזו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. המספר כאן מניח שהיא נקנית במטבע אחר, ששערו לא זז מול השקל בזמן ששער המטבע של המדד זז. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות.",
+    line: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. לא אמרתם באיזה מטבע הקרן נקנית, ואולי היא נקנית במטבע אחר מזה שהמדד מחושב בו. אין נוסח רשמי שאומר אם הרווח ביחידה כזו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. המספר כאן מניח שהיא נקנית במטבע אחר, ששערו לא זז מול השקל בזמן ששער המטבע של המדד זז. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
+    index: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. לא אמרתם באיזה מטבע הקרן נקנית, ואולי היא נקנית במטבע אחר מזה שהמדד מחושב בו. אין נוסח רשמי שאומר אם הרווח ביחידה כזו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. המספר כאן לפי שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
   },
-} as const satisfies Record<"law" | "documents" | "line-not-said", { kind: DoubtKind; line: string; text: string }>;
+} as const satisfies Record<"law" | "documents" | "line-not-said", Record<"line" | "index", { kind: DoubtKind; line: string; text: string }>>;
 
 /** A name's gender and number, which the words after it agree with: masculine, feminine, and each plural. */
 export type NameForm = "m" | "f" | "mp" | "fp";
@@ -5246,8 +5245,8 @@ export const invest = {
     },
     /** A fee of a typed fund left empty, where its figure would stand. */
     notTyped: "לא הוזן",
-    /** The doubt of what a typed fund bought abroad leaves at an account, where its exchange is not known (F-65): the site's cautious reading the page adds as a label (invest.ts `EXCHANGE_READING`, `labelsOf`), which value.ts `readingDoubtOf` turns into this doubt; what was not entered is not known. */
-    exchangeUnknownDoubt: { kind: "not-known", line: "בפועל יכול להישאר לכם יותר בחשבון הזה.", text: "בפועל יכול להישאר לכם יותר בחשבון הזה. לא הזנתם באיזו בורסה הקרן נסחרת, ולכן כל חשבון מחושב בבורסה שמשאירה לכם פחות אצלו, בארה״ב או באירופה. חשבון שיש לו מחיר רק באחת מהן מופיע בלי מחיר. אפשר לבחור בורסה בעריכת הקרן." } satisfies { kind: DoubtKind; line: string; text: string },
+    /** The doubt of what a typed fund bought abroad leaves at an account, where its exchange and its currency are not known (F-65): the site's cautious reading the page adds as a label (invest.ts `EXCHANGE_READING`, `labelsOf`), which value.ts `readingDoubtOf` turns into this doubt; what was not entered is not known. */
+    exchangeUnknownDoubt: { kind: "not-known", line: "בפועל יכול להישאר לכם יותר בחשבון הזה.", text: "בפועל יכול להישאר לכם יותר בחשבון הזה. לא הזנתם באיזו בורסה ובאיזה מטבע הקרן נקנית, ולכן כל חשבון מחושב באפשרות שמשאירה לכם פחות אצלו: בארה״ב בדולרים, או באירופה באירו או בדולרים. חשבון שאין לו מחיר באחת מהאפשרויות מופיע בלי מחיר. אפשר לבחור בורסה ומטבע בעריכת הקרן." } satisfies { kind: DoubtKind; line: string; text: string },
     enteredWord: "הזנתם",
     yearlyWord: "שנתיים",
     kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", "tase-unknown": "קרן בבורסה בתל אביב שלא ידוע אם היא ישראלית", abroad: "קרן שנקנית בחו״ל" } as Record<string, string>,
@@ -5823,6 +5822,8 @@ export const invest = {
     /** "יותר מהראל…", "יותר מ־MTF…": the prefix joined to a Hebrew name, with a maqaf before a Latin one (copy.md 10.4). */
     moreThan: (name: string) => `יותר ${fromPrefix(name)}`,
     pointAbout: "מה שווה נקודת אחוז בשנה",
+    /** F-95: the dollar a point up or down a year, the A-03 the unhedged pair is run at beside its figure at 0. */
+    pointStepAbout: (up: boolean) => (up ? "הדולר עולה בנקודת אחוז בכל שנה" : "הדולר יורד בנקודת אחוז בכל שנה"),
     moreAbout: "כמה יותר נשאר אם הדולר לא זז",
     small: (years: number, funds: number) => `זה בסיס קטן: ${years === 1 ? "שנה אחת" : `${years} שנים`}, ${funds === 1 ? "וקרן אחת" : `ו־${funds} קרנות`} עם נטרול על המדד הזה. זה מה שקרה, לא מה שיקרה.`,
     taxLead: "גם רווח שבא מהדולר ממוסה: כל עוד יש רווח ריאלי,",
@@ -5912,10 +5913,16 @@ export const invest = {
     hedged: { text: "מנוטרלת מט״ח", explain: (ccy: string) => `הקרן מנטרלת את החשיפה לשער ה${ccy} מול השקל, חוץ מחשיפה מזערית לצרכים תפעוליים. הנטרול יכול להוסיף לקרן או לקחת ממנה, לפי פער הריביות בין המטבעות ולפי האופן שבו המדד והמטבע זזים יחד. התוצאה נראית בפער של הקרן מהמדד שלה, והחישוב באתר כולל אותו.` },
     /**
      * A class in a foreign currency other than its index's that neutralises the index's currency into its own (F-65, `OtherCurrency`
-     * "hedged", ETF-109): its shekel value moves with its own currency; its tax index is the currency of the two that leaves less (TXF-63,
-     * TXF OQ34).
+     * "hedged"): its shekel value moves with its own currency; its tax index is the currency of the two that leaves less (TXF-63, TXF OQ34).
+     * `irish`: an Irish fund, whose prospectus must say the class moves with its assets to the extent the hedge succeeds (ETF-109); for any
+     * other fund the words say the site assumes it. `notSaid`: the person did not say the currency it is bought in (abroad, not sure where),
+     * and the words name none (`hedgedIntoLabel`).
      */
-    "hedged-into": { text: "מנוטרלת מט״ח", explain: (ccy: string) => `הקרן נקנית ב${ccy}, והיא מנטרלת את שער המטבע של המדד מול ה${ccy}. ככל שהנטרול מצליח, ערכה בשקלים עולה ויורד עם שער ה${ccy} מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.` },
+    "hedged-into": {
+      text: "מנוטרלת מט״ח",
+      explain: (ccy: string, irish: boolean) => `הקרן נקנית ב${ccy}, והיא מנטרלת את שער המטבע של המדד מול ה${ccy}. ${irish ? "ככל שהנטרול מצליח" : "האתר מניח שככל שהנטרול מצליח"}, ערכה בשקלים עולה ויורד עם שער ה${ccy} מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
+      notSaid: (irish: boolean) => `לא אמרתם באיזה מטבע הקרן נקנית. היא מנטרלת את שער המטבע של המדד מול מטבע סוג היחידות שלה, ו${irish ? "ככל שהנטרול מצליח" : "האתר מניח שככל שהנטרול מצליח"}, ערכה בשקלים עולה ויורד עם שער המטבע הזה מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער המטבע הזה או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
+    },
     "hedged-many": { text: (ccy: string) => `מנוטרלת ${ccy}`, explain: (ccy: string) => `הקרן מנטרלת רק את החשיפה לשער ה${ccy} מול השקל, חוץ מחשיפה מזערית לצרכים תפעוליים. המדד מחושב ב${ccy} מתוך מניות בכמה מטבעות, ולכן המטבעות האחרים שבמדד עדיין משנים את ערכה, מול ה${ccy}. הנטרול יכול להוסיף לקרן או לקחת ממנה, לפי פער הריביות בין המטבעות ולפי האופן שבו המדד והמטבע זזים יחד. התוצאה נראית בפער של הקרן מהמדד שלה, והחישוב באתר כולל אותו.` },
     /**
      * On an index the person added, a fund they said is bought in a foreign currency: the site does not know the index's currency, which the
@@ -5925,18 +5932,19 @@ export const invest = {
     /**
      * A fund bought in a foreign currency other than its index's that does not neutralise the index's (F-65, `OtherCurrency` "follows-index"):
      * the currency it is bought in, then the index's. Its value moves with the index's currency; its conversion is in its own; its tax index
-     * is the currency of the two that leaves less (TXF OQ34). `premise` as for "currency-own".
+     * is the currency of the two that leaves less (TXF OQ34). `ucits` as for "currency-own".
      */
-    "currency-follows-index": { text: (ccy: string) => `נקנית ב${ccy}`, explain: (ccy: string, index: string, premise: "ucits" | "assumed") => `הקרן נקנית ב${ccy}, אבל ערכה בשקלים זז עם שער ה${index} מול השקל, כמו כל קרן על המדד הזה שלא מנטרלת את ה${index}. ${premise === "ucits" ? `עושה שוק דואג שמחיר היחידה ב${ccy} לא יתרחק הרבה מהשווי שלה` : `האתר מניח שמחיר היחידה ב${ccy} לא מתרחק הרבה מהשווי שלה`}, והחישוב מניח שהשווי הזה הוא הערך שלה ב${index} לפי שער ה${ccy} מול ה${index}. לכן בשקלים נשאר רק שער ה${index}. בפועל המחיר יכול להיות שונה מעט מהערך הזה. החישוב כולל את ההמרה של השקלים ל${ccy}. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער ה${index}, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.` },
+    "currency-follows-index": { text: (ccy: string) => `נקנית ב${ccy}`, explain: (ccy: string, index: string, ucits: boolean) => `הקרן נקנית ב${ccy}, אבל ערכה בשקלים זז עם שער ה${index} מול השקל, כמו כל קרן על המדד הזה שלא מנטרלת את ה${index}. האתר מניח שמחיר היחידה ב${ccy} לא מתרחק הרבה מהשווי שלה, ושהשווי הזה הוא הערך שלה ב${index} לפי שער ה${ccy} מול ה${index}.${ucits ? ` אם הקרן היא קרן סל מסוג UCITS, הכללים באירופה מחייבים עושה שוק שדואג לכך בבורסה אחת לפחות, לא בהכרח בזו שבה היא נקנית.` : ""} לכן בשקלים נשאר רק שער ה${index}. בפועל המחיר יכול להיות שונה מעט מהערך הזה. החישוב כולל את ההמרה של השקלים ל${ccy}. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער ה${index}, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.` },
     /**
      * A fund in a foreign currency on an index in shekels (F-65, `OtherCurrency` "own"): its price in that currency follows the unit's
      * shekel value, so in shekels it moves with its index, and the run, which moves it with its own currency, holds only while that currency
-     * stands still against the shekel: a known limitation. `premise`: the price stays near the unit's value by ETF-129 (a UCITS) or by the
-     * site's assumption (`listingLabel`).
+     * stands still against the shekel: a known limitation. That the price stays near the unit's value is the site's assumption for every
+     * fund; `ucits`, a fund registered where UCITS ETFs are, adds what ETF-129 does say: a market maker on one market at least, not
+     * necessarily this line's (`listingLabel`).
      */
     "currency-own": {
       text: "מטבע שונה ממטבע המדד",
-      explain: (ccy: string, premise: "ucits" | "assumed") => `הקרן נקנית ב${ccy}, והמדד מחושב בשקלים. ${premise === "ucits" ? `עושה שוק דואג שהמחיר שלה ב${ccy} לא יתרחק הרבה מהשווי של היחידה` : `האתר מניח שהמחיר שלה ב${ccy} לא מתרחק הרבה מהשווי של היחידה`}, והחישוב מניח שהשווי הזה הוא השווי בשקלים לפי שער ה${ccy}. לכן בשקלים היא אמורה לזוז עם המדד, גם כששער ה${ccy} זז. החישוב מזיז את ערך הקרן עם שער ה${ccy} מול השקל, ולכן הוא מדויק רק כשה${ccy} לא זז מול השקל.`,
+      explain: (ccy: string, ucits: boolean) => `הקרן נקנית ב${ccy}, והמדד מחושב בשקלים. האתר מניח שהמחיר שלה ב${ccy} לא מתרחק הרבה מהשווי של היחידה, ושהשווי הזה הוא השווי בשקלים לפי שער ה${ccy}.${ucits ? ` אם הקרן היא קרן סל מסוג UCITS, הכללים באירופה מחייבים עושה שוק שדואג לכך בבורסה אחת לפחות, לא בהכרח בזו שבה היא נקנית.` : ""} לכן בשקלים היא אמורה לזוז עם המדד, גם כששער ה${ccy} זז. החישוב מזיז את ערך הקרן עם שער ה${ccy} מול השקל, ולכן הוא מדויק רק כשה${ccy} לא זז מול השקל.`,
       /** The person did not say the currency it is bought in (a foreign fund in Tel Aviv, or abroad not sure where): the words name none. */
       notSaid: { text: "מטבע הקרן לא ידוע", explain: "האתר לא יודע באיזה מטבע הקרן, והמדד מחושב בשקלים. האתר מניח שבשקלים היא זזה עם המדד, אבל החישוב מזיז את ערכה עם שער של מטבע חוץ שעומד במקום המטבע שלה, ולכן הוא מדויק רק כשהשער הזה לא זז מול השקל." },
     },

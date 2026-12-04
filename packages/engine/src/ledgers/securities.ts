@@ -106,7 +106,8 @@ export interface Fund {
    * F-65: a fund bought abroad on a line in a foreign currency other than its index's: the index's currency (`code`, ISO), and which of the
    * two its shekel value moves with (`moves`). `index`: a line that does not neutralise the index's currency is priced at the unit's value in
    * it converted at the line's rate, so in shekels the line's currency cancels (F-65's proof) and the value moves with the index's
-   * (`market.indexFxChange`). `line`: a hedged class neutralises the index's currency into its own (ETF-109 reg. 75(3)), so its value moves
+   * (`market.indexFxChange`). `line`: a hedged class neutralises the index's currency into its own (for an Irish UCITS, ETF-109 reg. 75(3); for another, the site's
+   * assumption), so its value moves
    * with the line's (`market.fxChange`). The line's currency, the run's instrument currency, prices what is paid in it (the conversion, the
    * unit price) either way. Its tax index is the exchange rate of the line's currency or of the index's (TXF OQ34, TXF-63,
    * `denominationIndex`), the run taking the one that leaves the holder less. `line`: whether the line's currency is known (`known`), or was
@@ -951,10 +952,9 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   // the fund moves with a dollar index on a line in another currency (F-65), else at F-84's dollar rate held for the run, as F-12 holds a
   // sum in a currency the run has no path for. A run given no dollar rate beside another currency (a caller with no F-84 rate for it) cannot
   // set the holding against the threshold, and leaves it unlooked at rather than measure it in that currency
-  const estateThreshold = fund.domicile === "us" && tariff.currency ? book.peek.amount("TXF-27", "estate_threshold", "USD") : undefined;
   const dollarRate = ((): ((m: number) => number) | null => {
     const cur = tariff.currency;
-    if (estateThreshold === undefined || !cur) return null;
+    if (fund.domicile !== "us" || !cur) return null;
     if (cur.code === "USD") return fxRate;
     if (cur.dollarRate === undefined) return null;
     const start = cur.dollarRate;
@@ -967,6 +967,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     }
     return () => start;
   })();
+  // the threshold is looked at only where the holding can be set against it
+  const estateThreshold = dollarRate ? book.peek.amount("TXF-27", "estate_threshold", "USD") : undefined;
 
   // the IRA manager's fee cap is looked at, and taken where it cut the fee
   const managerCap = input.wrapper ? book.on("fees", "manager").peek.rate("PF-06", "balance_cap") : 0;

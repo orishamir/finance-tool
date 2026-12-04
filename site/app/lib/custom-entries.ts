@@ -196,6 +196,13 @@ const BUY_AT: Record<BuyAt, { kinds: { israeli: FundKind | null; foreign: FundKi
   abroad: { kinds: { israeli: null, foreign: "abroad", unsure: null }, countries: ABROAD_COUNTRIES, exchange: null, tradesIn: null },
 };
 
+/**
+ * The lines abroad the panel's answers name, each an exchange and the currency bought in on it (`BUY_AT`): what a fund bought abroad, not
+ * sure where, could be bought on (F-65), which the page prices it on at the cautious end.
+ */
+export const abroadLines = (): { exchange: FundExchange; currency: string }[] =>
+  BUY_AT_IDS.flatMap((a) => { const { exchange, tradesIn } = BUY_AT[a]; const ccy = foreignOf(tradesIn); return exchange && ccy ? [{ exchange, currency: ccy }] : []; });
+
 /** Whether a fund bought where this answer says is bought on an exchange, where each trade pays the bid-ask spread (A-08): all but from its manager. */
 export const tradedOnExchange = (at: BuyAt): boolean => at !== "manager";
 

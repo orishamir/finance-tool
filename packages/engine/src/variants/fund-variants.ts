@@ -171,7 +171,7 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   // which a run reads where the site does not know the fund
   if (kind === "tase-foreign-fund") fund.recordCurrency = isoCurrency(rec.currency);
   // F-65: a fund bought abroad in a foreign currency other than its index's moves with the index's currency, unless it neutralises it into
-  // its own (a hedged class, ETF-109); either way its tax index is open between the two (TXF OQ34, TXF-63). The currency it is bought in is
+  // its own (a hedged class: ETF-109 for an Irish UCITS, the site's assumption for another); either way its tax index is open between the two (TXF OQ34, TXF-63). The currency it is bought in is
   // its record's own (a typed fund's, the one it is bought in). A typed fund bought abroad on an exchange not said names no currency it is
   // bought in, its index's standing in (`exchange` "unknown"): it may be bought in another, so it meets the same two readings
   const own = isoCurrency(rec.currency);

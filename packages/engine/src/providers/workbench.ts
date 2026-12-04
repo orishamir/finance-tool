@@ -383,7 +383,6 @@ const USD_UNITS = new Set(["usd", "usd_per_trade"]);
 /** The currency a fixed amount of a tariff line is printed in, by its unit (F-12): one table, so a bound in any of them is converted the same way (F-84). */
 const CURRENCY_OF_UNIT: Partial<Record<ValueObject["unit"], string>> = { usd: "USD", usd_per_trade: "USD", eur: "EUR", gbp_per_trade: "GBP" };
 
-/** Shekels per unit of a currency from the run's `fx` input; a provider that needs a rate the run lacks is "not comparable". */
 /**
  * The run's instrument currency, with the dollar's rate beside another currency's where the run holds one (`fx`): TXF-27's threshold, in
  * dollars, is measured at it for a US-domiciled fund (F-65).
@@ -394,6 +393,7 @@ function runCurrency(input: Pick<WorkbenchInput, "currency" | "fx">): WorkbenchI
   return cur && usd !== undefined && usd > 0 ? { ...cur, dollarRate: usd } : cur;
 }
 
+/** Shekels per unit of a currency from the run's `fx` input; a provider that needs a rate the run lacks is "not comparable". */
 function rateOf(fx: WorkbenchInput["fx"], code: string, what: string): number {
   const r = fx?.[code];
   if (typeof r !== "number" || !(r > 0)) throw new Unusable("needs-fx-rate", `${what}: no ${code} exchange rate in the run`);
