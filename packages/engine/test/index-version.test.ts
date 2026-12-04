@@ -1,15 +1,15 @@
 // F-92 (e): the version of the index a collected fund measures itself against, read from its printed index returns beside a record whose
 // own document names the net version. Each condition of the method, and each way it is not met.
 import { describe, expect, it } from "vitest";
-import { comparedGapOf, gapVersionOf, indexVersionsRead, versionAgainstNet, withIndexVersionsRead, VERSION_MIN_YEARS, VERSION_TOLERANCE } from "../src/index.ts";
+import { comparedGapOf, gapVersionOf, indexVersionsRead, versionAgainstNet, withIndexVersionsRead, printedDecimals, VERSION_MIN_YEARS, versionTolerance } from "../src/index.ts";
 
 const ys = (pairs: [number, number][]) => pairs.map(([year, tracking_pct]) => ({ year, tracking_pct, fund_pct: tracking_pct - 0.1 }));
 const NET = ys([[2021, 28.16], [2022, -18.51], [2023, 25.67], [2024, 24.5], [2025, 17.43]]);
 const source = { url: "https://example.org/prospectus.pdf", title: "prospectus", publisher: "manager", strength: "institution" as const };
 
-type Bench = { dividends: "net" | "gross" | "unstated"; source?: typeof source; page?: number };
-const rec = (id: string, years: ReturnType<typeof ys>, benchmark: Bench, more: { exposure_id?: string; currency?: string } = {}) =>
-  ({ id, exposure_id: more.exposure_id ?? "index-sp500", currency: more.currency ?? "USD", tracking_record: { years, years_printed: years.map((y) => y.year), source, page: 1, checked: "2026-12-04", benchmark: { name: "S&P 500", ...benchmark } } }) as never;
+type Bench = { dividends: "net" | "gross" | "unstated"; source?: typeof source; page?: number; name?: string };
+const rec = (id: string, years: ReturnType<typeof ys>, benchmark: Bench, more: { exposure_id?: string; currency?: string; hedged?: boolean } = {}) =>
+  ({ id, manager: `manager of ${id}`, exposure_id: more.exposure_id ?? "index-sp500", currency: more.currency ?? "USD", ...(more.hedged ? { hedged: true } : {}), tracking_record: { years, years_printed: years.map((y) => y.year), source, page: 1, checked: "2026-12-04", benchmark: { name: "S&P 500", ...benchmark } } }) as never;
 const shifted = (by: number[]) => ys(NET.map((y, i) => [y.year, Math.round((y.tracking_pct + (by[i] ?? 0)) * 100) / 100] as [number, number]));
 
 describe("versionAgainstNet: one record beside one documented net record (F-92 (e))", () => {
@@ -27,9 +27,20 @@ describe("versionAgainstNet: one record beside one documented net record (F-92 (
     expect(versionAgainstNet(shifted([0.5, 0, 0.5, 0.5, 0.5]), NET, true)).toBeNull();
     expect(versionAgainstNet(shifted([0.5, 0.5, -0.3, 0.5, 0.5]), NET, true)).toBeNull();
     expect(versionAgainstNet(shifted([-0.4, -0.4, -0.4, -0.4, -0.4]), NET, true)).toBeNull();
-    // a hundredth is equal, two are neither equal nor, in every year, above
-    expect(VERSION_TOLERANCE).toBe(0.01);
+    // between two-decimal figures a hundredth is equal, two are neither equal nor, in every year, above
+    expect(versionTolerance(2, 2)).toBeCloseTo(0.01, 12);
     expect(versionAgainstNet(shifted([0.02, 0, 0, 0, 0]), NET, true)).toBeNull();
+  });
+  it("the tolerance is each side's rounding: two decimals beside tenths is 0.055, so a net fund's 28.13, −18.47, 25.64 beside 28.1, −18.5, 25.6 is net, never gross", () => {
+    expect(printedDecimals(ys([[2021, 28.1], [2022, -18.5], [2023, 25.6]]))).toBe(1);
+    expect(printedDecimals(ys([[2021, 28.1], [2022, -18.47], [2023, 25]]))).toBe(2);
+    expect(versionTolerance(2, 1)).toBeCloseTo(0.055, 12);
+    const tenths = ys([[2021, 28.1], [2022, -18.5], [2023, 25.6]]);
+    expect(versionAgainstNet(ys([[2021, 28.13], [2022, -18.47], [2023, 25.64]]), tenths, true)).toEqual({ version: "net", years: 3 });
+    // beside a record printing two decimals, the same gaps are beyond both roundings in every year: gross
+    expect(versionAgainstNet(ys([[2021, 28.13], [2022, -18.47], [2023, 25.64]]), ys([[2021, 28.1], [2022, -18.5], [2023, 25.61]]), true)).toEqual({ version: "gross", years: 3 });
+    // a gross fund is above by far more than either rounding
+    expect(versionAgainstNet(ys([[2021, 28.71], [2022, -18.11], [2023, 26.29]]), tenths, true)).toEqual({ version: "gross", years: 3 });
   });
   it("neither with fewer than three shared full years, however they compare", () => {
     expect(VERSION_MIN_YEARS).toBe(3);
@@ -45,8 +56,8 @@ describe("indexVersionsRead: over the records (F-92 (e) condition 1)", () => {
   const cspx = rec("cspx", NET, { dividends: "net", source, page: 33 });
   it("reads an unstated record beside a documented net record on the same index in the same currency, citing the index's rule", () => {
     const read = indexVersionsRead([cspx, rec("a", shifted([0.5, 0.4, 0.6, 0.5, 0.4]), { dividends: "unstated" }), rec("b", NET, { dividends: "unstated" })]);
-    expect(read.get("a")).toEqual({ dividends: "gross", rule_ids: ["ETF-40"], from: ["cspx"], years: 5, source, page: 33 });
-    expect(read.get("b")).toMatchObject({ dividends: "net", rule_ids: ["ETF-40"], from: ["cspx"], years: 5 });
+    expect(read.get("a")).toEqual({ dividends: "gross", rule_ids: ["ETF-40"], from: ["cspx"], years: 5, source, page: 33, manager: "manager of cspx", checked: "2026-12-04" });
+    expect(read.get("b")).toMatchObject({ dividends: "net", rule_ids: [], from: ["cspx"], years: 5 });
     expect(read.has("cspx")).toBe(false);
   });
   it("sets it beside no record of another index or currency, none whose net version names no document, and none whose version was itself read", () => {
@@ -60,10 +71,17 @@ describe("indexVersionsRead: over the records (F-92 (e) condition 1)", () => {
     const readNet = withIndexVersionsRead([cspx, rec("b", NET, { dividends: "unstated" })]).filter((r: { id: string }) => r.id === "b");
     expect(indexVersionsRead([...readNet, fund]).size).toBe(0);
   });
+  it("sets a fund beside records hedged as it is only, and reads no series whose name marks another than the provider's versions", () => {
+    const fund = rec("a", NET, { dividends: "unstated" });
+    expect(indexVersionsRead([rec("h", NET, { dividends: "net", source }, { hedged: true }), fund]).size).toBe(0);
+    expect(indexVersionsRead([rec("h", NET, { dividends: "net", source }, { hedged: true }), rec("a", NET, { dividends: "unstated" }, { hedged: true })]).get("a")?.dividends).toBe("net");
+    expect(indexVersionsRead([rec("l", NET, { dividends: "net", source, name: "S&P 500 Local Currency" }), fund]).size).toBe(0);
+    expect(indexVersionsRead([cspx, rec("a", NET, { dividends: "unstated", name: "S&P 500 Hedged to EUR" })]).size).toBe(0);
+  });
   it("stands where one documented record answers and none answers otherwise; two that answer apart leave it unstated", () => {
     const coarse = rec("coarse", ys(NET.map((y) => [y.year, Math.round(y.tracking_pct * 10) / 10] as [number, number])), { dividends: "net", source });
-    // the coarse record's returns, printed to a tenth, answer neither way; the other answers net
-    expect(indexVersionsRead([cspx, coarse, rec("a", NET, { dividends: "unstated" })]).get("a")).toMatchObject({ dividends: "net", rule_ids: ["ETF-40"], from: ["cspx"], years: 5 });
+    // the coarse record's returns, printed to a tenth, are equal within its rounding too: both answer net
+    expect(indexVersionsRead([cspx, coarse, rec("a", NET, { dividends: "unstated" })]).get("a")).toMatchObject({ dividends: "net", rule_ids: [], from: ["coarse", "cspx"], years: 5 });
     const other = rec("other", shifted([-0.5, -0.5, -0.5, -0.5, -0.5]), { dividends: "net", source });
     expect(indexVersionsRead([cspx, other, rec("a", NET, { dividends: "unstated" })]).size).toBe(0);
   });
@@ -74,9 +92,9 @@ describe("indexVersionsRead: over the records (F-92 (e) condition 1)", () => {
     expect(read).toMatchObject({ from: ["long", "short"], years: 5, page: 7 });
     expect(read?.source.url).toBe(source.url);
   });
-  it("on an index with no rule on its versions, net may be read, citing none, and gross may not", () => {
+  it("on an index with no rule on its versions, net may be read, as on any index citing none, and gross may not", () => {
     const n = rec("n", NET, { dividends: "net", source }, { exposure_id: "index-nasdaq100" });
-    expect(indexVersionsRead([n, rec("a", NET, { dividends: "unstated" }, { exposure_id: "index-nasdaq100" })]).get("a")).toEqual({ dividends: "net", rule_ids: [], from: ["n"], years: 5, source });
+    expect(indexVersionsRead([n, rec("a", NET, { dividends: "unstated" }, { exposure_id: "index-nasdaq100" })]).get("a")).toEqual({ dividends: "net", rule_ids: [], from: ["n"], years: 5, source, manager: "manager of n", checked: "2026-12-04" });
     expect(indexVersionsRead([n, rec("a", shifted([0.5, 0.5, 0.5, 0.5, 0.5]), { dividends: "unstated" }, { exposure_id: "index-nasdaq100" })]).size).toBe(0);
   });
   it("the gap of a record read takes the version read, settled, and says it was read; a typed fund's gap never is", () => {

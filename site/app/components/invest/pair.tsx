@@ -439,17 +439,22 @@ export function gapValue(rec: FundWay["rec"], today: string): SiteValue | null {
     inputs[c.kinds.gapInputFund(y.year)] = ownBy({ ...(td as SiteValue), value: y.fund_pct, unit: "pct", notes: undefined } as SiteValue, rec.manager);
     inputs[c.kinds.gapInputBenchmark(bench.name, y.year)] = ownBy({ ...(td as SiteValue), value: y.tracking_pct, unit: "pct", notes: undefined } as SiteValue, rec.manager);
   }
-  // the document that says the index is net or gross: its own source, else the record's (the same report), at its page; for a version read
-  // from the printed returns (F-92 (e)), the document of the fund they were set beside, which names its net version, and words that say
-  // the version was read, not stated
+  // the document that says the index is net or gross: its own source, else the record's (the same report), at its page; the same report as
+  // the years' is cited once for all three (one citation per sheet); another document, at its page
   const read = bench.read;
-  const doc = read?.source ?? bench.source ?? rec.tracking_record.source;
-  const page = read ? read.page : (bench.page ?? (bench.source ? undefined : (rec.tracking_record.page ?? undefined)));
-  // the same report as the years' is cited once for all three (one citation per sheet); another document, at its page
-  const sameDoc = doc.url === (td as SiteValue).source.url;
-  const kindDoc = sameDoc ? (td as SiteValue).source : { ...doc, ...(page ? { page, locator_he: c.kinds.gapPage(page) } : {}) };
-  const kindValue = { ...(td as SiteValue), value: read ? c.kinds.gapKindRead[read.dividends] : c.kinds.gapKindWord[state], unit: "text", source: kindDoc, checked: rec.tracking_record.checked, notes: undefined } as SiteValue;
-  inputs[c.kinds.gapInputKind] = doc.strength === "institution" && !read ? ownBy(kindValue, rec.manager) : kindValue;
+  const atPage = (doc: SiteValue["source"], page: number | undefined) => ({ ...doc, ...(page ? { page, locator_he: c.kinds.gapPage(page) } : {}) });
+  if (read) {
+    // a version read from the printed returns (F-92 (e)) is the site's calculation, not a document's statement: its input is the fund it
+    // was set beside, whose own document names its net version, a company's statement of its own fund on its own date
+    const said = ownBy({ ...(td as SiteValue), value: c.kinds.gapKindWord.net, unit: "text", source: atPage(read.source, read.page), checked: read.checked, notes: undefined } as SiteValue, read.manager);
+    inputs[c.kinds.gapInputKind] = { ...computed(0, "text", "F-92", { [c.kinds.gapInputReadFrom]: said }, { today }), value: c.kinds.gapKindRead[read.dividends] };
+  } else {
+    const doc = bench.source ?? rec.tracking_record.source;
+    const page = bench.page ?? (bench.source ? undefined : (rec.tracking_record.page ?? undefined));
+    const kindDoc = doc.url === (td as SiteValue).source.url ? (td as SiteValue).source : atPage(doc, page);
+    const kindValue = { ...(td as SiteValue), value: c.kinds.gapKindWord[state], unit: "text", source: kindDoc, checked: rec.tracking_record.checked, notes: undefined } as SiteValue;
+    inputs[c.kinds.gapInputKind] = doc.strength === "institution" ? ownBy(kindValue, rec.manager) : kindValue;
+  }
   // the returns are in shekels in an Israeli fund's annual report, in the fund's own currency in a foreign issuer's documents
   const israeli = rec.domicile === "IL" && !isCustomFund(rec);
   const lead = c.kinds.gapLead(state, israeli ? c.kinds.currencyIn.ILS! : (c.kinds.currencyIn[rec.currency] ?? c.kinds.currencyInOther), israeli, g.years);

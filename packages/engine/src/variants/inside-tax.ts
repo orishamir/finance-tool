@@ -2,7 +2,7 @@
 // the two ends of that tax from the rates the rule files hold. One classification serves the run (`fundOf`) and every label a page shows
 // (site/app/lib/labels.ts), so a fund is never counted one way and labelled another.
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { heldDividendTax, netDeduction, type RatedPart } from "../formulas/inside-tax.ts";
+import { gapFromNet, heldDividendTax, netDeduction, type RatedPart } from "../formulas/inside-tax.ts";
 import type { CautiousWay, InsideTaxParts, InsideTaxWhy } from "../result.ts";
 import { fundCountryOf, type FundCountry } from "./fund-country.ts";
 
@@ -331,6 +331,17 @@ export interface InsideTaxEnds {
   formulas: ("F-107" | "F-133")[];
   /** F-133's `D`, where the case reads it. */
   deduction?: number;
+}
+
+/**
+ * F-92 (d): whether a gap whose index's version was not said, read at the net version, charges more in all than the gross reading, whose
+ * `w` is 0 and whose A-07 is `max(0, s)`: with F-133 (b)'s years, `w + max(0, s + D − w)` against `max(0, s)`; without them the net
+ * reading's A-07 is the gross reading's, so it is dearer wherever `w` is above 0 (an index the person added, the NASDAQ-100). `withheld`
+ * is the `w` the figure shows, `deduction` the case's `D` where it reads one. The run, the sheet and the checklist all ask this.
+ */
+export function netReadingDearer(t: Pick<InsideTax, "years">, withheld: number, deduction: number | undefined): boolean {
+  if (t.years && deduction !== undefined) return withheld + gapFromNet(t.years.shortfall, deduction, withheld) > Math.max(0, t.years.shortfall) + 1e-12;
+  return withheld > 1e-12;
 }
 
 /**

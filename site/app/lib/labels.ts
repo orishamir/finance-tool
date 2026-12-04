@@ -3,7 +3,7 @@
 // a sourced fact or an open rule; it never praises. A label shows on every row it is true of, even when every row has it
 // ; its colour is its family's (the kit's LabelChip).
 import type { FundRecord, RuleRecord } from "@finance-tool/schema";
-import { VERSION_MIN_YEARS, comparedGapOf, coversIndex, dividendsOf, gapFromNet, gapShortfall, sumFees, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type ComparedGap, type InsideTax, type InsideTaxCase, type InsideTaxWhy, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
+import { VERSION_MIN_YEARS, comparedGapOf, coversIndex, dividendsOf, netReadingDearer, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type ComparedGap, type InsideTax, type InsideTaxCase, type InsideTaxWhy, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
@@ -323,7 +323,7 @@ function netIndexLabel(id: RuleLabelId, scope: LabelScope, netRule: string | nul
 export function versionReadLabel(rec: FundRecord, rules: readonly Pick<RuleRecord, "id" | "scope_institutions">[]): RuleLabel | null {
   const read = rec.tracking_record?.benchmark.read;
   if (!read) return null;
-  const cited = read.dividends === "gross" ? read.rule_ids : [];
+  const cited = read.rule_ids;
   const provider = cited.length > 0 ? cited.flatMap((id) => rules.find((r) => r.id === id)?.scope_institutions?.map((x) => x.name_he) ?? []).join(", ") || null : null;
   if (cited.length > 0 && !provider) throw new Error(`F-92 (e): ${rec.id}'s gross reading rests on ${cited.join(", ")}, whose record names no index provider (D30)`);
   return withDoc(versionReadWords(read.dividends, read.years, provider, cited), { href: sourceHref({ url: read.source.url, ...(read.page ? { page: read.page } : {}) }), title: read.source.title });
@@ -529,19 +529,17 @@ export function dividendTaxWhy(rec: FundRecord, index: IndexRef, rate: RateOf): 
 
 /**
  * F-92 (d): whether a gap whose index's version nothing says, read at the net version, charges more in all than the gross reading would,
- * the run's own test for its doubt (`insideTaxDrag`): A-11 at its high end with F-133 (b)'s A-07, against the shortfall beyond the fees
- * floored at 0. False where the version is said, or where the net reading is not F-133 (b)'s (an index with no net deduction or no part
- * whose yield the site holds, such as the NASDAQ-100 and the Tel Aviv indices), so the two readings charge alike.
+ * the run's own test for its doubt (`netReadingDearer`), at A-11's high end: with F-133 (b)'s years, A-11 and their A-07 against the
+ * shortfall beyond the fees floored at 0; without them (an index the person added, the NASDAQ-100), wherever A-11 is above 0. False where
+ * the version is said, or where A-11 is not counted.
  */
 export function versionReadDearer(rec: FundRecord, index: IndexRef, rate: RateOf): boolean {
   const gap = comparedGapOf(rec);
   if (!gap || gap.said) return false;
   const c = dividendTaxCaseOf(rec, index);
-  if (c.kind !== "counted" || !c.tax.years) return false;
+  if (c.kind !== "counted") return false;
   const ends = insideTaxEnds(c.tax, rate);
-  if (ends.deduction === undefined) return false;
-  const s = gapShortfall(gap, sumFees(rec));
-  return ends.high + gapFromNet(s, ends.deduction, ends.high) > Math.max(0, s) + 1e-12;
+  return netReadingDearer(c.tax, ends.high, ends.deduction);
 }
 
 /**

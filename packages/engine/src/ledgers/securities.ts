@@ -4,7 +4,7 @@
 import { assertNever, isShekel, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
 import { buyWithCash, commissionBound, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
 import { gapFromNet } from "../formulas/inside-tax.ts";
-import { insideTaxEnds, type InsideTax } from "../variants/inside-tax.ts";
+import { insideTaxEnds, netReadingDearer, type InsideTax } from "../variants/inside-tax.ts";
 import { DISTRIBUTION_WITHHOLDING, taxesInFeeOf, type ForeignFundCountry } from "../variants/fund-country.ts";
 import { distributionTax } from "../formulas/holding-tax.ts";
 import { annualToMonthly, closesTaxYear, contributions, cpiAt, cpiPath, fxPath, monthOfDate, taxYearOf, type Goal } from "../formulas/time.ts";
@@ -456,10 +456,7 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   const tracking = t.years && ends.deduction !== undefined ? gapFromNet(t.years.shortfall, ends.deduction, withheld) : (d.tracking ?? 0);
   // F-92 (d): a gap whose index's version was not said, read at the net version; the gross reading counts the fund's tax in its gap, A-07
   // = max(0, s), which a net reading's A-07 without F-133 (b) already is. Where the two charge alike there is one figure and no doubt
-  if (d.gapVersionNotSaid) {
-    const gross = t.years ? Math.max(0, t.years.shortfall) : (d.tracking ?? 0);
-    if (withheld + tracking > gross + 1e-12) book.cautious(gapVersionNotSaid(d.gapVersionNotSaid));
-  }
+  if (d.gapVersionNotSaid && netReadingDearer(t, withheld, ends.deduction)) book.cautious(gapVersionNotSaid(d.gapVersionNotSaid));
   return { withheld, tracking, formulas: ends.formulas, flags: ends.flags };
 }
 
@@ -866,6 +863,8 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
       if (atForeignBroker && !providentWrapper) tally.accountFlag("TXF-21", undefined, {});
     } else {
       israeliDistRate = providentWrapper ? 0 : during.rate("TXS-10", "rate");
+      // F-04: a typed Israeli fund's distributions are taxed as an exempt fund's (TXS-10), the same reading as its exit (TXS-24)
+      if (!providentWrapper && fund.kind === "israeli-fund" && fund.notKnown === "documents") during.label("reading", "TXS-24");
     }
     // F-27: a provident fund's dividends and interest are exempt fund income (s.9(2)(א), TXK-18), so a provident wrapper's distributions
     // bear no Israeli tax during the run and add nothing to a year's surtax; what a fund's own country withholds stays F-20's

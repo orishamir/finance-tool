@@ -14,8 +14,8 @@ import { invest, numbers } from "../copy";
 import { CatchSheet } from "../components/provenance-sheets";
 import { gapStateOf, gapValue } from "../components/invest/pair";
 import { ProvenanceProvider, catchesOf, type CatchPlace } from "../components/provenance";
-import { allFunds, buildInvest, indexById, pairCostsKept, pairRow, rulesRate, type InvestView, type WayPrice } from "./invest";
-import { dividendTaxLabel, fundLabels } from "./labels";
+import { allFunds, buildInvest, indexById, pairCostsKept, pairRow, refOfCustom, rulesRate, type CustomIndex, type InvestView, type WayPrice } from "./invest";
+import { dividendTaxLabel, fundLabels, versionReadDearer } from "./labels";
 import { buildIndicesBundle } from "./providers.server";
 import type { IndicesBundle, WorkbenchInputs } from "./providers";
 import { entered, type SiteValue } from "./value";
@@ -293,6 +293,11 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
       expect(gapStateOf(rec), id).toBe(version);
       const kind = inputsOf(must(gapValue(rec, t), `${id}'s gap`))[invest.kinds.gapInputKind];
       expect(kind?.value, id).toBe(invest.kinds.gapKindRead[version]);
+      // a calculation of F-92 (e), not another fund's document stated as this one's: that document is its input, on its own date
+      expect([kind?.state, kind?.computed_from?.formula], id).toEqual(["computed", "F-92"]);
+      const read = must(rec.tracking_record?.benchmark.read, `${id}'s reading`);
+      const from = must(inputsOf(must(kind, `${id}'s kind`))[invest.kinds.gapInputReadFrom], `${id}'s reference`);
+      expect([from.value, from.source.url, from.checked, from.own], id).toEqual([invest.kinds.gapKindWord.net, read.source.url, read.checked, read.manager]);
     }
   });
   it("IE0031442068, whose printed returns equal the net version's, runs at the net version as a fund that states it, with no \"~\"", () => {
@@ -302,7 +307,10 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
     expect(Object.keys(inputsOf(line))).toEqual(expect.arrayContaining([invest.pair.fundInputs.netDeduction, invest.pair.fundInputs.insideTax]));
     for (const v of [pc.left, pc.fund, pc.tax, line, ...Object.values(inputsOf(line))]) expect(versionMark(v)).toBe(false);
     // its sheet's words are a stated version's
-    expect(line.about).toBe(invest.pair.fundInputs.beyondNetAbout(must(bundle.funds.find((f) => f.id === "ie0031442068")?.tracking_record, "its years").years.map((y) => y.year), "S&P Dow Jones Indices", false));
+    expect(line.about).toBe(invest.pair.fundInputs.beyondNetAbout(must(bundle.funds.find((f) => f.id === "ie0031442068")?.tracking_record, "its years").years.map((y) => y.year), "S&P Dow Jones Indices", false, "listed"));
+    // a foreign fund's years are set against today's listed fees (F-92 (b)), never fees it charged each year
+    expect(line.about).toContain("שהיא גובה היום");
+    expect(line.about).not.toContain("שגבתה");
   });
   it("a fund whose version is stated carries no such mark, and its sheets do not say it", () => {
     for (const [set, fund] of [["collected", "ie00b5bmr087"], ["typed", "custom-fund-marks-net"], ["typed", "custom-fund-marks-gross"]] as const) {
@@ -312,6 +320,25 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
         const text = sheetText(v);
         for (const d of Object.values(numbers.gapVersionDoubt)) expect(text, fund).not.toContain(first(d.text.slice(d.line.length + 1)));
       }
+    }
+  });
+  it("on an index the person added, a typed fund holding its shares with its version not chosen: the run, its inside tax's sheet and the checklist all carry the doubt, since w alone sets the net reading dearer (F-92 (d))", () => {
+    // no net deduction is known on an added index, so A-07 is max(0, s) at either version and the net reading adds w, which the gross one does not
+    const index: CustomIndex = { id: "custom-marks-us", name: "US", added: t, region: "us", dividendYield: entered(1.5, "pct_per_year", t, invest.customEntries.fields.indexYield) };
+    const draft = { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.07, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, gap: -0.5 };
+    const b = withCustomEntries(bundle, ["unsure", "net"].map((v) => fundFromDraft(withCent({ ...draft, indexVersion: v as FundDraft["indexVersion"], name: `added ${v}` }, "USD"), `custom-fund-added-${v}`, index.id, t, "USD")), [index]);
+    const ref = refOfCustom(index);
+    for (const [version, marked] of [["unsure", true], ["net", false]] as const) {
+      const fundId = `custom-fund-added-${version}`;
+      const rec = must(b.funds.find((f) => f.id === fundId), fundId);
+      const view = buildInvest({ bundle: b, index: ref, plan: PLANS.default });
+      const house = must(Object.entries(must(allFunds(view).find((f) => f.rec.id === fundId), `${fundId} on the added index`).byHouse).find(([, w]) => "valueN" in w)?.[0], `a house that prices ${fundId}`);
+      const pc = must(pairCostsKept({ bundle: b, index: ref, plan: PLANS.default, fundId, providerId: house }), `${house} prices ${fundId}`);
+      const inside = must(inputsOf(pc.fund)[invest.pair.fundInputs.insideTax], `${fundId}'s inside tax`);
+      expect(inside.value, fundId).toBeGreaterThan(0);
+      for (const v of [pc.left, pc.tax, inside]) expect(versionMark(v), fundId).toBe(marked);
+      if (marked) expect(sheetText(inside)).toContain(first(numbers.gapVersionDoubt.entered.text.slice(numbers.gapVersionDoubt.entered.line.length + 1)));
+      expect(versionReadDearer(rec, ref, rulesRate(b)), fundId).toBe(marked);
     }
   });
 });

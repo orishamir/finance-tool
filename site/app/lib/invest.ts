@@ -4,7 +4,7 @@
 // exchange rates are the ECB's (D26). Nothing is chosen for the person (D27): an index is always an argument.
 import { rankByValue } from "./rank";
 import { gershayim } from "./format";
-import { BlockedError, comparedGapOf, countedTaxEnds, gapVersionNotSaid, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, acceptedRate, heldBasisOf, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
+import { BlockedError, comparedGapOf, countedTaxEnds, gapVersionNotSaid, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, netReadingDearer, acceptedRate, heldBasisOf, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { invest as copy } from "../copy";
 import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, unitPriceMissing, type AddedIndexCurrency, type FundKind } from "./custom-entries";
@@ -1128,7 +1128,7 @@ function netRuleProvider(bundle: Pick<IndicesBundle, "rules">, netRule: string):
  * F-107, "One reading, or two ends"). Null where it is 0 or the case
  * has nothing of the fund's own: its years carry it all (`none`, F-133 (b)), or the record's own figure is its fee line's (`own`, F-107 (a)).
  * Where the gap's version was not said (`notSaid`, the run's `gapVersionNotSaid`), it carries that doubt as the run does, where the net
- * reading charges more in all than the gross reading, whose `w` is 0 (F-92 (d)).
+ * reading charges more in all than the gross reading, whose `w` is 0 (F-92 (d), `netReadingDearer`).
  */
 export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, exposure: ReturnType<typeof exposureOf>, t: InsideTax, notSaid?: "years" | "entered"): SiteValue | null {
   if (t.basis.kind === "none" || t.basis.kind === "own") return null;
@@ -1148,7 +1148,7 @@ export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, 
   const working = single ? ({ kind: "formula", entry: formula, line: 0, symbols: { [rateName]: sym, ...Object.fromEntries(Object.keys(parts).map((k) => [k, k === w.usWeight ? "s_p" : "y_p"])) } } as const) : undefined;
   // the cautious label the run gives the two ends (method F-107)
   const doubt: { labels: SiteLabel[] } = { labels: two && ends.open ? [{ code: "cautious" as const, ruleId: ends.open.rule, ends: { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts } }] : [] };
-  if (notSaid && t.years && ends.deduction !== undefined && ends.high + gapFromNet(t.years.shortfall, ends.deduction, ends.high) > Math.max(0, t.years.shortfall) + 1e-12) doubt.labels.push(gapVersionNotSaid(notSaid));
+  if (notSaid && netReadingDearer(t, ends.high, ends.deduction)) doubt.labels.push(gapVersionNotSaid(notSaid));
   const value = (two ? ends.high : ends.low) * 100;
   const about = formula === "F-133" && t.netRule ? w.insideTaxNetAbout(netRuleProvider(bundle, t.netRule)) : w.insideTaxAbout;
   return computed(Math.round(value * 1000) / 1000, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about, ...(working ? { working } : {}) });
@@ -1303,10 +1303,19 @@ export function reportGapFigure(bundle: Pick<IndicesBundle, "exposures" | "rules
   if (years.some((y) => !y.fees_charged)) Object.assign(inputs, listedFeeInputs(rec));
   const ys = years.map((y) => y.year);
   const israeli = rec.domicile === "IL";
+  // F-92 (b): the fees each year is set against, those it charged or today's listed ones, which the words say
+  const charged = years.filter((y) => y.fees_charged).length;
+  const fees = charged === years.length ? "charged" : charged === 0 ? "listed" : "mixed";
   const raised = raisedGap(bundle, rec, gap);
+  // F-92 (e): a version read from the printed returns rests on the rules the reading cites, as its label does
+  const readRules = (gap.read?.rule_ids ?? []).map((id) => {
+    const r = bundle.rules.find((x) => x.id === id);
+    if (!r) throw new Error(`F-92 (e): ${rec.id}'s version rests on ${id}, which has no record`);
+    return { id, strength: r.strength as Strength };
+  });
   const value = raised
-    ? computed(Math.round(raised.value * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today, rules: raised.rules, about: w.beyondNetAbout(ys, raised.provider, israeli, gap.said), ...versionNotSaid(rec, gap, { a07: raised.value, w: raised.counted }, "a07") })
-    : computed(Math.round(a07 * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, about: w.beyondAbout(ys, israeli) });
+    ? computed(Math.round(raised.value * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today, rules: [...raised.rules, ...readRules], about: w.beyondNetAbout(ys, raised.provider, israeli, fees, gap.said), ...versionNotSaid(rec, gap, { a07: raised.value, w: raised.counted }, "a07") })
+    : computed(Math.round(a07 * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-92", inputs, { today, ...(readRules.length ? { rules: readRules } : {}), about: w.beyondAbout(ys, israeli, fees) });
   return { label: w.beyond(ys, israeli), value };
 }
 

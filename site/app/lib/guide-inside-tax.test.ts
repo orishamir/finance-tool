@@ -71,7 +71,7 @@ describe("the tax inside a fund on the guides (A-11, F-107, F-133)", () => {
     expect(Number(shown.value)).toBeCloseTo(a07 * 100, 3);
     // its row is under the figure's own label, with the years it rests on, and its sentences name MSCI, whose rule sets D (TXF-59, D30)
     expect(feeLabels.fundReportGap).toBe(investCopy.pair.fundInputs.beyond(years, rec.domicile === "IL"));
-    expect(shown.about).toBe(investCopy.pair.fundInputs.beyondNetAbout(years, providerOf(rec), true));
+    expect(shown.about).toBe(investCopy.pair.fundInputs.beyondNetAbout(years, providerOf(rec), true, "charged"));
     const inputs = (shown.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
     const deduction = need(inputs[investCopy.pair.fundInputs.netDeduction], "the net index's deduction");
     expect(Number(deduction.value)).toBeCloseTo(D * 100, 6);

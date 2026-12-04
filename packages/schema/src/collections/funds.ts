@@ -227,9 +227,10 @@ export const fundRecord = z.strictObject({
          * F-92 (e): the version an `unstated` benchmark's printed yearly returns show, set by the site when it loads the records
          * (`indexVersionsRead` in the engine), never in `data/`: the data check refuses it there, as a record's own version is its
          * documents'. `dividends` the version read; `rule_ids` the index provider's rule on its versions the reading rests on (ETF-40,
-         * ETF-49), which a gross reading needs and a net one cites where it is known; `from` the records whose own documents name the
+         * ETF-49), which a gross reading needs and cites, and a net one, resting on none, leaves empty; `from` the records whose own documents name the
          * net version its returns were set beside, each that gave the reading; `years` the full years it shares with the one of them that
-         * shares the most, whose document `source` and `page` name.
+         * shares the most, whose document `source` and `page` name, `manager` that record's manager and `checked` the date its years
+         * were read: the gap's sheet lists that document as the input the reading compares, a company's statement of its own fund.
          */
         read: z
           .strictObject({
@@ -240,6 +241,8 @@ export const fundRecord = z.strictObject({
             /** the document in which that record names its net version, and its PDF page, which the reading's label links */
             source,
             page: z.number().int().positive().optional(),
+            manager: z.string().min(1),
+            checked: isoDate,
           })
           .optional(),
       }),

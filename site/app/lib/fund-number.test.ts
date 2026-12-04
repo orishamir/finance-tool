@@ -58,9 +58,10 @@ describe("a country chosen first puts its letters before the number's box, and a
     const d = draftWithChosenCountry(fresh(), "LU");
     expect(typed(d, LU).number).toBe(LU);
     expect(typed(d, LU.toLowerCase()).number.toUpperCase()).toBe(LU);
-    // typed by hand, the letters as they go in, before the ISIN is whole
+    // typed by hand, the letters as they go in, before the ISIN is whole; behind the letters, what is typed until it makes a whole ISIN
     expect(typed(d, "LU02").number).toBe("LU02");
-    expect(typed(d, "02").number).toBe("LU02");
+    expect(typed(d, "02").number).toBe("02");
+    expect(prefixOf(typed(d, "02"))).toBe("LU");
   });
   it("no letters for another country or not sure", () => {
     for (const country of ["other", "unsure"] as const) expect(prefixOf({ country, number: "" }), country).toBeNull();
@@ -113,15 +114,27 @@ describe("a number of digits alone, a TASE security number among them, says noth
 });
 
 describe("behind a country's letters, the rest of its ISIN typed key by key keeps them, and editing an ISIN that filled the country keeps it", () => {
-  it("keeps LU before every prefix of 0274208692, at its seventh and eighth digits among them, and ends on the whole ISIN", () => {
+  it("keeps LU before every prefix of 0274208692, at its seventh and eighth digits among them, stores each as typed, and ends on the whole ISIN", () => {
     let d = draftWithChosenCountry(fresh("europe-eur"), "LU");
     const rest = LU.slice(2);
     for (let k = 1; k <= rest.length; k++) {
       const box = boxText(d.number, prefixOf(d)) + rest[k - 1];
       d = typed(d, box);
-      expect([prefixOf(d), d.number, d.country], box).toEqual(["LU", `LU${rest.slice(0, k)}`, "LU"]);
+      // the letters join only where the two make a whole ISIN, at the tenth character
+      expect([prefixOf(d), d.number, d.country], box).toEqual(["LU", k < rest.length ? rest.slice(0, k) : LU, "LU"]);
+      expect(boxText(d.number, prefixOf(d)), box).toBe(rest.slice(0, k));
     }
     expect(d.number).toBe(LU);
+  });
+  it("a TASE security number or a ticker typed behind a country's letters is stored as typed, and the TASE number finds the site's fund", () => {
+    const bundle = buildIndicesBundle();
+    const ie = draftWithChosenPlace(fresh("tase"), { buyAt: "tase", country: "IE" }, "country", null);
+    expect(prefixOf(ie)).toBe("IE");
+    const tase = typed(ie, "1183441");
+    expect([tase.number, tase.country, prefixOf(tase)]).toEqual(["1183441", "IE", "IE"]);
+    expect(collectedOf(tase.number, bundle.funds)?.id).toBe("1183441");
+    const ticker = typed(draftWithChosenCountry(fresh("us-usd"), "US"), "VOO");
+    expect([ticker.number, prefixOf(ticker), boxText(ticker.number, prefixOf(ticker))]).toEqual(["VOO", "US", "VOO"]);
   });
   it("deleting a character inside an ISIN that filled the country keeps the country and its letters, so the box holds what was left in it", () => {
     const filled = typed(fresh("europe-eur"), LU);

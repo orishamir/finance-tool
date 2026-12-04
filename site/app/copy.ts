@@ -29,6 +29,13 @@ function foreignInvestmentFundStated(st: ForeignInvestmentFundStatement): string
  * trustee's, a foreign fund's yearly expense ratio alone (its documents print one figure, TER).
  */
 const beyondFees = (israeli: boolean): string => (israeli ? "לדמי הניהול ולשכר הנאמן" : "לדמי הניהול השנתיים (TER)");
+/**
+ * F-92 (b): which fees a fund's years are set against: those its reports print it charged each year (`charged`, an Israeli annual report),
+ * today's listed fees where its documents print none (`listed`, a foreign fund's), or each where it has them (`mixed`).
+ */
+export type YearFees = "charged" | "listed" | "mixed";
+const feesOfYears = (fees: YearFees, many: boolean): string =>
+  fees === "charged" ? (many ? "שגבתה בכל שנה" : "שגבתה") : fees === "listed" ? "שהיא גובה היום" : "שגבתה בכל שנה שהדוח מראה, ובשנים האחרות לאלה שהיא גובה היום";
 /** What the site does with a fund's stated tax index, after the statement on the fund's chip. */
 const taxIndexRanked = "האתר מחשב לפיה את מס רווחי הון של הקרן הזו בלבד, ומדרג אותה.";
 /** A currency's Hebrew name (`invest.currencies`), else its ISO code: what a label or a statement names it by. */
@@ -5066,12 +5073,12 @@ export const invest = {
     /**
      * The tracking difference's "?": what it means for the reader's money, then where the fund's own documents print it (ETF-09: an Israeli
      * annual report sets the fund's return against its tracking asset; a UCITS key information document's past performance, PRIIPs RTS
-     * Annex VIII, library 5248bc1209153b53, as the method's foreign records read it, F-92 (a)), and how to tell a net index (ETF-10,
-     * ETF-40: the version is the fund's own statement, and the net one is named so).
+     * Annex VIII, library 5248bc1209153b53, as the method's foreign records read it, F-92 (a)); the net version adds its deduction only on an
+     * index whose deduction the site knows (F-133 (b), (d)). It opens ETF-08 and ETF-09, general rules, as its words name no index provider.
      */
     gapWhere: {
       about: "הפרש עקיבה",
-      text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. הפיגור כבר כולל את דמי הניהול, ולכן החישוב לא סופר את שניהם יחד. מול גרסת הנטו של המדד, החישוב מוסיף לפיגור גם את מה שגרסת הנטו מנכה מהדיבידנדים, פחות המס שהקרן עצמה משלמת עליהם. איפה מוצאים: במסמכים של הקרן עצמה, בדף המידע (Factsheet) או במסמך המידע המרכזי (KID), ובקרן ישראלית בדוח השנתי, שמשווה את תשואת הקרן לנכס המעקב שלה. אם מופיע שם הפרש עקיבה (Tracking difference), מזינים אותו. אם מופיעות התשואה המצטברת של הקרן ושל המדד על אותה תקופה (Cumulative), בוחרים ״תשואות על תקופה״ ומזינים את שתיהן ואת אורך התקופה בשנים. לא מזינים שם תשואה שנתית ממוצעת על כמה שנים (Annualised): החישוב יפרוש אותה שוב על השנים, והפער ייצא קטן מדי. אם מופיעה טבלה של תשואות לפי שנה, בוחרים ״תשואות לפי שנה״ ומזינים כל שנה. ההפרש בשנה מחושב מהן.",
+      text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. הפיגור כבר כולל את דמי הניהול, ולכן החישוב לא סופר את שניהם יחד. מול גרסת הנטו של מדד שהאתר יודע כמה היא מנכה מהדיבידנדים, החישוב מוסיף לפיגור גם את הניכוי הזה, פחות המס שהקרן עצמה משלמת עליהם. איפה מוצאים: במסמכים של הקרן עצמה, בדף המידע (Factsheet) או במסמך המידע המרכזי (KID), ובקרן ישראלית בדוח השנתי, שמשווה את תשואת הקרן לנכס המעקב שלה. אם מופיע שם הפרש עקיבה (Tracking difference), מזינים אותו. אם מופיעות התשואה המצטברת של הקרן ושל המדד על אותה תקופה (Cumulative), בוחרים ״תשואות על תקופה״ ומזינים את שתיהן ואת אורך התקופה בשנים. לא מזינים שם תשואה שנתית ממוצעת על כמה שנים (Annualised): החישוב יפרוש אותה שוב על השנים, והפער ייצא קטן מדי. אם מופיעה טבלה של תשואות לפי שנה, בוחרים ״תשואות לפי שנה״ ומזינים כל שנה. ההפרש בשנה מחושב מהן.",
     },
     /**
      * The same "?" on a hedged fund, which is asked its returns against the plain index only (custom-entries.ts `gapFormsFor`): its published
@@ -5395,22 +5402,22 @@ export const invest = {
       listedTrustee: "שכר נאמן שהקרן גובה היום",
       /** `israeli`: an Israeli fund, whose fees are its management fees and its trustee's; else a foreign fund's TER (`beyondFees`). */
       beyond: (years: number[], israeli: boolean) => (years.length === 1 ? `הקרן: פיגור מעבר ${beyondFees(israeli)} ב־${years[0]}` : `הקרן: פיגור מעבר ${beyondFees(israeli)}, בשנה`),
-      beyondAbout: (years: number[], israeli: boolean) =>
+      beyondAbout: (years: number[], israeli: boolean, fees: YearFees) =>
         years.length === 1
-          ? `הפיגור של הקרן אחרי המדד ב־${years[0]}, מעבר ${beyondFees(israeli)} שגבתה. הקדמה על המדד נספרת כאפס`
-          : `ממוצע הפיגור של הקרן אחרי המדד, מעבר ${beyondFees(israeli)} שגבתה בכל שנה. שנים שבהן הקרן הקדימה את המדד נכנסות לממוצע, וממוצע של הקדמה נספר כאפס`,
+          ? `הפיגור של הקרן אחרי המדד ב־${years[0]}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}. הקדמה על המדד נספרת כאפס`
+          : `ממוצע הפיגור של הקרן אחרי המדד, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, true)}. שנים שבהן הקרן הקדימה את המדד נכנסות לממוצע, וממוצע של הקדמה נספר כאפס`,
       /**
        * F-133 (b): the shortfall against a net index, raised by what that index deducts less the fund's own counted tax, naming the index
        * provider whose own rule sets the deduction (D30); null where the rule is general. `said` false where nothing states which version
        * the gap is against, which the calculation reads at the net one (F-92 (d)): the lag is then behind the index, read as the net version.
        */
-      beyondNetAbout: (years: number[], provider: string | null, israeli: boolean, said = true) => {
+      beyondNetAbout: (years: number[], provider: string | null, israeli: boolean, fees: YearFees, said = true) => {
         const by = provider ? ` לפי הכללים של ${provider}` : "";
         const index = said ? "גרסת הנטו של המדד" : "המדד";
         const read = said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו";
         return years.length === 1
-          ? `הפיגור של הקרן אחרי ${index} ב־${years[0]}${read}, מעבר ${beyondFees(israeli)} שגבתה, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`
-          : `ממוצע הפיגור של הקרן אחרי ${index}${read}, מעבר ${beyondFees(israeli)} שגבתה בכל שנה, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`;
+          ? `הפיגור של הקרן אחרי ${index} ב־${years[0]}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`
+          : `ממוצע הפיגור של הקרן אחרי ${index}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, true)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`;
       },
       /** F-92 (a): the gap the person entered for a typed fund, and A-07 worked out from it (F-92 (b), F-133 (b)). */
       enteredGap: "הפרש העקיבה שהזנתם, בשנה",
@@ -5594,6 +5601,8 @@ export const invest = {
     gapKindWord: { net: "נטו", gross: "ברוטו", unstated: "לא כתוב במסמך" } as Record<"net" | "gross" | "unstated", string>,
     /** F-92 (e): the version read from the index returns the fund's own documents print, set beside a fund whose document names its net version. */
     gapKindRead: { net: "נטו, לפי התשואות שהקרן מדווחת", gross: "ברוטו, לפי התשואות שהקרן מדווחת" } as Record<"net" | "gross", string>,
+    /** F-92 (e): the input of a version read, the fund on the same index whose own document names its net version, its returns set beside this fund's. */
+    gapInputReadFrom: "סוג המדד במסמך של קרן אחרת על אותו מדד",
     gapPage: (n: number) => `עמוד ${n}`,
     currencyIn: { ILS: "בשקלים", NIS: "בשקלים", USD: "בדולרים", EUR: "באירו" } as Record<string, string>,
     currencyInOther: "במטבע של הקרן",
@@ -5852,7 +5861,7 @@ export const invest = {
         `המסמכים של הקרן לא אומרים מול איזו גרסה של המדד היא נמדדת, ולכן האתר הסיק אותה מתשואות המדד שהקרן מדווחת. בכל אחת מ־${years} שנים מלאות הוא השווה אותן לתשואות של קרן אחרת על אותו מדד, שבמסמך שלה כתוב שהיא נמדדת מול גרסת הנטו. ${
           version === "net"
             ? "בכל השנים התשואות שוות, עד עיגול, ולכן החישוב קורא את הפער של הקרן מול גרסת הנטו."
-            : `בכל השנים התשואה שהקרן מדווחת גבוהה יותר. לפי ${provider ?? "עורך המדד"}, גרסת הנטו משקיעה מחדש את הדיבידנדים אחרי ניכוי מס וגרסת הברוטו לפני הניכוי, ולכן רק גרסת הברוטו גבוהה מגרסת הנטו. החישוב קורא את הפער של הקרן מול גרסת הברוטו.`
+            : `בכל השנים התשואה שהקרן מדווחת גבוהה יותר. לפי ${provider ?? "עורך המדד"}, גרסת הנטו משקיעה מחדש את הדיבידנדים הרגילים במזומן אחרי ניכוי מס וגרסת הברוטו לפני הניכוי, ולכן רק גרסת הברוטו גבוהה מגרסת הנטו. החישוב קורא את הפער של הקרן מול גרסת הברוטו.`
         }`,
     },
     currency: { text: (ccy: string) => `חשיפה ל${ccy}`, explain: (ccy: string) => `ערך הקרן עולה ויורד גם עם שער ה${ccy} מול השקל, כי המדד מחושב בו.` },
@@ -5885,8 +5894,11 @@ export const invest = {
     /** A futures or mixed fund with yearly records read against a net index whose deduction is known: no rule says what dividend tax a futures price holds, nor how much of a mix is in each way; whatever it bore is in its return, and so in its years (F-133 (b), `w = 0`), as a typed one's entered gap (`tax-fund-dividend-synthetic-entered`). */
     "tax-fund-dividend-synthetic-years": { text: "מס דיבידנד בקרן: לפי הדוחות", explain: { part: "הקרן עוקבת אחרי המדד בחוזים עתידיים או בשילוב של דרכים, והאתר לא מצא בכללים שקרא כמה מס על הדיבידנדים יש במחיר של חוזה עתידי. גרסת הנטו של המדד מנכה מכל דיבידנד את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. מה שהקרן לא קיבלה מהדיבידנדים כבר בתשואה שלה, ולכן בפער שלה מהמדד בשנים שהדוחות שלה מראים, שהחישוב קורא מול גרסת הנטו של המדד: הגרסה שהקרן מודדת את עצמה מולה, או, כשהמסמכים שלה לא אומרים מול איזו גרסה, זו שמשאירה לכם פחות. החישוב לוקח את הפער הזה ומוסיף לו את מה שגרסת הנטו מנכה מהחלק האמריקני של המדד, כך שהניכוי נספר פעם אחת. מה שגרסת הנטו מנכה מהדיבידנדים של החברות מחוץ לארה״ב לא נספר נגד השנים של הקרן: עלויות של הקרן עד הסכום הזה לא נכללות, ולכן העלות שלה יכולה להיות גבוהה ממה שמוצג כאן.", whole: "הקרן עוקבת אחרי המדד בחוזים עתידיים או בשילוב של דרכים, והאתר לא מצא בכללים שקרא כמה מס על הדיבידנדים יש במחיר של חוזה עתידי. גרסת הנטו של המדד מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. מה שהקרן לא קיבלה מהדיבידנדים כבר בתשואה שלה, ולכן בפער שלה מהמדד בשנים שהדוחות שלה מראים, שהחישוב קורא מול גרסת הנטו של המדד: הגרסה שהקרן מודדת את עצמה מולה, או, כשהמסמכים שלה לא אומרים מול איזו גרסה, זו שמשאירה לכם פחות. החישוב לוקח את הפער הזה ומוסיף לו את מה שגרסת הנטו מנכה מהדיבידנדים במדד, כך שהניכוי נספר פעם אחת." }, cost: { part: { text: "העלות של הקרן יכולה להיות גבוהה יותר: עלויות שלה, עד מה שגרסת הנטו של המדד מנכה מהדיבידנדים של החברות מחוץ לארה״ב, לא נכללות.", line: "העלות של הקרן יכולה להיות גבוהה יותר." } } },
     /** A fund with yearly records against a gross index, on any index: its tax is in its gap (F-92 (d), F-133 (c)). */
-    /** A collected fund whose printed index returns show it measures itself against the gross version (F-92 (e)): its tax is in its gap (F-133 (c)). */
-    "tax-fund-dividend-gap-read": { text: "מס דיבידנד בקרן: בתוך הפער", explain: "לפי תשואות המדד שהקרן מדווחת, היא נמדדת מול גרסת הברוטו של המדד, שמשקיעה מחדש כל דיבידנד לפני מס. לכן כל מס שהקרן שילמה על הדיבידנדים כבר נמצא בפער שלה מהמדד בשנים שהדוחות שלה מראים, והחישוב כולל אותו דרך הפער." },
+    /**
+     * A collected fund whose printed index returns show it measures itself against the gross version (F-92 (e)): its tax is in its gap (F-133
+     * (c)). How the gross version treats dividends is its provider's rule, said by the version's own label, which names the provider (D30).
+     */
+    "tax-fund-dividend-gap-read": { text: "מס דיבידנד בקרן: בתוך הפער", explain: "לפי תשואות המדד שהקרן מדווחת, היא נמדדת מול גרסת הברוטו של המדד. לכן כל מס שהקרן שילמה על הדיבידנדים כבר נמצא בפער שלה מהמדד בשנים שהדוחות שלה מראים, והחישוב כולל אותו דרך הפער. איך גרסת הברוטו מטפלת בדיבידנדים, ולפי הכללים של מי, אומרת התווית ״גרסת המדד: לפי התשואות״." },
     "tax-fund-dividend-gap": { text: "מס דיבידנד בקרן: בתוך הפער", explain: "הקרן מודדת את עצמה מול גרסת הברוטו של המדד, שמשקיעה מחדש כל דיבידנד לפני מס. לכן כל מס שהקרן שילמה על הדיבידנדים, למשל על מניה זרה שבמדד, כבר נמצא בפער שלה מהמדד בשנים שהדוחות שלה מראים, והחישוב כולל אותו דרך הפער." },
     /** A fund the person typed with a gap they said is measured against the gross version, on any index: every tax it bore on the dividends is in that gap (F-92 (d), F-133 (c)). */
     "tax-fund-dividend-gap-entered": { text: "מס דיבידנד בקרן: בתוך ההפרש שהזנתם", explain: "הזנתם שהקרן נמדדת מול גרסת הברוטו של המדד, שמשקיעה מחדש כל דיבידנד לפני מס. לכן כל מס שהקרן שילמה על הדיבידנדים כבר בהפרש העקיבה שהזנתם, והחישוב כולל אותו דרך ההפרש." },
