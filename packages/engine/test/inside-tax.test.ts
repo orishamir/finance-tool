@@ -276,6 +276,8 @@ describe("the case of each fund (method F-107, F-133)", () => {
     expect(insideTaxOf({ ...base, domicile: "DE" }, dividendsOf(nasdaq), noYears)).toEqual({ kind: "not-counted", why: "no-parts" });
     expect(insideTaxOf({ ...base, domicile: "unknown", replication: "mixed" }, dividendsOf(nasdaq), noYears)).toEqual({ kind: "not-counted", why: "synthetic" });
     expect(insideTaxOf({ ...base, domicile: "IL" }, dividendsOf(sp500), { net: null, gross: true })).toEqual({ kind: "gap-gross" });
+    // a US fund that keeps its income, with years against a gross index: its tax is counted in its gap, as any fund's (F-133 (c))
+    expect(insideTaxOf({ ...base, domicile: "US", distribution: "accumulating" }, dividendsOf(sp500), { net: null, gross: true })).toEqual({ kind: "gap-gross" });
   });
   it("reads a swap fund with no years as paying its net index: the fund's statement where its own document names the net index, else the site's reading", () => {
     expect(insideTaxOf({ ...base, domicile: "IL", replication: "swap", tracksNet: true }, dividendsOf(world), noYears)).toMatchObject({ kind: "counted", tax: { basis: { kind: "net", statement: "fund" } } });
@@ -629,6 +631,22 @@ describe("the run", () => {
     expect(wayNotSaid.labels).toContainEqual(expect.objectContaining({ code: "cautious", ends: expect.objectContaining({ low: 0, high: 0.001695, why: "way-not-said" }) }));
     // a swap, futures or mixed fund's years carry what its swap or futures deduct: w = 0, as a collected one's (5127527 below)
     for (const replication of ["swap", "futures", "mixed"] as const) expect(total({ domicile: "IE", replication }), replication).toBeCloseTo(0.00069, 12);
+  });
+  it("runs one split and no doubt where the two ends of w cost the same, at the high end (F-133 (b))", () => {
+    // tracking difference −0.50 against the net index, fee 0.07%: s + D = 0.43% + 0.339% = 0.769%, above every end, so each end costs 0.769%
+    const wayNotSaid = costOf(typedGap("net", -0.5, { domicile: "IE", replication: null }));
+    expect(wayNotSaid.a11).toBeCloseTo(0.001695, 12);
+    expect(wayNotSaid.a07).toBeCloseTo(0.005995, 12);
+    expect(wayNotSaid.labels.some((l) => l.code === "cautious")).toBe(false);
+    const countryNotSaid = costOf(typedGap("net", -0.5, { domicile: "unknown", replication: "physical" }));
+    expect(countryNotSaid.a11).toBeCloseTo(0.00339, 12);
+    expect(countryNotSaid.a07).toBeCloseTo(0.0043, 12);
+    expect(countryNotSaid.labels.some((l) => l.code === "cautious")).toBe(false);
+    // the ends as read: one figure, no rule holding them open
+    const t = must(fundOf(typedGap("net", -0.5, { domicile: "IE", replication: null }) as never, "foreign-fund", { dividends: dividendsOf(sp500), typed: true }).fund.drag?.insideTax, "the case");
+    const ends = insideTaxEnds(t, rate);
+    expect(ends.low).toBe(ends.high);
+    expect(ends.open).toBeUndefined();
   });
   it("raises a fund that fell short of the S&P 500's net index by D: Harel's mixed fund 5127527, w = 0, A-07 = s + D", () => {
     const files = readdirSync(new URL("../../../data/funds/", import.meta.url)).filter((f) => f.endsWith(".json")).sort();

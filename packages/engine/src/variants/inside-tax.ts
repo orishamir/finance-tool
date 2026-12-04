@@ -234,8 +234,9 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
   }
   // F-107 (a): with no such years, the record's own figure stands for the fund
   if (fund.withholding !== null) return { kind: "own-figure" };
-  if (keeps) return notCounted("us-keeps");
+  // F-133 (c): years or a gap against a gross index hold whatever tax the fund bore, a US fund that keeps its income's too
   if (years.gross) return { kind: "gap-gross" };
+  if (keeps) return notCounted("us-keeps");
   // what the fund holds does not say what it bears, or its country is not one the rules read: the cautious end of what the rules allow it,
   // so a fund that says less of itself is never ranked better than one that holds the shares or says its country (research.md step 6)
   const cautious = (why: CautiousWay, funds: readonly FundCountry[]): InsideTaxCase => counted({ kind: "cautious", why, funds });
@@ -434,12 +435,22 @@ const needNet = (t: InsideTax): string => {
 };
 
 /**
- * F-133 (b)'s `w` at its ends: the fund's own counted tax beside its years, as the run reads it (`insideTaxEnds`), with nothing of the net
- * index's deduction read, so a figure of `w` lists only the rates `w` rests on.
+ * F-133 (b)'s `w` at its ends: the fund's own counted tax beside its years, as the run reads it (`insideTaxEnds`), with the net index's
+ * deduction `deduction` given rather than read, so a figure of `w` lists only the rates `w` rests on.
  */
-export function countedTaxEnds(t: InsideTax, rate: RateOf): Omit<InsideTaxEnds, "deduction"> {
+export function countedTaxEnds(t: InsideTax, rate: RateOf, deduction: number): Omit<InsideTaxEnds, "deduction"> {
   const b = t.basis;
-  return t.years && b.kind === "cautious" ? yearsCautiousEnds(t, b, rate) : insideTaxEnds({ basis: b, parts: t.parts }, rate);
+  return t.years && b.kind === "cautious" ? sameCostAtOneEnd(yearsCautiousEnds(t, b, rate), t.years.shortfall, deduction) : insideTaxEnds({ basis: b, parts: t.parts }, rate);
+}
+
+/**
+ * F-133 (b): years whose `w` is at two ends cost `max(w, s + D)` at each; where `s + D` is at least the high end, both ends cost the same, so
+ * there is one figure and no doubt, split at the high end (`w` the dearest answer's, A-07 `s + D − w`), as the two ends are ranked there.
+ */
+function sameCostAtOneEnd<E extends Omit<InsideTaxEnds, "deduction">>(e: E, shortfall: number, deduction: number): E {
+  if (e.low === e.high || shortfall + deduction < e.high - 1e-12) return e;
+  const { open: _open, ...one } = e;
+  return { ...one, low: e.high } as E;
 }
 
 /** A-11 at its ends for a counted case (method F-107, F-133), every rate read through `rate`. */
@@ -465,7 +476,7 @@ export function insideTaxEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
       return { low: d, high: d, cites: ["TXS-41"], flags: [], formulas: ["F-133"], deduction: d };
     }
     case "cautious":
-      return t.years ? withYears(yearsCautiousEnds(t, b, rate)) : cautiousEnds(t, b, rate);
+      return t.years && deduction !== undefined ? withYears(sameCostAtOneEnd(yearsCautiousEnds(t, b, rate), t.years.shortfall, deduction)) : cautiousEnds(t, b, rate);
     default:
       return assertNever(b);
   }

@@ -205,7 +205,7 @@ export interface KindRecord {
   years: KindYear[];
   /** The years compounded, over the funds of each kind with every one of them; null with one year, or a kind with no such fund. */
   together: { dollar: number; index: number; unhedged: Spread; hedged: Spread } | null;
-  /** Each kind's return less its index over those years, in points: every fund-year F-92 (d) compares; null for a kind with none. */
+  /** Each kind's return less its index over those years, in points: every fund-year whose record counts in its kind's gap (`kindGapCounted`); null for a kind with none. */
   gaps: { unhedged: Spread | null; hedged: Spread | null };
   /** The year the index fell as the dollar rose the most, and the year it rose as the dollar fell the most; null without one. */
   fell: KindYear | null;
@@ -240,7 +240,8 @@ export function kindRecord(funds: readonly KindFund[], dollar: readonly { year: 
     years.length > 1 && un.length > 0 && he.length > 0
       ? { dollar: compound(years.map((y) => y.dollar)), index: compound(years.map((y) => y.index)), unhedged: spread(un.map((f) => compound(f.map((y) => y.fund_pct)))), hedged: spread(he.map((f) => compound(f.map((y) => y.fund_pct)))) }
       : null;
-  // F-92 (d): a gap is a return less its index, so only a fund whose years are compared gives one; its returns count either way
+  // a gap is a return less its index, so only a fund whose years are against an index its documents name net gives one (`kindGapCounted`),
+  // and no fund's is set beside another version of the index; its returns count either way
   const gaps = (kind: readonly KindFund[]) => {
     const xs = reports(kind.filter((f) => f.compared !== false)).map((y) => y.fund_pct - y.tracking_pct);
     return xs.length === 0 ? null : spread(xs);
