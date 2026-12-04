@@ -272,8 +272,7 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   }
   if (asksHedge(index)) out.push(item("hedge", d.hedged === null ? "missing" : "done"));
   out.push(gapNeed(rec, gaps, !!rec && versionReadDearer(rec, seen, rate)));
-  // the spread on each trade (A-08) is not asked: zero in the run, so not counted, never done (D56)
-  if (d.buyAt && tradedOnExchange(d.buyAt)) out.push(item("spread", "left-out", w.spreadNotEntered, w.without.spread));
+  // the spread on each trade (A-08) is not asked: no fund on the site counts one, which the funds list says once (founder, 2026-12-05)
   // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
   // end said under it; part or none is left out
   if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}), ...(taxRules ? { rules: taxRules } : {}) });

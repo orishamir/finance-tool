@@ -271,10 +271,11 @@ describe("what the total rests on is a line under it, and what a price leaves ou
 });
 
 
-describe("what holds for the chosen fund in the whole calculation is a line at the foot of its part", () => {
-  it("no fund's spread is collected: the fund's part says the calculation takes none, on the ticket, and under the fund list's title on a phone", () => {
-    for (const k of ["world ticket", "leumi ticket", "world lists", "leumi lists"]) expect(drawn[k]?.html, k).toContain(words.invest.pair.spreadNone);
-    expect(drawn["world paper"]?.html).not.toContain(words.invest.pair.spreadNone);
+describe("what is true of every fund is said once, under the funds list", () => {
+  it("no fund's spread is collected: the funds list says once that the calculation takes none, and no fund's part says it again (founder, 2026-12-05)", () => {
+    for (const k of ["world lists", "leumi lists"]) expect(drawn[k]?.html.split(words.invest.lists.funds.noSpread).length, k).toBe(2);
+    for (const k of ["world ticket", "leumi ticket", "world paper"]) expect(drawn[k]?.html, k).not.toContain(words.invest.lists.funds.noSpread);
+    for (const k of ["world ticket", "leumi ticket", "world lists", "leumi lists", "world paper"]) expect(drawn[k]?.html, k).not.toContain(words.invest.pair.spreadNotThis);
   });
 });
 
