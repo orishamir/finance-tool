@@ -1,7 +1,8 @@
 // The number a person types for a fund they add ("סימול או ISIN"), read for what it says of the fund's other answers: an ISIN's first two
 // letters, for a fund the country it is registered in; a TASE security number is no ISIN. What the number fills is a default the person
 // can change, and the panel says it was filled from the number (`FundDraft.fromNumber`).
-import { countryChoicesAt, draftWithPlace, type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
+import type { FundRecord } from "@finance-tool/schema";
+import { countryChoicesAt, draftWithPlace, isCustomFund, type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
 
 /** An ISIN as the rule base backs reading one: twelve characters, the first two letters, the last a digit (ETF-133, ETF-134). */
 const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
@@ -110,3 +111,9 @@ export function numberNoteOf(d: Pick<FundDraft, "number" | "country" | "buyAt" |
   return { kind: "other-country", letters: read.letters, isin: read.country, chosen: d.country, switchTo: choices.open.includes(isin) ? isin : null };
 }
 
+/** The collected fund, on any index, whose ISIN or TASE security number the number is; none for a fund the person typed. */
+export function collectedOf(number: string, funds: readonly FundRecord[]): FundRecord | null {
+  const t = number.trim().toUpperCase();
+  if (t === "") return null;
+  return funds.find((f) => !isCustomFund(f) && (f.identifiers.isin?.toUpperCase() === t || f.identifiers.tase_number === t)) ?? null;
+}

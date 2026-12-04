@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fundDraftOf, type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
-import { boxText, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf, readFundNumber } from "./fund-number";
+import { boxText, collectedOf, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf, readFundNumber } from "./fund-number";
+import { buildIndicesBundle } from "./providers.server";
 
 // ISINs of a shape the rule base backs reading (ETF-133, ETF-134): twelve characters, two letters, a final digit
 const IE = "IE00B6R52259";
@@ -102,3 +103,17 @@ describe("a TASE security number is no ISIN", () => {
   });
 });
 
+describe("a number that is a collected fund's names it, on any index", () => {
+  const bundle = buildIndicesBundle();
+  it("finds a collected fund by its ISIN or its TASE security number, whatever index it is on, and no fund the person typed", () => {
+    const withIsin = bundle.funds.find((f) => f.identifiers.isin);
+    const withNumber = bundle.funds.find((f) => f.identifiers.tase_number);
+    if (!withIsin?.identifiers.isin || !withNumber?.identifiers.tase_number) throw new Error("the records hold an ISIN and a TASE security number");
+    expect(collectedOf(withIsin.identifiers.isin.toLowerCase(), bundle.funds)?.identifiers.isin).toBe(withIsin.identifiers.isin);
+    expect(collectedOf(` ${withNumber.identifiers.tase_number} `, bundle.funds)?.identifiers.tase_number).toBe(withNumber.identifiers.tase_number);
+    expect(new Set(bundle.funds.map((f) => f.exposure_id)).size).toBeGreaterThan(1);
+    expect(collectedOf("", bundle.funds)).toBeNull();
+    const typedTwin = { ...withNumber, id: "custom-fund-twin" };
+    expect(collectedOf(withNumber.identifiers.tase_number, [typedTwin])).toBeNull();
+  });
+});

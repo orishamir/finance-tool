@@ -5116,6 +5116,8 @@ export const invest = {
     },
     /** A country by its name alone, in the line under the fund's number. */
     countryPlain: { IE: "אירלנד", LU: "לוקסמבורג", US: "ארה״ב", IL: "ישראל", other: "מדינה אחרת", unsure: "מדינה אחרת" } as Record<string, string>,
+    /** Under the fund's number, where it is a collected fund's: its name, its index, and the way to its row there. */
+    onSite: { lead: "הקרן כבר באתר:", index: (name: string) => `, ב${name}.`, go: "לקרן בעמוד המדד" },
     /** Why a country is closed, or the only one, for where the fund is bought: what the site works out, not a rule. */
     countryWhy: {
       abroad: "קרן שקונים בחו״ל מחושבת כאן כקרן חוץ, ולכן ״ישראל״ סגורה.",

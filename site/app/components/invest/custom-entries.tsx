@@ -25,8 +25,9 @@ import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { aboveZeroCheck, AddLine, Button, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, When, type ChipLook, type NeedItem, type NeedState } from "../kit";
-import { boxText, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf } from "../../lib/fund-number";
+import { aboveZeroCheck, AddLine, Button, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, TextLink, When, type ChipLook, type NeedItem, type NeedState } from "../kit";
+import { boxText, collectedOf, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf } from "../../lib/fund-number";
+import { fundOnIndexPath } from "../../lib/site-paths";
 
 const c = root.customEntries;
 
@@ -600,7 +601,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
       <div className="grid gap-6 border-t border-border pt-4 @4xl/fund:grid-cols-[minmax(0,1fr)_22rem] @4xl/fund:gap-8">
         <div className="flex flex-col gap-4 min-w-0">
           {index.custom && <IndexLine index={index.custom} lacks={indexLacks(index.custom, bearsNothingIn(data))} editId={indexEditId} onEdit={onEditIndex} />}
-          <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} currencyOfIndex={currencyOfIndex} errors={errors} today={today} priceOn={unitPriceDate(fund, draft, today)} />
+          <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} currencyOfIndex={currencyOfIndex} errors={errors} today={today} priceOn={unitPriceDate(fund, draft, today)} site={{ funds: data.funds, exposures: data.exposures, leave: onCancel }} />
           <div className="@4xl/fund:hidden">{actions("bar")}</div>
         </div>
         <aside className="hidden @4xl/fund:flex flex-col gap-5 self-start sticky top-0 min-w-0">
@@ -644,13 +645,18 @@ function IndexLine({ index, lacks, editId, onEdit }: { index: CustomIndex; lacks
 
 // ---------------------------------------------------------------- the questions
 
+/** What a fund's number may name: the collected funds and their indices, and the panel's close, which the way to such a fund takes first. */
+type NumberSite = { funds: readonly FundRecord[]; exposures: IndicesBundle["exposures"]; leave: () => void };
+
 /**
  * Under the fund's number: what it says against the country chosen (`numberNoteOf`), an ISIN of another country with the tap that chooses
- * its, or a text that is no ISIN.
+ * its, or a text that is no ISIN; and a collected fund it names, on any index, with the way to it there.
  */
-function NumberLines({ draft, asksCountry: asks, onSwitch }: { draft: FundDraft; asksCountry: boolean; onSwitch: (c: CountryAnswer) => void }) {
+function NumberLines({ draft, asksCountry: asks, onSwitch, site }: { draft: FundDraft; asksCountry: boolean; onSwitch: (c: CountryAnswer) => void; site: NumberSite }) {
   const note = numberNoteOf(draft, asks);
-  if (!note) return null;
+  const found = collectedOf(draft.number, site.funds);
+  const foundIndex = found ? site.exposures.find((e) => e.id === found.exposure_id) : undefined;
+  if (!note && !(found && foundIndex)) return null;
   const w = c.numberNote;
   return (
     <span className="flex flex-col gap-1">
@@ -666,6 +672,15 @@ function NumberLines({ draft, asksCountry: asks, onSwitch }: { draft: FundDraft;
               </Button>
             </>
           )}
+        </span>
+      )}
+      {found && foundIndex && (
+        <span>
+          {c.onSite.lead} <MixedName>{found.names.he[0] ?? found.names.en[0] ?? found.id}</MixedName>
+          {c.onSite.index(foundIndex.names.he[0] ?? foundIndex.id)}{" "}
+          <TextLink to={fundOnIndexPath(found.exposure_id, found.id)} onClick={site.leave}>
+            {c.onSite.go}
+          </TextLink>
         </span>
       )}
     </span>
@@ -691,7 +706,7 @@ function Question({ id, text, aside, children, after }: { id: string; text: Reac
   );
 }
 
-function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, errors, today, priceOn }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ ids: string; draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; currencyOfIndex: string | null; errors: EntryError[]; today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ priceOn: string | null }) {
+function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, errors, today, priceOn, site }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ ids: string; draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; currencyOfIndex: string | null; errors: EntryError[]; today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ priceOn: string | null; /** The collected funds and indices a number typed may name (`collectedOf`), and the panel's close, which the way to such a fund takes first. */ site: NumberSite }) {
   const w = c.fields;
   // an Israeli fund has its fixed and variable fees and the trustee's; a foreign one its one yearly charge, and one whose kind is not known
   // yet one fee, named as neither
@@ -760,7 +775,7 @@ function FundQuestions({ ids, draft, set, setMany, index, currencyOfIndex, error
               maxLength={20}
               dir="ltr"
               prefix={prefix}
-              hint={<NumberLines draft={draft} asksCountry={!onlyIsrael} onSwitch={chooseCountry} />}
+              hint={<NumberLines draft={draft} asksCountry={!onlyIsrael} onSwitch={chooseCountry} site={site} />}
             />
             <div id={`${ids}-fee`} className="contents">
               {registered === "abroad" ? (
