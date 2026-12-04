@@ -396,7 +396,7 @@ const OTHER_SENSE: Record<string, readonly string[]> = {
  */
 const PLURAL_HEADS: readonly (readonly [string, string])[] = [["קרן ", "קרנות "], ["קופת ", "קופות "], ["איגרת ", "איגרות "], ["חשבון ", "חשבונות "], ["פיקדון ", "פיקדונות "], ["עמלת ", "עמלות "], ["תעודת ", "תעודות "], ["מסלול ", "מסלולי "], ["נייר ", "ניירות "]];
 /** A content file that is a piece of other pages, not a page. */
-const FRAGMENTS = ["guide/open-tax", "guide/pension-parts"];
+const FRAGMENTS = ["guide/open-tax", "guide/pension-parts", "guide/guarantee-parts"];
 // Today's leftovers: page -> rows whose first use there is unmarked. The content files had none after the sweep; these
 // are the visuals' (components/guide-signature), found when the scan began to read them the same day: each is a row the visual names
 // before the page's mark (or with no mark on the page), to be marked in the visual (copy split into before/term/after, as in

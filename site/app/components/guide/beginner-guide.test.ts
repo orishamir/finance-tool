@@ -189,6 +189,14 @@ describe("the pension fund's beginner guide (D123: the comprehensive and the gen
     expect(text).toMatch(/לילדים עד גיל 21/);
   });
 
+  it("says the state's guaranteed return as the law sets it: both shares of assets, the target, and the gain above it going to the state", () => {
+    // PEN-18 in the rule base (s.34ב, s.34ג(ב)): 70% of the assets standing against those entitled before 2004, 30% of the fund's other
+    // assets, a target of 5.15% a year over the CPI, and a return above the target goes to the state's designated fund
+    expect(text).toMatch(/70% מהנכסים שעומדים מול ההתחייבויות למי שכבר היה זכאי לקצבה מקרן כזו לפני 2004, ו־ ?30% משאר הנכסים/);
+    expect(text).toMatch(/היעד הוא 5.15% בשנה מעל עליית המדד, ותשואה מעל היעד על החלק הזה עוברת לקרן של המדינה/);
+    expect(text).not.toMatch(/30% מנכסי הקרן/);
+  });
+
   it("fails rather than print a sentence with a gap where a figure its words read is missing", () => {
     const tx = data.figures["TXP-14"];
     if (!tx?.figures) throw new Error("TXP-14 holds figures");

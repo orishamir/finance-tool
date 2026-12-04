@@ -7,6 +7,7 @@ import type { SiteValue } from "../../lib/value";
 import { IdRef, Num, Ruled, Term, VariesByCompany } from "../../components/provenance";
 import { PointList } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
+import { StateGuarantee } from "./guarantee-parts";
 import { dealPagePath, rulesPath, trackBrowserPath } from "../../lib/site-paths";
 
 const N = ({ v, display }: { v: SiteValue; display?: string }) => <Num value={v} {...(display ? { display } : {})} />;
@@ -166,7 +167,7 @@ export const content: IdeaGuideContent = {
       lead: <>המדינה לא ערבה לשווי הכסף</>,
       body: (
         <>
-          הפסדים בשוק <Ruled id="PF-29">לא מוגנים</Ruled>, <Ruled id="CAT-16">ואסור</Ruled> לתת למסלול שם שמרמז על הבטחה, כמו ״בטוח״ או ״סולידי״. החריג: <Term prefix="ב" id="קרן חדשה מקיפה">קרן פנסיה מקיפה</Term> <Ruled id={["PEN-18", "PEN-69"]}>המדינה מבטיחה</Ruled> <Term id="השלמת תשואה">השלמת תשואה</Term> על חלק מהנכסים של הקרן: <N v={figure("PEN-18", "guaranteed_share_existing_entitled")} /> מהנכסים שעומדים מול ההתחייבויות למי שכבר היה זכאי <Term prefix="ל" id="קצבה">קצבה</Term> מקרן כזו לפני <bdi>2004</bdi>, ו־<N v={figure("PEN-18", "guaranteed_share")} /> משאר הנכסים. היעד הוא <N v={figure("PEN-18", "target_return")} /> בשנה מעל עליית המדד, ותשואה מעל היעד על החלק הזה עוברת לקרן של המדינה.
+          הפסדים בשוק <Ruled id="PF-29">לא מוגנים</Ruled>, <Ruled id="CAT-16">ואסור</Ruled> לתת למסלול שם שמרמז על הבטחה, כמו ״בטוח״ או ״סולידי״. החריג: <Term prefix="ב" id="קרן חדשה מקיפה">קרן פנסיה מקיפה</Term> <StateGuarantee figure={figure} annuity={<Term prefix="ל" id="קצבה">קצבה</Term>} />
         </>
       ),
     },
