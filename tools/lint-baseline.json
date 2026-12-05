@@ -346,6 +346,7 @@
    "packages/pipeline/src/adapters/cma.ts": 1,
    "site/app/lib/jsx-scan.ts": 1
   },
+  "finance(brand-assertion)": {},
   "finance(default-param)": {
    "packages/engine/src/formulas/deal.ts": 1,
    "packages/engine/src/formulas/fees.ts": 5,

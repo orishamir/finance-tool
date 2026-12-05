@@ -8,7 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // @ts-expect-error: a plain node script without types
-import { compare, fails, oxlintCounts } from "../tools/lint.mjs";
+import { accept, compare, fails, lowered, oxlintCounts } from "../tools/lint.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -258,6 +258,25 @@ describe("the ratchet, file by file, over Oxlint's findings on the planted files
       "site/app/rust.ts finance(no-let) 0->1",
     ]);
     expect(fails(result)).toBe(true);
+  });
+});
+
+describe("the record's two writers, --lower and --accept (tools/lint.mjs)", () => {
+  type Counts = Record<string, Record<string, Record<string, number>>>;
+  const on = new Set(["finance(brand-assertion)", "finance(no-let)"]);
+
+  it("--lower keeps a rule whose every count reached zero, as {}, so it stays at zero", () => {
+    const record: Counts = { oxlint: { "finance(no-let)": { "a.ts": 2 }, "finance(no-classes)": { "b.ts": 1 } } };
+    const now: Counts = { oxlint: { "finance(no-let)": { "a.ts": 1 } } };
+    expect(lowered(record, now)).toEqual({ oxlint: { "finance(no-classes)": {}, "finance(no-let)": { "a.ts": 1 } } });
+  });
+
+  it("--accept refuses a rule the record holds, at zero too, and records a rule just turned on with no finding at {}", () => {
+    const record: Counts = { oxlint: { "finance(brand-assertion)": {} } };
+    const findings: Counts = { oxlint: { "finance(brand-assertion)": { "site/app/fx.ts": 3 } } };
+    expect((accept(record, findings, "finance(brand-assertion)", on) as { kind: string }).kind).toBe("error");
+    expect(accept({ oxlint: {} }, { oxlint: {} }, "finance(no-let)", on)).toEqual({ kind: "record", record: { oxlint: { "finance(no-let)": {} } } });
+    expect((accept({ oxlint: {} }, { oxlint: {} }, "finance(no-lett)", on) as { kind: string }).kind).toBe("error");
   });
 });
 
