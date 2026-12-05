@@ -14,14 +14,13 @@ import { feeNameOf } from "./fee-deal/part-words";
 import { freeConversionWay } from "./fee-deal/templates";
 import { aliasRows } from "./search-aliases";
 import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-region";
-import { heldRowRules } from "./labels";
+import { heldRowRules, netRuleProvider } from "./labels";
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
 import { LINE_BASE } from "./rate-words";
 import { computed, fundOrigin, houseOrigin, insideTaxPct, onlyFrom, ownBy, ruleFigure, sumOf, weaker, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type FlagIn, type SiteValue, type Strength } from "./value";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
-import { joinNames, scopeCompanies } from "./scope";
 
 // ---------------------------------------------------------------- the options
 
@@ -1097,16 +1096,6 @@ function insideTaxInput(ctx: Ctx, r: RunReads, rec: FundRecord): Record<string, 
 }
 
 /**
- * The index provider whose own rule gives a net index's deduction (F-133, the exposure's `net_deduction_rule`), for the sentence of a
- * figure resting on it: an institution's rule is shown only in a sentence that names it (D30). Null for a general rule.
- */
-function netRuleProvider(bundle: Pick<IndicesBundle, "rules">, netRule: string): string | null {
-  const rule = bundle.rules.find((x) => x.id === netRule);
-  if (!rule) throw new Error(`F-133: no rule ${netRule}`);
-  return rule.scope === "general" ? null : joinNames(scopeCompanies(rule).map((c) => c.name_he));
-}
-
-/**
  * A-11 as a figure, for a case the run counts by F-107 or F-133, with the rates and the index's yield and share it multiplies: the index
  * page's sheets list it, and a guide's terms block shows it. At two ends it is the cautious end, with a doubt that says both and why (method
  * F-107, "One reading, or two ends"). Null where it is 0 with nothing open (a 0 whose claim the rule base holds open carries that question
@@ -1137,7 +1126,7 @@ export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, 
   const doubt: { labels: Label[] } = { labels: label && ends.open ? [{ code: "cautious", ruleId: ends.open.rule, ends: label }] : [] };
   if (notSaid && netReadingDearer(t, ends.high, ends.deduction)) doubt.labels.push(gapVersionNotSaid(notSaid));
   const value = insideTaxPct(two ? ends.high : ends.low);
-  const about = formula === "F-133" && t.netRule ? w.insideTaxNetAbout(netRuleProvider(bundle, t.netRule)) : w.insideTaxAbout;
+  const about = formula === "F-133" && t.netRule ? w.insideTaxNetAbout(netRuleProvider(bundle.rules, t.netRule)) : w.insideTaxAbout;
   return computed(value, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about, ...(working ? { working } : {}) });
 }
 
@@ -1285,7 +1274,7 @@ function raisedGap(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">,
   // where a record does not say how the fund follows its index, or a typed fund holds the shares of another country, w at two ends, the run ranks the dearest (F-133 (b)): its high end
   const counted = ownEnds.high;
   const parts = partInputs(exposure, c.tax);
-  const provider = netRuleProvider(bundle, netRule);
+  const provider = netRuleProvider(bundle.rules, netRule);
   const inputs: Record<string, SiteValue> = {
     [w.netDeduction]: computed(Math.round(deduction * 100 * 1e6) / 1e6, "pct_per_year", "F-133", { ...net.read, ...parts }, { today: bundle.today, rules: net.rules, about: w.netDeductionAbout(provider) }),
   };

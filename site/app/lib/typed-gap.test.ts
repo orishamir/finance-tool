@@ -199,7 +199,7 @@ describe("the index's version on its own, with no gap: a swap fund's deduction (
       const b = withCustomEntries(bundle, [f]);
       const rec = must(b.funds.find((x) => x.id === id), "the typed record");
       const index = must(indexById(b, SP), "the S&P 500");
-      const chip = dividendTaxChip(rec, index, rulesRate(b));
+      const chip = dividendTaxChip(rec, index, rulesRate(b), b.rules);
       return { id: dividendTaxLabel(rec, index, rulesRate(b)), explain: chip?.explain ?? "" };
     };
     expect(labelOf(said).id).toBe("tax-fund-dividend-net-entered");

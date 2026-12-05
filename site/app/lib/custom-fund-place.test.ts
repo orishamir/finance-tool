@@ -43,7 +43,7 @@ const bundle = buildIndicesBundle();
 const fixed = { ...bundle, rules: withMethodRates(bundle.rules) };
 /** The labels as the page reads them for a typed fund. */
 const dividendTaxLabel = (rec: FundRecord, index: IndexRef) => dividendTaxLabelOn(rec, index, rulesRate(bundle));
-const fundLabels = (rec: FundRecord, index: IndexRef, option: Parameters<typeof fundLabelsOn>[2]) => fundLabelsOn(rec, index, option, rulesRate(bundle));
+const fundLabels = (rec: FundRecord, index: IndexRef, option: Parameters<typeof fundLabelsOn>[2]) => fundLabelsOn(rec, index, option, rulesRate(bundle), bundle.rules);
 const t = bundle.today;
 const plan: WorkbenchInputs = {
   amountNow: 20_000, monthly: 1_000, years: 15, grossReturn: 0.06, inflation: 0.02, age: null, income: null,
@@ -180,7 +180,7 @@ describe("what the person says of an index they added feeds F-107, and the label
     const [house, at] = must(priced(w)[0], "a priced house");
     const inputs = at.value.computed_from?.inputs as Record<string, SiteValue>;
     const rate = rulesRate(on);
-    return { label: dividendTaxLabelOn(rec, ref, rate), labels: fundLabelsOn(rec, ref, "abroad", rate), inputs, valueN: at.valueN, house, flags: at.value.flags ?? [] };
+    return { label: dividendTaxLabelOn(rec, ref, rate), labels: fundLabelsOn(rec, ref, "abroad", rate, on.rules), inputs, valueN: at.valueN, house, flags: at.value.flags ?? [] };
   };
   const words = copy.pair.fundInputs;
   const yieldTyped = entered(1.5, "pct_per_year", t, copy.customEntries.fields.indexYield);

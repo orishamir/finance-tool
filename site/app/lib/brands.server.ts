@@ -10,7 +10,7 @@ import { brands as brandsCopy } from "../copy";
 import { refOfExposure, rulesRate } from "./invest";
 import type { RateOf } from "@finance-tool/engine";
 import { feeAbsent } from "./providers";
-import { fundLabels, type Label } from "./labels";
+import { fundLabels, type Label, type ScopedRules } from "./labels";
 import { loadCma, loadRules, root, today } from "./data.server";
 import { loadExposures, loadFunds } from "./instruments.server";
 import { ownBy, type SiteValue } from "./value";
@@ -127,15 +127,16 @@ export function brandFunds(brand: Brand): BrandFundGroup[] {
   const all = { funds: loadFunds(), exposures: loadExposures() };
   const exposures = new Map(all.exposures.map((e) => [e.id, e]));
   const recs = all.funds.filter((f) => brand.fundManagers.includes(f.manager));
-  // the rule files' rates the tax inside each fund rests on, for its labels (F-107)
-  const rate = rulesRate({ rules: Object.values(loadRules()), today: today() });
-  const rows = recs.map((rec) => ({ kind: fundKindOf(rec), row: fundRow(rec, exposures.get(rec.exposure_id ?? "") ?? null, rate) }));
+  // the rule files' rates the tax inside each fund rests on, for its labels (F-107), and the rules that name an index provider (D30)
+  const rules = Object.values(loadRules());
+  const rate = rulesRate({ rules, today: today() });
+  const rows = recs.map((rec) => ({ kind: fundKindOf(rec), row: fundRow(rec, exposures.get(rec.exposure_id ?? "") ?? null, rate, rules) }));
   return kindOrder
     .map((kind) => ({ kind, funds: rows.filter((r) => r.kind === kind).map((r) => r.row).sort((a, b) => heCollator.compare(a.name, b.name)) }))
     .filter((g) => g.funds.length > 0);
 }
 
-function fundRow(rec: FundRecord, exposure: ExposureRecord | null, rate: RateOf): BrandFundRow {
+function fundRow(rec: FundRecord, exposure: ExposureRecord | null, rate: RateOf, rules: ScopedRules): BrandFundRow {
   // D31: the fund manager's own fee, shown on its own fund
   const fee = (key: "fixed_management" | "variable_management" | "trustee"): SiteValue | null => {
     const v = rec.fees[key];
@@ -153,6 +154,6 @@ function fundRow(rec: FundRecord, exposure: ExposureRecord | null, rate: RateOf)
         ? { kind: "money-market", name: brandsCopy.funds.moneyMarketKinds.renewable, href: guidePath("money-market-fund-renewable") }
         : { kind: "money-market", name: brandsCopy.funds.moneyMarketKinds.daily, href: guidePath("money-market-fund-daily") }
       : null;
-  const labels = index ? fundLabels(rec, refOfExposure(index), kind === "etf" ? "il-etf" : "il-tracking", rate) : [];
+  const labels = index ? fundLabels(rec, refOfExposure(index), kind === "etf" ? "il-etf" : "il-tracking", rate, rules) : [];
   return { id: rec.id, name: rec.names.he[0] ?? rec.names.en[0] ?? rec.id, number, follows, mayaHref, labels, fixed: fee("fixed_management"), variable: fee("variable_management"), trustee: fee("trustee"), noVariable: feeAbsent(rec, "variable_management"), noTrustee: feeAbsent(rec, "trustee"), promotions: fundPromotions(rec, today()) };
 }

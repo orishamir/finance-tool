@@ -273,7 +273,7 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
 describe("the labels under the checklist say only what the panel doesn't", () => {
   const f = saved(draft, "custom-fund-saved");
   const rec = recordOfFund(f, "USD");
-  const labelsOf = (r: typeof rec) => fundLabels(r, sp500, optionOfFund(r, sp500.exposure ?? undefined), rulesRate(bundle));
+  const labelsOf = (r: typeof rec) => fundLabels(r, sp500, optionOfFund(r, sp500.exposure ?? undefined), rulesRate(bundle), bundle.rules);
   const labels = labelsOf(rec);
 
   it("the preview row shows none of the fund's labels", () => {

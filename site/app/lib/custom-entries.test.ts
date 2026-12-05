@@ -210,7 +210,7 @@ describe("a fund the person types is priced at the collected houses under its ki
       const rec = withCustomEntries(bundle, [f]).funds.at(-1);
       if (!rec) throw new Error("the typed fund is in the bundle");
       expect(rec.tax_status.foreign_investment_fund?.value).toBeNull();
-      const ids = fundLabels(rec, sp, kind, rulesRate(bundle)).map((l) => l.id);
+      const ids = fundLabels(rec, sp, kind, rulesRate(bundle), bundle.rules).map((l) => l.id);
       expect(ids).toContain("tax-currency-unknown");
       expect(ids).not.toContain("tax-currency");
     }
@@ -287,12 +287,12 @@ describe("a fund the person types is priced at the collected houses under its ki
     const custom = { id: "custom-nikkei", name: "ניקיי", added: t };
     const onCustom = fundFromDraft(asAnswered({ ...said("il-tracking"), name: "על ניקיי", fixed: 0.3 }), "custom-fund-nikkei", custom.id, t);
     const rec = withCustomEntries(bundle, [onCustom], [custom]).funds.at(-1)!;
-    const labels = fundLabels(rec, refOfCustom(custom), optionOfFund(rec, undefined), rulesRate(bundle));
+    const labels = fundLabels(rec, refOfCustom(custom), optionOfFund(rec, undefined), rulesRate(bundle), bundle.rules);
     expect(labels.map((l) => l.id)).toContain("currency-foreign");
     expect(labels.map((l) => l.id)).not.toContain("currency");
     expect(labels.map((l) => l.text).join(" ")).not.toContain("דולר");
     const hedgedRec = withCustomEntries(bundle, [{ ...onCustom, hedged: true }], [custom]).funds.at(-1)!;
-    expect(fundLabels(hedgedRec, refOfCustom(custom), optionOfFund(hedgedRec, undefined), rulesRate(bundle)).map((l) => l.explain).join(" ")).not.toContain("דולר");
+    expect(fundLabels(hedgedRec, refOfCustom(custom), optionOfFund(hedgedRec, undefined), rulesRate(bundle), bundle.rules).map((l) => l.explain).join(" ")).not.toContain("דולר");
   });
 
   it("on an index the person added, \"המדד בשקלים\" is the fund's own answer: no currency label, and it is priced, at home or abroad (2026-11-05)", () => {
@@ -305,7 +305,7 @@ describe("a fund the person types is priced at the collected houses under its ki
       const b = withCustomEntries(bundle, [f], [custom]);
       expect(b.entered!.shekelFunds).toEqual([f.id]);
       const rec = b.funds.at(-1)!;
-      const ids = fundLabels(rec, indexSeenBy(index, rec, b), kind, rulesRate(b)).map((l) => l.id);
+      const ids = fundLabels(rec, indexSeenBy(index, rec, b), kind, rulesRate(b), b.rules).map((l) => l.id);
       expect(ids).not.toContain("currency-foreign");
       expect(ids).not.toContain("tax-currency");
       const way = allFunds(buildInvest({ bundle: b, index, plan })).find((x) => x.rec.id === f.id)!;
@@ -315,7 +315,7 @@ describe("a fund the person types is priced at the collected houses under its ki
     const foreignFund = fundFromDraft(asAnswered({ ...said("il-tracking"), name: "זר", fixed: 0.2 }), "custom-fund-zar", custom.id, t);
     const b2 = withCustomEntries(bundle, [foreignFund], [custom]);
     const r2 = must(b2.funds.at(-1), "the record");
-    expect(fundLabels(r2, indexSeenBy(index, r2, b2), "il-tracking", rulesRate(b2)).map((l) => l.id)).toContain("currency-foreign");
+    expect(fundLabels(r2, indexSeenBy(index, r2, b2), "il-tracking", rulesRate(b2), b2.rules).map((l) => l.id)).toContain("currency-foreign");
   });
 
   it("a hedge and \"המדד בשקלים\" never stand together", () => {
@@ -334,7 +334,7 @@ describe("a fund the person types is priced at the collected houses under its ki
 
 describe("what the person says the fund does (2026-11-05): nothing is filled in for them", () => {
   const priceOf = (f: CustomFund) => allFunds(buildInvest({ bundle: withCustomEntries(bundle, [f]), index: sp, plan })).find((x) => x.rec.id === f.id)!;
-  const ids = (f: CustomFund) => { const rec = withCustomEntries(bundle, [f]).funds.at(-1)!; return fundLabels(rec, sp, optionOfFund(rec, sp.exposure ?? undefined), rulesRate(bundle)).map((l) => l.id); };
+  const ids = (f: CustomFund) => { const rec = withCustomEntries(bundle, [f]).funds.at(-1)!; return fundLabels(rec, sp, optionOfFund(rec, sp.exposure ?? undefined), rulesRate(bundle), bundle.rules).map((l) => l.id); };
   const abroadDraft = { ...said("abroad"), name: "חו״ל", fixed: 0.07 };
 
   it("a distributing foreign fund of another country has no price, its withholding not known (F-20); of a country with a row it needs its yield, and is priced with it", () => {
@@ -389,7 +389,7 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
   });
 
   it("a Luxembourg fund, collected or typed, paying out or not, has no label resting on its subscription tax and no figure flagging it: its yearly fee already holds it (TXF-65)", () => {
-    const rulesOf = (rec: FundRecord) => fundLabels(rec, sp, optionOfFund(rec, sp.exposure ?? undefined), rulesRate(bundle)).flatMap((l) => ("rules" in l.rests ? l.rests.rules : []));
+    const rulesOf = (rec: FundRecord) => fundLabels(rec, sp, optionOfFund(rec, sp.exposure ?? undefined), rulesRate(bundle), bundle.rules).flatMap((l) => ("rules" in l.rests ? l.rests.rules : []));
     // every house the fund is priced at, each with its figure's flags
     const pricedAt = (f: ReturnType<typeof allFunds>[number]) => Object.values(f.byHouse).flatMap((x) => ("valueN" in x ? [x.value.flags ?? []] : []));
     const collectedIe = must(bundle.funds.find((f) => f.id === "ie00b5bmr087"), "a collected Irish fund on the S&P 500");
