@@ -32,13 +32,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "PEN-07"
       ],
       "state": "sourced",
-      "notes": "Share of the part of \"income liable for deposit\" up to half the average wage that a self-employed person must deposit into a provident fund for annuity by the end of the tax year."
+      "notes": "Share of the part of \"income liable for deposit\" up to half the average wage that a self-employed person must deposit into a provident fund for annuity by the end of the tax year. Holds until the law changes: s.3(א)(1) of the 2017 Economic Efficiency Law (ספר החוקים 2592), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "rate_half_to_full_average_wage": {
       "value": 12.55,
@@ -55,13 +55,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "PEN-07"
       ],
       "state": "sourced",
-      "notes": "Share of the part of income above half and up to the full average wage. 2026 maximum required: NIS 1,170.37 a month, computed as 4.45% plus 12.55% of half the NII average wage of NIS 13,769 (PEN-04). Deposits as an employee on insured income are deducted. Not liable: under 21, past early retirement age, under six months since VAT registration, or 55 or more on the law's effective date."
+      "notes": "Share of the part of income above half and up to the full average wage. 2026 maximum required: NIS 1,170.37 a month, computed as 4.45% plus 12.55% of half the NII average wage of NIS 13,769 (PEN-04). Deposits as an employee on insured income are deducted. Not liable: under 21, past early retirement age, under six months since VAT registration, or 55 or more on the law's effective date. Holds until the law changes: s.3(א)(2) of the 2017 Economic Efficiency Law (ספר החוקים 2592), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "pension-and-gemel-lekitzba.md",

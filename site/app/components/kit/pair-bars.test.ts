@@ -1,7 +1,7 @@
 // The yearly-returns chart's figures never touch: at 390 px "+24.8" and "+21.9" of 2024 overlapped by about 4 px. Every chart
 // width a page can give it, from a 320 px phone to a computer, with years whose bars are nearly equal, far apart and on both sides of zero.
 import { describe, expect, it } from "vitest";
-import { pairFigures, pairGeometry, pairPads, pairScale, type PairBarYear } from "./pair-bars";
+import { pairFigures, pairGeometry, pairPads, pairScale, pairWords, type PairBarYear } from "./pair-bars";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 
 const format = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(Number.isInteger(v) ? 0 : 1)}`;
@@ -22,7 +22,7 @@ describe("PairBars figures", () => {
         const top = Math.max(0, ...values);
         const bottom = Math.max(0, ...values.map((v) => -v));
         const y = pairScale(top, bottom, ...pairPads(items, g, top, bottom, format));
-        const figs = pairFigures(items, g, y, format);
+        const figs = pairFigures(items, g, y, pairWords(items, format));
         const boxes = figs.flat().map((f) => ({ t: f.text, x1: f.x - f.w / 2, x2: f.x + f.w / 2, y1: f.y - 13, y2: f.y + 4 }));
         for (let i = 0; i < boxes.length; i++) {
           const a = boxes[i]!;

@@ -32,7 +32,7 @@ export interface SheetProps {
   /** Element the sheet opened from: on PC the card sits beside it; focus returns to it on close where nothing had the focus as it opened (a tap on a phone gives none). */
   anchor?: HTMLElement | null;
   pc?: "popover" | "center";
-  /** As a share of the screen height on a phone. */
+  /** As a share, in percent, of the height in sight on a phone (`dvh`: Safari's bars excluded while they show). */
   height?: 70 | 78 | 80 | 100;
   labelledBy?: string;
   describedBy?: string;
@@ -270,7 +270,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
       data-pc={pc}
       // over a window, the backdrop dims it whatever this sheet's own look leaves undimmed (a card beside its anchor on a computer)
       data-over-window={overAWindow ? "" : undefined}
-      style={{ "--sheet-height": `${height}vh` } as React.CSSProperties}
+      style={{ "--sheet-height": String(height) } as React.CSSProperties}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       onClick={(e) => {

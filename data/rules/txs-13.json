@@ -29,7 +29,7 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXS-13",
@@ -37,7 +37,7 @@
         "TXS-10"
       ],
       "state": "sourced",
-      "notes": "Israeli tracking funds and ETFs are exempt funds under one manager's 2025 prospectus: a saver pays 25% of the real gain on sale (withheld) and 25% on distributions (as TXS-09 and TXS-10). The rule rests on one manager's statement; other managers' prospectuses were not read (open question 1). The 25% itself is law (TXS-09, TXS-10)."
+      "notes": "Israeli tracking funds and ETFs are exempt funds under one manager's 2025 prospectus: a saver pays 25% of the real gain on sale (withheld) and 25% on distributions (as TXS-09 and TXS-10). The rule rests on one manager's statement; other managers' prospectuses were not read (open question 1). The 25% itself is law (TXS-09, TXS-10). Holds until the law changes: s.91(ב)(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-israeli.md",

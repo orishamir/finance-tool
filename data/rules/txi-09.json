@@ -29,13 +29,13 @@
       "checked": "2026-11-07",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXI-09"
       ],
       "state": "sourced",
-      "notes": "A payer other than a bank withholds 15% on interest on an asset not linked to the index (reg. 5). A \"state loan\" (reg. 1) includes a loan under the Short-Term Loan Law 1984, so the makam discount and unlinked government-bond coupons are withheld at 15%."
+      "notes": "A payer other than a bank withholds 15% on interest on an asset not linked to the index (reg. 5). A \"state loan\" (reg. 1) includes a loan under the Short-Term Loan Law 1984, so the makam discount and unlinked government-bond coupons are withheld at 15%. Holds until the regulation changes: reg. 5(א) of the interest and dividend withholding regulations (ק\"ת 6449, in force 1.1.2006), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "withholding_rate_linked": {
       "value": 25,
@@ -49,13 +49,13 @@
       "checked": "2026-11-07",
       "effective_from": "2012-01-01",
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXI-09"
       ],
       "state": "sourced",
-      "notes": "A payer other than a bank withholds 25% on interest paid to an individual (reg. 5), for example the real coupon of a CPI-linked government bond (TXI-14)."
+      "notes": "A payer other than a bank withholds 25% on interest paid to an individual (reg. 5), for example the real coupon of a CPI-linked government bond (TXI-14). Holds until the regulation changes: the interest and dividend withholding regulations as amended by ק\"ת 7076 (in force 1.1.2012), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "withholding_rate_pre_2000_bond": {
       "value": 35,
@@ -71,13 +71,13 @@
       "checked": "2026-11-07",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXI-09"
       ],
       "state": "sourced",
-      "notes": "Interest on a bond or state loan issued before 8 May 2000 (\"היום הקובע\") is withheld at 35% where taxable. Legacy only; nothing in scope predates it."
+      "notes": "Interest on a bond or state loan issued before 8 May 2000 (\"היום הקובע\") is withheld at 35% where taxable. Legacy only; nothing in scope predates it. Holds until the regulation changes: reg. 5(ב) of the interest and dividend withholding regulations (ק\"ת 6449, in force 1.1.2006), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-interest-deposits-bonds.md",

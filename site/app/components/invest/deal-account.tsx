@@ -623,8 +623,9 @@ function feeHeadOf(x: FeeOnPlan, cost: FeeCost): FeeHeadSlot {
   };
 }
 
-/** What a fee took on the plan, as the popup shows it, less than nothing: whole shekels, agorot under 10 ₪ (wording.md). */
-const shownCost = (c: number): number => (Math.abs(c) < 10 ? -Math.round(c * 100) / 100 : -Math.round(c)) || 0;
+/** What a fee took on the plan, less than nothing (a nothing never −0). */
+const shownCost = (c: number): number => -c || 0;
+/** A fee's cost as the popup writes it: whole shekels, agorot under 10 ₪ (wording.md). */
 const costText = (n: number): string => (Math.abs(n) < 10 ? fmt.nis(n) : fmt.nisWhole(n));
 
 /**

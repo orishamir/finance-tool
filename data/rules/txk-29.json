@@ -26,7 +26,7 @@
       "checked": "2026-11-07",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXK-29",
@@ -34,7 +34,7 @@
         "TXI-05"
       ],
       "state": "sourced",
-      "notes": "Child savings, bank track, CPI-linked deposit: up to 25% of the REAL interest, withheld by the bank at 25% (TXI-08); lower brackets apply first where the young adult has room, through a return (TXI-02). The site's reading, labelled so: the Ministry of Finance says the existing tax rules apply to every track (TXK-29), and by the general deposit-interest rules s.125ג(ב) caps the rate on interest at 25% and s.9(13) exempts the linkage (TXI-02, TXI-05); no official text names child savings (TXK OQ1), and National Insurance's circular says 25% for both routes (TXK-20). Re-cited 2026-11-07 to the Ordinance in the Tax Authority's text (the file byte-identical to the one read on 2026-10-31); a dated press guide (Tashkif, \"חיסכון לכל ילד בגיל 18 ובגיל 21: משיכה, מס ומענק ההתמדה\", 25.9.2026, https://www.tashkif.co.il/news/hisachon-lekol-yeled-gil-18-21-meshicha-mas) gives the same rate and is kept only as a lead, never cited (founder, 2026-11-07). Moved here from TXK-23 on 2026-11-07."
+      "notes": "Child savings, bank track, CPI-linked deposit: up to 25% of the REAL interest, withheld by the bank at 25% (TXI-08); lower brackets apply first where the young adult has room, through a return (TXI-02). The site's reading, labelled so: the Ministry of Finance says the existing tax rules apply to every track (TXK-29), and by the general deposit-interest rules s.125ג(ב) caps the rate on interest at 25% and s.9(13) exempts the linkage (TXI-02, TXI-05); no official text names child savings (TXK OQ1), and National Insurance's circular says 25% for both routes (TXK-20). Re-cited 2026-11-07 to the Ordinance in the Tax Authority's text (the file byte-identical to the one read on 2026-10-31); a dated press guide (Tashkif, \"חיסכון לכל ילד בגיל 18 ובגיל 21: משיכה, מס ומענק ההתמדה\", 25.9.2026, https://www.tashkif.co.il/news/hisachon-lekol-yeled-gil-18-21-meshicha-mas) gives the same rate and is kept only as a lead, never cited (founder, 2026-11-07). Moved here from TXK-23 on 2026-11-07. Holds until the law changes: s.125ג(ב), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "bank_unlinked_rate": {
       "value": 15,
@@ -48,14 +48,14 @@
       "checked": "2026-11-07",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXK-29",
         "TXI-03"
       ],
       "state": "sourced",
-      "notes": "Child savings, bank track, unlinked shekel or prime deposit: 15% of the NOMINAL interest, a fixed rate, withheld by the bank (TXI-08). The site's reading, labelled so: the Ministry of Finance says the existing tax rules apply to every track (TXK-29), and by the general deposit-interest rules s.125ג(ג)(1) sets 15% on interest from an asset that is not CPI-linked (TXI-03, TXI-04); no official text names child savings, and National Insurance's circular says 25% for both routes (TXK-20, TXK OQ1). Re-cited 2026-11-07 to the Ordinance in the Tax Authority's text (the file byte-identical to the one read on 2026-10-31); a dated press guide (Tashkif, \"חיסכון לכל ילד בגיל 18 ובגיל 21: משיכה, מס ומענק ההתמדה\", 25.9.2026, https://www.tashkif.co.il/news/hisachon-lekol-yeled-gil-18-21-meshicha-mas) gives the same rate and is kept only as a lead, never cited (founder, 2026-11-07). Moved here from TXK-23 on 2026-11-07."
+      "notes": "Child savings, bank track, unlinked shekel or prime deposit: 15% of the NOMINAL interest, a fixed rate, withheld by the bank (TXI-08). The site's reading, labelled so: the Ministry of Finance says the existing tax rules apply to every track (TXK-29), and by the general deposit-interest rules s.125ג(ג)(1) sets 15% on interest from an asset that is not CPI-linked (TXI-03, TXI-04); no official text names child savings, and National Insurance's circular says 25% for both routes (TXK-20, TXK OQ1). Re-cited 2026-11-07 to the Ordinance in the Tax Authority's text (the file byte-identical to the one read on 2026-10-31); a dated press guide (Tashkif, \"חיסכון לכל ילד בגיל 18 ובגיל 21: משיכה, מס ומענק ההתמדה\", 25.9.2026, https://www.tashkif.co.il/news/hisachon-lekol-yeled-gil-18-21-meshicha-mas) gives the same rate and is kept only as a lead, never cited (founder, 2026-11-07). Moved here from TXK-23 on 2026-11-07. Holds until the law or an order changes it: s.125ג(ג)(1); s.125ג(ג)(2) lets the Finance Minister change it by order in line with the CPI (TXG-32); no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-gemel-lehashkaa-ira-child.md",

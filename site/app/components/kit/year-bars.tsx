@@ -18,7 +18,9 @@ const VALUE = ["value"] as const;
 export function YearBars({ items: goal, format, tickStep, label, bright }: { items: { year: number; value: number }[]; format: (v: number) => string; tickStep: number; label: string; /** The years to set apart: these are bright with their figure, the rest dim without one. */ bright?: readonly number[] }) {
   const [ref, w] = useWidth(420);
   const [hover, setHover] = useState<number | null>(null);
+  // only the bars glide: a bar's words write its year's value as given at once (`given`), never a height on the way to it
   const items = useGlidingRows(goal, VALUE);
+  const given = new Map(goal.map((i) => [i.year, i.value]));
   // room past the last bar for half its year's label, measured (chart-text.ts): 4 px drew it past the chart's edge on a phone
   const yearW = chartTextWidth("2025", CHART_TEXT_PX);
   const plotW = w - LEFT - Math.ceil(yearW / 2) - 2;
@@ -37,10 +39,10 @@ export function YearBars({ items: goal, format, tickStep, label, bright }: { ite
   const every = [1, 2, 5, 10].find((n) => n * bw >= yearW + 6) ?? 10;
   const figureRoom = Math.max(0, ...goal.map((i) => chartTextWidth(format(i.value), CHART_TEXT_PX))) + 4;
   // among the bright years, only the highest and lowest carry a figure: the bars are too narrow for more
-  const shown = items.filter((i) => bright?.includes(i.year));
+  const shown = goal.filter((i) => bright?.includes(i.year));
   const extreme = { lo: shown.reduce((a, i) => (i.value < (a?.value ?? Infinity) ? i : a), shown[0])?.year, hi: shown.reduce((a, i) => (i.value > (a?.value ?? -Infinity) ? i : a), shown[0])?.year };
   const barX = (year: number) => LEFT + (year - from) * bw - bw / 2 + bw * 0.15;
-  const read = hover === null ? null : items.find((i) => i.year === hover);
+  const read = hover === null ? null : (goal.find((i) => i.year === hover) ?? null);
   return (
     <div className="flex flex-col gap-1">
       <div ref={ref} dir="ltr" className="relative select-none">
@@ -74,11 +76,12 @@ export function YearBars({ items: goal, format, tickStep, label, bright }: { ite
               const mid = barX(it.year) + bw * 0.35;
               const y1 = y(it.value);
               const on = !!bright?.includes(it.year);
+              const value = given.get(it.year);
               return (
                 <g key={it.year}>
-                  {(zoom.view || !bright ? bw >= figureRoom : on && (it.year === extreme.lo || it.year === extreme.hi)) && (
+                  {value !== undefined && (zoom.view || !bright ? bw >= figureRoom : on && (it.year === extreme.lo || it.year === extreme.hi)) && (
                     <text x={mid} y={it.value >= 0 ? y1 - 4 : y1 + 14} textAnchor="middle" className="fill-foreground text-xs tabular-nums">
-                      {format(it.value)}
+                      {format(value)}
                     </text>
                   )}
                   {it.year % every === 0 && (

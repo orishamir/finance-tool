@@ -850,17 +850,33 @@ export function ratioOf(a: readonly [name: string, value: SiteValue], b: readonl
 }
 
 /**
- * The one calendar year an amount is for, so a yearly amount never reads as always true: the year it covers (1 January to 31 December of
- * the same year), else its tax year, else the year an amount indexed each 1 January took effect (`cpi-linked 1 jan` from 1.1.2026 is
- * 2026's); none for an amount not tied to a year.
+ * The period an amount is for, so an amount that changes on a known date never reads as always true:
+ * - `year`: one calendar year: its dates from 1 January to 31 December of one year, else its tax year, else the year an amount indexed
+ *   each 1 January took effect (`cpi-linked 1 jan` from 1.1.2026 is 2026's);
+ * - `years`: whole calendar years up to a 31 December end, from the year of its start, or for an amount with no start date the first year
+ *   of its freeze (`frozen 2025-2027` to 31.12.2027 is 2025 to 2027): an amount s.120ב(ה) holds through 2027;
+ * - `dates`: from its first day to its last where those are not a year's ends (a minimum-wage test from 1.4.2026 to 31.3.2027).
+ * None for an amount not tied to a period, such as a rate fixed in law.
  */
-export function figureYear(v: Pick<ValueObject, "effective_from" | "effective_to" | "tax_year" | "update_rule">): string | null {
+export type FigurePeriod = { kind: "year"; year: string } | { kind: "years"; from: string; to: string } | { kind: "dates"; from: string; to: string };
+
+export function figurePeriod(v: Pick<ValueObject, "effective_from" | "effective_to" | "tax_year" | "update_rule">): FigurePeriod | null {
   const f = v.effective_from;
   const t = v.effective_to;
-  if (f && t && f.slice(0, 4) === t.slice(0, 4) && f.slice(5) === "01-01" && t.slice(5) === "12-31") return f.slice(0, 4);
-  if (v.tax_year) return String(v.tax_year);
-  if (v.update_rule === "cpi-linked 1 jan" && f && f.slice(5) === "01-01" && !t) return f.slice(0, 4);
+  const freezeStart = /^frozen (\d{4})-\d{4}$/.exec(v.update_rule)?.[1] ?? null;
+  const firstYear = f === null ? freezeStart : f.slice(5) === "01-01" ? f.slice(0, 4) : null;
+  if (t !== null && t.slice(5) === "12-31" && firstYear !== null && firstYear <= t.slice(0, 4))
+    return firstYear === t.slice(0, 4) ? { kind: "year", year: firstYear } : { kind: "years", from: firstYear, to: t.slice(0, 4) };
+  if (v.tax_year !== null && v.tax_year !== undefined) return { kind: "year", year: String(v.tax_year) };
+  if (f !== null && t !== null) return { kind: "dates", from: fmt.date(f), to: fmt.date(t) };
+  if (v.update_rule === "cpi-linked 1 jan" && f !== null && f.slice(5) === "01-01" && t === null) return { kind: "year", year: f.slice(0, 4) };
   return null;
+}
+
+/** The one calendar year an amount is for (`figurePeriod` when that is one year); none for an amount for several years, dates or none. */
+export function figureYear(v: Pick<ValueObject, "effective_from" | "effective_to" | "tax_year" | "update_rule">): string | null {
+  const p = figurePeriod(v);
+  return p?.kind === "year" ? p.year : null;
 }
 
 /**

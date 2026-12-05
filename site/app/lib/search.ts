@@ -3,6 +3,7 @@
 // (routes/search-texts.ts) holds the raw texts of rules, terms and parameters and only re-ranks and answers questions.
 import { aliasRows, sectionTopicWords, wordFamilies, type GuideTopic } from "./search-aliases";
 import { gershayim, parseNumber } from "./format";
+import type { SearchEntry, SearchFig, SearchKind, SearchTexts } from "./search-files";
 
 // ------------------------------------------------------------------------------------------------ normalisation
 
@@ -43,50 +44,11 @@ export function highlightRanges(name: string, query: string): [number, number][]
 
 // ------------------------------------------------------------------------------------------------ entries
 
-/** `section` (a part of a guide) and `compare` (a page that compares one product across providers) are found only through a product named in the query. */
-export type SearchKind = "product" | "track" | "term" | "guide" | "bank" | "company" | "notcovered" | "rule" | "companyRule" | "parameter" | "document" | "section" | "compare";
-
 /** A rule of either group (D30, spec 2026-10-25-rules-scope §4): "rule" holds the general ones, "companyRule" the companies' own terms and the unsettled ones. */
 export const isRuleKind = (kind: SearchKind) => kind === "rule" || kind === "companyRule";
 
-/** A number a rule carries: value, unit, the figure's Hebrew name and its key in the record. */
-export interface SearchFig {
-  n: number;
-  u: string;
-  f?: string;
-  k?: string;
-  /** The value's dates in force, as the record writes them: a figure that starts later than today, or has ended, is not the one in force now. */
-  from?: string;
-  to?: string;
-}
-
 /** The key of a glossary term's rows in the index and in the texts file: its record's id, since several records share one name. */
 export const termKey = (id: string): string => `term:${id}`;
-
-export interface SearchEntry {
-  kind: SearchKind;
-  name: string;
-  line: string;
-  href: string;
-  norm: string;
-  /** Numbers the entry is also known by (fund, security and company numbers), matched from the first digit. */
-  ids?: string[];
-  /** The record's id (rules and parameters: `TXG-02`, `P-03`; terms: `term:<record id>`), the key of its text in the texts file. */
-  key?: string;
-  /** Extra normalised words that may match but are not shown (figure names, topic, source title). */
-  alt?: string;
-  /** The numeric figures of a rule (values of `figures` only, never dates). */
-  figs?: SearchFig[];
-  /** Strength rank of a rule: 0 primary, 1 mirror, 2 institution, 3 secondary, 4 open. */
-  st?: number;
-  /** Hook for the rule-uses score (higher first inside the rules group); absent today. */
-  rank?: number;
-  /** A section or a comparison page: the address of the guide it belongs to. A section's `key` holds the topics it answers, by spaces. */
-  of?: string;
-}
-
-/** The texts file: raw Hebrew by record key. */
-export type SearchTexts = Record<string, string>;
 
 export interface SearchHit {
   entry: SearchEntry;

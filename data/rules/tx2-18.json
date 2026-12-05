@@ -28,14 +28,14 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TX2-18",
         "TXI-03"
       ],
       "state": "sourced",
-      "notes": "Nominal; the Minister may change it by order (s.125C(c)(2))."
+      "notes": "Nominal; the Minister may change it by order (s.125C(c)(2)). Holds until the law or an order changes it: s.125ג(ג)(1); s.125ג(ג)(2) lets the Finance Minister change it by order in line with the CPI (TXG-32); no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "rate_linked_max": {
       "value": 25,
@@ -52,7 +52,7 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TX2-18",
@@ -60,7 +60,7 @@
         "TX2-01"
       ],
       "state": "sourced",
-      "notes": "Maximum rate on interest above exempt linkage on a fully linked asset."
+      "notes": "Maximum rate on interest above exempt linkage on a fully linked asset. Holds until the law changes: s.125ג(ב), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-tier2-other.md",

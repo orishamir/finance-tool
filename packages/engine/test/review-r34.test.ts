@@ -202,6 +202,17 @@ describe("F-52 a study fund's employer part against TXH-01's limit", () => {
     expect(r.formulas).toContain("F-52");
     expect(r.nominal).toBeLessThan(r.detail.grossBalance! - r.taxAtExit);
   });
+  it("reads TXG-35's thresholds for the run year only, so no later year grows them by the CPI, which links them only through 2028", () => {
+    // TXG-35: the reduced threshold follows the CPI in 2026 to 2028 and the average wage from 2029 (NII employer letter 2026), so a
+    // run that moved it by F-120 into a later year would be wrong after 2028. Salary 7,600, the own part 150 under its 2.5% × 7,600 =
+    // 190, and an employer part of 770 against its limit 7.5% × 7,600 = 570: the 200 above straddles the threshold 7,703, 103 at 4.27%
+    // and 97 at 12.17%, every month for ten years at 2.5% inflation. A threshold grown by the CPI would pass 7,800 in the second year
+    // and charge all 200 at 4.27%.
+    const hishtalmut = { employment: "employee" as const, monthlySalary: 7_600, clockStartMonth: -72, employerMonthly: 770 };
+    const r = runProvident({ ...base, goal: { ...base.goal, monthly: 150 + 770 }, hishtalmut }, ctx);
+    expect(r.detail.excessMonthly).toBeCloseTo(200, 9);
+    expect(r.detail.employerSocial ?? Number.NaN).toBeCloseTo(120 * (0.0427 * 103 + 0.1217 * 97), 6);
+  });
   it("the self-employed path has no employer limit and is unchanged", () => {
     const se: ProvidentInput = { ...base, hishtalmut: { employment: "self-employed", clockStartMonth: -72 }, profile: { annualIncome: 200_000 } };
     const r = runProvident(se, ctx);

@@ -202,11 +202,57 @@ export const BROKERAGE = "brokerage-account";
 /** The channels a house's own price is read in, in order: its direct channel, then its branch; the first that prices a trade is the house's. */
 export const HOUSE_CHANNELS = ["direct", "branch"] as const;
 
-let bundlePromise: Promise<IndicesBundle> | null = null;
-/** The provider and fund data (`/indices-bundle.json`), fetched once per visit by the indices page. */
-export function loadIndicesBundle(): Promise<IndicesBundle> {
-  if (!bundlePromise) bundlePromise = fetch(`${import.meta.env.BASE_URL}indices-bundle.json`).then((r) => r.json() as Promise<IndicesBundle>);
+/** The keys an `IndicesBundle` must have. */
+type RequiredKey = { [K in keyof IndicesBundle]-?: object extends Pick<IndicesBundle, K> ? never : K }[keyof IndicesBundle];
+/** What each key the bundle must have holds; a key added to `IndicesBundle` without an entry here does not compile. */
+const BUNDLE_TOP = { today: "string", snapshots: "array", funds: "array", exposures: "array", fundLists: "array", rules: "array", p01: "object", p02: "object", p05: "object", links: "object", providerCompany: "object", wrapperCompanies: "object" } as const satisfies Record<RequiredKey, "string" | "array" | "object">;
+
+/**
+ * The fetched bundle, checked at its top level: every key it must have, holding the kind of value it must. A full parse of its 4 MB would
+ * cost a phone more than the fetch; the records inside are the build's own (`buildIndicesBundle`), written from schema-checked data. A
+ * body of another shape (an error page, a file from a deploy newer than the open tab) is null.
+ */
+export function checkedIndicesBundle(body: unknown): IndicesBundle | null {
+  if (typeof body !== "object" || body === null) return null;
+  for (const [key, kind] of Object.entries(BUNDLE_TOP)) {
+    const value: unknown = Object.hasOwn(body, key) ? Reflect.get(body, key) : undefined;
+    const holds = kind === "array" ? Array.isArray(value) : kind === "string" ? typeof value === "string" : typeof value === "object" && value !== null && !Array.isArray(value);
+    if (!holds) return null;
+  }
+  // the loop above checked every key `IndicesBundle` requires (`BUNDLE_TOP` lists them all, or the file does not compile)
+  return body as IndicesBundle;
+}
+
+/** The indices bundle's fetch: the bundle, or why it did not come. */
+export type BundleLoad = { readonly kind: "ready"; readonly bundle: IndicesBundle } | { readonly kind: "failed"; readonly why: string };
+
+/** One fetch of the bundle, checked: the bundle, or why it did not come. */
+const readIndicesBundle = (): Promise<BundleLoad> =>
+  fetch(`${import.meta.env.BASE_URL}indices-bundle.json`)
+    .then(async (r): Promise<BundleLoad> => {
+      if (!r.ok) return { kind: "failed", why: `indices-bundle.json answered ${r.status}` };
+      const bundle = checkedIndicesBundle(await r.json());
+      return bundle ? { kind: "ready", bundle } : { kind: "failed", why: "indices-bundle.json does not have the bundle's shape" };
+    })
+    // the connection dropped, or the body was cut short or is not JSON
+    .catch((e: unknown): BundleLoad => ({ kind: "failed", why: `indices-bundle.json did not load: ${String(e)}` }));
+
+let bundlePromise: Promise<BundleLoad> | null = null;
+/**
+ * The provider and fund data (`/indices-bundle.json`), fetched once per visit. A dropped connection, a server's error or a body of another
+ * shape is a failure, and is not kept: the next call fetches again.
+ */
+export function fetchIndicesBundle(): Promise<BundleLoad> {
+  bundlePromise ??= readIndicesBundle().then((load) => {
+    if (load.kind === "failed") bundlePromise = null;
+    return load;
+  });
   return bundlePromise;
+}
+
+/** The bundle as a promise that rejects where the fetch failed (`fetchIndicesBundle`), for the indices page, which handles the rejection. */
+export function loadIndicesBundle(): Promise<IndicesBundle> {
+  return fetchIndicesBundle().then((load) => (load.kind === "ready" ? load.bundle : Promise.reject(new Error(load.why))));
 }
 
 // ---------------------------------------------------------------- small facts

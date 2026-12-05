@@ -28,13 +28,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXH-05"
       ],
       "state": "sourced",
-      "notes": "Share of determining income (taxable business or professional income before this deduction, capped at income_ceiling) an individual with business or professional income may deduct. Someone who is also an employee has a reduced ceiling (TXH-06)."
+      "notes": "Share of determining income (taxable business or professional income before this deduction, capped at income_ceiling) an individual with business or professional income may deduct. Someone who is also an employee has a reduced ceiling (TXH-06). Holds until the law changes: s.17(5א), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "income_ceiling": {
       "value": 293397,
@@ -47,14 +47,14 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2025-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXH-05"
       ],
       "state": "sourced",
-      "notes": "NIS per year. Ceiling on the determining income; the maximum deduction is 4.5% x 293,397 = 13,203 NIS (stated by the Tax Authority for 2025; the 2026 maximum is computed here). The Ordinance's base is 156,000 (1995), updated each 1 January by the CPI (s.120ב(א)); s.120ב(ה) skips the updates of 1 January 2025, 2026 and 2027, so the amount stays 293,397 (Tax Authority guide 2025 and booklet 2026) through 2027. effective_from is the first year an official text read gives this amount. The value for 2028 is unknown."
+      "notes": "NIS per year. Ceiling on the determining income; the maximum deduction is 4.5% x 293,397 = 13,203 NIS (stated by the Tax Authority for 2025; the 2026 maximum is computed here). The Ordinance's base is 156,000 (1995), updated each 1 January by the CPI (s.120ב(א)); s.120ב(ה) skips the updates of 1 January 2025, 2026 and 2027, so the amount stays 293,397 (Tax Authority guide 2025 and booklet 2026) through 2027. effective_from is the first year an official text read gives this amount. The value for 2028 is unknown. Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "il_finance_file": "tax-hishtalmut.md",

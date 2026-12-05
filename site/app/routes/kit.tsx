@@ -7,6 +7,9 @@ import { statementExamples } from "../lib/labels";
 import { KitGallery } from "../components/kit/gallery";
 import { FEE_WORDS_HELP } from "../components/kit";
 import { PageShell } from "../components/shell";
+import { keepDataOnSamePath } from "../lib/revalidate";
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const { today, namedShipment } = await import("../lib/data.server");

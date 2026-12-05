@@ -30,13 +30,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXI-12"
       ],
       "state": "sourced",
-      "notes": "Capital gain on selling an unlinked government bond or makam before maturity: maximum rate \"שלא יעלה על 15%\", the whole gain treated as real (no inflation deduction); 15% withheld. A substantial shareholder pays up to 20%. The Minister may change the rate by order (s.91(b)(3)(b))."
+      "notes": "Capital gain on selling an unlinked government bond or makam before maturity: maximum rate \"שלא יעלה על 15%\", the whole gain treated as real (no inflation deduction); 15% withheld. A substantial shareholder pays up to 20%. The Minister may change the rate by order (s.91(b)(3)(b)). Holds until the law or an order changes it: s.91(ב)(3)(א); s.91(ב)(3)(ב) lets the Finance Minister change it by order in line with the CPI (TXG-32); no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-interest-deposits-bonds.md",

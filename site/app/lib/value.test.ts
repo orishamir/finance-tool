@@ -5,7 +5,8 @@ import type { RuleRecord } from "@finance-tool/schema";
 import { numbers } from "../copy";
 import { fmt } from "./format";
 import { figureRows } from "./figure-slots";
-import { asParameter, compactFee, computed, houseOrigin, onlyFrom, figureStale, figureYear, depositFeeNoneByRule, differenceOf, entered, sumOf, expandFee, isParameter, isWeak, ownBy, ownEach, recheckStale, ruleFigure, sheetFlags, sheetReading, sheetRules, staleCma, staleCmaFee, strengthOf, templateRow, type SiteValue } from "./value";
+import { loadRules } from "./data.server";
+import { asParameter, compactFee, computed, houseOrigin, onlyFrom, figurePeriod, figureStale, figureYear, depositFeeNoneByRule, differenceOf, entered, sumOf, expandFee, isParameter, isWeak, ownBy, ownEach, recheckStale, ruleFigure, sheetFlags, sheetReading, sheetRules, staleCma, staleCmaFee, strengthOf, templateRow, type SiteValue } from "./value";
 
 const fig = (strength: SiteValue["source"]["strength"], extra: Partial<SiteValue> = {}): SiteValue => ({
   value: 0.24,
@@ -328,6 +329,30 @@ describe("the year a yearly amount is for (figureYear)", () => {
   it("none for an amount not tied to a year", () => {
     expect(figureYear({ ...base, effective_from: "2026-10-22" })).toBeNull();
     expect(figureYear({ ...base, effective_from: "2026-01-01", update_rule: "fixed in law" })).toBeNull();
+  });
+});
+
+describe("the period a bounded amount is for (figurePeriod)", () => {
+  const base = { effective_from: null, effective_to: null, tax_year: null, update_rule: "market" } as const;
+  it("an amount frozen to a year's end is for the years from its start, or from the freeze's first year, to that end", () => {
+    expect(figurePeriod({ ...base, update_rule: "frozen 2025-2027", effective_to: "2027-12-31" })).toEqual({ kind: "years", from: "2025", to: "2027" });
+    expect(figurePeriod({ ...base, update_rule: "frozen 2025-2027", effective_from: "2026-01-01", effective_to: "2027-12-31" })).toEqual({ kind: "years", from: "2026", to: "2027" });
+  });
+  it("an amount valid between two dates that are not a year's ends is for those dates", () => {
+    expect(figurePeriod({ ...base, update_rule: "average-wage-linked", effective_from: "2026-04-01", effective_to: "2027-03-31" })).toEqual({ kind: "dates", from: "01.04.2026", to: "31.03.2027" });
+  });
+  it("one year stays one year, and an amount not tied to a year has none", () => {
+    expect(figurePeriod({ ...base, effective_from: "2025-01-01", effective_to: "2025-12-31" })).toEqual({ kind: "year", year: "2025" });
+    expect(figurePeriod({ ...base, tax_year: 2026 })).toEqual({ kind: "year", year: "2026" });
+    expect(figurePeriod({ ...base, update_rule: "fixed in law" })).toBeNull();
+  });
+  it("no rule figure that runs out on a known date reads as always true", () => {
+    // year.tsx: a ceiling or a grant that changes never reads as always true; a figure with an end date names its period
+    for (const r of Object.values(loadRules()))
+      for (const [name, f] of Object.entries(r.figures ?? {})) {
+        if (Array.isArray(f) || "by_tax_year" in f || f.effective_to === null || f.effective_to < "2026-12-01") continue;
+        expect(figurePeriod(f), `${r.id} ${name}`).not.toBeNull();
+      }
   });
 });
 

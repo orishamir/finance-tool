@@ -31,14 +31,14 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXS-12",
         "TXS-09"
       ],
       "state": "sourced",
-      "notes": "Money-market fund holder (exempt fund, tax track read from each fund's prospectus): 0% while holding, 25% of the real gain (above CPI) on redemption or sale, withheld, and 25% on any distribution. The 15%-of-nominal rate of a deposit or makam held directly does not apply to the saver in an exempt money-market fund. No tax rule specific to money-market funds exists."
+      "notes": "Money-market fund holder (exempt fund, tax track read from each fund's prospectus): 0% while holding, 25% of the real gain (above CPI) on redemption or sale, withheld, and 25% on any distribution. The 15%-of-nominal rate of a deposit or makam held directly does not apply to the saver in an exempt money-market fund. No tax rule specific to money-market funds exists. Holds until the law changes: s.91(ב)(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "taxable_fund_rate": {
       "value": 15,
@@ -52,14 +52,14 @@
       "checked": "2026-10-26",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXS-12",
         "TXS-11"
       ],
       "state": "sourced",
-      "notes": "Applies only to a taxable money-market fund (Maya lists 2 of 73 on 2026-10-22, TXS-24). The Tax Authority's circular 7/2003 s.2.1.1 says a taxable fund pays the rates an individual not in business would pay (TXS-11, open question 11 closed 2026-10-26); an individual's rate on unlinked interest is 15% (s.125ג(ג)(1)) and on gains from unlinked bonds at most 15% of the whole gain (s.91(ב)(3)(א)). Re-sourced 2026-10-26 (scope settling) from a bizportal article (secondary) to the Ordinance and the circular."
+      "notes": "Applies only to a taxable money-market fund (Maya lists 2 of 73 on 2026-10-22, TXS-24). The Tax Authority's circular 7/2003 s.2.1.1 says a taxable fund pays the rates an individual not in business would pay (TXS-11, open question 11 closed 2026-10-26); an individual's rate on unlinked interest is 15% (s.125ג(ג)(1)) and on gains from unlinked bonds at most 15% of the whole gain (s.91(ב)(3)(א)). Re-sourced 2026-10-26 (scope settling) from a bizportal article (secondary) to the Ordinance and the circular. Holds until the law or an order changes it: s.125ג(ג)(1); s.125ג(ג)(2) lets the Finance Minister change it by order in line with the CPI (TXG-32); no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-israeli.md",

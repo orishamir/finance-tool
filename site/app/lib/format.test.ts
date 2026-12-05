@@ -221,6 +221,14 @@ describe("a figure with its sign", () => {
     expect(fmt.signedPct(1.05, undefined, { isolate: false })).toBe("+1.05%");
     expect(fmt.signedNumber(2.5, undefined, { isolate: false })).toBe("+2.5");
   });
+  it("rounds a half away from zero on both sides: −0.25% and +0.25% to one decimal are −0.3% and +0.3%, −2.5 ₪ and +2.5 ₪ are −3 ₪ and +3 ₪", () => {
+    expect(fmt.signedPct(-0.25, { upTo: 1 }, { isolate: false })).toBe("\u22120.3%");
+    expect(fmt.signedPct(0.25, { upTo: 1 }, { isolate: false })).toBe("+0.3%");
+    expect(fmt.decimals(-0.25, { upTo: 1 }, { isolate: false })).toBe("\u200e\u22120.3");
+    expect(fmt.decimals(0.25, { upTo: 1 }, { isolate: false })).toBe("0.3");
+    expect(fmt.signedNisWhole(-2.5, { isolate: false })).toBe("\u22123 ₪");
+    expect(fmt.signedNisWhole(2.5, { isolate: false })).toBe("+3 ₪");
+  });
   it("writes up to the decimals asked for, a trailing zero dropped", () => {
     expect(fmt.unsignedPct(0, { upTo: 1 }, { isolate: false })).toBe("0%");
     expect(fmt.unsignedPct(101, { upTo: 1 }, { isolate: false })).toBe("101%");
@@ -333,6 +341,12 @@ describe("a figure said roughly (fmt.nisRough)", () => {
   const plain = (s: string) => s.replace(/[⁦-⁩‎‏]/g, "").replace(/ /g, " ");
   it("reads in thousands in words wherever it comes to 10,000 or more, the same on both sides of 10,000", () => {
     expect([9_949, 9_950, 10_000, 108_400, 2_449, 350, 25].map((v) => plain(fmt.nisRough(v)))).toEqual(["9,900 ₪", "10 אלף ₪", "10 אלף ₪", "108 אלף ₪", "2,400 ₪", "350 ₪", "25 ₪"]);
+  });
+  it("rounds a half away from zero on both sides: −2,450 ₪ is about −2,500 ₪ as 2,450 ₪ is about 2,500 ₪, −108,500 ₪ about −109 thousand", () => {
+    expect(plain(fmt.nisRough(2_450))).toBe("2,500 ₪");
+    expect(plain(fmt.nisRough(-2_450))).toBe("\u22122,500 ₪");
+    expect(plain(fmt.nisRough(-108_500))).toBe("\u2212109 אלף ₪");
+    expect(plain(fmt.nisRough(-2.5))).toBe("\u22123 ₪");
   });
 });
 

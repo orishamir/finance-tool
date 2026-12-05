@@ -16,6 +16,9 @@ import { deviceStore } from "../lib/device-store";
 import { MQ, useMedia } from "../lib/hooks";
 import { capsFromAge } from "../lib/company-page";
 import { CHILD_SAVINGS } from "../lib/track-browser";
+import { keepDataOnSamePath } from "../lib/revalidate";
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const { buildCompanyFocus } = await import("../lib/company-focus.server");

@@ -495,7 +495,7 @@ function ActionChart({ view, tab, stated, fx, left }: { view: ActionView; tab: A
   const first = shareAt(points, view.start);
   const top = first > 0 ? Math.min(most, first * 6) : most;
   const yTop = shareTicks(top).at(-1) ?? top;
-  const over = points[0] && points[0].share > yTop ? w.action.over(fmt.pct(points[0].share >= 10 ? Math.round(points[0].share * 10) / 10 : points[0].share), fmt.nisWhole(range.lo)) : undefined;
+  const over = points[0] && points[0].share > yTop ? w.action.over(points[0].share >= 10 ? fmt.unsignedPct(points[0].share, { upTo: 1 }, { isolate: false }) : fmt.pct(points[0].share), fmt.nisWhole(range.lo)) : undefined;
   const share = read.share.value as number;
   const marks: ShareMark[] = view.marks.filter((m) => Math.abs(Math.log(m.at / at)) > 0.01).map((m, k) => ({ id: String(k), at: m.at, label: textOf(m.label) }));
   const move = (a: number) => setAt(Math.max(range.lo, Math.min(range.hi, roundAmount(a))));

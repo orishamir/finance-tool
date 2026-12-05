@@ -26,13 +26,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXK-09"
       ],
       "state": "sourced",
-      "notes": "A recognized annuity received by an individual who has reached 60 is exempt, with no ceiling and no income test in the statute. The Finance Ministry team's final report of July 2026 recommends capping the exemption at 200,000 NIS of favoured savings, keeping it for all of a fund already above the cap on the start date (TXK-21); a recommendation, not law."
+      "notes": "A recognized annuity received by an individual who has reached 60 is exempt, with no ceiling and no income test in the statute. The Finance Ministry team's final report of July 2026 recommends capping the exemption at 200,000 NIS of favoured savings, keeping it for all of a fund already above the cap on the start date (TXK-21); a recommendation, not law. Holds until the law changes: s.9א(ב1)(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-gemel-lehashkaa-ira-child.md",

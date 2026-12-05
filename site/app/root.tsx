@@ -12,6 +12,10 @@ import { pageMeta, type MetaPlace } from "./lib/page-meta";
 import { useIsoLayoutEffect } from "./lib/hooks";
 import { hashId } from "./lib/address-hash";
 import { z } from "zod";
+import { keepDataOnSamePath } from "./lib/revalidate";
+
+/** The root's data is built once, the same for every page: a change of the query keeps it (lib/revalidate.ts). */
+export const shouldRevalidate = keepDataOnSamePath;
 
 /**
  * What every page's provenance sheet needs to know: which parameters each formula uses, which parameter card each id belongs to,

@@ -1,7 +1,8 @@
 // The search ranking and number matching: numbers find tracks, pages come before catalogue
 // rows, one row per page, exact beats partial.
 import { describe, expect, it } from "vitest";
-import { groupHits, normalize, scoreEntry, searchEntries, shownEntry, type SearchEntry, isRuleKind, claimConcepts } from "./search";
+import { groupHits, normalize, scoreEntry, searchEntries, shownEntry, isRuleKind, claimConcepts } from "./search";
+import type { SearchEntry } from "./search-files";
 
 const e = (kind: SearchEntry["kind"], name: string, href: string, ids?: string[]): SearchEntry => ({ kind, name, line: "", href, norm: normalize(name), ...(ids ? { ids } : {}) });
 
@@ -96,7 +97,8 @@ describe("ranking and dedupe", () => {
 // The fixture is the real index and the real texts file, built through the two route loaders.
 // ---------------------------------------------------------------------------------------------------------------
 import { beforeAll } from "vitest";
-import { analyze, highlightRanges, nearHits, relaxedHits, ruleFigs, snippetOf, stem, strips, type SearchHit, type SearchTexts } from "./search";
+import { analyze, highlightRanges, nearHits, relaxedHits, ruleFigs, snippetOf, stem, strips, type SearchHit } from "./search";
+import type { SearchTexts } from "./search-files";
 import { aliasRows } from "./search-aliases";
 import { siteQuestions } from "./search-claims";
 import { namedGuides } from "./search";

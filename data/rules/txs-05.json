@@ -29,13 +29,13 @@
       "checked": "2026-11-07",
       "effective_from": "2012-01-01",
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXS-05"
       ],
       "state": "sourced",
-      "notes": "A \"financial institution\" (a bank or TASE member) paying sale proceeds to an individual withholds 25% of the real capital gain (reg. 2(a)). No 30-day report is needed on a sale of traded securities if the tax was withheld in full."
+      "notes": "A \"financial institution\" (a bank or TASE member) paying sale proceeds to an individual withholds 25% of the real capital gain (reg. 2(a)). No 30-day report is needed on a sale of traded securities if the tax was withheld in full. Holds until the regulation changes: the securities withholding regulations as amended by ק\"ת 7071 (in force 1.1.2012), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "withholding_rate_unlinked": {
       "value": 15,
@@ -49,13 +49,13 @@
       "checked": "2026-11-07",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXS-05"
       ],
       "state": "sourced",
-      "notes": "For a security not linked to the index it withholds 15% of the (nominal) capital gain (reg. 2(b)): unlinked government bonds and makam sold before redemption."
+      "notes": "For a security not linked to the index it withholds 15% of the (nominal) capital gain (reg. 2(b)): unlinked government bonds and makam sold before redemption. Holds until the regulation changes: the securities withholding regulations as amended by ק\"ת 6449 (in force 1.1.2006), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "reports_per_year": {
       "value": 2,

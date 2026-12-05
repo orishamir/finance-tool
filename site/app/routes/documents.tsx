@@ -15,6 +15,9 @@ import { fmt } from "../lib/format";
 import type { DocumentCard, DocumentSection } from "../lib/documents.server";
 import { isPdfUrl } from "../lib/sources";
 import { useHash } from "../lib/address";
+import { keepDataOnSamePath } from "../lib/revalidate";
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const { today, loadChecklistRows, loadRules, pointedShipment } = await import("../lib/data.server");

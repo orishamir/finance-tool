@@ -50,6 +50,14 @@
 // 27. a figure lists the rules that changed it, as the engine's run or the data records them: no code types a rule's id and strength into
 //     a figure's rules (`{ id: "TXI-03", strength: … }`) or a value's `rule_ids` (`rule_ids: ["PF-06"]`), outside the files whose figures
 //     are defined by a rule the code names (run-rules.ts, track-exposure.ts, custom-entries.ts).
+// 28. a figure's text is written by `fmt` alone (guidelines/code.md, "Numbers and dates"): no `toLocaleString` in any source, no
+//     `Math.round`, `toFixed` or other rounding inside a `display=`, `amount=` or any `…format=`/`…Format=` prop, and no `fmt` call
+//     handed a value rounded by hand (`fmt.number(Math.round(v))`) anywhere. `Math.round` rounds a half toward plus
+//     infinity, so −0.25% read "−0.2%" beside "+0.3%" for +0.25%; `fmt`'s formats round both signs alike.
+// 29. no height in `vh` (guidelines/design.md, CSS): on an iPhone with Safari's bars showing, 100vh is taller than what is visible, and a
+//     full-height sheet's head sat under the address bar. A stylesheet writes `dvh` (an overlay that must fit what is visible) or `svh` (a
+//     layout minimum), both Baseline widely available, as the build targets; code writes no `vh` either, in a style or a class
+//     (`max-h-[70vh]`, `h-screen`, which is 100vh).
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, relative } from "node:path";
@@ -1032,5 +1040,55 @@ describe("no code types a rule into a figure's rules (27)", () => {
     expect(typed(`rules: [{ id: "BANK-35", strength: cap.strength }]`)).toHaveLength(1);
     expect(typed(`rule_ids: ["PF-06"],`)).toHaveLength(1);
     expect(typed(`rules: [{ id: rule.id, strength: rule.strength }], rule_ids: [pf06.id]`)).toEqual([]);
+  });
+});
+
+describe("a figure's text is written by fmt (28)", () => {
+  /** Each `display=`, `format=` or `amount=` prop that rounds its figure itself, and each `toLocaleString`, with its line. */
+  const handRounded = (src: string): string[] => {
+    // the comments blanked, their lines kept, so a line number is the file's
+    const s = src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).replace(/^[ \t]*\/\/.*$/gm, "");
+    const line = (at: number) => s.slice(0, at).split("\n").length;
+    const out = [...s.matchAll(/\.toLocale(?:String|DateString|TimeString)\(/g)].map((m) => `:${line(m.index)} toLocaleString`);
+    for (const m of s.matchAll(/\bfmt\.\w+\(\s*Math\.(?:round|floor|ceil|trunc)\(/g)) out.push(`:${line(m.index)} fmt is handed a value rounded by hand`);
+    for (const m of s.matchAll(/\b(display|amount|\w*[Ff]ormat)=\{/g)) {
+      let depth = 0;
+      let end = m.index + m[0].length - 1;
+      for (; end < s.length; end++) if (s[end] === "{") depth++;
+      else if (s[end] === "}" && --depth === 0) break;
+      const prop = s.slice(m.index, end + 1);
+      if (/Math\.(?:round|floor|ceil|trunc)\(|\.toFixed\(/.test(prop)) out.push(`:${line(m.index)} ${m[1] ?? ""}= rounds by itself`);
+    }
+    return out;
+  };
+  it("no source rounds a figure's text itself", () => {
+    expect(files.filter((f) => /\.tsx?$/.test(f)).flatMap((f) => handRounded(read(f)).map((x) => `${rel(f)}${x}`))).toEqual([]);
+  });
+  it("the scan sees a rounding inside a prop's nested braces and toLocaleString anywhere, and leaves fmt and rounding outside the props", () => {
+    // the prop that rounds, and the fmt call handed the rounded value
+    expect(handRounded(`<Num value={v} display={(n) => fmt.signedPct(Math.round(n * 10) / 10)} />`)).toHaveLength(2);
+    expect(handRounded(`<Bars amount={(net, p) => (p ? { a: (net / 100).toFixed(1) } : String(net))} />`)).toHaveLength(1);
+    expect(handRounded(`const t = n.toLocaleString("he-IL");`)).toHaveLength(1);
+    expect(handRounded(`<Slider yFormat={(v) => fmt.number(Math.round(v))} />`)).toHaveLength(2);
+    expect(handRounded(`const text = fmt.number(Math.round(value));`)).toHaveLength(1);
+    expect(handRounded(`<Num value={v} display={(n) => fmt.signedPct(n, { upTo: 1 })} />\nconst w = Math.round(x);`)).toEqual([]);
+  });
+});
+
+describe("no height in vh (29)", () => {
+  /** Each `vh` a stylesheet writes, or code writes in a style or a class, with its line. */
+  const bareVh = (src: string, kind: "css" | "code"): string[] =>
+    src.split("\n").flatMap((l, i) => ((kind === "css" ? /\dvh\b/ : /\}vh\b|\dvh\b|\b(?:min-|max-)?h-screen\b/).test(l) ? [`:${i + 1} ${l.trim().slice(0, 120)}`] : []));
+  it("no stylesheet, style or class writes one", () => {
+    const bad = files.flatMap((f) => bareVh(read(f), f.endsWith(".css") ? "css" : "code").map((x) => `${rel(f)}${x}`));
+    expect(bad).toEqual([]);
+  });
+  it("the scan sees a vh in a stylesheet, a style and a class, and h-screen, and leaves dvh, svh and vw", () => {
+    expect(bareVh(".s {\n  max-height: min(80vh, 44rem);\n}", "css")).toHaveLength(1);
+    expect(bareVh(".s {\n  max-height: min(80dvh, 44rem);\n  min-height: 100svh;\n}", "css")).toEqual([]);
+    expect(bareVh("style={{ \"--sheet-height\": `${height}vh` }}", "code")).toHaveLength(1);
+    expect(bareVh("style={{ \"--sheet-height\": String(height) }}", "code")).toEqual([]);
+    for (const bad of [`className="lg:max-h-[60vh]"`, `"max-h-[min(32rem,70vh)]"`, `"min-h-screen"`, `"h-screen"`]) expect(bareVh(bad, "code"), bad).toHaveLength(1);
+    expect(bareVh(`className="max-h-[70dvh] min-h-svh w-[calc(100vw-2rem)] screen-reader"`, "code")).toEqual([]);
   });
 });

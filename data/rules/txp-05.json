@@ -29,13 +29,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXP-05"
       ],
       "state": "sourced",
-      "notes": "Deduction of up to 7% of eligible income that is not work income, plus up to 4% more on the part paid above 12% of that income; 5% of eligible work income that is not insured income. Only for payments to a provident fund for annuity."
+      "notes": "Deduction of up to 7% of eligible income that is not work income, plus up to 4% more on the part paid above 12% of that income; 5% of eligible work income that is not insured income. Only for payments to a provident fund for annuity. Holds until the law changes: s.47(ב)(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "eligible_income_cap_non_work": {
       "value": 164400,
@@ -48,14 +48,14 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2024-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXP-05"
       ],
       "state": "sourced",
-      "notes": "NIS per year. Eligible income without work income is capped at this amount; base 118,800 (2004), frozen 2025 to 2027."
+      "notes": "NIS per year. Eligible income without work income is capped at this amount; base 118,800 (2004), frozen 2025 to 2027. Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     },
     "non_insured_work_pct": {
       "value": 5,
@@ -69,13 +69,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXP-05"
       ],
       "state": "sourced",
-      "notes": "Limb (2): the lower of 5% of eligible work income that is not insured income, and 5% of taxable work income up to taxable_work_income_cap less insured income. The enlarged 7.5% from age 50 (TXP-08) is not modelled (G-13)."
+      "notes": "Limb (2): the lower of 5% of eligible work income that is not insured income, and 5% of taxable work income up to taxable_work_income_cap less insured income. The enlarged 7.5% from age 50 (TXP-08) is not modelled (G-13). Holds until the law changes: s.47(ב)(2), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "taxable_work_income_cap": {
       "value": 291000,
@@ -88,18 +88,18 @@
       },
       "checked": "2026-10-25",
       "effective_from": null,
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXP-05"
       ],
       "state": "sourced",
-      "notes": "2.5 times the s.47(a)(1) amount: 2.5 x 116,400 (TXP-02). The booklet 2026 p.12 row for the additional-income ceiling, 47(א)(5), gives 24,250 a month, times 12. Frozen 2025 to 2027 (TXP-27)."
+      "notes": "2.5 times the s.47(a)(1) amount: 2.5 x 116,400 (TXP-02). The booklet 2026 p.12 row for the additional-income ceiling, 47(א)(5), gives 24,250 a month, times 12. Frozen 2025 to 2027 (TXP-27). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "il_finance_file": "tax-pension-gemel-lekitzba.md",
-  "checked": "2026-10-26",
+  "checked": "2026-12-05",
   "scope": "general",
   "sources": [
     {
@@ -141,6 +141,19 @@
       "locator_he": "עמודים 62 עד 63",
       "page": 62,
       "checked": "2026-10-25"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf",
+      "title": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "title_he": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1(1)",
+      "locator_he": "עמוד 2, סעיף 1(1)",
+      "page": 2,
+      "checked": "2026-12-05"
     }
   ]
 }

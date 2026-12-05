@@ -1421,7 +1421,7 @@ function Fields({ today }: { today: string }) {
             planWord="0"
             xTitle={g.sample.range}
             yTitle="₪"
-            yFormat={(v) => fmt.number(Math.round(v))}
+            yFormat={(v) => fmt.decimals(v, 0, { isolate: false })}
             choicesLabel={g.sample.range}
             head={{ number: g.sample.range, diff: g.sample.percent, left: g.sample.range }}
             rowsLabel={g.sample.range}
@@ -1447,7 +1447,7 @@ function Fields({ today }: { today: string }) {
             compare={3}
             axis={g.sample.rowB}
             note={g.sample.rowA}
-            amount={(net, picked) => (picked ? (Math.round(net / 100) / 10).toFixed(1) : String(Math.round(net / 1000)))}
+            amount={(net, picked) => fmt.decimals(net / 1000, picked ? 1 : 0, { isolate: false })}
             before={g.sample.rowA}
             after={g.sample.rowB}
             label={g.sample.rowA}
@@ -1899,7 +1899,7 @@ function StretchDemo() {
   const [f, setF] = useState("d");
   const ticket = useRef<HTMLDivElement>(null);
   const at = fundsAt[a]!;
-  const nis = (v: number) => `${v.toLocaleString("en-US")} ₪`;
+  const nis = (v: number) => fmt.nisWhole(v);
   const accountRows = (Object.keys(accounts) as (keyof typeof accounts)[]).map((k) => ({
     key: k,
     selected: k === a,
@@ -2752,7 +2752,7 @@ function Lists({ today, statements }: { today: string; statements: readonly TaxI
       </Demo>
       <Demo name="PairBars" use={g.uses.PairBars}>
         <State label="two series each year, from zero, a figure on each bar" wide>
-          <PairBars label={p.figure} format={(v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(Number.isInteger(v) ? 0 : 1)}`} fillA="fill-chart-kind-unhedged" fillB="fill-chart-kind-hedged" nameA={p.a} nameB={p.b} items={[{ year: 2022, a: -7.8, b: -21.8 }, { year: 2023, a: 30.1, b: 23.6 }, { year: 2024, a: 24.8, b: 21.9 }, { year: 2025, a: 2.4, b: 15.3 }]} />
+          <PairBars label={p.figure} format={(v) => fmt.signedNumber(v, { upTo: 1 }, { isolate: false })} fillA="fill-chart-kind-unhedged" fillB="fill-chart-kind-hedged" nameA={p.a} nameB={p.b} items={[{ year: 2022, a: -7.8, b: -21.8 }, { year: 2023, a: 30.1, b: 23.6 }, { year: 2024, a: 24.8, b: 21.9 }, { year: 2025, a: 2.4, b: 15.3 }]} />
         </State>
       </Demo>
       <Demo name="StepBars" use={g.uses.StepBars}>
@@ -2781,12 +2781,12 @@ function Lists({ today, statements }: { today: string; statements: readonly TaxI
       </Demo>
       <Demo name="useYearZoom, ZoomBar, ZoomBrush, ChartTip" use={g.uses.YearZoom}>
         <State label="a longer range: pointing at or tapping a year reads it; on a computer a drag zooms, ctrl with the wheel too, and a double click returns" wide>
-          <YearBars label={p.figure} tickStep={10} format={(v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(0)}`} items={Array.from({ length: 16 }, (_, n) => ({ year: 2010 + n, value: ((n * 7) % 23) - 11 }))} />
+          <YearBars label={p.figure} tickStep={10} format={(v) => fmt.signedNumber(v, 0, { isolate: false })} items={Array.from({ length: 16 }, (_, n) => ({ year: 2010 + n, value: ((n * 7) % 23) - 11 }))} />
         </State>
       </Demo>
       <Demo name="YearBars" use={g.uses.YearBars}>
         <State label="the dollar against the shekel each year, from zero; bright years set apart in the second" wide>
-          <YearBars label={p.figure} tickStep={10} format={(v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(Number.isInteger(v) ? 0 : 1)}`} items={[[2021, -3.4], [2022, 13.4], [2023, 2.8], [2024, 0.8], [2025, -12.5]].map(([year, value]) => ({ year: year!, value: value! }))} />
+          <YearBars label={p.figure} tickStep={10} format={(v) => fmt.signedNumber(v, { upTo: 1 }, { isolate: false })} items={[[2021, -3.4], [2022, 13.4], [2023, 2.8], [2024, 0.8], [2025, -12.5]].map(([year, value]) => ({ year: year!, value: value! }))} />
         </State>
                 </Demo>
       <Demo name="PickList (phone)" use={g.uses.PickList}>
@@ -4497,7 +4497,7 @@ function RegionDemo({ today }: { today: string }) {
     const at = p ?? ([map.plan.amount, map.plan.monthly] as const);
     const left = [...regionLeft(at[0], at[1], null)].sort((x, y) => y[1] - x[1]);
     const tone = (id: string) => areas.find((x) => x.id === id)?.tone ?? "other";
-    return { at, rows: left.slice(0, 2).map(([id, v], k) => ({ id, swatch: <Swatch shape="box" className={regionSwatch(tone(id))} />, label: names[id] ?? id, value: <Num value={entered(Math.round(v), "nis", today, g.sampleAbout)} display={fmt.nisWhole(Math.round(v))} />, ...(k === 0 ? { wash: regionWash(tone(id)) } : {}) })) };
+    return { at, rows: left.slice(0, 2).map(([id, v], k) => ({ id, swatch: <Swatch shape="box" className={regionSwatch(tone(id))} />, label: names[id] ?? id, value: <Num value={entered(Math.round(v), "nis", today, g.sampleAbout)} display={fmt.nisWhole(v)} />, ...(k === 0 ? { wash: regionWash(tone(id)) } : {}) })) };
   };
   // a guide along each axis to its switch, else to its stretch's end nearer the point, as the index page's map draws them
   const guideOn = (axis: "amount" | "monthly"): RegionGuide[] => {

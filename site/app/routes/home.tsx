@@ -5,6 +5,9 @@ import { site } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
 import { PageShell } from "../components/shell";
 import { HomeBody, type HomeDeposit } from "../components/home/body";
+import { keepDataOnSamePath } from "../lib/revalidate";
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const { loadHomeGuideDoor, today } = await import("../lib/data.server");

@@ -310,6 +310,11 @@ export const search = {
   guideAndCompare: "מדריך והשוואה",
   more: "הצגת כל התוצאות בקבוצה",
   clear: "ניקוי",
+  /** In place of any answer when the index of names did not load (components/search.tsx, `SearchFailed`), and its retry. */
+  failed: "החיפוש לא נטען.",
+  /** Above the answer when the second file, the texts of the rules and the terms, did not load: the names are still searched. */
+  textsFailed: "החיפוש בתוך הטקסטים של הכללים והמונחים לא נטען.",
+  retry: "לנסות שוב",
   empty: {
     title: "עוד לא באתר",
     bodyBefore: "את השם ״",
@@ -2889,6 +2894,11 @@ export const feeDeal = {
   /** In the reading's place where reading the deal failed: the deal above still stands, and a change to it reads it again. */
   /** The reading's notice where it could not be read; `reset` clears the unit's price typed beside a chart, which may be what broke it. */
   readFailed: { title: "האתר לא הצליח לקרוא את העסקה", line: "אפשר לשנות את העסקה למעלה, והאתר יקרא אותה שוב.", reset: "למחוק את מחיר היחידה" },
+  /**
+   * In a part of the deal's place where drawing the deal failed (components/fee-deal/page.tsx, `DealPanel`): the deal stays saved as it is,
+   * and `reset` puts a new deal on screen in its place, so the page goes on with the bar and its list of saved deals.
+   */
+  dealFailed: { title: "האתר לא הצליח להציג את העסקה", line: "העסקה נשארת שמורה במכשיר, ב״העסקאות שלי״.", reset: "לפתוח עסקה חדשה" },
   read: {
     /** The periods of F-110: the timeline's stops and its headline. */
     periods: {
@@ -4426,6 +4436,21 @@ export const guideWorth = {
   upTo: "עד",
   /** after the figure's name, before the year a yearly figure is for ("חלק הבורסה במחזור המסחר השנתי, בשנת 2025") */
   inYear: "בשנת",
+  /** before the years an amount is for, where it holds several ("בשנים 2025 עד 2027": an amount s.120ב(ה) freezes) */
+  inYears: "בשנים",
+  /** an amount valid between two dates ("מ־01.04.2026 עד 31.03.2027"), and the end of a range of years */
+  from: "מ־",
+  to: "עד",
+} as const;
+
+/** The period after a yearly amount in guide prose (`YearOf`): "(הסכום של 2026)", "(הסכומים לשנים 2025 עד 2027)", "(הסכום מ־01.04.2026 עד 31.03.2027)". */
+export const guideYear = {
+  one: "הסכום",
+  many: "הסכומים",
+  of: "של",
+  years: "לשנים",
+  from: "מ־",
+  to: "עד",
 } as const;
 
 /**
