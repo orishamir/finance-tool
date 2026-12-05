@@ -924,7 +924,7 @@ in the kit fits is added to the kit.
   caution-coloured "no date" of a page's own.
 - `AnchorSpread`, `AmountRange`: a deposit's variable rate and the amounts the bank takes, the same on every page that shows a deposit.
   A table column of amounts is `wrap`: a range breaks between its two ends, and before "(לא כולל)", rather than run into the next cell.
-- `CompanyLinks`: a lead and the companies it is about (D30), reached through `VariesByCompany`.
+- `NameList`: a lead and the names it is about, each a link to its page or a button that opens it: the companies a property depends on (D30), reached through `VariesByCompany`; the saved funds that lack an answer.
 - `PrintedText`, `PrintedQuotes`, `DoubtNote`: a record's own Hebrew, a document's terms quoted word for word, a record's open doubt;
   never a bare `{x.conditions}` (guard 15). The record's English working notes never reach a page.
 - `SourceLine`, `GapNote`: where a starting value came from; what is not worked out yet, with its reason.

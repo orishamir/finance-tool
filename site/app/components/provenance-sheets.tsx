@@ -21,7 +21,7 @@ import { parseAnswer } from "../lib/answer-slots";
 import type { RuleCardFile } from "../lib/rule-card-file";
 import { IconAlert, IconCheck, IconClock, IconCopy, IconExternal, IconReset } from "./icons";
 import { Button, Callout, cx, Disclosure, LinkButton, Tag } from "./ui";
-import { Card, CompanyLinks, DocLink, GroupHead, KindChip, PrintedText, StatRow, TextLink, When, gershayim, keepTitleWhole } from "./kit";
+import { Card, DocLink, GroupHead, KindChip, NameList, PrintedText, StatRow, TextLink, When, gershayim, keepTitleWhole } from "./kit";
 import { companyLinksOf, generalOnly, isGeneral, isNotRule, isOwnSourceOf, joinNames, listedCompanies, noCompanyAnchor, ownDocCompanies, sameCompanies, scopeCompanies, tagCompanies, pageScope, pageView, sourceCompany, sourcesForPage, type OwnDocs } from "../lib/scope";
 import type { FigureKey, SheetPart } from "./provenance";
 import { CloseCtx, DataCtx, IdRef, pageCompaniesOf, IdText, InsideSheetCtx, Num, ReadingTag, RuleRef, RuleTitleList, RuleTitleRow, StateTag, StrengthLabel, TitleRow, TodayCtx, headOf, idKind, kindParts, openQuestionOf, questionOf, ruleOf, scopeTag, startsAfter, textDir, useOpen, type Item, type KindPart, type ProvenanceData, type Catch } from "./provenance";
@@ -1832,7 +1832,7 @@ function CardFoot({ rule, data }: { rule: Pick<RuleRecord, "id" | "scope" | "sco
   if (links.length === 1) return <LinkButton to={links[0]!.href} onClick={close}>{scopeWords.allAt.replace("{name}", links[0]!.name)}</LinkButton>;
   return (
     <span onClick={close}>
-      <CompanyLinks lead={scopeWords.allAt.replace(" {name}", "")} items={links} />
+      <NameList lead={scopeWords.allAt.replace(" {name}", "")} items={links} />
     </span>
   );
 }

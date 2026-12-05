@@ -25,7 +25,7 @@ import { fundKindName, IndexPanel, indexPlace, type IndexFormData } from "./inde
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { aboveZeroCheck, AddLine, Button, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NeedBar, NeedList, NumberField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, TextLink, When, type ChipLook, type NeedItem, type NeedState } from "../kit";
+import { aboveZeroCheck, AddLine, Button, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NameList, NeedBar, NeedList, NumberField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, TextLink, When, type ChipLook, type NeedItem, type NeedState } from "../kit";
 import { boxText, collectedOf, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf } from "../../lib/fund-number";
 import { fundOnIndexPath } from "../../lib/site-paths";
 
@@ -154,32 +154,16 @@ export function AddEntryButton({ primary = false, none }: { primary?: boolean; /
     </Button>
   ) : (
     <>
-      <IncompleteLine funds={e.incomplete} onOpen={(id) => e.edit({ kind: "fund", id })} />
+      {/* the funds on the index the person saved that lack an answer a save now asks for (`IncompleteFund`), which no list draws, each opening its panel */}
+      {e.incomplete.length > 0 && (
+        <p>
+          <NameList lead={c.incomplete.lead} items={e.incomplete.map((f) => ({ name: f.name, id: f.id, onOpen: () => e.edit({ kind: "fund", id: f.id }) }))} />
+        </p>
+      )}
       <Button variant="add" onClick={e.addFund}>
         {word}
       </Button>
     </>
-  );
-}
-
-/**
- * Above the button that adds a fund: the funds on the index the person saved that lack an answer a save now asks for (`IncompleteFund`),
- * which no list draws, each opening its panel to complete it. One-off: only saved funds can be incomplete, and only here are they named.
- */
-function IncompleteLine({ funds, onOpen }: { funds: readonly IncompleteFund[]; onOpen: (id: string) => void }) {
-  if (funds.length === 0) return null;
-  return (
-    <p className="text-sm text-muted-foreground">
-      {c.incomplete.lead}{" "}
-      {funds.map((f, i) => (
-        <span key={f.id}>
-          {i > 0 && ", "}
-          <Button variant="inline" onClick={() => onOpen(f.id)}>
-            <MixedName>{f.name}</MixedName>
-          </Button>
-        </span>
-      ))}
-    </p>
   );
 }
 

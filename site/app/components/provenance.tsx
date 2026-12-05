@@ -17,7 +17,7 @@ import type { TermRow } from "../lib/data.server";
 import { IconAlert, IconClock, IconDrillIn, IconFile, IconLock, IconPencil } from "./icons";
 import { CatchesSaidCtx, OwnCompanyCtx, Sheet, StaleSaidCtx } from "./Sheet";
 import { cx, Disclosure, Tag } from "./ui";
-import { CatchMark, CompanyLinks, LongestCase, When, gershayim, useAheadSaid, countsByItself, useCounting, useGlidingNumbers, useUnseen } from "./kit";
+import { CatchMark, LongestCase, NameList, When, gershayim, useAheadSaid, countsByItself, useCounting, useGlidingNumbers, useUnseen } from "./kit";
 import { chipName, companyLinksOf, isGeneral, joinNames, listedCompanies, ownDocCompanies, shownCompanies, type CompanyLink, type OwnDocs, type PageCompanies } from "../lib/scope";
 import { decodedPart } from "../lib/address-hash";
 import { fillSlot, slotsAsText } from "../lib/figure-slots";
@@ -1282,7 +1282,7 @@ export function VariesByCompany({ ids, lead = scopeWords.varies, size, end, clas
       return companyLinksOf(typeof ref === "string" ? listed : listed.filter((c) => ref.companies.includes(c.id)), data?.companies);
     })
     .filter((c) => !seen.has(c.id) && seen.add(c.id));
-  return <CompanyLinks lead={lead} items={items} size={size} end={end} className={className} />;
+  return <NameList lead={lead} items={items} size={size} end={end} className={className} />;
 }
 
 /** What words resting on rules open: one rule's card at once, or the list of their titles under `name`. */
