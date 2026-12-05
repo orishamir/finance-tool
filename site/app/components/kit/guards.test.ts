@@ -55,7 +55,8 @@
 //     infinity, so −0.25% read "−0.2%" beside "+0.3%" for +0.25%; `fmt`'s formats round both signs alike.
 // 29. no height in `vh` (guidelines/design.md, CSS): on an iPhone with Safari's bars showing, 100vh is taller than what is visible, and a
 //     full-height sheet's head sat under the address bar. A stylesheet writes `dvh` (an overlay that must fit what is visible) or `svh` (a
-//     layout minimum), both Baseline widely available, as the build targets; a style set in code writes no `vh` either.
+//     layout minimum), both Baseline widely available, as the build targets; code writes no `vh` either, in a style or a class
+//     (`max-h-[70vh]`, `h-screen`, which is 100vh).
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, relative } from "node:path";
@@ -1070,17 +1071,19 @@ describe("a figure's text is written by fmt (28)", () => {
 });
 
 describe("no height in vh (29)", () => {
-  /** Each `vh` a stylesheet or a style set in code writes, with its line. */
+  /** Each `vh` a stylesheet writes, or code writes in a style or a class, with its line. */
   const bareVh = (src: string, kind: "css" | "code"): string[] =>
-    src.split("\n").flatMap((l, i) => ((kind === "css" ? /\dvh\b/ : /\}vh\b|\d\s*vh["'`]/).test(l) ? [`:${i + 1} ${l.trim()}`] : []));
-  it("no stylesheet or style set in code writes one", () => {
+    src.split("\n").flatMap((l, i) => ((kind === "css" ? /\dvh\b/ : /\}vh\b|\dvh\b|\b(?:min-|max-)?h-screen\b/).test(l) ? [`:${i + 1} ${l.trim().slice(0, 120)}`] : []));
+  it("no stylesheet, style or class writes one", () => {
     const bad = files.flatMap((f) => bareVh(read(f), f.endsWith(".css") ? "css" : "code").map((x) => `${rel(f)}${x}`));
     expect(bad).toEqual([]);
   });
-  it("the scan sees a vh in a stylesheet and one built in code, and leaves dvh and svh", () => {
+  it("the scan sees a vh in a stylesheet, a style and a class, and h-screen, and leaves dvh, svh and vw", () => {
     expect(bareVh(".s {\n  max-height: min(80vh, 44rem);\n}", "css")).toHaveLength(1);
     expect(bareVh(".s {\n  max-height: min(80dvh, 44rem);\n  min-height: 100svh;\n}", "css")).toEqual([]);
     expect(bareVh("style={{ \"--sheet-height\": `${height}vh` }}", "code")).toHaveLength(1);
     expect(bareVh("style={{ \"--sheet-height\": String(height) }}", "code")).toEqual([]);
+    for (const bad of [`className="lg:max-h-[60vh]"`, `"max-h-[min(32rem,70vh)]"`, `"min-h-screen"`, `"h-screen"`]) expect(bareVh(bad, "code"), bad).toHaveLength(1);
+    expect(bareVh(`className="max-h-[70dvh] min-h-svh w-[calc(100vw-2rem)] screen-reader"`, "code")).toEqual([]);
   });
 });

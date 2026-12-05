@@ -194,7 +194,7 @@ export function ProvenanceProvider({ data, children }: { data: ProvenanceData; c
   const headId = useId();
   const descId = useId();
   const sheet = (
-    <Sheet open={open} onClose={close} anchor={anchor} pc="popover" height={70} className="lg:max-h-[60vh] lg:backdrop:bg-transparent" labelledBy={headId} describedBy={descId} onBack={back} view={stack.length}>
+    <Sheet open={open} onClose={close} anchor={anchor} pc="popover" height={70} className="lg:max-h-[60dvh] lg:backdrop:bg-transparent" labelledBy={headId} describedBy={descId} onBack={back} view={stack.length}>
       {top && code && <code.SheetContent item={top} data={data} headId={headId} descId={descId} />}
     </Sheet>
   );

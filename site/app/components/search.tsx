@@ -284,7 +284,7 @@ export function SearchCombo({ inputId, variant, ready, onSheet }: { inputId: str
         </div>
       </form>
       {panelOpen && (
-        <div id={panelId} className="absolute inset-e-0 top-full mt-2 z-(--z-popover) w-[min(30rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-lg p-4 flex flex-col gap-3">
+        <div id={panelId} className="absolute inset-e-0 top-full mt-2 z-(--z-popover) w-[min(30rem,calc(100vw-2rem))] max-h-[70dvh] overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-lg p-4 flex flex-col gap-3">
           <SearchAnswer text={text} setText={setText} index={index} texts={texts} retry={retry} results={r} found={found} />
         </div>
       )}
