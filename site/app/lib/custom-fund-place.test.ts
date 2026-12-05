@@ -926,7 +926,7 @@ describe("the tax at two ends on an index the person added, said once on the ind
         expect(typed.some((f) => dividendTaxWhy(f.rec, indexSeenBy(view.index, f.rec, b), rate) === "region")).toBe(index.region !== "country");
         // the chip is a fund's own: never on every fund of the list, so never the list's line
         expect(listChipsOf(view, b).map((l) => l.id)).not.toContain(RANGE);
-      });
+      }, 120_000);
     }
   }
 

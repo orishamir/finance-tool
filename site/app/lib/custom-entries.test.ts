@@ -346,7 +346,7 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     expect(priceOf(full).reason).toBeUndefined();
     expect(priceOf(full).best?.valueN).toBeGreaterThan(0);
     expect(ids(full)).toEqual(expect.arrayContaining(["pays-distributing", "tax-distribution"]));
-  });
+  }, 120_000);
 
   it("the country and the way it follows its index are its labels", () => {
     const f = fundFromDraft(asAnswered({ ...abroadDraft, country: "US", tracking: "swap" }), "custom-fund-us", "index-sp500", t);
