@@ -4748,7 +4748,7 @@ export const invest = {
      * fees and its trustee's, a foreign fund's its TER.
      */
     beyondFees: {
-      together: { years: "מס בתוך הקרן ופיגור, לפי התשואות שלה", entered: "מס בתוך הקרן ופיגור, לפי הפרש העקיבה שהזנתם" },
+      together: { years: "מס על הדיבידנדים ופיגור, לפי התשואות של הקרן", entered: "מס על הדיבידנדים ופיגור, לפי הפרש העקיבה שהזנתם" },
       tax: "מס על הדיבידנדים בתוך הקרן",
       lag: (israeli: boolean) => `פיגור מעבר ${beyondFees(israeli)}`,
       /** Two ends, ranked at the high end: the words before the high end's figure. */
