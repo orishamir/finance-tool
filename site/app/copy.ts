@@ -5506,9 +5506,6 @@ export const invest = {
     left: (years: number) => `נשאר לכם בעוד ${yearsSpan(years)}`,
     /** The currency the figure holds still against the shekel: the fund's own, or its index's for a fund in shekels. */
     steadyIn: (ccy: string) => `בהנחה שה${ccy} לא זז מול השקל`,
-    /** In the "!" beside the total, for a fund bought abroad: said once for the page, since the price of a fund bought abroad leaves these out. */
-    /** What the account's charges leave out where the fund is bought abroad, said on them (`SiteValue.leftOut`). */
-    abroadLeftOut: { text: "בפועל אפשר לשלם יותר. החישוב לא כולל חיובים של ברוקר, של צד שלישי ושל רשויות, ולא מרווח המרה שאין לו תקרה כתובה.", line: "בפועל אפשר לשלם יותר." },
     /**
      * What the fund's charges leave out where its gap is read against a net index of which only a part is counted (F-133 (b), labels.ts
      * `fundCostLeftOut`): what the net index deducts outside that part is not counted against the gap, said on them (`SiteValue.leftOut`).

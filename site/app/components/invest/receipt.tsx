@@ -456,7 +456,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const steady = steadyOf(view, bundle, pick.fund);
   const years = plan.years;
   const ticket = layout === "ticket";
-  const shown = receiptFigures(pc, v.taxName, today, leftOutOf(view, bundle, pick));
+  const shown = receiptFigures(pc, v.taxName, today, fundLeftOutOf(view, bundle, pick));
   const said = receiptSays(shown, placeAt(false));
   const waits = !!pc.waiting && r.waiting !== 0;
   // a catch two or more of the lines that add up to the total carry, beyond what the account's and the fund's parts say, is said once,
@@ -593,17 +593,13 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
 }
 
 /**
- * What the account's and the fund's charges leave out, said on each (`SiteValue.leftOut`): for a fund bought abroad, the charges of others
- * the account's price leaves out; for the fund, what its cost leaves out of the tax inside it (`fundCostLeftOut`).
+ * What the fund's charges leave out, said on them (`SiteValue.leftOut`): what its cost leaves out of the tax inside it (`fundCostLeftOut`).
+ * What a house's price leaves out for a fund bought abroad, the charges of others it passes on (D66), is no catch on the account's charges:
+ * it is the same for every fund bought abroad and too small to change which pair comes out ahead.
  */
-/** What a fund bought abroad leaves out of the account's price: the charges of others it does not hold (`leftOutOf`). */
-const ABROAD_LEFT_OUT = "abroad-charges";
-
-export function leftOutOf(view: InvestView, bundle: IndicesBundle, pick: Pick): { account?: LeftOut; fund?: LeftOut } {
+export function fundLeftOutOf(view: InvestView, bundle: IndicesBundle, pick: Pick): LeftOut | undefined {
   const fund = allFunds(view).find((f) => f.rec.id === pick.fund);
-  if (!fund) return {};
-  const cost = fundCostLeftOut(fund.rec, indexSeenBy(view.index, fund.rec, bundle), rulesRate(bundle));
-  return { ...(fund.option === "abroad" ? { account: { id: ABROAD_LEFT_OUT, ...c.pair.abroadLeftOut } } : {}), ...(cost ? { fund: cost } : {}) };
+  return fund ? (fundCostLeftOut(fund.rec, indexSeenBy(view.index, fund.rec, bundle), rulesRate(bundle)) ?? undefined) : undefined;
 }
 
 /** Each pair's receipt figures (`receiptFigures`), kept per priced pair, which is itself kept per plan (`pairCostsKept`). */
@@ -611,31 +607,31 @@ const keptFigures = new WeakMap<Costs, Map<string, ReturnType<typeof figuresOf>>
 
 /**
  * The figures of a pair's receipt, as its lines show them: the chain in the shekels of the horizon, the account's own lines, the tax and
- * what is left. Worked out once for a priced pair and kept, by the tax's name, the day and what each part leaves out (by its id), so the lists
+ * what is left. Worked out once for a priced pair and kept, by the tax's name, the day and what the fund's part leaves out (by its id), so the lists
  * under the receipt read the receipt's own figures.
  */
-export function receiptFigures(pc: Costs, taxName: string, today: string, leftOut: { account?: LeftOut; fund?: LeftOut } = {}): ReturnType<typeof figuresOf> {
+export function receiptFigures(pc: Costs, taxName: string, today: string, fundLeftOut?: LeftOut): ReturnType<typeof figuresOf> {
   let byKey = keptFigures.get(pc);
   if (!byKey) keptFigures.set(pc, (byKey = new Map()));
-  const key = [taxName, today, leftOut.account?.id ?? "", leftOut.fund?.id ?? ""].join("\n");
+  const key = [taxName, today, fundLeftOut?.id ?? ""].join("\n");
   const kept = byKey.get(key);
   if (kept) return kept;
-  const made = figuresOf(pc, taxName, today, leftOut);
+  const made = figuresOf(pc, taxName, today, fundLeftOut);
   byKey.set(key, made);
   return made;
 }
 
-function figuresOf(pc: Costs, taxName: string, today: string, leftOut: { account?: LeftOut; fund?: LeftOut }) {
+function figuresOf(pc: Costs, taxName: string, today: string, fundLeftOut: LeftOut | undefined) {
   const ch = receiptChain(pc);
   const nom = (x: SiteValue, label: string) => nominalOf(pc, x, label, today);
   const accountLines = accountLinesOf(pc, ch.nominal, today).map((l) => ({ l, name: accountLineName(l), value: nom(l.cost, accountLineName(l)) }));
   return {
     paidIn: pc.paidInNominal,
     added: addedOf(pc, today),
-    account: { ...nom(accountSum(pc, c.pair.who.account, today), c.receipt.parts.account), ...(leftOut.account ? { leftOut: leftOut.account } : {}) },
+    account: nom(accountSum(pc, c.pair.who.account, today), c.receipt.parts.account),
     accountLines,
     waiting: pc.waiting && ch.nominal.waiting !== 0 ? nom(pc.waiting, c.pair.waiting) : null,
-    fund: { ...nom(pc.fund, c.receipt.parts.fund), ...(leftOut.fund ? { leftOut: leftOut.fund } : {}) },
+    fund: { ...nom(pc.fund, c.receipt.parts.fund), ...(fundLeftOut ? { leftOut: fundLeftOut } : {}) },
     inflation: inflationOf(pc, ch, taxName, today),
     tax: taxOf(pc),
     left: leftOf(pc, today),
