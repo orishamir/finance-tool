@@ -3,7 +3,7 @@
 // brokerage account inside an IRA hishtalmut (F-51).
 import { assertNever, isShekel, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
 import { buyWithCash, commissionBound, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
-import { insideTaxEnds, insideTaxEndsLabel, netReadingDearer, type InsideTax } from "../variants/inside-tax.ts";
+import { insideTaxEnds, insideTaxEndsLabel, netReadingDearer, netRuleOf, type InsideTax } from "../variants/inside-tax.ts";
 import { DISTRIBUTION_WITHHOLDING, taxesInFeeOf, type ForeignFundCountry } from "../variants/fund-country.ts";
 import { distributionTax } from "../formulas/holding-tax.ts";
 import { annualToMonthly, closesTaxYear, contributions, cpiAt, cpiPath, fxPath, monthOfDate, taxYearOf, type Goal } from "../formulas/time.ts";
@@ -484,7 +484,7 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   const ends = insideTaxEnds(t, (rule, figure) => book.rate(rule, figure));
   for (const r of ends.cites) book.cite(r);
   // a swap fund read as paying its net index has no years, so its deduction is read from rates, never measured from returns (F-133 (f))
-  if (t.basis.kind === "net" && t.basis.statement === "reading" && t.net && t.net.source !== "measured") book.label("reading", t.net.rule);
+  if (t.basis.kind === "net" && t.basis.statement === "reading" && t.net) book.label("reading", netRuleOf(t.net));
   let end: "low" | "high" = "low";
   const two = ends.low !== ends.high || (ends.gap !== undefined && ends.gap.low !== ends.gap.high);
   if (two) {
