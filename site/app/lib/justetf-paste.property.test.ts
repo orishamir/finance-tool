@@ -1,7 +1,8 @@
 // The justETF paste reader (justetf-paste.ts) fuzzed: whatever text is pasted it neither throws nor reads a value of the wrong shape; on a real
 // page with lines lost, what it still reads is what the page says, never a neighbour's value (the chart's or the risk section's currency, a
 // listing in another currency); and noise that changes nothing a person reads (blank lines, spaces, Windows line ends, text before or after,
-// the page pasted twice) changes nothing it reads.
+// the page pasted twice) changes nothing it reads; and when the page changes (an advertisement or a similar fund's box dropped in anywhere,
+// printing the page's own words with other values, or its sections in another order) each answer is the page's or left unread, never wrong.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { BUY_ABROAD } from "./custom-entries";
@@ -47,11 +48,12 @@ describe("whatever is pasted, the reader neither throws nor reads a value of the
   });
 });
 
-describe("on the real page with lines lost, what is still read is what the page says", () => {
+describe("on part of the real page, what is read is what the page says", () => {
+  // a person who copies part of a page copies one stretch of it, from any line to any line below
   it("never the chart's or the risk section's currency, a listing in another currency, or another number", () => {
     fc.assert(
-      fc.property(fc.array(fc.boolean(), { minLength: liveLines.length, maxLength: liveLines.length }), (keep) => {
-        const p = readPastedPage(liveLines.filter((_, i) => keep[i]).join("\n"));
+      fc.property(fc.nat({ max: liveLines.length }), fc.nat({ max: liveLines.length }), (a, b) => {
+        const p = readPastedPage(liveLines.slice(Math.min(a, b), Math.max(a, b)).join("\n"));
         wellFormed(p);
         if (p.returnsCurrency !== null) expect(p.returnsCurrency).toBe("USD");
         if (p.quote !== null) expect(p.quote).toEqual(live.quote);
@@ -83,5 +85,49 @@ describe("noise that changes nothing a person reads changes nothing the reader r
         ),
       );
     }
+  });
+});
+
+/** Boxes a changed page might carry, each printing the page's own words with another fund's or an advertiser's values. */
+const ADS = [
+  "Advertisement\nOpen a broker account today\nLearn more",
+  "Advertisement\nPerformance\nOur robo-advisor beat the market",
+  "Sponsored\nEUR\nPerformance\nSee our fund",
+  "Advertisement\nQuote\nUSD 9.99\nper month",
+  "Sponsored\nEUR 0.00 order fee",
+  "Sponsored: Vanguard FTSE All-World\n2025\t+8.36%\n2024\t+24.65%\n2023\t+17.78%\n2022\t-13.01%",
+  "Cheaper alternative\nTER\n0.07% p.a.",
+  "Similar ETF\nTotal expense ratio\t0.05% p.a.",
+  "Similar ETF\nFund domicile\tLuxembourg\nCurrency hedged\tYes",
+  "New fund!\nInception/ Listing Date\t1 March 2024\nInception Date\n2 April 2024",
+  "Also listed\nListing\tTrade Currency\nNYSE Arca\tUSD",
+  "Similar ETF\nDistribution policy\tDistributing\nDistribution frequency\tQuarterly\nCurrent dividend yield\t3.10%",
+  "Compare with\nAmundi MSCI Europe\nAmundi MSCI Europe\nISIN LU1681042609",
+].map((a) => a.split("\n"));
+
+/** Each answer the changed page gives is the page's own, or none. */
+function trueOrUnread(p: PastedFund): void {
+  wellFormed(p);
+  for (const k of ["name", "ter", "hedged", "payout", "perYear", "yield", "country", "inception", "returnsCurrency", "quote"] as const) if (p[k] !== null) expect(p[k], k).toEqual(live[k]);
+  for (const r of p.returns) expect(live.returns).toContainEqual(r);
+  for (const a of p.buyAt) expect(live.buyAt).toContain(a);
+}
+
+describe("when the page changes, each answer is the page's or left unread, never another value", () => {
+  it("boxes dropped in anywhere", () => {
+    // each box whole between two of the page's lines, never inside another box
+    fc.assert(
+      fc.property(fc.array(fc.tuple(fc.nat({ max: liveLines.length }), fc.constantFrom(...ADS)), { maxLength: 4 }), (drops) => {
+        const changed = liveLines.flatMap((l, i) => [...drops.filter(([at]) => at === i).flatMap(([, ad]) => ad), l]).concat(drops.filter(([at]) => at === liveLines.length).flatMap(([, ad]) => ad));
+        trueOrUnread(readPastedPage(changed.join("\n")));
+      }),
+    );
+  });
+  it("its sections in another order", () => {
+    const sections = isharesEuropeLive.split("\n…\n");
+    fc.assert(fc.property(fc.shuffledSubarray(sections, { minLength: sections.length, maxLength: sections.length }), (order) => trueOrUnread(readPastedPage(order.join("\n…\n")))));
+  });
+  it("every box at every line of the page", () => {
+    for (const ad of ADS) for (let at = 0; at <= liveLines.length; at++) trueOrUnread(readPastedPage([...liveLines.slice(0, at), ...ad, ...liveLines.slice(at)].join("\n")));
   });
 });
