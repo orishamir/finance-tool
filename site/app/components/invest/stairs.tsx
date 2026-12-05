@@ -306,7 +306,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   // ---------------------------------------------------------------- the rows under it
   const hedgedChip = (f: string) => {
     const fw = ways.get(f);
-    return fw ? fundLabels(fw.rec, view.index, fw.option, rulesRate(bundle)).filter((l) => isHedgeLabel(l.id)) : [];
+    return fw ? fundLabels(fw.rec, view.index, fw.option, rulesRate(bundle), bundle.rules).filter((l) => isHedgeLabel(l.id)) : [];
   };
   // the account lane's grey lines name the fund; laid out unseen with the longest name, so the held height covers any start
   const longestName = [...new Set(allFunds(view).map((f) => f.name))].sort((a, b) => b.length - a.length)[0] ?? "";

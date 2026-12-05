@@ -11,7 +11,7 @@
 import { Fragment, type ReactNode, type Ref, type RefObject } from "react";
 import { brands, feeDeal, invest as c, site } from "../../copy";
 import { amountShown, fmt, wholeSum } from "../../lib/format";
-import { pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds } from "../../lib/invest";
+import { pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds, indexSeenBy, rulesRate } from "../../lib/invest";
 import { priced } from "../../lib/stretch";
 import { assertNever, filingHosts, isOwnDocument, type FundDocument, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
@@ -26,7 +26,7 @@ import { isCustomFund } from "../../lib/custom-entries";
 import { GapCell, gapNoteOf, gapStateOf, labelsOf, listChipsOf, mayaHrefOf, pairVerdict, phoneOf, steadyOf, whole } from "./pair";
 import type { Pick } from "../../lib/pair-pick";
 import { OptionTag } from "./parts";
-import { brokerLabels } from "../../lib/labels";
+import { brokerLabels, fundCostLeftOut, isChip } from "../../lib/labels";
 import { providerName } from "./sections";
 import { fundFeeItems } from "./funds";
 import { TermsMark, useDealAccounts } from "./deal-account";
@@ -200,8 +200,11 @@ export function inflationOf(pc: Costs, ch: ReceiptChain, taxName: string, today:
   return differenceOf([b.nominal, beforeTaxOf(pc, ch, today)], [b.today, real], "F-130", { today, about: c.receipt.inflation, lead: c.receipt.inflationLead, working });
 }
 
-/** The label families a fund's part shows after its kind, in this order; a family the fund has no label in shows nothing. */
-const FUND_FAMILIES = ["follow", "payout", "currency", "tax"] as const;
+/**
+ * The label families a fund's part shows after its kind, in this order; a family the fund has no label in shows nothing. What owning the
+ * fund asks of the reader (`asks`: a US fund's estate tax, TXF-27) is the fund's own; an account's asks are its part's (`brokerLabels`).
+ */
+const FUND_FAMILIES = ["follow", "payout", "currency", "tax", "asks"] as const;
 
 /**
  * The account's facts: a standing order's price where the monthly deposit is bought on one, the house's labels, a phone-only purchase
@@ -216,7 +219,7 @@ function AccountFacts({ view, bundle, plan, pick, refs }: { view: InvestView; bu
   const phone = phoneOf(view, bundle, pick);
   const labels = [
     priced(at) && at.standing && plan.monthly > 0 ? <Tag key="standing">{c.pair.standingTag}</Tag> : null,
-    ...brokerLabels(house, false).map((l) => <LabelChip key={l.id} label={l} />),
+    ...brokerLabels(house).map((l) => <LabelChip key={l.id} label={l} />),
     phone ? <SourcedTag key="phone" value={phone}>{c.pair.phoneTag}</SourcedTag> : null,
   ];
   return <PartFacts labels={labels} details={[refs ? <AccountRefs key="refs" view={view} bundle={bundle} pick={pick} /> : null]} />;
@@ -290,12 +293,12 @@ function FundFacts({ view, bundle, fund, refs }: { view: InvestView; bundle: Ind
   const own = labelsOf(view, fund, bundle);
   const state = gapStateOf(fund.rec);
   const gapNote = gapNoteOf([fund.rec], [state]);
-  // a label said elsewhere on the receipt (on the fund's charges, or nowhere, `LabelSay`) is no chip here, nor one every fund on the list
-  // carries, which a line under the list says (`listChipsOf`)
+  // a label a line of the receipt already names (`LabelSay`) is no chip here, nor one every fund on the list carries, which a line under the
+  // list says (`listChipsOf`)
   const listSays = new Set(listChipsOf(view, bundle).map((l) => l.id));
   const labels = [
     <OptionTag key="kind" option={fund.option} />,
-    ...FUND_FAMILIES.flatMap((g) => own.filter((l) => l.family === g && (l.say ?? "chip") === "chip" && !listSays.has(l.id))).map((l) => <LabelChip key={l.id} label={l} />),
+    ...FUND_FAMILIES.flatMap((g) => own.filter((l) => l.family === g && isChip(l) && !listSays.has(l.id))).map((l) => <LabelChip key={l.id} label={l} />),
   ];
   const details = [
     refs ? <FundRefs key="refs" fund={fund} /> : null,
@@ -568,7 +571,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
 
 /**
  * What the account's and the fund's charges leave out, said on each (`SiteValue.leftOut`): for a fund bought abroad, the charges of others
- * the account's price leaves out; for the fund, what its labels say its cost leaves out (`LabelSay` "fund-cost").
+ * the account's price leaves out; for the fund, what its cost leaves out of the tax inside it (`fundCostLeftOut`).
  */
 /** What a fund bought abroad leaves out of the account's price: the charges of others it does not hold (`leftOutOf`). */
 const ABROAD_LEFT_OUT = "abroad-charges";
@@ -576,8 +579,8 @@ const ABROAD_LEFT_OUT = "abroad-charges";
 export function leftOutOf(view: InvestView, bundle: IndicesBundle, pick: Pick): { account?: LeftOut; fund?: LeftOut } {
   const fund = allFunds(view).find((f) => f.rec.id === pick.fund);
   if (!fund) return {};
-  const cost = labelsOf(view, fund, bundle).flatMap((l) => (l.say === "fund-cost" && l.cost ? [l.cost] : []));
-  return { ...(fund.option === "abroad" ? { account: { id: ABROAD_LEFT_OUT, ...c.pair.abroadLeftOut } } : {}), ...(cost.length ? { fund: { id: cost.map((x) => x.id).join("+"), text: cost.map((x) => x.text).join(" "), line: cost.map((x) => x.line).join(" ") } } : {}) };
+  const cost = fundCostLeftOut(fund.rec, indexSeenBy(view.index, fund.rec, bundle), rulesRate(bundle));
+  return { ...(fund.option === "abroad" ? { account: { id: ABROAD_LEFT_OUT, ...c.pair.abroadLeftOut } } : {}), ...(cost ? { fund: cost } : {}) };
 }
 
 /** Each pair's receipt figures (`receiptFigures`), kept per priced pair, which is itself kept per plan (`pairCostsKept`). */

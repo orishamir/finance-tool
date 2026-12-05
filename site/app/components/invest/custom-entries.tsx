@@ -9,8 +9,8 @@ import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { addedIndexCurrency, answered, asksCountry, feesTyped, boughtInAt, BUY_ABROAD, isIncomplete, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type IncompleteFund, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
-import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, rangeOfIndex, versionReadDearer, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
-import { type FundCountry, type RateOf } from "@finance-tool/engine";
+import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, netReadingWhy, rangeOfIndex, type ScopedRules, versionReadDearer, type DividendTaxLabelId, type DividendTaxSaid, type Label, type RuleLabelId } from "../../lib/labels";
+import { placeBearsNothing, type FundCountry, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
 import { addedIndexAs, addedIndexGroups, bearsNothingIn, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
@@ -222,9 +222,9 @@ function draftRecord(d: FundDraft, index: IndexRef, today: string): FundRecord |
  * itself, under the checklist. The tax inside the fund is left out, since its checklist item says it (`needsOf`); a hedge not chosen yet
  * says nothing of the currency.
  */
-function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf): LabelReason[] {
+function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf, rules: ScopedRules): LabelReason[] {
   if (!rec) return [];
-  const read = fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), rate).filter((l) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id));
+  const read = fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), rate, rules).filter((l) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id));
   return (d.hedged === null ? read.filter((l) => !HEDGE_LABELS.has(l.id)) : read).map((l) => ({ label: l, reason: reasonOf(l) }));
 }
 const HEDGE_LABELS: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["currency", "currency-many", "currency-foreign", "currency-bought", "tax-currency"]);
@@ -245,7 +245,7 @@ const REASON_OF: Record<FundLabelId, Because | "answer" | null> = {
   "pays-accumulating": "answer", "pays-distributing": "answer", "tax-distribution": "payout",
   hedged: "answer", "hedged-many": "answer", "hedged-into": "answer", currency: "answer", "currency-many": "answer", "currency-foreign": "answer", "currency-bought": "boughtIn", "currency-follows-index": null, "currency-own": null,
   "tax-currency": "israeliOnForeign", "tax-currency-unknown": "israeliOnForeign", "ask-estate": "us", "ask-w8": "usDistributing",
-  "tax-on-sale-ruling": null, "tax-index-currency": null, "tax-index-cpi": null, "ask-self-report": null, "ask-tax-service": null, "risk-unsupervised": null, unavailable: null,
+  "tax-on-sale-ruling": null, "tax-index-currency": null, "tax-index-cpi": null, "ask-self-report": null, "ask-tax-service": null, "risk-unsupervised": null,
 };
 const isFundLabel = (id: Label["id"]): id is FundLabelId => Object.hasOwn(REASON_OF, id);
 /** The answer that gave a label (`REASON_OF`): none beside a label that is the answer itself; one no answer gives is said by the answers together. */
@@ -264,13 +264,13 @@ const asksHedge = (index: IndexRef) => !index.israeli;
  * form. The version of a gap entered answered "not sure" reads the gap at the net version, which stands in where it charges more
  * (`gapNeed`).
  */
-function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf): Need[] {
+function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf, rules: ScopedRules): Need[] {
   const w = c.needs;
   const gaps = rec ? customFundGaps(rec, optionOfFund(rec, seen.exposure ?? undefined)) : [];
   const item = (id: keyof typeof w.items, state: NeedState, note?: ReactNode, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
   const tax = rec ? dividendTaxLabel(rec, seen, rate) : null;
   // the rules its label rests on, which its note opens (`withRuledNotes`)
-  const taxRules = rec ? dividendTaxChip(rec, seen, rate)?.rests.rules : undefined;
+  const taxRules = rec ? dividendTaxChip(rec, seen, rate, rules)?.rests.rules : undefined;
   const given = (on: boolean): NeedState => (on ? "done" : "missing");
   const out: Need[] = [item("place", given(!!d.buyAt))];
   out.push(item("fee", given(feesTyped(d))));
@@ -289,8 +289,44 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   // not known) are the index form's line for the fund's kind, said there once: done, its note saying it follows the index
   const byIndex = rec ? rangeOfIndex(rec, seen, rate) : null;
   if (byIndex) out.push(item("dividendTax", "done", byIndexNote(byIndex, seen, rate)));
-  else if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}), ...(taxRules ? { rules: taxRules } : {}) });
+  else if (tax && rec) {
+    // what an added index lacks, which the label of what it lacks says (`ofNeed`)
+    const lacks = seen.custom ? indexLacks(seen.custom, (p) => placeBearsNothing(p, rate)) : null;
+    out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], taxNote(tax, rec, lacks), DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" && lacks ? { short: c.statusShort.fill[lacks] } : {}), ...(taxRules ? { rules: taxRules } : {}) });
+  }
   return out;
+}
+
+/**
+ * The checklist's note under the tax inside the fund, by what the page says of it: a label whose words turn on more than its id says it the
+ * same way, the site's reading by why it reads it (`netReadingWhy`) and what an added index lacks by what (`lacks`).
+ */
+function taxNote(tax: DividendTaxSaid, rec: FundRecord, lacks: IndexLacks): string | undefined {
+  switch (tax) {
+    case "tax-fund-dividend-net-reading":
+      return c.needs.dividendTaxReading[netReadingWhy(rec)];
+    case "tax-fund-dividend-need-index":
+      if (!lacks) throw new Error(`the label ${tax} says what an added index lacks, and the fund ${rec.id}'s index lacks nothing its form can give`);
+      return c.needs.dividendTaxNeed[lacks];
+    case "in-gap":
+    case "tax-fund-dividend":
+    case "tax-fund-dividend-claim-open":
+    case "tax-fund-dividend-il-fund":
+    case "tax-fund-dividend-israel":
+    case "tax-fund-dividend-left-out":
+    case "tax-fund-dividend-net":
+    case "tax-fund-dividend-net-entered":
+    case "tax-fund-dividend-part":
+    case "tax-fund-dividend-place":
+    case "tax-fund-dividend-range":
+    case "tax-fund-dividend-swap":
+    case "tax-fund-dividend-way":
+    case "tax-fund-dividend-us-fund":
+    case "tax-fund-dividend-us-keeps":
+      return c.needs.dividendTax[tax];
+    default:
+      return assertNever(tax);
+  }
 }
 
 /**
@@ -409,9 +445,9 @@ export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, d
   const seen = seenBy(draft, index);
   const rec = draftRecord(draft, index, today);
   const rate = rulesRate(data);
-  const needs = needsOf(draft, rec, index, seen, rate);
+  const needs = needsOf(draft, rec, index, seen, rate, data.rules);
   const without = withoutOf(needs);
-  return { labels: readLabels(draft, rec, seen, rate), needs, status: statusOf(draft, index, needs), without };
+  return { labels: readLabels(draft, rec, seen, rate, data.rules), needs, status: statusOf(draft, index, needs), without };
 }
 
 /**

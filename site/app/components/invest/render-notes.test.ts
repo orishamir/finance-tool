@@ -264,12 +264,16 @@ describe("what the total rests on is a line under it, and what a price leaves ou
       expect(parts.indexOf("flag TXF-OQ7")).toBeLessThan(parts.findIndex((p) => p.startsWith("left-out ")));
     });
   }
-  it("the fund's part shows no chip of how its inside tax is counted, and Leumi's none", () => {
-    for (const k of ["world ticket", "leumi ticket"]) expect(drawn[k]?.html, k).not.toContain(words.invest.labels["tax-fund-dividend-gap"].text);
-    expect(drawn["world ticket"]?.html).not.toContain(words.invest.labels["tax-fund-dividend-years"].text);
-  });
 });
 
+
+// on paper the same part is the sheet the fund's name opens, which a page drawn on the server leaves closed
+describe("the fund's part says what owning it asks of the reader", () => {
+  it("a fund registered in the United States carries the US estate tax's chip (TXF-27), and an Irish one none", () => {
+    expect(drawn["voo ticket"]?.html).toContain('data-label="ask-estate"');
+    expect(drawn["world ticket"]?.html).not.toContain('data-label="ask-estate"');
+  });
+});
 
 describe("what is true of every fund is said once, under the funds list", () => {
   it("no fund's spread is collected: the funds list says once that the calculation takes none, and no fund's part says it again (founder, 2026-12-05)", () => {

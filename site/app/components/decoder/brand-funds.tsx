@@ -6,7 +6,7 @@ import type { BrandFundRow, FundKind } from "../../lib/brands.server";
 import type { SiteValue } from "../../lib/value";
 import { fmt } from "../../lib/format";
 import { IconDrillIn } from "../icons";
-import { chipsEveryFundCarries } from "../../lib/labels";
+import { chipsEveryFundCarries, isChip } from "../../lib/labels";
 import { FeeFigure, FundFeesHead, FundFeesPhoneHelp, LabelRow, LabelSheetHost, MixedName, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, TextLink, type ProductColumn } from "../kit";
 
 const c = copy.funds;
@@ -56,9 +56,11 @@ export function BrandFundList({ funds, kind }: { funds: BrandFundRow[]; kind: Fu
     { id: "fees", head: <FundFeesHead />, width: 12 },
   ];
   const withFollows = columns.some((col) => col.id === "follows");
-  // a chip of the tax inside a fund that every fund in the table carries alike is one line under it, on no row (`chipsEveryFundCarries`)
-  const shared = chipsEveryFundCarries(funds.map((f) => f.labels));
-  const own = (f: BrandFundRow) => f.labels.filter((l) => !shared.some((x) => x.id === l.id));
+  // the index page's rules: a label it says as no chip is none here (`isChip`), and a chip of the tax inside a fund that every fund in the
+  // table carries alike is one line under it, on no row (`chipsEveryFundCarries`)
+  const chips = (f: BrandFundRow) => f.labels.filter(isChip);
+  const shared = chipsEveryFundCarries(funds.map(chips));
+  const own = (f: BrandFundRow) => chips(f).filter((l) => !shared.some((x) => x.id === l.id));
   return (
     <LabelSheetHost>
       <FundFeesPhoneHelp />

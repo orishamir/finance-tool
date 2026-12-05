@@ -9,7 +9,7 @@ import { comparedGapOf } from "@finance-tool/engine";
 import { answeredFunds, customFundGaps, draftGapBeyond, fundDraftOf, gapFormOf, gapFormsFor, gapProblemOf, periodGap, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, fundFromDraft, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
 import { fundWayAt, indexById, optionOfFund, reportGapFigure, rulesRate, type FundWay, type WayPrice } from "./invest";
 import { panelStateOf } from "../components/invest/custom-entries";
-import { dividendTaxLabel } from "./labels";
+import { dividendTaxChip, dividendTaxLabel } from "./labels";
 import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
 import { entered } from "./value";
@@ -199,11 +199,15 @@ describe("the index's version on its own, with no gap: a swap fund's deduction (
       const b = withCustomEntries(bundle, [f]);
       const rec = must(b.funds.find((x) => x.id === id), "the typed record");
       const index = must(indexById(b, SP), "the S&P 500");
-      return dividendTaxLabel(rec, index, rulesRate(b));
+      const chip = dividendTaxChip(rec, index, rulesRate(b), b.rules);
+      return { id: dividendTaxLabel(rec, index, rulesRate(b)), explain: chip?.explain ?? "" };
     };
-    expect(labelOf(said)).toBe("tax-fund-dividend-net-entered");
-    expect(labelOf(notSaid)).toBe("tax-fund-dividend-net-reading-unsure");
-    expect(labelOf(gross)).toBe("tax-fund-dividend-net-reading-gross");
+    expect(labelOf(said).id).toBe("tax-fund-dividend-net-entered");
+    expect(labelOf(notSaid).id).toBe("tax-fund-dividend-net-reading");
+    expect(labelOf(gross).id).toBe("tax-fund-dividend-net-reading");
+    // the reading's words say the answer: none, or the gross version
+    expect(labelOf(notSaid).explain).toContain("לא הזנתם מול איזו גרסה");
+    expect(labelOf(gross).explain).toContain("הזנתם שהקרן נמדדת מול גרסת הברוטו");
     expect(priced(wayOf(said, id))).toEqual(priced(wayOf(notSaid, id)));
     expect(priced(wayOf(said, id))).toEqual(priced(wayOf(gross, id)));
   });

@@ -1,7 +1,7 @@
 // The marks F-92 (d), (e) and F-133 (b) put on the index page (guidelines/working.md 4.3): the "~" of a gap read at the net version because
 // nothing states which version of the index it is against (`gapVersionNotSaid`), the label of a version read from the fund's printed
-// returns instead (`index-version-read`), and the labels of the tax inside a fund that follows its
-// index without holding its shares (`tax-fund-dividend-swap-years`, `-synthetic-years`, and their typed twins). The plan grid runs the page
+// returns instead (`index-version-read`), and the tax inside a fund that follows its index without holding its shares, counted through
+// its gap with no label (`in-gap`). The plan grid runs the page
 // over plans and indices, collected and with typed funds in it; the card check opens the figures' sheets for a few pairs. Patterns only,
 // never pinned amounts, so a data refresh does not break them.
 import { createElement } from "react";
@@ -166,29 +166,14 @@ describe("the \"~\" of a gap read at the net version, on a grid of plans", () =>
   });
 });
 
-describe("the labels of the tax inside a fund that does not hold its index's shares, on every index", () => {
+describe("the tax inside a fund that does not hold its index's shares, counted through its gap", () => {
   const rate = rulesRate(BUNDLES.typed);
-  for (const index of INDICES)
-    it(`${index}: a swap fund's years take the swap's label, a futures or mixed fund's the synthetic one, and neither is on every fund`, () => {
-      const view = viewAt(index, "default", "typed");
-      const ids = allFunds(view).map((f) => ({ rec: f.rec, id: dividendTaxLabel(f.rec, view.index, rate) }));
-      for (const { rec, id } of ids) {
-        const method = rec.replication?.method;
-        if (id === "tax-fund-dividend-swap-years" || id === "tax-fund-dividend-swap-entered") expect(method, rec.id).toBe("swap");
-        if (id === "tax-fund-dividend-synthetic-years" || id === "tax-fund-dividend-synthetic-entered") expect(method === "futures" || method === "mixed", rec.id).toBe(true);
-        // a fund with years or a gap entered whose way is futures or mixed never takes the swap's words
-        if (method === "futures" || method === "mixed") expect(id === "tax-fund-dividend-swap-years" || id === "tax-fund-dividend-swap-entered", rec.id).toBe(false);
-      }
-      const synthetic = ids.filter((x) => x.id === "tax-fund-dividend-synthetic-years" || x.id === "tax-fund-dividend-synthetic-entered");
-      expect(synthetic.length, index).toBeGreaterThan(0);
-      expect(synthetic.length, index).toBeLessThan(ids.length);
-    });
-  it("a typed futures or mixed fund with a gap and a collected one with years take the same words but their source", () => {
+  it("a typed futures or mixed fund with a gap and a collected one with years are counted through it, and no label says so (F-133 (b))", () => {
     const view = viewAt("index-sp500", "default", "typed");
     const of = (id: string) => dividendTaxLabel(must(allFunds(view).find((f) => f.rec.id === id), id).rec, view.index, rate);
-    expect(of("custom-fund-marks-futures")).toBe("tax-fund-dividend-synthetic-entered");
-    expect(of("custom-fund-marks-mixed")).toBe("tax-fund-dividend-synthetic-entered");
-    expect(of("5127527")).toBe("tax-fund-dividend-synthetic-years");
+    expect(of("custom-fund-marks-futures")).toBe("in-gap");
+    expect(of("custom-fund-marks-mixed")).toBe("in-gap");
+    expect(of("5127527")).toBe("in-gap");
   });
 });
 
