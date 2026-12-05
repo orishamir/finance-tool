@@ -15,9 +15,9 @@ import { withCustomEntries, type CustomFund } from "./custom-entries";
 import { allFunds, buildInvest, pairCostsKept, refOfCustom, type CustomIndex, type InvestView, type WayPrice } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
 import type { IndicesBundle, WorkbenchInputs } from "./providers";
-import { draftOf, fundFromDraft, indexYearsOf, withCent } from "./typed-fund-fixtures";
+import { draftOf, fundFromDraft, indexYearsOf, type withCent } from "./typed-fund-fixtures";
 import { entered, type SiteValue } from "./value";
-import type { CountryAnswer } from "./custom-entries";
+import { draftPriceUnit, type CountryAnswer } from "./custom-entries";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
@@ -51,11 +51,16 @@ const FUNDS: { id: string; country: CountryAnswer; lag: number; payout: "accumul
   { id: "us", country: "US", lag: 0.5, payout: "distributing", cost: 0.38 },
   { id: "other", country: "other", lag: 0.2, payout: "accumulating", cost: 0.08 },
 ];
+/** A unit price of 100 in the unit the fund's place takes: a real fund's order of size, so a buy in whole units takes a few tries, not hundreds (one cent, `withCent`, made this file time out on GitHub). The costs checked here do not depend on it. */
+const atHundred = <D extends Parameters<typeof withCent>[0]>(d: D): D => {
+  const unit = draftPriceUnit(d);
+  return unit ? { ...d, unitPrice: { value: unit === "agorot" ? 10000 : 100, unit } } : d;
+};
 const fundId = (index: IndexName, id: string) => `custom-fund-${INDICES[index].id}-${id}`;
 const fundsOn = (index: IndexName): CustomFund[] => {
   const i = INDICES[index];
   return FUNDS.map((f) => {
-    const d = withCent({ ...draftOf(null, { buyAt: "us-usd", country: f.country }, false, i.years), name: `${index} ${f.id}`, number: "IE00B4K48X80", fixed: 0.12, payout: f.payout, yield: f.payout === "distributing" ? 1.5 : null, perYear: f.payout === "distributing" ? (4 as const) : null, hedged: false });
+    const d = atHundred({ ...draftOf(null, { buyAt: "us-usd", country: f.country }, false, i.years), name: `${index} ${f.id}`, number: "IE00B4K48X80", fixed: 0.12, payout: f.payout, yield: f.payout === "distributing" ? 1.5 : null, perYear: f.payout === "distributing" ? (4 as const) : null, hedged: false });
     return fundFromDraft({ ...d, years: i.years.rows.map((r) => ({ year: r.year, fund: Number(r.gross.value) - f.lag })) }, fundId(index, f.id), i.id, t, null, i.years);
   });
 };
