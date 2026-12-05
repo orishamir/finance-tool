@@ -5907,7 +5907,7 @@ export const invest = {
   indexCurrency: "מטבע של המדד",
   currencies: { USD: "דולר", EUR: "אירו", GBP: "פאונד", JPY: "ין", CHF: "פרנק שוויצרי", CAD: "דולר קנדי", AUD: "דולר אוסטרלי", CNY: "יואן", HKD: "דולר הונג קונג", NIS: "שקל", ILS: "שקל" } as Record<string, string>,
 
-  labelFamilies: { held: "איפה הקרן מוחזקת", trade: "איך היא נסחרת", follow: "איך היא עוקבת אחרי המדד", currency: "מטבע", payout: "חלוקה", tax: "מס", asks: "מה היא דורשת מכם, וסיכון", availability: "זמינות" },
+  labelFamilies: { held: "איפה הקרן מוחזקת", trade: "איך היא נסחרת", follow: "איך היא עוקבת אחרי המדד", currency: "מטבע", payout: "חלוקה", tax: "מס", asks: "מה היא דורשת מכם, וסיכון" },
   labelsSheet: { rules: "מקורות", doc: "מסמך הקרן", close: "סגירה", forPlan: "" },
   /** A label made from a fund's own statement (D84, lib/labels.ts `statementLabel`): its words, from the statement, by the term it states. */
   statementLabels: {
@@ -6062,7 +6062,6 @@ export const invest = {
       explain:
         "בלי הטופס ארצות הברית יכולה לנכות מהדיבידנד יותר, ויישאר לכם פחות. החישוב מניח שמסרתם לבנק או לבית ההשקעות טופס W-8BEN. בלעדיו ארצות הברית יכולה לנכות 30%. בישראל המס שנוכה בחו״ל מזוכה עד המס הישראלי על כל ההכנסות מחו״ל מאותו סוג, ואת מה שמעבר לזה אפשר לקזז בחמש השנים הבאות, כנגד המס על הכנסות כאלה. הטופס בתוקף עד סוף השנה הקלנדרית השלישית אחרי השנה שבה חתמתם עליו.",
     },
-    unavailable: { text: "לא זמין בחשבון הזה", explain: "לפי מה שבית ההשקעות מפרסם, הוא לא מוכר את הסוג הזה ללקוחות פרטיים." },
   },
 } as const;
 

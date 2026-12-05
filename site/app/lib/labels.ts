@@ -25,16 +25,18 @@ export type LabelIconKey =
   | "dollar" | "euro" | "pound" | "yen" | "franc" | "currency" | "shield"
   | "trendUpDown" | "badgePercent" | "percent" | "lock" | "gavel"
   | "piggy" | "handCoins"
-  | "filePen" | "receipt" | "scroll" | "eyeOff" | "fileSignature" | "ban"
+  | "filePen" | "receipt" | "scroll" | "eyeOff" | "fileSignature"
   | "megaphone" | "building" | "coins" | "scale" | "userPlus" | "unlink" | "chartLine";
 type IconDef = LabelIconKey | "sign";
 
+/**
+ * The parts of a fund's kind, where it is held and how it trades (F-04): never a chip of their own. Together they make the one type tag of
+ * an option (parts.tsx `OptionTag`), whose sheet says both, and their words tell apart two funds a list would show under one name.
+ */
+type OptionPartId = "held-il" | "held-tase-foreign" | "held-abroad" | "trade-etf" | "trade-tracking";
+
 type LabelId =
-  | "held-il"
-  | "held-tase-foreign"
-  | "held-abroad"
-  | "trade-etf"
-  | "trade-tracking"
+  | OptionPartId
   | "follow-physical"
   | "follow-swap"
   | "follow-futures"
@@ -89,8 +91,7 @@ type LabelId =
   | "ask-tax-service"
   | "ask-estate"
   | "risk-unsupervised"
-  | "ask-w8"
-  | "unavailable";
+  | "ask-w8";
 
 /** A label made only from a fund's own statement about its units (product D84, `statementLabel`), never from an id. */
 type StatementLabelId = "tax-index-currency" | "tax-index-cpi";
@@ -143,13 +144,20 @@ type LabelDef = { icon: IconDef; rules: string[] } & (
  */
 type LabelSay = "chip" | "fund-cost" | "none";
 
+/** A label that is a chip of its own: every label resting on rules but the parts of a fund's kind (`OptionPartId`). */
+export type ChipLabelId = Exclude<RuleLabelId, OptionPartId>;
+
+/** The parts of a fund's kind (`OptionPartId`), each with its family, which picks the type tag's colour. Structure only: the words are in copy.ts. */
+const optionPartDefs: Record<OptionPartId, { icon: LabelIconKey; rules: string[]; family: "held" | "trade" }> = {
+  "held-il": { icon: "home", rules: ["ETF-31", "ETF-11"], family: "held" },
+  "held-tase-foreign": { icon: "landmark", rules: ["ETF-31", "ETF-24"], family: "held" },
+  "held-abroad": { icon: "globe", rules: ["ETF-24"], family: "held" },
+  "trade-etf": { icon: "pulse", rules: ["ETF-04"], family: "trade" },
+  "trade-tracking": { icon: "calendarClock", rules: ["ETF-04", "MF-09"], family: "trade" },
+};
+
 /** Structure only: the words are in copy.ts. */
-export const labelDefs: Record<RuleLabelId, LabelDef> = {
-  "held-il": { icon: "home", tone: "neutral", rules: ["ETF-31", "ETF-11"] },
-  "held-tase-foreign": { icon: "landmark", tone: "neutral", rules: ["ETF-31", "ETF-24"] },
-  "held-abroad": { icon: "globe", tone: "neutral", rules: ["ETF-24"] },
-  "trade-etf": { icon: "pulse", tone: "neutral", rules: ["ETF-04"] },
-  "trade-tracking": { icon: "calendarClock", tone: "neutral", rules: ["ETF-04", "MF-09"] },
+export const labelDefs: Record<ChipLabelId, LabelDef> = {
   "follow-physical": { icon: "box", tone: "neutral", rules: ["ETF-11"] },
   "follow-swap": { icon: "swap", tone: "neutral", rules: ["ETF-51", "ETF-11", "ETF-53"] },
   "follow-futures": { icon: "fileClock", tone: "neutral", rules: ["ETF-11"] },
@@ -229,7 +237,6 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "ask-estate": { icon: "scroll", tone: "caution", rules: ["TXF-27"] },
   "risk-unsupervised": { icon: "eyeOff", tone: "caution", rules: ["BRK-06", "ETF-24"] },
   "ask-w8": { icon: "fileSignature", tone: "neutral", rules: ["TXF-12", "TXF-13", "TXF-18", "TXF-19"] },
-  unavailable: { icon: "ban", tone: "caution", rules: ["BRK-64", "BRK-65", "BRK-82"] },
 };
 
 /** A currency's own sign for its label; a currency without one in the set, or none known, takes the general currency sign. */
@@ -269,12 +276,7 @@ export interface Label {
 /** A label that rests on rules: every label but one made from a fund's statement. */
 export type RuleLabel = Label & { rests: RuleRests };
 
-const familyOf: Record<RuleLabelId, Label["family"]> = {
-  "held-il": "held",
-  "held-tase-foreign": "held",
-  "held-abroad": "held",
-  "trade-etf": "trade",
-  "trade-tracking": "trade",
+const familyOf: Record<ChipLabelId, Label["family"]> = {
   "follow-physical": "follow",
   "follow-swap": "follow",
   "follow-futures": "follow",
@@ -328,14 +330,13 @@ const familyOf: Record<RuleLabelId, Label["family"]> = {
   "ask-estate": "asks",
   "risk-unsupervised": "asks",
   "ask-w8": "tax",
-  unavailable: "availability",
 };
 
 /**
  * A label resting on rules, from its id; `arg` is the currency a currency label names ("חשיפה לדולר"). A label of the net index:
  * `netIndexLabel`; one on what a fund's line prices: `listingLabel`.
  */
-export function label(id: Exclude<RuleLabelId, ListingLabelId | "hedged-into">, arg?: string): RuleLabel {
+export function label(id: Exclude<ChipLabelId, ListingLabelId | "hedged-into">, arg?: string): RuleLabel {
   const def = labelDefs[id];
   if (def.ofNetIndex) throw new Error(`label ${id} speaks of the net index: it is made with its scope and the index's net rule (netIndexLabel)`);
   if (def.ofRows) throw new Error(`label ${id} speaks of the rows of F-107 (b) its case reads: it is made with them (rowsLabel)`);
@@ -404,7 +405,7 @@ export function listingLabel(id: ListingLabelId, own: string | null, index: stri
  * the index's own rule for its net deduction (F-133) before its own rules. `netRule` null only for the kit's gallery, which shows the label
  * with no index.
  */
-function netIndexLabel(id: RuleLabelId, scope: LabelScope, netRule: string | null): RuleLabel {
+function netIndexLabel(id: ChipLabelId, scope: LabelScope, netRule: string | null): RuleLabel {
   const def = labelDefs[id];
   if (!def.ofNetIndex) throw new Error(`label ${id} does not speak of the net index`);
   const words = c.labels[id] as { text: string; explain: Record<LabelScope, string>; cost?: Partial<Record<LabelScope, Omit<LeftOut, "id">>> };
@@ -419,7 +420,7 @@ function netIndexLabel(id: RuleLabelId, scope: LabelScope, netRule: string | nul
  * A label that speaks of the rows of F-107 (b) a fund's case reads (`ofRows`): resting on each row's rules over the index's countries
  * (`heldRowRules`), then its own. With no rows (the kit's gallery, which shows the label with no fund), on its own rules alone.
  */
-function rowsLabel(id: RuleLabelId, rows: readonly FundCountry[], countries: readonly CompanyCountry[]): RuleLabel {
+function rowsLabel(id: ChipLabelId, rows: readonly FundCountry[], countries: readonly CompanyCountry[]): RuleLabel {
   const def = labelDefs[id];
   if (!def.ofRows) throw new Error(`label ${id} does not speak of the rows of F-107 (b)`);
   const words = c.labels[id] as { text: string; explain: string };
@@ -458,17 +459,24 @@ function statementLabel(st: TaxIndexStatement): Label {
 
 
 
-/** What holds for every fund of a kind (shown once on an option's card): where it is held and how it trades. */
+/** A part of a fund's kind (`OptionPartId`), from its id. */
+function optionPart(id: OptionPartId): RuleLabel {
+  const def = optionPartDefs[id];
+  const words = c.labels[id];
+  return { id, text: words.text, explain: words.explain, icon: def.icon, tone: "neutral", family: def.family, rests: { rules: def.rules } };
+}
+
+/** What holds for every fund of a kind (said once, by its type tag): where it is held and how it trades. */
 export function optionLabels(option: OptionId): RuleLabel[] {
   switch (option) {
     case "il-tracking":
-      return [label("held-il"), label("trade-tracking")];
+      return [optionPart("held-il"), optionPart("trade-tracking")];
     case "il-etf":
-      return [label("held-il"), label("trade-etf")];
+      return [optionPart("held-il"), optionPart("trade-etf")];
     case "tase-foreign":
-      return [label("held-tase-foreign"), label("trade-etf")];
+      return [optionPart("held-tase-foreign"), optionPart("trade-etf")];
     case "abroad":
-      return [label("held-abroad")];
+      return [optionPart("held-abroad")];
     default:
       return assertNever(option);
   }
@@ -832,14 +840,10 @@ function onlyUsCompanies(index: IndexRef): boolean {
 }
 
 /**
- * What a broker adds for an option: not available there, a foreign broker outside the Securities Authority's supervision, and who
- * deals with the tax. Reporting is the route's, never the fund's: a bank or a member of the exchange withholds on any fund (TXF-29).
+ * What a broker adds for an option: a foreign broker outside the Securities Authority's supervision, and who deals with the tax. Reporting is the route's, never the fund's: a bank or a member of the exchange withholds on any fund (TXF-29).
  */
-export function brokerLabels(p: ProviderInfo, unavailable: boolean): RuleLabel[] {
-  const out: RuleLabel[] = [];
-  if (unavailable) out.push(label("unavailable"));
-  if (p.foreign) out.push(label("risk-unsupervised"), label(p.taxService ? "ask-tax-service" : "ask-self-report"));
-  return out;
+export function brokerLabels(p: ProviderInfo): RuleLabel[] {
+  return p.foreign ? [label("risk-unsupervised"), label(p.taxService ? "ask-tax-service" : "ask-self-report")] : [];
 }
 
 /** A label resting on rules with a document of the fund's own under them. */
@@ -851,8 +855,8 @@ const withDoc = (l: RuleLabel, doc: { href: string; title: string }): RuleLabel 
  */
 export function allLabels(statements: readonly TaxIndexStatement[]): Label[] {
   // the kit's gallery shows a line's label on a UCITS's euro line of a dollar index
-  const made = (id: RuleLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : labelDefs[id].ofRows ? rowsLabel(id, [], []) : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", "irish") : label(id));
-  return [...(Object.keys(labelDefs) as RuleLabelId[]).map(made), ...statements.map(statementLabel)];
+  const made = (id: ChipLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : labelDefs[id].ofRows ? rowsLabel(id, [], []) : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", "irish") : label(id));
+  return [...(Object.keys(optionPartDefs) as OptionPartId[]).map(optionPart), ...(Object.keys(labelDefs) as ChipLabelId[]).map(made), ...statements.map(statementLabel)];
 }
 
 /** One statement for each label the records' statements make, the first record's: real ones, with their documents, to show the labels by. */

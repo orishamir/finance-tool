@@ -363,7 +363,7 @@ describe("a bank's standing-order price the figure leaves out is said first in i
 
 describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
   const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
-  const ids = (id: string) => brokerLabels(view.providers.find((p) => p.id === id)!, false).map((l) => l.id);
+  const ids = (id: string) => brokerLabels(view.providers.find((p) => p.id === id)!).map((l) => l.id);
   it("a fund bought abroad carries no reporting label; a bank none, Interactive Brokers reports, Interactive Israel offers its service", () => {
     const abroad = view.options.find((o) => o.id === "abroad")!;
     expect(optionLabels(abroad.id).map((l) => l.id)).not.toContain("ask-self-report");

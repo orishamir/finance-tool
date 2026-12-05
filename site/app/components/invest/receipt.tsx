@@ -216,7 +216,7 @@ function AccountFacts({ view, bundle, plan, pick, refs }: { view: InvestView; bu
   const phone = phoneOf(view, bundle, pick);
   const labels = [
     priced(at) && at.standing && plan.monthly > 0 ? <Tag key="standing">{c.pair.standingTag}</Tag> : null,
-    ...brokerLabels(house, false).map((l) => <LabelChip key={l.id} label={l} />),
+    ...brokerLabels(house).map((l) => <LabelChip key={l.id} label={l} />),
     phone ? <SourcedTag key="phone" value={phone}>{c.pair.phoneTag}</SourcedTag> : null,
   ];
   return <PartFacts labels={labels} details={[refs ? <AccountRefs key="refs" view={view} bundle={bundle} pick={pick} /> : null]} />;
