@@ -4578,36 +4578,44 @@ export const invest = {
     reach: {
       title: "מה אפשר לחשב בקרנות על המדד",
       short: "מה אפשר לחשב",
-      /** A fund's country, after "קרן". */
-      places: { luxembourg: "בלוקסמבורג", ireland: "באירלנד", israel: "בישראל", us: "בארה״ב" },
-      /** A kind of fund, by its countries: one that holds the index's shares (a swap or futures fund bears what its swap or futures deduct, F-107). */
-      held: (places: string[]) => `קרן ${places.length < 2 ? (places[0] ?? "") : `${places.slice(0, -1).join(", ")} או ${places[places.length - 1]}`} שמחזיקה את המניות`,
-      figure: (v: string) => `${v} בשנה`,
+      /** A fund's country, after "קרן רשומה": where it is registered, not where it is bought. */
+      places: { luxembourg: "בלוקסמבורג", ireland: "באירלנד", israel: "בישראל" },
+      /** A kind of fund, by the countries it is registered in: one that holds the index's shares (a swap or futures fund bears what its swap or futures deduct, F-107). */
+      held: (places: string[]) => `קרן רשומה ${places.length < 2 ? (places[0] ?? "") : `${places.slice(0, -1).join(", ")} או ${places[places.length - 1]}`} שמחזיקה את המניות`,
+      /** A US fund: only one that pays out its income is counted (F-107, TXF-50). */
+      heldUs: "קרן רשומה בארה״ב שמחלקת ומחזיקה את המניות",
+      /** After a figure of the tax. */
+      perYear: "בשנה",
       /** At two ends on a region, ranked by the high end. */
       range: (low: string, high: string) => `${low} עד ${high} בשנה, לפי הקצה הגבוה`,
       /**
        * Behind that line's "?": why the range is wide: the site does not know the index's share in each country, from the country whose
-       * dividend loses least (its rate null where it loses nothing) to the one whose loses most for this fund, each with the fund's claim to a
-       * lower rate accepted (F-107's table).
+       * dividend loses least (its rate null where it loses nothing) to the one whose loses most for this fund, each at F-107 (b)'s cell with
+       * the fund's claim accepted, and what that dearest cell is (`CellKind`): a lower rate the country gives on the fund's claim, the
+       * country's own rate where no treaty rate for the fund was read, or a rate with nothing open.
        */
-      rangeWhy: (least: { country: string; rate: string | null }, most: { country: string; rate: string }) =>
-        `האתר לא יודע כמה מהמדד בכל מדינה, ולכן המס על הדיבידנדים בתוך הקרן הוא טווח: דיבידנד מ${least.country} ${least.rate === null ? "לא מאבד כלום" : `מאבד ${least.rate}`} בתוך הקרן, ומ${most.country} ${most.rate}, כשהמדינה מקבלת את הבקשה של הקרן לשיעור מופחת. החישוב והסדר ברשימה לפי הקצה הגבוה, שמשאיר לכם פחות. מס על דיבידנדים ממדינות שהאתר עוד לא קרא את השיעורים שלהן לא בטווח.`,
+      rangeWhy: (least: { country: string; rate: string | null }, most: { country: string; rate: string; cell: "claim" | "domestic-open" | "settled" }) =>
+        `האתר לא יודע כמה מהמדד בכל מדינה, ולכן המס על הדיבידנדים בתוך הקרן הוא טווח: דיבידנד מ${least.country} ${least.rate === null ? "לא מאבד כלום" : `מאבד ${least.rate}`} בתוך הקרן, ומ${most.country} ${most.rate}${{ claim: ", כשהמדינה מקבלת את הבקשה של הקרן לשיעור מופחת", "domestic-open": ", השיעור הרגיל שלה, כי האתר לא קרא אם אמנה מורידה אותו לקרן כזו", settled: "" }[most.cell]}. החישוב והסדר ברשימה לפי הקצה הגבוה, שמשאיר לכם פחות. מס על דיבידנדים ממדינות שהאתר עוד לא קרא את השיעורים שלהן לא בטווח.`,
       /** Where no rule reaches the index's place: Israeli companies, or another place (G-44). */
       none: "המס על הדיבידנדים בתוך הקרנות על המדד",
       noneWhy: {
         israel: "אין כלל לשיעור המס שישראל מנכה מדיבידנד לקרן זרה. מדד של חברות ישראליות יכול להחזיק גם מניות זרות, והאתר לא יודע כמה.",
         other: "האתר לא יודע באיזו מדינה החברות במדד, או שהן במדינה שהאתר עוד לא קרא את שיעורי המס שלה. המס תלוי במדינה של כל חברה.",
       },
-      /** Where every country of the index's place withholds nothing from a dividend to a foreign fund (TXF-53): no fund bears the tax. */
-      untaxed: (countries: string[]) => `אין מס על הדיבידנדים בתוך הקרנות על המדד: ${countries.join(" ו")} ${countries.length === 1 ? "לא מנכה" : "לא מנכות"} מס מדיבידנד לקרן זרה`,
+      /**
+       * Where every country of the index's place withholds nothing from a dividend to a foreign fund (TXF-53): no fund bears the tax, but a
+       * US fund that keeps its income, which is not counted (F-107, TXF-50); why behind its "?".
+       */
+      untaxed: "אין מס על הדיבידנדים בתוך קרן על המדד, ובקרן רשומה בארה״ב רק אם היא מחלקת",
+      untaxedWhy: (countries: string[]) => `${countries.join(" ו")} ${countries.length === 1 ? "לא מנכה" : "לא מנכות"} מס מדיבידנד לקרן זרה.`,
       needYield: "תשואת הדיבידנד של המדד",
       needPlace: "איפה החברות במדד",
       needNote: "עד שיוזן, המס בתוך הקרנות על המדד לא נכלל.",
     },
     /** Where the tax inside the index's funds stands, under the list in full and in a phone's bar in short. */
     status: {
-      range: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות ייכלל כטווח.", short: "אפשר להוסיף קרנות · כטווח" },
-      counted: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות ייכלל.", short: "אפשר להוסיף קרנות" },
+      range: { full: "אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל כטווח, ובקרן רשומה בארה״ב רק אם היא מחלקת.", short: "אפשר להוסיף קרנות · כטווח" },
+      counted: { full: "אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל, ובקרן רשומה בארה״ב רק אם היא מחלקת.", short: "אפשר להוסיף קרנות" },
       notCounted: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות לא ייכלל.", short: "אפשר להוסיף קרנות · בלי המס" },
       missing: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות לא ייכלל עד שיושלם מה שחסר.", short: "אפשר להוסיף קרנות · בלי המס" },
     },
@@ -5191,11 +5199,11 @@ export const invest = {
       } as Record<string, string>,
       /**
        * Under the dividend tax, done, where its two ends come only from the index the person added (its countries' shares not known): the
-       * same range for every fund of the country on that index, said on the index's form; the why behind its "?".
+       * range the index's form shows on the line of this fund's kind (`kind`, that line's name); the why behind its "?".
        */
       dividendTaxByIndex: {
         text: "לפי המדד",
-        explain: "האתר לא יודע כמה מהמדד בכל מדינה, ולכן המס על הדיבידנדים בתוך הקרן הוא טווח. הטווח זהה לכל קרן מאותה מדינה שמחזיקה את המניות של המדד, והוא מופיע בטופס של המדד. החישוב לפי הקצה הגבוה, שמשאיר לכם פחות.",
+        explain: (kind: string) => `האתר לא יודע כמה מהמדד בכל מדינה, ולכן המס על הדיבידנדים בתוך הקרן הוא טווח. הטווח מופיע גם בטופס של המדד, בשורה של ${kind}. החישוב לפי הקצה הגבוה, שמשאיר לכם פחות.`,
       },
       /** Under an item answered "not sure" where the fund is still priced: what stands in for the answer. */
       standIn: {

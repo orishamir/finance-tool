@@ -9,8 +9,8 @@ import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
-import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, dividendTaxWhy, fundLabels, versionReadDearer, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
-import { type InsideTaxWhy, type RateOf } from "@finance-tool/engine";
+import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, dividendTaxWhy, fundLabels, rangeOfIndex, versionReadDearer, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
+import { type FundCountry, type InsideTaxWhy, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
 import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
@@ -21,7 +21,7 @@ import type { WayAnswer } from "../../lib/invest-work";
 import { Ruled } from "../provenance";
 import { Sheet } from "../Sheet";
 import { Actions, useDraft, isInvalid, EditorsContext, useEditors, type Editing, type Editors, type PanelWorld } from "./editors";
-import { IndexPanel, indexPlace, type IndexFormData } from "./index-form";
+import { fundKindName, IndexPanel, indexPlace, type IndexFormData } from "./index-form";
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
@@ -276,9 +276,10 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   out.push(gapNeed(rec, gaps, !!rec && versionReadDearer(rec, seen, rate)));
   // the spread on each trade (A-08) is not asked: no fund on the site counts one, which the funds list says once (founder, 2026-12-05)
   // counted is done; counted on the site's reading stands in, the reading said under it; counted at two ends is a range, the cautious
-  // end said under it; part or none is left out. Two ends that only the added index's region opens (`region`: its countries' shares not
-  // known) are the same for every fund of the country on it, said once on the index's form: done, its note saying it follows the index
-  if (tax && DIVIDEND_TAX_COUNTS[tax] === "range" && taxWhy === "region") out.push(item("dividendTax", "done", byIndexNote(taxRules)));
+  // end said under it; part or none is left out. Two ends that only the added index's region opens (`rangeOfIndex`: its countries' shares
+  // not known) are the index form's line for the fund's kind, said there once: done, its note saying it follows the index
+  const byIndex = rec ? rangeOfIndex(rec, seen, rate) : null;
+  if (byIndex) out.push(item("dividendTax", "done", byIndexNote(byIndex)));
   else if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}), ...(taxRules ? { rules: taxRules } : {}) });
   return out;
 }
@@ -366,10 +367,13 @@ export function withIndexWay(needs: readonly Need[], onEditIndex: () => void): N
   return needs.map((x) => (x.state === "fill" ? { ...x, action: <Button variant="quiet" size="sm" onClick={onEditIndex}>{c.needs.fillIndex}</Button> } : x));
 }
 
-/** The dividend tax's note where its range is the added index's: that it follows the index, the why and the rules behind its "?". */
-function byIndexNote(rules: readonly string[] | undefined) {
+/**
+ * The dividend tax's note where its range is the added index's: that it follows the index; behind its "?", why, the line of the index's form
+ * that shows it, and the rules the fund's row reads over the index's countries.
+ */
+function byIndexNote({ fund, rules }: { fund: FundCountry; rules: readonly string[] }) {
   const w = c.needs.dividendTaxByIndex;
-  return <HeldMark words={w.text} mark={<HelpMark about={c.needs.items.dividendTax} text={w.explain} {...(rules ? { rules } : {})} />} />;
+  return <HeldMark words={w.text} mark={<HelpMark about={c.needs.items.dividendTax} text={w.explain(fundKindName([fund]))} rules={rules} />} />;
 }
 
 /** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */

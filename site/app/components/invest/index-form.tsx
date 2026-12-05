@@ -5,14 +5,15 @@
 import { useRef, useState } from "react";
 import { assertNever, type ValueObject } from "@finance-tool/schema";
 import { invest as root } from "../../copy";
-import { placeCountries } from "@finance-tool/engine";
+import { placeCountries, type FundCountry } from "@finance-tool/engine";
 import { asksYield, INDEX_REGIONS, indexLacks, ONE_COUNTRIES, typedDividendTax, type BearsNothing, type IndexFacts, type IndexPlace, type IndexRegion, type OneCountry } from "../../lib/index-region";
 import { NAME_MAX } from "../../lib/custom-entries";
-import { addedIndexReach, bearsNothingIn, customIdOf, matchKnownIndex, type AddedReach, type CustomIndex } from "../../lib/invest";
+import { addedIndexReach, bearsNothingIn, customIdOf, insideTaxPct, matchKnownIndex, type AddedReach, type CustomIndex } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { fmt } from "../../lib/format";
 import { todayLocal } from "../../lib/today";
-import { entered } from "../../lib/value";
+import { entered, type SiteValue } from "../../lib/value";
+import { Num } from "../provenance";
 import { isInvalid } from "./editors";
 import { Button, ChoiceChips, HeldMark, HelpMark, MixedName, NeedBar, NeedList, NumberField, Step, TextField, percentCheck, type NeedItem, type NeedState } from "../kit";
 
@@ -51,29 +52,60 @@ const bearsNothingOf = (data: IndexFormData | null): BearsNothing => (data ? bea
 
 /**
  * A line of the reach: its words and state as the list draws them, with what stands behind its "?" where it has one (`help`, the mark's
- * subject `about`).
+ * subject `about`, and the rules it rests on), and where it ends on one figure of the tax, that figure as a fund's run carries it, drawn
+ * between the words before it and after it (`figure`), so its open questions show as that figure's mark.
  */
-export interface ReachLine {
+interface ReachLine {
   id: string;
   text: string;
   state: NeedState;
   note?: string;
-  help?: { about: string; text: string };
+  help?: { about: string; text: string; rules?: readonly string[] };
+  figure?: { lead: string; value: SiteValue; tail: string };
 }
 
-/** A fund-country group's line in the reach, one short line: one figure, or a region's two ends, ranked by the high end, with why behind its "?". */
+/** The name of a kind of fund on the index, by the countries it is registered in: a US one alone, as one that pays out (F-107, TXF-50). */
+export function fundKindName(funds: readonly FundCountry[]): string {
+  const w = c.reach;
+  if (!funds.includes("us")) return w.held(funds.map((x) => w.places[x as Exclude<FundCountry, "us">]));
+  if (funds.length > 1) throw new Error("F-107: a US fund stands alone in the index form's reach, as one that pays out");
+  return w.heldUs;
+}
+
+/**
+ * A fund-country group's line in the reach, one short line: one figure, as the run carries it (`insideTaxFigure`), or a region's two ends,
+ * ranked by the high end, with why behind its "?", which opens the rules the group's rows read.
+ */
 function heldLine(g: AddedReach): ReachLine {
   const w = c.reach;
   const id = `held-${g.funds.join("-")}`;
-  const text = w.held(g.funds.map((x) => w.places[x]));
-  const pct = (x: number) => fmt.pctNonZero(x * 100);
-  if (g.low === g.high) return { id, text: `${text}: ${w.figure(pct(g.low))}`, state: "done" };
-  const why = w.rangeWhy({ country: c.countries[g.least.country], rate: g.least.rate > 0 ? fmt.pctPrinted(g.least.rate * 100) : null }, { country: c.countries[g.most.country], rate: fmt.pctPrinted(g.most.rate * 100) });
-  return { id, text: `${text}: ${w.range(pct(g.low), pct(g.high))}`, state: "done", help: { about: text, text: why } };
+  const name = fundKindName(g.funds);
+  const pct = (x: number) => fmt.pctNonZero(insideTaxPct(x));
+  if (g.low === g.high) {
+    const lead = `${name}: `;
+    const tail = ` ${w.perYear}`;
+    return { id, text: `${lead}${pct(g.low)}${tail}`, state: "done", ...(g.figure ? { figure: { lead, value: g.figure, tail } } : {}) };
+  }
+  const why = w.rangeWhy({ country: c.countries[g.least.country], rate: g.least.rate > 0 ? fmt.pctPrinted(g.least.rate * 100) : null }, { country: c.countries[g.most.country], rate: fmt.pctPrinted(g.most.rate * 100), cell: g.most.cell });
+  return { id, text: `${name}: ${w.range(pct(g.low), pct(g.high))}`, state: "done", help: { about: name, text: why, rules: g.rules } };
 }
 
-/** A line of the reach as the list draws it: its "?" held to its last word. */
-const needOf = ({ help, ...x }: ReachLine): NeedItem => (help ? { ...x, text: <HeldMark words={x.text} mark={<HelpMark about={help.about} text={help.text} />} /> } : x);
+/** A line of the reach as the list draws it: its figure with that figure's mark, or its "?" held to its last word. */
+function needOf({ help, figure, ...x }: ReachLine): NeedItem {
+  if (figure) {
+    return {
+      ...x,
+      text: (
+        <>
+          {figure.lead}
+          <Num value={figure.value} />
+          {figure.tail}
+        </>
+      ),
+    };
+  }
+  return help ? { ...x, text: <HeldMark words={x.text} mark={<HelpMark about={help.about} text={help.text} {...(help.rules ? { rules: help.rules } : {})} />} /> } : x;
+}
 
 /** Where the tax inside the index's funds stands, in full and short. */
 type Standing = keyof typeof c.status;
@@ -93,7 +125,7 @@ export function reachOf(data: Pick<IndicesBundle, "rules" | "today">, facts: Ind
   const t = typedDividendTax(facts, bearsNothing);
   if (t === "israel" || t === "other-place") items.push({ id: "none", text: w.none, state: "left-out", help: { about: w.none, text: w.noneWhy[t === "israel" ? "israel" : "other"] } });
   // a place whose every rate is 0: no fund on it bears the tax, whatever the yield (TXF-53)
-  if (t === "untaxed" && facts.region !== undefined) items.push({ id: "untaxed", text: w.untaxed(untaxedNames(facts)), state: "done" });
+  if (t === "untaxed" && facts.region !== undefined) items.push({ id: "untaxed", text: w.untaxed, state: "done", help: { about: w.untaxed, text: w.untaxedWhy(untaxedNames(facts)), rules: ["TXF-53"] } });
   const groups = t === "untaxed" ? [] : (addedIndexReach(data, facts) ?? []);
   items.push(...groups.map(heldLine));
   const standing: Standing = lacks !== null ? "missing" : t === "untaxed" ? "counted" : groups.length === 0 ? "notCounted" : groups.some((g) => g.low !== g.high) ? "range" : "counted";

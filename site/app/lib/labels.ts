@@ -3,7 +3,7 @@
 // a sourced fact or an open rule; it never praises. A label shows on every row it is true of, even when every row has it
 // ; its colour is its family's (the kit's LabelChip).
 import type { FundRecord, RuleRecord } from "@finance-tool/schema";
-import { VERSION_MIN_YEARS, comparedGapOf, coversIndex, dividendsOf, netReadingDearer, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type ComparedGap, type InsideTax, type InsideTaxCase, type InsideTaxWhy, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
+import { INSIDE_TAX_ROWS, VERSION_MIN_YEARS, comparedGapOf, coversIndex, dividendsOf, netReadingDearer, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type CompanyCountry, type ComparedGap, type FundCountry, type InsideTax, type InsideTaxCase, type InsideTaxWhy, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
@@ -401,8 +401,10 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, r
     if (status?.value === null) out.push(label("tax-currency-unknown"));
     else if (rec.hedged !== true) out.push(label("tax-currency"));
   }
+  // two ends only the added index's region opens are the same for every fund of the country on it, said once on the index's form: no chip
+  // (the figure's "~" still says both ends); a range the fund's own answers open keeps its chip
   const dividendTax = dividendTaxChip(rec, index, rate);
-  if (dividendTax) out.push(dividendTax);
+  if (dividendTax && !rangeOfIndex(rec, index, rate)) out.push(dividendTax);
   if (rec.distribution_policy === "distributing") out.push(label("tax-distribution"));
   // a Tel Aviv line taxed only at sale on the ruling its own annex reports (TXF-11), by the engine's own test (`saleOnlyRulingOf`); any
   // other accumulating foreign fund, the same units bought abroad among them, is run on the site's reading of the rule, which its figures'
@@ -525,6 +527,28 @@ export function dividendTaxWhy(rec: FundRecord, index: IndexRef, rate: RateOf): 
   const c = dividendTaxCaseOf(rec, index);
   if (c.kind !== "counted") return null;
   return insideTaxEnds(c.tax, rate).open?.why ?? null;
+}
+
+/**
+ * The rules F-107 (b)'s row of a fund country reads over some company countries: the row's own rule, then the rule of each cell's rate and
+ * the row's rule where it settles a cell's domestic rate (TXF-55), each once.
+ */
+export function heldRowRules(fund: FundCountry, countries: readonly CompanyCountry[]): string[] {
+  const row = INSIDE_TAX_ROWS[fund];
+  return [...new Set([row.rule, ...countries.flatMap((x) => [row.cells[x].low[0], ...(row.cells[x].settledBy ? [row.cells[x].settledBy] : [])])])];
+}
+
+/**
+ * Where a fund's two ends come only from the added index's region (`dividendTaxWhy` is `region`: its companies' countries and shares are
+ * not known, F-107): the fund's country, whose row of (b) sets those ends over the region's countries, and the rules that row reads there.
+ * Every fund of that country that holds the shares has the same ends on that index, which the index's form says once; null for any other
+ * fund, whose own answers open its range or which has one figure.
+ */
+export function rangeOfIndex(rec: FundRecord, index: IndexRef, rate: RateOf): { fund: FundCountry; rules: string[] } | null {
+  if (dividendTaxWhy(rec, index, rate) !== "region") return null;
+  const c = dividendTaxCaseOf(rec, index);
+  if (c.kind !== "counted" || c.tax.basis.kind !== "held") throw new Error(`F-107: ${rec.id}'s two ends come from the region, and it does not hold the shares`);
+  return { fund: c.tax.basis.fund, rules: heldRowRules(c.tax.basis.fund, [...new Set(c.tax.parts.flatMap((p) => p.countries))]) };
 }
 
 /**
