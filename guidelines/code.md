@@ -30,13 +30,35 @@ interface pieces follow [design.md](design.md).
   branches are a `Record<Kind, …>`. Adding a kind then fails to compile
   everywhere it isn't handled. This is the type side of "a new kind of
   thing gets its own abstraction" ([working.md](working.md)).
-- **States that exclude each other are separate shapes,** not optional
-  fields plus flags. A blocked figure has no value to read by mistake.
-- **Units that are easy to confuse get their own type:** a fraction and a
-  percent (0.25 and 25), a yearly and a monthly rate, an ISO date, a fund
-  or rule id. The brand is set where the value is parsed (Zod `.brand()`),
-  and a small helper sets it again after arithmetic. An ordinary amount
-  stays a `number`.
+- **Wrong states can't be written.** The compiler, not a reviewer or a
+  runtime check, keeps an impossible state out:
+  - **States that exclude each other are separate shapes,** not optional
+    fields plus flags. A blocked figure has no value to read by mistake.
+  - **Absence is explicit.** A value that may be missing is `T | null`,
+    set on purpose. An optional field (`?`) only where leaving it out
+    means exactly the same as never having it.
+    `exactOptionalPropertyTypes` is on.
+  - **A domain value has its own type, made only by its parser:** an ISIN,
+    a Tel Aviv security number, a year, a currency, a fraction and a
+    percent (0.25 and 25), a yearly and a monthly rate, an ISO date, a fund
+    or rule id. The brand is not exported, so the one way to get one is
+    the function that checks it (Zod `.brand()` where a schema parses
+    it); a small helper sets it again after arithmetic. Raw strings and
+    numbers stop where they come in. An ordinary amount stays a `number`.
+  - **Parse once, where input enters.** What a person types, pastes or
+    saved is parsed into those types at the edge, and code behind the
+    edge never re-checks raw text.
+  - **A half-done thing and a finished one are different types.** A draft
+    has its unanswered fields. Only a function that checks every answer
+    turns it into the complete type, returning the complete value or the
+    list of what's missing. The engine accepts only complete types.
+  - **A form offers only what the model allows.** Its choices come from
+    the same table that defines the valid combinations. A choice the model
+    rules out isn't drawn, not even disabled. A field a fair comparison
+    needs is required ([design.md](design.md)).
+  - **Data is read-only unless it must change.** Records, results and
+    tables are `readonly`, and a function returns a new value rather than
+    changing its input.
 - **What comes from outside the code is `unknown` until its schema parses
   it:** device storage, the address, an imported file, fetched JSON. Never
   `JSON.parse(x) as T`. A type comes from its schema (`z.infer`), never
@@ -173,6 +195,8 @@ interface pieces follow [design.md](design.md).
   click or key on it.** A site added to the Home Screen is exempt, but its
   storage is separate from Safari's and starts empty. The export file is
   the way across and the backup.
+- **Keys from saved or imported data are checked with `Object.hasOwn`,**
+  never `in`, which also matches built-in names such as `toString`.
 
 ## Safety
 
@@ -197,7 +221,9 @@ interface pieces follow [design.md](design.md).
 
 - **A test checks what the reader sees or what a function returns,** never
   how it is built: no class names, no internal names. A page element is
-  found by its role and its words.
+  found by its role and its words. Its name gives the concrete case ("a
+  Luxembourg fund bought abroad is not offered Israel").
+- **A bug fix starts with a test that fails on the bug,** then the fix.
 - **An expected value comes from somewhere other than the code under
   test.**
   - The sources are the Python check for the golden cases, a worked
