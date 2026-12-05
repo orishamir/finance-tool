@@ -66,7 +66,7 @@ const thetaValue = (bundle: IndicesBundle): SiteValue | null => {
 };
 
 /** The card of the map, in plain words (a card is a tab, and a tab holds no control); where there is no map, why. */
-export function mapCard(answer: MapAnswer, view: InvestView, bundle: IndicesBundle, house: string, held: boolean): TabCard {
+export function mapCard(answer: MapAnswer, view: InvestView, house: string, held: boolean): TabCard {
   if (answer.kind === "unranked") return { key: "map", question: m.question, answer: m.unranked, note: m.unrankedWhy, held };
   const words = mapWords(answer.map, house, (id) => shortOf(view, id));
   return { key: "map", question: m.question, answer: words.answer, note: words.note, held };

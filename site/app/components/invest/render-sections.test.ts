@@ -66,7 +66,7 @@ describe("the index page's sections render", () => {
   it("before the first map comes, the map's card stands in its place with its question and no answer, and its panel keeps the room", () => {
     const pick = pickOfHeadline(view);
     if (!pick) throw new Error("missing: the page's pair");
-    const tab = mapTab("waiting", view, pick, bundle);
+    const tab = mapTab("waiting", view, pick);
     expect(tab?.key).toBe("map");
     expect(tab?.question).toBe(invest.before.map.question);
     // a blank that keeps the card's line
@@ -74,7 +74,7 @@ describe("the index page's sections render", () => {
     const out = html(createElement("div", null, tab?.panel()));
     expect(out).toContain(invest.before.map.question);
     // nothing asked, no card
-    expect(mapTab(null, view, pick, bundle)).toBeNull();
+    expect(mapTab(null, view, pick)).toBeNull();
   });
 
   it("before any pick, the page's own pair is never called the person's, and each tile names its account and fund (2026-11-05)", () => {

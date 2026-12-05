@@ -126,7 +126,7 @@ or the reader. When a choice comes up, pick what Rust would force.
   - **Absence is explicit.** A value that may be missing is `T | null`,
     set on purpose. An optional field (`?`) only where leaving it out
     means exactly the same as never having it.
-    `exactOptionalPropertyTypes` is on.
+    `exactOptionalPropertyTypes` turns on once its fixes land.
   - **A domain value has its own type, made only by its parser:** an ISIN,
     a Tel Aviv security number, a year, a currency, a fraction and a
     percent (0.25 and 25), a yearly and a monthly rate, an ISO date, a fund
