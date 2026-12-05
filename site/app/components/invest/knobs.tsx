@@ -216,7 +216,7 @@ export function PlanChanges({ run, at, onAt, share, today }: { run: PlanChangesR
         planWord={ch.planWord}
         xTitle={ch.xTitle}
         yTitle={ch.yTitle}
-        yFormat={(v) => fmt.number(Math.round(v))}
+        yFormat={(v) => fmt.decimals(v, 0, { isolate: false })}
         choicesLabel={ch.choices}
         head={{ number: `${ch.cols[0]} · ${ch.cols[1]} ← ${ch.cols[2]}`, diff: ch.cols[4], left: ch.cols[3] }}
         rowsLabel={ch.title}

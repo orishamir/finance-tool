@@ -50,8 +50,9 @@
 // 27. a figure lists the rules that changed it, as the engine's run or the data records them: no code types a rule's id and strength into
 //     a figure's rules (`{ id: "TXI-03", strength: … }`) or a value's `rule_ids` (`rule_ids: ["PF-06"]`), outside the files whose figures
 //     are defined by a rule the code names (run-rules.ts, track-exposure.ts, custom-entries.ts).
-// 28. a figure's text is written by `fmt` alone (guidelines/code.md, "Numbers and dates"): no `toLocaleString` in any source, and no
-//     `Math.round`, `toFixed` or other rounding inside a `display=`, `format=` or `amount=` prop. `Math.round` rounds a half toward plus
+// 28. a figure's text is written by `fmt` alone (guidelines/code.md, "Numbers and dates"): no `toLocaleString` in any source, no
+//     `Math.round`, `toFixed` or other rounding inside a `display=`, `amount=` or any `…format=`/`…Format=` prop, and no `fmt` call
+//     handed a value rounded by hand (`fmt.number(Math.round(v))`) anywhere. `Math.round` rounds a half toward plus
 //     infinity, so −0.25% read "−0.2%" beside "+0.3%" for +0.25%; `fmt`'s formats round both signs alike.
 // 29. no height in `vh` (guidelines/design.md, CSS): on an iPhone with Safari's bars showing, 100vh is taller than what is visible, and a
 //     full-height sheet's head sat under the address bar. A stylesheet writes `dvh` (an overlay that must fit what is visible) or `svh` (a
@@ -1046,10 +1047,11 @@ describe("a figure's text is written by fmt (28)", () => {
   /** Each `display=`, `format=` or `amount=` prop that rounds its figure itself, and each `toLocaleString`, with its line. */
   const handRounded = (src: string): string[] => {
     // the comments blanked, their lines kept, so a line number is the file's
-    const s = src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).replace(/^\s*\/\/.*$/gm, "");
+    const s = src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).replace(/^[ \t]*\/\/.*$/gm, "");
     const line = (at: number) => s.slice(0, at).split("\n").length;
     const out = [...s.matchAll(/\.toLocale(?:String|DateString|TimeString)\(/g)].map((m) => `:${line(m.index)} toLocaleString`);
-    for (const m of s.matchAll(/\b(display|format|amount)=\{/g)) {
+    for (const m of s.matchAll(/\bfmt\.\w+\(\s*Math\.(?:round|floor|ceil|trunc)\(/g)) out.push(`:${line(m.index)} fmt is handed a value rounded by hand`);
+    for (const m of s.matchAll(/\b(display|amount|\w*[Ff]ormat)=\{/g)) {
       let depth = 0;
       let end = m.index + m[0].length - 1;
       for (; end < s.length; end++) if (s[end] === "{") depth++;
@@ -1063,9 +1065,12 @@ describe("a figure's text is written by fmt (28)", () => {
     expect(files.filter((f) => /\.tsx?$/.test(f)).flatMap((f) => handRounded(read(f)).map((x) => `${rel(f)}${x}`))).toEqual([]);
   });
   it("the scan sees a rounding inside a prop's nested braces and toLocaleString anywhere, and leaves fmt and rounding outside the props", () => {
-    expect(handRounded(`<Num value={v} display={(n) => fmt.signedPct(Math.round(n * 10) / 10)} />`)).toHaveLength(1);
+    // the prop that rounds, and the fmt call handed the rounded value
+    expect(handRounded(`<Num value={v} display={(n) => fmt.signedPct(Math.round(n * 10) / 10)} />`)).toHaveLength(2);
     expect(handRounded(`<Bars amount={(net, p) => (p ? { a: (net / 100).toFixed(1) } : String(net))} />`)).toHaveLength(1);
     expect(handRounded(`const t = n.toLocaleString("he-IL");`)).toHaveLength(1);
+    expect(handRounded(`<Slider yFormat={(v) => fmt.number(Math.round(v))} />`)).toHaveLength(2);
+    expect(handRounded(`const text = fmt.number(Math.round(value));`)).toHaveLength(1);
     expect(handRounded(`<Num value={v} display={(n) => fmt.signedPct(n, { upTo: 1 })} />\nconst w = Math.round(x);`)).toEqual([]);
   });
 });

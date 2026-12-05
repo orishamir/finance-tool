@@ -38,7 +38,7 @@ export function KerenHishtalmutVisual(props: VisualProps) {
  */
 const partText = (sign: 1 | -1 | 0, compact: boolean) => (v: number) => {
   const n = Math.abs(v);
-  if (sign === 0) return compact ? fmt.number(Math.round(n)) : fmt.nisWhole(n);
+  if (sign === 0) return compact ? fmt.decimals(n, 0, { isolate: false }) : fmt.nisWhole(n);
   return compact ? fmt.signedNumber(sign * n, 0) : fmt.signedNisWhole(sign * n);
 };
 

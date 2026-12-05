@@ -1403,7 +1403,7 @@ function Fields({ today }: { today: string }) {
             planWord="0"
             xTitle={g.sample.range}
             yTitle="₪"
-            yFormat={(v) => fmt.number(Math.round(v))}
+            yFormat={(v) => fmt.decimals(v, 0, { isolate: false })}
             choicesLabel={g.sample.range}
             head={{ number: g.sample.range, diff: g.sample.percent, left: g.sample.range }}
             rowsLabel={g.sample.range}

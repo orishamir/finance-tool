@@ -342,6 +342,12 @@ describe("a figure said roughly (fmt.nisRough)", () => {
   it("reads in thousands in words wherever it comes to 10,000 or more, the same on both sides of 10,000", () => {
     expect([9_949, 9_950, 10_000, 108_400, 2_449, 350, 25].map((v) => plain(fmt.nisRough(v)))).toEqual(["9,900 ₪", "10 אלף ₪", "10 אלף ₪", "108 אלף ₪", "2,400 ₪", "350 ₪", "25 ₪"]);
   });
+  it("rounds a half away from zero on both sides: −2,450 ₪ is about −2,500 ₪ as 2,450 ₪ is about 2,500 ₪, −108,500 ₪ about −109 thousand", () => {
+    expect(plain(fmt.nisRough(2_450))).toBe("2,500 ₪");
+    expect(plain(fmt.nisRough(-2_450))).toBe("\u22122,500 ₪");
+    expect(plain(fmt.nisRough(-108_500))).toBe("\u2212109 אלף ₪");
+    expect(plain(fmt.nisRough(-2.5))).toBe("\u22123 ₪");
+  });
 });
 
 describe("a gap in percentage points", () => {

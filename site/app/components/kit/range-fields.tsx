@@ -20,7 +20,7 @@ export interface RangeWords {
 }
 
 function AmountBox({ value, name, moved, onCommit }: { value: number; name: string; moved: boolean; onCommit: (n: number) => void }) {
-  const shown = fmt.number(Math.round(value));
+  const shown = fmt.decimals(value, 0, { isolate: false });
   // what is typed while the box has the focus; out of it, the amount the page holds
   const [draft, setDraft] = useState<string | null>(null);
   const text = draft ?? shown;
