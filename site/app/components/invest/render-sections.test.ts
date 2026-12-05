@@ -10,8 +10,8 @@ import { invest, numbers, provenance } from "../../copy";
 import { fmt } from "../../lib/format";
 import { feeAbsent } from "../../lib/providers";
 import { unprintedPaybackMove, phoneOnlyValue, pricedVariable, buildInvest, doubtOf, indexById, knownIndices, refOfCustom, kindOf, rulesRate, allFunds } from "../../lib/invest";
-import { fundDraftOf, fundFromDraft, withCustomEntries } from "../../lib/custom-entries";
-import { asAnswered } from "../../lib/typed-fund-fixtures";
+import { withCustomEntries } from "../../lib/custom-entries";
+import { fundFromDraft, draftOf, addedIndex, yearsLagging } from "../../lib/typed-fund-fixtures";
 import { EditorsContext } from "./editors";
 import { brokerLabels, fundLabels, optionLabels } from "../../lib/labels";
 import { entered, type SiteValue } from "../../lib/value";
@@ -92,7 +92,7 @@ describe("the index page's sections render", () => {
     for (const f of view.options.filter((o) => o.exists).flatMap((o) => o.funds)) expect(out).toContain(`data-pick-key="${f.rec.id}"`);
   });
   it("a custom index: the same two lists, the accounts by what they charge, and the request to add a fund, stacked and side by side (founder, 2026-11-04)", () => {
-    const v = buildInvest({ bundle, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t }), plan });
+    const v = buildInvest({ bundle, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t, years: null }), plan });
     for (const beside of [false, true]) {
       const out = html(createElement("div", null, createElement(NoFundCall, { view: v }), createElement(NoFundLists, { view: v, bundle, years: 20, monthly: plan.monthly, mayaHref: "https://maya.tase.co.il", beside })));
       expect(out, `beside ${beside}`).toContain(invest.noFund.callTitle);
@@ -109,14 +109,14 @@ describe("the index page's sections render", () => {
     }
   });
   it("a custom index's lists choose nothing: no row is a radio or marked chosen, since without a fund no choice changes what the page shows", () => {
-    const v = buildInvest({ bundle, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t }), plan });
+    const v = buildInvest({ bundle, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t, years: null }), plan });
     const out = html(inHost(createElement(NoFundLists, { view: v, bundle, years: 20, monthly: plan.monthly, mayaHref: null, beside: false })));
     expect(out).toContain('data-pick-key="');
     expect(out).not.toContain('role="radio');
     expect(out).not.toContain("aria-checked");
   });
   it("each priced account's row says which kind of fund its figure is for, a standing order's price where it is priced on one, and a purchase sold only by phone", () => {
-    const v = buildInvest({ bundle, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t }), plan });
+    const v = buildInvest({ bundle, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t, years: null }), plan });
     const priced = v.houses.flatMap((h) => (h.generic?.costN !== undefined && h.generic.option ? [{ id: h.provider.id, short: h.provider.short, g: h.generic, option: h.generic.option }] : []));
     // the collected data prices different kinds at different accounts here, so no one kind is said for the whole list
     expect(new Set(priced.map((x) => x.option)).size).toBeGreaterThan(1);
@@ -137,7 +137,7 @@ describe("the index page's sections render", () => {
   it("a house that sells the cheapest kind of fund at it only by phone carries the tag that opens its words", () => {
     // the collected data may hold no phone-only purchase on a custom index: one planted on every kind at the first priced Israeli house,
     // copied from a collected entry with no exchange of its own
-    const custom = refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t });
+    const custom = refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t, years: null });
     const h = buildInvest({ bundle, index: custom, plan }).houses.find((x) => x.generic?.costN !== undefined && !x.provider.custom && !x.provider.foreign);
     if (!h) throw new Error("missing: a priced Israeli house on a custom index");
     const entry = bundle.snapshots.flatMap((s) => s.availability ?? []).find((a) => a.available === true && a.phone_only);
@@ -153,17 +153,19 @@ describe("the index page's sections render", () => {
     expect(fundRow(out, h.provider.id)).toContain(invest.pair.phoneTag);
   });
   it("a custom index's typed fund that no account prices keeps its row on the funds' side with why, and the button under it adds another fund", () => {
-    const custom = { id: "custom-nikkei", name: "ניקיי 225", added: t };
-    const draft = { ...fundDraftOf(null, { buyAt: "manager", country: "IL" }), buyAt: "manager" as const, payout: "accumulating" as const, tracking: "physical" as const, hedged: true };
-    const hedged = fundFromDraft(asAnswered({ ...draft, name: "מנוטרלת", fixed: 0.1, variable: 0, trustee: 0 }), "custom-fund-hedged", custom.id, t);
-    const b = withCustomEntries(bundle, [hedged], [custom]);
+    const custom = addedIndex("custom-nikkei", "ניקיי 225", t);
+    const years = custom.years;
+    // a fund bought in Tel Aviv with no unit price entered: bought in whole units, it has no price until one is (F-109)
+    const draft = { ...draftOf(null, { buyAt: "tase", country: "IL" }, false, years), buyAt: "tase" as const, payout: "accumulating" as const, hedged: false, years: years ? yearsLagging(years, 0.2) : [] };
+    const unpriced = fundFromDraft({ ...draft, name: "בלי מחיר", fixed: 0.1, variable: 0, trustee: 0 }, "custom-fund-unpriced", custom.id, t, null, years);
+    const b = withCustomEntries(bundle, [unpriced], [custom]);
     const v = buildInvest({ bundle: b, index: refOfCustom(custom), plan });
     const typed = v.options.filter((o) => o.exists).flatMap((o) => o.funds);
-    expect(typed.map((f) => f.rec.id)).toEqual([hedged.id]);
-    expect(typed.map((f) => f.reason)).toEqual([{ code: "no-hedge-entered" }]);
-    const editors = { addFund: () => undefined, addFundOn: () => undefined, edit: () => undefined, editIndex: () => undefined, funds: [hedged], incomplete: [], world: null };
+    expect(typed.map((f) => f.rec.id)).toEqual([unpriced.id]);
+    expect(typed.map((f) => f.reason)).toEqual([{ code: "unit-price-unknown" }]);
+    const editors = { addFund: () => undefined, addFundOn: () => undefined, edit: () => undefined, editIndex: () => undefined, funds: [unpriced], waiting: [], world: null };
     const out = html(createElement(EditorsContext.Provider, { value: editors }, createElement(NoFundLists, { view: v, bundle: b, years: 20, monthly: plan.monthly, mayaHref: null, beside: false })));
-    expect(fundRow(out, hedged.id)).toContain(invest.lists.funds.whyCode["no-hedge-entered"] ?? invest.lists.funds.why.other);
+    expect(fundRow(out, unpriced.id)).toContain(invest.lists.funds.whyCode["unit-price-unknown"] ?? invest.lists.funds.why.other);
     expect(shown(out)).toContain(invest.customEntries.addFund);
     // with no typed fund, the button adds a fund, not another one
     const empty = buildInvest({ bundle, index: refOfCustom(custom), plan });
@@ -183,7 +185,7 @@ describe("the index page's sections render", () => {
     const ii = bundle.snapshots.find((s) => s.id === "interactive-israel")!;
     const no = ii.availability!.find((a) => a.available === false)!;
     const planted: typeof bundle = { ...bundle, snapshots: bundle.snapshots.map((s) => (s === ii ? { ...s, availability: [...s.availability!, { ...no, applies_to: ["foreign_securities"] }] } : s)) };
-    const v = buildInvest({ bundle: planted, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t }), plan });
+    const v = buildInvest({ bundle: planted, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t, years: null }), plan });
     const out = html(createElement(NoFundLists, { view: v, bundle: planted, years: 20, monthly: plan.monthly, mayaHref: null, beside: false }));
     // in the order the list draws them: "not possible there" after "not clear"
     const missing = new Set(v.houses.filter((h) => !h.generic).map((h) => h.provider.id));
@@ -337,7 +339,7 @@ describe("a bank's standing-order price the figure leaves out is said first in i
     expect((psagot?.changes ?? []).some((ch) => ch.head === invest.lists.otherPriceWords)).toBe(false);
   });
   it("a custom index's account list says the same where the house's terms are shown: its icon opens terms that lead with the other price and its reason, on the cheapest kind of fund at it", () => {
-    const v = buildInvest({ bundle, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t }), plan });
+    const v = buildInvest({ bundle, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t, years: null }), plan });
     const list = html(inHost(createElement(NoFundLists, { view: v, bundle, years: 20, monthly: plan.monthly, mayaHref: null, beside: false })));
     // the list itself says nothing of what the price leaves out (D106)
     expect(shown(list)).not.toContain(invest.lists.otherPriceWords);

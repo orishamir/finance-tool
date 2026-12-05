@@ -293,9 +293,8 @@ export function entered(value: number, unit: ValueObject["unit"], today: string,
  * The doubt a figure carries for the labels it rests on, each cautious reading's words in order, with each case's rule beside them: the
  * engine's `cautious` label (method §13, `SplitPolicy` "cautious"), the site's cautious reading of an open case for a fund it does not know,
  * in the words for what it does not know of the fund (`notKnown`), for the tax inside a fund at two ends, both ends and why (`ends`), or a
- * typed fund's gap read at the net version of an index whose version was not said (`version`), an added index's publisher not said
- * (`publisher`, F-133 (e)), or TXF OQ34's tax index of a fund bought in
- * another currency than its index's, by why the site holds no reading of its own: the law or the fund's documents (`denomination`); each
+ * typed fund's gap read at the net version of an index whose version was not said (`version`), or TXF OQ34's tax index of a fund bought
+ * in another currency than its index's, by why the site holds no reading of its own: the law or the fund's documents (`denomination`); each
  * with the kind for the reader its copy names beside its words
  * (`DoubtPart`). None for any other label, the site's own `reading` of an open tax index among them (D119), which its sheet tags. A cautious case with no
  * words is a broken invariant (a test holds the words to the cases).
@@ -309,24 +308,17 @@ function readingDoubtOf(labels: readonly Label[] | undefined): Pick<SiteValue, "
       doubts.push({ ...words(numbers.gapVersionDoubt[l.gap]), ruleId: l.ruleId });
       continue;
     }
-    // an added index's publisher not said, charged the dearer of the readings it compares (method F-133 (e))
-    if (l.publisher) {
-      doubts.push({ ...words(numbers.publisherDoubt), ruleId: l.ruleId });
-      continue;
-    }
     // TXF OQ34 (method F-65): the law alone open, or the fund's documents too
     if (l.denomination) {
       doubts.push({ ...words(numbers.denominationDoubt[l.denomination][l.taken]), ruleId: l.ruleId });
       continue;
     }
-    // A-11 at two ends (method F-107): both ends as its figure rounds them and why there are two, with the rule of the case beside them; a
-    // region's with what a refused claim does to its high end
+    // A-11 at two ends (method F-107): both ends as its figure rounds them and why there are two, with the rule of the case beside them
     if (l.ends) {
       const e = l.ends;
       const [low, high] = [fmt.pctNonZero(insideTaxPct(e.low)), fmt.pctNonZero(insideTaxPct(e.high))];
       const why = numbers.insideTaxDoubt[e.why];
-      const text = e.why === "region" ? numbers.insideTaxDoubt.region.text(low, high, e.parts, e.refused) : numbers.insideTaxDoubt[e.why].text(low, high, e.parts);
-      doubts.push({ kind: why.kind, words: text, line: why.line(e.parts), ruleId: l.ruleId });
+      doubts.push({ kind: why.kind, words: why.text(low, high, e.parts), line: why.line(e.parts), ruleId: l.ruleId });
       continue;
     }
     const doubt = numbers.readingDoubt[l.ruleId]?.[l.notKnown];
@@ -355,11 +347,11 @@ export function sheetReading(v: Pick<SiteValue, "labels" | "plain" | "computed_f
 
 /**
  * The readings (`reading` and `cautious` labels) a figure's sheet tags, by the rule each reads: as `sheetReading`, a plain difference or sum
- * keeps only those no input carries. A-11's two ends (a cautious label with `ends`), a fund's index version not said (`version`) and an
- * added index's publisher not said (`publisher`) are no reading of the site's: what they rest on is not known, which their doubt says, with its own kind and rule (`readingDoubtOf`).
+ * keeps only those no input carries. A-11's two ends (a cautious label with `ends`) and a fund's index version not said (`version`) are no
+ * reading of the site's: what they rest on is not known, which their doubt says, with its own kind and rule (`readingDoubtOf`).
  */
 export function sheetReadings(v: Pick<SiteValue, "labels" | "plain" | "computed_from">): Label[] {
-  const readings = (v.labels ?? []).filter((l) => l.code === "reading" || (l.code === "cautious" && !l.ends && !l.version && !l.publisher));
+  const readings = (v.labels ?? []).filter((l) => l.code === "reading" || (l.code === "cautious" && !l.ends && !l.version));
   if (!v.plain) return readings;
   const key = (l: Label) => `${l.code} ${l.ruleId}`;
   const carried = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => (x.labels ?? []).map(key)));

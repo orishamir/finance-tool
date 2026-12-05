@@ -15,8 +15,8 @@ import { allFunds, buildInvest, indexById, pairCostsKept, pairRow, tieShareOf, t
 import { buildIndicesBundle } from "./providers.server";
 import type { BundleSnapshot, IndicesBundle, WorkbenchInputs } from "./providers";
 import { entered, sheetFlags, type SiteValue } from "./value";
-import { fundDraftOf, fundFromDraft, isCustomFund, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
-import { asAnswered, withCent } from "./typed-fund-fixtures";
+import { isCustomFund, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
+import { asAnswered, withCent, fundFromDraft, draftOf } from "./typed-fund-fixtures";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
@@ -67,14 +67,14 @@ const snapOf = (b: IndicesBundle, id: string): BundleSnapshot => {
 const typedOn = (index: (typeof INDICES)[number]): CustomFund[] => {
   const start: Omit<FundDraft, "buyAt"> & { buyAt: "europe-usd" | "tase" } =
     index === "index-sp500"
-      ? { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd", fixed: 0.07 }
-      : { ...fundDraftOf(null, { buyAt: "tase", country: "IL" }, true), buyAt: "tase", fixed: 0.25, variable: 0.1, trustee: 0.02 };
+      ? { ...draftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd", fixed: 0.07 }
+      : { ...draftOf(null, { buyAt: "tase", country: "IL" }, true), buyAt: "tase", fixed: 0.25, variable: 0.1, trustee: 0.02 };
   const base = { ...start, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, indexVersion: "net" as const };
   const forms = { figure: { gap: -0.3 }, years: { gapForm: "years" as const, gapRows: [{ year: 2024, fund: 24.5, index: 24.9 }, { year: 2025, fund: 17.2, index: 17.6 }] } };
   return Object.entries(forms).map(([form, gap]) => fundFromDraft(asAnswered(withCent({ ...base, ...gap, name: `typed ${form}` })), `custom-fund-${index}-${form}`, index, t));
 };
 /** The collected data, and the same with the typed funds in it. */
-const BUNDLES = { collected: bundle, typed: withCustomEntries(bundle, INDICES.flatMap(typedOn)) } as const;
+const BUNDLES = { collected: bundle, typed: withCustomEntries(bundle, INDICES.flatMap(typedOn), []) } as const;
 type Data = keyof typeof BUNDLES;
 
 const views = new Map<string, InvestView>();
@@ -265,10 +265,10 @@ describe("the receipt's tax line carries G-20 where the run raised it, and only 
 // dollars) meets no such case. Read off every house's run of each, on a grid of plans, at both changes of the dollar.
 describe("a typed fund in euros on the S&P 500 (TXF OQ34), on a grid of plans and the dollar steady or rising", () => {
   const fundAt = (buyAt: BuyAt, id: string): CustomFund =>
-    fundFromDraft(asAnswered(withCent({ ...fundDraftOf(null, { buyAt, country: "IE" }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", tracking: "physical", hedged: false })), id, "index-sp500", t);
+    fundFromDraft(asAnswered(withCent({ ...draftOf(null, { buyAt, country: "IE" }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", tracking: "physical", hedged: false })), id, "index-sp500", t);
   const eur = fundAt("europe-eur", "custom-fund-grid-eur");
   const usd = fundAt("europe-usd", "custom-fund-grid-usd");
-  const typed = withCustomEntries(bundle, [eur, usd]);
+  const typed = withCustomEntries(bundle, [eur, usd], []);
   const DOLLAR = [0, 3] as const;
   const euroViews = new Map<string, InvestView>();
   const euroView = (plan: keyof typeof PLANS, fxChange: number): InvestView => {

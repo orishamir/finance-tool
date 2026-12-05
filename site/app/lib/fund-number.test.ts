@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { fundDraftOf, type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
-import { boxText, collectedOf, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf, readFundNumber } from "./fund-number";
+import { draftOf } from "./typed-fund-fixtures";
+import { type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
+import { boxText, collectedOf, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf } from "./fund-number";
+import { readFundNumber } from "./fund-id";
 import { buildIndicesBundle } from "./providers.server";
 
 // ISINs of a shape the rule base backs reading (ETF-133, ETF-134): twelve characters, two letters, a final digit
@@ -10,7 +12,7 @@ const US = "US9229083632";
 const IL = "IL0011437006";
 const DE = "DE000A0F5UF5";
 
-const fresh = (buyAt: BuyAt | null = null, country: CountryAnswer | null = null): FundDraft => fundDraftOf(null, { buyAt, country });
+const fresh = (buyAt: BuyAt | null = null, country: CountryAnswer | null = null): FundDraft => draftOf(null, { buyAt, country });
 /** The draft after the person types this into the number's box, behind the prefix it shows. */
 const typed = (d: FundDraft, box: string, asksCountry = true): FundDraft => draftWithNumber(d, numberFromBox(box, prefixOf(d)), asksCountry);
 
@@ -24,13 +26,15 @@ describe("an ISIN typed while the country is not chosen fills it from its first 
   });
   it("fills nothing from letters that name no country, nor where the panel does not ask the country", () => {
     for (const code of ["XS", "EU", "EZ", "XT", "QZ", "XA", "XB", "XC", "XD"]) expect(typed(fresh(), `${code}0000000001`).country, code).toBeNull();
-    expect(typed(fresh("manager", "IL"), IE, false).country).toBe("IL");
+    // an Irish ISIN is no fund bought from its manager, which is Israeli: both answers go back to unanswered
+    const manager = typed(fresh("manager", "IL"), IE, false);
+    expect([manager.buyAt, manager.country]).toEqual([null, null]);
   });
-  it("bought abroad, another country's letters fill another country, and Israel's, closed there, fill nothing", () => {
+  it("bought abroad, another country's letters fill another country; Israel's, a fund bought only in Israel, clear the line abroad and fill Israel", () => {
     const other = typed(fresh("europe-eur"), DE);
     expect([other.country, other.fromNumber.country]).toEqual(["other", true]);
     const israel = typed(fresh("europe-eur"), IL);
-    expect([israel.country, israel.fromNumber.country]).toEqual([null, false]);
+    expect([israel.buyAt, israel.country, israel.fromNumber.country]).toEqual([null, "IL", true]);
   });
   it("a country the person chose stays theirs; one the ISIN filled follows the ISIN, and goes back to unanswered when the number is no ISIN", () => {
     const chosen = typed(draftWithChosenCountry(fresh(), "IE"), LU);
@@ -77,9 +81,13 @@ describe("an ISIN of another country than the one chosen is kept as pasted, the 
     expect(boxText(d.number, prefixOf(d))).toBe(LU);
     expect(numberNoteOf(d, true)).toEqual({ kind: "other-country", letters: "LU", isin: "LU", chosen: "IE", switchTo: "LU" });
   });
-  it("offers no tap to a country the answer to where it is bought closes, and says nothing where they agree or the country is not chosen", () => {
+  it("an ISIN that rules the answers out clears them rather than notes them; a note taps to a country left open, and says nothing where they agree or the country is not chosen", () => {
+    // an Israeli ISIN is a fund bought in Israel: the line abroad and the country it closes go back, and its letters fill Israel
     const abroad = typed(draftWithChosenPlace(fresh("europe-eur"), { buyAt: "europe-eur", country: "IE" }, "country"), IL);
-    expect(numberNoteOf(abroad, true)).toMatchObject({ kind: "other-country", isin: "IL", switchTo: null });
+    expect([abroad.buyAt, abroad.country, numberNoteOf(abroad, true)]).toEqual([null, "IL", null]);
+    // Luxembourg's letters against Ireland chosen in Tel Aviv: the note, with the tap to Luxembourg, open there
+    const lu = typed(draftWithChosenPlace(fresh("tase"), { buyAt: "tase", country: "IE" }, "country"), LU);
+    expect(numberNoteOf(lu, true)).toMatchObject({ kind: "other-country", isin: "LU", switchTo: "LU" });
     expect(numberNoteOf(typed(draftWithChosenCountry(fresh(), "IE"), IE.slice(2)), true)).toBeNull();
     expect(numberNoteOf(typed(fresh(), LU), true)).toBeNull();
   });
@@ -94,14 +102,14 @@ describe("an ISIN of another country than the one chosen is kept as pasted, the 
   it.todo("a twelfth character that is not the ISIN's check digit says it may be a typo: waits for ISO 6166 Annex C's steps (ETF-134, ETF OQ67)");
 });
 
-describe("a number of digits alone, a TASE security number among them, says nothing of where the fund is bought", () => {
-  it("fills no country and no place: an Israeli open tracking fund bought from its manager has seven digits too", () => {
+describe("a number of digits alone is a Tel Aviv security number: it says the fund is bought in Israel, not where there", () => {
+  it("fills no country and no place: an Israeli open tracking fund bought from its manager has seven digits too; a line abroad it clears", () => {
     for (const n of ["1159235", "11592350", "5124573"]) {
-      expect(readFundNumber(n), n).toEqual({ kind: "other" });
+      expect(readFundNumber(n), n).toEqual({ kind: "tase", number: n });
       const d = typed(fresh(), n);
       expect([d.buyAt, d.country, d.number], n).toEqual([null, null, n]);
     }
-    expect(typed(fresh("us-usd"), "1159235").buyAt).toBe("us-usd");
+    expect(typed(fresh("us-usd"), "1159235").buyAt).toBeNull();
   });
   it("typed or fixed digit by digit, never clears where the fund is bought nor its unit price", () => {
     let d: FundDraft = { ...fresh("tase", "IL"), unitPrice: { value: 4250, unit: "agorot" } };

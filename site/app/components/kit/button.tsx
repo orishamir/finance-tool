@@ -1,5 +1,5 @@
 // Buttons (design-system 3.9). Role tokens only.
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactElement, ReactNode } from "react";
 import { Link } from "react-router";
 import { cx } from "./cx";
 
@@ -43,12 +43,16 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
  * in: a way back wrapped onto two lines in a narrow cell was drawn over the note, 390 px). `add`: the quiet face under a list or a choice,
  * for the action that adds to it or starts a new one ("+ להזין תנאים שקיבלתם" under the account list): a plus before the words, standing
  * at the start of its column (`self-start`) with its words lined up with the text above it, its side padding pulled out past the edge. A
- * disabled text action reads in the muted ink.
+ * disabled text action reads in the muted ink; every other face is dimmed to half and keeps its colour, with no hover, so an action held off
+ * never looks like one that acts (`OFF`; 2026-12-05: a filled save held off looked the same as one that saves).
  */
+/** A face held off (`disabled`): half its strength and the arrow cursor of something that does not act. A text face takes the muted ink instead. */
+const OFF = "disabled:opacity-50 disabled:cursor-not-allowed";
+
 export function Button({ variant = "secondary", flush, size, gap, wide, bold, className, children, type = "button", ...rest }: ButtonProps) {
   if (variant === "inline")
     return (
-      <button type={type} className={cx("relative rounded-md text-start text-link underline-offset-[3px] transition-colors duration-(--duration-fast) before:absolute before:inset-x-0 before:top-1/2 before:h-[max(calc(100%+1.5rem),var(--target))] before:-translate-y-1/2", bold ? "font-semibold hover:underline" : "underline hover:no-underline", className)} {...rest}>
+      <button type={type} className={cx("relative rounded-md text-start text-link underline-offset-[3px] transition-colors duration-(--duration-fast) before:absolute before:inset-x-0 before:top-1/2 before:h-[max(calc(100%+1.5rem),var(--target))] before:-translate-y-1/2 disabled:text-muted-foreground disabled:no-underline", bold ? "font-semibold enabled:hover:underline" : "underline enabled:hover:no-underline", className)} {...rest}>
         {children}
       </button>
     );
@@ -60,22 +64,22 @@ export function Button({ variant = "secondary", flush, size, gap, wide, bold, cl
   // a disabled text action is muted and not underlined under the pointer
   const textAction = "enabled:hover:underline disabled:text-muted-foreground";
   const styles = {
-    primary: "bg-primary text-primary-foreground font-medium h-field px-5 rounded-md hover:brightness-110",
-    secondary: "bg-secondary text-secondary-foreground font-medium h-field lg:h-10 lg:tap-area px-5 rounded-md hover:bg-accent",
-    outline: "min-h-target px-4 rounded-md border border-input bg-card text-foreground hover:bg-accent",
-    framed: "min-h-target px-4 rounded-md border border-primary bg-card text-link font-medium hover:bg-accent",
-    danger: "min-h-target px-4 rounded-md bg-destructive text-destructive-foreground font-medium hover:brightness-110",
-    ghost: "size-9 max-md:size-target tap-area rounded-full text-muted-foreground hover:bg-accent hover:text-destructive focus-visible:text-destructive",
+    primary: cx("bg-primary text-primary-foreground font-medium h-field px-5 rounded-md enabled:hover:brightness-110", OFF),
+    secondary: cx("bg-secondary text-secondary-foreground font-medium h-field lg:h-10 lg:tap-area px-5 rounded-md enabled:hover:bg-accent", OFF),
+    outline: cx("min-h-target px-4 rounded-md border border-input bg-card text-foreground enabled:hover:bg-accent", OFF),
+    framed: cx("min-h-target px-4 rounded-md border border-primary bg-card text-link font-medium enabled:hover:bg-accent", OFF),
+    danger: cx("min-h-target px-4 rounded-md bg-destructive text-destructive-foreground font-medium enabled:hover:brightness-110", OFF),
+    ghost: cx("size-9 max-md:size-target tap-area rounded-full text-muted-foreground enabled:hover:bg-accent enabled:hover:text-destructive focus-visible:text-destructive", OFF),
     quiet: cx("text-link rounded-md", textAction, textHeight, side),
     add: cx("self-start -ms-2 px-2 text-link rounded-md", textAction, textHeight),
     // A quiet button that deletes. Its own variant: `text-destructive` added to `quiet` lost to `text-link` in the stylesheet.
     destructive: cx("text-destructive rounded-md", textAction, textHeight, side),
     icon: {
-      sm: "size-9 tap-wide inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-accent",
-      mark: "size-5 shrink-0 tap-wide inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground",
-      none: "size-target inline-flex items-center justify-center rounded-md text-foreground hover:bg-accent",
+      sm: cx("size-9 tap-wide inline-flex items-center justify-center rounded-full text-muted-foreground enabled:hover:text-foreground enabled:hover:bg-accent", OFF),
+      mark: cx("size-5 shrink-0 tap-wide inline-flex items-center justify-center rounded-sm text-muted-foreground enabled:hover:text-foreground", OFF),
+      none: cx("size-target inline-flex items-center justify-center rounded-md text-foreground enabled:hover:bg-accent", OFF),
     }[size === "sm" || size === "mark" ? size : "none"],
-    labelled: "min-h-target px-2.5 inline-flex items-center rounded-md text-foreground hover:bg-accent",
+    labelled: cx("min-h-target px-2.5 inline-flex items-center rounded-md text-foreground enabled:hover:bg-accent", OFF),
   }[variant];
   return (
     <button type={type} className={cx("inline-flex items-center justify-center transition-colors duration-(--duration-fast)", gap === "sm" ? "gap-1.5" : "gap-2", styles, className)} {...rest}>
@@ -95,5 +99,18 @@ export function LinkButton({ to, children, className, variant = "secondary", onC
     <Link to={to} onClick={onClick} className={cx("inline-flex items-center justify-center gap-2 font-medium min-h-field lg:min-h-10 lg:tap-area py-1.5 px-5 rounded-md text-center text-balance", styles, className)}>
       {children}
     </Link>
+  );
+}
+
+/**
+ * A button that opens a page of another site in a new tab (a fund's page on justETF, an index's factsheet): `Button`'s outline face, its
+ * words ending in "↗", which the caller's words carry. Use `LinkButton` for a page of the site. It sits at the start of its column at its
+ * own width, and its words wrap rather than spill where a name in them is long.
+ */
+export function OutLinkButton({ href, children, className }: { href: string; children: ReactNode; className?: string }): ReactElement {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cx("inline-flex self-start items-center justify-center min-h-target px-4 py-1.5 rounded-md border border-input bg-card text-foreground text-balance hover:bg-accent", className)}>
+      {children}
+    </a>
   );
 }

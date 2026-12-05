@@ -45,6 +45,8 @@ export function reasonText(r: Reason, cls: string): string {
       return w.noHedgeEntered;
     case "unit-price-unknown":
       return w.unitPriceUnknown;
+    case "hedged-on-added":
+      return w.hedgedOnAdded;
     case "domicile-unknown":
       return w.domicileUnknown;
     case "sold-fund-by-fund":

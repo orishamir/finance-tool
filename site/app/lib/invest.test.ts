@@ -4,8 +4,8 @@ import { BlockedError } from "@finance-tool/engine";
 import type { FundRecord } from "@finance-tool/schema";
 import { accountSum, blockedReason, buildInvest, dealOnFunds, listReading, pairCosts, pairRow, indexById, knownIndices, matchKnownIndex, optionOfFund, refOfCustom, venueOfBand, type CustomIndex, doubtOf, placesOf, firstCount, phoneOnlyOf, phoneOnlyValue } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
-import { fundDraftOf, fundFromDraft, withCustomEntries } from "./custom-entries";
-import { asAnswered } from "./typed-fund-fixtures";
+import { withCustomEntries } from "./custom-entries";
+import { asAnswered, fundFromDraft, draftOf } from "./typed-fund-fixtures";
 import type { WorkbenchInputs } from "./providers";
 import { differenceOf, entered, sheetRules, type SiteValue } from "./value";
 import { ACCOUNT_LINES, FUND_LINES } from "./run-rules";
@@ -240,7 +240,7 @@ describe("invest page computation", () => {
   });
 
   it("a custom non-Israeli index shows broker costs per option and no funds; a foreign fund in Tel Aviv has none, its tax being open (F-04)", () => {
-    const c: CustomIndex = { id: "custom-nikkei", name: "ניקיי 225", added: t };
+    const c: CustomIndex = { id: "custom-nikkei", name: "ניקיי 225", added: t, years: null };
     const v = buildInvest({ bundle, index: refOfCustom(c), plan: plan() });
     expect(v.options.filter((o) => o.exists).map((o) => o.id)).toEqual(["il-tracking", "il-etf", "tase-foreign", "abroad"]);
     for (const o of v.options) {
@@ -310,8 +310,8 @@ describe("invest page computation", () => {
 
   it("prices an Israeli fund the person typed on the cautious reading of TXS-14 where the readings split, its cost before tax with no doubt or label of TXS-14 (F-04, method §13, D119)", () => {
     // a typed Israeli tracking fund on the S&P 500, on a plan whose prices rise while the dollar stands still: the two readings split
-    const typed = fundFromDraft(asAnswered({ ...fundDraftOf(null, { buyAt: "manager", country: "IL" }), buyAt: "manager" as const, payout: "accumulating" as const, tracking: "mixed" as const, hedged: false, name: "typed", fixed: 0.1, variable: 0, trustee: 0 }), "custom-fund-typed", "index-sp500", t);
-    const b = withCustomEntries(bundle, [typed]);
+    const typed = fundFromDraft(asAnswered({ ...draftOf(null, { buyAt: "manager", country: "IL" }), buyAt: "manager" as const, payout: "accumulating" as const, tracking: "mixed" as const, hedged: false, name: "typed", fixed: 0.1, variable: 0, trustee: 0 }), "custom-fund-typed", "index-sp500", t);
+    const b = withCustomEntries(bundle, [typed], []);
     const ix = indexById(b, "index-sp500");
     if (!ix) throw new Error("the bundle prices the S&P 500");
     const v = buildInvest({ bundle: b, index: ix, plan: plan() });

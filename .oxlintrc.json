@@ -80,7 +80,7 @@
     // Rust's Result at the edges: the browser's storage only through the edge's helpers (site/app/lib/edge.ts)
     "finance/storage-at-edge": "error",
     // Rust's newtypes: a brand only from its parser (each brand's module named here), a unit changed only by a function that names the change
-    "finance/brand-assertion": ["error", { "brands": { "Percent": "packages/schema/src/brands.ts", "Fraction": "packages/schema/src/brands.ts", "YearlyRate": "packages/schema/src/brands.ts", "MonthlyRate": "packages/schema/src/brands.ts", "IsoDate": "packages/schema/src/brands.ts", "Currency": "packages/schema/src/brands.ts" } }],
+    "finance/brand-assertion": ["error", { "brands": { "Percent": "packages/schema/src/brands.ts", "Fraction": "packages/schema/src/brands.ts", "YearlyRate": "packages/schema/src/brands.ts", "MonthlyRate": "packages/schema/src/brands.ts", "IsoDate": "packages/schema/src/brands.ts", "Currency": "packages/schema/src/brands.ts", "Isin": "site/app/lib/fund-id.ts", "TaseNumber": "site/app/lib/fund-id.ts", "CalendarYear": "site/app/lib/index-years.ts", "ReturnPct": "site/app/lib/index-years.ts" } }],
     "finance/percent-scale": "error",
     // a style rule filed under correctness
     "unicorn/prefer-string-starts-ends-with": "off",
