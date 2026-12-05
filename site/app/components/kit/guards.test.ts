@@ -1057,7 +1057,7 @@ describe("a figure's text is written by fmt (28)", () => {
       for (; end < s.length; end++) if (s[end] === "{") depth++;
       else if (s[end] === "}" && --depth === 0) break;
       const prop = s.slice(m.index, end + 1);
-      if (/Math\.(?:round|floor|ceil|trunc)\(|\.toFixed\(/.test(prop)) out.push(`:${line(m.index)} ${m[1]}= rounds by itself`);
+      if (/Math\.(?:round|floor|ceil|trunc)\(|\.toFixed\(/.test(prop)) out.push(`:${line(m.index)} ${m[1] ?? ""}= rounds by itself`);
     }
     return out;
   };

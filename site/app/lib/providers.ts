@@ -223,24 +223,36 @@ export function checkedIndicesBundle(body: unknown): IndicesBundle | null {
   return body as IndicesBundle;
 }
 
-let bundlePromise: Promise<IndicesBundle> | null = null;
+/** The indices bundle's fetch: the bundle, or why it did not come. */
+export type BundleLoad = { readonly kind: "ready"; readonly bundle: IndicesBundle } | { readonly kind: "failed"; readonly why: string };
+
+/** One fetch of the bundle, checked: the bundle, or why it did not come. */
+const readIndicesBundle = (): Promise<BundleLoad> =>
+  fetch(`${import.meta.env.BASE_URL}indices-bundle.json`)
+    .then(async (r): Promise<BundleLoad> => {
+      if (!r.ok) return { kind: "failed", why: `indices-bundle.json answered ${r.status}` };
+      const bundle = checkedIndicesBundle(await r.json());
+      return bundle ? { kind: "ready", bundle } : { kind: "failed", why: "indices-bundle.json does not have the bundle's shape" };
+    })
+    // the connection dropped, or the body was cut short or is not JSON
+    .catch((e: unknown): BundleLoad => ({ kind: "failed", why: `indices-bundle.json did not load: ${String(e)}` }));
+
+let bundlePromise: Promise<BundleLoad> | null = null;
 /**
  * The provider and fund data (`/indices-bundle.json`), fetched once per visit. A dropped connection, a server's error or a body of another
- * shape rejects, and is not kept: the next call fetches again.
+ * shape is a failure, and is not kept: the next call fetches again.
  */
-export function loadIndicesBundle(): Promise<IndicesBundle> {
-  bundlePromise ??= fetch(`${import.meta.env.BASE_URL}indices-bundle.json`)
-    .then(async (r) => {
-      if (!r.ok) throw new Error(`indices-bundle.json answered ${r.status}`);
-      const bundle = checkedIndicesBundle(await r.json());
-      if (!bundle) throw new Error("indices-bundle.json does not have the bundle's shape");
-      return bundle;
-    })
-    .catch((e: unknown) => {
-      bundlePromise = null;
-      throw e;
-    });
+export function fetchIndicesBundle(): Promise<BundleLoad> {
+  bundlePromise ??= readIndicesBundle().then((load) => {
+    if (load.kind === "failed") bundlePromise = null;
+    return load;
+  });
   return bundlePromise;
+}
+
+/** The bundle as a promise that rejects where the fetch failed (`fetchIndicesBundle`), for the indices page, which handles the rejection. */
+export function loadIndicesBundle(): Promise<IndicesBundle> {
+  return fetchIndicesBundle().then((load) => (load.kind === "ready" ? load.bundle : Promise.reject(new Error(load.why))));
 }
 
 // ---------------------------------------------------------------- small facts

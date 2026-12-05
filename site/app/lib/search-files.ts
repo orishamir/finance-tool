@@ -61,6 +61,7 @@ export interface FileFetch<T> {
 }
 
 const LOADING = { kind: "loading" } as const;
+const FAILED = { kind: "failed" } as const;
 
 /**
  * A file of the site's own, fetched once and kept for the visit. A dropped connection, a server's error and a body that does not match the
@@ -68,29 +69,25 @@ const LOADING = { kind: "loading" } as const;
  * answering "nothing found" from an empty list.
  */
 function fileFetch<T>(file: string, schema: z.ZodType<T>): FileFetch<T> {
-  let state: FileLoad<T> = LOADING;
-  let pending: Promise<FileLoad<T>> | null = null;
+  // where the fetch stands, and the fetch on its way: the one state of the store, which changes as the fetch goes
+  const cell: { state: FileLoad<T>; pending: Promise<FileLoad<T>> | null } = { state: LOADING, pending: null };
   const listeners = new Set<() => void>();
   const set = (next: FileLoad<T>): FileLoad<T> => {
-    state = next;
+    cell.state = next;
     for (const l of listeners) l();
     return next;
   };
-  const read = async (): Promise<FileLoad<T>> => {
-    let body: unknown;
-    try {
-      const r = await fetch(`${import.meta.env.BASE_URL}${file}`);
-      if (!r.ok) return { kind: "failed" };
-      body = await r.json();
-    } catch {
-      // the connection dropped, or the body was cut short
-      return { kind: "failed" };
-    }
-    const parsed = schema.safeParse(body);
-    return parsed.success ? { kind: "ready", value: parsed.data } : { kind: "failed" };
+  const parsed = (body: unknown): FileLoad<T> => {
+    const p = schema.safeParse(body);
+    return p.success ? { kind: "ready", value: p.data } : FAILED;
   };
+  const read = (): Promise<FileLoad<T>> =>
+    fetch(`${import.meta.env.BASE_URL}${file}`)
+      .then(async (r): Promise<FileLoad<T>> => (r.ok ? parsed(await r.json()) : FAILED))
+      // the connection dropped, or the body was cut short
+      .catch((): FileLoad<T> => FAILED);
   return {
-    now: () => state,
+    now: () => cell.state,
     watch: (listener) => {
       listeners.add(listener);
       return () => {
@@ -98,13 +95,14 @@ function fileFetch<T>(file: string, schema: z.ZodType<T>): FileFetch<T> {
       };
     },
     start: () => {
-      if (state.kind === "ready") return Promise.resolve(state);
-      if (pending) return pending;
-      if (state.kind === "failed") set(LOADING);
-      pending = read().then((next) => {
-        pending = null;
+      if (cell.state.kind === "ready") return Promise.resolve(cell.state);
+      if (cell.pending) return cell.pending;
+      if (cell.state.kind === "failed") set(LOADING);
+      const pending = read().then((next) => {
+        cell.pending = null;
         return set(next);
       });
+      cell.pending = pending;
       return pending;
     },
   };

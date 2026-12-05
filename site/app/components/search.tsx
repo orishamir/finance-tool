@@ -2,7 +2,7 @@
 // or on the first page is itself the field, and the results open under it. One body for both. The field is in every page's
 // first view; the matching and the results list (search-results.tsx) are a script of their own, fetched while the page hydrates
 // (entry.client.tsx) or, should that fail, when a search opens, so a page shows itself without waiting for them.
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { search as searchCopy, site } from "../copy";
 import { readyValue, searchIndexFile, searchTextsFile, type FileFetch, type FileLoad, type SearchEntry, type SearchTexts } from "../lib/search-files";
@@ -85,7 +85,7 @@ export function useSearchIndex(active: boolean, text: string): { index: FileLoad
 }
 
 /** A file of the search that failed to come: a plain line that says which, and a button that fetches it again. */
-export function SearchFailed({ which, retry }: { which: "index" | "texts"; retry: () => void }) {
+export function SearchFailed({ which, retry }: { which: "index" | "texts"; retry: () => void }): ReactNode {
   return (
     <div className="flex flex-col items-start gap-1">
       <p role="status" className="text-sm">
@@ -121,7 +121,7 @@ function Waiting({ text }: { text: string }) {
  * nothing, and "nothing found" would be wrong); otherwise the results, under a line that the texts failed when they did; or, while the
  * results code is on its way, the hint. Exported for its test.
  */
-export function SearchAnswer({ text, setText, index, texts, retry, results: r, found }: { text: string; setText: (t: string) => void; index: FileLoad<SearchEntry[]>; texts: FileLoad<SearchTexts>; retry: () => void; results: typeof import("./search-results") | null; found: import("./search-results").Found | null }) {
+export function SearchAnswer({ text, setText, index, texts, retry, results: r, found }: { text: string; setText: (t: string) => void; index: FileLoad<SearchEntry[]>; texts: FileLoad<SearchTexts>; retry: () => void; results: typeof import("./search-results") | null; found: import("./search-results").Found | null }): ReactNode {
   if (index.kind === "failed") return <SearchFailed which="index" retry={retry} />;
   if (!r || !found) return <Waiting text={text} />;
   return (
