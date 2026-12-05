@@ -115,7 +115,7 @@ export function Hooked({ on, n }: { readonly on: boolean; readonly n: number }):
   "packages/engine/src/planted.ts": `export function rate(base: number, years = 1): number { // finance(default-param)
   return base * years;
 }
-export const options = ({ fee = 0 }: { readonly fee?: number }): number => fee; // finance(default-param)
+export const options = ({ fee = 0 }: { readonly fee?: number }): number => fee; // finance(default-param) finance(optional-field)
 `,
   // immutable by default: a field, an array, a tuple, a Map and a Set are read-only, unless a silencing comment with its reason marks the
   // one that changes, as Rust's \`mut\` does
@@ -145,6 +145,17 @@ export type Tally = {
   sum: number;
 };
 export const count = (xs: number[]): number => xs.length; // finance(mutable-array)
+`,
+  // absence on purpose: a \`?\` field fails in the engine, the schema and the site's logic, and stays in the site's components
+  "site/app/lib/absent.ts": `export type Profile = { readonly salary?: number; readonly income: number | null }; // finance(optional-field)
+export type Either = { readonly a: number; readonly b?: never } | { readonly a?: never; readonly b: string };
+`,
+  // a link's option, where leaving it out means the same as never having it
+  "site/app/lib/site-paths.ts": `export const listPath = ({ hash }: { readonly hash?: string }): string => \`/list\${hash ?? ""}\`;
+`,
+  "packages/schema/src/absent.ts": `export interface Dated { readonly at?: string; at2?(): string } // finance(optional-field)
+`,
+  "site/app/components/props.ts": `export type Props = { readonly label?: string };
 `,
 };
 

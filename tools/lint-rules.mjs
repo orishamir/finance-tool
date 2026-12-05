@@ -106,8 +106,8 @@ const disableReason = {
   }),
 };
 
-// ---- Immutable by default ----------------------------------------------------------------------------------------------------------------
-// Rust's `let` without `mut`: a ratchet in tools/lint-baseline.json. The rules here read their nodes through the types below, so their
+// ---- Immutable by default, absence on purpose -----------------------------------------------------------------------------------------
+// Rust's `let` without `mut`, and its lack of an implicit Option: each a ratchet in tools/lint-baseline.json. The rules here read their nodes through the types below, so their
 // own code holds no value of type `any`.
 
 /**
@@ -116,6 +116,8 @@ const disableReason = {
  * @property {string} type
  * @property {SyntaxNode} parent
  * @property {boolean} [readonly]
+ * @property {boolean} [optional]
+ * @property {SyntaxNode} [typeAnnotation]
  * @property {string} [operator]
  * @property {string} [name]
  * @property {SyntaxNode} [typeName]
@@ -178,6 +180,20 @@ const mutableArray = {
   },
 };
 
+/** A property marked `?`: absence is a choice written on purpose, as Rust's `Option` is, so a value that may be missing is `T | null`
+ * or a union of shapes, and a reader can't take a forgotten field for one left out. A `?: never` field stays: it is how one shape of a
+ * union says it has no such field. Turned on for the engine, the schema's own types and site/app/lib in .oxlintrc.json. @type {Rule} */
+const optionalField = {
+  meta: { type: "problem", docs: { description: "an optional property" } },
+  create: (context) => {
+    /** @param {SyntaxNode} node */
+    const report = (node) => {
+      if (node.optional === true && node.typeAnnotation?.typeAnnotation?.type !== "TSNeverKeyword") context.report({ node, message: "A `?` field may be left out by mistake: write `T | null` and set it on purpose, or make each case its own shape in a union." });
+    };
+    return { TSPropertySignature: report, TSMethodSignature: report };
+  },
+};
+
 export default {
   meta: { name: "finance" },
   rules: {
@@ -190,8 +206,9 @@ export default {
     "no-try-statements": noTry,
     "disable-comment": disableComment,
     "disable-reason": disableReason,
-    // immutable by default
+    // immutable by default, absence on purpose
     "mutable-field": mutableField,
     "mutable-array": mutableArray,
+    "optional-field": optionalField,
   },
 };

@@ -87,6 +87,11 @@
     "unicorn/no-thenable": "off"
   },
   "overrides": [
+    // absence is `T | null` or a union of shapes, never a `?` field, in the engine, the schema's own types and the site's logic
+    { "files": ["packages/engine/src/**", "packages/schema/src/**", "site/app/lib/**"], "rules": { "finance/optional-field": "error" } },
+    // where leaving a field out means the same as never having it: a component's props (inputs.tsx), and a link's options (site-paths.ts), a
+    // hash or a query the link then does not carry
+    { "files": ["site/app/lib/inputs.tsx", "site/app/lib/site-paths.ts"], "rules": { "finance/optional-field": "off" } },
     // `any` is allowed in tests, which build odd values on purpose
     { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "typescript/no-explicit-any": "off" } },
     // the ratchets above hold the site's, the engine's and the scripts' code; tests build odd values on purpose
@@ -114,7 +119,8 @@
         "typescript/explicit-function-return-type": "off",
         "typescript/no-unnecessary-condition": "off",
         "finance/mutable-field": "off",
-        "finance/mutable-array": "off"
+        "finance/mutable-array": "off",
+        "finance/optional-field": "off"
       }
     },
     // the engine takes every choice from its caller (tools/lint-rules.mjs)
