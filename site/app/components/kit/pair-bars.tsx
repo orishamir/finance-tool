@@ -76,12 +76,17 @@ export interface PairFigure {
   up: boolean;
 }
 
-/** Each year's two figures: at its bar's end, centred on it, moved out from zero where it would meet the other figure or run over the other bar. */
-export function pairFigures(items: readonly PairBarYear[], g: PairGeometry, y: (v: number) => number, format: (v: number) => string): [PairFigure, PairFigure][] {
+/**
+ * Each year's two figures: `words` (each year's two values as given, written, by year), at the end of the bar `items` draws, centred on it, moved
+ * out from zero where it would meet the other figure or run over the other bar. While the bars glide, `items` are their heights on the
+ * way and `words` the values they go to, so a figure never writes a value on the way.
+ */
+export function pairFigures(items: readonly PairBarYear[], g: PairGeometry, y: (v: number) => number, words: ReadonlyMap<number, readonly [string, string]>): [PairFigure, PairFigure][] {
   return items.map((it, i) => {
     const vs = [it.a, it.b] as const;
     const figs = vs.map((v, k) => {
-      const text = format(v);
+      // a year on its way out of the chart has no value given: its bars shrink away with no words
+      const text = words.get(it.year)?.[k] ?? "";
       const w = chartTextWidth(text, CHART_TEXT_PX);
       const up = v >= 0;
       return { text, w, up, x: g.barX(i, k as 0 | 1) + g.bw / 2, y: up ? y(v) - ABOVE : y(v) + BELOW };
@@ -108,9 +113,10 @@ export function pairFigures(items: readonly PairBarYear[], g: PairGeometry, y: (
 /** The px to keep above the bars and under them so every figure stays inside the chart, the years' line included. */
 export function pairPads(items: readonly PairBarYear[], g: PairGeometry, top: number, bottom: number, format: (v: number) => string): [number, number] {
   const vs = items.flatMap((i) => [i.a, i.b]);
+  const words = pairWords(items, format);
   let pads: [number, number] = [vs.some((v) => v >= 0) ? ABOVE + ASC : 0, vs.some((v) => v < 0) ? BELOW + DESC : 0];
   for (let pass = 0; pass < 4; pass++) {
-    const figs = pairFigures(items, g, pairScale(top, bottom, ...pads), format).flat();
+    const figs = pairFigures(items, g, pairScale(top, bottom, ...pads), words).flat();
     const over = Math.max(0, ...figs.filter((f) => f.up).map((f) => TOP - (f.y - ASC)));
     const under = Math.max(0, ...figs.filter((f) => !f.up).map((f) => f.y + DESC - (H - BOTTOM)));
     if (over < 0.5 && under < 0.5) break;
@@ -119,20 +125,25 @@ export function pairPads(items: readonly PairBarYear[], g: PairGeometry, top: nu
   return pads;
 }
 
+/** Each year's two values, written, by year. */
+export const pairWords = (items: readonly PairBarYear[], format: (v: number) => string): Map<number, readonly [string, string]> => new Map(items.map((it) => [it.year, [format(it.a), format(it.b)] as const]));
+
 export function PairBars({ items: goal, format, label, fillA, fillB, nameA, nameB, highlight }: { items: PairBarYear[]; format: (v: number) => string; label: string; fillA: string; fillB: string; nameA: string; nameB: string; /** The series set apart by the legend. */ highlight?: "a" | "b" | null }) {
   const [ref, w] = useWidth(420);
   const pick = useChartPick<number>();
+  // only the bars glide: a bar's figure writes its value as given at once (`words`), never a height on the way to it
   const items = useGlidingRows(goal, PAIR);
   const values = goal.flatMap((i) => [i.a, i.b]);
-  // the widest figure, of the goal and of the figures on the way to it, sets the bars' spacing
-  const widest = Math.max(0, ...[...values, ...items.flatMap((i) => [i.a, i.b])].map((v) => chartTextWidth(format(v), CHART_TEXT_PX)));
+  const words = pairWords(goal, format);
+  // the widest figure sets the bars' spacing
+  const widest = Math.max(0, ...[...words.values()].flat().map((t) => chartTextWidth(t, CHART_TEXT_PX)));
   const g = pairGeometry(items.length, w, widest);
   const topGoal = Math.max(0, ...values);
   const bottomGoal = Math.max(0, ...values.map((v) => -v));
   const padsGoal = pairPads(goal, g, topGoal, bottomGoal, format);
   const [top, bottom, padTop, padBottom] = useGlidingNumbers([topGoal, bottomGoal, ...padsGoal]) as [number, number, number, number];
   const y = pairScale(top, bottom, padTop, padBottom);
-  const figures = pairFigures(items, g, y, format);
+  const figures = pairFigures(items, g, y, words);
   const bar = (i: number, k: 0 | 1, v: number, fill: string, f: PairFigure) => (
     <g className={pickDim(highlight, PAIR[k])}>
       <rect x={g.barX(i, k)} y={Math.min(y(0), y(v))} width={g.bw} height={Math.max(1, Math.abs(y(v) - y(0)))} rx={3} className={fill} data-mark="bar" />
@@ -141,8 +152,8 @@ export function PairBars({ items: goal, format, label, fillA, fillB, nameA, name
       </text>
     </g>
   );
-  const at = items.findIndex((i) => i.year === pick.active);
-  const read = items[at];
+  const at = goal.findIndex((i) => i.year === pick.active);
+  const read = goal[at];
   return (
     <div ref={ref} dir="ltr" className="relative select-none">
       <svg width={w} height={H} role="img" aria-label={label} className="block">
