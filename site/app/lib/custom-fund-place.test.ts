@@ -975,6 +975,33 @@ describe("the tax at two ends on an index the person added, said once on the ind
     }
   });
 
+  it("the card check: a fund of another country, holding the shares, opens its inside tax on its sheet with why its ends are the rows its kind allows wherever its chip of two ends shows; no other fund's sheet says it", () => {
+    const data = { rules: {}, terms: {}, dimensions: {}, today: t };
+    const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
+    const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+    // the doubt's own words, after its two ends: the country chosen is one the site has no rates for
+    const noRow = numbers.insideTaxDoubt["country-no-row"].text("", "", "whole").split("הקצה שמשאיר לכם פחות. ")[1] ?? "";
+    expect(noRow).not.toBe("");
+    const shown: string[] = [];
+    for (const index of INDICES) {
+      const b = withCustomEntries(bundle, fundsOn(index), [index]);
+      const view = buildInvest({ bundle: b, index: refOfCustom(index), plan: must(PLANS.small, "the small plan") });
+      for (const [kind] of KINDS) {
+        const f = must(allFunds(view).find((x) => x.rec.id === `custom-fund-grid-${index.id}-${kind}`), `${index.name} ${kind}`);
+        const at = priced(f)[0];
+        if (!at) continue;
+        const inside = (at[1].value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[copy.pair.fundInputs.insideTax];
+        const says = !!inside && sheetText(inside).includes(noRow.slice(0, 40));
+        // where the rows its kind allows bear one rate there (one country whose cell is the same for each), it is one figure, with no chip
+        const chip = labelsOf(view, f, b).some((l) => l.id === RANGE);
+        expect(says, `${index.name} ${kind}`).toBe(kind === "country" && chip);
+        if (says) shown.push(index.name);
+      }
+    }
+    expect(shown.length).toBeGreaterThan(0);
+  });
+
   it("the card check: on France's companies, a fund whose 0 is a claim held open opens its inside tax of 0 on its sheet with that question (F-107, A-11 (3))", () => {
     const france = must(INDICES.find((x) => x.country === "fr"), "the France index");
     // on the method's table, whose France cell for these rows is 0 on a claim held open

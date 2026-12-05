@@ -5409,7 +5409,7 @@ export const invest = {
     /** What the account's charges leave out where the fund is bought abroad, said on them (`SiteValue.leftOut`). */
     abroadLeftOut: { text: "בפועל אפשר לשלם יותר. החישוב לא כולל חיובים של ברוקר, של צד שלישי ושל רשויות, ולא מרווח המרה שאין לו תקרה כתובה.", line: "בפועל אפשר לשלם יותר." },
     steadyIndexCurrency: "בהנחה ששער המטבע של המדד לא זז מול השקל",
-    /** A fund whose figure rests on its own currency, which the person did not say (a hedged class abroad not sure where, a foreign fund on an index in shekels). */
+    /** A fund whose figure rests on its own currency, which the person did not say (a foreign fund in Tel Aviv on an index in shekels). */
     steadyFundCurrency: "בהנחה שהמטבע של הקרן לא זז מול השקל",
     cheapest: "הזוג הזול ביותר",
     cheapestStar: "★ הזוג הזול ביותר לתוכנית שלכם",
@@ -5983,7 +5983,7 @@ export const invest = {
     "currency-own": {
       text: "מטבע שונה ממטבע המדד",
       explain: (ccy: string, ucits: boolean) => `הקרן נקנית ב${ccy}, והמדד מחושב בשקלים. האתר מניח שני דברים: שהמחיר שלה ב${ccy} לא מתרחק הרבה מהשווי של היחידה, ושהשווי הזה הוא השווי בשקלים לפי שער ה${ccy}. לכן בשקלים היא אמורה לזוז עם המדד, גם כששער ה${ccy} זז.${ucits ? ` אם הקרן היא קרן סל מסוג UCITS, הכללים באירופה מחייבים שסדרה אחת לפחות שלה תיסחר בבורסה או במערכת מסחר רב־צדדית, עם עושה שוק שפועל כדי שמחיר היחידה שם לא יתרחק הרבה מהשווי הנקי שלה. הם לא מחייבים זאת בכל מקום שבו היא נקנית.` : ""} החישוב מזיז את ערך הקרן עם שער ה${ccy} מול השקל, ולכן הוא מדויק רק כשה${ccy} לא זז מול השקל.`,
-      /** The person did not say the currency it is bought in (a foreign fund in Tel Aviv, or abroad not sure where): the words name none. */
+      /** The person did not say the currency it is bought in (a foreign fund in Tel Aviv): the words name none. */
       notSaid: { text: "מטבע הקרן לא ידוע", explain: "האתר לא יודע באיזה מטבע הקרן, והמדד מחושב בשקלים. האתר מניח שבשקלים היא זזה עם המדד, אבל החישוב מזיז את ערכה עם שער של מטבע חוץ שעומד במקום המטבע שלה, ולכן הוא מדויק רק כשהשער הזה לא זז מול השקל." },
     },
     "currency-foreign": { text: "חשיפה למט״ח", explain: "את המדד הזה הוספתם, והאתר לא יודע באיזה מטבע הוא מחושב. ערך הקרן עולה ויורד גם עם שער המטבע הזה מול השקל. בדיקת השער באתר זהה לכל מטבע, ולכן היא לא תלויה בשאלה איזה מטבע זה." },

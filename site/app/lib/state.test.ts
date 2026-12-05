@@ -575,7 +575,7 @@ describe("the index page's saved state (D28)", () => {
     expect(loaded.every((f) => "incomplete" in f && f.incomplete)).toBe(true);
     updateState((s) => ({ ...s, broker: "x" }));
     flush(true);
-    const written = JSON.parse(storage.data.get(STATE_KEY)!) as { customFunds: unknown[] };
+    const written = JSON.parse(storage.data.get(STATE_KEY) ?? "{}") as { customFunds: unknown[] };
     expect(validCustomFunds(written.customFunds)).toEqual(loaded);
   });
 

@@ -2223,7 +2223,7 @@ export function pairRow(a: PairValueArgs): ComparedProvider | null {
 }
 
 /** One pair's real value left (F-65) at a dollar change `fxChange` (percent a year, A-03), A-07 replaced by `tracking` when given. */
-export function pairValue(a: PairValueArgs): number | null {
+function pairValue(a: PairValueArgs): number | null {
   return pairRun(a)?.row.real ?? null;
 }
 
@@ -2336,8 +2336,8 @@ export interface KindMoney {
   hedged: number;
   /**
    * The same two as figures (F-65), with what their runs read, and the unhedged pair's with the dollar a point down and a point up (`down`,
-   * `up`): the figures F-95's sentence is worked out from. A pick bought in another currency than its index's, or abroad not sure where,
-   * is run a point from 0 on F-65's cautious tax index, whose doubt those two carry.
+   * `up`): the figures F-95's sentence is worked out from. A pick bought in another currency than its index's is run a point from 0 on
+   * F-65's cautious tax index, whose doubt those two carry.
    */
   figures: { unhedged: SiteValue; hedged: SiteValue; down: SiteValue; up: SiteValue };
   /** What a point a year is worth in value left: of the dollar, either way from 0, and of the hedged fund's shortfall, either way from the reports (F-95). */

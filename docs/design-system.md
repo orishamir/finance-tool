@@ -408,7 +408,7 @@ Called for by the standing rule "every number traces to a source", D3, D7, D10, 
   mark stands inside charts at 13 px. A figure of several kinds shows one mark, the "~" over the "*" over the clock (`markOf`), and its
   sheet says each kind. The kinds: a caveat is an assumption; a reading is the site's reading; a calculated figure's doubt is a cautious
   pick, each one's kind written beside its words (copy.ts `numbers.readingDoubt`, `numbers.insideTaxDoubt`,
-  `invest.customEntries.exchangeUnknownDoubt`): the site's reading of an open case, or not known where what the person did not enter or an
+  `numbers.gapVersionDoubt`): the site's reading of an open case, or not known where what the person did not enter or an
   open question decides it; an open source is not known; a weak source is its strength, said by its one word ("לפי
   החברה", "מקור משני", copy.md 1), since its figure is known, from a weaker source; staleness is uncertain, its chip the date it was last
   updated; not in force yet is the clock's date; each engine flag's kind is written beside its words (copy.ts `flags`,

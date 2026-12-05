@@ -164,8 +164,7 @@ export const taseForeignFundIndex: TaxIndexOpenReading = { kind: "tax-index", ru
  * TXF OQ34: which currency a unit bought abroad is "הנקוב במטבע חוץ" in, for TXF-03's exchange-rate index, where its class, the line it is
  * bought on and its holdings are in different currencies, a hedged class among them (TXF-63). Nothing read settles it. Its candidates here
  * are the line's currency and the index's: a fund the person typed names only the currency it is bought in, and a collected record its own
- * `currency`; one typed as bought abroad, not sure where, names none, and its line's reading takes a currency held at A-03's default, the
- * path of a line in another currency than the index's. The class's currency, the rule base's reading, is the third candidate. That a hedged
+ * `currency`. The class's currency, the rule base's reading, is the third candidate. That a hedged
  * class is bought in its own currency is the site's assumption (ETF-109 does not say it, and on Xetra one ISIN can trade in other
  * currencies, ETF-130), so its class's currency is taken to be the line's; for any other fund it is the line's, the index's or one the run
  * does not move, held at A-03's default as the line's is, so its path is one of the two and two readings cover the three. The rule base
