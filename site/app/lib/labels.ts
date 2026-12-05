@@ -342,7 +342,7 @@ export function label(id: Exclude<RuleLabelId, ListingLabelId | "hedged-into">, 
  * (`irish-if-ucits`, as `ucitsDomicile`'s label says ETF-129); on any other fund the site's assumption (`assumed`).
  */
 export type HedgeClassRule = keyof (typeof c.labels)["hedged-into"]["moves"];
-export const hedgeClassRuleOf = (rec: Pick<FundRecord, "id" | "domicile">): HedgeClassRule => (rec.domicile !== "IE" ? "assumed" : isCustomFund(rec) ? "irish-if-ucits" : "irish");
+const hedgeClassRuleOf = (rec: Pick<FundRecord, "id" | "domicile">): HedgeClassRule => (rec.domicile !== "IE" ? "assumed" : isCustomFund(rec) ? "irish-if-ucits" : "irish");
 
 /**
  * F-65: a hedged class in another currency than its index's (`hedged-into`): `own` the currency it is bought in, null where the person did
