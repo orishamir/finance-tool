@@ -9,7 +9,7 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, waitingFunds, yearsGiven, type FundWait, asksCountry, blockOf, feesTyped, boughtInAt, BUY_ABROAD, BUY_IN_ISRAEL, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundOfAnswers, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, parseFund, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type FundBlock, type FundContext, type MeasureOn, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion } from "../../lib/custom-entries";
+import { addedIndexCurrency, missingOf, waitingFunds, yearsGiven, type FundWait, asksCountry, blockOf, feesTyped, boughtInAt, BUY_ABROAD, BUY_IN_ISRAEL, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundOfAnswers, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, parseFund, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type FundBlock, type FundContext, type MeasureOn, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, netReadingWhy, type ScopedRules, versionReadDearer, type DividendTaxLabelId, type DividendTaxSaid, type Label, type RuleLabelId } from "../../lib/labels";
 import type { RateOf } from "@finance-tool/engine";
 import { FUND_YEARS_CURRENCIES, PERIOD_RETURN_MAX, RETURN_MIN, type FundYearsCurrency, type IndexYears } from "../../lib/index-years";
@@ -638,6 +638,9 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
   const on = measureOn(index);
   const block = blockOf(draft, on, today);
   const ctxOf = (id: string): FundContext => ({ others, id, indexId: fund?.indexId ?? index.id, on, asksHedge: asksHedge(index), today: isoToday(), before: fund });
+  // what the last held save asked for, while the draft still lacks it: an answer given since says nothing more
+  const stillMissing = missingOf(draft, ctxOf(fund?.id ?? ""));
+  const shownErrors = errors.filter((e) => stillMissing.includes(e));
   const save = (again: boolean) => {
     const d = now.current;
     const parsed = parseFund(d, ctxOf(fund?.id ?? newFundId()));
@@ -682,7 +685,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
       <div className="grid gap-6 border-t border-border pt-4 @4xl/fund:grid-cols-[minmax(0,1fr)_22rem] @4xl/fund:gap-8">
         <div className="flex flex-col gap-4 min-w-0">
           {index.custom && <IndexLine index={index.custom} editId={indexEditId} onEdit={onEditIndex} />}
-          <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} block={block} errors={errors} today={today} priceOn={unitPriceDate(fund, draft, today)} site={{ funds: data.funds, exposures: data.exposures, leave: onCancel }} />
+          <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} block={block} errors={shownErrors} today={today} priceOn={unitPriceDate(fund, draft, today)} site={{ funds: data.funds, exposures: data.exposures, leave: onCancel }} />
           <div className="@4xl/fund:hidden">{actions("bar")}</div>
         </div>
         <aside className="hidden @4xl/fund:flex flex-col gap-5 self-start sticky top-0 min-w-0">
