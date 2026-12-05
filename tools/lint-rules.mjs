@@ -115,7 +115,7 @@ const disableReason = {
  * @typedef {object} SyntaxNode
  * @property {string} type
  * @property {SyntaxNode} parent
- * @property {boolean} [readonly]
+ * @property {boolean | string} [readonly]
  * @property {boolean} [optional]
  * @property {SyntaxNode} [typeAnnotation]
  * @property {unknown} [value]
@@ -141,9 +141,9 @@ const disableReason = {
 /** A rule: what it is, and the function that gives its handler for each kind of node. @typedef {{ meta: { type: string, docs: { description:
  * string } }, create: (context: RuleContext) => Record<string, (node: SyntaxNode) => void> }} Rule */
 
-/** A property of a type literal or an interface that is not `readonly`, an index signature among them: data is read-only, as a Rust
- * binding without `mut` is, and the compiler then rejects every change to it. A field that really changes carries a silencing comment
- * with its reason, which is the field's `mut`. @type {Rule} */
+/** A property of a type literal or an interface that is not `readonly`, an index signature among them, and a mapped type that takes
+ * `readonly` away (`-readonly`): data is read-only, as a Rust binding without `mut` is, and the compiler then rejects every change to it. A
+ * field that really changes carries a silencing comment with its reason, which is the field's `mut`. @type {Rule} */
 const mutableField = {
   meta: { type: "problem", docs: { description: "a property that is not readonly" } },
   create: (context) => {
@@ -151,7 +151,13 @@ const mutableField = {
     const report = (node) => {
       if (node.readonly !== true) context.report({ node, message: "A field can be changed by whoever holds the value: write it `readonly`, and return a new value where the code changed it." });
     };
-    return { TSPropertySignature: report, TSIndexSignature: report };
+    return {
+      TSPropertySignature: report,
+      TSIndexSignature: report,
+      TSMappedType: (node) => {
+        if (node.readonly === "-") context.report({ node, message: "`-readonly` makes every field changeable: keep the fields read-only, and return a new value where the code changed one." });
+      },
+    };
   },
 };
 

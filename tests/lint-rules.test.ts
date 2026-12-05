@@ -147,6 +147,8 @@ export interface Row {
   id: string; // finance(mutable-field)
   readonly [key: string]: unknown;
 }
+export type Loose<T> = { -readonly [K in keyof T]: T[K] }; // finance(mutable-field)
+export type Kept<T> = { readonly [K in keyof T]: T[K] };
 export type Tally = {
   ${"/"}/ oxlint-disable-next-line finance/mutable-field -- a running total a hot loop adds to in place // finance(disable-comment)
   sum: number;
