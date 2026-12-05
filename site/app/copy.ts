@@ -5051,7 +5051,7 @@ export const invest = {
     /** The plan the deal is read on, under the tiles. */
     plan: (amount: string, monthly: string, years: number, rate: string, fund: string, where: string) =>
       `על התוכנית שבעמוד: ${amount} היום, ${monthly} בחודש, ${countPhrase(years, { one: "שנה אחת", two: "שנתיים", many: "שנים" })}, ${rate} בשנה · ${fund}, נקנית ${where}`,
-    where: { tase: "בתל אביב", us: "בארצות הברית", europe: "באירופה", world: "בחו״ל", manager: "ממנהל הקרן" } as Record<string, string>,
+    where: { tase: "בתל אביב", us: "בארצות הברית", europe: "באירופה", world: "בחו״ל", manager: "ממנהל הקרן דרך חבר בורסה" } as Record<string, string>,
     /** Under a fee's block: what the plan charges, or why it charges nothing (lib/deal-account/plan.ts, `OffPlan`). */
     onPlan: "בתוכנית",
     /**
@@ -5280,7 +5280,7 @@ export const invest = {
     },
     buyGroups: { israel: "בישראל", abroad: "בחו״ל" },
     /** Where the fund is bought (F-65): the exchange and the currency it is bought in. */
-    buyAtNames: { manager: "ישירות ממנהל הקרן", tase: "בורסה בתל אביב · שקל", "us-usd": "ארה״ב · דולר", "europe-eur": "אירופה · אירו", "europe-usd": "אירופה · דולר" } as Record<string, string>,
+    buyAtNames: { manager: "מנהל הקרן · דרך חבר בורסה", tase: "בורסה בתל אביב · שקל", "us-usd": "ארה״ב · דולר", "europe-eur": "אירופה · אירו", "europe-usd": "אירופה · דולר" } as Record<string, string>,
     countryNames: { IL: "ישראל (IL)", IE: "אירלנד (IE)", LU: "לוקסמבורג (LU)", US: "ארה״ב (US)", other: "אחרת" } as Record<string, string>,
     /** Under the country the fund's number filled (fund-number.ts `draftWithNumber`), from an ISIN. */
     numberFilled: { country: "מולא לפי ה־ISIN." },
@@ -5298,7 +5298,7 @@ export const invest = {
     /** Why a country is closed, or the only one, for where the fund is bought: what the site works out, not a rule. */
     countryWhy: {
       abroad: "קרן שקונים בחו״ל מחושבת כאן כקרן חוץ, ולכן ״ישראל״ סגורה.",
-      manager: "קרן שקונים ישירות ממנהל הקרן מחושבת כאן כקרן מחקה ישראלית, כלומר כקרן הרשומה בישראל.",
+      manager: "קרן שקונים ממנהל הקרן דרך חבר בורסה מחושבת כאן כקרן מחקה ישראלית, כלומר כקרן הרשומה בישראל.",
       israeliIndex: "על מדד של חברות ישראליות מחושבות כאן רק קרנות ישראליות, כלומר קרנות הרשומות בישראל.",
     },
     payoutNames: { accumulating: "צוברת אותם (Acc)", distributing: "מחלקת דיבידנד (Dist)" } as Record<string, string>,
