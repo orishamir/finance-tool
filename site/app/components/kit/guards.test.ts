@@ -53,6 +53,10 @@
 // 28. a figure's text is written by `fmt` alone (guidelines/code.md, "Numbers and dates"): no `toLocaleString` in any source, and no
 //     `Math.round`, `toFixed` or other rounding inside a `display=`, `format=` or `amount=` prop. `Math.round` rounds a half toward plus
 //     infinity, so −0.25% read "−0.2%" beside "+0.3%" for +0.25%; `fmt`'s formats round both signs alike.
+// 29. a height in `vh` is only a fallback (guidelines/design.md, CSS): on an iPhone with Safari's bars showing, 100vh is taller than what
+//     is visible, and a full-height sheet's head sat under the address bar. In a stylesheet each `vh` declaration is followed by the same
+//     one in `dvh` (an overlay that must fit what is visible) or `svh` (a layout minimum), which the build's oldest Chrome (107) drops;
+//     a style set in code writes no `vh` at all.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, relative } from "node:path";
@@ -1063,5 +1067,30 @@ describe("a figure's text is written by fmt (28)", () => {
     expect(handRounded(`<Bars amount={(net, p) => (p ? { a: (net / 100).toFixed(1) } : String(net))} />`)).toHaveLength(1);
     expect(handRounded(`const t = n.toLocaleString("he-IL");`)).toHaveLength(1);
     expect(handRounded(`<Num value={v} display={(n) => fmt.signedPct(n, { upTo: 1 })} />\nconst w = Math.round(x);`)).toEqual([]);
+  });
+});
+
+describe("a height in vh is only a fallback (29)", () => {
+  /** Each `vh` declaration in a stylesheet not followed by its `dvh` or `svh` twin, and each `vh` a style in code builds, with its line. */
+  const bareVh = (src: string, kind: "css" | "code"): string[] => {
+    const lines = src.split("\n");
+    if (kind === "code") return lines.flatMap((l, i) => (/\}vh\b|\d\s*vh["'`]/.test(l) ? [`:${i + 1} a style in code writes vh`] : []));
+    return lines.flatMap((l, i) => {
+      const [, property, value] = /^\s*([\w-]+)\s*:\s*(.*\dvh\b.*?);?\s*$/.exec(l) ?? [];
+      if (property === undefined || value === undefined || /\d[ds]vh\b/.test(value)) return [];
+      const next = lines.slice(i + 1).find((x) => x.trim() !== "")?.trim() ?? "";
+      const twins = ["dvh", "svh"].map((u) => `${property}: ${value.replace(/(\d)vh\b/g, `$1${u}`)};`);
+      return twins.includes(next) ? [] : [`:${i + 1} ${property}: ${value} has no dvh or svh after it`];
+    });
+  };
+  it("no stylesheet or style in code leaves a vh height alone", () => {
+    const bad = files.flatMap((f) => bareVh(read(f), f.endsWith(".css") ? "css" : "code").map((x) => `${rel(f)}${x}`));
+    expect(bad).toEqual([]);
+  });
+  it("the scan sees a bare vh and a vh built in code, and leaves a vh followed by its dvh", () => {
+    expect(bareVh(".s {\n  max-height: min(80vh, 44rem);\n}", "css")).toHaveLength(1);
+    expect(bareVh(".s {\n  max-height: min(80vh, 44rem);\n  max-height: min(80dvh, 44rem);\n}", "css")).toEqual([]);
+    expect(bareVh(".s {\n  min-height: 100vh;\n  min-height: 100svh;\n}", "css")).toEqual([]);
+    expect(bareVh("style={{ \"--sheet-height\": `${height}vh` }}", "code")).toHaveLength(1);
   });
 });
