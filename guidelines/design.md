@@ -34,6 +34,10 @@ What goes on a page is his call. When he asks for a change, build it this way:
 - **Every field and control changes something the reader can see.** A field
   that changes nothing on the page is left out, however correct it is;
   `site/app/lib/fees-dead-ends.test.ts` guards it.
+- **Required, rather than an unfair comparison.** Make a field required
+  when leaving it out would compare options on different footings. More
+  required fields are better than an optional one whose absence quietly
+  changes how an option is compared.
 - **A new fact goes into what the page already has before it becomes a
   sentence:** a line in the receipt, a column, a label, a figure's
   details. Or a mark says it without words: a "*", "~" or clock says
