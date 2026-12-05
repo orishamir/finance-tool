@@ -31,12 +31,12 @@
       "effective_from": null,
       "effective_to": null,
       "tax_year": null,
-      "update_rule": "fixed in law",
+      "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXP-18"
       ],
       "state": "sourced",
-      "notes": "A withdrawal the law does not allow is taxed at the higher of 35% and the marginal rate, from a provident fund for benefits and from one for annuity alike (guide 2025 p.45 s.29; s.87(ד)). The fund withholds 35% from a fund for benefits and the higher of 35% and the marginal tax rate from a fund for annuity (booklet 2026 p.19, a table of withholding rates: \"הגבוה מבין 35% ושיעור המס השולי\"). Exceptions: low household income (form 159א), medical expenses above half the annual income, permanent disability of 75% or more (form 159), and heirs on death. The taxable base is the whole amount paid (reg. 3(1) of the 1962 regulations, \"על אותם כספים\"; s.87(ד) applies the ordinary tax where it is higher). Holds until the law changes: s.87(א) and (ד) with the regulations made under s.87(א), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
+      "notes": "A withdrawal the law does not allow is taxed at the higher of 35% and the marginal rate, from a provident fund for benefits and from one for annuity alike (guide 2025 p.45 s.29; s.87(ד)). The fund withholds 35% from a fund for benefits and the higher of 35% and the marginal tax rate from a fund for annuity (booklet 2026 p.19, a table of withholding rates: \"הגבוה מבין 35% ושיעור המס השולי\"). Exceptions: low household income (form 159א), medical expenses above half the annual income, permanent disability of 75% or more (form 159), and heirs on death. The taxable base is the whole amount paid (reg. 3(1) of the 1962 regulations, \"על אותם כספים\"; s.87(ד) applies the ordinary tax where it is higher). Holds until the regulation changes: the 35% is set by reg. 3(1) of the 1962 regulations made under s.87(א), and s.87(ד) applies the ordinary tax where it is higher; neither has an end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "low_income_one": {
       "value": 6443.85,
