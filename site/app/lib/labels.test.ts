@@ -242,8 +242,8 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
       seen.add(`${id} ${scopeOf(i)}`);
     }
     expect([...seen].some((x) => x.endsWith(" whole")) && [...seen].some((x) => x.endsWith(" part"))).toBe(true);
-    // S&P's net version deducts on regular cash dividends only (ETF-126): its words say so, on the whole index and on a part alike, and
-    // MSCI's, on an index the person added as on MSCI World and ACWI, do not
+    // S&P's net version deducts on regular cash dividends only (ETF-126), and MSCI's reinvests the regular cash dividend after its deduction
+    // (ETF-49): each publisher's words say so, on the whole index and on a part alike, on an index the person added as on MSCI World and ACWI
     const whys: NetReadingWhy[] = ["no-document", "not-said", "said-gross"];
     for (const id of ["tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-entered"] as const) {
       const said = copy.labels[id].explain as Record<"whole" | "part", (provider: string | null, publisher: IndexPublisher, why: NetReadingWhy) => string>;
@@ -253,10 +253,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
           for (const w of Object.values(words)) expect(w, id).not.toMatch(/MSCI|S&P (?!500)/);
           // a treaty or a relief can only lower the company country's own rate (TXF-53), so a swap that deducts less leaves a lower cost
           for (const w of Object.values(words)) expect(w, id).toContain("אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן");
-          for (const w of Object.values(words)) {
-            if (publisher === "sp-dji") expect(w, `${id} ${publisher}`).toContain("מכל דיבידנד רגיל");
-            else expect(w, `${id} ${publisher}`).not.toContain("רגיל");
-          }
+          for (const w of Object.values(words)) expect(w, `${id} ${publisher}`).toContain("מכל דיבידנד רגיל");
           expect(words.whole, id).not.toContain("מחוץ לארה״ב");
           expect(words.part, id).toContain("מחוץ לארה״ב");
           // a label names no company (D30): what a company's document says is that company's

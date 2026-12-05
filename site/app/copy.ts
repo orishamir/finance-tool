@@ -83,10 +83,11 @@ const netByProvider = (provider: string | null): string => (provider ? `לפי $
 
 /**
  * What a publisher's net version deducts, in the net labels' words (method F-133 (e)): S&P Dow Jones Indices' deducts on regular cash
- * dividends (ETF-126); MSCI's on each dividend at the company country's rate with no treaty (TXF-59).
+ * dividends (ETF-126); MSCI's reinvests the regular cash dividend after deducting the company country's rate for a holder with no treaty
+ * (ETF-49, TXF-59).
  */
 const netDeducts: Record<IndexPublisher, string> = {
-  msci: "גרסת הנטו של המדד מנכה מכל דיבידנד את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה.",
+  msci: "גרסת הנטו של המדד מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה.",
   "sp-dji": "גרסת הנטו של המדד מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה.",
 };
 
@@ -6108,8 +6109,8 @@ export const invest = {
      * A collected swap fund with no years whose own document names the net index (F-133 (a)), the document linked under the card's rules.
      * Its words, and those of the net labels below, are by what of the index the case's parts are (labels.ts `LabelScope`): a part of it
      * (MSCI World, ACWI), whose net index's deduction outside that part is not counted, or the whole (the S&P 500, of US companies alone, or
-     * an index the person added); and by whose net rule the deduction is (`netDeducts`): S&P's deducts on regular cash dividends (ETF-126),
-     * MSCI's on each dividend. Each names the index provider whose rule the deduction is (`netByProvider`). A treaty or a relief can only lower the company country's own rate
+     * an index the person added); and by whose net rule the deduction is (`netDeducts`): S&P's and MSCI's each on regular cash dividends
+     * (ETF-126, ETF-49). Each names the index provider whose rule the deduction is (`netByProvider`). A treaty or a relief can only lower the company country's own rate
      * (TXF-53), and whether the swap passes on less is open (ETF-53, ETF OQ28), so the cost can be lower.
      */
     "tax-fund-dividend-net": {

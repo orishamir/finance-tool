@@ -293,12 +293,11 @@ describe("a swap fund with no gap on an added index: its publisher's deduction w
       expect(text, index).not.toContain(ownOf(isNot));
     }
   });
-  it("its label says what the publisher's net version deducts in that publisher's words: S&P's on regular dividends, MSCI's on each", () => {
+  it("its label says what the publisher's net version deducts in that publisher's words: S&P's and MSCI's each on regular dividends (ETF-126, ETF-49)", () => {
     for (const index of ["msci", "sp"] as const) {
       const rec = must(DATA.funds.find((f) => f.id === `custom-fund-${INDICES[index].id}-ie-swap`), `${index}'s swap fund`);
       const chip = must(dividendTaxChip(rec, refOfCustom(INDICES[index]), rulesRate(DATA), DATA.rules), `${index}'s swap fund's label`);
-      expect(chip.explain, index).toContain(index === "sp" ? "מכל דיבידנד רגיל" : "מכל דיבידנד את");
-      if (index === "msci") expect(chip.explain, index).not.toContain("רגיל");
+      expect(chip.explain, index).toContain("מכל דיבידנד רגיל");
       // the whole of an added index: nothing outside a part the site holds
       expect(chip.explain, index).not.toContain("מחוץ לארה״ב");
     }
