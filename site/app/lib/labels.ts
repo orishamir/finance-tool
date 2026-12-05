@@ -697,7 +697,7 @@ function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate:
     case "gap-gross":
       return "in-gap";
     case "counted":
-      return countedLabel(c.tax, rate, rec);
+      return countedLabel(c.tax, rate);
     case "not-counted":
       return notCountedLabel(c.why, rec, index, (p) => placeBearsNothing(p, rate));
     default:
@@ -716,7 +716,7 @@ function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate:
  * holds open (an Irish fund on France's companies, TXF-OQ29) is counted at that 0 on the reading that the claim is accepted, which its
  * figure flags (A-11 (3)) and its own label says (`tax-fund-dividend-claim-open`).
  */
-function countedLabel(t: InsideTax, rate: RateOf, rec: FundRecord): DividendTaxSaid | null {
+function countedLabel(t: InsideTax, rate: RateOf): DividendTaxSaid | null {
   const b = t.basis;
   if (b.kind === "no-dividends") return null;
   // years of a fund that holds the shares, or may, and bears nothing on them at either end on the whole index (a US fund that pays out,

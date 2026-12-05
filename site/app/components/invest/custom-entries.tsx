@@ -308,8 +308,23 @@ function taxNote(tax: DividendTaxSaid, rec: FundRecord, lacks: IndexLacks): stri
     case "tax-fund-dividend-need-index":
       if (!lacks) throw new Error(`the label ${tax} says what an added index lacks, and the fund ${rec.id}'s index lacks nothing its form can give`);
       return c.needs.dividendTaxNeed[lacks];
-    default:
+    case "in-gap":
+    case "tax-fund-dividend":
+    case "tax-fund-dividend-claim-open":
+    case "tax-fund-dividend-il-fund":
+    case "tax-fund-dividend-israel":
+    case "tax-fund-dividend-left-out":
+    case "tax-fund-dividend-net":
+    case "tax-fund-dividend-net-entered":
+    case "tax-fund-dividend-part":
+    case "tax-fund-dividend-place":
+    case "tax-fund-dividend-range":
+    case "tax-fund-dividend-swap":
+    case "tax-fund-dividend-us-fund":
+    case "tax-fund-dividend-us-keeps":
       return c.needs.dividendTax[tax];
+    default:
+      return assertNever(tax);
   }
 }
 
