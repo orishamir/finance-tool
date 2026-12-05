@@ -285,7 +285,7 @@ const asksHedge = (index: IndexRef) => !index.israeli;
  * the person added, its years against the index's, which hold the tax inside it (F-133 (c)); where the index holds no years yet, they are
  * to fill in its form first.
  */
-function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf, rules: ScopedRules): Need[] {
+function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf, rules: ScopedRules, today: string): Need[] {
   const w = c.needs;
   const gaps = rec ? customFundGaps(rec, optionOfFund(rec, seen.exposure ?? undefined)) : [];
   const item = (id: keyof typeof w.items, state: NeedState, note?: ReactNode, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
@@ -316,7 +316,7 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
       if (asksHedge(index)) out.push(item("hedge", given(d.hedged !== null)));
       // the index's years come first, in its form
       if (!on.index) out.push({ ...item("years", "fill", w.yearsNeedIndex), short: c.indexLine.lacks });
-      else out.push(item("years", given(yearsGiven(d, on.index))));
+      else out.push(item("years", given(yearsGiven(d, on.index, today))));
       // the tax inside the fund is in its years against the index's gross years (F-133 (c)), whatever its country and way of following
       if (rec) out.push(item("dividendTax", "done", w.dividendTaxInYears));
       return out;
@@ -425,7 +425,7 @@ export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, d
   const seen = seenBy(draft, index);
   const rec = draftRecord(draft, index, today);
   const rate = rulesRate(data);
-  const needs = needsOf(draft, rec, index, seen, rate, data.rules);
+  const needs = needsOf(draft, rec, index, seen, rate, data.rules, today);
   const without = withoutOf(needs);
   return { labels: readLabels(draft, rec, seen, rate, data.rules), needs, status: statusOf(draft, index, today, needs), without };
 }
@@ -437,7 +437,7 @@ export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, d
  */
 type PanelStatus = "blocked" | "required" | "left-out" | "missing" | "complete";
 const statusOf = (d: FundDraft, index: IndexRef, today: string, needs: readonly Need[]): PanelStatus =>
-  blockOf(d, measureOn(index)) ? "blocked" : !placed(d, index, today) ? "required" : needs.some((x) => x.state === "missing") ? "missing" : withoutOf(needs).length > 0 ? "left-out" : "complete";
+  blockOf(d, measureOn(index), today) ? "blocked" : !placed(d, index, today) ? "required" : needs.some((x) => x.state === "missing") ? "missing" : withoutOf(needs).length > 0 ? "left-out" : "complete";
 
 /** The status in words, in full beside the checklist and short in a phone's bar: what a price leaves out, by name. */
 export function statusWords(status: PanelStatus, without: readonly string[], needs: readonly Need[]): { full: string; short: string } {
@@ -605,7 +605,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
   const needs = withQuestionWay(withIndexWay(withRuledNotes(state.needs), onEditIndex), ids);
   const words = statusWords(status, without, needs);
   const on = measureOn(index);
-  const block = blockOf(draft, on);
+  const block = blockOf(draft, on, today);
   const ctxOf = (id: string): FundContext => ({ others, id, indexId: fund?.indexId ?? index.id, on, asksHedge: asksHedge(index), today: isoToday(), before: fund });
   const save = (again: boolean) => {
     const d = now.current;

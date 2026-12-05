@@ -766,8 +766,14 @@ export function fundDraftOf(f: SavedFund | null, on: { start: { buyAt: BuyAt | n
 /** The currency a saved fund's years were typed in: a complete one's, its index years' table's; an incomplete one's as given; else none. */
 const savedYearsCurrencyOf = (f: SavedFund): FundYearsCurrency | null => (isIncomplete(f) ? (f.yearsCurrency ?? null) : f.measure.kind === "years" ? f.measure.against.currency : null);
 
-/** The year a draft's launch answer reads as: four digits that are a calendar year (`calendarYear`); null for anything else. */
-const launchedYear = (typed: string): CalendarYear | null => (/^\d{4}$/.test(typed.trim()) ? calendarYear(Number.parseInt(typed.trim(), 10)) : null);
+/**
+ * The year a draft's launch answer reads as: four digits that are a calendar year (`calendarYear`) reached by `today`, the day of the
+ * panel; null for anything else, a year still to come among them, so a save asks for it again rather than blocking a fund launched then.
+ */
+const launchedYear = (typed: string, today: string): CalendarYear | null => {
+  const year = /^\d{4}$/.test(typed.trim()) ? calendarYear(Number.parseInt(typed.trim(), 10)) : null;
+  return year !== null && year <= Number.parseInt(today.slice(0, 4), 10) ? year : null;
+};
 
 /** The year a saved fund was launched: a complete one's measured by years, an incomplete one's as given; else none. */
 const savedLaunchedOf = (f: SavedFund): CalendarYear | null => (isIncomplete(f) ? (f.launched ?? null) : f.measure.kind === "years" ? f.measure.launched : null);
@@ -963,15 +969,15 @@ function draftYearsOf(d: Pick<FundDraft, "years">, index: IndexYears | null): { 
  * Whether a draft's years are given, whatever else it lacks: a return in each of the index's years (`draftYearsOf`), their currency, and the
  * year the fund was launched. The checklist's years item reads it, so it says only what the years lack.
  */
-export const yearsGiven = (d: Pick<FundDraft, "years" | "yearsCurrency" | "launched">, index: IndexYears | null): boolean =>
-  draftYearsOf(d, index) !== null && d.yearsCurrency !== null && launchedYear(d.launched) !== null;
+export const yearsGiven = (d: Pick<FundDraft, "years" | "yearsCurrency" | "launched">, index: IndexYears | null, today: string): boolean =>
+  draftYearsOf(d, index) !== null && d.yearsCurrency !== null && launchedYear(d.launched, today) !== null;
 
 /** Why a draft can't be added (`FundBlock`); null where nothing stops it. The first that holds, in the order the panel says them. */
-export function blockOf(d: FundDraft, on: MeasureOn): FundBlock | null {
+export function blockOf(d: FundDraft, on: MeasureOn, today: string): FundBlock | null {
   if (on.kind === "years") {
     if (d.hedged === true) return { kind: "hedged" };
     const first = on.index?.rows.at(-1)?.year ?? null;
-    const launched = launchedYear(d.launched);
+    const launched = launchedYear(d.launched, today);
     if (first !== null && launched !== null && launched >= first) return { kind: "young", launched };
     if (on.index && d.yearsCurrency !== null && d.yearsCurrency !== on.index.currency) return { kind: "currency-differs", fund: d.yearsCurrency, index: on.index.currency };
   }
@@ -1006,7 +1012,7 @@ export function missingOf(d: FundDraft, ctx: Pick<FundContext, "others" | "id" |
       if (!ctx.on.index) out.push("index-years-none");
       else if (draftYearsOf(d, ctx.on.index) === null) out.push("years-none");
       if (ctx.on.index && d.yearsCurrency === null) out.push("years-currency-none");
-      if (ctx.on.index && launchedYear(d.launched) === null) out.push("launched-none");
+      if (ctx.on.index && launchedYear(d.launched, ctx.today) === null) out.push("launched-none");
       break;
     default:
       assertNever(ctx.on);
@@ -1020,7 +1026,7 @@ export function missingOf(d: FundDraft, ctx: Pick<FundContext, "others" | "id" |
  */
 export function parseFund(d: FundDraft, ctx: FundContext): FundParse {
   const missing = missingOf(d, ctx);
-  const why = blockOf(d, ctx.on);
+  const why = blockOf(d, ctx.on, ctx.today);
   if (why) return { kind: "blocked", why, missing };
   // a draft missing nothing makes a fund (`missingOf` asks every answer `fundOfAnswers` reads); were one not to, the save stays held
   const fund = missing.length > 0 ? null : fundOfAnswers(d, ctx);
@@ -1079,7 +1085,7 @@ function measureOfDraft(d: FundDraft, ctx: Pick<FundContext, "on" | "today">): F
       // only years typed in the index's table's currency are measured against it (`currency-differs`)
       const index = ctx.on.index;
       const years = draftYearsOf(d, index);
-      const launched = launchedYear(d.launched);
+      const launched = launchedYear(d.launched, ctx.today);
       if (!index || !years || launched === null || d.yearsCurrency !== index.currency) return null;
       const measured = measureYears(index, years.map((y) => ({ year: y.year, fund: entered(y.fund, "pct", ctx.today, c.fields.yearFund(y.year)) })), launched, ctx.today);
       return measured.kind === "measured" ? measured.measure : null;

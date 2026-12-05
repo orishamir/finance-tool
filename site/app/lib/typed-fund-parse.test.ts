@@ -41,22 +41,22 @@ describe("why a fund can't be added: its own shape, with no fund", () => {
   it("a hedged fund on an index the person added", () => {
     expect(parseFund({ ...whole, hedged: true }, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "hedged" } });
     // on a collected index a hedged fund is measured by its gap, as before
-    expect(blockOf({ ...whole, hedged: true }, { kind: "answers" })).toBeNull();
+    expect(blockOf({ ...whole, hedged: true }, { kind: "answers" }, t)).toBeNull();
   });
   it("launched in or after the index's first year: no four full years", () => {
     expect(parseFund({ ...whole, launched: "2023" }, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "young", launched: 2023 } });
     // a year alone can't say a fund launched on the first day of the index's first year has all of it, so that year blocks too
-    expect(blockOf({ ...whole, launched: "2022" }, onAdded.on)).toEqual({ kind: "young", launched: 2022 });
-    expect(blockOf({ ...whole, launched: "2009" }, onAdded.on)).toBeNull();
+    expect(blockOf({ ...whole, launched: "2022" }, onAdded.on, t)).toEqual({ kind: "young", launched: 2022 });
+    expect(blockOf({ ...whole, launched: "2009" }, onAdded.on, t)).toBeNull();
   });
   it("registered in another country and paying out: what that country withholds from each distribution is not known", () => {
     const other = { ...whole, country: "other" as const, payout: "distributing" as const, yield: 1.3, perYear: 4 as const };
     expect(parseFund(other, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "other-payout" } });
-    expect(blockOf({ ...other, payout: "accumulating" }, onAdded.on)).toBeNull();
+    expect(blockOf({ ...other, payout: "accumulating" }, onAdded.on, t)).toBeNull();
   });
   it("years that work out to a yearly gap beyond 100% either way", () => {
     expect(parseFund({ ...whole, years: yearsLagging(years, -150) }, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "years-beyond" } });
-    expect(blockOf({ ...whole, years: yearsLagging(years, 90) }, onAdded.on)).toBeNull();
+    expect(blockOf({ ...whole, years: yearsLagging(years, 90) }, onAdded.on, t)).toBeNull();
   });
 });
 

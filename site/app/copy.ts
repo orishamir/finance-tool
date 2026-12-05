@@ -5050,7 +5050,7 @@ export const invest = {
      */
     blocked: {
       hedged: "את הקרן הזו אי אפשר להשוות כאן עדיין: היא מנוטרלת, ולכן השנים שלה זזות גם עם שער המטבע, לא רק עם העלויות.",
-      young: (year: number) => `הקרן הושקה ב־${year}, באחת מארבע השנים של המדד. אין לה ארבע שנים מלאות להשוות לפיהן, ולכן אי אפשר להוסיף אותה כאן.`,
+      young: (year: number) => `הקרן הושקה ב־${year}, ולכן אין לה ארבע שנים מלאות כמו השנים של המדד. אי אפשר להשוות אותה כאן.`,
       "other-payout": "קרן ממדינה אחרת שמחלקת דיבידנד אי אפשר להשוות כאן: האתר לא יודע כמה מס במקור המדינה שלה מנכה מכל חלוקה.",
       "currency-differs": (fund: string, index: string) => `השנים של הקרן ב${fund} והשנים של המדד ב${index}. כשהמטבעות שונים, שינוי בשער ביניהם נכנס לפער כאילו הוא עלות או רווח של הקרן, ולכן אי אפשר להשוות כאן. הזינו את השנים של הקרן ב${index}, אם הדף שלה מציג אותן כך.`,
       "years-beyond": "מהשנים האלה יוצא שהקרן רחוקה מהמדד ביותר מ־100% בשנה, וזה לא פער שיש לקרן. בדקו את המספרים שהזנתם.",
@@ -5068,7 +5068,7 @@ export const invest = {
     yearsCurrencyAsk: "באיזה מטבע התשואות שהזנתם?",
     /** Over the fund's years: the year it was launched, an answer on an index the person added (custom-entries.ts `launchedYear`), and its "?". */
     launched: "שנת ההשקה (Inception date)",
-    launchedWhere: { about: "שנת ההשקה", text: "השנה שבה הקרן הושקה. ב־justETF היא בשורה Inception/ Listing Date. בקרן ישראלית היא בדוח השנתי של הקרן או בדף שלה באתר הבורסה. קרן שהושקה באחת מארבע השנים של המדד אין לה ארבע שנים מלאות, ולכן אי אפשר להשוות אותה כאן." },
+    launchedWhere: { about: "שנת ההשקה", text: "השנה שבה הקרן הושקה. ב־justETF היא בשורה Inception/ Listing Date. בקרן ישראלית היא בדוח השנתי של הקרן או בדף שלה באתר הבורסה. קרן שהושקה בשנה הראשונה מארבע השנים של המדד או אחריה אין לה ארבע שנים מלאות, ולכן אי אפשר להשוות אותה כאן. שנה שלא הגיעה עוד היא לא שנת השקה." },
     fields: {
       fundName: "שם הקרן",
       number: "ISIN או מספר נייר ערך",
@@ -5307,7 +5307,7 @@ export const invest = {
       "years-none": "הזינו את התשואה של הקרן בכל אחת מהשנים.",
       "index-years-none": "הזינו קודם את ארבע השנים של המדד.",
       "years-currency-none": "בחרו באיזה מטבע התשואות של הקרן.",
-      "launched-none": "הזינו את שנת ההשקה של הקרן, ארבע ספרות.",
+      "launched-none": "הזינו את שנת ההשקה של הקרן, ארבע ספרות, עד השנה הנוכחית.",
     } satisfies Record<EntryError, string>,
     /** Above the button that adds a fund: funds saved on the index that lack an answer a save asks for, which no list draws, each opening its panel. */
     incomplete: { lead: "חסרים פרטים בקרנות ששמרתם, ולכן הן לא ברשימה" },

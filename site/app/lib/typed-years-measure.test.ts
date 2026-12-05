@@ -92,6 +92,23 @@ describe("the year the fund was launched is an answer for every fund on an index
     expect(parseFund({ ...whole, launched: "2022" }, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "young", launched: 2022 } });
     expect(parseFund({ ...whole, launched: "2021" }, onAdded).kind).toBe("complete");
   });
+  it("a year not yet reached is no launch year: a save asks for it again, never blocks the fund as launched then", () => {
+    // the panel's day is 2026-12-05: 2026 is reached, 2027 is not
+    expect(parseFund({ ...whole, launched: "2027" }, onAdded)).toEqual({ kind: "missing", missing: ["launched-none"] });
+    expect(parseFund({ ...whole, launched: "3000" }, onAdded)).toEqual({ kind: "missing", missing: ["launched-none"] });
+    expect(parseFund({ ...whole, launched: "07" }, onAdded)).toEqual({ kind: "missing", missing: ["launched-none"] });
+    expect(parseFund({ ...whole, launched: "2026" }, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "young", launched: 2026 } });
+  });
+  it("the young block's words are true for a launch in the index's years and after them, and the \"?\" gives the whole rule", () => {
+    for (const year of [2022, 2026]) {
+      const text = copy.customEntries.blocked.young(year);
+      expect(text).toContain(String(year));
+      expect(text).not.toContain("באחת מארבע השנים");
+      expect(text).toContain("ארבע שנים מלאות");
+    }
+    expect(copy.customEntries.launchedWhere.text).toContain("בשנה הראשונה מארבע השנים של המדד או אחריה");
+    expect(copy.customEntries.errors["launched-none"]).toContain("עד השנה הנוכחית");
+  });
   it("the paste fills it from the page's launch date", () => {
     const { draft } = draftWithPaste({ ...whole, launched: "" }, readPastedPage(xtrackersEurope), years);
     expect(draft.launched).toBe("2007");
