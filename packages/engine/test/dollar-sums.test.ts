@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { tradeCommission, withSumsIn, type Commission } from "../src/formulas/fees.ts";
-import { runSecurities, type SecuritiesInput } from "../src/ledgers/securities.ts";
+import { runSecurities } from "../src/ledgers/securities.ts";
 import { buildTariff, type WorkbenchInput } from "../src/providers/workbench.ts";
 import { context } from "./golden/harness.ts";
 
@@ -27,7 +27,7 @@ const line = buildTariff(wb, { snapshot: leumi, level: "list" }, leumi).tariff.b
 // the line with each dollar sum fixed in shekels at the start rate, for comparison
 const atStart = (c: Commission): Commission => ({ rate: c.rate, ...(c.min !== undefined ? { min: c.min * usd } : {}), ...(c.max !== undefined ? { max: c.max * usd } : {}) });
 const run = (buy: Commission, fxChange: number) =>
-  runSecurities({ market: { grossReturn: 0, inflation: 0, fxChange }, fund: { kind: "foreign-fund", drag: {} }, profile: {}, goal: wb.goal, tariff: { buy, sell: buy, currency: { code: "USD", startRate: usd } } } as SecuritiesInput, ctx);
+  runSecurities({ market: { grossReturn: 0, inflation: 0, fxChange }, fund: { kind: "foreign-fund", drag: {} }, profile: {}, goal: wb.goal, tariff: { buy, sell: buy, currency: { code: "USD", startRate: usd } } }, ctx);
 
 describe("a dollar minimum read at the month's rate (F-12)", () => {
   it("Leumi's direct foreign line keeps its 24 $ minimum in dollars", () => {

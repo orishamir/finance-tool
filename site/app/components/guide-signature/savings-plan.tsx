@@ -6,11 +6,12 @@ import { scaleLinear } from "d3-scale";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { guideSignature as copy } from "../../copy";
 import { fmt } from "../../lib/format";
-import { fact, factNumber, planModel } from "../../lib/guide-signature";
+import type { SiteValue } from "../../lib/value";
+import { fact, factNumber, planModel, type PlanModel } from "../../lib/guide-signature";
 
 import { Callout, ChartLegend, InputSlot, LongestCase, Marker, MarkerMark, Stat, StatRow, Swatch, useWidth } from "../kit";
 import { Num, Ruled, Term } from "../provenance";
-import { figure, inputSite, SigAmountField, useSigInputs, typed, SigView, type VisualProps } from "./kit";
+import { blockedFigure, figure, inputSite, SigAmountField, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { rulesOfRun } from "../../lib/run-rules";
 
 const TOP = 22;
@@ -59,8 +60,15 @@ export function SavingsPlanVisual({ data, today, question }: VisualProps) {
   const monthlyIn = inputSite(bundle, "monthly_deposit", monthly, inputs.source.monthly, today, copy.common.inputNames.monthly);
   const runInputs = { [copy.common.inputNames.monthly]: monthlyIn, [copy.common.inputNames.rate]: rate, [copy.common.inputNames.term]: termFact };
   const dateIn = typed(m, "months", today, copy.plan.marker);
-  // free: nothing before the plan's end, then every deposit with its interest, after tax
-  const free = model && at ? figure(at.freeValue, "nis", "F-22", { ...runInputs, [copy.plan.marker]: dateIn }, today, copy.plan.about.free, at.freeValue > 0 ? rulesOfRun(model.rules, "all") : []) : null;
+  // free: nothing before the plan's end, then every deposit with its interest, after tax; a plan whose deposits' runs an open rule listed
+  // before their exit tax has no value at its end, only that rule
+  const freeInputs = { ...runInputs, [copy.plan.marker]: dateIn };
+  const freeOf = (p: PlanModel): SiteValue => {
+    if (p.kind === "blocked") return p.at(m).free > 0 ? blockedFigure("nis", "F-22", freeInputs, today, copy.plan.about.free, p.blocked) : figure(0, "nis", "F-22", freeInputs, today, copy.plan.about.free);
+    const v = p.at(m).freeValue;
+    return figure(v, "nis", "F-22", freeInputs, today, copy.plan.about.free, v > 0 ? rulesOfRun(p.rules, "all") : []);
+  };
+  const free = model ? freeOf(model) : null;
   // what is still locked is the deposits made by then, at their face: no interest in it
   const locked = model && at ? figure(at.lockedPrincipal, "nis", "F-22", { [copy.common.inputNames.monthly]: monthlyIn, [copy.common.inputNames.term]: termFact, [copy.plan.marker]: dateIn }, today, copy.plan.about.locked) : null;
   const end = model ? figure(model.term, "months", "F-22", { [copy.common.inputNames.term]: termFact }, today, copy.plan.about.last) : null;

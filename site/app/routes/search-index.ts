@@ -60,7 +60,7 @@ export async function loader() {
       if (section) topics.set(section, [...(topics.get(section) ?? []), topic]);
     }
     for (const [section, keys] of topics) {
-      const heading = proseSections[id] ? proseSections[id]!.find((x) => x.id === section)!.title : sectionTitle(id, section);
+      const heading = proseSections[id] ? proseSections[id].find((x) => x.id === section)!.title : sectionTitle(id, section);
       const name = gershayim(`${title} · ${heading}`);
       entries.push({ kind: "section", name, line: search.sectionLine, href: `${href}#${section}`, norm: normalize(name), key: keys.join(" "), of: href });
     }
@@ -198,7 +198,7 @@ export async function loader() {
   for (const p of loadParameters()) {
     const name = parametersPage.names[p.method_id];
     if (!name) continue;
-    const labels = Object.entries(parametersPage.fields as Record<string, string>)
+    const labels = Object.entries(parametersPage.fields)
       .filter(([k]) => k.startsWith(`${p.method_id}.`))
       .map(([, v]) => v.replace(/\{[^}]*\}:?\s*/g, ""));
     entries.push({ kind: "parameter", name, line: searchMore.parameterLine, href: `/parameters#${p.method_id}`, norm: normalize(name), key: p.method_id, ...(labels.length > 0 ? { alt: normalize(labels.join(" ")) } : {}) });

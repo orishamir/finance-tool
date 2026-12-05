@@ -77,7 +77,7 @@ describe("parseRates", () => {
     expect(parseRates(text.replace('"22/10/2026"', '"32/10/2026"'), "2026-10-23").problems.join()).toMatch(/unreadable INTERESTSDATE/);
     expect(parseRates(text.replace('"3.15"', '""'), "2026-10-23").problems.join()).toMatch(/empty or not a number/);
     expect(parseRates(text, "2026-10-21").problems.join()).toMatch(/dated after the run date/);
-    const dupe = text.trimEnd() + "\n" + text.split("\n")[1];
+    const dupe = `${text.trimEnd()}\n${text.split("\n")[1] ?? ""}`;
     expect(parseRates(dupe, "2026-10-23").problems.join()).toMatch(/more than once/);
     expect(parseRates(text.replace("לאומי", "�"), "2026-10-23").problems.join()).toMatch(/replacement characters/);
   });

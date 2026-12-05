@@ -95,7 +95,7 @@ function managersFeeRange(record: ProductRecord, t: string): GuidePageData["list
   const about = guideBlocks.listRange.about;
   for (const base of ["balance", "deposit"] as const) {
     const cap = record.fee_caps[base] as SiteValue | undefined;
-    const inputs = Object.fromEntries(lists.map((l) => [shortName(l.snap.id, l.snap.provider.name_he), ownBy({ ...l[base] } as SiteValue, shortName(l.snap.id, l.snap.provider.name_he))]));
+    const inputs = Object.fromEntries(lists.map((l) => [shortName(l.snap.id, l.snap.provider.name_he), ownBy({ ...l[base] }, shortName(l.snap.id, l.snap.provider.name_he))]));
     const range = listFeeRange(lists.map((l) => l[base].value as number), typeof cap?.value === "number" ? cap.value : null);
     if (!range) continue;
     const unit = lists[0]![base].unit;
@@ -229,7 +229,7 @@ export function buildGuidePage(id: string, extraTermIds: string[] = [], relatedI
   const family = familyOf(record.id);
   const recordFormulas = [record.deposit_side_tax.formula, record.tax_during.formula, record.tax_at_exit.formula];
   const pendingFormulas: Record<string, string> = {};
-  for (const f of recordFormulas) if (pendingFormulaReleases[f]) pendingFormulas[f] = /^R(\d+)/.exec(pendingFormulaReleases[f]!)?.[1] ?? "";
+  for (const f of recordFormulas) if (pendingFormulaReleases[f]) pendingFormulas[f] = /^R(\d+)/.exec(pendingFormulaReleases[f])?.[1] ?? "";
   if (family === "provident") {
     // The fees of the run: the provider's list fees, or, when none covers the wrapper and P-05 names a `track`, the regulator's average
     // actually charged on that track (method §2.4). The comparison's own function, so a list fee carries its company (D31) here too.
@@ -256,7 +256,7 @@ export function buildGuidePage(id: string, extraTermIds: string[] = [], relatedI
           const touched = rulesTouched(draft);
           // F-80: with several managers' lists collected the terms block names the pick and how many were compared
           const lists = r.pick ? providentLists(id, loadFees()) : [];
-          const inputs = Object.fromEntries(lists.map((l) => [shortName(l.snap.id, l.snap.provider.name_he), ownBy({ ...l.balance } as SiteValue, shortName(l.snap.id, l.snap.provider.name_he))]));
+          const inputs = Object.fromEntries(lists.map((l) => [shortName(l.snap.id, l.snap.provider.name_he), ownBy({ ...l.balance }, shortName(l.snap.id, l.snap.provider.name_he))]));
           const nameOf = (pid: string) => { const l = lists.find((x) => x.snap.id === pid); return l ? shortName(l.snap.id, l.snap.provider.name_he) : pid; };
           const tied = r.pick?.tied ? { names: r.pick.tied.map(nameOf) } : undefined;
           const pick = r.pick ? { kind: "manager" as const, id: r.pick.id, count: computed(r.pick.count, "count", "F-80", inputs, { today: t, about: guideBlocks.terms.pick.managerCount }), ...(tied ? { tied } : {}) } : undefined;

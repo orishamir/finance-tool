@@ -2,11 +2,11 @@
 // they paid: the cap wins over the minimum, a minimum binds where the rate comes to less, and a flat price for small trades is neither.
 import { describe, expect, it } from "vitest";
 import { commissionBound, type Commission } from "../src/formulas/fees.ts";
-import { runSecurities, type SecuritiesInput } from "../src/ledgers/securities.ts";
+import { runSecurities } from "../src/ledgers/securities.ts";
 import { context } from "./golden/harness.ts";
 
 const terms = { fxRate: 1, sharePrice: undefined };
-const line = (over: Partial<Commission>): Commission => ({ rate: 0.003, ...over }) as Commission;
+const line = (over: Partial<Commission>): Commission => ({ rate: 0.003, ...over });
 
 describe("commissionBound", () => {
   it("the minimum, where the rate on the trade comes to less", () => {
@@ -45,7 +45,7 @@ describe("the run's count of what set each monthly order's commission (A-28, F-1
         fund: { kind: "israeli-fund", drag: {} },
         tariff: { buy, sell: { rate: 0 }, ...standing },
         profile: {},
-      } as SecuritiesInput,
+      },
       ctx,
     ).detail;
   it("500 ₪ a month at 0.1% with a 10 ₪ minimum: every month's order placed at the minimum", () => {

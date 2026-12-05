@@ -113,7 +113,7 @@ describe("each account line with its share is a figure of F-91 whose working giv
           const from = v.computed_from;
           expect(from?.formula, where).toBe("F-91");
           const inputs = (from?.inputs ?? {}) as Record<string, SiteValue>;
-          const [line = NaN, fees = NaN, all = NaN] = Object.values(inputs).map((x) => x.value as number);
+          const [line = Number.NaN, fees = Number.NaN, all = Number.NaN] = Object.values(inputs).map((x) => x.value as number);
           expect(line, where).toBe(own[i]?.value);
           expect(fees, where).toBeCloseTo(pc.accountFees, 6);
           expect(all, where).toBeCloseTo(own.reduce((a, x) => a + (x.value as number), 0), 6);

@@ -339,7 +339,7 @@ function scenario(parameters: readonly unknown[], entered: Partial<Record<string
     if (raw === undefined) throw new RecordInputError(`${where} is missing`);
     const v = parse(valueObject, raw, where);
     if (own && v.state !== "entered") throw new RecordInputError(`${where}: a value the person entered has state "entered", not "${v.state}"`);
-    const units: readonly string[] = typeof p05Units[key] === "string" ? [p05Units[key] as string] : (p05Units[key] as readonly string[]);
+    const units: readonly string[] = typeof p05Units[key] === "string" ? [p05Units[key]] : p05Units[key];
     if (!units.includes(v.unit)) throw new RecordInputError(`${where}: unit is ${v.unit}, expected ${units.join(" or ")}`);
     if (typeof v.value !== "number" || !Number.isFinite(v.value)) throw new RecordInputError(`${where}: value ${JSON.stringify(v.value)} is not a number`);
     out[key] = v.value;

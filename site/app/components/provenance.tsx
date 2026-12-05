@@ -910,12 +910,12 @@ export function Num({ value: given, size = "inline", display, animate, className
   const target = typeof value.value === "number" ? value.value : null;
   const landing = landingOf(target, shown, display, (n) => formatValue(n, value.unit, roundState, param));
   const frame = glideFrame(shown, landing);
-  // a formatter gets the moving value, so a signed figure counts like any other
-  const written = typeof display === "function" ? (frame !== null ? display(frame) : undefined) : display;
   // an empty value whose rule is open (D7 blocked: no rule covers it) says so, with the lock, instead of "unknown" (a deposit's
-  // tax bucket printed "null")
+  // tax bucket printed "null"), and never the text its caller wrote for it: a blocked figure has no number to show (code.md)
   const blocked = isOpenValue(value);
-  const text = written ?? (blocked ? strengthCopy.open.label : frame !== null && typeof value.value === "number" ? formatValue(frame, value.unit, roundState, param) : formatValue(value.value, value.unit, roundState, param));
+  // a formatter gets the moving value, so a signed figure counts like any other
+  const written = blocked ? undefined : typeof display === "function" ? (frame !== null ? display(frame) : undefined) : display;
+  const text = blocked ? strengthCopy.open.label : (written ?? (frame !== null && typeof value.value === "number" ? formatValue(frame, value.unit, roundState, param) : formatValue(value.value, value.unit, roundState, param)));
   // a billion shekels or more reads in its short form on a phone, so no column cuts it, and a thousand billion on a
   // computer; a row with one short figure writes its other large ones short too. The sheet and label keep the digits.
   const inShortRow = useContext(ShortRowCtx);
@@ -1069,7 +1069,7 @@ export function glideFrame(shown: number | null, landing: string | null): number
 export function useAnimatedValue(target: number | null, enabled: boolean): number | null {
   // not a number to glide to: NaN takes its goal at once, either way
   const moves = enabled && target !== null;
-  const shown = useGlidingNumbers([moves ? target : NaN])[0]!;
+  const shown = useGlidingNumbers([moves ? target : Number.NaN])[0]!;
   return moves && Number.isFinite(shown) ? shown : target;
 }
 

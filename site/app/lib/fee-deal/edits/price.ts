@@ -57,7 +57,7 @@ export function withMonths(p: Price, which: "per" | "every", months: Months): Pr
 export function withCurrency(p: Price, currency: BoundCurrency): Price {
   if (!onAction(p) || (p.currency ?? "ILS") === currency) return p;
   const { currency: _c, ...rest } = p;
-  return owned((currency === "ILS" ? rest : { ...rest, currency }) as Price);
+  return owned((currency === "ILS" ? rest : { ...rest, currency }));
 }
 
 /**
@@ -123,15 +123,15 @@ export function withThirdForm(p: Price, form: ThirdPrice["form"] | null): Price 
 export function withOffset(p: Price, kind: FeeKindId | null): Price {
   if (!charged(p)) return p;
   const { offset: _o, ...rest } = p;
-  return (kind === null ? rest : { ...rest, offset: { kind } }) as Price;
+  return (kind === null ? rest : { ...rest, offset: { kind } });
 }
 
 /** A price with a refund (its sum blank until typed, §10.6's stated parts), or without one. */
 export function withRefund(p: Price, on: boolean): Price {
   if (!charged(p) || on === !!p.refund) return p;
-  if (on) return { ...p, refund: blankFigure() } as Price;
+  if (on) return { ...p, refund: blankFigure() };
   const { refund: _r, ...rest } = p;
-  return rest as Price;
+  return rest;
 }
 
 /** A price on an action with a note on an order (§10.6's stated parts), or without it; the notes keep their order. */

@@ -260,7 +260,7 @@ describe("F-108 the best offer an amount opens", () => {
 
   it("reads a bound the table prints as not included as outside, and a bound two tiers both print as unknown", () => {
     const edged = (id: string, rate: number, min: number, max: number | null, edges: { min_edge?: "excluded" | "unknown"; max_edge?: "excluded" | "unknown" }): OfferRecord =>
-      ({ id, rate_offered: { value: rate } as never, amount_range: { min: { value: min } as never, max: max === null ? null : ({ value: max } as never), ...edges } }) as OfferRecord;
+      ({ id, rate_offered: { value: rate } as never, amount_range: { min: { value: min } as never, max: max === null ? null : ({ value: max } as never), ...edges } });
     // Mizrahi-Tefahot's 261, "טווח סכום להפקדה (לא כולל)": 30,000 up to 100,000 not included at 1.72%, from 100,000 at 1.97%
     const low = edged("261", 1.72, 30_000, 100_000, { max_edge: "excluded" });
     const high = offer("261-from-100000", 1.97, 100_000);

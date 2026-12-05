@@ -419,7 +419,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
       className={cx("relative inline-flex flex-col gap-0.5 align-middle", className)}
       // the focus leaving the box and its note closes the note; a press in the note keeps the focus in the box (`onMouseDown` there)
       onBlur={(e) => {
-        if (!root.current?.contains(e.relatedTarget as Node | null)) setNoting(false);
+        if (!root.current?.contains(e.relatedTarget)) setNoting(false);
       }}
     >
       <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">

@@ -4,12 +4,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { averagesRecord, feesSnapshot, fundRecord, type FeesSnapshot, type FundRecord } from "@finance-tool/schema";
+import { averagesRecord, feesSnapshot, fundRecord, type FeesSnapshot } from "@finance-tool/schema";
 import { checkFundPromotions, checkLineFacts, checkSnapshotFacts } from "../src/price-list-facts.ts";
 
 const data = fileURLToPath(new URL("../../../data", import.meta.url));
 const read = <T>(path: string): T => JSON.parse(readFileSync(join(data, path), "utf8")) as T;
-const snap = (name: string) => feesSnapshot.parse(read<unknown>(`fees/${name}.json`)) as FeesSnapshot;
+const snap = (name: string) => feesSnapshot.parse(read<unknown>(`fees/${name}.json`));
 const line = (s: FeesSnapshot, id: string) => structuredClone(s.lines.find((l) => l.id === id)!);
 
 describe("a minimum in the trade's currency (§3.6a item 1)", () => {
@@ -159,7 +159,7 @@ describe("distribution agreements (§3.6)", () => {
 });
 
 describe("a fund's promotion (§3.5)", () => {
-  const rec = fundRecord.parse(read<unknown>("funds/1148162@2026-11-14.json")) as FundRecord;
+  const rec = fundRecord.parse(read<unknown>("funds/1148162@2026-11-14.json"));
   it("the records pass", () => {
     expect(checkFundPromotions(rec)).toEqual([]);
     expect(checkFundPromotions(fundRecord.parse(read<unknown>("funds/1223866@2026-11-14.json")))).toEqual([]);

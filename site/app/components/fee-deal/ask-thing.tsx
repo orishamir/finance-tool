@@ -156,7 +156,7 @@ function focusOpened(feeId: string) {
     if (!el) return;
     el.focus({ preventScroll: true });
     if (el instanceof HTMLInputElement) el.select();
-    bringIntoView(el.closest("[data-open-case]") as HTMLElement | null);
+    bringIntoView(el.closest("[data-open-case]"));
   });
 }
 

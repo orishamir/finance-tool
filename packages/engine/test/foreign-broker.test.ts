@@ -80,7 +80,7 @@ describe("F-63 on the foreign brokers' tariffs (E1, E2, E3)", () => {
     expect(notComparable(row(wb.rows, "interactive-israel")).reason.code).toBe("needs-fx-rate");
     // Altshuler's minimum is 9 USD: it needs the rate too, and no longer fails the whole run with "expected shekels".
     expect(notComparable(row(wb.rows, "altshuler-trade")).reason.code).toBe("needs-fx-rate");
-    const none = providerWorkbench(input({ currency: euro, fx: undefined as never, providers: [{ snapshot: altshuler, level: "list" }] }), ctx);
+    const none = providerWorkbench(input({ currency: euro, fx: undefined, providers: [{ snapshot: altshuler, level: "list" }] }), ctx);
     expect(notComparable(none.rows[0]!).reason.code).toBe("needs-fx-rate");
   });
 
@@ -100,7 +100,7 @@ describe("F-63 on the foreign brokers' tariffs (E1, E2, E3)", () => {
       ctx,
     );
     const r = row(lse.rows, "interactive-brokers");
-    if (r.kind !== "compared") throw new Error(`not compared: ${JSON.stringify((r as NotComparableProvider).reason)}`);
+    if (r.kind !== "compared") throw new Error(`not compared: ${JSON.stringify(r.reason)}`);
     expect(r.tariff.buy).toMatchObject({ rate: 0.0005, min: 1.7, max: 39, in: "instrument" });
     const us = providerWorkbench(input({ providers: [{ snapshot: interactiveBrokers, level: "list", band: ["IBKR Pro - Fixed: מניות ותעודות סל בארה", autoFx] }] }), ctx);
     const u = row(us.rows, "interactive-brokers");
@@ -124,7 +124,7 @@ describe("F-12 a minimum in the trade's own currency, and a line's open question
   const excellence = read("fees/excellence@2026-11-12.json");
   const current = read("fees/interactive-israel@2026-11-12.json");
   const compared = (r: ProviderRow) => {
-    if (r.kind !== "compared") throw new Error(`not compared: ${JSON.stringify((r as NotComparableProvider).reason)}`);
+    if (r.kind !== "compared") throw new Error(`not compared: ${JSON.stringify(r.reason)}`);
     return r;
   };
   it("Interactive Israel's European minimum is 2.5 in the trade's own currency, and the run carries BRK OQ25", () => {

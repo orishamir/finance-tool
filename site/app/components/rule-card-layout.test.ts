@@ -17,7 +17,7 @@ import type { SiteValue } from "../lib/value";
 
 const root = new URL("../../../", import.meta.url);
 const record = (id: string): RuleRecord => JSON.parse(readFileSync(new URL(`data/rules/${id.toLowerCase()}.json`, root), "utf8")) as RuleRecord;
-const dataOf = (rules: Record<string, RuleRecord>, more: Partial<ProvenanceData> = {}): ProvenanceData => ({ rules, terms: {}, dimensions: {}, today: "2026-11-26", ...more }) as ProvenanceData;
+const dataOf = (rules: Record<string, RuleRecord>, more: Partial<ProvenanceData> = {}): ProvenanceData => ({ rules, terms: {}, dimensions: {}, today: "2026-11-26", ...more });
 /** The card's words, tags gone. */
 const words = (el: ReturnType<typeof createElement>, data: ProvenanceData) =>
   renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, el))).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -364,7 +364,7 @@ describe("a term card", () => {
   it("lists only the rules the page holds, and no strength row for a primary source", () => {
     const r = record("TXA-30");
     const term = { he: "מונח", explanation: "הסבר", variants: [], ruleIds: [r.id, "ZZZ-99"], source: { url: "https://example.org", title: "מקור", publisher: "p", strength: "primary" as const, checked: "2026-10-01" }, where: [], wrapperIds: [], exposureIds: [], guideIds: [] };
-    const data = dataOf({ [r.id]: r }, { terms: { [term.he]: term } as never });
+    const data = dataOf({ [r.id]: r }, { terms: { [term.he]: term } });
     const out = html(createElement(TermCard, { id: term.he, data }), data);
     expect(out).toContain(`data-opens="${r.id}"`);
     expect(out).not.toContain("ZZZ-99");

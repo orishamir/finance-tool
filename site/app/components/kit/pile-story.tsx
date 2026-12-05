@@ -299,10 +299,10 @@ export function PileBar({
   const paid = Math.min(s.taxFromSalary ?? 0, s.tax);
   // the pile at its full length: what went in and the return before fees
   const segs = (["own", "extra", "gain"] as const)
-    .map((part) => {
+    .map((part): { part: PileBarPart; from: number; to: number; value: number } => {
       const from = part === "own" ? 0 : part === "extra" ? s.own : deposits;
       const value = part === "own" ? s.own : part === "extra" ? s.extra : Math.max(before, 0);
-      return { part: part as PileBarPart, from, to: from + value, value };
+      return { part, from, to: from + value, value };
     })
     .filter((p) => p.value > 0.5);
   // hatched over its far end, inward from the end: what a loss, the fees, the salary and the withdrawal took

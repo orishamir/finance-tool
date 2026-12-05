@@ -3,6 +3,8 @@
   // The rules that catch real mistakes (guidelines/code.md, "The checks decide"); style rules stay off. tools/lint.mjs runs this over
   // the repository's code (research/, a record of its day, aside) and holds each rule's count to tools/lint-baseline.json.
   "plugins": ["typescript", "react", "unicorn", "oxc"],
+  // the project's own rules, for what code.md asks and Oxlint lacks (tools/lint-rules.mjs)
+  "jsPlugins": ["./tools/lint-rules.mjs"],
   "options": {
     "typeAware": true,
     "respectEslintDisableDirectives": false,
@@ -36,6 +38,22 @@
     "react/error-boundaries": "error",
     "react/unsupported-syntax": "error",
     "react/no-unstable-nested-components": "error",
+    // no silent conversions (guidelines/code.md, "Rust is the model"): no `==` but against null, no `+` across a number and a string or
+    // with a nullish or boolean side, no global `NaN`, `parseFloat` or `isNaN`, which convert their argument quietly
+    "eslint/eqeqeq": ["error", "always", { "null": "ignore" }],
+    "typescript/restrict-plus-operands": ["error", { "allowNumberAndString": false, "allowNullish": false, "allowBoolean": false, "allowRegExp": false }],
+    "unicorn/prefer-number-properties": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    // ratchets (tools/lint-baseline.json): `as` is an unsafe block, a condition takes a boolean, no `+x` or `!!x`, a sort makes a new
+    // array, a function changes no argument, and no classes (one per file counted: Oxlint reports a file once, whatever its count)
+    "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+    "typescript/strict-boolean-expressions": "error",
+    "eslint/no-implicit-coercion": "error",
+    "unicorn/no-array-sort": "error",
+    "eslint/no-param-reassign": ["error", { "props": true }],
+    "eslint/max-classes-per-file": ["error", { "max": 0 }],
+    "finance/in-dynamic-key": "error",
+    "finance/number-of-value": "error",
     // a style rule filed under correctness
     "unicorn/prefer-string-starts-ends-with": "off",
     // `then` is a field of the domain (a price's later stretch, a step's next value), never a promise's
@@ -43,7 +61,25 @@
   },
   "overrides": [
     // `any` is allowed in tests (guidelines/code.md, "Types")
-    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "typescript/no-explicit-any": "off" } }
+    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "typescript/no-explicit-any": "off" } },
+    // the ratchets above hold the site's, the engine's and the scripts' code; tests build odd values on purpose
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "packages/*/test/**"],
+      "rules": {
+        "typescript/consistent-type-assertions": "off",
+        "typescript/strict-boolean-expressions": "off",
+        "eslint/no-implicit-coercion": "off",
+        "unicorn/no-array-sort": "off",
+        "eslint/no-param-reassign": "off",
+        "eslint/max-classes-per-file": "off",
+        "finance/in-dynamic-key": "off",
+        "finance/number-of-value": "off"
+      }
+    },
+    // the engine takes every choice from its caller (tools/lint-rules.mjs)
+    { "files": ["packages/engine/src/**"], "rules": { "finance/default-param": "error" } },
+    // an error boundary is a class in React, which has no other way to catch a render's error
+    { "files": ["site/app/components/tool-boundary.tsx"], "rules": { "eslint/max-classes-per-file": "off" } }
   ],
   // the vendored chart checker stays as its authors wrote it; research/ is a record of its day
   "ignorePatterns": ["site/scripts/chart-check/vendor/**", "**/build/**", "**/.react-router/**", "**/coverage/**", ".claude/**", "research/**", "data/**"]

@@ -516,7 +516,7 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
       {/* the first field takes a phone's whole row, so five fields and four take the same rows */}
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-3">
         <div className="col-span-2 lg:col-span-1">
-          <NumberField label={copy.hishtalmut.income[employment]!} unit="nis" value={income} start={p05Number(base.p05, "annual_income") / 12} isEntered={incomePick !== null} validate={amountCheck(inputs.p05.amountMax, { aboveZero: true })} onCommit={setIncomePick} onReset={() => setIncomePick(null)} disabled={!inputs.ready} />
+          <NumberField label={copy.hishtalmut.income[employment]} unit="nis" value={income} start={p05Number(base.p05, "annual_income") / 12} isEntered={incomePick !== null} validate={amountCheck(inputs.p05.amountMax, { aboveZero: true })} onCommit={setIncomePick} onReset={() => setIncomePick(null)} disabled={!inputs.ready} />
         </div>
         {isEmployee ? (
           <>

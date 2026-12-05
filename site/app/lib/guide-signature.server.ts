@@ -7,7 +7,7 @@ import { loadParameters, loadRules, loadProducts, today } from "./data.server";
 import { guideSignature } from "../copy";
 import type { Bundle } from "./engine";
 import { p05Value } from "./engine";
-import { accountBanks, breakFact, breakInput, commonAccountRate, currentAccountRecords, depositRange, familyOf, guideInstrumentBundle, oneYearDepositRecords, publishedDeposit, type InstrumentFamily } from "./guide-signature-bundle.server";
+import { accountBanks, breakFact, breakInput, commonAccountRate, currentAccountRecords, depositRange, familyOf, guideInstrumentBundle, oneYearDepositRecords, publishedDeposit } from "./guide-signature-bundle.server";
 // the break column moved beside the deposit example that counts by it; the guide loader still takes it from here
 export { breakFact, breakInput };
 import { planEndCheck, type SignatureData } from "./guide-signature";
@@ -38,7 +38,7 @@ function bundleOf(c: SignatureCtx, wrapperId: string): Bundle | null {
   const record = c.wrappers.find((w) => w.id === wrapperId);
   const family = familyOf(wrapperId as never);
   if (!record || !family || family === "provident") return null;
-  return guideInstrumentBundle(record, family as InstrumentFamily, c.p05, c.allRules, c.t).bundle;
+  return guideInstrumentBundle(record, family, c.p05, c.allRules, c.t).bundle;
 }
 
 function addBundle(d: SignatureData, c: SignatureCtx, wrapperId: string): Bundle | null {
@@ -60,11 +60,11 @@ function depositFacts(d: SignatureData, c: SignatureCtx, wrapperId: string, spec
   const rate = own(pub.rate);
   d.facts.rate = rate;
   const term = pub.record.term_months;
-  if (typeof term.value === "number") d.facts.term = own({ ...term } as SiteValue);
+  if (typeof term.value === "number") d.facts.term = own({ ...term });
   d.facts.break = own(breakFact(pub.record));
   if (pub.record.amount_range) {
-    d.facts.amountMin = own({ ...pub.record.amount_range.min } as SiteValue);
-    if (pub.record.amount_range.max) d.facts.amountMax = own({ ...pub.record.amount_range.max } as SiteValue);
+    d.facts.amountMin = own({ ...pub.record.amount_range.min });
+    if (pub.record.amount_range.max) d.facts.amountMax = own({ ...pub.record.amount_range.max });
   }
   if (pub.ceiling) d.facts.ceiling = own(pub.ceiling);
   return { rate, rec: pub.record };
@@ -135,7 +135,7 @@ builders["savings-plan"] = (c) => {
   if (lump) {
     const lumpBank = shortName(lump.record.bank, lump.record.bank);
     d.facts.lumpRate = ownBy(lump.rate, lumpBank);
-    if (typeof lump.record.term_months.value === "number") d.facts.lumpTerm = ownBy({ ...lump.record.term_months } as SiteValue, lumpBank);
+    if (typeof lump.record.term_months.value === "number") d.facts.lumpTerm = ownBy({ ...lump.record.term_months }, lumpBank);
   } else d.gaps.push("deposit:bank-deposit");
   const brk = d.facts.break;
   if (brk && brk.value !== "not_allowed" && brk.value !== "none") d.gaps.push("depositBreak");

@@ -2,7 +2,6 @@
 // an account the page lists by itself, as a fee record with no lines (what every list, card and receipt already reads of an account) and
 // the deal itself, which the run prices as a deal account (`DealProvider`), never a copy of it.
 import { gainTaxOfRecord, type DealProvider, type DealRun } from "@finance-tool/engine";
-import type { FeesSnapshot } from "@finance-tool/schema";
 import type { FeeDeal } from "../fee-deal/model";
 import type { DealKind } from "../fee-deal/kinds";
 import type { BundleSnapshot, IndicesBundle } from "../providers";
@@ -49,7 +48,7 @@ export function snapshotOfDeal(deal: FeeDeal, house: BundleSnapshot | undefined,
     availability: house?.availability ?? [],
     // what the house sells fund by fund, under its distribution agreements (BRK-38), the deal sells the same way
     ...(house?.fundByFund ? { fundByFund: house.fundByFund } : {}),
-  } as BundleSnapshot;
+  };
 }
 
 /** The bundle with the person's securities-account deals in it. None: the same object, so the page prices nothing again. */
@@ -80,7 +79,7 @@ export function lineValueOf(house: BundleSnapshot): LineValue {
     const key = `${base}|${run.instrumentClass}|${value}`;
     let v = memo.get(key);
     if (v === undefined) {
-      v = houseLineValue(house as FeesSnapshot, base, run, value);
+      v = houseLineValue(house, base, run, value);
       memo.set(key, v);
     }
     return v;

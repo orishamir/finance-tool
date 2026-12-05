@@ -246,7 +246,7 @@ export default function Documents() {
     if (!el) return;
     target.current = null;
     // and again once the folds that opened have grown to their height
-    const fold = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--duration-fold")) || 0;
+    const fold = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--duration-fold")) || 0;
     requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
     const later = window.setTimeout(() => el.scrollIntoView({ block: "start" }), fold + 60);
     return () => window.clearTimeout(later);

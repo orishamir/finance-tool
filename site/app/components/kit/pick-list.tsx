@@ -144,7 +144,7 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
   const folds = !open && phoneLimit !== undefined && rows.length > phoneLimit + 1;
   // the rows the fold shows: the first N, the chosen one among them (further down, it takes the last place, so the count never changes);
   // a row that opens a group stays, so a group's heading is never hidden behind the fold, and the person's own rows stay
-  const shownInFold = folds ? foldShown(rows.map((r) => ({ heading: !!r.heading, keep: !!r.keep, selected: r.selected })), phoneLimit!) : new Set<number>();
+  const shownInFold = folds ? foldShown(rows.map((r) => ({ heading: !!r.heading, keep: !!r.keep, selected: r.selected })), phoneLimit) : new Set<number>();
   const folded = (i: number) => folds && !shownInFold.has(i);
   // what the button counts: the things behind the fold, each once, and none already shown above it ("עוד 15 קרנות" counted rows, the
   // same fund in Tel Aviv and abroad twice)
@@ -171,7 +171,7 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
         // without the orders, the tallest N of the list's other rows, beside the person's own (always shown)
         const free = rows.filter((r) => !r.keep).map((r) => r.key).sort((a, b) => height(b) - height(a));
         const keepNow = rows.filter((r) => r.keep).reduce((a, r) => a + height(r.key), 0);
-        most = Math.max(most, orders?.length ? heldFoldHeight(orders, phoneLimit!, height) : heldFoldHeight([{ keys: free, headings: new Set(), choosable: new Set() }], phoneLimit!, height) + keepNow);
+        most = Math.max(most, orders?.length ? heldFoldHeight(orders, phoneLimit, height) : heldFoldHeight([{ keys: free, headings: new Set(), choosable: new Set() }], phoneLimit, height) + keepNow);
       }
       const held = most - now > 0.5 ? h(list) + most - now : 0;
       if (held > 0) list.style.minHeight = `${held}px`;

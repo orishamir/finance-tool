@@ -301,7 +301,7 @@ describe("savings plan", () => {
   };
   it("pays every deposit out at the plan's end, each worth what it earned from its own month, and counts locked deposits before (F-22)", () => {
     const m = planModel(d, 500);
-    if (!m) throw new Error("no plan model");
+    if (m?.kind !== "paid") throw new Error("no plan model paid at its end");
     expect(m.term).toBe(36);
     // a deposit a month from the start to the month before the end, every one paid out at the end
     expect(m.rows).toHaveLength(36);
@@ -391,7 +391,8 @@ const withEffectiveCash = (d: SignatureData, id: string): SignatureData => {
 describe("makam", () => {
   const d = page("makam").signature!;
   it("prices by F-24 and takes gain, tax and net from the ledger run", () => {
-    const m = makamModel(d, { amount: 10000, month: 6 })!;
+    const m = makamModel(d, { amount: 10000, month: 6 });
+    if (m?.kind !== "taxed") throw new Error("no taxed makam at month 6");
     expect(m.price).toBe(makamPrice(0.0325, (365 * 6) / 12));
     const run = runAtMonths(d.bundles["makam"]!, { amount_now: 10000, monthly_deposit: 0 }, 6)!;
     expect(m.net).toBe(run.nominal);
@@ -401,11 +402,13 @@ describe("makam", () => {
     expect(makamModel(d, { amount: 10000, month: 12 })!.atRedemption).toBe(true);
   });
   it("states the tax's base so a reader can redo the tax: the sale's gain less the year's custody, or the discount at redemption", () => {
-    const sale = makamModel(d, { amount: 10000, month: 6 })!;
+    const sale = makamModel(d, { amount: 10000, month: 6 });
+    if (sale?.kind !== "taxed") throw new Error("no taxed makam at month 6");
     const run = runAtMonths(d.bundles["makam"]!, { amount_now: 10000, monthly_deposit: 0 }, 6)!;
     expect(sale.taxedBase).toBeCloseTo(run.detail.taxedGain!, 9);
     expect(sale.tax).toBeCloseTo(0.15 * sale.taxedBase, 9);
-    const redeem = makamModel(d, { amount: 10000, month: 12 })!;
+    const redeem = makamModel(d, { amount: 10000, month: 12 });
+    if (redeem?.kind !== "taxed") throw new Error("no taxed makam at redemption");
     const atRedemption = runAtMonths(d.bundles["makam"]!, { amount_now: 10000, monthly_deposit: 0 }, 12)!;
     expect(redeem.taxedBase).toBeCloseTo(atRedemption.detail.taxedDiscount!, 9);
     // the house withholds and counts no custody (G-20): the slices sold to pay it were taxed at their sales, at the same 15%

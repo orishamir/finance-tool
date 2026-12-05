@@ -43,7 +43,7 @@ export function useFeeMark(feeId: string): { marked: boolean; handlers: Pick<HTM
       onPointerLeave: () => links.mark(null),
       onFocus: () => links.mark(feeId),
       onBlur: (e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) links.mark(null);
+        if (!e.currentTarget.contains(e.relatedTarget)) links.mark(null);
       },
     },
   };

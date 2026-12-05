@@ -146,7 +146,7 @@ export function readSideFile(raw: unknown): { side: SideStores | null; problems:
     else
       for (const [k, ids] of Object.entries(raw.playbookTicks)) {
         if (!Array.isArray(ids) || !ids.every((x) => typeof x === "string")) problems.push({ store: "ticks", item: k, reason: "structure" });
-        else side.playbookTicks[k] = [...new Set(ids as string[])];
+        else side.playbookTicks[k] = [...new Set(ids)];
       }
   }
   if (raw.ownRates !== undefined) {
@@ -197,7 +197,7 @@ export function readSideStores(s: Storage | null): SideStores {
   const v = readDoc(s, SIDE_KEYS.variants);
   if (v && isRec(v.byExposure)) for (const [id, a] of Object.entries(v.byExposure)) if (!assumptionsProblem(a)) out.variantAssumptions[id] = a as Rec;
   const t = readDoc(s, SIDE_KEYS.ticks);
-  if (t && isRec(t.byKey)) for (const [k, ids] of Object.entries(t.byKey)) if (Array.isArray(ids) && ids.every((x) => typeof x === "string")) out.playbookTicks[k] = ids as string[];
+  if (t && isRec(t.byKey)) for (const [k, ids] of Object.entries(t.byKey)) if (Array.isArray(ids) && ids.every((x) => typeof x === "string")) out.playbookTicks[k] = ids;
   const r = s.getItem(SIDE_KEYS.ownRates);
   try {
     out.ownRates = r ? parseOwnRates(JSON.parse(r)) : {};

@@ -52,7 +52,7 @@ function RulesListSheet({ ids, name, headId }: { ids: readonly string[]; name?: 
 
 // ---------------------------------------------------------------- source block
 
-const asSourced = (r: RuleRecord): SourcedRule => r as unknown as SourcedRule;
+const asSourced = (r: RuleRecord): SourcedRule => r;
 
 /** Text that may hold Latin letters or digits: isolated so it keeps its order inside Hebrew. Words with Hebrew in them are laid out right
  *  to left whatever letter they start with: a plain <bdi> took "LAYA: דף הבית" left to right from its first letter. */

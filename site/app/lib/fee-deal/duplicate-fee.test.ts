@@ -13,7 +13,7 @@ const deal = (): FeeDeal => ({
     { id: "fee-a", kind: "trade", rank: 1, house: "leumi", stages: [{ price: { form: "action", rate: typed(0.1), min: typed(20) } }] },
     { id: "fee-b", kind: "custody", rank: 0, stages: [{ price: { form: "free" } }] },
   ],
-} as FeeDeal);
+});
 
 describe("a fee duplicated", () => {
   it("stands right after it, holding all it holds under a new id, its place among the person's order kept", () => {

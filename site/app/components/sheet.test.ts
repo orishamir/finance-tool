@@ -122,7 +122,7 @@ describe("what the page says around its figures", () => {
   const data = { rules: {}, terms: {}, dimensions: {}, today: "2026-11-26", pageCompanies: ["bank"], companies: { bank: { name: "בנק", href: "/companies/bank", hasPage: true, docs: { own_hosts: ["example.org"] } } } };
   const on = (child: ReturnType<typeof createElement>) => renderToString(createElement(MemoryRouter, null, createElement(OwnCompanyPage, null, createElement(ProvenanceProvider, { data } as never, createElement(StaleSaid, null, child)))));
   it("reaches inside a sheet for the company's own figures, not for the notice", () => {
-    const other = { ...v, source: { ...v.source, url: "https://other.example.net/a.pdf" } } as SiteValue;
+    const other = { ...v, source: { ...v.source, url: "https://other.example.net/a.pdf" } };
     expect(marks(on(createElement(Num, { value: v })))).toBe(0);
     expect(marks(on(createElement(Sheet, { open: true, onClose: () => undefined } as never, createElement(Num, { value: v }))))).toBe(1);
     expect(marks(on(createElement(Sheet, { open: true, onClose: () => undefined } as never, createElement(Num, { value: other }))))).toBe(2);

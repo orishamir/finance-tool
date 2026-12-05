@@ -12,7 +12,7 @@ import { CatchSheet } from "./provenance-sheets";
 const data = { rules: {}, terms: {}, dimensions: {}, today: "2026-12-05" };
 const sheet = (catches: readonly Catch[]) =>
   renderToStaticMarkup(
-    createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: computed(0.658, "pct_per_year", "F-133", {}, { today: data.today }), catches, exact: false, data: data as never, headId: "h", descId: "d" }))),
+    createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: computed(0.658, "pct_per_year", "F-133", {}, { today: data.today }), catches, exact: false, data: data, headId: "h", descId: "d" }))),
   ).split("<dialog")[0] ?? "";
 const count = (html: string, text: string) => html.split(text).length - 1;
 

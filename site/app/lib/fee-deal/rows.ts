@@ -143,7 +143,7 @@ function lineParts(r: DealRead, fee: Fee, priced: Priced, caseId: string | undef
 
 /** The values of thing `t` no case names, by their key, in words (`FeeBlock`'s `unnamed`). */
 function unnamedOf(r: DealRead, fee: CasesFee, t: number): Record<string, WhenWords> {
-  const named = new Set(fee.cases.flatMap((c) => (Array.isArray(c.when[t]) ? (c.when[t] as string[]) : [])));
+  const named = new Set(fee.cases.flatMap((c) => (Array.isArray(c.when[t]) ? c.when[t] : [])));
   return Object.fromEntries(thingValues(fee, t).filter((v) => !named.has(v)).map((v) => [valueKey([v]), whenWords(fee, [v], t, r.today)]));
 }
 
@@ -160,7 +160,7 @@ function caseRow(r: DealRead, fee: CasesFee, c: Case, open: string | null): Case
 function blockOf(r: DealRead, fee: Fee, open: { fee: string; case: string | null } | null): FeeBlock {
   const isOpen = open?.fee === fee.id;
   if (!hasCases(fee)) return { kind: "slim", parts: lineParts(r, fee, fee, undefined), open: isOpen };
-  const openCase = isOpen ? (open!.case ?? fee.cases[0]!.id) : null;
+  const openCase = isOpen ? (open.case ?? fee.cases[0]!.id) : null;
   return { kind: "band", things: pillsOf(fee), rows: fee.cases.map((c) => caseRow(r, fee, c, openCase)), canAdd: fee.by.length < BY_MAX, unnamed: fee.by.map((_, t) => unnamedOf(r, fee, t)) };
 }
 

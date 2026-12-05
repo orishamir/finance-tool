@@ -5,8 +5,7 @@
 import {
   BlockedError,
   calendarMonthOf,
-  stoppedOnGap,
-  stoppedOnQuestion,
+  endValue,
   FigureNotUpdatedError,
   MissingRuleError,
   NotEvaluatedError,
@@ -191,18 +190,16 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
     for (let n = 1; n <= horizon; n++) {
       const yearPlan = { ...plan, input: { ...plan.input, goal: { ...plan.input.goal, months: 12 * n } } } as typeof plan;
       const run = runPlanned(yearPlan, ctx);
-      // a year whose open question's readings give different results (TXG OQ17 at a falling CPI, method §13) stops the drawing: no year is
-      // drawn, as for any open rule, rather than some years at their value before the exit tax
-      const stopped = stoppedOnQuestion(run);
-      if (stopped) return { kind: "blocked", ruleId: stopped.ruleId, question: stopped.question, messageHe: blockedHe };
-      // so does a year its ledger stopped where no reading of the case exists (G-38), the band showing the gap's line
-      const gap = stoppedOnGap(run);
-      if (gap) return { kind: "blocked", ruleId: gap.ruleId, gap: gap.gap, messageHe: blockedHe };
+      // a year its ledger listed before the exit tax on a rule stops the drawing: no year is drawn, rather than some years at their value
+      // before that tax. The rule may be open, an open question whose readings give different results (TXG OQ17 at a falling CPI, method
+      // §13), or a rule where no reading of the case exists (G-38), the band showing the gap's line
+      const end = endValue(run);
+      if (end.kind === "blocked") return { kind: "blocked", ruleId: end.ruleId, ...(end.question !== undefined ? { question: end.question } : {}), ...(end.gap !== undefined ? { gap: end.gap } : {}), messageHe: blockedHe };
       const last = run.series[run.series.length - 1]!;
       years.push({
         year: n,
-        nominal: run.nominal,
-        real: run.real,
+        nominal: end.nominal,
+        real: end.real,
         paidIn: run.paidIn,
         notCounted: sumOf(keptOutOf(yearPlan, run)),
         paidInReal: paidInToday(run, plan.input.goal.amountNow),
@@ -231,7 +228,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
   } catch (e) {
     if (e instanceof BlockedError) return { kind: "blocked", ruleId: e.ruleId, ...(e.question ? { question: e.question } : {}), ...(e.gap ? { gap: e.gap } : {}), messageHe: blockedHe };
     if (e instanceof FigureNotUpdatedError) return { kind: "figure-not-updated", ruleId: e.ruleId, figure: e.figure, messageHe: figureNotUpdatedHe };
-    if (e instanceof NotEvaluatedError || e instanceof RecordInputError || e instanceof MissingRuleError) return { kind: "failed", message: (e as Error).message, messageHe: failureHe((e as Error).message) };
+    if (e instanceof NotEvaluatedError || e instanceof RecordInputError || e instanceof MissingRuleError) return { kind: "failed", message: e.message, messageHe: failureHe(e.message) };
     { const message = e instanceof Error ? e.message : String(e); return { kind: "failed", message, messageHe: failureHe(message) }; }
   }
 }
@@ -242,7 +239,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
  */
 export function withP05Inputs(p05: ParameterRecord, values: Partial<Record<P05Input, ValueObject>>): ParameterRecord {
   const own = p05 as unknown as { inputs: Record<string, unknown>; replaced?: readonly string[] };
-  return { ...p05, inputs: { ...own.inputs, ...values }, replaced: [...new Set([...(own.replaced ?? []), ...Object.keys(values)])] } as unknown as ParameterRecord;
+  return { ...p05, inputs: { ...own.inputs, ...values }, replaced: [...new Set([...(own.replaced ?? []), ...Object.keys(values)])] };
 }
 
 /** P-05's own value of an input, as the parameter file holds it (with its rationale for the sheet). */

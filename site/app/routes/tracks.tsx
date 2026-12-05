@@ -21,7 +21,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const { buildTrackBrowser, templateRuleIds, trackProductIds } = await import("../lib/track-browser.server");
   const { loadRules, loadTerms, namedShipment } = await import("../lib/data.server");
   const { HELP_TERMS } = await import("../lib/track-browser");
-  if (params.product && !(trackProductIds as readonly string[]).includes(params.product)) throw new Response("Not found", { status: 404 });
+  if (params.product && !trackProductIds.includes(params.product)) throw new Response("Not found", { status: 404 });
   const data = buildTrackBrowser();
   const all = loadRules();
   // the rules the figures name (a fee's year and its "actually charged", a yield's period and "before fees", a deposit fee no law allows:

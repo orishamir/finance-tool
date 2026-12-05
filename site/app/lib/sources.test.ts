@@ -202,7 +202,7 @@ describe("a shared portal is never named as the publisher", () => {
       expect(sources.length).toBeGreaterThan(0);
       for (const view of sourceView(sources, he)) expect(portalNames.has(view.publisher ?? "")).toBe(false);
       for (const card of groupDocuments({ [rule.id]: rule as never }, [], publishers)) expect(portalNames.has(card.publisher)).toBe(false);
-      for (const s of sources) expect(portalNames.has(publisherHe({ source: s } as never))).toBe(false);
+      for (const s of sources) expect(portalNames.has(publisherHe({ source: s }))).toBe(false);
     });
   }
   it("names the authority in the title of a portal document that names no other publisher", () => {
@@ -223,6 +223,6 @@ describe("one source, named alike by every drawing", () => {
     expect([must(view).publisher, must(must(view).title).text]).toEqual(["בנק ישראל", "הוראת ניהול בנקאי תקין 425"]);
     expect([card.publisher, card.title]).toEqual([must(view).publisher, must(must(view).title).text]);
     expect(citationFor({ title: "x", title_he: "כלל" }, must(view), { rules: {}, today: "2026-10-24" })).toContain(`— ${must(view).publisher}, ${must(must(view).title).text}, סעיף 3.`);
-    expect(publisherHe({ source } as never)).toBe(must(view).publisher);
+    expect(publisherHe({ source })).toBe(must(view).publisher);
   });
 });

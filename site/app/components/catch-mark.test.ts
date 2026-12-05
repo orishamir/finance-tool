@@ -124,7 +124,7 @@ describe("the catch sheet", () => {
   });
   it("has no way out to the rules where its only subject is an assumption of the method, which no page of rules holds", () => {
     const v = computed(1500, "nis", "F-08", {}, { today, caveat: { id: "A-04", text: "בהנחה שההפקדה עולה עם המחירים.", line: "בהנחה שההפקדה עולה עם המחירים." } });
-    const out = wrap(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: { ...data, rulesOf: { name: "קופת גמל להשקעה", href: "/rules?product=x" } } as never, headId: "h", descId: "d" }));
+    const out = wrap(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: { ...data, rulesOf: { name: "קופת גמל להשקעה", href: "/rules?product=x" } }, headId: "h", descId: "d" }));
     expect(out).toContain("בהנחה שההפקדה עולה עם המחירים.");
     expect(out).not.toContain("/rules");
     expect(out).not.toContain("<a ");

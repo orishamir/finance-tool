@@ -86,8 +86,8 @@ describe("the fee page's edits", () => {
   });
   it("a change taken away merges the later price back into the earlier, which holds on to where the later ended", () => {
     const fee: Fee = { ...newFee("custody"), stages: [{ price: { form: "free" }, until: "2028-03" }, { price: { form: "held", rate: typed(0.2), per: 12, every: 12 }, until: "2030-01" }, { price: { form: "held", rate: typed(0.4), per: 12, every: 12 } }] };
-    expect(removeChange(fee, "buy", 0).stages).toEqual([{ price: { form: "free" }, until: "2030-01" }, fee.stages![2]]);
-    expect(removeChange(fee, "buy", 1).stages).toEqual([fee.stages![0], { price: fee.stages![1]!.price }]);
+    expect(removeChange(fee, "buy", 0).stages).toEqual([{ price: { form: "free" }, until: "2030-01" }, fee.stages[2]]);
+    expect(removeChange(fee, "buy", 1).stages).toEqual([fee.stages[0], { price: fee.stages[1]!.price }]);
     expect(removeChange(fee, "buy", 2)).toBe(fee);
     // a later price still the earlier's copy changes nothing, and goes without an undo; one changed does not
     const copied = splitAt(fee, "buy", "2031-01");
@@ -99,7 +99,7 @@ describe("the fee page's edits", () => {
       ...newFee("custody"),
       stages: [{ price: { form: "free" }, until: "2028-03" }, { price: { form: "held", rate: typed(0.2), per: 12, every: 12 }, until: "2030-01" }, { price: { form: "held", rate: typed(0.4), per: 12, every: 12 } }],
     };
-    expect(setUntil(fee, "buy", 1, null).stages[1]).toEqual({ price: fee.stages![1]!.price });
+    expect(setUntil(fee, "buy", 1, null).stages[1]).toEqual({ price: fee.stages[1]!.price });
   });
   it("the sale's own prices change with time the same way", () => {
     const fee = setSaleApart({ ...newFee("trade"), stages: [{ price: { form: "free" } }] }, true);

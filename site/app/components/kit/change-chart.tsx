@@ -98,7 +98,7 @@ export function ChangeChart({
   const maxGoal = Math.max(1, ...all);
   const minGoal = Math.min(0, ...all);
   // no price is NaN on the way: the line has a gap there, at once
-  const drawn = useGlidingSeries(Object.fromEntries(lines.map((l) => [l.id, shares.map((year, i) => ({ year, v: l.ys[i] ?? NaN }))])));
+  const drawn = useGlidingSeries(Object.fromEntries(lines.map((l) => [l.id, shares.map((year, i) => ({ year, v: l.ys[i] ?? Number.NaN }))])));
   const [yMax, yMin] = useGlidingNumbers([maxGoal, minGoal]) as [number, number];
   // round amounts on the axis: a step of 1, 2 or 5 times a power of ten
   const raw = (maxGoal - minGoal) / 4;

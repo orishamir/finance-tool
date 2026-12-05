@@ -92,7 +92,7 @@ export function providentTerms(
   today: string,
 ): { terms?: InstrumentTerms; feeValues: Record<string, SiteValue>; missing: string[]; pick?: { id: string; count: number; tied?: string[] } } {
   const covering = [...new Set(snapshots.filter((f) => f.lines.some((l) => l.applies_to.includes(id) && l.level === "list")).map((f) => f.id))];
-  const pick = covering.length > 1 ? providentPick(id, snapshots, spec as { tariff?: string } | undefined, allRules) : null;
+  const pick = covering.length > 1 ? providentPick(id, snapshots, spec, allRules) : null;
   if (covering.length > 1 && !pick) return { feeValues: {}, missing: [`${id}: ${covering.length} managers' list fees cover it and none is the lowest on both bases; F-80 picks none`] };
   const who = pick?.id ?? covering[0];
   const snap = who ? latestOf(who, snapshots.filter((f) => f.lines.some((l) => l.applies_to.includes(id) && l.level === "list"))) : undefined;
@@ -102,7 +102,7 @@ export function providentTerms(
   const direct = line("direct_expenses");
   const pct = (v: ValueObject) => (v.value as number) / 100;
   // D31: a list fee is that company's own; the guide's terms block names the company whose list the example reads
-  const own = (v: ValueObject): SiteValue => (snap ? ownBy({ ...v } as SiteValue, shortName(snap.id, snap.provider.name_he)) : ({ ...v } as SiteValue));
+  const own = (v: ValueObject): SiteValue => (snap ? ownBy({ ...v }, shortName(snap.id, snap.provider.name_he)) : ({ ...v }));
   if (balance && deposit) {
     const min = minDiscountMonths(allRules);
     const pb = pricedLine(balance, min);

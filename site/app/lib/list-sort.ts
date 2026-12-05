@@ -38,7 +38,7 @@ export function useAddressSort<Id extends string>(ids: readonly Id[], byDefault:
   const set = (s: ListSort<Id>) => update(sortParams(s, byDefault));
   const press = (id: Id, inForce: ListSort<Id>, list?: HTMLElement | null) => {
     set(pressSort(inForce, id));
-    if (list && list.getBoundingClientRect().top < parseFloat(getComputedStyle(list).scrollMarginTop)) list.scrollIntoView({ block: "start", behavior: "instant" });
+    if (list && list.getBoundingClientRect().top < Number.parseFloat(getComputedStyle(list).scrollMarginTop)) list.scrollIntoView({ block: "start", behavior: "instant" });
   };
   return { chosen, set, press };
 }

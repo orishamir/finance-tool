@@ -495,7 +495,8 @@ export function ShareChart({
     const own = { m, note: false, kind: (lines.length > 1 ? "sub" : "mark") as LabelKind, cx: x(m.at), cy: cy(m.at), half, up: (lines.length - 1) * LINE };
     if (!m.note?.length) return [own];
     const nHalf = Math.max(...m.note.map((s) => chartTextWidth(s, CHART_TEXT_PX))) / 2 + 2;
-    return [own, { m, note: true, kind: "note" as LabelKind, cx: own.cx, cy: own.cy, half: nHalf, up: (m.note.length - 1) * LINE }];
+    const noteKind: LabelKind = "note";
+    return [own, { m, note: true, kind: noteKind, cx: own.cx, cy: own.cy, half: nHalf, up: (m.note.length - 1) * LINE }];
   });
   const worded = (e: (typeof entries)[number]) => !(point && narrow) && !(e.note && narrow) && !(reading !== null && (e.note || Math.abs(e.cx - x(reading)) < TIP_CLEAR));
   const drops: LabelLine[] = entries.filter((e) => !e.note).map((e) => ({ x: e.cx, top: e.cy, bottom: base }));
@@ -529,7 +530,7 @@ export function ShareChart({
           wide,
           (px) => {
             const a = amountOf(px);
-            return ks.map((k) => ({ top: Math.max(plotT, y(shareAt(points, a, tops[k]!))), bottom: Math.max(plotT, k ? y(shareAt(points, a, tops[k - 1]!)) : base) }));
+            return ks.map((k) => ({ top: Math.max(plotT, y(shareAt(points, a, tops[k]))), bottom: Math.max(plotT, k ? y(shareAt(points, a, tops[k - 1])) : base) }));
           },
           labelBoxes,
         );
@@ -717,8 +718,8 @@ export function ShareChart({
           )}
         </svg>
         {tipOpen && (
-          <ChartTip x={x(reading!)} top={plotT} width={w} near={{ y: readY, bottom: base }}>
-            {tip!(reading!)}
+          <ChartTip x={x(reading)} top={plotT} width={w} near={{ y: readY, bottom: base }}>
+            {tip(reading)}
           </ChartTip>
         )}
       </div>

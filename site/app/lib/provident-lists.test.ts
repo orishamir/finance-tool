@@ -52,7 +52,7 @@ describe("the provident fund for investing's list fees", () => {
     expect(mor.balance.value).toBe(0.8);
     expect(pricedLine(mor.lines.balance, 60)).toMatchObject({ rate: 1.05, after: 1.05, offer: true, discounted: false });
     expect(pricedLine(mor.lines.deposit, 60)).toMatchObject({ rate: 4, after: 4, offer: true });
-    const r = providentTerms(KGL, fees, { tariff: "mor" } as never, rules, "2026-11-07");
+    const r = providentTerms(KGL, fees, { tariff: "mor" }, rules, "2026-11-07");
     expect(r.terms!.fees!.balance).toBeCloseTo(0.0105, 10);
     expect(r.terms!.fees!.discount).toBeUndefined();
     expect(r.feeValues.listBalance!.value).toBe(1.05);

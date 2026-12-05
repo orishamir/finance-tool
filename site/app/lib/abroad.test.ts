@@ -16,7 +16,7 @@ import type { ContentProps } from "../content/guide/types";
 
 const ids = ["kupat-gemel-lehashkaa", "keren-hishtalmut"];
 const rules = loadRules();
-const cp: ContentProps = { figure: (id, name) => (rules[id] ? ruleFigure(rules[id]!, name, "2026-11-13") : null) };
+const cp: ContentProps = { figure: (id, name) => (rules[id] ? ruleFigure(rules[id], name, "2026-11-13") : null) };
 const html = (el: React.ReactElement) => renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data: { rules: {}, terms: {}, dimensions: {}, today: "2026-11-13" }, children: el })));
 
 describe("the note on other countries", () => {

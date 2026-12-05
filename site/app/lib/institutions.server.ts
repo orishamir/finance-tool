@@ -113,7 +113,7 @@ function rateTableUrl(bank: string): string | null {
 // D31: everything on a company's page is that company's own figure about its own product; the deposits page shows each bank's the same way.
 // The note its sheet shows is the value's Hebrew note (`notes_he`) where it has one; the sheet shows `notes` only where they are Hebrew.
 export function site(v: ValueObject, t: string, snapshot: string, owner: string): SiteValue {
-  return ownBy({ ...v, ...(v.notes_he ? { notes: v.notes_he } : {}), stale: isStale(snapshot, t) ? { since: snapshot, cadence: "quarterly" } : null } as SiteValue, owner);
+  return ownBy({ ...v, ...(v.notes_he ? { notes: v.notes_he } : {}), stale: isStale(snapshot, t) ? { since: snapshot, cadence: "quarterly" } : null }, owner);
 }
 
 function dateValue(date: string, from: Pick<ValueObject, "source">, checked: string, t: string, snapshot: string, owner: string): SiteValue {
@@ -128,11 +128,11 @@ function dateValue(date: string, from: Pick<ValueObject, "source">, checked: str
     state: "sourced",
     stale: isStale(snapshot, t) ? { since: snapshot, cadence: "quarterly" } : null,
     notes: "",
-  } as SiteValue, owner);
+  }, owner);
 }
 
 function textValue(value: string, from: { source: ValueObject["source"]; checked: string }, notes: string, owner: string): SiteValue {
-  return ownBy({ value, unit: "text", source: from.source, checked: from.checked, effective_from: null, effective_to: null, update_rule: "provider-set", state: "sourced", notes } as SiteValue, owner);
+  return ownBy({ value, unit: "text", source: from.source, checked: from.checked, effective_from: null, effective_to: null, update_rule: "provider-set", state: "sourced", notes }, owner);
 }
 
 // ---------------------------------------------------------------- deposits
@@ -223,7 +223,7 @@ function lineRow(l: FeeLine, t: string, snapshot: string, owner: string, tariffU
   /** Where a figure of the line stands: its document, the page of a PDF, the words of a web page; `tariff` when it is the record's own price list. */
   const placeOf = (src: { url?: string; title?: string; page?: number; fragment?: TextFragment }): TariffLineRow["where"] =>
     src.url && src.title ? { url: src.url, title: src.title, ...(src.page ? { page: src.page } : {}), ...(src.fragment ? { fragment: src.fragment } : {}), tariff: docOf(src.url) === docOf(tariffUrl) } : null;
-  const whereOf = (v: ValueObject): TariffLineRow["where"] => placeOf(v.source as { url?: string; title?: string; page?: number; fragment?: TextFragment });
+  const whereOf = (v: ValueObject): TariffLineRow["where"] => placeOf(v.source);
   // a spread the documents do not limit is said so, never shown as zero (D56)
   const spread = l.base !== "fx" || l.spread === undefined ? null : l.spread === null || l.spread.value === null ? ("not_limited" as const) : site(l.spread, t, snapshot, owner);
   return {

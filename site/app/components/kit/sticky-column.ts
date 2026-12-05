@@ -39,7 +39,7 @@ export function useStickyColumn(column: RefObject<HTMLElement | null>, on: boole
     const place = () => {
       if (box) {
         const s = getComputedStyle(box);
-        const inner = box.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+        const inner = box.clientHeight - Number.parseFloat(s.paddingTop) - Number.parseFloat(s.paddingBottom);
         // the custom property itself, so the column follows what stays at the box's top as it grows or shrinks
         const top = `var(--toolbox-top, ${BOX_ROOM}px)`;
         el.style.top = top;
@@ -169,7 +169,7 @@ export function useStuckRoom(el: RefObject<HTMLElement | null>, on: boolean, key
       setRoom(null);
       return;
     }
-    const read = () => setRoom(top.offsetHeight - parseFloat(getComputedStyle(box).paddingTop) + BOX_ROOM);
+    const read = () => setRoom(top.offsetHeight - Number.parseFloat(getComputedStyle(box).paddingTop) + BOX_ROOM);
     read();
     const grows = new ResizeObserver(read);
     grows.observe(top);

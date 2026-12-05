@@ -74,7 +74,7 @@ for (const [slug, plan] of [["index-sp500", planAt(10_000, 500, 10)], ["index-sp
         const m = map.bottom + ((map.max.monthly - map.bottom) * j) / (map.field.rows - 1);
         const want = exactAt(leftAt(a, m, null));
         const k = j * map.field.cols + i;
-        const got = { first: map.accounts[map.field.first[k] ?? -1], ahead: map.field.ahead[k] ?? NaN };
+        const got = { first: map.accounts[map.field.first[k] ?? -1], ahead: map.field.ahead[k] ?? Number.NaN };
         if ((want.ahead > 0.33 && got.first !== want.first) || Math.abs(got.ahead - want.ahead) > 0.15) wrong.push(`(${a}, ${m}): ${JSON.stringify(got)} against ${JSON.stringify(want)}`);
       }
       expect(wrong).toEqual([]);
@@ -88,7 +88,7 @@ for (const [slug, plan] of [["index-sp500", planAt(10_000, 500, 10)], ["index-sp
           const m = map.bottom + ((map.max.monthly - map.bottom) * j) / (map.field.rows - 1);
           const want = exactAt(leftAt(a, m, null));
           const k = j * map.field.cols + i;
-          const got = { first: map.accounts[map.field.first[k] ?? -1], ahead: map.field.ahead[k] ?? NaN };
+          const got = { first: map.accounts[map.field.first[k] ?? -1], ahead: map.field.ahead[k] ?? Number.NaN };
           if ((want.ahead > 0.33 && got.first !== want.first) || Math.abs(got.ahead - want.ahead) > 0.15) wrong.push(`(${a}, ${m}): ${JSON.stringify(got)} against ${JSON.stringify(want)}`);
         }
       expect(wrong).toEqual([]);
@@ -100,7 +100,7 @@ for (const [slug, plan] of [["index-sp500", planAt(10_000, 500, 10)], ["index-sp
       for (let i = 0; i <= n; i += 6) {
         const a = Math.max(map.max.amount / 1000, (map.max.amount * i) / n);
         const want = exactAt(leftAt(a, 0, null));
-        const got = { first: map.accounts[map.edge.first[i] ?? -1], ahead: map.edge.ahead[i] ?? NaN };
+        const got = { first: map.accounts[map.edge.first[i] ?? -1], ahead: map.edge.ahead[i] ?? Number.NaN };
         if ((want.ahead > 0.33 && got.first !== want.first) || Math.abs(got.ahead - want.ahead) > 0.15) wrong.push(`${a}: ${JSON.stringify(got)} against ${JSON.stringify(want)}`);
       }
       expect(wrong).toEqual([]);
