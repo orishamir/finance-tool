@@ -948,12 +948,21 @@ describe("a euro-hedged class on the S&P 500 moves with the euro, takes no range
   });
 
   it("on a fund registered elsewhere the chip says the site assumes the hedge moves the class with its assets, and rests on no Irish rule", () => {
-    const other = hedgedIntoLabel("EUR", false);
+    const other = hedgedIntoLabel("EUR", "assumed");
     expect(other.rests.rules).not.toContain("ETF-109");
     expect(other.explain).toContain("האתר מניח גם שככל שהנטרול מצליח");
     expect(other.explain).toContain("האתר מניח שזה גם המטבע של סוג היחידות שלה");
     // the currency not said: the class bought in its own currency is the site's assumption too
-    for (const irish of [true, false]) expect(hedgedIntoLabel(null, irish).explain).toContain("האתר מניח שהיא נקנית במטבע של סוג היחידות שלה");
+    for (const rule of ["irish", "irish-if-ucits", "assumed"] as const) expect(hedgedIntoLabel(null, rule).explain).toContain("האתר מניח שהיא נקנית במטבע של סוג היחידות שלה");
+  });
+
+  it("on an Irish fund the person typed, which may be no UCITS, the chip says what ETF-109 says of a UCITS only, and that the site assumes it otherwise", () => {
+    const typedIrish = recordOfFund(fundAt("europe-eur", "IE", { tracking: "swap", hedged: true }), "USD");
+    const chip = must(fundLabels(typedIrish, must(indexById(bundle, SP), "S&P 500"), "abroad").find((l) => l.id === "hedged-into"), "the chip");
+    expect("rules" in chip.rests ? chip.rests.rules : []).toContain("ETF-109");
+    expect(chip.explain).toContain("אם הקרן היא קרן סל מסוג UCITS");
+    expect(chip.explain).toContain("אם היא לא, האתר מניח שכך");
+    expect(chip.explain).not.toContain("בקרן אירית, הכללים");
   });
 });
 

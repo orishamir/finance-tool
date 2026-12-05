@@ -278,7 +278,7 @@ export interface WayPrice {
  * F-65: a fund in a foreign currency other than its index's, by how its run moves its value (the engine's `Fund.indexCurrency`):
  * `follows-index`, bought on a line in that currency and not neutralising its index's, moves with its index's currency like any unhedged
  * fund on the index, its conversion charged in its own currency; `hedged`, a class that neutralises its index's currency into its own
- * (ETF-109 for an Irish fund, the site's assumption for another), moves with its own. Either way its tax is measured on the currency that leaves the holder less (TXF OQ34, TXF-63). `own`, one
+ * (ETF-109 for an Irish UCITS, the site's assumption for another), moves with its own. Either way its tax is measured on the currency that leaves the holder less (TXF OQ34, TXF-63). `own`, one
  * on an index in shekels, moves with its own currency (F-04), which F-65 holds a known limitation, `currency` null where the person did not
  * say it and the run stands another in (`currencyNotSaid`), so nothing names a currency they never entered. `line-not-said`, a fund the
  * person typed as bought abroad, not sure where, whose index's currency stands in for the one it is bought in: it may be bought in another,

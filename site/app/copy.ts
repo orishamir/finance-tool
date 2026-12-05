@@ -5915,14 +5915,20 @@ export const invest = {
      * A class in a foreign currency other than its index's that neutralises the index's currency into its own (F-65, `OtherCurrency`
      * "hedged"): its shekel value moves with its own currency; its tax index is the currency of the two that leaves less (TXF-63, TXF OQ34).
      * That the class is bought in its own currency is the site's assumption for every fund: ETF-109 does not say it, and one ISIN can trade
-     * in several currencies (ETF-130). `irish`: an Irish fund, whose prospectus must say the class is expected to move with its assets to the
-     * extent the hedge succeeds (ETF-109); for any other fund the words say the site assumes it. `notSaid`: the person did not say the
-     * currency it is bought in (abroad, not sure where), and the words name none (`hedgedIntoLabel`).
+     * in several currencies (ETF-130). `moves`, by what the class moving with its assets to the extent the hedge succeeds rests on
+     * (`HedgeClassRule`): an Irish fund's prospectus must say it (ETF-109, for an Irish UCITS); an Irish fund the person typed may be no UCITS,
+     * so the words say what the rule says of a UCITS and that the site assumes it otherwise; for any other fund the words say the site assumes
+     * it. `notSaid`: the person did not say the currency it is bought in (abroad, not sure where), and the words name none (`hedgedIntoLabel`).
      */
     "hedged-into": {
       text: "מנוטרלת מט״ח",
-      explain: (ccy: string, irish: boolean) => `הקרן נקנית ב${ccy}. האתר מניח שזה גם המטבע של סוג היחידות שלה, כלומר שהיא מנטרלת את שער המטבע של המדד מול ה${ccy}. ${irish ? "בקרן אירית, הכללים מחייבים את התשקיף לומר שככל שהנטרול מצליח, סוג היחידות צפוי לזוז עם הנכסים של הקרן." : "האתר מניח גם שככל שהנטרול מצליח, סוג היחידות זז עם הנכסים של הקרן."} לכן ערכה בשקלים עולה ויורד עם שער ה${ccy} מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
-      notSaid: (irish: boolean) => `לא אמרתם באיזה מטבע הקרן נקנית. האתר מניח שהיא נקנית במטבע של סוג היחידות שלה, המטבע שמולו היא מנטרלת את שער המטבע של המדד. ${irish ? "בקרן אירית, הכללים מחייבים את התשקיף לומר שככל שהנטרול מצליח, סוג היחידות צפוי לזוז עם הנכסים של הקרן." : "האתר מניח גם שככל שהנטרול מצליח, סוג היחידות זז עם הנכסים של הקרן."} לכן ערכה בשקלים עולה ויורד עם שער המטבע הזה מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער המטבע הזה או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
+      moves: {
+        irish: "בקרן אירית, הכללים מחייבים את התשקיף לומר שככל שהנטרול מצליח, סוג היחידות צפוי לזוז עם הנכסים של הקרן.",
+        "irish-if-ucits": "אם הקרן היא קרן סל מסוג UCITS, הכללים באירלנד מחייבים את התשקיף לומר שככל שהנטרול מצליח, סוג היחידות צפוי לזוז עם הנכסים של הקרן. אם היא לא, האתר מניח שכך.",
+        assumed: "האתר מניח גם שככל שהנטרול מצליח, סוג היחידות זז עם הנכסים של הקרן.",
+      },
+      explain: (ccy: string, moves: string) => `הקרן נקנית ב${ccy}. האתר מניח שזה גם המטבע של סוג היחידות שלה, כלומר שהיא מנטרלת את שער המטבע של המדד מול ה${ccy}. ${moves} לכן ערכה בשקלים עולה ויורד עם שער ה${ccy} מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
+      notSaid: (moves: string) => `לא אמרתם באיזה מטבע הקרן נקנית. האתר מניח שהיא נקנית במטבע של סוג היחידות שלה, המטבע שמולו היא מנטרלת את שער המטבע של המדד. ${moves} לכן ערכה בשקלים עולה ויורד עם שער המטבע הזה מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער המטבע הזה או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
     },
     "hedged-many": { text: (ccy: string) => `מנוטרלת ${ccy}`, explain: (ccy: string) => `הקרן מנטרלת רק את החשיפה לשער ה${ccy} מול השקל, חוץ מחשיפה מזערית לצרכים תפעוליים. המדד מחושב ב${ccy} מתוך מניות בכמה מטבעות, ולכן המטבעות האחרים שבמדד עדיין משנים את ערכה, מול ה${ccy}. הנטרול יכול להוסיף לקרן או לקחת ממנה, לפי פער הריביות בין המטבעות ולפי האופן שבו המדד והמטבע זזים יחד. התוצאה נראית בפער של הקרן מהמדד שלה, והחישוב באתר כולל אותו.` },
     /**

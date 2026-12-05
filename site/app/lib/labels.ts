@@ -156,8 +156,8 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   currency: { icon: "sign", tone: "neutral", rules: ["ETF-12"] },
   hedged: { icon: "shield", tone: "neutral", rules: ["ETF-12", "ETF-10", "ETF-75"] },
   "hedged-many": { icon: "shield", tone: "neutral", rules: ["ETF-12", "ETF-10", "ETF-75"] },
-  // F-65: a class that neutralises its index's currency into its own (ETF-109 for an Irish fund, which `hedgedIntoLabel` adds, else the
-  // site's assumption); its tax index is open between the two (TXF-63, TXF-03)
+  // F-65: a class that neutralises its index's currency into its own (ETF-109 for an Irish UCITS, which `hedgedIntoLabel` adds where its
+  // words say it, else the site's assumption); its tax index is open between the two (TXF-63, TXF-03)
   "hedged-into": { icon: "shield", tone: "caution", rules: ["TXF-63", "TXF-03"] },
   "currency-many": { icon: "sign", tone: "neutral", rules: ["ETF-12"] },
   "currency-foreign": { icon: "currency", tone: "neutral", rules: ["ETF-12"] },
@@ -337,18 +337,28 @@ export function label(id: Exclude<RuleLabelId, ListingLabelId | "hedged-into">, 
 }
 
 /**
+ * F-65: what a hedged class moving with its fund's assets as far as the hedge succeeds rests on: ETF-109, for an Irish UCITS, on a collected
+ * Irish fund (`irish`); on an Irish fund the person typed, which may be no UCITS, ETF-109 said of a UCITS and the site's assumption otherwise
+ * (`irish-if-ucits`, as `ucitsDomicile`'s label says ETF-129); on any other fund the site's assumption (`assumed`).
+ */
+export type HedgeClassRule = keyof (typeof c.labels)["hedged-into"]["moves"];
+export const hedgeClassRuleOf = (rec: Pick<FundRecord, "id" | "domicile">): HedgeClassRule => (rec.domicile !== "IE" ? "assumed" : isCustomFund(rec) ? "irish-if-ucits" : "irish");
+
+/**
  * F-65: a hedged class in another currency than its index's (`hedged-into`): `own` the currency it is bought in, null where the person did
  * not say it (abroad, not sure where), so the words name none. That the class is bought in its own currency is the site's assumption for
- * every fund; `irish`, an Irish fund, the class expected to move with its assets as far as the hedge succeeds resting on ETF-109, which it
- * then cites; for any other fund the words say the site assumes that too.
+ * every fund; that it is expected to move with its assets as far as the hedge succeeds rests on `rule` (`HedgeClassRule`), the label citing
+ * ETF-109 where its words say what that rule says.
  */
-export function hedgedIntoLabel(own: string | null, irish: boolean): RuleLabel {
+export function hedgedIntoLabel(own: string | null, rule: HedgeClassRule): RuleLabel {
   const id = "hedged-into";
   const def = labelDefs[id];
   if (def.ofNetIndex) throw new Error(`label ${id} names a class's currency, not the net index`);
   const w = c.labels[id];
-  const explain = own === null ? w.notSaid(irish) : w.explain(currencyWord(own), irish);
-  return { id, text: w.text, explain, icon: def.icon === "sign" ? signOf(own ?? undefined) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: irish ? ["ETF-109", ...def.rules] : def.rules }, ...(def.say ? { say: def.say } : {}) };
+  const moves = w.moves[rule];
+  const explain = own === null ? w.notSaid(moves) : w.explain(currencyWord(own), moves);
+  const cites = ({ irish: true, "irish-if-ucits": true, assumed: false } satisfies Record<HedgeClassRule, boolean>)[rule];
+  return { id, text: w.text, explain, icon: def.icon === "sign" ? signOf(own ?? undefined) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: cites ? ["ETF-109", ...def.rules] : def.rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
 /**
@@ -470,7 +480,7 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, r
   // a class in a foreign currency other than its index's that neutralises the index's currency into its own moves with its own (F-65); one
   // the person typed as bought abroad, not sure where, neutralises it into a currency they did not say
   const lineNotSaid = rec.exchange === "unknown";
-  if (rec.hedged === true && indexCurrency && !isShekel(indexCurrency) && !isShekel(rec.currency) && (rec.currency !== indexCurrency || lineNotSaid)) out.push(hedgedIntoLabel(lineNotSaid ? null : rec.currency, rec.domicile === "IE"));
+  if (rec.hedged === true && indexCurrency && !isShekel(indexCurrency) && !isShekel(rec.currency) && (rec.currency !== indexCurrency || lineNotSaid)) out.push(hedgedIntoLabel(lineNotSaid ? null : rec.currency, hedgeClassRuleOf(rec)));
   else if (rec.hedged === true) out.push(label(many ? "hedged-many" : "hedged", indexCurrency && !isShekel(indexCurrency) ? indexCurrency : index.custom ? c.indexCurrency : undefined));
   else if (indexCurrency && !isShekel(indexCurrency)) out.push(label(many ? "currency-many" : "currency", indexCurrency));
   // an index the person added: the site does not know its currency. The run moves the fund with the foreign currency the person said it
@@ -785,7 +795,7 @@ const withDoc = (l: RuleLabel, doc: { href: string; title: string }): RuleLabel 
  */
 export function allLabels(statements: readonly TaxIndexStatement[]): Label[] {
   // the kit's gallery shows a line's label on a UCITS's euro line of a dollar index
-  const made = (id: RuleLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", true) : label(id));
+  const made = (id: RuleLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", "irish") : label(id));
   return [...(Object.keys(labelDefs) as RuleLabelId[]).map(made), ...statements.map(statementLabel)];
 }
 
