@@ -4608,7 +4608,7 @@ export const invest = {
      * site does with them (every fund on the index is set against these years, F-92 (a), F-133 (c)), and where an MSCI factsheet prints them
      * (its "ANNUAL PERFORMANCE (%)" table, the gross version named at its head).
      */
-    yearsWhere: { about: "כמה המדד עלה או ירד בכל שנה", text: "התשואה של המדד בכל שנה, כשהדיבידנדים מושקעים בו מחדש לפני כל ניכוי מס (גרסת ברוטו, Gross). כל קרן שתוסיפו על המדד תושווה לשנים האלה: מה שהיא פיגרה אחריהן הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס על הדיבידנדים בתוכה. איפה מוצאים: בדף המידע של המדד (Factsheet), בטבלה ANNUAL PERFORMANCE (%). בראש הדף צריך להיות כתוב GROSS. מזינים את המספרים כמו שהם, עם מינוס בשנה שהמדד ירד." },
+    yearsWhere: { about: "כמה המדד עלה או ירד בכל שנה", text: "התשואה של המדד בכל שנה, כשהדיבידנדים מושקעים בו מחדש לפני ניכוי מס במקור (גרסת ברוטו, Gross). כל קרן שתוסיפו על המדד תושווה לשנים האלה: מה שהיא פיגרה אחריהן הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס במקור על הדיבידנדים בתוכה. איפה מוצאים: בדף המידע של המדד (Factsheet), בטבלה ANNUAL PERFORMANCE (%). בראש הדף צריך להיות כתוב GROSS. מזינים את המספרים כמו שהם, עם מינוס בשנה שהמדד ירד." },
     /** The button that searches the web for the index's gross factsheet, in a new tab. */
     search: (name: string) => `פתחו את דף המידע של \u2068${name}\u2069, גרסת ברוטו ↗`,
     /** The words the search asks for, after the index's name. */
@@ -5046,7 +5046,7 @@ export const invest = {
     blocked: {
       hedged: "את הקרן הזו אי אפשר להשוות כאן עדיין: היא מנוטרלת, ולכן השנים שלה זזות גם עם שער המטבע, לא רק עם העלויות.",
       young: (year: number) => `בדף כתוב שהקרן הושקה ב־${year} (Inception date). אין לה עדיין ארבע שנים מלאות להשוות לפיהן, ולכן אי אפשר להוסיף אותה כאן.`,
-      "other-payout": "קרן ממדינה אחרת שמחלקת דיבידנד אי אפשר להשוות כאן: האתר לא יודע כמה מס המדינה שלה מנכה מכל חלוקה.",
+      "other-payout": "קרן ממדינה אחרת שמחלקת דיבידנד אי אפשר להשוות כאן: האתר לא יודע כמה מס במקור המדינה שלה מנכה מכל חלוקה.",
       "years-beyond": "מהשנים האלה יוצא שהקרן רחוקה מהמדד ביותר מ־100% בשנה, וזה לא פער שיש לקרן. בדקו שהזנתם את השנים של הקרן במטבע של המדד.",
     },
     /** The line at the top of a fund's panel on an index the person added: the index, its years and their currency, or that they are missing, and the way to its form. */
