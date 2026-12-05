@@ -2,7 +2,7 @@
 // level (D4). Built on F-08 (`runSecurities`), F-61's building blocks (`withoutFeeLine`, `feeLines`) and F-80's
 // tie test. No I/O: the fee
 // snapshots (`data/fees/`) arrive as data.
-import { feesSnapshot, type FeesSnapshot, type ValueObject } from "@finance-tool/schema";
+import { feesSnapshot, invariant, type FeesSnapshot, type ValueObject } from "@finance-tool/schema";
 import { coverageLine } from "../compare/coverage.ts";
 import { isTie, relativeGap } from "../compare/ranking.ts";
 import type { CoverageLine, Reason } from "../compare/types.ts";
@@ -1212,7 +1212,7 @@ export function providerWorkbench(input: WorkbenchInput, ctx: RunContext): Provi
       const byType = lines
         .map((line) => {
           const w = withoutFeeLine(planF, line);
-          if (w.run !== "runSecurities") throw new Error("unreachable: a securities plan stays a securities plan");
+          invariant(w.run === "runSecurities", "a securities plan stays a securities plan");
           const without = runSecurities(w.input, ctx);
           return { line, cost: without.real - run.real, costBeforeTax: beforeTax(without) - beforeTax(run) };
         })
@@ -1282,7 +1282,7 @@ export function providerWorkbench(input: WorkbenchInput, ctx: RunContext): Provi
   const second = sorted[1];
   // read from the rows' split, so it runs only when first read too
   const decide = once(() => {
-    if (!top || !second) throw new Error("unreachable: read only with two ranked providers");
+    invariant(top !== undefined && second !== undefined, "read only with two ranked providers");
     const gaps: Partial<Record<FeeLine, number>> = {};
     let line: FeeLine | null = null;
     let best = 0;

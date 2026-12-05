@@ -114,7 +114,10 @@
     // the engine takes every choice from its caller (tools/lint-rules.mjs)
     { "files": ["packages/engine/src/**"], "rules": { "finance/default-param": "error" } },
     // an error boundary is a class in React, which has no other way to catch a render's error
-    { "files": ["site/app/components/tool-boundary.tsx"], "rules": { "finance/no-classes": "off" } }
+    { "files": ["site/app/components/tool-boundary.tsx"], "rules": { "finance/no-classes": "off" } },
+    // Rust's Result and panic: a panic goes through the one module that throws (`unreachable`, `invariant`), and an expected failure is
+    // caught only at an edge that calls what throws (storage, fetch, JSON, the address), which hands it on as a Result
+    { "files": ["packages/schema/src/panic.ts"], "rules": { "finance/no-throw-statements": "off" } }
   ],
   // the vendored chart checker stays as its authors wrote it; research/ is a record of its day
   "ignorePatterns": ["site/scripts/chart-check/vendor/**", "**/build/**", "**/.react-router/**", "**/coverage/**", ".claude/**", "research/**", "data/**"]

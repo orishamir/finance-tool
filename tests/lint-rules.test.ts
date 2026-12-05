@@ -112,6 +112,15 @@ export function Hooked({ on, n }: { on: boolean; n: number }): JSX.Element {
   return <Inner />;
 }
 `,
+  // a panic goes through the one module that throws; a throw anywhere else is counted, in the schema as in the site
+  "packages/schema/src/panic.ts": `export function invariant(cond: boolean, why: string): asserts cond {
+  if (!cond) throw new Error(why);
+}
+`,
+  "packages/schema/src/elsewhere.ts": `export function check(cond: boolean): void {
+  if (!cond) throw new Error("broken"); // finance(no-throw-statements)
+}
+`,
   "packages/engine/src/planted.ts": `export function rate(base: number, years = 1): number { // finance(default-param)
   return base * years;
 }
@@ -163,7 +172,7 @@ describe("the lint rules of code.md's Rust model", () => {
     expect(found).toContain(want);
   });
 
-  it("raise nothing else on the planted files: not `== null`, not `as const`, not a written key with `in`, not a default outside the engine, not the error boundary, not a test", () => {
+  it("raise nothing else on the planted files: not `== null`, not `as const`, not a written key with `in`, not a default outside the engine, not the error boundary, not a throw in the panic module, not a test", () => {
     const ours = new Set(expected.map((e) => e.split(" ")[1]));
     expect(found.filter((f) => ours.has(f.split(" ")[1]) && !expected.includes(f))).toEqual([]);
   });
