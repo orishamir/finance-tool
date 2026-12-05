@@ -2,7 +2,7 @@
 // code planted here, and leaves alone what the guideline allows. Oxlint runs with the repository's own settings over a small project of
 // planted files laid out as the repository is, so each rule's file scope (the engine, the tests, the error boundary) is read as it is.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,6 +59,10 @@ export function loose(text: string, wide: string | number) { // typescript(expli
   }
   ${"/"}/ @ts-ignore // typescript(ban-ts-comment)
   takes(2);
+  ${"/"}/ @ts-expect-error
+  takes(3);
+  ${"/"}/ @ts-expect-error: the planted line below is checked by no compiler
+  takes(4);
   ${"/"}/ oxlint-disable-next-line finance/no-let // finance(disable-comment) finance(disable-reason)
   let unsilenced = 1;
   ${"/"}/ oxlint-disable-next-line finance/no-let -- a counter the line below changes // finance(disable-comment)
@@ -80,6 +84,34 @@ export function unsafeReturn(text: string): number {
   // a test builds odd values on purpose: the ratchets leave it alone
   "site/app/planted.test.ts": `export const odd = (b: string, list: number[], flag: string | null) => (flag ? (b as unknown) : list.sort());
 `,
+  // what "The checks decide" leaves to Oxlint: promises, a kind's every member, React's rules, `any`, `!`, `undefined` in a template
+  "site/app/checks.tsx": `
+import { useEffect, useState, type JSX } from "react";
+type Kind = { kind: "a" } | { kind: "b" };
+async function load(): Promise<number> {
+  return 1;
+}
+export function kinds(k: Kind, list: readonly number[], u: number | undefined, loose: any): string { // typescript(no-explicit-any) typescript(explicit-module-boundary-types)
+  void load();
+  load(); // typescript(no-floating-promises)
+  switch (k.kind) { // typescript(switch-exhaustiveness-check)
+    case "a":
+      return \`\${u}\`; // typescript(restrict-template-expressions)
+  }
+  return String(list[0]!) + String(loose); // typescript(no-non-null-assertion)
+}
+export function Hooked({ on, n }: { on: boolean; n: number }): JSX.Element {
+  if (on) useState(0); // react-hooks(rules-of-hooks)
+  const [m, setM] = useState(0);
+  useEffect(() => {
+    setM(n); // react(set-state-in-effect)
+  }, [n]);
+  function Inner(): JSX.Element { // react(no-unstable-nested-components)
+    return <b>{m}</b>;
+  }
+  return <Inner />;
+}
+`,
   "packages/engine/src/planted.ts": `export function rate(base: number, years = 1): number { // finance(default-param)
   return base * years;
 }
@@ -97,8 +129,10 @@ beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "lint-rules-"));
   const config = JSON.parse(readFileSync(join(ROOT, ".oxlintrc.json"), "utf8").replace(/^\s*\/\/.*$/gm, "")) as { jsPlugins: string[]; ignorePatterns?: string[]; $schema?: string };
   const { ignorePatterns: _ignored, $schema: _schema, ...rest } = config;
-  writeFileSync(join(dir, ".oxlintrc.json"), JSON.stringify({ ...rest, jsPlugins: config.jsPlugins.map((p) => join(ROOT, p)) }));
-  writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ extends: join(ROOT, "tsconfig.base.json"), include: ["**/*"] }));
+  writeFileSync(join(dir, ".oxlintrc.json"), JSON.stringify({ ...rest, jsPlugins: config.jsPlugins.map((p) => join(ROOT, p)), ignorePatterns: ["node_modules/**"] }));
+  writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ extends: join(ROOT, "tsconfig.base.json"), include: ["**/*"], exclude: ["node_modules"] }));
+  // React's types, for the planted components
+  symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"));
   for (const [file, text] of Object.entries(PLANTED)) {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
     writeFileSync(join(dir, file), text.trimStart());
@@ -113,12 +147,16 @@ afterAll(() => {
 });
 
 /** What each planted file must raise: every line marked with a rule, as `file:line rule`. */
-const expected = Object.entries(PLANTED).flatMap(([file, text]) =>
-  text
-    .trimStart()
-    .split("\n")
-    .flatMap((line, i) => (/\/\/ (.+)$/.exec(line)?.[1] ?? "").split(" ").filter((rule) => /^[\w-]+\([\w-]+\)$/.test(rule)).map((rule) => `${file}:${i + 1} ${rule}`)),
-);
+const expected = [
+  ...Object.entries(PLANTED).flatMap(([file, text]) =>
+    text
+      .trimStart()
+      .split("\n")
+      .flatMap((line, i) => (/\/\/ (.+)$/.exec(line)?.[1] ?? "").split(" ").filter((rule) => /^[\w-]+\([\w-]+\)$/.test(rule)).map((rule) => `${file}:${i + 1} ${rule}`)),
+  ),
+  // a `@ts-expect-error` with no reason, whose line can't carry a mark: any words after it would be its reason
+  `site/app/rust.ts:${(PLANTED["site/app/rust.ts"] ?? "").trimStart().split("\n").findIndex((line) => line.endsWith("@ts-expect-error")) + 1} typescript(ban-ts-comment)`,
+];
 
 describe("the lint rules of code.md's Rust model", () => {
   it.each(expected)("catch the planted %s", (want) => {
@@ -163,7 +201,6 @@ describe("the hook that lints each file an agent edits (tools/lint-hook.mjs)", (
     lets["site/app/rust.ts"] = (lets["site/app/rust.ts"] ?? 0) - 1;
     mkdirSync(join(dir, "tools"), { recursive: true });
     writeFileSync(join(dir, "tools/lint-baseline.json"), JSON.stringify(record));
-    if (!existsSync(join(dir, "node_modules"))) symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"));
     return spawnSync(process.execPath, [join(ROOT, "tools/lint-hook.mjs"), join(dir, file)], { encoding: "utf8" }).status;
   };
 

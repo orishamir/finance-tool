@@ -17,7 +17,8 @@
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
     "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": false }],
-    "typescript/restrict-template-expressions": "error",
+    // a value that may be `undefined` or `null`, printed into text as the word
+    "typescript/restrict-template-expressions": ["error", { "allowNullish": false }],
     "typescript/no-explicit-any": "error",
     "typescript/no-non-null-assertion": "error",
     // the rules of hooks, and the React Compiler's rules of React
@@ -82,7 +83,7 @@
     "unicorn/no-thenable": "off"
   },
   "overrides": [
-    // `any` is allowed in tests (guidelines/code.md, "Types")
+    // `any` is allowed in tests, which build odd values on purpose
     { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "typescript/no-explicit-any": "off" } },
     // the ratchets above hold the site's, the engine's and the scripts' code; tests build odd values on purpose
     {
