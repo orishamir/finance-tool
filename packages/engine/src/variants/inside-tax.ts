@@ -78,11 +78,6 @@ export function netRuleOf(n: NetDeduction): string {
 /** A publisher's net deduction (F-133 (e)). */
 const publisherNet = (publisher: IndexPublisher): NetDeduction => ({ source: "publisher", publisher, ...PUBLISHER_NET[publisher] });
 
-/** The publisher whose own rule a net deduction rule is (`PUBLISHER_NET`), a collected index's as an added one's; null where it is none of theirs. */
-export function netPublisherOf(rule: string): IndexPublisher | null {
-  return INDEX_PUBLISHERS.find((p) => PUBLISHER_NET[p].rule === rule) ?? null;
-}
-
 /**
  * What the site holds of an index's dividends: on a collected index its parts from the provider's factsheet and the rule that gives its net
  * version's deduction (`net_deduction_rule`, null where it is not known); on an index the person added, where they said its companies are,

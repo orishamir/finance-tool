@@ -3,7 +3,7 @@
 // a sourced fact or an open rule; it never praises. A label shows on every row it is true of, even when every row has it
 // ; its colour is its family's (the kit's LabelChip).
 import type { FundRecord, RuleRecord } from "@finance-tool/schema";
-import { INSIDE_TAX_ROWS, VERSION_MIN_YEARS, comparedGapOf, coversIndex, dividendsOf, netReadingDearer, partsScope, fundCountryOf, holdingsBasisOf, insideTaxCaseOf, insideTaxEnds, netPublisherOf, netRuleOf, netYearsCase, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type CompanyCountry, type FundCountry, type InsideTax, type InsideTaxCase, type InsideTaxEnds, type InsideTaxWhy, type IndexPublisher, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
+import { INSIDE_TAX_ROWS, VERSION_MIN_YEARS, comparedGapOf, coversIndex, dividendsOf, netReadingDearer, partsScope, fundCountryOf, holdingsBasisOf, insideTaxCaseOf, insideTaxEnds, netRuleOf, netYearsCase, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type CompanyCountry, type FundCountry, type InsideTax, type InsideTaxCase, type InsideTaxEnds, type InsideTaxWhy, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
@@ -387,16 +387,16 @@ export function netRuleProvider(rules: ScopedRules, netRule: string): string | n
 }
 
 /**
- * A label that speaks of the fund's net index (`ofNetIndex`): its words for what of the index the case's parts are and for whose net rule
- * the deduction is (`publisher`, the engine's `netPublisherOf`), naming the index provider whose own rule the net deduction is
- * (`netRuleProvider`), and for the site's reading why it reads it (`NetReadingWhy`), resting on that rule (F-133) before its own rules.
- * `net` null only for the kit's gallery, which shows the label with no index.
+ * A label that speaks of the fund's net index (`ofNetIndex`): its words for what of the index the case's parts are (`scope`), naming the
+ * index provider whose own rule the net deduction is (`netRuleProvider`), and for the site's reading why it reads it (`NetReadingWhy`),
+ * resting on that rule (F-133) before its own rules. What the net version deducts is one text whatever the rule (copy `netDeducts`), so
+ * any rule an index's record names makes the label. `net` null only for the kit's gallery, which shows the label with no index.
  */
-function netIndexLabel(id: ChipLabelId, said: { scope: LabelScope; publisher: IndexPublisher }, net: { rule: string; provider: string | null } | null, why: NetReadingWhy): RuleLabel {
+function netIndexLabel(id: ChipLabelId, scope: LabelScope, net: { rule: string; provider: string | null } | null, why: NetReadingWhy): RuleLabel {
   const def = labelDefs[id];
   if (!def.ofNetIndex) throw new Error(`label ${id} does not speak of the net index`);
-  const words = c.labels[id] as { text: string; explain: Record<LabelScope, (provider: string | null, publisher: IndexPublisher, why: NetReadingWhy) => string> };
-  return { id, text: words.text, explain: words.explain[said.scope](net?.provider ?? null, said.publisher, why), icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: net ? [net.rule, ...def.rules] : def.rules }, ...(def.say ? { say: def.say } : {}) };
+  const words = c.labels[id] as { text: string; explain: Record<LabelScope, (provider: string | null, why: NetReadingWhy) => string> };
+  return { id, text: words.text, explain: words.explain[scope](net?.provider ?? null, why), icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: net ? [net.rule, ...def.rules] : def.rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
 /**
@@ -692,9 +692,7 @@ export function dividendTaxChip(rec: FundRecord, index: IndexRef, rate: RateOf, 
   const l = labelOfCase(dividendTaxCaseOf(rec, index), rec, index, rate);
   if (!l) return null;
   if (l.net) {
-    const publisher = netPublisherOf(l.net.rule);
-    if (!publisher) throw new Error(`F-133: ${l.net.rule}, the net rule ${rec.id}'s label speaks of, is no publisher's the site reads (PUBLISHER_NET)`);
-    const made = netIndexLabel(l.id, { scope: l.net.scope, publisher }, { rule: l.net.rule, provider: netRuleProvider(rules, l.net.rule) }, netReadingWhy(rec));
+    const made = netIndexLabel(l.id, l.net.scope, { rule: l.net.rule, provider: netRuleProvider(rules, l.net.rule) }, netReadingWhy(rec));
     return l.net.statedBy === "fund" ? withDoc(made, benchmarkDoc(rec)) : made;
   }
   if (l.lacks) return needLabel(l.id, l.lacks);
@@ -883,7 +881,7 @@ const withDoc = (l: RuleLabel, doc: { href: string; title: string }): RuleLabel 
  */
 export function allLabels(statements: readonly TaxIndexStatement[]): Label[] {
   // the kit's gallery shows a line's label on a UCITS's euro line of a dollar index
-  const made = (id: ChipLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, { scope: "part", publisher: "msci" }, null, "no-document") : labelDefs[id].ofRows ? rowsLabel(id, [], []) : labelDefs[id].ofNeed ? needLabel(id, "both") : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", "irish") : label(id));
+  const made = (id: ChipLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null, "no-document") : labelDefs[id].ofRows ? rowsLabel(id, [], []) : labelDefs[id].ofNeed ? needLabel(id, "both") : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", "irish") : label(id));
   return [...(Object.keys(labelDefs) as ChipLabelId[]).map(made), ...statements.map(statementLabel)];
 }
 
