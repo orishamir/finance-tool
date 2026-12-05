@@ -3,7 +3,7 @@
 // fractions (0.0025 is 0.25%), as in formulas/fees.ts; sums are in shekels unless a price names its bounds' currency.
 import type { FeeBase, FeeCap } from "@finance-tool/schema";
 import { custodyFee, fxFee, mostBought, stretchCuts, stretchesAt, tradeCommission, type Commission, type ConversionStretch, type TradeTerms } from "./fees.ts";
-import { assertNever } from "@finance-tool/schema";
+import { unreachable, assertNever } from "@finance-tool/schema";
 
 /** A calendar month; `m` is 1 to 12. */
 export interface CalendarMonth {
@@ -371,6 +371,8 @@ export function chargedOn(base: DealBase, price: DealPrice): ChargedOn | null {
     case "free":
       if (!("key" in base)) return null;
       return named() ?? (heldBases.includes(base.key) ? { on: "held" } : base.key === "fixed_period" ? { on: "account" } : null);
+    default:
+      return unreachable(price, "chargedOn: price.kind is of no kind a case handles");
   }
 }
 
@@ -390,6 +392,8 @@ export function perYear(price: DealPrice): number | null {
     case "perAction":
     case "perDollar":
       return null;
+    default:
+      return unreachable(price, "perYear: price.kind is of no kind a case handles");
   }
 }
 
@@ -454,6 +458,8 @@ export function actionShare(p: DealPrice): number {
     case "perAction":
     case "perDollar":
       return 0;
+    default:
+      return unreachable(p, "actionShare: p.kind is of no kind a case handles");
   }
 }
 
@@ -465,6 +471,8 @@ function thirdActionShare(t: DealThird): number {
     case "perUnit":
     case "perAction":
       return 0;
+    default:
+      return unreachable(t, "thirdActionShare: t.kind is of no kind a case handles");
   }
 }
 
@@ -476,6 +484,8 @@ function boundlessShare(t: DealThird): number | null {
     case "perUnit":
     case "perAction":
       return null;
+    default:
+      return unreachable(t, "boundlessShare: t.kind is of no kind a case handles");
   }
 }
 
@@ -763,6 +773,8 @@ export function perUnitOf(p: DealPrice): Extract<DealPrice, { readonly kind: "pe
     case "sum":
     case "perDollar":
       return null;
+    default:
+      return unreachable(p, "perUnitOf: p.kind is of no kind a case handles");
   }
 }
 
@@ -869,6 +881,8 @@ function priceCost(
     case "action":
     case "perUnit":
       return boundedCost(price, a, rateOf, unitPrice, isFx);
+    default:
+      return unreachable(price, "priceCost: price.kind is of no kind a case handles");
   }
 }
 
@@ -898,6 +912,8 @@ function boundedCost(price: Extract<Parameters<typeof priceCost>[0], { readonly 
       const terms: TradeTerms = { fxRate, sharePrice: unitPrice / fxRate };
       return isFx ? fxFee(line, a, terms) : tradeCommission(line, a, terms);
     }
+    default:
+      return unreachable(price, "boundedCost: price.kind is of no kind a case handles");
   }
 }
 
@@ -926,6 +942,8 @@ export function holdingCost(deal: Deal, period: DealPeriod, value: number, rates
       case "perAction":
       case "perDollar":
         return [];
+      default:
+        return unreachable(p, "holdingCost: p.kind is of no kind a case handles");
     }
   });
   return { total: parts.reduce((a, p) => a + p.cost, 0), parts };
@@ -1059,6 +1077,8 @@ export function heldKind(price: DealPrice): HeldKind | null {
     case "perAction":
     case "perDollar":
       return null;
+    default:
+      return unreachable(price, "heldKind: price.kind is of no kind a case handles");
   }
 }
 
@@ -1122,6 +1142,8 @@ export function rateAt(deal: Deal, period: DealPeriod, on: { readonly action: De
         return null;
       case "action":
         break;
+      default:
+        return unreachable(price, "rateAt: price.kind is of no kind a case handles");
     }
     // a third party's fee adds where it is a share with no bound (F-117), and leaves no rate where it is a sum or a bound decides it
     const third = price.third === undefined ? 0 : boundlessShare(price.third);
@@ -1371,6 +1393,8 @@ export function capStanding(typed: number | undefined, cap: DealCap | undefined,
       return { judged: false, why: "not-sourced" };
     case "sourced":
       break;
+    default:
+      return unreachable(cap.state, "capStanding: cap.state is of no kind a case handles");
   }
   if (cap.binds !== undefined && provider !== "bank") return { judged: false, why: "binds" };
   const c = cap.value;

@@ -1,5 +1,6 @@
 // docs/method.md §5: tax during the holding period. Rates come from the rule bundle; these functions only
 // apply them.
+import { unreachable } from "@finance-tool/schema";
 
 /**
  * F-20 Distributions from a fund or share. Israel taxes the distribution at `ρ`; foreign tax withheld on it
@@ -146,6 +147,8 @@ export function interestOver(growth: DepositGrowth, principal: number, months: n
       return principal * growth.rate * (days / 365);
     case "compound":
       return principal * (Math.pow(1 + growth.effective, days / 365) - 1);
+    default:
+      return unreachable(growth, "interestOver: growth.kind is of no kind a case handles");
   }
 }
 

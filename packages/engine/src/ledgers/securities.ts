@@ -1,7 +1,7 @@
 // Funds and ETFs held as securities: the F-08 month step and the F-09 exit, with F-10 drag, F-12 to F-14
 // and F-17 costs, F-20 distributions, F-23 money-market funds and F-40 to F-43 exit tax. Also the
 // brokerage account inside an IRA hishtalmut (F-51).
-import { assertNever, isShekel, perYear, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
+import { unreachable, assertNever, isShekel, perYear, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
 import { buyWithCash, commissionBound, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
 import { insideTaxEnds, insideTaxEndsLabel, netReadingDearer, type InsideTax } from "../variants/inside-tax.ts";
 import { DISTRIBUTION_WITHHOLDING, taxesInFeeOf, type ForeignFundCountry } from "../variants/fund-country.ts";
@@ -356,6 +356,8 @@ export function taxIndexRule(fund: Pick<Fund, "kind">): "TXF-03" | "TXS-14" | nu
     case "money-market-taxable":
     case "tase-foreign-fund":
       return null;
+    default:
+      return unreachable(fund.kind, "taxIndexRule: fund.kind is of no kind a case handles");
   }
 }
 
@@ -396,6 +398,8 @@ export function taxIndexOf(fund: Pick<Fund, "kind" | "recordCurrency" | "princip
       // a record in shekels has no exchange rate of its own against the shekel: both readings are the CPI
       return reading === "fx" && isShekel(fund.recordCurrency) ? "cpi" : reading;
     }
+    default:
+      return unreachable(fund.kind, "taxIndexOf: fund.kind is of no kind a case handles");
   }
 }
 

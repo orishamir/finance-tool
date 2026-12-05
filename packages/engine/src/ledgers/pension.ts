@@ -2,7 +2,7 @@
 // F-32), the provident-family ledger (F-27, F-11, F-15, F-16), the insurance cost (F-53) and the exit, which
 // is blocked (F-49, G-03; F-48 is not built yet). The employer's deposits run through the same ledger as a separate
 // line (F-52, B2).
-import { perYear } from "@finance-tool/schema";
+import { unreachable, perYear } from "@finance-tool/schema";
 import { creditPointsMayLower, deductionValue, floorOnlyReadings, grossForYear, lookingOnly, pointsFloor, reliefReadings, spreadReliefByYear, taxAtBrackets, taxLessPoints, type PensionRelief, type ReliefReading, type ReliefResult } from "../formulas/deposit-side.ts";
 import { blockedWrapperExit, type BlockedExit } from "../formulas/blocked-exit.ts";
 import { balanceFee, depositFee, discountEnd, feeForMonth, type Discount } from "../formulas/fees.ts";
@@ -112,6 +112,8 @@ function employerMonthly(p: PensionProfile): number {
       return p.employer ? (p.employer.pensionRate + p.employer.severanceRate) * depositSalary(p) : 0;
     case "self-employed":
       return 0;
+    default:
+      return unreachable(p, "employerMonthly: p.employment is of no kind a case handles");
   }
 }
 
@@ -122,6 +124,8 @@ function yearIncome(p: PensionProfile): number {
       return 12 * p.monthlySalary;
     case "self-employed":
       return p.annualIncome;
+    default:
+      return unreachable(p, "yearIncome: p.employment is of no kind a case handles");
   }
 }
 
@@ -132,6 +136,8 @@ function strayEmployer(p: PensionProfile): boolean {
       return false;
     case "self-employed":
       return Object.entries(p).some(([field, value]) => field === "employer" && value !== undefined && value !== null);
+    default:
+      return unreachable(p, "strayEmployer: p.employment is of no kind a case handles");
   }
 }
 
@@ -155,6 +161,8 @@ function check(i: PensionInput) {
       if (!Number.isFinite(p.annualIncome)) throw new RangeError("pension.annualIncome is missing for a self-employed person (A-12): the run reads the year's income from it");
       if (newMoney && !(p.annualIncome > 0)) throw new RangeError("pension.annualIncome is required for a self-employed person (A-12)");
       return;
+    default:
+      return unreachable(p, "check: p.employment is of no kind a case handles");
   }
 }
 

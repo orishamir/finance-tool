@@ -11,6 +11,7 @@
 // A-02 is an open reading (`openReadings`), which the resolver evaluates under each of its readings.
 // Every other kind (fixed in law or regulation, linked to the average wage, set by a provider) stays as read: the method has no
 // assumption for the average wage's path (method G-36).
+import { unreachable } from "@finance-tool/schema";
 
 /** How a figure moves in a later tax year, from its `update_rule`; null for a figure read as it is in every year. */
 export type YearlyMove = { readonly kind: "frozen"; readonly frozenTo: number } | { readonly kind: "cpi-linked" };
@@ -54,6 +55,8 @@ function heldUntil(move: YearlyMove, readYear: number): number {
       return Math.max(readYear, move.frozenTo);
     case "cpi-linked":
       return readYear;
+    default:
+      return unreachable(move, "heldUntil: move.kind is of no kind a case handles");
   }
 }
 
@@ -74,5 +77,7 @@ export function amountInYear(move: YearlyMove, value: number, readYear: number, 
       return indexedAmount(value, readYear, move.frozenTo, year, inflation);
     case "cpi-linked":
       return cpiLinkedAmount(value, readYear, year, inflation);
+    default:
+      return unreachable(move, "amountInYear: move.kind is of no kind a case handles");
   }
 }

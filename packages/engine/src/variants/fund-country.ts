@@ -1,7 +1,7 @@
 // A fund's country as the rule base knows it: the rows of F-107's table (the tax a fund bears on what it receives from its index), what
 // F-20 reads of the tax that country takes from the fund's distribution to an Israeli resident, and what it taxes the fund itself on. A
 // page that asks whether a fund of a country can be priced, or what its yearly fee holds, asks this, so it asks what the run reads.
-import { assertNever } from "@finance-tool/schema";
+import { unreachable, assertNever } from "@finance-tool/schema";
 
 /** The fund countries the rule base has rules for: F-107's table has a row for each (TXF-54 to TXF-57). */
 export type FundCountry = "ireland" | "luxembourg" | "us" | "israel";
@@ -111,6 +111,8 @@ export function taxesInFeeOf(country: FundCountry): readonly CountryTax[] {
     case "none":
     case "not-read":
       return [];
+    default:
+      return unreachable(row, "taxesInFeeOf: row.kind is of no kind a case handles");
   }
 }
 

@@ -2,7 +2,7 @@
 // level (D4). Built on F-08 (`runSecurities`), F-61's building blocks (`withoutFeeLine`, `feeLines`) and F-80's
 // tie test. No I/O: the fee
 // snapshots (`data/fees/`) arrive as data.
-import { feesSnapshot, invariant, fractionOf, parsePercent, type FeesSnapshot, type ValueObject } from "@finance-tool/schema";
+import { unreachable, feesSnapshot, invariant, fractionOf, parsePercent, type FeesSnapshot, type ValueObject } from "@finance-tool/schema";
 import { coverageLine } from "../compare/coverage.ts";
 import { isTie, relativeGap } from "../compare/ranking.ts";
 import type { CoverageLine, Reason } from "../compare/types.ts";
@@ -1138,6 +1138,8 @@ function dealCurrencies(a: DealAccount): readonly string[] {
         case "held":
         case "sum":
           break;
+        default:
+          return unreachable(p, "dealCurrencies: p.kind is of no kind a case handles");
       }
     }
   }

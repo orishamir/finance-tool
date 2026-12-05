@@ -1,5 +1,5 @@
 // Bank deposits, savings plans and the current account: F-21, F-22, F-26, F-41.
-import { perYear } from "@finance-tool/schema";
+import { unreachable, perYear } from "@finance-tool/schema";
 import { currentAccountInterest, currentAccountMonthlyRate, depositGrowth, interestOver, lowIncomeDeduction, type InterestCalc, type RateBasis } from "../formulas/holding-tax.ts";
 import { annualToMonthly, closesTaxYear, contributions, cpiPath, taxYearOf, type Goal } from "../formulas/time.ts";
 import { BlockedError, ruleBook } from "../resolver.ts";
@@ -109,6 +109,8 @@ export function pieceAtExitPoint(m: number, startMonth: number, deposit: Pick<De
       return true;
     case "savings-plan":
       break;
+    default:
+      return unreachable(deposit.kind, "pieceAtExitPoint: deposit.kind is of no kind a case handles");
   }
   const planMonth = age + ((startMonth - 1) % deposit.termMonths);
   return planMonth >= deposit.termMonths || onExitPoint(planMonth, first, every);

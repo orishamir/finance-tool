@@ -3,7 +3,7 @@
 import { RecordInputError, type RunPlan } from "../inputs.ts";
 import { conversionCharges, feeCharged, withFee, type Commission, type Custody } from "../formulas/fees.ts";
 import type { FeeType } from "../result.ts";
-import { assertNever } from "@finance-tool/schema";
+import { unreachable, assertNever } from "@finance-tool/schema";
 
 /** The fee lines of a run, as the result reports them (`FeeType`). */
 export type FeeLine = FeeType;
@@ -83,6 +83,8 @@ export function withoutFeeLine(plan: RunPlan, line: FeeLine): RunPlan {
           return { run: "runProvident", input: { ...plan.input, fees } };
         case "runPension":
           return { run: "runPension", input: { ...plan.input, fees } };
+        default:
+          return unreachable(plan, "withoutFeeLine: plan.run is of no kind a case handles");
       }
     }
     case "runSecurities": {
@@ -181,6 +183,8 @@ export function withoutFeeLine(plan: RunPlan, line: FeeLine): RunPlan {
           return { run: "runMakam", input: { ...plan.input, tariff } };
         case "runBond":
           return { run: "runBond", input: { ...plan.input, tariff } };
+        default:
+          return unreachable(plan, "withoutFeeLine: plan.run is of no kind a case handles");
       }
     }
     case "runDeposit":
