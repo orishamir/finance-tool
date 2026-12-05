@@ -111,6 +111,26 @@ describe("the receipt", () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(raw).toContain("border-chart-by-fund");
   });
+  it("on the ticket, after the fund's fees, what else its line charges: its tax and gap together where its years against the net index are its whole cost (F-133 (b)), else the tax inside it (A-11)", () => {
+    const ticketOf = (indexId: string, fund: string) => {
+      const index = indexById(bundle, indexId);
+      if (!index) throw new Error(`${indexId}: no such index`);
+      const v = buildInvest({ bundle, index, plan });
+      const f = allFunds(v).find((x) => x.rec.id === fund);
+      const house = f && Object.keys(f.byHouse).find((h) => "valueN" in (f.byHouse[h] ?? {}));
+      if (!house) throw new Error(`${fund} is priced on ${indexId}`);
+      return shown(html(createElement(PairReceipt, { view: v, bundle, plan, pick: { house, fund }, chosen: true, layout: "ticket" })));
+    };
+    const b = w.receipt.beyondFees;
+    // an Irish fund with years against S&P's net index: one row, after its yearly fee, and no row of a tax inside it
+    const years = ticketOf("index-sp500", "ie00b5bmr087");
+    expect(years.indexOf(b.together.years)).toBeGreaterThan(years.indexOf(w.receipt.fundFees.yearly));
+    expect(years).not.toContain(b.tax);
+    // the S&P 500's mixed fund with no years runs at the cautious end of the tax inside it (F-107): its own row, and no row together
+    const swap = ticketOf("index-sp500", "1218916");
+    expect(swap.indexOf(b.tax)).toBeGreaterThan(swap.indexOf(w.receipt.fundFees.trustee));
+    expect(swap).not.toContain(b.together.years);
+  });
   it("under the total a line says the dollar is assumed to hold still only where the figure rests on the dollar, and the total has no mark", () => {
     const steady = `${w.pair.steadyIn(invest.currencies.USD ?? "")}.`;
     const leftMark = `aria-label="${help.noteLabel.replace("{about}", w.receipt.left)}"`;

@@ -389,6 +389,20 @@ describe("a saved entry that is not the shape the panel saves never breaks the p
     for (const x of [none, sweden, us]) expect([x?.region, x?.country], x?.id).toEqual([undefined, undefined]);
     expect(kept?.dividendYield?.value).toBe(2.5);
   });
+
+  it("an index's publisher loads where it is one of the form's answers; one saved before the form asked it, or that is no answer, reads as not said (F-133 (e), (d))", () => {
+    const [msci, sp, other, before, junk] = validCustomIndices([
+      { id: "custom-m", name: "m", region: "europe", publisher: "msci", added: t },
+      { id: "custom-s", name: "s", region: "europe", publisher: "sp-dji", added: t },
+      { id: "custom-o", name: "o", region: "europe", publisher: "other", added: t },
+      { id: "custom-b", name: "b", region: "europe", added: t },
+      { id: "custom-j", name: "j", region: "europe", publisher: "FTSE", added: t },
+    ]);
+    expect([msci?.publisher, sp?.publisher, other?.publisher]).toEqual(["msci", "sp-dji", "other"]);
+    for (const x of [before, junk]) expect(x && "publisher" in x, x?.id).toBe(false);
+    // the export file is the state document as JSON: the field goes out and comes back as it was
+    expect(validCustomIndices(JSON.parse(JSON.stringify([msci])))[0]).toEqual(msci);
+  });
 });
 
 

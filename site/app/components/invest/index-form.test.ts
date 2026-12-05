@@ -347,7 +347,7 @@ describe("the form as drawn", () => {
 });
 
 describe("saving the form", () => {
-  const draft = (over: Partial<IndexDraft> = {}): IndexDraft => ({ name: "MSCI Europe", region: "europe", country: null, yieldPct: 3.1, ...over });
+  const draft = (over: Partial<IndexDraft> = {}): IndexDraft => ({ name: "MSCI Europe", region: "europe", country: null, yieldPct: 3.1, publisher: null, ...over });
   const saved: CustomIndex = { id: "custom-msci-europe", name: "MSCI Europe", added: "2026-01-02", ...europe };
 
   it("a new index: its id from its name, today's date, its place and the yield as entered", () => {
@@ -379,6 +379,21 @@ describe("saving the form", () => {
     expect(changed.index.dividendYield).toMatchObject({ value: 3.2, checked: "2026-12-01" });
     // its own name is not taken by itself
     expect(indexSaveOf(draft(), saved, [saved], bundle, t).kind).toBe("save");
+  });
+
+  it("saves who publishes the index where the yield is asked, and none where it is not (F-133 (e))", () => {
+    for (const publisher of ["msci", "sp-dji", "other"] as const) {
+      const r = indexSaveOf(draft({ publisher }), null, [], bundle, t);
+      if (r.kind !== "save") throw new Error(r.kind);
+      expect(r.index.publisher, publisher).toBe(publisher);
+    }
+    const unsaid = indexSaveOf(draft(), null, [], bundle, t);
+    if (unsaid.kind !== "save") throw new Error(unsaid.kind);
+    expect("publisher" in unsaid.index).toBe(false);
+    // a place with no rule the yield feeds asks neither
+    const other = indexSaveOf(draft({ region: "other", publisher: "msci" }), null, [], bundle, t);
+    if (other.kind !== "save") throw new Error(other.kind);
+    expect("publisher" in other.index).toBe(false);
   });
 
   it("an edit that clears the yield or the place leaves them out; a place with no rule keeps no yield", () => {

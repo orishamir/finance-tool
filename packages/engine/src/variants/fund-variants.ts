@@ -130,7 +130,8 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   // F-92 (d): a gap whose index's version is not said, by the fund's documents or by the person, runs at the net reading, which the run
   // says where the gross one would charge less
   if (gap && !gap.said) drag.gapVersionNotSaid = gap.kind;
-  // the record's own figure stands as A-11 where its case does not set it against its years (F-107 (a), F-133 (b))
+  // the record's own figure stands as A-11 where no case is counted (F-107 (a)); years against a net index carry the fund's tax instead
+  // (F-133 (b))
   if (withholding !== undefined && inside.kind !== "counted") drag.foreignWithholding = withholding;
   // F-121: a fee lowered for a stated period, charged at the promotion's rate in the months it covers
   const promotions = (rec.promotions ?? []).flatMap((p) => {

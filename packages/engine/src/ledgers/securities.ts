@@ -3,7 +3,6 @@
 // brokerage account inside an IRA hishtalmut (F-51).
 import { assertNever, isShekel, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
 import { buyWithCash, commissionBound, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
-import { gapFromNet } from "../formulas/inside-tax.ts";
 import { insideTaxEnds, insideTaxEndsLabel, netReadingDearer, type InsideTax } from "../variants/inside-tax.ts";
 import { DISTRIBUTION_WITHHOLDING, taxesInFeeOf, type ForeignFundCountry } from "../variants/fund-country.ts";
 import { distributionTax } from "../formulas/holding-tax.ts";
@@ -39,7 +38,7 @@ export interface Fund {
     /**
      * A-11 by F-107 and F-133 (`fundOf`, `insideTaxOf`): the case, the index parts it rests on, and F-133 (b)'s years. The run reads the
      * rates from the rules; where the case has years, A-07 is F-133 (b)'s and `tracking` is not read. `foreignWithholding`, the record's
-     * own figure, stands where there is no case (F-107 (a)); with years against a net index the case carries it instead (`own`).
+     * own figure, stands where there is no case (F-107 (a)); years against a net index carry the fund's tax instead (F-133 (b)).
      */
     insideTax?: InsideTax;
     /**
@@ -472,11 +471,10 @@ export function securitiesStopOf(input: SecuritiesInput, ctx: RunContext): Secur
  * F-51 IRA: an IRA hishtalmut holding securities pays the manager's balance fee and follows F-46 at exit.
  */
 /**
- * A-11 and A-07 as the run charges them (method F-107, F-133): the fund's case at its ends, read from the rules (the record's own figure
- * is the case `own` where its years against a net index are set against it); with no case, the record's own withholding, if any. A fund
- * whose case has two ends, collected or typed, meets the open reading of A-11 (`insideTaxReading`): the run is made at each end and the one
- * that leaves the holder less stands (`acrossReadings`). A-07 is F-133 (b)'s where the case has
- * years against a net index, else the drag's own.
+ * A-11 and A-07 as the run charges them (method F-107, F-133): the fund's case at its ends, read from the rules; with no case, the record's
+ * own withholding, if any. A fund whose case has two ends, collected or typed, meets the open reading of A-11 (`insideTaxReading`): the run
+ * is made at each end and the one that leaves the holder less stands (`acrossReadings`). Where the case has years against a net index, A-07
+ * is F-133 (b)'s whole cost beyond the fees at that end, with A-11 0; else the drag's own.
  */
 function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook, ctx: RunContext): { withheld: number; tracking: number; formulas: string[]; flags: string[] } {
   const t = d.insideTax;
@@ -484,8 +482,9 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   const ends = insideTaxEnds(t, (rule, figure) => book.rate(rule, figure));
   for (const r of ends.cites) book.cite(r);
   if (t.basis.kind === "net" && t.basis.statement === "reading" && t.netRule) book.label("reading", t.netRule);
-  let withheld = ends.low;
-  if (ends.low !== ends.high) {
+  let end: "low" | "high" = "low";
+  const two = ends.low !== ends.high || (ends.gap !== undefined && ends.gap.low !== ends.gap.high);
+  if (two) {
     if (!ends.open) throw new Error("A-11 has two ends and no rule that holds them open");
     // what a refused claim does to the high end moves no number: glanced at, so no input of the run names the rates it looks at
     const label = insideTaxEndsLabel(t, ends, (rule, figure) => book.glance(rule, figure));
@@ -494,12 +493,13 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
     const choice = ctx.readings?.[open.question];
     if (choice === undefined) throw new OpenReadingError(open);
     if (choice === null) throw new Error(`${open.question} has no reading that stops the run`);
-    withheld = choice === "high" ? ends.high : ends.low;
+    end = choice === "high" ? "high" : "low";
   }
-  const tracking = t.years && ends.deduction !== undefined ? gapFromNet(t.years.shortfall, ends.deduction, withheld) : (d.tracking ?? 0);
+  const withheld = ends[end];
+  const tracking = ends.gap ? ends.gap[end] : (d.tracking ?? 0);
   // F-92 (d): a gap whose index's version was not said, read at the net version; the gross reading counts the fund's tax in its gap, A-07
   // = max(0, s), which a net reading's A-07 without F-133 (b) already is. Where the two charge alike there is one figure and no doubt
-  if (d.gapVersionNotSaid && netReadingDearer(t, withheld, ends.deduction)) book.cautious(gapVersionNotSaid(d.gapVersionNotSaid));
+  if (d.gapVersionNotSaid && netReadingDearer(t, withheld, ends.gap?.[end])) book.cautious(gapVersionNotSaid(d.gapVersionNotSaid));
   return { withheld, tracking, formulas: ends.formulas, flags: ends.flags };
 }
 

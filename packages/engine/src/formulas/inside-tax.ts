@@ -27,9 +27,11 @@ export function netDeduction(parts: readonly RatedPart[]): number {
 }
 
 /**
- * F-133 (b) A-07 from a fund's years against a net index whose deduction is known: `max(0, s + D − w)`, with `s` F-92 (b)'s mean shortfall
- * beyond the fees charged, before its floor, `D` the index's deduction and `w` the fund's own counted tax. Fractions a year.
+ * F-133 (b) A fund's years, or the gap entered for a fund the person typed, against a net index whose deduction is known: its whole cost
+ * beyond its fees, the fund's tax and gap together as one figure, `max(0, s + D)`, with `s` F-92 (b)'s mean shortfall beyond the fees
+ * charged, before its floor, and `D` the index's deduction. Whatever the fund bore on its dividends is in its years, so no tax of its own is
+ * counted beside it. Fractions a year.
  */
-export function gapFromNet(shortfall: number, deduction: number, counted: number): number {
-  return Math.max(0, shortfall + deduction - counted);
+export function gapFromNet(shortfall: number, deduction: number): number {
+  return Math.max(0, shortfall + deduction);
 }

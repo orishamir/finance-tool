@@ -334,7 +334,8 @@ describe("invest page computation", () => {
   });
 
   it("pins one fund's account cost: the S&P 500's Tel Aviv line at Psagot on the plan, run on the dollar its annex states (F-91, D84)", () => {
-    // 6,000 NIS now and 400 a month for 20 years at 7% and CPI 2%; 1159250's record of 2026-11-07 (0.07% a year, F-107's US tax) and
+    // 6,000 NIS now and 400 a month for 20 years at 7% and CPI 2%; 1159250's record of 2026-11-07 (0.07% a year, its years against S&P's
+    // net index as its whole cost beyond its fee, F-133 (b)) and
     // Psagot's price list as the bundle holds it, its dollar sums at the frozen rates above. A change of either moves these figures:
     // re-pin them with the data, never to fit.
     const v = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan: plan() });
@@ -344,14 +345,14 @@ describe("invest page computation", () => {
     // the account's fees: its whole part (F-91) less what the cash waiting for a whole unit did (F-109), as the receipt writes them
     // (with custody's units sold as sales for tax, the run pays that tax during it, and the account's part holds the growth it would have
     // earned, F-08 step 5, F-91)
-    expect(Math.round(at.accountCost)).toBe(2_856);
-    // what it rests on: that nothing is taxed before the sale (TXF-11, the fund's own ruling), and the fund's US tax (TXF-16), which the
-    // input of that tax lists and opens, so the figure itself does not list it again; never TXF-04, whose place the annex's own statement
-    // takes, named as the fund's, its page linked
+    expect(Math.round(at.accountCost)).toBe(2_920);
+    // what it rests on: that nothing is taxed before the sale (TXF-11, the fund's own ruling), and S&P's net deduction (ETF-126), which
+    // its years against the net index are raised by; no treaty rate of its own (TXF-16), its years carrying its tax (F-133 (b)); never
+    // TXF-04, whose place the annex's own statement takes, named as the fund's, its page linked
     const used = at.value.rulesUsed!.map((r) => r.id);
-    expect(used).toEqual(expect.arrayContaining(["TXF-11"]));
-    expect(used).not.toContain("TXF-16");
-    expect(Object.values(need(at.value.computed_from, "the figure's inputs").inputs as Record<string, SiteValue>).flatMap((x) => x.rulesUsed ?? []).map((r) => r.id)).toContain("TXF-16");
+    expect(used).toEqual(expect.arrayContaining(["TXF-11", "ETF-126"]));
+    const inputRules = Object.values(need(at.value.computed_from, "the figure's inputs").inputs as Record<string, SiteValue>).flatMap((x) => x.rulesUsed ?? []).map((r) => r.id);
+    expect([...used, ...inputRules]).not.toContain("TXF-16");
     expect(used).not.toContain("TXF-04");
     expect(at.value.statements).toEqual([expect.objectContaining({ term: "tax-index", index: "fx", currency: "USD", page: 17, source: expect.objectContaining({ url: f.rec.tax_ruling!.source.url }) })]);
     // the account's cost before tax reads no tax index, and so no statement
@@ -600,14 +601,14 @@ describe("a bank's current account on the indices page (D64, F-102)", () => {
   it("re-sorts the list where the gap is smaller than the account (evidence: 8dd1f013:research/audit/2026-11-06-indices-pricing)", () => {
     const order = (v: typeof before) => v.houses.filter((h) => h.best?.price).sort((a, b) => b.best!.price!.valueN - a.best!.price!.valueN).map((h) => h.provider.id);
     // The example was found by listing the houses in order on this plan over ten years, with the current accounts and without, and taking
-    // the banks whose order the accounts change: before them Mizrahi-Tefahot leaves a few shekels more than Massad, and once they are
-    // counted its account (6.80 shekels a month, against Massad's 6.30) puts it behind Massad (and FIBI). The audit's own pair, Yahav and
+    // the banks whose order the accounts change: before them Bank Jerusalem leaves a couple of hundred shekels more than Leumi, and once
+    // they are counted its account (9.50 shekels a month, against Leumi's 5.50) puts it behind Leumi. The audit's own pair, Yahav and
     // Hapoalim, keeps its order on this data.
     const tenYears = (over: Partial<WorkbenchInputs>): WorkbenchInputs => ({ ...plan(over), years: 10, values: { ...plan(over).values, years: entered(10, "years", t) } });
     const before10 = buildInvest({ bundle, index: sp, plan: tenYears({}) });
     const counted10 = buildInvest({ bundle, index: sp, plan: tenYears({ currentAccounts: true }) });
-    expect(order(before10).indexOf("mizrahi-tefahot")).toBeLessThan(order(before10).indexOf("massad"));
-    expect(order(counted10).indexOf("massad")).toBeLessThan(order(counted10).indexOf("mizrahi-tefahot"));
+    expect(order(before10).indexOf("jerusalem")).toBeLessThan(order(before10).indexOf("leumi"));
+    expect(order(counted10).indexOf("leumi")).toBeLessThan(order(counted10).indexOf("jerusalem"));
     expect(order(counted).indexOf("ibi")).toBeLessThan(order(counted).indexOf("discount"));
     expect(counted.headline!.providerId).toBe(before.headline!.providerId);
     expect(need(counted10.headline, "the ten-year headline with current accounts").providerId).toBe(need(before10.headline, "the ten-year headline").providerId);
@@ -768,12 +769,18 @@ describe("what each figure's sheet lists", () => {
     expect(inputs(israeli.best!.value)[words.pair.fundInputs.payout]).toBeUndefined();
   });
 
-  it("an Irish fund that holds the US shares lists the US tax on their dividends (F-107, A-11); a swap fund with no years the net index's deduction (F-133 (a)); an Israeli fund none", () => {
-    const tax = inputs(irish.best!.value)[words.pair.fundInputs.insideTax]!;
+  it("an Irish fund that holds the US shares, with no years, lists the US tax on their dividends (F-107, A-11); with years against the net index none (F-133 (b)); a swap fund with no years the net index's deduction (F-133 (a)); an Israeli fund none", () => {
+    // the collected record's years against S&P's net index carry its tax: no tax of its own beside them
+    expect(inputs(irish.best!.value)[words.pair.fundInputs.insideTax]).toBeUndefined();
+    // the same fund with no years bears F-107 (b)'s rate
+    const noYears = { ...irish.rec, id: "ie-held-case", tracking_record: undefined };
+    const heldView = buildInvest({ bundle: { ...bundle, funds: [...bundle.funds, noYears] }, index: sp, plan: plan({ currentAccounts: true }) });
+    const held = need(heldView.options.flatMap((o) => o.funds).find((f) => f.rec.id === "ie-held-case")?.best, "the Irish fund with no years' best pair");
+    const tax = inputs(held.value)[words.pair.fundInputs.insideTax]!;
     expect(tax.computed_from!.formula).toBe("F-107");
     // whether the fund obtains the treaty rate is open (TXF OQ7): the figure and the value it costs both say so
     expect(tax.flags).toContain("TXF-OQ7");
-    expect(irish.best!.value.flags).toContain("TXF-OQ7");
+    expect(held.value.flags).toContain("TXF-OQ7");
     const of = inputs(tax);
     const rateName = need(need(bundle.rules.find((r) => r.id === "TXF-16"), "TXF-16").figure_names_he?.irish_fund_us_dividend_treaty_rate, "TXF-16's rate by name");
     expect(of[words.pair.fundInputs.rate(rateName)]!.value).toBe(15);

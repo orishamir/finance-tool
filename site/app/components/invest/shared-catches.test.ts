@@ -97,16 +97,19 @@ describe("the deal's figures on an accumulating foreign fund", () => {
 
 describe("the deal's figures keep what comes from the account", () => {
   const acwi = indexById(bundle, "index-msci-acwi");
-  const dealAt = (house: string, fund: string, on: typeof plan = plan) => {
+  const dealAt = (house: string, fund: string, on: typeof plan = plan, data: typeof bundle = bundle) => {
     const deal = houseDeal(`house:${house}`, feesData(), t);
     if (!acwi || !deal) throw new Error(`the MSCI ACWI index and ${house}'s deal are in the collected data`);
-    const at = dealOnFunds({ bundle: withDeals(bundle, [deal], feesData().kinds), index: acwi, plan: on, fundIds: [fund], providerId: dealProviderId(deal.id) }).get(fund);
+    const at = dealOnFunds({ bundle: withDeals(data, [deal], feesData().kinds), index: acwi, plan: on, fundIds: [fund], providerId: dealProviderId(deal.id) }).get(fund);
     if (at?.kind !== "ok") throw new Error(`${house}'s deal prices ${fund}`);
     return { deal, at };
   };
   it("Interactive Israel on an Irish fund: what is left keeps the price list's open question (BRK-OQ25), and no figure the fund's inside tax's (TXF-OQ7)", () => {
-    const { deal, at } = dealAt("interactive-israel", "ie00b6r52259");
-    expect(must(pairCosts({ bundle, index: must(acwi), plan, fundId: "ie00b6r52259", providerId: "interactive-israel" })).left.flags).toContain("TXF-OQ7");
+    // the collected record's years against MSCI's net index carry its tax (F-133 (b)); with none, it bears F-107 (b)'s US rate, flagged
+    const rec = must(bundle.funds.find((f) => f.id === "ie00b6r52259"));
+    const data = { ...bundle, funds: [...bundle.funds.filter((f) => f.id !== rec.id), { ...rec, tracking_record: undefined }] };
+    const { deal, at } = dealAt("interactive-israel", "ie00b6r52259", plan, data);
+    expect(must(pairCosts({ bundle: data, index: must(acwi), plan, fundId: "ie00b6r52259", providerId: "interactive-israel" })).left.flags).toContain("TXF-OQ7");
     const left = at.left(100000, "נשאר");
     // G-20 is raised only where what it bounds reaches P-01 of what is left (method G-20), which this plan's does not
     expect(left.flags).toEqual(expect.arrayContaining(["BRK-OQ25"]));

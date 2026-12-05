@@ -40,11 +40,11 @@ function workedDeduction(rec: FundRecord): number {
 }
 
 /** F-133 (b) worked from the record: its shortfall beyond the fees charged against the net index, and that index's deduction on its US part. */
-function workedGap(rec: FundRecord, w: number): { s: number; D: number; a07: number; years: number[] } {
+function workedGap(rec: FundRecord): { s: number; D: number; a07: number; years: number[] } {
   const D = workedDeduction(rec);
   const years = need(comparedYears(rec.tracking_record), `${rec.id}'s years`);
   const s = need(shortfallBeyondFees(years, sumFees(rec)), `${rec.id}'s shortfall`);
-  return { s, D, a07: gapFromNet(s, D, w), years: years.map((y) => y.year) };
+  return { s, D, a07: gapFromNet(s, D), years: years.map((y) => y.year) };
 }
 
 /** The index provider its net rule's record names (D30: a figure resting on an institution's rule names it): S&P Dow Jones Indices, MSCI. */
@@ -61,7 +61,7 @@ describe("the tax inside a fund on the guides (A-11, F-107, F-133)", () => {
   it("charges a swap fund with years against a net index F-133 (b)'s A-07, and shows it with the net index's deduction among its inputs", () => {
     // MTF's MSCI World swap fund: years against MSCI's net index, w = 0
     const rec = fund("5122569");
-    const { D, a07, years } = workedGap(rec, 0);
+    const { D, a07, years } = workedGap(rec);
     const { terms, feeValues, feeLabels, last } = guideRun(rec);
     expect(terms.fund?.drag?.insideTax?.basis).toEqual({ kind: "none" });
     expect(last.detail.trackingGap).toBeCloseTo(a07, 12);
@@ -83,7 +83,7 @@ describe("the tax inside a fund on the guides (A-11, F-107, F-133)", () => {
   it("charges the guides' own fund (P-05's S&P 500 swap fund) F-133 (b)'s A-07 against S&P's net index, and shows it in sentences that name S&P Dow Jones Indices (ETF-126, D30)", () => {
     const rec = fund(need(p05.instruments?.[BRK]?.fund, "P-05's fund for the brokerage account"));
     const { feeValues, feeLabels, last } = guideRun(rec);
-    const { a07, years } = workedGap(rec, 0);
+    const { a07, years } = workedGap(rec);
     expect(last.detail.trackingGap).toBeCloseTo(a07, 12);
     const shown = need(feeValues.fundReportGap, "the terms block's A-07");
     expect(shown.computed_from?.formula).toBe("F-133");
@@ -100,7 +100,7 @@ describe("the tax inside a fund on the guides (A-11, F-107, F-133)", () => {
   it("raises the A-07 of a fund that fell short of the net index by D (Harel's 5127527, w = 0): the run charges s + D, and the terms block shows it", () => {
     const rec = fund("5127527");
     const { feeValues, last } = guideRun(rec);
-    const { s, D } = workedGap(rec, 0);
+    const { s, D } = workedGap(rec);
     expect(s).toBeGreaterThan(0);
     expect(last.detail.trackingGap).toBeCloseTo(s + D, 12);
     expect(Number(need(feeValues.fundReportGap, "the terms block's A-07").value)).toBeCloseTo((s + D) * 100, 2);

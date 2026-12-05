@@ -4,7 +4,7 @@ import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, FundDocument, SourceStanding } from "@finance-tool/schema";
 import type { CautiousWay, ChangeKind, CompanyCountry, CountryTaxName, FlagForm, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, RefusedClaim, TaxIndexStatement } from "@finance-tool/engine";
 import type { FeeKindId } from "./lib/fee-deal/core";
-import type { IndexLacks, IndexRegion } from "./lib/index-region";
+import type { IndexLacks, IndexRegion, PublisherAnswer } from "./lib/index-region";
 import type { NetReadingWhy } from "./lib/labels";
 import type { DatedKind, DoubtKind, FlagKind, ReaderKind } from "./lib/reader-kind";
 
@@ -207,7 +207,8 @@ export const numbers = {
    * `readingDoubtOf`): both ends as percents of the fund a year, what of the index they are on (the engine's `InsideTaxParts`: the whole
    * index, its US shares alone, or an added index whose companies' countries are known only by region), and why there are two, by the
    * engine's `InsideTaxWhy`, each with its kind for the reader (lib/reader-kind.ts `DoubtKind`): which countries an added index's companies
-   * are in, and what a fund's holdings bear where they do not say it, are not known.
+   * are in, and what a fund's holdings bear where they do not say it, are not known. `net-region`: a fund's whole cost beyond its fees by
+   * its gap against the net version of an added index with a region (F-133 (b), (e)), at the two ends of what that version deducts.
    */
   insideTaxDoubt: {
     region: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts, refused: RefusedClaim) => `${insideTaxRange(low, high, parts)} זה תלוי באילו מדינות החברות במדד שהוספתם: האתר יודע רק את האזור שלהן. ${regionRates(refused)}` },
@@ -215,8 +216,14 @@ export const numbers = {
     mixed: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בשילוב של דרכים, והמס על הדיבידנדים שונה בין הדרכים. לא ידוע כמה מהקרן בכל דרך.` },
     "way-not-recorded": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} במסמכים של הקרן שהאתר קרא לא כתוב אם היא מחזיקה את המניות או עוקבת אחרי המדד בעסקת החלף או בחוזים עתידיים, והמס שונה בין הדרכים.` },
     "swap-deduction-unknown": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בעסקת החלף, ומה שהעסקה מנכה מהדיבידנדים נקבע בתנאים שלה. האתר לא יודע כמה מנכה גרסת הנטו של מדד שהוספתם, ולכן הקצה הגבוה הוא השיעור הגבוה ביותר שהמדינות של החברות במדד מנכות מדיבידנד.` },
+    "net-region": {
+      kind: "not-known",
+      line: () => "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר.",
+      text: (low: string, high: string) =>
+        `העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר. מעבר לדמי הניהול, כולל המס על הדיבידנדים בתוכה, היא ${low} עד ${high} בשנה, והחישוב לפי ${high}, הקצה שמשאיר לכם פחות. היא תלויה במה שגרסת הנטו של המדד מנכה מהדיבידנדים, וזה תלוי באילו מדינות החברות במדד שהוספתם: האתר יודע רק את האזור שלהן.`,
+    },
     "country-no-row": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי במדינה שבה הקרן רשומה, ולאתר אין שיעורים למדינה שבחרתם. הקצוות הם השיעור הנמוך והגבוה של קרן שרשומה באירלנד או בלוקסמבורג, ובקרן שמחלקת גם בארה״ב, כשהבקשה של הקרן לשיעור מופחת מתקבלת.` },
-  } satisfies { region: { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts, refused: RefusedClaim) => string } } & Record<CautiousWay, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
+  } satisfies { region: { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts, refused: RefusedClaim) => string } } & Record<"net-region" | CautiousWay, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
   /**
    * The doubt of a figure that rests on a fund's gap whose index's version is not said (method F-92 (d), the engine's
    * `GapVersionCautiousLabel`): a record's years whose documents do not state it, or a typed fund's gap whose version the person did not
@@ -4606,8 +4613,10 @@ export const invest = {
     /** Before the index's name, which the form draws in its own direction. */
     titleEdit: "המדד",
     sub: "המדד נשמר רק במכשיר הזה. מה שתגידו עליו חל על כל הקרנות שתוסיפו עליו, ואפשר לשנות אותו אחר כך.",
-    steps: { name: "שם המדד", place: "איפה החברות במדד?", yield: "תשואת הדיבידנד של המדד" },
-    stepNotes: { place: "המס על דיבידנד תלוי במדינה של החברה", yield: "כמה מהמדד החברות מחלקות בשנה" },
+    steps: { name: "שם המדד", place: "איפה החברות במדד?", yield: "תשואת הדיבידנד של המדד", publisher: "מי מפרסם את המדד?" },
+    stepNotes: { place: "המס על דיבידנד תלוי במדינה של החברה", yield: "כמה מהמדד החברות מחלקות בשנה", publisher: "גרסת הנטו של המדד מנכה מס מהדיבידנדים לפי הכללים שלו" },
+    /** Who publishes the index (lib/index-region.ts `PublisherAnswer`, method F-133 (e)); "other" is the soft choice. */
+    publisherNames: { msci: "MSCI", "sp-dji": "S&P Dow Jones Indices", other: "אחר, או לא בטוח" } satisfies Record<PublisherAnswer, string>,
     name: "שם המדד",
     nameHint: "כשהשם הוא של מדד שהאתר כבר מכיר, למשל \u2068MSCI World\u2069, עוברים לדף שלו במקום להוסיף.",
     /** A name the site knows, as it is typed: the way to its page. */
@@ -4732,6 +4741,19 @@ export const invest = {
     parts: { account: "החשבון", fund: "הקרן" },
     /** The fund's fees as rows under its line, each by its whole name; `charged`: the variable fee the costs rest on, after its years. */
     fundFees: { fixed: "דמי ניהול קבועים", variable: "דמי ניהול משתנים", trustee: "שכר נאמן", yearly: "דמי ניהול שנתיים" },
+    /**
+     * After the fees, what else the fund line charges, in % a year (lib/invest.ts `BeyondFees`): the fund's tax and gap together where its
+     * years, or the gap the person entered, against the net index are its whole cost beyond its fees (F-133 (b)), with its two ends where it
+     * has them; else the tax inside the fund (A-11) and the lag beyond the fees (A-07). `israeli`: an Israeli fund's fees are its management
+     * fees and its trustee's, a foreign fund's its TER.
+     */
+    beyondFees: {
+      together: { years: "מס בתוך הקרן ופיגור, לפי התשואות שלה", entered: "מס בתוך הקרן ופיגור, לפי הפרש העקיבה שהזנתם" },
+      tax: "מס על הדיבידנדים בתוך הקרן",
+      lag: (israeli: boolean) => `פיגור מעבר ${beyondFees(israeli)}`,
+      /** Two ends, ranked at the high end: the words before the high end's figure. */
+      from: (low: string) => `${low} עד `,
+    },
   },
 
   /** A fee's rate in words as the price list prints it, under the receipt's account lines (lib/rate-words). */
@@ -5479,9 +5501,14 @@ export const invest = {
       usYield: "תשואת הדיבידנד של המניות האמריקניות במדד",
       usWeight: "משקל המניות האמריקניות במדד",
       indexYield: "תשואת הדיבידנד של המדד",
-      /** F-133: what the net index deducts on the parts the site holds, which F-133 (b) adds to the fund's shortfall. */
+      /**
+       * F-133: what the net index deducts on the parts the site holds, which F-133 (b) adds to the fund's shortfall: on its US shares (`us`),
+       * else on its shares, an index the person added in one country; on an added index's region, at the high end, every company in the
+       * country whose rate is greatest (F-133 (e)).
+       */
       netDeduction: "המדד: מה שגרסת הנטו מנכה מהדיבידנדים, בשנה",
-      netDeductionAbout: (provider: string | null) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות האמריקניות בו${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה`,
+      netDeductionAbout: (provider: string | null, us: boolean) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות ${us ? "האמריקניות " : ""}בו${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה`,
+      netDeductionRegionAbout: (provider: string | null) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות בו${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה, אם כל החברות במדינה שממנה מנכים הכי הרבה`,
       /** F-92 (b): a year whose report prints no fees charged is measured against the fees listed today: a foreign fund's one figure is its TER. */
       listedFixed: "דמי ניהול קבועים שהקרן גובה היום",
       listedTer: "דמי הניהול השנתיים (TER) שהקרן גובה היום",
@@ -5494,22 +5521,23 @@ export const invest = {
           ? `הפיגור של הקרן אחרי המדד ב־${years[0]}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}. הקדמה על המדד נספרת כאפס`
           : `ממוצע הפיגור של הקרן אחרי המדד, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, true)}. שנים שבהן הקרן הקדימה את המדד נכנסות לממוצע, וממוצע של הקדמה נספר כאפס`,
       /**
-       * F-133 (b): the shortfall against a net index, raised by what that index deducts less the fund's own counted tax, naming the index
-       * provider whose own rule sets the deduction (D30); null where the rule is general. `said` false where nothing states which version
-       * the gap is against, which the calculation reads at the net one (F-92 (d)): the lag is then behind the index, read as the net version.
+       * F-133 (b): the shortfall against a net index, raised by what that index deducts, the fund's whole cost beyond its fees with its tax
+       * among it, naming the index provider whose own rule sets the deduction (D30); null where the rule is general. `said` false where
+       * nothing states which version the gap is against, which the calculation reads at the net one (F-92 (d)): the lag is then behind the
+       * index, read as the net version.
        */
       beyondNetAbout: (years: number[], provider: string | null, israeli: boolean, fees: YearFees, said = true) => {
         const by = provider ? ` לפי הכללים של ${provider}` : "";
         const index = said ? "גרסת הנטו של המדד" : "המדד";
         const read = said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו";
         return years.length === 1
-          ? `הפיגור של הקרן אחרי ${index} ב־${years[0]}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`
-          : `ממוצע הפיגור של הקרן אחרי ${index}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, true)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`;
+          ? `הפיגור של הקרן אחרי ${index} ב־${years[0]}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`
+          : `ממוצע הפיגור של הקרן אחרי ${index}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, true)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`;
       },
       /** F-92 (a): the gap the person entered for a typed fund, and A-07 worked out from it (F-92 (b), F-133 (b)). */
       enteredGap: "הפרש העקיבה שהזנתם, בשנה",
       beyondEnteredAbout: (israeli: boolean) => `הפיגור של הקרן אחרי המדד לפי הפרש העקיבה שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום. הקדמה על המדד נספרת כאפס`,
-      beyondNetEnteredAbout: (provider: string | null, israeli: boolean, said = true) => `הפיגור של הקרן אחרי ${said ? "גרסת הנטו של המדד" : "המדד"} לפי הפרש העקיבה שהזנתם${said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו"}, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${provider ? ` לפי הכללים של ${provider}` : ""} פחות המס שהקרן משלמת עליהם לפי החישוב. תוצאה מתחת לאפס נספרת כאפס`,
+      beyondNetEnteredAbout: (provider: string | null, israeli: boolean, said = true) => `הפיגור של הקרן אחרי ${said ? "גרסת הנטו של המדד" : "המדד"} לפי הפרש העקיבה שהזנתם${said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו"}, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${provider ? ` לפי הכללים של ${provider}` : ""}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`,
       chargedFixed: (year: number) => `דמי ניהול קבועים שנגבו ב־${year}`,
       chargedVariable: (year: number) => `דמי ניהול משתנים שנגבו ב־${year}`,
       chargedTrustee: (year: number) => `שכר נאמן שנגבה ב־${year}`,

@@ -444,7 +444,8 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
       drag.insideTax = inside;
       // F-92 (d): a gap whose index's version is not said runs at the net reading, with the doubt the indices page's run gives it
       if (caseDrag?.gapVersionNotSaid) drag.gapVersionNotSaid = caseDrag.gapVersionNotSaid;
-      // the record's own figure, where it holds one, is the case's own basis (F-107 (a)), not a withholding charged beside it
+      // the record's own figure, where it holds one, is not charged beside a case: years against a net index carry the fund's tax (F-133
+      // (b)), and without them a counted case stands for it (F-107 (a))
       delete drag.foreignWithholding;
       const read = { rules: Object.values(src.rules), exposures: loadExposures(), today: src.today };
       const tax = insideTaxFigure(read, exposureRec, inside, drag.gapVersionNotSaid);

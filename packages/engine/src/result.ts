@@ -256,9 +256,11 @@ export type InsideTaxParts = "whole" | "part" | "region";
  * bears, with no years against a net index to show it: `futures`, a futures fund, since no rule says what dividend tax a futures price
  * holds; `mixed`, a fund of co-equal parts; `way-not-recorded`, a collected fund whose record does not say it; `swap-deduction-unknown`, a swap fund on an index whose net deduction
  * no rule names (an index the person added); or `country-no-row`, a fund that holds the shares whose country is not one F-107 (b) has a
- * row for (a fund the person typed as registered in another country), so which row's accepted rates it bears is not known.
+ * row for (a fund the person typed as registered in another country), so which row's accepted rates it bears is not known. And
+ * `net-region`: a fund's years against the net version of an index the person added with a region (F-133 (b), (e)), its cost `max(0, s +
+ * D)` at the two ends of the publisher's deduction over that region's countries, whose shares are not known.
  */
-export type InsideTaxWhy = "region" | CautiousWay;
+export type InsideTaxWhy = "region" | "net-region" | CautiousWay;
 
 /** Why a fund's A-11 is taken at the cautious end of what the rules allow it, from what it holds (`InsideTaxWhy`). */
 export type CautiousWay = "futures" | "mixed" | "way-not-recorded" | "swap-deduction-unknown" | "country-no-row";
@@ -272,9 +274,10 @@ export type RefusedClaim = "above-high" | "within-high";
 
 /**
  * A-11 at its two ends, fractions of the fund a year, why there are two, and what of the index they are on: a region's (`region`) with what
- * a refused claim does to its high end; or a fund whose holdings or country do not say what it bears (`CautiousWay`).
+ * a refused claim does to its high end; a fund whose holdings or country do not say what it bears (`CautiousWay`); or, for `net-region`,
+ * the fund's tax and gap together by its years (F-133 (b)) at the two ends of the net deduction of an added index's region.
  */
-export type InsideTaxEndsLabel = { low: number; high: number; parts: InsideTaxParts } & ({ why: "region"; refused: RefusedClaim } | { why: CautiousWay });
+export type InsideTaxEndsLabel = { low: number; high: number; parts: InsideTaxParts } & ({ why: "region"; refused: RefusedClaim } | { why: "net-region" } | { why: CautiousWay });
 
 /**
  * What the site does not know of a fund whose tax index is an open reading (F-04), so that it has no reading of its own to apply (D119) and

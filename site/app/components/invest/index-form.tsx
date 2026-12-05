@@ -1,12 +1,12 @@
-// The form of an index the person adds or edits (D44, method F-107): its name, where its companies are (a region, one country whose rates
-// the site has read, Israel, or another place) and its dividend yield, as the index's factsheet gives it. Beside them, what the tax inside
+// The form of an index the person adds or edits (D44, method F-107, F-133 (e)): its name, where its companies are (a region, one country
+// whose rates the site has read, Israel, or another place), its dividend yield, as the index's factsheet gives it, and who publishes it. Beside them, what the tax inside
 // a fund on it comes to by the fund's country, worked out as it is typed (`addedIndexReach`), and what the index leaves not counted. The same panel as a
 // fund's: a dialog on a computer, a sheet on a phone, whose foot holds the save and opens that list.
 import { useRef, useState } from "react";
 import { assertNever, type ValueObject } from "@finance-tool/schema";
 import { invest as root } from "../../copy";
 import { placeCountries, type FundCountry } from "@finance-tool/engine";
-import { asksYield, INDEX_REGIONS, indexLacks, ONE_COUNTRIES, typedDividendTax, type BearsNothing, type IndexFacts, type IndexPlace, type IndexRegion, type OneCountry } from "../../lib/index-region";
+import { asksYield, INDEX_REGIONS, indexLacks, ONE_COUNTRIES, PUBLISHER_ANSWERS, typedDividendTax, type BearsNothing, type IndexFacts, type IndexPlace, type IndexRegion, type OneCountry, type PublisherAnswer } from "../../lib/index-region";
 import { NAME_MAX } from "../../lib/custom-entries";
 import { addedIndexReach, bearsNothingIn, customIdOf, matchKnownIndex, type AddedReach, type CustomIndex } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
@@ -33,15 +33,17 @@ export function indexPlace(facts: IndexFacts): string | null {
 }
 
 /**
- * The facts the form would save: the place and the yield as given, a yield unchanged keeping the date it was typed on; "one country" only
- * with its country, and the yield only where the place has a rule it feeds (`asksYield`).
+ * The facts the form would save: the place, the yield and the publisher as given, a yield unchanged keeping the date it was typed on; "one
+ * country" only with its country, and the yield and the publisher only where the place has a rule the yield feeds (`asksYield`), since the
+ * publisher's deduction is a rate on that yield (F-133 (e)).
  */
-function factsOf(saved: IndexFacts | null, draft: Pick<IndexDraft, "region" | "country" | "yieldPct">, today: string, bearsNothing: BearsNothing): IndexFacts {
-  const { region, country, yieldPct } = draft;
+function factsOf(saved: IndexFacts | null, draft: Pick<IndexDraft, "region" | "country" | "yieldPct" | "publisher">, today: string, bearsNothing: BearsNothing): IndexFacts {
+  const { region, country, yieldPct, publisher } = draft;
   const place: IndexPlace | null = region === "country" ? (country ? { region, country } : null) : region ? { region } : null;
+  const asked = asksYield(place ?? {}, bearsNothing);
   const keptYield = saved?.dividendYield && saved.dividendYield.value === yieldPct ? saved.dividendYield : null;
-  const dividendYield: ValueObject | null = yieldPct === null || !asksYield(place ?? {}, bearsNothing) ? null : (keptYield ?? entered(yieldPct, "pct_per_year", today, root.customEntries.fields.indexYield));
-  return { ...place, ...(dividendYield ? { dividendYield } : {}) };
+  const dividendYield: ValueObject | null = yieldPct === null || !asked ? null : (keptYield ?? entered(yieldPct, "pct_per_year", today, root.customEntries.fields.indexYield));
+  return { ...place, ...(dividendYield ? { dividendYield } : {}), ...(publisher && asked ? { publisher } : {}) };
 }
 
 /**
@@ -166,6 +168,7 @@ export interface IndexDraft {
   region: IndexRegion | null;
   country: OneCountry | null;
   yieldPct: number | null;
+  publisher: PublisherAnswer | null;
 }
 
 /** The known index a new index's typed name is, with or without a leading "מדד"; null on an edit, or a name the site does not know. */
@@ -214,10 +217,11 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
   const [region, setRegion] = useState<IndexRegion | null>(index?.region ?? null);
   const [country, setCountry] = useState<OneCountry | null>(index?.region === "country" ? index.country : null);
   const [yieldPct, setYieldPct] = useState<number | null>(typeof index?.dividendYield?.value === "number" ? index.dividendYield.value : null);
+  const [publisher, setPublisher] = useState<PublisherAnswer | null>(index?.publisher ?? null);
   const [errors, setErrors] = useState<FormError[]>([]);
   const form = useRef<HTMLDivElement>(null);
 
-  const draft: IndexDraft = { name, region, country, yieldPct };
+  const draft: IndexDraft = { name, region, country, yieldPct, publisher };
   const bearsNothing = bearsNothingOf(data);
   const facts = factsOf(index, draft, today, bearsNothing);
   const reach = data ? reachOf(data, facts) : null;
@@ -312,6 +316,11 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
               <div className="max-w-xs">
                 <NumberField label={c.yield} mark={<HelpMark about={c.yieldWhere.about} text={c.yieldWhere.text} />} unit="pct_per_year" value={yieldPct} isEntered={yieldPct !== null} validate={pctCheck} onCommit={setYieldPct} onReset={() => setYieldPct(null)} optional />
               </div>
+            </Step>
+          )}
+          {yieldAsked && (
+            <Step n={4} done={publisher !== null} title={c.steps.publisher} value={c.stepNotes.publisher}>
+              <ChoiceChips ids={PUBLISHER_ANSWERS} labels={c.publisherNames} value={publisher} onChange={setPublisher} ariaLabel={c.steps.publisher} look={{ other: "unsure" }} wrap />
             </Step>
           )}
           <div className="@4xl/fund:hidden">{actions("bar")}</div>

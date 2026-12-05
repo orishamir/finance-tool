@@ -668,9 +668,9 @@ export function rangeOfIndex(rec: FundRecord, index: IndexRef, rate: RateOf): { 
 
 /**
  * F-92 (d): whether a gap whose index's version nothing says, read at the net version, charges more in all than the gross reading would,
- * the run's own test for its doubt (`netReadingDearer`), at A-11's high end: with F-133 (b)'s years, A-11 and their A-07 against the
- * shortfall beyond the fees floored at 0; without them (an index the person added, the NASDAQ-100), wherever A-11 is above 0. False where
- * the version is said, or where A-11 is not counted.
+ * the run's own test for its doubt (`netReadingDearer`), at the high end: with F-133 (b)'s years, their cost against the shortfall beyond
+ * the fees floored at 0; without them (an index whose deduction is not known, the NASDAQ-100), wherever A-11 is above 0. False where the
+ * version is said, or where A-11 is not counted.
  */
 export function versionReadDearer(rec: FundRecord, index: IndexRef, rate: RateOf): boolean {
   const gap = comparedGapOf(rec);
@@ -678,7 +678,7 @@ export function versionReadDearer(rec: FundRecord, index: IndexRef, rate: RateOf
   const c = dividendTaxCaseOf(rec, index);
   if (c.kind !== "counted") return false;
   const ends = insideTaxEnds(c.tax, rate);
-  return netReadingDearer(c.tax, ends.high, ends.deduction);
+  return netReadingDearer(c.tax, ends.high, ends.gap?.high);
 }
 
 /**
@@ -762,11 +762,9 @@ function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate:
 function countedLabel(t: InsideTax, rate: RateOf): DividendTaxSaid | null {
   const b = t.basis;
   if (b.kind === "no-dividends") return null;
-  // years of a fund that holds the shares, or may, and bears nothing on them at either end on the whole index (a US fund that pays out,
-  // on US companies, TXF-56) say no tax inside it: what they add is the net reading of its gap (F-92 (d)), whose "~" says it. Any other
-  // years, a record's or a gap entered, hold what the fund bore or what its swap or futures deduct; on an index only part of which the
-  // rules read, what the net index deducts outside that part is not counted, which the fund's charges say (`fundCostLeftOut`)
-  if (t.years && (b.kind === "held" || b.kind === "cautious") && coversIndex(t) && bearsNothingSettled(insideTaxEnds(t, rate))) return null;
+  // years, a record's or a gap entered, against a net index whose deduction is known hold whatever the fund bore (F-133 (b)); on an index
+  // only part of which the rules read, what the net index deducts outside that part is not counted, which the fund's charges say
+  // (`fundCostLeftOut`)
   if (t.years) return "in-gap";
   if (b.kind === "held" && !coversIndex(t)) return b.fund === "us" ? "tax-fund-dividend-us-fund" : "tax-fund-dividend-part";
   const ends = insideTaxEnds(t, rate);
@@ -784,7 +782,6 @@ function countedLabel(t: InsideTax, rate: RateOf): DividendTaxSaid | null {
     case "cautious":
       return b.why === "country-no-row" ? held : "tax-fund-dividend-range";
     case "none":
-    case "own":
       throw new Error(`an inside tax of kind ${b.kind} is counted through its years`);
     default:
       return assertNever(b);
