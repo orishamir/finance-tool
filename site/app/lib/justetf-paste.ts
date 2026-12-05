@@ -1,14 +1,15 @@
 // A fund's page on justETF, pasted whole into the panel (the text a browser copies of it), read for the answers it prints, each by the
 // words justETF prints beside it: the fund's name over its ISIN; "Total expense ratio" (or "TER"); "Currency hedged"; "Distribution
 // policy"; "Distribution frequency"; "Current dividend yield"; "Fund domicile"; "Inception/ Listing Date"; the "Listing" table's exchanges
-// and trade currencies; and the calendar years of its returns table. What is read fills the draft as if typed, and stays the person's to
-// change; what is not read is left as it was, never guessed. The quote at the top of the page, which a script fills, is not read: its
-// lines were not seen in a page's text (justetf-paste-fixtures.ts).
+// and trade currencies; the calendar years of its returns table, and the currency of that table, which is the line of the switch just
+// above its heading ("USD" over "Performance"); and the quote at the head of the page ("Quote" over "EUR 107.03"). What is read fills the
+// draft as if typed, and stays the person's to change; what is not read is left as it was, never guessed.
 //
 // justETF works its returns out from the fund's NAV, bridging gaps with closing prices, distributions reinvested on the ex-date ("Avoiding
 // ETF performance pitfalls"), in the currency chosen at the top of the page.
 import { BUY_ABROAD, type BuyAt, type CountryAnswer, type FundDraft, type FundPayout, type PerYear } from "./custom-entries";
-import { calendarYear, returnPct, type CalendarYear, type IndexYears, type ReturnPct } from "./index-years";
+import { draftPriceUnit, unitOfCurrency } from "./custom-entries";
+import { calendarYear, FUND_YEARS_CURRENCIES, returnPct, type CalendarYear, type FundYearsCurrency, type IndexYears, type ReturnPct } from "./index-years";
 
 /** What a pasted page says, each null where it is not read. */
 export interface PastedFund {
@@ -26,6 +27,32 @@ export interface PastedFund {
   /** Where the fund is bought abroad, by its listings (`BUY_AT`'s lines abroad), in the panel's order. */
   buyAt: readonly BuyAt[];
   returns: readonly { year: CalendarYear; pct: ReturnPct }[];
+  /** The currency the returns table is shown in, by the switch over its heading; null where the copied text has no such line. */
+  returnsCurrency: FundYearsCurrency | null;
+  /** The price of a unit at the head of the page, in its trade currency (a three-letter code). */
+  quote: { currency: string; value: number } | null;
+}
+
+/** The line before `at` that holds text, trimmed; null where there is none. */
+const lineBefore = (lines: readonly string[], at: number): string | null => lines.slice(0, at).map((l) => l.trim()).findLast((l) => l !== "") ?? null;
+
+/** The line after `at` that holds text, trimmed; null where there is none. */
+const lineAfter = (lines: readonly string[], at: number): string | null => lines.slice(at + 1).map((l) => l.trim()).find((l) => l !== "") ?? null;
+
+/** The returns table's currency: the switch's line just over the "Performance" heading, where it is one the form takes. */
+function returnsCurrencyOf(lines: readonly string[]): FundYearsCurrency | null {
+  const at = lines.findIndex((l) => l.trim() === "Performance");
+  const code = at < 0 ? null : lineBefore(lines, at);
+  return FUND_YEARS_CURRENCIES.find((c) => c === code) ?? null;
+}
+
+/** The quote under its "Quote" label ("EUR 107.03", thousands with commas); null where it is not one. */
+function quoteOf(lines: readonly string[]): { currency: string; value: number } | null {
+  const at = lines.findIndex((l) => l.trim() === "Quote");
+  const m = at < 0 ? null : /^([A-Z]{3}) (\d{1,3}(?:,\d{3})*(?:\.\d+)?)$/.exec(lineAfter(lines, at) ?? "");
+  const [, currency, digits] = m ?? [];
+  const value = digits === undefined ? null : Number.parseFloat(digits.replaceAll(",", ""));
+  return currency !== undefined && value !== null && value > 0 ? { currency, value } : null;
 }
 
 /**
@@ -107,6 +134,8 @@ export function readPastedPage(text: string): PastedFund {
     inception: dateOf(valueOf(lines, "Inception/ Listing Date")),
     buyAt: BUY_ABROAD.filter((a) => listed.includes(a)),
     returns: returns.filter((r, i) => returns.findIndex((x) => x.year === r.year) === i),
+    returnsCurrency: returnsCurrencyOf(lines),
+    quote: quoteOf(lines),
   };
 }
 
@@ -125,7 +154,12 @@ export function draftWithPaste(d: FundDraft, p: PastedFund, index: IndexYears | 
   const launched = p.inception === null ? null : p.inception.slice(0, 4);
   // the answers the page filled, the years as one; a paying-out fund's yield and frequency only where it pays out
   const paysOut = payout === "distributing";
-  const filled = [p.name, p.ter, p.hedged, p.payout, paysOut ? p.yield : null, paysOut ? p.perYear : null, p.country, buyAt, launched, yearsRead ? years : null];
+  const nextBuyAt = take(buyAt, d.buyAt);
+  // the quote prices a unit where the fund is bought in its trade currency (F-109: abroad, a unit price in the currency it is bought in)
+  const unit = draftPriceUnit({ buyAt: nextBuyAt });
+  const quoted = p.quote !== null && unit !== null && unitOfCurrency(p.quote.currency) === unit ? { value: p.quote.value, unit } : null;
+  const currency = yearsRead ? p.returnsCurrency : null;
+  const filled = [p.name, p.ter, p.hedged, p.payout, paysOut ? p.yield : null, paysOut ? p.perYear : null, p.country, buyAt, launched, yearsRead ? years : null, currency, quoted];
   const read = filled.filter((x) => x !== null).length;
   const next: FundDraft = {
     ...d,
@@ -136,13 +170,13 @@ export function draftWithPaste(d: FundDraft, p: PastedFund, index: IndexYears | 
     yield: paysOut ? take(p.yield, d.yield) : d.yield,
     perYear: paysOut ? take(p.perYear, d.perYear) : d.perYear,
     country: take(p.country, d.country),
-    buyAt: take(buyAt, d.buyAt),
+    buyAt: nextBuyAt,
     launched: take(launched, d.launched),
     years,
-    // the page does not say in text which currency its returns are shown in (its switch above them is not in the copied text), so years it
-    // fills leave that answer to the person (method F-92 (a))
-    yearsCurrency: yearsRead ? null : d.yearsCurrency,
+    // years it fills are in the currency its switch shows over them; where the copied text has no such line, that answer is left to the
+    // person (method F-92 (a)), never kept from years the paste replaced
+    yearsCurrency: yearsRead ? currency : d.yearsCurrency,
     fromNumber: { country: p.country === null ? d.fromNumber.country : false },
   };
-  return { draft: { ...next, unitPrice: next.buyAt === d.buyAt ? d.unitPrice : null }, read };
+  return { draft: { ...next, unitPrice: quoted ?? (next.buyAt === d.buyAt ? d.unitPrice : null) }, read };
 }

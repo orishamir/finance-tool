@@ -338,7 +338,7 @@ function buyAtOf(f: Pick<CustomFund, "kind" | "exchange" | "tradesIn">): BuyAt {
 }
 
 /** The unit price unit that is a whole amount of a currency (`unitPriceUnits`, scale one); null where none is. */
-function unitOfCurrency(code: string): UnitPriceUnit | null {
+export function unitOfCurrency(code: string): UnitPriceUnit | null {
   for (const [u, read] of Object.entries(unitPriceUnits)) if (read.code === code && read.scale === 1 && isUnitPriceUnit(u)) return u;
   return null;
 }
