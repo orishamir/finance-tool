@@ -746,12 +746,12 @@ function Question({ id, text, aside, children, after }: { id: string; text: Reac
   );
 }
 
-/** Why a fund can't be added (`FundBlock`), in words, under the question it follows from. */
+/** Why a fund can't be added (`FundBlock`), in words, under the question it follows from: the blocked tone, a stop and not a doubt (caution is for doubt). */
 function BlockLine({ block, kind }: { block: FundBlock | null; kind: FundBlock["kind"] }) {
   if (block?.kind !== kind) return null;
   const w = c.blocked;
   const text = block.kind === "young" ? w.young(block.launched) : w[block.kind];
-  return <Callout tone="caution">{text}</Callout>;
+  return <Callout tone="blocked">{text}</Callout>;
 }
 
 /**
