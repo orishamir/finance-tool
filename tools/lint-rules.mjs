@@ -106,6 +106,78 @@ const disableReason = {
   }),
 };
 
+// ---- Immutable by default ----------------------------------------------------------------------------------------------------------------
+// Rust's `let` without `mut`: a ratchet in tools/lint-baseline.json. The rules here read their nodes through the types below, so their
+// own code holds no value of type `any`.
+
+/**
+ * The parts of a syntax node the rules below read, as Oxlint gives them; each field is there only on the kinds of node that have it.
+ * @typedef {object} SyntaxNode
+ * @property {string} type
+ * @property {SyntaxNode} parent
+ * @property {boolean} [readonly]
+ * @property {string} [operator]
+ * @property {string} [name]
+ * @property {SyntaxNode} [typeName]
+ */
+
+/** What a rule reports a finding through. @typedef {{ report: (finding: { node: SyntaxNode, message: string }) => void }} RuleContext */
+
+/** A rule: what it is, and the function that gives its handler for each kind of node. @typedef {{ meta: { type: string, docs: { description:
+ * string } }, create: (context: RuleContext) => Record<string, (node: SyntaxNode) => void> }} Rule */
+
+/** A property of a type literal or an interface that is not `readonly`, an index signature among them: data is read-only, as a Rust
+ * binding without `mut` is, and the compiler then rejects every change to it. A field that really changes carries a silencing comment
+ * with its reason, which is the field's `mut`. @type {Rule} */
+const mutableField = {
+  meta: { type: "problem", docs: { description: "a property that is not readonly" } },
+  create: (context) => {
+    /** @param {SyntaxNode} node */
+    const report = (node) => {
+      if (node.readonly !== true) context.report({ node, message: "A field can be changed by whoever holds the value: write it `readonly`, and return a new value where the code changed it." });
+    };
+    return { TSPropertySignature: report, TSIndexSignature: report };
+  },
+};
+
+/** The names of the built-in collections whose methods change them, each with the type that reads it only. */
+const MUTABLE_COLLECTIONS = new Map([
+  ["Array", "ReadonlyArray<T> or readonly T[]"],
+  ["Map", "ReadonlyMap<K, V>"],
+  ["Set", "ReadonlySet<T>"],
+]);
+
+/** The name a type reference is written with, or "" for a qualified one (`React.Ref`). @param {SyntaxNode} node @returns {string} */
+const typeNameOf = (node) => (node.typeName?.type === "Identifier" ? (node.typeName.name ?? "") : "");
+
+/** Whether a type sits inside `readonly …` or `Readonly<…>`, which already makes an array or a tuple read-only. @param {SyntaxNode} node
+ * @returns {boolean} */
+const readOnlyAround = (node) =>
+  (node.parent.type === "TSTypeOperator" && node.parent.operator === "readonly") ||
+  (node.parent.type === "TSTypeParameterInstantiation" && node.parent.parent.type === "TSTypeReference" && typeNameOf(node.parent.parent) === "Readonly");
+
+/** An array, a tuple, a Map or a Set written as a type that can be changed: `T[]`, `[A, B]`, `Array<T>`, `Map<K, V>`, `Set<T>`. A
+ * function that is handed one may push into the caller's value; the read-only type makes the compiler refuse it. A collection built in
+ * place and changed there carries a silencing comment with its reason, its `mut`. @type {Rule} */
+const mutableArray = {
+  meta: { type: "problem", docs: { description: "an array, tuple, Map or Set type that can be changed" } },
+  create: (context) => {
+    /** @param {SyntaxNode} node @param {string} message */
+    const report = (node, message) => {
+      if (!readOnlyAround(node)) context.report({ node, message });
+    };
+    return {
+      TSArrayType: (node) => report(node, "An array type lets whoever holds it push, splice or sort in place: write `readonly T[]`."),
+      TSTupleType: (node) => report(node, "A tuple type lets whoever holds it change its items: write `readonly [A, B]`."),
+      TSTypeReference: (node) => {
+        const name = typeNameOf(node);
+        const instead = MUTABLE_COLLECTIONS.get(name);
+        if (instead !== undefined) context.report({ node, message: `${name} can be changed by whoever holds it: write ${instead}.` });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "finance" },
   rules: {
@@ -118,5 +190,8 @@ export default {
     "no-try-statements": noTry,
     "disable-comment": disableComment,
     "disable-reason": disableReason,
+    // immutable by default
+    "mutable-field": mutableField,
+    "mutable-array": mutableArray,
   },
 };

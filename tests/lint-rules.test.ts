@@ -15,7 +15,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /** Each planted file, by its place in the repository; a line ending in `// <rule> …` is one each rule named must catch, at that line. */
 const PLANTED: Record<string, string> = {
   "site/app/planted.ts": `
-export function planted(a: number, b: string, list: number[], box: { n: number }, field: { value: string }, data: Record<string, number>, key: string, flag: string | null): unknown {
+export function planted(a: number, b: string, list: number[], box: { n: number }, field: { readonly value: string }, data: Record<string, number>, key: string, flag: string | null): unknown { // finance(mutable-array) finance(mutable-field)
   const same = a == 1; // eslint(eqeqeq)
   const nullish = flag == null;
   const sum = a + b; // typescript(restrict-plus-operands)
@@ -87,7 +87,7 @@ export function unsafeReturn(text: string): number {
   // what "The checks decide" leaves to Oxlint: promises, a kind's every member, React's rules, `any`, `!`, `undefined` in a template
   "site/app/checks.tsx": `
 import { useEffect, useState, type JSX } from "react";
-type Kind = { kind: "a" } | { kind: "b" };
+type Kind = { readonly kind: "a" } | { readonly kind: "b" };
 async function load(): Promise<number> {
   return 1;
 }
@@ -100,7 +100,7 @@ export function kinds(k: Kind, list: readonly number[], u: number | undefined, l
   }
   return String(list[0]!) + String(loose); // typescript(no-non-null-assertion)
 }
-export function Hooked({ on, n }: { on: boolean; n: number }): JSX.Element {
+export function Hooked({ on, n }: { readonly on: boolean; readonly n: number }): JSX.Element {
   if (on) useState(0); // react-hooks(rules-of-hooks)
   const [m, setM] = useState(0);
   useEffect(() => {
@@ -115,7 +115,36 @@ export function Hooked({ on, n }: { on: boolean; n: number }): JSX.Element {
   "packages/engine/src/planted.ts": `export function rate(base: number, years = 1): number { // finance(default-param)
   return base * years;
 }
-export const options = ({ fee = 0 }: { fee?: number }): number => fee; // finance(default-param)
+export const options = ({ fee = 0 }: { readonly fee?: number }): number => fee; // finance(default-param)
+`,
+  // immutable by default: a field, an array, a tuple, a Map and a Set are read-only, unless a silencing comment with its reason marks the
+  // one that changes, as Rust's \`mut\` does
+  "site/app/immutable.ts": `
+export type Box = {
+  n: number; // finance(mutable-field)
+  readonly m: number;
+  readonly list: string[]; // finance(mutable-array)
+  readonly pair: [number, string]; // finance(mutable-array)
+  readonly generic: Array<number>; // finance(mutable-array)
+  readonly byId: Map<string, number>; // finance(mutable-array)
+  readonly seen: Set<string>; // finance(mutable-array)
+  readonly fixed: readonly string[];
+  readonly fixedPair: readonly [number, string];
+  readonly wrapped: Readonly<string[]>;
+  readonly read: ReadonlyArray<number>;
+  readonly readMap: ReadonlyMap<string, number>;
+  readonly readSet: ReadonlySet<string>;
+  [key: string]: unknown; // finance(mutable-field)
+};
+export interface Row {
+  id: string; // finance(mutable-field)
+  readonly [key: string]: unknown;
+}
+export type Tally = {
+  ${"/"}/ oxlint-disable-next-line finance/mutable-field -- a running total a hot loop adds to in place // finance(disable-comment)
+  sum: number;
+};
+export const count = (xs: number[]): number => xs.length; // finance(mutable-array)
 `,
 };
 
