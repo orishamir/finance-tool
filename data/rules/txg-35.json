@@ -101,14 +101,14 @@
       },
       "checked": "2026-12-05",
       "effective_from": "2026-01-01",
-      "effective_to": null,
+      "effective_to": "2026-12-31",
       "tax_year": 2026,
-      "update_rule": "fixed in law",
+      "update_rule": "set yearly",
       "rule_ids": [
         "TXG-35"
       ],
       "state": "sourced",
-      "notes": "Employee rate from the threshold up to the maximum income: 7% National Insurance + 5.17% health. An employer's study-fund deposit above the s.3(e) ceiling (TXH-01, TXH-03) is in this base as imputed value: National Insurance's circular 1473 (employers 1487, 21.2.2019, p.3 row 5) says \"הפרשות המעסיק מעבר לתקרה-חייבות בזקיפת שווי\" (TXH-26), so the engine charges it without a label; only the month it falls in is the rule base's inference (TXH-26). The temporary provision of חוק הביטוח הלאומי (תיקון מס׳ 252 והוראת שעה), ספר החוקים 3347, s.7(א), replaces only the columns of Table י for the part of the salary up to 60% of the average wage, so it does not reach the 7%; the health part, 5.17%, is permanent (חוק ביטוח בריאות ממלכתי s.14 as amended by ספר החוקים 3177 s.1 and ספר החוקים 3348 s.1). The 7% was not read in a binding text of Table י, so the figure stays listed for 2026 until National Insurance’s January 2027 circular gives the 2027 rates; the same run reads it with reduced_rate, which stops in 2027 anyway."
+      "notes": "Employee rate from the threshold up to the maximum income: 7% National Insurance + 5.17% health. An employer's study-fund deposit above the s.3(e) ceiling (TXH-01, TXH-03) is in this base as imputed value: National Insurance's circular 1473 (employers 1487, 21.2.2019, p.3 row 5) says \"הפרשות המעסיק מעבר לתקרה-חייבות בזקיפת שווי\" (TXH-26), so the engine charges it without a label; only the month it falls in is the rule base's inference (TXH-26). The temporary provision of חוק הביטוח הלאומי (תיקון מס׳ 252 והוראת שעה), ספר החוקים 3347, s.7(א), replaces only the columns of Table י for the part of the salary up to 60% of the average wage, so it does not reach the 7%; the health part, 5.17%, is permanent (חוק ביטוח בריאות ממלכתי s.14 as amended by ספר החוקים 3177 s.1 and ספר החוקים 3348 s.1). The 7% was not read in a binding text of Table י, so it is not shown fixed: the figure is taken from National Insurance's letter for each year and holds for 2026 only, until National Insurance's January 2027 circular gives the 2027 rates."
     }
   },
   "il_finance_file": "tax-general.md",
