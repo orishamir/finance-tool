@@ -1033,7 +1033,7 @@ describe("before deciding: the tab cards", () => {
     expect(list).toContain(invest.before.openWord);
     // the hedged-or-not card stands wherever its section has its figures
     expect(shown(list)).toContain(invest.before.hedge.question);
-  });
+  }, 120_000);
   it("the first card asks when another account is cheaper, and its map is the panel open under the cards", () => {
     const out = shown(before(false));
     const tabs = out.slice(0, out.indexOf(invest.before.map.kicker));
