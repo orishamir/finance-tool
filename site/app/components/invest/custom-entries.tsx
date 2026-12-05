@@ -9,7 +9,7 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, waitingFunds, type FundWait, asksCountry, blockOf, feesTyped, boughtInAt, BUY_ABROAD, BUY_IN_ISRAEL, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundOfAnswers, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, parseFund, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type FundBlock, type FundContext, type MeasureOn, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion } from "../../lib/custom-entries";
+import { addedIndexCurrency, waitingFunds, yearsGiven, type FundWait, asksCountry, blockOf, feesTyped, boughtInAt, BUY_ABROAD, BUY_IN_ISRAEL, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundOfAnswers, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, parseFund, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type FundBlock, type FundContext, type MeasureOn, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, netReadingWhy, type ScopedRules, versionReadDearer, type DividendTaxLabelId, type DividendTaxSaid, type Label, type RuleLabelId } from "../../lib/labels";
 import type { RateOf } from "@finance-tool/engine";
 import { FUND_YEARS_CURRENCIES, PERIOD_RETURN_MAX, RETURN_MIN, type FundYearsCurrency, type IndexYears } from "../../lib/index-years";
@@ -316,7 +316,7 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
       if (asksHedge(index)) out.push(item("hedge", given(d.hedged !== null)));
       // the index's years come first, in its form
       if (!on.index) out.push({ ...item("years", "fill", w.yearsNeedIndex), short: c.indexLine.lacks });
-      else out.push(item("years", given(rec !== null)));
+      else out.push(item("years", given(yearsGiven(d, on.index))));
       // the tax inside the fund is in its years against the index's gross years (F-133 (c)), whatever its country and way of following
       if (rec) out.push(item("dividendTax", "done", w.dividendTaxInYears));
       return out;

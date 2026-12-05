@@ -6,7 +6,8 @@ import { answeredFunds, parseFund, validCustomFunds, waitingFunds, withCustomEnt
 import { draftWithPaste, readPastedPage } from "./justetf-paste";
 import { xtrackersEurope } from "./justetf-paste-fixtures";
 import { buildIndicesBundle } from "./providers.server";
-import { reportGapFigure } from "./invest";
+import { refOfCustom, reportGapFigure } from "./invest";
+import { panelStateOf } from "../components/invest/custom-entries";
 import { invest as copy } from "../copy";
 import { draftOf, indexYearsOf, yearsLagging } from "./typed-fund-fixtures";
 import type { CustomIndex } from "./invest";
@@ -142,5 +143,17 @@ describe("the sheets say what was entered and what the figure is", () => {
     const text = copy.customEntries.where.years.text;
     expect(text).toContain("כולל החלוקות");
     expect(text).toContain("פחות דמי הניהול");
+  });
+});
+
+describe("the checklist's years item says only what the years lack", () => {
+  const added = refOfCustom(index);
+  it("the four years, their currency and the launch year given: done, before where it is bought is chosen", () => {
+    const needs = panelStateOf({ ...whole, buyAt: null }, added, t, buildIndicesBundle()).needs;
+    expect(needs.find((x) => x.id === "years")?.state).toBe("done");
+  });
+  it("a year missing: still to fill", () => {
+    const needs = panelStateOf({ ...whole, buyAt: null, years: whole.years.slice(1) }, added, t, buildIndicesBundle()).needs;
+    expect(needs.find((x) => x.id === "years")?.state).not.toBe("done");
   });
 });

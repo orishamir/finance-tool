@@ -959,6 +959,13 @@ function draftYearsOf(d: Pick<FundDraft, "years">, index: IndexYears | null): { 
   return out.every((x) => x !== null) ? out : null;
 }
 
+/**
+ * Whether a draft's years are given, whatever else it lacks: a return in each of the index's years (`draftYearsOf`), their currency, and the
+ * year the fund was launched. The checklist's years item reads it, so it says only what the years lack.
+ */
+export const yearsGiven = (d: Pick<FundDraft, "years" | "yearsCurrency" | "launched">, index: IndexYears | null): boolean =>
+  draftYearsOf(d, index) !== null && d.yearsCurrency !== null && launchedYear(d.launched) !== null;
+
 /** Why a draft can't be added (`FundBlock`); null where nothing stops it. The first that holds, in the order the panel says them. */
 export function blockOf(d: FundDraft, on: MeasureOn): FundBlock | null {
   if (on.kind === "years") {
