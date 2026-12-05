@@ -1077,10 +1077,6 @@ function partInputs(exposure: PartSource, t: InsideTax): Record<string, SiteValu
   return { [w.usYield]: us.yield as SiteValue, ...(us.weight ? { [w.usWeight]: us.weight as SiteValue } : {}) };
 }
 
-/**
- * A-11 where the fund's run counts it by F-107 or F-133 (`fundOf` puts the case in the drag): the fund's inside tax, with the rates and the
- * index's yield and share it multiplies.
- */
 /** A typed fund's A-07 from the gap the person entered, under the label a collected fund's A-07 has (`reportGapFigure`); none with no gap entered. */
 function enteredGapInput(bundle: IndicesBundle, rec: FundRecord): Record<string, SiteValue> {
   const g = reportGapFigure(bundle, rec);

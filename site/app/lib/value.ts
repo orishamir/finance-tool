@@ -279,9 +279,8 @@ export function entered(value: number, unit: ValueObject["unit"], today: string,
  * The doubt a figure carries for the labels it rests on, each cautious reading's words in order, with each case's rule beside them: the
  * engine's `cautious` label (method §13, `SplitPolicy` "cautious"), the site's cautious reading of an open case for a fund it does not know,
  * in the words for what it does not know of the fund (`notKnown`), for the tax inside a fund at two ends, both ends and why (`ends`), or a
- * typed fund's gap read at the net version of an index whose version was not said (`version`), an added index's publisher not said
- * (`publisher`, F-133 (e)), or TXF OQ34's tax index of a fund bought in
- * another currency than its index's, by why the site holds no reading of its own: the law or the fund's documents (`denomination`); each
+ * typed fund's gap read at the net version of an index whose version was not said (`version`), or TXF OQ34's tax index of a fund bought
+ * in another currency than its index's, by why the site holds no reading of its own: the law or the fund's documents (`denomination`); each
  * with the kind for the reader its copy names beside its words
  * (`DoubtPart`). None for any other label, the site's own `reading` of an open tax index among them (D119), which its sheet tags. A cautious case with no
  * words is a broken invariant (a test holds the words to the cases).

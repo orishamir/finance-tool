@@ -5489,17 +5489,10 @@ export const invest = {
       indexYield: "תשואת הדיבידנד של המדד",
       /**
        * F-133: what the net index deducts on the parts the site holds, which F-133 (b) adds to the fund's shortfall: on its US shares (`us`),
-       * else on its shares, an index the person added in one country; on an added index's region, at the high end, every company in the
-       * country whose rate is greatest (F-133 (e)).
+       * else on its shares.
        */
       netDeduction: "המדד: מה שגרסת הנטו מנכה מהדיבידנדים, בשנה",
       netDeductionAbout: (provider: string | null, us: boolean) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות ${us ? "האמריקניות " : ""}בו${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה`,
-      netDeductionRegionAbout: (provider: string | null) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות בו${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה, אם כל החברות במדינה שממנה מנכים הכי הרבה`,
-      /**
-       * F-133 (e): whose rules the deduction is read by where the person did not say who publishes the index they added, in place of a
-       * provider's name: the publisher among those the site reads whose reading deducts most, named as that and not as either one's rule.
-       */
-      dearestPublisher: "המפרסם שמנכה הכי הרבה מבין \u2068MSCI\u2069 ו־\u2068S&P Dow Jones Indices\u2069",
       /** F-92 (b): a year whose report prints no fees charged is measured against the fees listed today: a foreign fund's one figure is its TER. */
       listedFixed: "דמי ניהול קבועים שהקרן גובה היום",
       listedTer: "דמי הניהול השנתיים (TER) שהקרן גובה היום",
@@ -5531,8 +5524,6 @@ export const invest = {
       yearsGap: "הפער מהמדד לפי השנים שהזנתם, בשנה",
       beyondYearsAbout: (israeli: boolean) => `הפיגור של הקרן אחרי גרסת הברוטו של המדד לפי השנים שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום. המס על הדיבידנדים בתוך הקרן כבר בפיגור הזה. הקדמה על המדד נספרת כאפס`,
       beyondEnteredAbout: (israeli: boolean) => `הפיגור של הקרן אחרי המדד לפי הפרש העקיבה שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום. הקדמה על המדד נספרת כאפס`,
-      /** F-133 (f): the same, where the net version's deduction is what it took off in those years, from the index's gross return the person entered. */
-      beyondNetMeasuredAbout: (israeli: boolean) => `הפיגור של הקרן אחרי גרסת הנטו של המדד לפי התשואות שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו הורידה מהדיבידנדים באותן שנים, לפי תשואת הברוטו של המדד שהזנתם. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`,
       beyondNetEnteredAbout: (provider: string | null, israeli: boolean, said = true) => `הפיגור של הקרן אחרי ${said ? "גרסת הנטו של המדד" : "המדד"} לפי הפרש העקיבה שהזנתם${said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו"}, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${provider ? ` לפי הכללים של ${provider}` : ""}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`,
       chargedFixed: (year: number) => `דמי ניהול קבועים שנגבו ב־${year}`,
       chargedVariable: (year: number) => `דמי ניהול משתנים שנגבו ב־${year}`,
