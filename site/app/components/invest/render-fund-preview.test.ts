@@ -16,7 +16,7 @@ import { NoFundLists } from "./no-fund";
 import { pickOfHeadline, type Pick, type PickAddress } from "../../lib/pair-pick";
 import { NeedList } from "../kit";
 import { bundle, html, lists, plan, shown, t } from "./render-fixtures";
-import { withCent } from "../../lib/typed-fund-fixtures";
+import { asAnswered, withCent } from "../../lib/typed-fund-fixtures";
 
 function must<T>(x: T | null | undefined, what: string): T {
   if (x === null || x === undefined) throw new Error(`no ${what}`);
@@ -39,7 +39,7 @@ function answers(name: string, buyAt: BuyAt, country: CountryAnswer, more: Parti
  * tax's question).
  */
 const start = answers("קרן בדיקה אמריקנית", "us-usd", "US");
-const unit = must(draftPriceUnit(start, "USD"), "unit of its price");
+const unit = must(draftPriceUnit(start), "unit of its price");
 const draft = { ...start, fixed: 0.03, payout: "distributing" as const, yield: 1.3, perYear: 4 as const, unitPrice: { value: 500, unit } };
 
 /** Where the panel stands: the data before the person's funds, the index, and the indices the person added. */
@@ -52,7 +52,7 @@ const SP: Page = { base: bundle, index: sp500, customs: [] };
 /** An index the person added: every fund on it is theirs, so which one leaves the most is up to the test. */
 const NIKKEI: Page = { base: bundle, index: nikkei, customs: [added] };
 
-const saved = (d: FundDraft & { buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(d, id, page.index.id, t, page.index.exposure?.currency ?? null);
+const saved = (d: FundDraft & { buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(asAnswered(d), id, page.index.id, t);
 
 /** The page as it stands before the save: the person's funds in the data, its view as the page's worker builds it, and what stands where the pair goes. */
 function worldOf(page: Page, funds: CustomFund[], pair: PagePair): PanelWorld {
@@ -125,13 +125,6 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
     expect(row).toContain("קרן בדיקה אמריקנית");
     expect(row).toMatch(FIGURE);
     expect(preview(draft, worldOf(SP, [], HEADLINE))).toBe(row);
-  });
-
-  it("a fund with no fee typed: its name and why it has no price, as the list's row", () => {
-    const blank = { ...draft, fixed: null };
-    const row = listRow(SP, [], saved(blank, "custom-fund-saved"));
-    expect(row).not.toMatch(FIGURE);
-    expect(preview(blank, worldOf(SP, [], HEADLINE))).toBe(row);
   });
 
   it("a hedged fund on the S&P 500, which without its gap to the index has no price: why, as the list's row", () => {
@@ -231,13 +224,6 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
       expect(preview(edited, worldOf(SP, [before], AT(pick)), before.id)).toBe(row);
     });
 
-    it("the fund in the receipt left with no price: the page falls back to its own pair, and the row says why it has none", () => {
-      const blank = { ...draft, fixed: null };
-      const row = listRow(SP, [before], saved(blank, before.id), pick);
-      expect(row).not.toMatch(FIGURE);
-      expect(preview(blank, worldOf(SP, [before], AT(pick)), before.id)).toBe(row);
-    });
-
     it("its saved row is not another fund of its name: no words beside the name tell the two apart", () => {
       const edited = { ...draft, fixed: 0.04 };
       const row = listRow(SP, [before], saved(edited, before.id));
@@ -254,18 +240,16 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
       expect(preview(d, worldOf(NIKKEI, [], HEADLINE), null, NIKKEI)).toBe(row);
     });
 
-    it("its first fund with no fee: the list of an index with no fund, which says why", () => {
-      const blank = answers("קרן יפנית", "us-usd", "US", { fixed: null });
-      const row = listRow(NIKKEI, [], saved(blank, "custom-fund-saved", NIKKEI));
-      expect(row).toContain("קרן יפנית");
-      expect(row.length).toBeGreaterThan("קרן יפנית".length);
-      expect(preview(blank, worldOf(NIKKEI, [], HEADLINE), null, NIKKEI)).toBe(row);
-    });
   });
 
   describe("where the page will draw no row for it: the name alone, and the page's words for why where it says them", () => {
     it("the hedge not answered: the fund can't be saved", () => {
       expect(preview({ ...draft, hedged: null }, worldOf(SP, [], HEADLINE))).toBe("קרן בדיקה אמריקנית");
+    });
+
+    it("any of the five answers not given: the fund can't be saved", () => {
+      for (const missing of [{ buyAt: null }, { country: null }, { fixed: null }, { payout: null }, { tracking: null }] as const)
+        expect(preview({ ...draft, ...missing }, worldOf(SP, [], HEADLINE)), Object.keys(missing).join()).toBe("קרן בדיקה אמריקנית");
     });
 
     it("a plan that puts in nothing: the page's words for it", () => {
@@ -318,8 +302,9 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
   });
 
   it("the checklist's item for the tax inside the fund opens the rules its label rests on", () => {
-    // an Irish fund bought in Europe in dollars whose way of following is not said: the tax inside it is not counted, which its label says
-    const irish = answers("קרן אירית", "europe-usd", "IE", { tracking: null });
+    // an Irish fund bought in Europe in dollars that follows its index through futures: the tax inside it is at the cautious end of two,
+    // which its label says
+    const irish = answers("קרן אירית", "europe-usd", "IE", { tracking: "futures" });
     const tax = must(labelsOf(recordOfFund(saved(irish, "custom-fund-saved"), "USD")).find((l) => l.id.startsWith("tax-fund-dividend")), "the label of the tax inside the fund");
     if (!("rules" in tax.rests)) throw new Error("the tax label rests on no rules");
     const needs = withRuledNotes(panelStateOf(irish, sp500, t, bundle).needs);
@@ -353,7 +338,7 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
 
   it("the unit price's day is the saved fund's while the price stays as saved, and today once it is typed again", () => {
     const d = answers("קרן אמריקנית", "us-usd", "US", { unitPrice: { value: 42.67, unit: "usd" } });
-    const fund = fundFromDraft(d, "custom-fund-saved", sp500.id, "2026-01-05", "USD");
+    const fund = fundFromDraft(asAnswered(d), "custom-fund-saved", sp500.id, "2026-01-05");
     expect(unitPriceDate(fund, d, t)).toBe("2026-01-05");
     expect(unitPriceDate(fund, { ...d, unitPrice: { value: 43, unit: "usd" } }, t)).toBe(t);
     expect(unitPriceDate(null, d, t)).toBe(t);

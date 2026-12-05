@@ -199,11 +199,10 @@ export interface DenominationCautiousLabel {
 }
 
 /**
- * Why TXF OQ34 holds a fund's figure to its cautious reading: the law alone (`law`, a collected fund); the law and the fund's own documents,
- * of which the site read none (`documents`, a fund the person typed, whose class's currency is not known); or those and the currency it is
- * bought in, which the person did not say (`line-not-said`, a fund bought abroad, not sure where).
+ * Why TXF OQ34 holds a fund's figure to its cautious reading: the law alone (`law`, a collected fund); or the law and the fund's own documents,
+ * of which the site read none (`documents`, a fund the person typed, whose class's currency is not known).
  */
-export type DenominationWhy = "law" | "documents" | "line-not-said";
+export type DenominationWhy = "law" | "documents";
 
 /** A tax-index case's cautious reading, met for a fund the site does not know (`notKnown`). */
 export interface TaxIndexCautiousLabel {
@@ -255,15 +254,14 @@ export type InsideTaxParts = "whole" | "part" | "region";
  * Why A-11 has two ends (method F-107, "One reading, or two ends"): `region`, the companies of an index the person added are known only by
  * its region, so which of its countries' accepted rates their dividends bear is not known; or what the fund holds does not say what it
  * bears, with no years against a net index to show it: `futures`, a futures fund, since no rule says what dividend tax a futures price
- * holds; `mixed`, a fund of co-equal parts; `way-not-said`, a fund the person typed whose way of following they did not say;
- * `way-not-recorded`, a collected fund whose record does not say it; `swap-deduction-unknown`, a swap fund on an index whose net deduction
- * no rule names (an index the person added); or `country-not-said`, a fund that holds the shares whose country is not one F-107 (b) has a
- * row for, or not said, so which row's accepted rates it bears is not known.
+ * holds; `mixed`, a fund of co-equal parts; `way-not-recorded`, a collected fund whose record does not say it; `swap-deduction-unknown`, a swap fund on an index whose net deduction
+ * no rule names (an index the person added); or `country-no-row`, a fund that holds the shares whose country is not one F-107 (b) has a
+ * row for (a fund the person typed as registered in another country), so which row's accepted rates it bears is not known.
  */
 export type InsideTaxWhy = "region" | CautiousWay;
 
 /** Why a fund's A-11 is taken at the cautious end of what the rules allow it, from what it holds (`InsideTaxWhy`). */
-export type CautiousWay = "futures" | "mixed" | "way-not-said" | "way-not-recorded" | "swap-deduction-unknown" | "country-not-said";
+export type CautiousWay = "futures" | "mixed" | "way-not-recorded" | "swap-deduction-unknown" | "country-no-row";
 
 /**
  * Where a country refuses a claim that a region's two ends take accepted (method F-107): whether the fund may then bear more than the high

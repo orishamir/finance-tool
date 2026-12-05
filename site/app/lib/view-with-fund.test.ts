@@ -10,7 +10,7 @@ import { withDeals } from "./deal-account/bundle";
 import { data, fromHouse } from "./deal-account/plan-fixtures";
 import type { FeeDeal } from "./fee-deal/model";
 import { entered, fundOrigin } from "./value";
-import { withCent } from "./typed-fund-fixtures";
+import { asAnswered, withCent } from "./typed-fund-fixtures";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
@@ -32,7 +32,7 @@ const PREVIEW = "custom-fund-preview";
 
 /** A fund the person typed, accumulating and unhedged, its yearly fee 0.07% unless `more` says otherwise, with a unit price where it is bought on an exchange (`withCent`). */
 const fundOf = (id: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Parameters<typeof fundFromDraft>[0]> = {}, index: IndexRef = sp500): CustomFund =>
-  fundFromDraft(withCent({ ...fundDraftOf(null, { buyAt, country }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, ...more }, index.exposure?.currency ?? null), id, index.id, t, index.exposure?.currency ?? null);
+  fundFromDraft(asAnswered(withCent({ ...fundDraftOf(null, { buyAt, country }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", tracking: "physical", hedged: false, ...more })), id, index.id, t);
 
 /** Where the page stands: the index, the data before the person's entries, and the accounts the person saved (F-128). */
 interface Page {
@@ -95,11 +95,6 @@ describe("a fund joining the index page's view is the view a new run gives once 
 
   it("a new hedged fund, which without its gap to the index has no price", () => {
     const { quick, full } = both(SP, [], fundOf("custom-fund-hedged", "tase", "IL", { hedged: true, fixed: 0.2 }), null);
-    expect(quick).toEqual(full);
-  });
-
-  it("a new fund with no fee, priced nowhere", () => {
-    const { quick, full } = both(SP, [], fundOf("custom-fund-blank", "us-usd", "US", { fixed: null }), null);
     expect(quick).toEqual(full);
   });
 

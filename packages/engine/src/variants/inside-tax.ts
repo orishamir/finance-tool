@@ -172,9 +172,9 @@ export const INSIDE_TAX_FLAGS: readonly string[] = [
  *   site's reading;
  * - `cautious`: a fund with no years against a net index whose holdings do not say what it bears (`CautiousWay`), at two ends, 0 and the
  *   most the rules allow it, ranked at the high end: the swap's side, the net index's deduction where it is known, else the highest of its
- *   countries' own rates (TXF-53); and, where it may hold the shares (`funds`, a mixed fund or one whose way is not said), F-107 (b)'s
+ *   countries' own rates (TXF-53); and, where it may hold the shares (`funds`, a mixed fund or one whose way is not recorded), F-107 (b)'s
  *   rate for the rows it may be, its own country's or, where that is not one (b) has a row for, every row its kind allows
- *   (`rowsNotSaid`), where that is more. A fund that holds the shares of a country not known (`country-not-said`) has no swap's side: its
+ *   (`rowsOfOtherCountry`), where that is more. A fund that holds the shares of a country (b) has no row for (`country-no-row`) has no swap's side: its
  *   ends are the least and the greatest of those rows' accepted rates;
  * - `none`: 0, where its years carry what it bore (F-133 (b));
  * - `no-dividends`: 0, the index's parts paying no dividend (a yield typed as 0), so there is nothing to tax (`paysDividends`).
@@ -242,12 +242,12 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
   const notCounted = (why: NotCounted): InsideTaxCase => ({ kind: "not-counted", why });
   const heldBasis = (c: FundCountry): InsideTaxBasis => heldBasisOf(c, parts);
   // the rows of F-107 (b) a fund that may hold the shares may bear: its own country's, or every row its kind allows where that is not known
-  const rows = country ? [country] : rowsNotSaid(fund.distribution);
+  const rows = country ? [country] : rowsOfOtherCountry(fund.distribution);
   // F-133 (b): years against a net index whose deduction is known, whatever way the fund follows it, a record's years or a gap a person
   // entered for a fund they typed (F-92 (a)); w is the record's own figure where it holds one (F-107 (a)), else F-107 (b)'s where the fund
   // holds the shares, else 0 (a swap, futures or mixed fund, whose years carry what its swap or futures deduct). What the fund does not say
-  // of itself takes the w of the dearest answer it could give, as the cost `max(w, s + D)` only rises with w: a way not said or not recorded
-  // is the shares' w (the other ways' is 0); a country not said, or one (b) has no row for, the dearest row's (`yearsBasisOf`)
+  // of itself takes the w of the dearest answer it could give, as the cost `max(w, s + D)` only rises with w: a way not recorded is the
+  // shares' w (the other ways' is 0); a country (b) has no row for, the dearest row's (`yearsBasisOf`)
   if (years.net && netRule && parts.length > 0) {
     if (fund.withholding !== null) return counted({ kind: "own", rate: fund.withholding }, { years: years.net });
     return counted(yearsBasisOf(fund, country, keeps, rows, heldBasis), { years: years.net });
@@ -279,10 +279,10 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
       return parts.length === 0 ? notCounted("synthetic") : cautious("futures", []);
     case "physical":
       if (parts.length === 0) return notCounted("no-parts");
-      return country ? counted(heldBasis(country)) : cautious("country-not-said", rows);
-    // a way not said by the person, or not recorded: it may hold the shares, or follow the index through a swap or futures
+      return country ? counted(heldBasis(country)) : cautious("country-no-row", rows);
+    // a way not recorded: it may hold the shares, or follow the index through a swap or futures
     case null:
-      return parts.length === 0 ? notCounted("no-parts") : cautious(fund.typed ? "way-not-said" : "way-not-recorded", rows);
+      return parts.length === 0 ? notCounted("no-parts") : cautious("way-not-recorded", rows);
     default:
       return assertNever(fund.replication);
   }
@@ -292,16 +292,16 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
  * F-133 (b)'s `w` for a fund with years against a net index whose deduction is known (`insideTaxOf`), as its basis: (b)'s accepted rate for a
  * fund that holds the shares of a country it has a row for; 0 for a swap, futures or mixed fund, and for a US fund that keeps its income;
  * and where the fund does not say what it holds or where it is registered, the dearest answer it could give, at two ends (`cautious` with
- * years, `yearsCautiousEnds`): a way not said or not recorded between 0 (a swap or futures) and the rows' dearest for the shares; the shares
- * of a country not said, or of one (b) has no row for, between the rows' least and dearest (`rowsNotSaid`).
+ * years, `yearsCautiousEnds`): a way not recorded between 0 (a swap or futures) and the rows' dearest for the shares; the shares of a country
+ * (b) has no row for between the rows' least and dearest (`rowsOfOtherCountry`).
  */
 function yearsBasisOf(fund: InsideTaxFund, country: FundCountry | undefined, keeps: boolean, rows: readonly FundCountry[], held: (c: FundCountry) => InsideTaxBasis): InsideTaxBasis {
   switch (fund.replication) {
     case "physical":
       if (keeps) return { kind: "none" };
-      return country ? held(country) : { kind: "cautious", why: "country-not-said", funds: rows };
+      return country ? held(country) : { kind: "cautious", why: "country-no-row", funds: rows };
     case null:
-      return keeps ? { kind: "none" } : { kind: "cautious", why: fund.typed ? "way-not-said" : "way-not-recorded", funds: rows };
+      return keeps ? { kind: "none" } : { kind: "cautious", why: "way-not-recorded", funds: rows };
     case "swap":
     case "futures":
     case "mixed":
@@ -312,11 +312,11 @@ function yearsBasisOf(fund: InsideTaxFund, country: FundCountry | undefined, kee
 }
 
 /**
- * F-107, a fund of another country or of a country not said: the rows of (b) its kind allows, read at the cautious end. Not Israel's: the
- * site reads every Israeli fund as registered in Israel, and a fund of another country, or bought abroad with its country not said, as a
- * foreign fund. The United States' only for a fund that pays out its income, since one that keeps it is not counted, for its own reasons.
+ * F-107, a fund of a country (b) has no row for: the rows of (b) its kind allows, read at the cautious end. Not Israel's: the site reads
+ * every Israeli fund as registered in Israel, and a fund of another country as a foreign fund. The United States' only for a fund that pays
+ * out its income, since one that keeps it is not counted, for its own reasons.
  */
-const rowsNotSaid = (distribution: InsideTaxFund["distribution"]): readonly FundCountry[] => ["ireland", "luxembourg", ...(distribution === "distributing" ? (["us"] as const) : [])];
+const rowsOfOtherCountry = (distribution: InsideTaxFund["distribution"]): readonly FundCountry[] => ["ireland", "luxembourg", ...(distribution === "distributing" ? (["us"] as const) : [])];
 
 /**
  * F-107 "One reading, or two ends": a fund that holds the shares bears (b)'s accepted rate, one reading for a collected fund and a typed one
@@ -451,12 +451,12 @@ const domesticHigh = (parts: readonly DividendPart[], rate: RateOf): number =>
  * greater of the swap's side (F-133's `D` where the index's net deduction is known, else the highest domestic rate) and, where it may hold
  * the shares, F-107 (b)'s rate for the dearest row it may be. The rule of its open case: the net index's, or TXF-53's, for a futures or a
  * swap fund; the dearest row's for one that may hold the shares. A fund that holds the shares of a country not known runs on the rows alone
- * (`notSaidEnds`).
+ * (`otherCountryEnds`).
  */
 function cautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { kind: "cautious" }>, rate: RateOf): InsideTaxEnds {
   const region = t.parts.some((p) => p.countries.length > 1);
   const rows = b.funds.map((fund) => ({ fund, ...heldEnds(fund, t.parts, region, rate) }));
-  if (b.why === "country-not-said") return notSaidEnds(t, rows);
+  if (b.why === "country-no-row") return otherCountryEnds(t, rows);
   const deduction = t.netRule ? deductionOf(t.netRule, t.parts, rate) : undefined;
   const swap = deduction ?? domesticHigh(t.parts, rate);
   const held = dearestOf(rows);
@@ -480,12 +480,12 @@ type RowEnds = ReturnType<typeof heldEnds> & { fund: FundCountry };
 const dearestOf = (rows: readonly RowEnds[]): RowEnds | undefined => rows.reduce<RowEnds | undefined>((a, r) => (!a || r.high > a.high ? r : a), undefined);
 
 /**
- * A fund that holds the shares whose country is not one F-107 (b) has a row for, or not said (`rowsNotSaid`): the least and the greatest of
+ * A fund that holds the shares whose country is not one F-107 (b) has a row for, or not said (`rowsOfOtherCountry`): the least and the greatest of
  * the rows' accepted rates, each row's ends as a fund of that country that holds them would bear (a region's both), ranked at the greatest.
  * Every row's open questions stand on the figure, as a region's countries' do; its cautious label names the dearest row's rule, whose rate
  * it is ranked at. Where every row gives the same, it is one figure and no doubt.
  */
-function notSaidEnds(t: InsideTax, rows: readonly RowEnds[]): InsideTaxEnds {
+function otherCountryEnds(t: InsideTax, rows: readonly RowEnds[]): InsideTaxEnds {
   const dearest = dearestOf(rows);
   if (!dearest) throw new Error("F-107: a fund of a country not said is read over the rows its kind allows, and it was given none");
   const low = Math.min(...rows.map((r) => r.low));
@@ -493,7 +493,7 @@ function notSaidEnds(t: InsideTax, rows: readonly RowEnds[]): InsideTaxEnds {
   return {
     low,
     high,
-    ...(low !== high ? { open: { rule: INSIDE_TAX_ROWS[dearest.fund].rule, why: "country-not-said" as const, parts: partsScope(t) } } : {}),
+    ...(low !== high ? { open: { rule: INSIDE_TAX_ROWS[dearest.fund].rule, why: "country-no-row" as const, parts: partsScope(t) } } : {}),
     cites: [...new Set(rows.flatMap((r) => r.cites))],
     flags: [...new Set(rows.flatMap((r) => r.flags))],
     formulas: ["F-107"],
@@ -566,7 +566,7 @@ function yearsCautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { kind: "cau
   const rows = b.funds.map((fund) => ({ fund, ...heldEnds(fund, t.parts, false, rate) }));
   const dearest = dearestOf(rows);
   if (!dearest) return { low: 0, high: 0, cites: [], flags: [], formulas: [] };
-  const low = b.why === "country-not-said" ? Math.min(...rows.map((r) => r.low)) : 0;
+  const low = b.why === "country-no-row" ? Math.min(...rows.map((r) => r.low)) : 0;
   const high = dearest.high;
   if (high === 0) return { low: 0, high: 0, cites: [], flags: [], formulas: [] };
   return {
@@ -574,7 +574,7 @@ function yearsCautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { kind: "cau
     high,
     ...(low !== high ? { open: { rule: INSIDE_TAX_ROWS[dearest.fund].rule, why: b.why, parts: partsScope(t) } } : {}),
     cites: [...new Set(rows.flatMap((r) => r.cites))],
-    flags: b.why === "country-not-said" ? [...new Set(rows.flatMap((r) => r.flags))] : dearest.flags,
+    flags: b.why === "country-no-row" ? [...new Set(rows.flatMap((r) => r.flags))] : dearest.flags,
     formulas: ["F-107"],
   };
 }

@@ -9,7 +9,7 @@ import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
 import { assertNever, isShekel } from "@finance-tool/schema";
 import { dividendsOfTyped, typedDividendTax, type BearsNothing, type TypedDividendTax } from "./index-region";
-import { isCustomFund, type FundKind } from "./custom-entries";
+import { isCustomFund } from "./custom-entries";
 import type { LeftOut } from "./value";
 
 /** The engine's fund kind for an option's funds (F-04). */
@@ -32,7 +32,6 @@ type IconDef = LabelIconKey | "sign";
 type LabelId =
   | "held-il"
   | "held-tase-foreign"
-  | "held-tase-unknown"
   | "held-abroad"
   | "trade-etf"
   | "trade-tracking"
@@ -148,7 +147,6 @@ type LabelSay = "chip" | "fund-cost" | "none";
 export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "held-il": { icon: "home", tone: "neutral", rules: ["ETF-31", "ETF-11"] },
   "held-tase-foreign": { icon: "landmark", tone: "neutral", rules: ["ETF-31", "ETF-24"] },
-  "held-tase-unknown": { icon: "landmark", tone: "open", rules: ["ETF-31", "ETF-11", "ETF-24"] },
   "held-abroad": { icon: "globe", tone: "neutral", rules: ["ETF-24"] },
   "trade-etf": { icon: "pulse", tone: "neutral", rules: ["ETF-04"] },
   "trade-tracking": { icon: "calendarClock", tone: "neutral", rules: ["ETF-04", "MF-09"] },
@@ -274,7 +272,6 @@ export type RuleLabel = Label & { rests: RuleRests };
 const familyOf: Record<RuleLabelId, Label["family"]> = {
   "held-il": "held",
   "held-tase-foreign": "held",
-  "held-tase-unknown": "held",
   "held-abroad": "held",
   "trade-etf": "trade",
   "trade-tracking": "trade",
@@ -357,20 +354,19 @@ export type HedgeClassRule = keyof (typeof c.labels)["hedged-into"]["moves"];
 const hedgeClassRuleOf = (rec: Pick<FundRecord, "id" | "domicile">): HedgeClassRule => (rec.domicile !== "IE" ? "assumed" : isCustomFund(rec) ? "irish-if-ucits" : "irish");
 
 /**
- * F-65: a hedged class in another currency than its index's (`hedged-into`): `own` the currency it is bought in, null where the person did
- * not say it (abroad, not sure where), so the words name none. That the class is bought in its own currency is the site's assumption for
+ * F-65: a hedged class in another currency than its index's (`hedged-into`): `own` the currency it is bought in. That the class is bought in its own currency is the site's assumption for
  * every fund; that it is expected to move with its assets as far as the hedge succeeds rests on `rule` (`HedgeClassRule`), the label citing
  * ETF-109 where its words say what that rule says.
  */
-export function hedgedIntoLabel(own: string | null, rule: HedgeClassRule): RuleLabel {
+export function hedgedIntoLabel(own: string, rule: HedgeClassRule): RuleLabel {
   const id = "hedged-into";
   const def = labelDefs[id];
   if (def.ofNetIndex) throw new Error(`label ${id} names a class's currency, not the net index`);
   const w = c.labels[id];
   const moves = w.moves[rule];
-  const explain = own === null ? w.notSaid(moves) : w.explain(currencyWord(own), moves);
+  const explain = w.explain(currencyWord(own), moves);
   const cites = ({ irish: true, "irish-if-ucits": true, assumed: false } satisfies Record<HedgeClassRule, boolean>)[rule];
-  return { id, text: w.text, explain, icon: def.icon === "sign" ? signOf(own ?? undefined) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: cites ? ["ETF-109", ...def.rules] : def.rules }, ...(def.say ? { say: def.say } : {}) };
+  return { id, text: w.text, explain, icon: def.icon === "sign" ? signOf(own) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: cites ? ["ETF-109", ...def.rules] : def.rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
 /**
@@ -462,11 +458,8 @@ function statementLabel(st: TaxIndexStatement): Label {
 
 
 
-/**
- * What holds for every fund of a kind (shown once on an option's card): where it is held and how it trades. A fund the person typed in Tel
- * Aviv without its country is of no option's kind: it is held in Tel Aviv, and whether it is Israeli is not known.
- */
-export function optionLabels(option: FundKind): RuleLabel[] {
+/** What holds for every fund of a kind (shown once on an option's card): where it is held and how it trades. */
+export function optionLabels(option: OptionId): RuleLabel[] {
   switch (option) {
     case "il-tracking":
       return [label("held-il"), label("trade-tracking")];
@@ -474,8 +467,6 @@ export function optionLabels(option: FundKind): RuleLabel[] {
       return [label("held-il"), label("trade-etf")];
     case "tase-foreign":
       return [label("held-tase-foreign"), label("trade-etf")];
-    case "tase-unknown":
-      return [label("held-tase-unknown"), label("trade-etf")];
     case "abroad":
       return [label("held-abroad")];
     default:
@@ -501,10 +492,8 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, r
   const indexCurrency = index.exposure?.currency;
   // an index priced in several currencies (ETF-48): a hedge removes only its own currency, and the unhedged fund carries them all
   const many = index.exposure?.other_currencies === true;
-  // a class in a foreign currency other than its index's that neutralises the index's currency into its own moves with its own (F-65); one
-  // the person typed as bought abroad, not sure where, neutralises it into a currency they did not say
-  const lineNotSaid = rec.exchange === "unknown";
-  if (rec.hedged === true && indexCurrency && !isShekel(indexCurrency) && !isShekel(rec.currency) && (rec.currency !== indexCurrency || lineNotSaid)) out.push(hedgedIntoLabel(lineNotSaid ? null : rec.currency, hedgeClassRuleOf(rec)));
+  // a class in a foreign currency other than its index's that neutralises the index's currency into its own moves with its own (F-65)
+  if (rec.hedged === true && indexCurrency && !isShekel(indexCurrency) && !isShekel(rec.currency) && rec.currency !== indexCurrency) out.push(hedgedIntoLabel(rec.currency, hedgeClassRuleOf(rec)));
   else if (rec.hedged === true) out.push(label(many ? "hedged-many" : "hedged", indexCurrency && !isShekel(indexCurrency) ? indexCurrency : index.custom ? c.indexCurrency : undefined));
   else if (indexCurrency && !isShekel(indexCurrency)) out.push(label(many ? "currency-many" : "currency", indexCurrency));
   // an index the person added: the site does not know its currency. The run moves the fund with the foreign currency the person said it
@@ -775,7 +764,7 @@ function countedLabel(t: InsideTax, rate: RateOf, rec: FundRecord, gap: Compared
     // at the cautious end its two ends differ where its high end is above 0, but for a fund that holds the shares of a country not said,
     // whose rows may all bear the same: one figure, as a fund that holds them
     case "cautious":
-      return b.why === "country-not-said" ? held : "tax-fund-dividend-range";
+      return b.why === "country-no-row" ? held : "tax-fund-dividend-range";
     case "none":
     case "own":
       throw new Error(`an inside tax of kind ${b.kind} is counted through its years`);

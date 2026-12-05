@@ -3,7 +3,7 @@ import { flagKey as engineFlagKey, flagOfKey, type Flag, type FlagForm, type Fun
 import type { ParameterRecord, RuleRecord, ValueObject, Working } from "@finance-tool/schema";
 import type { RuleFigures } from "./rule-card-file";
 import { amountShown, fmt, formatValue, numberShown, SHORT_IN_ROW } from "./format";
-import { flagCard, flags, invest, numbers } from "../copy";
+import { flagCard, flags, numbers } from "../copy";
 import type { DoubtKind } from "./reader-kind";
 
 export type Strength = ValueObject["source"]["strength"];
@@ -96,10 +96,9 @@ export interface SiteValue extends ValueObject {
   statements?: readonly FundStatement[];
   /**
    * Engine labels on the run ("secondary-source", "reading": a rule applied as an inference, e.g. TXK-07 when the CPI fell; "cautious": the
-   * site's cautious reading of an open case, which makes the figure's doubt), and the site's own cautious reading of where a fund whose
-   * exchange is not known is bought (`ExchangeLabel`), which makes the figure's doubt as well.
+   * site's cautious reading of an open case, which makes the figure's doubt).
    */
-  labels?: SiteLabel[];
+  labels?: Label[];
   /**
    * Engine flags (G-IDs, open questions) that qualify the value, each by its key (the engine's `flagKey`): its code, and its wording where
    * that wording is a flag of its own (G-23's `tax`), so a figure carrying both of G-23's wordings carries two catches. The fields below
@@ -277,44 +276,18 @@ export function entered(value: number, unit: ValueObject["unit"], today: string,
 }
 
 /**
- * F-65, ETF-95: the site's cautious reading of where a fund whose exchange is not known is bought: every account is priced on the exchange
- * that leaves the least, since no rule fixes where such a fund lists (`ruleId`, ETF-95). The site takes it over the engine's runs on the two
- * exchanges, not inside a run, so it is a label of its own beside the engine's (`Label`); it makes the figure's doubt as the engine's
- * `cautious` label does (`readingDoubtOf`), and travels with the run's labels to every figure worked out from the run. Each account is
- * priced on its own such exchange, so the reading is the account's (`account`, as an engine flag's `Flag.account`): it can set one account
- * apart from another. `chosen`: how the line the figure is read on was chosen (`LineChosen`), which its doubt's words follow.
- */
-export interface ExchangeLabel {
-  code: "unknown-exchange";
-  ruleId: string;
-  account: true;
-  chosen: LineChosen;
-}
-
-/**
- * F-65: how the line a figure of a fund whose exchange or currency is not known is read on was chosen: the one that leaves the least of its
- * lines in the figure's own run (`least`), or the one the account prices it on at the plan's own A-03, read at another (`plan`: F-94's
- * bounds, F-95's points), where another of its lines can leave more or less than it does.
- */
-export type LineChosen = "least" | "plan";
-
-/** A label a figure on the site carries: the engine's (`Label`) or the site's own cautious reading of a fund's exchange (`ExchangeLabel`). */
-export type SiteLabel = Label | ExchangeLabel;
-
-/**
  * The doubt a figure carries for the labels it rests on, each cautious reading's words in order, with each case's rule beside them: the
  * engine's `cautious` label (method §13, `SplitPolicy` "cautious"), the site's cautious reading of an open case for a fund it does not know,
  * in the words for what it does not know of the fund (`notKnown`), for the tax inside a fund at two ends, both ends and why (`ends`), or a
  * typed fund's gap read at the net version of an index whose version was not said (`version`), or TXF OQ34's tax index of a fund bought in
- * another currency than its index's, by why the site holds no reading of its own: the law, the fund's documents, or the currency it is bought in (`denomination`);
- * and the site's cautious reading of a fund's exchange (`ExchangeLabel`); each with the kind for the reader its copy names beside its words
+ * another currency than its index's, by why the site holds no reading of its own: the law or the fund's documents (`denomination`); each
+ * with the kind for the reader its copy names beside its words
  * (`DoubtPart`). None for any other label, the site's own `reading` of an open tax index among them (D119), which its sheet tags. A cautious case with no
  * words is a broken invariant (a test holds the words to the cases).
  */
-function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValue, "doubt" | "doubtRules" | "doubtParts"> {
+function readingDoubtOf(labels: readonly Label[] | undefined): Pick<SiteValue, "doubt" | "doubtRules" | "doubtParts"> {
   const doubts: DoubtPart[] = [];
   for (const l of labels ?? []) {
-    if (l.code === "unknown-exchange") doubts.push({ ...words(invest.customEntries.exchangeUnknownDoubt[l.chosen]), ruleId: l.ruleId });
     if (l.code !== "cautious") continue;
     // a fund's gap whose index's version is not said, by its documents or by the person, read at the net version (method F-92 (d))
     if (l.version) {
@@ -365,10 +338,10 @@ export function sheetReading(v: Pick<SiteValue, "labels" | "plain" | "computed_f
  * keeps only those no input carries. A-11's two ends (a cautious label with `ends`) and a fund's index version not said (`version`) are
  * no reading of the site's: what they rest on is not known, which their doubt says, with its own kind and rule (`readingDoubtOf`).
  */
-export function sheetReadings(v: Pick<SiteValue, "labels" | "plain" | "computed_from">): SiteLabel[] {
+export function sheetReadings(v: Pick<SiteValue, "labels" | "plain" | "computed_from">): Label[] {
   const readings = (v.labels ?? []).filter((l) => l.code === "reading" || (l.code === "cautious" && !l.ends && !l.version));
   if (!v.plain) return readings;
-  const key = (l: SiteLabel) => `${l.code} ${l.ruleId}`;
+  const key = (l: Label) => `${l.code} ${l.ruleId}`;
   const carried = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => (x.labels ?? []).map(key)));
   return readings.filter((l) => !carried.has(key(l)));
 }
@@ -415,14 +388,14 @@ export function sheetRules(v: Pick<SiteValue, "rulesUsed" | "labels" | "plain">)
  * What a computed figure carries of the inputs it rests on beside its own options:
  * - each input's `reading` labels, the site's own reading of a rule (an open tax index's among them, D119), with that rule as the input
  *   recorded it, and each input's fund statements, so a figure worked out from a figure on a reading tags the reading and names the fund's
- *   document as that figure does; a cautious label, the engine's or the site's (`SiteLabel`), is not carried, the doubt it makes is;
+ *   document as that figure does; a cautious label of the engine's (`Label`) is not carried, the doubt it makes is;
  * - the stalest input's staleness (the earliest `since`);
  * - every input's flags, each with the earliest month any input gives it.
  * A cost before the exit tax carries none of an open tax index's, since its inputs wear none (invest.ts `beforeExitTax`). Carried rules and
  * statements leave the strength alone: each input's own strength already counts them.
  */
 function carriedFromInputs(inputs: Record<string, SiteValue>) {
-  const labels: SiteLabel[] = [];
+  const labels: Label[] = [];
   const rules: { id: string; strength: Strength }[] = [];
   const statements: FundStatement[] = [];
   let stale: Staleness | null = null;
@@ -512,7 +485,7 @@ export interface ComputedOptions {
   rules?: { id: string; strength: Strength }[];
   statements?: readonly FundStatement[];
   flags?: readonly FlagIn[];
-  labels?: SiteLabel[];
+  labels?: Label[];
   /** For a figure with no value because a rule is open (`BlockedError`): that rule, the only one its sheet names. */
   blockedBy?: string;
   about?: string;
@@ -534,7 +507,7 @@ export interface ComputedOptions {
  * A computed value with the formula and the inputs it came from (architecture 3.4), carrying what the inputs it rests on carry
  * (`carriedFromInputs`). The rules it lists are its own options' less each rule a computed input already lists, whose row opens it there
  * (the reading rules it carries stay, with their labels). A value that is null lists no rule but the one that left it empty (`blockedBy`). A
- * label of a cautious reading among its own, the engine's or the site's (`SiteLabel`), makes its doubt (`readingDoubtOf`); an input's doubt
+ * label of a cautious reading among its own, the engine's (`Label`), makes its doubt (`readingDoubtOf`); an input's doubt
  * stays on that input, where its row opens it (a tally over the banks' rates is not tinted for one bank's doubt), except on a plain
  * difference or sum, which is its inputs and nothing else (`plain`). `working` says how the calculation is written out step by step
  * (`Working`, lib/working.ts), where the value is exactly that.
@@ -694,7 +667,7 @@ function doubtUnits(v: SiteValue): { key: string; words: string; rules: readonly
 
 /** A flag by the card that says it (`flagCard`): two codes one card says are one catch, shared or dropped together. */
 const flagKey = (code: string) => `flag:${flagCard(code)}`;
-const labelKey = (l: SiteLabel) => `label:${l.code}|${l.ruleId}`;
+const labelKey = (l: Label) => `label:${l.code}|${l.ruleId}`;
 const statementCatchKey = (st: FundStatement) => `statement:${statementKey(st)}`;
 
 /** The key of each catch a figure carries, by its identity, never its words: flags by their card, labels by code and rule, statements, doubts. */
@@ -712,9 +685,7 @@ function sameOrigins(x: readonly string[] | undefined, y: readonly string[] | un
 /**
  * The catches two figures both carry from the same places, by key: from the same fund, or from the same account (BANK-35 on two funds at
  * one bank, and the commissions its tax leaves out, G-20, read off the one price list, whose bounds on two funds differ by far less than
- * P-01). One each side carries from another account stays, even in the same words: each account's own moves the gap between them. A reading
- * of the exchange an account buys a fund on comes from the account and the fund together (`originsOf`), so it stays between two funds at one
- * account too.
+ * P-01). One each side carries from another account stays, even in the same words: each account's own moves the gap between them.
  */
 function sharedKeys(a: SiteValue, b: SiteValue): Set<string> {
   const inB = new Set(catchKeysOf(b));
@@ -736,16 +707,9 @@ function originsOf(options: ComputedOptions, ownDoubt: readonly DoubtPart[] | un
   if (o) {
     const fund = fundOrigin(o.fund);
     for (const f of options.flags ?? []) add(flagKey(typeof f === "string" ? f : engineFlagKey(f)), typeof f !== "string" && f.account && o.house ? houseOrigin(o.house) : fund);
-    const house = o.house ? houseOrigin(o.house) : fund;
-    // a label the account's own (`ExchangeLabel.account`: on which exchange this account buys this fund) comes from the account and the fund
-    // together, and so does the doubt it makes, read off its rule: two funds at one account each keep theirs, as two accounts on one fund do
-    const ofLabel = (l: SiteLabel): string[] => ("account" in l && l.account ? [house, fund] : [fund]);
-    for (const l of options.labels ?? []) for (const x of ofLabel(l)) add(labelKey(l), x);
+    for (const l of options.labels ?? []) add(labelKey(l), fund);
     for (const st of options.statements ?? []) add(statementCatchKey(st), fund);
-    for (const p of ownDoubt ?? []) {
-      const from = (options.labels ?? []).filter((l) => l.ruleId === p.ruleId).flatMap(ofLabel);
-      for (const x of from.length ? from : [fund]) add(`doubt:${p.kind}|${p.ruleId}`, x);
-    }
+    for (const p of ownDoubt ?? []) add(`doubt:${p.kind}|${p.ruleId}`, fund);
   }
   for (const input of Object.values(inputs)) {
     // what `carriedFromInputs` carries: its flags, its readings, its statements

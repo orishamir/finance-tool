@@ -8,7 +8,7 @@ import { type ReactNode } from "react";
 import { isTie } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../../copy";
 import { assertNever, isShekel } from "@finance-tool/schema";
-import { isCustomFund, type FundKind } from "../../lib/custom-entries";
+import { isCustomFund } from "../../lib/custom-entries";
 import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, unprintedPaybackMove, gapOf, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type OtherCurrency, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import { chipsEveryFundCarries, fundLabels, listingLabel, ucitsDomicile, optionLabels, type Label } from "../../lib/labels";
@@ -68,7 +68,7 @@ export function whyNoPrice(bundle: { snapshots: IndicesBundle["snapshots"] }, ho
 /** A fund's entry at a house as a `KindAt`: a price stands for no reason. */
 const kindAt = (fund: FundWay, houseId: string): KindAt => {
   const at = fund.byHouse[houseId];
-  return { option: fund.option, kind: fund.kind, at: at && !priced(at) ? at : undefined };
+  return { option: fund.option, at: at && !priced(at) ? at : undefined };
 };
 
 /**
@@ -77,8 +77,6 @@ const kindAt = (fund: FundWay, houseId: string): KindAt => {
  */
 export interface KindAt {
   option: OptionId;
-  /** The kind the reasons name, where it is not the option's own (`FundWay.kind`). */
-  kind?: FundKind;
   at?: { availability?: Availability | null; reason?: Reason; doubt?: Availability } | undefined;
 }
 
@@ -128,7 +126,7 @@ export type WhyNone = ReturnType<typeof whyNoKindAt>;
  */
 export function whyNoKindAt(bundle: { snapshots: IndicesBundle["snapshots"] }, houseId: string, ways: readonly KindAt[]) {
   const snap = bundle.snapshots.find((s) => s.id === houseId);
-  const named = (f: KindAt): FundKind => f.kind ?? f.option;
+  const named = (f: KindAt): OptionId => f.option;
   const kinds = ways.filter((f, i) => ways.findIndex((g) => named(g) === named(f)) === i);
   // a run its open question's readings stopped (method §13): the reason's sentence carries the question, whose card it opens
   const questionOf = (f: KindAt) => (f.at?.reason?.code === "rule-open" ? f.at.reason.question : undefined);
@@ -325,15 +323,14 @@ export function pairVerdict(view: InvestView, bundle: IndicesBundle, plan: Workb
  * A fund's figure rests on a steady currency, and says which: the fund's own where it is in a foreign currency and moves with it, else its
  * index's (a fund bought in another currency than its index's moves with the index's, F-65); on an index the person added, the currency
  * they said the fund is bought in, else the index's, unnamed. A hedged class in a foreign currency other than its index's moves with its
- * own (F-65), so its figure rests on that, unnamed where the person did not say the currency it is bought in, as is the currency a fund on
- * an index in shekels moves with where they did not say it; any other hedged fund's, and an Israeli index's, rest on none.
+ * own (F-65), so its figure rests on that; the currency a fund on an index in shekels moves with rests unnamed where the person did not say
+ * it; any other hedged fund's, and an Israeli index's, rest on none.
  */
 export function steadyOf(view: InvestView, bundle: IndicesBundle, fund: string): string | null {
   if (view.index.israeli) return null;
   const way = allFunds(view).find((f) => f.rec.id === fund);
   const rec = way?.rec;
   if (way?.otherCurrency?.kind === "hedged") return c.pair.steadyIn(currencyWord(way.otherCurrency.currency));
-  if (way?.otherCurrency?.kind === "line-not-said" && way.otherCurrency.moves === "line") return c.pair.steadyFundCurrency;
   if (way?.otherCurrency?.kind === "own" && way.otherCurrency.currency === null) return c.pair.steadyFundCurrency;
   if (!rec || kindOf(rec) !== "unhedged") return null;
   const seen = indexSeenBy(view.index, rec, bundle);
@@ -397,21 +394,20 @@ export const listChipsOf = (view: InvestView, bundle: IndicesBundle): Label[] =>
  * each), then what the record says about it, and where it is in a currency other than its index's (F-65), how its run moves it for that.
  */
 export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): Label[] => [
-  f.option === "tase-foreign" ? optionLabels(f.kind)[0]! : optionLabels(f.kind)[1] ?? optionLabels(f.kind)[0]!,
+  f.option === "tase-foreign" ? optionLabels(f.option)[0]! : optionLabels(f.option)[1] ?? optionLabels(f.option)[0]!,
   ...fundLabels(f.rec, indexSeenBy(view.index, f.rec, bundle), f.option, rulesRate(bundle), bundle.rules),
   ...(f.otherCurrency ? otherCurrencyLabels(f.otherCurrency, f.rec.domicile) : []),
 ];
 
 /**
  * F-65: the label of a fund in a currency other than its index's, by how its run moves it (`OtherCurrency`); a hedged class has none here,
- * its hedge's label saying it (`fundLabels`, "hedged-into"), and nor has a fund whose currency was not said, its place saying that.
+ * its hedge's label saying it (`fundLabels`, "hedged-into").
  */
 const otherCurrencyLabels = (o: OtherCurrency, domicile: string): Label[] => {
   switch (o.kind) {
     case "follows-index":
       return [listingLabel("currency-follows-index", o.currency, o.index, ucitsDomicile(domicile))];
     case "hedged":
-    case "line-not-said":
       return [];
     case "own":
       return [listingLabel("currency-own", o.currency, "ILS", ucitsDomicile(domicile))];

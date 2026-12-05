@@ -6,7 +6,6 @@ import type { CautiousWay, ChangeKind, CompanyCountry, CountryTaxName, FlagForm,
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { IndexRegion } from "./lib/index-region";
 import type { DatedKind, DoubtKind, FlagKind, ReaderKind } from "./lib/reader-kind";
-import type { LineChosen } from "./lib/value";
 
 /**
  * F-04, D84: the tax index a Tel Aviv foreign fund's own annex states under its ruling, said as the fund's statement and not a rule: the
@@ -90,11 +89,9 @@ const taxIndexUnknownDoubt = {
  * The doubt of a figure that rests on the cautious reading of the tax index of a fund bought on a line in another currency than its index's
  * (`numbers.readingDoubt` "TXF-03"; TXF-03, TXF OQ34, method F-65): which currency the law takes its units to be denominated in is open, so
  * the run took the reading that leaves less (method §13) and the tax can only be lower. `law`, a collected fund, where the law alone is
- * open; `documents`, a fund the person typed, whose class's currency the site does not know either; `line-not-said`, a fund the person typed
- * as bought abroad, not sure where, which may be bought in its index's currency or in another. The readings split only where the two
+ * open; `documents`, a fund the person typed, whose class's currency the site does not know either. The readings split only where the two
  * currencies' paths differ: on the pages, at the dollar's bounds (method F-94). By the reading taken (`DenominationCautiousLabel.taken`):
- * `line`, the currency the fund is bought in held still while the index's moves, which the words say (on the stand-in of a line not said,
- * the currency its gain is measured against, which may be its class's, ETF-130); `index`, the index's currency's, where
+ * `line`, the currency the fund is bought in held still while the index's moves, which the words say; `index`, the index's currency's, where
  * that leaves less (a loss at a falling dollar, TXF-03), and the words say no currency held. A hedged class would split only at an A-03 of
  * its own currency, which no page runs.
  */
@@ -107,11 +104,7 @@ const denominationDoubt = {
     line: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המספר כאן מניח ששער המטבע שבו הקרן נקנית לא זז מול השקל, בזמן ששער המטבע של המדד זז. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
     index: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. המספר כאן לפי שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
   },
-  "line-not-said": {
-    line: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. לא אמרתם באיזה מטבע הקרן נקנית, ואולי היא נקנית במטבע אחר מזה שהמדד מחושב בו. אין נוסח רשמי שאומר אם הרווח ביחידה כזו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. המספר כאן מניח שהרווח נמדד מול מטבע אחר מזה של המדד, ששערו לא זז מול השקל בזמן ששער המטבע של המדד זז. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
-    index: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. לא אמרתם באיזה מטבע הקרן נקנית, ואולי היא נקנית במטבע אחר מזה שהמדד מחושב בו. אין נוסח רשמי שאומר אם הרווח ביחידה כזו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. המספר כאן לפי שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
-  },
-} as const satisfies Record<"law" | "documents" | "line-not-said", Record<"line" | "index", { kind: DoubtKind; line: string; text: string }>>;
+} as const satisfies Record<"law" | "documents", Record<"line" | "index", { kind: DoubtKind; line: string; text: string }>>;
 
 /** A name's gender and number, which the words after it agree with: masculine, feminine, and each plural. */
 export type NameForm = "m" | "f" | "mp" | "fp";
@@ -209,10 +202,9 @@ export const numbers = {
     region: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts, refused: RefusedClaim) => `${insideTaxRange(low, high, parts)} זה תלוי באילו מדינות החברות במדד שהוספתם: האתר יודע רק את האזור שלהן. ${regionRates(refused)}` },
     futures: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בחוזים עתידיים, והאתר לא מצא בכללים שקרא כמה מס על הדיבידנדים יש במחיר של חוזה עתידי.` },
     mixed: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בשילוב של דרכים, והמס על הדיבידנדים שונה בין הדרכים. לא ידוע כמה מהקרן בכל דרך.` },
-    "way-not-said": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} לא הזנתם אם הקרן מחזיקה את המניות או עוקבת אחרי המדד בעסקת החלף או בחוזים עתידיים, והמס שונה בין הדרכים. אפשר לבחור את הדרך בעריכת הקרן.` },
     "way-not-recorded": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} במסמכים של הקרן שהאתר קרא לא כתוב אם היא מחזיקה את המניות או עוקבת אחרי המדד בעסקת החלף או בחוזים עתידיים, והמס שונה בין הדרכים.` },
     "swap-deduction-unknown": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בעסקת החלף, ומה שהעסקה מנכה מהדיבידנדים נקבע בתנאים שלה. האתר לא יודע כמה מנכה גרסת הנטו של מדד שהוספתם, ולכן הקצה הגבוה הוא השיעור הגבוה ביותר שהמדינות של החברות במדד מנכות מדיבידנד.` },
-    "country-not-said": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי במדינה שבה הקרן רשומה: לא הזנתם אותה, או שלאתר אין שיעורים למדינה שהזנתם. הקצוות הם השיעור הנמוך והגבוה של קרן שרשומה באירלנד או בלוקסמבורג, ובקרן שמחלקת גם בארה״ב, כשהבקשה של הקרן לשיעור מופחת מתקבלת. אפשר לבחור את המדינה בעריכת הקרן.` },
+    "country-no-row": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי במדינה שבה הקרן רשומה, ולאתר אין שיעורים למדינה שבחרתם. הקצוות הם השיעור הנמוך והגבוה של קרן שרשומה באירלנד או בלוקסמבורג, ובקרן שמחלקת גם בארה״ב, כשהבקשה של הקרן לשיעור מופחת מתקבלת.` },
   } satisfies { region: { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts, refused: RefusedClaim) => string } } & Record<CautiousWay, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
   /**
    * The doubt of a figure that rests on a fund's gap whose index's version is not said (method F-92 (d), the engine's
@@ -4800,11 +4792,8 @@ export const invest = {
         "no-fund-rate": "אין חשבון שמחשב אותה",
         "no-hedge-record": "חסר הפער מהמדד",
         "no-hedge-entered": "חסר הפער מהמדד",
-        "payout-unknown": "לא ידוע אם צוברת",
-        "fee-unknown": "חסרים דמי ניהול",
         "unit-price-unknown": "חסר מחיר יחידה",
         "domicile-unknown": "חסרה מדינת הרישום",
-        "tase-country-unknown": "חסרה מדינת הרישום",
         "sold-fund-by-fund": "לא ברור אם נקנית",
         "no-agreement-found": "לא ברור אם נקנית",
         "needs-share-price": "אין מחיר יחידה",
@@ -5053,10 +5042,10 @@ export const invest = {
     editFund: "לערוך את הקרן",
     fundTitle: (index: string) => `קרן על ${index}`,
     fundEdit: (name: string) => `הפרטים של ״${name}״`,
-    fundSub: "הקרן נשמרת רק במכשיר הזה ומחושבת כמו כל קרן מהסוג שלה. מה שלא תדעו אפשר להשאיר, והאתר יגיד מה זה משנה.",
+    fundSub: "הקרן נשמרת רק במכשיר הזה ומחושבת כמו כל קרן מהסוג שלה. איפה קונים אותה, איפה היא רשומה, דמי הניהול, מה היא עושה עם הדיבידנדים ואיך היא עוקבת אחרי המדד הם חובה. את השאר אפשר להשאיר, והאתר יגיד מה זה משנה.",
     /** The panel's three steps, and the line beside one of them. */
     steps: { place: "איפה קונים את הקרן, ואיפה היא רשומה", fund: "הקרן", traits: "מה הקרן עושה" },
-    stepNotes: { traits: "כל תשובה משנה את החישוב. ״לא בטוח״ תמיד אפשרי." },
+    stepNotes: { traits: "כל תשובה משנה את החישוב." },
     /**
      * The line at the top of a fund's panel on an index the person added: the index, where its companies are, what it lacks for the tax
      * inside the fund, and the way to its form.
@@ -5075,7 +5064,7 @@ export const invest = {
       variable: "דמי ניהול משתנים",
       trustee: "שכר נאמן",
       yearly: "דמי ניהול שנתיים (TER)",
-      /** A fund in Tel Aviv whose country is not said: one fee, named as neither an Israeli fund's nor a foreign one's. */
+      /** Before the country is answered, in Tel Aviv: one fee, named as neither an Israeli fund's nor a foreign one's. */
       fee: "דמי ניהול",
       yield: "תשואת החלוקה (Current dividend yield)",
       perYear: "תשלומים בשנה (Distribution frequency)",
@@ -5105,24 +5094,27 @@ export const invest = {
       gapFromYears: "הפרש העקיבה בשנה: הממוצע של תשואת הקרן פחות תשואת המדד בכל שנה שהזנתם",
     },
     /**
-     * Each question's "?": what the answer changes for the reader's money, then where to find it: justETF's line by the words it prints
-     * there (read on the funds' pages IE00B3YCGJ38, IE0031442068, IE00B3ZW0K18: its section "Stock exchange", whose table's columns are
-     * "Listing" and "Trade Currency"; its "Replication" line, "Physical (Full replication)", "Synthetic (Unfunded swap)" or "Synthetic
-     * (Swap-based)"), else the fund's own documents: the index version from the benchmark's name in the factsheet or key information document, the net one named so (ETF-10, ETF-40), as justETF's "Index" line names the index alone and its "Indextype" says only "Total return index"; an Israeli fund's exposure
+     * Each question's "?": what the answer changes for the reader's money, then where to find it. The five answers a save asks for are found
+     * in the fund's own documents or at the reader's house: the line, an exchange and its currency, where the house sells the fund (one fund
+     * trades in several classes and listings, ETF-28); the yearly cost and the use of income in the class's key information document or
+     * factsheet (ETF-28: they are per share class); the domicile in the factsheet's "Domicile" line, or an ISIN's first two letters
+     * (ETF-133); the replication method in the factsheet (ETF-59's "Physical Replication"), an Israeli fund's in its prospectus's chapter on
+     * how the fund is run (ETF-11). justETF's lines (read on the funds' pages IE00B3YCGJ38, IE0031442068, IE00B3ZW0K18) are a lead for the
+     * other questions; the index version from the benchmark's name in the factsheet or key information document, the net one named so (ETF-10, ETF-40), as justETF's "Index" line names the index alone and its "Indextype" says only "Total return index"; an Israeli fund's exposure
      * code in its name, its currency grade 0 then A to F (ETF-12), a hedged Israeli fund named so, as "קסם MSCI AC World (4A) ETF מנוטרלת
      * דולר" is (ETF-65's sources); a foreign hedged class hedged to its own currency (ETF-109 reg. 75(3), ETF-110); a unit's price on TASE
      * in agorot (ETF-92).
      */
     where: {
-      buyAt: { about: "איפה קונים", text: "הבורסה והמטבע קובעים אילו חשבונות מוכרים את הקרן, ואת עמלות הקנייה והמרת המטבע. איפה מוצאים: ב־justETF, בחלק Stock exchange בדף הקרן: הטבלה מראה כל בורסה שהקרן נסחרת בה (Listing) ואת מטבע המסחר בה (Trade Currency). קרן ישראלית נקנית בבורסה בתל אביב, או ישירות ממנהל הקרן אם היא קרן מחקה." },
+      buyAt: { about: "איפה קונים", text: "הבורסה והמטבע קובעים אילו חשבונות מוכרים את הקרן, ואת עמלות הקנייה והמרת המטבע. אותה קרן יכולה להיסחר בכמה בורסות ובכמה מטבעות, ולכן בוחרים את השורה שבה אתם קונים. איפה מוצאים: בבית ההשקעות שלכם, בשורה של הקרן במסך הקנייה: הבורסה שבה היא נסחרת והמטבע שבו קונים אותה. קרן ישראלית נקנית בבורסה בתל אביב, או ישירות ממנהל הקרן אם היא קרן מחקה." },
       /** With ETF-133 on its rules: an ISIN's first two letters are, by the numbering agencies' guidelines (s.2.2.12), the country where a fund is registered; a fund that moved may keep its old letters (s.4.17); codes that name no country fill nothing (fund-number.ts `NO_COUNTRY`). */
-      country: { about: "מדינת הרישום", text: "המדינה שבה הקרן רשומה קובעת את המס כשהיא מחלקת, ובקרן שמחזיקה את המניות גם את המס על הדיבידנדים בתוך הקרן. איפה מוצאים: ב־justETF, בשורה Fund domicile. אפשר גם לפי שתי האותיות הראשונות של ה־ISIN: לפי הכלל של הגופים שמקצים את הקוד, הן המדינה שבה הקרן רשומה. קרן שעברה למדינה אחרת יכולה לשמור על האותיות הקודמות, ולכן בדקו גם במסמכים של הקרן. קוד שלא מציין מדינה (\u2068XS, EU, EZ, XT, QZ\u2069 ו־\u2068XA\u2069 עד \u2068XD\u2069) לא ממלא כאן את המדינה." },
-      yearly: { about: "דמי ניהול שנתיים", text: "דמי הניהול יורדים מהכסף שלכם כל שנה. איפה מוצאים: ב־justETF, בשורה Total expense ratio (בכותרת: TER), למשל 0.05% p.a. אפשר גם בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID)." },
+      country: { about: "מדינת הרישום", text: "המדינה שבה הקרן רשומה קובעת את המס כשהיא מחלקת, ובקרן שמחזיקה את המניות גם את המס על הדיבידנדים בתוך הקרן. איפה מוצאים: בדף המידע של הקרן (Factsheet), בשורה Domicile. אפשר גם לפי שתי האותיות הראשונות של ה־ISIN, והאתר ממלא את המדינה לפיהן כשמזינים ISIN: לפי הכלל של הגופים שמקצים את הקוד, הן המדינה שבה הקרן רשומה. קרן שעברה למדינה אחרת יכולה לשמור על האותיות הקודמות, ולכן בדקו גם במסמכים של הקרן. קוד שלא מציין מדינה (\u2068XS, EU, EZ, XT, QZ\u2069 ו־\u2068XA\u2069 עד \u2068XD\u2069) לא ממלא כאן את המדינה." },
+      yearly: { about: "דמי ניהול שנתיים", text: "דמי הניהול יורדים מהכסף שלכם כל שנה. איפה מוצאים: במסמך המידע המרכזי של הקרן (KID) או בדף המידע שלה (Factsheet), של סוג היחידות שאתם קונים: לכל סוג יחידות דמי ניהול משלו. בדף המידע הם בשורה TER." },
       israeliFees: { about: "דמי הניהול ושכר הנאמן", text: "דמי הניהול ושכר הנאמן יורדים מהכסף שלכם כל שנה. איפה מוצאים: במסמכים של הקרן עצמה, בתשקיף ובדוח השנתי שלה. דמי ניהול משתנים יש רק בחלק מהקרנות המחקות." },
-      payout: { about: "מה הקרן עושה עם הדיבידנדים", text: "קרן שמחלקת משלמת לכם את הדיבידנדים, ומהם יורד מס על הדיבידנד בכל חלוקה. קרן שצוברת משקיעה אותם מחדש, ומס רווחי הון משלמים כשמוכרים. בקרן חוץ שצוברת זו קריאה של האתר: אין הוראה של רשות המסים שאומרת את זה במפורש. איפה מוצאים: ב־justETF, בשורה Distribution policy: Accumulating (צוברת) או Distributing (מחלקת)." },
+      payout: { about: "מה הקרן עושה עם הדיבידנדים", text: "קרן שמחלקת משלמת לכם את הדיבידנדים, ומהם יורד מס על הדיבידנד בכל חלוקה. קרן שצוברת משקיעה אותם מחדש, ומס רווחי הון משלמים כשמוכרים. בקרן חוץ שצוברת זו קריאה של האתר: אין הוראה של רשות המסים שאומרת את זה במפורש. איפה מוצאים: במסמך המידע המרכזי של הקרן (KID) או בדף המידע שלה (Factsheet), של סוג היחידות שאתם קונים: Accumulating היא צוברת, Distributing היא מחלקת. בקרן ישראלית, בדוח השנתי שלה." },
       yield: { about: "תשואת החלוקה", text: "כמה הקרן מחלקת בשנה, באחוזים ממחיר היחידה: מזה יורד המס בכל חלוקה. איפה מוצאים: ב־justETF, בשורה Current dividend yield, ותדירות החלוקה בשורה Distribution frequency (למשל Quarterly: 4 פעמים בשנה)." },
       perYear: { about: "תשלומים בשנה", text: "בכל תשלום יורד מהדיבידנד מס על דיבידנד, ומה שנשאר נקנה מחדש בקנייה שיכולה לעלות עמלה: מספר התשלומים קובע מתי יורד המס על הדיבידנד וכמה קניות כאלה יש. איפה מוצאים: ב־justETF, בשורה Distribution frequency, למשל Quarterly: 4 פעמים בשנה." },
-      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות יכולה לשלם מס על הדיבידנדים שלהן, לפי המדינה שבה היא רשומה והמדינה של כל חברה. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד מהצד השני של העסקה. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication, למשל ״\u2068Physical (Full replication)\u2069״ או ״\u2068Synthetic (Unfunded swap)\u2069״. Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף." },
+      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות יכולה לשלם מס על הדיבידנדים שלהן, לפי המדינה שבה היא רשומה והמדינה של כל חברה. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד מהצד השני של העסקה. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: בדף המידע של הקרן (Factsheet), בשורה על שיטת המעקב (Replication), למשל ״\u2068Physical Replication\u2069״. Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף. בקרן ישראלית, בתשקיף, בפרק על הדרך שבה הקרן תנוהל." },
       indexVersion: { about: "גרסת המדד", text: "גרסת ברוטו של מדד משקיעה מחדש את הדיבידנדים בלי ניכוי. לחלק מהמדדים יש גם גרסת נטו, שמשקיעה אותם אחרי ניכוי מס במקור בשיעור שקובע מי שמחשב את המדד. לפי קריאה של האתר, קרן שעוקבת בעסקת החלף אחרי גרסת הנטו מקבלת את תשואת המדד אחרי הניכוי הזה. אם לא בטוחים, הפרש העקיבה נקרא מול גרסת הנטו, שמשאירה לכם פחות. איפה מוצאים: בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID), בשם המדד שהקרן נמדדת מולו (Benchmark). אם כתוב בו Net, למשל ״\u2068S&P 500 Net Total Return\u2069״, זו גרסת הנטו. ב־justETF הגרסה לא כתובה." },
       hedged: { about: "נטרול שער המטבע", text: "קרן מנוטרלת מגדרת את שער המטבע של המניות במדד, אבל לרוב מפגרת יותר אחרי המדד. קרן ישראלית מנוטרלת מקטינה את החשיפה שלה למטבע חוץ. בקרן חוץ, יחידה מנוטרלת מגדרת למטבע של היחידה עצמה, ולכן היא עדיין זזה עם שער המטבע הזה מול השקל. איפה מוצאים: ב־justETF, בשורה Currency hedged: Yes או No. בקרן ישראלית, בשם הקרן, למשל ״(4A) ... מנוטרלת דולר״. התו השני בסוגריים הוא החשיפה המרבית למטבע חוץ: 0 בלי חשיפה, A עד 10%, וכך הלאה עד F, מעל 200%." },
       /** Why a fund bought on an exchange needs its unit price, that today's is enough, and where justETF and a factsheet print it (F-109, D44). */
@@ -5194,10 +5186,8 @@ export const invest = {
     },
     buyGroups: { israel: "בישראל", abroad: "בחו״ל" },
     /** Where the fund is bought (F-65): the exchange and the currency it is bought in. */
-    buyAtNames: { manager: "ישירות ממנהל הקרן", tase: "בורסה בתל אביב · שקל", "us-usd": "ארה״ב · דולר", "europe-eur": "אירופה · אירו", "europe-usd": "אירופה · דולר", abroad: "בחו״ל, לא בטוח איפה" } as Record<string, string>,
-    countryNames: { IL: "ישראל (IL)", IE: "אירלנד (IE)", LU: "לוקסמבורג (LU)", US: "ארה״ב (US)", other: "אחרת", unsure: "לא בטוח" } as Record<string, string>,
-    /** Abroad, where another country and not sure lead to the same fund: one answer for both. */
-    countryOtherOrUnsure: "אחרת, או לא בטוח",
+    buyAtNames: { manager: "ישירות ממנהל הקרן", tase: "בורסה בתל אביב · שקל", "us-usd": "ארה״ב · דולר", "europe-eur": "אירופה · אירו", "europe-usd": "אירופה · דולר" } as Record<string, string>,
+    countryNames: { IL: "ישראל (IL)", IE: "אירלנד (IE)", LU: "לוקסמבורג (LU)", US: "ארה״ב (US)", other: "אחרת" } as Record<string, string>,
     /** Under the country the fund's number filled (fund-number.ts `draftWithNumber`), from an ISIN. */
     numberFilled: { country: "מולא לפי ה־ISIN." },
     /** Under the fund's number (fund-number.ts `numberNoteOf`): an ISIN of another country than the one chosen, the tap that chooses its, and a text that is no ISIN. */
@@ -5208,7 +5198,7 @@ export const invest = {
       notIsin: { before: "ה־ISIN לא נראה שלם או תקין:", stated: "ב־ISIN יש 12 תווים, שתי אותיות בהתחלה וספרה בסוף", after: "." },
     },
     /** A country by its name alone, in the line under the fund's number. */
-    countryPlain: { IE: "אירלנד", LU: "לוקסמבורג", US: "ארה״ב", IL: "ישראל", other: "מדינה אחרת", unsure: "מדינה אחרת" } as Record<string, string>,
+    countryPlain: { IE: "אירלנד", LU: "לוקסמבורג", US: "ארה״ב", IL: "ישראל", other: "מדינה אחרת" } as Record<string, string>,
     /** Under the fund's number, where it is a collected fund's: its name, its index, and the way to its row there. */
     onSite: { lead: "הקרן כבר באתר:", index: (name: string) => `, ב${name}.`, go: "לקרן בעמוד המדד" },
     /** Why a country is closed, or the only one, for where the fund is bought: what the site works out, not a rule. */
@@ -5220,14 +5210,13 @@ export const invest = {
     payoutNames: { accumulating: "צוברת אותם (Acc)", distributing: "מחלקת דיבידנד (Dist)" } as Record<string, string>,
     trackingNames: { physical: "מחזיקה את המניות (Physical)", swap: "עסקת החלף (Synthetic)", futures: "חוזים עתידיים (Futures)", mixed: "שילוב (Mixed)" } as Record<string, string>,
     hedgedNames: { no: "לא", yes: "כן, מנוטרלת", shekel: "המדד בשקלים" } as Record<string, string>,
-    unsure: "לא בטוח",
     perYearNames: { "1": "פעם בשנה", "2": "פעמיים", "4": "4 פעמים", "12": "כל חודש" } as Record<string, string>,
     preview: "כך תיראה השורה של הקרן",
     /** The checklist beside the form: every item the calculation reads, and what each state leaves. */
     needs: {
       title: "מה החישוב צריך",
       /** Each item by its question's name, in Hebrew alone: the term its source prints stays on the question in the form. */
-      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע", fee: "דמי ניהול", unitPrice: "מחיר יחידה", payout: "מה הקרן עושה עם הדיבידנדים", yield: "תשואת החלוקה", country: "באיזו מדינה הקרן רשומה", hedge: "נטרול שער המטבע", gap: "הפרש עקיבה", dividendTax: "מס דיבידנד בתוך הקרן" },
+      items: { place: "איפה קונים, באיזו בורסה ובאיזה מטבע", fee: "דמי ניהול", unitPrice: "מחיר יחידה", payout: "מה הקרן עושה עם הדיבידנדים", yield: "תשואת החלוקה", country: "באיזו מדינה הקרן רשומה", tracking: "איך הקרן עוקבת אחרי המדד", hedge: "נטרול שער המטבע", gap: "הפרש עקיבה", dividendTax: "מס דיבידנד בתוך הקרן" },
       /** The way from the dividend tax's item to the index's form, where the index lacks what it needs. */
       fillIndex: "להשלים את המדד",
       /** Under the gap not entered and the spread, which the panel does not ask: what the run counts in their place, and which way that moves the cost. */
@@ -5262,23 +5251,16 @@ export const invest = {
         text: "לפי המדד",
         explain: (kind: string) => `האתר לא יודע כמה מהמדד בכל מדינה, ולכן המס על הדיבידנדים בתוך הקרן הוא טווח. הטווח מופיע גם בטופס של המדד, בשורה של ${kind}. החישוב לפי הקצה הגבוה, שמשאיר לכם פחות.`,
       },
-      /** Under an item answered "not sure" where the fund is still priced: what stands in for the answer. */
-      standIn: {
-        place: (anyExchange: boolean) => (anyExchange ? "החישוב בבורסה ובמטבע שמשאירים לכם פחות." : "החישוב במטבע של המדד."),
-        countryTax: "החישוב לפי המדינה שמשאירה לכם פחות.",
-        countryExchange: "החישוב בבורסה שמשאירה לכם פחות.",
-      },
-      /** Under the country in Tel Aviv, not said. */
-      taseCountry: "בבורסה בתל אביב המדינה קובעת אם זו קרן ישראלית או קרן חוץ.",
       /** Under the gap when the fund is hedged and none is entered: its cost is mostly its gap, from its returns against the plain index (F-92 (c)). */
       gap: "בקרן מנוטרלת רוב העלות היא הפער מהמדד. הזינו את התשואות של הקרן ושל המדד הרגיל, לא המנוטרל, כדי לחשב אותה.",
       /** Under a gap entered where the index's version is not said: read at the net version, which charges at least what the gross would (F-92 (d)). */
       gapVersion: "לא בחרתם מול איזו גרסה של המדד נמדד הפער, ולכן החישוב קורא אותו מול גרסת הנטו, שמשאירה לכם פחות. אפשר לבחור נטו או ברוטו בשאלה על גרסת המדד.",
     },
     /** The status over the buttons, and its short form in a phone's bar. */
-    status: { leftOut: (what: string) => `אפשר לחשב את הקרן, בלי ${what}.`, missing: "הקרן תופיע בלי מחיר עד שיושלם מה שחסר.", complete: "אפשר לחשב את הקרן." },
+    status: { required: "כדי לשמור את הקרן, השלימו את מה שחסר.", leftOut: (what: string) => `אפשר לחשב את הקרן, בלי ${what}.`, missing: "הקרן תופיע בלי מחיר עד שיושלם מה שחסר.", complete: "אפשר לחשב את הקרן." },
     /** In a phone's bar: what the index lacks where it does (by the label of the tax inside the fund), the dividend tax where it is left out, else that what was not entered is. */
     statusShort: {
+      required: "חסרים פרטים לשמירה",
       dividendTax: "אפשר לחשב · בלי מס הדיבידנד שבקרן",
       notEntered: "אפשר לחשב · בלי מה שלא הוזן",
       complete: "אפשר לחשב",
@@ -5287,27 +5269,22 @@ export const invest = {
     },
     /** A fee of a typed fund left empty, where its figure would stand. */
     notTyped: "לא הוזן",
-    /**
-     * The doubt of what a typed fund bought abroad leaves at an account, where its exchange and its currency are not known (F-65): the site's
-     * cautious reading the page adds as a label (invest.ts `exchangeReading`, `labelsOf`), which value.ts `readingDoubtOf` turns into this
-     * doubt, by how the line the figure is read on was chosen (`LineChosen`): the least of its lines in the figure's own run, or the one the
-     * account is priced on at the plan's own dollar change, read at another, where another line can leave more or less. What was not entered
-     * is not known.
-     */
-    exchangeUnknownDoubt: {
-      least: { kind: "not-known", line: "בפועל יכול להישאר לכם יותר בחשבון הזה.", text: "בפועל יכול להישאר לכם יותר בחשבון הזה. לא הזנתם באיזו בורסה ובאיזה מטבע הקרן נקנית, ולכן כל חשבון מחושב באפשרות שמשאירה לכם פחות אצלו: בארה״ב בדולרים, או באירופה באירו או בדולרים. חשבון שאין לו מחיר באחת מהאפשרויות מופיע בלי מחיר. אפשר לבחור בורסה ומטבע בעריכת הקרן." },
-      plan: { kind: "not-known", line: "בפועל יכול להישאר לכם יותר או פחות בחשבון הזה.", text: "בפועל יכול להישאר לכם יותר או פחות בחשבון הזה. לא הזנתם באיזו בורסה ובאיזה מטבע הקרן נקנית. לכן החשבון מחושב באפשרות שמשאירה לכם בו פחות בשינוי של הדולר שבשאר העמוד: בארה״ב בדולרים, או באירופה באירו או בדולרים. המספר הזה מחושב בשינוי אחר של הדולר, באותה אפשרות, ובשינוי הזה אפשרות אחרת יכולה להשאיר לכם יותר או פחות. אפשר לבחור בורסה ומטבע בעריכת הקרן." },
-    } satisfies Record<LineChosen, { kind: DoubtKind; line: string; text: string }>,
     enteredWord: "הזנתם",
     yearlyWord: "שנתיים",
-    kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", "tase-unknown": "קרן בבורסה בתל אביב שלא ידוע אם היא ישראלית", abroad: "קרן שנקנית בחו״ל" } as Record<string, string>,
+    kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "קרן שנקנית בחו״ל" } as Record<string, string>,
     listWords: (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ו${xs[xs.length - 1]}`),
     errors: {
       "name-empty": "הזינו שם.",
       "name-taken": "השם הזה כבר תפוס.",
       "hedged-none": "בחרו מה קורה לקרן כששער המטבע זז.",
       "place-none": "בחרו איפה קונים את הקרן.",
+      "country-none": "בחרו באיזו מדינה הקרן רשומה.",
+      "fee-none": "הזינו את דמי הניהול.",
+      "payout-none": "בחרו מה הקרן עושה עם הדיבידנדים.",
+      "tracking-none": "בחרו איך הקרן עוקבת אחרי המדד.",
     } as Record<string, string>,
+    /** Above the button that adds a fund: funds saved on the index that lack an answer a save asks for, which no list draws, each opening its panel. */
+    incomplete: { lead: "חסרים פרטים בקרנות ששמרתם, ולכן הן לא ברשימה:" },
     save: "שמירה במכשיר",
     /** Saves, and opens a new fund on the same index with the first question's answers kept. */
     saveAnother: "שמירה והוספת קרן נוספת על המדד",
@@ -5734,7 +5711,6 @@ export const invest = {
      * a currency still: its conversion follows the dollar, and only the currency its gain is measured against holds still (TXF OQ34: a class
      * that may be in another currency, ETF-130).
      */
-    heldTaxIndexNotSaid: { input: "השינוי מול השקל של המטבע שמולו נמדד הרווח למס, בכל שנה", about: "המטבע שמולו נמדד הרווח למס לא זז מול השקל" },
   },
 
   /**
@@ -5770,7 +5746,7 @@ export const invest = {
       kind: { word: "סוג קרן אחר", title: "סוג קרן אחר, אותו חשבון", head: "סוג הקרן" },
       fund: { word: "קרן אחרת", title: "קרן אחרת מאותו סוג, אותו חשבון", head: "הקרן" },
     },
-    kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", "tase-unknown": "קרן בבורסה בתל אביב שלא ידוע אם היא ישראלית", abroad: "קרן שנקנית בחו״ל" } as Record<string, string>,
+    kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "קרן שנקנית בחו״ל" } as Record<string, string>,
     why: { u: "לא נמכרת שם", n: "אין מחיר", d: "יש ספק אם נמכרת שם" },
     /** the account lane's grey lines name the fund they are about ("יש ספק אם נמכרת שם: וואן זירו" read as the list's own pick) */
     whyFund: {
@@ -5905,14 +5881,11 @@ export const invest = {
     noBroker: "אין חשבון ניירות ערך שאפשר לחשב לו את הקרן הזו.",
     noHedgeRecord: "אי אפשר לחשב: בדוח השנתי של הקרן עוד אין שנה מלאה, ובקרנות המנוטרלות שבנתוני האתר רוב העלות היא הפער מהמדד, מעבר לדמי הניהול.",
     noHedgeEntered: "אי אפשר לחשב: בקרנות המנוטרלות שבנתוני האתר רוב העלות היא הפער מהמדד, מעבר לדמי הניהול. אפשר להזין את הפער בעריכת הקרן.",
-    payoutUnknown: "אי אפשר לחשב: לא צוין אם הקרן צוברת או מחלקת, והמס תלוי בזה.",
     /** A fund the person typed with a fee left empty (D56). */
-    feeUnknown: "אי אפשר לחשב: חלק מדמי הניהול של הקרן לא הוזנו. השלימו אותם בעריכה.",
     /** A fund the person typed, bought on an exchange, with no unit price: it is bought in whole units (F-109). */
     unitPriceUnknown: "אי אפשר לחשב עד שיוזן מחיר היחידה: בבורסה קונים רק יחידות שלמות, והכסף שלא מספיק ליחידה מחכה. אפשר להזין את המחיר בעריכת הקרן.",
     domicileUnknown: "אי אפשר לחשב: הקרן מחלקת, והמס שמנוכה בחו״ל מכל חלוקה תלוי במדינה שבה היא רשומה. האתר יודע אותו לאירלנד ולארצות הברית בלבד.",
     /** A fund the person buys in Tel Aviv, its country not said: an Israeli ETF and a foreign fund are worked out apart (F-04). */
-    taseCountryUnknown: "אי אפשר לחשב: לא בחרתם באיזו מדינה הקרן רשומה, ולכן לא ידוע אם היא קרן ישראלית או קרן חוץ, והחישוב שונה לכל אחת. אפשר לבחור את המדינה בעריכת הקרן.",
     /** A house that sells this kind of fund only under distribution agreements (BRK-38), and a fund with no number a report can name. */
     soldFundByFund: "אין מחיר בלי קרן מסוימת: הבית מוכר קרן כזו רק אם מנהל הקרן חתם איתו על הסכם הפצה.",
     /** The same house, and a fund no report of an agreement names: open, never "not sold" (the record's own words show where it has them). */
@@ -5945,7 +5918,6 @@ export const invest = {
   },
   labels: {
     "held-il": { text: "קרן ישראלית", explain: "הקרן רשומה בישראל ומפוקחת כאן." },
-    "held-tase-unknown": { text: "לא ידוע אם ישראלית", explain: "הקרן נסחרת בבורסה בתל אביב, ולא בחרתם באיזו מדינה היא רשומה. לכן לא ידוע אם זו קרן ישראלית או קרן חוץ, ועד שתבחרו אין לקרן מחיר." },
     "held-tase-foreign": { text: "קרן חוץ בת״א", explain: "קרן מחוץ לישראל שנסחרת גם בבורסה בתל אביב, בשקלים." },
     "held-abroad": { text: "נקנית בחו״ל", explain: "הקרן נקנית בבורסה בחו״ל, דרך בנק או בית השקעות שמוכרים ניירות ערך זרים. רשות ניירות ערך לא מפקחת עליה." },
     "trade-etf": { text: "קרן סל", explain: "קרן סל נסחרת בבורסה כל יום המסחר, במחיר שמשתנה במהלך היום." },
@@ -5977,7 +5949,7 @@ export const invest = {
      * in several currencies (ETF-130). `moves`, by what the class moving with its assets to the extent the hedge succeeds rests on
      * (`HedgeClassRule`): an Irish fund's prospectus must say it (ETF-109, for an Irish UCITS); an Irish fund the person typed may be no UCITS,
      * so the words say what the rule says of a UCITS and that the site assumes it otherwise; for any other fund the words say the site assumes
-     * it. `notSaid`: the person did not say the currency it is bought in (abroad, not sure where), and the words name none (`hedgedIntoLabel`).
+     * it.
      */
     "hedged-into": {
       text: "מנוטרלת מט״ח",
@@ -5987,7 +5959,6 @@ export const invest = {
         assumed: "האתר מניח גם שככל שהנטרול מצליח, סוג היחידות זז עם הנכסים של הקרן.",
       },
       explain: (ccy: string, moves: string) => `הקרן נקנית ב${ccy}. האתר מניח שזה גם המטבע של סוג היחידות שלה, כלומר שהיא מנטרלת את שער המטבע של המדד מול ה${ccy}. ${moves} לכן ערכה בשקלים עולה ויורד עם שער ה${ccy} מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
-      notSaid: (moves: string) => `לא אמרתם באיזה מטבע הקרן נקנית. האתר מניח שהיא נקנית במטבע של סוג היחידות שלה, המטבע שמולו היא מנטרלת את שער המטבע של המדד. ${moves} לכן ערכה בשקלים עולה ויורד עם שער המטבע הזה מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער המטבע הזה או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
     },
     "hedged-many": { text: (ccy: string) => `מנוטרלת ${ccy}`, explain: (ccy: string) => `הקרן מנטרלת רק את החשיפה לשער ה${ccy} מול השקל, חוץ מחשיפה מזערית לצרכים תפעוליים. המדד מחושב ב${ccy} מתוך מניות בכמה מטבעות, ולכן המטבעות האחרים שבמדד עדיין משנים את ערכה, מול ה${ccy}. הנטרול יכול להוסיף לקרן או לקחת ממנה, לפי פער הריביות בין המטבעות ולפי האופן שבו המדד והמטבע זזים יחד. התוצאה נראית בפער של הקרן מהמדד שלה, והחישוב באתר כולל אותו.` },
     /**

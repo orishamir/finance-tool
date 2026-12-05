@@ -406,7 +406,6 @@ describe("the exchange of a fund bought abroad (F-65)", () => {
   it("is refused on a collected record, whose tickers name it", () => {
     expect(checkFundExchange({})).toEqual([]);
     expect(checkFundExchange({ exchange: "us" })[0]).toMatch(/typed fund's only/);
-    expect(checkFundExchange({ exchange: "unknown" })[0]).toMatch(/typed fund's only/);
   });
   const rec = (domicile: string, ticker: Record<string, string>, onTase: string | null = null) => ({ domicile, trading_currency_on_tase: onTase, identifiers: { isin: null, tase_number: null, cusip: null, ticker } });
   it("is named by a ticker key on a collected record bought abroad, whatever its domicile", () => {

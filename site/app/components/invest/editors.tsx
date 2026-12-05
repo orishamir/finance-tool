@@ -3,7 +3,7 @@
 import { createContext, useContext, useRef, useState } from "react";
 import { invest as root } from "../../copy";
 import { Button } from "../kit";
-import type { BuyAt, CountryAnswer, CustomFund } from "../../lib/custom-entries";
+import type { BuyAt, CountryAnswer, IncompleteFund, SavedFund } from "../../lib/custom-entries";
 import type { CustomIndex, IndexRef, InvestView } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import type { PickAddress } from "../../lib/pair-pick";
@@ -44,7 +44,9 @@ export interface Editors {
   edit: (e: Editing) => void;
   /** Opens the form of the index the page stands on, one the person added. */
   editIndex: () => void;
-  funds: readonly CustomFund[];
+  funds: readonly SavedFund[];
+  /** The funds saved on the page's index that lack an answer a save asks for, which no list draws (`IncompleteFund`). */
+  incomplete: readonly IncompleteFund[];
   world: PanelWorld | null;
 }
 

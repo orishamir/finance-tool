@@ -2,12 +2,12 @@
 // the fields that set them, the run date and what a visual receives, and the lines that look their copy up (a gap, a common rate). The
 // parts any page can use (marker, bars, stat, field, legend) live in the shared kit, components/kit.
 import type { ReactNode } from "react";
-import type { P05Input } from "@finance-tool/engine";
+import type { Label, P05Input } from "@finance-tool/engine";
 import { computedInputs as ci, guideBlocks, guideSignature as copy } from "../../copy";
 import { p05AmountMax, p05Number, p05Range, p05Value, type Bundle } from "../../lib/engine";
 import type { SignatureData } from "../../lib/guide-signature";
 import { useInputs } from "../../lib/inputs";
-import { p05Units, asField, computed, entered as enteredValue, feeLabel, feeYear, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "../../lib/value";
+import { p05Units, asField, computed, entered as enteredValue, feeLabel, feeYear, type FlagIn, type SiteValue, type Strength } from "../../lib/value";
 import { GapNote, HeldMark, NumberField, RangeField, amountCheck, rangeScale, yearsCheck } from "../kit";
 import { CatchesSaid, IdText, ListCatchMark, Num, useViewCatches, type ViewCatches, type ViewFigure } from "../provenance";
 
@@ -72,7 +72,7 @@ export function Gap({ id, from = "common", className }: { id: string; from?: key
 }
 
 /** A computed value of a visual: the engine run or formula that gave it, the inputs it read, the rules, and the flags it rests on. */
-export function figure(value: number, unit: SiteValue["unit"], formula: string, inputs: Record<string, SiteValue>, today: string, about: string, rules: { id: string; strength: Strength }[] = [], flags: readonly FlagIn[] = [], labels: readonly SiteLabel[] = []): SiteValue {
+export function figure(value: number, unit: SiteValue["unit"], formula: string, inputs: Record<string, SiteValue>, today: string, about: string, rules: { id: string; strength: Strength }[] = [], flags: readonly FlagIn[] = [], labels: readonly Label[] = []): SiteValue {
   return computed(value, unit, formula, inputs, { today, about, rules, ...(flags.length ? { flags } : {}), ...(labels.length ? { labels: [...labels] } : {}) });
 }
 

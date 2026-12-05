@@ -51,7 +51,10 @@ export interface CustomBroker {
   untilYears?: number | null;
 }
 
-/** Null: left empty, a fee not known, so the fund is listed without a price (`customFundGaps`). A foreign fund has one yearly charge, held in `fixed`. */
+/**
+ * A fund the person typed, its five answers given (`AnsweredDraft`). Null in `variable` and `trustee`: a foreign fund, which has one yearly
+ * charge, held in `fixed`.
+ */
 export interface CustomFund {
   id: string;
   name: string;
@@ -59,59 +62,79 @@ export interface CustomFund {
   number: string | null;
   /** The index it was added on: an exposure id, or a custom index's id. */
   indexId: string;
-  kind: FundKind;
-  fixed: ValueObject | null;
+  kind: OptionId;
+  fixed: ValueObject;
   variable: ValueObject | null;
   trustee: ValueObject | null;
   hedged: boolean;
   /** On an index the person added: they said the index is in shekels, so the fund moves with no foreign currency (the
    *  question moved from the index to the fund). Never with a hedge. */
   shekelIndex?: true;
-  /** What it does with dividends and interest, as the person said; null: not said, and the fund is listed without a price. */
-  payout: FundPayout | null;
+  /** What it does with dividends and interest, as the person said. */
+  payout: FundPayout;
   /** A distributing fund's yield, percent a year, and the payments a year; null: not typed. */
   yield: ValueObject | null;
   perYear: PerYear | null;
-  /** The answer to where it is registered (`CountryAnswer`): Israel for an Israeli kind; "unsure" in Tel Aviv leaves its kind not known. */
+  /** Where it is registered (`CountryAnswer`): Israel for an Israeli kind. */
   country: CountryAnswer;
-  /** How it follows its index (`replication.method` of its record, which F-107 and F-133 read); null: not said. */
-  tracking: FundTracking | null;
+  /** How it follows its index (`replication.method` of its record, which F-107 and F-133 read). */
+  tracking: FundTracking;
   /** How the index it measures itself against counts dividends, as the person said (`IndexVersion`); absent: not answered. */
   indexVersion?: IndexVersion;
   /** The gap to its index the person entered (F-92 (a), `EnteredGapAnswer`); absent: not entered. */
   gap?: EnteredGapAnswer;
-  /** A fund bought abroad: the exchange it trades on, as the person said; absent: not sure, and the exchange is the United States for a fund registered there and otherwise not known (F-65). */
+  /** A fund bought abroad: the exchange of the line it is bought on (`BUY_AT`). */
   exchange?: FundExchange;
-  /**
-   * The currency the fund is bought in, from where the person said they buy it (`BUY_AT`): the shekel from its manager and in Tel Aviv, the
-   * exchange's currency abroad; null: bought abroad on an exchange not said, so its currency is not known either (`fundCurrencyOf`).
-   */
-  tradesIn: TradingCurrency | null;
-  /** A fund bought on an exchange: the price of one unit in its kind's unit (`unitPriceUnit`), dated the day it was typed; absent: not typed (F-109). */
+  /** The currency it is bought in, from where the person said they buy it (`BUY_AT`): the shekel from its manager and in Tel Aviv, the line's abroad. */
+  tradesIn: TradingCurrency;
+  /** A fund bought on an exchange: the price of one unit in the unit its place takes (`unitPriceUnit`), dated the day it was typed; absent: not typed (F-109). */
   unitPrice?: ValueObject & { unit: UnitPriceUnit };
   added: string;
 }
 
+/**
+ * A fund saved before a save asked for every one of the five answers, which lacks at least one: kept on the device as it was saved, never
+ * given a guessed answer, never priced, and opened as a draft that asks for what it lacks (`fundDraftOf`). Null in an answer: not given.
+ */
+export interface IncompleteFund {
+  incomplete: true;
+  id: string;
+  name: string;
+  number: string | null;
+  indexId: string;
+  buyAt: BuyAt | null;
+  country: CountryAnswer | null;
+  fixed: ValueObject | null;
+  variable: ValueObject | null;
+  trustee: ValueObject | null;
+  hedged: boolean;
+  shekelIndex?: true;
+  payout: FundPayout | null;
+  yield: ValueObject | null;
+  perYear: PerYear | null;
+  tracking: FundTracking | null;
+  indexVersion?: IndexVersion;
+  gap?: EnteredGapAnswer;
+  unitPrice?: ValueObject & { unit: UnitPriceUnit };
+  added: string;
+}
+
+/** A fund the state holds: one with its five answers, which the page prices, or one that lacks some (`IncompleteFund`). */
+export type SavedFund = CustomFund | IncompleteFund;
+export const isIncomplete = (f: SavedFund): f is IncompleteFund => "incomplete" in f;
+/** The saved funds with their five answers, the ones the page prices. */
+export const answeredFunds = (funds: readonly SavedFund[]): CustomFund[] => funds.filter((f): f is CustomFund => !isIncomplete(f));
+
 export type FundPayout = "accumulating" | "distributing";
-/**
- * The kind of fund the person's two answers make: one of the page's options, or, in Tel Aviv with the country not sure, a fund whose kind
- * is not known, an Israeli ETF or a foreign fund, which are worked out apart (F-04). The page lists such a fund among the Tel Aviv
- * foreign funds (`optionOfFund`, by its record) without a price, and nothing on its row or in its panel says it is foreign.
- */
-export type FundKind = OptionId | "tase-unknown";
-/** Where a kind of fund is registered, as far as the answers say: in Israel, outside it, or not known. */
+/** Where a kind of fund is registered, as far as the answers say: in Israel, outside it, or, in a draft before they say it, not known. */
 export type Registered = "israel" | "abroad" | "not-known";
-const REGISTERED = { "il-tracking": "israel", "il-etf": "israel", "tase-foreign": "abroad", abroad: "abroad", "tase-unknown": "not-known" } as const satisfies Record<FundKind, Registered>;
-/** Where a kind of fund is registered (`REGISTERED`); before the first question is answered, not known. */
-export const registeredOf = (k: FundKind | null): Registered => (k ? REGISTERED[k] : "not-known");
-/**
- * The country question's answers: a country the site has rules for, another country, or not sure. In Tel Aviv "another country" makes a
- * foreign fund and "not sure" leaves its kind not known (an Israeli ETF or a foreign fund, F-04); abroad the two lead to the same fund, and
- * one answer, "unsure", stands for both.
- */
-export type CountryAnswer = "IL" | "IE" | "LU" | "US" | "other" | "unsure";
+const REGISTERED = { "il-tracking": "israel", "il-etf": "israel", "tase-foreign": "abroad", abroad: "abroad" } as const satisfies Record<OptionId, Registered>;
+/** Where a kind of fund is registered (`REGISTERED`); before the answers make a kind, not known. */
+export const registeredOf = (k: OptionId | null): Registered => (k ? REGISTERED[k] : "not-known");
+/** The country question's answers: a country the site has rules for, or another country. */
+export type CountryAnswer = "IL" | "IE" | "LU" | "US" | "other";
 /** Every answer, in the panel's order. */
-export const COUNTRIES: readonly CountryAnswer[] = ["IL", "IE", "LU", "US", "other", "unsure"];
+export const COUNTRIES: readonly CountryAnswer[] = ["IL", "IE", "LU", "US", "other"];
 /** The currency a fund is bought in. */
 type TradingCurrency = "ILS" | "USD" | "EUR";
 /** How a fund follows its index, as the panel asks it: holding the securities, swaps, futures, or more than one of these as co-equal parts. */
@@ -165,43 +188,37 @@ export const PAYOUTS: readonly FundPayout[] = ["accumulating", "distributing"];
 export const TRACKINGS: readonly FundTracking[] = ["physical", "swap", "futures", "mixed"];
 export const PER_YEAR: readonly PerYear[] = [1, 2, 4, 12];
 
-/** Where the person buys the fund, the panel's first question: from its manager, on the Tel Aviv exchange, or abroad on an exchange in a currency. */
-export type BuyAt = "manager" | "tase" | "us-usd" | "europe-eur" | "europe-usd" | "abroad";
+/**
+ * Where the person buys the fund, the panel's first question: from its manager, on the Tel Aviv exchange in shekels, or abroad on a line,
+ * an exchange and the currency bought in on it (F-65).
+ */
+export type BuyAt = "manager" | "tase" | "us-usd" | "europe-eur" | "europe-usd";
 export const BUY_IN_ISRAEL: readonly BuyAt[] = ["manager", "tase"];
-export const BUY_ABROAD: readonly BuyAt[] = ["us-usd", "europe-eur", "europe-usd", "abroad"];
+export const BUY_ABROAD: readonly BuyAt[] = ["us-usd", "europe-eur", "europe-usd"];
 const BUY_AT_IDS: readonly BuyAt[] = [...BUY_IN_ISRAEL, ...BUY_ABROAD];
 
 /**
- * What each answer says (F-65): the kinds of fund it can be (in Tel Aviv an Israeli ETF or a foreign fund, by the country it is registered
- * in), the country answers it leaves open, the exchange abroad and the currency it is bought in. "abroad" is "abroad, not sure where": no
- * exchange, no currency. The site works out a fund from its manager as an Israeli tracking fund, and one bought abroad as a foreign fund.
- */
-/**
- * The country question as an answer to where the fund is bought leaves it: the answers open; those shown closed, in sight so the reader
- * sees why they are not offered (Israel abroad, where the site works the fund out as foreign); and whether "not sure" stands for "another
- * country" too, where the two make the same fund (abroad).
+ * The country question as an answer to where the fund is bought leaves it: the answers open, and those shown closed, in sight so the reader
+ * sees why they are not offered (Israel abroad, where the site works the fund out as foreign).
  */
 export interface CountryChoices {
   open: readonly CountryAnswer[];
   closed: readonly CountryAnswer[];
-  unsureIsOther: boolean;
 }
-const ABROAD_COUNTRIES: CountryChoices = { open: ["IE", "LU", "US", "unsure"], closed: ["IL"], unsureIsOther: true };
-const BUY_AT: Record<BuyAt, { kinds: { israeli: FundKind | null; foreign: FundKind | null; unsure: FundKind | null }; countries: CountryChoices; exchange: FundExchange | null; tradesIn: TradingCurrency | null }> = {
-  manager: { kinds: { israeli: "il-tracking", foreign: null, unsure: null }, countries: { open: ["IL"], closed: [], unsureIsOther: false }, exchange: null, tradesIn: "ILS" },
-  tase: { kinds: { israeli: "il-etf", foreign: "tase-foreign", unsure: "tase-unknown" }, countries: { open: COUNTRIES, closed: [], unsureIsOther: false }, exchange: null, tradesIn: "ILS" },
-  "us-usd": { kinds: { israeli: null, foreign: "abroad", unsure: null }, countries: ABROAD_COUNTRIES, exchange: "us", tradesIn: "USD" },
-  "europe-eur": { kinds: { israeli: null, foreign: "abroad", unsure: null }, countries: ABROAD_COUNTRIES, exchange: "europe", tradesIn: "EUR" },
-  "europe-usd": { kinds: { israeli: null, foreign: "abroad", unsure: null }, countries: ABROAD_COUNTRIES, exchange: "europe", tradesIn: "USD" },
-  abroad: { kinds: { israeli: null, foreign: "abroad", unsure: null }, countries: ABROAD_COUNTRIES, exchange: null, tradesIn: null },
-};
+const ABROAD_COUNTRIES: CountryChoices = { open: ["IE", "LU", "US", "other"], closed: ["IL"] };
 
 /**
- * The lines abroad the panel's answers name, each an exchange and the currency bought in on it (`BUY_AT`): what a fund bought abroad, not
- * sure where, could be bought on (F-65), which the page prices it on at the cautious end.
+ * What each answer says (F-65): the kinds of fund it can be (in Tel Aviv an Israeli ETF or a foreign fund, by the country it is registered
+ * in), the country answers it leaves open, the exchange abroad and the currency it is bought in. The site works out a fund from its manager
+ * as an Israeli tracking fund, and one bought abroad as a foreign fund.
  */
-export const abroadLines = (): { exchange: FundExchange; currency: string }[] =>
-  BUY_AT_IDS.flatMap((a) => { const { exchange, tradesIn } = BUY_AT[a]; const ccy = foreignOf(tradesIn); return exchange && ccy ? [{ exchange, currency: ccy }] : []; });
+const BUY_AT: Record<BuyAt, { kinds: { israeli: OptionId | null; foreign: OptionId | null }; countries: CountryChoices; exchange: FundExchange | null; tradesIn: TradingCurrency }> = {
+  manager: { kinds: { israeli: "il-tracking", foreign: null }, countries: { open: ["IL"], closed: [] }, exchange: null, tradesIn: "ILS" },
+  tase: { kinds: { israeli: "il-etf", foreign: "tase-foreign" }, countries: { open: COUNTRIES, closed: [] }, exchange: null, tradesIn: "ILS" },
+  "us-usd": { kinds: { israeli: null, foreign: "abroad" }, countries: ABROAD_COUNTRIES, exchange: "us", tradesIn: "USD" },
+  "europe-eur": { kinds: { israeli: null, foreign: "abroad" }, countries: ABROAD_COUNTRIES, exchange: "europe", tradesIn: "EUR" },
+  "europe-usd": { kinds: { israeli: null, foreign: "abroad" }, countries: ABROAD_COUNTRIES, exchange: "europe", tradesIn: "USD" },
+};
 
 /** Whether a fund bought where this answer says is bought on an exchange, where each trade pays the bid-ask spread (A-08): all but from its manager. */
 export const tradedOnExchange = (at: BuyAt): boolean => at !== "manager";
@@ -210,44 +227,28 @@ export const tradedOnExchange = (at: BuyAt): boolean => at !== "manager";
 export const countriesAt = (at: BuyAt): readonly CountryAnswer[] => BUY_AT[at].countries.open;
 
 /** The country question's answers as it shows them after this answer to where the fund is bought (`BUY_AT`); before one, every answer open. */
-export const countryChoicesAt = (at: BuyAt | null): CountryChoices => (at ? BUY_AT[at].countries : { open: COUNTRIES, closed: [], unsureIsOther: false });
+export const countryChoicesAt = (at: BuyAt | null): CountryChoices => (at ? BUY_AT[at].countries : { open: COUNTRIES, closed: [] });
 
-/**
- * Where a typed fund's record says it is registered: the country named, or one of two values that are not a country, kept apart: another
- * country the site has no rules for, and not said. In Tel Aviv the second leaves the fund's kind not known (`customFundGaps`).
- */
-const OTHER_COUNTRY = "other";
-const COUNTRY_NOT_SAID = "unknown";
-const DOMICILE_OF = { IL: "IL", IE: "IE", LU: "LU", US: "US", other: OTHER_COUNTRY, unsure: COUNTRY_NOT_SAID } as const satisfies Record<CountryAnswer, string>;
+/** Where a typed fund's record says it is registered: the country named, or another country the site has no rules for. */
+const DOMICILE_OF = { IL: "IL", IE: "IE", LU: "LU", US: "US", other: "other" } as const satisfies Record<CountryAnswer, string>;
 
 /** The taxes the country answered charges the fund itself that the yearly fee the panel asks for already holds (F-20, `countryTaxesInFee`). */
 export const taxesInFeeAt = (country: CountryAnswer): readonly CountryTax[] => countryTaxesInFee(DOMICILE_OF[country]);
 
-/**
- * The kind of fund the two answers make; an answer that leaves Israel as the only country is Israeli whatever the second says, and "not
- * sure" makes the answer's kind for it where it has one (in Tel Aviv, a kind not known).
- */
-function kindOf(at: BuyAt, country: CountryAnswer): FundKind {
-  const { israeli, foreign, unsure } = BUY_AT[at].kinds;
+/** The kind of fund the two answers make; an answer that leaves Israel as the only country is Israeli whatever the second says. */
+function kindOf(at: BuyAt, country: CountryAnswer): OptionId {
+  const { israeli, foreign } = BUY_AT[at].kinds;
   if (israeli && (country === "IL" || !foreign)) return israeli;
-  if (unsure && country === "unsure") return unsure;
   if (foreign) return foreign;
   throw new Error(`BUY_AT.${at} names no kind of fund`);
 }
 
-/** The first question's answer a saved fund gave, read back from its kind, exchange and currency (`placeOf`). */
+/** The first question's answer a fund gave, read back from its kind, exchange and currency (`placeOf`). */
 function buyAtOf(f: Pick<CustomFund, "kind" | "exchange" | "tradesIn">): BuyAt {
   const at = placeOf(f.kind, f.exchange ?? null, f.tradesIn);
   if (!at) throw new Error(`fund of kind ${f.kind} names no answer of BUY_AT: validCustomFunds keeps only funds one answer makes`);
   return at;
 }
-
-/**
- * How a typed fund's unit price is typed, by its kind (F-109): abroad in the fund's own currency (a unit price unit of scale one in that
- * currency, `unitPriceUnits`); on TASE in agorot, as TASE quotes a unit (ETF-92); none for a tracking fund, bought from its manager by
- * amount.
- */
-const UNIT_PRICE_BY_KIND = { abroad: "fund-currency", "il-etf": "agorot", "tase-foreign": "agorot", "tase-unknown": "agorot", "il-tracking": null } as const satisfies Record<FundKind, "fund-currency" | UnitPriceUnit | null>;
 
 /** The unit price unit that is a whole amount of a currency (`unitPriceUnits`, scale one); null where none is. */
 function unitOfCurrency(code: string): UnitPriceUnit | null {
@@ -255,34 +256,36 @@ function unitOfCurrency(code: string): UnitPriceUnit | null {
   return null;
 }
 
+/**
+ * How a typed fund's unit price is typed, by where it is bought (F-109): abroad in the currency of its line (a unit price unit of scale one
+ * in that currency, `unitPriceUnits`); on TASE in agorot, as TASE quotes a unit (ETF-92); none from its manager, which sells by amount.
+ */
+function unitPriceUnit(at: BuyAt): UnitPriceUnit | null {
+  if (at === "manager") return null;
+  if (at === "tase") return "agorot";
+  return unitOfCurrency(BUY_AT[at].tradesIn);
+}
+
 const BROKER_ID = /^custom-broker-[a-z0-9-]+$/;
 const FUND_ID = /^custom-fund-[a-z0-9-]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const KINDS: readonly FundKind[] = ["il-tracking", "il-etf", "tase-foreign", "tase-unknown", "abroad"];
 
 export const NAME_MAX = 60;
 export const isCustomFund = (rec: Pick<FundRecord, "id">) => rec.id.startsWith("custom-fund-");
-/** An Israeli fund has its fixed and variable fees and the trustee's; any other, or one whose kind is not known, one yearly charge. */
-const threeFees = (k: FundKind) => REGISTERED[k] === "israel";
-/** The one yearly charge's word: a foreign fund's, or, where the kind is not known, a word that names neither kind. */
-const feeWord = (k: FundKind) => (REGISTERED[k] === "abroad" ? c.fields.yearly : REGISTERED[k] === "not-known" ? c.fields.fee : c.fields.fixed);
-
-/**
- * Whether a fund's record is of a fund in Tel Aviv whose country the person did not say: an Israeli ETF or a foreign fund, not known which
- * (F-04), so it has no price (`customFundGaps`) and its row says its kind is not known (`kindOfFund`).
- */
-export const kindNotKnown = (rec: Pick<FundRecord, "trading_currency_on_tase" | "domicile">): boolean => rec.trading_currency_on_tase !== null && rec.domicile === COUNTRY_NOT_SAID;
+/** An Israeli fund has its fixed and variable fees and the trustee's; a foreign one its one yearly charge. */
+const threeFees = (k: OptionId) => REGISTERED[k] === "israel";
+/** The one yearly charge's word: a foreign fund's, else an Israeli fund's fixed fee. */
+const feeWord = (k: OptionId) => (REGISTERED[k] === "abroad" ? c.fields.yearly : c.fields.fixed);
 
 export const newFundId = () => newId("custom-fund-");
 
 /**
- * The currency of a typed fund's record (F-65): an Israeli one the shekel; one bought abroad the currency the person said it is bought in
- * (`tradesIn`). Where they said none, which is the case of a foreign fund in Tel Aviv (bought in shekels; its own currency is not asked) and
- * of one bought abroad on an exchange not said, the fund's own currency is not known, and the run stands it in by its index's currency,
- * the dollar where the index is in shekels or is one the person added (as the page's generic fund abroad): a stand-in until the panel asks
- * it.
+ * The currency of a typed fund's record (F-65): an Israeli one the shekel; one bought abroad the currency of the line the person named
+ * (`tradesIn`). A foreign fund in Tel Aviv is bought in shekels and its own currency is not asked, so the run stands it in by its index's
+ * currency, the dollar where the index is in shekels or is one the person added (as the page's generic fund abroad): a stand-in until the
+ * panel asks it.
  */
-function fundCurrencyOf(kind: FundKind, tradesIn: TradingCurrency | null, currencyOfIndex: string | null): string {
+function fundCurrencyOf(kind: OptionId, tradesIn: TradingCurrency, currencyOfIndex: string | null): string {
   const bought = foreignOf(tradesIn);
   if (bought) return bought;
   if (REGISTERED[kind] === "israel") return "NIS";
@@ -291,30 +294,18 @@ function fundCurrencyOf(kind: FundKind, tradesIn: TradingCurrency | null, curren
 
 /**
  * Whether a fund's record is of a fund the person typed whose currency they did not say, so its record's stands in (`fundCurrencyOf`): a
- * foreign fund in Tel Aviv, and one bought abroad on an exchange not said. Nothing the page shows names that currency as theirs.
+ * foreign fund in Tel Aviv. Nothing the page shows names that currency as theirs.
  */
-export const currencyNotSaid = (rec: Pick<FundRecord, "id" | "trading_currency_on_tase" | "exchange" | "domicile">): boolean => isCustomFund(rec) && rec.domicile !== "IL" && (rec.trading_currency_on_tase !== null || rec.exchange === "unknown");
+export const currencyNotSaid = (rec: Pick<FundRecord, "id" | "trading_currency_on_tase" | "domicile">): boolean => isCustomFund(rec) && rec.domicile !== "IL" && rec.trading_currency_on_tase !== null;
 
-/** The foreign currency a fund is bought in, where the answer to where it is bought names one (`BUY_AT`); null for the shekel, or none said. */
-const foreignOf = (tradesIn: TradingCurrency | null): TradingCurrency | null => (tradesIn && !isShekel(tradesIn) ? tradesIn : null);
+/** The foreign currency a fund is bought in (`BUY_AT`); null for the shekel. */
+const foreignOf = (tradesIn: TradingCurrency): TradingCurrency | null => (isShekel(tradesIn) ? null : tradesIn);
 
-/** The foreign currency an answer to where the fund is bought names; null for the shekel, or none named. */
+/** The foreign currency an answer to where the fund is bought names; null for the shekel. */
 export const boughtInAt = (at: BuyAt): string | null => foreignOf(BUY_AT[at].tradesIn);
-
-/** Whether an answer to where the fund is bought says the currency it is bought in; "abroad, not sure where" says none, and the index's stands in. */
-export const boughtInSaid = (at: BuyAt): boolean => BUY_AT[at].tradesIn !== null;
 
 /** Whether the country question is asked after this answer to where the fund is bought: where it leaves more than one country open. */
 export const asksCountry = (at: BuyAt | null): boolean => at === null || countriesAt(at).length > 1;
-
-/**
- * The unit a typed fund's unit price is typed in (`UNIT_PRICE_BY_KIND`): abroad the fund's currency (`fundCurrencyOf`), on TASE agorot;
- * null where it is bought by amount, or is in a currency no unit price unit is an amount of.
- */
-function unitPriceUnit(kind: FundKind, fundCurrency: string): UnitPriceUnit | null {
-  const how = UNIT_PRICE_BY_KIND[kind];
-  return how === "fund-currency" ? unitOfCurrency(fundCurrency) : how;
-}
 
 // ---------------------------------------------------------------- reading it back
 
@@ -393,45 +384,84 @@ export function validCustomBrokers(list: unknown[]): CustomBroker[] {
   return out;
 }
 
-/** The custom funds of a document that pass the check; a bad entry is left out, never a reason to refuse the file. */
-export function validCustomFunds(list: unknown[]): CustomFund[] {
-  const out: CustomFund[] = [];
+/**
+ * The custom funds of a document that pass the check; a bad entry is left out, never a reason to refuse the file. A fund with its five
+ * answers reads as one (`CustomFund`); one that lacks any, as a fund saved before a save asked for them all, or an `IncompleteFund` the
+ * state wrote back, reads as incomplete with what it has and nothing guessed (`placeAnswerOf`, `countryAnswerOf`).
+ */
+export function validCustomFunds(list: unknown[]): SavedFund[] {
+  const out: SavedFund[] = [];
   for (const f of list) {
     if (!isObj(f) || typeof f.id !== "string" || !FUND_ID.test(f.id) || typeof f.name !== "string" || !f.name.trim() || typeof f.indexId !== "string" || !f.indexId || typeof f.added !== "string" || !DATE.test(f.added) || out.some((x) => x.id === f.id)) continue;
-    if (!KINDS.includes(f.kind as FundKind) || typeof f.hedged !== "boolean" || (f.number !== null && f.number !== undefined && typeof f.number !== "string")) continue;
-    const kind = f.kind as FundKind;
+    if (typeof f.hedged !== "boolean" || (f.number !== null && f.number !== undefined && typeof f.number !== "string")) continue;
     const fixed = figure(f.fixed, "pct_per_year", 100);
     const variable = figure(f.variable, "pct_per_year", 100);
     const trustee = figure(f.trustee, "pct_per_year", 100);
     if (fixed === undefined || variable === undefined || trustee === undefined) continue;
-    const three = threeFees(kind);
-    // every answer is the shape the panel saves, or the entry is left out: a payout, a country, a way of following the index, null where
-    // not said
-    const payout = f.payout === null ? null : PAYOUTS.includes(f.payout as FundPayout) ? (f.payout as FundPayout) : undefined;
+    // every answer is the shape the panel saves, or the entry is left out: a payout and a way of following the index, null where not given
+    const payout = f.payout === null || f.payout === undefined ? null : PAYOUTS.includes(f.payout as FundPayout) ? (f.payout as FundPayout) : undefined;
     const yieldPct = payout === "distributing" ? figure(f.yield, "pct_per_year", 100) : null;
-    const perYear = payout === "distributing" && f.perYear !== null ? (PER_YEAR.includes(f.perYear as PerYear) ? (f.perYear as PerYear) : undefined) : null;
-    const tracking = f.tracking === null ? null : TRACKINGS.includes(f.tracking as FundTracking) ? (f.tracking as FundTracking) : undefined;
+    const perYear = payout === "distributing" && f.perYear !== null && f.perYear !== undefined ? (PER_YEAR.includes(f.perYear as PerYear) ? (f.perYear as PerYear) : undefined) : null;
+    const tracking = f.tracking === null || f.tracking === undefined ? null : TRACKINGS.includes(f.tracking as FundTracking) ? (f.tracking as FundTracking) : undefined;
     if (payout === undefined || yieldPct === undefined || perYear === undefined || tracking === undefined) continue;
-    // where it is bought and where it is registered: the kind, the exchange and the currency are one of the panel's answers (`BUY_AT`), and
-    // the country one it leaves open that makes the same kind
-    const exchange = f.exchange === undefined ? null : fundExchange.safeParse(f.exchange).data;
-    const at = exchange === undefined ? null : placeOf(kind, exchange, f.tradesIn);
-    const country = at ? countriesAt(at).find((x) => x === f.country) : undefined;
-    if (!at || !country || kindOf(at, country) !== kind) continue;
-    // a unit price in a unit its kind is not typed in, or not a price, is not read, and the fund is kept, with no price until one is entered (F-109)
-    const unitPrice = unitPriceFrom(kind, f.unitPrice);
+    // where it is bought and where it is registered: one of the panel's answers (`BUY_AT`), and a country it leaves open that makes the kind
+    // the entry names; or not given
+    const place = placeAnswerOf(f);
+    if (place === undefined) continue;
+    const country = countryAnswerOf(f.country, place);
+    if (country === undefined) continue;
+    const kind = place.at && country ? kindOf(place.at, country) : null;
+    if (place.kind && kind && kind !== place.kind) continue;
+    // a unit price in a unit its place is not typed in, or not a price, is not read, and the fund is kept, with no price until one is entered (F-109)
+    const unitPrice = unitPriceFrom(place.at, f.unitPrice);
     // a gap, or an index's version, that is not the shape the panel saves is not read, and the fund is kept, as one saved before the question;
     // so is a hedged fund's single figure, which leaves its hedging cost out (`gapFormsFor`)
     const read = gapFrom(f.gap);
     const gap = read && gapFormsFor(f.hedged === true).includes(read.kind) ? read : null;
     const indexVersion = indexVersionFrom(f.indexVersion);
-    out.push({ id: f.id, name: f.name, number: typeof f.number === "string" && f.number ? f.number : null, indexId: f.indexId, kind, fixed, variable: three ? variable : null, trustee: three ? trustee : null, hedged: f.hedged, ...(f.shekelIndex === true && !f.hedged ? { shekelIndex: true as const } : {}), payout, yield: yieldPct, perYear, country, tracking, ...(indexVersion ? { indexVersion } : {}), ...(gap ? { gap } : {}), ...(BUY_AT[at].exchange ? { exchange: BUY_AT[at].exchange } : {}), tradesIn: BUY_AT[at].tradesIn, ...(unitPrice ? { unitPrice } : {}), added: f.added });
+    // an Israeli kind has three fees, any other one; a kind not known yet keeps the one fee the panel asked for it
+    const three = kind ? threeFees(kind) : false;
+    const common = { id: f.id, name: f.name, number: typeof f.number === "string" && f.number ? f.number : null, indexId: f.indexId, variable: three ? variable : null, trustee: three ? trustee : null, hedged: f.hedged, ...(f.shekelIndex === true && !f.hedged ? { shekelIndex: true as const } : {}), yield: yieldPct, perYear, ...(indexVersion ? { indexVersion } : {}), ...(gap ? { gap } : {}), ...(unitPrice ? { unitPrice } : {}), added: f.added };
+    const fees = fixed !== null && (!three || (variable !== null && trustee !== null));
+    if (place.at && country && kind && fixed && fees && payout && tracking) {
+      const at = BUY_AT[place.at];
+      out.push({ ...common, kind, fixed, payout, country, tracking, ...(at.exchange ? { exchange: at.exchange } : {}), tradesIn: at.tradesIn });
+    } else out.push({ ...common, incomplete: true, buyAt: place.at, country, fixed, payout, tracking });
   }
   return out;
 }
 
+/**
+ * Where a saved entry says the fund is bought: an incomplete fund's answer as the state wrote it back (`buyAt`); else the kind, exchange and
+ * currency a fund saves (`placeOf`), with the kind they name. A fund saved before every answer was asked may hold two that no answer makes
+ * now, read as not given: bought abroad, not sure where (kind `abroad` with no exchange and no currency), and a fund in Tel Aviv whose
+ * country was not said (kind `tase-unknown`), whose place stands and whose kind waits on its country. Undefined: no answer's shape, so the
+ * entry is left out.
+ */
+function placeAnswerOf(f: Record<string, unknown>): { at: BuyAt | null; kind: OptionId | null } | undefined {
+  if (f.incomplete === true) return f.buyAt === null ? { at: null, kind: null } : BUY_AT_IDS.includes(f.buyAt as BuyAt) ? { at: f.buyAt as BuyAt, kind: null } : undefined;
+  if (f.kind === "abroad" && f.exchange === undefined && f.tradesIn === null) return { at: null, kind: "abroad" };
+  if (f.kind === "tase-unknown") return f.exchange === undefined && f.tradesIn === "ILS" ? { at: "tase", kind: null } : undefined;
+  if (!OPTION_KINDS.includes(f.kind as OptionId)) return undefined;
+  const exchange = f.exchange === undefined ? null : fundExchange.safeParse(f.exchange).data;
+  const at = exchange === undefined ? null : placeOf(f.kind as OptionId, exchange, f.tradesIn);
+  return at ? { at, kind: f.kind as OptionId } : undefined;
+}
+const OPTION_KINDS: readonly OptionId[] = ["il-tracking", "il-etf", "tase-foreign", "abroad"];
+
+/**
+ * A saved entry's country: one the place leaves open (any, where the place is not given), or null where not given: an incomplete fund's
+ * null, and "unsure", the answer a fund saved before every answer was asked may hold, which abroad stood for another country too and is
+ * read as not given either way. Undefined: no answer, so the entry is left out.
+ */
+function countryAnswerOf(raw: unknown, place: { at: BuyAt | null; kind: OptionId | null }): CountryAnswer | null | undefined {
+  if (raw === null || raw === "unsure") return place.at && countriesAt(place.at).length === 1 ? countriesAt(place.at)[0] : null;
+  const open = place.at ? countriesAt(place.at) : place.kind === "abroad" ? ABROAD_COUNTRIES.open : COUNTRIES;
+  return open.find((x) => x === raw);
+}
+
 /** The answer to where a fund is bought that its kind, exchange and currency make (`BUY_AT`); null where no answer makes them. */
-function placeOf(kind: FundKind, exchange: FundExchange | null, tradesIn: unknown): BuyAt | null {
+function placeOf(kind: OptionId, exchange: FundExchange | null, tradesIn: unknown): BuyAt | null {
   return BUY_AT_IDS.find((a) => Object.values(BUY_AT[a].kinds).includes(kind) && BUY_AT[a].exchange === exchange && BUY_AT[a].tradesIn === tradesIn) ?? null;
 }
 
@@ -511,10 +541,12 @@ function gapValueOf(g: EnteredGapAnswer, today: string): ValueObject {
   }
 }
 
-/** A saved unit price, where it is a price above zero in a unit the fund's kind is typed in for some currency (`unitPriceUnit`); else null. */
-function unitPriceFrom(kind: FundKind, raw: unknown): CustomFund["unitPrice"] | null {
+/** A saved unit price, where it is a price above zero in the unit its place is typed in (`unitPriceUnit`); else null. */
+function unitPriceFrom(at: BuyAt | null, raw: unknown): CustomFund["unitPrice"] | null {
   const unit = isObj(raw) ? raw.unit : undefined;
-  if (!isUnitPriceUnit(unit) || unitPriceUnit(kind, unitPriceUnits[unit].code) !== unit) return null;
+  // with no place given, a price in a whole currency, as a fund bought abroad not sure where was typed; the place chosen keeps it where it is
+  // typed in that unit (`draftWithPlace`)
+  if (!isUnitPriceUnit(unit) || (at ? unitPriceUnit(at) : unitOfCurrency(unitPriceUnits[unit].code)) !== unit) return null;
   const read = figure(raw, unit, ANY_SUM);
   return read && read.value !== 0 ? { ...read, unit } : null;
 }
@@ -526,8 +558,9 @@ export interface FundDraft {
   number: string;
   /** Null: not answered yet; saving asks for it. */
   buyAt: BuyAt | null;
-  /** Where the answer to `buyAt` leaves one country (`countriesAt`), that one; a new draft starts "not sure". */
-  country: CountryAnswer;
+  /** Where the answer to `buyAt` leaves one country (`countriesAt`), that one; null: not answered yet, and saving asks for it. */
+  country: CountryAnswer | null;
+  /** The fees as typed; null: not typed yet, and saving asks for each the kind has (`answered`). */
   fixed: number | null;
   variable: number | null;
   trustee: number | null;
@@ -535,9 +568,11 @@ export interface FundDraft {
   hedged: boolean | null;
   /** On an index the person added: the third answer to the currency question, "המדד בשקלים" (hedged is then false). */
   shekelIndex: boolean;
+  /** Null: not answered yet; saving asks for it. */
   payout: FundPayout | null;
   yield: number | null;
   perYear: PerYear | null;
+  /** Null: not answered yet; saving asks for it. */
   tracking: FundTracking | null;
   /** How the index it measures itself against counts dividends; null: not answered. */
   indexVersion: IndexVersion | null;
@@ -573,11 +608,12 @@ const norm = (s: string) => s.trim().replace(/\s+/g, " ");
 
 /**
  * A saved fund's draft, or a new one: `start` the first question's two answers it opens with (the panel's "save and add another" keeps
- * them); `israeliIndex`: a fund on an Israeli index has no currency to neutralise, so it starts and stays unhedged.
+ * them); `israeliIndex`: a fund on an Israeli index has no currency to neutralise, so it starts and stays unhedged. An incomplete fund opens
+ * with what it has, its missing answers unanswered.
  */
-export const fundDraftOf = (f: CustomFund | null, start: { buyAt: BuyAt | null; country: CountryAnswer } = { buyAt: null, country: "unsure" }, israeliIndex = false): FundDraft =>
+export const fundDraftOf = (f: SavedFund | null, start: { buyAt: BuyAt | null; country: CountryAnswer | null } = { buyAt: null, country: null }, israeliIndex = false): FundDraft =>
   f
-    ? { name: f.name, number: f.number ?? "", buyAt: buyAtOf(f), country: f.country, fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, shekelIndex: f.shekelIndex === true, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: f.tracking, indexVersion: f.indexVersion ?? null, ...draftGapOf(f.gap), unitPrice: draftPriceOf(f.unitPrice), fromNumber: NOT_FROM_NUMBER }
+    ? { name: f.name, number: f.number ?? "", buyAt: isIncomplete(f) ? f.buyAt : buyAtOf(f), country: f.country, fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, shekelIndex: f.shekelIndex === true, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: f.tracking, indexVersion: f.indexVersion ?? null, ...draftGapOf(f.gap), unitPrice: draftPriceOf(f.unitPrice), fromNumber: NOT_FROM_NUMBER }
     : { name: "", number: "", ...start, fixed: null, variable: null, trustee: null, hedged: israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), unitPrice: null, fromNumber: NOT_FROM_NUMBER };
 
 /** A draft no answer of which its number filled. */
@@ -668,14 +704,11 @@ export function gapProblemOf(d: FundDraft, today: string): GapProblem | null {
   return draftGapBeyond(d, today) ? "beyond" : null;
 }
 
-/** The kind a draft makes, or null before the first question is answered. */
-export const draftKind = (d: Pick<FundDraft, "buyAt" | "country">): FundKind | null => (d.buyAt ? kindOf(d.buyAt, d.country) : null);
+/** The kind a draft makes, or null before the first two questions are answered. */
+export const draftKind = (d: Pick<FundDraft, "buyAt" | "country">): OptionId | null => (d.buyAt && d.country ? kindOf(d.buyAt, d.country) : null);
 
-/** The unit a draft's unit price is typed in (`unitPriceUnit`); null before its kind is known, or where it is bought by amount. */
-export function draftPriceUnit(d: Pick<FundDraft, "buyAt" | "country">, currencyOfIndex: string | null): UnitPriceUnit | null {
-  const kind = draftKind(d);
-  return d.buyAt && kind ? unitPriceUnit(kind, fundCurrencyOf(kind, BUY_AT[d.buyAt].tradesIn, currencyOfIndex)) : null;
-}
+/** The unit a draft's unit price is typed in (`unitPriceUnit`); null before where it is bought is answered, or where it is bought by amount. */
+export const draftPriceUnit = (d: Pick<FundDraft, "buyAt">): UnitPriceUnit | null => (d.buyAt ? unitPriceUnit(d.buyAt) : null);
 
 function draftPriceOf(v: CustomFund["unitPrice"]): DraftUnitPrice | null {
   const value = v ? numberOf(v) : null;
@@ -684,21 +717,42 @@ function draftPriceOf(v: CustomFund["unitPrice"]): DraftUnitPrice | null {
 
 /**
  * The draft with another answer to where it is bought or where it is registered: a country the new answer closes gives way to the one it
- * leaves (Israel from the manager), or to "not sure"; a unit price typed in another unit than the new one's is not a price in it, and is
- * cleared (F-109).
+ * leaves (Israel from the manager), or to none; a unit price typed in another unit than the new one's is not a price in it, and is cleared
+ * (F-109).
  */
-export function draftWithPlace(d: FundDraft, place: { buyAt: BuyAt; country: CountryAnswer }, currencyOfIndex: string | null): FundDraft {
+export function draftWithPlace(d: FundDraft, place: { buyAt: BuyAt; country: CountryAnswer | null }): FundDraft {
   const open = countriesAt(place.buyAt);
   const [only] = open;
-  const country = open.includes(place.country) ? place.country : open.length === 1 && only ? only : "unsure";
+  const country = place.country && open.includes(place.country) ? place.country : open.length === 1 && only ? only : null;
   const next = { ...d, buyAt: place.buyAt, country };
-  return { ...next, unitPrice: d.unitPrice?.unit === draftPriceUnit(next, currencyOfIndex) ? d.unitPrice : null };
+  return { ...next, unitPrice: d.unitPrice?.unit === draftPriceUnit(next) ? d.unitPrice : null };
 }
 
-/** What holds a save: the four `fundErrors` finds, and a problem in the gap (`gapProblemOf`), which the gap's question says under it. */
-export type EntryError = "name-empty" | "name-taken" | "hedged-none" | "place-none" | "gap";
+/**
+ * A draft with the five answers a fund is saved with: where it is bought, where it is registered, its yearly cost (an Israeli fund's three
+ * fees, a foreign fund's one), what it does with dividends and how it follows its index.
+ */
+export type AnsweredDraft = FundDraft & { buyAt: BuyAt; country: CountryAnswer; fixed: number; payout: FundPayout; tracking: FundTracking };
 
-/** A name is required and not taken by another fund of the index; where it is bought and a currency answer are required. A typed number is checked by its own field. */
+/** Whether a draft's yearly cost is typed: every fee its kind has (`threeFees`); before its kind is known, the one fee the panel asks. */
+export const feesTyped = (d: Pick<FundDraft, "buyAt" | "country" | "fixed" | "variable" | "trustee">): boolean => {
+  const kind = draftKind(d);
+  return d.fixed !== null && (!kind || !threeFees(kind) || (d.variable !== null && d.trustee !== null));
+};
+
+/** Whether a draft gives the five answers (`AnsweredDraft`). */
+export const answered = (d: FundDraft): d is AnsweredDraft => !!d.buyAt && !!d.country && feesTyped(d) && !!d.payout && !!d.tracking;
+
+/**
+ * What holds a save: the `fundErrors` it finds, and a problem in the gap (`gapProblemOf`), which the gap's question says under it. Each of
+ * the five answers missing is its own (`answered`).
+ */
+export type EntryError = "name-empty" | "name-taken" | "hedged-none" | "place-none" | "country-none" | "fee-none" | "payout-none" | "tracking-none" | "gap";
+
+/**
+ * A name is required and not taken by another fund of the index; so are the five answers (`answered`), and on any index but an Israeli one
+ * the currency answer. A typed number is checked by its own field.
+ */
 export function fundErrors(d: FundDraft, others: readonly { id: string; name: string }[], id: string | null): EntryError[] {
   const out: EntryError[] = [];
   const name = norm(d.name);
@@ -706,23 +760,26 @@ export function fundErrors(d: FundDraft, others: readonly { id: string; name: st
   else if (others.some((x) => x.id !== id && norm(x.name) === name)) out.push("name-taken");
   if (d.hedged === null) out.push("hedged-none");
   if (d.buyAt === null) out.push("place-none");
+  if (d.country === null) out.push("country-none");
+  if (!feesTyped(d)) out.push("fee-none");
+  if (d.payout === null) out.push("payout-none");
+  if (d.tracking === null) out.push("tracking-none");
   return out;
 }
 
 const vo = (v: number | null, unit: ValueObject["unit"], today: string, about: string): ValueObject | null => (v === null ? null : entered(v, unit, today, about));
 
 /**
- * A draft whose first question is answered (`fundErrors` holds a save until it is), as the fund it saves. `currencyOfIndex`: the currency
- * of the index the fund is on, which stands in for a foreign fund's own currency where the person said none (`fundCurrencyOf`), and so sets
- * the unit its unit price is typed in (`unitPriceUnit`). A unit price typed in another unit is not a price in this one, and is not saved.
- * `before`: the fund as saved, whose unit price keeps its date where its value is the same (F-65: dated the day it was typed).
+ * A draft with its five answers (`fundErrors` holds a save until it has them), as the fund it saves. A unit price typed in another unit
+ * than its place's is not a price in it, and is not saved. `before`: the fund as saved, whose unit price keeps its date where its value is
+ * the same (F-65: dated the day it was typed).
  */
-export function fundFromDraft(d: FundDraft & { buyAt: BuyAt }, id: string, indexId: string, today: string, currencyOfIndex: string | null = null, before: CustomFund | null = null): CustomFund {
+export function fundFromDraft(d: AnsweredDraft, id: string, indexId: string, today: string, before: SavedFund | null = null): CustomFund {
   const w = c.fields;
   const kind = kindOf(d.buyAt, d.country);
   const at = BUY_AT[d.buyAt];
   const three = threeFees(kind);
-  const priceUnit = draftPriceUnit(d, currencyOfIndex);
+  const priceUnit = draftPriceUnit(d);
   const typed = priceUnit && d.unitPrice && d.unitPrice.unit === priceUnit && d.unitPrice.value !== 0 ? { value: d.unitPrice.value, unit: priceUnit } : null;
   const kept = typed && before?.unitPrice && before.unitPrice.unit === typed.unit && before.unitPrice.value === typed.value ? before.unitPrice : null;
   const gap = gapOfDraft(d, today);
@@ -732,7 +789,7 @@ export function fundFromDraft(d: FundDraft & { buyAt: BuyAt }, id: string, index
     number: norm(d.number) || null,
     indexId,
     kind,
-    fixed: vo(d.fixed, "pct_per_year", today, feeWord(kind)),
+    fixed: entered(d.fixed, "pct_per_year", today, feeWord(kind)),
     variable: three ? vo(d.variable, "pct_per_year", today, w.variable) : null,
     trustee: three ? vo(d.trustee, "pct_per_year", today, w.trustee) : null,
     hedged: d.hedged === true,
@@ -756,7 +813,7 @@ const BENCHMARK_OF = { net: "net", gross: "gross", unsure: "unstated" } as const
 
 // ---------------------------------------------------------------- what the row says
 
-/** A term of a fund for its row: the figures typed, and the words of what was left empty and so is not known. */
+/** A term of a fund: the figures typed of it. */
 export interface EntryTerm {
   id: string;
   word: string;
@@ -766,16 +823,11 @@ export interface EntryTerm {
 
 const asSite = (v: ValueObject) => v as SiteValue;
 
-/** A fund's terms: the fees typed, and the words of those left empty, which are not known (D56). */
-export function fundTerms(f: CustomFund): { shown: EntryTerm[]; empty: string[] } {
+/** A fund's terms as typed: its fees, and what else the person entered that the run reads. */
+export function fundTerms(f: CustomFund): EntryTerm[] {
   const w = c.fields;
-  const parts: [string, string, ValueObject | null][] = threeFees(f.kind) ? [["fixed", w.fixed, f.fixed], ["variable", w.variable, f.variable], ["trustee", w.trustee, f.trustee]] : [["fixed", feeWord(f.kind), f.fixed]];
-  const shown: EntryTerm[] = [];
-  const empty: string[] = [];
-  for (const [id, word, v] of parts) {
-    if (v === null) empty.push(word);
-    else shown.push({ id, word, figures: [{ before: null, value: asSite(v) }] });
-  }
+  const fees: [string, string, ValueObject | null][] = threeFees(f.kind) ? [["fixed", w.fixed, f.fixed], ["variable", w.variable, f.variable], ["trustee", w.trustee, f.trustee]] : [["fixed", feeWord(f.kind), f.fixed]];
+  const shown: EntryTerm[] = fees.flatMap(([id, word, v]) => (v ? [{ id, word, figures: [{ before: null, value: asSite(v) }] }] : []));
   // a yield left empty is not zero: the fund then has no price, and its row says why
   if (f.payout === "distributing" && f.yield) shown.push({ id: "yield", word: w.yield, figures: [{ before: null, value: asSite(f.yield) }] });
   // the gap entered, which the run reads in place of the site's reading of the tax inside the fund (F-92 (a), F-133 (b)): as typed, or the
@@ -783,7 +835,7 @@ export function fundTerms(f: CustomFund): { shown: EntryTerm[]; empty: string[] 
   if (f.gap) shown.push({ id: "gap", word: w.gap, figures: [{ before: null, value: asSite(gapValueOf(f.gap, f.added)) }] });
   // a unit price left empty on a fund bought on an exchange leaves it no price (F-109), and its row says why
   if (f.unitPrice) shown.push({ id: "unitPrice", word: w.unitPrice, figures: [{ before: null, value: asSite(f.unitPrice) }] });
-  return { shown, empty };
+  return shown;
 }
 
 // ---------------------------------------------------------------- to what the page prices
@@ -803,9 +855,8 @@ const notKnownStatus = (added: string): ValueObject => ({
 });
 
 /**
- * A fund as the record of its kind, with what the person said of it and nothing more: a payout not said is null, and the page lists the
- * fund without a price. Its currency is `fundCurrencyOf`'s: the one it is bought in abroad, as the person said it. An empty fee stays empty:
- * a fee not known, so the fund has no price (`customFundGaps`).
+ * A fund as the record of its kind, with what the person said of it and nothing more. Its currency is `fundCurrencyOf`'s: the one it is
+ * bought in abroad, on the line the person named.
  */
 export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): FundRecord {
   const israeli = REGISTERED[f.kind] === "israel";
@@ -814,7 +865,7 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): Fun
     names: { en: [], he: [f.name], tase: [] },
     identifiers: { isin: null, tase_number: f.number, cusip: null, ticker: {} },
     manager: "",
-    // another country, or not said, is no country a rule reads (`DOMICILE_OF`)
+    // another country is no country a rule reads (`DOMICILE_OF`)
     domicile: DOMICILE_OF[f.country],
     // instrumentClassOf reads the two Israeli kinds from these words
     legal_form: israeli ? copy.typeTags[f.kind]! : c.kinds[f.kind]!,
@@ -830,14 +881,12 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): Fun
     prospectus: { url: "local", date: null },
     ...(f.hedged ? { hedged: true } : {}),
     ...(f.payout === "distributing" && f.yield && f.perYear ? { distribution: { yield: f.yield, per_year: f.perYear } } : {}),
-    ...(f.tracking ? { replication: { method: f.tracking, source: { url: "local", checked: f.added } } } : {}),
+    replication: { method: f.tracking, source: { url: "local", checked: f.added } },
     // F-92 (a), F-133 (a): the index's version and the gap as the person said them, which F-92 (b) and F-133 read as they read a collected
     // fund's `tracking_record`; a version not said, or "not sure", is unstated, and a gap against it runs at the net reading (F-92 (d))
     ...(f.indexVersion || f.gap ? { entered_tracking: { benchmark: BENCHMARK_OF[f.indexVersion ?? "unsure"], ...(f.gap ? { gap: gapValueOf(f.gap, f.added) } : {}) } } : {}),
-    // F-65, F-109, F-128: the exchange abroad as the person said it; not said, a fund registered in the United States is listed there
-    // (ETF-93); any other is not known, its issuer not known either (ETF-95: Irish law does not fix the market). The unit price as they
-    // typed it
-    ...(f.kind === "abroad" && (f.exchange || f.country !== "US") ? { exchange: f.exchange ?? ("unknown" as const) } : {}),
+    // F-65, F-109, F-128: the exchange of the line abroad the person named, and the unit price as they typed it
+    ...(f.exchange ? { exchange: f.exchange } : {}),
     ...(f.unitPrice ? { share_price: f.unitPrice } : {}),
     snapshot: f.added,
   };
@@ -850,34 +899,28 @@ export const unitPriceMissing = (rec: FundRecord, option: OptionId): boolean => 
  * Why a fund the person typed has no price, every reason, from what they said of it and the option it is listed under, in the order the
  * page names the first (its row says one); none: nothing they left out stops it. The page and the panel's checklist both read it.
  */
-export type CustomFundGap = "fee-unknown" | "unit-price-unknown" | "tase-country-unknown" | "payout-unknown" | "need-yield" | "domicile-unknown" | "no-hedge-entered";
+export type CustomFundGap = "unit-price-unknown" | "need-yield" | "domicile-unknown" | "no-hedge-entered";
 export function customFundGaps(rec: FundRecord, option: OptionId): CustomFundGap[] {
   const out: CustomFundGap[] = [];
-  // a fee left empty is not known (D56): a foreign fund has its one yearly charge, an Israeli one its three fees
-  const fees = rec.domicile === "IL" ? [rec.fees.fixed_management, rec.fees.variable_management, rec.fees.trustee] : [rec.fees.fixed_management];
-  if (fees.some((v) => !v)) out.push("fee-unknown");
   // a fund bought on an exchange is bought in whole units (F-109): by amount, with no unit price, it would buy fractions the exchange does
   // not sell, which flatters it, and no bound is cautious for a price, so it has none until the price is entered
   if (unitPriceMissing(rec, option)) out.push("unit-price-unknown");
-  // in Tel Aviv the country decides whether the fund is an Israeli ETF or a foreign fund, which are taxed apart (F-04): not said, no price
-  if (kindNotKnown(rec)) out.push("tase-country-unknown");
-  if (rec.distribution_policy === null) out.push("payout-unknown");
   // a hedged fund's cost is mostly its gap (F-92 (c)): it is priced on the gap entered, which F-92 (d) always compares, against the version
   // said or, not said, at the net reading
   if (rec.hedged === true && !rec.entered_tracking?.gap) out.push("no-hedge-entered");
   if (rec.distribution_policy === "distributing") {
-    // the tax on a distribution is known by the fund's country (F-20, the engine's `distributionTaxKnown`): a country not named or not
-    // said has no price
-    if (!distributionTaxKnown(rec.domicile) && !out.includes("tase-country-unknown")) out.push("domicile-unknown");
+    // the tax on a distribution is known by the fund's country (F-20, the engine's `distributionTaxKnown`): a country it has no row for has
+    // no price
+    if (!distributionTaxKnown(rec.domicile)) out.push("domicile-unknown");
     if (!rec.distribution) out.push("need-yield");
   }
   return out;
 }
 
 /** The figures a run on an entry rests on, for its provenance sheet: only what was typed. */
-function inputsOf(terms: { shown: EntryTerm[] }, owner: string): Record<string, SiteValue> {
+function inputsOf(terms: readonly EntryTerm[], owner: string): Record<string, SiteValue> {
   const out: Record<string, SiteValue> = {};
-  for (const t of terms.shown) for (const x of t.figures) out[`${owner}: ${x.value.about ?? t.word}`] = x.value;
+  for (const t of terms) for (const x of t.figures) out[`${owner}: ${x.value.about ?? t.word}`] = x.value;
   return out;
 }
 
@@ -933,27 +976,10 @@ export function addedIndexCurrency(fund: { shekelIndex: boolean; boughtIn: strin
 const indexCurrencyOf = (bundle: Pick<IndicesBundle, "exposures">, exposures: EnteredInBundle["exposures"], f: CustomFund): string | null =>
   bundle.exposures.find((e) => e.id === f.indexId)?.currency ?? exposures[f.indexId]?.currency ?? null;
 
-/**
- * The person's funds as the page reads them: a unit price in another unit than the one the fund is typed in at its currency
- * (`unitPriceUnit`, `fundCurrencyOf`; a price in dollars on a fund that stands in its euro index's currency) is not read, and the fund is
- * bought by amount, as on a reload (`validCustomFunds`). The same array where every price fits.
- */
-export function fundsAsRead(bundle: Pick<IndicesBundle, "exposures">, funds: readonly CustomFund[], indices: readonly CustomIndex[] = []): readonly CustomFund[] {
-  const exposures = customExposures(indices);
-  const fits = (f: CustomFund) => !f.unitPrice || f.unitPrice.unit === unitPriceUnit(f.kind, fundCurrencyOf(f.kind, f.tradesIn, indexCurrencyOf(bundle, exposures, f)));
-  if (funds.every(fits)) return funds;
-  return funds.map((f) => {
-    if (fits(f)) return f;
-    const read = { ...f };
-    delete read.unitPrice;
-    return read;
-  });
-}
-
-/** The bundle with the person's funds in it, as read (`fundsAsRead`). Nothing entered: the same object, so the page prices nothing again. */
-export function withCustomEntries(bundle: IndicesBundle, typedFunds: readonly CustomFund[], indices: readonly CustomIndex[] = []): IndicesBundle {
-  if (typedFunds.length === 0) return bundle;
-  const funds = fundsAsRead(bundle, typedFunds, indices);
+/** The bundle with the person's funds in it, those with their five answers (`answeredFunds`). None: the same object, so the page prices nothing again. */
+export function withCustomEntries(bundle: IndicesBundle, saved: readonly SavedFund[], indices: readonly CustomIndex[] = []): IndicesBundle {
+  const funds = answeredFunds(saved);
+  if (funds.length === 0) return bundle;
   const exposures = customExposures(indices);
   const currencyOf = (f: CustomFund) => indexCurrencyOf(bundle, exposures, f);
   const held = bundle.entered;

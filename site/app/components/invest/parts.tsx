@@ -43,16 +43,10 @@ export function reasonText(r: Reason, cls: string): string {
       return w.noHedgeRecord;
     case "no-hedge-entered":
       return w.noHedgeEntered;
-    case "payout-unknown":
-      return w.payoutUnknown;
-    case "fee-unknown":
-      return w.feeUnknown;
     case "unit-price-unknown":
       return w.unitPriceUnknown;
     case "domicile-unknown":
       return w.domicileUnknown;
-    case "tase-country-unknown":
-      return w.taseCountryUnknown;
     case "sold-fund-by-fund":
       return c.reasons.soldFundByFund;
     case "no-agreement-found":

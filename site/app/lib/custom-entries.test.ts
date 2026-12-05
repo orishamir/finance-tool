@@ -9,14 +9,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { calendarMonthOf } from "@finance-tool/engine";
 import type { FundRecord } from "@finance-tool/schema";
 import { pickOfHeadline } from "./pair-pick";
-import { reasonText } from "../components/invest/parts";
 import { PairLists } from "../components/invest/lists";
 import { EditorsContext, type Editors } from "../components/invest/editors";
 import { invest, numbers } from "../copy";
 import { LabelSheetHost } from "../components/kit";
 import { ProvenanceProvider } from "../components/provenance";
-import { withCent } from "./typed-fund-fixtures";
-import { fundDraftOf, fundErrors, fundFromDraft, fundTerms, validCustomBrokers, validCustomFunds, withCustomEntries, type BuyAt, type CustomBroker, type CustomFund, type CountryAnswer, type FundDraft } from "./custom-entries";
+import { asAnswered, withCent } from "./typed-fund-fixtures";
+import { fundDraftOf, fundErrors, fundFromDraft, fundTerms, validCustomBrokers, validCustomFunds, withCustomEntries, type BuyAt, type CustomBroker, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking } from "./custom-entries";
 import { feesData } from "./fees.server";
 import { fxRunInput } from "./fx";
 import { dealProviderId, withDeals } from "./deal-account/bundle";
@@ -75,19 +74,28 @@ const partial = typedAccount("custom-broker-partial", "רק עמלה", { tradePc
 const data = feesData();
 const moveCtx: MoveContext = { houses: data.houses, kinds: data.kinds, snapshots: bundle.snapshots, fx: bundle.fx ? fxRunInput(bundle.fx) : {}, today: t };
 /**
- * The panel's answers that make each kind of fund: from its manager, an Israeli tracking fund; in Tel Aviv, an Israeli ETF where it is
- * registered in Israel and a foreign fund where it is registered abroad (Ireland, where the case does not turn on the country); abroad,
- * not sure where.
+ * The panel's answers that make each kind of fund, and how it follows its index: from its manager, an Israeli tracking fund; in Tel Aviv,
+ * an Israeli ETF where it is registered in Israel and a foreign fund where it is registered abroad (Ireland, where the case does not turn
+ * on the country), each holding the index's shares; abroad, an Irish fund bought in Europe in dollars that follows the index through a
+ * swap, whose tax inside is the net index's deduction, as the golden script prices it (F-133 (a)).
  */
-const PLACE = { "il-tracking": { buyAt: "manager", country: "IL" }, "il-etf": { buyAt: "tase", country: "IL" }, "tase-foreign": { buyAt: "tase", country: "IE" }, abroad: { buyAt: "abroad", country: "unsure" } } as const satisfies Record<string, { buyAt: BuyAt; country: CountryAnswer }>;
+const PLACE = {
+  "il-tracking": { buyAt: "manager", country: "IL", tracking: "physical" },
+  "il-etf": { buyAt: "tase", country: "IL", tracking: "physical" },
+  "tase-foreign": { buyAt: "tase", country: "IE", tracking: "physical" },
+  abroad: { buyAt: "europe-usd", country: "IE", tracking: "swap" },
+} as const satisfies Record<string, { buyAt: BuyAt; country: CountryAnswer; tracking: FundTracking }>;
 /**
- * A fund draft of a kind that says it accumulates and is unhedged, as the golden script prices it (since a payout not said has no price);
- * a fund bought on an exchange with a unit price of one cent, or one agora, which it needs for a price (F-109) and which buys nearly as by
- * amount.
+ * A fund draft of a kind that says it accumulates and is unhedged, as the golden script prices it, with a fee of 0 for each of an Israeli
+ * fund's fees the test does not set; a fund bought on an exchange with a unit price of one cent, or one agora, which it needs for a price
+ * (F-109) and which buys nearly as by amount.
  */
-const said = (kind: keyof typeof PLACE): FundDraft & { buyAt: BuyAt } => withCent({ ...fundDraftOf(null, PLACE[kind]), buyAt: PLACE[kind].buyAt, payout: "accumulating" as const, hedged: false });
-const fund = fundFromDraft({ ...said("il-tracking"), name: "קרן שלי", fixed: 0.2, variable: 0.05, trustee: 0.02 }, "custom-fund-mine", "index-ta125", t);
-const abroad = fundFromDraft({ ...said("abroad"), name: "קרן בחו״ל שלי", fixed: 0.1 }, "custom-fund-abroad", "index-sp500", t);
+const said = (kind: keyof typeof PLACE): FundDraft => {
+  const { tracking, ...place } = PLACE[kind];
+  return withCent({ ...fundDraftOf(null, place), variable: 0, trustee: 0, payout: "accumulating" as const, tracking, hedged: false });
+};
+const fund = fundFromDraft(asAnswered({ ...said("il-tracking"), name: "קרן שלי", fixed: 0.2, variable: 0.05, trustee: 0.02 }), "custom-fund-mine", "index-ta125", t);
+const abroad = fundFromDraft(asAnswered({ ...said("abroad"), name: "קרן בחו״ל שלי", fixed: 0.1 }), "custom-fund-abroad", "index-sp500", t);
 
 type Expected = { cheapIl: number; dearIl: number; cheapAbroad: number; ibiIl: number; zerosIl: number };
 /** Printed by the script, by the calendar month of month 1: the run starts in its run date's month (F-01). */
@@ -165,7 +173,7 @@ describe("a fund the person types is priced at the collected houses under its ki
   it("each kind falls in its own option and tariff class", () => {
     const kinds = ["il-tracking", "il-etf", "tase-foreign", "abroad"] as const;
     for (const kind of kinds) {
-      const f = fundFromDraft({ ...said(kind), name: kind, fixed: 0.1, variable: 0, trustee: 0 }, `custom-fund-${kind}`, "index-sp500", t);
+      const f = fundFromDraft(asAnswered({ ...said(kind), name: kind, fixed: 0.1, variable: 0, trustee: 0 }), `custom-fund-${kind}`, "index-sp500", t);
       const rec = withCustomEntries(bundle, [f]).funds.at(-1)!;
       expect(optionOfFund(rec, undefined)).toBe(kind);
       expect(rec.distribution_policy).toBe("accumulating");
@@ -177,17 +185,15 @@ describe("a fund the person types is priced at the collected houses under its ki
     expect(stretchOf([mineAbroad], dealProviderId(movedDealId(cheap.id)))?.best).toBe(at.valueN);
     expect(at.valueN).toBeCloseTo(EXPECTED.cheapAbroad, 1);
     expect(at.value.labels).toContainEqual({ code: "reading", ruleId: "TXF-11" });
-    // the reading makes no doubt: the figure's doubts are what the person did not give, its exchange (F-65) and its country and way of
-    // following, which put the tax inside it at the cautious end of two (F-107), each its own part
-    const words = at.value.doubtParts?.map((d) => d.words) ?? [];
-    expect(words).toHaveLength(2);
-    expect(words).toContain(invest.customEntries.exchangeUnknownDoubt.least.text);
-    expect(words.some((w) => w.endsWith(numbers.insideTaxDoubt["way-not-said"].text("", "", "whole").slice(-40)))).toBe(true);
+    // the readings make no doubt: beside TXF-11's, the site's reading of the net index the swap pays (ETF-126, F-133 (a)), and with every
+    // answer given, nothing the person left out puts a doubt on the figure
+    expect(at.value.labels).toContainEqual({ code: "reading", ruleId: "ETF-126" });
+    expect(at.value.doubtParts ?? []).toEqual([]);
   });
 
   it("a fund typed as US-domiciled and distributing is priced on the site's reading that its distribution is a dividend, its figures tagged with it, as a collected one's are (F-20, D85)", () => {
     for (const kind of ["abroad", "tase-foreign"] as const) {
-      const f = fundFromDraft({ ...said(kind), name: kind, fixed: 0.1, payout: "distributing", yield: 1.2, perYear: 4, country: "US" }, `custom-fund-us-${kind}`, "index-sp500", t);
+      const f = fundFromDraft(asAnswered({ ...said(kind), name: kind, fixed: 0.1, payout: "distributing", yield: 1.2, perYear: 4, country: "US" }), `custom-fund-us-${kind}`, "index-sp500", t);
       const v = buildInvest({ bundle: withCustomEntries(bundle, [f]), index: sp, plan });
       const mineUs = allFunds(v).find((x) => x.rec.id === f.id);
       if (!mineUs) throw new Error(`the typed ${kind} fund is on the S&P 500's list`);
@@ -200,7 +206,7 @@ describe("a fund the person types is priced at the collected houses under its ki
 
   it("an Israeli fund typed on an index in a foreign currency has a status not known: its chip says so, never that the currency is taxed (F-04)", () => {
     for (const kind of ["il-tracking", "il-etf"] as const) {
-      const f = fundFromDraft({ ...said(kind), name: kind, fixed: 0.1, variable: 0, trustee: 0 }, `custom-fund-${kind}`, "index-sp500", t);
+      const f = fundFromDraft(asAnswered({ ...said(kind), name: kind, fixed: 0.1, variable: 0, trustee: 0 }), `custom-fund-${kind}`, "index-sp500", t);
       const rec = withCustomEntries(bundle, [f]).funds.at(-1);
       if (!rec) throw new Error("the typed fund is in the bundle");
       expect(rec.tax_status.foreign_investment_fund?.value).toBeNull();
@@ -212,10 +218,10 @@ describe("a fund the person types is priced at the collected houses under its ki
     expect(withCustomEntries(bundle, [abroad]).funds.at(-1)?.tax_status).not.toHaveProperty("foreign_investment_fund");
   });
 
-  it("in Tel Aviv, another country is a foreign fund priced as the Irish one is, and not sure is listed with no price and the reason that it was not said whether it is Israeli (F-65)", () => {
+  it("in Tel Aviv, another country is a foreign fund priced as the Irish one is (F-65)", () => {
     // on a swap, so the tax inside the fund is the index's whatever the fund's country (F-107): the run reads no country
     const at = (country: CountryAnswer) => {
-      const f = fundFromDraft({ ...said("tase-foreign"), country, tracking: "swap", name: country, fixed: 0.1 }, `custom-fund-tase-${country.toLowerCase()}`, "index-sp500", t);
+      const f = fundFromDraft(asAnswered({ ...said("tase-foreign"), country, tracking: "swap", name: country, fixed: 0.1 }), `custom-fund-tase-${country.toLowerCase()}`, "index-sp500", t);
       const typed = allFunds(buildInvest({ bundle: withCustomEntries(bundle, [f]), index: sp, plan })).find((x) => x.rec.id === f.id);
       if (!typed) throw new Error(`the ${country} fund is on the S&P 500's list`);
       return { kind: f.kind, typed, values: Object.values(typed.byHouse).flatMap((w) => ("valueN" in w ? [w.valueN] : [])) };
@@ -228,32 +234,28 @@ describe("a fund the person types is priced at the collected houses under its ki
     // an accumulating fund's run reads no country: what another country's fund leaves is what the Irish one's does, house by house
     expect(other.values).toEqual(ireland.values);
     // distributing, its country's withholding on a payout is not known (F-20): no price, with that reason
-    const dist = fundFromDraft({ ...said("tase-foreign"), country: "other", tracking: "swap", name: "dist", fixed: 0.1, payout: "distributing", yield: 1.2, perYear: 4 }, "custom-fund-tase-other-dist", "index-sp500", t);
+    const dist = fundFromDraft(asAnswered({ ...said("tase-foreign"), country: "other", tracking: "swap", name: "dist", fixed: 0.1, payout: "distributing", yield: 1.2, perYear: 4 }), "custom-fund-tase-other-dist", "index-sp500", t);
     expect(allFunds(buildInvest({ bundle: withCustomEntries(bundle, [dist]), index: sp, plan })).find((x) => x.rec.id === dist.id)?.reason).toEqual({ code: "domicile-unknown" });
-    const unsure = at("unsure");
-    expect(unsure.typed.reason).toEqual({ code: "tase-country-unknown" });
-    expect(unsure.values).toEqual([]);
-    expect(reasonText({ code: "tase-country-unknown" }, "tase_foreign_fund_units")).toBe(invest.reasons.taseCountryUnknown);
   });
 
   it("a Tel Aviv foreign fund typed on a dollar index is priced on the reading that leaves less, its doubt saying the site read none of its documents (F-04)", () => {
-    const f = fundFromDraft({ ...said("tase-foreign"), name: "חוץ", fixed: 0.1, variable: 0, trustee: 0 }, "custom-fund-tase", "index-sp500", t);
+    const f = fundFromDraft(asAnswered({ ...said("tase-foreign"), name: "חוץ", fixed: 0.1, tracking: "mixed" }), "custom-fund-tase", "index-sp500", t);
     const v = buildInvest({ bundle: withCustomEntries(bundle, [f]), index: sp, plan });
     const typed = allFunds(v).find((x) => x.rec.id === f.id);
     const figures = Object.values(typed?.byHouse ?? {}).filter((x): x is WayPrice => "valueN" in x);
     expect(figures.length).toBeGreaterThan(0);
-    // its way of following not said, the tax inside it is at the cautious end of two, as for a collected fund whose way is not recorded
-    // (F-107): that doubt stands beside TXF-04's, each with its own rule
+    // following its index in a mix of ways, the tax inside it is at the cautious end of two, as for a collected fund whose way is not
+    // recorded (F-107): that doubt stands beside TXF-04's, each with its own rule
     for (const at of figures) {
       expect(at.value.doubt).toContain(must(numbers.readingDoubt["TXF-04"]?.documents?.text, "TXF-04's doubt"));
-      expect(at.value.doubtParts?.map((d) => d.words).some((w) => w.includes(numbers.insideTaxDoubt["way-not-said"].text("", "", "whole").slice(-40)))).toBe(true);
+      expect(at.value.doubtParts?.map((d) => d.words).some((w) => w.includes(numbers.insideTaxDoubt.mixed.text("", "", "whole").slice(-40)))).toBe(true);
       // the Irish row's rule holds the two ends open (F-107), beside TXF-04's
       expect([...(at.value.doubtRules ?? [])].sort()).toEqual(["TXF-04", "TXF-54"]);
     }
   });
 
   it("a hedged fund has no price, with the reason, as a collected fund with no report", () => {
-    const hedged = fundFromDraft({ ...said("il-tracking"), name: "מנוטרלת", fixed: 0.1, variable: 0, trustee: 0, hedged: true }, "custom-fund-hedged", "index-sp500", t);
+    const hedged = fundFromDraft(asAnswered({ ...said("il-tracking"), name: "מנוטרלת", fixed: 0.1, variable: 0, trustee: 0, hedged: true }), "custom-fund-hedged", "index-sp500", t);
     const v = buildInvest({ bundle: withCustomEntries(bundle, [hedged]), index: sp, plan });
     const f = allFunds(v).find((x) => x.rec.id === hedged.id)!;
     expect(f.reason).toEqual({ code: "no-hedge-entered" });
@@ -263,7 +265,7 @@ describe("a fund the person types is priced at the collected houses under its ki
   it("belongs to the index it was added on, a custom index too", () => {
     expect(allFunds(view).some((f) => f.rec.id === abroad.id)).toBe(false);
     const custom = { id: "custom-nikkei", name: "ניקיי", added: t };
-    const onCustom = fundFromDraft({ ...said("il-tracking"), name: "על ניקיי", fixed: 0.3, variable: 0, trustee: 0 }, "custom-fund-nikkei", custom.id, t);
+    const onCustom = fundFromDraft(asAnswered({ ...said("il-tracking"), name: "על ניקיי", fixed: 0.3, variable: 0, trustee: 0 }), "custom-fund-nikkei", custom.id, t);
     const v = buildInvest({ bundle: withCustomEntries(bundle, [onCustom], [custom]), index: refOfCustom(custom), plan });
     const f = allFunds(v).find((x) => x.rec.id === onCustom.id)!;
     expect(allFunds(v).map((x) => x.rec.id)).toEqual([onCustom.id]);
@@ -283,7 +285,7 @@ describe("a fund the person types is priced at the collected houses under its ki
 
   it("on an index the person added, the currency is named by no one: חשיפה למט״ח, never the dollar (founder, 2026-11-05)", () => {
     const custom = { id: "custom-nikkei", name: "ניקיי", added: t };
-    const onCustom = fundFromDraft({ ...said("il-tracking"), name: "על ניקיי", fixed: 0.3 }, "custom-fund-nikkei", custom.id, t);
+    const onCustom = fundFromDraft(asAnswered({ ...said("il-tracking"), name: "על ניקיי", fixed: 0.3 }), "custom-fund-nikkei", custom.id, t);
     const rec = withCustomEntries(bundle, [onCustom], [custom]).funds.at(-1)!;
     const labels = fundLabels(rec, refOfCustom(custom), optionOfFund(rec, undefined), rulesRate(bundle));
     expect(labels.map((l) => l.id)).toContain("currency-foreign");
@@ -298,7 +300,7 @@ describe("a fund the person types is priced at the collected houses under its ki
     const index = refOfCustom(custom);
     expect(index.israeli).toBe(false);
     for (const kind of ["il-tracking", "abroad"] as const) {
-      const f = fundFromDraft({ ...said(kind), name: kind, fixed: 0.2, variable: 0, trustee: 0, shekelIndex: true }, `custom-fund-${kind}`, custom.id, t);
+      const f = fundFromDraft(asAnswered({ ...said(kind), name: kind, fixed: 0.2, variable: 0, trustee: 0, shekelIndex: true }), `custom-fund-${kind}`, custom.id, t);
       expect(f.shekelIndex).toBe(true);
       const b = withCustomEntries(bundle, [f], [custom]);
       expect(b.entered!.shekelFunds).toEqual([f.id]);
@@ -310,21 +312,21 @@ describe("a fund the person types is priced at the collected houses under its ki
       expect(way.best?.valueN).toBeGreaterThan(0);
     }
     // the same fund, said to move with a foreign currency, keeps the foreign-currency label
-    const foreignFund = fundFromDraft({ ...said("il-tracking"), name: "זר", fixed: 0.2 }, "custom-fund-zar", custom.id, t);
+    const foreignFund = fundFromDraft(asAnswered({ ...said("il-tracking"), name: "זר", fixed: 0.2 }), "custom-fund-zar", custom.id, t);
     const b2 = withCustomEntries(bundle, [foreignFund], [custom]);
     const r2 = must(b2.funds.at(-1), "the record");
     expect(fundLabels(r2, indexSeenBy(index, r2, b2), "il-tracking", rulesRate(b2)).map((l) => l.id)).toContain("currency-foreign");
   });
 
   it("a hedge and \"המדד בשקלים\" never stand together", () => {
-    const f = fundFromDraft({ ...said("il-tracking"), name: "שניהם", fixed: 0.2, hedged: true, shekelIndex: true }, "custom-fund-both", "custom-x", t);
+    const f = fundFromDraft(asAnswered({ ...said("il-tracking"), name: "שניהם", fixed: 0.2, hedged: true, shekelIndex: true }), "custom-fund-both", "custom-x", t);
     expect(f.shekelIndex).toBeUndefined();
     expect(validCustomFunds([JSON.parse(JSON.stringify({ ...f, shekelIndex: true }))])[0]!.shekelIndex).toBeUndefined();
   });
 
   it("its number is the one typed, never the site's id, and links nowhere", () => {
     expect(mine.number).toBe("");
-    const numbered = fundFromDraft({ ...said("il-etf"), name: "עם מספר", number: "1234567", fixed: 0.1 }, "custom-fund-numbered", "index-ta125", t);
+    const numbered = fundFromDraft(asAnswered({ ...said("il-etf"), name: "עם מספר", number: "1234567", fixed: 0.1 }), "custom-fund-numbered", "index-ta125", t);
     const v = buildInvest({ bundle: withCustomEntries(bundle, [numbered]), index: ta125, plan });
     expect(allFunds(v).find((f) => f.rec.id === numbered.id)!.number).toBe("1234567");
   });
@@ -335,34 +337,27 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
   const ids = (f: CustomFund) => { const rec = withCustomEntries(bundle, [f]).funds.at(-1)!; return fundLabels(rec, sp, optionOfFund(rec, sp.exposure ?? undefined), rulesRate(bundle)).map((l) => l.id); };
   const abroadDraft = { ...said("abroad"), name: "חו״ל", fixed: 0.07 };
 
-  it("a payout not said is no price, with its reason, and no payout label", () => {
-    const f = fundFromDraft({ ...abroadDraft, payout: null }, "custom-fund-silent", "index-sp500", t);
-    expect(priceOf(f).reason).toEqual({ code: "payout-unknown" });
-    expect(ids(f)).not.toContain("pays-accumulating");
-  });
-
-  it("a distributing foreign fund needs its country, then its yield, and is priced with both", () => {
-    const noCountry = fundFromDraft({ ...abroadDraft, payout: "distributing", yield: 1.2, perYear: 4 }, "custom-fund-dist", "index-sp500", t);
+  it("a distributing foreign fund of another country has no price, its withholding not known (F-20); of a country with a row it needs its yield, and is priced with it", () => {
+    const noCountry = fundFromDraft(asAnswered({ ...abroadDraft, payout: "distributing", country: "other", yield: 1.2, perYear: 4 }), "custom-fund-dist", "index-sp500", t);
     expect(priceOf(noCountry).reason).toEqual({ code: "domicile-unknown" });
-    const noYield = fundFromDraft({ ...abroadDraft, payout: "distributing", country: "IE" }, "custom-fund-dist", "index-sp500", t);
+    const noYield = fundFromDraft(asAnswered({ ...abroadDraft, payout: "distributing", country: "IE" }), "custom-fund-dist", "index-sp500", t);
     expect(priceOf(noYield).reason).toEqual({ code: "need-yield" });
-    const full = fundFromDraft({ ...abroadDraft, payout: "distributing", country: "IE", yield: 1.2, perYear: 4 }, "custom-fund-dist", "index-sp500", t);
+    const full = fundFromDraft(asAnswered({ ...abroadDraft, payout: "distributing", country: "IE", yield: 1.2, perYear: 4 }), "custom-fund-dist", "index-sp500", t);
     expect(priceOf(full).reason).toBeUndefined();
     expect(priceOf(full).best?.valueN).toBeGreaterThan(0);
     expect(ids(full)).toEqual(expect.arrayContaining(["pays-distributing", "tax-distribution"]));
   });
 
   it("the country and the way it follows its index are its labels", () => {
-    const f = fundFromDraft({ ...abroadDraft, country: "US", tracking: "swap" }, "custom-fund-us", "index-sp500", t);
+    const f = fundFromDraft(asAnswered({ ...abroadDraft, country: "US", tracking: "swap" }), "custom-fund-us", "index-sp500", t);
     expect(ids(f)).toEqual(expect.arrayContaining(["follow-swap", "pays-accumulating", "ask-estate"]));
     // the form bears only on what a US fund pays out: a fund that pays nothing out has no figure that assumes it
     expect(ids(f)).not.toContain("ask-w8");
-    expect(ids(fundFromDraft({ ...abroadDraft, country: "US", payout: "distributing", yield: 1.2, perYear: 4 }, "custom-fund-us-dist", "index-sp500", t))).toContain("ask-w8");
+    expect(ids(fundFromDraft(asAnswered({ ...abroadDraft, country: "US", payout: "distributing", yield: 1.2, perYear: 4 }), "custom-fund-us-dist", "index-sp500", t))).toContain("ask-w8");
     // the tax inside an Irish fund on the S&P 500 is charged, and said, where the fund holds the index's shares (F-107), at the one reading
-    // a collected Irish fund that holds them runs on: not on a swap, and not where the person did not say how the fund follows its index
-    expect(ids(fundFromDraft({ ...abroadDraft, country: "IE", tracking: "physical" }, "custom-fund-ie", "index-sp500", t))).toContain("tax-fund-dividend");
-    expect(ids(fundFromDraft({ ...abroadDraft, country: "IE", tracking: "swap" }, "custom-fund-ie-swap", "index-sp500", t))).not.toContain("tax-fund-dividend");
-    expect(ids(fundFromDraft({ ...abroadDraft, country: "IE" }, "custom-fund-ie-silent", "index-sp500", t))).not.toContain("tax-fund-dividend");
+    // a collected Irish fund that holds them runs on: not on a swap
+    expect(ids(fundFromDraft(asAnswered({ ...abroadDraft, country: "IE", tracking: "physical" }), "custom-fund-ie", "index-sp500", t))).toContain("tax-fund-dividend");
+    expect(ids(fundFromDraft(asAnswered({ ...abroadDraft, country: "IE", tracking: "swap" }), "custom-fund-ie-swap", "index-sp500", t))).not.toContain("tax-fund-dividend");
   });
 
   it("a Luxembourg fund, abroad or in Tel Aviv: accumulating, priced with one figure of the tax inside it (TXF-55's US cell is the domestic rate); distributing, priced as its Irish twin, since neither country deducts from the distribution (TXF-62, TXF-28)", () => {
@@ -370,7 +365,7 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     const usRate = must(ruleFigure(must(bundle.rules.find((r) => r.id === "TXF-53"), "TXF-53"), "us", t)?.value, "TXF-53's US rate");
     for (const place of [{ buyAt: "europe-usd", country: "LU" }, { buyAt: "tase", country: "LU" }] as const) {
       const draft = withCent({ ...fundDraftOf(null, place), buyAt: place.buyAt, hedged: false, name: "LU", fixed: 0.07, tracking: "physical" as const });
-      const acc = priceOf(fundFromDraft({ ...draft, payout: "accumulating" }, `custom-fund-lu-acc-${place.buyAt}`, "index-sp500", t));
+      const acc = priceOf(fundFromDraft(asAnswered({ ...draft, payout: "accumulating" }), `custom-fund-lu-acc-${place.buyAt}`, "index-sp500", t));
       expect(acc.reason, place.buyAt).toBeUndefined();
       const tax = must((acc.best?.value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[invest.pair.fundInputs.insideTax], "the tax inside the fund");
       expect(tax.value).toBeCloseTo(((usRate as number) / 100) * (usYield as number), 3);
@@ -378,8 +373,8 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
       // the Irish twin differs only in its country: its inside tax is F-107 (b)'s accepted reading, the treaty rate (TXF-16), below the
       // Luxembourg fund's domestic rate, and Ireland deducts nothing from the distribution either (TXF-28): it leaves at least as much
       const paying = { ...draft, payout: "distributing" as const, yield: 1.2, perYear: 4 as const };
-      const lu = priceOf(fundFromDraft(paying, `custom-fund-lu-dist-${place.buyAt}`, "index-sp500", t));
-      const ie = priceOf(fundFromDraft({ ...paying, country: "IE" }, `custom-fund-ie-dist-${place.buyAt}`, "index-sp500", t));
+      const lu = priceOf(fundFromDraft(asAnswered(paying), `custom-fund-lu-dist-${place.buyAt}`, "index-sp500", t));
+      const ie = priceOf(fundFromDraft(asAnswered({ ...paying, country: "IE" }), `custom-fund-ie-dist-${place.buyAt}`, "index-sp500", t));
       expect(lu.reason, place.buyAt).toBeUndefined();
       expect(must(lu.best, "the Luxembourg fund's best house").valueN).toBeGreaterThan(0);
       const priced = (w: (typeof lu)["byHouse"]) => Object.fromEntries(Object.entries(w).flatMap(([id, x]) => ("valueN" in x ? [[id, x.valueN]] : [])));
@@ -400,7 +395,7 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
     const collectedIe = must(bundle.funds.find((f) => f.id === "ie00b5bmr087"), "a collected Irish fund on the S&P 500");
     for (const payout of ["accumulating", "distributing"] as const) {
       const paying = payout === "distributing" ? { yield: 1.2, perYear: 4 as const } : {};
-      const typed = fundFromDraft({ ...abroadDraft, country: "LU", tracking: "physical", payout, ...paying }, `custom-fund-lu-${payout}`, "index-sp500", t);
+      const typed = fundFromDraft(asAnswered({ ...abroadDraft, country: "LU", tracking: "physical", payout, ...paying }), `custom-fund-lu-${payout}`, "index-sp500", t);
       const typedRec = must(withCustomEntries(bundle, [typed]).funds.at(-1), "the typed Luxembourg fund's record");
       // a collected fund registered in Luxembourg: no fund in data/ is, so one is made from an Irish one, paying out as the typed one does
       const collectedRec: FundRecord = { ...collectedIe, id: `lu-collected-${payout}`, domicile: "LU", distribution_policy: payout, ...(typedRec.distribution ? { distribution: typedRec.distribution } : {}) };
@@ -417,7 +412,7 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
   it("an Irish fund holding the S&P 500's shares, typed, runs at the treaty rate F-107 (b) accepts, the one reading a collected Irish fund runs on, with no doubt of two ends", () => {
     const usYield = must(sp.exposure?.us_dividends?.yield.value, "the S&P 500's dividend yield") as number;
     const low = (must(ruleFigure(must(bundle.rules.find((r) => r.id === "TXF-16"), "TXF-16"), "irish_fund_us_dividend_treaty_rate", t)?.value, "TXF-16") as number / 100) * usYield;
-    const held = priceOf(fundFromDraft({ ...abroadDraft, country: "IE", tracking: "physical" }, "custom-fund-ie-ends", "index-sp500", t));
+    const held = priceOf(fundFromDraft(asAnswered({ ...abroadDraft, country: "IE", tracking: "physical" }), "custom-fund-ie-ends", "index-sp500", t));
     const tax = must((held.best?.value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[invest.pair.fundInputs.insideTax], "the tax inside the fund");
     expect(tax.value).toBeCloseTo(low, 3);
     expect(tax.doubt).toBeUndefined();
@@ -425,8 +420,8 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
 
   it("an Irish fund said to hold the shares runs with the US tax on their dividends (F-107), and its figure's sheet lists it", () => {
     const words = invest.pair.fundInputs;
-    const held = priceOf(fundFromDraft({ ...abroadDraft, payout: "accumulating", country: "IE", tracking: "physical" }, "custom-fund-held", "index-sp500", t));
-    const swapped = priceOf(fundFromDraft({ ...abroadDraft, payout: "accumulating", country: "IE", tracking: "swap" }, "custom-fund-swapped", "index-sp500", t));
+    const held = priceOf(fundFromDraft(asAnswered({ ...abroadDraft, payout: "accumulating", country: "IE", tracking: "physical" }), "custom-fund-held", "index-sp500", t));
+    const swapped = priceOf(fundFromDraft(asAnswered({ ...abroadDraft, payout: "accumulating", country: "IE", tracking: "swap" }), "custom-fund-swapped", "index-sp500", t));
     const tax = (held.best!.value.computed_from!.inputs as Record<string, SiteValue>)[words.insideTax];
     expect(tax?.computed_from?.formula).toBe("F-107");
     // the swap fund, read as paying S&P's net index, is charged its deduction D = 30% × y (F-133 (a), ETF-126 on the site's reading), above
@@ -441,14 +436,14 @@ describe("what the person says the fund does (2026-11-05): nothing is filled in 
   });
 
   it("all of it is kept through a save and a reload", () => {
-    const f = fundFromDraft({ ...abroadDraft, payout: "distributing", country: "IE", yield: 1.2, perYear: 4, tracking: "physical" }, "custom-fund-kept", "index-sp500", t);
+    const f = fundFromDraft(asAnswered({ ...abroadDraft, payout: "distributing", country: "IE", yield: 1.2, perYear: 4, tracking: "physical" }), "custom-fund-kept", "index-sp500", t);
     const [back] = validCustomFunds([JSON.parse(JSON.stringify(f))]);
     expect(back).toEqual(f);
   });
 
   it("on a foreign index the hedge must be chosen; on an Israeli one it is never asked", () => {
-    expect(fundErrors({ ...fundDraftOf(null, PLACE.abroad), name: "א" }, [], null)).toEqual(["hedged-none"]);
-    expect(fundErrors({ ...fundDraftOf(null, PLACE["il-tracking"], true), name: "א" }, [], null)).toEqual([]);
+    expect(fundErrors({ ...said("abroad"), name: "א", fixed: 0.1, hedged: null }, [], null)).toEqual(["hedged-none"]);
+    expect(fundErrors({ ...said("il-tracking"), ...fundDraftOf(null, PLACE["il-tracking"], true), name: "א", fixed: 0.1, variable: 0, trustee: 0, payout: "accumulating", tracking: "physical" }, [], null)).toEqual([]);
   });
 });
 
@@ -470,13 +465,13 @@ describe("the rows mark what was typed (D7)", () => {
 });
 
 describe("a typed row that cannot be priced is still where its terms are changed (D44)", () => {
-  const blank = fundFromDraft({ ...said("il-tracking"), name: "בלי שכר נאמן", fixed: 0.2, variable: 0.05 }, "custom-fund-blank", "index-ta125", t);
+  const blank = fundFromDraft(asAnswered({ ...said("il-etf"), name: "בלי מחיר יחידה", fixed: 0.2, unitPrice: null }), "custom-fund-blank", "index-ta125", t);
   const b = withCustomEntries(bundle, [fund, blank]);
   const view = buildInvest({ bundle: b, index: ta125, plan });
   const pick = pickOfHeadline(view)!;
   const data = { rules: {}, terms: {}, dimensions: {}, today: t };
   const noop = () => undefined;
-  const editors: Editors = { addFund: noop, addFundOn: noop, edit: noop, editIndex: noop, funds: [fund, blank], world: null };
+  const editors: Editors = { addFund: noop, addFundOn: noop, edit: noop, editIndex: noop, funds: [fund, blank], incomplete: [], world: null };
   const out = renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(LabelSheetHost, null, createElement(EditorsContext.Provider, { value: editors }, createElement(PairLists, { view, bundle: b, plan, livePlan: plan, today: t, pick, chosen: false, onPick: noop, moved: null }))) })));
   /** A row as drawn, up to the next row. */
   const row = (id: string) => {
@@ -485,7 +480,7 @@ describe("a typed row that cannot be priced is still where its terms are changed
     const next = out.slice(at + 1).search(/data-pick-key="/);
     return out.slice(out.lastIndexOf("<div", at), next < 0 ? undefined : at + 1 + next);
   };
-  it("a fund with a fee left empty: no pick, and the pencil that opens its panel beside its name", () => {
+  it("a fund bought on an exchange with its unit price left empty: no pick, and the pencil that opens its panel beside its name", () => {
     const r = row(blank.id);
     expect(r).toContain('aria-disabled="true"');
     expect(r).toContain(`aria-label="${invest.customEntries.editFund}"`);
@@ -493,7 +488,7 @@ describe("a typed row that cannot be priced is still where its terms are changed
   it("a typed fund that is priced has the pencil on its row too, with no line of its terms, and the collected rows carry none", () => {
     expect(row(fund.id)).toContain(`aria-label="${invest.customEntries.editFund}"`);
     // no line of what was typed under its name: none of its figures' words
-    for (const term of fundTerms(fund).shown) expect(row(fund.id), term.word).not.toContain(term.word);
+    for (const term of fundTerms(fund)) expect(row(fund.id), term.word).not.toContain(term.word);
     const collected = view.providers.find((p) => !p.custom)!;
     expect(row(collected.id)).not.toContain(invest.customEntries.editFund);
   });
@@ -505,7 +500,7 @@ describe("what the panel checks", () => {
     expect(fundErrors({ ...fundDraftOf(fund) }, [fund], null)).toEqual(["name-taken"]);
   });
   it("a draft opens as it was saved; a foreign fund keeps one charge", () => {
-    const f = fundFromDraft({ ...said("abroad"), name: "ח", fixed: 0.1, variable: 5, trustee: 5 }, "custom-fund-x", "index-sp500", t);
+    const f = fundFromDraft(asAnswered({ ...said("abroad"), name: "ח", fixed: 0.1, variable: 5, trustee: 5 }), "custom-fund-x", "index-sp500", t);
     expect(f.variable).toBeNull();
     expect(f.trustee).toBeNull();
   });
