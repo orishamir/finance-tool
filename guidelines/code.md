@@ -144,7 +144,10 @@ or the reader. When a choice comes up, pick what Rust would force.
   - **A form offers only what the model allows.** Its choices come from
     the same table that defines the valid combinations. A choice the model
     rules out isn't drawn, not even disabled. A field a fair comparison
-    needs is required ([design.md](design.md)).
+    needs is required ([design.md](design.md)). A row that tells the reader
+    something is information, not a choice, and it stays, greyed out with
+    its reason. An example is a fund on the index page that the site can't
+    compare.
   - **Data is read-only unless it must change.** Records, results and
     tables are `readonly`, and a function returns a new value rather than
     changing its input.
