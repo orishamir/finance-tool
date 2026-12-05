@@ -10,7 +10,7 @@
 import type { ReactNode } from "react";
 import type { RuleRecord } from "@finance-tool/schema";
 import { guideWorth as copy, provenance as provCopy } from "../../copy";
-import { figureYear, ruleFigure, type SiteValue } from "../../lib/value";
+import { figurePeriod, ruleFigure, type FigurePeriod, type SiteValue } from "../../lib/value";
 import { wordUnits } from "../../lib/rule-row";
 import { Num, Ruled, StrengthLabel } from "../provenance";
 import { Card } from "../kit";
@@ -25,8 +25,8 @@ export interface WorthRow {
   upTo?: boolean;
   /** What the figure is, from its record's `figure_names_he`: a number under the rule's title alone ("83%") says nothing of what it counts. */
   name?: string | null;
-  /** The calendar year a yearly figure is for (its `effective_from` to `effective_to`, or its tax year), so last year's count never reads as today's. */
-  year?: string | null;
+  /** The period a figure is for (`figurePeriod`: one year, several years to a freeze's end, or two dates), so last year's count never reads as today's. */
+  period?: FigurePeriod | null;
   weak: "institution" | "secondary" | null;
 }
 
@@ -61,7 +61,7 @@ export function worthRows(ids: readonly string[] | undefined, rules: Record<stri
       figure,
       upTo: first !== undefined && isCapName(first),
       name: first ? (r.figure_names_he?.[first] ?? null) : null,
-      year: figure ? figureYear(figure) : null,
+      period: figure ? figurePeriod(figure) : null,
       weak: r.strength === "institution" || r.strength === "secondary" ? r.strength : null,
     });
     if (rows.length === 3) break;
@@ -88,10 +88,23 @@ export function WorthKnowing({ rows, facts = [], abroad }: { rows: WorthRow[]; f
               {r.figure && r.name && (
                 <span className="text-sm text-muted-foreground">
                   {r.name}
-                  {r.year && (
+                  {r.period && (
                     <>
                       {" "}
-                      {copy.inYear} <bdi dir="ltr">{r.year}</bdi>
+                      {r.period.kind === "year" ? (
+                        <>
+                          {copy.inYear} <bdi dir="ltr">{r.period.year}</bdi>
+                        </>
+                      ) : r.period.kind === "years" ? (
+                        <>
+                          {copy.inYears} <bdi dir="ltr">{r.period.from}</bdi> {copy.to} <bdi dir="ltr">{r.period.to}</bdi>
+                        </>
+                      ) : (
+                        <>
+                          {copy.from}
+                          <bdi dir="ltr">{r.period.from}</bdi> {copy.to} <bdi dir="ltr">{r.period.to}</bdi>
+                        </>
+                      )}
                     </>
                   )}
                 </span>
