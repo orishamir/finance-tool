@@ -57,6 +57,10 @@ or the reader. When a choice comes up, pick what Rust would force.
 - **Closed lists are closed.** Allowed values are a fixed union. "Other"
   is a member only where it is a real answer that the code handles on
   its own path.
+- **One fund type, whatever its origin.** A collected fund and a typed
+  fund are the same type and go through the same functions. Where it came
+  from is its provenance, not a different shape ([design.md](design.md):
+  the house has no advantage).
 - **One owner per fact.** Each fact lives in one file. Anything else that
   needs it reads it or derives it, and never keeps a copy.
 - Data that breaks one of these rules today is moved over as a ratchet:
