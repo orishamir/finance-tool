@@ -154,12 +154,12 @@ function check(i: PensionInput) {
   const newMoney = i.goal.amountNow !== 0 || i.goal.monthly !== 0;
   switch (p.employment) {
     case "employee":
-      if (!Number.isFinite(p.monthlySalary)) throw new RangeError("pension.monthlySalary is missing for an employee (A-12): the run reads the year's income and the employer's deposit from it");
-      if (newMoney && !(p.monthlySalary > 0)) throw new RangeError("pension.monthlySalary is required for an employee (A-12)");
+      if (!Number.isFinite(p.monthlySalary) || (newMoney && !(p.monthlySalary > 0)))
+        throw new RangeError(Number.isFinite(p.monthlySalary) ? "pension.monthlySalary is required for an employee (A-12)" : "pension.monthlySalary is missing for an employee (A-12): the run reads the year's income and the employer's deposit from it");
       return;
     case "self-employed":
-      if (!Number.isFinite(p.annualIncome)) throw new RangeError("pension.annualIncome is missing for a self-employed person (A-12): the run reads the year's income from it");
-      if (newMoney && !(p.annualIncome > 0)) throw new RangeError("pension.annualIncome is required for a self-employed person (A-12)");
+      if (!Number.isFinite(p.annualIncome) || (newMoney && !(p.annualIncome > 0)))
+        throw new RangeError(Number.isFinite(p.annualIncome) ? "pension.annualIncome is required for a self-employed person (A-12)" : "pension.annualIncome is missing for a self-employed person (A-12): the run reads the year's income from it");
       return;
     default:
       return unreachable(p, "check: p.employment is of no kind a case handles");

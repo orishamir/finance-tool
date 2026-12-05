@@ -205,7 +205,8 @@ const NEVER_SILENCED = new Set(["exhaustive-deps", "rules-of-hooks"]);
 const neverSilenced = (rule) => NEVER_SILENCED.has((rule.split("/").at(-1) ?? "").toLowerCase());
 
 /** Whether a rule is one a `mut` silences: finance/mutable-field or finance/mutable-array, under any spelling Oxlint takes. A `mut`
- * comment silences those alone, so the count of `mut`s is the count of changeable values and buys nothing else. */
+ * comment silences those alone, so the count of `mut`s is the count of changeable values and buys nothing else. @param {string} rule
+ * @returns {boolean} */
 const isMut = (rule) => (rule.split("/").at(-1) ?? "").toLowerCase().startsWith("mutable-");
 
 /** A rule's name: a letter or `@`, then letters, digits, `_`, `-`, `/` and `@`. */
@@ -264,7 +265,20 @@ export function raiseReasons(messages) {
   );
 }
 
-/** Whether the record holds a rule's counts against the base's record: a rule the base records, and every count of silencing comments. */
+/** A record read from JSON, as `Counts`: what is not a count is left out, and a rule with no file stays. @param {unknown} v @returns {Counts} */
+export function countsOf(v) {
+  /** @type {Counts} */
+  const out = {};
+  for (const [tool, rules] of Object.entries(isRecord(v) ? v : {}))
+    for (const [rule, files] of Object.entries(isRecord(rules) ? rules : {})) {
+      const kept = ((out[tool] ??= {})[rule] ??= {});
+      for (const [file, n] of Object.entries(isRecord(files) ? files : {})) if (typeof n === "number") kept[file] = n;
+    }
+  return out;
+}
+
+/** Whether the record holds a rule's counts against the base's record: a rule the base records, and every count of silencing comments.
+ * @param {Counts} base @param {string} tool @param {string} rule @returns {boolean} */
 const heldAgainstBase = (base, tool, rule) => Object.hasOwn(base[tool] ?? {}, rule) || rule.startsWith("finance(disable-comment");
 
 /**
@@ -369,7 +383,7 @@ async function main() {
   const result = compare(baseline, current);
   const base = baseCommit();
   const baseRecord = base === "" ? null : git(["show", `${base}:tools/lint-baseline.json`]);
-  const raises = baseRecord === null ? [] : unexplainedRaises(JSON.parse(baseRecord), baseline, raiseReasons(git(["log", "--format=%B", `${base}..HEAD`]) ?? ""));
+  const raises = baseRecord === null ? [] : unexplainedRaises(countsOf(JSON.parse(baseRecord)), countsOf(baseline), raiseReasons(git(["log", "--format=%B", `${base}..HEAD`]) ?? ""));
   const directives = sourceFiles().flatMap((f) => directiveProblems(readFileSync(join(ROOT, f), "utf8")).map((p) => `${f} ${p}`));
 
   const findings = (tool, rule, file) =>

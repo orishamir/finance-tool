@@ -151,17 +151,17 @@ export function parsed(text: string): unknown {
   // the browser's storage only through the edge's helpers: a store named, as a global, a property written or computed, or a name taken out
   // of an object; a store's call, written or computed; `document.cookie`. Not a key of that name written in an object or a type, nor a
   // `clear` that a Map has too
-  "site/app/storage.ts": `export function kept(store: { getItem(key: string): string | null; key(i: number): string | null }): (string | null)[] {
+  "site/app/storage.ts": `export function kept(store: { readonly getItem: (key: string) => string | null; readonly key: (i: number) => string | null }): readonly (string | null)[] {
   const one = store.getItem("k"); // finance(storage-at-edge)
   const two = store["getItem"]("k"); // finance(storage-at-edge)
   const three = store.key(0); // finance(storage-at-edge)
   return [one, two, three];
 }
 export const where = { localStorage: 1 };
-export type Where = { sessionStorage: number };
-export const stores = (w: { localStorage: object }): object => w.localStorage; // finance(storage-at-edge)
-export const computed = (w: { localStorage: object }): object => w["localStorage"]; // finance(storage-at-edge)
-export function taken(w: { sessionStorage: object }): object {
+export type Where = { readonly sessionStorage: number };
+export const stores = (w: { readonly localStorage: object }): object => w.localStorage; // finance(storage-at-edge)
+export const computed = (w: { readonly localStorage: object }): object => w["localStorage"]; // finance(storage-at-edge)
+export function taken(w: { readonly sessionStorage: object }): object {
   const { sessionStorage: s } = w; // finance(storage-at-edge)
   return s;
 }
@@ -171,8 +171,8 @@ export const opened = (): object => indexedDB; // finance(storage-at-edge)
 declare const indexedDB: object; // finance(storage-at-edge)
 export const cached = (): object => caches; // finance(storage-at-edge)
 declare const caches: object; // finance(storage-at-edge)
-export const cookie = (document: { cookie: string }): string => document.cookie; // finance(storage-at-edge)
-export const emptied = (m: Map<string, number>): void => m.clear();
+export const cookie = (document: { readonly cookie: string }): string => document.cookie; // finance(storage-at-edge)
+export const emptied = (m: Map<string, number>): void => m.clear(); // finance(mutable-array)
 `,
   // a unit changes only through the function that names the change: no bare scale by 100, in any spelling, but in the brands' module
   "site/app/units.ts": `const HUNDRED = 100;
@@ -220,7 +220,7 @@ export const field = z.number().brand<"Field">();
 type Q = P;
 export const forged = (n: number): Percent => n as Percent; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
 export const guarded = (n: number): n is Percent => Number.isFinite(n); // finance(brand-assertion)
-export const inside = (n: number): { rate: Percent } => ({ rate: n }) as { rate: Percent }; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
+export const inside = (n: number): { readonly rate: Percent } => ({ rate: n }) as { readonly rate: Percent }; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
 export const renamed = (n: number): P => n as P; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
 export const aliased = (n: number): Q => n as Q; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
 export const plain = (n: unknown): number => (typeof n === "number" ? n : 0);
@@ -276,7 +276,7 @@ export const kept = (p: Promise<number>): Promise<number> => p.then((n) => n + 1
   }
 }
 `,
-  "site/app/lib/edge.ts": `export function read(store: { getItem(key: string): string | null }, key: string): string | null {
+  "site/app/lib/edge.ts": `export function read(store: { readonly getItem: (key: string) => string | null }, key: string): string | null {
   try {
     return store.getItem(key);
   } catch {
