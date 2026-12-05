@@ -1,6 +1,6 @@
 {
   "id": "ETF-49",
-  "title": "MSCI return versions: gross and net (dividends after the highest non-treaty withholding rate: US 30%, Israel 25%)",
+  "title": "MSCI return versions: gross and net (dividends after the highest non-treaty withholding rate: US 30%, Israel 25%, Switzerland 35%, UK 0)",
   "title_he": "מדדי MSCI: ברוטו ונטו",
   "strength": "institution",
   "dimensions": [
@@ -10,18 +10,19 @@
   ],
   "likely_to_change": "no",
   "figures": {
-    "us_withholding_in_net": {
+    "us": {
       "value": 30,
       "unit": "pct",
       "source": {
         "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
-        "title": "MSCI, \"MSCI Index Calculation Methodology\", September 2026",
+        "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
         "publisher": "MSCI",
         "strength": "primary",
-        "locator": "pp.25, 51",
-        "locator_he": "עמודים 25, 51"
+        "locator": "p.47, Appendix VI",
+        "locator_he": "עמוד 47, נספח VI",
+        "page": 47
       },
-      "checked": "2026-10-25",
+      "checked": "2026-12-05",
       "effective_from": null,
       "effective_to": null,
       "tax_year": null,
@@ -30,20 +31,67 @@
         "ETF-49"
       ],
       "state": "sourced",
-      "notes": "Appendix table, USA foreign rate 30 (domestic 30)."
+      "notes": "Appendix VI, USA, \"Foreign\" column 30 (domestic 30)."
     },
-    "israel_withholding_in_net": {
+    "uk": {
+      "value": 0,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
+        "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
+        "publisher": "MSCI",
+        "strength": "primary",
+        "locator": "p.47, Appendix VI",
+        "locator_he": "עמוד 47, נספח VI",
+        "page": 47
+      },
+      "checked": "2026-12-05",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-49"
+      ],
+      "state": "sourced",
+      "notes": "Appendix VI, United Kingdom, \"Foreign\" column 0. Note 10: a REIT's property income distribution (PID) component is withheld at 20%."
+    },
+    "nl": {
+      "value": 15,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
+        "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
+        "publisher": "MSCI",
+        "strength": "primary",
+        "locator": "p.47, Appendix VI",
+        "locator_he": "עמוד 47, נספח VI",
+        "page": 47
+      },
+      "checked": "2026-12-05",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-49"
+      ],
+      "state": "sourced",
+      "notes": "Appendix VI, Netherlands, \"Foreign\" column 15."
+    },
+    "fr": {
       "value": 25,
       "unit": "pct",
       "source": {
         "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
-        "title": "MSCI, \"MSCI Index Calculation Methodology\", September 2026",
+        "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
         "publisher": "MSCI",
         "strength": "primary",
-        "locator": "pp.25, 51",
-        "locator_he": "עמודים 25, 51"
+        "locator": "p.47, Appendix VI",
+        "locator_he": "עמוד 47, נספח VI",
+        "page": 47
       },
-      "checked": "2026-10-25",
+      "checked": "2026-12-05",
       "effective_from": null,
       "effective_to": null,
       "tax_year": null,
@@ -52,16 +100,138 @@
         "ETF-49"
       ],
       "state": "sourced",
-      "notes": "Appendix table, Israel 25."
+      "notes": "Appendix VI, France, \"Foreign\" column 25."
+    },
+    "de": {
+      "value": 26.375,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
+        "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
+        "publisher": "MSCI",
+        "strength": "primary",
+        "locator": "p.47, Appendix VI",
+        "locator_he": "עמוד 47, נספח VI",
+        "page": 47
+      },
+      "checked": "2026-12-05",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-49"
+      ],
+      "state": "sourced",
+      "notes": "Appendix VI, Germany, \"Foreign\" column 26.375."
+    },
+    "ch": {
+      "value": 35,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
+        "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
+        "publisher": "MSCI",
+        "strength": "primary",
+        "locator": "p.47, Appendix VI",
+        "locator_he": "עמוד 47, נספח VI",
+        "page": 47
+      },
+      "checked": "2026-12-05",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-49"
+      ],
+      "state": "sourced",
+      "notes": "Appendix VI, Switzerland, \"Foreign\" column 35."
+    },
+    "jp": {
+      "value": 15.315,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
+        "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
+        "publisher": "MSCI",
+        "strength": "primary",
+        "locator": "p.47, Appendix VI",
+        "locator_he": "עמוד 47, נספח VI",
+        "page": 47
+      },
+      "checked": "2026-12-05",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-49"
+      ],
+      "state": "sourced",
+      "notes": "Appendix VI, Japan, \"Foreign\" column 15.315."
+    },
+    "ca": {
+      "value": 25,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
+        "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
+        "publisher": "MSCI",
+        "strength": "primary",
+        "locator": "p.47, Appendix VI",
+        "locator_he": "עמוד 47, נספח VI",
+        "page": 47
+      },
+      "checked": "2026-12-05",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-49"
+      ],
+      "state": "sourced",
+      "notes": "Appendix VI, Canada, \"Foreign\" column 25."
+    },
+    "il": {
+      "value": 25,
+      "unit": "pct",
+      "source": {
+        "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
+        "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
+        "publisher": "MSCI",
+        "strength": "primary",
+        "locator": "p.47, Appendix VI",
+        "locator_he": "עמוד 47, נספח VI",
+        "page": 47
+      },
+      "checked": "2026-12-05",
+      "effective_from": null,
+      "effective_to": null,
+      "tax_year": null,
+      "update_rule": "provider-set",
+      "rule_ids": [
+        "ETF-49"
+      ],
+      "state": "sourced",
+      "notes": "Appendix VI, Israel, \"Foreign\" column 25."
     }
   },
   "text_he": "MSCI מחשבת גרסה ברוטו, שמשקיעה מחדש את כל הדיבידנד, וגרסה נטו, שמנכה ממנו קודם מס. המס בגרסת הנטו הוא השיעור הגבוה ביותר שמדינת החברה גובה ממשקיע מוסדי זר, כשהוא לא נהנה מאמנת מס. מחזיק שמשלם בפועל מס נמוך יותר על הדיבידנד מקבל יותר מההנחה של גרסת הנטו. איזו גרסה קרן מסוימת עוקבת אחריה כתוב בדוח של הקרן.",
   "figure_names_he": {
-    "us_withholding_in_net": "מס על דיבידנד אמריקאי בגרסת הנטו",
-    "israel_withholding_in_net": "מס על דיבידנד ישראלי בגרסת הנטו"
+    "us": "ניכוי מדד הנטו של MSCI על דיבידנד אמריקני",
+    "uk": "ניכוי מדד הנטו של MSCI על דיבידנד בריטי",
+    "nl": "ניכוי מדד הנטו של MSCI על דיבידנד הולנדי",
+    "fr": "ניכוי מדד הנטו של MSCI על דיבידנד צרפתי",
+    "de": "ניכוי מדד הנטו של MSCI על דיבידנד גרמני",
+    "ch": "ניכוי מדד הנטו של MSCI על דיבידנד שווייצרי",
+    "jp": "ניכוי מדד הנטו של MSCI על דיבידנד יפני",
+    "ca": "ניכוי מדד הנטו של MSCI על דיבידנד קנדי",
+    "il": "ניכוי מדד הנטו של MSCI על דיבידנד ישראלי"
   },
   "il_finance_file": "etfs-and-index-funds.md",
-  "checked": "2026-10-26",
+  "checked": "2026-12-05",
   "scope": "institution",
   "scope_institutions": [
     {
@@ -72,15 +242,15 @@
   "sources": [
     {
       "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
-      "title": "MSCI, \"MSCI Index Calculation Methodology\", September 2026",
+      "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
       "publisher": "MSCI",
       "publisher_he": "MSCI",
       "kind": "other",
       "strength": "institution",
-      "locator": "pp.25, 33, 50-51",
-      "locator_he": "עמודים 25, 33, 50-51",
-      "page": 25,
-      "checked": "2026-10-25",
+      "locator": "pp.23-24, 47-48",
+      "locator_he": "עמודים 23 עד 24, 47-48",
+      "page": 23,
+      "checked": "2026-12-05",
       "qualifier": "(index provider's own document)"
     }
   ],
