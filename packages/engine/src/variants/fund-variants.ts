@@ -212,10 +212,12 @@ export function insideTaxCaseOf(rec: FundRecord, { dividends, typed, published }
   // the fund's own document names a net index, or the person said so of a fund they typed
   const tracksNet = (rec.tracking_record ? rec.tracking_record.benchmark.dividends : rec.entered_tracking?.benchmark) === "net";
   const withholding = fraction(rec.fees.fund_level_withholding_drag, "pct_per_year", `fund ${rec.id} fees.fund_level_withholding_drag`) ?? null;
+  // F-133 (f): a gap the person entered against the net version, said so, with what that version took off in the same years
+  const measured = gap?.kind === "entered" && gap.benchmark === "net" && gap.said ? enteredTrackingOf(rec)?.deduction : null;
   return insideTaxOf(
     { domicile: rec.domicile, replication: rec.replication?.method ?? null, distribution: rec.distribution_policy, withholding, publishedGap: published, tracksNet, typed },
     dividends,
-    { net: gap?.benchmark === "net" ? { shortfall: gapShortfall(gap, sumFees(rec)) } : null, gross: gap?.benchmark === "gross" },
+    { net: gap?.benchmark === "net" ? { shortfall: gapShortfall(gap, sumFees(rec)) } : null, gross: gap?.benchmark === "gross", ...(typeof measured === "number" ? { measured: measured / 100 } : {}) },
   );
 }
 
@@ -269,10 +271,14 @@ export function comparedGapOf(rec: Pick<FundRecord, "id" | "tracking_record" | "
 export function enteredTrackingOf(rec: Pick<FundRecord, "id" | "entered_tracking">): EnteredTracking | undefined {
   const e = rec.entered_tracking;
   if (!e) return undefined;
-  if (!e.gap) return { benchmark: e.benchmark, gap: null };
-  const v = e.gap.value;
-  if (e.gap.unit !== "pct_per_year" || typeof v !== "number") throw new RecordInputError(`fund ${rec.id} entered_tracking.gap: ${JSON.stringify(v)} ${e.gap.unit} is not a percent a year`);
-  return { benchmark: e.benchmark, gap: v };
+  const pctOf = (v: ValueObject | undefined, field: string): number | null => {
+    if (!v) return null;
+    if (v.unit !== "pct_per_year" || typeof v.value !== "number") throw new RecordInputError(`fund ${rec.id} entered_tracking.${field}: ${JSON.stringify(v.value)} ${v.unit} is not a percent a year`);
+    return v.value;
+  };
+  const gap = pctOf(e.gap, "gap");
+  // F-133 (f): what the net version took off in the gap's years, read only beside a gap
+  return { benchmark: e.benchmark, gap, deduction: gap === null ? null : pctOf(e.deduction, "deduction") };
 }
 
 /** F-92 (b)'s shortfall beyond the fees, before its floor, from a compared gap: over its years, or from the gap entered (`shortfallOfGap`). */

@@ -4,6 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   comparedYears,
+  deductionOverPeriod,
+  deductionOverYears,
   dividendsOf,
   fundOf,
   gapFromNet,
@@ -11,6 +13,7 @@ import {
   heldDividendTax,
   INSIDE_TAX_ROWS,
   insideTaxEnds,
+  insideTaxCaseOf,
   insideTaxEndsLabel,
   insideTaxOf,
   netDeduction,
@@ -400,6 +403,67 @@ describe("F-133 (e) an added index whose publisher is not said", () => {
     // a place every reading charges alike, the United Kingdom's 0: one figure, no doubt
     const uk = run(counted(insideTaxOf(fund, { source: "added", place: { country: "uk" }, yield: 0.03 }, years(0.001))));
     expect(marked(uk)).toBe(false);
+  });
+});
+
+describe("F-133 (f) what the net index took off, from the index's own returns", () => {
+  const base = { distribution: "accumulating" as const, withholding: null, publishedGap: false, tracksNet: true, typed: true, replication: "physical" as const };
+  const europe = (publisher?: "msci" | "sp-dji"): AddedDividends => ({ source: "added", place: { region: "europe" }, yield: 0.0288, ...(publisher ? { publisher } : {}) });
+  it("is the gross return's yearly rate less the net one's over a period, and the mean of gross less net year by year: the method's 5 years, net 40%, gross 45%, 0.753 a year", () => {
+    expect(must(deductionOverPeriod(45, 40, 5), "D")).toBeCloseTo(0.753, 3);
+    expect(deductionOverPeriod(45, 40, 0)).toBeNull();
+    expect(deductionOverYears([{ year: 2024, gross_pct: 10, net_pct: 9.5 }, { year: 2025, gross_pct: -4, net_pct: -4.6 }])).toBeCloseTo(0.55, 12);
+    expect(deductionOverYears([])).toBeNull();
+  });
+  it("stands in place of the publisher's deduction on an added index with a region, one figure whatever the publisher: the Luxembourg fund 0.433, the Irish one 0.403", () => {
+    const d = must(deductionOverPeriod(45, 40, 5), "D") / 100;
+    for (const publisher of ["msci", "sp-dji", undefined] as const) {
+      for (const [domicile, s, cost] of [["LU", -0.0032, 0.433], ["IE", -0.0035, 0.403]] as const) {
+        const what = `${publisher ?? "not said"} ${domicile}`;
+        const c = insideTaxOf({ ...base, domicile }, europe(publisher), { net: { shortfall: s }, gross: false, measured: d });
+        if (c.kind !== "counted") throw new Error(`${what}: not counted`);
+        expect(c.tax.basis, what).toEqual({ kind: "none" });
+        expect(c.tax.net, what).toEqual({ source: "measured", deduction: d });
+        const e = insideTaxEnds(c.tax, methodRate2);
+        expect([e.low, e.high, e.open, e.publisherDoubt, e.cites, e.flags], what).toEqual([0, 0, undefined, undefined, [], []]);
+        expect(must(e.deduction, "D"), what).toEqual({ low: d, high: d });
+        expect(must(e.gap, "the cost").low, what).toBe(must(e.gap, "the cost").high);
+        expect(pct(must(e.gap, "the cost").high), what).toBeCloseTo(cost, 3);
+        expect(insideTaxEndsLabel(c.tax, e, methodRate2), what).toBeNull();
+        expect(netYearsCase(c.tax, methodRate2), what).toEqual({ tax: c.tax, publisherDoubt: false });
+      }
+    }
+  });
+  it("is the whole cost of a US fund that keeps its income too, as (b) is, and is read nowhere else: not on one country, not without a gap against the net version", () => {
+    const d = 0.00753;
+    const us = insideTaxOf({ ...base, domicile: "US" }, europe(), { net: { shortfall: -0.0035 }, gross: false, measured: d });
+    expect(us).toMatchObject({ kind: "counted", tax: { basis: { kind: "none" }, net: { source: "measured" } } });
+    // one country: its deduction is τ × y, one figure already, and the method reads the gross return only on a region
+    const japan = insideTaxOf({ ...base, domicile: "IE" }, { source: "added", place: { country: "jp" }, yield: 0.02, publisher: "msci" }, { net: { shortfall: 0 }, gross: false, measured: d });
+    expect(japan).toMatchObject({ kind: "counted", tax: { net: { source: "publisher" } } });
+    // a collected index reads its own rule
+    const sp = insideTaxOf({ ...base, domicile: "IE" }, { source: "collected", parts: sp500Us, netRule: "ETF-126" }, { net: { shortfall: 0 }, gross: false, measured: d });
+    expect(sp).toMatchObject({ kind: "counted", tax: { net: { source: "collected" } } });
+    // with no years, or against gross, there is nothing to stand in for
+    expect(insideTaxOf({ ...base, domicile: "IE" }, europe("msci"), { net: null, gross: true, measured: d })).toEqual({ kind: "gap-gross" });
+  });
+  it("is read from a typed fund's record only beside a gap the person said is against the net version", () => {
+    const rec = (benchmark: "net" | "unstated" | "gross") => ({
+      ...ishares,
+      id: "custom-fund-f133f",
+      domicile: "LU",
+      tracking_record: undefined,
+      fees: { ...ishares.fees, fixed_management: { ...ishares.fees.fixed_management, value: 0.12 }, tracking_difference_12m: null },
+      entered_tracking: { benchmark, gap: { ...ishares.fees.fixed_management, value: 0.2 }, deduction: { ...ishares.fees.fixed_management, value: 0.753 } },
+    });
+    const dividends = europe("msci");
+    const net = insideTaxCaseOf(rec("net"), { dividends, typed: true, published: false });
+    expect(net).toMatchObject({ kind: "counted", tax: { net: { source: "measured", deduction: 0.00753 } } });
+    if (net.kind !== "counted") throw new Error("not counted");
+    expect(pct(must(insideTaxEnds(net.tax, methodRate2).gap, "the cost").high)).toBeCloseTo(0.433, 9);
+    // not sure of the version: read at the net reading, at the publisher's deduction, as F-133 (f) is for a gap against the net version
+    expect(insideTaxCaseOf(rec("unstated"), { dividends, typed: true, published: false })).toMatchObject({ kind: "counted", tax: { net: { source: "publisher" } } });
+    expect(insideTaxCaseOf(rec("gross"), { dividends, typed: true, published: false })).toEqual({ kind: "gap-gross" });
   });
 });
 

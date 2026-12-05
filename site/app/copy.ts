@@ -5154,6 +5154,15 @@ export const invest = {
       gapRowFund: (year: number) => `תשואת הקרן ב־${year}`,
       gapRowIndex: (year: number) => `תשואת המדד ב־${year}`,
       gapFromYears: "הפרש העקיבה בשנה: הממוצע של תשואת הקרן פחות תשואת המדד בכל שנה שהזנתם",
+      /**
+       * F-133 (f): beside returns against the net version of an index the person added with a region, the index's gross return over the same
+       * period or in each year; and what the net version took off, worked out from the two, the name of its computed figure.
+       */
+      gapGross: "תשואת המדד המצטברת בגרסת הברוטו (Gross)",
+      gapRowGrossShort: "תשואת המדד ברוטו",
+      gapRowGross: (year: number) => `תשואת המדד בגרסת הברוטו ב־${year}`,
+      deductionFromReturns: "מה שגרסת הנטו של המדד הורידה מהדיבידנדים, בשנה: התשואה של גרסת הברוטו בשנה פחות התשואה של גרסת הנטו בשנה, כשכל אחת מהתשואות המצטברות נפרשת על שנות התקופה בריבית דריבית",
+      deductionFromYears: "מה שגרסת הנטו של המדד הורידה מהדיבידנדים, בשנה: הממוצע של תשואת גרסת הברוטו פחות תשואת גרסת הנטו בכל שנה שהזנתם",
     },
     /**
      * Each question's "?": what the answer changes for the reader's money, then where to find it: justETF's line by the words it prints
@@ -5177,6 +5186,13 @@ export const invest = {
       tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות יכולה לשלם מס על הדיבידנדים שלהן, לפי המדינה שבה היא רשומה והמדינה של כל חברה. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד מהצד השני של העסקה. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication, למשל ״\u2068Physical (Full replication)\u2069״ או ״\u2068Synthetic (Unfunded swap)\u2069״. Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף." },
       indexVersion: { about: "גרסת המדד", text: "גרסת ברוטו של מדד משקיעה מחדש את הדיבידנדים בלי ניכוי. לחלק מהמדדים יש גם גרסת נטו, שמשקיעה אותם אחרי ניכוי מס במקור בשיעור שקובע מי שמחשב את המדד. לפי קריאה של האתר, קרן שעוקבת בעסקת החלף אחרי גרסת הנטו מקבלת את תשואת המדד אחרי הניכוי הזה. אם לא בטוחים, הפרש העקיבה נקרא מול גרסת הנטו, שמשאירה לכם פחות. איפה מוצאים: בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID), בשם המדד שהקרן נמדדת מולו (Benchmark). אם כתוב בו Net, למשל ״\u2068S&P 500 Net Total Return\u2069״, זו גרסת הנטו. ב־justETF הגרסה לא כתובה." },
       hedged: { about: "נטרול שער המטבע", text: "קרן מנוטרלת מגדרת את שער המטבע של המניות במדד, אבל לרוב מפגרת יותר אחרי המדד. קרן ישראלית מנוטרלת מקטינה את החשיפה שלה למטבע חוץ. בקרן חוץ, יחידה מנוטרלת מגדרת למטבע של היחידה עצמה, ולכן היא עדיין זזה עם שער המטבע הזה מול השקל. איפה מוצאים: ב־justETF, בשורה Currency hedged: Yes או No. בקרן ישראלית, בשם הקרן, למשל ״(4A) ... מנוטרלת דולר״. התו השני בסוגריים הוא החשיפה המרבית למטבע חוץ: 0 בלי חשיפה, A עד 10%, וכך הלאה עד F, מעל 200%." },
+      /**
+       * F-133 (f), the index's gross return beside the net returns of a fund's gap, on an index the person added with a region: what it is (the
+       * gross total return, A-01: every regular dividend reinvested before any tax withheld on it, MSCI's Gross Daily Total Return, ETF-49),
+       * what it does (gross less net is what the net version took off in those years, in place of the dearest country of the region), and
+       * where the provider prints it (MSCI's index page, over 1, 3, 5 and 10 years, method F-133 (f)).
+       */
+      gross: { about: "תשואת המדד בגרסת הברוטו", text: "התשואה של המדד כשהדיבידנדים מושקעים בו מחדש במלואם, לפני כל מס עליהם, על אותן שנים כמו תשואת המדד שהזנתם. ההפרש בינה לבין תשואת גרסת הנטו מראה כמה גרסת הנטו הורידה מהדיבידנדים בשנים האלה. כך החישוב לא צריך להניח שכל החברות במדד נמצאות במדינה שמנכה הכי הרבה, ונותן מספר אחד במקום טווח. איפה מוצאים: בדף המדד אצל מי שמחשב אותו. בדף של מדד של \u2068MSCI\u2069 מופיעה תשואת הברוטו (Gross) על שנה, 3, 5 ו־10 שנים. לא חובה למלא." },
       /** Why a fund bought on an exchange needs its unit price, that today's is enough, and where justETF and a factsheet print it (F-109, D44). */
       unitPrice: { about: "מחיר יחידה", text: "בבורסה קונים יחידות שלמות, אלא אם בית ההשקעות מוכר את הקרן בסכום. הכסף שלא מספיק ליחידה מחכה, ולכן בלי מחיר יחידה הקרן תופיע בלי מחיר. מספיק המחיר של היום: החישוב מגדיל אותו עם התשואה של הקרן. איפה מוצאים: ב־\u2068justETF\u2069, המחיר הנוכחי בראש הדף של הקרן; או בדף הנתונים של הקרן (\u2068factsheet\u2069), בשורה \u2068NAV per Share\u2069, למשל ״\u2068NAV per Share USD 42.67\u2069״ אצל \u2068Xtrackers\u2069. בבורסה בתל אביב המחיר באגורות." },
     },
@@ -5221,6 +5237,17 @@ export const invest = {
     gapBeyond: "מהתשואות האלה יוצא פער של יותר מ־100% בשנה, מעבר לגבול שהאתר מקבל. תקנו אותן כדי לשמור.",
     /** Under a gap's returns typed in part (custom-entries.ts `gapProblemOf`): a period's return or its length missing, or a yearly row's year or return, which holds a save. */
     gapPartial: { returns: "חסרה תשואה או אורך התקופה. השלימו, או מחקו את מה שהזנתם, כדי לשמור.", years: "בשורה חסרה שנה או תשואה. השלימו אותה או הסירו אותה כדי לשמור." },
+    /**
+     * F-133 (f), under the index's gross returns (custom-entries.ts `gapProblemOf`): typed in some years and not others, which holds a save
+     * once one was tried; below the net return over the same years, which no net index has, as typed.
+     */
+    gapGrossPartial: "תשואת הברוטו חסרה בחלק מהשנים. הזינו אותה בכל השנים, או מחקו אותה, כדי לשמור.",
+    gapGrossBelow: "תשואת הברוטו של המדד לא יכולה להיות נמוכה מתשואת הנטו שלו על אותן שנים. תקנו כדי לשמור.",
+    /**
+     * After the gap's "?" on an index the person added with a region, where the index's gross return can stand beside its net returns (F-133
+     * (f)): a tracking difference has no net return beside it, so the returns are the way to it.
+     */
+    gapGrossWay: "במדד שהוספתם עם אזור, אם הקרן נמדדת מול גרסת הנטו, אפשר להזין גם את תשואת המדד בגרסת הברוטו על אותן שנים, ואז החישוב יודע כמה גרסת הנטו הורידה מהדיבידנדים. לשם כך בחרו ״תשואות על תקופה״ או ״תשואות לפי שנה״: לצד הפרש עקיבה אין תשואה של המדד.",
     gapFormNames: { difference: "הפרש עקיבה", returns: "תשואות על תקופה", years: "תשואות לפי שנה" } as Record<string, string>,
     /** The yearly rows: the line that adds one, the bin of one, the first choice of a row's year, and under rows that name a year twice, which holds a save. */
     gapRowsLead: "עוד שנה מהטבלה",
@@ -5571,6 +5598,8 @@ export const invest = {
       /** F-92 (a): the gap the person entered for a typed fund, and A-07 worked out from it (F-92 (b), F-133 (b)). */
       enteredGap: "הפרש העקיבה שהזנתם, בשנה",
       beyondEnteredAbout: (israeli: boolean) => `הפיגור של הקרן אחרי המדד לפי הפרש העקיבה שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום. הקדמה על המדד נספרת כאפס`,
+      /** F-133 (f): the same, where the net version's deduction is what it took off in those years, from the index's gross return the person entered. */
+      beyondNetMeasuredAbout: (israeli: boolean) => `הפיגור של הקרן אחרי גרסת הנטו של המדד לפי התשואות שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו הורידה מהדיבידנדים באותן שנים, לפי תשואת הברוטו של המדד שהזנתם. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`,
       beyondNetEnteredAbout: (provider: string | null, israeli: boolean, said = true) => `הפיגור של הקרן אחרי ${said ? "גרסת הנטו של המדד" : "המדד"} לפי הפרש העקיבה שהזנתם${said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו"}, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${provider ? ` לפי הכללים של ${provider}` : ""}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`,
       chargedFixed: (year: number) => `דמי ניהול קבועים שנגבו ב־${year}`,
       chargedVariable: (year: number) => `דמי ניהול משתנים שנגבו ב־${year}`,

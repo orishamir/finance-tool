@@ -1,5 +1,6 @@
 // F-107 and F-133: the tax a fund bears on what it receives from its index (A-11), a net index's deduction, and a fund's gap measured from
 // that net index. Pure arithmetic; `variants/inside-tax.ts` decides which applies and reads the rates from the rules.
+import { gapOverPeriod, gapToIndex } from "./fund-gap.ts";
 
 /** One part of an index at one rate: the rate on its dividends, their yield and the part's share of the index, all fractions. */
 export interface RatedPart {
@@ -34,4 +35,25 @@ export function netDeduction(parts: readonly RatedPart[]): number {
  */
 export function gapFromNet(shortfall: number, deduction: number): number {
   return Math.max(0, shortfall + deduction);
+}
+
+/**
+ * F-133 (f) What a net index took off in the years of a fund's gap, from the index's own returns: over one period of `n` years, its gross
+ * and net cumulative returns, percent, each taken to the yearly rate it compounds to, gross less net (`gapOverPeriod`'s arithmetic, F-92
+ * (a)): `D = ((1 + R_g/100)^(1/n) − (1 + T/100)^(1/n)) × 100`, percent a year. Null for a period of no length.
+ */
+export function deductionOverPeriod(grossPct: number, netPct: number, years: number): number | null {
+  return gapOverPeriod(grossPct, netPct, years);
+}
+
+/** One calendar year of an index's own table: its gross return and its net return that year, percent. */
+export interface GrossNetYear {
+  year: number;
+  gross_pct: number;
+  net_pct: number;
+}
+
+/** F-133 (f) year by year: the mean over the years typed of the gross return less the net one (`gapToIndex`'s mean), percent a year. Null with no year. */
+export function deductionOverYears(years: readonly GrossNetYear[]): number | null {
+  return gapToIndex(years.map((y) => ({ year: y.year, fund_pct: y.gross_pct, tracking_pct: y.net_pct })));
 }

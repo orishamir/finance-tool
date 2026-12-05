@@ -483,7 +483,8 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   if (!t) return { withheld: d.foreignWithholding ?? 0, tracking: d.tracking ?? 0, formulas: [], flags: [] };
   const ends = insideTaxEnds(t, (rule, figure) => book.rate(rule, figure));
   for (const r of ends.cites) book.cite(r);
-  if (t.basis.kind === "net" && t.basis.statement === "reading" && t.net) book.label("reading", t.net.rule);
+  // a swap fund read as paying its net index has no years, so its deduction is read from rates, never measured from returns (F-133 (f))
+  if (t.basis.kind === "net" && t.basis.statement === "reading" && t.net && t.net.source !== "measured") book.label("reading", t.net.rule);
   let end: "low" | "high" = "low";
   const two = ends.low !== ends.high || (ends.gap !== undefined && ends.gap.low !== ends.gap.high);
   if (two) {

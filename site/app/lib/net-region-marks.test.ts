@@ -1,9 +1,11 @@
-// The marks F-133 (b) and (e) put on the index page (guidelines/working.md 4.3): the "~" of a fund's whole cost beyond its fees at two ends,
-// where its gap against the net version of an index the person added with a region is read at a publisher's deduction over the region's
-// countries (`net-region`); the "~" of a publisher not said, where that gap is charged the dearer of (d)'s reading and (b)'s at MSCI's and
-// S&P's deductions (`PublisherCautiousLabel`); and what the receipt's fund line charges beyond its fees, row by row (`beyondFeesOf`). The
-// plan grid runs the page over plans on added indices with typed funds; the card check opens the figures' sheets. Patterns only, never
-// pinned amounts, so a data refresh does not break them.
+// The marks F-133 (b), (e) and (f) put on the index page (guidelines/working.md 4.3): the "~" of a fund's whole cost beyond its fees at two
+// ends, where its gap against the net version of an index the person added with a region is read at a publisher's deduction over the
+// region's countries (`net-region`); the "~" of a publisher not said, where that gap is charged the dearer of (d)'s reading and (b)'s at
+// MSCI's and S&P's deductions (`PublisherCautiousLabel`); neither where the person gave the index's gross return beside the gap's net
+// returns, which shows what the net version took off in those years (F-133 (f)); and what the receipt's fund line charges beyond its fees,
+// row by row (`beyondFeesOf`). The plan grid runs the page over plans on added indices with typed funds; the card check opens the figures'
+// sheets. Patterns only, never pinned amounts, so a data refresh does not break them; the worked example of F-133 (f) is over typed inputs
+// alone.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -43,8 +45,17 @@ const INDICES = { msci: europe("custom-eu-msci", "msci"), sp: europe("custom-eu-
 type IndexName = keyof typeof INDICES;
 
 /**
+ * F-133 (f)'s worked example: over 5 years, the net index 40%, its gross version 45%; a fund that led the net index by `lead` points a year
+ * has the cumulative return that compounds to that lead over the period (F-92 (a)).
+ */
+const MEASURED = { net: 40, gross: 45, years: 5 } as const;
+const fundReturn = (lead: number) => (Math.pow(Math.pow(1 + MEASURED.net / 100, 1 / MEASURED.years) + lead / 100, MEASURED.years) - 1) * 100;
+const measured = (lead: number): Partial<FundDraft> => ({ gapForm: "returns", gapReturns: { fund: fundReturn(lead), index: MEASURED.net, years: MEASURED.years, gross: MEASURED.gross } });
+/**
  * Funds typed on each index: a gap against the net version, one not sure of the version, one against the gross version, one with no gap,
- * a swap fund and a futures fund with no gap, and a US fund that keeps its income with a gap against the net version.
+ * a swap fund and a futures fund with no gap, a US fund that keeps its income with a gap against the net version; and gaps against the net
+ * version from returns with the index's gross return beside them (F-133 (f)): the method's Luxembourg and Irish funds over a period, a US
+ * fund that keeps its income, and an Irish fund year by year.
  */
 const FORMS: [string, Partial<Omit<FundDraft, "buyAt">>][] = [
   ["lu-net", { tracking: "physical", indexVersion: "net", gap: 0.2, country: "LU", fixed: 0.12 }],
@@ -55,6 +66,10 @@ const FORMS: [string, Partial<Omit<FundDraft, "buyAt">>][] = [
   ["ie-swap", { tracking: "swap", country: "IE", fixed: 0.12 }],
   ["ie-futures", { tracking: "futures", country: "IE", fixed: 0.12 }],
   ["us-net", { tracking: "physical", indexVersion: "net", gap: 0.23, country: "US", fixed: 0.12 }],
+  ["lu-measured", { tracking: "physical", indexVersion: "net", ...measured(0.2), country: "LU", fixed: 0.12 }],
+  ["ie-measured", { tracking: "physical", indexVersion: "net", ...measured(0.23), country: "IE", fixed: 0.12 }],
+  ["us-measured", { tracking: "physical", indexVersion: "net", ...measured(0.23), country: "US", fixed: 0.12 }],
+  ["ie-grossyears", { tracking: "physical", indexVersion: "net", gapForm: "years", gapRows: [{ year: 2024, fund: 9.2, index: 9.4, gross: 10.1 }, { year: 2025, fund: 5.1, index: 5.3, gross: 5.9 }], country: "IE", fixed: 0.12 }],
 ];
 const fundsOn = (index: CustomIndex): CustomFund[] => {
   const base = { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.12, payout: "accumulating" as const, hedged: false };
@@ -81,28 +96,35 @@ const saidOf = (index: IndexName) => INDICES[index].publisher === "msci" || INDI
 const form = (rec: FundRecord) => rec.id.slice(rec.id.lastIndexOf("-", rec.id.lastIndexOf("-") - 1) + 1);
 /** Whether a fund's gap is read against the net version: said so, or not sure (F-92 (d)). */
 const againstNet = (rec: FundRecord) => rec.entered_tracking?.gap && rec.entered_tracking.benchmark !== "gross";
+/** Whether its gap carries what the net version took off in its years, from the index's gross return (F-133 (f)): then neither "~" stands. */
+const measuredBy = (rec: FundRecord) => !!rec.entered_tracking?.deduction;
+/** Whether its gap is read at a publisher's deduction over the region's countries (F-133 (b), (e)). */
+const atRegion = (rec: FundRecord) => !!againstNet(rec) && !measuredBy(rec);
 
 describe("the \"~\" of a cost at two ends of an added index's net deduction, on a grid of plans", () => {
   for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
     for (const index of Object.keys(INDICES) as IndexName[]) {
-      it(`${index}, the ${plan} plan: only a fund whose gap is read against the net version carries it, every such fund where the publisher is said, at every house alike`, () => {
+      it(`${index}, the ${plan} plan: only a fund whose gap is read against the net version carries it, every such fund where the publisher is said, at every house alike, and none whose gap carries the index's gross return`, () => {
         const said = saidOf(index);
         const runs = runsOf(viewAt(index, plan));
         expect(runs.length).toBeGreaterThan(0);
         for (const { house, rec, way } of runs) {
           const marked = netRegion(way.value).length > 0;
+          // F-133 (f): what the net version took off is one figure, whatever the publisher
+          if (measuredBy(rec)) expect(marked, `${rec.id} at ${house}`).toBe(false);
           // where what is left is 0 at both ends (the account takes it all) the ends leave the same, and there is no doubt to say
           if (!marked && way.valueN <= 0) continue;
           // the publisher not said, only where the gap is charged at a publisher's reading (F-133 (e))
-          if (said || !againstNet(rec)) expect(marked, `${rec.id} at ${house}`).toBe(!!againstNet(rec));
+          if (said || !againstNet(rec)) expect(marked, `${rec.id} at ${house}`).toBe(atRegion(rec));
         }
+        expect(runs.some((r) => measuredBy(r.rec))).toBe(true);
         // never on every row: the fund with no gap and the one against gross carry none
         expect(runs.every((r) => netRegion(r.way.value).length > 0)).toBe(false);
       });
       it(`${index}, the ${plan} plan: the "~" of a publisher not said is on exactly the funds whose gap is read against the net version of an index whose publisher is not said`, () => {
         const said = saidOf(index);
         const runs = runsOf(viewAt(index, plan));
-        for (const { house, rec, way } of runs) if (way.valueN > 0) expect(unsaidMark(way.value), `${rec.id} at ${house}`).toBe(!said && !!againstNet(rec));
+        for (const { house, rec, way } of runs) if (way.valueN > 0) expect(unsaidMark(way.value), `${rec.id} at ${house}`).toBe(!said && atRegion(rec));
         expect(runs.every((r) => unsaidMark(r.way.value))).toBe(false);
       });
     }
@@ -117,6 +139,22 @@ describe("the \"~\" of a cost at two ends of an added index's net deduction, on 
           if (form(rec) === "ie-net" || form(rec) === "ie-unsure" || form(rec) === "us-net") expect(netRegion(way.value), `${rec.id} ${plan}`).toEqual(netRegion(said.value));
           if (form(rec) === "lu-net" && way.valueN > 0) expect([netRegion(way.value), unsaidMark(way.value)], `${rec.id} ${plan}`).toEqual([[], true]);
         }
+      }
+    }
+  });
+  it("it follows its cause: a fund whose gap carries the index's gross return is charged alike whatever the publisher, said or not, and leaves no less than at MSCI's region's high end", () => {
+    for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
+      const at = (index: IndexName) => new Map(runsOf(viewAt(index, plan)).filter((r) => measuredBy(r.rec)).map((r) => [`${form(r.rec)} ${r.house}`, r.way.valueN]));
+      const msci = at("msci");
+      expect(msci.size).toBeGreaterThan(0);
+      for (const index of ["sp", "other", "unsaid"] as const) {
+        for (const [key, left] of at(index)) expect(left, `${key} on ${index}, ${plan}`).toBeCloseTo(must(msci.get(key), `${key} on MSCI's index`), 6);
+      }
+      // the same fund with its gap alone is charged at the region's high end, here 35% × 2.88% = 1.008 against 0.753: it leaves no more
+      const regionOf = new Map(runsOf(viewAt("msci", plan)).filter((r) => form(r.rec) === "lu-net" || form(r.rec) === "ie-net").map((r) => [`${form(r.rec).slice(0, 2)} ${r.house}`, r.way.valueN]));
+      for (const [key, left] of msci) {
+        const alone = regionOf.get(`${key.slice(0, 2)} ${key.split(" ")[1]}`);
+        if (alone !== undefined && (key.startsWith("lu-measured") || key.startsWith("ie-measured"))) expect(left, key).toBeGreaterThanOrEqual(alone - 1e-6);
       }
     }
   });
@@ -418,6 +456,91 @@ describe("what the receipt's fund line charges beyond its fees (`beyondFeesOf`)"
       expect(run.detail.insideTax ?? 0, fundId).toBeGreaterThan(0);
       near(pct(b.tax), run.detail.insideTax ?? 0, fundId);
       near(pct(b.lag), Math.max(0, run.detail.trackingGap ?? 0), fundId);
+    }
+  });
+});
+
+describe("F-133 (f): a gap against the net version with the index's gross return beside its returns", () => {
+  const data = { rules: {}, terms: {}, dimensions: {}, today: t };
+  const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
+  const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/&amp;/g, "&");
+  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+  const inputsOf = (v: SiteValue) => (v.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
+  const w = invest.pair.fundInputs;
+  const f = invest.customEntries.fields;
+  const recOf = (index: IndexName, form: string) => must(DATA.funds.find((x) => x.id === `custom-fund-${INDICES[index].id}-${form}`), `${index} ${form}`);
+  const pairOf = (index: IndexName, form: string) => {
+    const fundId = `custom-fund-${INDICES[index].id}-${form}`;
+    const run = must(runsOf(viewAt(index, "default")).find((r) => r.rec.id === fundId), `${fundId} priced`);
+    return must(pairCostsKept({ bundle: DATA, index: refOfCustom(INDICES[index]), plan: PLANS.default, fundId, providerId: run.house }), `${run.house} prices ${fundId}`);
+  };
+  const regionOwn = must(numbers.insideTaxDoubt["net-region"].text("", "").split(". ").at(-1), "the net-region doubt's last sentence");
+  const publisherOwn = numbers.publisherDoubt.text.slice(numbers.publisherDoubt.line.length + 1);
+  it("the method's worked example: over 5 years, net 40%, gross 45%, D 0.753 a year; the Luxembourg fund 0.433 and the Irish one 0.403 beside their TER, one figure each, on every publisher", () => {
+    for (const index of ["msci", "sp", "other", "unsaid"] as const) {
+      for (const [form, cost] of [["lu-measured", 0.433], ["ie-measured", 0.403]] as const) {
+        const b = beyondFeesOf(DATA, recOf(index, form));
+        if (b.kind !== "together") throw new Error(`${index} ${form}: ${b.kind}`);
+        expect(b.low, `${index} ${form}`).toBeNull();
+        expect(Number(b.value.value), `${index} ${form}`).toBeCloseTo(cost, 3);
+        const d = must(inputsOf(b.value)[w.netDeduction], `${index} ${form}'s deduction`);
+        expect(Number(d.value), `${index} ${form}`).toBeCloseTo(0.753, 3);
+        expect([netRegion(b.value), unsaidMark(b.value)], `${index} ${form}`).toEqual([[], false]);
+      }
+    }
+  });
+  it("its deduction is entered: worked out from the gross and net returns and the period the person typed, each listed on its sheet, resting on no publisher's rule", () => {
+    for (const index of ["msci", "unsaid"] as const) {
+      const b = beyondFeesOf(DATA, recOf(index, "ie-measured"));
+      if (b.kind !== "together") throw new Error(b.kind);
+      const d = must(inputsOf(b.value)[w.netDeduction], "the deduction");
+      expect(d.computed_from?.formula, index).toBe("F-133");
+      expect(d.about, index).toBe(f.deductionFromReturns);
+      const ins = inputsOf(d);
+      expect(Object.keys(ins).sort(), index).toEqual([f.gapGross, f.gapIndex, f.gapYears].sort());
+      for (const v of Object.values(ins)) expect(v.state, index).toBe("entered");
+      expect([ins[f.gapGross]?.value, ins[f.gapIndex]?.value, ins[f.gapYears]?.value], index).toEqual([MEASURED.gross, MEASURED.net, MEASURED.years]);
+      expect((b.value.rulesUsed ?? []).map((r) => r.id), index).not.toContain("TXF-59");
+      expect((b.value.rulesUsed ?? []).map((r) => r.id), index).not.toContain("ETF-126");
+      expect(b.value.about, index).toBe(w.beyondNetMeasuredAbout(false));
+    }
+    // year by year: the mean of gross less net over the years typed, (10.1 − 9.4 + 5.9 − 5.3) / 2 = 0.65, each year's two returns listed
+    const y = beyondFeesOf(DATA, recOf("msci", "ie-grossyears"));
+    if (y.kind !== "together") throw new Error(y.kind);
+    const dy = must(inputsOf(y.value)[w.netDeduction], "the yearly deduction");
+    expect(Number(dy.value)).toBeCloseTo(0.65, 9);
+    expect(dy.about).toBe(f.deductionFromYears);
+    expect(Object.keys(inputsOf(dy)).sort()).toEqual([f.gapRowGross(2024), f.gapRowIndex(2024), f.gapRowGross(2025), f.gapRowIndex(2025)].sort());
+  });
+  it("the card check: no sheet of its pair says the region's two ends or a publisher not said, and the sheets of the same fund with its gap alone do", () => {
+    for (const index of ["msci", "unsaid", "other"] as const) {
+      for (const form of ["lu-measured", "ie-measured", "us-measured", "ie-grossyears"]) {
+        const pc = pairOf(index, form);
+        for (const v of [pc.left, pc.fund, pc.tax, ...Object.values(inputsOf(pc.fund))]) {
+          const text = sheetText(v);
+          expect(text, `${index} ${form}`).not.toContain(regionOwn);
+          expect(text, `${index} ${form}`).not.toContain(publisherOwn);
+        }
+        // nothing inside the fund beside its gap (F-133 (b))
+        expect(inputsOf(pc.fund)[w.insideTax], `${index} ${form}`).toBeUndefined();
+      }
+    }
+    expect(sheetText(pairOf("msci", "ie-net").left)).toContain(regionOwn);
+    expect(sheetText(pairOf("unsaid", "ie-net").left)).toContain(publisherOwn);
+  });
+  it("the receipt's fund line: its tax and gap together are one row, the run's whole A-07, with A-11 0", () => {
+    for (const index of ["msci", "unsaid"] as const) {
+      for (const form of ["lu-measured", "us-measured", "ie-grossyears"]) {
+        const rec = recOf(index, form);
+        const b = beyondFeesOf(DATA, rec);
+        if (b.kind !== "together") throw new Error(`${index} ${form}: ${b.kind}`);
+        const view = viewAt(index, "default");
+        const fw = must(allFunds(view).find((x) => x.rec.id === rec.id), rec.id);
+        const providerId = must(Object.keys(fw.byHouse).find((h) => "valueN" in (fw.byHouse[h] ?? {})), `a house that prices ${rec.id}`);
+        const run = must(pairRow({ bundle: DATA, index: refOfCustom(INDICES[index]), plan: PLANS.default, fundId: rec.id, providerId, fxChange: 0 }), `${rec.id}'s run`).run;
+        expect(run.detail.insideTax ?? 0, `${index} ${form}`).toBe(0);
+        expect(Math.abs(Number(b.value.value) - (run.detail.trackingGap ?? 0) * 100), `${index} ${form}`).toBeLessThanOrEqual(0.0005 + 1e-9);
+      }
     }
   });
 });

@@ -4,10 +4,10 @@
 // typed account is read back only to move it into a deal (the move, method §10.4; lib/deal-account/move.ts).
 //
 // state.ts reads this file on every page, so it takes invest.ts and providers.ts for their types only; of the engine it runs only the
-// fund-country table F-20 reads (`distributionTaxKnown`, `countryTaxesInFee`) and F-92 (a)'s own gap functions, the yearly gap
-// (`gapOverPeriod`, `gapToIndex`).
+// fund-country table F-20 reads (`distributionTaxKnown`, `countryTaxesInFee`), F-92 (a)'s own gap functions, the yearly gap
+// (`gapOverPeriod`, `gapToIndex`), and F-133 (f)'s, what the net version took off (`deductionOverPeriod`, `deductionOverYears`).
 import { assertNever, fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject } from "@finance-tool/schema";
-import { countryTaxesInFee, distributionTaxKnown, gapOverPeriod, gapToIndex, type AddedDividends, type CountryTax, type GapYear, type ProviderInput } from "@finance-tool/engine";
+import { countryTaxesInFee, deductionOverPeriod, deductionOverYears, distributionTaxKnown, gapOverPeriod, gapToIndex, type AddedDividends, type CountryTax, type GapYear, type GrossNetYear, type ProviderInput } from "@finance-tool/engine";
 import { invest as copy } from "../copy";
 import type { CustomIndex, OptionId } from "./invest";
 import { dividendsOfTyped } from "./index-region";
@@ -146,19 +146,25 @@ export type PerYear = 1 | 2 | 4 | 12;
  */
 export type IndexVersion = "net" | "gross" | "unsure";
 export const INDEX_VERSIONS: readonly IndexVersion[] = ["net", "gross", "unsure"];
-/** One calendar year of a fund's own table of yearly returns: the year, the fund's return and its index's, percent. */
+/**
+ * One calendar year of a fund's own table of yearly returns: the year, the fund's return and its index's, percent; and, against the net
+ * version of an index the person added with a region, the index's gross return that year where they gave it (`gross`, F-133 (f)), on every
+ * row or none.
+ */
 interface GapRow {
   year: number;
   fund: ValueObject;
   index: ValueObject;
+  gross?: ValueObject;
 }
 /**
  * A gap to its index the person entered for a fund (F-92 (a)), as its own document prints it: the tracking difference itself (`difference`,
  * percent a year after every cost the fund bore, below zero where the fund did worse than its index); the fund's and its index's cumulative
  * returns over one period, percent, with the period's length in years (`returns`); or the fund's and its index's returns year by year
- * (`years`).
+ * (`years`). Beside returns against the net version, the index's gross return over the same period or in each year may stand (`gross`, F-133
+ * (f)), never below the net one; a tracking difference has no net return beside it, so it carries none.
  */
-type EnteredGapAnswer = { kind: "difference"; value: ValueObject } | { kind: "returns"; fund: ValueObject; index: ValueObject; years: ValueObject } | { kind: "years"; rows: readonly GapRow[] };
+type EnteredGapAnswer = { kind: "difference"; value: ValueObject } | { kind: "returns"; fund: ValueObject; index: ValueObject; years: ValueObject; gross?: ValueObject } | { kind: "years"; rows: readonly GapRow[] };
 /** The three ways a fund's document prints its gap, in the panel's order. */
 export type GapForm = EnteredGapAnswer["kind"];
 const GAP_FORMS: readonly GapForm[] = ["difference", "returns", "years"];
@@ -480,19 +486,31 @@ function gapFrom(raw: unknown): EnteredGapAnswer | null {
     const fund = figure(raw.fund, "pct", PERIOD_RETURN_MAX, -100);
     const index = figure(raw.index, "pct", PERIOD_RETURN_MAX, -100);
     const years = figure(raw.years, "years", PERIOD_YEARS_MAX, PERIOD_YEARS_MIN);
-    return fund && index && years && periodGap(fund.value as number, index.value as number, years.value as number) !== null ? { kind: "returns", fund, index, years } : null;
+    if (!fund || !index || !years || periodGap(fund.value as number, index.value as number, years.value as number) === null) return null;
+    // F-133 (f): a gross return that is not the shape the panel saves, or below the net one, is not read, and the gap is kept without it
+    const gross = figure(raw.gross, "pct", PERIOD_RETURN_MAX, -100);
+    return { kind: "returns", fund, index, years, ...(gross && grossAtLeastNet(gross.value as number, index.value as number) ? { gross } : {}) };
   }
   if (raw.kind !== "years" || !Array.isArray(raw.rows) || raw.rows.length === 0 || raw.rows.length > GAP_ROWS_MAX) return null;
   const rows: GapRow[] = [];
+  const grosses: (ValueObject | null)[] = [];
   for (const r of raw.rows as unknown[]) {
     if (!isObj(r) || !Number.isInteger(r.year) || (r.year as number) < GAP_ROW_FIRST_YEAR || rows.some((x) => x.year === r.year)) return null;
     const fund = figure(r.fund, "pct", PERIOD_RETURN_MAX, -100);
     const index = figure(r.index, "pct", PERIOD_RETURN_MAX, -100);
     if (!fund || !index || (r.year as number) > lastGapYear(fund.checked) || (r.year as number) > lastGapYear(index.checked)) return null;
     rows.push({ year: r.year as number, fund, index });
+    const gross = figure(r.gross, "pct", PERIOD_RETURN_MAX, -100);
+    grosses.push(gross && grossAtLeastNet(gross.value as number, index.value as number) ? gross : null);
   }
-  return yearsGap(rows.map((r) => ({ year: r.year, fund_pct: r.fund.value as number, tracking_pct: r.index.value as number }))) === null ? null : { kind: "years", rows };
+  if (yearsGap(rows.map((r) => ({ year: r.year, fund_pct: r.fund.value as number, tracking_pct: r.index.value as number }))) === null) return null;
+  // F-133 (f): the index's gross return in every year of the gap, or in none, so what the net version took off is of the same years as the gap
+  const all = grosses.filter((g) => g !== null);
+  return { kind: "years", rows: all.length === rows.length ? rows.map((r, i) => ({ ...r, ...(all[i] ? { gross: all[i] } : {}) })) : rows };
 }
+
+/** F-133 (f): a gross return is a net index's only where it is not below the net one over the same years; the form takes none below it. */
+const grossAtLeastNet = (grossPct: number, netPct: number): boolean => grossPct >= netPct;
 
 /** The last calendar year a fund's table can print on a day: the one before it (F-92 (a) takes full years only). */
 export const lastGapYear = (day: string): number => Number(day.slice(0, 4)) - 1;
@@ -541,6 +559,36 @@ function gapValueOf(g: EnteredGapAnswer, today: string): ValueObject {
   }
 }
 
+/**
+ * F-133 (f): what the net version of the index took off in the years of the gap, where the person gave the index's gross return beside the
+ * net returns the gap was worked out from: over the period, the gross return's yearly rate less the net one's (the engine's
+ * `deductionOverPeriod`); year by year, the mean of gross less net (`deductionOverYears`). A computed figure that lists what it was worked
+ * out from, every one of them entered; null where no gross return stands, or it works out to no finite number.
+ */
+function deductionValueOf(g: EnteredGapAnswer, today: string): ValueObject | null {
+  const w = c.fields;
+  switch (g.kind) {
+    case "difference":
+      return null;
+    case "returns": {
+      const [r, t, n] = [g.gross ? numberOf(g.gross) : null, numberOf(g.index), numberOf(g.years)];
+      const pct = r === null || t === null || n === null ? null : deductionOverPeriod(r, t, n);
+      if (!g.gross || pct === null || !Number.isFinite(pct)) return null;
+      return computed(pct, "pct_per_year", "F-133", { [w.gapGross]: asSite(g.gross), [w.gapIndex]: asSite(g.index), [w.gapYears]: asSite(g.years) }, { today, about: w.deductionFromReturns });
+    }
+    case "years": {
+      const years = g.rows.map((r) => ({ year: r.year, gross_pct: r.gross ? numberOf(r.gross) : null, net_pct: numberOf(r.index) }));
+      if (!years.every((y): y is GrossNetYear => y.gross_pct !== null && y.net_pct !== null)) return null;
+      const pct = deductionOverYears(years);
+      if (pct === null || !Number.isFinite(pct)) return null;
+      const inputs = Object.fromEntries(g.rows.flatMap((r) => (r.gross ? [[w.gapRowGross(r.year), asSite(r.gross)], [w.gapRowIndex(r.year), asSite(r.index)]] : [])));
+      return computed(pct, "pct_per_year", "F-133", inputs, { today, about: w.deductionFromYears });
+    }
+    default:
+      return assertNever(g);
+  }
+}
+
 /** A saved unit price, where it is a price above zero in the unit its place is typed in (`unitPriceUnit`); else null. */
 function unitPriceFrom(at: BuyAt | null, raw: unknown): CustomFund["unitPrice"] | null {
   const unit = isObj(raw) ? raw.unit : undefined;
@@ -580,8 +628,11 @@ export interface FundDraft {
   gapForm: GapForm;
   /** The tracking difference as typed, percent a year; null: not typed. */
   gap: number | null;
-  /** The fund's and its index's cumulative returns over one period, percent, and its length in years, as typed; null: not typed. */
-  gapReturns: { fund: number | null; index: number | null; years: number | null };
+  /**
+   * The fund's and its index's cumulative returns over one period, percent, and its length in years, as typed; and the index's gross return
+   * over the same period, asked beside the net one (`grossCounts`, F-133 (f)); null or absent: not typed.
+   */
+  gapReturns: { fund: number | null; index: number | null; years: number | null; gross?: number | null };
   /** The yearly rows as typed, the year and the two returns of each, percent; null: not typed. A new draft starts with one empty row. */
   gapRows: readonly DraftGapRow[];
   /** As typed, with the unit it was typed in (`unitPriceUnit` of the kind it was typed for); null: not typed. */
@@ -597,6 +648,8 @@ export interface DraftGapRow {
   year: number | null;
   fund: number | null;
   index: number | null;
+  /** The index's gross return that year, asked beside the net one (`grossCounts`, F-133 (f)); null or absent: not typed. */
+  gross?: number | null;
 }
 
 export interface DraftUnitPrice {
@@ -629,26 +682,38 @@ function incompletePlaceOf(f: IncompleteFund, israeliIndex: boolean): { buyAt: B
 const NOT_FROM_NUMBER: FundDraft["fromNumber"] = { country: false };
 
 /** An empty yearly row, as the panel adds one. */
-export const EMPTY_GAP_ROW: DraftGapRow = { year: null, fund: null, index: null };
+export const EMPTY_GAP_ROW: DraftGapRow = { year: null, fund: null, index: null, gross: null };
 
 /** A saved gap as the draft's fields; none, the draft's start. */
 function draftGapOf(g: EnteredGapAnswer | undefined): Pick<FundDraft, "gapForm" | "gap" | "gapReturns" | "gapRows"> {
-  const start = { gapForm: "difference" as const, gap: null, gapReturns: { fund: null, index: null, years: null }, gapRows: [EMPTY_GAP_ROW] };
+  const start = { gapForm: "difference" as const, gap: null, gapReturns: { fund: null, index: null, years: null, gross: null }, gapRows: [EMPTY_GAP_ROW] };
   if (!g) return start;
   switch (g.kind) {
     case "difference":
       return { ...start, gap: numberOf(g.value) };
     case "returns":
-      return { ...start, gapForm: "returns", gapReturns: { fund: numberOf(g.fund), index: numberOf(g.index), years: numberOf(g.years) } };
+      return { ...start, gapForm: "returns", gapReturns: { fund: numberOf(g.fund), index: numberOf(g.index), years: numberOf(g.years), gross: g.gross ? numberOf(g.gross) : null } };
     case "years":
-      return { ...start, gapForm: "years", gapRows: g.rows.map((r) => ({ year: r.year, fund: numberOf(r.fund), index: numberOf(r.index) })) };
+      return { ...start, gapForm: "years", gapRows: g.rows.map((r) => ({ year: r.year, fund: numberOf(r.fund), index: numberOf(r.index), gross: r.gross ? numberOf(r.gross) : null })) };
     default:
       return assertNever(g);
   }
 }
 
 /** Whether a yearly row is wholly typed. */
-const rowTyped = (r: DraftGapRow): r is { year: number; fund: number; index: number } => r.year !== null && r.fund !== null && r.index !== null;
+const rowTyped = (r: DraftGapRow): r is DraftGapRow & { year: number; fund: number; index: number } => r.year !== null && r.fund !== null && r.index !== null;
+
+/**
+ * F-133 (f): whether a draft's gap reads the index's gross return beside its returns: against the net version, as the person said it. The
+ * panel shows the field only on an index the person added with a region (custom-entries.tsx `asksGross`), the one place the engine reads it.
+ */
+export const grossCounts = (d: Pick<FundDraft, "indexVersion">): boolean => d.indexVersion === "net";
+
+/** A draft's gross return beside one period or one row, where it counts (`grossCounts`) and is typed, not below the net one; else null. */
+function grossOfDraft(d: FundDraft, at: { index: number | null; gross?: number | null }): number | null {
+  const g = at.gross ?? null;
+  return grossCounts(d) && g !== null && at.index !== null && grossAtLeastNet(g, at.index) ? g : null;
+}
 
 /** Whether a draft's yearly rows each name a different year, as one fund's table does. */
 export const gapRowsDistinct = (rows: readonly DraftGapRow[]): boolean => new Set(rows.map((r) => r.year).filter((y) => y !== null)).size === rows.filter((r) => r.year !== null).length;
@@ -668,12 +733,16 @@ function gapOfDraft(d: FundDraft, today: string): EnteredGapAnswer | null {
     case "returns": {
       const r = d.gapReturns;
       if (r.fund === null || r.index === null || r.years === null || r.years < PERIOD_YEARS_MIN || r.years > PERIOD_YEARS_MAX) return null;
-      return { kind: "returns", fund: entered(r.fund, "pct", today, w.gapFund), index: entered(r.index, "pct", today, w.gapIndex), years: entered(r.years, "years", today, w.gapYears) };
+      const gross = grossOfDraft(d, r);
+      return { kind: "returns", fund: entered(r.fund, "pct", today, w.gapFund), index: entered(r.index, "pct", today, w.gapIndex), years: entered(r.years, "years", today, w.gapYears), ...(gross !== null ? { gross: entered(gross, "pct", today, w.gapGross) } : {}) };
     }
     case "years": {
       const rows = d.gapRows.filter(rowTyped);
       if (rows.length === 0 || !gapRowsDistinct(d.gapRows) || rows.some((r) => r.year < GAP_ROW_FIRST_YEAR || r.year > lastGapYear(today))) return null;
-      return { kind: "years", rows: rows.map((r) => ({ year: r.year, fund: entered(r.fund, "pct", today, w.gapRowFund(r.year)), index: entered(r.index, "pct", today, w.gapRowIndex(r.year)) })) };
+      // F-133 (f): the gross return of every row, or of none (`gapProblemOf` holds a save with some)
+      const grosses = rows.map((r) => grossOfDraft(d, r));
+      const withGross = grosses.every((g) => g !== null);
+      return { kind: "years", rows: rows.map((r, i) => { const g = grosses[i]; return { year: r.year, fund: entered(r.fund, "pct", today, w.gapRowFund(r.year)), index: entered(r.index, "pct", today, w.gapRowIndex(r.year)), ...(withGross && typeof g === "number" ? { gross: entered(g, "pct", today, w.gapRowGross(r.year)) } : {}) }; }) };
     }
     default:
       return assertNever(form);
@@ -697,18 +766,30 @@ export function draftGapBeyond(d: FundDraft, today: string): boolean {
 
 /**
  * What holds a draft's save in its gap, in the form it is asked in: returns typed in part (`partial`: a period's returns or length, or a
- * yearly row's year or returns, some typed and some not); rows that name a year twice (`twice`); or returns that work out to no gap
- * (`beyond`, `draftGapBeyond`). Null where the gap saves as typed, or nothing of it is typed. A tracking difference is checked by its own
- * field.
+ * yearly row's year or returns, some typed and some not, or the index's gross return typed beside returns not wholly typed); rows that name
+ * a year twice (`twice`); the index's gross return in some years and not others (`gross-partial`, F-133 (f): what the net version took off
+ * is of the same years as the gap); a gross return below the net one over the same years, which no net index has (`gross-below`); or
+ * returns that work out to no gap (`beyond`, `draftGapBeyond`). The gross return only where it counts (`grossCounts`). Null where the gap
+ * saves as typed, or nothing of it is typed. A tracking difference is checked by its own field.
  */
-export type GapProblem = "partial" | "twice" | "beyond";
+export type GapProblem = "partial" | "twice" | "gross-partial" | "gross-below" | "beyond";
 export function gapProblemOf(d: FundDraft, today: string): GapProblem | null {
   const form = gapFormOf(d);
   const some = (xs: readonly (number | null)[]) => xs.some((x) => x !== null) && xs.some((x) => x === null);
-  if (form === "returns" && some([d.gapReturns.fund, d.gapReturns.index, d.gapReturns.years])) return "partial";
+  const gross = grossCounts(d);
+  const grossBeside = (xs: readonly (number | null)[], g: number | null | undefined) => gross && g !== null && g !== undefined && xs.some((x) => x === null);
+  const below = (at: { index: number | null; gross?: number | null }) => gross && at.index !== null && at.gross !== null && at.gross !== undefined && !grossAtLeastNet(at.gross, at.index);
+  if (form === "returns") {
+    const r = d.gapReturns;
+    if (some([r.fund, r.index, r.years]) || grossBeside([r.fund, r.index, r.years], r.gross)) return "partial";
+    if (below(r)) return "gross-below";
+  }
   if (form === "years") {
-    if (d.gapRows.some((r) => some([r.year, r.fund, r.index]))) return "partial";
+    if (d.gapRows.some((r) => some([r.year, r.fund, r.index]) || grossBeside([r.year, r.fund, r.index], r.gross))) return "partial";
     if (!gapRowsDistinct(d.gapRows)) return "twice";
+    const typed = d.gapRows.filter(rowTyped);
+    if (gross && some(typed.map((r) => r.gross ?? null))) return "gross-partial";
+    if (d.gapRows.some(below)) return "gross-below";
   }
   return draftGapBeyond(d, today) ? "beyond" : null;
 }
@@ -892,13 +973,20 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): Fun
     ...(f.payout === "distributing" && f.yield && f.perYear ? { distribution: { yield: f.yield, per_year: f.perYear } } : {}),
     replication: { method: f.tracking, source: { url: "local", checked: f.added } },
     // F-92 (a), F-133 (a): the index's version and the gap as the person said them, which F-92 (b) and F-133 read as they read a collected
-    // fund's `tracking_record`; a version not said, or "not sure", is unstated, and a gap against it runs at the net reading (F-92 (d))
-    ...(f.indexVersion || f.gap ? { entered_tracking: { benchmark: BENCHMARK_OF[f.indexVersion ?? "unsure"], ...(f.gap ? { gap: gapValueOf(f.gap, f.added) } : {}) } } : {}),
+    // fund's `tracking_record`; a version not said, or "not sure", is unstated, and a gap against it runs at the net reading (F-92 (d)). Beside
+    // a gap against the net version, what that version took off in its years, from the index's gross return (F-133 (f))
+    ...(f.indexVersion || f.gap ? { entered_tracking: { benchmark: BENCHMARK_OF[f.indexVersion ?? "unsure"], ...(f.gap ? enteredGapOf(f.gap, f.indexVersion, f.added) : {}) } } : {}),
     // F-65, F-109, F-128: the exchange of the line abroad the person named, and the unit price as they typed it
     ...(f.exchange ? { exchange: f.exchange } : {}),
     ...(f.unitPrice ? { share_price: f.unitPrice } : {}),
     snapshot: f.added,
   };
+}
+
+/** A typed fund's gap as its record holds it (`entered_tracking`): its value, and, against the net version, what that version took off (F-133 (f)). */
+function enteredGapOf(g: EnteredGapAnswer, version: IndexVersion | undefined, today: string): { gap: ValueObject; deduction?: ValueObject } {
+  const deduction = version === "net" ? deductionValueOf(g, today) : null;
+  return { gap: gapValueOf(g, today), ...(deduction ? { deduction } : {}) };
 }
 
 /** F-109: a fund bought in whole units whose record holds no unit price: a collected one is priced by amount, and its row says so; a typed one has no price (`customFundGaps`). */

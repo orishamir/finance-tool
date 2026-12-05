@@ -54,13 +54,26 @@ export const PUBLISHER_NET: Record<IndexPublisher, { rule: string; rates: string
 
 /**
  * F-133: what a net index deducts, where it is known: a collected index's own rule (`net_deduction_rule`), whose figure named by each
- * company country is that country's `τ`, each part of the index one company country; or the publisher an added index's form names
- * (`PUBLISHER_NET`, (e)), its rule and the rule its rates are read from, whose parts may span a region.
+ * company country is that country's `τ`, each part of the index one company country; the publisher an added index's form names
+ * (`PUBLISHER_NET`, (e)), its rule and the rule its rates are read from, whose parts may span a region; or, on an added index with a region,
+ * what its net version took off in the years of the fund's gap, from the index's gross return beside the net one the gap was worked out
+ * from ((f), `measured`, a fraction a year), one figure whatever the publisher, resting on no rule.
  */
-export type NetDeduction = { source: "collected"; rule: string } | { source: "publisher"; publisher: IndexPublisher; rule: string; rates: string };
+export type NetDeduction = RatedNet | MeasuredNet;
+type RatedNet = { source: "collected"; rule: string } | { source: "publisher"; publisher: IndexPublisher; rule: string; rates: string };
+type MeasuredNet = { source: "measured"; deduction: number };
 
 /** The rule whose figures, one per company country, give a net deduction's rates (`τ`). */
-const ratesOf = (n: NetDeduction): string => (n.source === "collected" ? n.rule : n.rates);
+const ratesOf = (n: RatedNet): string => (n.source === "collected" ? n.rule : n.rates);
+
+/**
+ * The rule a net deduction read from rates rests on, which a cautious label holds two ends open on or a reading names; a measured one
+ * ((f)) is one figure and rests on none, so a case that asks it of one breaks an invariant.
+ */
+export function netRuleOf(n: NetDeduction): string {
+  if (n.source === "measured") throw new Error("F-133 (f): a deduction measured from the index's returns is one figure and rests on no rule");
+  return n.rule;
+}
 
 /** A publisher's net deduction (F-133 (e)). */
 const publisherNet = (publisher: IndexPublisher): NetDeduction => ({ source: "publisher", publisher, ...PUBLISHER_NET[publisher] });
@@ -90,8 +103,11 @@ function netDeductionOf(d: IndexDividends | undefined): NetDeduction | null {
   return d.publisher ? publisherNet(d.publisher) : null;
 }
 
-/** The rule a net deduction rests on as a fund's figure cites it: its own rule, cited apart where its rates are another rule's (an S&P index the person added, F-133 (e)). */
-const netCites = (n: NetDeduction): string[] => (ratesOf(n) !== n.rule ? [n.rule] : []);
+/**
+ * The rule a net deduction rests on as a fund's figure cites it: its own rule, cited apart where its rates are another rule's (an S&P index
+ * the person added, F-133 (e)); none for one measured from the index's returns ((f)).
+ */
+const netCites = (n: NetDeduction): string[] => (n.source !== "measured" && ratesOf(n) !== n.rule ? [n.rule] : []);
 
 /** The parts an index's dividends give: a collected index's own; an added one's whole index over its place's countries. */
 export function dividendPartsOf(d: IndexDividends | undefined): readonly DividendPart[] {
@@ -286,10 +302,16 @@ export interface InsideTaxFund {
   typed: boolean;
 }
 
-/** What a fund's years, or the gap entered for a typed one, give: its mean shortfall against a net benchmark (F-92 (d) compares it), or whether it is compared on a gross one. */
+/**
+ * What a fund's years, or the gap entered for a typed one, give: its mean shortfall against a net benchmark (F-92 (d) compares it), or
+ * whether it is compared on a gross one; and, for a gap entered against the net version from returns, what that net version took off in the
+ * same years, from the index's gross return beside them (`measured`, F-133 (f), a fraction a year), which stands in place of the publisher's
+ * deduction on an added index with a region.
+ */
 export interface InsideTaxYears {
   net: { shortfall: number } | null;
   gross: boolean;
+  measured?: number;
 }
 
 /** One rule for every fund, collected or typed (method F-107): the case it is in, from what it is, its index and its years. */
@@ -314,8 +336,10 @@ function caseOf(fund: InsideTaxFund, dividends: IndexDividends | undefined, year
   if (fund.publishedGap) return { kind: "own-figure" };
   const country = fundCountryOf(fund.domicile);
   const parts = dividendPartsOf(dividends);
-  // F-133: the net index's deduction, where it is known: a collected index's own rule, an added index's publisher's ((e))
-  const net = netDeductionOf(dividends);
+  // F-133: the net index's deduction, where it is known: on an added index with a region, what its net version took off in the years of the
+  // fund's gap where the person gave the index's gross return beside them ((f)); else a collected index's own rule, an added index's
+  // publisher's ((e))
+  const net = measuredNetOf(dividends, years) ?? netDeductionOf(dividends);
   const keeps = country === "us" && fund.distribution !== "distributing";
   const counted = (basis: InsideTaxBasis): InsideTaxCase => ({ kind: "counted", tax: { basis, parts, ...(net ? { net } : {}) } });
   const notCounted = (why: NotCounted): InsideTaxCase => ({ kind: "not-counted", why });
@@ -366,6 +390,16 @@ function caseOf(fund: InsideTaxFund, dividends: IndexDividends | undefined, year
     default:
       return assertNever(fund.replication);
   }
+}
+
+/**
+ * F-133 (f): on an index the person added with a region, a gap against its net version with what that version took off in the same years
+ * (`InsideTaxYears.measured`) reads that figure as the index's deduction, in place of (e)'s over the region's countries, whatever the
+ * publisher; null anywhere else, where the figure, if saved, is not read.
+ */
+function measuredNetOf(dividends: IndexDividends | undefined, years: InsideTaxYears): MeasuredNet | null {
+  if (!years.net || years.measured === undefined || dividends?.source !== "added" || !("region" in dividends.place)) return null;
+  return { source: "measured", deduction: years.measured };
 }
 
 /**
@@ -509,7 +543,7 @@ export function insideTaxEndsLabel(t: InsideTax, ends: InsideTaxEnds, peek: Rate
 /**
  * F-133: the net index's deduction over the parts, each country at its provider's rate (`ratesOf`): one figure where every part is one
  * company country; on an added index's region, two ends, every company in the country whose rate is least and every one in the country
- * whose rate is greatest (F-133 (e)).
+ * whose rate is greatest (F-133 (e)); measured from the index's own returns, that one figure ((f)).
  */
 function deductionOf(t: InsideTax, rate: RateOf): Ends {
   return deductionAt(t.parts, needNet(t), rate);
@@ -520,6 +554,8 @@ function deductionOf(t: InsideTax, rate: RateOf): Ends {
  * countries. A collected index's part is one company country, as its factsheet gives it: one that names more is a broken record.
  */
 function deductionAt(parts: readonly DividendPart[], net: NetDeduction, rate: RateOf): Ends {
+  // F-133 (f): what the net version took off, measured from the index's own returns, one figure
+  if (net.source === "measured") return { low: net.deduction, high: net.deduction };
   if (net.source === "collected") {
     for (const p of parts) if (p.countries.length !== 1) throw new Error(`F-133: a collected net index's part is one company country; this one names ${p.countries.length}`);
   }
@@ -552,7 +588,7 @@ function cautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { kind: "cautious
   const held = dearestOf(rows);
   const high = Math.max(swap, held?.high ?? 0);
   const fromHeld = held !== undefined && held.high > swap;
-  const rule = held ? INSIDE_TAX_ROWS[held.fund].rule : (t.net?.rule ?? DOMESTIC);
+  const rule = held ? INSIDE_TAX_ROWS[held.fund].rule : t.net ? netRuleOf(t.net) : DOMESTIC;
   return {
     low: 0,
     high,
@@ -619,7 +655,7 @@ export function insideTaxEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
       return {
         low: d.low,
         high: d.high,
-        ...(d.low !== d.high ? { open: { rule: net.rule, why: "swap-region" as const, parts: partsScope(t) } } : {}),
+        ...(d.low !== d.high ? { open: { rule: netRuleOf(net), why: "swap-region" as const, parts: partsScope(t) } } : {}),
         cites: ["TXS-41", ...netCites(net)],
         flags: [],
         formulas: ["F-133"],
@@ -650,7 +686,7 @@ function yearsEnds(t: InsideTax, shortfall: number, rate: RateOf): InsideTaxEnds
     high: 0,
     gap,
     deduction,
-    ...(gap.low !== gap.high ? { open: { rule: net.rule, why: "net-region" as const, parts: partsScope(t) } } : {}),
+    ...(gap.low !== gap.high ? { open: { rule: netRuleOf(net), why: "net-region" as const, parts: partsScope(t) } } : {}),
     cites: netCites(net),
     flags: [],
     formulas: ["F-133"],

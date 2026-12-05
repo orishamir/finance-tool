@@ -79,11 +79,13 @@ export function shortfallBeyondFees(years: readonly GapYear[], fees: number): nu
 /**
  * F-92 (a) What a person said of a fund they typed that a record's `tracking_record` says: how the index it measures itself against counts
  * dividends (`unstated` where they were not sure), and its gap `G` to that index, percent a year after every cost the fund bore, null where
- * they gave none.
+ * they gave none; and, where they gave the index's gross return beside the net returns the gap was worked out from, what the net version
+ * took off in those years (`deduction`, F-133 (f), percent a year), null where they gave none.
  */
 export interface EnteredTracking {
   benchmark: TrackingRecordLike["benchmark"]["dividends"];
   gap: number | null;
+  deduction: number | null;
 }
 
 /**
