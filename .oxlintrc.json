@@ -45,15 +45,37 @@
     "unicorn/prefer-number-properties": "error",
     "typescript/no-unnecessary-type-assertion": "error",
     // ratchets (tools/lint-baseline.json): `as` is an unsafe block, a condition takes a boolean, no `+x` or `!!x`, a sort makes a new
-    // array, a function changes no argument, and no classes (one per file counted: Oxlint reports a file once, whatever its count)
+    // array, a function changes no argument
     "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
     "typescript/strict-boolean-expressions": "error",
     "eslint/no-implicit-coercion": "error",
     "unicorn/no-array-sort": "error",
     "eslint/no-param-reassign": ["error", { "props": true }],
-    "eslint/max-classes-per-file": ["error", { "max": 0 }],
     "finance/in-dynamic-key": "error",
     "finance/number-of-value": "error",
+    // data and functions (code.md, "Rust is the model"): no `let`, no class, no `throw` or `try` (an expected failure is a value)
+    "finance/no-let": "error",
+    "finance/no-classes": "error",
+    "finance/no-throw-statements": "error",
+    "finance/no-try-statements": "error",
+    // `unsafe` blocks: an `as` the compiler can't prove, a value of type `any` used, a thrown value that is not an Error, a TypeScript
+    // comment without its reason, a comment that silences a rule (counted) or that gives no reason
+    "typescript/no-unsafe-type-assertion": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/ban-ts-comment": "error",
+    "finance/disable-comment": "error",
+    "finance/disable-reason": "error",
+    // explicit types: an exported function's arguments and result, and every function's result unless its type comes from where it is
+    // written (a typed callback, an argument, a function that returns a function)
+    "typescript/explicit-module-boundary-types": "error",
+    "typescript/explicit-function-return-type": ["error", { "allowExpressions": true, "allowTypedFunctionExpressions": true, "allowHigherOrderFunctions": true }],
+    // a condition the types say is always true or always false
+    "typescript/no-unnecessary-condition": "error",
     // a style rule filed under correctness
     "unicorn/prefer-string-starts-ends-with": "off",
     // `then` is a field of the domain (a price's later stretch, a step's next value), never a promise's
@@ -71,15 +93,27 @@
         "eslint/no-implicit-coercion": "off",
         "unicorn/no-array-sort": "off",
         "eslint/no-param-reassign": "off",
-        "eslint/max-classes-per-file": "off",
         "finance/in-dynamic-key": "off",
-        "finance/number-of-value": "off"
+        "finance/number-of-value": "off",
+        "finance/no-let": "off",
+        "finance/no-classes": "off",
+        "finance/no-throw-statements": "off",
+        "finance/no-try-statements": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/explicit-module-boundary-types": "off",
+        "typescript/explicit-function-return-type": "off",
+        "typescript/no-unnecessary-condition": "off"
       }
     },
     // the engine takes every choice from its caller (tools/lint-rules.mjs)
     { "files": ["packages/engine/src/**"], "rules": { "finance/default-param": "error" } },
     // an error boundary is a class in React, which has no other way to catch a render's error
-    { "files": ["site/app/components/tool-boundary.tsx"], "rules": { "eslint/max-classes-per-file": "off" } }
+    { "files": ["site/app/components/tool-boundary.tsx"], "rules": { "finance/no-classes": "off" } }
   ],
   // the vendored chart checker stays as its authors wrote it; research/ is a record of its day
   "ignorePatterns": ["site/scripts/chart-check/vendor/**", "**/build/**", "**/.react-router/**", "**/coverage/**", ".claude/**", "research/**", "data/**"]

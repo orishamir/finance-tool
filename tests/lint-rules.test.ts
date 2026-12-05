@@ -13,7 +13,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /** Each planted file, by its place in the repository; a line ending in `// <rule> …` is one each rule named must catch, at that line. */
 const PLANTED: Record<string, string> = {
   "site/app/planted.ts": `
-export function planted(a: number, b: string, list: number[], box: { n: number }, field: { value: string }, data: Record<string, number>, key: string, flag: string | null) {
+export function planted(a: number, b: string, list: number[], box: { n: number }, field: { value: string }, data: Record<string, number>, key: string, flag: string | null): unknown {
   const same = a == 1; // eslint(eqeqeq)
   const nullish = flag == null;
   const sum = a + b; // typescript(restrict-plus-operands)
@@ -32,7 +32,45 @@ export function planted(a: number, b: string, list: number[], box: { n: number }
 }
 export const withDefault = (rate = 0.25): number => rate;
 `,
-  "site/app/classes.ts": `export class Planted {} // eslint(max-classes-per-file)
+  "site/app/classes.ts": `export class Planted {} // finance(no-classes)
+export const Other = class {}; // finance(no-classes)
+`,
+  // the rest of the Rust model: no \`let\`, \`throw\` or \`try\`, no value of type \`any\` used, no unchecked \`as\`, explicit result types, no
+  // condition the types decide, and a silencing comment counted and carrying its reason (spelled in pieces, so this file's own scan of
+  // silencing comments does not read them as this file's)
+  "site/app/rust.ts": `
+export function loose(text: string, wide: string | number) { // typescript(explicit-function-return-type) typescript(explicit-module-boundary-types)
+  let count = 0; // finance(no-let)
+  count += 1;
+  const data = JSON.parse(text); // typescript(no-unsafe-assignment)
+  const n = data.count; // typescript(no-unsafe-member-access) typescript(no-unsafe-assignment)
+  takes(Number(n));
+  data.run(); // typescript(no-unsafe-member-access) typescript(no-unsafe-call)
+  takes(data); // typescript(no-unsafe-argument)
+  const narrow = wide as string; // typescript(no-unsafe-type-assertion) typescript(consistent-type-assertions)
+  const opt = text ?? "none"; // typescript(no-unnecessary-condition)
+  if (count > 1) throw "bad"; // typescript(only-throw-error) finance(no-throw-statements)
+  try { // finance(no-try-statements)
+    takes(1);
+  } catch (e) {
+    throw new Error("takes failed", { cause: e }); // finance(no-throw-statements)
+  }
+  ${"/"}/ @ts-ignore // typescript(ban-ts-comment)
+  takes(2);
+  ${"/"}/ oxlint-disable-next-line finance/no-let // finance(disable-comment) finance(disable-reason)
+  let unsilenced = 1;
+  ${"/"}/ oxlint-disable-next-line finance/no-let -- a counter the line below changes // finance(disable-comment)
+  let silenced = 1;
+  unsilenced += silenced++;
+  return { narrow, opt, unsilenced };
+}
+const helper = () => 1; // typescript(explicit-function-return-type)
+function takes(x: number): number {
+  return x + helper();
+}
+export function unsafeReturn(text: string): number {
+  return JSON.parse(text); // typescript(no-unsafe-return)
+}
 `,
   // React has no way but a class to catch a render's error
   "site/app/components/tool-boundary.tsx": `export class ToolBoundary {}
