@@ -12,14 +12,15 @@ import { compare, fails, oxlintCounts } from "../tools/lint.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Each planted file, by its place in the repository; a line ending in `// <rule> …` is one each rule named must catch, at that line. */
+/** Each planted file, by its place in the repository; a line ending in `// <rule> …` is one each rule named must catch, at that line, once
+ * for each time the rule is named. */
 const PLANTED: Record<string, string> = {
   "site/app/planted.ts": `
-export function planted(a: number, b: string, list: number[], box: { n: number }, field: { readonly value: string }, data: Record<string, number>, key: string, flag: string | null): unknown { // finance(mutable-array) finance(mutable-field)
+export function planted(a: number, b: string, list: number[], box: { n: number }, field: { readonly value: string }, data: Record<string, number>, key: string, flag: string | null): unknown { // finance(mutable-array) finance(mutable-field) finance(mutable-field)
   const same = a == 1; // eslint(eqeqeq)
   const nullish = flag == null;
   const sum = a + b; // typescript(restrict-plus-operands)
-  const nan = isNaN(a) ? NaN : 0; // unicorn(prefer-number-properties)
+  const nan = isNaN(a) ? NaN : 0; // unicorn(prefer-number-properties) unicorn(prefer-number-properties)
   const needless = a as number; // typescript(no-unnecessary-type-assertion) typescript(consistent-type-assertions)
   const cast = b as unknown; // typescript(consistent-type-assertions)
   const literal = [1, 2] as const;
@@ -107,6 +108,14 @@ export function plain(n: number): string {
   }
   return "other";
 }
+export function plainWithDefault(n: number): string {
+  switch (n) {
+    case 1:
+      return "one";
+    default:
+      return "other";
+  }
+}
 export function Hooked({ on, n }: { readonly on: boolean; readonly n: number }): JSX.Element {
   if (on) useState(0); // react-hooks(rules-of-hooks)
   const [m, setM] = useState(0);
@@ -141,14 +150,34 @@ export type Box = {
   readonly read: ReadonlyArray<number>;
   readonly readMap: ReadonlyMap<string, number>;
   readonly readSet: ReadonlySet<string>;
+  readonly wrappedGeneric: Readonly<Array<number>>;
+  readonly rest: readonly [number, ...string[]];
+  readonly namedRest: readonly [first: number, ...others: string[]];
+  readonly openRest: [number, ...string[]]; // finance(mutable-array) finance(mutable-array)
+  readonly weak: WeakMap<object, number>; // finance(mutable-array)
+  readonly bytes: Uint8Array; // finance(mutable-array)
+  readonly record: Record<string, number>; // finance(mutable-field)
+  readonly readRecord: Readonly<Record<string, number>>;
+  readonly partRecord: Readonly<Partial<Record<string, number>>>;
+  readonly loosePart: Partial<Record<string, number>>; // finance(mutable-field)
   [key: string]: unknown; // finance(mutable-field)
 };
 export interface Row {
   id: string; // finance(mutable-field)
   readonly [key: string]: unknown;
 }
-export type Loose<T> = { -readonly [K in keyof T]: T[K] }; // finance(mutable-field)
+export type Loose<T> = { -readonly [K in keyof T]: T[K] }; // finance(mutable-field) finance(mutable-field)
 export type Kept<T> = { readonly [K in keyof T]: T[K] };
+export type Mapped<T> = { [K in keyof T]: T[K] }; // finance(mutable-field)
+export type OneOf<T> = { [K in keyof T]: { readonly key: K } }[keyof T];
+export interface Api {
+  readonly get: () => number;
+  set(n: number): void; // finance(mutable-field)
+  readonly size: number;
+}
+export class Counter { count = 0; readonly fixed = 1; } // finance(no-classes) finance(mutable-field)
+type Draft<T> = { -readonly [K in keyof T]: T[K] }; // finance(mutable-field)
+export const drafts = (box: Draft<Box>, row: Draft<Row>): number => box.m + row.id.length; // finance(mutable-field) finance(mutable-field)
 export type Tally = {
   ${"/"}/ oxlint-disable-next-line finance/mutable-field -- a running total a hot loop adds to in place // finance(disable-comment)
   sum: number;
@@ -158,11 +187,18 @@ export const count = (xs: number[]): number => xs.length; // finance(mutable-arr
   // absence on purpose: a \`?\` field fails in the engine, the schema and the site's logic, and stays in the site's components
   "site/app/lib/absent.ts": `export type Profile = { readonly salary?: number; readonly income: number | null }; // finance(optional-field)
 export type Either = { readonly a: number; readonly b?: never } | { readonly a?: never; readonly b: string };
+export const pick = (a: number, b?: number): number => a + (b ?? 0); // finance(optional-field)
+export type Call = (x?: number) => number; // finance(optional-field)
+export type Some = Partial<Profile>; // finance(optional-field)
+export type Maybe<T> = { readonly [K in keyof T]?: T[K] }; // finance(optional-field)
+export type Required2<T> = { readonly [K in keyof T]-?: T[K] };
+export type Pair = readonly [number, string?]; // finance(optional-field)
 `,
   // a link's option, where leaving it out means the same as never having it
   "site/app/lib/site-paths.ts": `export const listPath = ({ hash }: { readonly hash?: string }): string => \`/list\${hash ?? ""}\`;
 `,
-  "packages/schema/src/absent.ts": `export interface Dated { readonly at?: string; at2?(): string } // finance(optional-field)
+  "packages/schema/src/absent.ts": `export interface Dated { readonly at?: string; at2?(): string } // finance(optional-field) finance(optional-field) finance(mutable-field)
+export class Dot { readonly y?: number } // finance(no-classes) finance(optional-field)
 `,
   "site/app/components/props.ts": `export type Props = { readonly label?: string };
 `,
@@ -171,17 +207,23 @@ export type Either = { readonly a: number; readonly b?: never } | { readonly a?:
 type Shape = { readonly kind: "a"; readonly n: number } | { readonly kind: "b" } | { readonly kind: "c" };
 type Outcome = { readonly code: "ok" } | { readonly code: "blocked"; readonly why: string };
 type Held = { readonly outcome: Outcome; readonly name: string };
+const KIND_A = "a";
 export function ifOnKind(s: Shape): number {
   if (s.kind === "a") return s.n; // finance(kind-if)
   return 0;
 }
 export const ternaryOnKind = (s: Shape): number => (s.kind === "b" ? 1 : 2); // finance(kind-if)
+export const byUnit = (u: { readonly unit: "a" | "b" }): number => (u.unit === "a" ? 1 : 2); // finance(kind-if)
 export function deepTag(h: Held, n: number): number {
   if (h.outcome.code === "blocked" && n > 1) return 0; // finance(kind-if)
   return 1;
 }
 export function boundTag({ kind }: Shape): number {
   if (kind === "c") return 3; // finance(kind-if)
+  return 4;
+}
+export function renamedTag({ kind: k }: Shape): number {
+  if (k === "c") return 3; // finance(kind-if)
   return 4;
 }
 export function reversed(s: Shape): number {
@@ -206,18 +248,48 @@ export function guardInAnd(h: Held, n: number): number {
   if (h.outcome.code !== "ok" && n > 1) return 8; // finance(kind-if)
   return 9;
 }
-export function allowed(s: Shape, list: readonly Shape[], h: Held, name: string): number {
+export function valueGuard(s: Shape): number {
+  if (s.kind !== "a" && s.kind !== "b") return 12; // finance(kind-if) finance(kind-if)
+  return 13;
+}
+export function twoTags(s: Shape, t: Shape): void {
+  if (s.kind !== "a" && t.kind !== "b") return; // finance(kind-if) finance(kind-if)
+}
+export function elsewhere(s: Shape, list: readonly Shape[], go: () => void): readonly boolean[] {
+  const isA = s.kind === "a"; // finance(kind-if)
+  const cast = (s.kind as string) === "b"; // finance(kind-if) typescript(consistent-type-assertions)
+  const constant = s.kind === KIND_A; // finance(kind-if)
+  const among = ["a", "b"].includes(s.kind); // finance(kind-if)
+  if (s.kind === "c") go(); // finance(kind-if)
+  while (s.kind === "b") go(); // finance(kind-if)
+  const mapped = list.map((x) => x.kind === "a"); // finance(kind-if)
+  return [isA, cast, constant, among, ...mapped];
+}
+export function inTrue(s: Shape, go: () => void): void {
+  switch (true) { // typescript(switch-exhaustiveness-check)
+    case s.kind === "c": // finance(kind-if)
+      go();
+      break;
+    default:
+      break;
+  }
+}
+export const isOnA = (s: Shape): s is Extract<Shape, { readonly kind: "a" }> => s.kind === "a"; // finance(kind-if)
+export function allowed(s: Shape, list: readonly Shape[], h: Held, name: string, e: { readonly code: string }, take: (n: number) => void): void {
   const as = list.filter((x) => x.kind === "a");
-  if (list.some((x) => x.kind === "c")) return as.length;
+  const some = list.some((x) => x.kind === "c" && as.length > 0);
+  const typed = list.filter((x): x is Extract<Shape, { readonly kind: "a" }> => x.kind === "a");
+  take(as.length + typed.length + (some ? 1 : 0) + (e.code === "ENOENT" ? 1 : 0));
   for (const x of list) {
     if (x.kind !== "a") continue;
-    if (x.n > 3) return x.n;
+    take(x.n);
   }
-  if (name === "") return 10;
-  if (h.name !== "x" || h.outcome.code !== "ok") return 11;
-  if (s.kind !== "a" && s.kind !== "b") return 12;
+  if (name === "") return;
+  if (h.name !== "x" || h.outcome.code !== "ok") return;
+  if (s.kind !== "a" && s.kind !== "b") return;
+  if (!["a", "b"].includes(s.kind)) return;
   if (s.kind !== "a") throw new Error("only kind a reaches here"); // finance(no-throw-statements)
-  return s.n;
+  take(s.n);
 }
 export function matched(s: Shape): number {
   switch (s.kind) {
@@ -228,6 +300,17 @@ export function matched(s: Shape): number {
       return 0;
   }
 }
+`,
+  // a kind rendered under \`&&\` is a branch on it too
+  "site/app/kinds-view.tsx": `import type { JSX } from "react";
+type Shape = { readonly kind: "a" } | { readonly kind: "b" };
+export function View({ s }: { readonly s: Shape }): JSX.Element {
+  return <p>{s.kind === "a" && <b>a</b>}</p>; // finance(kind-if)
+}
+`,
+  // the project's own scripts are JavaScript, with no union types to switch on: kind-if is off there
+  "tools/kinds.mjs": `/** @param {{ readonly kind: string }} s @returns {number} */
+export const kindOf = (s) => (s.kind === "a" ? 1 : 2);
 `,
 };
 
@@ -271,13 +354,13 @@ const expected = [
 ];
 
 describe("the lint rules of code.md's Rust model", () => {
-  it.each(expected)("catch the planted %s", (want) => {
+  it.each([...new Set(expected)])("catch the planted %s", (want) => {
     expect(found).toContain(want);
   });
 
-  it("raise nothing else on the planted files: not `== null`, not `as const`, not a written key with `in`, not a default outside the engine, not the error boundary, not a test", () => {
+  it("raise each rule as many times as its marks on each line, and nothing else: not `== null`, not `as const`, not a written key with `in`, not a default outside the engine, not the error boundary, not a test, not a script", () => {
     const ours = new Set(expected.map((e) => e.split(" ")[1]));
-    expect(found.filter((f) => ours.has(f.split(" ")[1]) && !expected.includes(f))).toEqual([]);
+    expect(found.filter((f) => ours.has(f.split(" ")[1] ?? "")).toSorted()).toEqual(expected.toSorted());
   });
 });
 

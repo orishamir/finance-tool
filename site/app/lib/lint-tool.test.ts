@@ -2,7 +2,7 @@
 // These tests hold its reading of the two tools' reports, the ratchet's verdicts, and its reading of the comments that silence a rule.
 import { describe, expect, it } from "vitest";
 // @ts-expect-error: a plain node script without types
-import { accept, compare, directiveProblems, fails, knipCounts, lowered, oxlintCounts, sorted } from "../../../tools/lint.mjs";
+import { accept, compare, directiveProblems, fails, knipCounts, lowered, oxlintCounts, raiseReasons, sorted, unexplainedRaises } from "../../../tools/lint.mjs";
 
 // a silencing comment is spelled in pieces here, so the scan of this file does not read the examples as this file's own
 const c = (words: string) => `${"/"}/ ${words}`;
@@ -113,6 +113,36 @@ describe("tools/lint.mjs", () => {
     expect(directiveProblems(`/${"*"}\n * eslint-disable no-debugger\n */`)).toHaveLength(1);
     expect(directiveProblems(`/${"*"} oxlint-disable-next-line no-debugger -- a reason\n*/\ndebugger;`)).toHaveLength(1);
     expect(directiveProblems(`/${"*"}*\n * The one way allowed is oxlint-disable-next-line, on its own line.\n */`)).toEqual([]);
+  });
+
+  it("counts a silencing comment under each rule it silences, so a `mut` shows apart from any other escape hatch", () => {
+    const counts = oxlintCounts([
+      oxDiag("finance(disable-comment)", "a.ts", "finance/mutable-field: a comment that silences a rule"),
+      oxDiag("finance(disable-comment)", "a.ts", "typescript/no-explicit-any: a comment that silences a rule"),
+      oxDiag("finance(disable-comment)", "a.ts", "every rule: a comment that silences a rule"),
+    ]);
+    expect(counts).toEqual({
+      "finance(disable-comment:finance/mutable-field)": { "a.ts": 1 },
+      "finance(disable-comment:typescript/no-explicit-any)": { "a.ts": 1 },
+      "finance(disable-comment)": { "a.ts": 1 },
+    });
+  });
+
+  it("allows a `mut` comment to silence finance/mutable-* rules only", () => {
+    expect(directiveProblems(c("oxlint-disable-next-line finance/mutable-field, finance/mutable-array -- a list filled in place"))).toEqual([]);
+    expect(directiveProblems(c("oxlint-disable-next-line finance/mutable-field, finance/kind-if -- a list filled in place"))).toEqual([expect.stringContaining("a `mut`")]);
+    expect(directiveProblems(c("oxlint-disable-next-line typescript/no-unsafe-call, finance/mutable-array -- a list filled in place"))).toHaveLength(1);
+  });
+
+  it("holds the record against the base's: a raise needs its reason in a commit, a silencing count is held even where the base had none, and a rule new to the record is not", () => {
+    const base = { oxlint: { r: { "a.ts": 2 } } };
+    const record = { oxlint: { r: { "a.ts": 3, "b.ts": 1 }, "finance(disable-comment:finance/mutable-field)": { "a.ts": 1 }, "new-rule": { "a.ts": 5 } } };
+    const raised = (reasons: Set<string>) => (unexplainedRaises(base, record, reasons) as { file: string; rule: string }[]).map((r) => `${r.file} ${r.rule}`);
+    expect(raised(new Set())).toEqual(["a.ts r", "b.ts r", "a.ts finance(disable-comment:finance/mutable-field)"]);
+    const reasons = raiseReasons("Moves the code.\n\nBaseline-raise: a.ts r the helper moved here from c.ts\n  Baseline-raise: b.ts r a new file for it\nBaseline-raise: a.ts finance(disable-comment:finance/mutable-field)\n");
+    expect([...reasons]).toEqual(["a.ts r", "b.ts r"]);
+    expect(raised(reasons)).toEqual(["a.ts finance(disable-comment:finance/mutable-field)"]);
+    expect(unexplainedRaises(record, base, new Set())).toEqual([]);
   });
 
   it("fails the run while a silencing comment breaks the rule", () => {

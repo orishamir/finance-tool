@@ -29,8 +29,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
+      # every commit, without the files of the old ones until read: the lint holds tools/lint-baseline.json against the base's, and reads
+      # the reasons for a raise from the commits since it
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          fetch-depth: 0
+          filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
@@ -43,6 +47,9 @@ jobs:
       - run: npm run typecheck
       # after the typecheck, which generates the route types the lint's type-aware rules read
       - run: npm run lint
+        env:
+          # on a push to main, the commit main was at, so every commit the push brings is held; elsewhere tools/lint.mjs finds the base
+          LINT_BASE: ${{ github.event_name == 'push' && github.event.before || '' }}
       - run: npm test
       - run: npm run validate
 

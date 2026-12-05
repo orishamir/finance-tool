@@ -9,6 +9,12 @@
 // `--accept <rule>` records the counts of a rule the record does not have yet, for a rule just turned on or renamed, and refuses a rule it
 // has. The check also fails on a comment that silences a rule other than the one way allowed. tools/lint-hook.mjs holds one file
 // to the same record as an agent edits it.
+// The record itself is held too: a count in it above the base's record fails the check, unless a commit since the base says why in a line
+// `Baseline-raise: <file> <rule> <reason>`. The base is the first parent on main or a detached checkout (CI's pull-request merge), the
+// merge-base with origin/main on a branch, or LINT_BASE when it is set (CI's push names the commit main was at). It holds every rule the
+// base records, and every count of silencing comments (`finance(disable-comment:<rule>)`, one per rule a comment silences, so a raise says
+// what it buys) even where the base had none; a rule new to the record enters through `--accept`. Commit the raise with its line, then run
+// the check: it reads the reasons from the commits.
 // Usage: node tools/lint.mjs [--lower | --accept <rule>]
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -21,13 +27,18 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const BASELINE = join(ROOT, "tools/lint-baseline.json");
 
 /**
- * The rule an Oxlint finding counts under. A finding with no rule code is one of three things, told apart by what Oxlint gives: a
+ * The rule an Oxlint finding counts under. A silencing comment counts under the rule it silences, which its message starts with
+ * (`finance(disable-comment:finance/mutable-field)`, tools/lint-rules.mjs). A finding with no rule code is one of three things, told apart by what Oxlint gives: a
  * disable comment that silences nothing (Oxlint's words for it are the only mark it has), a file that does not parse (it points at a
  * place in the file), or a failure of the tool itself (it points nowhere).
  * @param {Diagnostic} d
  * @returns {string}
  */
 export function oxlintRule(d) {
+  if (d.code === "finance(disable-comment)") {
+    const silenced = /^([^\s:]+):/.exec(d.message ?? "")?.[1];
+    return silenced === undefined ? d.code : `finance(disable-comment:${silenced})`;
+  }
   if (d.code !== undefined && d.code !== "") return d.code;
   if (/^Unused (?:oxlint|eslint)-disable directive/.test(d.message ?? "")) return "unused-disable-directive";
   return (d.labels?.length ?? 0) > 0 ? "parse-error" : "tool-failure";
@@ -186,6 +197,10 @@ export function accept(baseline, current, rule) {
 const NEVER_SILENCED = new Set(["exhaustive-deps", "rules-of-hooks"]);
 const neverSilenced = (rule) => NEVER_SILENCED.has((rule.split("/").at(-1) ?? "").toLowerCase());
 
+/** Whether a rule is one a `mut` silences: finance/mutable-field or finance/mutable-array, under any spelling Oxlint takes. A `mut`
+ * comment silences those alone, so the count of `mut`s is the count of changeable values and buys nothing else. */
+const isMut = (rule) => (rule.split("/").at(-1) ?? "").toLowerCase().startsWith("mutable-");
+
 /** A rule's name: a letter or `@`, then letters, digits, `_`, `-`, `/` and `@`. */
 const RULE = String.raw`[A-Za-z@][\w@/-]*`;
 
@@ -193,7 +208,8 @@ const RULE = String.raw`[A-Za-z@][\w@/-]*`;
  * Each comment in a source file that silences a rule other than the one way allowed. The one way allowed is a comment alone on its line
  * (in JSX, inside its braces) that silences the next line: `oxlint-disable-next-line <rule>[, <rule>…] -- <reason>`. Anything else is
  * a problem: an ESLint comment (no ESLint runs here, and Oxlint is set not to read them), an Oxlint comment for a block, a whole file or
- * the line it ends, one after code on its line, one without its rules or its reason, one that silences a rule never silenced, and one in
+ * the line it ends, one after code on its line, one without its rules or its reason, one that silences a rule never silenced, a `mut`
+ * (finance/mutable-*) that silences another rule with it, and one in
  * a block comment that spans lines. A silencing word counts where Oxlint could read it as one: just after the `//` or `/*` that opens a
  * comment, or at the start of a later line of a block comment (after spaces and a `*`). A block comment is open from a `/*` to the next
  * `*\/`, read over the whole text, with no regard to strings: a word in a string is then at worst read as a comment, never missed.
@@ -219,9 +235,55 @@ export function directiveProblems(text) {
       out.push(`${at}: in a block comment that spans lines; write it in a comment on one line, alone on the line before`);
     else if (!/^\s*\{?\s*$/.test(before.slice(0, opener?.index))) out.push(`${at}: follows code on its line; put it alone on the line before`);
     else if (!rules) out.push(`${at}: names no rule or gives no reason after " -- "`);
-    else for (const r of rules.filter(neverSilenced)) out.push(`${at}: silences ${r}, which is never silenced; fix the code`);
+    else {
+      for (const r of rules.filter(neverSilenced)) out.push(`${at}: silences ${r}, which is never silenced; fix the code`);
+      const muts = rules.filter(isMut);
+      if (muts.length > 0 && muts.length < rules.length) out.push(`${at}: silences ${muts.join(", ")}, a \`mut\`, with other rules; a \`mut\` comment silences finance/mutable-* rules only`);
+    }
   }
   return out;
+}
+
+/** The trailer that says why a commit raises a count in the record: `Baseline-raise: <file> <rule> <reason>`. */
+const RAISE = /^Baseline-raise:\s+(\S+)\s+(\S+)\s+\S/;
+
+/** Each `<file> <rule>` the commit messages give a reason to raise. @param {string} messages @returns {Set<string>} */
+export function raiseReasons(messages) {
+  return new Set(
+    messages.split("\n").flatMap((line) => {
+      const m = RAISE.exec(line.trim());
+      return m ? [`${m[1]} ${m[2]}`] : [];
+    }),
+  );
+}
+
+/** Whether the record holds a rule's counts against the base's record: a rule the base records, and every count of silencing comments. */
+const heldAgainstBase = (base, tool, rule) => Object.hasOwn(base[tool] ?? {}, rule) || rule.startsWith("finance(disable-comment");
+
+/**
+ * Each count the record raised above the base's record with no reason given (`reasons`, from `raiseReasons`): `{ tool, rule, file, was,
+ * now }`. A file or a rule the base lacks has a base of 0, for the rules held against it.
+ * @param {Counts} base
+ * @param {Counts} record
+ * @param {Set<string>} reasons
+ */
+export function unexplainedRaises(base, record, reasons) {
+  return compare(base, record).rose.filter((r) => heldAgainstBase(base, r.tool, r.rule) && !reasons.has(`${r.file} ${r.rule}`));
+}
+
+/** git's output, or null where it failed. @param {string[]} args @returns {string | null} */
+function git(args) {
+  const r = spawnSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 });
+  return r.status === 0 ? r.stdout : null;
+}
+
+/** The commit the record is held against: LINT_BASE, the first parent on main or a detached checkout, or the merge-base with origin/main. */
+function baseCommit() {
+  const given = process.env.LINT_BASE ?? "";
+  if (given !== "" && !/^0+$/.test(given)) return given;
+  const branch = git(["rev-parse", "--abbrev-ref", "HEAD"])?.trim();
+  if (branch === "main" || branch === "HEAD") return "HEAD^1";
+  return (git(["merge-base", "HEAD", "origin/main"]) ?? git(["merge-base", "HEAD", "main"]))?.trim() ?? "";
 }
 
 /** The source files the directive scan reads: those in git or not ignored by it, outside research/ and data/ and the vendored code. */
@@ -285,6 +347,9 @@ async function main() {
   }
 
   const result = compare(baseline, current);
+  const base = baseCommit();
+  const baseRecord = base === "" ? null : git(["show", `${base}:tools/lint-baseline.json`]);
+  const raises = baseRecord === null ? [] : unexplainedRaises(JSON.parse(baseRecord), baseline, raiseReasons(git(["log", "--format=%B", `${base}..HEAD`]) ?? ""));
   const directives = sourceFiles().flatMap((f) => directiveProblems(readFileSync(join(ROOT, f), "utf8")).map((p) => `${f} ${p}`));
 
   const findings = (tool, rule, file) =>
@@ -298,6 +363,8 @@ async function main() {
   }
   if (!lower) for (const f of result.fell) console.log(`${f.file}: ${f.tool} ${f.rule}: ${f.now} findings, below the record of ${f.was}`);
   for (const p of directives) console.log(`silencing comment: ${p}`);
+  if (baseRecord === null) console.log(`The base's record can't be read (base: ${base || "none found"}): fetch the history, so the record is held against it.`);
+  for (const r of raises) console.log(`tools/lint-baseline.json raises ${r.file} ${r.rule} from ${r.was} to ${r.now} with no reason: fix the findings, or commit the raise with a line "Baseline-raise: ${r.file} ${r.rule} <reason>".`);
 
   if (lower) {
     write(lowered(baseline, current));
@@ -310,7 +377,7 @@ async function main() {
   console.log(`\noxlint: ${sum("oxlint")} findings over ${Object.keys(current.oxlint).length} rules; knip: ${sum("knip")} over ${Object.keys(current.knip).length} kinds.`);
   if (result.rose.length) console.log('A file\'s count rose: fix the new findings above (guidelines/code.md, "The checks decide"). Code moved to a new file meets the rules there.');
   if (result.fell.length) console.log("A file's count fell: run `node tools/lint.mjs --lower` and commit tools/lint-baseline.json.");
-  if (fails(result, directives)) process.exit(1);
+  if (fails(result, directives) || raises.length > 0 || baseRecord === null) process.exit(1);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main();
