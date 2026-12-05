@@ -302,6 +302,18 @@ function Basics() {
             <LinkButton to="/kit">{g.sample.sentenceLink}</LinkButton>
           </div>
         </State>
+        <State label="held off (disabled), each face beside the same face that acts: the filled and bordered faces at half strength, the text faces in the muted ink">
+          <div className="grid grid-cols-2 gap-2 justify-items-start">
+            {(["primary", "secondary", "outline", "framed", "danger", "quiet", "add", "destructive", "inline"] as const).map((v) => (
+              <div key={v} className="contents">
+                <Button variant={v}>{g.sample.hello}</Button>
+                <Button variant={v} disabled>
+                  {g.states.disabled}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </State>
         <State label="quiet flush / destructive flush: no side padding, the words line up with the line above">
           <div className="flex flex-col items-start">
             <p className="text-sm text-muted-foreground">{g.sample.lead}</p>
