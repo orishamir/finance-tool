@@ -2,7 +2,7 @@
 // code planted here, and leaves alone what the guideline allows. Oxlint runs with the repository's own settings over a small project of
 // planted files laid out as the repository is, so each rule's file scope (the engine, the tests, the error boundary) is read as it is.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -153,4 +153,23 @@ describe("the ratchet, file by file, over Oxlint's findings on the planted files
     ]);
     expect(fails(result)).toBe(true);
   });
+});
+
+describe("the hook that lints each file an agent edits (tools/lint-hook.mjs)", () => {
+  /** The hook run by hand on one planted file, against a record that allows rust.ts one `let` fewer than it has: its exit code. */
+  const hook = (file: string): number | null => {
+    const record: Record<string, Record<string, Record<string, number>>> = { oxlint: oxlintCounts(diagnostics) };
+    const lets = record.oxlint["finance(no-let)"] ?? {};
+    lets["site/app/rust.ts"] = (lets["site/app/rust.ts"] ?? 0) - 1;
+    mkdirSync(join(dir, "tools"), { recursive: true });
+    writeFileSync(join(dir, "tools/lint-baseline.json"), JSON.stringify(record));
+    if (!existsSync(join(dir, "node_modules"))) symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"));
+    return spawnSync(process.execPath, [join(ROOT, "tools/lint-hook.mjs"), join(dir, file)], { encoding: "utf8" }).status;
+  };
+
+  it("blocks an edit that leaves a file with a finding more than its record, and passes one that keeps its counts, and a file that is not code", () => {
+    expect(hook("site/app/rust.ts")).toBe(2);
+    expect(hook("site/app/planted.ts")).toBe(0);
+    expect(hook("tsconfig.json")).toBe(0);
+  }, 30_000);
 });

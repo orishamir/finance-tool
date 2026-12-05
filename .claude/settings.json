@@ -5,5 +5,19 @@
   "enabledPlugins": {
     "wealth-management@finance-skills": false,
     "core@finance-skills": false
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/tools/lint-hook.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }

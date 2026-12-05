@@ -15,6 +15,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+/** @typedef {{ code?: string, message?: string, filename: string, labels?: { span: { line: number } }[] }} Diagnostic One finding in Oxlint's JSON report. */
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const BASELINE = join(ROOT, "tools/lint-baseline.json");
 
@@ -22,20 +24,45 @@ const BASELINE = join(ROOT, "tools/lint-baseline.json");
  * The rule an Oxlint finding counts under. A finding with no rule code is one of three things, told apart by what Oxlint gives: a
  * disable comment that silences nothing (Oxlint's words for it are the only mark it has), a file that does not parse (it points at a
  * place in the file), or a failure of the tool itself (it points nowhere).
+ * @param {Diagnostic} d
+ * @returns {string}
  */
 export function oxlintRule(d) {
-  if (d.code) return d.code;
+  if (d.code !== undefined && d.code !== "") return d.code;
   if (/^Unused (?:oxlint|eslint)-disable directive/.test(d.message ?? "")) return "unused-disable-directive";
-  return d.labels?.length ? "parse-error" : "tool-failure";
+  return (d.labels?.length ?? 0) > 0 ? "parse-error" : "tool-failure";
 }
 
-/** Oxlint's findings as `{ rule: { file: count } }`. */
+/** @param {unknown} v @returns {v is Record<string, unknown>} */
+export const isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** @param {unknown} v @returns {unknown[]} */
+export const listOf = (v) => (Array.isArray(v) ? v : []);
+
+/** The findings of Oxlint's JSON report, read as `unknown` and checked: a finding without a file name is left out. @param {unknown} report
+ * @returns {Diagnostic[]} */
+export function diagnosticsOf(report) {
+  return listOf(isRecord(report) ? report.diagnostics : null).flatMap((v) => {
+    if (!isRecord(v) || typeof v.filename !== "string") return [];
+    const lines = listOf(v.labels).map((l) => (isRecord(l) && isRecord(l.span) && typeof l.span.line === "number" ? l.span.line : 0));
+    return [
+      {
+        filename: v.filename,
+        ...(typeof v.code === "string" ? { code: v.code } : {}),
+        ...(typeof v.message === "string" ? { message: v.message } : {}),
+        labels: lines.map((line) => ({ span: { line } })),
+      },
+    ];
+  });
+}
+
+/** Oxlint's findings as `{ rule: { file: count } }`. @param {Diagnostic[]} diagnostics @returns {Record<string, Record<string, number>>} */
 export function oxlintCounts(diagnostics) {
+  /** @type {Record<string, Record<string, number>>} */
   const out = {};
   for (const d of diagnostics) {
-    const rule = oxlintRule(d);
-    out[rule] ??= {};
-    out[rule][d.filename] = (out[rule][d.filename] ?? 0) + 1;
+    const files = (out[oxlintRule(d)] ??= {});
+    files[d.filename] = (files[d.filename] ?? 0) + 1;
   }
   return out;
 }
@@ -241,7 +268,8 @@ async function main() {
     runJson("oxlint", ["--format", "json"]),
     runJson("knip", ["--reporter", "json", "--no-progress", "--no-exit-code", "--no-config-hints"]),
   ]);
-  const current = sorted({ oxlint: oxlintCounts(ox.diagnostics), knip: knipCounts(knip.issues) });
+  const diagnostics = diagnosticsOf(ox);
+  const current = sorted({ oxlint: oxlintCounts(diagnostics), knip: knipCounts(knip.issues) });
   const baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
 
   if (accepted) {
@@ -261,7 +289,7 @@ async function main() {
 
   const findings = (tool, rule, file) =>
     tool === "oxlint"
-      ? ox.diagnostics.filter((d) => oxlintRule(d) === rule && d.filename === file).map((d) => `    ${file}:${d.labels?.[0]?.span.line ?? "?"} ${d.message}`)
+      ? diagnostics.filter((d) => oxlintRule(d) === rule && d.filename === file).map((d) => `    ${file}:${d.labels?.[0]?.span.line ?? "?"} ${d.message}`)
       : (knip.issues.find((i) => i.file === file)?.[rule] ?? []).map((x) => `    ${file}:${x.line ?? "?"} ${x.name ?? ""}`);
 
   for (const r of result.rose) {
