@@ -293,7 +293,7 @@ export function dealPeriods(deal: Deal, today: CalendarMonth): DealReading {
   const t = index(today);
   const endsAfter = (stages: readonly DealStage[]) =>
     stages.flatMap((s) => (s.until !== undefined && index(s.until) > t && !samePrice(priceIn(stages, index(s.until) - 1), priceIn(stages, index(s.until))) ? [index(s.until)] : []));
-  const lists = (f: DealFee): readonly [DealSide, readonly DealStage[]][] => (f.sale ? [["buy", f.stages], ["sell", f.sale]] : [[sideOf(f.base) ?? "all", f.stages]]);
+  const lists = (f: DealFee): readonly (readonly [DealSide, readonly DealStage[]])[] => (f.sale ? [["buy", f.stages], ["sell", f.sale]] : [[sideOf(f.base) ?? "all", f.stages]]);
   const cuts = [...new Set(deal.fees.flatMap((f) => lists(f).flatMap(([, s]) => endsAfter(s))))].sort((a, b) => a - b);
   const starts = [t, ...cuts];
   const periods = starts.map((from, k): DealPeriod => ({
@@ -419,7 +419,7 @@ function priceOn(fee: DealFee, p: DealPeriodPrices, side: DealSide): DealPrice |
 }
 
 /** The sides a fee's prices are read on: `buy` and `sell` where its sale has its own price, its one side where it has one, else `all`. */
-function sidesOf(fee: DealFee, p: DealPeriodPrices): readonly [DealSide, DealPrice][] {
+function sidesOf(fee: DealFee, p: DealPeriodPrices): readonly (readonly [DealSide, DealPrice])[] {
   if (p.sale) return [["buy", p.price], ["sell", p.sale]];
   return [[sideOf(fee.base) ?? "all", p.price]];
 }

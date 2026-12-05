@@ -199,7 +199,7 @@ export interface DealCharges {
    * F-128: for each fee with a step (of an action's size, of the value held, of a month's orders or trading, or of the balance), the run
    * months in which a charge of the run fell in all its steps, in order; empty for a fee with none.
    */
-  reach(): readonly number[][];
+  reach(): readonly (readonly number[])[];
 }
 
 const monthIndex = (c: CalendarMonth): number => c.y * 12 + c.m - 1;

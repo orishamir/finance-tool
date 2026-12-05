@@ -495,8 +495,11 @@ export class Tally {
   fees = emptyFees();
   taxDuring = 0;
   paidIn = 0;
+  // oxlint-disable-next-line finance/mutable-array -- the run's flags, raised as each month meets one; `result` hands them out at the end
   flags: Flag[] = [];
+  // oxlint-disable-next-line finance/mutable-array -- the run's month-by-month series, a point added each month in the hot loop
   series: MonthPoint[] = [];
+  // oxlint-disable-next-line finance/mutable-array -- the fund statements the run read, added as it reads each
   statements: FundStatement[] = [];
 
   /** F-91 on a run in whole units: each fee in units of the fund's total-return index at the time it was paid (`grow`), so `feesCarried` is what it would be worth at the exit. */
@@ -507,10 +510,12 @@ export class Tally {
   private waited = 0;
   private waits = false;
   /** F-128 on a run of a deal account: each of the deal's fees in units of the same index (`feeBy`), by its index in the deal. */
+  // oxlint-disable-next-line finance/mutable-array -- added to in place by each charge of the deal's fee, in the hot loop
   private carriedBy: number[] = [];
   /** F-91: the tax on distributions the money each pot carries would have paid, nominal, as `tax_real` counts tax (`distributionTaxed`). */
   private carriedTax = emptyFees();
   private waitedTax = 0;
+  // oxlint-disable-next-line finance/mutable-array -- added to in place by each distribution's tax, in the hot loop
   private carriedByTax: number[] = [];
 
   fee(type: FeeType, amount: number) {
@@ -569,7 +574,8 @@ export class Tally {
    * Method G-23's tax side: each tax the run charged that credit points could lower, by tax year of its grid, nominal, with the income it
    * sits beside (`capitalTax`); the surtax and the tax withheld abroad are not among them.
    */
-  private readonly pointTaxes: { year: number; tax: number; beside: TaxedBeside }[] = [];
+  // oxlint-disable-next-line finance/mutable-array -- each tax credit points could lower, added as the run charges it
+  private readonly pointTaxes: { readonly year: number; readonly tax: number; readonly beside: TaxedBeside }[] = [];
   /** Method G-23's bounds the run carries (`RunResult.creditPoints`), once worked out (`pointsUnused`, `floorRun`). */
   private creditPoints: CreditPoints | undefined;
 
