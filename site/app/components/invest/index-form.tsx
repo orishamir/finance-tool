@@ -133,7 +133,10 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
             )}
           </Step>
           <Step n={2} done={!missing.includes("years-none") && !missing.includes("currency-none")} title={helped(c.steps.years, c.yearsWhere)}>
-            {draft.name.trim() !== "" && <OutLinkButton href={searchUrl(draft.name)}>{c.search(draft.name.trim())}</OutLinkButton>}
+            {draft.name.trim() !== "" && <OutLinkButton href={searchUrl(draft.name)}>
+                {c.search.before} <span className="whitespace-nowrap"><MixedName>{draft.name.trim()}</MixedName></span>
+                {c.search.after}
+              </OutLinkButton>}
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium">{c.currency}</span>
               <ChoiceChips ids={YEARS_CURRENCIES} labels={c.currencyNames} value={draft.currency} onChange={(currency: YearsCurrency) => setDraft({ ...draft, currency })} ariaLabel={c.currency} wrap />

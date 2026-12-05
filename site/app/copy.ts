@@ -4610,7 +4610,8 @@ export const invest = {
      */
     yearsWhere: { about: "כמה המדד עלה או ירד בכל שנה", text: "התשואה של המדד בכל שנה, כשהדיבידנדים מושקעים בו מחדש לפני ניכוי מס במקור (גרסת ברוטו, Gross). כל קרן שתוסיפו על המדד תושווה לשנים האלה: מה שהיא פיגרה אחריהן הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס במקור על הדיבידנדים בתוכה. איפה מוצאים: בדף המידע של המדד (Factsheet), בטבלה ANNUAL PERFORMANCE (%). בראש הדף צריך להיות כתוב GROSS. מזינים את המספרים כמו שהם, עם מינוס בשנה שהמדד ירד." },
     /** The button that searches the web for the index's gross factsheet, in a new tab. */
-    search: (name: string) => `פתחו את דף המידע של \u2068${name}\u2069, גרסת ברוטו ↗`,
+    /** The button that searches for the index's gross factsheet, around the name, which is kept on one line. */
+    search: { before: "פתחו את דף המידע של", after: ", גרסת ברוטו ↗" },
     /** The words the search asks for, after the index's name. */
     searchWords: "factsheet gross",
     currency: "המטבע שבטבלה",
