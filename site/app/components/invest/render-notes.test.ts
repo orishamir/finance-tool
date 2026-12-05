@@ -247,9 +247,9 @@ describe("what the total rests on is a line under it, and what a price leaves ou
       expect(drawn[`world ${layout}`]?.html).toContain(steady);
       expect((drawn[`world ${layout}`]?.helps ?? []).filter((h) => h.note)).toEqual([]);
     });
-    it(`${layout}: a fund bought abroad: what the account's price leaves out is on the account's charges`, () => {
+    it(`${layout}: a fund bought abroad: the account's charges say nothing left out, since the charges of others a house passes on are left out alike for every fund bought abroad (D66)`, () => {
       const on = words.invest.receipt.nominal.about(words.invest.receipt.parts.account);
-      expect(where(`world ${layout}`, `left-out ${words.invest.pair.abroadLeftOut.text}`)).toEqual([on]);
+      expect((drawn[`world ${layout}`]?.marks ?? []).filter((m) => m.about === on).flatMap((m) => m.parts.filter((p) => p.startsWith("left-out ")))).toEqual([]);
     });
     it(`${layout}: what MSCI World's net index deducts outside the US, which the fund's cost leaves out, is on the fund's charges, one mark`, () => {
       const fundLine = words.invest.receipt.nominal.about(words.invest.receipt.parts.fund);

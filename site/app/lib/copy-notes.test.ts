@@ -26,8 +26,6 @@ const COPY_NOTES: Record<string, string> = {
   "invest.kinds.gapPositiveOnly.either.line": copy.invest.kinds.gapPositiveOnly.either.line,
   "invest.pair.paidInCaveat": copy.invest.pair.paidInCaveat.text,
   "invest.pair.paidInCaveat.line": copy.invest.pair.paidInCaveat.line,
-  "invest.pair.abroadLeftOut": copy.invest.pair.abroadLeftOut.text,
-  "invest.pair.abroadLeftOut.line": copy.invest.pair.abroadLeftOut.line,
   "company.stock.above100": copy.company.stock.above100.text,
   "company.stock.above100.line": copy.company.stock.above100.line,
   "trackBrowser.yield.emptyNote": `${copy.trackBrowser.yield.emptyNote.before}5${copy.trackBrowser.yield.emptyNote.after}`,

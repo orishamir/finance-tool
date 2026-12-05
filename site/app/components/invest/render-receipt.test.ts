@@ -10,7 +10,7 @@ import { PairLists } from "./lists";
 import { termsLeftOut } from "./deal-account";
 import { asideLines, buildInvest, indexById, kindOf, pairCostsKept, pairRow, refOfCustom, type CustomIndex, type InvestView, allFunds } from "../../lib/invest";
 import { receiptAmounts, receiptChain } from "../../lib/receipt";
-import { ANCHOR, PairReceipt, PairStub, addedOf, fundDocName, inflationOf, leftOf, leftOutOf, nominalOf, receiptFigures, receiptSays, taxOf } from "./receipt";
+import { ANCHOR, PairReceipt, PairStub, addedOf, fundDocName, inflationOf, leftOf, nominalOf, receiptFigures, receiptSays, taxOf } from "./receipt";
 import { catchesOf, withoutParts, type CatchPlace } from "../provenance";
 import { asideParts, labelsOf, pairVerdict, steadyOf } from "./pair";
 import { pickOfHeadline } from "../../lib/pair-pick";
@@ -180,17 +180,6 @@ describe("the receipt", () => {
     const p = pickOfHeadline(ta)!;
     const out = html(createElement(PairReceipt, { view: ta, bundle, plan, pick: p, chosen: false }));
     expect(shown(out)).not.toContain(steady);
-  });
-  it("a fund bought abroad: the account's charges say what their price leaves out; an Israeli fund's say nothing", () => {
-    const abroad = allFunds(view).find((f) => f.option === "abroad");
-    if (!abroad) throw new Error("the page's index has a fund bought abroad");
-    expect(leftOutOf(view, bundle, { house: pick.house, fund: abroad.rec.id }).account).toMatchObject(w.pair.abroadLeftOut);
-    const index = indexById(bundle, "index-ta125");
-    if (!index) throw new Error("the TA-125 index is collected");
-    const ta = buildInvest({ bundle, index, plan });
-    const headline = pickOfHeadline(ta);
-    if (!headline) throw new Error("the TA-125 page has a headline pair");
-    expect(leftOutOf(ta, bundle, headline).account).toBeUndefined();
   });
   it("the run's index at the horizon and its deposits as paid are F-03's and F-05's, which take the chain to the horizon's shekels", () => {
     const pc = pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house });

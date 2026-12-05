@@ -35,7 +35,7 @@ import { feeNameOf } from "../../lib/fee-deal/part-words";
 import { chosenWord, crossCell, figureCell, fundSubOf, FundRowName, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { crossesWith, crossOf, kindRank, kindsShown, pickKeyOf, pricedOrderAt, type Cross, type Pick } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { ANCHOR, FundFoot, fundFootOf, leftOutOf, noSpreadOnPage, receiptFigures, receiptSays, verdictOf } from "./receipt";
+import { ANCHOR, FundFoot, fundFootOf, fundLeftOutOf, noSpreadOnPage, receiptFigures, receiptSays, verdictOf } from "./receipt";
 import { listChipsOf, pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type WhyNone } from "./pair";
 
 export interface ListsProps {
@@ -313,7 +313,7 @@ export function PairLists(props: ListsProps) {
   // not again over the lists; each other row's mark says its own catches, and a catch every row carries alike is a line under the head, or
   // nothing where the receipt says it
   const verdict = pairVerdict(view, bundle, livePlan, pick, chosen);
-  const receiptSaid = verdict.pc ? receiptSays(receiptFigures(verdict.pc, verdict.taxName, today, leftOutOf(view, bundle, pick)), placeAt(false)).all : [];
+  const receiptSaid = verdict.pc ? receiptSays(receiptFigures(verdict.pc, verdict.taxName, today, fundLeftOutOf(view, bundle, pick)), placeAt(false)).all : [];
   const headLeft = ruler ? null : verdict.pc?.left;
   const place = placeAt(false);
   const rowCatches = (p: (typeof providers)[number]) => {
