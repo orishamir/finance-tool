@@ -834,10 +834,10 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): Fun
     // F-92 (a), F-133 (a): the index's version and the gap as the person said them, which F-92 (b) and F-133 read as they read a collected
     // fund's `tracking_record`; a version not said, or "not sure", is unstated, and a gap against it runs at the net reading (F-92 (d))
     ...(f.indexVersion || f.gap ? { entered_tracking: { benchmark: BENCHMARK_OF[f.indexVersion ?? "unsure"], ...(f.gap ? { gap: gapValueOf(f.gap, f.added) } : {}) } } : {}),
-    // F-65, F-109, F-128: the exchange abroad as the person said it; not said, a fund registered in the United States is listed there
-    // (ETF-93); any other is not known, its issuer not known either (ETF-95: Irish law does not fix the market). The unit price as they
-    // typed it
-    ...(f.kind === "abroad" && (f.exchange || f.country !== "US") ? { exchange: f.exchange ?? ("unknown" as const) } : {}),
+    // F-65, F-109, F-128: the exchange abroad as the person said it; not said, it is not known wherever the fund is registered: a US fund
+    // lists in the United States (ETF-93), but nothing says only there (ETF OQ42), and another's issuer is not known (ETF-95: Irish law does
+    // not fix the market). The unit price as they typed it
+    ...(f.kind === "abroad" ? { exchange: f.exchange ?? ("unknown" as const) } : {}),
     ...(f.unitPrice ? { share_price: f.unitPrice } : {}),
     snapshot: f.added,
   };

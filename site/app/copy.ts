@@ -5222,7 +5222,7 @@ export const invest = {
       } as Record<string, string>,
       /** Under an item answered "not sure" where the fund is still priced: what stands in for the answer. */
       standIn: {
-        place: (anyExchange: boolean) => (anyExchange ? "החישוב במטבע של המדד, ובבורסה שמשאירה לכם פחות." : "החישוב במטבע של המדד."),
+        place: (anyExchange: boolean) => (anyExchange ? "החישוב בבורסה ובמטבע שמשאירים לכם פחות." : "החישוב במטבע של המדד."),
         countryTax: "החישוב לפי המדינה שמשאירה לכם פחות.",
         countryExchange: "החישוב בבורסה שמשאירה לכם פחות.",
       },

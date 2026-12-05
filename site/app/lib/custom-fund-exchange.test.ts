@@ -1,6 +1,6 @@
 // A fund the person types abroad (D44): the exchange it trades on and its unit price, as they say them (F-65, F-109, F-128). Said, the fund
-// is read on that exchange everywhere, as a collected fund whose tickers name it; not said, a fund registered in the United States is read
-// there (ETF-93), as a collected fund with no exchange ticker; any other is of no known exchange (ETF-95), and every account is read on each
+// is read on that exchange everywhere, as a collected fund whose tickers name it; not said, it is of no known exchange wherever it is
+// registered (ETF-95; ETF-93 lists a US fund in the United States, but ETF OQ42 finds nothing that says only there), and every account is read on each
 // exchange and priced on the one that leaves the least, a deal filled from a house's list among them; abroad not sure where names no currency
 // either, so it is read on every line the panel's answers abroad name, in dollars on either exchange and in euros in Europe. No figure here is written by hand: each side of a comparison is the page's own
 // pricing of another fund or another answer.
@@ -109,16 +109,17 @@ describe("a fund typed abroad on a named exchange is read there, as a collected 
   });
 });
 
-describe("a fund typed abroad whose exchange is not given goes by its country only where it is registered in the United States (F-65)", () => {
-  it("registered in the United States, every house reads it as on the US exchange (ETF-93)", () => {
-    const unsure = typed(null, 100, "US");
-    const known = typed("us", 100, "US");
-    const b = withCustomEntries(bundle, [unsure, known]);
-    expect(venueOfFund(recordOfFund(unsure, "USD"))).toBe("us");
-    const a = wayOf(b, unsure.id);
-    const k = wayOf(b, known.id);
-    expect(houses.filter((h) => left(k, h) !== null).length).toBeGreaterThan(3);
-    for (const h of houses) expect([h, left(a, h), reasonAt(a, h)]).toEqual([h, left(k, h), reasonAt(k, h)]);
+describe("a fund typed abroad whose exchange is not given is of no known exchange wherever it is registered (F-65)", () => {
+  it("registered in the United States, every house reads it on each line the panel's answers name, as any fund of no known exchange: a US fund lists in the United States (ETF-93), but nothing says only there (ETF OQ42)", () => {
+    const funds = [typed("us", 100, "US"), typed("europe", 100, "US"), typedEur(100, "US"), typed(null, 100, "US")];
+    const b = withCustomEntries(bundle, funds);
+    expect(venueOfFund(recordOfFund(typed(null, 100, "US"), "USD"))).toBeNull();
+    const [us, europe, euro, unsure] = funds.map((f) => wayOf(b, f.id)) as [FundWay, FundWay, FundWay, FundWay];
+    expect(houses.filter((h) => left(unsure, h) !== null).length).toBeGreaterThan(3);
+    for (const h of houses) {
+      const want = leastOf([left(us, h), left(europe, h), left(euro, h)]);
+      expect([h, near(left(unsure, h), want)], `${left(unsure, h)} against ${want}`).toEqual([h, true]);
+    }
   });
 
   it("registered in Ireland, every house reads it as a fund of no known exchange and currency: the least of its lines, none where one has none (ETF-95, F-65)", () => {
@@ -403,10 +404,10 @@ describe("the popup's place tile (F-128)", () => {
 });
 
 describe("what the record says of the exchange (F-65)", () => {
-  it("says it is not known where the exchange was not given and the country is not the United States; registered there it follows it, as a collected record's", () => {
+  it("says it is not known where the exchange was not given, whatever the country", () => {
     expect(recordOfFund(typed(null, null, "unsure"), "USD").exchange).toBe("unknown");
     expect(recordOfFund(typed(null, null, "IE"), "USD").exchange).toBe("unknown");
-    expect(recordOfFund(typed(null, null, "US"), "USD").exchange).toBeUndefined();
+    expect(recordOfFund(typed(null, null, "US"), "USD").exchange).toBe("unknown");
     expect(recordOfFund(typed("us", null, "unsure"), "USD").exchange).toBe("us");
   });
 
