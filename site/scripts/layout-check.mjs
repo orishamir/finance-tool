@@ -339,8 +339,20 @@ async function formsCheck() {
   return found;
 }
 
-/** In the page: what is wrong with the open panel's layout, each in words. */
+/**
+ * In the page: what is wrong with the open panel's layout, each in words. Two pieces are compared only within one layer: the panel's
+ * footer stays at the sheet's foot (sticky) over what scrolls under it, by design.
+ */
 function formIssues() {
+  /**
+   * The nearest box over `e` that stays put while the panel scrolls (sticky or fixed), or null: the layer `e` is drawn in.
+   * @param {Element} e
+   * @returns {Element | null}
+   */
+  function layerOf(e) {
+    const up = e.parentElement;
+    return up === null ? null : ["sticky", "fixed"].includes(getComputedStyle(up).position) ? up : layerOf(up);
+  }
   const d = [...document.querySelectorAll("dialog")].find((x) => x.open);
   if (!d) return ["no panel open"];
   const out = [];
@@ -355,11 +367,11 @@ function formIssues() {
     })
     .map((e) => {
       const said = (e.getAttribute("aria-label") ?? e.textContent).trim();
-      return { e, r: e.getBoundingClientRect(), name: (said === "" ? e.tagName : said).slice(0, 30) };
+      return { e, r: e.getBoundingClientRect(), name: (said === "" ? e.tagName : said).slice(0, 30), layer: layerOf(e) };
     });
   for (const [i, a] of items.entries())
     for (const b of items.slice(i + 1)) {
-      if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+      if (a.e.contains(b.e) || b.e.contains(a.e) || a.layer !== b.layer) continue;
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
       const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (w > 2 && h > 2) out.push(`"${a.name}" and "${b.name}" are drawn over each other (${Math.round(w)} × ${Math.round(h)} px)`);
