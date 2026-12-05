@@ -503,7 +503,7 @@ One file per guide page that has the note "במדינות אחרות" at the end
 1. Every value object has `source.url`, `checked`, `effective_from`, `unit`, `state`.
 2. Every `rule_ids` entry exists in `il-finance`; every `data/rules/` file has a matching rule heading.
 3. No `strength: open` rule has `figures`.
-4. Every tax figure has `tax_year`; a run in year `y` finds a figure for `y` or stops with "figure not updated".
+4. A tax figure set or indexed for one year has `tax_year`, and a run in year `y` finds the figure for `y` or stops with "figure not updated"; a tax figure with `tax_year` null holds until its law, regulation or order changes, and a run stops on it only once its `effective_to` has passed (the `tax_year` row above).
 5. Every fee line has a `base` in the vocabulary and `applies_to`.
 6. Every wrapper record's `tax_at_exit.formula` exists in `docs/method.md`.
 7. Every series file's last observation is within `stale_after_days`, else the page shows the stale flag (D3).
