@@ -9,7 +9,7 @@ import type { FundRecord } from "@finance-tool/schema";
 import { answered, countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, isIncomplete, recordOfFund, taxesInFeeAt, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking } from "./custom-entries";
 import type { CustomIndex } from "./invest";
 import { buildInvest, dollarBound, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, pairValueFigure, refOfCustom, rulesRate, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
-import { dividendTaxLabel as dividendTaxLabelOn, dividendTaxWhy, fundLabels as fundLabelsOn, hedgedIntoLabel, label, labelDefs, listingLabel, rangeOfIndex } from "./labels";
+import { dividendTaxLabel as dividendTaxLabelOn, dividendTaxWhy, fundLabels as fundLabelsOn, hedgedIntoLabel, label, labelDefs, listingLabel, rangeOfIndex, type NetReadingWhy } from "./labels";
 import { flags, help, invest as copy, kit, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
 import { labelsOf, listChipsOf, steadyOf } from "../components/invest/pair";
@@ -199,9 +199,10 @@ describe("what the person says of an index they added feeds F-107, and the label
 
   it("US companies with no yield: nothing counted, and the label says the yield is needed, in the caution role the person can act on", () => {
     const r = run({ id: "custom-us-bare", name: "US", added: t, region: "us" });
-    expect(r.label).toBe("tax-fund-dividend-need-yield");
+    expect(r.label).toBe("tax-fund-dividend-need-index");
+    expect(needWords(r.labels)).toBe(copy.labels["tax-fund-dividend-need-index"].explain.yield);
     expect(r.inputs[words.insideTax]).toBeUndefined();
-    expect(labelDefs["tax-fund-dividend-need-yield"].tone).toBe("caution");
+    expect(labelDefs["tax-fund-dividend-need-index"].tone).toBe("caution");
   });
 
   /** The two ends a figure's cautious label carries (method F-107, "One reading, or two ends"). */
@@ -238,7 +239,8 @@ describe("what the person says of an index they added feeds F-107, and the label
   it("on an added index in the US, Europe or the whole world with no yield, the fund's item is to fill, and its label says what is missing", () => {
     for (const region of ["us", "europe", "world"] as const) {
       const r = run({ id: `custom-${region}-bare`, name: region, added: t, region });
-      expect(r.label, region).toBe("tax-fund-dividend-need-yield");
+      expect(r.label, region).toBe("tax-fund-dividend-need-index");
+      expect(needWords(r.labels), region).toBe(copy.labels["tax-fund-dividend-need-index"].explain.yield);
       expect(r.inputs[words.insideTax], region).toBeUndefined();
     }
   });
@@ -330,11 +332,11 @@ describe("what the person says of an index they added feeds F-107, and the label
   });
 
   it("a place not said is what the index lacks, with its yield or without", () => {
-    for (const [facts, id] of [[{ dividendYield: yieldTyped }, "tax-fund-dividend-need-place"], [{}, "tax-fund-dividend-need-index"]] as const) {
+    for (const [facts, lacks] of [[{ dividendYield: yieldTyped }, "place"], [{}, "both"]] as const) {
       const r = run({ id: `custom-lacks-${Object.keys(facts).join("-") || "none"}`, name: "x", added: t, ...facts });
-      expect(r.label, id).toBe(id);
-      expect(r.inputs[words.insideTax], id).toBeUndefined();
-      expect(labelDefs[id].tone, id).toBe("caution");
+      expect(r.label, lacks).toBe("tax-fund-dividend-need-index");
+      expect(needWords(r.labels), lacks).toBe(copy.labels["tax-fund-dividend-need-index"].explain[lacks]);
+      expect(r.inputs[words.insideTax], lacks).toBeUndefined();
     }
   });
 
@@ -347,7 +349,9 @@ describe("what the person says of an index they added feeds F-107, and the label
     for (const tracking of ["swap", "futures"] as const) {
       const f = fundAt("europe-usd", "IE", { tracking }, "custom-us-bare", `custom-fund-${tracking}-bare`);
       const index: CustomIndex = { id: "custom-us-bare", name: "US", added: t, region: "us" };
-      expect(dividendTaxLabel(must(withCustomEntries(bundle, [f], [index]).funds.at(-1), "the record"), refOfCustom(index)), tracking).toBe("tax-fund-dividend-need-yield");
+      const rec = must(withCustomEntries(bundle, [f], [index]).funds.at(-1), "the record");
+      expect(dividendTaxLabel(rec, refOfCustom(index)), tracking).toBe("tax-fund-dividend-need-index");
+      expect(needWords(fundLabels(rec, refOfCustom(index), "abroad")), tracking).toBe(copy.labels["tax-fund-dividend-need-index"].explain.yield);
     }
   });
 });
@@ -456,7 +460,7 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
   it("an Irish fund that follows the S&P 500 through futures or a mix runs at the cautious end of two, as a collected one; one on a swap at the net index's deduction on the site's reading (F-107, F-133 (a))", () => {
     for (const tracking of ["futures", "mixed"] as const) expect(labelOn(tracked("europe-usd", "IE", tracking)), String(tracking)).toBe("tax-fund-dividend-range");
     // the reading says the person did not say the index's version, where a collected fund's says no document names it
-    expect(labelOn(tracked("europe-usd", "IE", "swap"))).toBe("tax-fund-dividend-net-reading-unsure");
+    expect(labelOn(tracked("europe-usd", "IE", "swap"))).toBe("tax-fund-dividend-net-reading");
   });
 
   it("a fund of another country, holding the shares, runs at the cautious end of the countries it may be registered in, bought abroad or in Tel Aviv (F-107)", () => {
@@ -508,16 +512,19 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
   it("an Israeli fund on the S&P 500 is counted where it holds the shares, at the cautious end of two on futures, and on a swap at the net index's deduction on the site's reading (F-107, F-133 (a)); on an index of Israeli companies, which may hold foreign shares (ETF-44), it is not counted (TXF-57)", () => {
     expect(labelOn(tracked("tase", "IL", "futures"))).toBe("tax-fund-dividend-range");
     expect(labelOn(tracked("manager", "IL", "physical"))).toBe("tax-fund-dividend");
-    expect(labelOn(tracked("tase", "IL", "swap"))).toBe("tax-fund-dividend-net-reading-unsure");
+    expect(labelOn(tracked("tase", "IL", "swap"))).toBe("tax-fund-dividend-net-reading");
     expect(labelOn(tracked("manager", "IL", "physical", "index-ta35"), ref("index-ta35"))).toBe("tax-fund-dividend-il-fund");
   });
 
-  it("each label not counted is an open tax label that says so in words and states no rate", () => {
-    for (const id of ["tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund"] as const) {
+  it("each label not counted is an open tax label that names what it leaves out, says in words that it is not counted, and states no rate", () => {
+    const ids = ["tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-left-out"] as const;
+    for (const id of ids) {
       expect(labelDefs[id].tone).toBe("open");
-      expect(copy.labels[id].text).toBe(copy.labels["tax-fund-dividend-left-out"].text);
+      expect(copy.labels[id].explain).toContain("לא כולל");
       expect(copy.labels[id].explain).not.toMatch(/\d+(\.\d+)?%/);
     }
+    // each says a different thing, so in different words (one chip text, one meaning)
+    expect(new Set(ids.map((id) => copy.labels[id].text)).size).toBe(ids.length);
     // the checklist's note under a swap's tax says which way leaving it out moves the cost
     expect(copy.customEntries.needs.dividendTax["tax-fund-dividend-swap"]).toContain("העלות של הקרן יכולה להיות גבוהה ממה שמוצג");
   });
@@ -545,6 +552,14 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
 });
 
 
+/** The words of what an added index lacks among a fund's labels, which say what it lacks (`ofNeed`). */
+const needWords = (labels: readonly { id: string; explain: string }[]) => labels.find((l) => l.id === "tax-fund-dividend-need-index")?.explain;
+
+/** The checklist's note under a swap fund's tax read at its net index, by why the site reads it (`NetReadingWhy`). */
+const readingNote = (why: NetReadingWhy): string => {
+  return copy.customEntries.needs.dividendTaxReading[why];
+};
+
 describe("the panel's checklist: an answer not given is never done (D56)", () => {
   const draftOf = (buyAt: BuyAt, country: CountryAnswer, more: Partial<FundDraft> = {}): FundDraft => withCent({ ...fundDraftOf(null, { buyAt, country }), name: "קרן", fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", tracking: "physical", hedged: false, ...more });
   const stateOf = (d: FundDraft, index = must(indexById(bundle, SP), "S&P 500")) => panelStateOf(d, index, t, bundle);
@@ -553,7 +568,10 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
   it("an Irish fund on futures on the S&P 500 is counted at the cautious end of two, and one on a swap on the site's reading of the net index's deduction (F-107, F-133 (a))", () => {
     const w = copy.customEntries.needs.dividendTax;
     expect(itemOf(draftOf("europe-usd", "IE", { tracking: "futures" }), "dividendTax")).toMatchObject({ state: "range", note: w["tax-fund-dividend-range"] });
-    expect(itemOf(draftOf("europe-usd", "IE", { tracking: "swap" }), "dividendTax")).toMatchObject({ state: "stand-in", note: w["tax-fund-dividend-net-reading"] });
+    expect(itemOf(draftOf("europe-usd", "IE", { tracking: "swap" }), "dividendTax")).toMatchObject({ state: "stand-in", note: readingNote("not-said") });
+    // said gross, the note says the answer and why the reading stands (F-133 (a))
+    expect(itemOf(draftOf("europe-usd", "IE", { tracking: "swap", indexVersion: "gross" }), "dividendTax")).toMatchObject({ state: "stand-in", note: readingNote("said-gross") });
+    expect(readingNote("said-gross")).not.toBe(readingNote("not-said"));
     // counted at its cautious end: the price leaves nothing of it out
     expect(stateOf(draftOf("europe-usd", "IE", { tracking: "futures" })).without).not.toContain(copy.customEntries.needs.without.dividendTax);
   });
@@ -562,10 +580,10 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     const world = must(indexById(bundle, "index-msci-world"), "MSCI World");
     const s = stateOf(draftOf("europe-usd", "IE", { tracking: "swap" }), world);
     const item = must(s.needs.find((x) => x.id === "dividendTax"), "the dividend tax item");
-    expect(item).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.dividendTax["tax-fund-dividend-net-reading"] });
+    expect(item).toMatchObject({ state: "stand-in", note: readingNote("not-said") });
     // a state whose note shows: the list says the note under every item that is not done
     const html = renderToString(createElement(NeedList, { items: [item] }));
-    expect(html).toContain(copy.customEntries.needs.dividendTax["tax-fund-dividend-net-reading"]);
+    expect(html).toContain(readingNote("not-said"));
     // the reading counts the tax: the price leaves none of it out
     expect(s.without).not.toContain(copy.customEntries.needs.without.dividendTax);
   });
@@ -590,10 +608,10 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
       const bare: CustomIndex = { id: `custom-bare-${region}`, name: "x", added: t, region };
       const s = stateOf(draftOf("europe-eur", "LU", { tracking: "physical" }), refOfCustom(bare));
       const item = must(s.needs.find((x) => x.id === "dividendTax"), "the dividend tax item");
-      expect(item, region).toMatchObject({ state: "fill", note: copy.customEntries.needs.dividendTax["tax-fund-dividend-need-yield"] });
+      expect(item, region).toMatchObject({ state: "fill", note: copy.customEntries.needs.dividendTaxNeed.yield });
       expect(s.status, region).toBe("left-out");
       expect(s.without, region).toContain(copy.customEntries.needs.without.dividendTax);
-      expect(statusWords(s.status, s.without, s.needs).short, region).toBe(copy.customEntries.statusShort.fill["tax-fund-dividend-need-yield"]);
+      expect(statusWords(s.status, s.without, s.needs).short, region).toBe(copy.customEntries.statusShort.fill.yield);
       // the item says it, and no label under the checklist says it again
       expect(s.labels.some((x) => x.label.id.startsWith("tax-fund-dividend")), region).toBe(false);
       // the item to fill carries the way to the index's form, and no other item does
@@ -875,9 +893,9 @@ describe("funds on an index the person added that all lack its yield", () => {
   const data = { rules: {}, terms: {}, dimensions: {}, today: t };
   // oxlint-disable-next-line react/no-children-prop -- ProvenanceProvider's props type requires `children`, which createElement's third argument does not meet in a .ts file
   const render = (el: React.ReactElement) => renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(LabelSheetHost, null, el) })));
-  const need = 'data-label="tax-fund-dividend-need-yield"';
+  const need = 'data-label="tax-fund-dividend-need-index"';
   it("carry the one chip of what the index lacks, which a line under the fund list says once, and no receipt", () => {
-    expect(listChipsOf(view, b).map((l) => l.id)).toEqual(["tax-fund-dividend-need-yield"]);
+    expect(listChipsOf(view, b).map((l) => l.id)).toEqual(["tax-fund-dividend-need-index"]);
     const lists = render(createElement(PairLists, { view, bundle: b, plan, livePlan: plan, today: t, pick, chosen: false, onPick: () => undefined, moved: null }));
     expect(lists.split(need).length - 1).toBe(1);
     expect(lists).toContain(copy.lists.funds.allCarry);

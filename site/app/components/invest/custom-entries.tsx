@@ -9,8 +9,8 @@ import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { addedIndexCurrency, answered, asksCountry, feesTyped, boughtInAt, BUY_ABROAD, isIncomplete, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type IncompleteFund, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
-import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, rangeOfIndex, versionReadDearer, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
-import { type FundCountry, type RateOf } from "@finance-tool/engine";
+import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, netReadingWhy, rangeOfIndex, versionReadDearer, type DividendTaxLabelId, type DividendTaxSaid, type Label, type RuleLabelId } from "../../lib/labels";
+import { placeBearsNothing, type FundCountry, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
 import { addedIndexAs, addedIndexGroups, bearsNothingIn, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
@@ -289,8 +289,28 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   // not known) are the index form's line for the fund's kind, said there once: done, its note saying it follows the index
   const byIndex = rec ? rangeOfIndex(rec, seen, rate) : null;
   if (byIndex) out.push(item("dividendTax", "done", byIndexNote(byIndex, seen, rate)));
-  else if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}), ...(taxRules ? { rules: taxRules } : {}) });
+  else if (tax && rec) {
+    // what an added index lacks, which the label of what it lacks says (`ofNeed`)
+    const lacks = seen.custom ? indexLacks(seen.custom, (p) => placeBearsNothing(p, rate)) : null;
+    out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], taxNote(tax, rec, lacks), DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" && lacks ? { short: c.statusShort.fill[lacks] } : {}), ...(taxRules ? { rules: taxRules } : {}) });
+  }
   return out;
+}
+
+/**
+ * The checklist's note under the tax inside the fund, by what the page says of it: a label whose words turn on more than its id says it the
+ * same way, the site's reading by why it reads it (`netReadingWhy`) and what an added index lacks by what (`lacks`).
+ */
+function taxNote(tax: DividendTaxSaid, rec: FundRecord, lacks: IndexLacks): string | undefined {
+  switch (tax) {
+    case "tax-fund-dividend-net-reading":
+      return c.needs.dividendTaxReading[netReadingWhy(rec)];
+    case "tax-fund-dividend-need-index":
+      if (!lacks) throw new Error(`the label ${tax} says what an added index lacks, and the fund ${rec.id}'s index lacks nothing its form can give`);
+      return c.needs.dividendTaxNeed[lacks];
+    default:
+      return c.needs.dividendTax[tax];
+  }
 }
 
 /**

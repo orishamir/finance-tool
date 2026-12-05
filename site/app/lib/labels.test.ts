@@ -6,7 +6,7 @@ import { loadExposures, loadFunds } from "./instruments.server";
 import { indexSeenBy, knownIndices, rulesRate, type IndexRef } from "./invest";
 import { fundDraftOf, fundFromDraft, withCustomEntries } from "./custom-entries";
 import { asAnswered, withCent } from "./typed-fund-fixtures";
-import { allLabels, dividendTaxLabel, fundLabels, isHedgeLabel, label, labelDefs, statementExamples, versionReadLabel } from "./labels";
+import { allLabels, dividendTaxLabel, fundLabels, isHedgeLabel, label, labelDefs, netReadingWhy, statementExamples, versionReadLabel, type NetReadingWhy } from "./labels";
 import { invest as copy } from "../copy";
 import { labelDoc, labelRules } from "./label-rests";
 import { buildIndicesBundle } from "./providers.server";
@@ -37,7 +37,7 @@ describe("label icons (2026-11-05 sweep)", () => {
     ["currency", "currency-many", "currency-bought"],
     ["hedged", "hedged-many", "hedged-into"],
     ["tax-index-currency", "tax-index-cpi"],
-    ["tax-fund-dividend", "tax-fund-dividend-claim-open", "tax-fund-dividend-left-out", "tax-fund-dividend-part", "tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-need-yield", "tax-fund-dividend-need-place", "tax-fund-dividend-need-index", "tax-fund-dividend-israel", "tax-fund-dividend-place", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-range", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-net-entered", "tax-fund-dividend-net-reading-gross", "tax-fund-dividend-net-reading-unsure"],
+    ["tax-fund-dividend", "tax-fund-dividend-claim-open", "tax-fund-dividend-left-out", "tax-fund-dividend-part", "tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-need-yield", "tax-fund-dividend-need-place", "tax-fund-dividend-need-index", "tax-fund-dividend-israel", "tax-fund-dividend-place", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-range", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-net-entered"],
   ];
   const kin = (a: string, b: string) => same.some((g) => g.includes(a) && g.includes(b));
 
@@ -55,6 +55,19 @@ describe("label icons (2026-11-05 sweep)", () => {
     expect(label("currency", "EUR").icon).toBe("euro");
     expect(label("currency", "INR").icon).toBe("currency");
     expect(label("currency-foreign").icon).toBe("currency");
+  });
+});
+
+describe("one chip text, one meaning", () => {
+  it("no two labels a page can show say the same words", () => {
+    const all = allLabels(statementExamples(loadFunds()));
+    const by = new Map<string, string[]>();
+    for (const l of all) by.set(l.text, [...(by.get(l.text) ?? []), l.id]);
+    expect([...by].filter(([, ids]) => ids.length > 1)).toEqual([]);
+  });
+  it("is caught where two labels share their words", () => {
+    const twice = [label("tax-fund-dividend-swap"), { ...label("tax-fund-dividend-us-keeps"), text: label("tax-fund-dividend-swap").text }];
+    expect(new Set(twice.map((l) => l.text)).size).toBeLessThan(twice.length);
   });
 });
 
@@ -138,7 +151,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
     const mixed = bundle.funds.find((x) => x.id === "1218916");
     if (!mixed) throw new Error("the S&P 500's mixed fund 1218916");
     expect(taxOf(mixed)).toBe("tax-fund-dividend-range");
-    expect(labelDefs["tax-fund-dividend-swap"].rules).toEqual(["TXS-41", "TXF-58"]);
+    expect(labelDefs["tax-fund-dividend-swap"].rules).toEqual(["TXS-41", "ETF-53"]);
     expect(copy.labels["tax-fund-dividend-swap"].explain).not.toMatch(/\d+(\.\d+)?%/);
   });
 
@@ -162,21 +175,27 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
       if (!shown) throw new Error(`${f.id} shows its ${id} label`);
       expect(labelRules(shown), f.id).toContain(i.exposure?.net_deduction_rule);
       // on the S&P 500, of US companies alone, nothing the net index deducts is outside what is counted; on MSCI World and ACWI it is
-      const words = copy.labels[id].explain as Record<"whole" | "part", string>;
-      expect(shown.explain, f.id).toBe(words[scopeOf(i)]);
+      const words = copy.labels[id].explain as Record<"whole" | "part", string | ((why: NetReadingWhy) => string)>;
+      const scoped = words[scopeOf(i)];
+      expect(shown.explain, f.id).toBe(typeof scoped === "function" ? scoped(netReadingWhy(f)) : scoped);
       seen.add(`${id} ${scopeOf(i)}`);
     }
     expect([...seen].some((x) => x.endsWith(" whole")) && [...seen].some((x) => x.endsWith(" part"))).toBe(true);
     // S&P's net version deducts on regular cash dividends only (ETF-126): the whole index's words say so, MSCI's part words do not
-    for (const id of ["tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-reading-gross", "tax-fund-dividend-net-reading-unsure", "tax-fund-dividend-net-entered"] as const) {
-      const words = copy.labels[id].explain as Record<"whole" | "part", string>;
+    const whys: NetReadingWhy[] = ["no-document", "not-said", "said-gross"];
+    for (const id of ["tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-entered"] as const) {
+      const said = copy.labels[id].explain as Record<"whole" | "part", string | ((why: NetReadingWhy) => string)>;
+      for (const words of whys.map((why) => ({ whole: typeof said.whole === "function" ? said.whole(why) : said.whole, part: typeof said.part === "function" ? said.part(why) : said.part }))) {
       for (const w of Object.values(words)) expect(w, id).not.toMatch(/MSCI|S&P (?!500)/);
       expect(words.whole, id).toContain("מכל דיבידנד רגיל");
       expect(words.part, id).not.toContain("רגיל");
       expect(words.whole, id).not.toContain("מחוץ לארה״ב");
       expect(words.part, id).toContain("מחוץ לארה״ב");
+      // a label names no company (D30): what a company's document says is that company's
+      for (const w of Object.values(words)) expect(w, id).not.toMatch(/Invesco|אי\.בי\.אי|קסם|MTF|מור /);
+      }
     }
-    expect(Object.keys(labelDefs).filter((id) => labelDefs[id as keyof typeof labelDefs].ofNetIndex).sort()).toEqual(["tax-fund-dividend-net", "tax-fund-dividend-net-entered", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-reading-gross", "tax-fund-dividend-net-reading-unsure"]);
+    expect(Object.keys(labelDefs).filter((id) => labelDefs[id as keyof typeof labelDefs].ofNetIndex).sort()).toEqual(["tax-fund-dividend-net", "tax-fund-dividend-net-entered", "tax-fund-dividend-net-reading"]);
   });
 
   it("a label that speaks of the net index is chosen only where the fund's index names a rule for its net deduction (F-133, `net_deduction_rule`)", () => {

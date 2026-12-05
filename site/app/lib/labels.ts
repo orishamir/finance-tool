@@ -8,7 +8,7 @@ import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
 import { assertNever, isShekel } from "@finance-tool/schema";
-import { dividendsOfTyped, typedDividendTax, type BearsNothing, type TypedDividendTax } from "./index-region";
+import { dividendsOfTyped, indexLacks, typedDividendTax, type BearsNothing, type IndexLacks, type TypedDividendTax } from "./index-region";
 import { isCustomFund } from "./custom-entries";
 import type { LeftOut } from "./value";
 
@@ -59,16 +59,12 @@ type LabelId =
   | "tax-fund-dividend-part"
   | "tax-fund-dividend-swap"
   | "tax-fund-dividend-us-keeps"
-  | "tax-fund-dividend-need-yield"
-  | "tax-fund-dividend-need-place"
   | "tax-fund-dividend-need-index"
   | "tax-fund-dividend-israel"
   | "tax-fund-dividend-place"
   | "tax-fund-dividend-net-entered"
   | "tax-fund-dividend-net"
   | "tax-fund-dividend-net-reading"
-  | "tax-fund-dividend-net-reading-gross"
-  | "tax-fund-dividend-net-reading-unsure"
   | "tax-fund-dividend-range"
   | "tax-fund-dividend-us-fund"
   | "tax-fund-dividend-il-fund"
@@ -122,8 +118,9 @@ type LabelScope = "whole" | "part";
  * it gives one per scope, are by what of the index the case's parts are (`LabelScope`).
  * `ofRows`: the label speaks of the rows of F-107 (b) the fund's case reads, so it rests on those rows' rules over the index's countries
  * (`heldRowRules`) before its own `rules` (`rowsLabel`).
+ * `ofNeed`: the label says what an index the person added lacks that its form can give (`IndexLacks`), its words by which (`needLabel`).
  */
-type LabelDef = { icon: IconDef; tone: LabelTone; rules: string[]; say?: LabelSay } & ({ ofNetIndex?: never; ofRows?: true } | { ofNetIndex: true; ofRows?: never });
+type LabelDef = { icon: IconDef; tone: LabelTone; rules: string[]; say?: LabelSay } & ({ ofNetIndex?: never; ofRows?: true; ofNeed?: never } | { ofNetIndex: true; ofRows?: never; ofNeed?: never } | { ofNeed: true; ofNetIndex?: never; ofRows?: never });
 
 /**
  * Where a list of funds says a label of its fund (design.md, "Say a catch only where it earns it"): as a chip (the default), or as no chip,
@@ -180,21 +177,19 @@ export const labelDefs: Record<ChipLabelId, LabelDef> = {
   "tax-fund-dividend-claim-open": { icon: "badgePercent", tone: "neutral", rules: ["TXF-16", "TXF-53"], ofRows: true },
   "tax-fund-dividend-left-out": { icon: "badgePercent", tone: "open", rules: ["TXF-16"] },
   "tax-fund-dividend-part": { icon: "badgePercent", tone: "open", rules: ["TXF-16", "TXF-54", "TXF-53"] },
-  // a typed swap fund with no gap whose net index is the person's answer (F-133 (a)), where a collected fund's own document would stand
-  "tax-fund-dividend-net-entered": { icon: "badgePercent", tone: "neutral", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
-  "tax-fund-dividend-net": { icon: "badgePercent", tone: "neutral", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
-  "tax-fund-dividend-net-reading": { icon: "badgePercent", tone: "caution", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
-  // a typed swap fund with no gap, read as paying the net index although the person said it measures itself against the gross one, or did
-  // not say (F-133 (a)): what its swap pays is set by its terms (TXS-41)
-  "tax-fund-dividend-net-reading-gross": { icon: "badgePercent", tone: "caution", rules: ["TXS-41", "ETF-65", "TXF-58"], ofNetIndex: true },
-  "tax-fund-dividend-net-reading-unsure": { icon: "badgePercent", tone: "caution", rules: ["ETF-65", "TXF-58", "TXS-41"], ofNetIndex: true },
+  // a swap fund with no years at its net index's deduction (F-133 (a)), by the fund's own document or a typed fund's person: the labels of a
+  // swap fund name no company, so they rest on general rules alone (D30): what a swap exchanges and what a net version reinvests (ETF-53),
+  // and that its terms set what it pays (TXS-41); what the net version deducts is the index's own rule, which `ofNetIndex` adds
+  "tax-fund-dividend-net": { icon: "badgePercent", tone: "neutral", rules: ["TXS-41", "ETF-53"], ofNetIndex: true },
+  "tax-fund-dividend-net-entered": { icon: "badgePercent", tone: "neutral", rules: ["TXS-41", "ETF-53"], ofNetIndex: true },
+  // the site's reading (`NetReadingWhy`): no rule read says a swap pays the gross index, and the company country's own rate is the most a
+  // fund bears, which a treaty or a relief can only lower (TXF-53)
+  "tax-fund-dividend-net-reading": { icon: "badgePercent", tone: "caution", rules: ["TXS-41", "ETF-53", "TXF-53"], ofNetIndex: true },
   "tax-fund-dividend-range": { icon: "badgePercent", tone: "caution", rules: ["TXF-53", "TXF-54", "TXF-57"] },
-  "tax-fund-dividend-swap": { icon: "badgePercent", tone: "open", rules: ["TXS-41", "TXF-58"] },
+  "tax-fund-dividend-swap": { icon: "badgePercent", tone: "open", rules: ["TXS-41", "ETF-53"] },
   "tax-fund-dividend-us-keeps": { icon: "badgePercent", tone: "open", rules: ["TXF-50", "TXF-56"] },
-  // what an added index lacks, the person can give in its form: caution, not open
-  "tax-fund-dividend-need-yield": { icon: "badgePercent", tone: "caution", rules: ["TXF-16"] },
-  "tax-fund-dividend-need-place": { icon: "badgePercent", tone: "caution", rules: ["TXF-16", "TXF-53"] },
-  "tax-fund-dividend-need-index": { icon: "badgePercent", tone: "caution", rules: ["TXF-16", "TXF-53"] },
+  // what an added index lacks, the person can give in its form: caution, not open; its words say what it lacks (`ofNeed`)
+  "tax-fund-dividend-need-index": { icon: "badgePercent", tone: "caution", rules: ["TXF-16", "TXF-53"], ofNeed: true },
   "tax-fund-dividend-israel": { icon: "badgePercent", tone: "open", rules: ["TXF-53", "TXF-57"] },
   "tax-fund-dividend-place": { icon: "badgePercent", tone: "open", rules: ["TXF-53"] },
   "tax-fund-dividend-us-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-56", "TXF-53", "TXF-16"] },
@@ -269,16 +264,12 @@ const familyOf: Record<ChipLabelId, Label["family"]> = {
   "tax-fund-dividend-part": "tax",
   "tax-fund-dividend-swap": "tax",
   "tax-fund-dividend-us-keeps": "tax",
-  "tax-fund-dividend-need-yield": "tax",
-  "tax-fund-dividend-need-place": "tax",
   "tax-fund-dividend-need-index": "tax",
   "tax-fund-dividend-israel": "tax",
   "tax-fund-dividend-place": "tax",
   "tax-fund-dividend-net-entered": "tax",
   "tax-fund-dividend-net": "tax",
   "tax-fund-dividend-net-reading": "tax",
-  "tax-fund-dividend-net-reading-gross": "tax",
-  "tax-fund-dividend-net-reading-unsure": "tax",
   "tax-fund-dividend-range": "tax",
   "tax-fund-dividend-us-fund": "tax",
   "tax-fund-dividend-il-fund": "tax",
@@ -301,6 +292,7 @@ export function label(id: Exclude<ChipLabelId, ListingLabelId | "hedged-into">, 
   const def = labelDefs[id];
   if (def.ofNetIndex) throw new Error(`label ${id} speaks of the net index: it is made with its scope and the index's net rule (netIndexLabel)`);
   if (def.ofRows) throw new Error(`label ${id} speaks of the rows of F-107 (b) its case reads: it is made with them (rowsLabel)`);
+  if (def.ofNeed) throw new Error(`label ${id} says what an added index lacks: it is made with what it lacks (needLabel)`);
   if (id === "index-version-read") throw new Error("label index-version-read says a version read from a fund's printed returns: it is made with the reading (versionReadLabel)");
   const words = c.labels[id] as { text: string | ((ccy: string) => string); explain: string | ((ccy: string) => string) };
   const say = (w: string | ((ccy: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD")) : w);
@@ -328,7 +320,7 @@ export function hedgedIntoLabel(own: string, rule: HedgeClassRule): RuleLabel {
   const moves = w.moves[rule];
   const explain = w.explain(currencyWord(own), moves);
   const cites = ({ irish: true, "irish-if-ucits": true, assumed: false } satisfies Record<HedgeClassRule, boolean>)[rule];
-  return { id, text: w.text, explain, icon: def.icon === "sign" ? signOf(own) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: cites ? ["ETF-109", ...def.rules] : def.rules }, ...(def.say ? { say: def.say } : {}) };
+  return { id, text: w.text(currencyWord(own)), explain, icon: def.icon === "sign" ? signOf(own) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: cites ? ["ETF-109", ...def.rules] : def.rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
 /**
@@ -362,15 +354,24 @@ export function listingLabel(id: ListingLabelId, own: string | null, index: stri
 }
 
 /**
- * A label that speaks of the fund's net index (`ofNetIndex`): its words for what of the index the case's parts are, resting on the index's
- * own rule for its net deduction (F-133) before its own rules. `netRule` null only for the kit's gallery, which shows the label with no
- * index.
+ * Why the run reads a swap fund with no years as paying its net index (F-133 (a), `tax-fund-dividend-net-reading`): no document the site
+ * holds names a collected fund's version (`no-document`); the person did not say a typed fund's (`not-said`); or they said the gross version,
+ * which does not set what its swap pays (`said-gross`, TXS-41). The reading's words and the panel's checklist say it.
  */
-function netIndexLabel(id: ChipLabelId, scope: LabelScope, netRule: string | null): RuleLabel {
+export type NetReadingWhy = "no-document" | "not-said" | "said-gross";
+export const netReadingWhy = (rec: Pick<FundRecord, "id" | "entered_tracking">): NetReadingWhy => (!isCustomFund(rec) ? "no-document" : rec.entered_tracking?.benchmark === "gross" ? "said-gross" : "not-said");
+
+/**
+ * A label that speaks of the fund's net index (`ofNetIndex`): its words for what of the index the case's parts are, and for the site's
+ * reading why it reads it (`NetReadingWhy`), resting on the index's own rule for its net deduction (F-133) before its own rules. `netRule`
+ * null only for the kit's gallery, which shows the label with no index.
+ */
+function netIndexLabel(id: ChipLabelId, scope: LabelScope, netRule: string | null, why: NetReadingWhy): RuleLabel {
   const def = labelDefs[id];
   if (!def.ofNetIndex) throw new Error(`label ${id} does not speak of the net index`);
-  const words = c.labels[id] as { text: string; explain: Record<LabelScope, string> };
-  return { id, text: words.text, explain: words.explain[scope], icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: netRule ? [netRule, ...def.rules] : def.rules }, ...(def.say ? { say: def.say } : {}) };
+  const words = c.labels[id] as { text: string; explain: Record<LabelScope, string | ((why: NetReadingWhy) => string)> };
+  const explain = words.explain[scope];
+  return { id, text: words.text, explain: typeof explain === "function" ? explain(why) : explain, icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: netRule ? [netRule, ...def.rules] : def.rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
 /**
@@ -383,6 +384,14 @@ function rowsLabel(id: ChipLabelId, rows: readonly FundCountry[], countries: rea
   const words = c.labels[id] as { text: string; explain: string };
   const rules = [...new Set([...rows.flatMap((r) => heldRowRules(r, countries)), ...def.rules])];
   return { id, text: words.text, explain: words.explain, icon: def.icon as LabelIconKey, tone: def.tone, family: familyOf[id], rests: { rules }, ...(def.say ? { say: def.say } : {}) };
+}
+
+/** A label that says what an index the person added lacks that its form can give (`ofNeed`), its words by which. */
+function needLabel(id: ChipLabelId, lacks: NonNullable<IndexLacks>): RuleLabel {
+  const def = labelDefs[id];
+  if (!def.ofNeed) throw new Error(`label ${id} does not say what an added index lacks`);
+  const words = c.labels[id] as { text: string; explain: Record<NonNullable<IndexLacks>, string> };
+  return { id, text: words.text, explain: words.explain[lacks], icon: def.icon as LabelIconKey, tone: def.tone, family: familyOf[id], rests: { rules: def.rules } };
 }
 
 /**
@@ -517,15 +526,11 @@ export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend-net-entered": "counted",
   "tax-fund-dividend-net": "counted",
   "tax-fund-dividend-net-reading": "reading",
-  "tax-fund-dividend-net-reading-gross": "reading",
-  "tax-fund-dividend-net-reading-unsure": "reading",
   "tax-fund-dividend-range": "range",
   "tax-fund-dividend-part": "part",
   "tax-fund-dividend-left-out": "not-counted",
   "tax-fund-dividend-swap": "not-counted",
   "tax-fund-dividend-us-keeps": "not-counted",
-  "tax-fund-dividend-need-yield": "fill",
-  "tax-fund-dividend-need-place": "fill",
   "tax-fund-dividend-need-index": "fill",
   "tax-fund-dividend-israel": "not-counted",
   "tax-fund-dividend-place": "not-counted",
@@ -551,10 +556,10 @@ export function chipsEveryFundCarries(lists: readonly (readonly Label[])[]): Lab
  * nothing has no label (`notCountedLabel`).
  */
 const TYPED_NO_PART = {
-  counted: "tax-fund-dividend-need-yield",
+  counted: "tax-fund-dividend-need-index",
   untaxed: null,
-  "need-yield": "tax-fund-dividend-need-yield",
-  "need-place": "tax-fund-dividend-need-place",
+  "need-yield": "tax-fund-dividend-need-index",
+  "need-place": "tax-fund-dividend-need-index",
   "need-both": "tax-fund-dividend-need-index",
   israel: "tax-fund-dividend-israel",
   "other-place": "tax-fund-dividend-place",
@@ -652,7 +657,8 @@ export function versionReadDearer(rec: FundRecord, index: IndexRef, rate: RateOf
 export function dividendTaxChip(rec: FundRecord, index: IndexRef, rate: RateOf): RuleLabel | null {
   const l = labelOfCase(dividendTaxCaseOf(rec, index), rec, index, rate);
   if (!l) return null;
-  if (l.net) return netIndexLabel(l.id, l.net.scope, l.net.rule);
+  if (l.net) return netIndexLabel(l.id, l.net.scope, l.net.rule, netReadingWhy(rec));
+  if (l.lacks) return needLabel(l.id, l.lacks);
   return l.rows ? rowsLabel(l.id, l.rows.funds, l.rows.countries) : label(l.id);
 }
 
@@ -662,9 +668,14 @@ export function dividendTaxChip(rec: FundRecord, index: IndexRef, rate: RateOf):
  * case that reads no net rule, or of the rows on one that reads none, is a broken invariant: its words would speak of what the site has no
  * rule for.
  */
-function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): { id: DividendTaxLabelId; net?: { rule: string; scope: LabelScope }; rows?: { funds: readonly FundCountry[]; countries: CompanyCountry[] } } | null {
+function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): { id: DividendTaxLabelId; net?: { rule: string; scope: LabelScope }; rows?: { funds: readonly FundCountry[]; countries: CompanyCountry[] }; lacks?: NonNullable<IndexLacks> } | null {
   const said = labelIdOfCase(c, rec, index, rate);
   const id = said === "in-gap" ? null : said;
+  if (id && labelDefs[id].ofNeed) {
+    const lacks = index.custom ? indexLacks(index.custom, (p) => placeBearsNothing(p, rate)) : null;
+    if (!lacks) throw new Error(`label ${id} says what an added index lacks, and ${index.id} lacks nothing its form can give`);
+    return { id, lacks };
+  }
   if (id && labelDefs[id].ofRows) {
     const b = c.kind === "counted" ? c.tax.basis : null;
     const funds = b?.kind === "held" ? [b.fund] : b?.kind === "cautious" ? b.funds : [];
@@ -722,7 +733,7 @@ function countedLabel(t: InsideTax, rate: RateOf, rec: FundRecord): DividendTaxS
   const held = ends.high === 0 ? "tax-fund-dividend-claim-open" : "tax-fund-dividend";
   switch (b.kind) {
     case "net":
-      return netLabel(b.statement, rec);
+      return netLabel(b.statement);
     case "held":
       return held;
     // at the cautious end its two ends differ where its high end is above 0, but for a fund of another country that holds the shares,
@@ -741,19 +752,17 @@ function countedLabel(t: InsideTax, rate: RateOf, rec: FundRecord): DividendTaxS
 const bearsNothingSettled = (e: Pick<InsideTaxEnds, "high" | "flags">): boolean => e.high === 0 && e.flags.length === 0;
 
 /**
- * A swap fund at its net index's deduction (F-133 (a)): its own document's statement, the person's answer, or the site's reading, which says
- * what it reads beside: for a collected fund, that no document the site holds names the version; for a typed one, the person's answer, a
- * gross version, or none.
+ * A swap fund at its net index's deduction (F-133 (a)): its own document's statement, the person's answer, or the site's reading, whose
+ * words say why it reads it (`NetReadingWhy`).
  */
-function netLabel(statement: Extract<InsideTax["basis"], { kind: "net" }>["statement"], rec: FundRecord): DividendTaxLabelId {
+function netLabel(statement: Extract<InsideTax["basis"], { kind: "net" }>["statement"]): DividendTaxLabelId {
   switch (statement) {
     case "fund":
       return "tax-fund-dividend-net";
     case "entered":
       return "tax-fund-dividend-net-entered";
     case "reading":
-      if (!isCustomFund(rec)) return "tax-fund-dividend-net-reading";
-      return rec.entered_tracking?.benchmark === "gross" ? "tax-fund-dividend-net-reading-gross" : "tax-fund-dividend-net-reading-unsure";
+      return "tax-fund-dividend-net-reading";
     default:
       return assertNever(statement);
   }
@@ -811,7 +820,7 @@ const withDoc = (l: RuleLabel, doc: { href: string; title: string }): RuleLabel 
  */
 export function allLabels(statements: readonly TaxIndexStatement[]): Label[] {
   // the kit's gallery shows a line's label on a UCITS's euro line of a dollar index
-  const made = (id: ChipLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null) : labelDefs[id].ofRows ? rowsLabel(id, [], []) : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", "irish") : label(id));
+  const made = (id: ChipLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null, "no-document") : labelDefs[id].ofRows ? rowsLabel(id, [], []) : labelDefs[id].ofNeed ? needLabel(id, "both") : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", "irish") : label(id));
   return [...(Object.keys(labelDefs) as ChipLabelId[]).map(made), ...statements.map(statementLabel)];
 }
 

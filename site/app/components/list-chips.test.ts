@@ -1,6 +1,6 @@
 // A chip of the tax inside a fund that every fund in a list carries alike changes no choice between them (design.md, "Say a catch only
 // where it earns it"): the list says it once, in a line under it, and no row carries it. The three chips of an added index that lacks its
-// details are one chip, whose card names what is missing.
+// details are one label, whose card names what is missing.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -44,14 +44,14 @@ describe("a chip every fund in a list carries", () => {
 });
 
 describe("the chip of an added index that lacks its details", () => {
-  const ids = ["tax-fund-dividend-need-yield", "tax-fund-dividend-need-place", "tax-fund-dividend-need-index"] as const;
-  it("reads the same whatever is missing, and its card names what is", () => {
-    expect(new Set(ids.map((id) => label(id).text))).toEqual(new Set(["מס דיבידנד בקרן: חסרים פרטי המדד"]));
-    expect(label("tax-fund-dividend-need-yield").explain).toContain("תשואת הדיבידנד");
-    expect(label("tax-fund-dividend-need-yield").explain).not.toContain("איפה החברות");
-    expect(label("tax-fund-dividend-need-place").explain).toContain("איפה החברות");
-    expect(label("tax-fund-dividend-need-place").explain).not.toContain("תשואת הדיבידנד");
-    expect(label("tax-fund-dividend-need-index").explain).toContain("איפה החברות");
-    expect(label("tax-fund-dividend-need-index").explain).toContain("תשואת הדיבידנד");
+  it("is one label, whose card names what is missing", () => {
+    const w = invest.labels["tax-fund-dividend-need-index"];
+    expect(w.text).toBe("מס דיבידנד בקרן: חסרים פרטי המדד");
+    expect(w.explain.yield).toContain("תשואת הדיבידנד");
+    expect(w.explain.yield).not.toContain("איפה החברות");
+    expect(w.explain.place).toContain("איפה החברות");
+    expect(w.explain.place).not.toContain("תשואת הדיבידנד");
+    expect(w.explain.both).toContain("איפה החברות");
+    expect(w.explain.both).toContain("תשואת הדיבידנד");
   });
 });
