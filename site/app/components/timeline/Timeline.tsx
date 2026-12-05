@@ -21,38 +21,38 @@ import { Button, Callout, Card, ChartLegend, FoldGroup, HeldMark, MixedName, Cha
 import { ToolBoundary } from "../tool-boundary";
 
 export interface TimelineProps {
-  bundle: Bundle;
+  readonly bundle: Bundle;
   /** The run computed at build on P-05, so the graph is drawn before any script runs. */
-  initial: TimelineData;
-  wrapperName: string;
+  readonly initial: TimelineData;
+  readonly wrapperName: string;
   /** The rule and figure that set the age a marker is drawn at (TXG-04 "age" for the 60+ rules). */
-  ageMarker?: { ruleId: string; figure: string } | null;
+  readonly ageMarker?: { readonly ruleId: string; readonly figure: string } | null;
   /** When the money becomes free (flows 6.5): the lock-up's years, or the age of an `at_age` exit (drawn once an age is entered). */
-  lock?: { years: SiteValue | null; age: SiteValue | null } | null;
+  readonly lock?: { readonly years: SiteValue | null; readonly age: SiteValue | null } | null;
   /** The page has a part that changes with employment (the study fund's deposit tax); elsewhere the switch changed nothing. */
-  employment?: boolean;
+  readonly employment?: boolean;
   /**
    * A cash-like page (guide-page sweep): the run rests on a rate, not on A-01, so the field reads "ריבית בשנה" and edits the rate the run
    * uses, kept on this device per page (the own-rates store, goal id "guide"). A rate the person enters applies to the whole balance (F-26, no ceiling).
    */
-  cash?: { id: string; /** The P-05 range the cash rate's field takes (`cashRateRange`). */ rateRange: CashRateRange; /** The run starts from the rate most of the collected banks publish (F-85): how many print it, out of how many (the current account). */ common?: { count: SiteValue; of: SiteValue } | null } | null;
+  readonly cash?: { readonly id: string; /** The P-05 range the cash rate's field takes (`cashRateRange`). */ readonly rateRange: CashRateRange; /** The run starts from the rate most of the collected banks publish (F-85): how many print it, out of how many (the current account). */ readonly common?: { readonly count: SiteValue; readonly of: SiteValue } | null } | null;
   /**
    * The run is one amount put in today, with no monthly deposit (`lumpSumIds`): the monthly field, its chip and its words are left out,
    * a monthly deposit entered on another page does not reach this run, and `note` says where money paid in every month goes instead.
    */
-  lumpSum?: { note: ReactNode } | null;
+  readonly lumpSum?: { readonly note: ReactNode } | null;
   /**
    * The wrapper has a yearly deposit ceiling that keeps the excess out of the run (F-05, KGL-03): `note`, the guide's line saying how much
    * a year goes in and that the rest is not counted. Shown under the example, which then names what was entered as what part went in
    * from, only where the run kept something out. A run that keeps money out with no note fails, rather than show a result on less than
    * the example names in silence.
    */
-  ceiling?: { note: ReactNode } | null;
+  readonly ceiling?: { readonly note: ReactNode } | null;
   /**
    * `wide`: from `lg` the assumptions are a panel beside the chart, below it a row of chips that opens them in a sheet. `narrow`: the chips
    * and the sheet at every width, for a column too narrow for the panel beside the chart (a beginner guide's chart beside its explanation).
    */
-  variant?: "wide" | "narrow";
+  readonly variant?: "wide" | "narrow";
 }
 
 /** What only a phone's width shows in the `wide` card (the chips, the sheet, the hint under the headline); the `narrow` card shows it always. */
@@ -207,7 +207,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
     return { inputs, yearValues };
   }, [timeline, state.entered, state.age, ownRate, bundle, today, horizonYears, lumpSum]);
 
-  const points = useMemo<ChartPoint[]>(() => {
+  const points = useMemo<readonly ChartPoint[]>(() => {
     if (timeline.kind !== "ok") return [];
     // what the deposit ceiling took of the amount put in now (F-05), never the part it kept out, which no figure counts
     const amountNow = (state.entered.amount_now ?? p05Number(bundle.p05, "amount_now")) - timeline.notCountedNow;
@@ -449,7 +449,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   );
 }
 
-function ResetAll({ onReset }: { onReset: () => void }) {
+function ResetAll({ onReset }: { readonly onReset: () => void }) {
   return (
     <Button variant="quiet" className="mt-3 -ms-2 text-sm" onClick={onReset}>
       <IconReset size={16} /> {buttons.resetAll}
@@ -479,7 +479,7 @@ function labelOf(key: P05Input): string {
 }
 
 /** The product terms the run read (flows 6.5): each a provenance number, in the order of the label table; not editable. */
-function TermsList({ bundle }: { bundle: Bundle }) {
+function TermsList({ bundle }: { readonly bundle: Bundle }) {
   const tiedCopy = guideBlocks.terms.pick.tied;
   const managerTied = guideBlocks.terms.pick.managerTied;
   const rows = Object.entries(guideBlocks.terms.labels).filter(([key]) => bundle.feeValues[key]);
@@ -591,7 +591,7 @@ export function cashRateCheck(p05: ParameterRecord, kind: CashRateRange): (n: nu
 }
 
 /** The fields, in the order of design-spec 4; used both in the phone sheet and the PC panel. */
-function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, depositsHint, ownRate, setOwnRate }: { bundle: Bundle; focusField: P05Input | "all"; employment: boolean; showAge: boolean; cash: TimelineProps["cash"]; lumpSum: boolean; /** The panel says why the deposits grow from `lg`, where it stands beside the chart; the narrow card says it under its headline. */ depositsHint: boolean; ownRate: number | undefined; setOwnRate: (n: number | null) => void }) {
+function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, depositsHint, ownRate, setOwnRate }: { readonly bundle: Bundle; readonly focusField: P05Input | "all"; readonly employment: boolean; readonly showAge: boolean; readonly cash: TimelineProps["cash"]; readonly lumpSum: boolean; /** The panel says why the deposits grow from `lg`, where it stands beside the chart; the narrow card says it under its headline. */ readonly depositsHint: boolean; readonly ownRate: number | undefined; readonly setOwnRate: (n: number | null) => void }) {
   const { state, ready, setEntered, setAge, setEmployment } = useInputs();
   const p05 = bundle.p05;
   const monthly = p05Range(p05, "sliders", "monthly_deposit");

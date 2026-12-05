@@ -58,16 +58,16 @@ const unitWords = (u: RangeUnit): string => (u === "units" || u === "actions" ? 
  * one the fee changes by already).
  */
 export interface ByQuestion {
-  kind: ByKind;
-  ask: string;
-  values?: { id: string; words: string }[];
-  other?: string;
-  typed?: { name: string; place: boolean; open: boolean };
-  label?: string;
-  units?: { unit: RangeUnit; words: string }[];
-  add: string;
-  cancel: string;
-  off?: string;
+  readonly kind: ByKind;
+  readonly ask: string;
+  readonly values?: readonly { readonly id: string; readonly words: string }[];
+  readonly other?: string;
+  readonly typed?: { readonly name: string; readonly place: boolean; readonly open: boolean };
+  readonly label?: string;
+  readonly units?: readonly { readonly unit: RangeUnit; readonly words: string }[];
+  readonly add: string;
+  readonly cancel: string;
+  readonly off?: string;
 }
 
 export function byQuestion(fee: Fee, kind: ByKind): ByQuestion {
@@ -94,7 +94,7 @@ export function byQuestion(fee: Fee, kind: ByKind): ByQuestion {
  * "עד" and "מעל"), and how many cases there are before and after (`count`, with `{from}` and `{to}` for the two numbers; none for a fee
  * with one case, where the copies say it all).
  */
-export function copiesWords(fee: Fee, kind: ByKind, ticked: number): { line: string; from: number; to: number; count: string | null } {
+export function copiesWords(fee: Fee, kind: ByKind, ticked: number): { readonly line: string; readonly from: number; readonly to: number; readonly count: string | null } {
   const c = copy.cases.copies;
   const from = hasCases(fee) ? fee.cases.length : 1;
   const to = from * (isRangeKind(kind) ? 2 : Math.max(ticked, 1));
@@ -108,10 +108,10 @@ export function copiesWords(fee: Fee, kind: ByKind, ticked: number): { line: str
  * whether the case is up to a top or above the last, the top, its unit, and the case before it in the range's order.
  */
 export type SlotEdit =
-  | { kind: "list"; title: string; options: { id: string; words: string; ticked: boolean }[]; any: { words: string; ticked: boolean }; other: string }
-  | { kind: "track"; title: string; name: string | null; any: { words: string; ticked: boolean }; mine: boolean; myTrack: string }
-  | { kind: "own"; title: string; name: string | null; any: { words: string; ticked: boolean } }
-  | { kind: "range"; title: string; upTo: number | null; any: { words: string; ticked: boolean }; unit: RangeUnit; units: { unit: RangeUnit; words: string }[]; before: WhenWords | null };
+  | { readonly kind: "list"; readonly title: string; readonly options: readonly { readonly id: string; readonly words: string; readonly ticked: boolean }[]; readonly any: { readonly words: string; readonly ticked: boolean }; readonly other: string }
+  | { readonly kind: "track"; readonly title: string; readonly name: string | null; readonly any: { readonly words: string; readonly ticked: boolean }; readonly mine: boolean; readonly myTrack: string }
+  | { readonly kind: "own"; readonly title: string; readonly name: string | null; readonly any: { readonly words: string; readonly ticked: boolean } }
+  | { readonly kind: "range"; readonly title: string; readonly upTo: number | null; readonly any: { readonly words: string; readonly ticked: boolean }; readonly unit: RangeUnit; readonly units: readonly { readonly unit: RangeUnit; readonly words: string }[]; readonly before: WhenWords | null };
 
 export function slotEdit(r: DealRead, feeId: string, caseId: string, t: number): SlotEdit | null {
   const fee = r.deal.fees.find((f) => f.id === feeId);
@@ -157,11 +157,11 @@ export function slotEdit(r: DealRead, feeId: string, caseId: string, t: number):
  */
 export interface ThingMenu {
   /** The menu's spoken name: "המחיר משתנה לפי {thing}". */
-  name: string;
-  title: string;
-  values: WhenWords[];
-  stop: string;
-  after: string;
+  readonly name: string;
+  readonly title: string;
+  readonly values: readonly WhenWords[];
+  readonly stop: string;
+  readonly after: string;
 }
 
 export function thingMenu(r: DealRead, feeId: string, t: number): ThingMenu | null {

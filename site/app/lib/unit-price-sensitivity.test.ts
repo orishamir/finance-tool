@@ -59,7 +59,7 @@ function withPrice(b: IndicesBundle, id: string, k: number): IndicesBundle {
 }
 
 /** The real value left at the house the fund's figure stands at with its price as collected, and at that house with the price ×k. */
-function changeAt(id: string, plan: WorkbenchInputs, k: number): { house: string; base: number; moved: number; share: number } {
+function changeAt(id: string, plan: WorkbenchInputs, k: number): { readonly house: string; readonly base: number; readonly moved: number; readonly share: number } {
   const rec = must(bundle.funds.find((f) => f.id === id), `fund ${id}`);
   const index = must(indexById(bundle, must(rec.exposure_id, `${id}'s exposure`)), `${id}'s index`);
   const way = must(fundWayAt({ bundle, index, plan, fundId: id }), `${id} on its index`);

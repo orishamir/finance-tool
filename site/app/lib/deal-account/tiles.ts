@@ -8,22 +8,22 @@ import type { Missing } from "./plan";
 
 export interface DealTiles {
   /** What the deal leaves on the fund, today's shekels; null where it has no price there. */
-  left: number | null;
+  readonly left: number | null;
   /** What it lacks, where it has no price for what it lacks (`DealOnPlan`'s reason). */
-  missing: Missing | null;
+  readonly missing: Missing | null;
   /** Its row's place in the account list, of how many ranked rows with it (`listPlace`); null where it ranks no fund or has no price on the named one. */
-  place: { k: number; of: number } | null;
+  readonly place: { readonly k: number; readonly of: number } | null;
   /** What it leaves less what the house it was filled from leaves on the same fund; null where it was filled from none or either has no price. */
-  diff: number | null;
+  readonly diff: number | null;
   /** What that house's own row leaves on the fund, where `diff` has a value. */
-  house: WayPrice | null;
+  readonly house: WayPrice | null;
 }
 
 /**
  * The funds the account list ranks its accounts on (`PairLists`): on an index of hedged and unhedged funds with the dollar's range, those of
  * the pair's fund's kind; else every fund.
  */
-export function listFunds(funds: readonly FundWay[], pickFund: string, kinds: boolean): FundWay[] {
+export function listFunds(funds: readonly FundWay[], pickFund: string, kinds: boolean): readonly FundWay[] {
   const fund = funds.find((f) => f.rec.id === pickFund);
   const mine = fund ? kindOf(fund.rec) : "unhedged";
   return kinds ? funds.filter((f) => kindOf(f.rec) === mine) : [...funds];
@@ -33,7 +33,7 @@ export function listFunds(funds: readonly FundWay[], pickFund: string, kinds: bo
  * A row's place in the account list (`PairLists`' ranked rows): the list sorts by what each account leaves at its cheapest, most first, and
  * equal figures by name; the place is one more than the rows that stand above it.
  */
-export function listPlace(rows: readonly { best: number; name: string }[], mine: { best: number; name: string }): number {
+export function listPlace(rows: readonly { readonly best: number; readonly name: string }[], mine: { readonly best: number; readonly name: string }): number {
   return 1 + rows.filter((r) => r.best > mine.best || (r.best === mine.best && r.name.localeCompare(mine.name, "he") < 0)).length;
 }
 

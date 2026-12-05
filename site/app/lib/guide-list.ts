@@ -10,18 +10,18 @@ type GuideGroupId = keyof typeof guideIndex.groups;
 
 /** An entry of the list: the page its guide is on. */
 export interface GuideEntry {
-  key: GuideEntryKey;
-  page: string;
+  readonly key: GuideEntryKey;
+  readonly page: string;
 }
 
 /** A group of cards, one per entry; or the well-known indices, one chip per equity index the exposure records hold. */
-export type GuideGroup = { id: GuideGroupId; kind: "cards"; entries: readonly GuideEntry[] } | { id: GuideGroupId; kind: "equity-indices" };
+export type GuideGroup = { readonly id: GuideGroupId; readonly kind: "cards"; readonly entries: readonly GuideEntry[] } | { readonly id: GuideGroupId; readonly kind: "equity-indices" };
 
 /** The well-known indices in the order the founder drew them; an index record not named here follows, in file order. */
 export const indexChipOrder: readonly string[] = ["index-sp500", "index-nasdaq100", "index-msci-world", "index-msci-acwi", "index-ta35", "index-ta90", "index-ta125"];
 const chipRank = (id: string) => (indexChipOrder.includes(id) ? indexChipOrder.indexOf(id) : indexChipOrder.length);
 /** Puts index ids in the list's order; a stable sort keeps file order among the unnamed. */
-export const inIndexChipOrder = <T extends { id: string }>(items: readonly T[]): T[] => [...items].sort((a, b) => chipRank(a.id) - chipRank(b.id));
+export const inIndexChipOrder = <T extends { readonly id: string }>(items: readonly T[]): readonly T[] => [...items].sort((a, b) => chipRank(a.id) - chipRank(b.id));
 
 const live = (key: GuideEntryKey, id: string): GuideEntry => ({ key, page: guidePath(id) });
 

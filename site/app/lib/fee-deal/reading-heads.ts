@@ -9,16 +9,16 @@ import { refOf, type FeeRef } from "./deal-read";
 
 /** A change of one price at a period's start. */
 export interface PeriodChange {
-  at: MonthKey;
-  fee: FeeRef;
-  side: DealSide;
-  change: ChangeKind;
+  readonly at: MonthKey;
+  readonly fee: FeeRef;
+  readonly side: DealSide;
+  readonly change: ChangeKind;
   /** The new price's standing where it is judged at or above the cap. */
-  cap?: "at" | "above";
+  readonly cap?: "at" | "above";
 }
 
 /** Every change of the deal, period after period, in order. */
-export function periodChanges(periods: readonly PeriodCard[]): PeriodChange[] {
+export function periodChanges(periods: readonly PeriodCard[]): readonly PeriodChange[] {
   return periods.slice(1).flatMap((p) =>
     p.rows.flatMap((r) => {
       const out: PeriodChange[] = [];
@@ -38,10 +38,10 @@ export function periodChanges(periods: readonly PeriodCard[]): PeriodChange[] {
  * count).
  */
 export type PeriodsHead =
-  | { kind: "one"; change: PeriodChange }
-  | { kind: "starts"; n: number }
-  | { kind: "one-month"; at: MonthKey; n: number }
-  | { kind: "months"; months: MonthKey[]; n: number };
+  | { readonly kind: "one"; readonly change: PeriodChange }
+  | { readonly kind: "starts"; readonly n: number }
+  | { readonly kind: "one-month"; readonly at: MonthKey; readonly n: number }
+  | { readonly kind: "months"; readonly months: readonly MonthKey[]; readonly n: number };
 
 export function periodsHead(periods: readonly PeriodCard[]): PeriodsHead | null {
   const changes = periodChanges(periods);
@@ -59,11 +59,11 @@ export function periodsHead(periods: readonly PeriodCard[]): PeriodsHead | null 
  * all below, then none judged.
  */
 export type LawHead =
-  | { kind: "above" | "at"; n: number }
-  | { kind: "below" }
-  | { kind: "banned"; n: number }
-  | { kind: "no-cap"; n: number }
-  | { kind: "not-judged" };
+  | { readonly kind: "above" | "at"; readonly n: number }
+  | { readonly kind: "below" }
+  | { readonly kind: "banned"; readonly n: number }
+  | { readonly kind: "no-cap"; readonly n: number }
+  | { readonly kind: "not-judged" };
 
 export function lawHead(rows: readonly LawRow[]): LawHead | null {
   if (rows.length === 0) return null;

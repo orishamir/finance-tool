@@ -6,7 +6,7 @@ import { TextLink } from "../kit";
 export const providerName = (view: InvestView, id: string): ProviderInfo | undefined => view.providers.find((p) => p.id === id);
 
 /** The house's name as a link to its page; `short` writes the short name (the rows of a list), the full name otherwise; `muted` in the muted ink (a step of the stairs that is not the account's). */
-export function ProviderLink({ p, short, muted }: { p: ProviderInfo; short?: boolean; muted?: boolean }) {
+export function ProviderLink({ p, short, muted }: { readonly p: ProviderInfo; readonly short?: boolean; readonly muted?: boolean }) {
   const name = short ? p.short : p.name;
   return p.hasPage ? (
     // on this page a house is a securities account: its name opens its company page at that account

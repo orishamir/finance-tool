@@ -26,7 +26,7 @@ export function restStop(el: HTMLElement | null): HTMLElement | null {
  * what a tap does ("לשנות את המינימום"). Nothing inside it keeps a tap of its own while it rests: the figure's own tap is the edit. The
  * open field is done on Enter once its text is kept (`FigureField` sends `edit-done`, `enterToNext`), on Esc, or when the focus leaves it.
  */
-export function EditInPlace(props: { label: string; field: (done: () => void) => ReactNode; /** Told as the field opens (what it holds then is what Esc puts back). */ onOpen?: () => void; children: ReactNode; className?: string }) {
+export function EditInPlace(props: { readonly label: string; readonly field: (done: () => void) => ReactNode; /** Told as the field opens (what it holds then is what Esc puts back). */ readonly onOpen?: () => void; readonly children: ReactNode; readonly className?: string }) {
   // read-only (`ReadOnly`): the figure at rest, its own tap kept
   return useReadOnly() ? <>{props.children}</> : <LiveEdit {...props} />;
 }

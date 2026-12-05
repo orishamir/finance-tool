@@ -12,7 +12,7 @@ import { fillDeal } from "./templates";
 const data = feesData();
 const TODAY = "2026-11-01";
 
-const dealOf = (id: string, kinds: Parameters<typeof newFee>[0][]): FeeDeal => ({ ...newDeal("brokerage-account"), id, fees: kinds.map((k) => newFee(k)) });
+const dealOf = (id: string, kinds: readonly Parameters<typeof newFee>[0][]): FeeDeal => ({ ...newDeal("brokerage-account"), id, fees: kinds.map((k) => newFee(k)) });
 
 /** The `k`th fee of a deal, which the test made. */
 const feeAt = (deal: FeeDeal, k: number): Fee => {
@@ -22,7 +22,7 @@ const feeAt = (deal: FeeDeal, k: number): Fee => {
 };
 
 /** The ids switched off of deal `dealId`. */
-const offIds = (dealId: string): string[] => [...(feesOff.get().get(dealId) ?? [])];
+const offIds = (dealId: string): readonly string[] => [...(feesOff.get().get(dealId) ?? [])];
 
 afterEach(() => feesOff.reset());
 

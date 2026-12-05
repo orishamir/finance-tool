@@ -79,7 +79,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 }
 
 /** The known index the address names (`/indices/<x>` is `index-<x>`), or null. */
-const exposureIdOf = (slug: string | undefined, indices: readonly { id: string }[]): string | null => {
+const exposureIdOf = (slug: string | undefined, indices: readonly { readonly id: string }[]): string | null => {
   const id = slug ? exposureIdOfSlug(slug) : null;
   return id && indices.some((i) => i.id === id) ? id : null;
 };
@@ -115,18 +115,18 @@ export default function Invest() {
 }
 
 /** The known indices by name, as the loader gives them: the title's picker works before the data arrives. */
-const knownOf = (data: Data): IndexRef[] => data.indices.map((i) => ({ id: i.id, name: i.name, israeli: i.israeli, exposure: null, custom: null, oneLine: null }));
+const knownOf = (data: Data): readonly IndexRef[] => data.indices.map((i) => ({ id: i.id, name: i.name, israeli: i.israeli, exposure: null, custom: null, oneLine: null }));
 
 /** The page's frame: the title row (a `PageHead`, which carries the page's top padding), then what is below it, a little tighter than a
  *  page's sections (the sliders and what they move stay in one view). */
-const Frame = ({ title, children }: { title: React.ReactNode; children: React.ReactNode }) => (
+const Frame = ({ title, children }: { readonly title: React.ReactNode; readonly children: React.ReactNode }) => (
   <div className="flex flex-col gap-5 lg:gap-6">
     {title}
     {children}
   </div>
 );
 
-function Page({ wb, failed, data }: { wb: IndicesBundle | null; failed: boolean; data: Data }) {
+function Page({ wb, failed, data }: { readonly wb: IndicesBundle | null; readonly failed: boolean; readonly data: Data }) {
   const { ready } = useInputs();
   const { search } = useLocation();
   const navigate = useNavigate();
@@ -144,7 +144,7 @@ function Page({ wb, failed, data }: { wb: IndicesBundle | null; failed: boolean;
   return <Body wb={wb} data={data} search={search} />;
 }
 
-type BodyProps = { wb: IndicesBundle; data: Data; search: string };
+type BodyProps = { readonly wb: IndicesBundle; readonly data: Data; readonly search: string };
 
 /** The body on the values the person entered, deferred (code.md, "Slow work never delays the field"): a key or a slider's move answers in
  *  its own field at once, as the knobs read the entered values themselves, and the plan, the pair, the lists and the receipt follow in a
@@ -187,7 +187,7 @@ function useFeesData(wb: IndicesBundle) {
   return useMemo(() => ({ data, failed, want, left }), [data, failed, want, left]);
 }
 
-const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees }: BodyProps & { inputs: InputsState; invest: ReturnType<typeof useInvestParts>; fees: ReturnType<typeof useFeesData> }) {
+const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees }: BodyProps & { readonly inputs: InputsState; readonly invest: ReturnType<typeof useInvestParts>; readonly fees: ReturnType<typeof useFeesData> }) {
   const navigate = useNavigate();
   const exposureId = exposureIdOf(useParams().slug, data.indices);
   // The numbers the person entered on this device, each one not entered taking the site's example (P-05)
@@ -211,7 +211,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   const off = feesOff.use();
   const accountDeals = useMemo(() => savedDeals.filter(isAccountDeal).map((d) => countedDeal(d, off)), [savedDeals, off]);
   const [dealOpen, setDealOpen] = useState(false);
-  const heldDeals = useRef<FeeDeal[]>(accountDeals);
+  const heldDeals = useRef<readonly FeeDeal[]>(accountDeals);
   if (!dealOpen) heldDeals.current = accountDeals;
   const pageDeals = heldDeals.current;
   const pageBundle = useMemo(() => (feesData ? withDeals(typedBundle, pageDeals, feesData.kinds) : typedBundle), [typedBundle, pageDeals, feesData]);

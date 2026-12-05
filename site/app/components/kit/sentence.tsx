@@ -12,13 +12,13 @@ function fillTemplate(t: string, vars: Record<string, ReactNode>): ReactNode {
 }
 
 /** Text with numbers inside it: give it the pieces as children (`before <Num/> after`) or a copy string `t` with `{name}` places and their `vars`. Never put it in a flex row; put it next to other things instead. */
-export function Sentence({ children, t, vars, as = "p", size = "base", tone = "default", measure }: { children?: ReactNode; t?: string; vars?: Record<string, ReactNode>; as?: "p" | "span" | "div"; size?: keyof typeof SIZE; tone?: keyof typeof TONE; /** Cap the line length at 38 rem. */ measure?: boolean }) {
+export function Sentence({ children, t, vars, as = "p", size = "base", tone = "default", measure }: { readonly children?: ReactNode; readonly t?: string; readonly vars?: Record<string, ReactNode>; readonly as?: "p" | "span" | "div"; readonly size?: keyof typeof SIZE; readonly tone?: keyof typeof TONE; /** Cap the line length at 38 rem. */ readonly measure?: boolean }) {
   const Tag = as;
   return <Tag className={cx(SIZE[size], TONE[tone], measure && "max-w-measure") || undefined}>{t !== undefined ? fillTemplate(t, vars ?? {}) : children}</Tag>;
 }
 
 /** The same fill as `Sentence` for a place that needs a node, not a block: one span. */
-export function Tpl({ t, vars }: { t: string; vars: Record<string, ReactNode> }) {
+export function Tpl({ t, vars }: { readonly t: string; readonly vars: Record<string, ReactNode> }) {
   return <span>{fillTemplate(t, vars)}</span>;
 }
 
@@ -32,6 +32,6 @@ export function fill(t: string, vars: Record<string, string | number>): string {
  * types look alike, nothing opens, no blue, no tap-me line); the field beside the sentence is where it changes. It takes the number's own
  * width: a fixed room showed as a blank gap once the slot lost its mark, and a small shift beats a blank gap (design.md).
  */
-export function InputSlot({ children }: { children: ReactNode }) {
+export function InputSlot({ children }: { readonly children: ReactNode }) {
   return <span className="input-slot">{children}</span>;
 }

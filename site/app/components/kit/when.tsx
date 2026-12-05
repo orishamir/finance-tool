@@ -12,7 +12,7 @@ const MONTH = /^\d{4}-\d{2}$/;
  * it on one line; a maqaf lead writes its letter on a month said in words ("מנובמבר 2025") and keeps the maqaf before digits
  * ("מ־22.10.2026"; copy.md 10).
  */
-export function When({ iso, lead }: { iso: string; lead?: string }) {
+export function When({ iso, lead }: { readonly iso: string; readonly lead?: string }) {
   const text = fmt.date(iso);
   const date = MONTH.test(iso) ? <bdi>{text}</bdi> : <bdi dir="ltr" className="tabular-nums">{text}</bdi>;
   return lead === undefined ? date : <LeadTail lead={joinLead(lead, text)}>{date}</LeadTail>;
@@ -20,9 +20,9 @@ export function When({ iso, lead }: { iso: string; lead?: string }) {
 
 /** The words of a date span (`DateSpanText`): the lead of one day ("נכון ל־"), the lead of the oldest of several ("נכון לימים ") and the word before the newest ("עד "). */
 export interface DateSpanWords {
-  one: string;
-  from: string;
-  to: string;
+  readonly one: string;
+  readonly from: string;
+  readonly to: string;
 }
 
 /**
@@ -30,7 +30,7 @@ export interface DateSpanWords {
  * several days never reads as all read on its newest day. `day` reads an item's ISO day; `renderDate` draws one item after its lead (a sourced
  * date's `NumAfter`, a read day's `When`), so each date opens what it opens on its page.
  */
-export function DateSpanText<T>({ span, day, words, renderDate }: { span: DateSpan<T>; day: (x: T) => string; words: DateSpanWords; renderDate: (x: T, lead: string) => ReactNode }) {
+export function DateSpanText<T>({ span, day, words, renderDate }: { readonly span: DateSpan<T>; readonly day: (x: T) => string; readonly words: DateSpanWords; readonly renderDate: (x: T, lead: string) => ReactNode }) {
   if (oneDay(span, day)) return <>{renderDate(span.to, words.one)}</>;
   return (
     <>

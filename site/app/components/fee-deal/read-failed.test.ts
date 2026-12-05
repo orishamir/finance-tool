@@ -18,7 +18,7 @@ const TODAY = "2026-11-12";
 
 const page = (el: ReactNode) => renderToStaticMarkup(createElement(MemoryRouter, null, el));
 
-type Boundary = (new (props: object) => Component<object, object>) & { getDerivedStateFromError: (e: unknown) => object };
+type Boundary = (new (props: object) => Component<object, object>) & { readonly getDerivedStateFromError: (e: unknown) => object };
 const isBoundary = (t: unknown): t is Boundary => typeof t === "function" && "getDerivedStateFromError" in t;
 
 /** An element drawn as the browser draws it: a boundary whose children throw as its notice, anything else as it is. */

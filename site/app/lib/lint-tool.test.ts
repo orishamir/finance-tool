@@ -6,7 +6,7 @@ import { accept, compare, directiveProblems, fails, knipCounts, lowered, oxlintC
 
 // a silencing comment is spelled in pieces here, so the scan of this file does not read the examples as this file's own
 const c = (words: string) => `${"/"}/ ${words}`;
-const oxDiag = (code: string | undefined, filename: string, message = "m", labels: unknown[] = [{ span: { line: 1 } }]) => ({ ...(code ? { code } : {}), filename, message, labels });
+const oxDiag = (code: string | undefined, filename: string, message = "m", labels: readonly unknown[] = [{ span: { line: 1 } }]) => ({ ...(code ? { code } : {}), filename, message, labels });
 
 describe("tools/lint.mjs", () => {
   it("counts Oxlint's findings by rule and file", () => {
@@ -41,7 +41,7 @@ describe("tools/lint.mjs", () => {
 
   it("allows no finding in a file the record does not hold, nor of a rule it does not hold: moved code meets the rules in its new place", () => {
     const { rose } = compare({ oxlint: { r: { "a.ts": 3 } } }, { oxlint: { r: { "a.ts": 2, "moved.ts": 1 }, "typescript(no-floating-promises)": { "a.ts": 1 } }, knip: { files: { "d.ts": 1 } } });
-    expect(rose.map((r: { rule: string; file: string }) => `${r.rule} ${r.file}`).toSorted()).toEqual(["files d.ts", "r moved.ts", "typescript(no-floating-promises) a.ts"]);
+    expect(rose.map((r: { readonly rule: string; readonly file: string }) => `${r.rule} ${r.file}`).toSorted()).toEqual(["files d.ts", "r moved.ts", "typescript(no-floating-promises) a.ts"]);
   });
 
   it("fails a count below its record until the record is lowered", () => {
@@ -137,7 +137,7 @@ describe("tools/lint.mjs", () => {
   it("holds the record against the base's: a raise needs its reason in a commit, a silencing count is held even where the base had none, and a rule new to the record is not", () => {
     const base = { oxlint: { r: { "a.ts": 2 } } };
     const record = { oxlint: { r: { "a.ts": 3, "b.ts": 1 }, "finance(disable-comment:finance/mutable-field)": { "a.ts": 1 }, "new-rule": { "a.ts": 5 } } };
-    const raised = (reasons: Set<string>) => (unexplainedRaises(base, record, reasons) as { file: string; rule: string }[]).map((r) => `${r.file} ${r.rule}`);
+    const raised = (reasons: ReadonlySet<string>) => (unexplainedRaises(base, record, reasons) as { file: string; rule: string }[]).map((r) => `${r.file} ${r.rule}`);
     expect(raised(new Set())).toEqual(["a.ts r", "b.ts r", "a.ts finance(disable-comment:finance/mutable-field)"]);
     const reasons = raiseReasons("Moves the code.\n\nBaseline-raise: a.ts r the helper moved here from c.ts\n  Baseline-raise: b.ts r a new file for it\nBaseline-raise: a.ts finance(disable-comment:finance/mutable-field)\n");
     expect([...reasons]).toEqual(["a.ts r", "b.ts r"]);

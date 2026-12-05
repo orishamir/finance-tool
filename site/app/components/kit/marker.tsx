@@ -9,7 +9,7 @@ import { useIsoLayoutEffect } from "../../lib/hooks";
 
 
 /** The measured size of a box (the SVG plots are as wide as their card), `initialWidth` before the script runs. */
-export function useBox(minWidth = 240, minHeight = 180, initialWidth = 326): [RefObject<HTMLDivElement | null>, { width: number; height: number }] {
+export function useBox(minWidth = 240, minHeight = 180, initialWidth = 326): readonly [RefObject<HTMLDivElement | null>, { readonly width: number; readonly height: number }] {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: initialWidth, height: 240 });
   useIsoLayoutEffect(() => {
@@ -29,28 +29,28 @@ export function useBox(minWidth = 240, minHeight = 180, initialWidth = 326): [Re
 }
 
 /** The same for a chart that only needs the width. */
-export function useWidth(initial = 326): [RefObject<HTMLDivElement | null>, number] {
+export function useWidth(initial = 326): readonly [RefObject<HTMLDivElement | null>, number] {
   const [ref, size] = useBox(240, 180, initial);
   return [ref, size.width];
 }
 
 
 export interface MarkerProps {
-  min: number;
-  max: number;
-  step: number;
-  value: number;
-  onChange: (v: number) => void;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly value: number;
+  readonly onChange: (v: number) => void;
   /** Accessible name and the text a screen reader hears for the value. */
-  label: string;
-  valueText: string;
+  readonly label: string;
+  readonly valueText: string;
   /** Plot area in px inside its positioned parent (the parent reads left to right). */
-  left: number;
-  top: number;
-  width: number;
-  height: number;
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
   /** Each value owns an equal band of the width, as the columns of a bar chart do, and the ends are no narrower than the rest. */
-  bands?: boolean;
+  readonly bands?: boolean;
 }
 
 /**
@@ -105,7 +105,7 @@ export function Marker({ min, max, step, value, onChange, label, valueText, left
 }
 
 /** The marker as drawn in the plot's SVG: a line with a handle the size of a touch target. */
-export function MarkerMark({ x, y1, y2 }: { x: number; y1: number; y2: number }) {
+export function MarkerMark({ x, y1, y2 }: { readonly x: number; readonly y1: number; readonly y2: number }) {
   return (
     <g>
       <line x1={x} x2={x} y1={y1} y2={y2} className="stroke-chart-crosshair" strokeWidth="1.5" />
@@ -124,7 +124,7 @@ const MARKER_CLEAR = 13;
  * band's other end or beside the marker, and when it fits nowhere it fades out (the marker ran through the words on a phone).
  * In the row above a lane, where the marker's line does not reach, leave `markerX` out. The parent reads left to right, as the marker's does.
  */
-export function LaneLabel({ from, to, top, markerX, prefer = "start", children }: { from: number; to: number; top: number; markerX?: number; prefer?: "start" | "end" | "center"; children: ReactNode }) {
+export function LaneLabel({ from, to, top, markerX, prefer = "start", children }: { readonly from: number; readonly to: number; readonly top: number; readonly markerX?: number; readonly prefer?: "start" | "end" | "center"; readonly children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [w, setW] = useState(0);
   useIsoLayoutEffect(() => {
@@ -152,10 +152,10 @@ export function LaneLabel({ from, to, top, markerX, prefer = "start", children }
 }
 
 export interface GainBar {
-  key: string;
-  label: ReactNode;
-  value: SiteValue;
-  tone: "value" | "alt";
+  readonly key: string;
+  readonly label: ReactNode;
+  readonly value: SiteValue;
+  readonly tone: "value" | "alt";
 }
 
 /**
@@ -166,7 +166,7 @@ export interface GainBar {
  * as the page writes them (`differenceOf`, method §13): where it is 0 there is no bracket, and `diffLabel` is a sentence that says the two
  * are the same, with no `{gap}`.
  */
-export function GainBars({ bars, diff, diffLabel }: { bars: GainBar[]; diff: SiteValue | null; diffLabel: string }) {
+export function GainBars({ bars, diff, diffLabel }: { readonly bars: readonly GainBar[]; readonly diff: SiteValue | null; readonly diffLabel: string }) {
   const nums = bars.map((b) => Math.max(0, Number(b.value.value) || 0));
   const max = Math.max(1e-9, ...nums);
   const hi = Math.max(...nums);

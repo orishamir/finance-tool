@@ -49,7 +49,7 @@ const partToCases = (...a: Parameters<typeof partTo>) => partTo(...a) as CasesFe
 const noteToCases = (...a: Parameters<typeof noteTo>) => noteTo(...a) as CasesFee;
 
 const names = { mw: "באינטרנט", mb: "בסניף", sw: "באינטרנט", sb: "בסניף" };
-const head = (cases: string[], along: number): LiftTarget => ({ k: "cases", fee: "fee-t", cases, along, names });
+const head = (cases: readonly string[], along: number): LiftTarget => ({ k: "cases", fee: "fee-t", cases, along, names });
 const row = (w: "makam" | "tase") => head(w === "makam" ? ["mw", "mb"] : ["sw", "sb"], 1);
 const branchColumn = head(["mb", "sb"], 0);
 const every = head(["mw", "mb", "sw", "sb"], 1);

@@ -16,7 +16,7 @@ const today = "2026-12-03";
 const data = { rules: {}, terms: {}, dimensions: {}, today };
 const place: CatchPlace = { today, figure: true, staleSaid: false, aheadSaid: false, onPage: (v) => v };
 const source = (strength: "primary" | "institution"): SiteValue => ({ value: 1, unit: "nis", source: { url: "https://example.org/x", title: "x", publisher: "x", strength }, checked: today, effective_from: null, effective_to: null, update_rule: "market", state: "sourced" });
-const flagged = (...codes: string[]) => computed(1, "nis", "F-08", { a: source("primary") }, { today, flags: codes });
+const flagged = (...codes: readonly string[]) => computed(1, "nis", "F-08", { a: source("primary") }, { today, flags: codes });
 /** The figure as drawn, without the provider's closed sheet after it. */
 const markOf = (v: SiteValue) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(Num, { value: v })))).split("<dialog")[0];
 

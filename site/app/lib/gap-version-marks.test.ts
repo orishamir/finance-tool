@@ -42,7 +42,7 @@ type PlanName = keyof typeof PLANS;
 const INDICES = ["index-sp500", "index-msci-world", "index-msci-acwi"] as const;
 
 /** Funds the person typed on the S&P 500, each with a gap entered: its version not said, net, gross, and a futures and a mixed fund on net. */
-const typedFunds: CustomFund[] = (() => {
+const typedFunds: readonly CustomFund[] = (() => {
   const base = { ...draftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.07, payout: "accumulating" as const, hedged: false };
   const forms: [string, Partial<Omit<FundDraft, "buyAt">>][] = [
     ["unsure", { tracking: "physical", indexVersion: "unsure", gap: -0.5 }],
@@ -87,7 +87,7 @@ const viewAt = (index: string, plan: PlanName, set: Data = "collected"): InvestV
 };
 
 /** Every priced run on the view: each fund at each house. */
-const runsOf = (view: InvestView): { house: string; rec: FundRecord; way: WayPrice }[] =>
+const runsOf = (view: InvestView): readonly { readonly house: string; readonly rec: FundRecord; readonly way: WayPrice }[] =>
   allFunds(view).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, way]) => ("valueN" in way ? [{ house, rec: f.rec, way: way }] : [])));
 
 /** The "~" of a gap read at the net version: the run's label, and its words in the figure's doubt. */
@@ -104,7 +104,7 @@ describe("the \"~\" of a gap read at the net version, on a grid of plans", () =>
       for (const plan of Object.keys(PLANS) as PlanName[]) {
         const runs = () => runsOf(viewAt(index, plan, set)).filter((r) => set === "collected" || isCustomFund(r.rec));
         it(`${index}, the ${plan} plan, ${set}: only a fund whose gap's version nothing states carries it, its words beside it, and at every house alike`, () => {
-          const byFund = new Map<string, boolean[]>();
+          const byFund = new Map<string, readonly boolean[]>();
           for (const r of runs()) {
             const mark = versionMark(r.way.value);
             if (mark) expect(notSaid(r.rec), `${r.rec.id} at ${r.house}`).toBe(true);
@@ -125,7 +125,7 @@ describe("the \"~\" of a gap read at the net version, on a grid of plans", () =>
           for (const f of allFunds(view).filter((x) => !versionRead(x.rec))) expect(fundLabels(f.rec, view.index, f.option, rate, BUNDLES[set].rules).map((l) => l.id), f.rec.id).not.toContain("index-version-read");
         });
         it(`${index}, the ${plan} plan, ${set}: it is never on every fund a house prices`, () => {
-          const byHouse = new Map<string, boolean[]>();
+          const byHouse = new Map<string, readonly boolean[]>();
           for (const r of runsOf(viewAt(index, plan, set))) byHouse.set(r.house, [...(byHouse.get(r.house) ?? []), versionMark(r.way.value)]);
           for (const [house, marks] of byHouse) if (marks.length > 1) expect(marks.every(Boolean), house).toBe(false);
         });

@@ -16,21 +16,21 @@ export type Figure = "rate" | "min" | "max" | "amount" | "cap" | "flat" | "upTo"
 export type FigureKey = "rate" | "amount" | "min" | "max" | "cap" | "upTo" | "pct" | "perSecurity" | "refund";
 
 /** What a figure is counted in: a percent, a sum in a currency (the shekel where none is named), or agorot for each dollar converted. */
-export type FigureUnit = { pct: true } | { currency: BoundCurrency | undefined } | { agorotPerDollar: true };
+export type FigureUnit = { readonly pct: true } | { readonly currency: BoundCurrency | undefined } | { readonly agorotPerDollar: true };
 
 interface FigureDef {
   /** The figure as it stands, with its source; none where the price has no place for it, or has not the part that holds it. */
-  get: (p: Price) => Num | undefined;
+  readonly get: (p: Price) => Num | undefined;
   /** The price with the figure set (`n`), or taken away (`undefined`); a price with no place for it is left as it is. */
-  set: (p: Price, n: Num | undefined) => Price;
+  readonly set: (p: Price, n: Num | undefined) => Price;
   /** What emptying the figure does: a bound or a percent maximum goes, any other figure stands blank (`Num.blank`) until typed. */
-  emptied: "removed" | "blank";
+  readonly emptied: "removed" | "blank";
   /** Whether the price has a place for the figure now, given or not (an optional bound's box stands empty). */
-  placed: (p: Price) => boolean;
+  readonly placed: (p: Price) => boolean;
   /** What the figure is counted in, for its box's sign. */
-  unit: (p: Price) => FigureUnit;
+  readonly unit: (p: Price) => FigureUnit;
   /** The key the figure is kept under in the price, or in its part (a link writes every figure under these keys as a number). */
-  keys: readonly FigureKey[];
+  readonly keys: readonly FigureKey[];
 }
 
 const PCT: FigureUnit = { pct: true };
@@ -156,4 +156,4 @@ export const FIGURES: Readonly<Record<Figure, FigureDef>> = {
   },
 };
 
-export const FIGURE_IDS = Object.keys(FIGURES) as Figure[];
+export const FIGURE_IDS = Object.keys(FIGURES) as readonly Figure[];

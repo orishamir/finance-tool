@@ -30,7 +30,7 @@ import {
   Layers,
 } from "lucide-react";
 
-type IconProps = Omit<LucideProps, "ref"> & { size?: 16 | 20 | 24 | 14 | 18 };
+type IconProps = Omit<LucideProps, "ref"> & { readonly size?: 16 | 20 | 24 | 14 | 18 };
 
 const base = (Component: React.ComponentType<LucideProps>, mirror = false) =>
   function Icon({ size = 20, className, ...rest }: IconProps) {

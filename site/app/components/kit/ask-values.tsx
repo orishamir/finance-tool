@@ -12,7 +12,7 @@ import { cx } from "./cx";
  * A value that is ticked or not, beside others that are not exclusive: a ✓ and the action colour's outline when ticked, never colour alone.
  * The ✓ keeps its room when not ticked, so ticking moves nothing.
  */
-function TickChip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+function TickChip({ on, onClick, children }: { readonly on: boolean; readonly onClick: () => void; readonly children: ReactNode }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick} className={cx("inline-flex min-h-target items-center gap-1.5 rounded-md border bg-card ps-2.5 pe-3.5 text-sm transition-colors duration-(--duration-fast)", on ? "border-primary outline-1 outline-primary" : "border-input hover:bg-accent")}>
       <Check size={16} strokeWidth={1.75} aria-hidden className={cx("shrink-0 text-primary", !on && "invisible")} />
@@ -29,17 +29,17 @@ function TickChip({ on, onClick, children }: { on: boolean; onClick: () => void;
  * it may be pressed (`enterToNext`: the question is a group of figures whose Enter is "להוסיף"). The field stands as wide as it needs.
  */
 export function AskValues({ question, field, options, chosen, onToggle, other, otherField, note, ready, onAdd, onCancel }: {
-  question: ReactNode;
-  field?: ReactNode;
-  options: { id: string; label: ReactNode }[];
-  chosen: string[];
-  onToggle: (id: string) => void;
-  other?: { label: string; onClick: () => void; open?: boolean };
-  otherField?: ReactNode;
-  note?: ReactNode;
-  ready?: boolean;
-  onAdd: () => void;
-  onCancel: () => void;
+  readonly question: ReactNode;
+  readonly field?: ReactNode;
+  readonly options: readonly { readonly id: string; readonly label: ReactNode }[];
+  readonly chosen: readonly string[];
+  readonly onToggle: (id: string) => void;
+  readonly other?: { readonly label: string; readonly onClick: () => void; readonly open?: boolean };
+  readonly otherField?: ReactNode;
+  readonly note?: ReactNode;
+  readonly ready?: boolean;
+  readonly onAdd: () => void;
+  readonly onCancel: () => void;
 }) {
   const id = useId();
   return (

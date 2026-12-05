@@ -47,14 +47,14 @@ function got<K, V>(m: ReadonlyMap<K, V>, k: K): V {
 }
 
 /** Every priced run on the view: each fund at each house. */
-function runsOf(view: InvestView): { house: string; fund: string; way: WayPrice }[] {
+function runsOf(view: InvestView): readonly { readonly house: string; readonly fund: string; readonly way: WayPrice }[] {
   return allFunds(view).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, way]) => ("valueN" in way ? [{ house, fund: f.rec.id, way }] : [])));
 }
 
 const g20 = (way: Pick<WayPrice, "value">): number | undefined => (way.value.flags?.includes("G-20") ? (way.value.flagAmounts?.["G-20"] ?? Number.NaN) : undefined);
 /** The other bounds on what is left that push the way G-20 does, a lower tax and more left (G-32, G-39). */
 // the flags that push the way G-20 does: G-32, G-39 and G-23 in its tax wording (its key, `SiteValue.flags`)
-const beside = (way: Pick<WayPrice, "value">): string[] => (way.value.flags ?? []).filter((c) => c === "G-32" || c === "G-39" || c === flagKey({ code: "G-23", form: "tax" }));
+const beside = (way: Pick<WayPrice, "value">): readonly string[] => (way.value.flags ?? []).filter((c) => c === "G-32" || c === "G-39" || c === flagKey({ code: "G-23", form: "tax" }));
 const snapOf = (b: IndicesBundle, id: string): BundleSnapshot => {
   const s = b.snapshots.find((x) => x.id === id);
   if (!s) throw new Error(`${id}: no such house in the collected data`);
@@ -65,7 +65,7 @@ const snapOf = (b: IndicesBundle, id: string): BundleSnapshot => {
  * Funds the person typed on each index, their gaps entered against the net index as one figure and year by year: on the S&P 500 an Irish
  * fund bought in Europe in dollars, on the TA-125 an Israeli ETF in Tel Aviv.
  */
-const typedOn = (index: (typeof INDICES)[number]): CustomFund[] => {
+const typedOn = (index: (typeof INDICES)[number]): readonly CustomFund[] => {
   const start: Omit<FundDraft, "buyAt"> & { buyAt: "europe-usd" | "tase" } =
     index === "index-sp500"
       ? { ...draftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd", fixed: 0.07 }

@@ -5,8 +5,8 @@ import { fmt } from "../../lib/format";
 
 /** A range of amounts, its bottom above nothing. */
 export interface LogRange {
-  lo: number;
-  hi: number;
+  readonly lo: number;
+  readonly hi: number;
 }
 
 /** Where an amount stands along a log axis, from 0 at `lo` to 1 at `hi`; and the amount at a place along it. */
@@ -19,7 +19,7 @@ export const amountAt = ({ lo, hi }: LogRange, t: number): number => Math.exp(Ma
  * range spans under 1.4 powers of ten, and over a range of more than three powers of ten every other power only, the even ones (10,000,
  * 1 מיליון), so the amounts stand well apart on a narrow plot.
  */
-export function logTicks({ lo, hi }: LogRange, narrow = false): number[] {
+export function logTicks({ lo, hi }: LogRange, narrow = false): readonly number[] {
   const span = Math.log10(hi / lo);
   const steps = span < (narrow ? 1.4 : 3) ? [1, 2, 5] : [1];
   const out: number[] = [];
@@ -46,7 +46,7 @@ export function amountTick(v: number): string {
  * The steps of a share axis from zero to at least `max` (a percent, 1.2 for 1.2%): about `count` of them, each 1, 2, 2.5 or 5 times a
  * power of ten, the last at or above `max`.
  */
-export function shareTicks(max: number, count = 7): number[] {
+export function shareTicks(max: number, count = 7): readonly number[] {
   if (!(max > 0)) return [0];
   const raw = max / count;
   const mag = 10 ** Math.floor(Math.log10(raw));

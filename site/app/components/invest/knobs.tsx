@@ -20,10 +20,10 @@ import { ruleFigure } from "../../lib/value";
 import type { PlanBounds } from "../../lib/plan-bounds";
 
 /** A slider's range as P-05 writes it: linear in `step`, or in `segments` for money (`rangeScale`). */
-type Range = { min: number; max: number; step?: number; segments?: { to: number; step: number }[] };
+type Range = { readonly min: number; readonly max: number; readonly step?: number; readonly segments?: readonly { readonly to: number; readonly step: number }[] };
 type KnobRanges = Record<"amount_now" | "monthly_deposit" | "horizon_years" | "A-01" | "A-02", Range>;
 type Id = "amount" | "monthly" | "years" | "ret";
-type Pair = { house: string; fund: string } | null;
+type Pair = { readonly house: string; readonly fund: string } | null;
 const k = c.plan.knobs;
 /** The amount knob's box, and its tile, which the page's empty state opens when the plan puts in nothing. */
 const PLAN_AMOUNT_FIELD = "plan-amount";
@@ -64,7 +64,7 @@ export const PLAN_SAYS: readonly Catch[] = [{ kind: "caveat", ...PAID_IN_CAVEAT 
  * TXS-09's rate), then what they do in the plan the page prices (`taxUse`, the pick's `profileUsed`). In the caution role only where what
  * they do is a catch, the surtax the income adds; a sale at the age that lowers the tax is not one.
  */
-function TaxHelp({ rules, today, taxUse }: { rules: readonly RuleRecord[]; today: string; taxUse: TaxUse | null }) {
+function TaxHelp({ rules, today, taxUse }: { readonly rules: readonly RuleRecord[]; readonly today: string; readonly taxUse: TaxUse | null }) {
   const t = k.tax;
   const figure = (id: string, name: string) => {
     const r = rules.find((x) => x.id === id);
@@ -86,15 +86,15 @@ function TaxHelp({ rules, today, taxUse }: { rules: readonly RuleRecord[]; today
 
 /** What the person's age and income did in the plan the page prices: which of them its tax rested on, and the age at the sale. */
 export interface TaxUse {
-  used: readonly ProfileInput[];
-  saleAge: number | null;
+  readonly used: readonly ProfileInput[];
+  readonly saleAge: number | null;
 }
 
 /**
  * The plan's tiles, with the age and the income small in the heading's line (`quiet`): each field refuses a number outside its bound
  * (`bounds`, P-05's), the years past the horizon slider's end among them.
  */
-export function PlanKnobs({ bundle, ranges, bounds, heading, taxUse }: { bundle: Pick<IndicesBundle, "p05" | "today" | "rules">; ranges: KnobRanges; bounds: PlanBounds; heading: ReactNode; taxUse: TaxUse | null }) {
+export function PlanKnobs({ bundle, ranges, bounds, heading, taxUse }: { readonly bundle: Pick<IndicesBundle, "p05" | "today" | "rules">; readonly ranges: KnobRanges; readonly bounds: PlanBounds; readonly heading: ReactNode; readonly taxUse: TaxUse | null }) {
   const entered = useEnteredNow(bundle, bounds);
   const setKnob = useSetKnob();
   const { setEntered, setAge } = useInputs();
@@ -133,12 +133,12 @@ export function PlanKnobs({ bundle, ranges, bounds, heading, taxUse }: { bundle:
   );
 }
 
-type Share = { min: number; max: number; step: number; start: number };
+type Share = { readonly min: number; readonly max: number; readonly step: number; readonly start: number };
 
 /** F-89 and F-90 on the pair the page prices, every plan number changed by the same share, 4 lines of 21 runs: worked out in the page's worker
  * (lib/invest-run.ts) on the plan the page's view was, the last result shown until the next comes (`usePlanChangesRun`). Null where the
  * page prices no pair. Its tab's answer reads it whether or not its panel is open. */
-export function usePlanChanges({ plan, share, bundle, view, pick }: { plan: WorkbenchInputs; share: Share; /** The page's data, as the worker holds it. */ bundle: IndicesBundle; view: InvestView | null; pick: Pair }) {
+export function usePlanChanges({ plan, share, bundle, view, pick }: { readonly plan: WorkbenchInputs; readonly share: Share; /** The page's data, as the worker holds it. */ readonly bundle: IndicesBundle; readonly view: InvestView | null; readonly pick: Pair }) {
   const shares = useMemo(() => Array.from({ length: Math.round((share.max - share.min) / share.step) + 1 }, (_, i) => share.min + i * share.step), [share]);
   const index = view?.index;
   const house = pick?.house;
@@ -180,7 +180,7 @@ export function changesAt(run: PlanChangesRun, at: number, share: Share, today: 
 export const shareWord = (sh: number) => `${Math.abs(sh)}% ${sh > 0 ? k.changes.more : k.changes.less}`;
 
 /** The panel: the headline at the share shown, the chart of the four lines and the numbers ranked beside it. */
-export function PlanChanges({ run, at, onAt, share, today }: { run: PlanChangesRun; at: number; onAt: (at: number) => void; share: Share; today: string }) {
+export function PlanChanges({ run, at, onAt, share, today }: { readonly run: PlanChangesRun; readonly at: number; readonly onAt: (at: number) => void; readonly share: Share; readonly today: string }) {
   const ch = k.changes;
   const planValue = planValueOf(run.plan);
   const show = (id: Id, n: number) => (id === "years" ? fmt.years(n) : id === "ret" ? fmt.pct(n) : fmt.nisWhole(n));

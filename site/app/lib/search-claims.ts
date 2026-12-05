@@ -1,7 +1,7 @@
 // The yardstick of the rules page's search: claims as a person would type
 // them, each with the rules that answer it. A claim passes when one of its rules is in the first three results. A failing claim is
 // fixed in the search or its word table, never by dropping the claim. The rules were chosen by reading their records.
-export const claims: { claim: string; rules: string[] }[] = [
+export const claims: readonly { readonly claim: string; readonly rules: readonly string[] }[] = [
   { claim: "מותר לבנק לשנות עמלה בלי להודיע", rules: ["BRK-21"] },
   { claim: "הבנק העלה לי עמלה בלי הודעה", rules: ["BRK-21"] },
   { claim: "אפשר למשוך קרן השתלמות אחרי 3 שנים", rules: ["TXH-10", "KH-10", "TXH-09"] },
@@ -63,7 +63,7 @@ export const claims: { claim: string; rules: string[] }[] = [
  * and `lead` holds the addresses its first rows must be, in order (a guide's section, the guide, the comparison page). Latin names reach
  * the Hebrew pages through the alias table. `tools/search-top3.ts` prints the first three results of each.
  */
-export const siteQuestions: { q: string; lead: string[] }[] = [
+export const siteQuestions: readonly { readonly q: string; readonly lead: readonly string[] }[] = [
   { q: "כמה מס משלמים על פיקדון", lead: ["/guide/bank-deposit#tax", "/guide/bank-deposit", "/deposits"] },
   { q: "קרן כספית או פיקדון", lead: ["/guide/money-market-fund-daily", "/guide/bank-deposit", "/deposits"] },
   { q: "קרן השתלמות", lead: ["/guide/keren-hishtalmut"] },
@@ -85,7 +85,7 @@ export const siteQuestions: { q: string; lead: string[] }[] = [
 ];
 
 /** Claims written after the search was tuned on the list above, and not tuned on: what `claimHits` scores here is the honest figure. */
-export const unseenClaims: { claim: string; rules: string[] }[] = [
+export const unseenClaims: readonly { readonly claim: string; readonly rules: readonly string[] }[] = [
   { claim: "הבנק חייב להודיע לי לפני שהפיקדון נגמר", rules: ["BANK-07", "BANK-05"] },
   { claim: "ההטבה בבנק נגמרה בלי שאמרו לי", rules: ["BANK-19"] },
   { claim: "יועץ אמר שאי אפשר להעביר חלק מקרן השתלמות", rules: ["PF-18", "SW-14", "SW-20"] },
@@ -111,7 +111,7 @@ export const unseenClaims: { claim: string; rules: string[] }[] = [
 ];
 
 /** Claims an independent reviewer wrote from the records, without seeing the search or its word tables: the fairest of the three lists. */
-export const reviewerClaims: { claim: string; rules: string[] }[] = [
+export const reviewerClaims: readonly { readonly claim: string; readonly rules: readonly string[] }[] = [
   { claim: "אם אני מעביר את קרן ההשתלמות לחברה אחרת מתחילים לי את השש שנים מחדש", rules: ["SW-39", "TXH-19", "KH-14", "SW-20"] },
   { claim: "אחרי שש שנים כל מה שיש בקרן השתלמות פטור ממס, גם מה שהפקדתי מעל התקרה", rules: ["TXH-09", "TXH-08", "TXH-11", "KH-07"] },
   { claim: "הפקיד בבנק אמר שעל קרן כספית משלמים 15 אחוז מס, בדיוק כמו בפיקדון", rules: ["TXS-12", "TXI-03", "TXS-24"] },
@@ -130,7 +130,7 @@ export const reviewerClaims: { claim: string; rules: string[] }[] = [
 ];
 
 /** Claims written last by someone who never saw the search, after its tuning ended; nothing was tuned on them. They chose among their drafts after reading the records, so these lean toward the records' words. */
-export const lastClaims: { claim: string; rules: string[] }[] = [
+export const lastClaims: readonly { readonly claim: string; readonly rules: readonly string[] }[] = [
   { claim: "הפיקדונות בבנק מבוטחים על ידי המדינה", rules: ["REG-04", "REG-06"] },
   { claim: "קרן כספית זה בלי סיכון", rules: ["MF-41", "MF-07"] },
   { claim: "פנסיה חובה לכל עובד", rules: ["PEN-01"] },

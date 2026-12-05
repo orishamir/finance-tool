@@ -13,7 +13,7 @@ import { cx } from "./cx";
 const COLS = "grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_5rem] md:grid-cols-[minmax(0,1.5fr)_5.5rem_minmax(0,1fr)_8rem]";
 
 /** Where the bar's end lies: a share of the half width, at most the whole half; `cut` when the real size is longer. */
-export function barShare(d: number, unit: number): { share: number; cut: boolean } {
+export function barShare(d: number, unit: number): { readonly share: number; readonly cut: boolean } {
   const raw = (Math.abs(d) / Math.max(unit, 1)) * 100;
   return { share: Math.min(raw, 100), cut: raw > 100 };
 }
@@ -23,7 +23,7 @@ export function barShare(d: number, unit: number): { share: number; cut: boolean
  * figure, stands at the bar's outer end on its own side of the middle line (at the line itself where there is no bar); the bars then leave
  * room for it at both ends, so the longest one's figure stays inside the row.
  */
-export function DiffBar({ d, unit, children }: { d: number; unit: number; children?: ReactNode }) {
+export function DiffBar({ d, unit, children }: { readonly d: number; readonly unit: number; readonly children?: ReactNode }) {
   // the same amount where fmt writes it as 0 ₪: under half a shekel either way (fmt rounds a half away from zero)
   const zero = Math.abs(d) < 0.5;
   const { share, cut } = barShare(d, unit);
@@ -46,7 +46,7 @@ export function DiffBar({ d, unit, children }: { d: number; unit: number; childr
 }
 
 /** The bar column's heading: "less money" to the left of the middle line, "more money" to the right. "money" drops on a phone. */
-function BarHead({ less, more, money }: { less: string; more: string; money: string }) {
+function BarHead({ less, more, money }: { readonly less: string; readonly more: string; readonly money: string }) {
   return (
     <span className="relative block h-5 [direction:ltr] text-xs-flow">
       <i className="absolute inset-y-0 left-1/2 w-[1.5px] -ml-[0.75px] bg-chart-marker" />
@@ -62,7 +62,7 @@ function BarHead({ less, more, money }: { less: string; more: string; money: str
   );
 }
 
-export function DiffHead({ name, left, versus, less, more, money }: { name: string; left: string; versus: string; less: string; more: string; money: string }) {
+export function DiffHead({ name, left, versus, less, more, money }: { readonly name: string; readonly left: string; readonly versus: string; readonly less: string; readonly more: string; readonly money: string }) {
   return (
     <div className={cx("grid items-center gap-x-2.5 min-h-[26px] px-1.5 text-xs-flow text-muted-foreground", COLS)}>
       <span>{name}</span>
@@ -75,7 +75,7 @@ export function DiffHead({ name, left, versus, less, more, money }: { name: stri
 
 /** "עוד 4,875 ₪", "פחות 1,524 ₪" or "אותו סכום": the figure (a `Num` of the size, no sign) after a word of fixed width; on a phone the
  *  word stands over the figure, in the row's two lines. */
-export function DiffFigure({ d, words, figure }: { d: number; words: { more: string; fewer: string; same: string }; figure: ReactNode }) {
+export function DiffFigure({ d, words, figure }: { readonly d: number; readonly words: { readonly more: string; readonly fewer: string; readonly same: string }; readonly figure: ReactNode }) {
   if (Math.abs(d) < 0.5) return <span className="text-muted-foreground">{words.same}</span>;
   return (
     <span className={cx("flex items-baseline gap-1.5 whitespace-nowrap tabular-nums font-medium max-md:flex-col max-md:items-start max-md:gap-0", d < 0 && "text-muted-foreground font-normal")}>
@@ -88,21 +88,21 @@ export function DiffFigure({ d, words, figure }: { d: number; words: { more: str
 
 export interface DiffRowProps {
   /** The name of what it changes to, whole; the caller adds a lock, a chip or a fund's name under it as `sub`. */
-  name: ReactNode;
-  sub?: ReactNode;
+  readonly name: ReactNode;
+  readonly sub?: ReactNode;
   /** The value left after the change (a `Num`). */
-  left: ReactNode;
-  d: number;
-  unit: number;
+  readonly left: ReactNode;
+  readonly d: number;
+  readonly unit: number;
   /** The difference in words and figures (`DiffFigure`). */
-  diff: ReactNode;
+  readonly diff: ReactNode;
   /** The first row that leaves less than now: a thicker line above it, where the gains end. */
-  turn?: boolean;
+  readonly turn?: boolean;
   /** What the stretched button says. */
-  label: string;
-  onTake: () => void;
+  readonly label: string;
+  readonly onTake: () => void;
   /** The small mark of the kind of change, on the row's own line (the lane's swatch and word, when one list holds the three lanes). */
-  kind?: ReactNode;
+  readonly kind?: ReactNode;
 }
 
 export function DiffRow({ name, sub, left, d, unit, diff, turn, label, onTake, kind }: DiffRowProps) {
@@ -124,7 +124,7 @@ export function DiffRow({ name, sub, left, d, unit, diff, turn, label, onTake, k
 }
 
 /** The grey lines under a list: the choices with no price, grouped by why. `why` may be a tappable word (a `Term`) that opens the reasons. */
-export function GreyLine({ why, children }: { why: ReactNode; children: ReactNode }) {
+export function GreyLine({ why, children }: { readonly why: ReactNode; readonly children: ReactNode }) {
   return (
     <p className="border-t border-border px-1.5 py-1.5 text-xs leading-normal text-muted-foreground">
       {/* a tappable reason wraps like the words around it: a term keeps itself on one line elsewhere, and a reason that names a fund

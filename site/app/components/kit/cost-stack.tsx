@@ -21,22 +21,22 @@ import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { cx } from "./cx";
 
 export interface CostPart {
-  id: string;
-  value: number;
+  readonly id: string;
+  readonly value: number;
   /** The part's colour role, a `bg-` class (`bg-chart-cost-trade`). */
-  className: string;
+  readonly className: string;
   /** Written inside the part when it is wide enough: `true` for its amount in whole shekels, gliding with the part; or the caller's own text. */
-  inside?: true | ReactNode;
+  readonly inside?: true | ReactNode;
   /** The part's name: with it, pointing at the part (on `md`, also tapping it) shows its name, amount and share of the bar. */
-  name?: string;
+  readonly name?: string;
   /** What the part is, when its name alone does not say it: one sentence in the same box, under its name. */
-  about?: ReactNode;
+  readonly about?: ReactNode;
   /** Where the part's price comes from ("the price list", "what you entered"), written in the same box under its name. */
-  source?: ReactNode;
+  readonly source?: ReactNode;
   /** The legend item this part belongs to, when it is not `id`. */
-  legendId?: string;
+  readonly legendId?: string;
   /** Whose cost the part is ("account"): with the bar's `groups`, the parts of a group write amounts that add up to that group's figure. */
-  group?: string;
+  readonly group?: string;
 }
 
 export { wholeParts };
@@ -49,10 +49,10 @@ const writesOf = (parts: readonly CostPart[]) => parts.map((p) => p.value > 0 &&
  * that figure, shared among its parts, and the other parts share what is left of the total (the account list said 1,043 and the
  * bar's account parts added up to 1,044, the bar's rounding having handed a shekel to an account part).
  */
-function wholesOf(parts: readonly CostPart[], total: number, written: readonly boolean[], groups?: Readonly<Record<string, number>>): number[] {
+function wholesOf(parts: readonly CostPart[], total: number, written: readonly boolean[], groups?: Readonly<Record<string, number>>): readonly number[] {
   const inGroup = (i: number) => { const g = parts[i]!.group; return g !== undefined && groups?.[g] !== undefined ? g : null; };
   const out = new Array<number>(parts.length).fill(0);
-  const share = (idx: number[], target: number) => {
+  const share = (idx: readonly number[], target: number) => {
     if (idx.length === 0) return;
     const w = wholeParts(idx.map((i) => parts[i]!.value), target, idx.map((i) => written[i]!));
     idx.forEach((i, k) => (out[i] = w[k]!));
@@ -71,7 +71,7 @@ const labelPx = (text: string, air = 8) => 8 + 4 + Math.ceil(chartTextWidth(text
  * Where each amount written under the bar starts, in px from the bar's start: under its part, pushed along so none overlaps the one before,
  * then pulled back from the bar's end. `at`: each label's centre, in px from the bar's start, in the bar's order.
  */
-export function placeLabels(at: readonly number[], widths: readonly number[], room: number, gap = 4): number[] {
+export function placeLabels(at: readonly number[], widths: readonly number[], room: number, gap = 4): readonly number[] {
   const pos = at.map((c, i) => c - widths[i]! / 2);
   for (let i = 0; i < pos.length; i++) pos[i] = Math.max(pos[i]!, i === 0 ? 0 : pos[i - 1]! + widths[i - 1]! + gap);
   for (let i = pos.length - 1; i >= 0; i--) pos[i] = Math.max(0, Math.min(pos[i]!, (i === pos.length - 1 ? room : pos[i + 1]! - gap) - widths[i]!));
@@ -98,7 +98,7 @@ const SLIVER = 0.01;
  * carries the total and the amounts written (`data-total`, `data-amounts`), which a render test holds together on the pages. The chart
  * check (site/scripts/chart-check) finds it by `data-chart` and reads the bar's start (`data-zero`) and its parts (`data-mark`).
  */
-export function CostStack({ parts, scale, size = "md", label, highlight, total: writtenTotal, groups }: { parts: CostPart[]; scale: number; size?: "sm" | "md"; label: string; highlight?: string | null; total?: number; /** A group's whole-shekel figure written elsewhere on the page (`{ account: 1043 }`): its parts' amounts add up to it. */ groups?: Readonly<Record<string, number>> }) {
+export function CostStack({ parts, scale, size = "md", label, highlight, total: writtenTotal, groups }: { readonly parts: readonly CostPart[]; readonly scale: number; readonly size?: "sm" | "md"; readonly label: string; readonly highlight?: string | null; readonly total?: number; /** A group's whole-shekel figure written elsewhere on the page (`{ account: 1043 }`): its parts' amounts add up to it. */ readonly groups?: Readonly<Record<string, number>> }) {
   const pick = useChartPick();
   const root = useRef<HTMLDivElement>(null);
   // the bar's width in px, so an amount is written inside a part only where it fits
@@ -238,7 +238,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
  * It stands from one end of the bar and is moved along, before paint, so it stays on the screen (a list row's bar on a 320 px
  * phone is narrower than the box, which ran 65 px past the screen's edge once a tap showed it).
  */
-function Box({ rows, active, share, total, toStart }: { rows: { part: CostPart; /** Whole shekels, of the parts that add up to the total. */ amount: number }[]; active: string; share: number; total: number; toStart: boolean }) {
+function Box({ rows, active, share, total, toStart }: { readonly rows: readonly { readonly part: CostPart; /** Whole shekels, of the parts that add up to the total. */ readonly amount: number }[]; readonly active: string; readonly share: number; readonly total: number; readonly toStart: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = box.current;

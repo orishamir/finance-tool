@@ -19,12 +19,12 @@ import { Fig } from "./words";
  * edit; `carry`, the later prices there say only what they change (`laterChanges`), so an edit goes on to those that held the part alike.
  */
 export interface EditPlace {
-  fee: Fee;
-  cases: readonly string[] | null;
-  onFee: (f: Fee) => void;
-  carry?: boolean;
+  readonly fee: Fee;
+  readonly cases: readonly string[] | null;
+  readonly onFee: (f: Fee) => void;
+  readonly carry?: boolean;
   /** Each case named by what tells it apart from the others here, for a figure they hold from different places (`FromEach`). */
-  named?: (caseId: string) => string;
+  readonly named?: (caseId: string) => string;
 }
 export const EditHere = createContext<EditPlace | null>(null);
 
@@ -37,7 +37,7 @@ const OPTIONAL: ReadonlySet<Figure> = new Set<Figure>(["min", "max", "cap", "thi
  * figure the cases of its cell hold from different places (`SlimPart.froms`) wears the mark of each state they hold it in, the source's
  * line under it and, where a case holds it as the person's, the entered ink (`num-mixed`); its box's note names where each case's is from.
  */
-export function PartFig({ part, n, value }: { part: SlimPart; n: number; value: SiteValue | null }) {
+export function PartFig({ part, n, value }: { readonly part: SlimPart; readonly n: number; readonly value: SiteValue | null }) {
   const at = useContext(EditHere);
   // the fee as the field opened: Esc puts each case's figure back as it stood then, its source with it
   const was = useRef<Fee | null>(null);

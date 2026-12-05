@@ -69,11 +69,11 @@ describe("a whole-unit run's remainder keeps a line of its own (F-91, Rounding)"
 describe("where no share can be taken, the remainder keeps a line of its own (F-91, Rounding)", () => {
   const n = (value: number) => ({ value, unit: "nis", state: "computed", checked: "2026-11-14", source: { url: "docs/method.md#F-91", title: "F-91", publisher: "מקור", strength: "primary" } }) as unknown as SiteValue;
   // the whole figures: 1,000 ₪ grown to 1,100 ₪, 50 ₪ to the fund and nothing to the tax, the account's fees the rest
-  const pcOf = (lines: number[], interaction: number) => {
+  const pcOf = (lines: readonly number[], interaction: number) => {
     const fees = lines.reduce((a, x) => a + x, 0) + interaction;
     return { paidIn: n(1000), base: 1100, left: n(1050 - fees), accountFees: fees, waitingN: 0, account: lines.map((x, i) => ({ line: i === 0 ? "trade" : "custody", cost: n(x) })), dealLines: undefined, interaction, remainder: n(interaction), fund: n(50), tax: n(0) } as unknown as PairCosts;
   };
-  const kept = (pc: PairCosts, lines: number[]) => {
+  const kept = (pc: PairCosts, lines: readonly number[]) => {
     const r = receiptAmounts(pc);
     expect(jointLines(pc, bundle.today)).toBeNull();
     expect(r.accountLines).toEqual(lines.map(Math.round));

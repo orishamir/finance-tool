@@ -6,13 +6,13 @@
 /** One proven statement as a reader reads it. */
 export interface Proof {
   /** The sheet's heading, and the row's words in a list of proofs. */
-  title: string;
+  readonly title: string;
   /** What the math shows, in everyday words. */
-  holds: string;
+  readonly holds: string;
   /** Its assumptions, one line each, under "מתי זה נכון". */
-  when: readonly string[];
+  readonly when: readonly string[];
   /** Where the statement stops: what it does not cover, under "מה זה לא מכסה". */
-  notCovered?: string;
+  readonly notCovered?: string;
 }
 
 export const proofs = {

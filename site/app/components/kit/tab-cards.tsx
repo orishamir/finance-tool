@@ -11,24 +11,24 @@ import { cx } from "./cx";
 import { panelId, tabId, tabKeys } from "./tab-strip";
 
 export interface TabCard {
-  key: string;
+  readonly key: string;
   /** The question the card's panel answers. */
-  question: string;
+  readonly question: string;
   /** The answer in a few words, as plain text: no control inside a tab. */
-  answer: ReactNode;
+  readonly answer: ReactNode;
   /** One line under the answer: what the answer rests on. */
-  note?: ReactNode;
+  readonly note?: ReactNode;
   /**
    * The answer and the panel are still for what the page showed before (another pair, while the new one's figures are worked out): drawn
    * dimmed, so they never read as the new one's, until they are replaced.
    */
-  held?: boolean;
+  readonly held?: boolean;
 }
 
 /** How a held answer and its panel are dimmed: the opacity another index's figures take while the next index's are worked out (`useSwapGlide`). */
 const HELD = "opacity-40";
 
-export function TabCards({ tabs, current, onChange, ariaLabel, idBase, openWord, children }: { tabs: TabCard[]; current: string; onChange: (key: string) => void; ariaLabel: string; idBase: string; /** On the open card below 1024 px, where no pointer joins it to the panel ("פתוח למטה"). */ openWord: string; /** The open tab's panel. */ children: ReactNode }) {
+export function TabCards({ tabs, current, onChange, ariaLabel, idBase, openWord, children }: { readonly tabs: readonly TabCard[]; readonly current: string; readonly onChange: (key: string) => void; readonly ariaLabel: string; readonly idBase: string; /** On the open card below 1024 px, where no pointer joins it to the panel ("פתוח למטה"). */ readonly openWord: string; /** The open tab's panel. */ readonly children: ReactNode }) {
   const uid = useId();
   const keys = tabKeys(tabs, current, onChange, idBase);
   return (
@@ -91,7 +91,7 @@ export function TabCards({ tabs, current, onChange, ariaLabel, idBase, openWord,
  * headline take the panel's whole width, so a sentence the founder wants on one line keeps to one where the width allows (the holding
  * chart's, 2026-11-23).
  */
-export function PanelHead({ kicker, end, sub, wideSub, children }: { kicker: ReactNode; end?: ReactNode; sub?: ReactNode; wideSub?: boolean; /** The conclusion. */ children?: ReactNode }) {
+export function PanelHead({ kicker, end, sub, wideSub, children }: { readonly kicker: ReactNode; readonly end?: ReactNode; readonly sub?: ReactNode; readonly wideSub?: boolean; /** The conclusion. */ readonly children?: ReactNode }) {
   if (sub !== undefined)
     return (
       <div className="grid grid-cols-[minmax(0,1fr)] gap-y-1 [grid-template-areas:'kicker'_'head'_'sub'_'end'] md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-3 md:[grid-template-areas:'kicker_end'_'head_head'_'sub_sub']">

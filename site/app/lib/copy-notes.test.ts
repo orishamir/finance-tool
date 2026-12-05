@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import * as copy from "../copy";
 
 const phrases = JSON.parse(readFileSync(join(import.meta.dirname, "../../../packages/pipeline/src/leftovers/phrases.json"), "utf8")) as {
-  research_talk: { phrases: string[]; allowed: string[] };
+  readonly research_talk: { readonly phrases: readonly string[]; readonly allowed: readonly string[] };
 };
 const talk = phrases.research_talk;
 
@@ -37,7 +37,7 @@ const COPY_NOTES: Record<string, string> = {
 };
 
 /** By flaw, the notes above still allowed it. */
-const NOTE_LEFTOVERS: Partial<Record<NoteFlaw, string[]>> = {
+const NOTE_LEFTOVERS: Partial<Record<NoteFlaw, readonly string[]>> = {
   "too-long": [
   ],
 };
@@ -50,7 +50,7 @@ const SITE_DOES = ["האתר לא"];
 const COPY_TALK = talk.phrases.filter((p) => !SITE_DOES.includes(p));
 
 /** The interface strings still allowed a research-talk phrase, by where they are in copy.ts. */
-const TALK_LEFTOVERS: string[] = [
+const TALK_LEFTOVERS: readonly string[] = [
   "documents.data.funds",
   "documents.data.fundsLine",
   "documents.data.title",
@@ -85,7 +85,7 @@ const TALK_LEFTOVERS: string[] = [
 ];
 
 /** Every string copy.ts exports, by its path ("invest.title"); a function's words are its own business and are left out. */
-function strings(node: unknown, path: string): [string, string][] {
+function strings(node: unknown, path: string): readonly [string, string][] {
   if (typeof node === "string") return [[path, node]];
   if (Array.isArray(node)) return node.flatMap((n, i) => strings(n, `${path}.${i}`));
   if (node && typeof node === "object") return Object.entries(node).flatMap(([k, v]) => strings(v, path ? `${path}.${k}` : k));

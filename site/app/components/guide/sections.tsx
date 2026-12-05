@@ -12,8 +12,8 @@ import { Breadcrumb } from "../shell";
 import { Card, cx, Disclosure, gershayim, GoLink, HelpMark, KeyValueList, PageHead, Section, Stat, StatRow, TableCols, TextLink, MixedName } from "../kit";
 
 export interface SectionDef {
-  id: string;
-  title: string;
+  readonly id: string;
+  readonly title: string;
 }
 
 export function useCurrentSection(ids: readonly string[]): string {
@@ -36,7 +36,7 @@ export function useCurrentSection(ids: readonly string[]): string {
   return current;
 }
 
-export function SectionIndex({ sections, current }: { sections: readonly SectionDef[]; current: string }) {
+export function SectionIndex({ sections, current }: { readonly sections: readonly SectionDef[]; readonly current: string }) {
   return (
     <>
       <nav aria-label={copy.indexTitle} className="lg:hidden sticky top-14 z-(--z-sticky) bg-background/95 backdrop-blur -mx-gutter px-gutter py-2 overflow-x-auto scrollbar-none">
@@ -77,7 +77,7 @@ export function SectionIndex({ sections, current }: { sections: readonly Section
  * A guide page's columns: the section index beside the page's header and sections. The header (`GuideHeader`, the first child) carries the
  * page's top padding.
  */
-export function GuideFrame({ sections, current, children }: { sections: readonly SectionDef[]; current: string; children: ReactNode }) {
+export function GuideFrame({ sections, current, children }: { readonly sections: readonly SectionDef[]; readonly current: string; readonly children: ReactNode }) {
   return (
     <div className="lg:flex lg:gap-12">
       <SectionIndex sections={sections} current={current} />
@@ -90,16 +90,16 @@ export function GuideFrame({ sections, current, children }: { sections: readonly
 
 /** One of the facts a guide opens with: what it is, in the words of the section that holds it, and its value. */
 export interface GlanceItem {
-  id: string;
-  label: ReactNode;
-  value: ReactNode;
+  readonly id: string;
+  readonly label: ReactNode;
+  readonly value: ReactNode;
 }
 
 /**
  * A guide page's header: the page's head (the way back to the guide, the title, the `lede`, then what the page adds under it). `glance`
  * is the product's main facts in one card, each as its section states it: under the head, and beside it from `xl`, where the room is.
  */
-export function GuideHeader({ title, lede, children, glance = [] }: { title: string; lede?: ReactNode; children?: ReactNode; glance?: GlanceItem[] }) {
+export function GuideHeader({ title, lede, children, glance = [] }: { readonly title: string; readonly lede?: ReactNode; readonly children?: ReactNode; readonly glance?: readonly GlanceItem[] }) {
   return (
     <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,38rem)_minmax(0,1fr)] xl:items-end xl:gap-x-12">
       <PageHead crumb={<Breadcrumb parent={{ href: "/guide", label: guideIndex.title }} current={title} />} title={title} lede={lede}>
@@ -125,7 +125,7 @@ export function GuideHeader({ title, lede, children, glance = [] }: { title: str
  * A section of a guide page, opened by a hairline across the page. Its blocks keep the prose measure, so words, lists and tables share
  * one edge; a block marked `data-wide` (a drawing, a grid of cards) takes the page's width.
  */
-export function GuideSection({ id, title, children, className }: { id: string; title: string; children: ReactNode; className?: string }) {
+export function GuideSection({ id, title, children, className }: { readonly id: string; readonly title: string; readonly children: ReactNode; readonly className?: string }) {
   return (
     <Section id={id} title={title} className={cx("border-t border-border pt-8", className)}>
       <div className="flex flex-col gap-4 [&>*:not([data-wide])]:max-w-measure">{children}</div>
@@ -138,7 +138,7 @@ export function GuideSection({ id, title, children, className }: { id: string; t
  * section's opening paragraphs come before the first part, and each part says one thing. `id` makes the part a target of in-page links
  * (a folded product's own section, `guideFoldSections`).
  */
-export function GuidePart({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+export function GuidePart({ id, title, children }: { readonly id?: string; readonly title: string; readonly children: ReactNode }) {
   return (
     <Section id={id} as="div" level="card" heading="h3" gap="snug" title={title}>
       {children}
@@ -151,7 +151,7 @@ export function GuidePart({ id, title, children }: { id?: string; title: string;
  * closed line in the link colour that names what it holds, and the detail under it once opened. It sits after the text it adds
  * to, so a glossary term it names for the first time on the page is still the page's first use.
  */
-export function GuideFold({ label, children }: { label: string; children: ReactNode }) {
+export function GuideFold({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
     <Disclosure look="link" label={label}>
       <div className="flex flex-col gap-3 pb-2">{children}</div>
@@ -160,37 +160,37 @@ export function GuideFold({ label, children }: { label: string; children: ReactN
 }
 
 export interface RuleRowItem {
-  id: string;
-  label: ReactNode;
+  readonly id: string;
+  readonly label: ReactNode;
   /** The row's words, carrying its rules: the phrase that states each rule is a `Ruled`, and a figure from a rule opens it from its
    *  sheet (D116). A rule no words and no figure in the row state is not shown in it. */
-  value: ReactNode;
-  line?: ReactNode;
-  tag?: ReactNode;
-  lead?: ReactNode;
+  readonly value: ReactNode;
+  readonly line?: ReactNode;
+  readonly tag?: ReactNode;
+  readonly lead?: ReactNode;
 }
 
 /** The guide page's facts as the kit's key/value rows (design-spec 2); the words of a row that state a rule open it (`Ruled`, D116). */
-export function RuleRows({ items }: { items: RuleRowItem[] }) {
+export function RuleRows({ items }: { readonly items: readonly RuleRowItem[] }) {
   return <KeyValueList rows items={items.map((it) => ({ id: it.id, label: it.label, value: it.value, tag: it.tag, line: it.line, lead: it.lead }))} />;
 }
 
 export interface FeeRow {
-  id: string;
+  readonly id: string;
   /** Absent on the rows the table adds by itself (direct expenses, no exit fee). */
-  kind?: FeeRowKind;
-  name: string;
-  base: string;
-  cap: ReactNode;
+  readonly kind?: FeeRowKind;
+  readonly name: string;
+  readonly base: string;
+  readonly cap: ReactNode;
   /** Under the cap: the case it holds in and what holds where it does not bind (a cap that binds banks only), from its record. */
-  capNote?: ReactNode;
-  tag?: ReactNode;
+  readonly capNote?: ReactNode;
+  readonly tag?: ReactNode;
   /** "תלוי בחברה" and the companies whose own rate the site holds for this fee (D30), under the cap. */
-  varies?: ReactNode;
+  readonly varies?: ReactNode;
   /** What the collected managers' binding documents charge for this fee, over all of them (F-105), under the cap. */
-  range?: ReactNode;
+  readonly range?: ReactNode;
   /** The cell holds a cap the fee regulations set. */
-  regsCap?: boolean;
+  readonly regsCap?: boolean;
 }
 
 /**
@@ -200,7 +200,7 @@ export interface FeeRow {
  * in its own words; "תקרה בחוק", the general head, where no row holds one. A phone, whose rows have no heads, says it in the first sentence
  * under them.
  */
-export function FeeTable({ fees, note, feePage }: { fees: FeeRow[]; note: ReactNode; feePage: boolean }) {
+export function FeeTable({ fees, note, feePage }: { readonly fees: readonly FeeRow[]; readonly note: ReactNode; readonly feePage: boolean }) {
   const { id } = useParams();
   const cap = fees.some((f) => f.regsCap) ? "regs" : "law";
   return (
@@ -263,12 +263,12 @@ export function FeeTable({ fees, note, feePage }: { fees: FeeRow[]; note: ReactN
 }
 
 export interface TaxStep {
-  id: string;
-  when: string;
-  headline: ReactNode;
-  text: ReactNode;
-  tag?: ReactNode;
-  alt?: ReactNode;
+  readonly id: string;
+  readonly when: string;
+  readonly headline: ReactNode;
+  readonly text: ReactNode;
+  readonly tag?: ReactNode;
+  readonly alt?: ReactNode;
 }
 
 /**
@@ -276,7 +276,7 @@ export interface TaxStep {
  * chevron in each (UX fix 22); side by side across the page from `lg`, the line along the top and the arrow pointing the way the
  * money goes.
  */
-export function TaxSteps({ steps }: { steps: TaxStep[] }) {
+export function TaxSteps({ steps }: { readonly steps: readonly TaxStep[] }) {
   return (
     <ol data-wide className="flex flex-col lg:grid lg:grid-cols-3">
       {steps.map((s, i) => (
@@ -304,15 +304,15 @@ export function TaxSteps({ steps }: { steps: TaxStep[] }) {
 }
 
 export interface ChecklistRowView {
-  id: string;
-  name: string;
-  explanation: string;
+  readonly id: string;
+  readonly name: string;
+  readonly explanation: string;
   /** `uncovered`: no rule the product's record cites answers the question yet, which is not the same as the question not applying. */
-  mark: "covered" | "uncovered" | "blocked";
-  code?: string;
-  rules: readonly string[];
-  weak?: Strength | null;
-  applies?: ReactNode;
+  readonly mark: "covered" | "uncovered" | "blocked";
+  readonly code?: string;
+  readonly rules: readonly string[];
+  readonly weak?: Strength | null;
+  readonly applies?: ReactNode;
 }
 
 /**
@@ -328,7 +328,7 @@ export function checklistMark(mark: string | undefined): Pick<ChecklistRowView, 
 
 /** A dimension's row: its mark, its name and its state in sight; the question it asks and, while it is blocked, that the site does not compute
  *  it are its "?" beside the name; the rules behind it fold under it. */
-function ChecklistRow({ r }: { r: ChecklistRowView }) {
+function ChecklistRow({ r }: { readonly r: ChecklistRowView }) {
   const endsSentence = /[.!?:]$/.test(r.explanation.trim());
   const help = `${gershayim(r.explanation)}${r.mark === "blocked" && !endsSentence ? "." : ""}${r.mark === "blocked" ? ` ${copy.checklist.blockedLast}` : ""}`;
   return (
@@ -362,7 +362,7 @@ function ChecklistRow({ r }: { r: ChecklistRowView }) {
  * What the site took into account for this product: the open questions first, as rows, and the full list
  * (every question the site asks of every product) one tap away. It is the site's coverage, not a to-do list for the person.
  */
-export function DimensionChecklist({ rows }: { rows: ChecklistRowView[] }) {
+export function DimensionChecklist({ rows }: { readonly rows: readonly ChecklistRowView[] }) {
   const blocked = rows.filter((r) => r.mark === "blocked");
   return (
     <div className="flex flex-col gap-3">
@@ -391,7 +391,7 @@ export function DimensionChecklist({ rows }: { rows: ChecklistRowView[] }) {
 }
 
 /** Other guides, each a chip that opens it. */
-export function RelatedChips({ items }: { items: { href: string; label: string }[] }) {
+export function RelatedChips({ items }: { readonly items: readonly { readonly href: string; readonly label: string }[] }) {
   return (
     <>
       {items.map((it) => (
@@ -403,7 +403,7 @@ export function RelatedChips({ items }: { items: { href: string; label: string }
   );
 }
 
-export function RelatedProducts({ items, label = copy.related }: { items: { href: string; label: string }[]; label?: string }) {
+export function RelatedProducts({ items, label = copy.related }: { readonly items: readonly { readonly href: string; readonly label: string }[]; readonly label?: string }) {
   if (items.length === 0) return null;
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -414,7 +414,7 @@ export function RelatedProducts({ items, label = copy.related }: { items: { href
 }
 
 /** The links to the exposures a product can hold. */
-export function ExposureLinks({ items }: { items: { id: string; name: string; href: string }[] }) {
+export function ExposureLinks({ items }: { readonly items: readonly { readonly id: string; readonly name: string; readonly href: string }[] }) {
   if (items.length === 0) return null;
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -429,7 +429,7 @@ export function ExposureLinks({ items }: { items: { id: string; name: string; hr
 }
 
 /** The companies that offer a product, each a link to its page on a line of its own (a 44 px target), in two columns from `md`. */
-function CompanyColumns({ companies }: { companies: { id: string; name: string }[] }) {
+function CompanyColumns({ companies }: { readonly companies: readonly { readonly id: string; readonly name: string }[] }) {
   return (
     <ul className="text-sm md:columns-2 md:gap-x-10">
       {companies.map((c) => (
@@ -444,7 +444,7 @@ function CompanyColumns({ companies }: { companies: { id: string; name: string }
 }
 
 /** The companies that offer the product, behind one toggle; the "all companies" link stays outside. */
-export function InstitutionChips({ companies, allHref, tracks }: { companies: { id: string; name: string }[]; allHref: string; /** The product's track browser (`/tracks/<id>`) and the product's name, for the link to every company's tracks of it. */ tracks?: { href: string; name: string } }) {
+export function InstitutionChips({ companies, allHref, tracks }: { readonly companies: readonly { readonly id: string; readonly name: string }[]; readonly allHref: string; /** The product's track browser (`/tracks/<id>`) and the product's name, for the link to every company's tracks of it. */ readonly tracks?: { readonly href: string; readonly name: string } }) {
   return (
     <div className="flex flex-col gap-1">
       {companies.length > 0 && (

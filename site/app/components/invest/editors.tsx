@@ -12,22 +12,22 @@ import type { PickAddress } from "../../lib/pair-pick";
  * The fund being edited, or a new one (`id` null) opening with the first question's answers in `start` ("save and add another"); `on`: a
  * new fund on an index just added, opened once the page stands on it.
  */
-export type Editing = { kind: "fund"; id: string | null; start?: { buyAt: BuyAt; country: CountryAnswer }; on?: string };
+export type Editing = { readonly kind: "fund"; readonly id: string | null; readonly start?: { readonly buyAt: BuyAt; readonly country: CountryAnswer }; readonly on?: string };
 
 /** What a fund's preview prices on: the page's own data, plan and view. */
 export interface PanelWorld {
   /** The bundle without the person's entries, and the one with them. */
-  wb: IndicesBundle;
-  bundle: IndicesBundle;
-  index: IndexRef;
+  readonly wb: IndicesBundle;
+  readonly bundle: IndicesBundle;
+  readonly index: IndexRef;
   /** The plan the page's lists are priced on (settled). */
-  plan: WorkbenchInputs;
-  view: InvestView;
-  customs: readonly CustomIndex[];
+  readonly plan: WorkbenchInputs;
+  readonly view: InvestView;
+  readonly customs: readonly CustomIndex[];
   /** What stands where the pair goes, which a fund's row is measured against (`PagePair`). */
-  pair: PagePair;
+  readonly pair: PagePair;
   /** The day the fund list dates its differences on. */
-  today: string;
+  readonly today: string;
 }
 
 /**
@@ -35,19 +35,19 @@ export interface PanelWorld {
  * shows (`pickAt`: the account alone at its cheapest way, the fund alone where it leaves the most), the page's own where it names none to
  * show; or the page's own, the view's headline, and with none the list of an index with no fund (`invest.shownPair`).
  */
-export type PagePair = { kind: "nothing" } | { kind: "address"; address: PickAddress } | { kind: "headline" };
+export type PagePair = { readonly kind: "nothing" } | { readonly kind: "address"; readonly address: PickAddress } | { readonly kind: "headline" };
 
 export interface Editors {
-  addFund: () => void;
+  readonly addFund: () => void;
   /** A new fund on the index of this id, once the page stands on it (the index form's "save and add a fund"). */
-  addFundOn: (indexId: string) => void;
-  edit: (e: Editing) => void;
+  readonly addFundOn: (indexId: string) => void;
+  readonly edit: (e: Editing) => void;
   /** Opens the form of the index the page stands on, one the person added. */
-  editIndex: () => void;
-  funds: readonly SavedFund[];
+  readonly editIndex: () => void;
+  readonly funds: readonly SavedFund[];
   /** The funds saved on the page's index that no list draws, each with why it waits (`waitingFunds`): one lacking an answer, one whose index's years changed. */
-  waiting: readonly { fund: SavedFund; why: FundWait }[];
-  world: PanelWorld | null;
+  readonly waiting: readonly { readonly fund: SavedFund; readonly why: FundWait }[];
+  readonly world: PanelWorld | null;
 }
 
 export const EditorsContext = createContext<Editors | null>(null);
@@ -78,7 +78,7 @@ const c = root.customEntries;
  * The panel's actions, one under the other: the save, an optional second save (`again`, which saves and starts another), the way out, and on
  * a saved entry its removal, which asks first. `saveIn` "bar": the save stands in the panel's foot (`NeedBar`), not here.
  */
-export function Actions({ entry, name, writable, saveIn = "here", held = false, onSave, again, onCancel, onRemove }: { entry: boolean; name: string; writable: boolean; saveIn?: "here" | "bar"; /** The save can't act: what is typed can't be saved at all, said in the form. */ held?: boolean; onSave: () => void; again?: { label: string; onClick: () => void }; onCancel: () => void; onRemove: () => void }) {
+export function Actions({ entry, name, writable, saveIn = "here", held = false, onSave, again, onCancel, onRemove }: { readonly entry: boolean; readonly name: string; readonly writable: boolean; readonly saveIn?: "here" | "bar"; /** The save can't act: what is typed can't be saved at all, said in the form. */ readonly held?: boolean; readonly onSave: () => void; readonly again?: { readonly label: string; readonly onClick: () => void }; readonly onCancel: () => void; readonly onRemove: () => void }) {
   const [asking, setAsking] = useState(false);
   return (
     <div className="flex flex-col gap-2 pt-1">

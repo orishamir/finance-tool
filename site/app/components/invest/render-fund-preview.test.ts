@@ -30,7 +30,7 @@ const nikkei = refOfCustom(added);
  * A fund's answers in the panel: bought and registered as `buyAt` and `country` say, accumulating, unhedged and physical, its fee `fixed`,
  * and, bought on an exchange, a unit price (`withCent`).
  */
-function answers(name: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Omit<FundDraft, "buyAt">> = {}): FundDraft & { buyAt: BuyAt } {
+function answers(name: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Omit<FundDraft, "buyAt">> = {}): FundDraft & { readonly buyAt: BuyAt } {
   return withCent({ ...draftOf(null, { buyAt, country }), buyAt, name, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, tracking: "physical", ...more });
 }
 
@@ -44,9 +44,9 @@ const draft = { ...start, fixed: 0.03, payout: "distributing" as const, yield: 1
 
 /** Where the panel stands: the data before the person's funds, the index, and the indices the person added. */
 interface Page {
-  base: IndicesBundle;
-  index: IndexRef;
-  customs: CustomIndex[];
+  readonly base: IndicesBundle;
+  readonly index: IndexRef;
+  readonly customs: readonly CustomIndex[];
 }
 const SP: Page = { base: bundle, index: sp500, customs: [] };
 /** An index the person added: every fund on it is theirs, so which one leaves the most is up to the test. */
@@ -60,10 +60,10 @@ const onPage = <D extends FundDraft>(d: D, page: Page): D => {
   return years ? { ...d, years: yearsLagging(years, 0.2), yearsCurrency: years.currency, launched: "2000" } : d;
 };
 
-const saved = (d: FundDraft & { buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(onPage(asAnswered(d), page), id, page.index.id, t, null, yearsOn(page));
+const saved = (d: FundDraft & { readonly buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(onPage(asAnswered(d), page), id, page.index.id, t, null, yearsOn(page));
 
 /** The page as it stands before the save: the person's funds in the data, its view as the page's worker builds it, and what stands where the pair goes. */
-function worldOf(page: Page, funds: CustomFund[], pair: PagePair): PanelWorld {
+function worldOf(page: Page, funds: readonly CustomFund[], pair: PagePair): PanelWorld {
   const b = withCustomEntries(page.base, funds, page.customs);
   return { wb: page.base, bundle: b, index: page.index, plan, view: work.view(b, { index: page.index, plan, yourBroker: null }), customs: page.customs, pair, today: t };
 }
@@ -112,7 +112,7 @@ function addressed(view: InvestView, a: PickAddress | null): Pick | null {
  * against the pair the address names on the new view (`address`, while that pair has a price) else the headline of a new run of the view,
  * or with no headline in the list of an index with no fund.
  */
-function listRow(page: Page, before: CustomFund[], next: CustomFund, address: PickAddress | null = null): string {
+function listRow(page: Page, before: readonly CustomFund[], next: CustomFund, address: PickAddress | null = null): string {
   const b = withCustomEntries(page.base, before.some((f) => f.id === next.id) ? before.map((f) => (f.id === next.id ? next : f)) : [...before, next], page.customs);
   const view = buildInvest({ bundle: b, index: page.index, plan });
   const named = addressed(view, address);

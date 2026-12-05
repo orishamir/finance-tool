@@ -9,15 +9,15 @@ import { cx } from "./cx";
 
 /** A fee to add: its id, its dot's colour role (`bg-fee-*`), its name and its line; `rare` mutes it; `drag`, the item a drag carries. */
 export interface PaletteItem {
-  id: string;
-  dot: string;
-  name: ReactNode;
-  line: ReactNode;
-  rare?: boolean;
-  drag?: string | null;
+  readonly id: string;
+  readonly dot: string;
+  readonly name: ReactNode;
+  readonly line: ReactNode;
+  readonly rare?: boolean;
+  readonly drag?: string | null;
 }
 
-function PaletteCard({ item, onAdd }: { item: PaletteItem; onAdd: (id: string) => void }) {
+function PaletteCard({ item, onAdd }: { readonly item: PaletteItem; readonly onAdd: (id: string) => void }) {
   const drag = useDragSource(item.drag ?? null);
   return (
     <li>
@@ -45,7 +45,7 @@ function PaletteCard({ item, onAdd }: { item: PaletteItem; onAdd: (id: string) =
  * The palette: its heading (`title`, an `h2` heading a column of its own, `h3` under the fees), a hint under it (`hint`), and a card per
  * fee (`items`); `onAdd` adds the fee tapped.
  */
-export function FeePalette({ title, hint, items, onAdd, heading = "h2", more }: { title: ReactNode; hint?: ReactNode; items: PaletteItem[]; onAdd: (id: string) => void; heading?: "h2" | "h3"; /** What stands after the cards: another way to add a fee (a fee copied from a price list). */ more?: ReactNode }) {
+export function FeePalette({ title, hint, items, onAdd, heading = "h2", more }: { readonly title: ReactNode; readonly hint?: ReactNode; readonly items: readonly PaletteItem[]; readonly onAdd: (id: string) => void; readonly heading?: "h2" | "h3"; /** What stands after the cards: another way to add a fee (a fee copied from a price list). */ readonly more?: ReactNode }) {
   if (items.length === 0 && !more) return null;
   const H = heading;
   return (

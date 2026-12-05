@@ -56,21 +56,21 @@ export function returnPct(n: number): ReturnPct | null {
 const isReturnPct = (n: number): n is ReturnPct => Number.isFinite(n) && n >= RETURN_MIN && n <= PERIOD_RETURN_MAX;
 
 /** The calendar years an index saved on `day` (an ISO date) is asked for: the last four completed before it, the latest first. */
-export function yearsAsked(day: string): CalendarYear[] {
+export function yearsAsked(day: string): readonly CalendarYear[] {
   const last = Number.parseInt(day.slice(0, 4), 10) - 1;
   return Array.from({ length: YEARS_COUNT }, (_, i) => calendarYear(last - i)).filter((y): y is CalendarYear => y !== null);
 }
 
 /** One year of the index: the year and its gross total return that year, percent, as the person entered it. */
 interface IndexYear {
-  year: CalendarYear;
-  gross: ValueObject;
+  readonly year: CalendarYear;
+  readonly gross: ValueObject;
 }
 
 /** An index's years: the currency of the table they were read from, and four consecutive calendar years, the latest first. */
 export interface IndexYears {
-  currency: YearsCurrency;
-  rows: readonly IndexYear[];
+  readonly currency: YearsCurrency;
+  readonly rows: readonly IndexYear[];
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);

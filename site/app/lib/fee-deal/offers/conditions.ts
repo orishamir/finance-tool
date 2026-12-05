@@ -26,27 +26,27 @@ export type RangeUnit = "ILS" | "USD" | "EUR" | "GBP" | "units" | "actions";
  * is bought and its currency (`places`); a track's name in the person's words (`track`); a
  * condition's value under its own name (`own`).
  */
-export type ConditionValues = { kind: "list"; ids: readonly string[]; places?: true } | { kind: "range"; units: readonly RangeUnit[] } | { kind: "track" } | { kind: "own" };
+export type ConditionValues = { readonly kind: "list"; readonly ids: readonly string[]; readonly places?: true } | { readonly kind: "range"; readonly units: readonly RangeUnit[] } | { readonly kind: "track" } | { readonly kind: "own" };
 
 export interface ConditionDef {
-  values: ConditionValues;
+  readonly values: ConditionValues;
   /** The thing it is picked, said and named as, where another's: what is held is what is bought, one pick for both (F-114). */
-  pickAs?: ByKind;
+  readonly pickAs?: ByKind;
   /** Never a pick of its own: the reading takes its value from another pick (the currency, from what is bought, F-114). */
-  picked?: false;
+  readonly picked?: false;
   /** Whether a fee of `kind` can change by it: what is bought on an action, what is held on a holding, the currency on a conversion. */
-  fits: (kind: FeeKindId) => boolean;
+  readonly fits: (kind: FeeKindId) => boolean;
   /**
    * Whether a range is read across sizes rather than picked (F-115), on a fee charged on what is held or on the account (`onHoldingFee`,
    * by its prices' form) or not. Every other thing is picked.
    */
-  readAcross?: (onHoldingFee: boolean) => boolean;
+  readonly readAcross?: (onHoldingFee: boolean) => boolean;
   /**
    * What a month's activity a range counts, where it counts one: the trading in the month, or the number of actions in it. A month the
    * method reads as it is, not as the reading picks it (F-126's month with nothing in it, F-127's month of one action), sets such a
    * thing to what that month holds (`MonthHeld`).
    */
-  month?: "trading" | "actions";
+  readonly month?: "trading" | "actions";
 }
 
 const SUMS: readonly RangeUnit[] = ["ILS", "USD", "EUR", "GBP"];
@@ -68,26 +68,26 @@ export const CONDITIONS = {
   own: { values: { kind: "own" }, fits: always },
 } as const satisfies Record<ByKind, ConditionDef>;
 
-export const BY_KINDS = Object.keys(CONDITIONS) as ByKind[];
+export const BY_KINDS = Object.keys(CONDITIONS) as readonly ByKind[];
 
 /** How a thing's values are named, by the thing (`CONDITIONS[k].values`). */
 export type ValuesOf<K extends ByKind> = (typeof CONDITIONS)[K]["values"];
 type KindsWhere<C> = { [K in ByKind]: ValuesOf<K> extends C ? K : never }[ByKind];
 
 /** The things whose values are steps of a range, each with its tops (F-114). */
-export type RangeKind = KindsWhere<{ kind: "range" }>;
+export type RangeKind = KindsWhere<{ readonly kind: "range" }>;
 /** The things whose values are named from a list the site knows, or in the person's words: what is bought or held, the channel, the currency. */
-export type ListKind = KindsWhere<{ kind: "list" }>;
+export type ListKind = KindsWhere<{ readonly kind: "list" }>;
 /** The list things whose values say where they are bought and in what currency: what is bought, what is held. */
-export type PlaceKind = KindsWhere<{ places: true }>;
+export type PlaceKind = KindsWhere<{ readonly places: true }>;
 /** The things whose values are the person's words alone: a track's names, a condition's values. */
-export type WordsKind = KindsWhere<{ kind: "track" | "own" }>;
+export type WordsKind = KindsWhere<{ readonly kind: "track" | "own" }>;
 
 /** The most things one fee's price changes by. */
 export const BY_MAX = 3;
 
 /** The things a fee may change by, in the toolbox's order (`CONDITIONS`). */
-export const conditionsFor = (kind: FeeKindId): ByKind[] => BY_KINDS.filter((k) => CONDITIONS[k].fits(kind));
+export const conditionsFor = (kind: FeeKindId): readonly ByKind[] => BY_KINDS.filter((k) => CONDITIONS[k].fits(kind));
 
 const def = (k: ByKind): ConditionDef => CONDITIONS[k];
 export const isRangeKind = (k: ByKind): k is RangeKind => def(k).values.kind === "range";

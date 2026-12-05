@@ -6,7 +6,7 @@ import type { ExposureContent } from "../guide/types";
  * A record without prose still renders its data. Makam and the government bonds have no file: their page is the
  * security's guide page (D6).
  */
-const modules = import.meta.glob<{ content: ExposureContent }>("./*.tsx", { eager: true });
+const modules = import.meta.glob<{ readonly content: ExposureContent }>("./*.tsx", { eager: true });
 
 export const exposureContent: Record<string, ExposureContent | undefined> = Object.fromEntries(
   Object.entries(modules).map(([path, m]) => [path.replace(/^\.\//, "").replace(/\.tsx$/, ""), m.content]),

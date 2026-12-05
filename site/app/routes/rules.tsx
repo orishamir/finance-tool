@@ -33,7 +33,7 @@ import type { RuleHead } from "../lib/rule-card-file";
 import { keepDataOnSamePath } from "../lib/revalidate";
 
 /** A rule's title for a list: the record's Hebrew title or text; never the English working title (the topic's Hebrew name stands in). */
-function listTitle(r: Parameters<typeof ruleTitle>[0] & { il_finance_file: string }, slots: SlotSource): string {
+function listTitle(r: Parameters<typeof ruleTitle>[0] & { readonly il_finance_file: string }, slots: SlotSource): string {
   const t = ruleTitle(r, slots);
   return t.english ? topicName(r.il_finance_file) : t.text;
 }
@@ -123,10 +123,10 @@ export function meta({ location }: MetaPlace) {
 // ---------------------------------------------------------------- record files (module-level cache)
 
 interface ShelfBundle {
-  rules: Record<string, RuleRecord>;
+  readonly rules: Record<string, RuleRecord>;
   /** The heads of the rules its cards point at that it does not hold in full: a chip names its rule from them, and its card is fetched when tapped. */
-  heads: Record<string, RuleHead>;
-  ruleUses: Record<string, RuleUses>;
+  readonly heads: Record<string, RuleHead>;
+  readonly ruleUses: Record<string, RuleUses>;
 }
 
 /** A shelf of general rules, or the file of the companies' terms. */
@@ -150,7 +150,7 @@ function fetchShelf(shelf: BundleId): Promise<ShelfBundle> {
 // ---------------------------------------------------------------- small parts
 
 /** A text with "{n}" slots: each number isolated. */
-function WithNumber({ text, n }: { text: string; n: number }) {
+function WithNumber({ text, n }: { readonly text: string; readonly n: number }) {
   return (
     <>
       {text.split(/(\{n\})/).map((part, i) =>
@@ -169,7 +169,7 @@ function WithNumber({ text, n }: { text: string; n: number }) {
 const countWords = (n: number) => (n === 1 ? copy.nav.countOne : <WithNumber text={copy.nav.count} n={n} />);
 
 /** While a record file is on its way, or if it failed. */
-const RecordsStatus = ({ broken }: { broken: boolean }) => (
+const RecordsStatus = ({ broken }: { readonly broken: boolean }) => (
   <p className="text-sm text-muted-foreground py-2" role="status">
     {broken ? system.wentWrong.title : system.loading}
   </p>
@@ -192,7 +192,7 @@ const DETAIL_HEAD = "rule-detail-head";
 const rowId = (id: string) => `row-${id}`;
 
 /** One rule as a row: its title, its first sentence, its own numbers, its first source and how many, when it will be checked again, its id. */
-export function RuleRow({ r, selected, onOpen }: { r: LightRule; selected: boolean; onOpen: (id: string) => void }) {
+export function RuleRow({ r, selected, onOpen }: { readonly r: LightRule; readonly selected: boolean; readonly onOpen: (id: string) => void }) {
   const pills = r.pills.slice(0, 2);
   const more = r.pills.length - pills.length;
   const chips =
@@ -245,7 +245,7 @@ export function RuleRow({ r, selected, onOpen }: { r: LightRule; selected: boole
 }
 
 /** A question's rules, by the rule-base file they come from: each group's name and count, then its rows in one box. */
-function RuleGroups({ rules, shelf, lightById, selected, onOpen }: { rules: LightRule[]; shelf: ShelfId; lightById: Map<string, LightRule>; selected: string; onOpen: (id: string) => void }) {
+function RuleGroups({ rules, shelf, lightById, selected, onOpen }: { readonly rules: readonly LightRule[]; readonly shelf: ShelfId; readonly lightById: ReadonlyMap<string, LightRule>; readonly selected: string; readonly onOpen: (id: string) => void }) {
   const groups = shelfGroups(rules, shelf);
   return (
     <div className="flex flex-col gap-6">
@@ -267,7 +267,7 @@ function RuleGroups({ rules, shelf, lightById, selected, onOpen }: { rules: Ligh
 }
 
 /** The products by group: "כל המוצרים" first, marked apart by an icon, each line with how many rules it holds; the chosen one filled and bold with a bar at its start. */
-function ProductList({ names, counts, total, current, onPick }: { names: Map<string, string>; counts: Map<string, number>; total: number; current: string | null; onPick: (id: string | null) => void }) {
+function ProductList({ names, counts, total, current, onPick }: { readonly names: ReadonlyMap<string, string>; readonly counts: ReadonlyMap<string, number>; readonly total: number; readonly current: string | null; readonly onPick: (id: string | null) => void }) {
   // the list stands twice on the page (beside the rules from xl, in the phone's sheet below it): its group heads' ids are its own
   const uid = useId();
   const groups = groupProducts([...names.keys()]);
@@ -322,7 +322,7 @@ export default function Rules() {
   const search = useAddressSearch();
   const filters = useMemo(() => parseFilters(search), [search]);
   /** What the field holds while the hand types, over the search the address held then; once the address's search moves on, the field shows it. */
-  const [draft, setDraft] = useState<{ value: string; over: string } | null>(null);
+  const [draft, setDraft] = useState<{ readonly value: string; readonly over: string } | null>(null);
   const text = draft && draft.over === filters.q ? draft.value : filters.q;
   const [focused, setFocused] = useState(false);
   const [lawAll, setLawAll] = useState(false);
@@ -330,13 +330,13 @@ export default function Rules() {
   const [picker, setPicker] = useState(false);
   const [filterSheet, setFilterSheet] = useState(false);
   const [loaded, setLoaded] = useState<Partial<Record<BundleId, ShelfBundle>>>({});
-  const [failed, setFailed] = useState<Set<BundleId>>(() => new Set());
+  const [failed, setFailed] = useState<ReadonlySet<BundleId>>(() => new Set());
   const requested = useRef(new Set<BundleId>());
   const typing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** The product, question and "changing only" chip before a search began: clearing the field goes back to them. */
   const browsing = useRef<Pick<Filters, "product" | "shelf" | "changing">>({ product: null, shelf: null, changing: false });
   /** On a narrow screen: where the list was scrolled when a rule opened, which rule, and whether opening it added a history step. */
-  const back = useRef<{ y: number; id: string; pushed: boolean } | null>(null);
+  const back = useRef<{ readonly y: number; readonly id: string; readonly pushed: boolean } | null>(null);
   /** A rule the address named: its row is brought into view once the list shows it. */
   const landing = useRef("");
   /** A rule opened by a press, until the address names it: not a landing. */
@@ -797,7 +797,7 @@ export default function Rules() {
 type PageData = Parameters<typeof RuleCard>[0]["data"];
 
 /** What each company wrote: the documents where the subject appears, by kind of company, then each company's own terms the site read (D30). */
-function CompanyResults({ company, names, docs, pd, failed }: { company: string[]; names: Map<string, string>; docs: ReturnType<typeof docsForTopics>; pd: PageData; failed: Set<BundleId> }) {
+function CompanyResults({ company, names, docs, pd, failed }: { readonly company: readonly string[]; readonly names: ReadonlyMap<string, string>; readonly docs: ReturnType<typeof docsForTopics>; readonly pd: PageData; readonly failed: ReadonlySet<BundleId> }) {
   const words = copy.claim;
   const [picked, setPicked] = useState<DocGroup>("bank");
   const countOf = (g: DocGroup) => docs.filter((d) => d.group === g).length;

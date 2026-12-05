@@ -16,7 +16,7 @@ type Snaps = typeof bundle.snapshots;
 const price = (value: number, unit: "usd" | "nis" = "usd") => ({ value, unit, source: { url: "https://www.ishares.com/uk/individual/en/products/253743/", title: "NAV", publisher: "BlackRock", strength: "institution" }, checked: "2026-11-10", effective_from: "2026-11-09", effective_to: null, tax_year: null, update_rule: "provider-set", rule_ids: [], state: "sourced" }) as never;
 const source = { url: "https://www.inter-il.com/recurring-transfer/", title: "השקעה קבועה", checked: "2026-11-10", quote: "גם אם מדובר בחלק ממניה או תעודת סל, לפי הסכום" };
 /** The bundle with these funds' unit prices (or none) and these houses' by-amount entries (or none). */
-function withUnits(prices: Record<string, number | null>, byAmount: Record<string, unknown[] | null>, inShekels: readonly string[] = []) {
+function withUnits(prices: Record<string, number | null>, byAmount: Record<string, readonly unknown[] | null>, inShekels: readonly string[] = []) {
   const funds = bundle.funds.map((f) => {
     if (!(f.id in prices)) return f;
     const { share_price: _, ...rest } = f;

@@ -5,8 +5,8 @@ export type FeeRowKind = "allowed" | "barred";
 
 /** The facts of a product record the choice reads: the bases it allows and its caps. */
 export interface FeeFacts {
-  fee_bases_allowed: readonly string[];
-  fee_caps: Readonly<Record<string, { value: unknown } | undefined>>;
+  readonly fee_bases_allowed: readonly string[];
+  readonly fee_caps: Readonly<Record<string, { readonly value: unknown } | undefined>>;
 }
 
 /** The kind of row the guide shows for a fee base, or none: an allowed base, or a base the record does not allow but caps at 0. */

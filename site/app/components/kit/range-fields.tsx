@@ -9,17 +9,17 @@ import { cx } from "./cx";
 
 /** The words around the boxes: the lead, the two leads of the boxes, the unit, the reset, the hint, and each box's spoken name. */
 export interface RangeWords {
-  lead: string;
-  from: string;
-  to: string;
-  unit: string;
-  reset: string;
-  hint?: string;
-  fromName: string;
-  toName: string;
+  readonly lead: string;
+  readonly from: string;
+  readonly to: string;
+  readonly unit: string;
+  readonly reset: string;
+  readonly hint?: string;
+  readonly fromName: string;
+  readonly toName: string;
 }
 
-function AmountBox({ value, name, moved, onCommit }: { value: number; name: string; moved: boolean; onCommit: (n: number) => void }) {
+function AmountBox({ value, name, moved, onCommit }: { readonly value: number; readonly name: string; readonly moved: boolean; readonly onCommit: (n: number) => void }) {
   const shown = fmt.decimals(value, 0, { isolate: false });
   // what is typed while the box has the focus; out of it, the amount the page holds
   const [draft, setDraft] = useState<string | null>(null);
@@ -60,7 +60,7 @@ function AmountBox({ value, name, moved, onCommit }: { value: number; name: stri
  * `lo`, `hi`: the range now; `moved`: it is the reader's, not the one the chart opened at. `onRange` takes a typed pair (the page holds it
  * inside its bounds); `onReset` goes back to the opening range.
  */
-export function RangeFields({ lo, hi, moved, onRange, onReset, words, className }: { lo: number; hi: number; moved: boolean; onRange: (lo: number, hi: number) => void; onReset: () => void; words: RangeWords; className?: string }) {
+export function RangeFields({ lo, hi, moved, onRange, onReset, words, className }: { readonly lo: number; readonly hi: number; readonly moved: boolean; readonly onRange: (lo: number, hi: number) => void; readonly onReset: () => void; readonly words: RangeWords; readonly className?: string }) {
   const id = useId();
   return (
     <div role="group" aria-labelledby={id} className={cx("flex flex-wrap items-center gap-x-2 gap-y-2 text-sm", className)}>

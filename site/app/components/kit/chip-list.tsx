@@ -21,82 +21,82 @@ const DRAG_START = 6;
 const CONFIRM_WIDTH = 264;
 
 export interface ChipItem {
-  id: string;
-  label: string;
+  readonly id: string;
+  readonly label: string;
   /** A link chip (a page per item). Without it the chip is a button calling `onSelect`. */
-  href?: string;
+  readonly href?: string;
   /** The chosen chip shows the pencil and the bin (needs `onRename` / `onDelete`). */
-  editable?: boolean;
+  readonly editable?: boolean;
   /** Counts toward drag to reorder (needs `onMove`). */
-  movable?: boolean;
+  readonly movable?: boolean;
 }
 
 export interface ChipListWords {
   /** The delete question, e.g. "למחוק את המטרה מהמכשיר הזה?". */
-  confirm: string;
-  confirmYes: string;
-  confirmNo: string;
-  rename: string;
-  remove: string;
+  readonly confirm: string;
+  readonly confirmYes: string;
+  readonly confirmNo: string;
+  readonly rename: string;
+  readonly remove: string;
   /** The rename field's accessible name. */
-  renameField: string;
+  readonly renameField: string;
 }
 
 export interface ChipListProps {
-  heading: string;
+  readonly heading: string;
   /** Beside the heading, smaller and muted; wraps under it when the line is full. */
-  note?: ReactNode;
-  items: ChipItem[];
+  readonly note?: ReactNode;
+  readonly items: readonly ChipItem[];
   /** The heading names the list for a screen reader only, when the card around the list already shows its title (the first page's guide door). */
-  headingHidden?: boolean;
+  readonly headingHidden?: boolean;
   /** The chosen chip's id. */
-  value: string | null;
+  readonly value: string | null;
   /** Needed only when a chip can be renamed or deleted. */
-  words?: ChipListWords;
-  onSelect?: (id: string) => void;
+  readonly words?: ChipListWords;
+  readonly onSelect?: (id: string) => void;
   /** A chip link the page follows itself, to answer the tap before the next page is laid out (useSwapGlide, D62); a plain link without it. */
-  onFollow?: (href: string) => void;
+  readonly onFollow?: (href: string) => void;
   /** `name` is trimmed and may be empty; the page decides what an empty name means. */
-  onRename?: (id: string, name: string) => void;
-  onDelete?: (id: string) => void;
+  readonly onRename?: (id: string, name: string) => void;
+  readonly onDelete?: (id: string) => void;
   /** The bin is hidden for an item this returns false for (the single fresh goal). */
-  canRemove?: (id: string) => boolean;
+  readonly canRemove?: (id: string) => boolean;
   /** Reorder: the id and the place (index) it lands in. */
-  onMove?: (id: string, to: number) => void;
+  readonly onMove?: (id: string, to: number) => void;
   /** The name the rename field starts with (default: the label). */
-  renameInitial?: (id: string) => string;
+  readonly renameInitial?: (id: string) => string;
   /** What the rename field shows when empty (default: the label). */
-  renamePlaceholder?: (id: string) => string;
+  readonly renamePlaceholder?: (id: string) => string;
   /** The last chip: the kit's OtherChip, a teal plus before its words. */
-  add?: { label: string; onClick: () => void; expanded?: boolean };
+  readonly add?: { readonly label: string; readonly onClick: () => void; readonly expanded?: boolean };
   /** Under the list, inside the section (a line about the order). */
-  footer?: ReactNode;
-  headingId?: string;
+  readonly footer?: ReactNode;
+  readonly headingId?: string;
 }
 
 interface Drag {
-  id: string;
+  readonly id: string;
   /** The order shown while dragging; the dragged chip's own place in it is the drop slot. */
-  order: string[];
-  startX: number;
-  startY: number;
+  readonly order: readonly string[];
+  readonly startX: number;
+  readonly startY: number;
   /** Where the chip was grabbed, so the floating copy stays under the pointer at that spot. */
-  grabX: number;
-  grabY: number;
-  width: number;
-  x: number;
-  y: number;
-  active: boolean;
+  readonly grabX: number;
+  readonly grabY: number;
+  readonly width: number;
+  readonly x: number;
+  readonly y: number;
+  readonly active: boolean;
   /** Where the floating copy is drawn (`layerOf`: the open dialog holding the list, else the body), and the screen point of its 0,0 there. */
-  layer: HTMLElement;
-  origin: { x: number; y: number };
+  readonly layer: HTMLElement;
+  readonly origin: { readonly x: number; readonly y: number };
 }
 
 /**
  * Where a dragged chip lands: beside the chip nearest the pointer, on the side of that chip's middle the pointer is on.
  * Distance across rows counts double, so a wrapped row's chips win over the row above or below.
  */
-export function dropOrder(order: string[], id: string, x: number, y: number, rects: Map<string, { left: number; right: number; top: number; bottom: number }>, rtl: boolean): string[] {
+export function dropOrder(order: readonly string[], id: string, x: number, y: number, rects: ReadonlyMap<string, { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }>, rtl: boolean): readonly string[] {
   const rest = order.filter((o) => o !== id);
   let best = -1;
   let bestD = Infinity;
@@ -129,7 +129,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
   };
   const [renaming, setRenaming] = useState<string | null>(null);
   /** The chip asking "delete?", and which of its edges the question hangs from so it stays on the screen. */
-  const [confirm, setConfirm] = useState<{ id: string; edge: "start" | "end" } | null>(null);
+  const [confirm, setConfirm] = useState<{ readonly id: string; readonly edge: "start" | "end" } | null>(null);
   const pills = useRef(new Map<string, HTMLLIElement>());
   /** A drag just ended on this chip: the click the browser sends after it is not a select. */
   const dragged = useRef(false);
@@ -346,7 +346,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
 }
 
 /** The chip's name as a field: Enter or leaving the field keeps it, Escape goes back. */
-export function RenameInput({ initial, placeholder, label, onDone }: { initial: string; placeholder: string; label: string; onDone: (name: string | null) => void }) {
+export function RenameInput({ initial, placeholder, label, onDone }: { readonly initial: string; readonly placeholder: string; readonly label: string; readonly onDone: (name: string | null) => void }) {
   const [value, setValue] = useState(initial);
   const ref = useRef<HTMLInputElement>(null);
   const cancelled = useRef(false);

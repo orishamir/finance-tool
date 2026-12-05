@@ -16,39 +16,39 @@ import { MixedName, PageHead, Section, SideNav, SidePage, gershayim, type SideNa
 
 export interface CompanyPart {
   /** The product's id in the address; "" is the overview. */
-  id: string;
+  readonly id: string;
   /** Its name, in the list and as its heading. */
-  label: string;
+  readonly label: string;
   /** How many (tracks, deposits), beside its name in the list. */
-  count?: number;
+  readonly count?: number;
   /** The list's group it stands under (`groups`). */
-  group?: string;
+  readonly group?: string;
   /** Its own parts, shown under it in the list while it is chosen, as links that jump to them. */
-  parts?: { id: string; label: string }[];
+  readonly parts?: readonly { readonly id: string; readonly label: string }[];
   /** The element ids inside it that an address may name. */
-  anchors?: string[];
+  readonly anchors?: readonly string[];
   /** Its content, under its heading. */
-  body: ReactNode;
+  readonly body: ReactNode;
 }
 
 export function CompanyTemplate({ pageId, name, line, header, parts, groups, listLabel, overview, single }: {
   /** The id in the page's address (`companyPath`). */
-  pageId: string;
-  name: string;
+  readonly pageId: string;
+  readonly name: string;
   /** The one line under the name (the legal companies; "בנק" and the legal name). */
-  line?: ReactNode;
+  readonly line?: ReactNode;
   /** What else stands in the header, under the line (the legend of the figures, a stale-data note). */
-  header?: ReactNode;
+  readonly header?: ReactNode;
   /** The products, in the list's order. */
-  parts: CompanyPart[];
+  readonly parts: readonly CompanyPart[];
   /** The list's group labels, in order; a part with no group stands first. */
-  groups?: { key: string; label: string }[];
+  readonly groups?: readonly { readonly key: string; readonly label: string }[];
   /** A small label over the whole list ("בעמוד של הבנק"). */
-  listLabel?: string;
+  readonly listLabel?: string;
   /** The overview, with the ids an address may name in it. */
-  overview: { body: ReactNode; anchors: string[] };
+  readonly overview: { readonly body: ReactNode; readonly anchors: readonly string[] };
   /** What follows a single product's part where the page has no overview (the documents and names the overview would list). */
-  single?: ReactNode;
+  readonly single?: ReactNode;
 }) {
   const { params, hydrated } = useAddressParams();
   const location = useLocation();

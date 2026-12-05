@@ -9,7 +9,7 @@ import { account, bundle, compare, data, differing, readBack, unstated } from ".
 describe("the move: an account built on a group, typed today, leaves what it left, on every index", () => {
   const shapes = bundle.snapshots.flatMap((s) =>
     data.houses.some((h) => h.id === s.id)
-      ? startingPointsOf(s).flatMap((p): [string, string, CustomBroker][] =>
+      ? startingPointsOf(s).flatMap((p): readonly [string, string, CustomBroker][] =>
           p.group
             ? [
                 [s.id, p.nameHe, account({}, { base: baseOf(s, p) })],

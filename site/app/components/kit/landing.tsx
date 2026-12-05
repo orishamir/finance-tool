@@ -15,9 +15,9 @@ import { cx } from "./cx";
  * solid while it is over the place (`over`).
  */
 export interface Landing {
-  label?: string;
-  onAdd?: () => void;
-  over?: boolean;
+  readonly label?: string;
+  readonly onAdd?: () => void;
+  readonly over?: boolean;
 }
 
 const OUTLINE = "inset-0 z-[1] rounded-md outline-1 -outline-offset-1 transition-[outline-color] duration-(--duration-fast)";
@@ -30,7 +30,7 @@ const QUIET = "outline-dashed outline-input";
 const RAISED = "outline-solid outline-primary";
 
 /** The outline over a landing copy: the button that adds it, or a carried card's mark. Drawn first, so the contents after it rise with it (`peer`). */
-export function LandingCover({ landing }: { landing: Landing }) {
+export function LandingCover({ landing }: { readonly landing: Landing }) {
   if (!landing.onAdd) return <span aria-hidden style={OVER} className={cx(OUTLINE, landing.over ? RAISED : QUIET)} />;
   return (
     <button

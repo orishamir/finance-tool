@@ -8,13 +8,13 @@ const ERROR_REST_MS = 600;
 
 export interface ErrorRest {
   /** Whether the field's error, if its text has one, is shown. */
-  shows: boolean;
+  readonly shows: boolean;
   /** A keystroke: whether the text it leaves is right. */
-  typed: (right: boolean) => void;
+  readonly typed: (right: boolean) => void;
   /** The hand rests now (the field is left, Enter is pressed): a wrong text's error shows at once. */
-  rest: () => void;
+  readonly rest: () => void;
   /** The text the error was shown for is gone (a value from outside replaced it): the next wrong text waits for its own rest. */
-  clear: () => void;
+  readonly clear: () => void;
 }
 
 export function useErrorRest(): ErrorRest {

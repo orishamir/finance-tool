@@ -12,10 +12,10 @@ import { catchesOf, type Catch } from "../provenance";
 import { bundle, plan, t } from "./render-fixtures";
 
 const place = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v: SiteValue) => v, dateOf: () => null };
-const parts = (v: SiteValue): string[] => catchesOf(v, place).flatMap((c: Catch) => (c.kind === "reading" ? c.rules.map((r) => `reading ${r}`) : c.kind === "flags" ? c.codes.map((x) => `flag ${x}`) : [c.kind]));
+const parts = (v: SiteValue): readonly string[] => catchesOf(v, place).flatMap((c: Catch) => (c.kind === "reading" ? c.rules.map((r) => `reading ${r}`) : c.kind === "flags" ? c.codes.map((x) => `flag ${x}`) : [c.kind]));
 const src = { value: 1, unit: "nis", state: "sourced", checked: t, effective_from: null, effective_to: null, update_rule: "market", source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "primary" } } as unknown as SiteValue;
 /** A run's figure of `fund` at `house`: TXF-11's reading and TXS-18 from the fund, and a doubt in `words` on rule `rule`, from `from`. */
-const run = (n: number, o: { fund: string; house: string; words?: string; rule?: string; doubtFrom?: "fund" | "house" }) => {
+const run = (n: number, o: { readonly fund: string; readonly house: string; readonly words?: string; readonly rule?: string; readonly doubtFrom?: "fund" | "house" }) => {
   const v = computed(n, "nis", "F-08", { a: src }, { today: t, labels: [{ code: "reading", ruleId: "TXF-11" }], flags: ["TXS-18"], origin: { fund: o.fund, house: o.house } });
   if (!o.words) return v;
   const key = `doubt:reading|${o.rule ?? "TXF-04"}`;

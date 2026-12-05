@@ -50,7 +50,7 @@ export type LineValue = (base: "trade" | "custody", run: Pick<DealRun, "instrume
  * deal filled from a house's whole list, the value of the line that house's own row reads for the fund, on a purchase and on what is held
  * (`LineValue`), so the deal reads the case that line filled.
  */
-export function planWhat(run: Pick<DealRun, "instrumentClass" | "listing">, line?: LineValue): { what: string; held: string } {
+export function planWhat(run: Pick<DealRun, "instrumentClass" | "listing">, line?: LineValue): { readonly what: string; readonly held: string } {
   const value = whatOfRun(run);
   return line ? { what: line("trade", run, value), held: line("custody", run, value) } : { what: value, held: value };
 }
@@ -75,7 +75,7 @@ const byHeld = (f: Fee): boolean => hasCases(f) && f.by.some((b) => b.kind === "
  * The deal read for the plan (`planRead`): §10.6's reading, the steps of what the plan sets each fee read across them is charged within, and
  * the current accounts that wait for the deal's pick of their step of a month's actions (`unpicked`, F-102).
  */
-export type PlanRead = DealRead & { within: ReadonlyMap<ReadFee, readonly PlanWithin[]>; unpicked: readonly string[] };
+export type PlanRead = DealRead & { readonly within: ReadonlyMap<ReadFee, readonly PlanWithin[]>; readonly unpicked: readonly string[] };
 
 /**
  * F-128 The deal read for the plan (§10.6's reading, `readDealFor`): every fee read for what the plan buys, and a fee whose price changes by
@@ -96,7 +96,7 @@ export function planRead(deal: FeeDeal, run: Pick<DealRun, "instrumentClass" | "
   const whatOf = (f: Fee) => (byHeld(f) ? w.held : w.what);
   const within = new Map<ReadFee, readonly PlanWithin[]>();
   /** Each fee's reading: its own one, or, for a fee read across what the plan sets, one per combination of steps. */
-  const readsOf = (f: Fee): { read: DealRead; within: PlanWithin[] }[] => {
+  const readsOf = (f: Fee): readonly { readonly read: DealRead; readonly within: readonly PlanWithin[] }[] => {
     const things = planThings(f);
     if (!things.length) return [{ read: byHeld(f) ? held : bought, within: [] }];
     return stepCombos(things).map((c) => ({ read: readAt(whatOf(f), c.picks), within: c.within }));
@@ -142,9 +142,9 @@ export function planRead(deal: FeeDeal, run: Pick<DealRun, "instrumentClass" | "
  * of actions in a month (`count`), and, on a fee charged on an action, the size of the portfolio (`balance`); a size of the portfolio on a
  * fee charged on what is held is read across by F-115 itself.
  */
-export function planThings(fee: Fee): { by: RangeBy; on: PlanWithin["on"] }[] {
+export function planThings(fee: Fee): readonly { readonly by: RangeBy; readonly on: PlanWithin["on"] }[] {
   if (!hasCases(fee)) return [];
-  return fee.by.flatMap((b): { by: RangeBy; on: PlanWithin["on"] }[] => {
+  return fee.by.flatMap((b): readonly { readonly by: RangeBy; readonly on: PlanWithin["on"] }[] => {
     if (!isRange(b)) return [];
     const month = monthThing(b.kind);
     if (month === "trading") return [{ by: b, on: "trading" }];
@@ -171,7 +171,7 @@ function accountActionsUnpicked(deal: FeeDeal, fee: Fee): boolean {
 }
 
 /** Every combination of a step of each thing (`planThings`): the picks that read the fee in it, and the steps it is charged within. */
-function stepCombos(things: readonly { by: RangeBy; on: PlanWithin["on"] }[]): { picks: ReadPick[]; within: PlanWithin[] }[] {
+function stepCombos(things: readonly { readonly by: RangeBy; readonly on: PlanWithin["on"] }[]): readonly { readonly picks: readonly ReadPick[]; readonly within: readonly PlanWithin[] }[] {
   let out: { picks: ReadPick[]; within: PlanWithin[] }[] = [{ picks: [], within: [] }];
   for (const { by, on } of things) {
     const tops = by.tops.map((n) => n.v);
@@ -189,11 +189,11 @@ const MISSING_WHYS = ["price", "order", "case", "step"] as const;
 export type MissingWhy = (typeof MISSING_WHYS)[number];
 
 export interface Missing {
-  why: MissingWhy;
+  readonly why: MissingWhy;
   /** The deal's fee, by id. */
-  fee: string;
-  kind: FeeKindId;
-  name?: string;
+  readonly fee: string;
+  readonly kind: FeeKindId;
+  readonly name?: string;
 }
 
 /**
@@ -203,18 +203,18 @@ export interface Missing {
 export type OffPlan = Exclude<NotOnPlan, "named"> | "no-current-account" | "own-words" | "banned";
 
 /** A fee of the deal on the plan: charged, never charged with why, or lacking what the plan needs. */
-export type FeeOnPlan = { fee: string; on: "charged" } | { fee: string; on: "off"; why: OffPlan } | { fee: string; on: "missing"; missing: Missing };
+export type FeeOnPlan = { readonly fee: string; readonly on: "charged" } | { readonly fee: string; readonly on: "off"; readonly why: OffPlan } | { readonly fee: string; readonly on: "missing"; readonly missing: Missing };
 
 /**
  * What the reading of the run needs beside the deal: the kinds (bans, caps), the device's day, and whether the page counts a current account (F-102,
  * D64; only the indices page does).
  */
 export interface PlanContext {
-  kinds: readonly DealKind[];
-  today: string;
-  currentAccounts: boolean;
+  readonly kinds: readonly DealKind[];
+  readonly today: string;
+  readonly currentAccounts: boolean;
   /** The line choice of the house the deal was filled from, where it was filled from a house's whole list (`LineValue`). */
-  lineValue?: LineValue;
+  readonly lineValue?: LineValue;
 }
 
 /** The house whose whole price list filled the deal (`house:<id>`), by its id, or null. */
@@ -231,7 +231,7 @@ export function dealHouseId(deal: Pick<FeeDeal, "template">): string | null {
  * at every step of what the plan's months set (`planRead`); a current account whose price changes by a month's actions needs the deal's pick
  * of its step (F-102).
  */
-export function feesOnPlan(deal: FeeDeal, run: DealRun, ctx: PlanContext): FeeOnPlan[] {
+export function feesOnPlan(deal: FeeDeal, run: DealRun, ctx: PlanContext): readonly FeeOnPlan[] {
   const read = planRead(deal, run, ctx);
   const facts = { converts: run.currency !== null, distributes: run.distributes };
   return deal.fees.map((f): FeeOnPlan => {
@@ -250,7 +250,7 @@ export function feesOnPlan(deal: FeeDeal, run: DealRun, ctx: PlanContext): FeeOn
 /** F-111 on a fee in the person's own words: whether it charges something, and every price it charges is on what is held or on the account. */
 const ownOnHolding = (f: Fee): boolean => (hasCases(f) ? f.cases : [f]).some((x) => [...x.stages, ...(x.sale ?? [])].some((st) => st.price.form !== "free")) && chargedOnHolding(f);
 
-function offOf(f: Fee, facts: { converts: boolean; distributes: boolean }, ctx: PlanContext): OffPlan | null {
+function offOf(f: Fee, facts: { readonly converts: boolean; readonly distributes: boolean }, ctx: PlanContext): OffPlan | null {
   if (f.kind === "current_account") return ctx.currentAccounts ? null : "no-current-account";
   if (f.kind === "fund_management") return "fund-record";
   if (f.kind === "own") return ownOnHolding(f) ? null : "own-words";
@@ -266,7 +266,7 @@ function offOf(f: Fee, facts: { converts: boolean; distributes: boolean }, ctx: 
  */
 export function planAccount(deal: FeeDeal, run: DealRun, ctx: PlanContext): DealAccount | DealUnpriced {
   const on = feesOnPlan(deal, run, ctx);
-  const missing = on.find((x): x is Extract<FeeOnPlan, { on: "missing" }> => x.on === "missing");
+  const missing = on.find((x): x is Extract<FeeOnPlan, { readonly on: "missing" }> => x.on === "missing");
   if (missing) return { unpriced: missingKey(missing.missing) };
   const read = planRead(deal, run, ctx);
   const fees = planFees(read, on);
@@ -289,7 +289,7 @@ export function planAccount(deal: FeeDeal, run: DealRun, ctx: PlanContext): Deal
  * The open questions of the rule base the prices of the read fees rest on (`questions`, a line's `open_questions` carried by the template
  * that filled the price, data-schema §3.6), each once: F-12 flags them on every run that reads the price, as on a house's row.
  */
-function questionsOf(fees: readonly ReadFee[]): string[] {
+function questionsOf(fees: readonly ReadFee[]): readonly string[] {
   const out = new Set<string>();
   for (const f of fees) for (const st of [...f.stages, ...(f.sale ?? [])]) if ("questions" in st.price) for (const q of st.price.questions ?? []) out.add(q);
   return [...out];
@@ -299,12 +299,12 @@ function questionsOf(fees: readonly ReadFee[]): string[] {
  * The read fees the run charges, in the run's order (`DealAccount.deal`'s fees): the read fees of the deal's fees the plan charges
  * (`feesOnPlan`). A run's figures by fee index (`dealReach`) are indices into this.
  */
-export function planFees(read: PlanRead, on: readonly FeeOnPlan[]): ReadFee[] {
+export function planFees(read: PlanRead, on: readonly FeeOnPlan[]): readonly ReadFee[] {
   const charged = new Set(on.filter((x) => x.on === "charged").map((x) => x.fee));
   return read.fees.filter((f) => charged.has(feeOf(f)));
 }
 
-const feeIds = new WeakMap<Deal, string[]>();
+const feeIds = new WeakMap<Deal, readonly string[]>();
 /**
  * The deal's fee each of a run's fees is, in the run's order (the engine's `byFee` counts them so), by the deal the run read
  * (`DealAccount.deal`): a fee read as one fee per step of sizes is each of them.

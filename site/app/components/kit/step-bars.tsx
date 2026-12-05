@@ -9,15 +9,15 @@ import { useGlidingNumbers } from "./chart-glide";
 import { cx } from "./cx";
 
 export interface StepBar {
-  id: string;
+  readonly id: string;
   /** Under the bar, in the reader's words. */
-  name: string;
+  readonly name: string;
   /** The bar's height on the chart's one scale, from zero; not below zero. */
-  value: number;
+  readonly value: number;
   /** Above the bar: its figure as the page writes it. */
-  figure: ReactNode;
+  readonly figure: ReactNode;
   /** `value`: a step the story reaches; `aside`: the neutral grey of one it sets apart. */
-  tone: "value" | "aside";
+  readonly tone: "value" | "aside";
 }
 
 const TONE: Record<StepBar["tone"], string> = { value: "bg-chart-value", aside: "bg-chart-baseline" };
@@ -27,7 +27,7 @@ const PLOT = 200;
 /** Room above the tallest bar for its figure. */
 const FIGURE_ROOM = 28;
 
-export function StepBars({ bars }: { bars: readonly StepBar[] }) {
+export function StepBars({ bars }: { readonly bars: readonly StepBar[] }) {
   const shown = useGlidingNumbers(bars.map((b) => Math.max(0, b.value)));
   // the scale's top is the larger of where each bar stands and where it is going, so a tallest bar on its way down never overshoots the plot
   const top = Math.max(0, ...bars.map((b, i) => Math.max(b.value, shown[i] ?? b.value))) || 1;

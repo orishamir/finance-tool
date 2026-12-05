@@ -3,7 +3,7 @@
 // by hand.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-function fakeDialog(inside: object[] = []) {
+function fakeDialog(inside: readonly object[] = []) {
   return {
     open: false,
     isConnected: true,
@@ -25,8 +25,8 @@ const opener = () => {
   focuses.set(el, focus);
   return el;
 };
-const sheet = (o: HTMLElement | null = opener(), inside: object[] = []) => ({ dialog: fakeDialog(inside) as unknown as HTMLDialogElement, close: vi.fn(), opener: o });
-const win = (o: HTMLElement | null = opener(), inside: object[] = []) => ({ ...sheet(o, inside), kind: "window" as const, onCover: vi.fn() });
+const sheet = (o: HTMLElement | null = opener(), inside: readonly object[] = []) => ({ dialog: fakeDialog(inside) as unknown as HTMLDialogElement, close: vi.fn(), opener: o });
+const win = (o: HTMLElement | null = opener(), inside: readonly object[] = []) => ({ ...sheet(o, inside), kind: "window" as const, onCover: vi.fn() });
 
 let stack: typeof import("./sheet-stack");
 

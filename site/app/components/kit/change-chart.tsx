@@ -11,29 +11,29 @@ import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { useWidth } from "./marker";
 
 export interface ChangeLine {
-  id: string;
-  label: string;
+  readonly id: string;
+  readonly label: string;
   /** The line's colour role, as a stroke class (`stroke-chart-lever-1`) and a fill class for its swatch and dot (`fill-chart-lever-1`). */
-  stroke: string;
-  fill: string;
+  readonly stroke: string;
+  readonly fill: string;
   /** The result at each of the chart's shares; null where it cannot be priced. */
-  ys: (number | null)[];
+  readonly ys: readonly (number | null)[];
 }
 
 /** A number's row, in rank order. */
 export interface ChangeRow {
-  id: string;
+  readonly id: string;
   /** The line's swatch class (`bg-chart-lever-1`), and the bar's. */
-  swatch: string;
-  name: ReactNode;
+  readonly swatch: string;
+  readonly name: ReactNode;
   /** The number in the plan, and after the change. */
-  from: ReactNode;
-  to: ReactNode;
+  readonly from: ReactNode;
+  readonly to: ReactNode;
   /** The difference in what is left, with its word ("19,116 ₪ יותר"), and the bar's length (its size, on the rows' shared scale). */
-  diff: ReactNode;
-  size: number;
+  readonly diff: ReactNode;
+  readonly size: number;
   /** What is left after the change. */
-  left: ReactNode;
+  readonly left: ReactNode;
 }
 
 const H = 260;
@@ -67,25 +67,25 @@ export function ChangeChart({
   rows,
   rowsLabel,
 }: {
-  lines: ChangeLine[];
+  readonly lines: readonly ChangeLine[];
   /** The shares the lines are priced at, in percent, from the lowest to the highest; 0 is the plan. */
-  shares: number[];
-  at: number;
-  onAt: (share: number) => void;
+  readonly shares: readonly number[];
+  readonly at: number;
+  readonly onAt: (share: number) => void;
   /** Shares to set with one tap. */
-  choices: number[];
+  readonly choices: readonly number[];
   /** "20% יותר", "10% פחות". */
-  shareWord: (share: number) => string;
-  planWord: string;
-  xTitle: string;
-  yTitle: string;
-  yFormat: (n: number) => string;
-  choicesLabel: string;
+  readonly shareWord: (share: number) => string;
+  readonly planWord: string;
+  readonly xTitle: string;
+  readonly yTitle: string;
+  readonly yFormat: (n: number) => string;
+  readonly choicesLabel: string;
   /** The rows' heads: the number with its two values, the difference, and the word before what is left. */
-  head: { number: ReactNode; diff: ReactNode; left: ReactNode };
-  rows: ChangeRow[];
+  readonly head: { readonly number: ReactNode; readonly diff: ReactNode; readonly left: ReactNode };
+  readonly rows: readonly ChangeRow[];
   /** The rows' spoken name. */
-  rowsLabel: string;
+  readonly rowsLabel: string;
 }) {
   const [ref, w] = useWidth(600);
   const [drag, setDrag] = useState(false);
@@ -125,7 +125,7 @@ export function ChangeChart({
   // direct labels at the right ends, pushed apart where they would overlap
   const ends = lines
     .map((l) => ({ l, v: drawn[l.id]?.at(-1)?.v }))
-    .filter((e): e is { l: ChangeLine; v: number } => e.v !== undefined && Number.isFinite(e.v))
+    .filter((e): e is { readonly l: ChangeLine; readonly v: number } => e.v !== undefined && Number.isFinite(e.v))
     .map((e) => ({ l: e.l, y: y(e.v) }))
     .sort((a, b) => a.y - b.y);
   // a name and its value take two 13 px lines: each label starts at least END_GAP under the one above it, and the lowest stays in the plot
@@ -146,7 +146,7 @@ export function ChangeChart({
   const tickRows = Math.max(...ticks.map((t) => t.row)) + 1;
   const height = H + (tickRows - 1) * TICK_ROW;
   const grid = ticksOn(fading, y, [TOP, H - BOTTOM]);
-  const path = (pts: { year: number; v: number }[]) => pts.reduce<string>((acc, p, i) => (!Number.isFinite(p.v) ? acc : `${acc}${acc && Number.isFinite(pts[i - 1]?.v) ? "L" : "M"}${x(p.year).toFixed(1)} ${y(p.v).toFixed(1)}`), "");
+  const path = (pts: readonly { readonly year: number; readonly v: number }[]) => pts.reduce<string>((acc, p, i) => (!Number.isFinite(p.v) ? acc : `${acc}${acc && Number.isFinite(pts[i - 1]?.v) ? "L" : "M"}${x(p.year).toFixed(1)} ${y(p.v).toFixed(1)}`), "");
   const ids = choices.map(String);
   const rowList = useFlip<HTMLOListElement>(rows.map((r) => r.id).join());
   const top = Math.max(0, ...rows.map((r) => r.size));

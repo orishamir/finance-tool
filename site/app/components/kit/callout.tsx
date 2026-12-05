@@ -17,7 +17,7 @@ export function useAheadSaid(): boolean {
  * that are about to change (the info colours with a calendar; `tag` is the date beside the title). Short; one to
  * three sentences.
  */
-export function Callout({ tone, title, tag, children, className }: { tone: "caution" | "blocked" | "info" | "upcoming"; title?: ReactNode; tag?: ReactNode; children: ReactNode; className?: string }) {
+export function Callout({ tone, title, tag, children, className }: { readonly tone: "caution" | "blocked" | "info" | "upcoming"; readonly title?: ReactNode; readonly tag?: ReactNode; readonly children: ReactNode; readonly className?: string }) {
   const styles = {
     // one shape for the tones: a thin frame, a 4 px edge at the start, the fill tells a warning from a note
     caution: "bg-caution-subtle text-caution-foreground border border-caution-border border-s-4 border-s-caution",

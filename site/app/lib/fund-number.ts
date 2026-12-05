@@ -80,7 +80,7 @@ const startsWithLettersOf = (number: string, country: CountryAnswer | null): boo
 };
 
 /** The draft with an answer the person chose to where it is bought or where it is registered: what the number filled of it is theirs now. */
-export function draftWithChosenPlace(d: FundDraft, place: { buyAt: BuyAt; country: CountryAnswer | null }, chose: "buyAt" | "country"): FundDraft {
+export function draftWithChosenPlace(d: FundDraft, place: { readonly buyAt: BuyAt; readonly country: CountryAnswer | null }, chose: "buyAt" | "country"): FundDraft {
   const next = draftWithPlace(d, place);
   // a country the new answer closed gave way: it is no longer the number's
   const countryKept = next.country === d.country;
@@ -124,7 +124,7 @@ export function numberFromBox(box: string, prefix: string | null): string {
  * theirs), with the answer a tap switches to where the question offers it; or a text that starts as an ISIN would and is not one, which
  * may be a typo, said instead, since a typo can make the letters wrong. Null where they agree, or the number says nothing of it.
  */
-export type NumberNote = { kind: "other-country"; letters: string; isin: CountryAnswer; chosen: CountryAnswer; switchTo: CountryAnswer | null } | { kind: "not-isin" };
+export type NumberNote = { readonly kind: "other-country"; readonly letters: string; readonly isin: CountryAnswer; readonly chosen: CountryAnswer; readonly switchTo: CountryAnswer | null } | { readonly kind: "not-isin" };
 
 export function numberNoteOf(d: Pick<FundDraft, "number" | "country" | "buyAt" | "fromNumber">, asksCountry: boolean): NumberNote | null {
   const read = readFundNumber(d.number);

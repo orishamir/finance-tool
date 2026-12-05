@@ -7,24 +7,24 @@ import type { ReactNode } from "react";
 import { cx } from "./cx";
 
 export interface PeriodBar {
-  id: string;
+  readonly id: string;
   /** The chip's words from md. */
-  label: string;
+  readonly label: string;
   /** The chip's words where the chart is narrower than 42rem (a phone: eight across its width); `tiny` under 23rem. */
-  short?: string;
-  tiny?: string;
+  readonly short?: string;
+  readonly tiny?: string;
   /** The bar's height on the shared scale; null: no bar, and `empty` in place of the figure. */
-  value: number | null;
+  readonly value: number | null;
   /** The figure written over the bar ("3.25%"); `unit` after it, dropped where the chart is under 23rem and eight figures barely fit. */
-  figure?: string;
-  unit?: string;
+  readonly figure?: string;
+  readonly unit?: string;
   /** Under the chip where the chart is 42rem or wider (the bank that pays it); a phone leaves it out. */
-  note?: ReactNode;
+  readonly note?: ReactNode;
   /** The column's spoken name in full ("שנה: 3.25% בבנק ירושלים"). */
-  spoken: string;
+  readonly spoken: string;
 }
 
-export function PeriodBars({ bars, value, onChange, empty, label, chosenWord, className }: { bars: PeriodBar[]; value: string; onChange: (id: string) => void; /** Written where a column has no figure ("אין"). */ empty: string; /** The group's spoken name. */ label: string; /** Said after the chosen column's name ("נבחרה"). */ chosenWord: string; className?: string }) {
+export function PeriodBars({ bars, value, onChange, empty, label, chosenWord, className }: { readonly bars: readonly PeriodBar[]; readonly value: string; readonly onChange: (id: string) => void; /** Written where a column has no figure ("אין"). */ readonly empty: string; /** The group's spoken name. */ readonly label: string; /** Said after the chosen column's name ("נבחרה"). */ readonly chosenWord: string; readonly className?: string }) {
   const top = Math.max(0, ...bars.map((b) => b.value ?? 0));
   return (
     <div role="group" aria-label={label} data-chart className={cx("@container grid grid-flow-col auto-cols-fr gap-0.5 md:gap-2", className)}>

@@ -35,7 +35,7 @@ const words = (html: string) =>
     .replace(/<!-- -->/g, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ");
-const sheet = (value: SiteValue, more: { shown?: readonly string[]; display?: string } = {}) => words(wrap(createElement(ValueSheet, { value, exact: false, data, headId: "h", descId: "d", ...more })));
+const sheet = (value: SiteValue, more: { readonly shown?: readonly string[]; readonly display?: string } = {}) => words(wrap(createElement(ValueSheet, { value, exact: false, data, headId: "h", descId: "d", ...more })));
 const count = (text: string, part: string) => text.split(part).length - 1;
 /** A value the test needs, or a failure that names it. */
 function must<T>(v: T | undefined | null, what: string): T {

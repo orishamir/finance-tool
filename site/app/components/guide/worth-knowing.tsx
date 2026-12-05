@@ -17,24 +17,24 @@ import { Card } from "../kit";
 import { GuideSection } from "./sections";
 
 export interface WorthRow {
-  kind?: "rule";
-  id: string;
-  title: string;
-  figure: SiteValue | null;
+  readonly kind?: "rule";
+  readonly id: string;
+  readonly title: string;
+  readonly figure: SiteValue | null;
   /** The figure is a legal cap (its name holds `cap`, as `balance_cap`): shown with "עד" so it never reads as the rate charged. */
-  upTo?: boolean;
+  readonly upTo?: boolean;
   /** What the figure is, from its record's `figure_names_he`: a number under the rule's title alone ("83%") says nothing of what it counts. */
-  name?: string | null;
+  readonly name?: string | null;
   /** The period a figure is for (`figurePeriod`: one year, several years to a freeze's end, or two dates), so last year's count never reads as today's. */
-  period?: FigurePeriod | null;
-  weak: "institution" | "secondary" | null;
+  readonly period?: FigurePeriod | null;
+  readonly weak: "institution" | "secondary" | null;
 }
 
 /** A fact the site computes from collected records (no rule behind it): the sentence, with its figures in `Num`. */
 export interface WorthFactRow {
-  kind: "fact";
-  id: string;
-  content: ReactNode;
+  readonly kind: "fact";
+  readonly id: string;
+  readonly content: ReactNode;
 }
 
 /** The rows for one wrapper: pinned ids whose record is loaded and has a Hebrew title, at most three. */
@@ -47,7 +47,7 @@ export const isCapName = (name: string) => /(^|_)cap(_|$)/.test(name) && !/(^|_)
 /** A figure name that is the amount written in the law before indexation (`base_ceiling`, KGL-02): never the amount in force, so a row does not show it. */
 export const isBaseName = (name: string) => name.startsWith("base_");
 
-export function worthRows(ids: readonly string[] | undefined, rules: Record<string, RuleRecord>, today: string): WorthRow[] {
+export function worthRows(ids: readonly string[] | undefined, rules: Record<string, RuleRecord>, today: string): readonly WorthRow[] {
   const rows: WorthRow[] = [];
   for (const id of ids ?? []) {
     const r = rules[id];
@@ -69,7 +69,7 @@ export function worthRows(ids: readonly string[] | undefined, rules: Record<stri
   return rows;
 }
 
-export function WorthKnowing({ rows, facts = [], abroad }: { rows: WorthRow[]; facts?: WorthFactRow[]; abroad?: ReactNode }) {
+export function WorthKnowing({ rows, facts = [], abroad }: { readonly rows: readonly WorthRow[]; readonly facts?: readonly WorthFactRow[]; readonly abroad?: ReactNode }) {
   if (rows.length === 0 && facts.length === 0 && !abroad) return null;
   return (
     <GuideSection id="worth" title={copy.title}>

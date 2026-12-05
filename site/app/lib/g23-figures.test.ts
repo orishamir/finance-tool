@@ -17,7 +17,7 @@ const study = signature?.bundles["keren-hishtalmut"];
 const lock = signature ? factNumber(signature, "lockYears") : null;
 if (!study || lock === null)
   throw new Error("the study fund's visual has its bundle and its lock");
-const g23 = (flags: readonly { code: string; form?: string }[]) =>
+const g23 = (flags: readonly { readonly code: string; readonly form?: string }[]) =>
   flags.filter((f) => f.code === "G-23").map((f) => f.form ?? "relief");
 
 /**
@@ -44,9 +44,9 @@ function flagLinesOf(
   words: Record<
     string,
     | {
-        kind: string;
-        line?: string;
-        formLines?: Partial<Record<string, string>>;
+        readonly kind: string;
+        readonly line?: string;
+        readonly formLines?: Partial<Record<string, string>>;
       }
     | undefined
   >,

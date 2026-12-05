@@ -22,7 +22,7 @@ const LOOK = {
  * `look`: `under` a rate, muted on a line of its own; `after` a rate on the same line, smaller (a phone's list of amounts); `words` inside
  * a sentence (a card's "סוג הריבית").
  */
-export function AnchorSpread({ variable, anchor, spread, look = "under" }: { variable: boolean; anchor: string | null; spread: SiteValue | null; look?: keyof typeof LOOK }) {
+export function AnchorSpread({ variable, anchor, spread, look = "under" }: { readonly variable: boolean; readonly anchor: string | null; readonly spread: SiteValue | null; readonly look?: keyof typeof LOOK }) {
   const v = numberOf(spread);
   if (!variable || !spread || v === null || !anchor) return null;
   return (
@@ -39,7 +39,7 @@ export function AnchorSpread({ variable, anchor, spread, look = "under" }: { var
  * says so as the table does: "מעל 25,000 ₪" for a minimum, "(לא כולל)" after a maximum. In a narrow cell "(לא כולל)" breaks onto a line
  * of its own under the maximum rather than run out of the cell.
  */
-export function AmountRange({ min, max, fromOnly, edges }: { min: SiteValue; max: SiteValue | null; /** Ranges that follow one another with no gap: each said by where it starts. */ fromOnly?: boolean; /** How the amount at each bound stands, where the record says (F-108). */ edges?: { min_edge?: "excluded" | "unknown"; max_edge?: "excluded" | "unknown" } }) {
+export function AmountRange({ min, max, fromOnly, edges }: { readonly min: SiteValue; readonly max: SiteValue | null; /** Ranges that follow one another with no gap: each said by where it starts. */ readonly fromOnly?: boolean; /** How the amount at each bound stands, where the record says (F-108). */ readonly edges?: { readonly min_edge?: "excluded" | "unknown"; readonly max_edge?: "excluded" | "unknown" } }) {
   const low = numberOf(min);
   const unknownTop = !fromOnly && max !== null && numberOf(max) === null && low !== null && low > 0;
   const form = unknownTop ? "between" : amountRangeForm(low, numberOf(max), fromOnly);

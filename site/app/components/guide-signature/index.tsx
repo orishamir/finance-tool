@@ -40,7 +40,7 @@ export const signatureTitle = (id: string) => `${copy.titleBefore} ${copy.pages[
  * A guide's visual in its card, with its own error boundary: the same card on a product guide and a beginner guide. The question is the
  * card's title, which the visual draws with the catches its figures share (`SigView`); the boundary keeps it above its notice.
  */
-export function SignatureCard({ id, data, today }: { id: string; data: SignatureData; today: string }) {
+export function SignatureCard({ id, data, today }: { readonly id: string; readonly data: SignatureData; readonly today: string }) {
   const Visual = signatureRegistry[id];
   const page = copy.pages[id];
   if (!Visual || !page) throw new Error(`guide ${id} has no visual in signatureRegistry or no words in guideSignature.pages`);
@@ -55,7 +55,7 @@ export function SignatureCard({ id, data, today }: { id: string; data: Signature
   );
 }
 
-export function SignatureFrame({ id, data, today, timeline }: { id: string; data: SignatureData; today: string; timeline: ReactNode }) {
+export function SignatureFrame({ id, data, today, timeline }: { readonly id: string; readonly data: SignatureData; readonly today: string; readonly timeline: ReactNode }) {
   const page = copy.pages[id]!;
   return (
     <>

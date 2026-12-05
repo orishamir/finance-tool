@@ -38,7 +38,7 @@ const PART_LOOK: Record<ChipKind, string> = {
 const EDIT_LOOK = "rounded-md border-s-[3px] border-s-kind bg-kind-row";
 
 /** The icon and the first word: in the muted ink at rest, in the kind's colour in edit (`inked`). */
-function Lead({ mark, lead, inked }: { mark?: PartMark; lead?: ReactNode; inked?: boolean }) {
+function Lead({ mark, lead, inked }: { readonly mark?: PartMark; readonly lead?: ReactNode; readonly inked?: boolean }) {
   if (!mark && !lead) return null;
   const Icon = mark ? ICONS[mark] : null;
   return (
@@ -56,7 +56,7 @@ function Lead({ mark, lead, inked }: { mark?: PartMark; lead?: ReactNode; inked?
  * It is not a control: a tap on it is its row's, and a figure in it keeps its own tap. Read-only (`ReadOnly`), the same words with no frame
  * and no fill, so nothing in a price shown as it stands looks like a field to fill.
  */
-export function PartChip({ kind, mark, lead, figure, unit, words, children }: { kind: ChipKind; mark?: PartMark; lead?: ReactNode; figure?: ReactNode; unit?: ReactNode; words?: ReactNode; children?: ReactNode }) {
+export function PartChip({ kind, mark, lead, figure, unit, words, children }: { readonly kind: ChipKind; readonly mark?: PartMark; readonly lead?: ReactNode; readonly figure?: ReactNode; readonly unit?: ReactNode; readonly words?: ReactNode; readonly children?: ReactNode }) {
   const still = useReadOnly();
   return (
     <span className={cx("inline-flex max-w-full flex-wrap items-center gap-x-1 gap-y-0.5 text-sm", !still && cx("min-h-[30px] rounded-md border px-2.5 py-0.5", PART_LOOK[kind]))}>
@@ -76,8 +76,8 @@ export function PartChip({ kind, mark, lead, figure, unit, words, children }: { 
 
 /** What a part in edit is carried as (lift.tsx): its carried item, and its words, which the bin says. */
 export interface PartLift {
-  item: string;
-  name?: string;
+  readonly item: string;
+  readonly name?: string;
 }
 
 /**
@@ -94,7 +94,7 @@ export interface PartLift {
  * ink, its bin kept unseen for its room, and it lifts nothing. Read-only (`ReadOnly`), it has no bin and lifts nothing, and a landing copy,
  * a part nothing will add, is not drawn.
  */
-export function PartEdit({ id, kind, mark, lead, onRemove, removeLabel = copy.removePart, asking, lift, landing, children }: { /** Its element's id, where the page gives the focus into it. */ id?: string; kind: PartKind; mark?: PartMark; lead?: ReactNode; onRemove?: () => void; /** The bin's spoken name: what it removes. */ removeLabel?: string; /** A part still asking its amount, in a box that gives it when left: a press on its bin leaves the focus in the box (`RemoveButton`'s `keepsFocus`). */ asking?: boolean; /** What it is carried as, where it can be. */ lift?: PartLift; /** Drawn as the landing copy of the part a toolbox card would put here. */ landing?: Landing; children?: ReactNode }) {
+export function PartEdit({ id, kind, mark, lead, onRemove, removeLabel = copy.removePart, asking, lift, landing, children }: { /** Its element's id, where the page gives the focus into it. */ readonly id?: string; readonly kind: PartKind; readonly mark?: PartMark; readonly lead?: ReactNode; readonly onRemove?: () => void; /** The bin's spoken name: what it removes. */ readonly removeLabel?: string; /** A part still asking its amount, in a box that gives it when left: a press on its bin leaves the focus in the box (`RemoveButton`'s `keepsFocus`). */ readonly asking?: boolean; /** What it is carried as, where it can be. */ readonly lift?: PartLift; /** Drawn as the landing copy of the part a toolbox card would put here. */ readonly landing?: Landing; readonly children?: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   useLiftFrom(() => root.current, lift?.item ?? "", lift?.name, !lift || !!landing);
   const still = useReadOnly();
@@ -132,7 +132,7 @@ export function PartEdit({ id, kind, mark, lead, onRemove, removeLabel = copy.re
 }
 
 /** The small dot of a part's kind before its words in a table's or a grid's cell, in place of the " · " between parts; `after` a part, spaced from it. */
-export function KindDot({ kind, after }: { kind: PartKind; after?: boolean }) {
+export function KindDot({ kind, after }: { readonly kind: PartKind; readonly after?: boolean }) {
   return <span aria-hidden data-kind={kind} className={cx("me-1.5 inline-block size-1.5 rounded-full bg-kind align-middle", after && "ms-2")} />;
 }
 

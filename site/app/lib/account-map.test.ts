@@ -23,7 +23,7 @@ const leftOf =
     return new Map(ids.flatMap((id) => (accounts[id] ? [[id, accounts[id](a, m)] as const] : [])));
   };
 const reach = { amount: 500_000, monthly: 10_000 };
-const mapOf = (accounts: Record<string, (a: number, m: number) => number>, plan: { amount: number; monthly: number }) =>
+const mapOf = (accounts: Record<string, (a: number, m: number) => number>, plan: { readonly amount: number; readonly monthly: number }) =>
   need(accountMap({ leftAt: leftOf(accounts), order: Object.keys(accounts), theta: THETA, plan, reach }), "the map");
 /** A value the test's setup must have, else the test stops naming what was missing. */
 function need<T>(x: T | null | undefined, what: string): T {
@@ -509,7 +509,7 @@ describe("the account map (F-131)", () => {
 
   it("reads points that do not move with the plan: a plan whose amount or deposit moved reads again most points of the one before", () => {
     // the points each map asks for, by today's amount and deposit
-    const pointsOf = (plan: { amount: number; monthly: number }) => {
+    const pointsOf = (plan: { readonly amount: number; readonly monthly: number }) => {
       const seen = new Set<string>();
       const each = leftOf(linear);
       need(accountMap({ leftAt: (a, m, h) => (seen.add(`${a}|${m}`), each(a, m, h)), order: Object.keys(linear), theta: THETA, plan, reach }), "the map");

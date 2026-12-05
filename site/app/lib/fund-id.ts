@@ -29,7 +29,7 @@ export const COUNTRY_OF_LETTERS: Readonly<Record<string, CountryAnswer>> = { IE:
  * country); a Tel Aviv security number (`tase`); text that starts as an ISIN would, twelve characters or more, that is not one
  * (`not-isin`); or anything else, nothing typed or a number still being typed (`none`).
  */
-export type FundNumber = { kind: "isin"; isin: Isin; letters: string; country: CountryAnswer | null } | { kind: "tase"; number: TaseNumber } | { kind: "not-isin" } | { kind: "none" };
+export type FundNumber = { readonly kind: "isin"; readonly isin: Isin; readonly letters: string; readonly country: CountryAnswer | null } | { readonly kind: "tase"; readonly number: TaseNumber } | { readonly kind: "not-isin" } | { readonly kind: "none" };
 
 /** The one check that makes an ISIN, and so its brand. */
 const isIsin = (t: string): t is Isin => ISIN.test(t);
@@ -47,7 +47,7 @@ export function readFundNumber(text: string): FundNumber {
 }
 
 /** Whether a number is one a save takes: an ISIN or a Tel Aviv security number. */
-export const isFundNumber = (n: FundNumber): n is Extract<FundNumber, { kind: "isin" | "tase" }> => n.kind === "isin" || n.kind === "tase";
+export const isFundNumber = (n: FundNumber): n is Extract<FundNumber, { readonly kind: "isin" | "tase" }> => n.kind === "isin" || n.kind === "tase";
 
 /** The fund's page on justETF, by its ISIN: the profile address justETF gives every fund. */
 export const justEtfUrl = (isin: Isin): string => `https://www.justetf.com/en/etf-profile.html?isin=${isin}`;

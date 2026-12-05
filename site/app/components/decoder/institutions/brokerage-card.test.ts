@@ -36,7 +36,7 @@ const w = invest.dealAccount;
 const card = r4catalogue.card;
 
 /** A house's brokerage part as its page's loader gives it: a brand's broker, else the bank's or broker's own page. */
-function partOf(id: string): { kind: InstitutionKind; tariff: TariffCardData; rules: Record<string, RuleRecord> } {
+function partOf(id: string): { readonly kind: InstitutionKind; readonly tariff: TariffCardData; readonly rules: Record<string, RuleRecord> } {
   const brand = brokeragePart(id);
   if (brand) return brand;
   const page = buildInstitution(id);

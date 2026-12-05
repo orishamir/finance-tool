@@ -16,7 +16,7 @@ export const KEEPS_HOLD = "[data-add-here], [data-part], [data-tool-hold]";
 export const TAKES_FOCUS = "input, select, textarea, button, a[href], [tabindex]";
 
 /** What a key does while a card is held: the focus to member `to` of the ring (Tab), the card let go with the focus back on it (Escape), or nothing. */
-export type HoldKey = { k: "ring"; to: number } | { k: "letGo" } | null;
+export type HoldKey = { readonly k: "ring"; readonly to: number } | { readonly k: "letGo" } | null;
 
 /**
  * Key `key` (with Shift: `back`) while a card is held, the ring `ring` members long with the focus on member `at` (-1: none of them): Tab
@@ -30,7 +30,7 @@ export function holdKey(key: string, back: boolean, ring: number, at: number): H
 
 /** What a click lands on, as far as the hold asks: whether it or something around it matches a selector. */
 export interface Landed {
-  closest: (selectors: string) => unknown;
+  readonly closest: (selectors: string) => unknown;
 }
 
 /** What a click does while a card is held: nothing (`keep`), or the card let go, the focus back on it (`refocus`) or left where the click put it (`stay`). */

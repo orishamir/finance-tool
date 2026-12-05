@@ -13,7 +13,7 @@ export function layerOf(el: Element | null): HTMLElement {
  * dialog moved by a transform (a sheet centred on a computer) the dialog's own corner, since a transform holds what is fixed inside it. A
  * box placed at a screen point is placed at that point less this.
  */
-export function fixedOrigin(layer: HTMLElement): { x: number; y: number } {
+export function fixedOrigin(layer: HTMLElement): { readonly x: number; readonly y: number } {
   const probe = document.createElement("div");
   Object.assign(probe.style, { position: "fixed", left: "0", top: "0", width: "0", height: "0", margin: "0", visibility: "hidden", pointerEvents: "none" });
   layer.appendChild(probe);

@@ -61,7 +61,7 @@ describe("rule uses", () => {
     expect(scoreOf({ il_finance_file: "corporate-bonds.md", strength: "secondary", likely_to_change: "no" }, 0, 0, 0)).toBe(0);
   });
   it("a page's uses name every rule it can open a card of, its own and the records its cards point at, and no other (a company page)", async () => {
-    const keys = (d: { rules: Record<string, unknown>; pointed: Record<string, unknown>; ruleUses: Record<string, unknown> }) => ({ uses: Object.keys(d.ruleUses).sort(), drawn: [...new Set([...Object.keys(d.rules), ...Object.keys(d.pointed)])].sort() });
+    const keys = (d: { readonly rules: Record<string, unknown>; readonly pointed: Record<string, unknown>; readonly ruleUses: Record<string, unknown> }) => ({ uses: Object.keys(d.ruleUses).sort(), drawn: [...new Set([...Object.keys(d.rules), ...Object.keys(d.pointed)])].sort() });
     const cma = loadCma();
     const company = (await companyLoader({ params: { id: (cma.companies[0] ?? { id: "" }).id } } as never)) as { kind: string; companyTerms?: Parameters<typeof keys>[0] };
     if (company.kind !== "company" || !company.companyTerms) throw new Error("the first CMA company has no company page");

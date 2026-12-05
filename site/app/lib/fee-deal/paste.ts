@@ -16,18 +16,18 @@ import { liftDrop, type Lifted, type LiftResult, type LiftTarget } from "./lifte
 
 /** What Ctrl+C copied: the kind of fee it came from, its case's prices as they stood (a deep copy), and the part row it holds, or `WHOLE`. */
 export interface Clip {
-  kind: FeeKindId;
-  from: Priced;
-  row: CellRow;
+  readonly kind: FeeKindId;
+  readonly from: Priced;
+  readonly row: CellRow;
 }
 
 /** A place a paste goes into: the cases of a cell, a head or the fee, each named by what tells it apart (lifted.ts). */
-export type PastePlace = Extract<LiftTarget, { k: "cases" }>;
+export type PastePlace = Extract<LiftTarget, { readonly k: "cases" }>;
 
 const feeOf = (deal: FeeDeal, id: string) => deal.fees.find((f) => f.id === id);
 
 /** The snapshot of cell `l` of fee `fee` (its first case's prices) as the fee holds it now; null where the fee has no such case. */
-export function clipOf(fee: Fee, l: Extract<Lifted, { k: "cell" }>): Clip | null {
+export function clipOf(fee: Fee, l: Extract<Lifted, { readonly k: "cell" }>): Clip | null {
   const x = pricesOf(fee, l.cases[0] ?? null);
   if (fee.id !== l.fee || !x) return null;
   return { kind: fee.kind, from: structuredClone({ stages: x.stages, ...(x.sale ? { sale: x.sale } : {}) }), row: l.row };

@@ -14,7 +14,7 @@ import { feeName } from "./words";
  * The input keys of every computed figure inside a value. An input's own inputs are its formula's, named where it is made, and so are a
  * chart's exchange rates' (F-84, lib/fx.ts): the walk keeps to the deal's.
  */
-function inputKeys(x: unknown, seen = new Set<unknown>()): string[] {
+function inputKeys(x: unknown, seen = new Set<unknown>()): readonly string[] {
   if (!x || typeof x !== "object" || seen.has(x)) return [];
   seen.add(x);
   const own = (x as { computed_from?: { inputs?: Record<string, unknown> } }).computed_from?.inputs ?? {};

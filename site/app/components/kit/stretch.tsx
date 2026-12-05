@@ -13,7 +13,7 @@ import { cx } from "./cx";
 export type StretchSpot = number | readonly [number, number];
 /** A spot's colour: a fund's, or a fund hedged against the dollar's, as the site colours each kind. */
 export type StretchTone = "fund" | "hedged";
-const TONE: Record<StretchTone, { fill: string; stroke: string; ring: string; faint: string }> = {
+const TONE: Record<StretchTone, { readonly fill: string; readonly stroke: string; readonly ring: string; readonly faint: string }> = {
   fund: { fill: "fill-chart-by-fund", stroke: "stroke-chart-by-fund", ring: "bg-chart-by-fund", faint: "color-mix(in oklab, var(--chart-by-fund) 55%, var(--card))" },
   hedged: { fill: "fill-chart-kind-hedged", stroke: "stroke-chart-kind-hedged", ring: "bg-chart-kind-hedged", faint: "color-mix(in oklab, var(--chart-kind-hedged) 55%, var(--card))" },
 };
@@ -25,7 +25,7 @@ const pct = (x: number) => `${(x * 100).toFixed(3)}%`;
  * stretch from `worst` to `best` filled in the account's colour, and `spot` (a fund in that stretch) as a dot in the fund's colour. Decoration
  * beside the row's own figure, which says the amount: hidden from screen readers.
  */
-export function StretchBar({ scale, best, worst, spot, spotTone = "fund", className }: { scale: Scale; best: number | null; worst: number | null; spot?: StretchSpot; spotTone?: StretchTone; className?: string }) {
+export function StretchBar({ scale, best, worst, spot, spotTone = "fund", className }: { readonly scale: Scale; readonly best: number | null; readonly worst: number | null; readonly spot?: StretchSpot; readonly spotTone?: StretchTone; readonly className?: string }) {
   // no stretch (an account that ranks no fund of the kind): the empty bar
   const top = best === null ? null : placeOn(scale, best);
   const bottom = worst === null ? null : placeOn(scale, worst);
@@ -58,23 +58,23 @@ const CAP_ARM = 4;
 const TICK_GAP = 56;
 
 interface RowBox {
-  top: number;
-  bottom: number;
+  readonly top: number;
+  readonly bottom: number;
   /** The row's edge that faces the ruler. */
-  edge: number;
+  readonly edge: number;
   /** Where its line ends: the middle of its `data-spot-dot`, else its facing edge. */
-  dot: number;
+  readonly dot: number;
 }
 interface Geo {
-  w: number;
-  h: number;
-  ruler: { l: number; r: number; t: number; b: number };
+  readonly w: number;
+  readonly h: number;
+  readonly ruler: { readonly l: number; readonly r: number; readonly t: number; readonly b: number };
   /** The start list stands at the ruler's right (a right-to-left page). */
-  startRight: boolean;
-  start: Record<string, RowBox>;
-  end: Record<string, RowBox>;
+  readonly startRight: boolean;
+  readonly start: Record<string, RowBox>;
+  readonly end: Record<string, RowBox>;
   /** The foot of what stands above, from the box's top (negative: above it). */
-  above: number | null;
+  readonly above: number | null;
 }
 
 /** The rows of one list, by key, as they stand now (a row sliding to its place included). */
@@ -95,15 +95,15 @@ function rowsOf(root: HTMLElement, list: string, box: DOMRect, ruler: DOMRect): 
 /** Two lists side by side: each side's heading, list and what stands under the list; `end*` the same for the other side. */
 export interface TwoListsSides {
   /** The start side (the accounts). */
-  startHead: ReactNode;
-  startList: ReactNode;
-  startFoot?: ReactNode;
+  readonly startHead: ReactNode;
+  readonly startList: ReactNode;
+  readonly startFoot?: ReactNode;
   /** The end side (the funds). */
-  endHead: ReactNode;
-  endList: ReactNode;
-  endFoot?: ReactNode;
+  readonly endHead: ReactNode;
+  readonly endList: ReactNode;
+  readonly endFoot?: ReactNode;
   /** Under both sides. */
-  note?: ReactNode;
+  readonly note?: ReactNode;
 }
 
 /**
@@ -112,7 +112,7 @@ export interface TwoListsSides {
  * both lists start on one line; each side's foot stands right under its own list, so a short list's foot never waits below the other
  * side's longer list. `children` stand over the whole frame (`StretchChart`'s drawing, placed absolutely).
  */
-export function TwoLists({ ref, between, children, ...p }: TwoListsSides & { between?: ReactNode; children?: ReactNode; ref?: Ref<HTMLDivElement> }) {
+export function TwoLists({ ref, between, children, ...p }: TwoListsSides & { readonly between?: ReactNode; readonly children?: ReactNode; readonly ref?: Ref<HTMLDivElement> }) {
   return (
     <div ref={ref} className="relative grid grid-cols-[minmax(0,1fr)_min(17.75rem,28%)_minmax(0,1fr)] grid-rows-[auto_auto_auto_auto] items-start gap-y-3">
       <div className="col-start-1 row-start-1 min-w-0 self-end">{p.startHead}</div>
@@ -138,7 +138,7 @@ export function TwoLists({ ref, between, children, ...p }: TwoListsSides & { bet
  * the start side first; `top` above both, `note` under both. The shell's "back to the top" steps aside while they pass under it
  * (`data-keep-clear`): it covered their rows and figures.
  */
-export function StackedLists({ top, ...p }: TwoListsSides & { top?: ReactNode }) {
+export function StackedLists({ top, ...p }: TwoListsSides & { readonly top?: ReactNode }) {
   return (
     <div className="flex flex-col gap-8" data-keep-clear>
       {top}
@@ -159,26 +159,26 @@ export function StackedLists({ top, ...p }: TwoListsSides & { top?: ReactNode })
 
 export interface StretchChartProps extends TwoListsSides {
   /** The lists' `data-anchor` names (`PickList` `anchor`), by which their rows are found. */
-  startAnchor: string;
-  endAnchor: string;
+  readonly startAnchor: string;
+  readonly endAnchor: string;
   /** One scale for the ruler and every small bar. */
-  scale: Scale;
+  readonly scale: Scale;
   /** The chosen start row's stretch: the band; null where the chosen account ranks no fund. */
-  band: { best: number; worst: number } | null;
+  readonly band: { readonly best: number; readonly worst: number } | null;
   /** The chosen pair's value: the point on the band. */
-  point: number;
+  readonly point: number;
   /** Each end row's spot, by its key; a row with none has no line. */
-  spots: Record<string, StretchSpot>;
+  readonly spots: Record<string, StretchSpot>;
   /** Each end row's tone, by its key; a row with none is a fund's. */
-  tones?: Readonly<Record<string, StretchTone>>;
-  chosenStart: string;
-  chosenEnd: string;
+  readonly tones?: Readonly<Record<string, StretchTone>>;
+  readonly chosenStart: string;
+  readonly chosenEnd: string;
   /** What stands above the chart (the receipt), whose foot the point's line reaches, over its middle. */
-  above?: RefObject<HTMLElement | null>;
+  readonly above?: RefObject<HTMLElement | null>;
   /** A tick's words, as SVG text (`fmt.compactNisAxis`). */
-  tick: (v: number) => string;
+  readonly tick: (v: number) => string;
   /** What moves the rows (the picks, the plan, the lists' sizes): on a change the drawing follows the rows' slide for a moment. */
-  watch: string;
+  readonly watch: string;
 }
 
 /**
@@ -251,7 +251,7 @@ export function StretchChart(p: StretchChartProps) {
   );
 }
 
-function Drawing({ geo, scale, band, point, spots, tones, chosenStart, chosenEnd, tick }: StretchChartProps & { geo: Geo }) {
+function Drawing({ geo, scale, band, point, spots, tones, chosenStart, chosenEnd, tick }: StretchChartProps & { readonly geo: Geo }) {
   const { ruler: R } = geo;
   const y0 = R.t + END;
   const y1 = R.b - END;

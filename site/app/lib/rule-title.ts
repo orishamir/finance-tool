@@ -4,9 +4,9 @@ import type { RuleRecord } from "@finance-tool/schema";
 import { slotsAsText, type SlotSource } from "./figure-slots";
 
 export interface ShownTitle {
-  text: string;
+  readonly text: string;
   /** True when only the English title is left, so the page isolates it as left to right text. */
-  english: boolean;
+  readonly english: boolean;
 }
 
 /** The first sentence of a Hebrew text: up to the first full stop, question or exclamation mark followed by a space (so "0.8" stays whole). */

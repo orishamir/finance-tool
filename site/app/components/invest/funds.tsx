@@ -18,16 +18,16 @@ const feeOf = (rec: FundRecord, key: "fixed_management" | "variable_management" 
 };
 
 export interface FundFeeItem {
-  id: string;
+  readonly id: string;
   /** The word after the figure in a line of fees ("0.35% קבועים"). */
-  word: string;
+  readonly word: string;
   /** The fee's whole name, for a row of its own ("דמי ניהול קבועים"). */
-  name: string;
-  figure: React.ReactNode;
+  readonly name: string;
+  readonly figure: React.ReactNode;
   /** No number stands here: the fund has no such fee, or it was not collected or typed. */
-  missing: boolean;
+  readonly missing: boolean;
   /** No number stands here though the fund's record does not say it has no such fee: it was not collected or typed ("עוד לא נאסף"). */
-  notCollected: boolean;
+  readonly notCollected: boolean;
 }
 
 /**
@@ -35,7 +35,7 @@ export interface FundFeeItem {
  * site prices where it is not the listed rate (F-92 (b)), named beside it with its years, so the card shows the figure the costs rest on
  * (Kesem 5139696 showed 0.3%, priced at −0.215%).
  */
-export function fundFeeItems(rec: FundRecord, { inline, priced, today }: { inline?: boolean; priced?: { value: SiteValue; years: number[] } | null; /** The page's day: a promotion in force on it is shown after its fee (F-121). */ today?: string } = {}): FundFeeItem[] {
+export function fundFeeItems(rec: FundRecord, { inline, priced, today }: { readonly inline?: boolean; readonly priced?: { readonly value: SiteValue; readonly years: readonly number[] } | null; /** The page's day: a promotion in force on it is shown after its fee (F-121). */ readonly today?: string } = {}): readonly FundFeeItem[] {
   // a foreign fund the person typed has one yearly charge, and nothing "not collected" beside it (D44)
   const yearlyOnly = isCustomFund(rec) && rec.domicile !== "IL";
   const names = c.receipt.fundFees;
@@ -62,6 +62,6 @@ export function fundFeeItems(rec: FundRecord, { inline, priced, today }: { inlin
 }
 
 /** The fees in a line, or one under the other in a table cell (also the index page's fund slot). */
-export function Fees({ rec, inline, priced, today }: { rec: FundRecord; inline?: boolean; priced?: { value: SiteValue; years: number[] } | null; today?: string }) {
+export function Fees({ rec, inline, priced, today }: { readonly rec: FundRecord; readonly inline?: boolean; readonly priced?: { readonly value: SiteValue; readonly years: readonly number[] } | null; readonly today?: string }) {
   return <ProductFigures items={fundFeeItems(rec, { inline, priced, ...(today ? { today } : {}) })} inline={inline} />;
 }

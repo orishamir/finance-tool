@@ -29,7 +29,7 @@ export const keepTitleWhole = (title: string) =>
     : title;
 
 /** `children` is the name; `show` replaces what is drawn (the name with an icon held to it) while the name sets the direction. */
-export function MixedName({ children, show, className }: { children: string; show?: React.ReactNode; className?: string }) {
+export function MixedName({ children, show, className }: { readonly children: string; readonly show?: React.ReactNode; readonly className?: string }) {
   return (
     <bdi dir={HEBREW.test(children) ? "rtl" : undefined} className={className}>
       {show ?? keepIndexWhole(gershayim(children))}
@@ -42,7 +42,7 @@ export function MixedName({ children, show, className }: { children: string; sho
  * direction, so the cut falls at the end of the name in reading order and its start, the brand, always shows, aligned with the Hebrew
  * around it (in a Hebrew line the cut took the start of "iShares Core S&P 500 UCITS ETF", the very word that tells two funds apart).
  */
-export function NameLine({ children, className }: { children: string; className?: string }) {
+export function NameLine({ children, className }: { readonly children: string; readonly className?: string }) {
   const rtl = HEBREW.test(children);
   return (
     <span dir={rtl ? "rtl" : "ltr"} className={cx("block", rtl ? "text-start" : "text-end", className)}>

@@ -43,7 +43,7 @@ function boxLook(state: "entered" | "sourced" | "empty", error: boolean, tight?:
  * holding only its unit's sign at the end where the number's would stand (`sign`: "%", "₪"), so the price reads as missing that figure,
  * never as whole without it. A tap on it is the figure's edit where the page puts it in one (`EditInPlace`).
  */
-export function EmptyFigure({ sign }: { sign: string }) {
+export function EmptyFigure({ sign }: { readonly sign: string }) {
   return (
     <span dir="ltr" data-figure-blank="" className="inline-flex h-[1.875rem] min-w-[4.5rem] items-center justify-end rounded-md border-[1.5px] border-dashed border-input px-2.5 align-middle text-sm text-muted-foreground">
       {sign}
@@ -132,9 +132,9 @@ export const writtenInBox = (n: number, sign: string | undefined, kind?: NumberK
  * cleared, where the box is left empty and the figure may be cleared; the figure as it was (`back`), where the box is left empty and the
  * figure may not be; else what is wrong. A number ending in its separator ("0,") is the number before it.
  */
-export type Typed = { kind: "commit"; n: number } | { kind: "wait" } | { kind: "clear" } | { kind: "back" } | { kind: "error"; message: ReactNode };
+export type Typed = { readonly kind: "commit"; readonly n: number } | { readonly kind: "wait" } | { readonly kind: "clear" } | { readonly kind: "back" } | { readonly kind: "error"; readonly message: ReactNode };
 
-export function readTyped(text: string, { sign, kind, validate, clearable, left }: { sign?: string; kind?: NumberKind; validate?: (n: number) => ReactNode | null; clearable: boolean; left: boolean }): Typed {
+export function readTyped(text: string, { sign, kind, validate, clearable, left }: { readonly sign?: string; readonly kind?: NumberKind; readonly validate?: (n: number) => ReactNode | null; readonly clearable: boolean; readonly left: boolean }): Typed {
   const t = text.trim();
   if (t === "") return !left ? { kind: "wait" } : clearable ? { kind: "clear" } : { kind: "back" };
   const n = parseInBox(/\d[.,]$/.test(t) ? t.slice(0, -1) : t, sign, kind);
@@ -150,7 +150,7 @@ export function readTyped(text: string, { sign, kind, validate, clearable, left 
  * for (`asks`: the boundary of a "+ מדרגה") is none, so its "להוסיף" cannot add it. A box that `settles` gives its figure only when it is
  * left or Enter is pressed, so a keystroke does nothing to the page.
  */
-export function onTyping(r: Typed, { asks, changed, settles = false }: { asks: boolean; changed: boolean; settles?: boolean }): "commit" | "clear" | "revert" | "none" {
+export function onTyping(r: Typed, { asks, changed, settles = false }: { readonly asks: boolean; readonly changed: boolean; readonly settles?: boolean }): "commit" | "clear" | "revert" | "none" {
   if (settles) return "none";
   if (r.kind === "commit") return "commit";
   if (asks) return "clear";
@@ -235,43 +235,43 @@ export function FigureField(props: FigureFieldProps) {
 }
 
 type FigureFieldProps = {
-  value: SiteValue | null;
+  readonly value: SiteValue | null;
   /** The spoken name: what the figure is. */
-  label: string;
+  readonly label: string;
   /** Where a sourced figure is from, one sentence, in the note a press on its box opens; without it the note holds the source's link alone. */
-  from?: ReactNode;
+  readonly from?: ReactNode;
   /** The unit drawn in the box, after the number: its sign, or a choice of it. */
-  unit?: ReactNode;
+  readonly unit?: ReactNode;
   /** The unit's sign, which may be typed with the number ("%", "$"). */
-  sign?: string;
+  readonly sign?: string;
   /** How a comma typed in the box reads (`parseNumber`): a percent's box reads a rate's, any other an amount's, unless said here (a price per unit, a rate). */
-  kind?: NumberKind;
+  readonly kind?: NumberKind;
   /** Words after the box. */
-  words?: ReactNode;
+  readonly words?: ReactNode;
   /** The words in the box, after the unit, in the muted ink. */
-  inside?: boolean;
+  readonly inside?: boolean;
   /** Less room inside the box, for boxes that stand side by side in a narrow card (a fee's row); the box keeps its 44 px height. */
-  tight?: boolean;
+  readonly tight?: boolean;
   /** Room for six characters at least, for a box that stands alone in a menu with its unit beside it (a range's top). */
-  wide?: boolean;
+  readonly wide?: boolean;
   /** The figure waits for a question's button ("להוסיף"): while the text is no number, it is none (`onClear`). */
-  asks?: boolean;
+  readonly asks?: boolean;
   /** The figure is given only when the box is left or Enter is pressed, with how (`by`), never as it is typed. */
-  settles?: boolean;
-  onCommit: (n: number, by?: Settled) => void;
+  readonly settles?: boolean;
+  readonly onCommit: (n: number, by?: Settled) => void;
   /** An optional figure: a box left empty clears it. */
-  onClear?: () => void;
+  readonly onClear?: () => void;
   /** The box takes the focus: what it holds now is what Escape puts back. */
-  onFocus?: () => void;
+  readonly onFocus?: () => void;
   /** Escape, or a text that is no number, puts back what the box held when it took the focus; without it, the box commits that number again, or clears an empty one. */
-  onRevert?: () => void;
-  validate?: (n: number) => ReactNode | null;
-  placeholder?: string;
+  readonly onRevert?: () => void;
+  readonly validate?: (n: number) => ReactNode | null;
+  readonly placeholder?: string;
   /** What the up and down arrows add or take away (0.01 for a percent, 1 for a sum); without it they do nothing. */
-  step?: number;
+  readonly step?: number;
   /** The field's own id, for a page that gives it the focus. */
-  id?: string;
-  className?: string;
+  readonly id?: string;
+  readonly className?: string;
 };
 
 /** A figure read-only (`ReadOnly`): the figure in its number state with its unit, then its words; no box to type in. */
@@ -296,7 +296,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
   const shown = typeof value?.value === "number" ? writtenInBox(value.value, sign, kind) : "";
   // what the person typed, and the figure as the page showed it when the box was left (`base`): while the box has the focus its text is
   // theirs, and a text that is no number stays after it is left, with its message, until the page's figure changes
-  const [draft, setDraft] = useState<{ text: string; base?: string } | null>(null);
+  const [draft, setDraft] = useState<{ readonly text: string; readonly base?: string } | null>(null);
   const [editing, setEditing] = useState(false);
   const own = draft !== null && (editing || draft.base === shown);
   const text = own ? draft.text : shown;
@@ -527,7 +527,7 @@ export function parseMonth(text: string): string | null {
 export const monthText = (key: string) => `${key.slice(5, 7)}.${key.slice(0, 4)}`;
 
 /** Why a month falls outside the months a box takes (`earliest`, `latest`, inclusive), in words; null where it falls inside them. */
-export function monthFault(month: string, { earliest, latest }: { earliest?: string | undefined; latest?: string | undefined }): string | null {
+export function monthFault(month: string, { earliest, latest }: { readonly earliest?: string | undefined; readonly latest?: string | undefined }): string | null {
   if ((earliest === undefined || month >= earliest) && (latest === undefined || month <= latest)) return null;
   const r = kitCopy.figure.monthRange;
   if (earliest !== undefined && latest !== undefined) return r.between(monthText(earliest), monthText(latest));
@@ -554,32 +554,32 @@ export function monthFault(month: string, { earliest, latest }: { earliest?: str
  * so the month just asked for is one press away and typing still goes to the box.
  */
 export function MonthField({ value, label, lead, tight, earliest, latest, taken, onCommit, onClear, waits, hang, autoFocus, className }: {
-  value: string | null;
-  label: string;
-  lead?: ReactNode;
+  readonly value: string | null;
+  readonly label: string;
+  readonly lead?: ReactNode;
   /** As `FigureField`'s. */
-  tight?: boolean;
+  readonly tight?: boolean;
   /** The first month the picker offers, `YYYY-MM`. */
-  earliest?: string;
+  readonly earliest?: string;
   /** The last month the picker offers, `YYYY-MM`. */
-  latest?: string;
+  readonly latest?: string;
   /** Months between the first and the last that the page refuses, and why, in words, for the month typed (a month the prices change in already). */
-  taken?: { months: readonly string[]; why: (month: string) => string };
-  onCommit: (month: string) => void;
-  onClear?: () => void;
+  readonly taken?: { readonly months: readonly string[]; readonly why: (month: string) => string };
+  readonly onCommit: (month: string) => void;
+  readonly onClear?: () => void;
   /** An empty box is no error: the month is still to come (a later price waits for it). */
-  waits?: boolean;
-  hang?: boolean;
+  readonly waits?: boolean;
+  readonly hang?: boolean;
   /** The field takes the focus when it appears (a choice just asked for the month), and its picker opens. */
-  autoFocus?: boolean;
-  className?: string;
+  readonly autoFocus?: boolean;
+  readonly className?: string;
 }) {
   const id = useId();
   const shown = value ? monthText(value) : "";
   // what the person typed, against the month the box showed then (`base`), and whether it was found to hold no month (`wrong`): a month
   // from outside (a template, a reset, the page's own month after a commit it refused) replaces it, but not while the person types in
   // the box, under their fingers
-  const [draft, setDraft] = useState<{ text: string; base: string; wrong?: boolean } | null>(null);
+  const [draft, setDraft] = useState<{ readonly text: string; readonly base: string; readonly wrong?: boolean } | null>(null);
   const [focused, setFocused] = useState(false);
   const own = draft !== null && (focused || draft.base === shown);
   const text = own ? draft.text : shown;
@@ -595,7 +595,7 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
   const input = useRef<HTMLInputElement>(null);
   // the month last committed, and the month the box showed then: Enter commits and moves the focus, whose blur would commit again before
   // the page has drawn the month
-  const committed = useRef<{ month: string; base: string } | null>(null);
+  const committed = useRef<{ readonly month: string; readonly base: string } | null>(null);
   const isCommitted = (m: string) => committed.current?.month === m && committed.current.base === shown;
   // the picker just opened from the keyboard puts the focus on its month
   const intoGrid = useRef(false);

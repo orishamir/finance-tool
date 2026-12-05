@@ -238,8 +238,8 @@ describe("each figure of a visual lists only the rules that changed it (method Â
 describe("a view says each catch once (design.md, Number states)", () => {
   // every caution "?" a visual draws where the reader sees it (not in the unseen copies that only hold a block's height), with the parts of
   // the catches it opens: the visuals are loaded afresh with a CatchMark that records them, as the figures' test above does with Num
-  type Mark = { about: string; kind: string; parts: string[] };
-  const partsOf = (c: Record<string, unknown>): string[] => {
+  type Mark = { readonly about: string; readonly kind: string; readonly parts: readonly string[] };
+  const partsOf = (c: Record<string, unknown>): readonly string[] => {
     if (c.kind === "flags") return (c.codes as string[]).map((code) => `flag ${code}`);
     if (c.kind === "reading") return (c.rules as string[]).map((r) => `reading ${r}`);
     if (c.kind === "statements") return (c.statements as { term: string; source: { url: string } }[]).map((st) => `statement ${st.term} ${st.source.url}`);

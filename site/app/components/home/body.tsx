@@ -16,10 +16,10 @@ import type { SiteValue } from "../../lib/value";
 /** The deposits row's figure: the deposits page's heading as the page opens (its term, its kind, P-05's amount), from the same pick (F-108). */
 export interface HomeDeposit {
   /** The offer's own rate, as the bank prints it (its state and any doubt with it). */
-  rate: SiteValue;
+  readonly rate: SiteValue;
   /** The bank's short name, as the deposits page writes it after "בבנק". */
-  bank: string;
-  amount: number;
+  readonly bank: string;
+  readonly amount: number;
 }
 
 /** The example claims the home page opens the rules page with: the first two of the rules page's own examples under its field. */
@@ -29,7 +29,7 @@ export const HOME_CLAIMS = rulesFront.ask.examples.slice(0, 2);
 export const claimHref = (claim: string): string => rulesPath({ search: filtersToSearch({ ...emptyFilters, q: claim }) });
 
 /** "הריבית הקבועה הגבוהה לשנה על 10,000 ₪: 3.25% בבנק ירושלים"; with no pick, what the page answers, in words. */
-export function DepositLine({ deposit }: { deposit: HomeDeposit | null }) {
+export function DepositLine({ deposit }: { readonly deposit: HomeDeposit | null }) {
   const w = copy.compare.deposits;
   if (!deposit) return <>{w.plain}</>;
   return (
@@ -44,7 +44,7 @@ export function DepositLine({ deposit }: { deposit: HomeDeposit | null }) {
   );
 }
 
-function Group({ id, head, children }: { id: string; head: string; children: ReactNode }) {
+function Group({ id, head, children }: { readonly id: string; readonly head: string; readonly children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3 min-w-0">
       <GroupHead as="h2" id={id}>
@@ -55,7 +55,7 @@ function Group({ id, head, children }: { id: string; head: string; children: Rea
   );
 }
 
-export function HomeBody({ guideTypes, deposit }: { guideTypes: { id: string; name: string }[]; deposit: HomeDeposit | null }) {
+export function HomeBody({ guideTypes, deposit }: { readonly guideTypes: readonly { readonly id: string; readonly name: string }[]; readonly deposit: HomeDeposit | null }) {
   const u = copy.understand;
   const c = copy.compare;
   const k = copy.check;

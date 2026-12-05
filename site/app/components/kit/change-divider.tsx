@@ -9,7 +9,7 @@ import { LandingCover, landingBody, type Landing } from "./landing";
 import { cx } from "./cx";
 
 /** The line with `children` centred on it: at rest the month in words ("מינואר 2027"), in the open case its box and bin, in the toolbox its card's words. */
-export function WhenRule({ children, className }: { children: ReactNode; className?: string }) {
+export function WhenRule({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
   return (
     <span data-when-rule="" className={cx("flex w-full basis-full items-center gap-2 text-sm text-when", className)}>
       <span aria-hidden className="h-px min-w-2 flex-1 bg-when" />
@@ -24,7 +24,7 @@ export function WhenRule({ children, className }: { children: ReactNode; classNa
  * `onRemove`). With `landing`, the landing copy of the divider a toolbox card would add here (landing.tsx): the same line, faint and
  * outlined, its box out of reach and its bin kept unseen for its room.
  */
-export function ChangeDivider({ lead, month, removeLabel, onRemove, landing }: { lead: ReactNode; month: ReactNode; removeLabel: string; onRemove: () => void; /** Drawn as the landing copy of the divider a toolbox card would add here. */ landing?: Landing }) {
+export function ChangeDivider({ lead, month, removeLabel, onRemove, landing }: { readonly lead: ReactNode; readonly month: ReactNode; readonly removeLabel: string; readonly onRemove: () => void; /** Drawn as the landing copy of the divider a toolbox card would add here. */ readonly landing?: Landing }) {
   const rule = (
     <WhenRule>
       {lead}

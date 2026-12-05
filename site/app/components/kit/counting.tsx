@@ -6,7 +6,7 @@ const Ctx = createContext(false);
 
 export const useCounting = () => useContext(Ctx);
 
-export function CountingFigures({ on = true, children }: { on?: boolean; children: ReactNode }) {
+export function CountingFigures({ on = true, children }: { readonly on?: boolean; readonly children: ReactNode }) {
   return <Ctx.Provider value={on}>{children}</Ctx.Provider>;
 }
 

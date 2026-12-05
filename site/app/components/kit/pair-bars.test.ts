@@ -5,7 +5,7 @@ import { pairFigures, pairGeometry, pairPads, pairScale, pairWords, type PairBar
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 
 const format = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(Number.isInteger(v) ? 0 : 1)}`;
-const SETS: PairBarYear[][] = [
+const SETS: readonly PairBarYear[][] = [
   // the S&P 500 page's years
   [{ year: 2022, a: -7.8, b: -21.8 }, { year: 2023, a: 30.1, b: 23.6 }, { year: 2024, a: 24.8, b: 21.9 }, { year: 2025, a: 2.4, b: 15.3 }],
   [{ year: 2022, a: -18.4, b: -19.1 }, { year: 2023, a: 21.9, b: 24.8 }, { year: 2024, a: 0, b: -0.4 }, { year: 2025, a: -12.5, b: 12.5 }, { year: 2026, a: 33.3, b: 33.3 }],

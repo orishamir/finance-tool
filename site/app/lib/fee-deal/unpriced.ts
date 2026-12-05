@@ -21,9 +21,9 @@ export const missingOf = (p: Price): Missing => (mainFigure(p)?.blank ? (missing
 /** Where a fee left out for a price not given is missing it: the cases the reading reads it in with a price not given, and the figure. */
 export interface Unpriced {
   /** The cases, in the fee's order; none for a fee whose price changes by nothing. */
-  cases: string[];
+  readonly cases: readonly string[];
   /** The figure missing in the first price not given, from the reading's month on. */
-  missing: Missing;
+  readonly missing: Missing;
 }
 
 /**
@@ -32,7 +32,7 @@ export interface Unpriced {
  */
 export function unpricedOf(fees: readonly ReadFee[], id: string, from: MonthKey): Unpriced {
   const mine = fees.filter((f) => feeOf(f) === id);
-  const prices = (f: ReadFee): Price[] => [f.stages, ...(f.sale ? [f.sale] : [])].flatMap((st) => pricesFrom(st, from).map((s) => s.price));
+  const prices = (f: ReadFee): readonly Price[] => [f.stages, ...(f.sale ? [f.sale] : [])].flatMap((st) => pricesFrom(st, from).map((s) => s.price));
   const blank = mine.filter((f) => prices(f).some((p) => !pricePriced(p)));
   const first = blank.flatMap(prices).find((p) => !pricePriced(p));
   return { cases: [...new Set(blank.flatMap((f) => (f.read?.case ? [f.read.case] : [])))], missing: first ? missingOf(first) : "price" };

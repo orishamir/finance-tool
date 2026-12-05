@@ -16,7 +16,7 @@ export function withCent<D extends Pick<FundDraft, "buyAt" | "unitPrice">>(d: D)
 }
 
 /** A saved fund's draft, or a new one with the place answers `start`, on a collected index unless `years` are an added index's. */
-export function draftOf(f: SavedFund | null, start: { buyAt: BuyAt | null; country: CountryAnswer | null } = { buyAt: null, country: null }, israeliIndex = false, years: IndexYears | null = null): FundDraft {
+export function draftOf(f: SavedFund | null, start: { readonly buyAt: BuyAt | null; readonly country: CountryAnswer | null } = { buyAt: null, country: null }, israeliIndex = false, years: IndexYears | null = null): FundDraft {
   return fundDraftOf(f, { start, israeliIndex, years });
 }
 
@@ -50,7 +50,7 @@ export const addedIndex = (id: string, name: string, today: string): CustomIndex
 export const yearsLagging = (index: IndexYears, lag: number): FundDraft["years"] => index.rows.map((r) => ({ year: r.year, fund: (typeof r.gross.value === "number" ? r.gross.value : 0) - lag }));
 
 /** A saved fund's answers on a collected index (`FundMeasure`'s `answers`); a fund measured otherwise is the test's own mistake. */
-export function answersOf(f: SavedFund | undefined): { tracking: FundTracking | null; indexVersion?: IndexVersion; gap?: Extract<FundMeasure, { kind: "answers" }>["gap"] } {
+export function answersOf(f: SavedFund | undefined): { readonly tracking: FundTracking | null; readonly indexVersion?: IndexVersion; readonly gap?: Extract<FundMeasure, { readonly kind: "answers" }>["gap"] } {
   if (!f) return { tracking: null };
   if (isIncomplete(f)) return { tracking: f.tracking, ...(f.indexVersion ? { indexVersion: f.indexVersion } : {}), ...(f.gap ? { gap: f.gap } : {}) };
   if (f.measure.kind !== "answers") return expect.unreachable(`the test's fund ${f.id} is measured by its years, not by answers`);

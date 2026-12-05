@@ -10,7 +10,7 @@ const ASKED_KEY = "mekor.v2.storage-asked";
 function fakeDevice(stored: Record<string, string> = {}) {
   const items = new Map(Object.entries(stored));
   const device = { refuse: false };
-  const listeners = new Map<string, ((e: object) => void)[]>();
+  const listeners = new Map<string, readonly ((e: object) => void)[]>();
   const localStorage = {
     getItem: (k: string) => items.get(k) ?? null,
     setItem: (k: string, v: string) => {

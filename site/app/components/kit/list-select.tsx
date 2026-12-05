@@ -14,8 +14,8 @@ import { DROP_PANEL, DROP_ROW, dropRoom, usePressAway } from "./drop-list";
 
 /** An option: its id (null for the option that chooses none, a list's "all") and its name. */
 export interface ListOption {
-  id: string | null;
-  name: string;
+  readonly id: string | null;
+  readonly name: string;
 }
 
 /** Letters typed within this long of each other are one search. */
@@ -71,29 +71,29 @@ export function lightAfter(key: string, at: number, n: number): number | null {
 
 /** What the caller draws: the button's props (its look and words are the caller's), the label's ids, and the list while it is open. */
 export interface ListSelectParts {
-  open: boolean;
+  readonly open: boolean;
   /** The label's own id and the button's: a `<label htmlFor={buttonId} id={labelId}>` names the control. */
-  labelId: string;
-  buttonId: string;
-  button: {
-    ref: RefObject<HTMLButtonElement | null>;
-    id: string;
-    type: "button";
-    role: "combobox";
-    "aria-haspopup": "listbox";
-    "aria-expanded": boolean;
-    "aria-controls": string;
-    "aria-labelledby": string;
-    "aria-activedescendant": string | undefined;
-    onClick: () => void;
-    onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
-    onBlur: () => void;
+  readonly labelId: string;
+  readonly buttonId: string;
+  readonly button: {
+    readonly ref: RefObject<HTMLButtonElement | null>;
+    readonly id: string;
+    readonly type: "button";
+    readonly role: "combobox";
+    readonly "aria-haspopup": "listbox";
+    readonly "aria-expanded": boolean;
+    readonly "aria-controls": string;
+    readonly "aria-labelledby": string;
+    readonly "aria-activedescendant": string | undefined;
+    readonly onClick: () => void;
+    readonly onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
+    readonly onBlur: () => void;
   };
-  list: ReactNode;
+  readonly list: ReactNode;
 }
 
 /** A select-only combobox over `options`, `value` the chosen id; `onChange` is called only with another option than the chosen one. */
-export function useListSelect({ options, value, onChange }: { options: readonly ListOption[]; value: string | null; onChange: (id: string | null) => void }): ListSelectParts {
+export function useListSelect({ options, value, onChange }: { readonly options: readonly ListOption[]; readonly value: string | null; readonly onChange: (id: string | null) => void }): ListSelectParts {
   const id = useId();
   const listId = `${id}-list`;
   const labelId = `${id}-label`;
@@ -286,7 +286,7 @@ export function useListSelect({ options, value, onChange }: { options: readonly 
  * The names of every option stacked in one place, name `at` seen and the rest kept unseen, so the button is as wide as its longest name and
  * no wider, and keeps that width whichever is chosen.
  */
-export function NameStack({ names, at, className }: { names: readonly string[]; at: number; className?: string }) {
+export function NameStack({ names, at, className }: { readonly names: readonly string[]; readonly at: number; readonly className?: string }) {
   return (
     <span className="grid min-w-0">
       {names.map((n, k) => (

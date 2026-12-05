@@ -9,7 +9,7 @@ import { Card } from "../kit";
 export const planHeading = <h2 className="text-lg font-semibold">{c.plan.heading}</h2>;
 
 /** The card around the plan's knobs. */
-export function PlanCard({ knobs }: { knobs: ReactNode }) {
+export function PlanCard({ knobs }: { readonly knobs: ReactNode }) {
   return (
     <Card as="section" pad="tight" className="flex flex-col gap-3" aria-label={c.plan.heading}>
       {knobs}

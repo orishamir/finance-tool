@@ -18,29 +18,29 @@ import { assertNever, fractionOf, perYear, unitsOfCents, yearlyOver } from "@fin
 /** A group or joining offer as it stood in the house's record when the account was started (docs/data-schema.md 3.6): kept whole, so a later change of the record moves nothing in the row. */
 export interface GroupCopy {
   /** The entry's name, for display. */
-  name: string;
-  kind: GroupEntry["kind"];
+  readonly name: string;
+  readonly kind: GroupEntry["kind"];
   /** The date of the record it was copied from. */
-  snapshot: string;
+  readonly snapshot: string;
   /** Every price of the entry, with its words and source; the ones with a `value` are the ones the row prices. */
-  prices: GroupPrice[];
+  readonly prices: readonly GroupPrice[];
   /**
    * The fees whose price the person chose to use although its words do not name fund units (the panel's "use this price"). An adopted price is
    * read like one that names funds: it keeps its own end (`for_months`) and the person's stay in the group. Absent: none.
    */
-  adopted?: GroupFee[];
+  readonly adopted?: readonly GroupFee[];
   /** F-102: the group's own current-account price where its annex prints one (the record's `current_account` of the entry): exempt for
    *  `exemptMonths` from joining, with where the annex prints it. Read only where the bank's row counts its current account. A copy saved
    *  before it existed has none; one saved before its source was kept has no `source`. */
-  currentAccount?: { exemptMonths: number; source?: { url: string; title: string; page?: number } };
+  readonly currentAccount?: { readonly exemptMonths: number; readonly source?: { readonly url: string; readonly title: string; readonly page?: number } };
 }
 
 /** The house an account is built on, by its provider id (so a newer price list is followed), and the group it started from, if any. */
 export interface BrokerBase {
-  houseId: string;
+  readonly houseId: string;
   /** For display when the house is no longer on the site. */
-  houseName: string;
-  group: GroupCopy | null;
+  readonly houseName: string;
+  readonly group: GroupCopy | null;
 }
 
 export type GroupFee = GroupPrice["fee"];
@@ -49,27 +49,27 @@ export type GroupFee = GroupPrice["fee"];
 
 export interface StartingPoint {
   /** `list`, or `group:<n>` for the n-th entry of the record's groups. */
-  key: string;
-  kind: "list" | GroupEntry["kind"];
-  nameHe: string;
+  readonly key: string;
+  readonly kind: "list" | GroupEntry["kind"];
+  readonly nameHe: string;
   /** Null for the price list. */
-  group: GroupCopy | null;
+  readonly group: GroupCopy | null;
   /** How many of the entry's prices state numbers (the ones the row prices), and how many are words only. */
-  priced: number;
-  wordsOnly: number;
+  readonly priced: number;
+  readonly wordsOnly: number;
   /** The months the entry's prices hold from joining, each once, where the record prints them (Leumi's opening offer: 12). A price that prints none holds for as long as the person stays; the "until when" field starts empty. */
-  endsMonths: number[];
+  readonly endsMonths: readonly number[];
 }
 
 /** The distinct `for_months` of a group's prices, in order: the ends the record prints. A price that states none has no end of its own. */
-export function priceEndsOf(prices: readonly Pick<GroupPrice, "value">[]): number[] {
+export function priceEndsOf(prices: readonly Pick<GroupPrice, "value">[]): readonly number[] {
   return [...new Set(prices.flatMap((p) => (p.value?.for_months !== undefined ? [p.value.for_months] : [])))].sort((a, b) => a - b);
 }
 
 export const copyOfGroup = (s: Pick<FeesSnapshot, "snapshot">, e: GroupEntry): GroupCopy => ({ name: e.name_he, kind: e.kind, snapshot: s.snapshot, prices: e.prices.map((p) => structuredClone(p)), ...(e.current_account ? { currentAccount: { exemptMonths: e.current_account.for_months, source: { url: e.current_account.source.url, title: e.current_account.source.title, ...(e.current_account.source.page !== undefined ? { page: e.current_account.source.page } : {}) } } } : {}) });
 
 /** The price list first, then each group or offer of the house's latest record that states at least one price in numbers, in the record's order. */
-export function startingPointsOf(s: FeesSnapshot): StartingPoint[] {
+export function startingPointsOf(s: FeesSnapshot): readonly StartingPoint[] {
   const out: StartingPoint[] = [{ key: "list", kind: "list", nameHe: "", group: null, priced: 0, wordsOnly: 0, endsMonths: [] }];
   const groups = s.groups;
   if (groups?.state !== "prices") return out;
@@ -81,12 +81,12 @@ export function startingPointsOf(s: FeesSnapshot): StartingPoint[] {
   return out;
 }
 
-export const baseOf = (s: Pick<FeesSnapshot, "id" | "snapshot"> & { provider: Pick<FeesSnapshot["provider"], "name_he"> }, point: Pick<StartingPoint, "group">): BrokerBase => ({ houseId: s.id, houseName: s.provider.name_he, group: point.group });
+export const baseOf = (s: Pick<FeesSnapshot, "id" | "snapshot"> & { readonly provider: Pick<FeesSnapshot["provider"], "name_he"> }, point: Pick<StartingPoint, "group">): BrokerBase => ({ houseId: s.id, houseName: s.provider.name_he, group: point.group });
 
 // ---------------------------------------------------------------- a group's figures, as sourced values
 
 /** The lines of a group's prices that state numbers, by fee. */
-export function groupValues(g: GroupCopy | null | undefined): Partial<Record<GroupFee, { price: GroupPrice; value: GroupPriceValue }>> {
+export function groupValues(g: GroupCopy | null | undefined): Partial<Record<GroupFee, { readonly price: GroupPrice; readonly value: GroupPriceValue }>> {
   const out: Partial<Record<GroupFee, { price: GroupPrice; value: GroupPriceValue }>> = {};
   for (const price of g?.prices ?? []) if (price.value) out[price.fee] = { price, value: price.value };
   return out;
@@ -97,7 +97,7 @@ export type FigurePart = "rate" | "discount" | "floor" | "flat" | "flat_up_to" |
 /** One number of a group price as a sourced value: the group's own document is its source, a company's figure (institution strength)
  * shown only beside that house, so its own (D31: plain sourced, no caution). */
 /** A cited place's page and the words its web page opens at, when the record has them (`sourceHref` reads both). */
-const placeOf = (s: { page?: number | undefined; fragment?: unknown }) => ({ ...(s.page ? { page: s.page } : {}), ...(s.fragment ? { fragment: s.fragment } : {}) });
+const placeOf = (s: { readonly page?: number | undefined; readonly fragment?: unknown }) => ({ ...(s.page ? { page: s.page } : {}), ...(s.fragment ? { fragment: s.fragment } : {}) });
 
 export function groupFigure(g: GroupCopy, houseName: string, price: GroupPrice, part: FigurePart): SiteValue | null {
   const v = price.value;
@@ -136,7 +136,7 @@ export function groupFigure(g: GroupCopy, houseName: string, price: GroupPrice, 
   };
 }
 
-const PARTS: FigurePart[] = ["rate", "discount", "floor", "flat", "flat_up_to", "per_share", "min", "max", "exempt", "for_months"];
+const PARTS: readonly FigurePart[] = ["rate", "discount", "floor", "flat", "flat_up_to", "per_share", "min", "max", "exempt", "for_months"];
 /** Every number of the group's priced lines the run reads (those whose words name fund units) as a sourced value, for a computed figure's list of inputs (D7). */
 export function groupInputs(b: Pick<CustomBroker, "base">): Record<string, SiteValue> {
   const g = b.base?.group;
@@ -152,7 +152,7 @@ export function groupInputs(b: Pick<CustomBroker, "base">): Record<string, SiteV
 // ---------------------------------------------------------------- the layers
 
 const MONTHS = { month: 1, quarter: 3, year: 12 } as const;
-const without = <T extends object, K extends keyof T>(o: T, ...keys: K[]): Omit<T, K> => {
+const without = <T extends object, K extends keyof T>(o: T, ...keys: readonly K[]): Omit<T, K> => {
   const copy = { ...o };
   for (const k of keys) delete copy[k];
   return copy;
@@ -179,7 +179,7 @@ function inShekels(amount: number, currency: GroupPriceValue["currency"], run: L
  * stays in it and is charged at its rate at each trade; a sum in shekels stays in shekels; a sum in another currency is shekels at the run's rate
  * for it. The line's own sums keep theirs (`Commission.sumIn`), so a line may hold sums in two currencies, each read at its own rate.
  */
-function taking(currency: GroupPriceValue["currency"], run: LayeredRun): { in: "nis" | "instrument"; sum: (amount: number) => number } {
+function taking(currency: GroupPriceValue["currency"], run: LayeredRun): { readonly in: "nis" | "instrument"; readonly sum: (amount: number) => number } {
   if (run.currency && (currency ?? "ILS") === run.currency.code) return { in: "instrument", sum: (a) => a };
   return { in: "nis", sum: (a) => inShekels(a, currency, run) };
 }
@@ -244,11 +244,11 @@ export function groupCustody(c: Custody | undefined, v: GroupPriceValue, run: La
 /** One price of the group the run applies: the fee it is for, its numbers, which side it covers and the month it ends (Infinity: it does not). */
 interface Part {
   /** `account`: the group's own current-account price (F-102), exempt. */
-  fee: "trade" | "custody" | "account";
-  value: GroupPriceValue;
+  readonly fee: "trade" | "custody" | "account";
+  readonly value: GroupPriceValue;
   /** `buy` or `sell` where the words name only that side. */
-  side: GroupPriceValue["side"];
-  end: number;
+  readonly side: GroupPriceValue["side"];
+  readonly end: number;
 }
 
 /**
@@ -257,7 +257,7 @@ interface Part {
  * words beside the list price, with a way to use one. A house whose price list has no line for the kind of holding has none for a group's price
  * to replace. Each price ends at its own `for_months`, and the person's stay in the group (`stayMonths`) ends them all no later.
  */
-export function partsOf(g: GroupCopy | null | undefined, list: SecuritiesTariff, run: LayeredRun, stayMonths: number | null): Part[] {
+export function partsOf(g: GroupCopy | null | undefined, list: SecuritiesTariff, run: LayeredRun, stayMonths: number | null): readonly Part[] {
   const values = groupValues(g);
   const side = run.instrumentClass === "foreign_securities" ? "abroad" : "israel";
   const out: Part[] = [];

@@ -9,8 +9,8 @@ import { ProvenanceProvider, type ProvenanceData } from "../provenance";
 import { NoPageCompanyTerms } from "./company-terms";
 
 let html = "";
-let companies: { id: string; name: string; ids: string[] }[] = [];
-let render: (list: { id: string; name: string; ids: string[] }[]) => string = () => "";
+let companies: readonly { readonly id: string; readonly name: string; readonly ids: readonly string[] }[] = [];
+let render: (list: readonly { readonly id: string; readonly name: string; readonly ids: readonly string[] }[]) => string = () => "";
 
 beforeAll(async () => {
   const { loadRules } = await import("../../lib/data.server");

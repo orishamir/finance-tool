@@ -4,7 +4,7 @@
 import { guideYear as copy } from "../../copy";
 import { figurePeriod, type SiteValue } from "../../lib/value";
 
-export function YearOf({ v, plural = false }: { v: SiteValue | null; plural?: boolean }) {
+export function YearOf({ v, plural = false }: { readonly v: SiteValue | null; readonly plural?: boolean }) {
   const p = v ? figurePeriod(v) : null;
   if (!p) return null;
   const what = plural ? copy.many : copy.one;

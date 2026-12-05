@@ -10,9 +10,9 @@ import { boundProblem, withinBounds, type PlanBounds } from "./plan-bounds";
 
 export interface EnteredPlan {
   /** The plan as the page's runs take it, without the current accounts it counts (the page's own choice). */
-  plan: Omit<WorkbenchInputs, "currentAccounts">;
+  readonly plan: Omit<WorkbenchInputs, "currentAccounts">;
   /** The values the plan's fields start at (P-05's scenario): what each field's reset goes back to, "חזרה ל־10". */
-  starts: { amount: number; monthly: number; years: number; inflation: number; returnV: number };
+  readonly starts: { readonly amount: number; readonly monthly: number; readonly years: number; readonly inflation: number; readonly returnV: number };
 }
 
 /** The plan from what the person entered, each number not entered taking P-05's; every value is a field's own (`asField`). A number the device

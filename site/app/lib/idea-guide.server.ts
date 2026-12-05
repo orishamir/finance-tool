@@ -17,13 +17,13 @@ import { buildSignatureData } from "./guide-signature.server";
  * What each idea guide's chart reads, by the guide: the index and share guides' run on what the reader sets; the track guide's on the stored
  * tracks; the bond guide's is the government bond's visual (D122: the chart the bond's guide had), on that security's run.
  */
-export type IdeaChartData = { id: "market-index" } | { id: "investment-track"; spread: TrackSpreadData } | { id: "share" } | { id: "bond"; signature: SignatureData };
+export type IdeaChartData = { readonly id: "market-index" } | { readonly id: "investment-track"; readonly spread: TrackSpreadData } | { readonly id: "share" } | { readonly id: "bond"; readonly signature: SignatureData };
 
 /** The security whose visual the bond guide shows: a government bond series, the one bond the site holds a record and a run of. */
 const BOND_VISUAL = "government-bond";
 
 /** A guide's chart data, and the rules its chart's words and figures open beyond the content file's. */
-function chartOf(id: IdeaGuideId): { chart: IdeaChartData; ruleIds: readonly string[] } {
+function chartOf(id: IdeaGuideId): { readonly chart: IdeaChartData; readonly ruleIds: readonly string[] } {
   switch (id) {
     case "market-index":
     case "share":

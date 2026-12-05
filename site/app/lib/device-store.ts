@@ -9,11 +9,11 @@ import { storeOf } from "./edge";
 import { askToKeepStorage } from "./keep-storage";
 
 export interface DeviceSnapshot<T> {
-  value: T;
+  readonly value: T;
   /** The saved value has been read from the device (false on the pre-rendered page and before the first read). */
-  ready: boolean;
+  readonly ready: boolean;
   /** The device lets the page write (private mode and a full disk do not). */
-  writable: boolean;
+  readonly writable: boolean;
 }
 
 export interface DeviceStore<T> {
@@ -39,12 +39,12 @@ export interface DeviceStoreOptions {
    * once per device, to keep the site's storage (`askToKeepStorage`); `kept`: a place or a preference the page remembers for them (the
    * last index, a list's focus, the value mode), which asks nothing.
    */
-  holds: "made" | "kept";
+  readonly holds: "made" | "kept";
   /**
    * A missing key is read through `parse(null)` rather than taken as `empty`, for a store whose parse keeps state of its own that a
    * removed key must clear (the deal store's entries it could not open).
    */
-  parsesMissing?: true;
+  readonly parsesMissing?: true;
 }
 
 /**

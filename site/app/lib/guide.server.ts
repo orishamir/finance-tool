@@ -22,62 +22,62 @@ import { scanRuleIds } from "./scan-rule-ids.server";
 import { heCollator } from "./format";
 
 export interface GuidePageData {
-  record: ProductRecord;
-  name: string;
-  lede: string | null;
-  bundle: Bundle | null;
-  initial: Timeline | null;
+  readonly record: ProductRecord;
+  readonly name: string;
+  readonly lede: string | null;
+  readonly bundle: Bundle | null;
+  readonly initial: Timeline | null;
   /** Rule records the page cites anywhere: the loader ships what its first view shows of them (`namedShipment`). */
-  rules: Record<string, RuleRecord>;
+  readonly rules: Record<string, RuleRecord>;
   /** The rules the guide's content file names (`scanRuleIds`): its words read figures of these only. */
-  wordRuleIds: string[];
-  termsById: Record<string, TermRow>;
-  dimensionNames: Record<string, string>;
-  companies: { id: string; name: string }[];
+  readonly wordRuleIds: readonly string[];
+  readonly termsById: Record<string, TermRow>;
+  readonly dimensionNames: Record<string, string>;
+  readonly companies: readonly { readonly id: string; readonly name: string }[];
   /** The exposures whose record lists this wrapper among those that can hold them, each with its page (D6). */
-  exposures: { id: string; name: string; href: string }[];
+  readonly exposures: readonly { readonly id: string; readonly name: string; readonly href: string }[];
   /** Rule ids the record's exit sentence cites that have a Hebrew text, in the order the sentence names them. */
-  exitTextRules: string[];
+  readonly exitTextRules: readonly string[];
   /** The data of this page's "what makes it different" visual (D29), or null when the wrapper has none and its timeline stays open. */
-  signature: SignatureData | null;
+  readonly signature: SignatureData | null;
   /** The record's formulas the engine does not compute yet, with the release number that brings each. */
-  pendingFormulas: Record<string, string>;
-  related: { href: string; label: string }[];
+  readonly pendingFormulas: Record<string, string>;
+  readonly related: readonly { readonly href: string; readonly label: string }[];
   /** What the regulator reports is charged on the tracks (F-64), on a guide whose cap alone would read as the price. Null elsewhere. */
   /** `tracks`: the tracks that reported a balance fee; `of`: all the wrapper's tracks open to the public, self-directed ones left out (F-64). */
-  feeRange: { low: SiteValue; high: SiteValue; tracks: SiteValue; of: SiteValue } | null;
+  readonly feeRange: { readonly low: SiteValue; readonly high: SiteValue; readonly tracks: SiteValue; readonly of: SiteValue } | null;
   /** What the collected deposits say about breaking them (F-104), on the bank-deposit guide. Null elsewhere. */
-  breakTerms: BreakTerms | null;
+  readonly breakTerms: BreakTerms | null;
   /** The name of the fund P-05 names for this wrapper's example (the securities account's), from its record; null where P-05 names none. */
-  exampleFund: string | null;
+  readonly exampleFund: string | null;
   /**
    * The managers' list fees for each base, over every collected manager (F-105), on a provident wrapper with more than one list collected:
    * the lowest and the highest, how many managers, and how many of them print the legal cap. Null elsewhere.
    */
-  listRange: Partial<Record<"balance" | "deposit", ListRange>> | null;
+  readonly listRange: Partial<Record<"balance" | "deposit", ListRange>> | null;
   /**
    * A security's wrappers (D6): every wrapper its record's `held_in` names, the first being the account its run and its page sit in, with
    * the rules that say it is held in them. Null for a wrapper.
    */
-  heldIn: { accounts: { id: string; name: string }[]; ruleIds: string[] } | null;
+  readonly heldIn: { readonly accounts: readonly { readonly id: string; readonly name: string }[]; readonly ruleIds: readonly string[] } | null;
   /** On a wrapper's page, the securities whose record names it in `held_in` (D6), each with its own page. */
-  securities: { href: string; label: string }[];
-  today: string;
+  readonly securities: readonly { readonly href: string; readonly label: string }[];
+  readonly today: string;
 }
 
 export interface ListRange {
-  low: SiteValue;
-  managers: SiteValue;
+  readonly low: SiteValue;
+  readonly managers: SiteValue;
   /** How many of them print the legal cap of the record's `fee_caps` for this base. */
-  atCap: SiteValue;
+  readonly atCap: SiteValue;
   /**
    * What the lowest printed rate is, as the run prices it (A-19, D83, D56): a discount for PF-13's period at one manager at least, an offer
    * (conditional on a document not published) at every manager that prints it, or a plain rate that holds for the whole run at one at
    * least. The page says "during the discount" only for a discount.
    */
-  lowKind: "discount" | "offer" | "plain";
+  readonly lowKind: "discount" | "offer" | "plain";
   /** The shortest a discount may last (PF-13), said under the table when a lowest rate is a discount. */
-  discountYears?: SiteValue;
+  readonly discountYears?: SiteValue;
 }
 
 /**
@@ -128,7 +128,7 @@ function exitInput(r: DepositTerms, name: string): SiteValue {
  * its kind (rate, linkage, exit points), so that every deposit counted stands on its own line (six of Discount's one-year rows
  * share "פקדון לשנה", three of Hapoalim's "פיקדון לשנה").
  */
-export function depositSheetNames(records: readonly DepositTerms[]): Map<string, string> {
+export function depositSheetNames(records: readonly DepositTerms[]): ReadonlyMap<string, string> {
   const words = r4catalogue.depositKind;
   const base = (r: DepositTerms) => `${shortName(r.bank, r.bank)} · ${depositName(r)}`;
   const count = new Map<string, number>();
@@ -214,7 +214,7 @@ function reportedFeeRange(id: string, t: string): GuidePageData["feeRange"] {
 /** A link's page, without its in-page place (`#…`). */
 const pageOf = (href: string): string => href.split("#", 1)[0] ?? href;
 
-export function buildGuidePage(id: string, extraTermIds: string[] = [], relatedIds?: readonly string[]): GuidePageData | null {
+export function buildGuidePage(id: string, extraTermIds: readonly string[] = [], relatedIds?: readonly string[]): GuidePageData | null {
   const record = loadProducts().find((w) => w.id === id);
   if (!record) return null;
   const allRules = loadRules();
@@ -350,36 +350,36 @@ export type { P05Input };
 
 // ---------------------------------------------------------------- exposure pages (flows 6.6)
 
-export interface BlockGroup { kind: "tax" | "annuity" | "other"; ids: string[] }
+export interface BlockGroup { readonly kind: "tax" | "annuity" | "other"; readonly ids: readonly string[] }
 
 /** A product's exit blockers by what they leave open, so the tag says it: a tax question (TX…), the annuity's conversion factors
  *  (PEN OQ7, PEN OQ19), or anything else not computed yet. */
-export function blockGroups(ids: readonly string[]): BlockGroup[] {
+export function blockGroups(ids: readonly string[]): readonly BlockGroup[] {
   const kindOf = (q: string) => (/^TX/.test(q) ? "tax" : /^PEN[ -]OQ(7|19)$/.test(q) ? "annuity" : "other");
   return (["annuity", "tax", "other"] as const).map((kind) => ({ kind, ids: ids.filter((q) => kindOf(q) === kind) })).filter((g) => g.ids.length > 0);
 }
 
 export interface ExposurePageData {
-  record: ExposureRecord;
-  name: string;
-  lede: string | null;
+  readonly record: ExposureRecord;
+  readonly name: string;
+  readonly lede: string | null;
   /** Rule records the page cites anywhere: the loader ships what its first view shows of them (`namedShipment`). */
-  rules: Record<string, RuleRecord>;
+  readonly rules: Record<string, RuleRecord>;
   /** The rules the exposure's content file names (`scanRuleIds`): its words read figures of these only. */
-  wordRuleIds: string[];
-  termsById: Record<string, TermRow>;
+  readonly wordRuleIds: readonly string[];
+  readonly termsById: Record<string, TermRow>;
   /**
    * Wrappers that can hold this exposure. `blockedBy` are the wrapper's own exit-tax blockers (its record's
    * `tax_at_exit.blocked_by`): only these make the card say the tax is unclear. `openQuestions` are the open
    * questions the wrapper and the exposure both carry and the wrapper does not list as exit-tax blockers: some are tax questions that
    * do not block the run (TXI-OQ14, TXI-OQ3), others are not tax questions (BANK-OQ8), so the card shows them in a neutral tag.
    */
-  holders: { id: string; name: string; blockedBy: string[]; /** `blockedBy` by what it leaves open, for the tag (`blockGroups`). */ blocks: BlockGroup[]; openQuestions: string[] }[];
-  dimensionNames: Record<string, string>;
-  today: string;
+  readonly holders: readonly { readonly id: string; readonly name: string; readonly blockedBy: readonly string[]; /** `blockedBy` by what it leaves open, for the tag (`blockGroups`). */ readonly blocks: readonly BlockGroup[]; readonly openQuestions: readonly string[] }[];
+  readonly dimensionNames: Record<string, string>;
+  readonly today: string;
 }
 
-export function buildExposurePage(id: string, extraTermIds: string[] = []): ExposurePageData | null {
+export function buildExposurePage(id: string, extraTermIds: readonly string[] = []): ExposurePageData | null {
   const record = loadExposures().find((e) => e.id === id);
   if (!record) return null;
   const allRules = loadRules();

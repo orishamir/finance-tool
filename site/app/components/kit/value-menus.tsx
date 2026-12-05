@@ -17,7 +17,7 @@ import { useReadOnly } from "./read-only";
 import { Tag } from "./tag";
 
 /** A short line that heads a menu, in the muted ink: what is chosen there ("מה קונים במקרה הזה. אפשר לסמן כמה."). */
-function MenuTitle({ id, children }: { id?: string; children: ReactNode }) {
+function MenuTitle({ id, children }: { readonly id?: string; readonly children: ReactNode }) {
   return (
     <p id={id} className="text-xs text-muted-foreground">
       {children}
@@ -29,7 +29,7 @@ function MenuTitle({ id, children }: { id?: string; children: ReactNode }) {
  * A list of values to tick, several at once. Each row is one target: a box, the value, and "נבחר" with the action colour's outline when
  * ticked, never colour alone. `other` is the last row, a value of the person's own ("+ משהו אחר, בשם משלכם").
  */
-export function TickMenu({ title, options, ticked, onToggle, other }: { title: ReactNode; options: { id: string; label: ReactNode }[]; ticked: string[]; onToggle: (id: string) => void; other?: { onClick: () => void; label?: string } }) {
+export function TickMenu({ title, options, ticked, onToggle, other }: { readonly title: ReactNode; readonly options: readonly { readonly id: string; readonly label: ReactNode }[]; readonly ticked: readonly string[]; readonly onToggle: (id: string) => void; readonly other?: { readonly onClick: () => void; readonly label?: string } }) {
   const id = useId();
   return (
     <div role="group" aria-labelledby={id} className="flex flex-col gap-1">
@@ -55,7 +55,7 @@ export function TickMenu({ title, options, ticked, onToggle, other }: { title: R
 }
 
 /** A track's name as the price list writes it, and the switch that makes it the person's own track (one track of a fee is). */
-export function TrackMenu({ name, onName, mine, onMine }: { name: string; onName: (name: string) => void; mine: boolean; onMine: (on: boolean) => void }) {
+export function TrackMenu({ name, onName, mine, onMine }: { readonly name: string; readonly onName: (name: string) => void; readonly mine: boolean; readonly onMine: (on: boolean) => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <TextField label={copy.menus.trackName} value={name} onChange={onName} />
@@ -69,7 +69,7 @@ export function TrackMenu({ name, onName, mine, onMine }: { name: string; onName
  * with its unit in the box after it, a choice where there is one, else its sign (`figure`: the kit's `FigureField`); then the case before
  * it in words (`before`: "עד 100 $"). The last case of a range is always "מעל" the one before it, so a range has no gap.
  */
-export function RangeMenu({ title, side, onSide, figure, before }: { title: ReactNode; side: "upTo" | "over"; onSide: (side: "upTo" | "over") => void; figure: ReactNode; before?: ReactNode }) {
+export function RangeMenu({ title, side, onSide, figure, before }: { readonly title: ReactNode; readonly side: "upTo" | "over"; readonly onSide: (side: "upTo" | "over") => void; readonly figure: ReactNode; readonly before?: ReactNode }) {
   return (
     <div className="flex flex-col gap-3">
       <MenuTitle>{title}</MenuTitle>
@@ -100,7 +100,7 @@ export function RangeMenu({ title, side, onSide, figure, before }: { title: Reac
  * it is any value), the action that stops the price changing by it (`stop`, its words naming the thing), and one line under it on what that
  * does to the cases (`after`). Read-only (`ReadOnly`), the values alone.
  */
-export function ThingMenu({ title, values, stop, onStop, after }: { title: ReactNode; values: { text: ReactNode; any?: boolean }[]; stop: string; onStop: () => void; after: ReactNode }) {
+export function ThingMenu({ title, values, stop, onStop, after }: { readonly title: ReactNode; readonly values: readonly { readonly text: ReactNode; readonly any?: boolean }[]; readonly stop: string; readonly onStop: () => void; readonly after: ReactNode }) {
   const id = useId();
   const still = useReadOnly();
   return (
@@ -135,7 +135,7 @@ export function ThingMenu({ title, values, stop, onStop, after }: { title: React
  * press outside it, or the focus leaving it for the page, closes it and leaves the focus where it went. On a phone it is a sheet from the
  * foot of the screen (the kit's `Sheet`). `label` is its spoken name. Read-only (`ReadOnly`), no value opens a menu, and none is drawn.
  */
-export function ValueMenuSheet({ open, onClose, anchor, label, children }: { open: boolean; onClose: () => void; anchor: HTMLElement | null; label: string; children: ReactNode }) {
+export function ValueMenuSheet({ open, onClose, anchor, label, children }: { readonly open: boolean; readonly onClose: () => void; readonly anchor: HTMLElement | null; readonly label: string; readonly children: ReactNode }) {
   const id = useId();
   const wide = useMedia(MQ.md);
   if (useReadOnly()) return null;
@@ -169,7 +169,7 @@ const FEW_LINES = 160;
  * Where a menu stands by its value, never over it (`menuAt`): under it where it fits, else above it where it fits there, else under it,
  * held to the room under it with its own scroll. Its inline start is the value's, kept inside the window.
  */
-export function menuAt(box: { top: number; bottom: number; left: number; right: number }, size: { w: number; h: number }, view: { top: number; bottom: number; width: number }, rtl: boolean): { top: number; left: number; maxHeight: number | null } {
+export function menuAt(box: { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number }, size: { readonly w: number; readonly h: number }, view: { readonly top: number; readonly bottom: number; readonly width: number }, rtl: boolean): { readonly top: number; readonly left: number; readonly maxHeight: number | null } {
   const below = view.bottom - EDGE - box.bottom - GAP;
   const above = box.top - GAP - (view.top + EDGE);
   const start = rtl ? box.right - size.w : box.left;
@@ -230,7 +230,7 @@ const anchorKey = (el: HTMLElement): number => {
 const FIRST_FIELD = "input[data-figure], input[type=text]:not([data-figure])";
 const FOCUSABLE = "input, select, button, textarea, [tabindex='0']";
 
-function ValueMenuCard({ anchor, labelledBy, onClose, children }: { anchor: HTMLElement; labelledBy: string; onClose: () => void; children: ReactNode }) {
+function ValueMenuCard({ anchor, labelledBy, onClose, children }: { readonly anchor: HTMLElement; readonly labelledBy: string; readonly onClose: () => void; readonly children: ReactNode }) {
   const card = useRef<HTMLDivElement>(null);
   const at = useRef<HTMLElement | null>(anchor);
   at.current = anchor;

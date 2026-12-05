@@ -9,7 +9,7 @@ import { strength as strengthCopy } from "../copy";
 import { formatValue, texNumber } from "./format";
 import { isOpenValue, isParameter, type SiteValue } from "./value";
 
-export type FormulaWorking = Extract<Working, { kind: "formula" }>;
+export type FormulaWorking = Extract<Working, { readonly kind: "formula" }>;
 
 /**
  * The figure as a sheet heads with it: the word a value that is not a number was shown as (`display`), the figure as its line writes it
@@ -24,7 +24,7 @@ export function headText(value: SiteValue, exact: boolean, display?: string): st
 }
 
 /** The lines of a difference or a sum, in order, each an input with the sign it is taken with: none on the first, a minus or a plus after. */
-export function receiptLines(working: Exclude<Working, FormulaWorking>, inputs: Record<string, SiteValue>): { key: string; sign: "minus" | "plus" | null; input: SiteValue }[] {
+export function receiptLines(working: Exclude<Working, FormulaWorking>, inputs: Record<string, SiteValue>): readonly { readonly key: string; readonly sign: "minus" | "plus" | null; readonly input: SiteValue }[] {
   const line = (key: string, sign: "minus" | "plus" | null) => {
     const input = inputs[key];
     if (!input) throw new Error(`a computed figure's working names the input "${key}", which its inputs do not hold`);
@@ -46,7 +46,7 @@ const isLetter = (c: string | undefined) => !!c && /[A-Za-z]/.test(c);
  * Where each of `symbols` stands in a line of TeX, left to right: the longest that starts at a place, and only as a whole symbol, so `C` is
  * not found inside `C_0`, `E` not inside `E_c`, `c` not as the script of `E_c`, and `r` not inside `\frac`.
  */
-export function symbolsIn(tex: string, symbols: readonly string[]): { at: number; symbol: string }[] {
+export function symbolsIn(tex: string, symbols: readonly string[]): readonly { readonly at: number; readonly symbol: string }[] {
   const longest = [...new Set(symbols)].sort((a, b) => b.length - a.length);
   const out: { at: number; symbol: string }[] = [];
   for (let i = 0; i < tex.length; ) {
@@ -93,7 +93,7 @@ function texValue(v: SiteValue, digits: number): string | null {
 }
 
 /** The right side of a line, from after its one `=`; the whole line where it has none. */
-function rightOf(tex: string): { left: string; right: string } {
+function rightOf(tex: string): { readonly left: string; readonly right: string } {
   const at = tex.indexOf("=");
   return at < 0 ? { left: "", right: tex } : { left: tex.slice(0, at + 1), right: tex.slice(at + 1) };
 }
@@ -113,8 +113,8 @@ function scriptEnd(tex: string, i: number): number {
 }
 
 /** The inputs each symbol of a line stands for, in the inputs' order: those `symbols` names, and every other input that holds a number for `terms`. */
-export function standsFor(working: FormulaWorking, inputs: Record<string, SiteValue>): Map<string, string[]> {
-  const out = new Map<string, string[]>();
+export function standsFor(working: FormulaWorking, inputs: Record<string, SiteValue>): ReadonlyMap<string, readonly string[]> {
+  const out = new Map<string, readonly string[]>();
   for (const key of Object.keys(inputs)) {
     const symbol = working.symbols[key] ?? (typeof inputs[key]?.value === "number" ? working.terms : undefined);
     if (symbol !== undefined) out.set(symbol, [...(out.get(symbol) ?? []), key]);
@@ -129,7 +129,7 @@ export function standsFor(working: FormulaWorking, inputs: Record<string, SiteVa
  */
 export function withValues(tex: string, working: FormulaWorking, inputs: Record<string, SiteValue>, digits: number): string | null {
   const keysOf = standsFor(working, inputs);
-  const valuesOf = (symbol: string): string[] | null => {
+  const valuesOf = (symbol: string): readonly string[] | null => {
     const out: string[] = [];
     for (const key of keysOf.get(symbol) ?? []) {
       const input = inputs[key];
@@ -181,7 +181,7 @@ export function withValues(tex: string, working: FormulaWorking, inputs: Record<
  * for it (none for a symbol that is no input of this figure: what the line works out, a constant of the entry). `result` marks the symbol
  * the line works out, the one left of its `=` that no input stands for: the figure the sheet heads with.
  */
-export function keyOfLine(tex: string, key: readonly (readonly [tex: string, words: string])[], working: FormulaWorking, inputs: Record<string, SiteValue>): { tex: string; words: string; result: boolean; inputs: { key: string; input: SiteValue }[] }[] {
+export function keyOfLine(tex: string, key: readonly (readonly [tex: string, words: string])[], working: FormulaWorking, inputs: Record<string, SiteValue>): readonly { readonly tex: string; readonly words: string; readonly result: boolean; readonly inputs: readonly { readonly key: string; readonly input: SiteValue }[] }[] {
   const symbols = key.map(([s]) => s);
   const inLine = new Set(symbolsIn(tex, symbols).map((f) => f.symbol));
   const leftSide = new Set(symbolsIn(rightOf(tex).left, symbols).map((f) => f.symbol));

@@ -8,9 +8,9 @@ import { PageTabs } from "../kit";
  * Where the deposits page stands on the site, in one place: the menu item it lights and whether it is a tab here. Moving it elsewhere
  * is a change to these two lines (and to the tabs below).
  */
-export const DEPOSITS_PLACE: { menu: Current; tab: boolean } = { menu: "decoder", tab: true };
+export const DEPOSITS_PLACE: { readonly menu: Current; readonly tab: boolean } = { menu: "decoder", tab: true };
 
-export function CompanyTabs({ current }: { current: "company" | "product" | "deposits" }) {
+export function CompanyTabs({ current }: { readonly current: "company" | "product" | "deposits" }) {
   return (
     <PageTabs
       ariaLabel={t.tabs.aria}

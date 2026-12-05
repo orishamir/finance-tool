@@ -12,10 +12,10 @@ import type { When } from "./model";
 
 const ROWS = ["price", "min", "max", "notes"];
 const p = (row: string, key: string): LayoutPart => ({ row, key });
-const c = (id: string, when: When[], ...parts: LayoutPart[]): LayoutCase => ({ id, when, parts });
+const c = (id: string, when: readonly When[], ...parts: readonly LayoutPart[]): LayoutCase => ({ id, when, parts });
 const one = [{ range: false }];
 
-type Of<S extends FeeLayout["shape"]> = Extract<FeeLayout, { shape: S }>;
+type Of<S extends FeeLayout["shape"]> = Extract<FeeLayout, { readonly shape: S }>;
 const as = <S extends FeeLayout["shape"]>(l: FeeLayout, shape: S): Of<S> => {
   expect(l.shape).toBe(shape);
   return l as Of<S>;
@@ -73,7 +73,7 @@ describe("one range: a ladder", () => {
 });
 
 /** The trade fee of a bank's price list: what is bought down, the channel across, abroad in any channel and in dollars. */
-const trade = (): LayoutCase[] => [
+const trade = (): readonly LayoutCase[] => [
   c("ta-d", [["tase"], ["direct"]], p("price", "0.5%"), p("min", "20₪"), p("max", "20000₪")),
   c("ta-b", [["tase"], ["branch"]], p("price", "0.55%"), p("min", "20₪"), p("max", "20000₪"), p("notes", "clerk")),
   c("mk-d", [["makam"], ["direct"]], p("price", "0.09%"), p("min", "20₪"), p("max", "7500₪")),
@@ -152,7 +152,7 @@ describe("two things: a grid", () => {
 
 describe("equal neighbours share one cell, within one span", () => {
   /** A conversion by the channel down and the size across: free up to 10, then one price above 10 and above 100. */
-  const fx = (spans?: LayoutCase["spans"]): LayoutCase[] => [
+  const fx = (spans?: LayoutCase["spans"]): readonly LayoutCase[] => [
     c("d0", [["direct"], 0], p("price", "free")),
     c("d1", [["direct"], 1], p("price", "0.0875%"), p("min", "5$")),
     { ...c("d2", [["direct"], 2], p("price", "0.0875%"), p("min", "5$")), ...(spans ? { spans } : {}) },

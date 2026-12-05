@@ -8,6 +8,6 @@ export function inBackground(p: Promise<unknown> | void): void {
 }
 
 /** An event handler that runs `fn`, which returns a promise: the handler itself returns nothing, and `fn`'s failure is reported. */
-export function handler<A extends unknown[]>(fn: (...args: A) => Promise<unknown>): (...args: A) => void {
+export function handler<A extends readonly unknown[]>(fn: (...args: A) => Promise<unknown>): (...args: A) => void {
   return (...args) => inBackground(fn(...args));
 }

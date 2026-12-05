@@ -18,7 +18,7 @@ export const TERMS = ["day", "week", "m1", "m3", "m6", "y1", "y2", "y3"] as cons
 export type TermId = (typeof TERMS)[number];
 
 /** A record's term as its table prints it (`term_months`: a day and a week in days, the rest in months); null for any other. */
-export function termOf(term: { value: unknown; unit: string }): TermId | null {
+export function termOf(term: { readonly value: unknown; readonly unit: string }): TermId | null {
   const v = term.value;
   if (term.unit === "days") return v === 1 ? "day" : v === 7 ? "week" : null;
   if (term.unit !== "months") return null;
@@ -39,52 +39,52 @@ export type BreakTerm = "not_allowed" | "with_penalty" | "none";
  * `amount_range`), named as the engine reads them (F-108).
  */
 export interface DbOffer {
-  id: string;
-  bank: string;
-  term: TermId;
+  readonly id: string;
+  readonly bank: string;
+  readonly term: TermId;
   /** The name in the bank's table. */
-  name: string;
-  kind: RateKind;
-  linkage: "none" | "cpi" | "fx";
+  readonly name: string;
+  readonly kind: RateKind;
+  readonly linkage: "none" | "cpi" | "fx";
   /** Only some customers may take it (method F-108: a `closed_system` or `new_customers` variant). */
-  limited: boolean;
+  readonly limited: boolean;
   /** Its kinds (`variant`) as label chips, the bank's own table under each meaning. */
-  labels: Label[];
+  readonly labels: readonly Label[];
   /** The rate; it carries the record's doubt when the doubt is about the rate (no `doubt_on`). */
-  rate_offered: SiteValue;
+  readonly rate_offered: SiteValue;
   /** A variable rate's anchor and spread, as the table prints them. */
-  anchor: string | null;
-  spread: SiteValue | null;
+  readonly anchor: string | null;
+  readonly spread: SiteValue | null;
   /** The amounts the bank takes, with how the amount at each bound stands where the table says it is out or does not say (F-108); its top (else its bottom) carries a doubt about the amounts. */
-  amount_range: { min: SiteValue; max: SiteValue | null; min_edge?: "excluded" | "unknown"; max_edge?: "excluded" | "unknown" };
+  readonly amount_range: { readonly min: SiteValue; readonly max: SiteValue | null; readonly min_edge?: "excluded" | "unknown"; readonly max_edge?: "excluded" | "unknown" };
   /** The record's doubt where it is about a field that is no figure here: the term, the linkage, the exit points or the break (`doubt_on`). */
-  doubt?: { on: "term_months" | "linkage" | "exits" | "break"; text: string };
+  readonly doubt?: { readonly on: "term_months" | "linkage" | "exits" | "break"; readonly text: string };
   /** The conditions the bank prints, in plain Hebrew (`conditions_he`); absent where it prints none. */
-  conditions?: string;
-  breakTerm: BreakTerm;
-  exits: ExitPoints;
+  readonly conditions?: string;
+  readonly breakTerm: BreakTerm;
+  readonly exits: ExitPoints;
   /** F-21 (BANK-50): the term's days as the table prints them, how the product calculates interest (its printed effective rate, as a
    *  value, or the times a year), and whether interest is paid out during the term; each only where the record says. */
-  termDays?: number;
-  calc?: { effectiveAnnual?: SiteValue; effectiveDecimals?: SiteValue; periodsPerYear?: SiteValue };
-  paidOut?: boolean;
+  readonly termDays?: number;
+  readonly calc?: { readonly effectiveAnnual?: SiteValue; readonly effectiveDecimals?: SiteValue; readonly periodsPerYear?: SiteValue };
+  readonly paidOut?: boolean;
 }
 
 export interface DbBank {
-  id: string;
-  name: string;
+  readonly id: string;
+  readonly name: string;
 }
 
 export interface DbData {
-  today: string;
+  readonly today: string;
   /** In the order the grid and the groups show them: by name, in Hebrew order (no size or rank). */
-  banks: DbBank[];
-  offers: DbOffer[];
+  readonly banks: readonly DbBank[];
+  readonly offers: readonly DbOffer[];
   /** P-11's steps, each the parameter's value object; the page starts at `start` (P-05's amount now). */
-  amounts: SiteValue[];
-  start: number;
+  readonly amounts: readonly SiteValue[];
+  readonly start: number;
   /** The largest amount the field and the address take (P-05 `ranges.amount`). */
-  amountMax: number;
+  readonly amountMax: number;
 }
 
 /** The glossary cards behind the list's column heads, the kind of rate's "?" and the linked group's heading (as the track browser keeps its own). */
@@ -98,7 +98,7 @@ export const opens = (o: DbOffer, amount: number): boolean => amountOpens(o, amo
 export const unknownAt = (o: DbOffer, amount: number): boolean => amountUnknown(o, amount);
 
 /** The offers of one term (or every term) and one kind of rate: what the list shows, opened or folded. */
-export function offersOf(data: DbData, term: TermId | null, kind: RateKind): DbOffer[] {
+export function offersOf(data: DbData, term: TermId | null, kind: RateKind): readonly DbOffer[] {
   return data.offers.filter((o) => o.kind === kind && (term === null || o.term === term));
 }
 
@@ -110,7 +110,7 @@ export const isLinked = (o: DbOffer): boolean => o.linkage !== "none";
  * The folded group under the list (F-108): the offers the amount does not open, under the same two "show also" chips as the list (an offer
  * only some may open, a linked one), and whether the table of one of them does not say whether it takes the amount.
  */
-export function foldedOffers(offers: readonly DbOffer[], amount: number, show: { conditional: boolean; linked: boolean }): { offers: DbOffer[]; unknown: boolean } {
+export function foldedOffers(offers: readonly DbOffer[], amount: number, show: { readonly conditional: boolean; readonly linked: boolean }): { readonly offers: readonly DbOffer[]; readonly unknown: boolean } {
   const out = offers.filter((o) => !opens(o, amount) && (show.conditional || !o.limited) && (show.linked || !isLinked(o)));
   return { offers: out, unknown: out.some((o) => unknownAt(o, amount)) };
 }
@@ -132,7 +132,7 @@ export const gapWords = (gap: BarGap, kind: RateKind, amount: number | null): st
  * A period's bar in the chart over the list (F-108 over every bank at once): the highest rate of the kind among the offers of the term that
  * are unlinked and open to every customer, that the amount opens, and the offer that pays it; with none, why.
  */
-export function periodBest(data: DbData, term: TermId, kind: RateKind, amount: number | null): { pick: DbOffer | null; gap: BarGap | null } {
+export function periodBest(data: DbData, term: TermId, kind: RateKind, amount: number | null): { readonly pick: DbOffer | null; readonly gap: BarGap | null } {
   const ofTerm = data.offers.filter((o) => o.term === term && forCell(o));
   const pick = amount === null ? null : bestOpenOffer(ofTerm.filter((o) => o.kind === kind), amount);
   if (pick) return { pick, gap: null };
@@ -193,7 +193,7 @@ export function interestUnknown(o: DbOffer): boolean {
 export const interestText = (n: number): string => (n < 0.5 ? t.interest.underOne : `${t.interest.about2}${fmt.nisWhole(n)}`);
 
 /** How the money can come out before the end: exit points (every so many months, or at points the table does not space evenly), a break, or neither. */
-export type Access = { kind: "exits"; words: string } | { kind: "break"; words: string } | { kind: "locked"; words: string };
+export type Access = { readonly kind: "exits"; readonly words: string } | { readonly kind: "break"; readonly words: string } | { readonly kind: "locked"; readonly words: string };
 
 /** An offer's exit points in the access column: "יציאה כל 3 חודשים", "יציאה אחרי 6 חודשים, ואז כל 3 חודשים", "יציאה ראשונה אחרי 6 חודשים". */
 function exitAccessWords(e: ExitPoints): string {
@@ -204,7 +204,7 @@ function exitAccessWords(e: ExitPoints): string {
 }
 
 /** The access column's answer for an offer: its exit points first, then a break, else locked to the end. Both when it has both. */
-export function accessOf(o: DbOffer): Access[] {
+export function accessOf(o: DbOffer): readonly Access[] {
   const out: Access[] = [];
   if (o.exits.exists) out.push({ kind: "exits", words: exitAccessWords(o.exits) });
   if (o.breakTerm !== "not_allowed") out.push({ kind: "break", words: breakText(o.breakTerm, o.exits.exists) });
@@ -226,14 +226,14 @@ export function variantWords(row: DbRow, o: DbOffer): string {
 export type CellGap = "none" | "unknownAtAmount" | "notAtAmount" | "conditionalOnly" | "otherKind" | "otherOffers";
 
 export interface DbCell {
-  bank: string;
-  term: TermId;
+  readonly bank: string;
+  readonly term: TermId;
   /** The pick (F-108) and its rate as a computed value over the offers it chose among; null with `gap`. */
-  pick: DbOffer | null;
-  rate: SiteValue | null;
-  gap: CellGap | null;
+  readonly pick: DbOffer | null;
+  readonly rate: SiteValue | null;
+  readonly gap: CellGap | null;
   /** The bank's other offers of the term, whatever their kind, linkage or limit ("ועוד n"). */
-  more: number;
+  readonly more: number;
 }
 
 /**
@@ -241,7 +241,7 @@ export interface DbCell {
  * than once, what tells them apart (the amount it starts at, its exit points), then a number if a name is still taken. A sheet keyed by a
  * name two offers share kept only one of them: Discount prints "פקדון לשנה" from 250 ₪ three times, apart only in its exit points.
  */
-export function sheetNames(data: DbData): Map<string, string> {
+export function sheetNames(data: DbData): ReadonlyMap<string, string> {
   const bankName = (id: string) => data.banks.find((b) => b.id === id)?.name ?? id;
   const out = new Map<string, string>();
   const taken = new Map<string, number>();
@@ -286,7 +286,7 @@ export function cellOf(data: DbData, bank: string, term: TermId, kind: RateKind,
  * The grid's shading scale (F-108): from 0 to `top`, the highest rate of the kind among the offers a cell may pick, at any amount, so a
  * change of amount does not move it and every rate has a shade of its own.
  */
-export function scaleTop(data: DbData, kind: RateKind): { top: number } {
+export function scaleTop(data: DbData, kind: RateKind): { readonly top: number } {
   const rates = data.offers.filter((o) => o.kind === kind && forCell(o)).flatMap((o) => (typeof o.rate_offered.value === "number" ? [o.rate_offered.value] : []));
   return { top: rates.length ? Math.max(...rates) : 1 };
 }
@@ -304,7 +304,7 @@ export type SortId = "rate" | "min";
 export type SortState = ListSort<SortId>;
 /** Each column's natural order: the rate from the highest, the amount from the smallest. */
 const NATURAL: Record<SortId, 1 | -1> = { rate: -1, min: 1 };
-export const SORT_IDS = Object.keys(NATURAL) as SortId[];
+export const SORT_IDS = Object.keys(NATURAL) as readonly SortId[];
 
 /** The list starts by rate, from the highest. */
 export const DEFAULT_SORT: SortState = { id: "rate", dir: 1 };
@@ -321,13 +321,13 @@ export const ascending = (s: SortState): boolean => s.dir * NATURAL[s.id] === 1;
  * row shows for each (its rate, amounts, exit points, break), so they stand as one row with a line for each. Best rate first.
  */
 export interface DbRow {
-  key: string;
-  bank: string;
-  term: TermId;
-  name: string;
-  linkage: DbOffer["linkage"];
-  labels: Label[];
-  offers: DbOffer[];
+  readonly key: string;
+  readonly bank: string;
+  readonly term: TermId;
+  readonly name: string;
+  readonly linkage: DbOffer["linkage"];
+  readonly labels: readonly Label[];
+  readonly offers: readonly DbOffer[];
 }
 
 /** The days the rates of a list's rows were read from the banks' sites (their `checked`): the oldest and the newest; null for no rows. */
@@ -340,9 +340,9 @@ export function readSpan(rows: readonly DbRow[]): DateSpan<string> | null {
 
 /** What the row's offers do not share: each of these shows on every line, beside its rate; the rest once for the row. */
 export interface RowSplit {
-  amount: boolean;
-  exits: boolean;
-  break: boolean;
+  readonly amount: boolean;
+  readonly exits: boolean;
+  readonly break: boolean;
 }
 
 const rowKey = (o: DbOffer) => [o.bank, o.term, o.kind, o.linkage, o.limited, o.labels.map((l) => l.id).join(","), o.anchor ?? "", o.name].join("|");
@@ -351,8 +351,8 @@ const minOf = (o: DbOffer) => numberOf(o.amount_range.min) ?? Infinity;
 const byId = (a: DbOffer, b: DbOffer) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** The offers as rows, one per name (`DbRow`); each row's offers by rate from the highest, then by amount from the smallest. */
-export function rowsOf(offers: readonly DbOffer[]): DbRow[] {
-  const by = new Map<string, DbOffer[]>();
+export function rowsOf(offers: readonly DbOffer[]): readonly DbRow[] {
+  const by = new Map<string, readonly DbOffer[]>();
   for (const o of offers) by.set(rowKey(o), [...(by.get(rowKey(o)) ?? []), o]);
   return [...by].map(([key, list]) => {
     const sorted = [...list].sort((a, b) => rateOf(b) - rateOf(a) || minOf(a) - minOf(b) || byId(a, b));
@@ -376,7 +376,7 @@ export function rowSplit(row: DbRow): RowSplit {
  * name in Hebrew order, then by id, so nothing rests on file order. An offer only some customers may open ranks among the others with its
  * label; linked rows come after the rest, since a rate on top of the index never ranks among plain rates.
  */
-export function sortRows(rows: readonly DbRow[], s: SortState): DbRow[] {
+export function sortRows(rows: readonly DbRow[], s: SortState): readonly DbRow[] {
   const key = (r: DbRow): number | null => {
     const o = r.offers[0]!;
     if (s.id === "rate") return numberOf(o.rate_offered);

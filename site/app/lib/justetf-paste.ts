@@ -12,20 +12,20 @@ import { calendarYear, returnPct, type CalendarYear, type IndexYears, type Retur
 
 /** What a pasted page says, each null where it is not read. */
 export interface PastedFund {
-  name: string | null;
+  readonly name: string | null;
   /** Percent a year. */
-  ter: number | null;
-  hedged: boolean | null;
-  payout: FundPayout | null;
-  perYear: PerYear | null;
+  readonly ter: number | null;
+  readonly hedged: boolean | null;
+  readonly payout: FundPayout | null;
+  readonly perYear: PerYear | null;
   /** Percent a year. */
-  yield: number | null;
-  country: CountryAnswer | null;
+  readonly yield: number | null;
+  readonly country: CountryAnswer | null;
   /** An ISO date. */
-  inception: string | null;
+  readonly inception: string | null;
   /** Where the fund is bought abroad, by its listings (`BUY_AT`'s lines abroad), in the panel's order. */
-  buyAt: readonly BuyAt[];
-  returns: readonly { year: CalendarYear; pct: ReturnPct }[];
+  readonly buyAt: readonly BuyAt[];
+  readonly returns: readonly { readonly year: CalendarYear; readonly pct: ReturnPct }[];
 }
 
 /**
@@ -115,7 +115,7 @@ export function readPastedPage(text: string): PastedFund {
  * where its listings leave one line abroad; its return in each of the index's years the page prints (`index`: the years of the index the
  * person added, null on a collected one), counted as one answer. A fund not paying out keeps no yield or frequency.
  */
-export function draftWithPaste(d: FundDraft, p: PastedFund, index: IndexYears | null): { draft: FundDraft; read: number } {
+export function draftWithPaste(d: FundDraft, p: PastedFund, index: IndexYears | null): { readonly draft: FundDraft; readonly read: number } {
   const take = <T>(v: T | null, fallback: T): T => (v === null ? fallback : v);
   const [only] = p.buyAt;
   const buyAt = p.buyAt.length === 1 && only ? only : null;

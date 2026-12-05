@@ -3,9 +3,9 @@
 
 /** A row as the phone's fold sees it. */
 export interface FoldRow {
-  heading?: boolean;
-  keep?: boolean;
-  selected?: boolean;
+  readonly heading?: boolean;
+  readonly keep?: boolean;
+  readonly selected?: boolean;
 }
 
 /**
@@ -14,7 +14,7 @@ export interface FoldRow {
  * past the places, so the fold shows the same rows whichever row is chosen: a chosen heading row took one more place than it does unchosen,
  * and hid the row above it (170 px on a phone).
  */
-export function foldShown(rows: readonly FoldRow[], limit: number): Set<number> {
+export function foldShown(rows: readonly FoldRow[], limit: number): ReadonlySet<number> {
   const must = rows.map((r) => !!(r.keep || r.heading || r.selected));
   let left = limit - rows.filter((r, i) => must[i] && !r.keep).length;
   const out = new Set<number>();
@@ -30,11 +30,11 @@ export function foldShown(rows: readonly FoldRow[], limit: number): Set<number> 
 
 /** One order a folded list can take (one per state of the page: the funds sorted at one account), with the rows that can be chosen in it. */
 export interface FoldOrder {
-  keys: readonly string[];
-  headings: ReadonlySet<string>;
+  readonly keys: readonly string[];
+  readonly headings: ReadonlySet<string>;
   /** The rows a pick can leave chosen in this order (the funds priced at that account); the person's own rows are kept anyway. */
-  choosable: ReadonlySet<string>;
-  keep?: ReadonlySet<string>;
+  readonly choosable: ReadonlySet<string>;
+  readonly keep?: ReadonlySet<string>;
 }
 
 /**
@@ -46,7 +46,7 @@ export function heldFoldHeight(orders: readonly FoldOrder[], limit: number, heig
   let most = 0;
   for (const o of orders) {
     const rows = o.keys.map((k) => ({ heading: o.headings.has(k), keep: o.keep?.has(k) ?? false, selected: false }));
-    const sum = (set: Set<number>) => [...set].reduce((a, i) => a + height(o.keys[i]!), 0);
+    const sum = (set: ReadonlySet<number>) => [...set].reduce((a, i) => a + height(o.keys[i]!), 0);
     // a chosen row inside the places changes nothing; one past them takes the last free place
     most = Math.max(most, sum(foldShown(rows, limit)));
     o.keys.forEach((k, i) => {

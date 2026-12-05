@@ -35,7 +35,7 @@ export async function loader() {
  * it. An address a route matches but finds nothing at (`/guide/nonexistent`, `/companies/999999999`) ends at this route's boundary, whose
  * head is this: the not-found page's title, as its heading says.
  */
-export function meta({ location, error }: MetaPlace & { error?: unknown }) {
+export function meta({ location, error }: MetaPlace & { readonly error?: unknown }) {
   if (isNotFound(error)) return pageMeta({ title: system.notFound.title, description: pagePreview.notFound, location });
   return pageMeta({ title: null, description: site.tagline, location });
 }
@@ -70,7 +70,7 @@ const persist = () => {
  * address, a bookmark, a reload) has the entry key "default", so the key alone brought one page's position to another
  * page (found by tools/jump-check.mjs: a guide page typed after scrolling another opened 2, 900 px down).
  */
-const entryKey = (l: { key: string; pathname: string; search: string }) => `${l.key}:${l.pathname}${l.search}`;
+const entryKey = (l: { readonly key: string; readonly pathname: string; readonly search: string }) => `${l.key}:${l.pathname}${l.search}`;
 
 /**
  * Scroll position per history entry. Back and forward bring the page to where it was, waiting for
@@ -142,7 +142,7 @@ function RestoreScroll() {
   return null;
 }
 
-export function Layout({ children }: { children: ReactNode }) {
+export function Layout({ children }: { readonly children: ReactNode }) {
   return (
     <html lang="he" dir="rtl">
       <head>

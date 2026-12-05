@@ -7,14 +7,14 @@ import { describe, expect, it } from "vitest";
 import { hasSideEffects, SIDE_EFFECT_MODULES } from "./side-effect-modules";
 
 const repo = join(import.meta.dirname, "../../..");
-const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+const walk = (d: string): readonly string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const modules = ["site/app", "packages/engine/src", "packages/schema/src"]
   .flatMap((d) => walk(join(repo, d)))
   .filter((f) => /\.tsx?$/.test(f) && !/\.(test|server)\.tsx?$|\.d\.ts$/.test(f))
   .map((f) => relative(repo, f));
 
 /** A top-level statement that runs code when the module loads. Declarations, imports and exports only declare. */
-type Node = { type: string; declaration?: Node | null };
+type Node = { readonly type: string; readonly declaration?: Node | null };
 const runsCode = (s: Node): boolean => {
   if (s.type === "ImportDeclaration" || s.type === "ExportAllDeclaration") return false;
   if (s.type === "ExportNamedDeclaration" || s.type === "ExportDefaultDeclaration") return false;

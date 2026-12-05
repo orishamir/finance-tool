@@ -22,7 +22,7 @@ export function easing(): string {
 }
 
 /** Where every movable thing stands now, on the screen. */
-export function measure(scope: ParentNode = document): Map<HTMLElement, DOMRect> {
+export function measure(scope: ParentNode = document): ReadonlyMap<HTMLElement, DOMRect> {
   return new Map([...scope.querySelectorAll<HTMLElement>(MOVABLE)].map((el) => [el, el.getBoundingClientRect()]));
 }
 
@@ -30,11 +30,11 @@ export function measure(scope: ParentNode = document): Map<HTMLElement, DOMRect>
  * Slides every movable thing from where it stood in `before` (`measure`) to where it stands now. A thing inside another that moved slides
  * by its own move alone, the other carrying it. A thing not in `before` fades in, where `fadeIn` asks it.
  */
-export function play(before: ReadonlyMap<HTMLElement, DOMRect>, { scope = document, fadeIn = false, ms = motionMs() }: { scope?: ParentNode; fadeIn?: boolean; ms?: number } = {}): void {
+export function play(before: ReadonlyMap<HTMLElement, DOMRect>, { scope = document, fadeIn = false, ms = motionMs() }: { readonly scope?: ParentNode; readonly fadeIn?: boolean; readonly ms?: number } = {}): void {
   if (ms <= 0) return;
   const ease = easing();
   const now = [...scope.querySelectorAll<HTMLElement>(MOVABLE)];
-  const moved = new Map<HTMLElement, { dx: number; dy: number }>();
+  const moved = new Map<HTMLElement, { readonly dx: number; readonly dy: number }>();
   for (const el of now) {
     const was = before.get(el);
     if (!was) continue;
@@ -58,7 +58,7 @@ export function play(before: ReadonlyMap<HTMLElement, DOMRect>, { scope = docume
 }
 
 /** Makes a change (which must draw at once: a `flushSync` inside it) and slides what it moved (`measure`, `play`). */
-export function flip(change: () => void, opts: { scope?: ParentNode; fadeIn?: boolean } = {}): void {
+export function flip(change: () => void, opts: { readonly scope?: ParentNode; readonly fadeIn?: boolean } = {}): void {
   const before = measure(opts.scope);
   change();
   play(before, opts);

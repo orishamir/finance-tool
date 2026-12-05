@@ -8,12 +8,12 @@ import { GuideFrame, GuideHeader, GuideSection, useCurrentSection, type SectionD
 export type RuleFigure = (ruleId: string, name: string) => SiteValue | null;
 
 export function ProseGuide<Id extends string>({ copy, data, body, children }: {
-  copy: { title: string; lede: string; sections: readonly (SectionDef & { id: Id })[] };
-  data: ProseGuideData;
+  readonly copy: { readonly title: string; readonly lede: string; readonly sections: readonly (SectionDef & { readonly id: Id })[] };
+  readonly data: ProseGuideData;
   /** Each section's block, given the page's rule figures. */
-  body: (figure: RuleFigure) => Record<Id, ReactNode>;
+  readonly body: (figure: RuleFigure) => Record<Id, ReactNode>;
   /** What follows the last section. */
-  children?: ReactNode;
+  readonly children?: ReactNode;
 }) {
   const figures = data.figures;
   const figure: RuleFigure = (id, name) => (figures[id] ? ruleFigure(figures[id], name, data.today) : null);

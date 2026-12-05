@@ -12,7 +12,7 @@ export function fieldLabel(methodId: string, path: string): string {
 }
 
 /** What the page prints for a value: the text (when the plain formatting hides the unit) and the unit word after it. */
-export function unitText(path: string, v: SiteValue): { display?: string; suffix: string } {
+export function unitText(path: string, v: SiteValue): { readonly display?: string; readonly suffix: string } {
   const n = typeof v.value === "number" ? v.value : null;
   if (v.value === null) return { display: copy.noCeiling, suffix: "" };
   if (n === null) return { suffix: "" };

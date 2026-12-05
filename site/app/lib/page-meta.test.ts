@@ -10,7 +10,7 @@ import { pagePreview, site } from "../copy";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 /** The head React Router writes for these tags, with the root's noindex. */
-function head(tags: MetaDescriptor[]): string {
+function head(tags: readonly MetaDescriptor[]): string {
   const parts = ['<meta name="robots" content="noindex"/>'];
   for (const t of tags as Record<string, string>[]) {
     if (t.title !== undefined) parts.push(`<title>${esc(t.title)}</title>`);
@@ -19,7 +19,7 @@ function head(tags: MetaDescriptor[]): string {
   }
   return `<!DOCTYPE html><html lang="he" dir="rtl"><head>${parts.join("")}</head><body></body></html>`;
 }
-const check = (html: string, page: string, hasFile: (p: string) => boolean = (p) => p === PREVIEW_PICTURE.file): string[] => previewProblems(html, { page, siteUrl: SITE_URL, hasFile });
+const check = (html: string, page: string, hasFile: (p: string) => boolean = (p) => p === PREVIEW_PICTURE.file): readonly string[] => previewProblems(html, { page, siteUrl: SITE_URL, hasFile });
 
 describe("a page's address", () => {
   it("is the site's address and the path under the basename, with a last slash", () => {

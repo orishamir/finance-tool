@@ -30,7 +30,7 @@ import { sameView } from "./region-view";
 import { accountMap, mapWindow, type LeftAt, type WindowMap } from "../../lib/account-map";
 
 /** A fee's name that is a glossary term, for the HelpMark with words. */
-const custodyName = (guideBlocks.fees.custody as { name: string }).name;
+const custodyName = (guideBlocks.fees.custody as { readonly name: string }).name;
 const g = copy.gallery;
 /** LeftOutLine's demo: one thing that can change a price, with its reason and document (no real address: the kit's own page), and two listed. */
 const leftOutSample = {
@@ -68,7 +68,7 @@ function averageSample(today: string, lo: number, hi: number, fee: "trade" | "cu
 // the made-up curves the chart demos draw: a fee with a 20 ₪ minimum and 0.2% above it, and a year of a 0.25% share with 120 ₪ fixed
 const ACTION_RANGE = { lo: 1000, hi: 1_000_000 };
 const actionShare = (a: number) => (Math.max(20, 0.002 * a) / a) * 100;
-const logSamples = (lo: number, hi: number, n: number, cuts: number[] = []) => [...Array.from({ length: n + 1 }, (_, i) => lo * (hi / lo) ** (i / n)), ...cuts].filter((a) => a >= lo && a <= hi).sort((x, y) => x - y);
+const logSamples = (lo: number, hi: number, n: number, cuts: readonly number[] = []) => [...Array.from({ length: n + 1 }, (_, i) => lo * (hi / lo) ** (i / n)), ...cuts].filter((a) => a >= lo && a <= hi).sort((x, y) => x - y);
 
 function ActionShareDemo() {
   const [at, setAt] = useState(10_000);
@@ -121,12 +121,12 @@ function HeldShareDemo() {
   );
 }
 
-function LanesDemo({ start = 30_000 }: { start?: number }) {
+function LanesDemo({ start = 30_000 }: { readonly start?: number }) {
   const [at, setAt] = useState(start);
   return <SampleLanes at={at} onAt={setAt} />;
 }
 
-function SampleLanes({ at, onAt }: { at: number; onAt: (a: number) => void }) {
+function SampleLanes({ at, onAt }: { readonly at: number; readonly onAt: (a: number) => void }) {
   const s = g.sample.amount;
   return (
     <AmountLanes
@@ -247,7 +247,7 @@ function RangeDemo() {
   return <RangeFields lo={range.lo} hi={range.hi} moved={moved} onRange={(lo, hi) => setRange({ lo, hi: Math.max(hi, lo * 2) })} onReset={() => setRange({ lo: 10_000, hi: 3_000_000 })} words={g.sample.amount.range} />;
 }
 
-function Demo({ name, use, children }: { name: string; use: string; children: ReactNode }) {
+function Demo({ name, use, children }: { readonly name: string; readonly use: string; readonly children: ReactNode }) {
   return (
     <Card as="article" className="flex flex-col gap-4" aria-label={name}>
       <header className="flex flex-col gap-1 md:flex-row md:items-baseline md:justify-between md:gap-4">
@@ -264,7 +264,7 @@ function Demo({ name, use, children }: { name: string; use: string; children: Re
 }
 
 /** One state of a component, with its caption. */
-function State({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+function State({ label, children, wide }: { readonly label: string; readonly children: ReactNode; readonly wide?: boolean }) {
   return (
     <div className={cx("flex flex-col gap-1.5 min-w-0", wide && "w-full")}>
       {/* a caption is a note in English, with the Hebrew it shows inside it: left to right when it starts with a Latin letter, said here
@@ -277,7 +277,7 @@ function State({ label, children, wide }: { label: string; children: ReactNode; 
   );
 }
 
-const Grid = ({ children }: { children: ReactNode }) => <div className="grid gap-5 md:grid-cols-2">{children}</div>;
+const Grid = ({ children }: { readonly children: ReactNode }) => <div className="grid gap-5 md:grid-cols-2">{children}</div>;
 
 // ---------------------------------------------------------------- the demos
 
@@ -807,7 +807,7 @@ function Chips() {
  * FormulaBlock's working states, built as a figure's sheet builds them (lib/working.ts): a stock share with its values put in, a company's
  * assets as a sum written out in a line that runs past a phone's width, and the lines of a difference and of a sum. Made-up figures.
  */
-function WorkedStates({ today }: { today: string }) {
+function WorkedStates({ today }: { readonly today: string }) {
   const s = samples(today);
   const millions = (value: number): SiteValue => ({ ...s.sourced, value, unit: "nis_millions" });
   const exposure = computedInputs.names.stock_market_exposure ?? "stock_market_exposure";
@@ -836,7 +836,7 @@ function WorkedStates({ today }: { today: string }) {
   const left: SiteValue = { ...s.comp, value: 102_345 };
   const paid: SiteValue = { ...s.ent, value: 70_000 };
   const gain: SiteValue = { ...s.comp, value: 32_345 };
-  const receipt = (lines: [string, SiteValue, "minus" | "plus" | null][], result: string) => (
+  const receipt = (lines: readonly [string, SiteValue, "minus" | "plus" | null][], result: string) => (
     <FormulaBlock variant="receipt" label={provenanceWords.computed.working} lines={lines.map(([name, v, sign]) => ({ key: name, sign, name, value: <Num value={v} /> }))} result={result} />
   );
   return (
@@ -864,7 +864,7 @@ function WorkedStates({ today }: { today: string }) {
  * sight carries none; a figure whose source's terms require a line beside it, drawn as a sourced one; a column whose figures share a flag,
  * said in its head; a view whose figures share a flag, said once after its title; and the chips that head the parts of a catch's sheet.
  */
-function CatchStates({ today }: { today: string }) {
+function CatchStates({ today }: { readonly today: string }) {
   const s = samples(today);
   const weakInput: SiteValue = { ...s.sourced, value: 400, source: { ...s.sourced.source, strength: "institution" } };
   const doubted = computed(1500, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, labels: [{ code: "cautious", ruleId: "TXF-04", notKnown: "documents" }] });
@@ -940,9 +940,9 @@ function CatchStates({ today }: { today: string }) {
 }
 
 /** A view of three figures: two share a flag, said once after the view's title; the first also carries a flag of its own, the third another. */
-function ViewCatchState({ today }: { today: string }) {
+function ViewCatchState({ today }: { readonly today: string }) {
   const s = samples(today);
-  const at = (n: number, flags: string[]) => computed(n, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags });
+  const at = (n: number, flags: readonly string[]) => computed(n, "nis", "F-08", { [g.sampleAbout]: s.sourced }, { today, about: g.sampleAbout, flags });
   const [a, b, c] = [at(100, ["G-14", "TXS-18"]), at(200, ["G-14"]), at(300, ["G-27"])];
   const said = useViewCatches()([a, b, c]);
   return (
@@ -961,7 +961,7 @@ function ViewCatchState({ today }: { today: string }) {
 
 /** The gallery's page carries no rule records and no glossary rows: the demos of a rule's title (a titled chip, a title row, the words a
  *  rule states) get one sample record of their own, and one sample term to stand beside them. */
-function SampleRules({ today, children }: { today: string; children: ReactNode }) {
+function SampleRules({ today, children }: { readonly today: string; readonly children: ReactNode }) {
   const rules: Record<string, RuleRecord> = { "TXS-05": { id: "TXS-05", title: "Capital gains tax withheld at source", title_he: "ניכוי מס רווח הון במקור", scope: "general", strength: "primary", dimensions: [], likely_to_change: "no", il_finance_file: "tax-securities-israeli.md", figures: {}, checked: today } };
   const r = g.sample.ruled;
   const terms = { [r.besideTerm]: { he: r.besideTerm, explanation: r.termExplanation, variants: [], ruleIds: [], source: null, where: [], wrapperIds: [], exposureIds: [], guideIds: [] } };
@@ -976,7 +976,7 @@ function SampleRules({ today, children }: { today: string; children: ReactNode }
 }
 
 /** AbroadNote: three made-up countries, the note opening on the second; the third has nothing like the page's product. */
-function AbroadDemo({ today }: { today: string }) {
+function AbroadDemo({ today }: { readonly today: string }) {
   const s = samples(today);
   const w = g.sample.abroad;
   const facts = [<Num key="a" value={s.sourced} />, <Num key="b" value={{ ...s.sourced, value: w.said, unit: "text" }} display={w.said} />, <Num key="c" value={s.rate} />];
@@ -995,7 +995,7 @@ function AbroadDemo({ today }: { today: string }) {
   );
 }
 
-function Words({ today }: { today: string }) {
+function Words({ today }: { readonly today: string }) {
   const s = samples(today);
   return (
     <>
@@ -1292,7 +1292,7 @@ function Words({ today }: { today: string }) {
   );
 }
 
-function Fields({ today }: { today: string }) {
+function Fields({ today }: { readonly today: string }) {
   const [a, setA] = useState<number | null>(1000);
   const [b, setB] = useState<number | null>(3000);
   const [c, setC] = useState<number | null>(1000);
@@ -1600,7 +1600,7 @@ function AskDemo() {
   return <AskField value={value} onChange={setValue} label={g.sample.foldLabel} placeholder={g.sample.foldLabel} clearLabel={g.sample.foldHide} />;
 }
 
-function MarkerDemo({ today }: { today: string }) {
+function MarkerDemo({ today }: { readonly today: string }) {
   const [box, width] = useWidth();
   const [v, setV] = useState(8);
   const HEIGHT = 96;
@@ -1719,7 +1719,7 @@ function MarkerDemo({ today }: { today: string }) {
 const isoDay = (d: string) => d;
 const readDay = (iso: string, lead: string) => <When iso={iso} lead={lead} />;
 
-function ChartParts({ today }: { today: string }) {
+function ChartParts({ today }: { readonly today: string }) {
   const s = samples(today);
   return (
     <Demo name="ChartLegend, Swatch, ChartReadout, ChartTable, AxisLabels, yearTicksIn" use={g.uses.ChartLegend}>
@@ -1772,7 +1772,7 @@ function ChartParts({ today }: { today: string }) {
 }
 
 /** An SVG chart's axis parts on a rising line: the value axis's labels and the year ticks between two years. */
-function AxisDemo({ from, to }: { from: number; to: number }) {
+function AxisDemo({ from, to }: { readonly from: number; readonly to: number }) {
   const [ref, w] = useWidth(320);
   const still = (value: number) => ({ value, phase: "still" as const });
   const ticks = [0, 50_000, 100_000, 150_000].map(still);
@@ -1794,7 +1794,7 @@ function AxisDemo({ from, to }: { from: number; to: number }) {
 }
 
 /** The table of the track browser's kind in the gallery: two groups with headings and heads that sort the rows by their figure. */
-function SortableTable({ row }: { row: (key: string, name: string, n: string, rate: number, withLabels: boolean) => { key: string; cells: ReactNode[]; phone: ReactNode } }) {
+function SortableTable({ row }: { readonly row: (key: string, name: string, n: string, rate: number, withLabels: boolean) => { readonly key: string; readonly cells: readonly ReactNode[]; readonly phone: ReactNode } }) {
   const p = g.sample.products;
   const [sort, setSort] = useState<SortState>("ascending");
   const press = () => setSort((x) => (x === "ascending" ? "descending" : "ascending"));
@@ -1824,7 +1824,7 @@ function SortableTable({ row }: { row: (key: string, name: string, n: string, ra
 
 /** A group whose fold the page holds (`fold`), folded at first, and a press that opens it and lights a row (`rowOf`, `lit`), as the deposits
  * page does when a grid cell leads to a row inside the folded group. */
-function PageFoldTable({ row }: { row: (key: string, name: string, n: string, rate: number, withLabels: boolean) => { key: string; cells: ReactNode[]; phone: ReactNode } }) {
+function PageFoldTable({ row }: { readonly row: (key: string, name: string, n: string, rate: number, withLabels: boolean) => { readonly key: string; readonly cells: readonly ReactNode[]; readonly phone: ReactNode } }) {
   const p = g.sample.products;
   const [open, setOpen] = useState(false);
   const [lit, setLit] = useState(false);
@@ -1856,10 +1856,10 @@ function PageFoldTable({ row }: { row: (key: string, name: string, n: string, ra
 }
 
 /** Three groups of a made-up house: the first two share a price (one sub-row, two ends), the third names funds. */
-function sampleGroups(): GroupEntry[] {
+function sampleGroups(): readonly GroupEntry[] {
   const w = g.sample.groups;
   const source = { url: "#kit", title: w.doc, page: 2, quote: w.quote };
-  const entry = (x: { name: string; who: string; whoShort: string; ends: string; endsShort: string }, kind: GroupEntry["kind"], cheaper: string, fund: boolean): GroupEntry => ({
+  const entry = (x: { readonly name: string; readonly who: string; readonly whoShort: string; readonly ends: string; readonly endsShort: string }, kind: GroupEntry["kind"], cheaper: string, fund: boolean): GroupEntry => ({
     kind,
     name_he: x.name,
     who_he: x.who,
@@ -1876,7 +1876,7 @@ function sampleGroups(): GroupEntry[] {
 }
 
 /** One claim of each verdict, all made up. */
-function sampleClaims(today: string): AdvertisingEntry[] {
+function sampleClaims(today: string): readonly AdvertisingEntry[] {
   const w = g.sample.claim;
   const seen = { url: "#kit", title: w.ad, seen: today };
   const doc = (kind: AdvertisingEntry["binding_source"]["kind"], title: string) => ({ kind, url: "#kit", title, dated: today, dated_from: "printed" as const, checked: today });
@@ -1949,7 +1949,7 @@ function StretchDemo() {
 }
 
 /** The same two sides with nothing between them (an index with no fund to place on a ruler): the lists as wide as beside the ruler. */
-function TwoListsDemo({ stacked = false }: { stacked?: boolean }) {
+function TwoListsDemo({ stacked = false }: { readonly stacked?: boolean }) {
   const p = g.sample.products;
   const w = g.sample.stretch;
   // nothing to choose without a fund: the line look's rows, read only
@@ -2035,7 +2035,7 @@ function StubDemo() {
   );
 }
 
-function Lists({ today, statements }: { today: string; statements: readonly TaxIndexStatement[] }) {
+function Lists({ today, statements }: { readonly today: string; readonly statements: readonly TaxIndexStatement[] }) {
   const s = samples(today);
   const p = g.sample.products;
   const labels = [label("follow-physical"), label("pays-accumulating"), label("currency", "USD")];
@@ -2842,7 +2842,7 @@ function Lists({ today, statements }: { today: string; statements: readonly TaxI
   );
 }
 
-export function KitGallery({ today, statements }: { today: string; /** Real fund statements, one for each statement label, that the gallery shows those labels by (`statementExamples`). */ statements: readonly TaxIndexStatement[] }) {
+export function KitGallery({ today, statements }: { readonly today: string; /** Real fund statements, one for each statement label, that the gallery shows those labels by (`statementExamples`). */ readonly statements: readonly TaxIndexStatement[] }) {
   return (
     <div className="flex flex-col gap-section">
       <PageHead title={g.title} lede={g.lede}>
@@ -2959,7 +2959,7 @@ function GlideDemo() {
   const x = (year: number) => 8 + (year / end) * (w - 16);
   const y = (v: number) => 130 - (v / ceil) * 120;
   const path = shown.map((p, i) => `${i ? "L" : "M"}${x(p.year).toFixed(1)} ${y(p.v).toFixed(1)}`).join("");
-  const opts = (xs: string[]) => Object.fromEntries(xs.map((v) => [v, v]));
+  const opts = (xs: readonly string[]) => Object.fromEntries(xs.map((v) => [v, v]));
   return (
     <div className="flex flex-col gap-2">
       <ChoiceChips ids={["5", "10", "20", "30"]} labels={opts(["5", "10", "20", "30"])} value={years} onChange={setYears} ariaLabel={g.sample.yearWord} wrap />
@@ -3065,7 +3065,7 @@ function ChooseRowDemo() {
 }
 
 /** A table wider than the room it is given, which scrolls sideways inside its card with its first column in place. */
-function WideTable({ today, dense }: { today: string; /** The dense table: narrower columns, the last head with a "?". */ dense?: boolean }) {
+function WideTable({ today, dense }: { readonly today: string; /** The dense table: narrower columns, the last head with a "?". */ readonly dense?: boolean }) {
   const s = samples(today);
   const p = g.sample.products;
   const figures = ["f1", "f2", "f3", "f4", "f5", "f6"];
@@ -3082,7 +3082,7 @@ function WideTable({ today, dense }: { today: string; /** The dense table: narro
 }
 
 /** The demo's items are addresses of this page (`?side=`), as a company page's are `?product=`. */
-function SideNavDemo({ today }: { today: string }) {
+function SideNavDemo({ today }: { readonly today: string }) {
   const [params] = useSearchParams();
   const on = params.get("side") ?? "";
   const to = (id: string) => (id ? `/kit?side=${id}` : "/kit");
@@ -3127,13 +3127,13 @@ function InlineSelectChipDemo() {
 
 /** The pieces the fee page built for a deal and lent the kit: a figure and a month typed in place, a price against its cap, a step, and
  *  the line that adds. */
-function DealDemos({ today }: { today: string }) {
+function DealDemos({ today }: { readonly today: string }) {
   const { rate, ent } = samples(today);
   const typedRate = entered(0.25, "pct_of_trade", today, g.sampleAbout);
   const [mine, setMine] = useState<SiteValue>(typedRate);
   const [bound, setBound] = useState<SiteValue | null>(null);
   const [month, setMonth] = useState<string | null>("2027-03");
-  const [added, setAdded] = useState<string[]>([]);
+  const [added, setAdded] = useState<readonly string[]>([]);
   const items = [
     { id: "a", label: g.sample.phoneFold.chips[0], usual: true },
     { id: "b", label: g.sample.phoneFold.chips[1], usual: true },
@@ -3300,7 +3300,7 @@ function DealDemos({ today }: { today: string }) {
   );
 }
 
-function DotStripDemo({ values, rule }: { values: readonly number[]; rule: "band" | "note" | "long-note" }) {
+function DotStripDemo({ values, rule }: { readonly values: readonly number[]; readonly rule: "band" | "note" | "long-note" }) {
   const d = g.sample.dotStrip;
   const [picked, setPicked] = useState<string | null>(null);
   const share = (v: number) => fmt.unsignedPct(v, 1, { isolate: false });
@@ -3358,23 +3358,23 @@ function listed(value: number, unit: Unit, today: string): SiteValue {
 
 /** One part of a sample case: its kind and icon, its first word, its figure with the figure's sign, and the words after it. */
 interface Part {
-  id: string;
-  kind: Exclude<PartKind, "when">;
-  mark?: PartMark;
-  lead?: string;
-  n?: number;
-  unit?: Unit;
-  sign?: string;
-  words?: string;
-  text?: string;
+  readonly id: string;
+  readonly kind: Exclude<PartKind, "when">;
+  readonly mark?: PartMark;
+  readonly lead?: string;
+  readonly n?: number;
+  readonly unit?: Unit;
+  readonly sign?: string;
+  readonly words?: string;
+  readonly text?: string;
 }
 
 interface Case {
-  id: string;
-  when: CaseWord[];
-  slots: { text: string; range?: boolean; menu: "what" | "track" | "range" }[];
-  mine?: boolean;
-  parts: Part[];
+  readonly id: string;
+  readonly when: readonly CaseWord[];
+  readonly slots: readonly { readonly text: string; readonly range?: boolean; readonly menu: "what" | "track" | "range" }[];
+  readonly mine?: boolean;
+  readonly parts: readonly Part[];
 }
 
 const pct: Pick<Part, "unit" | "sign"> = { unit: "pct_of_trade", sign: "%" };
@@ -3383,7 +3383,7 @@ const usd: Pick<Part, "unit" | "sign"> = { unit: "usd_per_trade", sign: "$" };
 const perAction = dealWords.price.perAction.default!;
 const unexecuted: Part = { id: "unexecuted", kind: "rule", text: sc.unexecuted };
 
-const TRADE: Case[] = [
+const TRADE: readonly Case[] = [
   { id: "ta", when: [{ text: sc.what.ta }, { text: sc.anyTrack, any: true }], slots: [{ text: sc.what.ta, menu: "what" }, { text: sc.anyTrack, menu: "track" }], parts: [{ id: "rate", kind: "charge", n: 0.4, ...pct, words: perAction }, { id: "min", kind: "bound", mark: "min", lead: dealWords.builder.minWord, n: 10, ...nis, words: sc.toAction }] },
   { id: "mutual", when: [{ text: sc.what.mutual }, { text: sc.anyTrack, any: true }], slots: [{ text: sc.what.mutual, menu: "what" }, { text: sc.anyTrack, menu: "track" }], parts: [{ id: "sum", kind: "charge", n: 16, ...nis, words: perAction }] },
   {
@@ -3395,7 +3395,7 @@ const TRADE: Case[] = [
   },
 ];
 /** The tracks that are not the person's: cases like any other. */
-const OTHER_TRACKS: Case[] = [1, 2].map((k) => ({
+const OTHER_TRACKS: readonly Case[] = [1, 2].map((k) => ({
   id: `us${k + 1}`,
   when: [{ text: sc.what.us }, { text: sc.tracks[k]! }],
   slots: [{ text: sc.what.us, menu: "what" }, { text: sc.tracks[k]!, menu: "track" }],
@@ -3409,7 +3409,7 @@ const LAST: Case = {
 };
 
 /** A sample part at rest: its figure through `Num`, bare, its sign beside it. */
-function Rest({ part, today }: { part: Part; today: string }) {
+function Rest({ part, today }: { readonly part: Part; readonly today: string }) {
   return (
     <PartChip kind={part.kind} mark={part.mark} lead={part.lead} figure={part.n !== undefined ? <Num value={listed(part.n, part.unit ?? "count", today)} display={fmt.number} /> : undefined} unit={part.sign} words={part.words}>
       {part.text}
@@ -3418,7 +3418,7 @@ function Rest({ part, today }: { part: Part; today: string }) {
 }
 
 /** A sample part in edit: its figure in its box (sourced until it is typed over), the words after it. */
-function Edit({ part, today, onRemove }: { part: Part; today: string; onRemove: () => void }) {
+function Edit({ part, today, onRemove }: { readonly part: Part; readonly today: string; readonly onRemove: () => void }) {
   const [typed, setTyped] = useState<number | null>(null);
   const value = part.n === undefined ? null : typed !== null ? entered(typed, part.unit ?? "count", today, g.sampleAbout) : listed(part.n, part.unit ?? "count", today);
   return (
@@ -3430,11 +3430,11 @@ function Edit({ part, today, onRemove }: { part: Part; today: string; onRemove: 
   );
 }
 
-type Menu = { kind: "what" | "track" | "range" | "thing"; at: HTMLElement } | null;
+type Menu = { readonly kind: "what" | "track" | "range" | "thing"; readonly at: HTMLElement } | null;
 
 /** The value menus as they open from a slot, with the sample's values; `thing`, what a thing of the band's head opens. */
-function MenuBody({ kind }: { kind: "what" | "track" | "range" | "thing" }) {
-  const [ticked, setTicked] = useState<string[]>(["us"]);
+function MenuBody({ kind }: { readonly kind: "what" | "track" | "range" | "thing" }) {
+  const [ticked, setTicked] = useState<readonly string[]>(["us"]);
   const [name, setName] = useState<string>(sc.tracks[0]);
   const [mine, setMine] = useState(true);
   const [side, setSide] = useState<"upTo" | "over">("over");
@@ -3469,9 +3469,9 @@ function MenuBody({ kind }: { kind: "what" | "track" | "range" | "thing" }) {
 }
 
 /** The trade fee of the picture, live, every case shown: a tap on a row opens its case, a slot opens its menu, a part's bin removes it. */
-function TradeFee({ today }: { today: string }) {
+function TradeFee({ today }: { readonly today: string }) {
   const [open, setOpen] = useState("us1");
-  const [gone, setGone] = useState<string[]>([]);
+  const [gone, setGone] = useState<readonly string[]>([]);
   const [menu, setMenu] = useState<Menu>(null);
   const row = (c: Case) => {
     const parts = c.parts.filter((p) => !gone.includes(`${c.id}:${p.id}`));
@@ -3525,7 +3525,7 @@ function TradeFee({ today }: { today: string }) {
 }
 
 /** The conversion that changes by its size and the channel, at rest, its things editable in the head. */
-function Conversion({ today }: { today: string }) {
+function Conversion({ today }: { readonly today: string }) {
   const usdFx: Pick<Part, "unit" | "sign"> = { unit: "usd", sign: "$" };
   const upTo = (n: number): CaseWord => ({ text: <>{sc.upTo} <bdi dir="ltr">{fmt.number(n)} $</bdi></>, range: true });
   const over = (n: number): CaseWord => ({ text: <>{sc.over} <bdi dir="ltr">{fmt.number(n)} $</bdi></>, range: true });
@@ -3556,7 +3556,7 @@ function Conversion({ today }: { today: string }) {
 }
 
 /** The three fees with one price; a tap opens one in place. */
-function SlimFees({ today }: { today: string }) {
+function SlimFees({ today }: { readonly today: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const fees: { id: string; dot: string; name: string; parts: Part[] }[] = [
     { id: "fx", dot: "bg-fee-fx", name: sc.fx, parts: [{ id: "rate", kind: "charge", n: 0.1, ...pct, words: dealWords.price.perAction.fx }] },
@@ -3575,7 +3575,7 @@ function SlimFees({ today }: { today: string }) {
 }
 
 /** The toolbox's groups for a case of a trade fee; `used` are the parts the case has. */
-function toolGroups(used: string[], full = false): ToolGroup[] {
+function toolGroups(used: readonly string[], full = false): readonly ToolGroup[] {
   const u = (id: string) => used.includes(id);
   const rows = dealWords.cases.byRows;
   // the things a price changes by in two rows: what is bought and where, a size or an amount
@@ -3637,7 +3637,7 @@ const KEPT_BESIDE = new Set(["third", "discount", "offset", "refund", "min", "ma
  * The toolbox on several cases at once: every case charges a share, has a maximum and keeps its sums in shekels or dollars, so the other
  * charges, the sale priced apart and the date line are set in each case alone, and a minimum would ask two currencies; each group says why.
  */
-function severalGroups(): ToolGroup[] {
+function severalGroups(): readonly ToolGroup[] {
   const off = dealWords.cases.casesOff;
   return toolGroups(["pct", "max", "what", "channel"]).map((gr) => {
     if (gr.kind === "charge") return { ...gr, parts: gr.parts.map((p) => ((CHARGES.has(p.id) || p.id === "free") && !p.used ? { ...p, off: true } : p)), offWhy: off.perCase };
@@ -3681,9 +3681,9 @@ function ToolboxDemo() {
  * after the price, as the same part with its box empty; a tap on one adds the discount there, and "ביטול", or the card again, lets it go.
  * Once one price has it, a tap adds it to the other at once; once both have it, the card has its ✓.
  */
-function HoldDemo({ today }: { today: string }) {
+function HoldDemo({ today }: { readonly today: string }) {
   const [held, setHeld] = useState(false);
-  const [on, setOn] = useState<number[]>([]);
+  const [on, setOn] = useState<readonly number[]>([]);
   const [rates, setRates] = useState<Record<number, number>>({});
   const w = dealWords.cases.place;
   const c = dealWords.panel.change;
@@ -3727,7 +3727,7 @@ function HoldDemo({ today }: { today: string }) {
 }
 
 /** Parts dragged from the toolbox onto a case: the first case takes a part it has not got, the second takes none, so it shows nothing. */
-function DragDemo({ today }: { today: string }) {
+function DragDemo({ today }: { readonly today: string }) {
   const [used, setUsed] = useState(["unit", "min"]);
   const add = (part: string) => setUsed((u) => [...u, part]);
   const zone = (c: Case, takes: boolean) => (
@@ -3760,7 +3760,7 @@ function DragDemo({ today }: { today: string }) {
   );
 }
 
-function AskValuesDemo({ chosen, onToggle, onDone }: { chosen: string[]; onToggle: (id: string) => void; onDone: (add: boolean) => void }) {
+function AskValuesDemo({ chosen, onToggle, onDone }: { readonly chosen: readonly string[]; readonly onToggle: (id: string) => void; readonly onDone: (add: boolean) => void }) {
   return (
     <AskValues
       question={sc.ask}
@@ -3776,7 +3776,7 @@ function AskValuesDemo({ chosen, onToggle, onDone }: { chosen: string[]; onToggl
 }
 
 /** A frame as wide as a phone, for the pieces drawn as a phone shows them. */
-function PhoneFrame({ children }: { children: ReactNode }) {
+function PhoneFrame({ children }: { readonly children: ReactNode }) {
   return <div className="w-full max-w-[390px] overflow-hidden rounded-lg border border-border">{children}</div>;
 }
 
@@ -3788,7 +3788,7 @@ const fig = (n: number, unit: Unit, today: string) => <Num value={listed(n, unit
  * חלק לכל המקרים" after it, the condition heading the band; a value
  * no case names, a tile whose bare plus adds its case; the bare "+" after the tiles.
  */
-function CustodyTable({ today }: { today: string }) {
+function CustodyTable({ today }: { readonly today: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const cols = [
     { id: "ta", head: sc.heldValues.ta, rate: 0.15 },
@@ -3848,7 +3848,7 @@ function ConfirmAskDemo() {
  * Custody by the size of the portfolio, as a ladder: three steps meeting at their tops, the figures plain at rest and each top typed in
  * place while a case is open; "+ מדרגה" at the end.
  */
-function LadderTable({ today, marks }: { today: string; /** A host's mark on each step, by its place. */ marks?: readonly string[] }) {
+function LadderTable({ today, marks }: { readonly today: string; /** A host's mark on each step, by its place. */ readonly marks?: readonly string[] }) {
   const [tops, setTops] = useState([100_000, 500_000]);
   const [open, setOpen] = useState<number | null>(null);
   const rates = [0.2, 0.15, 0.1];
@@ -3905,7 +3905,7 @@ function LadderTable({ today, marks }: { today: string; /** A host's mark on eac
  * The trade fee by what is bought and the channel, as a grid: under the first row's cells, its maximum and minimum as part cells over
  * both channels ("בכל ערוץ"); abroad spanning its row; a place no case holds.
  */
-function TradeGrid({ today, three }: { today: string; three?: boolean }) {
+function TradeGrid({ today, three }: { readonly today: string; readonly three?: boolean }) {
   const [open, setOpen] = useState<string | null>("ta-d");
   const [track, setTrack] = useState("1");
   const cell = (id: string, rate: number, more?: ReactNode) => ({ onOpen: () => setOpen(id), open: open === id, content: <span>{fig(rate, "pct_of_trade", today)} {perAction}{more}</span> });
@@ -3943,7 +3943,7 @@ function TradeGrid({ today, three }: { today: string; three?: boolean }) {
 }
 
 /** The same grid read as rows, as a phone shows it: a group per value of what is bought, its channels as rows. */
-function TradeGroups({ today }: { today: string }) {
+function TradeGroups({ today }: { readonly today: string }) {
   const part = (rate: number) => <PartChip kind="charge" figure={fig(rate, "pct_of_trade", today)} words={perAction} />;
   return (
     <FeeBlock dot="bg-fee-trade" name={sc.trade}>
@@ -3969,7 +3969,7 @@ function TradeGroups({ today }: { today: string }) {
  * A fee open whose price changes with time: free, then from a month a sum, the divider between them. Its bin takes the change away, and
  * the divider then stands as the toolbox's line "+ התאריך" draws it, its month box empty: a month typed or picked splits the price again.
  */
-function ChangeDemo({ today }: { today: string }) {
+function ChangeDemo({ today }: { readonly today: string }) {
   const [month, setMonth] = useState<string | null>("2027-01");
   const c = dealWords.panel.change;
   return (
@@ -3984,7 +3984,7 @@ function ChangeDemo({ today }: { today: string }) {
 }
 
 /** The same price at rest in a table's cell: the free price, the line with the month the sum starts centred on it, the sum under it. */
-function ChangeRestDemo({ today }: { today: string }) {
+function ChangeRestDemo({ today }: { readonly today: string }) {
   const from = fmt.date("2027-01");
   return (
     <div className="flex w-44 flex-col gap-1 rounded-md bg-card p-3 text-sm">
@@ -4003,12 +4003,12 @@ function ChangeRestDemo({ today }: { today: string }) {
  * condition's head taking a cell for every case they cover, and a figure edited where it is read. One price above 10 $ and above 100 $ in
  * one cell, nothing up to 10 $ until it is stretched there.
  */
-function LiftDemo({ today, channels = [sc.channels.web, sc.channels.branch] }: { today: string; /** The rows' heads, one row each. */ channels?: readonly string[] }) {
+function LiftDemo({ today, channels = [sc.channels.web, sc.channels.branch] }: { readonly today: string; /** The rows' heads, one row each. */ readonly channels?: readonly string[] }) {
   const steps = [sc.liftSteps.small, sc.liftSteps.mid, sc.liftSteps.big];
   const [cols, setCols] = useState([0, 1, 2]);
   // where each row's priced cell starts: at the second step, its first a place no case holds, or stretched over that place
   const [starts, setStarts] = useState(() => channels.map(() => 1));
-  const [reach, setReach] = useState<{ row: number; from: number } | null>(null);
+  const [reach, setReach] = useState<{ readonly row: number; readonly from: number } | null>(null);
   const [rate, setRate] = useState(0.0875);
   const [gone, setGone] = useState<string | null>(null);
   // the rows are a sortable list: a row's head carried among them opens the gap where the pointer stands
@@ -4120,7 +4120,7 @@ function LiftDemo({ today, channels = [sc.channels.web, sc.channels.branch] }: {
  * four rows stand in a sheet too short for them, so a row carried near the sheet's foot scrolls the sheet's body to the rows out of view;
  * over them, the fees a deal can still take, which a mouse can carry.
  */
-function LiftSheetDemo({ today }: { today: string }) {
+function LiftSheetDemo({ today }: { readonly today: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -4167,8 +4167,8 @@ function WindowSheetDemo() {
 }
 
 /** The fees a deal can still take, while none is open; `carried`, each can also be carried with a mouse (to nowhere on the kit page). */
-function PaletteDemo({ carried = false }: { carried?: boolean }) {
-  const [added, setAdded] = useState<string[]>([]);
+function PaletteDemo({ carried = false }: { readonly carried?: boolean }) {
+  const [added, setAdded] = useState<readonly string[]>([]);
   const items = [
     { id: "fx", dot: "bg-fee-fx", name: sc.fx, line: dealWords.on["action:conversion"]! },
     { id: "custody", dot: "bg-fee-custody", name: sc.custody, line: dealWords.on.held! },
@@ -4177,7 +4177,7 @@ function PaletteDemo({ carried = false }: { carried?: boolean }) {
   return <FeePalette title={dealWords.builder.palette} hint={dealWords.builder.paletteHint} items={items.map((it) => ({ ...it, drag: carried ? `kit:fee:${it.id}` : null }))} onAdd={(id) => setAdded((a) => [...a, id])} />;
 }
 
-function CaseDemos({ today }: { today: string }) {
+function CaseDemos({ today }: { readonly today: string }) {
   const [channels, setChannels] = useState(["branch", "web"]);
   const [mine, setMine] = useState(true);
   const [counted, setCounted] = useState(true);
@@ -4480,7 +4480,7 @@ const regionLeft: LeftAt = (a, m, ids) => new Map((ids ?? ["a", "b", "c"]).map((
 const REGION_ASK = { leftAt: regionLeft, order: ["a", "b", "c"], theta: 0.005, plan: { amount: 10_000, monthly: 200 }, reach: { amount: 500_000, monthly: 10_000 } };
 const REGION_MAP = accountMap(REGION_ASK);
 
-function RegionDemo({ today }: { today: string }) {
+function RegionDemo({ today }: { readonly today: string }) {
   const r = g.sample.regions;
   // a window the map is moved to, worked out here at once (on the index page, in the map's worker)
   const [moved, setMoved] = useState<WindowMap | null>(null);
@@ -4500,7 +4500,7 @@ function RegionDemo({ today }: { today: string }) {
     return { at, rows: left.slice(0, 2).map(([id, v], k) => ({ id, swatch: <Swatch shape="box" className={regionSwatch(tone(id))} />, label: names[id] ?? id, value: <Num value={entered(Math.round(v), "nis", today, g.sampleAbout)} display={fmt.nisWhole(v)} />, ...(k === 0 ? { wash: regionWash(tone(id)) } : {}) })) };
   };
   // a guide along each axis to its switch, else to its stretch's end nearer the point, as the index page's map draws them
-  const guideOn = (axis: "amount" | "monthly"): RegionGuide[] => {
+  const guideOn = (axis: "amount" | "monthly"): readonly RegionGuide[] => {
     const sw = map.switches[axis];
     const st = map.stretches[axis];
     const at = sw ? sw.at : st ? (st.dir === "up" ? st.lo : st.hi) : null;

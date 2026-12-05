@@ -13,16 +13,16 @@ import { fmt } from "./format";
 /** The ECB series as the pages carry it: the reference day, every currency per one euro, and the source. */
 export interface FxSnapshot {
   /** The ECB reference day, YYYY-MM-DD. */
-  date: string;
+  readonly date: string;
   /** The day the file was read. */
-  checked: string;
+  readonly checked: string;
   /** Units of each currency per one euro (EUR itself is 1 and need not be listed). */
-  perEur: Record<string, number>;
+  readonly perEur: Record<string, number>;
   /** The ECB's attribution line (terms of use: cite the ECB, state modifications). */
-  attribution: string;
+  readonly attribution: string;
   /** Days after which the rates count as stale. */
-  staleAfterDays: number;
-  sourceUrl: string;
+  readonly staleAfterDays: number;
+  readonly sourceUrl: string;
 }
 
 /** Plain number, NIS per one unit of `code`; null when the ECB has no rate for it, or `code` is no currency's. */
@@ -80,12 +80,12 @@ export function nisPer(fx: FxSnapshot, code: string, today: string): SiteValue |
 /** The ECB's month-end rates as shekels per dollar, oldest first (F-93; data/series/ecb-fx-month-end.json). */
 export interface FxHistory {
   /** Each month end: shekels per dollar (`rate`, F-84's cross rate) and the two ECB rates it is computed from, units per one euro. */
-  points: { date: string; rate: number; ils: number; usd: number }[];
-  checked: string;
-  attribution: string;
-  sourceUrl: string;
+  readonly points: readonly { readonly date: string; readonly rate: number; readonly ils: number; readonly usd: number }[];
+  readonly checked: string;
+  readonly attribution: string;
+  readonly sourceUrl: string;
   /** The series' source, as each of its observations carries it. */
-  source: SiteValue["source"];
+  readonly source: SiteValue["source"];
 }
 
 /**
@@ -117,7 +117,7 @@ function crossRateWorking(code: string): FormulaWorking {
 type MonthEnd = FxHistory["points"][number];
 
 /** A month end's shekels per dollar (F-84) as an input of a change of the dollar (F-93), under its month's name. */
-function rateInput(history: FxHistory, p: MonthEnd, today: string): [string, SiteValue] {
+function rateInput(history: FxHistory, p: MonthEnd, today: string): readonly [string, SiteValue] {
   const label = investCopy.dollar.inputRate(fmt.period(p.date.slice(0, 7)));
   return [label, monthEndRate(history, p, today, label)];
 }

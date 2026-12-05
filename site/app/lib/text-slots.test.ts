@@ -49,7 +49,7 @@ const root = new URL("../../../", import.meta.url);
 const record = (id: string): RuleRecord => JSON.parse(readFileSync(new URL(`data/rules/${id.toLowerCase()}.json`, root), "utf8")) as RuleRecord;
 const txa30 = record("TXA-30");
 const txs01 = record("TXS-01");
-const own = txa30.figures?.minimum_age as { value: number; unit: string } | undefined;
+const own = txa30.figures?.minimum_age as { readonly value: number; readonly unit: string } | undefined;
 if (!own || own.unit !== "years") throw new Error("TXA-30's minimum age is a figure in years");
 const slottedText = "הגיל הוא {TXA-30:minimum_age} לפי המסמך, והמס {TXS-01:rate}. משפט שני.";
 const slotted: RuleRecord = { ...txa30, title_he: undefined, text_he: slottedText };

@@ -4,7 +4,7 @@
  * Whole shekels that add up to `target` (by default the rounded sum; largest remainder): a sentence of parts never disagrees with its total.
  * `can`: the parts whose amounts are written; the rounding goes only to them, and an amount not written is only rounded.
  */
-export function wholeParts(xs: number[], target = Math.round(xs.reduce((a, x) => a + x, 0)), can?: readonly boolean[]): number[] {
+export function wholeParts(xs: readonly number[], target = Math.round(xs.reduce((a, x) => a + x, 0)), can?: readonly boolean[]): readonly number[] {
   const ok = (i: number) => !can || !!can[i];
   // rounding moves each part by less than a shekel, and a target made of rounded figures (a bar's total is the rounded value without costs
   // less the rounded value left, less a group's rounded figure) is up to a shekel and a half from its exact sum: a target further off than

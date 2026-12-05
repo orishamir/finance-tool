@@ -53,9 +53,9 @@ function flagLinesOf(
   words: Record<
     string,
     | {
-        kind: string;
-        line?: string;
-        formLines?: Partial<Record<string, string>>;
+        readonly kind: string;
+        readonly line?: string;
+        readonly formLines?: Partial<Record<string, string>>;
       }
     | undefined
   >,

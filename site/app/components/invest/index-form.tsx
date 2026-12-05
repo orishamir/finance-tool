@@ -32,10 +32,10 @@ function knownOf(name: string, saved: CustomIndex | null, data: IndexFormData | 
 const searchUrl = (name: string): string => `https://www.google.com/search?q=${encodeURIComponent(`"${name.trim()}" ${c.searchWords}`)}`;
 
 /** A heading with its "?" held to its last word. */
-const helped = (words: string, help: { about: string; text: string }): ReactElement => <HeldMark words={words} mark={<HelpMark about={help.about} text={help.text} />} />;
+const helped = (words: string, help: { readonly about: string; readonly text: string }): ReactElement => <HeldMark words={words} mark={<HelpMark about={help.about} text={help.text} />} />;
 
 /** What the list beside the form says: the index's years, given or still to give. */
-function needsOf(missing: readonly IndexError[]): NeedItem[] {
+function needsOf(missing: readonly IndexError[]): readonly NeedItem[] {
   const lacks = missing.includes("years-none") || missing.includes("currency-none");
   return [{ id: "years", text: c.reach.years, state: lacks ? "fill" : "done", ...(lacks ? { note: c.reach.yearsMissing } : {}) }];
 }
@@ -47,17 +47,17 @@ function needsOf(missing: readonly IndexError[]): NeedItem[] {
  * index has is said under the name.
  */
 export function IndexPanel({ headId, index, customs, data, fundsOn, writable, onSave, onCancel, onKnown }: {
-  headId: string;
-  index: CustomIndex | null;
-  customs: readonly CustomIndex[];
-  data: IndexFormData | null;
-  fundsOn: number;
-  writable: boolean;
+  readonly headId: string;
+  readonly index: CustomIndex | null;
+  readonly customs: readonly CustomIndex[];
+  readonly data: IndexFormData | null;
+  readonly fundsOn: number;
+  readonly writable: boolean;
   /** The index as saved; `addFund`: the person asked to add a fund on it next. */
-  onSave: (i: CustomIndex, addFund: boolean) => void;
-  onCancel: () => void;
+  readonly onSave: (i: CustomIndex, addFund: boolean) => void;
+  readonly onCancel: () => void;
   /** A new index whose name is one the site knows: its page instead (the form adds nothing). */
-  onKnown?: (id: string) => void;
+  readonly onKnown?: (id: string) => void;
 }) {
   const [today] = useState(todayLocal);
   const [draft, setDraft] = useState<IndexDraft>(() => indexDraftOf(index, today));

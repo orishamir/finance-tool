@@ -14,8 +14,8 @@ import type { CaseRow } from "./rows";
 export { PART_ROWS, rowOf, type PartRow };
 
 /** A case's parts by row, in the rows' order: the parts of each row a case has (a case may hold two notes, or a price and its later one). */
-export function partsByRow(parts: readonly SlimPart[]): Map<PartRow, SlimPart[]> {
-  const out = new Map<PartRow, SlimPart[]>();
+export function partsByRow(parts: readonly SlimPart[]): ReadonlyMap<PartRow, readonly SlimPart[]> {
+  const out = new Map<PartRow, readonly SlimPart[]>();
   for (const row of PART_ROWS) {
     const here = parts.filter((p) => rowOf(p) === row);
     if (here.length) out.set(row, here);
@@ -40,7 +40,7 @@ export const fromKey = (v: SiteValue): string =>
  * (`froms`), the figure itself as a case holds it from a source where one does. So no case's list figure is ever shown as the person's,
  * and the cell can say where each case's is from.
  */
-export function mergedParts(cases: readonly string[], parts: (caseId: string) => readonly SlimPart[]): SlimPart[] {
+export function mergedParts(cases: readonly string[], parts: (caseId: string) => readonly SlimPart[]): readonly SlimPart[] {
   const first = parts(cases[0]!);
   if (cases.length < 2) return [...first];
   return first.map((p) => {
@@ -79,7 +79,7 @@ export function partKey(p: SlimPart): string {
  * under its cells, is not said again inside a cell for a later period. A later price that lacks a part the price before it holds, or
  * differs from it in what its words do not show, is said whole (`saidWhole`).
  */
-export function laterChanges(parts: readonly SlimPart[]): SlimPart[] {
+export function laterChanges(parts: readonly SlimPart[]): readonly SlimPart[] {
   return parts.filter((p) => !p.alike);
 }
 
@@ -87,7 +87,7 @@ export function laterChanges(parts: readonly SlimPart[]): SlimPart[] {
  * A case's parts read by rows, put back in time where one cell or row says them all: each price's parts, whatever their rows, before the
  * month the next price starts and that price's parts, so a first price's note stands above the line between them, never under the later.
  */
-export function inTime(parts: readonly SlimPart[]): SlimPart[] {
+export function inTime(parts: readonly SlimPart[]): readonly SlimPart[] {
   return [...parts].sort((a, b) => (a.stage ?? 0) - (b.stage ?? 0));
 }
 
@@ -123,10 +123,10 @@ export function rowHead(row: PartRow, parts: readonly SlimPart[]): string {
 
 /** A ladder's step as its head says it: the top of the step before it (none for the first) and its own top (none for the last). */
 export interface StepBounds {
-  from: SiteValue | null;
-  to: SiteValue | null;
+  readonly from: SiteValue | null;
+  readonly to: SiteValue | null;
   /** The step's place among the range's steps: its top's place among the tops, where it has one. */
-  step: number;
+  readonly step: number;
 }
 
 /** The bounds of a case's step on range `t` (`StepBounds`); null for a case on any value, or a thing that is no range. */

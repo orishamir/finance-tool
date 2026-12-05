@@ -4,9 +4,9 @@ import { Link } from "react-router";
 import { cx } from "./cx";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "outline" | "framed" | "ghost" | "quiet" | "add" | "destructive" | "danger" | "icon" | "labelled" | "inline";
+  readonly variant?: "primary" | "secondary" | "outline" | "framed" | "ghost" | "quiet" | "add" | "destructive" | "danger" | "icon" | "labelled" | "inline";
   /** `quiet` and `destructive` only: no side padding, so the words line up with the text above and below them (a text action at a line's start). */
-  flush?: boolean;
+  readonly flush?: boolean;
   /**
    * `sm`: on `quiet` and `destructive`, 13 px words with no height of their own and a 44 px tap area, for a text action inside a line of
    * small text; on `icon`, a 36 px round button in the muted ink, its tap area still 44 px both ways, for one that floats over content (a
@@ -15,17 +15,17 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
    * `icon`, a 20 px face in the muted ink whose tap area is 44 px both ways, for an icon action beside a name in a list's row, where a
    * row's quiet mark stands (the indices page's pencil beside the person's deal), so the row keeps its height.
    */
-  size?: "sm" | "compact" | "mark";
+  readonly size?: "sm" | "compact" | "mark";
   /** The room between an icon and the words: `sm` 6 px (a back arrow before its word, a copy mark); 8 px otherwise. */
-  gap?: "sm";
+  readonly gap?: "sm";
   /**
    * `quiet` and `destructive` only: a short word with room on both sides ("ביטול"), whose tap area reaches 44 px wide as well as tall
    * (`tap-wide`). Never beside a field or another control, where the two areas would overlap.
    */
-  wide?: boolean;
+  readonly wide?: boolean;
   /** `inline` only: the sentence's one action, bold in the link colour and underlined only under the pointer ("להוסיף לעסקה" after what is missing). */
-  bold?: boolean;
-  children: ReactNode;
+  readonly bold?: boolean;
+  readonly children: ReactNode;
 };
 
 /**
@@ -93,7 +93,7 @@ export function Button({ variant = "secondary", flush, size, gap, wide, bold, cl
  * so they may wrap on a phone: the height is a minimum, one line keeps the field's height and two lines grow the button rather than
  * spill out of it, balanced so no word stands alone on the second (a house's page at 390 px).
  */
-export function LinkButton({ to, children, className, variant = "secondary", onClick }: { to: string; children: ReactNode; className?: string; /** `framed`: a bordered face in the action colour, as `Button`'s `framed`. */ variant?: "primary" | "secondary" | "framed"; onClick?: () => void }) {
+export function LinkButton({ to, children, className, variant = "secondary", onClick }: { readonly to: string; readonly children: ReactNode; readonly className?: string; /** `framed`: a bordered face in the action colour, as `Button`'s `framed`. */ readonly variant?: "primary" | "secondary" | "framed"; readonly onClick?: () => void }) {
   const styles = { primary: "bg-primary text-primary-foreground", secondary: "bg-secondary text-secondary-foreground hover:bg-accent", framed: "border border-primary bg-card text-link hover:bg-accent" }[variant];
   return (
     <Link to={to} onClick={onClick} className={cx("inline-flex items-center justify-center gap-2 font-medium min-h-field lg:min-h-10 lg:tap-area py-1.5 px-5 rounded-md text-center text-balance", styles, className)}>
@@ -107,7 +107,7 @@ export function LinkButton({ to, children, className, variant = "secondary", onC
  * words ending in "↗", which the caller's words carry. Use `LinkButton` for a page of the site. It sits at the start of its column at its
  * own width, and its words wrap rather than spill where a name in them is long.
  */
-export function OutLinkButton({ href, children, className }: { href: string; children: ReactNode; className?: string }): ReactElement {
+export function OutLinkButton({ href, children, className }: { readonly href: string; readonly children: ReactNode; readonly className?: string }): ReactElement {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cx("inline-flex self-start items-center justify-center min-h-target px-4 py-1.5 rounded-md border border-input bg-card text-foreground text-balance hover:bg-accent", className)}>
       {children}

@@ -21,14 +21,14 @@ export function useSaid() {
 
 /** A line that stands under the bar until it is closed (`onClose`, none: until it no longer holds), with an action where it has one. */
 export interface NoticeLine {
-  key: string;
-  text: string;
-  action?: { label: string; onClick: () => void };
-  onClose?: () => void;
+  readonly key: string;
+  readonly text: string;
+  readonly action?: { readonly label: string; readonly onClick: () => void };
+  readonly onClose?: () => void;
 }
 
 /** One standing line: its words, then its action and its close where it has them. The indices page's popup says its own lines with it. */
-export function NoticeRow({ line: l }: { line: NoticeLine }) {
+export function NoticeRow({ line: l }: { readonly line: NoticeLine }) {
   return (
     <p data-notice={l.key} className="flex flex-wrap items-center gap-x-3">
       <span>{l.text}</span>
@@ -50,7 +50,7 @@ export function NoticeRow({ line: l }: { line: NoticeLine }) {
  * The notices: `status` the live region's words (the undo line's, else `said`, else that the link was copied), `undoLine` a saved deal's
  * undo line, `said` with its close (`onDismiss`), the standing `lines`, and `blocked` the link the browser would not copy.
  */
-export function DealNotices({ status, undoLine, said, lines = [], blocked, onDismiss }: { status: string; undoLine: ReactNode; said: string | null; lines?: readonly NoticeLine[]; blocked: string | null; onDismiss: () => void }) {
+export function DealNotices({ status, undoLine, said, lines = [], blocked, onDismiss }: { readonly status: string; readonly undoLine: ReactNode; readonly said: string | null; readonly lines?: readonly NoticeLine[]; readonly blocked: string | null; readonly onDismiss: () => void }) {
   return (
     <>
       <p role="status" className="sr-only">

@@ -86,6 +86,6 @@ export function buildDepositBrowser(): DbData {
 }
 
 /** The rules the page's sheets cite: the deposits' kinds and the standard table. */
-export function depositBrowserRuleIds(data: DbData): string[] {
+export function depositBrowserRuleIds(data: DbData): readonly string[] {
   return [...new Set(["BANK-13", "BANK-14", "BANK-21", "BANK-50", ...data.offers.flatMap((o) => o.labels.flatMap(labelRules))])];
 }

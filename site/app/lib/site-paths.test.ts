@@ -129,7 +129,7 @@ const handBuilt = [
   new RegExp(`["']/(?:${kinds})(?:[/?#][^"']*)?["']\\s*\\+`),
   /\$\{[^}]*\}\?product=|\?product=\$\{/,
 ];
-const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+const walk = (d: string): readonly string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 
 describe("the site's addresses are built in one place", () => {
   const read = walk(app)

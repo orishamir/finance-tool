@@ -19,7 +19,7 @@ const productGuideOrder: readonly string[] = ["current-account", "bank-deposit",
  * government bond) has no page of its own:
  * the security's page is its page. Returns that security's id, or null when the exposure keeps its own page.
  */
-export function exposureFoldedInto(holderIds: readonly string[], products: readonly { id: string; held_as?: string }[]): string | null {
+export function exposureFoldedInto(holderIds: readonly string[], products: readonly { readonly id: string; readonly held_as?: string }[]): string | null {
   for (const id of holderIds) if (products.find((p) => p.id === id)?.held_as === "direct") return id;
   return null;
 }
@@ -60,10 +60,10 @@ export function topicSection(guideId: string, topic: GuideTopic): string | null 
  */
 const providentFamily = ["kupat-gemel-lehashkaa", "keren-hishtalmut", "pension-comprehensive", "pension-general", "provident-for-annuity", "child-savings-provident", "ira-provident", "ira-hishtalmut"];
 const annuityFamily = ["pension-comprehensive", "pension-general", "provident-for-annuity", "ira-provident"];
-export const withdrawalRules = (guideId: string): string[] => [...(providentFamily.includes(guideId) ? ["PF-46"] : []), ...(annuityFamily.includes(guideId) ? ["PF-45", "TXP-18"] : [])];
+export const withdrawalRules = (guideId: string): readonly string[] => [...(providentFamily.includes(guideId) ? ["PF-46"] : []), ...(annuityFamily.includes(guideId) ? ["PF-45", "TXP-18"] : [])];
 
 /** Some product ids in the guides' order (`productGuideOrder`); ids it does not know keep their order after them. */
-export function inGuideOrder(ids: readonly string[]): string[] {
+export function inGuideOrder(ids: readonly string[]): readonly string[] {
   const order = productGuideOrder;
   const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
   return [...ids].sort((a, b) => rank(a) - rank(b));
@@ -86,7 +86,7 @@ const isTaxFile = (file: string) => file.startsWith("tax-");
  * rules come from, preferring a product file to a tax file and a tax file to a shared one; ties go to the file met first.
  * With no rules at all, or none with a file, the anchor is empty.
  */
-export function rulesAnchor(rules: readonly { id: string; il_finance_file: string }[]): string {
+export function rulesAnchor(rules: readonly { readonly id: string; readonly il_finance_file: string }[]): string {
   const count = new Map<string, number>();
   for (const r of rules) count.set(r.il_finance_file, (count.get(r.il_finance_file) ?? 0) + 1);
   const rank = (file: string) => (sharedFiles.has(file) ? 2 : isTaxFile(file) ? 1 : 0);

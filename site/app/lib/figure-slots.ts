@@ -14,14 +14,14 @@ import { figureStale, isParameter, pickTaxYear, ruleFigure, type SiteValue } fro
  * it holds only the head of (`ProvenanceData` fits).
  */
 export interface SlotSource {
-  rules: Readonly<Record<string, RuleRecord>>;
-  pointed?: Readonly<Record<string, RuleRecord>> | undefined;
-  figures?: Readonly<Record<string, RuleFigures>> | undefined;
-  today: string;
+  readonly rules: Readonly<Record<string, RuleRecord>>;
+  readonly pointed?: Readonly<Record<string, RuleRecord>> | undefined;
+  readonly figures?: Readonly<Record<string, RuleFigures>> | undefined;
+  readonly today: string;
 }
 
 /** What a slot reads: the rule's figure with the word after a number that has no sign of its own; "from now" for a figure in force with no start date; nothing. */
-export type SlotFill = { kind: "figure"; value: SiteValue; unitWord: string | null } | { kind: "from-now" } | { kind: "missing" };
+export type SlotFill = { readonly kind: "figure"; readonly value: SiteValue; readonly unitWord: string | null } | { readonly kind: "from-now" } | { readonly kind: "missing" };
 
 /** Units whose number carries no sign of its own: the unit's word follows it, in a slot as on the rule card. */
 export const wordUnits: ReadonlySet<string> = new Set(["months", "years", "days", "business_days"]);
@@ -53,12 +53,12 @@ export function ruleFigureFrom(rule: RuleFigures, name: string, today: string): 
 }
 
 /** The rule ids a sentence's slots read, in order, each once. */
-export function slotIds(text: string): string[] {
+export function slotIds(text: string): readonly string[] {
   return [...new Set(parseAnswer(text).flatMap((p) => (p.kind === "slot" ? [p.id] : [])))];
 }
 
 /** One slot's figure, from the source's records. */
-export function fillSlot(slot: { id: string; figure: string }, source: SlotSource): SlotFill {
+export function fillSlot(slot: { readonly id: string; readonly figure: string }, source: SlotSource): SlotFill {
   const rule = source.rules[slot.id] ?? source.pointed?.[slot.id] ?? source.figures?.[slot.id];
   if (!rule) return { kind: "missing" };
   const from = slot.figure.endsWith(".from");
@@ -97,17 +97,17 @@ export function slotsAsText(text: string, source: SlotSource): string {
 /** One row of a rule's figures (`figureRows`): a figure, a year of a figure set by tax year, or a bracket of a table. */
 export interface FigureRow {
   /** The figure's key in the record's `figures` (`figure_names_he` names it). */
-  key: string;
+  readonly key: string;
   /** The row's own id: the key with its year or its bracket. */
-  id: string;
+  readonly id: string;
   /** The tax year of a figure set by year. */
-  year: string | null;
+  readonly year: string | null;
   /** The figure, with the rules it belongs to, what it is in the rule's words and whether it is stale. */
-  value: SiteValue;
+  readonly value: SiteValue;
   /** A bracket's bound: up to its edge, or above the edge before it (the top bracket, which has none of its own). */
-  bound?: { kind: "up-to" | "above"; value: SiteValue };
+  readonly bound?: { readonly kind: "up-to" | "above"; readonly value: SiteValue };
   /** The first row of a bracket table: it says how the edges are updated under the edge, and the rates under the rate. */
-  firstBracket?: boolean;
+  readonly firstBracket?: boolean;
 }
 
 /**
@@ -116,8 +116,8 @@ export interface FigureRow {
  * years) is left out. Each figure carries its rules, its name in the rule's words and its staleness, so a card, the search's top match and
  * a slot draw it alike.
  */
-export function figureRows(rule: RuleRecord, today: string, year?: number): FigureRow[] {
-  const own = (v: { rule_ids?: string[] | undefined }) => !v.rule_ids?.length || v.rule_ids.includes(rule.id);
+export function figureRows(rule: RuleRecord, today: string, year?: number): readonly FigureRow[] {
+  const own = (v: { readonly rule_ids?: readonly string[] | undefined }) => !v.rule_ids?.length || v.rule_ids.includes(rule.id);
   const as = (v: SiteValue, key: string, taxYear: string | null): SiteValue => {
     const he = rule.figure_names_he?.[key];
     return { ...v, rule_ids: v.rule_ids ?? [rule.id], stale: figureStale(rule, v.update_rule, today), ...(he ? { about: taxYear ? `${he} ${taxYear}` : he } : {}) };

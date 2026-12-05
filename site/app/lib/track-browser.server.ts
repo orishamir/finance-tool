@@ -115,7 +115,7 @@ function withoutAbout(v: SiteValue): SiteValue {
 }
 
 /** Every rule id any value of the products' templates names: the sheets open on them, so the page's loader ships these rules. */
-export function templateRuleIds(data: TbData): Set<string> {
+export function templateRuleIds(data: TbData): ReadonlySet<string> {
   const out = new Set<string>();
   const walk = (x: unknown) => {
     if (Array.isArray(x)) for (const v of x) walk(v);

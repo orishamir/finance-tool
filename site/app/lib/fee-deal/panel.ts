@@ -17,7 +17,7 @@ import { figureFields, firstCase, saidParts, whenWords, type PartField, type Whe
 
 /** One fee open in place: the fee, and its case open (a slim fee's price, which opens the same way) with its slots and its parts' fields. */
 export interface Panel extends FeeRef {
-  open: OpenCase;
+  readonly open: OpenCase;
 }
 
 /** A field of a part in the open case (case-words.ts). */
@@ -29,17 +29,17 @@ export type { PartField };
  */
 export type LinePart = Exclude<PartId, "until">;
 export interface OpenPart {
-  id: LinePart;
-  kind: PartKind;
-  words: PartWords;
-  fields: PartField[];
+  readonly id: LinePart;
+  readonly kind: PartKind;
+  readonly words: PartWords;
+  readonly fields: readonly PartField[];
   /**
    * What its bin does: takes the part away (`part`); takes the charge away (`charge`, a form of the price), which leaves the price free and
    * is kept for the undo; or nothing, for a free price, which has no bin.
    */
-  remove: "part" | "charge" | null;
+  readonly remove: "part" | "charge" | null;
   /** The price's currency chooser stands beside it (`OpenStage.chooser`). */
-  chooser?: true;
+  readonly chooser?: true;
 }
 
 /**
@@ -48,8 +48,8 @@ export interface OpenPart {
  * the whole price the person's).
  */
 export interface Chooser {
-  currency: BoundCurrency;
-  plain: boolean;
+  readonly currency: BoundCurrency;
+  readonly plain: boolean;
 }
 
 /**
@@ -57,10 +57,10 @@ export interface Chooser {
  * parts, and its currency chooser (none where it has no sum to stand beside).
  */
 export interface OpenStage {
-  k: number;
-  until?: MonthKey;
-  parts: OpenPart[];
-  chooser: Chooser | null;
+  readonly k: number;
+  readonly until?: MonthKey;
+  readonly parts: readonly OpenPart[];
+  readonly chooser: Chooser | null;
 }
 
 /**
@@ -69,18 +69,18 @@ export interface OpenStage {
  * place, `placePrice`), its box's spoken name and sign (`PENDING`), and the figure whose box it becomes once given.
  */
 export interface OpenPending extends PendingWords {
-  part: PendingPart;
-  ask: Exclude<Ask, null>;
-  place: Place;
-  figure?: Figure;
+  readonly part: PendingPart;
+  readonly ask: Exclude<Ask, null>;
+  readonly place: Place;
+  readonly figure?: Figure;
 }
 
 /** A slot of the open case: one thing, how the case names it now, and whether its track is the person's. */
 export interface Slot {
-  thing: number;
-  kind: ByKind;
-  words: WhenWords;
-  mine?: boolean;
+  readonly thing: number;
+  readonly kind: ByKind;
+  readonly words: WhenWords;
+  readonly mine?: boolean;
 }
 
 /**
@@ -88,22 +88,22 @@ export interface Slot {
  * parts in the toolbox's order of kinds, and whether it may be copied (a fee with cases) and removed (one of two or more cases).
  */
 export interface OpenCase {
-  case: string | null;
-  slots: Slot[];
-  buy: OpenStage[];
-  sell?: OpenStage[];
+  readonly case: string | null;
+  readonly slots: readonly Slot[];
+  readonly buy: readonly OpenStage[];
+  readonly sell?: readonly OpenStage[];
   /** A part the toolbox added that still asks for what it needs, on this case; null where none does. */
-  pending: OpenPending | null;
-  canCopy: boolean;
-  canRemove: boolean;
+  readonly pending: OpenPending | null;
+  readonly canCopy: boolean;
+  readonly canRemove: boolean;
 }
 
 /**
  * A price's parts with the figures each edits, in the order a line says them, and a sale priced apart where the line has one. Every part
  * can be taken away but the price's form.
  */
-function openParts(fee: Fee, p: Price, view: PriceView, line: { sale: boolean }): OpenPart[] {
-  const said = saidParts({ kind: fee.kind, p, view }, line.sale).filter((x): x is typeof x & { id: LinePart } => x.id !== "until");
+function openParts(fee: Fee, p: Price, view: PriceView, line: { readonly sale: boolean }): readonly OpenPart[] {
+  const said = saidParts({ kind: fee.kind, p, view }, line.sale).filter((x): x is typeof x & { readonly id: LinePart } => x.id !== "until");
   // a flat price nobody typed yet is in the price too: it shows as an empty part where a typed one stands, after the bounds
   if (boundsAction(p) && p.flat && !said.some((x) => x.id === "flat")) {
     const at = said.findIndex((x) => PART_IDS.indexOf(x.id) > PART_IDS.indexOf("flat"));
@@ -118,7 +118,7 @@ function openParts(fee: Fee, p: Price, view: PriceView, line: { sale: boolean })
 const CHOOSER_ON: readonly PartId[] = ["perUnit", "perAction", "min", "max"];
 
 /** A price's parts with its currency chooser beside its first sum, where the fee may keep the price's sums in another currency. */
-function withChooser(fee: Fee, p: Price, parts: OpenPart[]): { parts: OpenPart[]; chooser: Chooser | null } {
+function withChooser(fee: Fee, p: Price, parts: readonly OpenPart[]): { readonly parts: readonly OpenPart[]; readonly chooser: Chooser | null } {
   const on = keeps(fee.kind, p.form, "currency") ? CHOOSER_ON.find((id) => parts.some((x) => x.id === id)) : undefined;
   if (!on) return { parts, chooser: null };
   const marked = parts.map((x) => (x.id === on ? { ...x, chooser: true as const, fields: x.fields.map((f) => (f.figure === "rate" ? f : { ...f, bare: true as const })) } : x));
@@ -130,8 +130,8 @@ export type PendingAt = Waiting;
 
 /** A part of a price as a toolbox card's landing copy draws it: the part, and whether it is the copy of one the card's tap puts there. */
 export interface LandedPart {
-  part: OpenPart;
-  lands: boolean;
+  readonly part: OpenPart;
+  readonly lands: boolean;
 }
 
 /**
@@ -139,7 +139,7 @@ export interface LandedPart {
  * as the tap leaves it, places.ts), in their fixed order, each it has now drawn as it is now (`now`), each the tap puts on drawn as its
  * landing copy; one the tap takes away (the "חינם" of a free price a charge stands in) is not drawn.
  */
-export const landedParts = (now: OpenStage, after: OpenStage): LandedPart[] =>
+export const landedParts = (now: OpenStage, after: OpenStage): readonly LandedPart[] =>
   after.parts.map((p) => {
     const was = now.parts.find((x) => x.id === p.id);
     return was ? { part: was, lands: false } : { part: p, lands: true };
@@ -150,7 +150,7 @@ export const landedParts = (now: OpenStage, after: OpenStage): LandedPart[] =>
  * drawn as it is now where it is the one asking now (`now`), else as the landing copy of the part the tap leaves asking there; none where
  * none asks there after it.
  */
-export const landedPending = (now: OpenPending | null, after: OpenPending | null): { pending: OpenPending; lands: boolean } | null =>
+export const landedPending = (now: OpenPending | null, after: OpenPending | null): { readonly pending: OpenPending; readonly lands: boolean } | null =>
   !after ? null : now && now.part === after.part ? { pending: now, lands: false } : { pending: after, lands: true };
 
 /**
@@ -169,7 +169,7 @@ function pendingOn(fee: Fee, x: Priced, w: Waiting): OpenPending | null {
 export function openCase(r: DealRead, fee: Fee, caseId: string | undefined, pending: PendingAt | null = null): OpenCase {
   const priced = pricedOf(fee, caseId);
   const c = hasCases(fee) ? (priced as Case) : null;
-  const stagesOf = (stages: Priced["stages"], apart: boolean): OpenStage[] =>
+  const stagesOf = (stages: Priced["stages"], apart: boolean): readonly OpenStage[] =>
     stages.map((s, k) => ({ k, ...(s.until ? { until: s.until } : {}), ...withChooser(fee, s.price, openParts(fee, s.price, priceView([fee], 0, s.price, r.today), { sale: apart && k === 0 })) }));
   return {
     case: c?.id ?? null,

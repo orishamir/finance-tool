@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { around, inside, landing, placeAt, readingOrder, shifts, type Box } from "./sortable";
 
 /** Boxes down the page: each of `heights`, with `gap` between. */
-const down = (heights: number[], gap = 10, top = 100): Box[] => {
+const down = (heights: readonly number[], gap = 10, top = 100): readonly Box[] => {
   let y = top;
   return heights.map((h) => {
     const b = { left: 0, right: 300, top: y, bottom: y + h };
@@ -14,7 +14,7 @@ const down = (heights: number[], gap = 10, top = 100): Box[] => {
   });
 };
 /** Boxes across, right to left (the first is the rightmost), each `w` wide with `gap` between. */
-const across = (n: number, w = 100, gap = 8, right = 1000): Box[] => Array.from({ length: n }, (_, i) => ({ left: right - (i + 1) * w - i * gap, right: right - i * w - i * gap, top: 0, bottom: 40 }));
+const across = (n: number, w = 100, gap = 8, right = 1000): readonly Box[] => Array.from({ length: n }, (_, i) => ({ left: right - (i + 1) * w - i * gap, right: right - i * w - i * gap, top: 0, bottom: 40 }));
 
 describe("the landing in a list down the page", () => {
   const boxes = down([40, 40, 40, 40]); // middles at 120, 170, 220, 270

@@ -24,45 +24,45 @@ export const guideFolds: Readonly<Record<string, string>> = { "pension-general":
 export const guideFoldSections: Readonly<Record<string, string>> = { "money-market-fund-renewable": "renewable" };
 
 /** The addresses a folded product's guide had, `/guide/<id>` for each id in guideFolds: each opens the guide the product is part of. */
-export const foldedGuidePaths = (): string[] => Object.keys(guideFolds).map((id) => `/guide/${id}`);
+export const foldedGuidePaths = (): readonly string[] => Object.keys(guideFolds).map((id) => `/guide/${id}`);
 
 /** The guide list, `/guide`, at one of its groups (`#<group id>`). */
-export const guideListPath = ({ hash }: { hash?: string } = {}): string => `/guide${tail("", hash)}`;
+export const guideListPath = ({ hash }: { readonly hash?: string } = {}): string => `/guide${tail("", hash)}`;
 
 /**
  * A guide page, `/guide/<id>`: a product's id, or a guide of its own (`limited-bond-fund`, `mutual-funds`); a folded product's opens the
  * guide it is part of, at the product's own section where it has one (guideFoldSections) and the caller names no other place.
  */
-export const guidePath = (id: string, { hash }: { hash?: string } = {}): string => `/guide/${guideFolds[id] ?? id}${tail("", hash ?? guideFoldSections[id])}`;
+export const guidePath = (id: string, { hash }: { readonly hash?: string } = {}): string => `/guide/${guideFolds[id] ?? id}${tail("", hash ?? guideFoldSections[id])}`;
 
 /** An exposure's own page, `/exposure/<id>` (an exposure folded into a security's guide has none: `exposureHref` picks). */
 export const exposurePath = (id: string): string => `/exposure/${id}`;
 
 /** A company's page, `/companies/<id>`, opened at one of its products (`?product=`) and at an element on it. */
-export const companyPath = (id: string, { product, hash }: { product?: string; hash?: string } = {}): string =>
+export const companyPath = (id: string, { product, hash }: { readonly product?: string; readonly hash?: string } = {}): string =>
   `/companies/${id}${tail(product ? `?product=${encodeURIComponent(product)}` : "", hash)}`;
 
 /** A track's page, `/companies/<company>/<fund>`: the managing company's number and the track's fund number. */
 export const trackPath = (companyId: string, fundId: string | number): string => `${companyPath(companyId)}/${fundId}`;
 
 /** The track browser on one product, `/tracks/<product>`, with the query the page keeps (with its `?`, or empty). */
-export const trackBrowserPath = (productId: string, { search = "" }: { search?: string } = {}): string => `/tracks/${productId}${search}`;
+export const trackBrowserPath = (productId: string, { search = "" }: { readonly search?: string } = {}): string => `/tracks/${productId}${search}`;
 
 /**
  * The rules page, `/rules`: filtered to one product (`?product=`), or with a query string already written by the rules page's own
  * filters (with its `?`, or empty), and at one record (`#<rule id>`).
  */
-export const rulesPath = ({ product, search, hash }: { product?: string; search?: string; hash?: string } = {}): string =>
+export const rulesPath = ({ product, search, hash }: { readonly product?: string; readonly search?: string; readonly hash?: string } = {}): string =>
   `/rules${tail(product ? `?product=${encodeURIComponent(product)}` : (search ?? ""), hash)}`;
 
 /** The documents page, `/documents`, at one card or group (`#<key>`). */
-export const documentsPath = ({ hash }: { hash?: string } = {}): string => `/documents${tail("", hash)}`;
+export const documentsPath = ({ hash }: { readonly hash?: string } = {}): string => `/documents${tail("", hash)}`;
 
 /** The parameters page, `/parameters`, whose cards are anchored by their parameter's method id. */
 export const parametersPath = "/parameters";
 
 /** The companies page, `/companies`, with only the companies that offer one product lit (`?product=`, lib/company-focus.ts). */
-export const companiesPath = ({ product }: { product?: string } = {}): string => `/companies${product ? `?product=${encodeURIComponent(product)}` : ""}`;
+export const companiesPath = ({ product }: { readonly product?: string } = {}): string => `/companies${product ? `?product=${encodeURIComponent(product)}` : ""}`;
 
 /** The deal page (the fee page, D112), `/deal`. */
 export const DEAL_PATH = "/deal";
@@ -71,7 +71,7 @@ export const DEAL_PATH = "/deal";
  * The deal page opened on a new deal of one product (`?wrapper=`) or of one track (`?track=`, its fund number), or on one whole deal already
  * encoded, in the fragment (`#d=`, never sent to the server; lib/fee-deal/link.ts encodes a deal and builds its path, `encodedDealPath`).
  */
-export const dealPagePath = (of: { wrapper: string } | { track: string | number } | { deal: string }): string =>
+export const dealPagePath = (of: { readonly wrapper: string } | { readonly track: string | number } | { readonly deal: string }): string =>
   "wrapper" in of ? `${DEAL_PATH}?wrapper=${encodeURIComponent(of.wrapper)}` : "track" in of ? `${DEAL_PATH}?track=${encodeURIComponent(String(of.track))}` : `${DEAL_PATH}#d=${encodeURIComponent(of.deal)}`;
 
 /**

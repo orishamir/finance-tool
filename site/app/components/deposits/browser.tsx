@@ -35,7 +35,7 @@ export function amountFromAddress(param: string | null, data: Pick<DbData, "amou
   return readFieldText(param, depositAmountRules(data));
 }
 
-export function DepositBrowser({ data }: { data: DbData }) {
+export function DepositBrowser({ data }: { readonly data: DbData }) {
   const { params: sp, update } = useAddressParams();
   const termParam = sp.get("term");
   const term: TermId = (TERMS as readonly string[]).includes(termParam ?? "") ? (termParam as TermId) : START_TERM;
@@ -238,7 +238,7 @@ export function DepositBrowser({ data }: { data: DbData }) {
 }
 
 /** "23 הצעות לשנה. הגבוהה: 3.25% בבנק ירושלים, כ־325 ₪ על 10,000 ₪". */
-function Heading({ count, best, ctx }: { count: number; best: DbOffer | null; ctx: ListContext }) {
+function Heading({ count, best, ctx }: { readonly count: number; readonly best: DbOffer | null; readonly ctx: ListContext }) {
   const bank = best ? ctx.banks.find((b) => b.id === best.bank)?.name : null;
   const interest = best && ctx.amount ? interestOn(best, ctx.amount.n, ctx.amount.value, ctx.today) : null;
   return (

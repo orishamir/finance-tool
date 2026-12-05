@@ -13,7 +13,7 @@ import { fmt } from "../../lib/format";
  * in it. Choosing one then changes no option's width, and nothing beside it moves. `check` is the chosen option's mark (none: room for the
  * bold words alone); `gap` the room between the mark and the words.
  */
-function ChosenRoom({ check, gap, on, children }: { check: ReactNode; gap: string; on: boolean; children: ReactNode }) {
+function ChosenRoom({ check, gap, on, children }: { readonly check: ReactNode; readonly gap: string; readonly on: boolean; readonly children: ReactNode }) {
   return (
     <span className="inline-grid justify-items-center items-center *:[grid-area:1/1]">
       <span aria-hidden="true" className={cx("invisible inline-flex items-center font-semibold", gap)}>
@@ -29,9 +29,9 @@ function ChosenRoom({ check, gap, on, children }: { check: ReactNode; gap: strin
 }
 
 export interface SegmentOption<T extends string> {
-  value: T;
-  label: string;
-  disabled?: boolean;
+  readonly value: T;
+  readonly label: string;
+  readonly disabled?: boolean;
 }
 
 /**
@@ -41,7 +41,7 @@ export interface SegmentOption<T extends string> {
  * words at the chosen weight (`ChosenRoom`), so choosing moves nothing. A disabled option is faint and cannot be chosen. Options too long to stand side by side in
  * the room given go onto a second row, each still on one line, rather than out of the box.
  */
-export function SegmentedControl<T extends string>({ label, options, value, onChange, className, labelledBy, check = true, fit, long }: { label?: string; options: SegmentOption<T>[]; value: T | null; onChange: (v: T) => void; className?: string; labelledBy?: string; /** As wide as its options from 640 px, not the full width; `"always"`, at every width, at the start of its line (a card's tabs on a phone). */ fit?: boolean | "always"; /** Options of several words that may each wrap inside it on a narrow screen, so it never runs past what holds it. */ long?: boolean; /** The check on the pressed option; a company page's controls go without it, the fill alone (the designer's mocks). */ check?: boolean }) {
+export function SegmentedControl<T extends string>({ label, options, value, onChange, className, labelledBy, check = true, fit, long }: { readonly label?: string; readonly options: readonly SegmentOption<T>[]; readonly value: T | null; readonly onChange: (v: T) => void; readonly className?: string; readonly labelledBy?: string; /** As wide as its options from 640 px, not the full width; `"always"`, at every width, at the start of its line (a card's tabs on a phone). */ readonly fit?: boolean | "always"; /** Options of several words that may each wrap inside it on a narrow screen, so it never runs past what holds it. */ readonly long?: boolean; /** The check on the pressed option; a company page's controls go without it, the fill alone (the designer's mocks). */ readonly check?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
@@ -112,7 +112,7 @@ export function chipName(label: ReactNode, count: number | undefined): string | 
 /** How a chip stands apart from the plain ones of its row (`ChoiceChips`' `look`). */
 export type ChipLook = "missing" | "unsure" | "closed";
 
-export function ChoiceChips<T extends string>({ ids, labels, value, onChange, ariaLabel, bleed = "-mx-gutter px-gutter", wrap, line, counts, look, other }: { ids: readonly T[]; /** Words, or a node where a label needs its own direction (an amount isolated left to right). */ labels: Record<string, ReactNode>; value: T | null; onChange: (id: T) => void; ariaLabel: string; /** Wrap into rows on a phone too, instead of scrolling sideways. */ wrap?: boolean; /** One line at every width: a row that does not fit scrolls sideways, never wraps or grows. */ line?: boolean; /** A number after each label, in a fixed slot. */ counts?: Partial<Record<T, number>>; /** Chips set apart: nothing found, "not sure", or closed here. */ look?: Partial<Record<T, ChipLook>>; /** The phone bleed to the edge of whatever holds the row (a card pads 16px, the page pads its gutter). */ bleed?: string; /** "אחר": the last chip, the kit's `OtherChip`; the page opens its own field under the row while `open`, and no preset is chosen then. */ other?: { label: string; open: boolean; onToggle: () => void } }) {
+export function ChoiceChips<T extends string>({ ids, labels, value, onChange, ariaLabel, bleed = "-mx-gutter px-gutter", wrap, line, counts, look, other }: { readonly ids: readonly T[]; /** Words, or a node where a label needs its own direction (an amount isolated left to right). */ readonly labels: Record<string, ReactNode>; readonly value: T | null; readonly onChange: (id: T) => void; readonly ariaLabel: string; /** Wrap into rows on a phone too, instead of scrolling sideways. */ readonly wrap?: boolean; /** One line at every width: a row that does not fit scrolls sideways, never wraps or grows. */ readonly line?: boolean; /** A number after each label, in a fixed slot. */ readonly counts?: Partial<Record<T, number>>; /** Chips set apart: nothing found, "not sure", or closed here. */ readonly look?: Partial<Record<T, ChipLook>>; /** The phone bleed to the edge of whatever holds the row (a card pads 16px, the page pads its gutter). */ readonly bleed?: string; /** "אחר": the last chip, the kit's `OtherChip`; the page opens its own field under the row while `open`, and no preset is chosen then. */ readonly other?: { readonly label: string; readonly open: boolean; readonly onToggle: () => void } }) {
   const layout = wrap ? "flex flex-wrap gap-2" : line ? cx(bleed, "md:mx-0 md:px-0 flex gap-2 overflow-x-auto pb-1 scrollbar-none") : cx(bleed, "md:mx-0 md:px-0 flex gap-2 overflow-x-auto md:flex-wrap md:overflow-visible pb-1 scrollbar-none");
   const open = ids.filter((id) => look?.[id] !== "closed");
   const stop = value !== null && open.includes(value) ? value : open[0];
@@ -151,7 +151,7 @@ export function ChoiceChips<T extends string>({ ids, labels, value, onChange, ar
  * here; then its label and its own row of choices, which scrolls sideways rather than wrap (the companies page's products under the kind of
  * product). Its height never changes, so what stands below it never moves.
  */
-export function ChoiceTray({ label, hint, children, labelId, labelAbove }: { label: string; /** The label stands on its own line above the row, as the first level's label does, instead of before it. */ labelAbove?: boolean; /** Shown while the tray holds no choices. */ hint: ReactNode; children?: ReactNode; /** The label's element id (the row inside names itself by it). */ labelId?: string }) {
+export function ChoiceTray({ label, hint, children, labelId, labelAbove }: { readonly label: string; /** The label stands on its own line above the row, as the first level's label does, instead of before it. */ readonly labelAbove?: boolean; /** Shown while the tray holds no choices. */ readonly hint: ReactNode; readonly children?: ReactNode; /** The label's element id (the row inside names itself by it). */ readonly labelId?: string }) {
   return (
     <div className={cx("flex min-w-0 overflow-hidden", labelAbove ? "h-20 md:h-[4.5rem] flex-col justify-center gap-2" : "h-16 md:h-12 items-center gap-3")}>
       {children ? (
@@ -174,7 +174,7 @@ export function ChoiceTray({ label, hint, children, labelId, labelAbove }: { lab
  * either level moves nothing below. While the first level opens nothing, the tray holds `child.hint`. `start` stands before the first row
  * on its line from md (a search field); `under` is a line under it (a link about the choice).
  */
-export function ChoicePair<P extends string, C extends string>({ parent, child, start, under }: { parent: { label: string; ids: readonly P[]; labels: Record<string, string>; value: P; counts?: Partial<Record<P, number>>; onChange: (id: P) => void }; child: { label: string; ids: readonly C[]; labels: Record<string, string>; value: C | null; counts?: Partial<Record<C, number>>; onChange: (id: C) => void; /** Shown while there is nothing to choose at this level. */ hint: ReactNode; /** See `ChoiceTray`. */ labelAbove?: boolean }; start?: ReactNode; under?: ReactNode }) {
+export function ChoicePair<P extends string, C extends string>({ parent, child, start, under }: { readonly parent: { readonly label: string; readonly ids: readonly P[]; readonly labels: Record<string, string>; readonly value: P; readonly counts?: Partial<Record<P, number>>; readonly onChange: (id: P) => void }; readonly child: { readonly label: string; readonly ids: readonly C[]; readonly labels: Record<string, string>; readonly value: C | null; readonly counts?: Partial<Record<C, number>>; readonly onChange: (id: C) => void; /** Shown while there is nothing to choose at this level. */ readonly hint: ReactNode; /** See `ChoiceTray`. */ readonly labelAbove?: boolean }; readonly start?: ReactNode; readonly under?: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-col md:flex-row md:items-end gap-4 md:gap-6">
@@ -193,7 +193,7 @@ export function ChoicePair<P extends string, C extends string>({ parent, child, 
 }
 
 /** The chip that opens the person's own value: "אחר" after a row of choices, or the add chip closing a `ChipList`. The options' soft fill and size with a teal plus before its words; one step lighter while what it opens is open (one look for "אחר" on every page). */
-export function OtherChip({ label, expanded, onClick }: { label: string; expanded?: boolean; onClick: () => void }) {
+export function OtherChip({ label, expanded, onClick }: { readonly label: string; readonly expanded?: boolean; readonly onClick: () => void }) {
   return (
     <button type="button" aria-expanded={expanded} onClick={onClick} className="sec-chip-add gap-1.5 shrink-0">
       <Plus size={16} strokeWidth={1.75} aria-hidden /> {label}
@@ -230,7 +230,7 @@ const OWN_TAP = "a, button, input, select, textarea, label, summary, [role=butto
  * through React's tree, is not on the card. Only what lies between the press and the card counts: a card inside a sheet (the indices
  * page's deal popup, a `<dialog>`) still opens on a press on its surface.
  */
-export function onSurface(e: { target: EventTarget; currentTarget: EventTarget }): boolean {
+export function onSurface(e: { readonly target: EventTarget; readonly currentTarget: EventTarget }): boolean {
   const t = e.target as Element;
   const root = e.currentTarget as Element;
   if (!root.contains(t)) return false;
@@ -259,15 +259,15 @@ export function onOwnSurface(t: Element, root: Element): boolean {
  * another part of the page points at this option (the fee page's glance under the pointer), drawn as the hover is.
  */
 export function PickCard({ label, onPick, pad = "none", chosen, marked, className, buttonProps, children }: {
-  label: string;
-  onPick: (by: "pointer" | "keyboard") => void;
-  pad?: CardPad;
-  chosen?: boolean;
-  marked?: boolean;
-  className?: string;
+  readonly label: string;
+  readonly onPick: (by: "pointer" | "keyboard") => void;
+  readonly pad?: CardPad;
+  readonly chosen?: boolean;
+  readonly marked?: boolean;
+  readonly className?: string;
   /** Data attributes for the card's button (a page that gives it the focus finds it by them). */
-  buttonProps?: Record<`data-${string}`, string>;
-  children: ReactNode;
+  readonly buttonProps?: Record<`data-${string}`, string>;
+  readonly children: ReactNode;
 }) {
   return (
     <div

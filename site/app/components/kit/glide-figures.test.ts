@@ -7,9 +7,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { fmt } from "../../lib/format";
 
-let kit: { YearBars: typeof import("./year-bars").YearBars; PairBars: typeof import("./pair-bars").PairBars };
+let kit: { readonly YearBars: typeof import("./year-bars").YearBars; readonly PairBars: typeof import("./pair-bars").PairBars };
 /** The rows on the way: each value 5 short of its goal, and a year that is leaving still among them (`leaving`). */
-let leaving: { year: number; a: number; b: number } | null = null;
+let leaving: { readonly year: number; readonly a: number; readonly b: number } | null = null;
 /** The year a tap set apart (`useChartPick`). */
 let tapped: number | null = null;
 

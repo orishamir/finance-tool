@@ -15,7 +15,7 @@ import { proofs } from "./proofs";
 
 const here = fileURLToPath(new URL("./", import.meta.url));
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
-const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+const walk = (d: string): readonly string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 /** Source without block comments and whole-line `//` comments. */
 const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 

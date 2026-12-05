@@ -17,7 +17,7 @@ import { dropTypedAccounts, isoToday, useInvestState } from "../state";
 import { dealOfTypedAccount, MoveGap, movedDealId, withMoved, type MoveContext, type MoveGapWhy } from "./move";
 
 /** The ids of the deals the device holds, read back from where the store wrote them. */
-function storedDealIds(): Set<string> {
+function storedDealIds(): ReadonlySet<string> {
   const raw = andThen(storeOf("local"), (s) => s.get(DEALS_KEY));
   const ids = mapResult(
     andThen(raw, (text) => (text ? parseJson(text) : ok(null))),
@@ -28,9 +28,9 @@ function storedDealIds(): Set<string> {
 
 /** A typed account the move left in the saved state: its id, its name, and why (`MoveGapWhy`), for the indices page to say. */
 export interface MoveLeft {
-  id: string;
-  name: string;
-  why: MoveGapWhy;
+  readonly id: string;
+  readonly name: string;
+  readonly why: MoveGapWhy;
 }
 
 /**
@@ -38,7 +38,7 @@ export interface MoveLeft {
  * would not open again once written (`deal`: what `readDeal` reads back from its stored form), which is never written, so no copy of it
  * piles up among the stored entries the page cannot open.
  */
-export function movedDeals(accounts: readonly CustomBroker[], ctx: MoveContext): { made: FeeDeal[]; left: MoveLeft[] } {
+export function movedDeals(accounts: readonly CustomBroker[], ctx: MoveContext): { readonly made: readonly FeeDeal[]; readonly left: readonly MoveLeft[] } {
   const made: FeeDeal[] = [];
   const left: MoveLeft[] = [];
   for (const a of accounts) {
@@ -60,7 +60,7 @@ export function movedDeals(accounts: readonly CustomBroker[], ctx: MoveContext):
  * Moves each typed account into its deal: adds the deals the store lacks, then takes out of the saved state each account whose deal the
  * device now holds. An account that has no deal (`movedDeals`) stays where it is, and is returned with why.
  */
-export function moveTypedAccounts(accounts: readonly CustomBroker[], ctx: MoveContext): MoveLeft[] {
+export function moveTypedAccounts(accounts: readonly CustomBroker[], ctx: MoveContext): readonly MoveLeft[] {
   const { made, left } = movedDeals(accounts, ctx);
   if (made.length === 0) return left;
   dealStore.update((ds) => withMoved(ds, made));
@@ -83,13 +83,13 @@ export function fetchMoveRecords(onLoaded: (records: Pick<IndicesBundle, "snapsh
  * rates) are `bundle`'s where the page has the indices bundle, else loaded once a typed account is waiting. Returns the
  * typed accounts the move left, with why, for the page to say (none until the move has run).
  */
-export function useTypedAccountsMove(data: FeesData | null, bundle?: Pick<IndicesBundle, "snapshots" | "fx"> | null): MoveLeft[] {
+export function useTypedAccountsMove(data: FeesData | null, bundle?: Pick<IndicesBundle, "snapshots" | "fx"> | null): readonly MoveLeft[] {
   const invest = useInvestState();
   const deals = dealStore.use();
   const accounts = invest.customBrokers;
   const waiting = invest.ready && deals.ready && accounts.length > 0;
   const [loaded, setLoaded] = useState<Pick<IndicesBundle, "snapshots" | "fx"> | null>(null);
-  const [left, setLeft] = useState<MoveLeft[]>([]);
+  const [left, setLeft] = useState<readonly MoveLeft[]>([]);
   useEffect(() => {
     if (waiting && bundle === undefined && !loaded) fetchMoveRecords(setLoaded);
   }, [waiting, bundle, loaded]);

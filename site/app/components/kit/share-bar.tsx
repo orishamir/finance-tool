@@ -8,17 +8,17 @@ import { cx } from "./cx";
 import { MixedName } from "./name";
 
 export interface SharePart {
-  id: string;
-  name: string;
+  readonly id: string;
+  readonly name: string;
   /** Whole percent; the parts' shares add up to 100. A part at 0 is not drawn, and stays in the key. */
-  share: number;
+  readonly share: number;
   /** The part's colour role, a `bg-` class (`bg-chart-by-account`). */
-  className: string;
+  readonly className: string;
   /** In place of the share in the key: what a part that took something, and whose whole share is zero, says ("פחות מ־1%"). */
-  words?: string;
+  readonly words?: string;
 }
 
-export function ShareBar({ parts, label, bare }: { parts: SharePart[]; /** The bar's spoken summary. */ label: string; /** No key: the rows beside the bar name its parts (a reading's list, largest first as the bar runs), the parts run left to right from the largest, and the largest part's `words` are written inside it, 24 px tall. */ bare?: boolean }) {
+export function ShareBar({ parts, label, bare }: { readonly parts: readonly SharePart[]; /** The bar's spoken summary. */ readonly label: string; /** No key: the rows beside the bar name its parts (a reading's list, largest first as the bar runs), the parts run left to right from the largest, and the largest part's `words` are written inside it, 24 px tall. */ readonly bare?: boolean }) {
   const live = parts.filter((p) => p.share > 0);
   if (bare) {
     const sorted = [...live].sort((a, b) => b.share - a.share);

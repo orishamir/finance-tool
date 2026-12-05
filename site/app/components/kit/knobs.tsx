@@ -4,19 +4,19 @@ import { cx } from "./cx";
 import { dropRoom } from "./drop-list";
 
 export type Knob = RangeFieldProps & {
-  id: string;
+  readonly id: string;
   /**
    * Tiles only: a number few plans turn on (an age, an income), shown as small words in the head's line (`KnobStrip`'s `head`) rather than
    * as a tile, so it reads as less than the plan's own numbers; its popup is the tiles' own. An empty value shows as a blank.
    */
-  quiet?: boolean;
+  readonly quiet?: boolean;
   /** Tiles only: the tile's own id, for a control elsewhere that opens it (an `EmptyState`'s action clicks it); a generated one without it. */
-  tileId?: string;
+  readonly tileId?: string;
   /**
    * Tiles only: a short line under the tile's number that says what the number does in every result it reaches, which its label can't
    * (a monthly deposit that rises with prices), so no figure it reaches carries it as a mark of its own.
    */
-  caption?: string;
+  readonly caption?: string;
 };
 
 /**
@@ -31,13 +31,13 @@ export type KnobLayout = "columns" | "tiles";
  * (`KnobLayout`). The result across a range is `ResultCurves`.
  */
 export function KnobStrip({ knobs, lead, layout = "columns", head, quietLead }: {
-  knobs: Knob[];
-  lead?: ReactNode;
-  layout?: KnobLayout;
+  readonly knobs: readonly Knob[];
+  readonly lead?: ReactNode;
+  readonly layout?: KnobLayout;
   /** Tiles only: the card's heading, at the start of the line whose end holds the quiet knobs. */
-  head?: ReactNode;
+  readonly head?: ReactNode;
   /** Tiles only: the words before the quiet knobs, with any mark that explains them. */
-  quietLead?: ReactNode;
+  readonly quietLead?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -70,7 +70,7 @@ const SIDE = 8;
  * a press outside it or the focus leaving it closes it, and Enter in its box closes it where the number is right. Tab from the open tile
  * goes into the popup, and out of it back to the tile or on to the next tile.
  */
-function KnobTiles({ knobs, head, quietLead }: { knobs: Knob[]; head?: ReactNode; quietLead?: ReactNode }) {
+function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]; readonly head?: ReactNode; readonly quietLead?: ReactNode }) {
   const uid = useId();
   const [open, setOpen] = useState<string | null>(null);
   const tiles = useRef<HTMLDivElement>(null);

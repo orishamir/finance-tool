@@ -18,7 +18,7 @@ function knobRange(p05: ParameterRecord, key: string): KnobRange {
 
 /** The indices page's plan controls: the knob strip's ranges, the spider chart's shares (F-90), and the bounds of every entered plan
  *  number (`p05Bounds`). */
-export function planFormData(): { today: string; form: { knobs: Record<KnobKey, KnobRange>; share: { min: number; max: number; step: number; start: number }; bounds: PlanBounds } } {
+export function planFormData(): { readonly today: string; readonly form: { readonly knobs: Record<KnobKey, KnobRange>; readonly share: { readonly min: number; readonly max: number; readonly step: number; readonly start: number }; readonly bounds: PlanBounds } } {
   const p05 = loadParameters().find((p) => p.method_id === "P-05");
   if (!p05) throw new Error("data/parameters/ holds no P-05 record");
   const share = p05Range(p05, "sliders", "change_share");

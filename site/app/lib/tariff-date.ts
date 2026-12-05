@@ -5,15 +5,15 @@ import type { FeesSnapshot } from "@finance-tool/schema";
 
 export type TariffDated =
   /** the document prints one date for the whole */
-  | { kind: "published"; date: string }
+  | { readonly kind: "published"; readonly date: string }
   /** a date on each part and none for the whole: the date of the part the site reads */
-  | { kind: "part"; part: string; date: string }
+  | { readonly kind: "part"; readonly part: string; readonly date: string }
   /** that part's printed date is no real date ("06/02/20217") */
-  | { kind: "misprinted"; part: string; printed: string; checked: string }
+  | { readonly kind: "misprinted"; readonly part: string; readonly printed: string; readonly checked: string }
   /** a version printed in place of a date ("04/2026") */
-  | { kind: "version"; version: string }
+  | { readonly kind: "version"; readonly version: string }
   /** nothing printed */
-  | { kind: "none"; checked: string };
+  | { readonly kind: "none"; readonly checked: string };
 
 export function tariffDated(tariff: FeesSnapshot["tariff"], snapshot: string): TariffDated {
   if (tariff.published) return { kind: "published", date: tariff.published };

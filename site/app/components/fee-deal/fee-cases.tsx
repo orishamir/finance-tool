@@ -74,7 +74,7 @@ const stepText = (b: StepBounds): string =>
  * A case's value for each thing as a band row says it: the person's track marked "שלכם", a range's step with the range's icon, read as its
  * range where its bounds are given (`bounds`, the case's `CaseRow.bounds`).
  */
-export const caseWords = (when: readonly WhenWords[], mine: boolean, things: readonly { kind: string }[], bounds: readonly (StepBounds | null)[] = []): CaseWord[] =>
+export const caseWords = (when: readonly WhenWords[], mine: boolean, things: readonly { readonly kind: string }[], bounds: readonly (StepBounds | null)[] = []): readonly CaseWord[] =>
   when.map((w) => {
     const b = bounds[w.thing];
     return { text: b ? <bdi>{stepText(b)}</bdi> : <WhenText words={w} />, ...(w.any ? { any: true } : {}), ...(w.figure ? { range: true } : {}), ...(mine && things[w.thing]?.kind === "track" ? { mine: true } : {}) };
@@ -84,7 +84,7 @@ export const caseWords = (when: readonly WhenWords[], mine: boolean, things: rea
  * A price's standing against the cap now, after its parts (a slim fee's, or a case's): the share of the cap or the standing's tag; a tag
  * leads to the fee's row of the law card; a share is a calculated figure. Nothing for a price not given yet.
  */
-export function RowStanding({ fee, priced, standing }: { fee: string; priced: boolean; standing: StandingView }) {
+export function RowStanding({ fee, priced, standing }: { readonly fee: string; readonly priced: boolean; readonly standing: StandingView }) {
   if (!priced) return null;
   const now = standing.standing;
   if (now.judged && now.standing === "below" && standing.share)
@@ -103,7 +103,7 @@ export function RowStanding({ fee, priced, standing }: { fee: string; priced: bo
  * later price starts, a line across the whole width with the month centred on it (`WhenRule`), the earlier price's parts before it and the
  * later's after it.
  */
-export function RestPart({ part }: { part: SlimPart }) {
+export function RestPart({ part }: { readonly part: SlimPart }) {
   const w = part.words;
   if (part.kind === "when") return <WhenRule>{w.lead}</WhenRule>;
   const tail = [w.tail, w.quiet].filter(Boolean).join("").trim();
@@ -118,7 +118,7 @@ export function RestPart({ part }: { part: SlimPart }) {
 }
 
 /** A part as words in a table's cell or a line said once: its first word (left out under a head that says it, `bare`), its figures, its tail. */
-function PartText({ part, bare }: { part: SlimPart; bare?: boolean }) {
+function PartText({ part, bare }: { readonly part: SlimPart; readonly bare?: boolean }) {
   const w = part.words;
   return (
     <span>
@@ -138,13 +138,13 @@ function PartText({ part, bare }: { part: SlimPart; bare?: boolean }) {
  * What a cell's or a row's parts miss, said on a line under them (`CellExtras.missing`): the main figure of a price not given yet
  * (`PartWords.missing`), "חסר הסכום ליחידה."; nothing where none is missing.
  */
-const missingSaid = (parts: readonly SlimPart[]): { missing?: string } => {
+const missingSaid = (parts: readonly SlimPart[]): { readonly missing?: string } => {
   const m = parts.find((p) => p.words.missing)?.words.missing;
   return m ? { missing: copy.unpriced.line(copy.unpriced.missing[m]!) } : {};
 };
 
 /** What the ✕ at a part line's end does: its spoken name and title, and the part taken away. */
-type PartOff = { label: string; onOff: () => void };
+type PartOff = { readonly label: string; readonly onOff: () => void };
 
 /**
  * Parts as words, one after the other, each after a small dot of its kind's colour (theme.css, `data-kind`), the colour of the toolbox's
@@ -153,7 +153,7 @@ type PartOff = { label: string; onOff: () => void };
  * end, drawn only after a fine pointer has rested on that line a while and gone at once when it leaves (app.css, `data-part-line`), on
  * a zero-wide place after its words, so it moves nothing and takes no room.
  */
-function Joined({ parts, bare, lines, off }: { parts: readonly SlimPart[]; bare?: boolean; lines?: boolean; off?: (p: SlimPart) => PartOff | null }) {
+function Joined({ parts, bare, lines, off }: { readonly parts: readonly SlimPart[]; readonly bare?: boolean; readonly lines?: boolean; readonly off?: (p: SlimPart) => PartOff | null }) {
   return (
     <>
       {parts.map((p, k) => {
@@ -207,16 +207,16 @@ const STEP_COLUMN = 184;
  * The question of a ladder's add open (`AskStep`): the range it adds a step to, and where (`where`: "end", or the place between two heads
  * it was asked at), the new boundary falling `within` its two neighbours.
  */
-type Asking = { thing: number; where: string; within?: { low: number; high: number | null } } | null;
+type Asking = { readonly thing: number; readonly where: string; readonly within?: { readonly low: number; readonly high: number | null } } | null;
 
 /** Where an add puts what it adds: at the end, or at place `k` among the heads (before head `k`), with what that place asks. */
-type Place = { where: string; before?: string; within?: { low: number; high: number | null } };
+type Place = { readonly where: string; readonly before?: string; readonly within?: { readonly low: number; readonly high: number | null } };
 
 /**
  * A knob being dragged: the line it stands in (a part row, a grid's row by its key, or a grid's column as `col:` and its key), where its
  * cell starts (`base`), and the columns or rows the cell would reach now.
  */
-type Reach = { row: string; base: number; from: number; to: number; fill: ReactNode } | null;
+type Reach = { readonly row: string; readonly base: number; readonly from: number; readonly to: number; readonly fill: ReactNode } | null;
 
 
 
@@ -233,22 +233,22 @@ export function FeeCases({
   caseMark,
   children,
 }: {
-  fee: CasesFee;
-  band: Extract<BlockView, { kind: "band" }>;
-  open: OpenHere;
-  name: string;
+  readonly fee: CasesFee;
+  readonly band: Extract<BlockView, { readonly kind: "band" }>;
+  readonly open: OpenHere;
+  readonly name: string;
   /** The deal the fee is of: an offset asked once for several cases offers its other fees. */
-  deal: FeeDeal;
-  onFee: (f: Fee) => void;
-  actions: BlockActions;
+  readonly deal: FeeDeal;
+  readonly onFee: (f: Fee) => void;
+  readonly actions: BlockActions;
   /** A drop zone around `el` for the places `on` (the first that takes a thing gets it): it takes a toolbox part, and lifted things. */
-  zone: ZoneOf;
+  readonly zone: ZoneOf;
   /** The open case's parts in edit, with the spoken name of its boxes. */
-  openParts: (spoken: string) => ReactNode;
+  readonly openParts: (spoken: string) => ReactNode;
   /** A host's mark on a case (`FeeSlot.caseMark`, the indices page's "בתוכנית"), in every layout; /deal marks none. */
-  caseMark?: ((caseId: string) => ReactNode) | undefined;
+  readonly caseMark?: ((caseId: string) => ReactNode) | undefined;
   /** The fee's card around its cases (`cases`: the parts every case holds alike, then the cases' band, under the fee's name's line). */
-  children: (cases: ReactNode) => ReactNode;
+  readonly children: (cases: ReactNode) => ReactNode;
 }) {
   const { onOpen, onSlot, onThing, onRemoveCase, lift } = actions;
   const isOpen = open.fee === fee.id;
@@ -258,7 +258,7 @@ export function FeeCases({
   const [switchTo, setSwitchTo] = useState<string | null>(mineOn !== undefined && mineOn !== "any" ? valueKey(mineOn) : null);
   const [asking, setAsking] = useState<Asking>(null);
   // the head whose value is typed again in place: a double-click on it, "לשנות שם" in its grip's menu, or a value the "+" just added
-  const [renaming, setRenaming] = useState<{ t: number; key: string } | null>(null);
+  const [renaming, setRenaming] = useState<{ readonly t: number; readonly key: string } | null>(null);
   const [reach, setReach] = useState<Reach>(null);
   const slot = useRef<HTMLElement | null>(null);
   const [box, width] = useWidth(326);
@@ -306,7 +306,7 @@ export function FeeCases({
   );
   const label = (r: CaseRowView) => `${c.openCase}${caseText(r.when)}`;
   /** What the person tapped to open the case: only that is outlined, not every cell and line its price stands in. */
-  const [picked, setPicked] = useState<{ key: string; case: string } | null>(null);
+  const [picked, setPicked] = useState<{ readonly key: string; readonly case: string } | null>(null);
   const openIt = (caseId: string, key?: string) => () => {
     setPicked(key ? { key, case: caseId } : null);
     onOpen(fee.id, caseId, "pointer");
@@ -395,7 +395,7 @@ export function FeeCases({
    * Place `k` among heads of thing `t` (before head `k`; `k` = their count, the end), the heads given by their keys and, for a range, each
    * step's bounds: a value added there stands before head `k`; a step's boundary falls between head `k - 1`'s bottom and head `k`'s top.
    */
-  const placeAt = (t: number, k: number, heads: readonly { key: string; bounds: StepBounds | null }[]): Place | null => {
+  const placeAt = (t: number, k: number, heads: readonly { readonly key: string; readonly bounds: StepBounds | null }[]): Place | null => {
     const n = heads.length;
     if (k >= n) return { where: "end" };
     if (!isRange(fee.by[t]!)) return { where: `at:${k}`, before: heads[k]!.key };
@@ -405,14 +405,14 @@ export function FeeCases({
     return { where: `at:${k}`, within: { low: (prev?.from?.value as number | undefined) ?? 0, high: (next.to?.value as number | undefined) ?? null } };
   };
   /** The plus between head `k - 1` and head `k` of thing `t`: the add that puts its value or step exactly there, named by the two. */
-  const insertAt = (t: number, heads: readonly { key: string; bounds: StepBounds | null; words: string }[]) => (k: number): AddSpec | null => {
+  const insertAt = (t: number, heads: readonly { readonly key: string; readonly bounds: StepBounds | null; readonly words: string }[]) => (k: number): AddSpec | null => {
     const place = placeAt(t, k, heads);
     if (!place) return null;
     const add = isRange(fee.by[t]!) ? stepSlot(t, place) : valuesSlot(t, place);
     return { ...add, spoken: c.addKnob.between.replace("{add}", add.label).replace("{a}", heads[k - 1]!.words).replace("{b}", heads[k]!.words) };
   };
   /** A head's menu inserts, before it and after it (keyboard and touch: what the plus between heads does). */
-  const insertActions = (t: number, k: number, heads: readonly { key: string; bounds: StepBounds | null }[]): GripAction[] =>
+  const insertActions = (t: number, k: number, heads: readonly { readonly key: string; readonly bounds: StepBounds | null }[]): readonly GripAction[] =>
     [k, k + 1].flatMap((p, i) => {
       const place = placeAt(t, p, heads);
       if (!place) return [];
@@ -422,12 +422,12 @@ export function FeeCases({
   // ---------------------------------------------------------------- grips: what each lifts, its menu, and what its bin takes
   /** A cell's own bin's spoken name: "למחוק: מקסימום · מק״מ". */
   const binWords = (where: string) => lw.binCell.replace("{where}", where);
-  const removeAction = (l: Lifted): GripAction[] => (lift.binTakes(l) ? [{ label: lw.menu.remove, danger: true, onPick: () => lift.onBin(l) }] : []);
+  const removeAction = (l: Lifted): readonly GripAction[] => (lift.binTakes(l) ? [{ label: lw.menu.remove, danger: true, onPick: () => lift.onBin(l) }] : []);
   /**
    * A grip that lifts `l`: its spoken name, its menu's other actions, the thing's own words (the bin says them), where it stands
    * (`outside`: just before a table's cell), and `fixed` where nothing would take the thing (its menu alone).
    */
-  const grip = (l: Lifted, spoken: string, more: GripAction[] = [], o: { name?: string; place?: "inside" | "outside"; fixed?: boolean } = {}) => {
+  const grip = (l: Lifted, spoken: string, more: readonly GripAction[] = [], o: { readonly name?: string; readonly place?: "inside" | "outside"; readonly fixed?: boolean } = {}) => {
     const actions = [...more, ...removeAction(l)];
     return <Grip item={liftId(l)} label={spoken} actions={actions} {...(o.name ? { name: o.name } : {})} {...(o.place ? { place: o.place } : {})} {...(o.fixed ? { fixed: true } : {})} {...(lift.binTakes(l) ? { onRemove: () => lift.onBin(l) } : {})} />;
   };
@@ -437,7 +437,7 @@ export function FeeCases({
    * A list thing's value moved by one place, to where the head beside it stands (`keys`: the heads' values as the page shows them), and
    * duplicated right after it, named "<value> (עותק)".
    */
-  const valueActions = (t: number, key: string, words: string, keys: readonly string[], down: boolean): GripAction[] => {
+  const valueActions = (t: number, key: string, words: string, keys: readonly string[], down: boolean): readonly GripAction[] => {
     const out: GripAction[] = [];
     const k = keys.indexOf(key);
     if (k > 0) out.push({ label: down ? lw.menu.up : lw.menu.before, onPick: () => onFee(moveValue(fee, t, key, keys[k - 1]!)) });
@@ -450,7 +450,7 @@ export function FeeCases({
    * Where a value of what is bought or held in the person's words is bought, and its currency, each a choice in its head's menu that says
    * the one it has now; none for any other value.
    */
-  const placeActions = (t: number, key: string): GripAction[] => {
+  const placeActions = (t: number, key: string): readonly GripAction[] => {
     const b = fee.by[t]!;
     const v = soleValue(key);
     const own = v !== null && namesPlaces(b) ? b.own?.find((o) => o.name === v) : undefined;
@@ -476,7 +476,7 @@ export function FeeCases({
     return { k: "value", fee: fee.id, t, key: h.key, name: words };
   };
   /** A head's grip: a range's step (its bin alone), else a value of a list thing (moved, duplicated, removed); `more`, its row's other actions. */
-  const headGrip = (h: Head, t: number, heads: readonly Head[], more: GripAction[] = []) => {
+  const headGrip = (h: Head, t: number, heads: readonly Head[], more: readonly GripAction[] = []) => {
     const l = headLifted(h, t);
     if (!l) return null;
     const words = headName(h, t);
@@ -543,7 +543,7 @@ export function FeeCases({
    * The heads a part cell's part may be applied to from its grip's menu, each with its words, the first that covers the same cases kept:
    * its row, then every case of the fee; a head over one case alone is no wider than the case.
    */
-  const applyTo = (heads: readonly (readonly [string, readonly string[], number] | null)[]): HeadApply[] => {
+  const applyTo = (heads: readonly (readonly [string, readonly string[], number] | null)[]): readonly HeadApply[] => {
     const seen = new Set<string>();
     return heads.flatMap((h) => {
       if (!h || h[1].length < 2 || seen.has([...h[1]].sort().join())) return [];
@@ -553,7 +553,7 @@ export function FeeCases({
   };
   const allHead = [lw.menu.applyAll, fee.cases.map((x) => x.id), allAlong] as const;
   /** A part cell's grip's menu: its part applied to each head over the cell that takes it. */
-  const applyActions = (l: Lifted, heads: readonly HeadApply[]): GripAction[] => heads.filter((h) => lift.takes(l, h.on)).map((h) => ({ label: h.label, onPick: () => lift.onDrop(l, h.on, { copy: false }) }));
+  const applyActions = (l: Lifted, heads: readonly HeadApply[]): readonly GripAction[] => heads.filter((h) => lift.takes(l, h.on)).map((h) => ({ label: h.label, onPick: () => lift.onDrop(l, h.on, { copy: false }) }));
 
   // ---------------------------------------------------------------- one part line taken out of a cell (its ✕)
   /**
@@ -573,9 +573,9 @@ export function FeeCases({
 
   // ---------------------------------------------------------------- copy and paste (Ctrl+C on a cell, Ctrl+V on a cell or a head)
   /** The cells of a table or a grid, by their copy keys: what each lifts as its grip does, and the place a paste on it goes into. */
-  const cellsByKey = new Map<string, { l: Extract<Lifted, { k: "cell" }>; place: PastePlace }>();
+  const cellsByKey = new Map<string, { readonly l: Extract<Lifted, { readonly k: "cell" }>; readonly place: PastePlace }>();
   /** A cell registered by its key (`copyKey`): it can be copied and pasted on. */
-  const copyable = (key: string, l: Extract<Lifted, { k: "cell" }>) => {
+  const copyable = (key: string, l: Extract<Lifted, { readonly k: "cell" }>) => {
     // a cell of one case is named by the case's values, so the undo line says where it replaced
     const one = l.cases.length === 1 ? byCase.get(l.cases[0]!) : undefined;
     const place = (one ? { ...headCases(l.cases, l.along), names: { [l.cases[0]!]: caseText(one.when) } } : headCases(l.cases, l.along)) as PastePlace;
@@ -654,7 +654,7 @@ export function FeeCases({
     };
   };
   /** The cases a part cell stretched over leaves as they are, since they count their sums in another currency, each named with why. */
-  const leftOut = (own: string, over: readonly string[], row: PartRow | typeof WHOLE): string[] => {
+  const leftOut = (own: string, over: readonly string[], row: PartRow | typeof WHOLE): readonly string[] => {
     const src = fee.cases.find((x) => x.id === own);
     if (!src || row === WHOLE) return [];
     return over.flatMap((id) => {
@@ -687,13 +687,13 @@ export function FeeCases({
    * The values of a new case at a place whose row or column no case names: the place's for the things the layout draws (`at`, by thing),
    * the value of a thing it does not draw as the switch shows it, or any value.
    */
-  const placeWhen = (at: Record<number, When>, switchOn?: When): When[] => fee.by.map((_, j) => at[j] ?? (j === 2 && switchOn !== undefined ? switchOn : "any"));
+  const placeWhen = (at: Record<number, When>, switchOn?: When): readonly When[] => fee.by.map((_, j) => at[j] ?? (j === 2 && switchOn !== undefined ? switchOn : "any"));
   /**
    * A grid's place no case holds, in row `row` and column `col`: its spoken name, its add, and the place a case dropped there takes. In a
    * row with a case, the add copies the row's case (`addCaseAt`); in a row no case names, it adds a case whose price is not given yet
    * (`addBlankCase`), on the switch's value where the grid has a third thing.
    */
-  const emptyPlace = (row: GridRow, col: Head): { spoken: string; onAdd: () => void; target: LiftTarget } => {
+  const emptyPlace = (row: GridRow, col: Head): { readonly spoken: string; readonly onAdd: () => void; readonly target: LiftTarget } => {
     const g = layout as Extract<FeeLayout, { shape: "grid" }>;
     const from = row.cells.find((x) => x.case)?.case ?? row.cases[0];
     const spoken = `${c.emptyPlace}${headName(row, 0)}${sep}${headName(col, 1)}`;
@@ -754,7 +754,7 @@ export function FeeCases({
    * A case as a band row: its grip (`fixed` where nothing would take it), its words (`when`), the parts it still shows, its standing; open,
    * in place. `sort`: the rows are a sortable list (a list thing's cases), so a row carried among them lands where the pointer stands.
    */
-  const bandRow = (r: CaseRowView, when: CaseWord[], l: Lifted, spoken: string, o: { more?: GripAction[]; also?: LiftTarget[]; name?: string; fixed?: boolean; sort?: SortOf } = {}) =>
+  const bandRow = (r: CaseRowView, when: readonly CaseWord[], l: Lifted, spoken: string, o: { readonly more?: readonly GripAction[]; readonly also?: readonly LiftTarget[]; readonly name?: string; readonly fixed?: boolean; readonly sort?: SortOf } = {}) =>
     r.case === openCase && open.view
       ? openView(r)
       : zone(
@@ -982,7 +982,7 @@ export function FeeCases({
      * A case's cell moved by its grip's menu one place to each side where something takes it, as a drop there does: into a place no case
      * holds, or swapped with the case there (before and after across, the page right to left; up and down).
      */
-    const cellMoves = (l: Lifted, j: number, cell: GridRow["cells"][number]): GripAction[] =>
+    const cellMoves = (l: Lifted, j: number, cell: GridRow["cells"][number]): readonly GripAction[] =>
       (
         [
           [lw.menu.before, placeAtCell(j, cell.from - 1)],
@@ -1220,11 +1220,11 @@ export function FeeCases({
    * place, to where the column beside it stands, and duplicated right after it ("<value> (עותק)"). A column moves its value, and a case
    * among columns of its own value (`moveCase`).
    */
-  function caseActions(k: number, columns: readonly { case: string | null; when: When }[], words: string, t: number): GripAction[] {
+  function caseActions(k: number, columns: readonly { readonly case: string | null; readonly when: When }[], words: string, t: number): readonly GripAction[] {
     const out: GripAction[] = [];
     const col = columns[k]!;
     const key = valueKey(col.when);
-    const move = (to: { case: string | null; when: When }) => (t === 0 && fee.by.length === 1 && col.case && to.case ? moveCase(fee, col.case, to.case) : moveValue(fee, t, key, valueKey(to.when)));
+    const move = (to: { readonly case: string | null; readonly when: When }) => (t === 0 && fee.by.length === 1 && col.case && to.case ? moveCase(fee, col.case, to.case) : moveValue(fee, t, key, valueKey(to.when)));
     if (k > 0) out.push({ label: lw.menu.before, onPick: () => onFee(move(columns[k - 1]!)) });
     if (k < columns.length - 1) out.push({ label: lw.menu.after, onPick: () => onFee(move(columns[k + 1]!)) });
     out.push({ label: lw.menu.duplicateColumn, onPick: () => addAndOpen(duplicateValue(fee, t, key, copyName(words))) });
@@ -1233,7 +1233,7 @@ export function FeeCases({
 }
 
 /** The switch of a fee's third thing, above its grid: its values, the one shown pressed, the person's own track saying "שלכם". */
-function ThingSwitch({ fee, values, chosen, words, mine, onChange }: { fee: CasesFee; values: Head[]; chosen: string; words: (h: Head) => WhenWords; mine: (h: Head) => boolean; onChange: (key: string) => void }) {
+function ThingSwitch({ fee, values, chosen, words, mine, onChange }: { readonly fee: CasesFee; readonly values: readonly Head[]; readonly chosen: string; readonly words: (h: Head) => WhenWords; readonly mine: (h: Head) => boolean; readonly onChange: (key: string) => void }) {
   return <SegmentedControl fit long label={`${copy.cases.switchLabel} ${thingName(fee.kind, fee.by[2]!)}`} options={values.map((v) => ({ value: v.key, label: `${whenText(words(v))}${mine(v) ? `${sep}${dealCases.mine}` : ""}` }))} value={chosen} onChange={onChange} />;
 }
 
@@ -1244,7 +1244,7 @@ function ThingSwitch({ fee, values, chosen, words, mine, onChange }: { fee: Case
  * its sign inside it on the number's right, kept above the top before it and below the one after, and the bottom is plain words, the step
  * before's top, so moving that top moves it too and the steps keep no gap or overlap.
  */
-function StepHead({ fee, t, bounds, open, onFee }: { fee: CasesFee; t: number; bounds: StepBounds; open: boolean; onFee: (f: Fee) => void }) {
+function StepHead({ fee, t, bounds, open, onFee }: { readonly fee: CasesFee; readonly t: number; readonly bounds: StepBounds; readonly open: boolean; readonly onFee: (f: Fee) => void }) {
   const b = fee.by[t]!;
   const c = copy.cases;
   if (!isRange(b)) return null;

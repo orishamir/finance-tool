@@ -6,12 +6,12 @@ import { Link } from "react-router";
 import { cx } from "./cx";
 
 export interface PageTab {
-  key: string;
-  label: string;
-  href: string;
+  readonly key: string;
+  readonly label: string;
+  readonly href: string;
 }
 
-export function PageTabs({ tabs, current, ariaLabel, className }: { tabs: PageTab[]; current: string; ariaLabel: string; className?: string }) {
+export function PageTabs({ tabs, current, ariaLabel, className }: { readonly tabs: readonly PageTab[]; readonly current: string; readonly ariaLabel: string; readonly className?: string }) {
   return (
     <nav aria-label={ariaLabel} className={cx("flex gap-6 border-b border-border", className)}>
       {tabs.map((t) => (

@@ -189,7 +189,7 @@ const ownTerms: Record<string, ReactNode> = {
 };
 
 /** One bank's break terms; `first`: the first bank with a penalty, where the penalty's term is marked (a term is marked at its first use on a page). */
-function BankBreakLine({ b, first }: { b: BreakTerms["breakable"][number]; first: boolean }) {
+function BankBreakLine({ b, first }: { readonly b: BreakTerms["breakable"][number]; readonly first: boolean }) {
   const penaltyWord = first ? <Term id="קנס שבירה">קנס</Term> : "קנס";
   const n = Number(b.deposits.value);
   const pen = Number(b.withPenalty.value);
@@ -215,7 +215,7 @@ function BankBreakLine({ b, first }: { b: BreakTerms["breakable"][number]; first
   );
 }
 
-function BreakLine({ b }: { b: BreakTerms }) {
+function BreakLine({ b }: { readonly b: BreakTerms }) {
   const locked = Number(b.lockedBanks.value);
   const all = locked === Number(b.banks.value);
   const penalty = b.breakable.filter((x) => Number(x.withPenalty.value) > 0);

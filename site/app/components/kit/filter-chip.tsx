@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { fmt } from "../../lib/format";
 import { cx } from "./cx";
 
-export function FilterChip({ on, onClick, count, children }: { on: boolean; onClick: () => void; count?: number; children: ReactNode }) {
+export function FilterChip({ on, onClick, count, children }: { readonly on: boolean; readonly onClick: () => void; readonly count?: number; readonly children: ReactNode }) {
   return (
     <button
       type="button"

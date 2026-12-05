@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { classTokens, findElements } from "../../lib/jsx-scan";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+const walk = (d: string): readonly string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const rel = (f: string) => relative(root, f).split("\\").join("/");
 const files = walk(root).filter((f) => f.endsWith(".tsx") && !rel(f).startsWith("components/kit/"));
 /** Source without block comments and whole-line `//` comments. */
@@ -43,7 +43,7 @@ const OLDUI: Record<string, number> = {
     "components/provenance-sheets.tsx": 1,
   };
 
-const patterns: Record<string, { kit: string; count: (s: string) => number; allowed: Record<string, number> }> = {
+const patterns: Record<string, { readonly kit: string; readonly count: (s: string) => number; readonly allowed: Record<string, number> }> = {
   chip: {
     kit: "ChipList or ChoiceChips (the chip classes sec-chip and a-chip belong to them, and a soft-filled chip drawn by hand copies them)",
     count: (s) => (s.match(/\b(sec-chip|a-chip)\b/g) ?? []).length + classStrings(s).filter(handChip).length,
@@ -115,7 +115,7 @@ patterns["a button styled by hand as a link"] = {
 // Button flush, Tag shape, Disclosure look, useMedia). Each counts the hand-written copies left, per file; the pages adopt the shared
 // piece and lower their numbers.
 /** Every class token of every className-like attribute or property (`className`, `summaryClassName`, a column's `cellClassName: "…"`). */
-const classValueTokens = (s: string): string[] => {
+const classValueTokens = (s: string): readonly string[] => {
   const out: string[] = [];
   for (const m of s.matchAll(/\b[a-zA-Z]*[cC]lassName\s*[=:]\s*/g)) {
     const at = m.index + m[0].length;
@@ -237,7 +237,7 @@ patterns["a dash in a figure's place"] = {
   count: (s) => (s.match(/>\s*—\s*<|["'`]—["'`]/g) ?? []).length,
   allowed: DASH_FOR_EMPTY,
 };
-const scriptPatterns: Record<string, { kit: string; count: (s: string) => number; allowed: Record<string, number> }> = {
+const scriptPatterns: Record<string, { readonly kit: string; readonly count: (s: string) => number; readonly allowed: Record<string, number> }> = {
   "a media query asked by hand": {
     kit: "useMedia(query, serverValue) with MQ.md, MQ.lg or MQ.xl (lib/hooks.ts); a reduced-motion check is left to its caller",
     count: (s) => (s.match(/\bmatchMedia\((?!\s*["'`]\(prefers-reduced-motion)/g) ?? []).length,
@@ -323,7 +323,7 @@ describe("no field painted in the edge colour", () => {
 // The step labels of how soon money is back (access-*) are left out: an order told by a word and an icon, not a chart's identities.
 import { cssVars, deltaE, resolveOklch } from "../../lib/palette-check";
 
-const CHART_ROLES: Record<string, string[]> = {
+const CHART_ROLES: Record<string, readonly string[]> = {
   "the timeline (3.4)": ["chart-value", "chart-fee", "chart-tax-1", "chart-tax-2", "chart-contributions"],
   ChangeChart: ["chart-lever-1", "chart-lever-2", "chart-lever-3", "chart-lever-4"],
   "the receipt's lines and closing bar (indices page)": ["chart-by-account", "chart-by-fund", "chart-tax"],
@@ -358,7 +358,7 @@ const TOO_ALIKE = new Set([
   "LabelChip: label-trade / label-payout",
   "LabelChip: label-follow / label-tax",
 ]);
-const tooAlike = (vars: Record<string, string>, charts: Record<string, string[]>): string[] =>
+const tooAlike = (vars: Record<string, string>, charts: Record<string, readonly string[]>): readonly string[] =>
   Object.entries(charts).flatMap(([chart, roles]) =>
     roles.flatMap((a, i) =>
       roles.slice(i + 1).flatMap((b) => {
@@ -395,7 +395,7 @@ const PROCESS_LEFT: Record<string, number> = {};
 /** Source without comments: block and JSX comments, and `//` comments (a `//` after a colon or a quote, as in a URL, stays). */
 const uncommented = (src: string): string => src.replace(/\{\/\*[\s\S]*?\*\/\}/g, " ").replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'`\\\w])\/\/[^\n]*/g, "$1");
 /** Every string under a key ending in `_he`, the fields a record shows the reader. */
-const hebrewFields = (o: unknown, key = ""): string[] =>
+const hebrewFields = (o: unknown, key = ""): readonly string[] =>
   typeof o === "string" ? (key.endsWith("_he") ? [o] : []) : Array.isArray(o) ? o.flatMap((v) => hebrewFields(v, key)) : o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) => hebrewFields(v, k)) : [];
 const repo = join(root, "../../");
 const readerSources = (): Record<string, string> => {
@@ -436,7 +436,7 @@ describe("ratchet: process words in what a reader sees", () => {
 // their one use), "מההפקדות", "מצבירה", "מהצבירה" (allowed in running text and in a quote of a statement), "טרם".
 const IN_ANOTHER_SENSE = new Set(["מחירון", "תעריף", "פתוח", "נעילה", "מההפקדות", "מצבירה", "מהצבירה", "טרם"]);
 const REPLACED_LEFT: Record<string, number> = {};
-const replacedWords = (md: string): string[] => {
+const replacedWords = (md: string): readonly string[] => {
   const table = md.split("### 10.3")[1]?.split("### 10.4")[0] ?? "";
   const rows = table.split("\n").filter((l) => l.startsWith("|") && !/^\|\s*-/.test(l)).slice(1);
   return [...new Set(rows.flatMap((r) => [...(r.split("|")[3] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]!)))].filter((w) => !IN_ANOTHER_SENSE.has(w));

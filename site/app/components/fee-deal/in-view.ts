@@ -6,7 +6,7 @@
 const GAP = 8;
 
 /** The part of the window the page shows: from under the sticky header to above the pinned toolbox sheet, where one is pinned. */
-function room(): { top: number; bottom: number } {
+function room(): { readonly top: number; readonly bottom: number } {
   const header = document.querySelector("[data-site-header]") ?? document.querySelector("header");
   const sheet = document.querySelector("[data-tool-sheet][data-docked]");
   return { top: Math.max(0, header?.getBoundingClientRect().bottom ?? 0), bottom: sheet ? sheet.getBoundingClientRect().top : window.innerHeight };

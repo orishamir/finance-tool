@@ -10,14 +10,14 @@ import { FeeName, StandingTag } from "./words";
 
 export interface FeeLinks {
   /** The fee under the pointer or the focus somewhere on the page, or null. */
-  marked: string | null;
-  mark: (feeId: string | null) => void;
+  readonly marked: string | null;
+  readonly mark: (feeId: string | null) => void;
   /** Chooses a fee and brings its card and panel into view. */
-  open: (feeId: string) => void;
+  readonly open: (feeId: string) => void;
   /** Opens a case of a fee in place and brings it into view, its first box taking the focus once drawn (the link that asked is often out of view by then); null: the fee, whose price changes by nothing (`open`). */
-  openCase: (feeId: string, caseId: string | null) => void;
+  readonly openCase: (feeId: string, caseId: string | null) => void;
   /** Brings the fee's row of the law card into view, the focus on it. */
-  toLaw: (feeId: string) => void;
+  readonly toLaw: (feeId: string) => void;
 }
 
 const FeeLinksCtx = createContext<FeeLinks | null>(null);
@@ -25,7 +25,7 @@ const FeeLinksCtx = createContext<FeeLinks | null>(null);
 /** The page's `FeeLinks`; null outside the page (a test drawing one column). */
 export const useFeeLinks = (): FeeLinks | null => useContext(FeeLinksCtx);
 
-export function FeeLinksProvider({ value, children }: { value: FeeLinks; children: ReactNode }) {
+export function FeeLinksProvider({ value, children }: { readonly value: FeeLinks; readonly children: ReactNode }) {
   return <FeeLinksCtx.Provider value={value}>{children}</FeeLinksCtx.Provider>;
 }
 
@@ -33,7 +33,7 @@ export function FeeLinksProvider({ value, children }: { value: FeeLinks; childre
  * What a fee's line or card takes to mark and be marked: the handlers that mark it while the pointer is over it or the focus in it, and
  * whether it is marked now. Outside the page (a test drawing one column), nothing.
  */
-export function useFeeMark(feeId: string): { marked: boolean; handlers: Pick<HTMLAttributes<HTMLElement>, "onPointerEnter" | "onPointerLeave" | "onFocus" | "onBlur"> } {
+export function useFeeMark(feeId: string): { readonly marked: boolean; readonly handlers: Pick<HTMLAttributes<HTMLElement>, "onPointerEnter" | "onPointerLeave" | "onFocus" | "onBlur"> } {
   const links = useContext(FeeLinksCtx);
   if (!links) return { marked: false, handlers: {} };
   return {
@@ -56,7 +56,7 @@ export const markedLine = (marked: boolean) => cx("-mx-1.5 rounded-md px-1.5 tra
  * A fee's name that chooses the fee (its swatch and name, as `FeeName` draws them), on the page; plain words outside it. `before` and
  * `after` are held to the name as `FeeName` holds them.
  */
-export function FeeOpen({ fee, className, before, after, inLine = false }: { fee: FeeRef; className?: string; before?: string; after?: string; /** The name runs on into words on its line that may wrap: its target's height takes no room from that line, so the line under it keeps its usual spacing. */ inLine?: boolean }) {
+export function FeeOpen({ fee, className, before, after, inLine = false }: { readonly fee: FeeRef; readonly className?: string; readonly before?: string; readonly after?: string; /** The name runs on into words on its line that may wrap: its target's height takes no room from that line, so the line under it keeps its usual spacing. */ readonly inLine?: boolean }) {
   const links = useContext(FeeLinksCtx);
   if (!links) return <FeeName fee={fee} className={className} before={before} after={after} />;
   return (
@@ -72,7 +72,7 @@ export function FeeOpen({ fee, className, before, after, inLine = false }: { fee
  * A fee's standing tag (`StandingTag`) that brings the fee's row of the law card into view, on the page; the plain tag outside it, or
  * where nothing is judged. `fee`: the fee's id.
  */
-export function LawTag({ fee, standing }: { fee: string; standing: StandingView }) {
+export function LawTag({ fee, standing }: { readonly fee: string; readonly standing: StandingView }) {
   const links = useContext(FeeLinksCtx);
   const tag = <StandingTag standing={standing} />;
   if (!links || !standing.standing.judged) return tag;

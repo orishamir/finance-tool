@@ -48,7 +48,7 @@ function addBundle(d: SignatureData, c: SignatureCtx, wrapperId: string): Bundle
   return b;
 }
 
-function depositFacts(d: SignatureData, c: SignatureCtx, wrapperId: string, spec: { deposit_terms?: string } | undefined = c.p05.instruments?.[wrapperId]): { rate?: SiteValue; rec?: DepositTerms } {
+function depositFacts(d: SignatureData, c: SignatureCtx, wrapperId: string, spec: { readonly deposit_terms?: string } | undefined = c.p05.instruments?.[wrapperId]): { readonly rate?: SiteValue; readonly rec?: DepositTerms } {
   const pub = publishedDeposit(wrapperId, spec, c.deposits);
   if (!pub) {
     d.gaps.push(`deposit:${wrapperId}`);
@@ -95,7 +95,7 @@ function addDepositBanks(d: SignatureData, c: SignatureCtx): ReturnType<typeof d
 // ---------------------------------------------------------------- current account
 
 /** The banks' current-account records and the rate most of them pay (F-85), on `d`: the data both the account page and the ladder read. */
-function addAccountBanks(d: SignatureData, c: SignatureCtx): { common: ReturnType<typeof commonAccountRate> } {
+function addAccountBanks(d: SignatureData, c: SignatureCtx): { readonly common: ReturnType<typeof commonAccountRate> } {
   const banks = accountBanks(currentAccountRecords(c.deposits));
   d.banks = banks;
   const common = commonAccountRate(banks, c.allRules, c.t);

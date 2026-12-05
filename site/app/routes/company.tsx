@@ -36,7 +36,7 @@ import type { RuleRecord } from "@finance-tool/schema";
 import type { PointedShipment } from "../lib/data.server";
 
 /** The rules a page holds in full and what it ships of those their cards point at (`pointedShipment`). */
-type HeldRules = { rules: Record<string, RuleRecord> } & PointedShipment;
+type HeldRules = { readonly rules: Record<string, RuleRecord> } & PointedShipment;
 
 /**
  * The order of a company page's products, by how often a reader comes for them: its tracks' products in
@@ -97,7 +97,7 @@ export async function loader({ params }: Route.LoaderArgs) {
     const account = house?.account ?? null;
     return { kind: "institution" as const, institution: { ...rest, ...house?.page, tariff: account?.tariff ?? null }, fees: account?.fees ?? null, notes: await houseNotes(params.id) };
   }
-  const wrapperCaps = new Map<string, { balance: SiteValue | null; deposit: SiteValue | null }>(
+  const wrapperCaps = new Map<string, { readonly balance: SiteValue | null; readonly deposit: SiteValue | null }>(
     loadWrappers()
       .filter((w) => w.fee_caps?.balance || w.fee_caps?.deposit)
       .map((w) => [w.id, { balance: (w.fee_caps?.balance?.value != null ? w.fee_caps.balance : null) as SiteValue | null, deposit: (w.fee_caps?.deposit?.value != null ? w.fee_caps.deposit : null) as SiteValue | null }]),
@@ -194,9 +194,9 @@ function useMovedEntry(pageId: string | null): void {
   }, [asked, now, search, navigate]);
 }
 
-type CompanyData = Extract<ReturnType<typeof useLoaderData<typeof loader>>, { kind: "company" }>;
+type CompanyData = Extract<ReturnType<typeof useLoaderData<typeof loader>>, { readonly kind: "company" }>;
 
-function ManagerCompany({ data }: { data: CompanyData }) {
+function ManagerCompany({ data }: { readonly data: CompanyData }) {
   const company = data.company;
   const browser = data.browser;
   const views = useMemo(() => browser.products.map((p) => buildProductView(browser, p.id)!), [browser]);
@@ -383,7 +383,7 @@ function ManagerCompany({ data }: { data: CompanyData }) {
 }
 
 /** The names a company uses that are not yet matched to a track, folded; open when the address names them. */
-function Unassigned({ rows }: { rows: CompanyData["unassigned"] }) {
+function Unassigned({ rows }: { readonly rows: CompanyData["unassigned"] }) {
   // a router navigation fires no event: reading the location renders this again on one, and `useHash` reads the new address then
   useLocation();
   const hash = useHash();
@@ -421,7 +421,7 @@ function Unassigned({ rows }: { rows: CompanyData["unassigned"] }) {
 /** Under each track table on a phone, whose rows have no heads (D36): the product's legal caps. From md they are the captions over the fee
  *  heads; that the direct expenses come on top (PF-10) is the phone's "?" over the list and the savings fee's "?" from md; a deposit fee's
  *  cap with no column under it is the line over the list's, at every width, and not repeated here. */
-function FeeFoot({ caps: all, depositCapAbove }: { caps: ProductCaps | null; /** The line over the list says the deposit fee's cap: the foot leaves it out. */ depositCapAbove: boolean }) {
+function FeeFoot({ caps: all, depositCapAbove }: { readonly caps: ProductCaps | null; /** The line over the list says the deposit fee's cap: the foot leaves it out. */ readonly depositCapAbove: boolean }) {
   const caps = all && depositCapAbove ? { ...all, deposit: null } : all;
   return (
     <div className="flex flex-col gap-1 text-xs text-muted-foreground">

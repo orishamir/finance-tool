@@ -17,7 +17,7 @@ describe("a fold of a company with no page here", () => {
     vi.resetModules();
     const prov = await import("../provenance");
     vi.doMock("../company/docs", () => ({
-      Entries: ({ ids }: { ids: readonly string[] }) => createElement("p", { "data-probe": ids.join(",") }, (prov.useProvenanceData()?.pageCompanies ?? []).join(",")),
+      Entries: ({ ids }: { readonly ids: readonly string[] }) => createElement("p", { "data-probe": ids.join(",") }, (prov.useProvenanceData()?.pageCompanies ?? []).join(",")),
     }));
     const { NoPageCompanyTerms } = await import("./company-terms");
     const data = { rules: {}, terms: {}, dimensions: {}, today: "2026-11-30" } as import("../provenance").ProvenanceData;
