@@ -16,6 +16,7 @@ import { FUND_YEARS_CURRENCIES, PERIOD_RETURN_MAX, RETURN_MIN, type FundYearsCur
 import { addedIndexAs, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { isoToday } from "../../lib/state";
+import { readClipboard } from "../../lib/edge";
 import { priced } from "../../lib/stretch";
 import { useFundWayRun, type Asked } from "../../lib/invest-run";
 import type { WayAnswer } from "../../lib/invest-work";
@@ -849,6 +850,8 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
   const pasteAsked = read.kind === "isin" && read.country !== "IL";
   const [pasted, setPasted] = useState("");
   const [readCount, setReadCount] = useState<number | null>(null);
+  // the browser refused to read the clipboard: the box to paste into by hand shows
+  const [refused, setRefused] = useState(false);
   const paste = (text: string) => {
     setPasted(text);
     if (text.trim() === "") return setReadCount(null);
@@ -856,6 +859,24 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
     setMany(r.draft);
     setReadCount(r.read);
   };
+  // the listener below reads the latest `paste`, which closes over the draft as it is now
+  const pasteNow = useRef(paste);
+  useEffect(() => {
+    pasteNow.current = paste;
+  });
+  // Ctrl+V anywhere in the panel pastes the page, with no permission asked; a paste into a field (the name, a fee) stays that field's
+  useEffect(() => {
+    if (!pasteAsked) return undefined;
+    const onPaste = (e: ClipboardEvent): void => {
+      const into = e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest("input, textarea, select") !== null);
+      const text = e.clipboardData?.getData("text/plain") ?? "";
+      if (into || text.trim() === "") return;
+      e.preventDefault();
+      pasteNow.current(text);
+    };
+    document.addEventListener("paste", onPaste);
+    return (): void => document.removeEventListener("paste", onPaste);
+  }, [pasteAsked]);
   const on = measureOn(index);
   const fee = feeWhere(draft.country);
   const numberDone = read.kind === "isin" || read.kind === "tase";
@@ -882,7 +903,13 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
       </Step>
       {pasteAsked && (
         <Step n={2} done={readCount !== null && readCount > 0} title={asked(c.steps.paste, c.pasteWhere)}>
-          <PasteField label={c.steps.paste} value={pasted} onChange={paste} placeholder={c.paste} />
+          <div className="flex flex-col gap-2 max-w-md">
+            <Button variant="framed" onClick={() => void readClipboard().then((r) => (r.ok ? paste(r.value) : setRefused(true)))}>
+              {c.pasteButton}
+            </Button>
+            <p className="text-sm text-muted-foreground">{c.pasteHow}</p>
+          </div>
+          {refused && <PasteField label={c.steps.paste} value={pasted} onChange={paste} hint={c.pasteRefused} />}
           {readCount !== null && <p className={readCount > 0 ? "text-sm text-primary" : "text-sm text-caution-foreground"}>{readCount > 0 ? c.pasteRead(readCount) : c.pasteNone}</p>}
         </Step>
       )}

@@ -5064,8 +5064,13 @@ export const invest = {
      * missing days, all distributions reinvested on the ex-dividend date), which makes them total returns, as the index's gross ones are
      * (method F-92 (a), assumption (iii)).
      */
-    pasteWhere: { about: "הדף של הקרן ב־justETF", text: "פתחו את דף הקרן ב־justETF, סמנו את כל הדף (Ctrl+A), העתיקו והדביקו כאן. האתר ממלא מהטקסט את השם, דמי הניהול, הנטרול, מה הקרן עושה עם הדיבידנדים, המדינה, הבורסות, שנת ההשקה והתשואות לפי שנה. אפשר לתקן כל שדה. לפי justETF עצמו (Avoiding ETF performance pitfalls), התשואות שם מחושבות מהשווי של הקרן (NAV), וימים חסרים מושלמים במחיר הסגירה בבורסה, וכל החלוקות מושקעות מחדש בקרן ביום האקס. לכן הן כוללות את החלוקות, כמו התשואות ברוטו של המדד." },
-    paste: "הדביקו כאן את הדף",
+    pasteWhere: { about: "הדף של הקרן ב־justETF", text: "פתחו את דף הקרן ב־justETF, סמנו את כל הדף (Ctrl+A), העתיקו (Ctrl+C), וחזרו ללחוץ על ״הדבקת הדף שהעתקתם״ או על Ctrl+V. האתר ממלא מהטקסט את השם, דמי הניהול, הנטרול, מה הקרן עושה עם הדיבידנדים, המדינה, הבורסות, שנת ההשקה והתשואות לפי שנה. אפשר לתקן כל שדה. לפי justETF עצמו (Avoiding ETF performance pitfalls), התשואות שם מחושבות מהשווי של הקרן (NAV), וימים חסרים מושלמים במחיר הסגירה בבורסה, וכל החלוקות מושקעות מחדש בקרן ביום האקס. לכן הן כוללות את החלוקות, כמו התשואות ברוטו של המדד." },
+    /** The step's button: reads what the person copied of the fund's justETF page and fills the form from it; Ctrl+V anywhere in the panel does the same. */
+    pasteButton: "הדבקת הדף שהעתקתם",
+    /** Under the button: how to copy the page. */
+    pasteHow: "בדף הקרן ב־justETF: Ctrl+A ואז Ctrl+C, וחזרו ללחוץ כאן. אפשר גם Ctrl+V בכל מקום בחלון.",
+    /** Where the browser refused to read the clipboard: the box to paste into by hand. */
+    pasteRefused: "הדפדפן לא נתן לקרוא את מה שהעתקתם. הדביקו את הדף כאן:",
     /** Under the paste box: how many fields were read and filled. */
     pasteRead: (n: number) => n === 1 ? "מולא מהדף שדה אחד. בדקו אותו למטה." : `מולאו מהדף ${n} שדות. בדקו אותם למטה.`,
     pasteNone: "אף שדה לא מולא מהדף. ודאו שהעתקתם את כל הדף של הקרן ב־justETF.",

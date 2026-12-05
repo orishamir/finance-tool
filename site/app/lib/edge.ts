@@ -74,6 +74,9 @@ function startNow<T>(start: () => Promise<T>): Promise<Result<T, Thrown>> {
 /** Puts `text` on the clipboard, or says why not: no permission, or a page not served securely, where the clipboard is missing. */
 export const writeClipboard = (text: string): Promise<Result<void, Thrown>> => startNow(() => navigator.clipboard.writeText(text));
 
+/** What the person copied, as text, or says why not: no permission (the browser asks once; Safari shows its own "Paste" button), or none. */
+export const readClipboard = (): Promise<Result<string, Thrown>> => startNow(() => navigator.clipboard.readText());
+
 /** Opens the share sheet with `data`, or says why not; a sheet the person closed is an `AbortError`. */
 export const shareData = (data: ShareData): Promise<Result<void, Thrown>> => startNow(() => navigator.share(data));
 
