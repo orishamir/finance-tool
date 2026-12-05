@@ -107,8 +107,8 @@ const disableReason = {
 };
 
 // ---- Immutable by default, absence on purpose, a kind matched by a switch -------------------------------------------------------------
-// Rust's `let` without `mut`, its lack of an implicit Option, and its `match`: each a ratchet in tools/lint-baseline.json. The rules here read their nodes through the types below, so their
-// own code holds no value of type `any`.
+// Rust's `let` without `mut`, its lack of an implicit Option, and its `match`: each a ratchet in tools/lint-baseline.json. The rules here
+// read their nodes through the types below, so their own code holds no value of type `any`.
 
 /**
  * The parts of a syntax node the rules below read, as Oxlint gives them; each field is there only on the kinds of node that have it.
