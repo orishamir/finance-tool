@@ -39,6 +39,12 @@ What goes on a page is his call. When he asks for a change, build it this way:
   when leaving it out would compare options on different footings. More
   required fields are better than an optional one whose absence quietly
   changes how an option is compared.
+- **The house has no advantage.** A fund the site collected is described
+  by the same fields a person types for their own fund, from the same
+  kind of public source, and measured by the same calculation. Nothing the
+  site knows about its own funds, and a person couldn't enter, changes how
+  they compare. A collected fund and a typed fund on the same index compare
+  on one footing.
 - **A new fact goes into what the page already has before it becomes a
   sentence:** a line in the receipt, a column, a label, a figure's
   details. Or a mark says it without words: a "*", "~" or clock says
