@@ -30,7 +30,7 @@ export { CheckField, FieldGroup, AskField, InlineSelect, SearchField, TextField,
 export { GainBars, LaneLabel, Marker, MarkerMark, useBox, useWidth, type GainBar, type MarkerProps } from "./marker";
 export { AxisLabels, ChartLegend, ChartReadout, ChartTable, FixedTable, Swatch, niceYearTicks, scrollCueStyle, yearTicksIn, type LegendItem, type ReadoutRow, type SwatchShape, type TableColumn, type TableRowData } from "./chart-parts";
 export { FormulaBlock, Tex } from "./formula";
-export { CompanyLinks, type CompanyLinkItem } from "./company-links";
+export { NameList, type NameListItem } from "./name-list";
 export { CompareTable, ValueBar, type CompareRow } from "./compare-table";
 export { LabelChip, LabelIcon, LabelReasons, LabelRow, LabelSheetHost } from "./label-chip";
 export { CostStack, wholeParts, type CostPart } from "./cost-stack";

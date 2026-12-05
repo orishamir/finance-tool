@@ -11,6 +11,7 @@ import { fmt } from "../../lib/format";
 import { feeAbsent } from "../../lib/providers";
 import { unprintedPaybackMove, phoneOnlyValue, pricedVariable, buildInvest, doubtOf, indexById, knownIndices, refOfCustom, kindOf, rulesRate, allFunds } from "../../lib/invest";
 import { fundDraftOf, fundFromDraft, withCustomEntries } from "../../lib/custom-entries";
+import { asAnswered } from "../../lib/typed-fund-fixtures";
 import { EditorsContext } from "./editors";
 import { brokerLabels, fundLabels, optionLabels } from "../../lib/labels";
 import { entered, type SiteValue } from "../../lib/value";
@@ -153,14 +154,14 @@ describe("the index page's sections render", () => {
   });
   it("a custom index's typed fund that no account prices keeps its row on the funds' side with why, and the button under it adds another fund", () => {
     const custom = { id: "custom-nikkei", name: "ניקיי 225", added: t };
-    const draft = { ...fundDraftOf(null, { buyAt: "manager", country: "IL" }), buyAt: "manager" as const, payout: "accumulating" as const, hedged: true };
-    const hedged = fundFromDraft({ ...draft, name: "מנוטרלת", fixed: 0.1, variable: 0, trustee: 0 }, "custom-fund-hedged", custom.id, t);
+    const draft = { ...fundDraftOf(null, { buyAt: "manager", country: "IL" }), buyAt: "manager" as const, payout: "accumulating" as const, tracking: "physical" as const, hedged: true };
+    const hedged = fundFromDraft(asAnswered({ ...draft, name: "מנוטרלת", fixed: 0.1, variable: 0, trustee: 0 }), "custom-fund-hedged", custom.id, t);
     const b = withCustomEntries(bundle, [hedged], [custom]);
     const v = buildInvest({ bundle: b, index: refOfCustom(custom), plan });
     const typed = v.options.filter((o) => o.exists).flatMap((o) => o.funds);
     expect(typed.map((f) => f.rec.id)).toEqual([hedged.id]);
     expect(typed.map((f) => f.reason)).toEqual([{ code: "no-hedge-entered" }]);
-    const editors = { addFund: () => undefined, addFundOn: () => undefined, edit: () => undefined, editIndex: () => undefined, funds: [hedged], world: null };
+    const editors = { addFund: () => undefined, addFundOn: () => undefined, edit: () => undefined, editIndex: () => undefined, funds: [hedged], incomplete: [], world: null };
     const out = html(createElement(EditorsContext.Provider, { value: editors }, createElement(NoFundLists, { view: v, bundle: b, years: 20, monthly: plan.monthly, mayaHref: null, beside: false })));
     expect(fundRow(out, hedged.id)).toContain(invest.lists.funds.whyCode["no-hedge-entered"] ?? invest.lists.funds.why.other);
     expect(shown(out)).toContain(invest.customEntries.addFund);

@@ -29,33 +29,28 @@ export function readFundNumber(text: string): FundNumber {
   return /^[A-Z]{2}/.test(t) && t.length >= 12 ? { kind: "not-isin" } : { kind: "other" };
 }
 
-/** The two letters an ISIN of a fund registered in this country starts with; none for another country or not sure. */
-function lettersOf(country: CountryAnswer): string | null {
+/** The two letters an ISIN of a fund registered in this country starts with; none for another country or none chosen. */
+function lettersOf(country: CountryAnswer | null): string | null {
   return Object.entries(COUNTRY_OF_LETTERS).find(([, c]) => c === country)?.[0] ?? null;
-}
-
-/** The answer a country stands as among the country question's answers after this answer to where the fund is bought: abroad, "not sure" stands for another country too. */
-function answerAt(country: CountryAnswer, buyAt: BuyAt | null): CountryAnswer {
-  return country === "other" && countryChoicesAt(buyAt).unsureIsOther ? "unsure" : country;
 }
 
 /**
  * The draft with the number typed, and what the number fills: an ISIN whose letters name a country fills the country where the person has
- * not chosen one ("not sure", or one the number filled before). A fill the number no longer gives goes back to unanswered; an ISIN being
+ * not chosen one (none, or one the number filled before). A fill the number no longer gives goes back to unanswered; an ISIN being
  * edited that still starts with the letters of the country it filled keeps it, so its prefix stays and the box is not rewritten under the
  * person's caret. Nothing else of the draft moves: where the fund is bought, and its unit price, are the person's. `asksCountry`: the panel
  * asks the country (not on an Israeli index, nor for a fund bought from its manager, which is Israeli).
  */
-export function draftWithNumber(d: FundDraft, text: string, currencyOfIndex: string | null, asksCountry: boolean): FundDraft {
+export function draftWithNumber(d: FundDraft, text: string, asksCountry: boolean): FundDraft {
   const read = readFundNumber(text);
   let next: FundDraft = { ...d, number: text };
   // the country: from an ISIN's letters, where none is chosen
   const fill = read.kind === "isin" && asksCountry ? read.country : null;
-  if (fill && (d.country === "unsure" || d.fromNumber.country)) {
-    const placed = next.buyAt ? draftWithPlace(next, { buyAt: next.buyAt, country: fill }, currencyOfIndex) : { ...next, country: fill };
-    // filled where the answer it stands as is open after where the fund is bought, not where a closed one gave way to "not sure"
-    next = { ...placed, fromNumber: { country: placed.country === answerAt(fill, placed.buyAt) } };
-  } else if (!fill && d.fromNumber.country && !startsWithLettersOf(text, d.country) && !mayBeRestOfIsin(text)) next = { ...next, country: "unsure", fromNumber: { country: false } };
+  if (fill && (d.country === null || d.fromNumber.country)) {
+    const placed = next.buyAt ? draftWithPlace(next, { buyAt: next.buyAt, country: fill }) : { ...next, country: fill };
+    // filled where the country is open after where the fund is bought, not where a closed one gave way to none
+    next = { ...placed, fromNumber: { country: placed.country === fill } };
+  } else if (!fill && d.fromNumber.country && !startsWithLettersOf(text, d.country) && !mayBeRestOfIsin(text)) next = { ...next, country: null, fromNumber: { country: false } };
   return next;
 }
 
@@ -67,14 +62,14 @@ export function draftWithNumber(d: FundDraft, text: string, currencyOfIndex: str
 const mayBeRestOfIsin = (text: string): boolean => /^[A-Z0-9]{1,10}$/.test(text.trim().toUpperCase());
 
 /** Whether a number starts with the two letters of an ISIN of a fund registered in this country. */
-const startsWithLettersOf = (number: string, country: CountryAnswer): boolean => {
+const startsWithLettersOf = (number: string, country: CountryAnswer | null): boolean => {
   const letters = lettersOf(country);
   return !!letters && number.trim().toUpperCase().startsWith(letters);
 };
 
 /** The draft with an answer the person chose to where it is bought or where it is registered: what the number filled of it is theirs now. */
-export function draftWithChosenPlace(d: FundDraft, place: { buyAt: BuyAt; country: CountryAnswer }, chose: "buyAt" | "country", currencyOfIndex: string | null): FundDraft {
-  const next = draftWithPlace(d, place, currencyOfIndex);
+export function draftWithChosenPlace(d: FundDraft, place: { buyAt: BuyAt; country: CountryAnswer | null }, chose: "buyAt" | "country"): FundDraft {
+  const next = draftWithPlace(d, place);
   // a country the new answer closed gave way: it is no longer the number's
   const countryKept = next.country === d.country;
   return { ...next, fromNumber: { country: chose === "country" || !countryKept ? false : d.fromNumber.country } };
@@ -122,11 +117,9 @@ export type NumberNote = { kind: "other-country"; letters: string; isin: Country
 export function numberNoteOf(d: Pick<FundDraft, "number" | "country" | "buyAt" | "fromNumber">, asksCountry: boolean): NumberNote | null {
   const read = readFundNumber(d.number);
   if (read.kind === "not-isin") return { kind: "not-isin" };
-  if (read.kind !== "isin" || !read.country || !asksCountry || d.country === "unsure" || d.fromNumber.country) return null;
-  const isin = answerAt(read.country, d.buyAt);
-  if (isin === d.country) return null;
+  if (read.kind !== "isin" || !read.country || !asksCountry || d.country === null || d.fromNumber.country || read.country === d.country) return null;
   const choices = countryChoicesAt(d.buyAt);
-  return { kind: "other-country", letters: read.letters, isin: read.country, chosen: d.country, switchTo: choices.open.includes(isin) ? isin : null };
+  return { kind: "other-country", letters: read.letters, isin: read.country, chosen: d.country, switchTo: choices.open.includes(read.country) ? read.country : null };
 }
 
 /** The collected fund, on any index, whose ISIN or TASE security number the number is; none for a fund the person typed. */

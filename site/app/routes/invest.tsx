@@ -39,7 +39,7 @@ import { bundleLinks } from "../lib/bundle";
 import { enteredPlan } from "../lib/entered-plan";
 import { useSettled } from "../lib/settled";
 import { useInputs, type InputsState } from "../lib/inputs";
-import { fundsAsRead, withCustomEntries } from "../lib/custom-entries";
+import { withCustomEntries } from "../lib/custom-entries";
 import { useInvestView } from "../lib/invest-run";
 import { hasKinds, indexById, knownIndices, refOfCustom, type CustomIndex, type IndexRef, allFunds } from "../lib/invest";
 import { exposureIdOfSlug, INDICES_PATH } from "../lib/site-paths";
@@ -200,7 +200,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
 
   const customs: CustomIndex[] = invest.customIndices;
   // the funds the person typed join the data here and nowhere else: this page alone compares them (D44)
-  const typedFunds = useMemo(() => fundsAsRead(wb, invest.customFunds, customs), [wb, invest.customFunds, customs]);
+  const typedFunds = invest.customFunds;
   const typedBundle = useMemo(() => withCustomEntries(wb, typedFunds, customs), [wb, typedFunds, customs]);
   // the person's securities-account deals are accounts too (F-128): read with the fee page's data (the kinds, `useFeesData`), each with
   // what its house's list fills that it has not had (`withLaterFills`), and each priced as it is counted, without the fees switched off

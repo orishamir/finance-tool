@@ -23,6 +23,7 @@ import {
   type StateV3,
 } from "./state";
 import { entered } from "./value";
+import { validCustomFunds } from "./custom-entries";
 import { readSideStores, sideCounts, type SideStores } from "./side-stores";
 import type { PlanBounds } from "./plan-bounds";
 
@@ -554,6 +555,30 @@ describe("the index page's saved state (D28)", () => {
     expect(state.customIndices).toEqual([nikkei]);
   });
 
+  it("loads a typed fund saved without one of its five answers as incomplete, keeps it on the device as such, and reads it back the same", () => {
+    // shapes the panel saved before it asked for all five answers: a payout or a way not said, a fee not entered, a country "not sure" in
+    // Tel Aviv (kind "tase-unknown") or abroad, and bought abroad, not sure where (no exchange and no currency)
+    const fee = entered(0.07, "pct_per_year", day);
+    const saved = { name: "ישנה", number: null, indexId: nikkei.id, kind: "abroad", fixed: fee, variable: null, trustee: null, hedged: false, payout: "accumulating", yield: null, perYear: null, country: "IE", tracking: "physical", exchange: "europe", tradesIn: "EUR", added: day };
+    const old = [
+      { ...saved, id: "custom-fund-payout", payout: null },
+      { ...saved, id: "custom-fund-tracking", tracking: null },
+      { ...saved, id: "custom-fund-fee", fixed: null },
+      { ...saved, id: "custom-fund-tase", kind: "tase-unknown", country: "unsure", exchange: undefined, tradesIn: "ILS" },
+      { ...saved, id: "custom-fund-unsure", country: "unsure" },
+      { ...saved, id: "custom-fund-where", exchange: undefined, tradesIn: null },
+    ];
+    storage.data.set(STATE_KEY, JSON.stringify({ version: 3, goals: [], inputs: {}, holdings: [], uncatalogued: [], imports: [], savedComparisons: [], customIndices: [nikkei], customFunds: old }));
+    expect(ensureLoaded().status).toBe("ok");
+    const loaded = getSnapshot().state.customFunds ?? [];
+    expect(loaded.map((f) => f.id)).toEqual(old.map((f) => f.id));
+    expect(loaded.every((f) => "incomplete" in f && f.incomplete)).toBe(true);
+    updateState((s) => ({ ...s, broker: "x" }));
+    flush(true);
+    const written = JSON.parse(storage.data.get(STATE_KEY) ?? "{}") as { customFunds: unknown[] };
+    expect(validCustomFunds(written.customFunds)).toEqual(loaded);
+  });
+
   it("loads a version 3 document, and leaves out a custom index that fails its shape", () => {
     const old = { version: 3, goals: [], inputs: {}, holdings: [], uncatalogued: [], imports: [], savedComparisons: [] };
     storage.data.set(STATE_KEY, JSON.stringify(old));
@@ -573,7 +598,7 @@ describe("the index page's saved state (D28)", () => {
 });
 
 describe("what an import brings of the index page's own and of the plan (the transfer page)", () => {
-  const fund = (id: string, indexId: string) => ({ id, name: id, number: null, indexId, kind: "il-tracking" as const, fixed: null, variable: null, trustee: null, hedged: false, payout: null, yield: null, perYear: null, country: "IL" as const, tracking: null, tradesIn: "ILS" as const, added: day });
+  const fund = (id: string, indexId: string) => ({ incomplete: true as const, id, name: id, number: null, indexId, buyAt: "manager" as const, country: "IL" as const, fixed: null, variable: null, trustee: null, hedged: false, payout: null, yield: null, perYear: null, tracking: null, added: day });
   const theirs = (): StateV3 => ({
     ...emptyOf(),
     inputs: { horizon_years: entered(20, "years", day), "A-01": entered(5, "pct_per_year", day) },

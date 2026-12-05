@@ -178,15 +178,15 @@ export function DealAccountsHost({ data, onWant, failed, saved, writable, today,
       deleted,
       abroadLacks: (id) => {
         if (!world) return null;
-        const gaps = abroadGaps(abroadOf(world.view), (f) => f.byHouse[id], (f, at) => dealRunOf({ bundle: world.bundle, index: world.index, plan: world.plan, fundId: f.rec.id, listing: at?.listing, currency: at?.currency }));
+        const gaps = abroadGaps(abroadOf(world.view), (f) => f.byHouse[id], (f, at) => dealRunOf({ bundle: world.bundle, index: world.index, plan: world.plan, fundId: f.rec.id, listing: at?.listing }));
         return gaps[0]?.missing ?? null;
       },
       feeWords: (id, fundId, feeId) => {
         const deal = saved.find((d) => dealProviderId(d.id) === id);
         if (!deal || !data || !world) return null;
-        // where the page priced the fund at the deal, for a fund whose exchange is not known
+        // where the page priced the fund at the deal
         const at = allFunds(world.view).find((f) => f.rec.id === fundId)?.byHouse[id];
-        const run = dealRunOf({ bundle: world.bundle, index: world.index, plan: world.plan, fundId, listing: at?.listing, currency: at?.currency });
+        const run = dealRunOf({ bundle: world.bundle, index: world.index, plan: world.plan, fundId, listing: at?.listing });
         if (!run) return null;
         // the ticket asks only for the fees the page's run charges, the counted ones, whose words are the same read on the whole deal
         return <DealFeeWords read={planRead(deal, run, planContextOf(world.bundle, deal, data.kinds, world.plan.currentAccounts ?? false))} feeId={feeId} />;
@@ -317,8 +317,7 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; de
     return pc ? new Map(accountLinesOf(pc, receiptAmounts(pc), settled.today).flatMap((l) => (l.kind === "deal" ? [[l.fee, l.amount] as const] : []))) : null;
   }, [settled, world.index, world.plan, fundId, providerId, at?.kind]);
   const listing = at?.listing;
-  const currency = at?.currency;
-  const run = useMemo(() => (fundId ? dealRunOf({ bundle: settled, index: world.index, plan: world.plan, fundId, listing, currency }) : null), [settled, world.index, world.plan, fundId, listing, currency]);
+  const run = useMemo(() => (fundId ? dealRunOf({ bundle: settled, index: world.index, plan: world.plan, fundId, listing }) : null), [settled, world.index, world.plan, fundId, listing]);
   const houseId = dealHouseId(deal);
   const tiles = fundId ? dealTiles(view, got, row, deal.name, houseId, fundId, funds) : null;
   const house = houseId ? view.houses.find((h) => h.provider.id === houseId)?.provider : undefined;
@@ -328,7 +327,7 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; de
   const onPlan = useMemo(() => (run ? new Map(feesOnPlan(deal, run, ctx).map((x) => [x.fee, x])) : null), [deal, run, ctx]);
   const countedOn = useMemo(() => (run ? (counted === deal ? [...(onPlan?.values() ?? [])] : feesOnPlan(counted, run, ctx)) : null), [counted, deal, run, ctx, onPlan]);
   // a fund bought abroad whose price waits on a case the deal lacks (E): each such fee, with the values the funds are bought as
-  const abroad = useMemo(() => abroadGaps(abroadFunds, (f) => got.get(f.rec.id), (f, at) => dealRunOf({ bundle: settled, index: world.index, plan: world.plan, fundId: f.rec.id, listing: at?.listing, currency: at?.currency })), [abroadFunds, got, settled, world.index, world.plan]);
+  const abroad = useMemo(() => abroadGaps(abroadFunds, (f) => got.get(f.rec.id), (f, at) => dealRunOf({ bundle: settled, index: world.index, plan: world.plan, fundId: f.rec.id, listing: at?.listing })), [abroadFunds, got, settled, world.index, world.plan]);
   const averages = houseId ? data.houses.find((h) => h.id === houseId)?.everyColumn : undefined;
   // the deal read for the plan: the picks it cannot set, what only the person knows, saved with the deal, of every fee; and the cases the
   // plan reads, of the fees counted

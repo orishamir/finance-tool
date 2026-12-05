@@ -10,9 +10,9 @@ const US = "US9229083632";
 const IL = "IL0011437006";
 const DE = "DE000A0F5UF5";
 
-const fresh = (buyAt: BuyAt | null = null, country: CountryAnswer = "unsure"): FundDraft => fundDraftOf(null, { buyAt, country });
+const fresh = (buyAt: BuyAt | null = null, country: CountryAnswer | null = null): FundDraft => fundDraftOf(null, { buyAt, country });
 /** The draft after the person types this into the number's box, behind the prefix it shows. */
-const typed = (d: FundDraft, box: string, asksCountry = true): FundDraft => draftWithNumber(d, numberFromBox(box, prefixOf(d)), null, asksCountry);
+const typed = (d: FundDraft, box: string, asksCountry = true): FundDraft => draftWithNumber(d, numberFromBox(box, prefixOf(d)), asksCountry);
 
 describe("an ISIN typed while the country is not chosen fills it from its first two letters (ETF-133)", () => {
   it("fills Ireland, Luxembourg, the United States and Israel, and another country's letters as another country, said as filled from the ISIN", () => {
@@ -23,26 +23,26 @@ describe("an ISIN typed while the country is not chosen fills it from its first 
     }
   });
   it("fills nothing from letters that name no country, nor where the panel does not ask the country", () => {
-    for (const code of ["XS", "EU", "EZ", "XT", "QZ", "XA", "XB", "XC", "XD"]) expect(typed(fresh(), `${code}0000000001`).country, code).toBe("unsure");
+    for (const code of ["XS", "EU", "EZ", "XT", "QZ", "XA", "XB", "XC", "XD"]) expect(typed(fresh(), `${code}0000000001`).country, code).toBeNull();
     expect(typed(fresh("manager", "IL"), IE, false).country).toBe("IL");
   });
-  it("bought abroad, another country's letters are the answer that stands for another country, and Israel's, closed there, fill nothing", () => {
-    const other = typed(fresh("abroad"), DE);
-    expect([other.country, other.fromNumber.country]).toEqual(["unsure", true]);
-    const israel = typed(fresh("abroad"), IL);
-    expect([israel.country, israel.fromNumber.country]).toEqual(["unsure", false]);
+  it("bought abroad, another country's letters fill another country, and Israel's, closed there, fill nothing", () => {
+    const other = typed(fresh("europe-eur"), DE);
+    expect([other.country, other.fromNumber.country]).toEqual(["other", true]);
+    const israel = typed(fresh("europe-eur"), IL);
+    expect([israel.country, israel.fromNumber.country]).toEqual([null, false]);
   });
-  it("a country the person chose stays theirs; one the ISIN filled follows the ISIN, and goes back to not sure when the number is no ISIN", () => {
+  it("a country the person chose stays theirs; one the ISIN filled follows the ISIN, and goes back to unanswered when the number is no ISIN", () => {
     const chosen = typed(draftWithChosenCountry(fresh(), "IE"), LU);
     expect([chosen.country, chosen.fromNumber.country]).toEqual(["IE", false]);
     const filled = typed(fresh(), IE);
-    const refilled = draftWithNumber(filled, LU, null, true);
+    const refilled = draftWithNumber(filled, LU, true);
     expect([refilled.country, refilled.fromNumber.country]).toEqual(["LU", true]);
-    const cleared = draftWithNumber(refilled, "", null, true);
-    expect([cleared.country, cleared.fromNumber.country]).toEqual(["unsure", false]);
+    const cleared = draftWithNumber(refilled, "", true);
+    expect([cleared.country, cleared.fromNumber.country]).toEqual([null, false]);
     // choosing a country makes it the person's
     expect(draftWithChosenCountry(filled, "IE").fromNumber.country).toBe(false);
-    expect(draftWithChosenPlace(filled, { buyAt: "tase", country: "IE" }, "country", null).fromNumber.country).toBe(false);
+    expect(draftWithChosenPlace(filled, { buyAt: "tase", country: "IE" }, "country").fromNumber.country).toBe(false);
   });
 });
 
@@ -63,8 +63,8 @@ describe("a country chosen first puts its letters before the number's box, and a
     expect(typed(d, "02").number).toBe("02");
     expect(prefixOf(typed(d, "02"))).toBe("LU");
   });
-  it("no letters for another country or not sure", () => {
-    for (const country of ["other", "unsure"] as const) expect(prefixOf({ country, number: "" }), country).toBeNull();
+  it("no letters for another country or none chosen", () => {
+    for (const country of ["other", null] as const) expect(prefixOf({ country, number: "" }), String(country)).toBeNull();
   });
 });
 
@@ -78,7 +78,7 @@ describe("an ISIN of another country than the one chosen is kept as pasted, the 
     expect(numberNoteOf(d, true)).toEqual({ kind: "other-country", letters: "LU", isin: "LU", chosen: "IE", switchTo: "LU" });
   });
   it("offers no tap to a country the answer to where it is bought closes, and says nothing where they agree or the country is not chosen", () => {
-    const abroad = typed(draftWithChosenPlace(fresh("abroad"), { buyAt: "abroad", country: "IE" }, "country", null), IL);
+    const abroad = typed(draftWithChosenPlace(fresh("europe-eur"), { buyAt: "europe-eur", country: "IE" }, "country"), IL);
     expect(numberNoteOf(abroad, true)).toMatchObject({ kind: "other-country", isin: "IL", switchTo: null });
     expect(numberNoteOf(typed(draftWithChosenCountry(fresh(), "IE"), IE.slice(2)), true)).toBeNull();
     expect(numberNoteOf(typed(fresh(), LU), true)).toBeNull();
@@ -99,7 +99,7 @@ describe("a number of digits alone, a TASE security number among them, says noth
     for (const n of ["1159235", "11592350", "5124573"]) {
       expect(readFundNumber(n), n).toEqual({ kind: "other" });
       const d = typed(fresh(), n);
-      expect([d.buyAt, d.country, d.number], n).toEqual([null, "unsure", n]);
+      expect([d.buyAt, d.country, d.number], n).toEqual([null, null, n]);
     }
     expect(typed(fresh("us-usd"), "1159235").buyAt).toBe("us-usd");
   });
@@ -128,7 +128,7 @@ describe("behind a country's letters, the rest of its ISIN typed key by key keep
   });
   it("a TASE security number or a ticker typed behind a country's letters is stored as typed, and the TASE number finds the site's fund", () => {
     const bundle = buildIndicesBundle();
-    const ie = draftWithChosenPlace(fresh("tase"), { buyAt: "tase", country: "IE" }, "country", null);
+    const ie = draftWithChosenPlace(fresh("tase"), { buyAt: "tase", country: "IE" }, "country");
     expect(prefixOf(ie)).toBe("IE");
     const tase = typed(ie, "1183441");
     expect([tase.number, tase.country, prefixOf(tase)]).toEqual(["1183441", "IE", "IE"]);
@@ -144,8 +144,8 @@ describe("behind a country's letters, the rest of its ISIN typed key by key keep
     const after = typed(filled, cut);
     expect([after.country, after.fromNumber.country, prefixOf(after)]).toEqual(["LU", true, "LU"]);
     expect(boxText(after.number, prefixOf(after))).toBe(cut);
-    // emptied, the fill goes back to not sure
-    expect(typed(after, "").country).toBe("unsure");
+    // emptied, the fill goes back to unanswered
+    expect(typed(after, "").country).toBeNull();
   });
 });
 

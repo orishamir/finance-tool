@@ -20,7 +20,7 @@ import { buildIndicesBundle } from "./providers.server";
 import type { IndicesBundle, WorkbenchInputs } from "./providers";
 import { entered, type SiteValue } from "./value";
 import { fundDraftOf, fundFromDraft, isCustomFund, withCustomEntries, type CustomFund, type FundDraft } from "./custom-entries";
-import { withCent } from "./typed-fund-fixtures";
+import { asAnswered, withCent } from "./typed-fund-fixtures";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
@@ -49,13 +49,12 @@ const typedFunds: CustomFund[] = (() => {
     ["gross", { tracking: "physical", indexVersion: "gross", gap: -0.5 }],
     ["futures", { tracking: "futures", indexVersion: "net", gap: -0.3 }],
     ["mixed", { tracking: "mixed", indexVersion: "unsure", gap: -0.3 }],
-    // what they leave unsaid takes the dearest answer's w; with a lag this deep both ends cost the same (F-133 (b))
-    ["way", { tracking: null, indexVersion: "net", gap: -0.5 }],
-    ["country", { tracking: "physical", indexVersion: "net", gap: -0.5, country: "unsure" }],
+    // a country (b) has no row for takes the dearest row's w; with a lag this deep both ends cost the same (F-133 (b))
+    ["country", { tracking: "physical", indexVersion: "net", gap: -0.5, country: "other" }],
     // ahead of its index: A-07 is 0 at either version, and only w, which the gross reading does not count, sets the net reading dearer
     ["lead", { tracking: "physical", indexVersion: "unsure", gap: 0.5 }],
   ];
-  return forms.map(([form, more]) => fundFromDraft(withCent({ ...base, ...more, name: `typed ${form}` }, "USD"), `custom-fund-marks-${form}`, "index-sp500", t, "USD"));
+  return forms.map(([form, more]) => fundFromDraft(asAnswered(withCent({ ...base, ...more, name: `typed ${form}` })), `custom-fund-marks-${form}`, "index-sp500", t));
 })();
 /**
  * The collected data with no version read from printed returns (F-92 (e)): each record whose documents do not name its version as it would
@@ -241,9 +240,9 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
     }
   });
   it("where the two ends of w cost the same, the sheets split as the run does, at the high end, with no doubt (F-133 (b))", () => {
-    // S&P 500, fee 0.07%, −0.50 against the net index: A-07 = 0.43 + 0.339 − w, w Ireland's 0.1695 (way not said) or Luxembourg's 0.339
-    // (country not said), 0.839% a year with the fee either way
-    for (const [fund, a07, tax] of [["custom-fund-marks-way", 0.5995, 0.1695], ["custom-fund-marks-country", 0.43, 0.339]] as const) {
+    // S&P 500, fee 0.07%, −0.50 against the net index: A-07 = 0.43 + 0.339 − w, w Luxembourg's 0.339 (another country, the dearest row),
+    // 0.839% a year with the fee
+    for (const [fund, a07, tax] of [["custom-fund-marks-country", 0.43, 0.339]] as const) {
       const pc = pairOf("typed", fund);
       const line = must(a07Of(pc.fund), `${fund}'s A-07`);
       expect(line.value, fund).toBeCloseTo(a07, 2);
@@ -326,7 +325,7 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
     // no net deduction is known on an added index, so A-07 is max(0, s) at either version and the net reading adds w, which the gross one does not
     const index: CustomIndex = { id: "custom-marks-us", name: "US", added: t, region: "us", dividendYield: entered(1.5, "pct_per_year", t, invest.customEntries.fields.indexYield) };
     const draft = { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.07, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, gap: -0.5 };
-    const b = withCustomEntries(bundle, ["unsure", "net"].map((v) => fundFromDraft(withCent({ ...draft, indexVersion: v as FundDraft["indexVersion"], name: `added ${v}` }, "USD"), `custom-fund-added-${v}`, index.id, t, "USD")), [index]);
+    const b = withCustomEntries(bundle, ["unsure", "net"].map((v) => fundFromDraft(asAnswered(withCent({ ...draft, indexVersion: v as FundDraft["indexVersion"], name: `added ${v}` })), `custom-fund-added-${v}`, index.id, t)), [index]);
     const ref = refOfCustom(index);
     for (const [version, marked] of [["unsure", true], ["net", false]] as const) {
       const fundId = `custom-fund-added-${version}`;

@@ -18,6 +18,7 @@ describe("the fund preview before the answer for the draft as it stands comes", 
     const f = await import("./render-fixtures");
     const { FundPreview } = await import("./custom-entries");
     const { fundDraftOf, fundFromDraft } = await import("../../lib/custom-entries");
+    const { asAnswered } = await import("../../lib/typed-fund-fixtures");
     const { indexById } = await import("../../lib/invest");
     const { work } = await import("../../lib/invest-work");
     const sp500 = indexById(f.bundle, "index-sp500");
@@ -30,8 +31,7 @@ describe("the fund preview before the answer for the draft as it stands comes", 
     drawn.older = draw(older);
     drawn.newer = draw(newer);
     // the request the preview made for the older draft, and the worker's answer to it
-    if (!older.buyAt) throw new Error("the older draft has no place");
-    const fund = fundFromDraft({ ...older, buyAt: older.buyAt, hedged: false }, "custom-fund-preview", sp500.id, f.t, sp500.exposure?.currency ?? null);
+    const fund = fundFromDraft(asAnswered(older), "custom-fund-preview", sp500.id, f.t);
     const ask = { index: sp500, plan: f.plan, yourBroker: null, fund, customs: [], editing: null, address: null, today: f.t };
     held = { asked: { bundle: f.bundle, ask, draft: older, world }, answer: work.way(f.bundle, ask) };
     drawn.newerHeld = draw(newer);

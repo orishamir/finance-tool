@@ -77,7 +77,7 @@ export function pricedOrderAt(funds: readonly FundWay[], house: string, kinds: b
  * Whether a fund's row shows its difference over the dollar's range (F-94, `crossOf`) against the pair whose fund is `pickFund` at `house`:
  * where the list shows the two kinds, a fund of the other kind the account prices. A fund in another currency than its index's that moves
  * with its own (`OtherCurrency` "hedged" or "own") is not moved by the dollar's range: it is left out, and a pair whose fund is one gives no
- * range. One that moves with its index's currency (`follows-index`, or an unhedged `line-not-said`) crosses like any unhedged fund on the
+ * range. One that moves with its index's currency (`follows-index`) crosses like any unhedged fund on the
  * index, and so does any other fund whose run A-03 moves in dollars or in no currency; one on an index the person added that moves with the
  * currency they said it is bought in, not the dollar, is left out (`FundWay.a03`).
  */
@@ -93,8 +93,6 @@ const movesAcross = (f: FundWay): boolean => {
     // it moves with its index's currency, which the dollar's range reaches only where that is the dollar
     case "follows-index":
       return f.a03 === "USD";
-    case "line-not-said":
-      return o.moves === "index" && f.a03 === "USD";
     case "hedged":
     case "own":
       return false;

@@ -12,8 +12,8 @@
 export type FlagKind = "assumption" | "reading" | "not-known";
 
 /**
- * A calculated figure's doubt's kind (copy.ts `numbers.readingDoubt`, `numbers.insideTaxDoubt`, `invest.customEntries.exchangeUnknownDoubt`):
- * the site's cautious reading of an open case, or a cautious pick where what the person entered leaves something not known.
+ * A calculated figure's doubt's kind (copy.ts `numbers.readingDoubt`, `numbers.insideTaxDoubt`, `numbers.gapVersionDoubt`): the site's
+ * cautious reading of an open case, or a cautious pick where what the person entered leaves something not known.
  */
 export type DoubtKind = Extract<FlagKind, "reading" | "not-known">;
 

@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { flags, help, invest, numbers, provenance, strength } from "../copy";
+import { flags, help, numbers, provenance, strength } from "../copy";
 import { computed, differenceOf, ratioOf, sumOf, type SiteValue } from "../lib/value";
 import { nisPer, type FxSnapshot } from "../lib/fx";
 import { interestOn, type DbOffer } from "../lib/deposit-browser";
@@ -400,10 +400,10 @@ describe("the catch sheet's kind chips", () => {
   it("head a doubt by its kind: the site's cautious reading under the reading's chip, what the person did not enter under 'not known'", () => {
     const groupsOf = (v: SiteValue) => [...wrap(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data, headId: "h", descId: "d" })).matchAll(/data-kind="([^"]+)"/g)].map((m) => m[1]);
     const read = { code: "cautious", ruleId: "TXS-14", notKnown: "status" } as const;
-    const entered = { code: "unknown-exchange", ruleId: "ETF-95", account: true, chosen: "least" } as const;
+    const entered = { code: "cautious", ruleId: "ETF-10", version: "not-said", gap: "entered" } as const;
     // each doubt's opening words: a sheet sets the digits in its words apart
     const readSays = (numbers.readingDoubt["TXS-14"]?.status?.text ?? "none").slice(0, 30);
-    const enteredSays = invest.customEntries.exchangeUnknownDoubt.least.text.slice(0, 30);
+    const enteredSays = numbers.gapVersionDoubt.entered.text.slice(0, 30);
     const alone = sheetOf(computed(1, "nis", "F-65", {}, { today, labels: [read] }));
     expect(alone.indexOf(help.kindChip.reading)).toBeGreaterThanOrEqual(0);
     expect(alone.indexOf(help.kindChip.reading)).toBeLessThan(alone.indexOf(readSays));

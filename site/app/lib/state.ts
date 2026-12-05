@@ -14,7 +14,7 @@ import { z } from "zod";
 import { valueObject, type ValueObject, type WrapperId } from "@finance-tool/schema";
 import type { CustomIndex } from "./invest";
 import { parseIndexPlace } from "./index-region";
-import { validCustomBrokers, validCustomFunds, type CustomBroker, type CustomFund } from "./custom-entries";
+import { validCustomBrokers, validCustomFunds, type CustomBroker, type CustomFund, type SavedFund } from "./custom-entries";
 import { todayLocal } from "./today";
 import { askToKeepStorage } from "./keep-storage";
 import { entered as enteredValue, p05Units } from "./value";
@@ -131,8 +131,11 @@ export interface StateV3 {
   customIndices?: CustomIndex[];
   /** The securities accounts typed on the index page before a deal took their place, kept until each moves into a deal (the move, method §10.4). */
   customBrokers?: CustomBroker[];
-  /** The index page's own: a fund the person typed (D44), on the device and in the export file; an older document has none. */
-  customFunds?: CustomFund[];
+  /**
+   * The index page's own: a fund the person typed (D44), on the device and in the export file; an older document has none. A fund saved
+   * before a save asked for every one of its five answers, which lacks one, stays here as incomplete (`IncompleteFund`).
+   */
+  customFunds?: SavedFund[];
   /** The person's current broker (a fee snapshot id), optional; "החשבון שלכם" on the same page. */
   broker?: string;
 }
@@ -676,7 +679,7 @@ export function setCurrentBroker(id: string | null): void {
 /** One empty list for every render: a new `[]` each time made the index page price every account and fund again on any change. */
 const NO_CUSTOM: CustomIndex[] = [];
 const NO_BROKERS: CustomBroker[] = [];
-const NO_FUNDS: CustomFund[] = [];
+const NO_FUNDS: SavedFund[] = [];
 
 export function useInvestState() {
   const snapshot = useStateStore();

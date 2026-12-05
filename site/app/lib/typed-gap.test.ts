@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { comparedGapOf } from "@finance-tool/engine";
-import { customFundGaps, draftGapBeyond, fundDraftOf, gapFormOf, gapFormsFor, gapProblemOf, periodGap, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, fundFromDraft, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
+import { answeredFunds, customFundGaps, draftGapBeyond, fundDraftOf, gapFormOf, gapFormsFor, gapProblemOf, periodGap, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, fundFromDraft, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
 import { fundWayAt, indexById, optionOfFund, reportGapFigure, rulesRate, type FundWay, type WayPrice } from "./invest";
 import { panelStateOf } from "../components/invest/custom-entries";
 import { dividendTaxLabel } from "./labels";
@@ -14,7 +14,7 @@ import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
 import { entered } from "./value";
 import { numbers } from "../copy";
-import { withCent } from "./typed-fund-fixtures";
+import { asAnswered, withCent } from "./typed-fund-fixtures";
 
 /** Why a typed fund has no price (`customFundGaps`), under the option its record falls in with no index read (`optionOfFund`). */
 const gapsOf = (f: CustomFund) => {
@@ -57,7 +57,7 @@ const rowsOf = (r: FundRecord): FundDraft["gapRows"] => must(r.tracking_record, 
  */
 const typedLike = (r: FundRecord, more: Partial<Omit<FundDraft, "buyAt">>, id = `custom-fund-${r.id}`, buyAt: BuyAt = "europe-usd"): CustomFund =>
   fundFromDraft(
-    withCent({
+    asAnswered(withCent({
       ...fundDraftOf(null, { buyAt, country: "IE" }),
       buyAt,
       name: id,
@@ -68,11 +68,10 @@ const typedLike = (r: FundRecord, more: Partial<Omit<FundDraft, "buyAt">>, id = 
       tracking: r.replication?.method === "swap" ? "swap" : "physical",
       ...(buyAt === "europe-usd" ? { unitPrice: { value: must(r.share_price?.value as number | undefined, "the unit price"), unit: "usd" as const } } : {}),
       ...more,
-    }, "USD"),
+    })),
     id,
     SP,
     t,
-    "USD",
   );
 
 const priced = (w: FundWay) => Object.fromEntries(Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, (at as WayPrice).valueN]] : [])));
@@ -142,7 +141,7 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
     expect(empty.indexVersion).toBeUndefined();
     expect(recordOfFund(empty, "USD").entered_tracking).toBeUndefined();
     const { gap: _gap, gapForm: _f, gapReturns: _r, gapRows: _y, indexVersion: _v, ...older } = fundDraftOf(empty);
-    const before = fundFromDraft({ ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), ...older, buyAt: "europe-usd" }, empty.id, SP, t, "USD");
+    const before = fundFromDraft(asAnswered({ ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), ...older, buyAt: "europe-usd" }), empty.id, SP, t);
     expect(priced(wayOf(empty, empty.id))).toEqual(priced(wayOf(before, before.id)));
   });
 
@@ -170,7 +169,7 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
     const ta = must(indexById(bundle, "index-ta125"), "TA-125");
     const draft = (indexVersion: FundDraft["indexVersion"], gap: number | null) =>
       withCent({ ...fundDraftOf(null, { buyAt: "tase", country: "IL" }, true), buyAt: "tase" as const, name: "custom-fund-ta", fixed: 0.25, variable: 0.1, trustee: 0.02, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, gap, indexVersion });
-    const fund = (d: ReturnType<typeof draft>) => fundFromDraft(d, "custom-fund-ta", ta.id, t, "NIS");
+    const fund = (d: ReturnType<typeof draft>) => fundFromDraft(asAnswered(d), "custom-fund-ta", ta.id, t);
     const gross = draft("gross", -1);
     const rec = recordOfFund(fund(gross), "NIS");
     expect(comparedGapOf(rec)).toMatchObject({ kind: "entered", benchmark: "gross", said: true });
@@ -254,8 +253,9 @@ describe("a saved fund with a gap (F-92 (a))", () => {
   it("reads back as it was saved, and an export carries it, in each form", () => {
     const back = validCustomFunds(JSON.parse(JSON.stringify([saved, fromReturns, fromYears])) as unknown[]);
     expect(back).toEqual([saved, fromReturns, fromYears]);
-    expect(recordOfFund(must(back[0], "the fund"), "USD").entered_tracking).toEqual({ benchmark: "gross", gap: savedGap });
-    expect(recordOfFund(must(back[2], "the fund"), "USD").entered_tracking?.benchmark).toBe("unstated");
+    const funds = answeredFunds(back);
+    expect(recordOfFund(must(funds[0], "the fund"), "USD").entered_tracking).toEqual({ benchmark: "gross", gap: savedGap });
+    expect(recordOfFund(must(funds[2], "the fund"), "USD").entered_tracking?.benchmark).toBe("unstated");
   });
 
   it("from the fund's and its index's returns over one period, each compounded to a year, the record holds their difference, listing them", () => {

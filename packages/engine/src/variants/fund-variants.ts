@@ -3,7 +3,7 @@
 // the site build each fund they run through it. No I/O: the records arrive as data.
 import { isoCurrency, isShekel, isUnitPriceUnit, unitPriceUnits, type ExposureRecord, type FundRecord, type ValueObject } from "@finance-tool/schema";
 import { comparedYears, type EnteredTracking, shortfallBeyondFees, shortfallOfGap, variableForward, type GapYear, type TrackingRecordLike } from "../formulas/fund-gap.ts";
-import type { Fund, IndexCurrencyLine } from "../ledgers/securities.ts";
+import type { Fund } from "../ledgers/securities.ts";
 import { RecordInputError } from "../resolver.ts";
 import type { ForeignInvestmentFundStatement, TaxIndexStatement } from "../result.ts";
 import { distributionCountryOf } from "./fund-country.ts";
@@ -172,13 +172,9 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   if (kind === "tase-foreign-fund") fund.recordCurrency = isoCurrency(rec.currency);
   // F-65: a fund bought abroad in a foreign currency other than its index's moves with the index's currency, unless it neutralises it into
   // its own (a hedged class: ETF-109 for an Irish UCITS, the site's assumption for another); either way its tax index is open between the two (TXF OQ34, TXF-63). The currency it is bought in is
-  // its record's own (a typed fund's, the one it is bought in). A typed fund bought abroad on an exchange not said names no currency it is
-  // bought in, its index's standing in (`exchange` "unknown"): it may be bought in another, so it meets the same two readings. Its record
-  // read in another currency than its index's is one line it could be on (`candidate`), which the site prices beside the stand-in (F-65)
+  // its record's own (a typed fund's, the one it is bought in on the line the person named)
   const own = isoCurrency(rec.currency);
-  const notSaid = rec.exchange === "unknown";
-  const line: IndexCurrencyLine = !notSaid ? "known" : own === foreignCurrency ? "not-said" : "candidate";
-  if (kind === "foreign-fund" && foreignCurrency !== undefined && !isShekel(own) && (own !== foreignCurrency || notSaid)) fund.indexCurrency = { code: foreignCurrency, moves: rec.hedged === true ? "line" : "index", line };
+  if (kind === "foreign-fund" && foreignCurrency !== undefined && !isShekel(own) && own !== foreignCurrency) fund.indexCurrency = { code: foreignCurrency, moves: rec.hedged === true ? "line" : "index" };
   // TXS-14, F-04: the principal currency the fund's own documents name, which the run takes as the site's reading (D119); where its record
   // says the status is not known (`value: null`), the exposure's foreign currency as the candidate, so the run meets both readings rather
   // than reading the gap as either answer

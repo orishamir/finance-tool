@@ -172,9 +172,8 @@ def sp500_net_deduction_pct():
     return rule_rate(exposure["net_deduction_rule"].lower() + ".json", "us") * exposure["us_dividends"]["yield"]["value"]
 
 
-# the fund typed abroad, on the S&P 500, its country and its way of following not said: its yearly fee, and the tax inside it at F-107's
-# cautious end, the high end the run ranks: the swap's side, the net index's deduction (a fund of a row not known that may hold the shares
-# bears no more, F-107)
+# the fund typed abroad, on the S&P 500, an Irish fund bought in Europe in dollars that follows it through a swap: its yearly fee, and the
+# tax inside it, the net index's deduction its swap pays on the site's reading (F-133 (a))
 FUND_FOREIGN = 0.1 + sp500_net_deduction_pct()
 
 CHEAP = dict(trade_rate=0.0005, trade_min=1.0, custody_year=0.0002, custody_min=0.0, fx_rate=0.002, monthly_fee=0.0)

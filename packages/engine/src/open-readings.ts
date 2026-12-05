@@ -164,8 +164,7 @@ export const taseForeignFundIndex: TaxIndexOpenReading = { kind: "tax-index", ru
  * TXF OQ34: which currency a unit bought abroad is "הנקוב במטבע חוץ" in, for TXF-03's exchange-rate index, where its class, the line it is
  * bought on and its holdings are in different currencies, a hedged class among them (TXF-63). Nothing read settles it. Its candidates here
  * are the line's currency and the index's: a fund the person typed names only the currency it is bought in, and a collected record its own
- * `currency`; one typed as bought abroad, not sure where, names none, and its line's reading takes a currency held at A-03's default, the
- * path of a line in another currency than the index's. The class's currency, the rule base's reading, is the third candidate. That a hedged
+ * `currency`. The class's currency, the rule base's reading, is the third candidate. That a hedged
  * class is bought in its own currency is the site's assumption (ETF-109 does not say it, and on Xetra one ISIN can trade in other
  * currencies, ETF-130), so its class's currency is taken to be the line's; for any other fund it is the line's, the index's or one the run
  * does not move, held at A-03's default as the line's is, so its path is one of the two and two readings cover the three. The rule base
@@ -182,8 +181,7 @@ export const denominationIndex: DenominationOpenReading = { kind: "denomination"
  *   (KGL-02) and says nothing of a fall; met the same way.
  * - TXS OQ26: the tax index of a foreign-investment fund (`foreignInvestmentFundIndex`, F-04).
  * - TXF OQ10: the tax index of a TASE foreign fund whose annex states none (`taseForeignFundIndex`, F-04).
- * - TXF OQ34: the currency of the tax index of a fund bought on a line in another currency than its index's, or abroad on a line not said
- *   (`denominationIndex`, F-65).
+ * - TXF OQ34: the currency of the tax index of a fund bought on a line in another currency than its index's (`denominationIndex`, F-65).
  * The two tax-index cases are met only for a fund whose documents the site did not read, the denomination case for every fund it covers;
  * the three take the cautious reading where their readings split. The two falling-CPI cases stop.
  * A figure linked to the CPI every 1 January of a rule not named here has no reading at a fall: the resolver stops on its rule, naming G-38.

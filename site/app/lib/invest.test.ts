@@ -5,6 +5,7 @@ import type { FundRecord } from "@finance-tool/schema";
 import { accountSum, blockedReason, buildInvest, dealOnFunds, listReading, pairCosts, pairRow, indexById, knownIndices, matchKnownIndex, optionOfFund, refOfCustom, venueOfBand, type CustomIndex, doubtOf, placesOf, firstCount, phoneOnlyOf, phoneOnlyValue } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
 import { fundDraftOf, fundFromDraft, withCustomEntries } from "./custom-entries";
+import { asAnswered } from "./typed-fund-fixtures";
 import type { WorkbenchInputs } from "./providers";
 import { differenceOf, entered, sheetRules, type SiteValue } from "./value";
 import { ACCOUNT_LINES, FUND_LINES } from "./run-rules";
@@ -309,7 +310,7 @@ describe("invest page computation", () => {
 
   it("prices an Israeli fund the person typed on the cautious reading of TXS-14 where the readings split, its cost before tax with no doubt or label of TXS-14 (F-04, method §13, D119)", () => {
     // a typed Israeli tracking fund on the S&P 500, on a plan whose prices rise while the dollar stands still: the two readings split
-    const typed = fundFromDraft({ ...fundDraftOf(null, { buyAt: "manager", country: "IL" }), buyAt: "manager" as const, payout: "accumulating" as const, hedged: false, name: "typed", fixed: 0.1, variable: 0, trustee: 0 }, "custom-fund-typed", "index-sp500", t);
+    const typed = fundFromDraft(asAnswered({ ...fundDraftOf(null, { buyAt: "manager", country: "IL" }), buyAt: "manager" as const, payout: "accumulating" as const, tracking: "mixed" as const, hedged: false, name: "typed", fixed: 0.1, variable: 0, trustee: 0 }), "custom-fund-typed", "index-sp500", t);
     const b = withCustomEntries(bundle, [typed]);
     const ix = indexById(b, "index-sp500");
     if (!ix) throw new Error("the bundle prices the S&P 500");
@@ -320,8 +321,8 @@ describe("invest page computation", () => {
     for (const at of priced) {
       // what is left rests on the exit tax: the site's cautious reading, for a fund whose documents it did not read, with its doubt
       expect(at.value.labels).toContainEqual({ code: "cautious", ruleId: "TXS-14", notKnown: "documents" });
-      // the tax inside the fund, whose way of following is not said, is at the cautious end of two, as for a collected Israeli fund whose
-      // way is not recorded (F-107): its doubt stands beside TXS-14's, on the Israeli row's rule
+      // the tax inside the fund, which follows its index in a mix of ways, is at the cautious end of two, as for a collected Israeli fund
+      // whose way is not recorded (F-107): its doubt stands beside TXS-14's, on the Israeli row's rule
       expect(at.value.doubt).toContain(numbers.readingDoubt["TXS-14"]?.documents?.text);
       expect([...(at.value.doubtRules ?? [])].sort()).toEqual(["TXF-57", "TXS-14"]);
       // the account's cost before tax reads no tax index: no doubt of TXS-14, no label of it, no statement; the tax inside the fund's two
