@@ -12,30 +12,20 @@ the code, the data files, what a page shows and the interface. A mistake is
 ruled out by the shape of the thing, not caught later by a test, a reviewer
 or the reader. When a choice comes up, pick what Rust would force.
 
-- **Data and functions, no objects.** Records are plain, read-only data,
-  and kinds are unions. Behaviour is functions over the data. There are no
-  classes, inheritance or methods that hide state. A new kind is a new
-  member of a union, and the compiler then shows every place that must
-  handle it.
+- **Data and functions, no objects.** Records are plain, read-only data
+  (not enforced yet: stage 3), and kinds are unions. Behaviour is functions
+  over the data. A new kind is a new member of a union, and the compiler
+  then shows every place that must handle it.
 
 **In the code**
 
 - **No silent conversions.** Rust never turns one type into another
-  without being asked. Here that means:
-  - no `==`;
-  - no adding a number to a string;
-  - no `Number("")`, which quietly gives 0;
-  - no `if (x)` on a number or a string. A fee of 0% is a real fee and
-    never reads as "missing".
-
-  Parsing gives a checked value or an error, never `NaN`.
-- **Escape hatches are `unsafe`.** `as`, `!` and `any` are our `unsafe`
-  blocks. Each one carries the reason the compiler can't see, and their
-  count is a ratchet. `!` is already a ratchet, and `as` joins it.
+  without being asked. Here that means no `Number("")`, which quietly
+  gives 0: parsing gives a checked value or an error, never `NaN`.
 - **A result must be used.** The outcome of a parse or a check can't be
-  dropped, as with Rust's `#[must_use]`.
+  dropped, as with Rust's `#[must_use]` (not enforced yet: stage 5).
 - **Expected failures are values** (Modules, below), as Rust's `Result`
-  is. Throwing is only for a broken promise.
+  is. Throwing is only for a broken promise (not enforced yet: stage 2).
 - **No hidden choices.** No default argument makes a financial decision
   silently. The caller passes it. Rust has no default arguments, so it
   forces the same.
@@ -57,6 +47,10 @@ or the reader. When a choice comes up, pick what Rust would force.
 - **Closed lists are closed.** Allowed values are a fixed union. "Other"
   is a member only where it is a real answer that the code handles on
   its own path.
+- **One fund type, whatever its origin.** A collected fund and a typed
+  fund are the same type and go through the same functions. Where it came
+  from is its provenance, not a different shape ([design.md](design.md):
+  the house has no advantage).
 - **One owner per fact.** Each fact lives in one file. Anything else that
   needs it reads it or derives it, and never keeps a copy.
 - Data that breaks one of these rules today is moved over as a ratchet:
@@ -104,21 +98,18 @@ or the reader. When a choice comes up, pick what Rust would force.
   feature. `npm run check` stays under about 7 minutes, its time today.
 - **A count that can't reach zero at once is a ratchet:** new code adds
   none, and the allowed count only goes down.
-- `npm run check` runs Oxlint with its type-aware and React rules, and
-  knip, beside the typecheck. The rules that catch real mistakes are on:
-  promises left unawaited, a `switch` that misses a kind, the rules of
-  hooks and of React (no state copied in an effect, pure render), `any`,
-  `!` (as a ratchet), and `undefined` inside a template string. Style
-  rules are off. A rule is silenced only on its own line, with the reason
-  in the same comment.
+- **A rule the checks enforce isn't written here.** It lives in
+  `tsconfig.base.json`, `.oxlintrc.json` and `tools/lint-rules.mjs`, and
+  each has a planted failure in `tests/`. What this file still says, no
+  script checks yet. Style rules stay off.
 
 ## Types
 
-- **A kind is a union, and code that branches on it handles every member.**
-  A `switch` on a `kind` ends with `default: return assertNever(x)`, or the
-  branches are a `Record<Kind, …>`. Adding a kind then fails to compile
-  everywhere it isn't handled. This is the type side of "a new kind of
-  thing gets its own abstraction" ([working.md](working.md)).
+- **A kind is a union, and code branches on it with a `switch` or a
+  `Record<Kind, …>`, never an `if` on its `kind`** (not enforced yet:
+  stage 3). Adding a kind then fails to compile everywhere it isn't
+  handled. This is the type side of "a new kind of thing gets its own
+  abstraction" ([working.md](working.md)).
 - **Wrong states can't be written.** The compiler, not a reviewer or a
   runtime check, keeps an impossible state out:
   - **States that exclude each other are separate shapes,** not optional
@@ -126,14 +117,16 @@ or the reader. When a choice comes up, pick what Rust would force.
   - **Absence is explicit.** A value that may be missing is `T | null`,
     set on purpose. An optional field (`?`) only where leaving it out
     means exactly the same as never having it.
-    `exactOptionalPropertyTypes` is on.
+    `exactOptionalPropertyTypes` turns on once its fixes land (not
+    enforced yet: stages 3 and 4).
   - **A domain value has its own type, made only by its parser:** an ISIN,
     a Tel Aviv security number, a year, a currency, a fraction and a
     percent (0.25 and 25), a yearly and a monthly rate, an ISO date, a fund
     or rule id. The brand is not exported, so the one way to get one is
     the function that checks it (Zod `.brand()` where a schema parses
     it); a small helper sets it again after arithmetic. Raw strings and
-    numbers stop where they come in. An ordinary amount stays a `number`.
+    numbers stop where they come in. An ordinary amount stays a `number`
+    (not enforced yet: stage 2).
   - **Parse once, where input enters.** What a person types, pastes or
     saved is parsed into those types at the edge, and code behind the
     edge never re-checks raw text.
@@ -150,23 +143,13 @@ or the reader. When a choice comes up, pick what Rust would force.
     compare.
   - **Data is read-only unless it must change.** Records, results and
     tables are `readonly`, and a function returns a new value rather than
-    changing its input.
+    changing its input (not enforced yet: stage 3).
 - **What comes from outside the code is `unknown` until its schema parses
-  it:** device storage, the address, an imported file, fetched JSON. Never
-  `JSON.parse(x) as T`. A type comes from its schema (`z.infer`), never
-  from a hand-written twin.
-- **No `any`, `as unknown as` or `@ts-ignore` outside tests.**
-  - An `as` only after a check the compiler can't follow, with a comment
-    saying which check.
-  - A `!` only where the line before proves it. Otherwise narrow, or read
-    through a helper that throws with the reason.
-  - `@ts-expect-error` carries its reason.
+  it:** device storage, the address, an imported file, fetched JSON. A
+  type comes from its schema (`z.infer`), never from a hand-written twin.
 - **Small rules:**
   - `satisfies` for tables and settings;
   - `as const` for literal tables;
-  - a union instead of an `enum`;
-  - an exported function other than a component declares its return
-    type;
   - a generic only where it ties two places together.
 
 ## Numbers and dates
@@ -210,7 +193,8 @@ or the reader. When a choice comes up, pick what Rust would force.
   caller, move that code back into the caller.
 - **An expected outcome is a value, not an exception:** a blocked rule, a
   missing figure, an entry that doesn't parse.
-  - Throw only on a broken invariant, with a message naming it.
+  - Throw only on a broken invariant, with a message naming it (not
+    enforced yet: stage 2).
   - Re-throw with `{ cause }`.
   - Never an empty `catch`.
 - **Look before writing a helper.** The table in architecture 3.10 lists
@@ -233,14 +217,12 @@ or the reader. When a choice comes up, pick what Rust would force.
   - `suppressHydrationWarning` is never a fix.
 - **Derive, don't sync.**
   - What can be computed from props or state is computed while rendering.
-  - No effect copies a prop or state into state.
   - No effect tells a parent about a change: the event handler that made
     the change does that.
   - A `key` resets a part that must start fresh.
 - **An effect only keeps React in step with something outside it** (a
   listener, an observer, a timer, focus), and always cleans up. To read
-  the latest value without re-running, use `useEffectEvent`. A list of
-  dependencies is never silenced.
+  the latest value without re-running, use `useEffectEvent`.
 - **One fact, one place.** Filters and order live in the address
   (`useAddressParams`), not also in state.
 - **Slow work never delays the field.**
@@ -252,7 +234,7 @@ or the reader. When a choice comes up, pick what Rust would force.
 - **`memo`, `useMemo` and `useCallback` only where a measurement shows they
   help.** First move state down, or pass `children`.
 - **A list's keys are stable ids.** An index only in a list that never
-  reorders. A component is never defined inside another.
+  reorders.
 - **A kit piece's options are one `variant` union,** not booleans that can
   contradict each other. Content comes in as `children`. No polymorphic
   `as` prop.
@@ -287,8 +269,6 @@ or the reader. When a choice comes up, pick what Rust would force.
   click or key on it.** A site added to the Home Screen is exempt, but its
   storage is separate from Safari's and starts empty. The export file is
   the way across and the backup.
-- **Keys from saved or imported data are checked with `Object.hasOwn`,**
-  never `in`, which also matches built-in names such as `toString`.
 
 ## Safety
 

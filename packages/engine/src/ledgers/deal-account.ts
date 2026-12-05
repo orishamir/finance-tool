@@ -369,7 +369,7 @@ export function dealCharges(account: DealAccount, run: DealRunFacts): DealCharge
     readsActivity,
     activityKey(activity, T) {
       const keys: string[] = [];
-      deal.fees.forEach((f, i) => {
+      deal.fees.forEach((_f, i) => {
         const ws = (planWithin[i] ?? []).filter((w) => w.on !== "balance");
         if (ws.length === 0) return;
         for (let m = 1; m <= T; m++) {
