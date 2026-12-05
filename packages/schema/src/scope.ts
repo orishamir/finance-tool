@@ -2,6 +2,7 @@
 // both read the same lists: the scope words, the source kinds a general rule may be cited from first, the records the rule base
 // keeps that are not rules (left where they are for now), and the index pages that are an index provider's own context (D31).
 import { z } from "zod";
+import { parseUrl } from "./edge.ts";
 
 /** `general`: a law, regulation, regulator or exchange rule says it; `institution`: one named company's own term; `unsettled`: reads like a general rule, but only company documents (or the press) support it. */
 export const ruleScope = z.enum(["general", "institution", "unsettled"]);
@@ -125,11 +126,8 @@ export interface OwnDocumentKeys {
 }
 
 const hostOfUrl = (url: string): string => {
-  try {
-    return new URL(url).hostname.toLowerCase().replace(/^www\./, "");
-  } catch {
-    return "";
-  }
+  const u = parseUrl(url);
+  return u.ok ? u.value.hostname.toLowerCase().replace(/^www\./, "") : "";
 };
 
 /**

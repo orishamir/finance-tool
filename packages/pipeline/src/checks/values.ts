@@ -15,7 +15,7 @@
 //   and the other is lost; the source's words are `source.quote`.
 // A value still allowed a flaw is listed in leftovers/values/<check>/<collection>.json, keyed "<collection>/<record id>#<pointer to the
 // value>" so the next dated snapshot keeps the key, and each list only shrinks.
-import { mostlyHebrew } from "@finance-tool/schema";
+import { mostlyHebrew, parseUrl } from "@finance-tool/schema";
 import { z } from "zod";
 import { hostOf, isValueObject, latestRecords, objectsIn, readLeftovers, ruleCards, staleEntries, type CheckData, type CheckProblem } from "./lib/kit.ts";
 
@@ -32,12 +32,9 @@ const SHARED_PORTAL_HOSTS: ReadonlySet<string> = new Set(["data.gov.il", "gov.il
  * path, a file download, or a query that asks for one of those formats.
  */
 export function isMachineUrl(url: string): boolean {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return false;
-  }
+  const parsed = parseUrl(url);
+  if (!parsed.ok) return false;
+  const u = parsed.value;
   if (/\.(?:json|csv|xml|xlsx?)$/i.test(u.pathname)) return true;
   if (/^(?:api|data-api)\./i.test(u.hostname)) return true;
   if (/\/(?:api|odata|download)\/|\/service\/data\//i.test(u.pathname)) return true;

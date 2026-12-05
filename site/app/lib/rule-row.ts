@@ -1,7 +1,7 @@
 // What a rule shows in one compact row of the rules page, read from its record only: the first sentence of its text, its key
 // numbers from its figures block (value and unit, never read from the prose), and its first authority with its number of sources.
 // Pure, so the loader computes it once for every rule and the tests can hold it.
-import type { RuleRecord } from "@finance-tool/schema";
+import { parseUrl, type RuleRecord } from "@finance-tool/schema";
 import { provenance } from "../copy";
 import { fmt, formatValue } from "./format";
 import { pickSources, type SourcedRule } from "./sources";
@@ -89,11 +89,7 @@ export function rowSource(rule: SourcedRule, publishersHe: Record<string, string
   const list = pickSources(rule);
   const first = list[0];
   if (!first) return { authority: "", count: 0 };
-  let host = "";
-  try {
-    host = new URL(first.url).host.replace(/^www\./, "");
-  } catch {
-    host = "";
-  }
+  const url = parseUrl(first.url);
+  const host = url.ok ? url.value.host.replace(/^www\./, "") : "";
   return { authority: first.publisher_he ?? publishersHe[host] ?? first.publisher, count: list.length };
 }

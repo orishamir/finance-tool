@@ -106,6 +106,40 @@ const disableReason = {
   }),
 };
 
+// ---------------------------------------------------------------- Result, panic, edges and brands (Rust's Result, panic! and newtypes)
+
+/** @typedef {{ type: string, name?: string, computed?: boolean, parent?: EsNode, object?: EsNode, property?: EsNode, key?: EsNode, callee?: EsNode }} EsNode A syntax node, as much of it as these rules read. */
+/** @typedef {{ report(found: { node: EsNode, message: string }): void }} RuleContext What these rules use of a rule's context. */
+
+/** The names that reach the browser's storage: the two stores, and a store's calls. */
+const STORAGE_NAMES = new Set(["localStorage", "sessionStorage"]);
+const STORAGE_CALLS = new Set(["getItem", "setItem", "removeItem"]);
+
+/** Whether a node is an identifier of one of `names`. @param {EsNode | undefined} node @param {Set<string>} names @returns {boolean} */
+const named = (node, names) => node?.type === "Identifier" && names.has(node.name ?? "");
+
+/** The browser's storage reached outside the edge (site/app/lib/edge.ts): storage can fail anywhere, so it goes through the edge's helpers,
+ * which hand each failure on as a Result. A store named, as a global or a property, and a call of a store's method each count; a key of
+ * that name in an object or a type written here does not. */
+const storageAtEdge = {
+  meta: { type: "problem", docs: { description: "the browser's storage outside the edge's helpers" } },
+  create: (/** @type {RuleContext} */ context) => {
+    const message = "Storage can fail anywhere: reach it through the edge's helpers (storeOf, readStorage, writeStorage, removeStorage), which return a Result.";
+    return {
+      Identifier(/** @type {EsNode} */ node) {
+        if (!named(node, STORAGE_NAMES)) return;
+        const up = node.parent;
+        const isKey = (up?.type === "Property" && up.key === node && up.computed !== true) || up?.type === "TSPropertySignature";
+        if (!isKey) context.report({ node, message });
+      },
+      CallExpression(/** @type {EsNode} */ node) {
+        const callee = node.callee;
+        if (callee?.type === "MemberExpression" && callee.computed !== true && named(callee.property, STORAGE_CALLS)) context.report({ node, message });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "finance" },
   rules: {
@@ -118,5 +152,6 @@ export default {
     "no-try-statements": noTry,
     "disable-comment": disableComment,
     "disable-reason": disableReason,
+    "storage-at-edge": storageAtEdge,
   },
 };

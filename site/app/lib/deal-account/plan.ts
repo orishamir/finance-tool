@@ -3,6 +3,7 @@
 // fund trades in), and the deal keeps its own pick of what
 // only the person knows (a track, a condition of their own). Each fee is then charged by the plan, never charged with its reason, or
 // stops the deal from a price on the plan with what it lacks. Pure; no Hebrew (the words are in copy.ts, read by the page).
+import { parseJson } from "@finance-tool/schema";
 import { planChargeOf, type Deal, type DealAccount, type DealRun, type DealUnpriced, type NotOnPlan, type PlanWithin } from "@finance-tool/engine";
 import { readDealFor, type DealRead } from "../fee-deal/deal-read";
 import { chargedOnHolding, feeOf, stepPick, type ReadFee } from "../fee-deal/cases";
@@ -314,10 +315,8 @@ export const missingKey = (m: Missing): string => JSON.stringify([m.why, m.fee, 
 
 /** What a deal lacks, read back from `missingKey`; null where the text is not one. */
 export function missingOf(key: string): Missing | null {
-  try {
-    const [why, fee, kind, name] = JSON.parse(key) as [MissingWhy, string, FeeKindId, string | null];
-    return typeof fee === "string" && typeof kind === "string" ? { why, fee, kind, ...(name ? { name } : {}) } : null;
-  } catch {
-    return null;
-  }
+  const v = parseJson(key);
+  if (!v.ok) return null;
+  const [why, fee, kind, name] = v.value as [MissingWhy, string, FeeKindId, string | null];
+  return typeof fee === "string" && typeof kind === "string" ? { why, fee, kind, ...(name ? { name } : {}) } : null;
 }

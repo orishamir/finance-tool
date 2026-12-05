@@ -11,7 +11,8 @@
 //     ownRates: { [goalId]: { [wrapperId]: pctPerYear | { rate?, fee?, provider?, index? } } }, deals: FeeDeal[] } (the object form as lib/own-rate.ts reads it) (ownRates (sweep), deals; a file without one reads as none;
 //   a tick key of the old `wrapper|from|to` shape is folded into the wrapper's key on import)
 // Keys of the stores are kept verbatim (a tick key is a product id, or an old `wrapper|from|to` key, folded on import).
-import { valueObject } from "@finance-tool/schema";
+import { parseJson, valueObject } from "@finance-tool/schema";
+import { readStorage, removeStorage, writeStorage } from "./edge";
 import { readDeal, type FeeDeal } from "./fee-deal/model";
 import { DEALS_KEY, dealsDoc, parseDeals, readDealsDoc } from "./fee-deal/store";
 import { OWN_RATES_KEY, parseOwnRates, type OwnRates } from "./own-rate";
@@ -178,14 +179,17 @@ export function readSideFile(raw: unknown): { side: SideStores | null; problems:
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 
+/** The JSON a store keeps under `key`; null where it keeps none, or the store or the text can't be read. */
+function readJson(s: Storage, key: string): unknown {
+  const raw = readStorage(s, key);
+  if (!raw.ok || raw.value === null || raw.value === "") return null;
+  const v = parseJson(raw.value);
+  return v.ok ? v.value : null;
+}
+
 function readDoc(s: Storage, key: string): Rec | null {
-  try {
-    const raw = s.getItem(key);
-    const v: unknown = raw ? JSON.parse(raw) : null;
-    return isRec(v) && v.version === 1 ? v : null;
-  } catch {
-    return null;
-  }
+  const v = readJson(s, key);
+  return isRec(v) && v.version === 1 ? v : null;
 }
 
 /** What the device holds in the side keys (items that do not check out are left out, as the stores themselves drop them). */
@@ -198,12 +202,8 @@ export function readSideStores(s: Storage | null): SideStores {
   if (v && isRec(v.byExposure)) for (const [id, a] of Object.entries(v.byExposure)) if (!assumptionsProblem(a)) out.variantAssumptions[id] = a as Rec;
   const t = readDoc(s, SIDE_KEYS.ticks);
   if (t && isRec(t.byKey)) for (const [k, ids] of Object.entries(t.byKey)) if (Array.isArray(ids) && ids.every((x) => typeof x === "string")) out.playbookTicks[k] = ids;
-  const r = s.getItem(SIDE_KEYS.ownRates);
-  try {
-    out.ownRates = r ? parseOwnRates(JSON.parse(r)) : {};
-  } catch {
-    out.ownRates = {};
-  }
+  const r = readJson(s, SIDE_KEYS.ownRates);
+  out.ownRates = r === null ? {} : parseOwnRates(r);
   out.deals = parseDeals(readDoc(s, SIDE_KEYS.deals));
   return out;
 }
@@ -211,20 +211,15 @@ export function readSideStores(s: Storage | null): SideStores {
 /** The items the last imports added (see IMPORTED_SIDE_KEY), empty when none. */
 export function readImportedSide(s: Storage | null): SideStores {
   if (!s) return emptySide();
-  try {
-    const raw = s.getItem(IMPORTED_SIDE_KEY);
-    if (!raw) return emptySide();
-    const j: unknown = JSON.parse(raw);
-    const out = emptySide();
-    if (isRec(j) && Array.isArray(j.offers)) out.offers = j.offers.filter((o: unknown) => isRec(o) && typeof o.providerId === "string") as Rec[];
-    if (isRec(j) && isRec(j.variantAssumptions)) out.variantAssumptions = j.variantAssumptions as Record<string, Rec>;
-    if (isRec(j) && isRec(j.playbookTicks)) for (const [k, ids] of Object.entries(j.playbookTicks)) if (Array.isArray(ids)) out.playbookTicks[k] = ids.filter((x) => typeof x === "string");
-    if (isRec(j)) out.ownRates = parseOwnRates(j.ownRates);
-    if (isRec(j) && Array.isArray(j.deals)) out.deals = j.deals.map(readDeal).filter((d): d is FeeDeal => d !== null);
-    return out;
-  } catch {
-    return emptySide();
-  }
+  const j = readJson(s, IMPORTED_SIDE_KEY);
+  if (j === null) return emptySide();
+  const out = emptySide();
+  if (isRec(j) && Array.isArray(j.offers)) out.offers = j.offers.filter((o: unknown) => isRec(o) && typeof o.providerId === "string") as Rec[];
+  if (isRec(j) && isRec(j.variantAssumptions)) out.variantAssumptions = j.variantAssumptions as Record<string, Rec>;
+  if (isRec(j) && isRec(j.playbookTicks)) for (const [k, ids] of Object.entries(j.playbookTicks)) if (Array.isArray(ids)) out.playbookTicks[k] = ids.filter((x) => typeof x === "string");
+  if (isRec(j)) out.ownRates = parseOwnRates(j.ownRates);
+  if (isRec(j) && Array.isArray(j.deals)) out.deals = j.deals.map(readDeal).filter((d): d is FeeDeal => d !== null);
+  return out;
 }
 
 /** Takes the items an "add" import brought out of the device's side stores (those not since replaced by the person), and forgets the record. */
@@ -245,13 +240,8 @@ export function removeImportedSide(s: Storage | null): boolean {
     if (Object.keys(left).length > 0) ownRates[g] = left;
   }
   const deals = dev.deals.filter((d) => !imp.deals.some((x) => x.id === d.id && JSON.stringify(x) === JSON.stringify(d)));
-  const ok = writeSideStores(s, { offers, variantAssumptions, playbookTicks, ownRates, deals });
-  try {
-    s.removeItem(IMPORTED_SIDE_KEY);
-  } catch {
-    return false;
-  }
-  return ok;
+  const kept = writeSideStores(s, { offers, variantAssumptions, playbookTicks, ownRates, deals });
+  return removeStorage(s, IMPORTED_SIDE_KEY).ok && kept;
 }
 
 /** The result of merging a file's side stores into the device's. */
@@ -329,12 +319,8 @@ export function mergeSide(device: SideStores, file: SideStores | null, mode: "ad
 }
 /** The stored deals the device holds that the page cannot open (fee-deal/store.ts): kept as stored when the deals are written. */
 function unreadDealsOn(s: Storage): unknown[] {
-  try {
-    const raw = s.getItem(SIDE_KEYS.deals);
-    return raw ? readDealsDoc(JSON.parse(raw)).unread : [];
-  } catch {
-    return [];
-  }
+  const doc = readJson(s, SIDE_KEYS.deals);
+  return doc === null ? [] : readDealsDoc(doc).unread;
 }
 
 /** Writes the side keys and tells the stores of this page (a `storage` event reaches only other tabs on its own). Returns whether the device kept them. */
@@ -349,12 +335,9 @@ export function writeSideStores(s: Storage | null, side: SideStores): boolean {
   ];
   let ok = true;
   for (const [key, doc] of docs) {
-    try {
-      s.setItem(key, JSON.stringify(doc));
-      if (typeof window !== "undefined" && typeof StorageEvent !== "undefined") window.dispatchEvent(new StorageEvent("storage", { key }));
-    } catch {
-      ok = false;
-    }
+    const wrote = writeStorage(s, key, JSON.stringify(doc));
+    if (!wrote.ok) ok = false;
+    else if (typeof window !== "undefined" && typeof StorageEvent !== "undefined") window.dispatchEvent(new StorageEvent("storage", { key }));
   }
   return ok;
 }

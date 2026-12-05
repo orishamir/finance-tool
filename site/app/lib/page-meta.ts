@@ -1,6 +1,7 @@
 // What a page says about itself in its head: its title and description, and the Open Graph and Twitter tags a chat app reads to show
 // a pasted link as a card (the page's name, one line on what it is, the site's picture). Every route's `meta` returns `pageMeta(...)`;
 // site/scripts/link-preview-check.mjs checks the built pages carry it all.
+import { decodeAddress } from "@finance-tool/schema";
 import type { MetaDescriptor } from "react-router";
 import { site } from "../copy";
 import { gershayim } from "./format";
@@ -29,11 +30,8 @@ export function pageUrl(pathname: string): string {
 
 /** A path with its escapes decoded, as typed where an escape is broken (a stray "%"), which `decodeURI` throws on. */
 function decodedPath(path: string): string {
-  try {
-    return decodeURI(path);
-  } catch {
-    return path;
-  }
+  const r = decodeAddress(path);
+  return r.ok ? r.value : path;
 }
 
 /** What `pageMeta` needs of a route's meta arguments. */

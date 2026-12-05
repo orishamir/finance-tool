@@ -3,7 +3,9 @@
 // stamps the day; the deal last on screen is kept by its id (`OPEN_KEY`), which a reload opens. A stored deal the page cannot open (one
 // a later site wrote, or one damaged) is never dropped: it is kept as stored, written back after the deals the page reads on every save,
 // and the page says one could not be opened.
+import { andThen } from "@finance-tool/schema";
 import { deviceStore } from "../device-store";
+import { readStorage, storeOf, writeStorage } from "../edge";
 import { readDeal, sameContent, type FeeDeal } from "./model";
 
 export const DEALS_KEY = "mekor.v2.fee-deals";
@@ -94,20 +96,14 @@ export const OPEN_KEY = "mekor.v2.fee-deal-open";
 
 /** The id of the deal last on screen on this device, or null (none kept, or the device keeps nothing). */
 export function lastOpenId(): string | null {
-  try {
-    return window.localStorage.getItem(OPEN_KEY);
-  } catch {
-    return null;
-  }
+  const read = andThen(storeOf("local"), (s) => readStorage(s, OPEN_KEY));
+  return read.ok ? read.value : null;
 }
 
 /** Keeps `id` as the deal on screen on this device; a device that keeps nothing keeps nothing. */
 export function rememberOpen(id: string): void {
-  try {
-    window.localStorage.setItem(OPEN_KEY, id);
-  } catch {
-    // private mode or a full disk: a reload opens the deal last saved
-  }
+  // private mode or a full disk keeps nothing: a reload opens the deal last saved
+  andThen(storeOf("local"), (s) => writeStorage(s, OPEN_KEY, id));
 }
 
 /** The saved deal a page opens with no address: the one last on screen (`lastOpenId`), else the one last saved. */

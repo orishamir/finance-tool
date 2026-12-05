@@ -3,6 +3,7 @@
 // entries still allowed, in a file of its own under packages/pipeline/src/leftovers/, and every list only shrinks. An entry that no
 // longer offends, or whose record is gone, fails with "strike it", as staleTextLeftovers in rule-text.ts does. Entries are judged only
 // over the repository's own data/ (`whole`): a test's data folder holds a few records that stand in for the real ones, under their ids.
+import { parseUrl } from "@finance-tool/schema";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -204,11 +205,8 @@ export function latestRecords(data: CheckData, collection: string): LatestRecord
 /** The host of an address, lower-cased and without a leading "www." ("gov.il" for https://www.gov.il/he/...); "" when it is not one. */
 export function hostOf(url: unknown): string {
   if (typeof url !== "string") return "";
-  try {
-    return new URL(url).host.toLowerCase().replace(/^www\./, "");
-  } catch {
-    return "";
-  }
+  const u = parseUrl(url);
+  return u.ok ? u.value.host.toLowerCase().replace(/^www\./, "") : "";
 }
 
 /** A value object: an object with a value and a source (data-schema §1). */

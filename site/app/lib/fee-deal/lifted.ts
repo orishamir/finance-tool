@@ -7,6 +7,7 @@
 // part cell takes no other cell. Dropped in the bin, it is taken away. Each drop is one of the pure edits
 // (edits/arrange.ts, edits/cells.ts, edits/case.ts) and says, where it took something the person gave, what it did, for the undo line.
 // Pure.
+import { parseJson } from "@finance-tool/schema";
 import { assertNever } from "@finance-tool/schema";
 import { feeDeal as copy } from "../../copy";
 import { fmt } from "../format";
@@ -67,11 +68,8 @@ export const liftId = (l: Lifted): string => `${PREFIX}${JSON.stringify(l)}`;
 /** The lifted thing a carried item names; null for anything else (a toolbox card). */
 export function liftedOf(item: string): Lifted | null {
   if (!item.startsWith(PREFIX)) return null;
-  try {
-    return JSON.parse(item.slice(PREFIX.length)) as Lifted;
-  } catch {
-    return null;
-  }
+  const v = parseJson(item.slice(PREFIX.length));
+  return v.ok ? (v.value as Lifted) : null;
 }
 
 /** The result of a drop: the deal after it, and, where it took something the person gave, the fee it changed and the undo line's words. */

@@ -120,6 +120,42 @@ export function Hooked({ on, n }: { on: boolean; n: number }): JSX.Element {
   "packages/schema/src/elsewhere.ts": `export function check(cond: boolean): void {
   if (!cond) throw new Error("broken"); // finance(no-throw-statements)
 }
+export function parsed(text: string): unknown {
+  try { // finance(no-try-statements)
+    const v: unknown = JSON.parse(text);
+    return v;
+  } catch {
+    return null;
+  }
+}
+`,
+  // the browser's storage only through the edge's helpers: a store named, as a global or a property, and a store's call; not a key of
+  // that name written in an object or a type
+  "site/app/storage.ts": `export function kept(store: { getItem(key: string): string | null }): string | null {
+  return store.getItem("k"); // finance(storage-at-edge)
+}
+export const where = { localStorage: 1 };
+export const stores = (w: { localStorage: object }): object => w.localStorage; // finance(storage-at-edge)
+export const tab = (): object => sessionStorage; // finance(storage-at-edge)
+declare const sessionStorage: object; // finance(storage-at-edge)
+`,
+  // an expected failure is caught only at an edge (storage, fetch, JSON, the address), the schema's and the site's
+  "packages/schema/src/edge.ts": `export function parsed(text: string): unknown {
+  try {
+    const v: unknown = JSON.parse(text);
+    return v;
+  } catch {
+    return null;
+  }
+}
+`,
+  "site/app/lib/edge.ts": `export function read(store: { getItem(key: string): string | null }, key: string): string | null {
+  try {
+    return store.getItem(key);
+  } catch {
+    return null;
+  }
+}
 `,
   "packages/engine/src/planted.ts": `export function rate(base: number, years = 1): number { // finance(default-param)
   return base * years;
@@ -172,7 +208,7 @@ describe("the lint rules of code.md's Rust model", () => {
     expect(found).toContain(want);
   });
 
-  it("raise nothing else on the planted files: not `== null`, not `as const`, not a written key with `in`, not a default outside the engine, not the error boundary, not a throw in the panic module, not a test", () => {
+  it("raise nothing else on the planted files: not `== null`, not `as const`, not a written key with `in`, not a default outside the engine, not the error boundary, not a throw in the panic module, not a `try` at an edge, not a test", () => {
     const ours = new Set(expected.map((e) => e.split(" ")[1]));
     expect(found.filter((f) => ours.has(f.split(" ")[1]) && !expected.includes(f))).toEqual([]);
   });

@@ -1,4 +1,4 @@
-import { isHebrewTitle, mostlyHebrew } from "@finance-tool/schema";
+import { isHebrewTitle, mostlyHebrew, parseUrl } from "@finance-tool/schema";
 import { provenance } from "../copy";
 
 // How a source is named on screen. The data's titles are mostly English working titles; the
@@ -27,11 +27,8 @@ export const shownTitleLtr = (title: { text: string; host: boolean }): boolean =
 /** The host of a web address without "www.", or null when it is not one. */
 export function hostOf(url: string): string | null {
   if (!/^https?:\/\//.test(url)) return null;
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
+  const u = parseUrl(url);
+  return u.ok ? u.value.host.replace(/^www\./, "") : null;
 }
 
 export interface SourceLabel {

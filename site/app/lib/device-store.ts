@@ -3,7 +3,9 @@
 // on every change, tells the page when the device refuses a write, and follows other tabs and the Back button, except while its last
 // write failed (the page then holds a value the device does not, as the saved state does, lib/state.ts `rereadState`). Browser only.
 // TODO(state v3): the keys of this store belong inside `mekor.v3.state` (design-spec 16.5); merge when lib/state.ts is free.
+import { andThen, parseJson } from "@finance-tool/schema";
 import { useSyncExternalStore } from "react";
+import { readStorage, storeOf, writeStorage } from "./edge";
 import { askToKeepStorage } from "./keep-storage";
 
 export interface DeviceSnapshot<T> {
@@ -26,11 +28,8 @@ export interface DeviceStore<T> {
 
 /** A stored text read as JSON, or the text itself where it is not JSON, so a store that keeps what it cannot read keeps it as it was. */
 function jsonOr(raw: string): unknown {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return raw;
-  }
+  const v = parseJson(raw);
+  return v.ok ? v.value : raw;
 }
 
 /** What a store keeps and how it reads a missing key. */
@@ -58,12 +57,9 @@ export function deviceStore<T>(key: string, empty: T, parse: (raw: unknown) => T
     listeners.forEach((l) => l());
   };
   const read = (): DeviceSnapshot<T> => {
-    try {
-      const raw = window.localStorage.getItem(key);
-      return { value: raw ? parse(jsonOr(raw)) : parsesMissing ? parse(null) : empty, ready: true, writable: true };
-    } catch {
-      return { value: empty, ready: true, writable: false };
-    }
+    const raw = andThen(storeOf("local"), (s) => readStorage(s, key));
+    if (!raw.ok) return { value: empty, ready: true, writable: false };
+    return { value: raw.value ? parse(jsonOr(raw.value)) : parsesMissing ? parse(null) : empty, ready: true, writable: true };
   };
   // another tab wrote the value, or the Back button brought the page back from the browser's page cache after another tab may have:
   // read it again, but not while the last write failed, since the page then holds a value the device does not
@@ -89,12 +85,7 @@ export function deviceStore<T>(key: string, empty: T, parse: (raw: unknown) => T
   };
   const set = (next: T) => {
     ensure();
-    let writable = true;
-    try {
-      window.localStorage.setItem(key, JSON.stringify(serialize(next)));
-    } catch {
-      writable = false;
-    }
+    const writable = andThen(storeOf("local"), (s) => writeStorage(s, key, JSON.stringify(serialize(next)))).ok;
     emit({ value: next, ready: true, writable });
     if (writable && holds === "made") askToKeepStorage();
   };

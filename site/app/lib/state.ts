@@ -11,7 +11,8 @@
 // The export file (`StateFile`) is this document with a header; the import checks it before anything changes.
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
-import { valueObject, type ValueObject, type WrapperId } from "@finance-tool/schema";
+import { mapResult, parseJson, valueObject, type Result, type ValueObject, type WrapperId } from "@finance-tool/schema";
+import { readStorage, removeStorage, storeOf, writeStorage } from "./edge";
 import type { CustomIndex } from "./invest";
 import { parseIndexPlace, parsePublisher } from "./index-region";
 import { validCustomBrokers, validCustomFunds, type CustomBroker, type CustomFund, type SavedFund } from "./custom-entries";
@@ -394,11 +395,8 @@ const listeners = new Set<() => void>();
 
 function theStorage(): Storage | null {
   if (storage !== undefined) return storage;
-  try {
-    storage = typeof localStorage === "undefined" ? null : localStorage;
-  } catch {
-    storage = null;
-  }
+  const local = storeOf("local");
+  storage = local.ok ? local.value : null;
   return storage;
 }
 
@@ -440,15 +438,17 @@ export function useStateStore(): Snapshot {
   return useSyncExternalStore(subscribe, getSnapshot, () => loadingSnapshot);
 }
 
-function readJson(s: Storage, key: string): { present: boolean; value?: unknown } {
-  const raw = s.getItem(key);
-  if (raw === null) return { present: false };
-  try {
-    return { present: true, value: JSON.parse(raw) };
-  } catch {
-    return { present: true };
-  }
+/** What the store keeps under `key`: nothing, text that is not JSON (no `value`), or the JSON; or why the store can't be read. */
+function readJson(s: Storage, key: string): Result<{ present: boolean; value?: unknown }, Error> {
+  return mapResult(readStorage(s, key), (raw) => {
+    if (raw === null) return { present: false };
+    const v = parseJson(raw);
+    return v.ok ? { present: true, value: v.value } : { present: true };
+  });
 }
+
+/** Removes the v1 keys once the document that replaces them is written: whether the store let it. */
+const removeV1Keys = (s: Storage): boolean => [V1_INPUTS, V1_GOALS, V1_UNCAT].every((k) => removeStorage(s, k).ok);
 
 function listen() {
   if (listening || typeof window === "undefined") return;
@@ -474,7 +474,9 @@ export function rereadState(): void {
   if (dirty || !snap.saved || snap.status === "unavailable") return;
   const s = theStorage();
   if (!s) return;
-  const r = readJson(s, STATE_KEY);
+  const read = readJson(s, STATE_KEY);
+  if (!read.ok) return;
+  const r = read.value;
   const parsed = !r.present ? emptyState() : isObj(r.value) && readable(r.value.version) && checkState(r.value) === null ? normalizeState(r.value) : null;
   if (parsed) set({ state: parsed, external: snap.external + 1 });
 }
@@ -486,13 +488,16 @@ export function rereadState(): void {
 export function ensureLoaded(): Snapshot {
   if (snap.ready) return snap;
   listen();
-  const s = theStorage();
-  if (!s) {
+  const unavailable = (): Snapshot => {
     set({ ready: true, status: "unavailable", saved: false, state: memory ?? emptyState() });
     return snap;
-  }
+  };
+  const s = theStorage();
+  if (!s) return unavailable();
+  const curRead = readJson(s, STATE_KEY);
+  if (!curRead.ok) return unavailable();
   try {
-    const cur = readJson(s, STATE_KEY);
+    const cur = curRead.value;
     if (cur.present) {
       const v = cur.value;
       if (isObj(v) && readable(v.version) && checkState(v) === null) {
@@ -511,13 +516,12 @@ export function ensureLoaded(): Snapshot {
     const inputs = readJson(s, V1_INPUTS);
     const goals = readJson(s, V1_GOALS);
     const uncat = readJson(s, V1_UNCAT);
-    const migrated = migrateV1({ inputs: inputs.value, goals: goals.value, uncatalogued: uncat.value });
+    if (!inputs.ok || !goals.ok || !uncat.ok) return unavailable();
+    const migrated = migrateV1({ inputs: inputs.value.value, goals: goals.value.value, uncatalogued: uncat.value.value });
     if (migrated) {
-      try {
-        s.setItem(STATE_KEY, JSON.stringify(migrated));
-        for (const k of [V1_INPUTS, V1_GOALS, V1_UNCAT]) s.removeItem(k);
-        set({ ready: true, status: "ok", state: migrated });
-      } catch {
+      // the v1 keys are removed only after the document is written
+      if (writeStorage(s, STATE_KEY, JSON.stringify(migrated)).ok && removeV1Keys(s)) set({ ready: true, status: "ok", state: migrated });
+      else {
         set({ ready: true, status: "unavailable", saved: false, state: migrated });
         memory = migrated;
       }
@@ -526,7 +530,8 @@ export function ensureLoaded(): Snapshot {
     set({ ready: true, status: "ok", state: emptyState() });
     schedule();
   } catch {
-    set({ ready: true, status: "unavailable", saved: false, state: memory ?? emptyState() });
+    // a saved document that breaks the reading: the page keeps working with nothing saved
+    return unavailable();
   }
   return snap;
 }
@@ -544,17 +549,14 @@ export function flush(force = false): boolean {
     if (snap.saved) set({ saved: false });
     return false;
   }
-  try {
-    s.setItem(STATE_KEY, JSON.stringify(snap.state));
-    for (const k of [V1_INPUTS, V1_GOALS, V1_UNCAT]) s.removeItem(k);
+  if (writeStorage(s, STATE_KEY, JSON.stringify(snap.state)).ok && removeV1Keys(s)) {
     if (!snap.saved) set({ saved: true });
     if (edited) askToKeepStorage();
     return true;
-  } catch {
-    memory = snap.state;
-    set({ saved: false });
-    return false;
   }
+  memory = snap.state;
+  set({ saved: false });
+  return false;
 }
 
 function schedule() {
@@ -792,15 +794,13 @@ export function exportFileName(date: string, count = 1): string {
 /** The name the next export on this device takes, and remembers it. */
 export function nextExportName(date = isoToday(), remember = true): string {
   const s = theStorage();
-  let n = 1;
-  try {
-    const raw = s?.getItem(EXPORTS_KEY);
-    const rec = raw ? exportCount.safeParse(JSON.parse(raw)) : null;
-    if (rec?.success && rec.data.date === date) n = rec.data.n + 1;
-    if (remember) s?.setItem(EXPORTS_KEY, JSON.stringify({ date, n }));
-  } catch {
-    /* the counter is a convenience */
-  }
+  if (!s) return exportFileName(date, 1);
+  // the counter is a convenience: a store that can't be read or written counts from 1
+  const raw = readStorage(s, EXPORTS_KEY);
+  const json = raw.ok && raw.value ? parseJson(raw.value) : null;
+  const rec = json?.ok === true ? exportCount.safeParse(json.value) : null;
+  const n = rec?.success === true && rec.data.date === date ? rec.data.n + 1 : 1;
+  if (remember) writeStorage(s, EXPORTS_KEY, JSON.stringify({ date, n }));
   return exportFileName(date, n);
 }
 
@@ -834,13 +834,10 @@ export type ImportRead = { ok: true; preview: ImportPreviewData } | { ok: false;
 
 /** Parses and checks text or a file's content, each plan number against its bound (`bounds`, P-05's). Nothing on the device changes. */
 export function readImport(text: string, bounds: PlanBounds): ImportRead {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    // text that is not JSON at all: most likely something else was pasted (a statement); text that names the site's format is its file, damaged
-    return { ok: false, refusal: { kind: text.trim() === "" ? "unreadable" : /"format"\s*:\s*"mekor-state"/.test(text) ? "damaged" : "format" } };
-  }
+  const parsed = parseJson(text);
+  // text that is not JSON at all: most likely something else was pasted (a statement); text that names the site's format is its file, damaged
+  if (!parsed.ok) return { ok: false, refusal: { kind: text.trim() === "" ? "unreadable" : /"format"\s*:\s*"mekor-state"/.test(text) ? "damaged" : "format" } };
+  const json = parsed.value;
   if (!isObj(json) || json.format !== "mekor-state") return { ok: false, refusal: { kind: "format" } };
   const head = stateFileHeader.safeParse(json);
   // the first field out of order is named, in the header's order
@@ -968,15 +965,12 @@ export function applySideImport(file: SideStores | null, mode: "add" | "replace"
   const written = file ? writeSideStores(st, r.merged) : true;
   if (file && st) {
     // "add" records what it added (on top of earlier imports); "replace" makes the file's items the device's own, untagged like holdings
-    try {
-      if (mode === "replace") st.removeItem(IMPORTED_SIDE_KEY);
-      else if (sideTotal(r.addedItems) > 0) {
-        const prev = readImportedSide(st);
-        const all = mergeSide(prev, r.addedItems, "add").merged;
-        st.setItem(IMPORTED_SIDE_KEY, JSON.stringify(all));
-      }
-    } catch {
-      /* the record is a convenience: without it the undo leaves the side items */
+    // the record is a convenience: a store that refuses it leaves the side items to the undo
+    if (mode === "replace") removeStorage(st, IMPORTED_SIDE_KEY);
+    else if (sideTotal(r.addedItems) > 0) {
+      const prev = readImportedSide(st);
+      const all = mergeSide(prev, r.addedItems, "add").merged;
+      writeStorage(st, IMPORTED_SIDE_KEY, JSON.stringify(all));
     }
   }
   return { ...r, written };

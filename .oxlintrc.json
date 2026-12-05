@@ -77,6 +77,8 @@
     "typescript/explicit-function-return-type": ["error", { "allowExpressions": true, "allowTypedFunctionExpressions": true, "allowHigherOrderFunctions": true }],
     // a condition the types say is always true or always false
     "typescript/no-unnecessary-condition": "error",
+    // Rust's Result at the edges: the browser's storage only through the edge's helpers (site/app/lib/edge.ts)
+    "finance/storage-at-edge": "error",
     // a style rule filed under correctness
     "unicorn/prefer-string-starts-ends-with": "off",
     // `then` is a field of the domain (a price's later stretch, a step's next value), never a promise's
@@ -108,7 +110,8 @@
         "typescript/no-unsafe-return": "off",
         "typescript/explicit-module-boundary-types": "off",
         "typescript/explicit-function-return-type": "off",
-        "typescript/no-unnecessary-condition": "off"
+        "typescript/no-unnecessary-condition": "off",
+        "finance/storage-at-edge": "off"
       }
     },
     // the engine takes every choice from its caller (tools/lint-rules.mjs)
@@ -117,7 +120,9 @@
     { "files": ["site/app/components/tool-boundary.tsx"], "rules": { "finance/no-classes": "off" } },
     // Rust's Result and panic: a panic goes through the one module that throws (`unreachable`, `invariant`), and an expected failure is
     // caught only at an edge that calls what throws (storage, fetch, JSON, the address), which hands it on as a Result
-    { "files": ["packages/schema/src/panic.ts"], "rules": { "finance/no-throw-statements": "off" } }
+    { "files": ["packages/schema/src/panic.ts"], "rules": { "finance/no-throw-statements": "off" } },
+    { "files": ["packages/schema/src/edge.ts", "site/app/lib/edge.ts"], "rules": { "finance/no-try-statements": "off" } },
+    { "files": ["site/app/lib/edge.ts"], "rules": { "finance/storage-at-edge": "off" } }
   ],
   // the vendored chart checker stays as its authors wrote it; research/ is a record of its day
   "ignorePatterns": ["site/scripts/chart-check/vendor/**", "**/build/**", "**/.react-router/**", "**/coverage/**", ".claude/**", "research/**", "data/**"]

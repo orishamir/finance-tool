@@ -1,5 +1,6 @@
 // The search's matching and its results (flows 6.3, architecture 3.5): a script of its own, fetched while the page hydrates or when a
 // search opens (search.tsx `preloadSearch`), so it stays out of what a page needs to show itself.
+import { writeClipboard } from "../lib/edge";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { buttons, search as searchCopy, searchMore, site } from "../copy";
@@ -111,13 +112,12 @@ export function SearchBody({ text, setText, found }: { text: string; setText: (t
   const copy = handler(async () => {
     // a name goes to the device's list of names the site lacks; a question is only copied
     if (analysis.type === "name") rememberUncatalogued(text.trim());
-    try {
-      await navigator.clipboard.writeText(text.trim());
-      setCopied("done");
-      window.setTimeout(() => setCopied("idle"), 2000);
-    } catch {
+    if (!(await writeClipboard(text.trim())).ok) {
       setCopied("failed");
+      return;
     }
+    setCopied("done");
+    window.setTimeout(() => setCopied("idle"), 2000);
   });
   return (
     <>
