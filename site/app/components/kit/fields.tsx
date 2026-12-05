@@ -1,6 +1,6 @@
 // The inputs behind the graph (design-spec 4, design-system 3.3): number field, range field (slider and number), percent field, and the
 // reset each field carries on its label line.
-import { useEffect, useId, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactElement, type ReactNode, type Ref } from "react";
 import { useIsoLayoutEffect } from "../../lib/hooks";
 import { buttons, values as copy } from "../../copy";
 import { fmt, formatTyped, groupTyped, isDotThousands, parseNumber, pastedNumberText, unitWord, type NumberKind } from "../../lib/format";
@@ -336,10 +336,11 @@ function SignButton({ onFlip }: { onFlip: () => void }) {
 export function NumberField(props: FieldProps) {
   const { label, hint, note, mark, compact, onReset, start, unit } = props;
   const { ids, box: own, shownError, flipSign } = useNumberEntry(props);
-  // a number that may be below zero carries its ± beside the box, on one line with it
+  // a number that may be below zero carries its ± beside the box, on one line with it; a full-width box shrinks to leave the ± its room in
+  // a narrow column (`field-signed`), a compact one keeps its width
   const box =
     props.signed && !props.disabled ? (
-      <div className="flex items-center gap-1">
+      <div className="field-signed flex min-w-0 items-center gap-1">
         {own}
         <SignButton onFlip={flipSign} />
       </div>
@@ -766,6 +767,24 @@ export function SelectField({ label, options, value, onChange, none, help, mark,
         ))}
       </select>
       {help && <span className="text-sm text-muted-foreground">{help}</span>}
+    </div>
+  );
+}
+
+/**
+ * A box to paste a page's text into (a fund's page on justETF), left to right as the page is, three lines high, its words held in small
+ * muted type since they are read, not reread. `label` names it where no heading over it does; under it, what was read of it (`hint`).
+ */
+export function PasteField({ label, value, onChange, placeholder, hint }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; hint?: ReactNode }): ReactElement {
+  const id = useId();
+  return (
+    <div className="field">
+      <textarea id={id} dir="ltr" rows={3} value={value} placeholder={placeholder} aria-label={label} aria-describedby={hint !== undefined ? `${id}-hint` : undefined} autoComplete="off" spellCheck={false} onChange={(e) => onChange(e.target.value)} className="w-full rounded-md border border-input bg-card px-3 py-2 text-xs text-muted-foreground placeholder:text-muted-foreground" />
+      {hint !== undefined && (
+        <span id={`${id}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </span>
+      )}
     </div>
   );
 }

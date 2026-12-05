@@ -16,11 +16,14 @@ export function Step({ n, done, title, value, action, children, className }: { n
   return (
     <section className={cx("flex flex-col gap-3 pt-4 border-t border-border first:pt-0 first:border-t-0", className)}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-h-target">
-        <span className={cx("inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums", done ? "bg-primary-subtle text-primary" : "border border-input text-foreground")}>
-          {done ? <IconCheck size={14} /> : <bdi dir="ltr">{n}</bdi>}
-          {done && <span className="sr-only">{copy.stepDone}</span>}
+        {/* the mark and the title on one line: a long title wraps beside its mark, never leaving it alone on a line above (390 px) */}
+        <span className="flex min-w-0 items-center gap-x-3">
+          <span className={cx("inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums", done ? "bg-primary-subtle text-primary" : "border border-input text-foreground")}>
+            {done ? <IconCheck size={14} /> : <bdi dir="ltr">{n}</bdi>}
+            {done && <span className="sr-only">{copy.stepDone}</span>}
+          </span>
+          <h3 className="min-w-0 font-semibold">{title}</h3>
         </span>
-        <h3 className="font-semibold">{title}</h3>
         {value && <span className="text-sm text-muted-foreground min-w-0">{value}</span>}
         {action && <span className="ms-auto">{action}</span>}
       </div>

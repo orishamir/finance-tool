@@ -4,7 +4,7 @@
 // in the receipt the one the page would then set (the person's pick, else the headline of a new run of the view).
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { BUY_ABROAD, BUY_IN_ISRAEL, countriesAt, draftPriceUnit, fundDraftOf, PAYOUTS, TRACKINGS, fundFromDraft, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
+import { BUY_ABROAD, BUY_IN_ISRAEL, countriesAt, draftPriceUnit, PAYOUTS, TRACKINGS, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
 import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, type CustomIndex, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { DIVIDEND_TAX_COUNTS, fundLabels } from "../../lib/labels";
@@ -16,14 +16,14 @@ import { NoFundLists } from "./no-fund";
 import { pickOfHeadline, type Pick, type PickAddress } from "../../lib/pair-pick";
 import { NeedList } from "../kit";
 import { bundle, html, lists, plan, shown, t } from "./render-fixtures";
-import { asAnswered, withCent } from "../../lib/typed-fund-fixtures";
+import { addedIndex, asAnswered, withCent, fundFromDraft, draftOf, yearsLagging } from "../../lib/typed-fund-fixtures";
 
 function must<T>(x: T | null | undefined, what: string): T {
   if (x === null || x === undefined) throw new Error(`no ${what}`);
   return x;
 }
 const sp500 = must(indexById(bundle, "index-sp500"), "S&P 500");
-const added: CustomIndex = { id: "custom-nikkei", name: "ניקיי", added: t };
+const added: CustomIndex = addedIndex("custom-nikkei", "ניקיי", t);
 const nikkei = refOfCustom(added);
 
 /**
@@ -31,7 +31,7 @@ const nikkei = refOfCustom(added);
  * and, bought on an exchange, a unit price (`withCent`).
  */
 function answers(name: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Omit<FundDraft, "buyAt">> = {}): FundDraft & { buyAt: BuyAt } {
-  return withCent({ ...fundDraftOf(null, { buyAt, country }), buyAt, name, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, tracking: "physical", ...more });
+  return withCent({ ...draftOf(null, { buyAt, country }), buyAt, name, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, tracking: "physical", ...more });
 }
 
 /**
@@ -52,7 +52,15 @@ const SP: Page = { base: bundle, index: sp500, customs: [] };
 /** An index the person added: every fund on it is theirs, so which one leaves the most is up to the test. */
 const NIKKEI: Page = { base: bundle, index: nikkei, customs: [added] };
 
-const saved = (d: FundDraft & { buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(asAnswered(d), id, page.index.id, t);
+/** The years of `page`'s index where the person added it; null on a collected index. */
+const yearsOn = (page: Page) => page.customs.find((c) => c.id === page.index.id)?.years ?? null;
+/** A draft on `page`: on an index the person added, with its years, each 0.2 points behind the index's. */
+const onPage = <D extends FundDraft>(d: D, page: Page): D => {
+  const years = yearsOn(page);
+  return years ? { ...d, years: yearsLagging(years, 0.2), yearsCurrency: years.currency, launched: "2000" } : d;
+};
+
+const saved = (d: FundDraft & { buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(onPage(asAnswered(d), page), id, page.index.id, t, null, yearsOn(page));
 
 /** The page as it stands before the save: the person's funds in the data, its view as the page's worker builds it, and what stands where the pair goes. */
 function worldOf(page: Page, funds: CustomFund[], pair: PagePair): PanelWorld {
@@ -78,7 +86,7 @@ function rowText(markup: string, key: string): string {
 
 /** The preview as the panel draws it on `page`, as the reader sees it; `editing`, the saved fund the panel edits. */
 const preview = (d: FundDraft, world: PanelWorld | null, editing: string | null = null, page: Page = SP) =>
-  rowText(html(createElement(FundPreview, { draft: d, index: page.index, world, editing, today: t })), "custom-fund-preview");
+  rowText(html(createElement(FundPreview, { draft: onPage(d, page), index: page.index, world, editing, today: t })), "custom-fund-preview");
 
 /**
  * The pair the address names, on a view as the page reads it then: both halves; an account alone at its cheapest fund; a fund alone at the
@@ -214,7 +222,7 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
 
   describe("editing a saved fund", () => {
     const before = saved(draft, "custom-fund-mine");
-    const view = buildInvest({ bundle: withCustomEntries(bundle, [before]), index: sp500, plan });
+    const view = buildInvest({ bundle: withCustomEntries(bundle, [before], []), index: sp500, plan });
     const pick: PickAddress = { kind: "both", house: must(allFunds(view).find((f) => f.rec.id === before.id)?.best, "its best account").providerId, fund: before.id };
 
     it("the fund in the receipt, which the person picked: the chosen row, its word in its figure's place", () => {
@@ -358,8 +366,8 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
           for (const payout of PAYOUTS)
             for (const tracking of [...TRACKINGS, null])
               for (const hedged of index.israeli ? [false] : [false, true])
-                for (const shekelIndex of index.custom && !hedged ? [false, true] : [false]) {
-                  const d = { ...answers("קרן", buyAt, country, { payout, tracking, hedged, shekelIndex }), ...(payout === "distributing" ? { yield: 1.5, perYear: 4 as const } : {}) };
+                {
+                  const d = { ...answers("קרן", buyAt, country, { payout, tracking, hedged }), ...(payout === "distributing" ? { yield: 1.5, perYear: 4 as const } : {}) };
                   for (const x of panelStateOf(d, index, t, bundle).labels) {
                     shownLabels++;
                     const at = `${x.label.id} on ${index.id}, ${buyAt}, ${String(country)}`;

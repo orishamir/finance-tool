@@ -1,33 +1,42 @@
-// The number a person types for a fund they add ("סימול או ISIN"), read for what it says of the fund's other answers: an ISIN's first two
-// letters, for a fund the country it is registered in. What the number fills is a default the person can change, and the panel says it was
-// filled from the number (`FundDraft.fromNumber`). A number of digits alone says nothing of where the fund is bought: an Israeli open
-// tracking fund, bought from its manager, has a seven-digit number as a Tel Aviv ETF does, and no rule ties the one to the other; such a
-// number only finds a collected fund (`collectedOf`).
-import type { FundRecord } from "@finance-tool/schema";
-import { countryChoicesAt, draftWithPlace, isCustomFund, type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
-
-/** An ISIN as the rule base backs reading one: twelve characters, the first two letters, the last a digit (ETF-133, ETF-134). */
-const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
-/** The first two letters of an ISIN that name no country (ETF-133): an international, European or other code a fund's country is not read from. */
-const NO_COUNTRY = new Set(["XS", "EU", "EZ", "XT", "QZ", "XA", "XB", "XC", "XD"]);
-/** The country answers an ISIN's letters name; any other country's letters are "another country". */
-const COUNTRY_OF_LETTERS: Readonly<Record<string, CountryAnswer>> = { IE: "IE", LU: "LU", US: "US", IL: "IL" };
+// The fund's number in the panel, its first question: what it says of the fund's other answers and what it opens. An ISIN's first two
+// letters name the country the fund is registered in; what the number fills is a default the person can change, and the panel says it was
+// filled from the number (`FundDraft.fromNumber`). The number also limits the answers the panel draws (`buyChoices`, `countryChoices`): a
+// fund bought from its manager is an Israeli tracking fund, which an ISIN of another country never is, and a Tel Aviv security number is
+// bought in Israel. A number of digits alone says nothing of where in Israel the fund is bought: an Israeli open tracking fund has one as a
+// Tel Aviv ETF does, and no rule ties the one to the other. Any number finds a collected fund it is (`collectedOf`).
+import { assertNever, type FundRecord } from "@finance-tool/schema";
+import { asksCountry as asksCountryAt, BUY_ABROAD, BUY_IN_ISRAEL, countriesAt, draftWithPlace, isCustomFund, type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
+import { COUNTRY_OF_LETTERS, readFundNumber, type FundNumber } from "./fund-id";
 
 /**
- * What a fund's number is: an ISIN with its letters, which name its country (`country`) or none (a code of ETF-133's that names no
- * country); text that starts as an ISIN would, twelve characters or more, that is not one (`not-isin`); or anything else, a number still
- * being typed or a TASE security number among it.
+ * Where a fund with this number may be bought, the panel's answers in its order: in Israel only for a Tel Aviv security number or an
+ * Israeli ISIN; for an ISIN of another country, or of none, in Tel Aviv or abroad, never from its manager, which sells only an Israeli fund
+ * (`BUY_AT`); every answer before a number is read.
  */
-export type FundNumber = { kind: "isin"; letters: string; country: CountryAnswer | null } | { kind: "not-isin" } | { kind: "other" };
-
-export function readFundNumber(text: string): FundNumber {
-  const t = text.trim().toUpperCase();
-  if (ISIN.test(t)) {
-    const letters = t.slice(0, 2);
-    return { kind: "isin", letters, country: NO_COUNTRY.has(letters) ? null : (COUNTRY_OF_LETTERS[letters] ?? "other") };
+export function buyChoices(n: FundNumber): readonly BuyAt[] {
+  switch (n.kind) {
+    case "tase":
+      return BUY_IN_ISRAEL;
+    case "isin":
+      return n.country === "IL" ? BUY_IN_ISRAEL : ["tase", ...BUY_ABROAD];
+    case "not-isin":
+    case "none":
+      return [...BUY_IN_ISRAEL, ...BUY_ABROAD];
+    default:
+      return assertNever(n);
   }
-  return /^[A-Z]{2}/.test(t) && t.length >= 12 ? { kind: "not-isin" } : { kind: "other" };
 }
+
+/**
+ * The countries the panel draws for where the fund is bought and its number (`countriesAt`): an Israeli ISIN leaves Israel alone, an ISIN
+ * of another country or of none every country but Israel; a security number, or none read, leaves what the place does.
+ */
+export function countryChoices(at: BuyAt | null, n: FundNumber): readonly CountryAnswer[] {
+  const open = countriesAt(at);
+  if (n.kind !== "isin") return open;
+  return n.country === "IL" ? open.filter((x) => x === "IL") : open.filter((x) => x !== "IL");
+}
+
 
 /** The two letters an ISIN of a fund registered in this country starts with; none for another country or none chosen. */
 function lettersOf(country: CountryAnswer | null): string | null {
@@ -35,22 +44,25 @@ function lettersOf(country: CountryAnswer | null): string | null {
 }
 
 /**
- * The draft with the number typed, and what the number fills: an ISIN whose letters name a country fills the country where the person has
- * not chosen one (none, or one the number filled before). A fill the number no longer gives goes back to unanswered; an ISIN being
- * edited that still starts with the letters of the country it filled keeps it, so its prefix stays and the box is not rewritten under the
- * person's caret. Nothing else of the draft moves: where the fund is bought, and its unit price, are the person's. `asksCountry`: the panel
- * asks the country (not on an Israeli index, nor for a fund bought from its manager, which is Israeli).
+ * The draft with the number typed, and what the number fills. First what the number rules out goes back to unanswered: where it is bought,
+ * and its unit price with it, where `buyChoices` leaves that answer out, and the country where `countryChoices` does. Then an ISIN whose
+ * letters name a country fills the country where none is chosen (none, or one the number filled before). A fill the number no longer gives
+ * goes back to unanswered; an ISIN being edited that still starts with the letters of the country it filled keeps it, so its prefix stays
+ * and the box is not rewritten under the person's caret. `asksCountry`: the index lets the panel ask the country (not an Israeli index);
+ * a fund bought from its manager, which is Israeli, is not asked it either.
  */
 export function draftWithNumber(d: FundDraft, text: string, asksCountry: boolean): FundDraft {
   const read = readFundNumber(text);
-  let next: FundDraft = { ...d, number: text };
+  const buyAt = d.buyAt !== null && buyChoices(read).includes(d.buyAt) ? d.buyAt : null;
+  const country = d.country !== null && countryChoices(buyAt, read).includes(d.country) ? d.country : null;
+  let next: FundDraft = { ...d, number: text, buyAt, country, unitPrice: buyAt === d.buyAt ? d.unitPrice : null, fromNumber: { country: country === d.country && d.fromNumber.country } };
   // the country: from an ISIN's letters, where none is chosen
-  const fill = read.kind === "isin" && asksCountry ? read.country : null;
-  if (fill && (d.country === null || d.fromNumber.country)) {
+  const fill = read.kind === "isin" && asksCountry && asksCountryAt(buyAt) ? read.country : null;
+  if (fill && (next.country === null || next.fromNumber.country)) {
     const placed = next.buyAt ? draftWithPlace(next, { buyAt: next.buyAt, country: fill }) : { ...next, country: fill };
     // filled where the country is open after where the fund is bought, not where a closed one gave way to none
     next = { ...placed, fromNumber: { country: placed.country === fill } };
-  } else if (!fill && d.fromNumber.country && !startsWithLettersOf(text, d.country) && !mayBeRestOfIsin(text)) next = { ...next, country: null, fromNumber: { country: false } };
+  } else if (!fill && next.fromNumber.country && !startsWithLettersOf(text, next.country) && !mayBeRestOfIsin(text)) next = { ...next, country: null, fromNumber: { country: false } };
   return next;
 }
 
@@ -118,8 +130,7 @@ export function numberNoteOf(d: Pick<FundDraft, "number" | "country" | "buyAt" |
   const read = readFundNumber(d.number);
   if (read.kind === "not-isin") return { kind: "not-isin" };
   if (read.kind !== "isin" || !read.country || !asksCountry || d.country === null || d.fromNumber.country || read.country === d.country) return null;
-  const choices = countryChoicesAt(d.buyAt);
-  return { kind: "other-country", letters: read.letters, isin: read.country, chosen: d.country, switchTo: choices.open.includes(read.country) ? read.country : null };
+  return { kind: "other-country", letters: read.letters, isin: read.country, chosen: d.country, switchTo: countryChoices(d.buyAt, read).includes(read.country) ? read.country : null };
 }
 
 /** The collected fund, on any index, whose ISIN or TASE security number the number is; none for a fund the person typed. */

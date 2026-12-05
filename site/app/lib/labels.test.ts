@@ -4,8 +4,8 @@ import { INDEX_VERSIONS_RULE, comparedYears, taxIndexStatementOf } from "@financ
 import { loadRules } from "./data.server";
 import { loadExposures, loadFunds } from "./instruments.server";
 import { indexSeenBy, knownIndices, rulesRate, type IndexRef } from "./invest";
-import { fundDraftOf, fundFromDraft, withCustomEntries } from "./custom-entries";
-import { asAnswered, withCent } from "./typed-fund-fixtures";
+import { withCustomEntries } from "./custom-entries";
+import { asAnswered, withCent, fundFromDraft, draftOf } from "./typed-fund-fixtures";
 import { allLabels, dividendTaxChip, dividendTaxLabel, fundCostLeftOut, fundLabels, isHedgeLabel, label, labelDefs, netReadingWhy, statementExamples, versionReadLabel, type Label, type NetReadingWhy } from "./labels";
 import { currencyWord, invest as copy } from "../copy";
 import { labelDoc, labelRules } from "./label-rests";
@@ -215,10 +215,10 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
     const typed = indices.filter((i) => i.exposure?.net_deduction_rule).flatMap((i) =>
       (["net", "gross", "unsure"] as const).map((indexVersion) => {
         const id = `custom-fund-net-${i.id}-${indexVersion}`;
-        return fundFromDraft(asAnswered(withCent({ ...fundDraftOf(null, { buyAt: "tase", country: "IL" }), name: id, fixed: 0.1, variable: 0, trustee: 0, payout: "accumulating", tracking: "swap", hedged: false, indexVersion })), id, i.id, listBundle.today);
+        return fundFromDraft(asAnswered(withCent({ ...draftOf(null, { buyAt: "tase", country: "IL" }), name: id, fixed: 0.1, variable: 0, trustee: 0, payout: "accumulating", tracking: "swap", hedged: false, indexVersion })), id, i.id, listBundle.today);
       }),
     );
-    const withTyped = withCustomEntries(bundle, typed);
+    const withTyped = withCustomEntries(bundle, typed, []);
     for (const f of withTyped.funds) {
       const known = indices.find((x) => x.id === f.exposure_id);
       const i = known ? indexSeenBy(known, f, withTyped) : undefined;

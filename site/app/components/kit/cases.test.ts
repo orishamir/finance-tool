@@ -137,7 +137,7 @@ describe("the toolbox", () => {
   it("keeps a used part in place, says it in words and takes no tap on it", () => {
     const out = html(h(Toolbox, { addTo: { lead: words.toolbox.target, target: "מקרה" }, groups, onAdd: () => undefined }));
     expect(out).toContain(words.toolbox.used);
-    expect(out.match(/<button[^>]*disabled/g)).toHaveLength(1);
+    expect(out.match(/<button[^>]* (?:aria-disabled="true"|disabled="")/g)).toHaveLength(1);
   });
   it("on a phone shows one group at a time, under a row of the groups", () => {
     const two = [...groups, { id: "h", kind: "rule" as const, name: "כללי הגבייה", parts: [{ id: "n", label: "הערה" }] }];

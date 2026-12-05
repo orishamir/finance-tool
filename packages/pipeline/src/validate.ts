@@ -1762,7 +1762,7 @@ export function checkNetDeductionRule(exposure: Pick<ExposureRecord, "id" | "us_
   if (!rule) return [`net_deduction_rule: "${id}" has no rule record under data/rules/`];
   let countries: string[];
   try {
-    countries = [...new Set(dividendsOf(exposure).parts.flatMap((p) => p.countries))];
+    countries = [...new Set(dividendsOf(exposure).parts.map((p) => p.country))];
   } catch (e) {
     return [`net_deduction_rule: the index's dividend parts do not read (${e instanceof Error ? e.message : String(e)})`];
   }

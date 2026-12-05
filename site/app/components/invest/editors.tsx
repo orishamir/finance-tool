@@ -3,7 +3,7 @@
 import { createContext, useContext, useRef, useState } from "react";
 import { invest as root } from "../../copy";
 import { Button } from "../kit";
-import type { BuyAt, CountryAnswer, IncompleteFund, SavedFund } from "../../lib/custom-entries";
+import type { BuyAt, CountryAnswer, FundWait, SavedFund } from "../../lib/custom-entries";
 import type { CustomIndex, IndexRef, InvestView } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import type { PickAddress } from "../../lib/pair-pick";
@@ -45,8 +45,8 @@ export interface Editors {
   /** Opens the form of the index the page stands on, one the person added. */
   editIndex: () => void;
   funds: readonly SavedFund[];
-  /** The funds saved on the page's index that lack an answer a save asks for, which no list draws (`IncompleteFund`). */
-  incomplete: readonly IncompleteFund[];
+  /** The funds saved on the page's index that no list draws, each with why it waits (`waitingFunds`): one lacking an answer, one whose index's years changed. */
+  waiting: readonly { fund: SavedFund; why: FundWait }[];
   world: PanelWorld | null;
 }
 
@@ -78,7 +78,7 @@ const c = root.customEntries;
  * The panel's actions, one under the other: the save, an optional second save (`again`, which saves and starts another), the way out, and on
  * a saved entry its removal, which asks first. `saveIn` "bar": the save stands in the panel's foot (`NeedBar`), not here.
  */
-export function Actions({ entry, name, writable, saveIn = "here", onSave, again, onCancel, onRemove }: { entry: boolean; name: string; writable: boolean; saveIn?: "here" | "bar"; onSave: () => void; again?: { label: string; onClick: () => void }; onCancel: () => void; onRemove: () => void }) {
+export function Actions({ entry, name, writable, saveIn = "here", held = false, onSave, again, onCancel, onRemove }: { entry: boolean; name: string; writable: boolean; saveIn?: "here" | "bar"; /** The save can't act: what is typed can't be saved at all, said in the form. */ held?: boolean; onSave: () => void; again?: { label: string; onClick: () => void }; onCancel: () => void; onRemove: () => void }) {
   const [asking, setAsking] = useState(false);
   return (
     <div className="flex flex-col gap-2 pt-1">
@@ -96,12 +96,12 @@ export function Actions({ entry, name, writable, saveIn = "here", onSave, again,
       ) : (
         <>
           {saveIn === "here" && (
-            <Button variant="primary" onClick={onSave}>
+            <Button variant="primary" disabled={held} onClick={onSave}>
               {c.save}
             </Button>
           )}
           {again && (
-            <Button variant="outline" onClick={again.onClick}>
+            <Button variant="outline" disabled={held} onClick={again.onClick}>
               {again.label}
             </Button>
           )}

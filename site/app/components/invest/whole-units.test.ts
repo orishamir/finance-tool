@@ -5,8 +5,8 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { help, invest } from "../../copy";
 import { buildInvest, indexById, knownIndices, pairCosts, type WayPrice } from "../../lib/invest";
-import { fundDraftOf, fundFromDraft, withCustomEntries, type BuyAt, type CountryAnswer } from "../../lib/custom-entries";
-import { asAnswered } from "../../lib/typed-fund-fixtures";
+import { withCustomEntries, type BuyAt, type CountryAnswer } from "../../lib/custom-entries";
+import { asAnswered, fundFromDraft, draftOf } from "../../lib/typed-fund-fixtures";
 import { PairReceipt } from "./receipt";
 import { reasonText } from "./parts";
 import { bundle, plan, html, lists, shown } from "./render-fixtures";
@@ -97,8 +97,8 @@ describe("whole units on the indices page (F-109, D94)", () => {
   it("a fund the person typed and buys on an exchange has no price until its unit price is entered; a tracking fund is bought by amount without one", () => {
     // the panel's answers for a US fund bought in dollars, an Israeli ETF and an Israeli tracking fund
     const typed = (kind: string, buyAt: BuyAt, country: CountryAnswer) =>
-      fundFromDraft(asAnswered({ ...fundDraftOf(null, { buyAt, country }), buyAt, payout: "accumulating" as const, tracking: "physical" as const, hedged: false, name: kind, fixed: 0.1, variable: 0, trustee: 0 }), `custom-fund-${kind}`, "index-sp500", bundle.today);
-    const b = withCustomEntries(bundle, [typed("abroad", "us-usd", "US"), typed("il-etf", "tase", "IL"), typed("il-tracking", "manager", "IL")]);
+      fundFromDraft(asAnswered({ ...draftOf(null, { buyAt, country }), buyAt, payout: "accumulating" as const, tracking: "physical" as const, hedged: false, name: kind, fixed: 0.1, variable: 0, trustee: 0 }), `custom-fund-${kind}`, "index-sp500", bundle.today);
+    const b = withCustomEntries(bundle, [typed("abroad", "us-usd", "US"), typed("il-etf", "tase", "IL"), typed("il-tracking", "manager", "IL")], []);
     const view = buildInvest({ bundle: b, index: indexById(b, "index-sp500")!, plan });
     const all = view.options.flatMap((o) => o.funds);
     const of = (kind: string) => all.find((f) => f.rec.id === `custom-fund-${kind}`)!;
@@ -121,10 +121,10 @@ describe("whole units on the indices page (F-109, D94)", () => {
     const fixed = (rec.fees.fixed_management?.value as number) ?? 0;
     const variable = (rec.fees.variable_management?.value as number) ?? 0;
     const trustee = (rec.fees.trustee?.value as number) ?? 0;
-    const draft = { ...fundDraftOf(null, { buyAt: "tase", country: "IL" }), buyAt: "tase" as const, payout: rec.distribution_policy, hedged: false, name: "typed", fixed, variable, trustee, tracking: rec.replication?.method ?? null, unitPrice: { value: 250_000, unit: "agorot" as const } };
+    const draft = { ...draftOf(null, { buyAt: "tase", country: "IL" }), buyAt: "tase" as const, payout: rec.distribution_policy, hedged: false, name: "typed", fixed, variable, trustee, tracking: rec.replication?.method ?? null, unitPrice: { value: 250_000, unit: "agorot" as const } };
     const f = fundFromDraft(asAnswered(draft), "custom-fund-units", "index-sp500", bundle.today);
     expect(f.unitPrice?.value).toBe(250_000);
-    const b = withCustomEntries(priced, [f]);
+    const b = withCustomEntries(priced, [f], []);
     const typedAt = at(b, "custom-fund-units", "leumi");
     const collectedAt = at(priced, etfId, "leumi");
     expect(typedAt.units).not.toBeNull();
