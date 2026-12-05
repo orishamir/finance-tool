@@ -5312,7 +5312,7 @@ export const invest = {
     /** Above the button that adds a fund: funds saved on the index that lack an answer a save asks for, which no list draws, each opening its panel. */
     incomplete: { lead: "חסרים פרטים בקרנות ששמרתם, ולכן הן לא ברשימה" },
     /** Over the funds whose index's years changed since they were saved (custom-entries.ts `waitingFunds`), each opening its panel. */
-    indexChanged: { lead: "השנים של המדד השתנו מאז ששמרתם את הקרנות האלה. פתחו כל אחת ובדקו את השנים שלה:" },
+    indexChanged: { lead: "השנים של המדד השתנו מאז ששמרתם את הקרנות האלה. פתחו כל אחת ובדקו את השנים שלה" },
     save: "שמירה במכשיר",
     /** Saves, and opens a new fund on the same index with the first question's answers kept. */
     saveAnother: "שמירה והוספת קרן נוספת על המדד",
