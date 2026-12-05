@@ -30,7 +30,6 @@ function withTypedAccount(bundle: IndicesBundle, house: BundleSnapshot, b: Custo
       bases: { ...held?.bases, [b.id]: house.id },
       inputs: { ...held?.inputs, [b.id]: groupInputs(b) },
       exposures: held?.exposures ?? {},
-      shekelFunds: held?.shekelFunds ?? [],
       boughtIn: held?.boughtIn ?? {},
     },
   };

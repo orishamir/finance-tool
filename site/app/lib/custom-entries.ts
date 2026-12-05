@@ -72,9 +72,6 @@ export interface CustomFund {
   variable: ValueObject | null;
   trustee: ValueObject | null;
   hedged: boolean;
-  /** On an index the person added: they said the index is in shekels, so the fund moves with no foreign currency (the
-   *  question moved from the index to the fund). Never with a hedge. */
-  shekelIndex?: true;
   /** What it does with dividends and interest, as the person said. */
   payout: FundPayout;
   /** A distributing fund's yield, percent a year, and the payments a year; null: not typed. */
@@ -111,7 +108,6 @@ export interface IncompleteFund {
   variable: ValueObject | null;
   trustee: ValueObject | null;
   hedged: boolean;
-  shekelIndex?: true;
   payout: FundPayout | null;
   yield: ValueObject | null;
   perYear: PerYear | null;
@@ -508,7 +504,7 @@ export function validCustomFunds(list: unknown[]): SavedFund[] {
     const unitPrice = unitPriceFrom(place.at, f.unitPrice);
     // an Israeli kind has three fees, any other one; a kind not known yet keeps the one fee the panel asked for it
     const three = kind ? threeFees(kind) : false;
-    const common = { id: f.id, name: f.name, number: typeof f.number === "string" && f.number ? f.number : null, indexId: f.indexId, variable: three ? variable : null, trustee: three ? trustee : null, hedged: f.hedged, ...(f.shekelIndex === true && !f.hedged ? { shekelIndex: true as const } : {}), yield: yieldPct, perYear, ...(unitPrice ? { unitPrice } : {}), added: f.added };
+    const common = { id: f.id, name: f.name, number: typeof f.number === "string" && f.number ? f.number : null, indexId: f.indexId, variable: three ? variable : null, trustee: three ? trustee : null, hedged: f.hedged, yield: yieldPct, perYear, ...(unitPrice ? { unitPrice } : {}), added: f.added };
     const fees = fixed !== null && (!three || (variable !== null && trustee !== null));
     if (place.at && country && kind && fixed && fees && payout && measured.measure) {
       const at = BUY_AT[place.at];
@@ -699,8 +695,6 @@ export interface FundDraft {
   trustee: number | null;
   /** Null: not chosen yet, on a foreign index; saving asks for it. On an Israeli index it is false and never asked. */
   hedged: boolean | null;
-  /** On an index the person added: the third answer to the currency question, "המדד בשקלים" (hedged is then false). */
-  shekelIndex: boolean;
   /** Null: not answered yet; saving asks for it. */
   payout: FundPayout | null;
   yield: number | null;
@@ -763,10 +757,10 @@ const norm = (s: string) => s.trim().replace(/\s+/g, " ");
 export function fundDraftOf(f: SavedFund | null, on: { start: { buyAt: BuyAt | null; country: CountryAnswer | null }; israeliIndex: boolean; years: IndexYears | null }): FundDraft {
   const saved = f ? savedYearsOf(f) : [];
   const years = (on.years?.rows ?? []).map((r) => ({ year: r.year, fund: numberOf(saved.find((y) => y.year === r.year)?.fund ?? null) }));
-  if (!f) return { name: "", number: "", ...on.start, fixed: null, variable: null, trustee: null, hedged: on.israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), years, yearsCurrency: null, launched: "", unitPrice: null, fromNumber: NOT_FROM_NUMBER };
+  if (!f) return { name: "", number: "", ...on.start, fixed: null, variable: null, trustee: null, hedged: on.israeliIndex ? false : null, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), years, yearsCurrency: null, launched: "", unitPrice: null, fromNumber: NOT_FROM_NUMBER };
   const answers = isIncomplete(f) ? { tracking: f.tracking, indexVersion: f.indexVersion ?? null, gap: f.gap } : f.measure.kind === "answers" ? { tracking: f.measure.tracking, indexVersion: f.measure.indexVersion ?? null, gap: f.measure.gap } : { tracking: null, indexVersion: null, gap: undefined };
   const place = isIncomplete(f) ? incompletePlaceOf(f, on.israeliIndex) : { buyAt: buyAtOf(f), country: f.country };
-  return { name: f.name, number: f.number ?? "", ...place, fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, shekelIndex: f.shekelIndex === true, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: answers.tracking, indexVersion: answers.indexVersion, ...draftGapOf(answers.gap), years, yearsCurrency: savedYearsCurrencyOf(f), launched: String(savedLaunchedOf(f) ?? ""), unitPrice: draftPriceOf(f.unitPrice), fromNumber: NOT_FROM_NUMBER };
+  return { name: f.name, number: f.number ?? "", ...place, fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: answers.tracking, indexVersion: answers.indexVersion, ...draftGapOf(answers.gap), years, yearsCurrency: savedYearsCurrencyOf(f), launched: String(savedLaunchedOf(f) ?? ""), unitPrice: draftPriceOf(f.unitPrice), fromNumber: NOT_FROM_NUMBER };
 }
 
 /** The currency a saved fund's years were typed in: a complete one's, its index years' table's; an incomplete one's as given; else none. */
@@ -1055,7 +1049,6 @@ export function fundOfAnswers(d: FundDraft, ctx: Pick<FundContext, "id" | "index
     variable: three ? vo(d.variable, "pct_per_year", today, w.variable) : null,
     trustee: three ? vo(d.trustee, "pct_per_year", today, w.trustee) : null,
     hedged: d.hedged === true,
-    ...(d.shekelIndex && d.hedged !== true ? { shekelIndex: true as const } : {}),
     payout,
     yield: payout === "distributing" ? vo(d.yield, "pct_per_year", today, w.yield) : null,
     perYear: payout === "distributing" ? d.perYear : null,
@@ -1260,8 +1253,6 @@ export interface EnteredInBundle {
    * stands in, which a fund bought in a foreign currency replaces with its own (invest.ts `exposureOf`).
    */
   exposures: Record<string, Pick<ExposureRecord, "id" | "cash_like" | "currency">>;
-  /** The person's funds whose index they said is in shekels: each runs on a shekel index and carries no currency label. */
-  shekelFunds: string[];
   /**
    * By fund id: the foreign currency the person said a fund is bought in (`foreignOf` its `tradesIn`). On an index they added, whose currency the site
    * does not know, the fund's run moves with it and its label names it (invest.ts `exposureOf`, `indexSeenBy`).
@@ -1269,18 +1260,17 @@ export interface EnteredInBundle {
   boughtIn: Record<string, string>;
 }
 
-// an index the person added says nothing of its currency: a foreign one in dollars, as the page's generic fund abroad; a fund whose index
-// they said is in shekels runs on a shekel index of its own (shekelFunds, read by fundSpec)
+// an index the person added gives its run no currency: a foreign one in dollars, as the page's generic fund abroad; its years' table is
+// in euros or dollars, only the currency those years are in (method F-92 (a))
 const customExposures = (indices: readonly CustomIndex[]): EnteredInBundle["exposures"] => Object.fromEntries(indices.map((i) => [i.id, { id: i.id, cash_like: false, currency: "USD" }]));
 
 /**
  * The currency a typed fund on an index the person added moves with, since the site does not know the index's own (F-65): none where they
- * said the index is in shekels; else the foreign currency they said the fund is bought in; else the stand-in of `customExposures`. The page's
+ * the foreign currency they said the fund is bought in; else the stand-in of `customExposures`. The page's
  * run (invest.ts `exposureOf`), its labels (`indexSeenBy`) and the panel's preview each read it here.
  */
-export type AddedIndexCurrency = { kind: "shekel" } | { kind: "bought-in"; currency: string } | { kind: "stand-in" };
-export function addedIndexCurrency(fund: { shekelIndex: boolean; boughtIn: string | null }): AddedIndexCurrency {
-  if (fund.shekelIndex) return { kind: "shekel" };
+export type AddedIndexCurrency = { kind: "bought-in"; currency: string } | { kind: "stand-in" };
+export function addedIndexCurrency(fund: { boughtIn: string | null }): AddedIndexCurrency {
   return fund.boughtIn ? { kind: "bought-in", currency: fund.boughtIn } : { kind: "stand-in" };
 }
 
@@ -1303,7 +1293,6 @@ export function withCustomEntries(bundle: IndicesBundle, saved: readonly SavedFu
       ...(held?.bases ? { bases: held.bases } : {}),
       inputs: { ...held?.inputs, ...Object.fromEntries(funds.map((f) => [f.id, inputsOf(fundTerms(f), f.name)] as const)) },
       exposures: { ...held?.exposures, ...exposures },
-      shekelFunds: [...(held?.shekelFunds ?? []), ...funds.filter((f) => f.shekelIndex).map((f) => f.id)],
       boughtIn: { ...held?.boughtIn, ...Object.fromEntries(funds.flatMap((f) => { const ccy = foreignOf(f.tradesIn); return ccy ? [[f.id, ccy] as const] : []; })) },
     },
   };

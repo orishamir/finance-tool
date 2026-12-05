@@ -366,8 +366,8 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
           for (const payout of PAYOUTS)
             for (const tracking of [...TRACKINGS, null])
               for (const hedged of index.israeli ? [false] : [false, true])
-                for (const shekelIndex of index.custom && !hedged ? [false, true] : [false]) {
-                  const d = { ...answers("קרן", buyAt, country, { payout, tracking, hedged, shekelIndex }), ...(payout === "distributing" ? { yield: 1.5, perYear: 4 as const } : {}) };
+                {
+                  const d = { ...answers("קרן", buyAt, country, { payout, tracking, hedged }), ...(payout === "distributing" ? { yield: 1.5, perYear: 4 as const } : {}) };
                   for (const x of panelStateOf(d, index, t, bundle).labels) {
                     shownLabels++;
                     const at = `${x.label.id} on ${index.id}, ${buyAt}, ${String(country)}`;

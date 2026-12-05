@@ -5229,7 +5229,7 @@ export const invest = {
     },
     payoutNames: { accumulating: "צוברת אותם (Acc)", distributing: "מחלקת דיבידנד (Dist)" } as Record<string, string>,
     trackingNames: { physical: "מחזיקה את המניות (Physical)", swap: "עסקת החלף (Synthetic)", futures: "חוזים עתידיים (Futures)", mixed: "שילוב (Mixed)" } as Record<string, string>,
-    hedgedNames: { no: "לא", yes: "כן, מנוטרלת", shekel: "המדד בשקלים" } as Record<string, string>,
+    hedgedNames: { no: "לא", yes: "כן, מנוטרלת" } satisfies Record<"no" | "yes", string>,
     perYearNames: { "1": "פעם בשנה", "2": "פעמיים", "4": "4 פעמים", "12": "כל חודש" } as Record<string, string>,
     preview: "כך תיראה השורה של הקרן",
     /** The checklist beside the form: every item the calculation reads, and what each state leaves. */

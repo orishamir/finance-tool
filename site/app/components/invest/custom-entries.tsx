@@ -206,12 +206,11 @@ const periodYearsCheck = (n: number) => (n < PERIOD_YEARS_MIN || n > PERIOD_YEAR
 const UNSURE = "unsure";
 
 /**
- * The index as the draft sees it, as `indexSeenBy` on the page: an added index the person said is in shekels read as Israeli, and one
- * bought in a foreign currency read in it.
+ * The index as the draft sees it, as `indexSeenBy` on the page: an added index read in the foreign currency the fund is bought in.
  */
 function seenBy(d: FundDraft, index: IndexRef): IndexRef {
   if (!index.custom) return index;
-  return addedIndexAs(index, addedIndexCurrency({ shekelIndex: d.shekelIndex, boughtIn: d.buyAt ? boughtInAt(d.buyAt) : null }));
+  return addedIndexAs(index, addedIndexCurrency({ boughtIn: d.buyAt ? boughtInAt(d.buyAt) : null }));
 }
 
 /** The id of the fund a draft would save, in the panel's preview: a typed fund's, never a saved one's. */
@@ -806,7 +805,6 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
   const israelBuy = BUY_IN_ISRAEL.filter((a) => buyIds.includes(a));
   const abroadBuy = optionsOf(index.israeli).includes("abroad") ? BUY_ABROAD.filter((a) => buyIds.includes(a)) : [];
   // a fund that can be bought only abroad has no index in shekels to answer
-  const hedgeIds = index.custom && (draft.buyAt === null || BUY_IN_ISRAEL.includes(draft.buyAt)) ? HEDGE_ON_CUSTOM : HEDGE;
   // justETF lists funds registered abroad: a fund with an ISIN of another country than Israel
   const pasteAsked = read.kind === "isin" && read.country !== "IL";
   const [pasted, setPasted] = useState("");
@@ -866,7 +864,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
           </div>
           {asksHedge(index) && (
             <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={<>{held("hedged-none")}<BlockLine block={block} kind="hedged" /></>}>
-              <ChoiceChips ids={hedgeIds} labels={c.hedgedNames} value={draft.hedged === null ? null : draft.hedged ? "yes" : draft.shekelIndex && hedgeIds.length > 2 ? "shekel" : "no"} onChange={(v) => setMany({ hedged: v === "yes", shekelIndex: v === "shekel" })} ariaLabel={c.ask.hedged} wrap />
+              <ChoiceChips ids={HEDGE} labels={c.hedgedNames} value={draft.hedged === null ? null : draft.hedged ? "yes" : "no"} onChange={(v) => set("hedged", v === "yes")} ariaLabel={c.ask.hedged} wrap />
             </Question>
           )}
           <Question
@@ -1091,5 +1089,3 @@ function GapRows({ rows, onChange, today }: { rows: readonly DraftGapRow[]; onCh
 }
 
 const HEDGE = ["no", "yes"] as const;
-/** On an index the person added, a third answer: the index is in shekels, so the fund moves with no foreign currency. */
-const HEDGE_ON_CUSTOM = ["no", "yes", "shekel"] as const;

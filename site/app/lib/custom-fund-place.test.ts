@@ -550,24 +550,6 @@ describe("a fund in euros on an index in dollars says so, and moves with the dol
   });
 });
 
-// A foreign fund in Tel Aviv on an index the person added and said is in shekels: they name no currency of its own (it is bought in shekels),
-// and the run stands the dollar in for it (F-65); its row names no currency they never entered.
-describe("a typed foreign fund in Tel Aviv on an index in shekels names no currency of its own (F-65)", () => {
-  const index: CustomIndex = addedIndex("custom-shekel", "Shekel index", t);
-  const f = fundAt("tase", "IE", { tracking: "physical", shekelIndex: true }, index.id, "custom-fund-tase-ie-shekel");
-  const b = withCustomEntries(bundle, [f], [index]);
-  const view = buildInvest({ bundle: b, index: refOfCustom(index), plan });
-  const way = must(allFunds(view).find((x) => x.rec.id === f.id), "its row");
-
-  it("its row says its own currency is not known, and neither its label nor its steady currency names the dollar that stands in", () => {
-    expect(way.otherCurrency).toEqual({ kind: "own", currency: null });
-    const own = must(labelsOf(view, way, b).find((l) => l.id === "currency-own"), "its label");
-    expect(own.text).toBe(copy.labels["currency-own"].notSaid.text);
-    expect(own.explain).not.toContain(must(copy.currencies.USD, "the dollar's word"));
-    expect(steadyOf(view, b, f.id)).toBe(copy.pair.steadyFundCurrency);
-  });
-});
-
 // TXF-27's threshold is in dollars: a fund registered in the United States and bought in euros is measured against it in dollars, so its run
 // takes the dollar's rate beside the euro's (F-84).
 describe("a typed US fund bought in euros is measured against the US estate threshold in dollars (TXF-27)", () => {

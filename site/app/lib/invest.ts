@@ -117,20 +117,18 @@ export const refOfExposure = (e: ExposureRecord): IndexRef => ({ id: e.id, name:
 export const refOfCustom = (c: CustomIndex): IndexRef => ({ id: c.id, name: c.name, israeli: false, exposure: null, custom: c, oneLine: null });
 
 /**
- * The index as one fund sees it: on an index the person added, a fund they said is on a shekel index reads it as Israeli (no currency, no
- * hedge, no currency tax), and one they said is bought in a foreign currency reads it in that currency (`IndexRef.boughtIn`).
+ * The index as one fund sees it: on an index the person added, a fund they said is bought in a foreign currency reads it in that currency
+ * (`IndexRef.boughtIn`).
  */
 export function indexSeenBy(index: IndexRef, rec: Pick<FundRecord, "id">, bundle: Pick<IndicesBundle, "entered">): IndexRef {
   const entered = bundle.entered;
   if (!index.custom || !entered) return index;
-  return addedIndexAs(index, addedIndexCurrency({ shekelIndex: entered.shekelFunds.includes(rec.id), boughtIn: entered.boughtIn[rec.id] ?? null }));
+  return addedIndexAs(index, addedIndexCurrency({ boughtIn: entered.boughtIn[rec.id] ?? null }));
 }
 
 /** An index the person added as a fund that moves with `seen` reads it (`addedIndexCurrency`); the page's rows and the panel's preview alike. */
 export function addedIndexAs(index: IndexRef, seen: AddedIndexCurrency): IndexRef {
   switch (seen.kind) {
-    case "shekel":
-      return { ...index, israeli: true };
     case "bought-in":
       return { ...index, boughtIn: seen.currency };
     case "stand-in":
@@ -1411,8 +1409,8 @@ function pricedLines(ctx: Ctx, s: FeesSnapshot, row: ComparedProvider, spec: Spe
 
 
 /**
- * The index a fund is on, as its run reads it: a collected one, or the one the person added, whose currency is not known: in shekels where
- * they said the fund's index is, else in the foreign currency the fund is bought in, so a fund in euros on it moves with the euro (F-65),
+ * The index a fund is on, as its run reads it: a collected one, or the one the person added, whose currency is not known: in the foreign
+ * currency the fund is bought in, so a fund in euros on it moves with the euro (F-65),
  * else the stand-in of `customExposures`.
  */
 function exposureOf(ctx: Ctx, rec: FundRecord) {
@@ -1420,10 +1418,8 @@ function exposureOf(ctx: Ctx, rec: FundRecord) {
   const entered = typed?.exposures[rec.exposure_id];
   const collected = ctx.bundle.exposures.find((e) => e.id === rec.exposure_id);
   if (collected || !typed || !entered) return collected ?? entered;
-  const seen = addedIndexCurrency({ shekelIndex: typed.shekelFunds.includes(rec.id), boughtIn: typed.boughtIn[rec.id] ?? null });
+  const seen = addedIndexCurrency({ boughtIn: typed.boughtIn[rec.id] ?? null });
   switch (seen.kind) {
-    case "shekel":
-      return { ...entered, currency: "ILS" };
     case "bought-in":
       return { ...entered, currency: seen.currency };
     case "stand-in":

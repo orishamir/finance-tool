@@ -101,3 +101,18 @@ describe("the year the fund was launched is an answer for every fund on an index
     expect(back && "incomplete" in back).toBe(true);
   });
 });
+
+describe("an added index's years are in euros or dollars, so no fund on it says the index is in shekels", () => {
+  it("a draft that says so saves a fund that moves with the currency it is bought in, as any other", () => {
+    // a document saved when the answer was offered may still hold it; the draft has no place for it
+    const said = { ...whole, shekelIndex: true };
+    const r = parseFund(said, onAdded);
+    if (r.kind !== "complete") throw new Error(JSON.stringify(r));
+    expect("shekelIndex" in r.fund).toBe(false);
+  });
+  it("a saved fund that said so reads back without it", () => {
+    const json = { ...JSON.parse(JSON.stringify(saved(whole))), shekelIndex: true };
+    const [back] = validCustomFunds([json]);
+    expect(back && "shekelIndex" in back).toBe(false);
+  });
+});

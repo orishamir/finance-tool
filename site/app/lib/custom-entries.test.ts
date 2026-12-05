@@ -306,33 +306,14 @@ describe("a fund the person types is priced at the collected houses under its ki
     expect(fundLabels(hedgedRec, refOfCustom(custom), optionOfFund(hedgedRec, undefined), rulesRate(bundle), bundle.rules).map((l) => l.explain).join(" ")).not.toContain("דולר");
   });
 
-  it("on an index the person added, \"המדד בשקלים\" is the fund's own answer: no currency label, and it is priced, at home or abroad (2026-11-05)", () => {
+  it("on an index the person added, a fund that moves with a foreign currency keeps the foreign-currency label", () => {
     const custom = addedIndex("custom-ta-tech", "טכנולוגיה ישראלית", t);
     const index = refOfCustom(custom);
     expect(index.israeli).toBe(false);
-    for (const kind of ["il-tracking", "abroad"] as const) {
-      const f = onAddedIndex(asAnswered({ ...said(kind), name: kind, fixed: 0.2, variable: 0, trustee: 0, shekelIndex: true }), `custom-fund-${kind}`, custom, t);
-      expect(f.shekelIndex).toBe(true);
-      const b = withCustomEntries(bundle, [f], [custom]);
-      expect(b.entered!.shekelFunds).toEqual([f.id]);
-      const rec = b.funds.at(-1)!;
-      const ids = fundLabels(rec, indexSeenBy(index, rec, b), kind, rulesRate(b), b.rules).map((l) => l.id);
-      expect(ids).not.toContain("currency-foreign");
-      expect(ids).not.toContain("tax-currency");
-      const way = allFunds(buildInvest({ bundle: b, index, plan })).find((x) => x.rec.id === f.id)!;
-      expect(way.best?.valueN).toBeGreaterThan(0);
-    }
-    // the same fund, said to move with a foreign currency, keeps the foreign-currency label
     const foreignFund = onAddedIndex(asAnswered({ ...said("il-tracking"), name: "זר", fixed: 0.2 }), "custom-fund-zar", custom, t);
     const b2 = withCustomEntries(bundle, [foreignFund], [custom]);
     const r2 = must(b2.funds.at(-1), "the record");
     expect(fundLabels(r2, indexSeenBy(index, r2, b2), "il-tracking", rulesRate(b2), b2.rules).map((l) => l.id)).toContain("currency-foreign");
-  });
-
-  it("a hedge and \"המדד בשקלים\" never stand together", () => {
-    const f = fundFromDraft(asAnswered({ ...said("il-tracking"), name: "שניהם", fixed: 0.2, hedged: true, shekelIndex: true }), "custom-fund-both", "custom-x", t);
-    expect(f.shekelIndex).toBeUndefined();
-    expect(validCustomFunds([JSON.parse(JSON.stringify({ ...f, shekelIndex: true }))])[0]!.shekelIndex).toBeUndefined();
   });
 
   it("its number is the one typed, never the site's id, and links nowhere", () => {
