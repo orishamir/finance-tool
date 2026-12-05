@@ -38,7 +38,7 @@
         "TXG-35"
       ],
       "state": "sourced",
-      "notes": "Monthly salary up to this amount pays the reduced rate (from 1.1.2026). Updated each January. Updated each 1 January by the CPI in 2026 to 2028 and by the average wage from 2029 (NII employer letter 2026, p.1; NII circular עדכון קצבאות ינואר 2026, p.4 s.8)."
+      "notes": "Monthly salary up to this amount pays the reduced rate (from 1.1.2026). Updated each January. Updated each 1 January by the CPI in 2026 to 2028 and by the average wage from 2029 (NII employer letter 2026, p.1; NII circular עדכון קצבאות ינואר 2026, p.4 s.8). So \"cpi-linked 1 jan\" holds only through 2028: the engine reads the threshold for the run year only and never moves it into a later year by F-120 (engine test \"reads TXG-35's thresholds for the run year only\"), and the figure for 2029 must be listed as average-wage-linked."
     },
     "max_income": {
       "value": 51910,
