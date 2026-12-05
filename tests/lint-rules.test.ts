@@ -19,7 +19,7 @@ export function planted(a: number, b: string, list: number[], box: { n: number }
   const same = a == 1; // eslint(eqeqeq)
   const nullish = flag == null;
   const sum = a + b; // typescript(restrict-plus-operands)
-  const nan = isNaN(a) ? NaN : 0; // unicorn(prefer-number-properties)
+  const nan = isNaN(a) ? NaN : 0; // unicorn(prefer-number-properties) unicorn(prefer-number-properties)
   const needless = a as number; // typescript(no-unnecessary-type-assertion) typescript(consistent-type-assertions)
   const cast = b as unknown; // typescript(consistent-type-assertions)
   const literal = [1, 2] as const;
@@ -82,7 +82,9 @@ export function unsafeReturn(text: string): number {
   "site/app/components/tool-boundary.tsx": `export class ToolBoundary {}
 `,
   // a test builds odd values on purpose: the ratchets leave it alone
-  "site/app/planted.test.ts": `export const odd = (b: string, list: number[], flag: string | null) => (flag ? (b as unknown) : list.sort());
+  "site/app/planted.test.ts": `export const odd = (b: string, list: number[], flag: string | null) => (flag ? (b as unknown) : list.sort()); // typescript(require-array-sort-compare)
+export const caught = (p: Promise<number>): Promise<number> => p.catch(() => 0);
+export const scaled = (p: number): number => p / 100;
 `,
   // what "The checks decide" leaves to Oxlint: promises, a kind's every member, React's rules, `any`, `!`, `undefined` in a template
   "site/app/checks.tsx": `
@@ -104,18 +106,19 @@ export function Hooked({ on, n }: { on: boolean; n: number }): JSX.Element {
   if (on) useState(0); // react-hooks(rules-of-hooks)
   const [m, setM] = useState(0);
   useEffect(() => {
-    setM(n); // react(set-state-in-effect)
+    setM(n); // react(set-state-in-effect) react(no-deriving-state-in-effects)
   }, [n]);
   function Inner(): JSX.Element { // react(no-unstable-nested-components)
     return <b>{m}</b>;
   }
-  return <Inner />;
+  return <Inner />; // react(static-components)
 }
 `,
   // a panic goes through the one module that throws; a throw anywhere else is counted, in the schema as in the site
   "packages/schema/src/panic.ts": `export function invariant(cond: boolean, why: string): asserts cond {
   if (!cond) throw new Error(why);
 }
+export const broken = (why: string): Promise<never> => Promise.reject(new Error(why));
 `,
   "packages/schema/src/elsewhere.ts": `export function check(cond: boolean): void {
   if (!cond) throw new Error("broken"); // finance(no-throw-statements)
@@ -129,38 +132,123 @@ export function parsed(text: string): unknown {
   }
 }
 `,
-  // the browser's storage only through the edge's helpers: a store named, as a global or a property, and a store's call; not a key of
-  // that name written in an object or a type
-  "site/app/storage.ts": `export function kept(store: { getItem(key: string): string | null }): string | null {
-  return store.getItem("k"); // finance(storage-at-edge)
+  // the browser's storage only through the edge's helpers: a store named, as a global, a property written or computed, or a name taken out
+  // of an object; a store's call, written or computed; `document.cookie`. Not a key of that name written in an object or a type, nor a
+  // `clear` that a Map has too
+  "site/app/storage.ts": `export function kept(store: { getItem(key: string): string | null; key(i: number): string | null }): (string | null)[] {
+  const one = store.getItem("k"); // finance(storage-at-edge)
+  const two = store["getItem"]("k"); // finance(storage-at-edge)
+  const three = store.key(0); // finance(storage-at-edge)
+  return [one, two, three];
 }
 export const where = { localStorage: 1 };
+export type Where = { sessionStorage: number };
 export const stores = (w: { localStorage: object }): object => w.localStorage; // finance(storage-at-edge)
+export const computed = (w: { localStorage: object }): object => w["localStorage"]; // finance(storage-at-edge)
+export function taken(w: { sessionStorage: object }): object {
+  const { sessionStorage: s } = w; // finance(storage-at-edge)
+  return s;
+}
 export const tab = (): object => sessionStorage; // finance(storage-at-edge)
 declare const sessionStorage: object; // finance(storage-at-edge)
+export const opened = (): object => indexedDB; // finance(storage-at-edge)
+declare const indexedDB: object; // finance(storage-at-edge)
+export const cached = (): object => caches; // finance(storage-at-edge)
+declare const caches: object; // finance(storage-at-edge)
+export const cookie = (document: { cookie: string }): string => document.cookie; // finance(storage-at-edge)
+export const emptied = (m: Map<string, number>): void => m.clear();
 `,
-  // a unit changes only through the function that names the change: no bare \`/ 100\` or \`* 100\`, but in the brands' module
-  "site/app/units.ts": `export const fraction = (p: number): number => p / 100; // finance(percent-scale)
+  // a unit changes only through the function that names the change: no bare scale by 100, in any spelling, but in the brands' module
+  "site/app/units.ts": `const HUNDRED = 100;
+const HUNDREDTH = 0.01;
+const TEN = 10;
+export const fraction = (p: number): number => p / 100; // finance(percent-scale)
 export const percent = (f: number): number => 100 * f; // finance(percent-scale)
+export const hundredth = (p: number): number => p * 0.01; // finance(percent-scale)
+export const before = (p: number): number => 0.01 * p; // finance(percent-scale)
+export const negative = (p: number): number => p / -100; // finance(percent-scale)
+export const written = (p: number): number => p * 1e-2; // finance(percent-scale)
+export const raised = (p: number): number => p / 10 ** 2; // finance(percent-scale)
+export const powered = (p: number): number => p / Math.pow(10, 2); // finance(percent-scale)
+export const byName = (p: number): number => p / HUNDRED; // finance(percent-scale)
+export const bySmallName = (p: number): number => p * HUNDREDTH; // finance(percent-scale)
+export const tenTimesTen = (p: number): number => p / 10 / 10; // finance(percent-scale)
+export const tenByName = (p: number): number => p * TEN * TEN; // finance(percent-scale)
 export const thousandths = (x: number): number => x / 1000;
+export const tenth = (x: number): number => x / 10;
+export const added = (x: number): number => x + 100;
 export function scaled(x: number): number {
   const box = { v: x };
   box.v *= 100; // finance(percent-scale)
+  box.v *= 0.01; // finance(percent-scale)
+  box.v /= HUNDRED; // finance(percent-scale)
   return box.v;
 }
 `,
-  // a brand is made only in its own module: a cast to one, or a guard that says a value is one, anywhere else is caught
-  "packages/schema/src/brands.ts": `declare const percentBrand: unique symbol;
+  // a brand is made only in its own module, matched from the repository's root: a cast to one, or a guard that says a value is one, anywhere
+  // else is caught, under its own name, an imported name or an alias; an overload, or a zod brand, outside the brands' module is caught too
+  "packages/schema/src/brands.ts": `import { z } from "zod";
+declare const percentBrand: unique symbol;
 export type Percent = number & { readonly [percentBrand]: true };
 export const parsePercent = (n: number): Percent | null => (Number.isFinite(n) ? (n as Percent) : null);
 export const fractionOf = (p: Percent): number => p / 100;
 export const isPercent = (n: number): n is Percent => Number.isFinite(n);
+export function same(p: Percent): Percent;
+export function same(p: number): number;
+export function same(p: number): number {
+  return p;
+}
+export const field = z.number().brand<"Field">();
 `,
-  "site/app/forged.ts": `import type { Percent } from "../../packages/schema/src/brands";
+  "site/app/forged.ts": `import type { Percent, Percent as P } from "../../packages/schema/src/brands";
+type Q = P;
 export const forged = (n: number): Percent => n as Percent; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
 export const guarded = (n: number): n is Percent => Number.isFinite(n); // finance(brand-assertion)
 export const inside = (n: number): { rate: Percent } => ({ rate: n }) as { rate: Percent }; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
+export const renamed = (n: number): P => n as P; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
+export const aliased = (n: number): Q => n as Q; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
 export const plain = (n: unknown): number => (typeof n === "number" ? n : 0);
+`,
+  // a file whose path ends as the brands' module does is not it
+  "site/app/vendor/packages/schema/src/brands.ts": `import type { Percent } from "../../../../../../packages/schema/src/brands";
+export const forged = (n: number): Percent => n as Percent; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
+`,
+  "site/app/overloads.ts": `import type { Percent } from "../../packages/schema/src/brands";
+export function forge(n: number): Percent; // finance(overload)
+export function forge(n: number): number {
+  return n;
+}
+export const holder = {
+  run(n: number): number {
+    return n;
+  },
+};
+export declare function ambient(n: number): number;
+`,
+  "site/app/methods.ts": `export const Made = class { // finance(no-classes)
+  twice(n: number): number; // finance(overload)
+  twice(n: string): string; // finance(overload)
+  twice(n: number | string): number | string {
+    return n;
+  }
+};
+`,
+  // a declaration file's functions have no body: their overloads are not counted
+  "site/app/ambient.d.ts": `export declare function described(n: number): number;
+export declare function described(n: string): string;
+`,
+  "site/app/branded.ts": `import { z } from "zod";
+export const tagged = z.number().brand<"Rate">(); // finance(brand-at-home)
+export type Tag = z.core.$brand<"Rate">; // finance(brand-at-home)
+export const brand = { name: "Rate" };
+`,
+  // a throw or a catch written as a promise, outside the edge and panic modules
+  "site/app/rejections.ts": `import "node:assert"; // finance(no-rejection)
+export const caught = (p: Promise<number>): Promise<number> => p.catch(() => 0); // finance(no-rejection)
+export const handled = (p: Promise<number>): Promise<number> => p.then((n) => n, () => 0); // finance(no-rejection)
+export const refused = (): Promise<never> => Promise.reject(new Error("no")); // finance(no-rejection)
+export const thrownIn = (g: Generator<number, void, number>): IteratorResult<number, void> => g.throw(new Error("no")); // finance(no-rejection)
+export const kept = (p: Promise<number>): Promise<number> => p.then((n) => n + 1);
 `,
   // an expected failure is caught only at an edge (storage, fetch, JSON, the address), the schema's and the site's
   "packages/schema/src/edge.ts": `export function parsed(text: string): unknown {
@@ -179,6 +267,7 @@ export const plain = (n: unknown): number => (typeof n === "number" ? n : 0);
     return null;
   }
 }
+export const settled = (p: Promise<number>): Promise<number | null> => p.catch(() => null);
 `,
   "packages/engine/src/planted.ts": `export function rate(base: number, years = 1): number { // finance(default-param)
   return base * years;
@@ -214,26 +303,42 @@ afterAll(() => {
   if (dir) rmSync(dir, { recursive: true, force: true });
 });
 
-/** What each planted file must raise: every line marked with a rule, as `file:line rule`. */
-const expected = [
-  ...Object.entries(PLANTED).flatMap(([file, text]) =>
-    text
-      .trimStart()
-      .split("\n")
-      .flatMap((line, i) => (/\/\/ (.+)$/.exec(line)?.[1] ?? "").split(" ").filter((rule) => /^[\w-]+\([\w-]+\)$/.test(rule)).map((rule) => `${file}:${i + 1} ${rule}`)),
-  ),
-  // a `@ts-expect-error` with no reason, whose line can't carry a mark: any words after it would be its reason
-  `site/app/rust.ts:${(PLANTED["site/app/rust.ts"] ?? "").trimStart().split("\n").findIndex((line) => line.endsWith("@ts-expect-error")) + 1} typescript(ban-ts-comment)`,
-];
+/** Each rule a planted line must raise, as `file:line rule`, once per mark: a line marked twice with a rule raises it twice. */
+const marked = (file: string, text: string): string[] =>
+  text
+    .trimStart()
+    .split("\n")
+    .flatMap((line, i) => (/\/\/ (.+)$/.exec(line)?.[1] ?? "").split(" ").filter((rule) => /^[\w-]+\([\w-]+\)$/.test(rule)).map((rule) => `${file}:${i + 1} ${rule}`));
+
+/** The lines of rust.ts whose comment can't carry a mark, found by their text. */
+const rustLine = (ends: string): number => (PLANTED["site/app/rust.ts"] ?? "").trimStart().split("\n").findIndex((line) => line.endsWith(ends)) + 1;
+
+/** What each planted file must raise, and nothing more: every mark on its lines, and in rust.ts what two comments raise that can't carry
+ * a mark: a `@ts-expect-error` with no reason (any words after it would be its reason), and the silencing comment with no reason, whose
+ * every word after its rule Oxlint reads as one more rule it silences, unused: the `//` and the line's two marks. An unmarked line is one
+ * that must raise nothing. */
+const expected: Record<string, string[]> = Object.fromEntries(
+  Object.entries(PLANTED).map(([file, text]) => [
+    file,
+    [
+      ...marked(file, text),
+      ...(file === "site/app/rust.ts"
+        ? [
+            `${file}:${rustLine("@ts-expect-error")} typescript(ban-ts-comment)`,
+            ...["//", "finance(disable-comment)", "finance(disable-reason)"].map((word) => `${file}:${rustLine("finance(disable-reason)")} Unused oxlint-disable directive (no problems were reported from ${word}).`),
+          ]
+        : []),
+    ].toSorted(),
+  ]),
+);
 
 describe("the lint rules of code.md's Rust model", () => {
-  it.each(expected)("catch the planted %s", (want) => {
-    expect(found).toContain(want);
+  it.each(Object.keys(PLANTED))("raise on %s exactly the findings its lines are marked with, each as many times", (file) => {
+    expect(found.filter((f) => f.startsWith(`${file}:`)).toSorted()).toEqual(expected[file]);
   });
 
-  it("raise nothing else on the planted files: not `== null`, not `as const`, not a written key with `in`, not a default outside the engine, not the error boundary, not a throw in the panic module, not a `try` at an edge, not a cast in a brand's own module, not a test", () => {
-    const ours = new Set(expected.map((e) => e.split(" ")[1]));
-    expect(found.filter((f) => ours.has(f.split(" ")[1]) && !expected.includes(f))).toEqual([]);
+  it("raise nothing on a file that was not planted", () => {
+    expect(found.filter((f) => !Object.keys(PLANTED).some((file) => f.startsWith(`${file}:`)))).toEqual([]);
   });
 });
 

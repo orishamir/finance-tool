@@ -67,10 +67,10 @@ describe("tools/lint.mjs", () => {
   it("accepts the counts of a rule the record lacks, changes nothing else, and refuses a rule it holds or one with no finding", () => {
     const baseline = { oxlint: { r: { "a.ts": 1 } } };
     const current = { oxlint: { r: { "a.ts": 2, "b.ts": 1 }, s: { "a.ts": 7 } }, knip: { files: { "x.ts": 1 } } };
-    expect(accept(baseline, current, "s")).toEqual({ kind: "record", record: { oxlint: { r: { "a.ts": 1 }, s: { "a.ts": 7 } } } });
-    expect(accept(baseline, current, "files")).toEqual({ kind: "record", record: { ...baseline, knip: { files: { "x.ts": 1 } } } });
-    expect(accept(baseline, current, "r")).toEqual({ kind: "error", error: expect.stringMatching(/already holds r/) });
-    expect(accept(baseline, current, "no-such-rule")).toEqual({ kind: "error", error: expect.stringMatching(/no-such-rule/) });
+    expect(accept(baseline, current, "s", new Set())).toEqual({ kind: "record", record: { oxlint: { r: { "a.ts": 1 }, s: { "a.ts": 7 } } } });
+    expect(accept(baseline, current, "files", new Set())).toEqual({ kind: "record", record: { ...baseline, knip: { files: { "x.ts": 1 } } } });
+    expect(accept(baseline, current, "r", new Set())).toEqual({ kind: "error", error: expect.stringMatching(/already holds r/) });
+    expect(accept(baseline, current, "no-such-rule", new Set())).toEqual({ kind: "error", error: expect.stringMatching(/no-such-rule/) });
   });
 
   it("writes the record with its keys in order", () => {

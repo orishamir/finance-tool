@@ -347,6 +347,7 @@
    "site/app/lib/jsx-scan.ts": 1
   },
   "finance(brand-assertion)": {},
+  "finance(brand-at-home)": {},
   "finance(default-param)": {
    "packages/engine/src/formulas/deal.ts": 1,
    "packages/engine/src/formulas/fees.ts": 5,
@@ -617,6 +618,31 @@
    "tools/search-top3.ts": 2,
    "tools/weight.mjs": 1
   },
+  "finance(no-rejection)": {
+   "site/app/components/decoder/institutions/terms-code.ts": 1,
+   "site/app/components/fee-deal/bar-end.tsx": 1,
+   "site/app/components/fee-deal/page.tsx": 1,
+   "site/app/components/provenance-sheets.tsx": 1,
+   "site/app/components/provenance.tsx": 3,
+   "site/app/components/search.tsx": 3,
+   "site/app/entry.client.tsx": 3,
+   "site/app/lib/background.ts": 1,
+   "site/app/lib/fee-page-data.ts": 1,
+   "site/app/lib/keep-storage.ts": 1,
+   "site/app/lib/providers.ts": 2,
+   "site/app/lib/search-files.ts": 1,
+   "site/app/routes/companies.tsx": 2,
+   "site/app/routes/deal.tsx": 1,
+   "site/app/routes/documents.tsx": 2,
+   "site/app/routes/invest.tsx": 2,
+   "site/app/routes/rules.tsx": 2,
+   "site/scripts/kit-input-check.mjs": 39,
+   "tools/box-check.mjs": 4,
+   "tools/first-tap.mjs": 2,
+   "tools/jump-check.mjs": 3,
+   "tools/quote-fragments.mjs": 3,
+   "tools/weight.mjs": 1
+  },
   "finance(no-throw-statements)": {
    "packages/engine/src/compare/ranking.ts": 2,
    "packages/engine/src/fees/materiality.ts": 2,
@@ -802,6 +828,7 @@
    "site/app/routes/guide.tsx": 2,
    "site/scripts/kit-input-check.mjs": 1
   },
+  "finance(overload)": {},
   "finance(percent-scale)": {
    "packages/engine/src/formulas/fund-gap.ts": 10,
    "packages/engine/src/formulas/holding-tax.ts": 4,
@@ -828,13 +855,14 @@
    "site/app/components/kit/amount-lanes.tsx": 5,
    "site/app/components/kit/change-chart.tsx": 1,
    "site/app/components/kit/compare-table.tsx": 1,
-   "site/app/components/kit/cost-stack.tsx": 2,
+   "site/app/components/kit/cost-stack.tsx": 3,
    "site/app/components/kit/diff-row.tsx": 1,
    "site/app/components/kit/dot-strip.tsx": 1,
    "site/app/components/kit/fields.tsx": 1,
    "site/app/components/kit/gallery.tsx": 15,
    "site/app/components/kit/marker.tsx": 3,
    "site/app/components/kit/meter-bar.tsx": 1,
+   "site/app/components/kit/region-map.tsx": 2,
    "site/app/components/kit/stairs-chart.tsx": 2,
    "site/app/components/kit/stretch.tsx": 1,
    "site/app/lib/account-map.ts": 1,
@@ -847,7 +875,7 @@
    "site/app/lib/format.ts": 15,
    "site/app/lib/fx.ts": 2,
    "site/app/lib/guide-signature-g2.ts": 3,
-   "site/app/lib/guide-signature.ts": 13,
+   "site/app/lib/guide-signature.ts": 14,
    "site/app/lib/instruments.server.ts": 2,
    "site/app/lib/invest-work.ts": 1,
    "site/app/lib/invest.ts": 9,
@@ -860,14 +888,11 @@
    "site/app/lib/track-exposure.ts": 1,
    "site/app/lib/value.ts": 1,
    "site/scripts/prerender-time.mjs": 1,
+   "tools/rank-flags.mjs": 1,
    "tools/rank-scan.ts": 2,
    "tools/weight.mjs": 1
   },
-  "finance(storage-at-edge)": {
-   "site/scripts/layout-check.mjs": 2,
-   "tools/box-check.mjs": 6,
-   "tools/jump-check.mjs": 2
-  },
+  "finance(storage-at-edge)": {},
   "react(immutability)": {
    "site/app/components/fee-deal/editor.tsx": 1,
    "site/app/components/kit/case-table.tsx": 2,
