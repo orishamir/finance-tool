@@ -195,13 +195,14 @@ export function oneYearDeposits<T extends BreakRecord>(records: readonly T[]): r
  * opens none of is left out. One per bank, sorted by bank.
  */
 export function plainOneYearDeposits<T extends PlainDepositRecord>(records: readonly T[], amount: number): readonly T[] {
-  const byBank = new Map<string, readonly T[]>();
+  // oxlint-disable-next-line finance/mutable-array -- each bank's offers of its latest snapshot, added to in place as the loop reads them
+  const byBank = new Map<string, T[]>();
   for (const d of records) {
     if (d.wrapper_id !== "bank-deposit" || d.rate_type !== "fixed" || d.linkage !== "none" || d.term_months.value !== 12) continue;
     if (d.exit_points.exists || d.variant) continue;
     const mine = byBank.get(d.bank);
     if (!mine || d.snapshot > mine[0]!.snapshot) byBank.set(d.bank, [d]);
-    else if (d.snapshot === mine[0]!.snapshot) byBank.set(d.bank, [...mine, d]);
+    else if (d.snapshot === mine[0]!.snapshot) mine.push(d);
   }
   const out: T[] = [];
   for (const mine of byBank.values()) {

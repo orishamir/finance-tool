@@ -74,7 +74,8 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
 
   // Units are 100-NIS face amounts at the issue index; price per unit is 100 × I_m for a linked series.
   const price = (m: number) => (linked ? I[m]! : 1);
-  let lots: readonly Lot[] = [];
+  // oxlint-disable-next-line finance/mutable-array -- the lots held, a lot added in place by each month's buy and each coupon reinvested
+  let lots: Lot[] = [];
   // F-09: what the sale's gain counts beside the price, by who computes its tax (G-20)
   const counted = gainCounted(gainTaxOf(input.gainTax));
   const orders = new OrderCash(tariff.buy, { fxRate: 1 });
@@ -84,9 +85,10 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     if (!(trade > 0)) return;
     tally.fee("trade", commission);
     // the order's commission is kept beside the lot's cost, which counts it where the gain's computation does (TXS-06)
-    lots = [...lots, { units: trade / price(m), basis: trade, commission, index: eventIndex }];
+    lots.push({ units: trade / price(m), basis: trade, commission, index: eventIndex });
   };
 
+  // oxlint-disable-next-line finance/mutable-field -- each coupon's figure, named as the month loop pays it
   const detail: Record<string, number> = {};
   // oxlint-disable-next-line finance/mutable-field -- each coupon's figure, named as the month loop pays it
   let couponCount = 0;
@@ -120,7 +122,7 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     if (!(pay > 0)) return;
     const sold = sales.solve(pay, totalUnits(lots) * price(m), (v) => saleGainOf(m, v, counted.purchase));
     salesAllGains += saleGainOf(m, sold.value, true);
-    lots = removeFifo(lots, sold.value / price(m));
+    lots = [...removeFifo(lots, sold.value / price(m))];
     sales.record(sold.gain, sold.tax);
     tally.taxDuring += sold.tax;
     // the rule is on the book where the sale paid a tax: a sale the year's tax asks nothing of can leave a fraction of an agora from
