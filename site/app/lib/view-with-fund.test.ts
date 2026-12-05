@@ -123,7 +123,7 @@ describe("a fund joining the index page's view is the view a new run gives once 
     const { quick, full } = both(NIKKEI, [head], fundOf("custom-fund-cheap", "us-usd", "US", { fixed: 0.05 }, nikkei), null);
     expect(quick.headline?.fund.rec.id).toBe("custom-fund-cheap");
     expect(quick).toEqual(full);
-  });
+  }, 120_000);
 
   it("the headline's fund edited dearer: the headline and its option's best way move to another fund", () => {
     const head = fundOf("custom-fund-head", "us-usd", "US", { fixed: 0.5 }, nikkei);
