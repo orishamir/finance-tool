@@ -1318,7 +1318,7 @@ function coversIn(r: DealRead, p: DealPeriod, fx: FxSnapshot | null, unit: { pri
       against: s.offset!.kind,
       action,
       from: x.at === 0 ? ("any" as const) : reading(x.at!, "nis", "F-127", inputs, r.today),
-      side: one ? ("all" as DealSide) : x.side,
+      side: one ? ("all") : x.side,
     }));
   });
 }

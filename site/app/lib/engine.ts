@@ -231,7 +231,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
   } catch (e) {
     if (e instanceof BlockedError) return { kind: "blocked", ruleId: e.ruleId, ...(e.question ? { question: e.question } : {}), ...(e.gap ? { gap: e.gap } : {}), messageHe: blockedHe };
     if (e instanceof FigureNotUpdatedError) return { kind: "figure-not-updated", ruleId: e.ruleId, figure: e.figure, messageHe: figureNotUpdatedHe };
-    if (e instanceof NotEvaluatedError || e instanceof RecordInputError || e instanceof MissingRuleError) return { kind: "failed", message: (e as Error).message, messageHe: failureHe((e as Error).message) };
+    if (e instanceof NotEvaluatedError || e instanceof RecordInputError || e instanceof MissingRuleError) return { kind: "failed", message: e.message, messageHe: failureHe(e.message) };
     { const message = e instanceof Error ? e.message : String(e); return { kind: "failed", message, messageHe: failureHe(message) }; }
   }
 }
@@ -242,7 +242,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
  */
 export function withP05Inputs(p05: ParameterRecord, values: Partial<Record<P05Input, ValueObject>>): ParameterRecord {
   const own = p05 as unknown as { inputs: Record<string, unknown>; replaced?: readonly string[] };
-  return { ...p05, inputs: { ...own.inputs, ...values }, replaced: [...new Set([...(own.replaced ?? []), ...Object.keys(values)])] } as unknown as ParameterRecord;
+  return { ...p05, inputs: { ...own.inputs, ...values }, replaced: [...new Set([...(own.replaced ?? []), ...Object.keys(values)])] };
 }
 
 /** P-05's own value of an input, as the parameter file holds it (with its rationale for the sheet). */

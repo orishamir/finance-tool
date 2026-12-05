@@ -396,7 +396,7 @@ for (const path of paths.split(",")) {
             const y0 = (await s.boundingBox())?.y;
             await s.selectOption(v).catch(() => {});
             const res = await after(`select ${i + 1} = ${v}`);
-            const dy = Math.round(((await s.boundingBox())?.y ?? NaN) - y0);
+            const dy = Math.round(((await s.boundingBox())?.y ?? Number.NaN) - y0);
             if (!(Math.abs(dy) <= TOL)) res.count++;
             res.lines.push(`    held: field ${Math.abs(dy) <= TOL ? "HELD" : `FIELD MOVED ${dy}`} (select ${i + 1} = ${v})`);
             out.push(res);

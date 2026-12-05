@@ -286,19 +286,19 @@ describe("the builder's blocks", () => {
   it("shows a card's one price, and edits it, in the first case where none is named", () => {
     expect(b.rows[0]!.stages[0]!.price).toMatchObject({ form: "action", figures: { rate: { value: 0.4 } } });
     expect(b.rows[0]!.priced).toBe(true);
-    expect(panel(r, "fee-trade")!.open!.case).toBe("c1");
+    expect(panel(r, "fee-trade")!.open.case).toBe("c1");
     expect(toolbox(r, "fee-trade")!.addTo!.when![0]!.text).toBe(copy.cases.values.what.tase);
     const edited = editPrice(trade(), "buy", 0, (p) => withFigure(p, "rate", 0.5));
     expect(edited.cases[0]!.stages[0]!.price).toMatchObject({ rate: { v: 0.5 } });
   });
   it("opens the chosen case in the panel, its slots and its parts with the figures each edits", () => {
     const p = panel(r, "fee-trade", "c3")!;
-    expect(p.open!.case).toBe("c3");
-    expect(p.open!.slots.map((s) => [s.kind, s.words.text, s.mine])).toEqual([
+    expect(p.open.case).toBe("c3");
+    expect(p.open.slots.map((s) => [s.kind, s.words.text, s.mine])).toEqual([
       ["what", copy.cases.values.what.us, undefined],
       ["track", "מסלול 1", true],
     ]);
-    expect(p.open!.buy[0]!.parts.map((x) => [x.id, x.fields.map((f) => f.figure), x.remove])).toEqual([
+    expect(p.open.buy[0]!.parts.map((x) => [x.id, x.fields.map((f) => f.figure), x.remove])).toEqual([
       ["perUnit", ["amount"], "charge"],
       ["min", ["min"], "part"],
       ["cap", ["cap"], "part"],
@@ -411,20 +411,20 @@ describe("the edits that make cases", () => {
   it("adds and takes away a case's parts, as the toolbox does, in that case alone", () => {
     const withMin = setPart(trade(), "min", true, { caseId: "c2" });
     expect(withMin).toEqual(trade());
-    const disc = setPart(trade(), "discount", true, { caseId: "c1" }) as CasesFee;
+    const disc = setPart<CasesFee>(trade(), "discount", true, { caseId: "c1" });
     expect(disc.cases[0]!.stages[0]!.price).toMatchObject({ discount: { pct: { v: 0, blank: true } } });
     expect(disc.cases[1]).toEqual(trade().cases[1]);
     expect(setPart(disc, "discount", false, { caseId: "c1" })).toEqual(trade());
-    expect((setPart(trade(), "cap", true, { caseId: "c1", value: 30 }) as CasesFee).cases[0]!.stages[0]!.price).toMatchObject({ cap: { v: 30 } });
+    expect(setPart<CasesFee>(trade(), "cap", true, { caseId: "c1", value: 30 }).cases[0]!.stages[0]!.price).toMatchObject({ cap: { v: 30 } });
     expect(setPart(trade(), "offset", true, { caseId: "c1" })).toEqual(trade());
-    expect((setPart(trade(), "sale", true, { caseId: "c3" }) as CasesFee).cases[2]!.sale).toEqual(trade().cases[2]!.stages);
+    expect(setPart<CasesFee>(trade(), "sale", true, { caseId: "c3" }).cases[2]!.sale).toEqual(trade().cases[2]!.stages);
     // a change of price with time splits the case's price at its month, the later a copy; without a month nothing is added
-    const changed = setPart(trade(), "until", true, { caseId: "c1", month: "2027-06" }) as CasesFee;
+    const changed = setPart<CasesFee>(trade(), "until", true, { caseId: "c1", month: "2027-06" });
     expect(changed.cases[0]!.stages.map((s) => s.until)).toEqual(["2027-06", undefined]);
     expect(changed.cases[0]!.stages[1]!.price).toEqual(trade().cases[0]!.stages[0]!.price);
     const t = trade();
     expect(setPart(t, "until", true, { caseId: "c1" })).toBe(t);
-    expect((setPart(trade(), "share", true, { caseId: "c2" }) as CasesFee).cases[1]!.stages[0]!.price).toEqual({ form: "action", rate: { v: 0, blank: true } });
+    expect(setPart<CasesFee>(trade(), "share", true, { caseId: "c2" }).cases[1]!.stages[0]!.price).toEqual({ form: "action", rate: { v: 0, blank: true } });
   });
   it("keeps a case or a thing taken away for the undo", () => {
     const d = deal();
@@ -443,7 +443,7 @@ describe("every house's whole price list", () => {
       for (const f of h.fees) for (const c of f.cases ?? []) for (const s of c.stages) if (s.price.form === "action") expect(s.price.rate.src, h.id).toBeDefined();
       for (const is of ["tase", "mutualFunds", "makam", "us", "europe", "world"]) {
         const d = { ...deal(), fees: [], readFor: [{ by: "what", is }] } as FeeDeal;
-        const filled = { ...d, fees: h.fees.map((f, k) => ({ ...structuredClone(f), id: `fee-${k}` }) as Fee) };
+        const filled = { ...d, fees: h.fees.map((f, k) => ({ ...structuredClone(f), id: `fee-${k}` })) };
         const r = readFees(filled);
         expect(r.fees.length + r.unmatched.length, `${h.id} ${is}`).toBeGreaterThanOrEqual(h.fees.length);
       }

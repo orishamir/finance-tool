@@ -55,7 +55,7 @@ export async function loader() {
 
   const light: LightRule[] = all
     .map((r) => {
-      const src = rowSource(r as unknown as SourcedRule, publishersHe);
+      const src = rowSource(r, publishersHe);
       return {
         id: r.id,
         title: listTitle(r, slots),
@@ -457,8 +457,8 @@ export default function Rules() {
       );
     }
   }, [wantedKey]);
-  const rules = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b!.rules)) as Record<string, RuleRecord>, [loaded]);
-  const ruleUses = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b!.ruleUses)) as Record<string, RuleUses>, [loaded]);
+  const rules = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b.rules)) as Record<string, RuleRecord>, [loaded]);
+  const ruleUses = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b.ruleUses)) as Record<string, RuleUses>, [loaded]);
   const heads = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b?.heads)) as Record<string, RuleHead>, [loaded]);
   const pd = { rules, heads, terms: {}, dimensions: data.dimensions, today: data.today, ruleUses };
 
@@ -551,7 +551,7 @@ export default function Rules() {
     // the fact is its rule's: a figure in it opens no chip of that rule (`opensAround`)
     body: (
       <span data-opens-scope data-opens={f.id}>
-        <SlottedText text={f.text} source={{ rules: data.factRules as Record<string, RuleRecord>, today: data.today }} />
+        <SlottedText text={f.text} source={{ rules: data.factRules, today: data.today }} />
       </span>
     ),
     source: f.source,

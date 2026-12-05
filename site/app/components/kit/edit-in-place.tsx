@@ -71,7 +71,7 @@ function LiveEdit({ label, field, onOpen, children, className }: Parameters<type
         data-edit-in-place="open"
         className="inline-flex"
         onClick={(e) => e.stopPropagation()}
-        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOn(false)}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOn(false)}
         // Esc: the field puts its figure back first, then the figure is back at rest
         onKeyDownCapture={(e) => {
           if (e.key !== "Escape") return;

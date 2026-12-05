@@ -82,7 +82,7 @@ const guidePages = () =>
     for (const id of wrapperId.options) {
       // a product whose guide is part of another's (guideFolds) has no page of its own
       if (guideFolds[id] || !buildGuidePage(id)) continue;
-      out.push([id, (await guideLoader({ params: { id } } as never)) as Record<string, unknown> & Shipped]);
+      out.push([id, (await guideLoader({ params: { id } } as never))]);
     }
     return out;
   })());
@@ -93,7 +93,7 @@ const exposurePages = () =>
   (exposures ??= (async () => {
     const folded = exposureFolds();
     const out: [string, Record<string, unknown> & Shipped][] = [];
-    for (const e of loadExposures()) if (!folded[e.id]) out.push([e.id, (await exposureLoader({ params: { id: e.id } } as never)) as Record<string, unknown> & Shipped]);
+    for (const e of loadExposures()) if (!folded[e.id]) out.push([e.id, (await exposureLoader({ params: { id: e.id } } as never))]);
     return out;
   })());
 
@@ -194,7 +194,7 @@ function citedIn(node: unknown): string[] {
   const own = [
     ...(Array.isArray(o.rulesUsed) ? (o.rulesUsed as { id?: unknown }[]).map((r) => r.id) : []),
     ...(Array.isArray(o.labels) ? (o.labels as { ruleId?: unknown }[]).map((l) => l.ruleId) : []),
-    ...(Array.isArray(o.flags) ? o.flags.flatMap((code) => (typeof code === "string" ? slotIds(flags[code as keyof typeof flags]?.text ?? "") : [])) : []),
+    ...(Array.isArray(o.flags) ? o.flags.flatMap((code) => (typeof code === "string" ? slotIds(flags[code]?.text ?? "") : [])) : []),
   ].filter((x): x is string => typeof x === "string");
   return [...own, ...Object.entries(o).flatMap(([k, v]) => (k === "rule_ids" && Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : citedIn(v)))];
 }

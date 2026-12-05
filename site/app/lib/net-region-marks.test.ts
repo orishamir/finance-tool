@@ -85,7 +85,7 @@ const viewAt = (index: IndexName, plan: keyof typeof PLANS): InvestView => {
   return v;
 };
 const runsOf = (view: InvestView): { house: string; rec: FundRecord; way: WayPrice }[] =>
-  allFunds(view).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, way]) => ("valueN" in way ? [{ house, rec: f.rec, way: way as WayPrice }] : [])));
+  allFunds(view).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, way]) => ("valueN" in way ? [{ house, rec: f.rec, way: way }] : [])));
 
 /** The "~" of a cost at two ends of an added index's net deduction: the run's label, with its ends. */
 const netRegion = (v: SiteValue) => (v.labels ?? []).flatMap((l) => (l.code === "cautious" && l.ends?.why === "net-region" ? [l.ends] : []));
@@ -174,7 +174,7 @@ describe("the card check: the \"~\" of an added index's net deduction opens on t
   const data = { rules: {}, terms: {}, dimensions: {}, today: t };
   const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
   const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data, headId: "h", descId: "d" })))));
   const inputsOf = (v: SiteValue) => (v.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
   const a07Of = (fund: SiteValue) => Object.values(inputsOf(fund)).find((v) => v.computed_from?.formula === "F-133" || v.computed_from?.formula === "F-92");
   const pairOf = (index: IndexName, form: string) => {
@@ -212,7 +212,7 @@ describe("the card check: the \"~\" of a publisher not said opens on the sheet o
   const data = { rules: {}, terms: {}, dimensions: {}, today: t };
   const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
   const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/&amp;/g, "&");
-  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data, headId: "h", descId: "d" })))));
   const inputsOf = (v: SiteValue) => (v.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
   const a07Of = (fund: SiteValue) => Object.values(inputsOf(fund)).find((v) => v.computed_from?.formula === "F-133" || v.computed_from?.formula === "F-92");
   const pairOf = (index: IndexName, form: string) => {
@@ -263,7 +263,7 @@ describe("a swap fund with no gap on an added index: its publisher's deduction w
   const data = { rules: {}, terms: {}, dimensions: {}, today: t };
   const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
   const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/&amp;/g, "&");
-  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data, headId: "h", descId: "d" })))));
   const whyOf = (v: SiteValue) => (v.labels ?? []).flatMap((l) => (l.code === "cautious" && l.ends ? [l.ends.why] : []));
   /** Each doubt's words after its range, which the two share. */
   const ownOf = (why: "swap-region" | "swap-deduction-unknown") => numbers.insideTaxDoubt[why].text("", "", "region").split("הקצה שמשאיר לכם פחות. ")[1] ?? "";
@@ -466,7 +466,7 @@ describe("F-133 (f): a gap against the net version with the index's gross return
   const data = { rules: {}, terms: {}, dimensions: {}, today: t };
   const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
   const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/&amp;/g, "&");
-  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data, headId: "h", descId: "d" })))));
   const inputsOf = (v: SiteValue) => (v.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
   const w = invest.pair.fundInputs;
   const f = invest.customEntries.fields;

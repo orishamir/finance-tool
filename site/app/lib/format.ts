@@ -342,7 +342,7 @@ export function formatValue(value: number | string | boolean | null, unit: strin
   if (typeof value === "string") {
     if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return fmt.date(value);
     if (/^\d{4}-\d{2}$/.test(value)) return fmt.period(value);
-    if (numbers.enums[value]) return numbers.enums[value]!;
+    if (numbers.enums[value]) return numbers.enums[value];
     const dm = /^(\d{1,2}) ([A-Z][a-z]+)$/.exec(value);
     if (dm && numbers.monthsHe[dm[2]!]) return `${dm[1]} ${numbers.monthsHe[dm[2]!]}`;
     return value;

@@ -429,7 +429,7 @@ it("a taxable fund's distributions, exempt to the holder, add nothing to the sur
 
 describe("an open rule at exit lists the wrapper with its pre-tax value (B3)", () => {
   it("securities", () => {
-    const open = rules.map((r) => (r.id === "TXS-09" ? ({ ...r, strength: "open", figures: undefined } as RuleRecord) : r));
+    const open = rules.map((r): RuleRecord => (r.id === "TXS-09" ? { ...r, strength: "open", figures: undefined } : r));
     const r = runSecurities(fund({ fund: { kind: "israeli-fund" }, market: { grossReturn: 0.06, inflation: 0.02 } }), context(open));
     expect(r.outcome).toEqual({ code: "listed-not-ranked", reason: "TXS-09" });
     expect(r.taxAtExit).toBe(0);

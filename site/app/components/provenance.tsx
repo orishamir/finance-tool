@@ -1069,7 +1069,7 @@ export function glideFrame(shown: number | null, landing: string | null): number
 export function useAnimatedValue(target: number | null, enabled: boolean): number | null {
   // not a number to glide to: NaN takes its goal at once, either way
   const moves = enabled && target !== null;
-  const shown = useGlidingNumbers([moves ? target : NaN])[0]!;
+  const shown = useGlidingNumbers([moves ? target : Number.NaN])[0]!;
   return moves && Number.isFinite(shown) ? shown : target;
 }
 

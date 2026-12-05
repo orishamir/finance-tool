@@ -35,7 +35,7 @@ describe("content figures", () => {
     };
     for (const [kind, loader] of [["guide", guideLoader], ["exposure", exposureLoader]] as const)
       for (const { id, file } of pages(kind)) {
-        const d = await load(loader as (a: never) => unknown, id);
+        const d = await load(loader, id);
         if (d) missing.push(...calls(file).filter((c) => !d.figures[c.id]).map((c) => `${kind}/${id}: ${c.id}`));
       }
     expect([...new Set(missing)]).toEqual([]);

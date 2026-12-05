@@ -31,7 +31,7 @@ const Ctx = createContext<InputsApi>({ state: empty, ready: false, setEntered: (
 
 function load(): InputsState {
   const i = inputsFromRecord(ensureLoaded().state.inputs);
-  return { entered: i.entered as InputsState["entered"], age: i.age, employment: i.employment, insurance: i.insurance ?? null };
+  return { entered: i.entered, age: i.age, employment: i.employment, insurance: i.insurance ?? null };
 }
 
 export function InputsProvider({ children }: { children: ReactNode }) {
@@ -81,7 +81,7 @@ const sameInputs = (a: ReturnType<typeof inputsFromRecord>, b: InputsState) => J
 
 /** A value that did not change keeps its saved object (and its date). */
 function keepDates(old: ReturnType<typeof getSnapshot>["state"]["inputs"], next: ReturnType<typeof getSnapshot>["state"]["inputs"]) {
-  return Object.fromEntries(Object.entries(next).map(([k, v]) => [k, old[k] && old[k]!.value === v.value ? old[k]! : v]));
+  return Object.fromEntries(Object.entries(next).map(([k, v]) => [k, old[k] && old[k].value === v.value ? old[k] : v]));
 }
 
 export function useInputs(): InputsApi {

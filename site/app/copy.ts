@@ -888,7 +888,7 @@ export const rulesPage = {
 
 /** The Hebrew topic name of a rule-base file (never the file name). */
 export function topicName(file: string): string {
-  return (rulesPage.groups as Record<string, string>)[file] ?? rulesPage.topicOther;
+  return rulesPage.groups[file] ?? rulesPage.topicOther;
 }
 
 export const parametersPage = {

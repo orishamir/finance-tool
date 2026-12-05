@@ -196,7 +196,7 @@ describe("a sourced figure's source", () => {
   const value = (page?: number, extra: Partial<SiteValue> = {}, hash = ""): SiteValue => ({
     value: 3,
     unit: "pct",
-    source: { url: `https://example.org/law.pdf${hash}`, title: "law.pdf", publisher: "x", strength: "primary", ...(page ? { page } : {}) } as SiteValue["source"],
+    source: { url: `https://example.org/law.pdf${hash}`, title: "law.pdf", publisher: "x", strength: "primary", ...(page ? { page } : {}) },
     checked: today,
     effective_from: null,
     effective_to: null,

@@ -99,12 +99,12 @@ export function foldFlat<F extends AnyFee>(fee: F, given: (caseId: string | null
   // a case with steps is a case for each step of the range; any other case is any size
   const split = (x: Priced, when: When[], id: string): Case[] => {
     const own = stepped.get(x);
-    if (!own) return [{ ...x, id, when: [...when, "any"] } as Case];
+    if (!own) return [{ ...x, id, when: [...when, "any"] }];
     return Array.from({ length: steps }, (_, i) => ({ id: i === 0 ? id : `${id}-s${i}`, when: [...when, i], stages: [{ price: priceAt(own, i) }] }));
   };
   if (hasCases(fee as Fee)) {
     const f = fee as Extract<F, { cases: Case[] }>;
-    return { ...f, by: [...f.by, range], cases: f.cases.flatMap((c) => split(c, c.when, c.id).map((n, k) => (k === 0 ? { ...c, ...n } : n))) } as F;
+    return { ...f, by: [...f.by, range], cases: f.cases.flatMap((c) => split(c, c.when, c.id).map((n, k) => (k === 0 ? { ...c, ...n } : n))) };
   }
   const { stages: _stages, sale: _sale, ...head } = fee as Extract<F, { stages: unknown }>;
   return { ...head, by: [range], cases: split(priced[0]!, [], "c1") } as unknown as F;

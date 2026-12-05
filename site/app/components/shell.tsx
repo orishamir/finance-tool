@@ -10,6 +10,7 @@ import { Button, CountingFigures, clearOfReceiptStub, cx, gershayim, TextLink, W
 import { useHydrated } from "../lib/hooks";
 import { onDockRoom } from "../lib/dock-room";
 import { FailureNotice } from "./failure-notice";
+import type { loader as rootLoader } from "../root";
 
 export type Current = "guide" | "decoder" | "rules" | "documents" | "parameters" | "home" | "other";
 
@@ -51,7 +52,7 @@ export function useOpenSearch() {
 
 export function PageShell({ current, data: pageData, children }: { current: Current; data: ProvenanceData; children: ReactNode }) {
   // every page's sheets know the parameter cards, the source hosts' Hebrew names, the open questions and where each company's terms are listed (root loader)
-  const method = useRouteLoaderData("root") as { parameterAnchors: Record<string, string>; publishersHe: Record<string, string>; openQuestions: NonNullable<ProvenanceData["openQuestions"]>; companies: NonNullable<ProvenanceData["companies"]>; ownDocs: NonNullable<ProvenanceData["ownDocs"]> } | undefined;
+  const method = useRouteLoaderData<typeof rootLoader>("root");
   const data = useMemo<ProvenanceData>(() => {
     if (!method) return pageData;
     return { ...pageData, parameters: pageData.parameters ?? method.parameterAnchors, publishersHe: pageData.publishersHe ?? method.publishersHe, openQuestions: pageData.openQuestions ?? method.openQuestions, companies: pageData.companies ?? method.companies, ownDocs: pageData.ownDocs ?? method.ownDocs };

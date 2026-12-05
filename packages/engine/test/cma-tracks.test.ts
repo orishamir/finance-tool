@@ -37,6 +37,6 @@ describe("latestTracks", () => {
     const tracks = latestTracks([file(5, "2026-08"), file(0.5, "2026-09")]);
     expect(tracks).toHaveLength(1);
     expect(tracks[0]).toMatchObject({ dataset: "gemelnet", report_period: "2026-09" });
-    expect(tracks[0]!.fees.avg_annual_management_fee!.value).toBe(0.5);
+    expect(tracks[0]!.fees.avg_annual_management_fee.value).toBe(0.5);
   });
 });

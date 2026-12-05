@@ -255,7 +255,7 @@ export function samePrice(a: DealPrice, b: DealPrice): boolean {
   };
   const x = norm(a), y = norm(b);
   const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
-  return [...keys].every((k) => (typeof x[k] === "number" && typeof y[k] === "number" ? near(x[k] as number, y[k] as number) : x[k] === y[k]));
+  return [...keys].every((k) => (typeof x[k] === "number" && typeof y[k] === "number" ? near(x[k], y[k]) : x[k] === y[k]));
 }
 
 /** A third party's fee as one comparable string: its form and figures (a minimum of 0 as none), its currency the shekel where absent. */
@@ -508,7 +508,7 @@ function deciderAt(p: { rate: number; min?: number; max?: number; cap?: number; 
  * Neighbouring stretches of the same part are one.
  */
 function stretchesOf(p: { rate: number; min?: number; max?: number; cap?: number; flat?: DealFlat }): Stretch[] {
-  const over = (x: number | undefined, y: number | undefined) => (x !== undefined && y !== undefined && y > 0 ? x / y : NaN);
+  const over = (x: number | undefined, y: number | undefined) => (x !== undefined && y !== undefined && y > 0 ? x / y : Number.NaN);
   const cuts = [...new Set([p.flat?.upTo, over(p.min, p.cap), over(p.min, p.rate), over(p.max, p.rate), over(p.max, p.cap)].filter((x): x is number => x !== undefined && Number.isFinite(x) && x > 0))].sort((a, b) => a - b);
   const out: Stretch[] = [];
   [0, ...cuts].forEach((from, k) => {

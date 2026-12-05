@@ -74,7 +74,7 @@ beforeAll(async () => {
     const out = html(createElement(AccountsList, { figure: HEAD, catches: rows.map((r) => catchesOf(r.value, place)), list }));
     return { html: out, items: [...opened] };
   };
-  sheetOf = (item) => text(html(createElement(SheetContent, { item, data: data as never, headId: "h", descId: "d" })));
+  sheetOf = (item) => text(html(createElement(SheetContent, { item, data: data, headId: "h", descId: "d" })));
   vi.doUnmock("../kit/help-mark");
   vi.resetModules();
 });

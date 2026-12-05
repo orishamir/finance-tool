@@ -40,7 +40,7 @@ describe("F-63 a run listed on a method gap", () => {
 
 describe("F-63 a run listed on an open rule at its exit", () => {
   it("is not compared as if its exit tax were zero: the row is not comparable on the rule (F-118, not built)", () => {
-    const open = rules.map((r) => (r.id === "TXS-09" ? { ...r, strength: "open" as const, figures: undefined } : r)) as typeof rules;
+    const open = rules.map((r): (typeof rules)[number] => (r.id === "TXS-09" ? { ...r, strength: "open", figures: undefined } : r));
     const ctx = context(open);
     const run = runSecurities({ goal: input(0.02).goal, market: input(0.02).market, fund: { kind: "israeli-fund" }, tariff: {}, profile: {} }, ctx);
     expect(run.outcome).toEqual({ code: "listed-not-ranked", reason: "TXS-09" });

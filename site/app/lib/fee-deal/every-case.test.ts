@@ -105,7 +105,7 @@ describe("the parts every case holds alike", () => {
     expect(typedOnce.cases.map((c) => (c.stages[0]!.price as { perSecurity?: { v: number } }).perSecurity?.v)).toEqual([5000, 5000, 5000, 5000, 5000, 5000]);
     expect(every(typedOnce)).toEqual(["maxPerSecurity"]);
     // one case's maximum edited inside its own cell: the cases differ, and the part stands in the grid again
-    const split = editPrice(typedOnce, "buy", 0, (p) => withFigure(p, "perSecurity", 7400), "us1") as CasesFee;
+    const split = editPrice<CasesFee>(typedOnce, "buy", 0, (p) => withFigure(p, "perSecurity", 7400), "us1");
     expect(every(split)).toEqual([]);
   });
 

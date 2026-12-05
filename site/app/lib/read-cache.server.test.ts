@@ -21,7 +21,7 @@ describe("a value's source as the site reads it", () => {
       notValue: { source: { url: "https://example.org", publisher: "Kept", publisher_he: "נשמר", fetched_from: "https://example.org/a.csv" } },
     }),
   );
-  const read = readJsonCached<Record<string, { source: Record<string, unknown> }>>(file);
+  const read = readJsonCached(file) as Record<string, { source: Record<string, unknown> }>;
 
   it("leaves out fetched_from, and the English publisher where there is a Hebrew one, keeping the page and the Hebrew name", () => {
     expect(read.named?.source).toEqual({ url: "https://data.gov.il/he/datasets/cma/gemelnet", title: "t", publisher: "", publisher_he: "רשות שוק ההון, ביטוח וחיסכון", strength: "primary" });

@@ -69,7 +69,7 @@ export function renameValueIn(deal: FeeDeal, feeId: string, t: number, from: str
   const next = renameValue(fee, t, from, to);
   if (next === fee) return deal;
   const fees = deal.fees.map((f) => (f.id === feeId ? next : f));
-  const key = pickKey(fee.by[t]!);
+  const key = pickKey(fee.by[t]);
   const still = fees.some((f) => hasCases(f) && f.by.some((b, j) => pickKey(b) === key && thingValues(f, j).includes(from)));
   const readFor = still ? deal.readFor : deal.readFor?.map((p) => (p.by === key && p.is === from ? { ...p, is: to.trim() } : p));
   return { ...deal, fees, ...(readFor ? { readFor } : {}) };

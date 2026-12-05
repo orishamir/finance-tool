@@ -62,7 +62,7 @@ export function publishedDeposit(wrapperId: string, spec: { deposit_terms?: stri
   if (!record || !rate || typeof rate.value !== "number" || rate.unit !== "pct_per_year") return null;
   const max = record.amount_range?.max;
   const ceiling = wrapperId === "current-account" && max && max.unit === "nis" && typeof max.value === "number" ? ({ ...max } as SiteValue) : undefined;
-  return { record, rate: { ...rate } as SiteValue, ...(ceiling ? { ceiling } : {}) };
+  return { record, rate: { ...rate }, ...(ceiling ? { ceiling } : {}) };
 }
 
 /** One current-account record per bank: the latest by snapshot. */
@@ -98,16 +98,16 @@ export function accountBanks(records: DepositTerms[]): AccountBank[] {
     // its sheet says it, one about the amounts the ceiling; the record's English notes stay in the data
     // D31: each rate and ceiling is the bank's own, shown on the line that names the bank
     const name = shortName(r.bank, r.bank);
-    const rate = ownBy({ ...r.rate_offered, ...doubtFor(r, "rate") } as SiteValue, name);
+    const rate = ownBy({ ...r.rate_offered, ...doubtFor(r, "rate") }, name);
     banks.push({
       id: r.id,
       bank: r.bank,
       name,
       rate,
-      ceiling: max && max.unit === "nis" && typeof max.value === "number" ? ownBy({ ...max, ...doubtFor(r, "amount_range") } as SiteValue, name) : null,
+      ceiling: max && max.unit === "nis" && typeof max.value === "number" ? ownBy({ ...max, ...doubtFor(r, "amount_range") }, name) : null,
       conditions: r.conditions_he ?? null,
       ...(typeof r.interest_calc?.periods_per_year?.value === "number" ? { periodsPerYear: r.interest_calc.periods_per_year.value } : {}),
-      balanceConditions: (r.balance_conditions ?? []).map((c) => ({ measure: c.measure, bound: c.bound, inclusive: c.inclusive, value: ownBy({ ...c.value } as SiteValue, name) })),
+      balanceConditions: (r.balance_conditions ?? []).map((c) => ({ measure: c.measure, bound: c.bound, inclusive: c.inclusive, value: ownBy({ ...c.value }, name) })),
       until: r.rate_offered.effective_to,
       // the bank prints that it offers no interest (BANK-09), in the record's `no_interest`
       noOffer: !!r.no_interest,
@@ -138,7 +138,7 @@ export function commonAccountRate(banks: AccountBank[], _rules: Record<string, R
   const ceilings = same.map((b) => b.ceiling);
   const ceiling =
     result.rate > 0 && ceilings.every((c) => c !== null)
-      ? ceilings.reduce<SiteValue | null>((best, c) => (best === null || (c!.value as number) > (best.value as number) ? c : best), null)
+      ? ceilings.reduce<SiteValue | null>((best, c) => (best === null || (c.value as number) > (best.value as number) ? c : best), null)
       : null;
   return {
     rate: make(result.rate, "pct_per_year", "הריבית הנפוצה ביותר בין הבנקים שנאספו על יתרה בעו״ש"),
@@ -280,7 +280,7 @@ export function accountRuns(record: ProductRecord, family: InstrumentFamily, p05
     const sells = onlyWhatCanBeDoneFor(latest, fund === undefined ? undefined : String(fund));
     if (!sells.lines.some((l) => l.base === "trade" && l.applies_to.some((a) => classes.includes(a)))) continue;
     const spec = { ...p05.instruments?.[record.id], tariff: id };
-    const bundle = buildInstrumentBundle(record, family, { ...p05, instruments: { ...p05.instruments, [record.id]: spec } } as ParameterRecord, allRules, t).bundle;
+    const bundle = buildInstrumentBundle(record, family, { ...p05, instruments: { ...p05.instruments, [record.id]: spec } }, allRules, t).bundle;
     const run = bundle ? runWith(bundle, plan, months) : null;
     if (!bundle || !run || run.outcome.code !== "eligible") continue;
     rows.push({ id, name: latest.provider.name_he, gain: sideOf(run, plan.amount_now).gain, real: run.real, bundle, source: { url: latest.tariff.url, title: latest.tariff.title, publisher: latest.provider.name_he, strength: "institution" }, checked: latest.snapshot });
@@ -295,7 +295,7 @@ export function accountRuns(record: ProductRecord, family: InstrumentFamily, p05
  */
 export function documentInputs(rows: readonly { id: string; name: string; source: { url: string; title: string }; checked: string; more?: readonly { url: string; title: string }[] }[]): Record<string, SiteValue> {
   const doc = (r: (typeof rows)[number], d: { url: string; title: string }): SiteValue =>
-    ownBy({ value: d.title, unit: "text", source: { url: d.url, title: d.title, publisher: r.name, strength: "institution" }, checked: r.checked, effective_from: null, effective_to: null, update_rule: "provider-set", state: "sourced" } as SiteValue, r.name);
+    ownBy({ value: d.title, unit: "text", source: { url: d.url, title: d.title, publisher: r.name, strength: "institution" }, checked: r.checked, effective_from: null, effective_to: null, update_rule: "provider-set", state: "sourced" }, r.name);
   return Object.fromEntries(
     rows.flatMap((r) => {
       const name = shortName(r.id, r.name);
@@ -347,7 +347,7 @@ export function depositExample(deposits: DepositTerms[]): { record: DepositTerms
 /** The bank deposit's bundle on one bank's record. */
 export function depositBundleOf(record: ProductRecord, rec: DepositTerms, p05: ParameterRecord, allRules: Record<string, RuleRecord>, t: string): ReturnType<typeof buildInstrumentBundle> {
   const spec = { ...p05.instruments?.[record.id], deposit_terms: rec.id };
-  return buildInstrumentBundle(record, "deposit", { ...p05, instruments: { ...p05.instruments, [record.id]: spec } } as ParameterRecord, allRules, t);
+  return buildInstrumentBundle(record, "deposit", { ...p05, instruments: { ...p05.instruments, [record.id]: spec } }, allRules, t);
 }
 
 /**

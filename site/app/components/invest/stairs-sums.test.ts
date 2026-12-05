@@ -28,7 +28,7 @@ describe("the stairs' cost rows add up", () => {
       const end = s?.levels.at(-1);
       if (!s || s.levels.length < 2 || !first?.whole || !end?.whole || s.levels.some((l) => !l.whole)) continue;
       seen++;
-      const steps = s.levels.slice(1).map((l, i) => ({ l, prev: s.levels[i] ?? first, parts: l.dParts ?? [NaN, NaN, NaN, NaN] }));
+      const steps = s.levels.slice(1).map((l, i) => ({ l, prev: s.levels[i] ?? first, parts: l.dParts ?? [Number.NaN, Number.NaN, Number.NaN, Number.NaN] }));
       for (const k of [0, 1, 2, 3] as const) expect(first.whole[k] + steps.reduce((a, x) => a + x.parts[k], 0), `${index.id} part ${k}`).toBe(end.whole[k]);
       for (const [i, { l, prev, parts }] of steps.entries()) {
         const step = Math.round(l.left.value as number) - Math.round(prev.left.value as number);

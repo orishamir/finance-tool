@@ -30,7 +30,7 @@ const cards = readCards(data);
 function parseKeepingNumbers(text: string): unknown {
   const reviver = (_key: string, value: unknown, context?: { source?: string }) =>
     typeof value === "number" && context?.source !== undefined && context.source !== String(value) ? (JSON as unknown as { rawJSON: (s: string) => unknown }).rawJSON(context.source) : value;
-  return JSON.parse(text, reviver as (key: string, value: unknown) => unknown);
+  return JSON.parse(text, reviver);
 }
 
 /** The object at a JSON pointer inside `node`; undefined where there is none. */

@@ -83,7 +83,7 @@ export function UndoLine({ children, onUndo, onHold, take, refocus, refocusOnUnd
         report();
       }}
       onBlur={(e: FocusEvent) => {
-        if (line.current?.contains(e.relatedTarget as Node | null)) return;
+        if (line.current?.contains(e.relatedTarget)) return;
         focus.current = false;
         report();
       }}

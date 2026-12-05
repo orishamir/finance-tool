@@ -79,7 +79,7 @@ export function buildSeries(day: EcbDay, ctx: BuildCtx): SeriesRecord {
     publisher: "European Central Bank",
     flow: "ECB eurofxref daily XML (ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml)",
     series_code: "eurofxref-daily",
-    unit: FX_UNIT as never,
+    unit: FX_UNIT,
     cadence: "daily",
     stale_after_days: 5,
     terms_of_use: {
@@ -149,7 +149,7 @@ export function buildMonthSeries(rates: MonthRate[], ctx: BuildCtx): SeriesRecor
     publisher: "European Central Bank",
     flow: "ECB Data Portal API, EXR dataflow, CSV (data-api.ecb.europa.eu/service/data/EXR/M.ILS+USD.EUR.SP00.E)",
     series_code: "EXR.M.ILS+USD.EUR.SP00.E",
-    unit: FX_UNIT as never,
+    unit: FX_UNIT,
     cadence: "monthly",
     stale_after_days: 45,
     terms_of_use: {

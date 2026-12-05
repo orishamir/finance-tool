@@ -126,7 +126,7 @@ describe("group prices stay beside the ranking (D43)", () => {
   const saying = (words: Partial<typeof entry>) => withEntries([{ ...entry, ...words }]);
   it("refuses a record that says nothing, a state that does not fit, and an end with no place", () => {
     expect(checkPricePremises(base as never).join()).toMatch(/groups: a bank/);
-    expect(checkPricePremises({ ...base, groups: { state: "prices", entries: [] } } as never).join()).toMatch(/does not fit/);
+    expect(checkPricePremises({ ...base, groups: { state: "prices", entries: [] } }).join()).toMatch(/does not fit/);
     expect(saying({ ends_printed: true })).toMatch(/does not say where/);
   });
   it("reads words after an exclusion as taking funds out, and refuses a fund read into a row that does not name one", () => {
@@ -220,7 +220,7 @@ describe("advertising stays beside the ranking (D57)", () => {
   it("runs on every bank's and broker's record with the other premises", () => {
     const groups = { state: "no_mention", entries: [] };
     const premises = { ...base, price_for_he: "לקוח רגיל", left_out: [], groups, availability: [{ applies_to: ["etf_units"], available: true, source: { quote: "קרנות סל" } }] };
-    expect(checkPricePremises({ ...premises, advertising: [{ ...entry, binding_he: undefined }] } as never).join(" ")).toMatch(/needs the binding document's words/);
+    expect(checkPricePremises({ ...premises, advertising: [{ ...entry, binding_he: undefined }] }).join(" ")).toMatch(/needs the binding document's words/);
   });
   it("the page's calculation never reads the advertising", () => {
     const dirs = ["../../engine/src", "../../../site/app/lib"];
@@ -239,7 +239,7 @@ describe("a group price's numbers (F-101)", () => {
     state: "prices",
     entries: [{ name_he: "קבוצה", ends_printed: true, ends_he, prices: [{ fee, price_he, holdings_he: "מניות", names_fund: false, value: { ...value, ...extra }, source: { quote } }] }],
   });
-  const check = (groups: ReturnType<typeof entry>) => checkGroupValues({ provider: { class: "bank" }, lines: [], groups } as never);
+  const check = (groups: ReturnType<typeof entry>) => checkGroupValues({ provider: { class: "bank" }, lines: [], groups });
   it("passes a value whose numbers, period and currency are the words'", () => {
     expect(check(entry("0.12%, מינימום 10 ש״ח", { rate_pct: 0.12, per: "trade", min: 10, currency: "ILS", for_months: 36 }))).toEqual([]);
     expect(check(entry("0.075% לרבעון", { rate_pct: 0.075, per: "quarter" }, {}, "x", "custody_israel"))).toEqual([]);

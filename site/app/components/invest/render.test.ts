@@ -24,7 +24,7 @@ describe("the pair set beside the person's (2026-10-28)", () => {
       const view = buildInvest({ bundle, index, plan });
       const valueOf = (p: { house: string; fund: string }) => {
         const at = allFunds(view).find((f) => f.rec.id === p.fund)!.byHouse[p.house]!;
-        return "valueN" in at ? at.valueN : NaN;
+        return "valueN" in at ? at.valueN : Number.NaN;
       };
       const head = pickOfHeadline(view);
       const hedged = head && allFunds(view).find((f) => f.rec.hedged === true && "valueN" in (f.byHouse[head.house] ?? {}));

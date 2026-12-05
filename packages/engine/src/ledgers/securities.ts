@@ -825,7 +825,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (dc) {
       // F-128: the deal has no standing-order price; every order is priced alike
       // the amount now is priced at month 0's rate and unit price, as the house's row prices it
-      const placed = dc.order(month, fresh, held, whole ? unitBuy!.price * nav * (1 + spread) : null, lots.totalUnits() * nav, eventMonth);
+      const placed = dc.order(month, fresh, held, whole ? unitBuy.price * nav * (1 + spread) : null, lots.totalUnits() * nav, eventMonth);
       placedIn(month, placed.trade);
       waitingNis = placed.leftNis;
       waitingHeld = placed.leftHeld / fxRate(eventMonth);

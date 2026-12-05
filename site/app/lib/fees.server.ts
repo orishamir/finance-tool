@@ -4,7 +4,7 @@
 // and each track's short name under its company as the track browser shows it. Server-only.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { cmaPeriodFile, type RuleRecord, type ValueObject } from "@finance-tool/schema";
+import { cmaPeriodFile, type RuleRecord } from "@finance-tool/schema";
 import { latestTracks, type CmaTrack } from "@finance-tool/engine";
 import { feeDeal, guideBlocks } from "../copy";
 import { classificationToWrapper, loadProducts, loadRules, openTracksOf, pointedShipment, root, termsFor } from "./data.server";
@@ -77,7 +77,7 @@ export function buildFeesData(): FeesData {
     const balance = templateRow(rows, (x) => x.fees.avg_annual_management_fee);
     const deposit = templateRow(rows, (x) => x.fees.avg_deposit_fee);
     if (!balance || !deposit) continue;
-    templates[dataset] = { balance: { ...balance.fees.avg_annual_management_fee } as ValueObject, deposit: { ...deposit.fees.avg_deposit_fee } as ValueObject };
+    templates[dataset] = { balance: { ...balance.fees.avg_annual_management_fee }, deposit: { ...deposit.fees.avg_deposit_fee } };
   }
   for (const x of mapped) {
     const tpl = templates[x.dataset];

@@ -13,7 +13,7 @@ function headsOf(fee: CasesFee, t: number): Head[] {
 }
 
 /** A fee whose list thing `t` keeps `values` (in that order). */
-const withValues = (fee: CasesFee, t: number, values: readonly string[]): CasesFee => ({ ...fee, by: fee.by.map((b, j) => (j === t && isList(b) ? { ...b, values: [...values] } : b)) as By[] });
+const withValues = (fee: CasesFee, t: number, values: readonly string[]): CasesFee => ({ ...fee, by: fee.by.map<By>((b, j) => (j === t && isList(b) ? { ...b, values: [...values] } : b)) });
 
 /** A fee whose cases stand on the page in the order of `shown` (case ids): each takes its place there as its rank. */
 const ranked = (fee: CasesFee, shown: readonly string[]): CasesFee => ({ ...fee, cases: fee.cases.map((c) => ({ ...c, rank: shown.indexOf(c.id) })) });
@@ -49,7 +49,7 @@ export function moveCase(fee: Fee, caseId: string, at: string): Fee {
  * their order (they ascend), and so does any value (always last).
  */
 export function moveValue(fee: Fee, t: number, key: string, at: string): Fee {
-  if (!hasCases(fee) || !fee.by[t] || isRange(fee.by[t]!) || key === valueKey("any") || at === valueKey("any")) return fee;
+  if (!hasCases(fee) || !fee.by[t] || isRange(fee.by[t]) || key === valueKey("any") || at === valueKey("any")) return fee;
   const heads = fee.by.map((_, j) => headsOf(fee, j));
   const orders = heads.map((hs) => hs.map((h) => h.key));
   const from = orders[t]!.indexOf(key), to = orders[t]!.indexOf(at);
@@ -60,7 +60,7 @@ export function moveValue(fee: Fee, t: number, key: string, at: string): Fee {
     const w = heads[t]!.find((h) => h.key === k)!.when;
     return Array.isArray(w) ? [...w].sort((a, b) => was.indexOf(a) - was.indexOf(b)) : [];
   };
-  const values = [...new Set([...orders[t]!.flatMap(inHead), ...was])];
+  const values = [...new Set([...orders[t].flatMap(inHead), ...was])];
   const place = (c: Case) => fee.by.map((_, j) => orders[j]!.indexOf(valueKey(c.when[j]!)));
   const shown = byRank(fee.cases).map((c, i) => ({ c, i, r: place(c) })).sort((a, b) => {
     for (let j = 0; j < a.r.length; j++) if (a.r[j] !== b.r[j]) return a.r[j]! - b.r[j]!;
@@ -85,7 +85,7 @@ export function removeValue(fee: Fee, t: number, key: string): Fee {
 /** A fee whose list thing `t` no longer keeps those of `values` its cases no longer name; `was` itself where nothing changed. */
 function withoutUnnamed(fee: CasesFee, t: number, values: readonly string[], was: CasesFee): Fee {
   const b = fee.by[t]!;
-  const named = new Set(fee.cases.flatMap((c) => (Array.isArray(c.when[t]) ? (c.when[t] as string[]) : [])));
+  const named = new Set(fee.cases.flatMap((c) => (Array.isArray(c.when[t]) ? c.when[t] : [])));
   const next = isList(b) ? withValues(fee, t, b.values.filter((v) => !values.includes(v) || named.has(v))) : fee;
   return next.cases.length === was.cases.length && sameContent(next.by, was.by) ? was : next;
 }
@@ -97,7 +97,7 @@ function withoutUnnamed(fee: CasesFee, t: number, values: readonly string[], was
 export function removeColumn(fee: Fee, caseId: string): Fee {
   const c = hasCases(fee) ? fee.cases.find((x) => x.id === caseId) : undefined;
   if (!hasCases(fee) || !c || fee.cases.length < 2) return fee;
-  return withoutUnnamed({ ...fee, cases: fee.cases.filter((x) => x.id !== caseId) }, 0, Array.isArray(c.when[0]) ? (c.when[0] as string[]) : [], fee);
+  return withoutUnnamed({ ...fee, cases: fee.cases.filter((x) => x.id !== caseId) }, 0, Array.isArray(c.when[0]) ? c.when[0] : [], fee);
 }
 
 /** A case with its prices replaced (its id, values, mark and spans kept). */
@@ -133,7 +133,7 @@ export function removeStep(fee: Fee, t: number, step: number): Fee {
     if (fee.by.length === 1) {
       const one = kept[0]!;
       const { by: _b, cases: _c, ...head } = fee;
-      return { ...head, stages: one.stages, ...(one.sale ? { sale: one.sale } : {}) } as Fee;
+      return { ...head, stages: one.stages, ...(one.sale ? { sale: one.sale } : {}) };
     }
     return { ...fee, by: fee.by.filter((_, k) => k !== t), cases: kept };
   }
@@ -154,7 +154,7 @@ export function removeStep(fee: Fee, t: number, step: number): Fee {
   });
   return {
     ...fee,
-    by: fee.by.map((x, k) => (k === t ? { ...b, tops: b.tops.filter((_, i) => i !== gone) } : x)) as By[],
+    by: fee.by.map<By>((x, k) => (k === t ? { ...b, tops: b.tops.filter((_, i) => i !== gone) } : x)),
     cases: cases.map((c) => {
       const w = c.when[t]!;
       return typeof w === "number" && w > step ? { ...c, when: c.when.map((x, k) => (k === t ? w - 1 : x)) } : c;
@@ -182,7 +182,7 @@ export function duplicateValue(fee: Fee, t: number, key: string, name: string): 
     const site = v && Object.hasOwn(WHAT_VALUES, v) ? WHAT_VALUES[v] : undefined;
     const place = own ? { place: own.place, currency: own.currency } : site ? { place: site.place, currency: site.currency } : null;
     if (!place) return fee;
-    by = fee.by.map((x, k) => (k === t ? { ...b, own: [...(b.own ?? []), { name: words, ...place }] } : x)) as By[];
+    by = fee.by.map<By>((x, k) => (k === t ? { ...b, own: [...(b.own ?? []), { name: words, ...place }] } : x));
   }
   const copies = new Map<string, string>();
   const cases = fee.cases.flatMap((c): Case[] => {
@@ -224,8 +224,8 @@ export function orderFees(deal: FeeDeal, ids: readonly string[]): FeeDeal {
 
 /** A fee with no ranks and its list things' values in one order: what it holds, whatever the order the page shows it and its cases in. */
 const unranked = (fee: Fee): Fee => {
-  const { rank: _r, ...head } = fee as Fee & { rank?: number };
-  if (!hasCases(fee)) return head as Fee;
+  const { rank: _r, ...head } = fee;
+  if (!hasCases(fee)) return head;
   return { ...head, by: fee.by.map((b) => (isList(b) ? { ...b, values: [...b.values].sort() } : b)), cases: fee.cases.map(({ rank: _c, ...c }) => c) } as Fee;
 };
 
@@ -238,15 +238,15 @@ export const sameButOrder = (a: Fee, b: Fee): boolean => sameContent(unranked(a)
  * the move.
  */
 export function inOrderOf(was: Fee, now: Fee): Fee {
-  const { rank: _r, ...head } = was as Fee & { rank?: number };
-  const rank = (now as Fee & { rank?: number }).rank;
-  const ranked = { ...head, ...(rank !== undefined ? { rank } : {}) } as Fee;
+  const { rank: _r, ...head } = was;
+  const rank = now.rank;
+  const ranked = { ...head, ...(rank !== undefined ? { rank } : {}) };
   if (!hasCases(ranked) || !hasCases(now)) return ranked;
   const ranks = new Map(now.cases.map((c) => [c.id, c.rank]));
-  const by = ranked.by.map((b, t) => {
+  const by = ranked.by.map<By>((b, t) => {
     const n = now.by[t];
     return isList(b) && n && isList(n) && n.kind === b.kind ? { ...b, values: valuesInOrder(b.values, n.values) } : b;
-  }) as By[];
+  });
   return { ...ranked, by, cases: ranked.cases.map((c) => (ranks.has(c.id) ? (({ rank: _c, ...x }) => ({ ...x, ...(ranks.get(c.id) !== undefined ? { rank: ranks.get(c.id)! } : {}) }))(c) : c)) };
 }
 

@@ -22,7 +22,7 @@ export type CellRow = PartRow | typeof WHOLE;
 
 /** The keys of a price a part row holds: the keys of the parts that stand in it (the price row holds the form's own, `PRICE_ROW`). */
 const ROW_KEYS: Readonly<Record<PartRow, readonly PartKey[]>> = Object.fromEntries(
-  PART_ROWS.map((row) => [row, [...new Set(PART_IDS.flatMap((id) => (ROW_OF[id] === row && PARTS[id].field ? [PARTS[id].field!] : [])))]]),
+  PART_ROWS.map((row) => [row, [...new Set(PART_IDS.flatMap((id) => (ROW_OF[id] === row && PARTS[id].field ? [PARTS[id].field] : [])))]]),
 ) as Record<PartRow, PartKey[]>;
 
 /** The keys a price row leaves to the other rows: every key some other row holds. */
@@ -48,7 +48,7 @@ export function cellFits(kind: FeeKindId, from: Priced, to: Priced, row: CellRow
   if (row === WHOLE || row === "until") return true;
   const src = from.stages[0]!.price;
   const target = to.stages[0]!.price;
-  return partsIn(src, from, row).every((id) => (row === "price" || id === "sale" ? PARTS[id].holds(kind, target) : !!PARTS[id].field && KEY_FORMS[PARTS[id].field!](target.form) && PARTS[id].holds(kind, target)));
+  return partsIn(src, from, row).every((id) => (row === "price" || id === "sale" ? PARTS[id].holds(kind, target) : !!PARTS[id].field && KEY_FORMS[PARTS[id].field](target.form) && PARTS[id].holds(kind, target)));
 }
 
 /** The currency a price's sums are counted in: a named one (the shekel where none is), or the action's own (`inTrade`, with the currencies it is for). */
@@ -70,7 +70,7 @@ export const sumsIn = (p: Price): SumsIn => (onAction(p) ? { currency: p.currenc
 function countedIn(p: Price, c: SumsIn): Price {
   if (!onAction(p)) return p;
   const { currency: _c, inTrade: _t, ...rest } = p as Price & { currency?: BoundCurrency; inTrade?: unknown };
-  return { ...rest, ...(c.currency !== "ILS" ? { currency: c.currency } : {}), ...(c.inTrade ? { inTrade: c.inTrade } : {}) } as Price;
+  return { ...rest, ...(c.currency !== "ILS" ? { currency: c.currency } : {}), ...(c.inTrade ? { inTrade: c.inTrade } : {}) };
 }
 
 /**
@@ -145,11 +145,11 @@ function cellBuilt(kind: FeeKindId, from: Priced, to: Priced, row: CellRow): Pri
     // the source's form and figure, with the target's other parts where the form keeps them
     const kept: Record<string, unknown> = {};
     for (const k of OTHER_KEYS) if ((target as Record<string, unknown>)[k] !== undefined && KEY_FORMS[k](src.form)) kept[k] = (target as Record<string, unknown>)[k];
-    price = { ...withoutKeys(clone(src), OTHER_KEYS), ...kept } as Price;
+    price = { ...withoutKeys(clone(src), OTHER_KEYS), ...kept };
   } else {
     const keys = ROW_KEYS[row];
     const given = Object.fromEntries(keys.flatMap((k) => ((src as Record<string, unknown>)[k] !== undefined ? [[k, clone((src as Record<string, unknown>)[k])]] : [])));
-    price = { ...withoutKeys(target, keys), ...given } as Price;
+    price = { ...withoutKeys(target, keys), ...given };
   }
   const carried = sumsCarried(src, target, price, row);
   if ("moved" in carried) return carried;
@@ -178,7 +178,7 @@ export function withoutCell(x: Priced, row: PartRow): Priced {
 function notGiven(p: Price): Price {
   if (p.form === "free") return p;
   const main = byRate(p) ? "rate" : "amount";
-  return { ...p, [main]: blankFigure() } as Price;
+  return { ...p, [main]: blankFigure() };
 }
 
 /** Whether a cell holds anything: a part row a case has parts in, or a whole case. */
@@ -376,7 +376,7 @@ export function withView(x: Priced, at: PriceAt, view: Priced): Priced {
 export function withPrices(fee: Fee, caseId: string | null, x: Priced): Fee {
   if (hasCases(fee)) return { ...fee, cases: fee.cases.map((c) => (c.id === caseId ? priced(c, x) : c)) };
   const { stages: _s, sale: _sale, ...head } = fee;
-  return { ...head, stages: x.stages, ...(x.sale ? { sale: x.sale } : {}) } as Fee;
+  return { ...head, stages: x.stages, ...(x.sale ? { sale: x.sale } : {}) };
 }
 
 /** Price `at` of fee `fee`'s case `caseId` (null: a fee whose price changes by nothing) as case prices of its own (`priceView`); null where there is none. */

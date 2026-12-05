@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { answered, countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, isIncomplete, recordOfFund, taxesInFeeAt, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking } from "./custom-entries";
 import type { CustomIndex } from "./invest";
-import { buildInvest, dollarBound, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, pairValueFigure, refOfCustom, rulesRate, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
+import { buildInvest, dollarBound, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, pairValueFigure, refOfCustom, rulesRate, type FundWay, type IndexRef, allFunds } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, dividendTaxWhy, fundLabels as fundLabelsOn, hedgedIntoLabel, label, labelDefs, listingLabel, rangeOfIndex, type NetReadingWhy } from "./labels";
 import { flags, help, invest as copy, kit, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
@@ -60,7 +60,7 @@ function must<T>(v: T | null | undefined, what: string): T {
 const fundAt = (buyAt: BuyAt, country: CountryAnswer, more: Partial<FundDraft> = {}, indexId = SP, id = `custom-fund-${buyAt}-${country.toLowerCase()}`): CustomFund =>
   fundFromDraft(asAnswered(withCent({ ...fundDraftOf(null, { buyAt, country }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", tracking: "physical", hedged: false, ...more })), id, indexId, t);
 
-const priced = (w: FundWay) => Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, at as WayPrice] as const] : []));
+const priced = (w: FundWay) => Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, at] as const] : []));
 
 describe("where the person buys a fund and where it is registered make its kind, exchange and currency (F-65)", () => {
   it("each answer gives the kind, the exchange and the currency the method names", () => {
@@ -670,12 +670,12 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     const w = copy.customEntries.needs;
     const onExchange = stateOf(draftOf("us-usd", "US", { tracking: "swap", payout: "distributing", yield: 1.2, perYear: 4 }));
     expect(onExchange.needs.find((x) => x.id === "gap")).toMatchObject({ state: "left-out", note: w.gapNotEntered });
-    expect(onExchange.needs.find((x) => (x.id as string) === "spread")).toBeUndefined();
+    expect(onExchange.needs.find((x) => (x.id) === "spread")).toBeUndefined();
     expect(onExchange.status).toBe("left-out");
     expect(onExchange.without).toEqual([w.without.gap]);
     // bought from its manager, a fund trades on no exchange (A-08): no spread, but the gap still
     const fromManager = stateOf(draftOf("manager", "IL", { tracking: "physical" }));
-    expect(fromManager.needs.find((x) => (x.id as string) === "spread")).toBeUndefined();
+    expect(fromManager.needs.find((x) => (x.id) === "spread")).toBeUndefined();
     expect(fromManager.needs.find((x) => x.id === "gap")?.state).toBe("left-out");
     // a hedged fund's gap is missing: no price without it (F-92 (c))
     expect(stateOf(draftOf("us-usd", "US", { hedged: true })).needs.find((x) => x.id === "gap")).toMatchObject({ state: "missing", note: w.gap });
@@ -1003,7 +1003,7 @@ describe("the tax at two ends on an index the person added, said once on the ind
     const data = { rules: {}, terms: {}, dimensions: {}, today: t };
     const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
     const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+    const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data, headId: "h", descId: "d" })))));
     // the region's own words, whatever the two ends: each country at the rate F-107 (b) counts for the fund's row, and whether a refused
     // claim leaves it more than the high end, which on the method's table it does for every row but Luxembourg's, whose high end is
     // Switzerland's 35%, above every domestic rate it claims below (TXF-53, TXF-55)
@@ -1028,7 +1028,7 @@ describe("the tax at two ends on an index the person added, said once on the ind
     const data = { rules: {}, terms: {}, dimensions: {}, today: t };
     const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
     const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+    const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data, headId: "h", descId: "d" })))));
     // the doubt's own words, after its two ends: the country chosen is one the site has no rates for
     const noRow = numbers.insideTaxDoubt["country-no-row"].text("", "", "whole").split("הקצה שמשאיר לכם פחות. ")[1] ?? "";
     expect(noRow).not.toBe("");
@@ -1059,7 +1059,7 @@ describe("the tax at two ends on an index the person added, said once on the ind
     const data = { rules: {}, terms: {}, dimensions: {}, today: t };
     const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
     const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+    const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data, headId: "h", descId: "d" })))));
     for (const [kind, flag] of [["ie", "TXF-OQ29"], ["lu", "TXF-OQ29"], ["il", "TXF-OQ30"]] as const) {
       const f = must(allFunds(view).find((x) => x.rec.id === `custom-fund-grid-${france.id}-${kind}`), kind);
       const [house, at] = must(priced(f)[0], `a house that prices ${kind}`);

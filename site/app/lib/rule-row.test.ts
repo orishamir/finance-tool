@@ -55,7 +55,7 @@ describe("openPart", () => {
 
 describe("rowSource", () => {
   it("names the first source's publisher in Hebrew and counts the sources", () => {
-    const s = rowSource(all["TXH-09"]! as never, {});
+    const s = rowSource(all["TXH-09"]!, {});
     expect(s.authority).toBe("רשות המסים");
     expect(s.count).toBeGreaterThan(0);
   });

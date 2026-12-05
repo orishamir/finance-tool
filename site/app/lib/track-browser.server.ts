@@ -72,8 +72,8 @@ export function buildTrackBrowser(companyId?: string): TbData {
       const first = all.find((y) => pick(y).value !== null) ?? all[0];
       return first ? { ...pick(first), stale, about: about(month) } : null;
     };
-    const y3 = yieldTemplate((y) => y.avg_annual_yield_3y as SiteValue, cmaAbout.avg_annual_yield_3y);
-    const y5 = yieldTemplate((y) => y.avg_annual_yield_5y as SiteValue, cmaAbout.avg_annual_yield_5y);
+    const y3 = yieldTemplate((y) => y.avg_annual_yield_3y, cmaAbout.avg_annual_yield_3y);
+    const y5 = yieldTemplate((y) => y.avg_annual_yield_5y, cmaAbout.avg_annual_yield_5y);
     const rows: TbRow[] = list.map((x, i) => {
       if (!companyIds.includes(x.companyId)) companyIds.push(x.companyId);
       // a self-managed (IRA) fund: each member directs its money (IRA-01), and the file reports 0 in its yields

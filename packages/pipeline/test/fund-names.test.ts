@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { checkFundNames, checkTitleBrackets } from "../src/index.ts";
 
-const of = (...he: string[]) => checkFundNames({ names: { he, en: [], tase: [] } } as never);
+const of = (...he: string[]) => checkFundNames({ names: { he, en: [], tase: [] } });
 
 describe("checkFundNames", () => {
   it("passes a name as the report prints it", () => {

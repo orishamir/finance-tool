@@ -32,9 +32,9 @@ const fund = fc
 
 /** Its years or gap: none, against the net version or not sure of it (`net`), or against the gross version, F-92 (b)'s shortfall. */
 const years = fc.oneof(
-  fc.constant({ net: null, gross: false } as InsideTaxYears),
+  fc.constant({ net: null, gross: false }),
   fc.double({ min: -0.02, max: 0.02, noNaN: true }).map((s): InsideTaxYears => ({ net: { shortfall: s }, gross: false })),
-  fc.constant({ net: null, gross: true } as InsideTaxYears),
+  fc.constant({ net: null, gross: true }),
 );
 
 /** What the run charges beyond the fees at the end it ranks: A-11 and A-07, the years' own A-07 where the case does not carry it. */

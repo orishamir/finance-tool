@@ -26,7 +26,7 @@ const doubted = (v: SiteValue, d: DepositTerms, on: "rate" | "amount_range"): Si
 
 /** One record as the page's offer; null for a term the standard table does not have. */
 export function offerOf(d: DepositTerms, t: string, known: ReadonlySet<string>): DbOffer | null {
-  const term = termOf(d.term_months as { value: unknown; unit: string });
+  const term = termOf(d.term_months);
   if (!term) return null;
   const owner = shortName(d.bank, d.bank);
   // a doubt travels with the number it is about: its sheet says it, and the figure carries the caution mark

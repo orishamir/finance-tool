@@ -63,7 +63,7 @@ describe("a part applied to a head's cases", () => {
     expect(maxOf(caseOf(f, "sw"))?.v).toBe(6900);
     // each case keeps its own rate: only the maximum's row is applied
     expect((caseOf(f, "mw").stages[0]!.price as { rate: Num }).rate.v).toBe(0.1);
-    const layout = laid(f as CasesFee);
+    const layout = laid(f);
     expect(layout.shape).toBe("grid");
     const makam = layout.shape === "grid" ? layout.rows.find((r) => r.cases.includes("mb"))! : null;
     expect(makam!.parts.find((p) => p.row === "max")!.cells).toEqual([expect.objectContaining({ from: 0, span: 2, cases: ["mw", "mb"] })]);

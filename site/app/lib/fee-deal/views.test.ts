@@ -340,7 +340,7 @@ describe("the securities account of the picture, on 11.2026", () => {
     // custody's start is said in its own line, after its free price: no separate note
     expect(b.rows[1]!.block).toMatchObject({ kind: "slim" });
     expect(b.rows[1]!.block.kind === "slim" && b.rows[1]!.block.parts.map((p) => [p.id, p.stage ?? 0])).toEqual([["free", 0], ["until", 1], ["held", 1]]);
-    expect(b.rows[1]!.stages!).toHaveLength(2);
+    expect(b.rows[1]!.stages).toHaveLength(2);
     expect(b.rows[4]!.insideFund).toBe(true);
     expect(b.suggestions.usual).toEqual(["distribution_handling", "transfer_out"]);
     expect(b.suggestions.rarer).toEqual(["fx_spread", "corporate_event", "current_account", "own"]);
@@ -579,7 +579,7 @@ describe("a track picked in the builder, on the deal on screen", () => {
     const f = first.fees[0] as SlimFee;
     expect(untouched(f)).toBe(true);
     expect(untouched(editPrice(f, "buy", 0, (p) => withFigure(p, "rate", 99)))).toBe(false);
-    expect(untouched({ ...f, stages: [{ ...f.stages![0]!, until: "2027-01" }, f.stages![0]!] })).toBe(false);
+    expect(untouched({ ...f, stages: [{ ...f.stages[0]!, until: "2027-01" }, f.stages[0]!] })).toBe(false);
     expect(untouched({ ...f, stages: [{ price: { form: "free" } }] })).toBe(false);
     expect(provident().fees.some(untouched)).toBe(false);
   });
