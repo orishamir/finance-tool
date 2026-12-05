@@ -67,8 +67,8 @@ export const venueOfBand = (band: string | null | undefined): Venue | null => (!
 
 /**
  * The exchange a fund bought abroad trades on (F-65): the one a typed fund's record states; else the one its tickers name
- * (`exchangeOfTicker`, Europe before the United States); else the United States for a collected fund registered there (ETF-93: a US ETF is
- * listed on at least one US exchange). Null where none says: an Israeli
+ * (`exchangeOfTicker`, Europe before the United States); else the United States for a fund registered there, a typed fund whose exchange
+ * was not said (ETF-93: a US ETF is listed on at least one US exchange; ETF OQ42: no source says only there). Null where none says: an Israeli
  * fund; a typed fund whose record says its exchange is not known (`exchange: "unknown"`), which every account reads on each exchange
  * (`Place` "unknown-exchange"); and a collected record with no exchange ticker registered outside the United States, which the data check
  * refuses (validate.ts `checkFundTickerExchange`), since no rule says where such a fund lists (ETF-95, ETF OQ42), so no page guesses it.

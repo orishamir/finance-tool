@@ -304,9 +304,9 @@ export const fundRecord = z.strictObject({
   share_price: valueObject.optional(),
   /**
    * data-schema §3.5, F-65, F-128: the exchange abroad a fund the person types abroad trades on, as they said it (`us`, `europe`), or
-   * `unknown` where they did not say it, wherever the fund is registered (ETF-93 lists a US fund in the United States, but ETF OQ42 finds
-   * nothing that says only there). Left out on a collected record, whose tickers name it (`exchangeOfTicker`; the data check refuses the
-   * field there and a fund bought abroad with no exchange ticker).
+   * `unknown` where they did not say it and did not say the fund is registered in the United States (ETF-93). Left out on a collected
+   * record, whose tickers name it (`exchangeOfTicker`; the data check refuses the field there and a fund bought abroad with no exchange
+   * ticker), and on a typed fund registered in the United States whose exchange was not said, which follows its domicile.
    */
   exchange: z.union([fundExchange, z.literal("unknown")]).optional(),
   /** data-schema §3.5: the fund's fees lowered for a stated period (F-121); the data check holds each to its fee. */

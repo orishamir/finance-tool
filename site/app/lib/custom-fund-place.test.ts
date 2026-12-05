@@ -595,9 +595,9 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     for (const other of ["IE", "US", "IL", "other", "unsure"] as const) expect(taxesInFeeAt(other), other).toEqual([]);
   });
 
-  it("abroad, not sure where: the place says what stands in for the currency and the exchange, wherever the fund is registered (F-65)", () => {
+  it("abroad, not sure where: the place says what stands in for the currency and the exchange", () => {
     expect(itemOf(draftOf("abroad", "IE", { tracking: "swap" }), "place")).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.standIn.place(true) });
-    expect(itemOf(draftOf("abroad", "US", { tracking: "swap" }), "place")).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.standIn.place(true) });
+    expect(itemOf(draftOf("abroad", "US", { tracking: "swap" }), "place")).toMatchObject({ state: "stand-in", note: copy.customEntries.needs.standIn.place(false) });
     expect(itemOf(draftOf("us-usd", "IE", { tracking: "swap" }), "place")?.state).toBe("done");
   });
 
