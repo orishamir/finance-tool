@@ -33,22 +33,25 @@ export interface PastedFund {
   quote: { currency: string; value: number } | null;
 }
 
-/** The line before `at` that holds text, trimmed; null where there is none. */
-const lineBefore = (lines: readonly string[], at: number): string | null => lines.slice(0, at).map((l) => l.trim()).findLast((l) => l !== "") ?? null;
+/** The line before `at` that holds text (the lines trimmed); null where there is none. */
+const lineBefore = (lines: readonly string[], at: number): string | null => lines.slice(0, at).findLast((l) => l !== "") ?? null;
 
-/** The line after `at` that holds text, trimmed; null where there is none. */
-const lineAfter = (lines: readonly string[], at: number): string | null => lines.slice(at + 1).map((l) => l.trim()).find((l) => l !== "") ?? null;
+/** The line after `at` that holds text (the lines trimmed); null where there is none. */
+const lineAfter = (lines: readonly string[], at: number): string | null => lines.slice(at + 1).find((l) => l !== "") ?? null;
 
-/** The returns table's currency: the switch's line just over the "Performance" heading, where it is one the form takes. */
-function returnsCurrencyOf(lines: readonly string[]): FundYearsCurrency | null {
-  const at = lines.findIndex((l) => l.trim() === "Performance");
+/**
+ * The returns table's currency: the switch's line just over its "Performance" heading, where it is one the form takes. The page's menu says
+ * "Performance" too, higher up, so the heading is the last "Performance" over the table's first year (`firstYearAt`); none: null.
+ */
+function returnsCurrencyOf(lines: readonly string[], firstYearAt: number): FundYearsCurrency | null {
+  const at = firstYearAt < 0 ? -1 : lines.slice(0, firstYearAt).findLastIndex((l) => l === "Performance");
   const code = at < 0 ? null : lineBefore(lines, at);
   return FUND_YEARS_CURRENCIES.find((c) => c === code) ?? null;
 }
 
 /** The quote under its "Quote" label ("EUR 107.03", thousands with commas); null where it is not one. */
 function quoteOf(lines: readonly string[]): { currency: string; value: number } | null {
-  const at = lines.findIndex((l) => l.trim() === "Quote");
+  const at = lines.findIndex((l) => l === "Quote");
   const m = at < 0 ? null : /^([A-Z]{3}) (\d{1,3}(?:,\d{3})*(?:\.\d+)?)$/.exec(lineAfter(lines, at) ?? "");
   const [, currency, digits] = m ?? [];
   const value = digits === undefined ? null : Number.parseFloat(digits.replaceAll(",", ""));
@@ -56,15 +59,15 @@ function quoteOf(lines: readonly string[]): { currency: string; value: number } 
 }
 
 /**
- * The value printed beside a label: on its line after a tab, the page's table; else on the next line where the label stands alone, as the
- * head of the page prints its figures. A heading that is the label's own words ("Current dividend yield" over its table) is no value.
+ * The value printed beside a label: on its line after a tab, the page's table; else on the next line that holds text where the label stands
+ * alone, as the head of the page prints its figures. A heading that is the label's own words ("Current dividend yield" over its table) is no value.
  */
 function valueOf(lines: readonly string[], label: string): string | null {
   const row = lines.find((l) => l.startsWith(`${label}\t`));
   if (row !== undefined) return row.slice(label.length + 1).trim();
+  // a label alone (a table row whose value the browser put on the next line, or the head of the page): the next line that holds text
   const at = lines.findIndex((l) => l === label);
-  const next = at < 0 ? "" : (lines[at + 1]?.trim() ?? "");
-  return next === "" ? null : next;
+  return at < 0 ? null : lineAfter(lines, at);
 }
 
 /** A percent as justETF prints it ("0.12% p.a.", "+20.05%", "-9.59%"); null where it is not one. */
@@ -105,9 +108,10 @@ const pick = <T>(table: Readonly<Record<string, T>>, key: string | null): T | nu
 
 /** What a pasted page says (`PastedFund`). */
 export function readPastedPage(text: string): PastedFund {
-  const lines = text.split(/\r?\n/).map((l) => l.replace(/\s+$/, ""));
-  const isinAt = lines.findIndex((l) => /^ISIN [A-Z]{2}[A-Z0-9]{9}\d$/.test(l.trim()));
-  const name = isinAt > 0 ? (lines[isinAt - 1]?.trim() ?? "") : "";
+  // each line trimmed at both ends: a browser copies a cell's padding, a no-break space or a tab at a line's end, which change nothing a person reads
+  const lines = text.split(/\r?\n/).map((l) => l.trim());
+  const isinAt = lines.findIndex((l) => /^ISIN [A-Z]{2}[A-Z0-9]{9}\d$/.test(l));
+  const name = isinAt > 0 ? (lineBefore(lines, isinAt) ?? "") : "";
   const domicile = valueOf(lines, "Fund domicile");
   const listingsAt = lines.findIndex((l) => l.startsWith("Listing\tTrade Currency"));
   const listed = listingsAt < 0 ? [] : lines.slice(listingsAt + 1).flatMap((l) => {
@@ -115,8 +119,9 @@ export function readPastedPage(text: string): PastedFund {
     const at = exchange !== undefined && currency !== undefined ? lineOf(exchange.trim(), currency.trim()) : null;
     return at !== null ? [at] : [];
   });
+  const yearRow = (l: string): RegExpExecArray | null => /^(\d{4})\t(.+)$/.exec(l);
   const returns = lines.flatMap((l) => {
-    const m = /^(\d{4})\t(.+)$/.exec(l);
+    const m = yearRow(l);
     const digits = m?.[1];
     const year = digits === undefined ? null : calendarYear(Number.parseInt(digits, 10));
     const n = percentOf(m?.[2] ?? null);
@@ -134,7 +139,7 @@ export function readPastedPage(text: string): PastedFund {
     inception: dateOf(valueOf(lines, "Inception/ Listing Date")),
     buyAt: BUY_ABROAD.filter((a) => listed.includes(a)),
     returns: returns.filter((r, i) => returns.findIndex((x) => x.year === r.year) === i),
-    returnsCurrency: returnsCurrencyOf(lines),
+    returnsCurrency: returnsCurrencyOf(lines, lines.findIndex((l) => yearRow(l) !== null && percentOf(yearRow(l)?.[2] ?? null) !== null)),
     quote: quoteOf(lines),
   };
 }
