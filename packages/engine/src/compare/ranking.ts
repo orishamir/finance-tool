@@ -1,6 +1,6 @@
 // F-80 ties: two options are a tie when their relative difference in real liquidation value at the horizon (B1) is below the tie
 // threshold P-01. The providers workbench (F-63), the indices page and the guides' picks read it.
-import { parameterRecord } from "@finance-tool/schema";
+import { parameterRecord, asPercent, fractionOf } from "@finance-tool/schema";
 import { RecordInputError } from "../inputs.ts";
 
 /** P-01 as a fraction: `data/parameters/tie-threshold.json` holds 0.5 percent as 0.005 here. */
@@ -10,7 +10,7 @@ export function tieThreshold(parameters: readonly unknown[]): number {
   const p = parameterRecord.parse(found[0]);
   const v = p.value;
   if (!v || typeof v.value !== "number" || v.unit !== "pct") throw new RecordInputError("P-01 value must be a number in pct");
-  return v.value / 100;
+  return fractionOf(asPercent(v.value));
 }
 
 /** Relative difference `|a - b| / max(a, b)` that F-80 compares with θ; zero when both are zero. */

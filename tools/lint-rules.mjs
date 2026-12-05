@@ -108,7 +108,7 @@ const disableReason = {
 
 // ---------------------------------------------------------------- Result, panic, edges and brands (Rust's Result, panic! and newtypes)
 
-/** @typedef {{ type: string, name?: string, computed?: boolean, parent?: EsNode, object?: EsNode, property?: EsNode, key?: EsNode, callee?: EsNode }} EsNode A syntax node, as much of it as these rules read. */
+/** @typedef {{ type: string, name?: string, value?: unknown, computed?: boolean, parent?: EsNode, object?: EsNode, property?: EsNode, key?: EsNode, callee?: EsNode }} EsNode A syntax node, as much of it as these rules read. */
 /** @typedef {{ report(found: { node: EsNode, message: string }): void }} RuleContext What these rules use of a rule's context. */
 
 /** The names that reach the browser's storage: the two stores, and a store's calls. */
@@ -140,6 +140,69 @@ const storageAtEdge = {
   },
 };
 
+/** Whether a node is the number 100 written in the code. @param {EsNode | undefined} node @returns {boolean} */
+const isHundred = (node) => node?.type === "Literal" && node.value === 100;
+
+/** A bare `/ 100` or `* 100`: a percent turned into a fraction, a fraction into a percent, or cents into dollars, with no name for the change.
+ * The change goes through the function that names it (`fractionOf`, `percentOf`, `unitsOfCents`, packages/schema/src/brands.ts), whose
+ * types say which unit goes in and which comes out. */
+const percentScale = {
+  meta: { type: "problem", docs: { description: "a bare / 100 or * 100" } },
+  create: (/** @type {RuleContext} */ context) => {
+    const message = "A bare / 100 or * 100 changes a unit without naming it: use fractionOf, percentOf or unitsOfCents (packages/schema/src/brands.ts).";
+    return {
+      BinaryExpression(/** @type {EsNode & { operator: string, left: EsNode, right: EsNode }} */ node) {
+        if ((node.operator === "/" && isHundred(node.right)) || (node.operator === "*" && (isHundred(node.left) || isHundred(node.right)))) context.report({ node, message });
+      },
+      AssignmentExpression(/** @type {EsNode & { operator: string, right: EsNode }} */ node) {
+        if ((node.operator === "/=" || node.operator === "*=") && isHundred(node.right)) context.report({ node, message });
+      },
+    };
+  },
+};
+
+/** Whether a value is a syntax node's object, its keys read as unknown. @param {unknown} v @returns {v is Record<string, unknown>} */
+const isNode = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Each brand a type names, at any depth (`Percent`, `readonly Percent[]`, `{ rate: Percent }`), into `found`. @param {unknown} node
+ * @param {ReadonlySet<string>} brands @param {Set<string>} found @returns {Set<string>} */
+function brandsIn(node, brands, found) {
+  if (Array.isArray(node)) {
+    for (const n of node) brandsIn(n, brands, found);
+    return found;
+  }
+  if (!isNode(node)) return found;
+  const name = node.type === "TSTypeReference" && isNode(node.typeName) ? node.typeName : null;
+  const right = name?.type === "TSQualifiedName" && isNode(name.right) ? name.right : name;
+  if (typeof right?.name === "string" && brands.has(right.name)) found.add(right.name);
+  for (const [key, value] of Object.entries(node)) if (key !== "parent") brandsIn(value, brands, found);
+  return found;
+}
+
+/**
+ * A cast to a brand (`as Percent`, `<Percent>x`) or a type guard that says a value is one (`(n): n is Percent`), outside the brand's own
+ * module: a brand is made only by its parser, so a value that has one has been checked. The option `brands` names each brand's module,
+ * `{ "Percent": "packages/schema/src/brands.ts" }`; tests/lint-rules.test.ts holds the list to the brands those modules declare.
+ */
+const brandAssertion = {
+  meta: { type: "problem", docs: { description: "a cast to a brand outside its module" }, schema: [{ type: "object" }] },
+  create: (/** @type {RuleContext & { filename: string, options: { brands?: Record<string, string> }[] }} */ context) => {
+    const homes = context.options[0]?.brands ?? {};
+    const file = context.filename.replace(/\\/g, "/");
+    const brands = new Set(Object.keys(homes).filter((b) => !file.endsWith(`/${homes[b] ?? ""}`) && file !== homes[b]));
+    /** @param {EsNode} node @param {unknown} type */
+    const check = (node, type) => {
+      for (const b of brandsIn(type, brands, new Set()))
+        context.report({ node, message: `${b} is made only by its parser in ${homes[b] ?? "its module"}: parse the value there, or use a conversion it names, never a cast.` });
+    };
+    return {
+      TSAsExpression: (/** @type {EsNode & { typeAnnotation: unknown }} */ node) => check(node, node.typeAnnotation),
+      TSTypeAssertion: (/** @type {EsNode & { typeAnnotation: unknown }} */ node) => check(node, node.typeAnnotation),
+      TSTypePredicate: (/** @type {EsNode & { typeAnnotation: unknown }} */ node) => check(node, node.typeAnnotation),
+    };
+  },
+};
+
 export default {
   meta: { name: "finance" },
   rules: {
@@ -153,5 +216,7 @@ export default {
     "disable-comment": disableComment,
     "disable-reason": disableReason,
     "storage-at-edge": storageAtEdge,
+    "percent-scale": percentScale,
+    "brand-assertion": brandAssertion,
   },
 };

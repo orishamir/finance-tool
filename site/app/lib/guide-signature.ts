@@ -4,7 +4,7 @@
 // wrap the results in `computed(...)` value objects so every figure goes through `Num` with its state.
 import { paysAtPlanEnd } from "./plan-end";
 import { bondPrice, brokenBalanceCondition, calendarMonthOf, cashRateIn, currentAccountYearlyInterest, endValue, makamPrice, mergedRules, rateBasisOf, runInputs, runPlanned, type AnnualRateForm, type Flag, type Label, type P05Input, type RunResult, type UsedRule } from "@finance-tool/engine";
-import type { ValueObject } from "@finance-tool/schema";
+import { asPercent, type Percent, type ValueObject } from "@finance-tool/schema";
 import { bundleContext, p05Value, runTimeline, withP05Inputs, type Bundle } from "./engine";
 import { p05Units, entered as enteredValue, type SiteValue } from "./value";
 import { heCollator } from "./format";
@@ -219,10 +219,10 @@ export function currentAccountModel(d: SignatureData, c: { balance: number; year
  * The most one bank's rate pays in a year on `balance`, after the tax the bank withholds (F-26 over one year); 0 for a bank that pays
  * nothing, and 0 where the balance itself breaks one of the bank's printed conditions on it (`brokenCondition`).
  */
-export function bankYearlyMax(bank: AccountBank, balance: number, taxPct: number): number {
+export function bankYearlyMax(bank: AccountBank, balance: number, tax: Percent): number {
   if (brokenCondition(bank, balance)) return 0;
   const ceiling = bank.ceiling && typeof bank.ceiling.value === "number" ? bank.ceiling.value : null;
-  return currentAccountYearlyInterest(balance, rateOf(bank), ceiling, taxPct);
+  return currentAccountYearlyInterest(balance, asPercent(rateOf(bank)), ceiling, tax);
 }
 
 /** The y-axis of the account chart: the data with some room, not forced down to 0, so a gap of a few percent is visible. */

@@ -1,5 +1,6 @@
 // A discount that ends (A-19, F-16, D83) outside the run itself: the fee lines a plan charges, a line set by hand, held or removed, and a
 // line scaled. Harel's provident fund for investing: 0.7% a year and 0% on deposits for 60 months, then up to 1.05% and 4%.
+import { perYear } from "@finance-tool/schema";
 import { describe, expect, it } from "vitest";
 import { annualToMonthly, feeCharged, feeLines, runPension, runProvident, withFee, withHeldRate, withFeeScaled, withoutFeeLine, type RunPlan } from "../src/index.ts";
 import { context } from "./golden/harness.ts";
@@ -137,7 +138,7 @@ describe("a discount that ends, outside the run (A-19, F-16)", () => {
   // deposits stop, and whether that reaches one deposit and no more is open, so the run takes the reading that costs more. Until that day the
   // run kept the discount for its whole period (the favourable reading).
   it("a one-deposit discounted run longer than six months pays the fee without the discount from month 7 (PF OQ18, cautious)", () => {
-    const g = annualToMonthly(0.06);
+    const g = annualToMonthly(perYear(0.06));
     // the hand ledger: 10,000 in at month 0 at the discounted deposit fee (0%), then the balance fee at 0.7% for months 1 to 6, 1.05% after
     const byHand = (months: number) => {
       let b = 10_000;
@@ -172,7 +173,7 @@ describe("a discount that ends, outside the run (A-19, F-16)", () => {
   });
 
   it("a one-deposit discounted pension run pays the fee without the discount from month 7 too (PF OQ18, cautious)", () => {
-    const g = annualToMonthly(0.06);
+    const g = annualToMonthly(perYear(0.06));
     const pensionOnce = (months: number): Parameters<typeof runPension>[0] => ({
       wrapper: "pension-comprehensive",
       goal: { amountNow: 100_000, monthly: 0, months },

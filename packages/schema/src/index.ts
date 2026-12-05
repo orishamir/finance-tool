@@ -23,3 +23,4 @@ export * from "./currency.ts";
 export * from "./note-text.ts";
 export * from "./result.ts";
 export * from "./edge.ts";
+export * from "./brands.ts";

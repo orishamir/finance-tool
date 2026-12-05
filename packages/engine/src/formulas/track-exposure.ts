@@ -1,5 +1,6 @@
 // What a provident track holds in shares and in foreign currency, from the regulator's own monthly figures (D34, the
 // company page's exposure rings). Pure functions over two published amounts each; the page supplies the CMA fields.
+import { asFraction, percentOf } from "@finance-tool/schema";
 
 /**
  * F-87 The share of a track's assets exposed to the stock market. `exposure` is the CMA's STOCK_MARKET_EXPOSURE and `assets` its
@@ -20,5 +21,5 @@ export function currencyExposureShare(exposure: number, assets: number): number 
 
 function shareOfAssets(exposure: number, assets: number): number | null {
   if (!(assets > 0)) return null;
-  return (exposure / assets) * 100;
+  return percentOf(asFraction(exposure / assets));
 }

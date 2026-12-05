@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { citedPlace, feeBase, instrumentClass, isoDate, source, textFragment, valueObject } from "../value.ts";
 import { companyName } from "../scope.ts";
+import { percentField } from "../brands.ts";
 
 const ruleIds = z.array(z.string().min(1));
 
@@ -239,15 +240,15 @@ export const groupSource = z.strictObject({
  */
 export const groupPriceValue = z
   .strictObject({
-    rate_pct: z.number().min(0).max(100).optional(),
+    rate_pct: percentField(z.number().min(0).max(100)).optional(),
     per: z.enum(["trade", "month", "quarter", "year"]).optional(),
     /** Set only where the words name a purchase only or a sale only; absent means both sides. A trade price only. */
     side: z.enum(["buy", "sell"]).optional(),
     flat: z.number().positive().optional(),
     flat_up_to: z.number().positive().optional(),
     per_share_cents: z.number().positive().optional(),
-    discount_pct: z.number().positive().max(100).optional(),
-    not_below_pct: z.number().positive().max(100).optional(),
+    discount_pct: percentField(z.number().positive().max(100)).optional(),
+    not_below_pct: percentField(z.number().positive().max(100)).optional(),
     exempt: z.literal(true).optional(),
     min: z.number().positive().optional(),
     max: z.number().positive().optional(),

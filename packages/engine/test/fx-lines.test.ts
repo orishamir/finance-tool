@@ -2,6 +2,7 @@
 // Expected figures: tests/golden/expected_fx_lines.py, from the formulas alone, with no return, fund cost or inflation.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { parseCurrency, type Currency } from "@finance-tool/schema";
 import { crossRate, feeLines, fxFee, providerWorkbench, runSecurities, withoutFeeLine, type NotComparableProvider, type SecuritiesInput, type WorkbenchInput } from "../src/index.ts";
 import { buildTariff } from "../src/providers/workbench.ts";
 import { context } from "./golden/harness.ts";
@@ -12,7 +13,13 @@ const psagot = read("psagot@2026-10-23");
 
 // F-84 on the example day of method.md: 3.4939 shekels and 1.1193 dollars per one euro.
 const perEur = { ILS: 3.4939, USD: 1.1193 };
-const fx = { USD: crossRate(perEur, "USD")!, EUR: crossRate(perEur, "EUR")! };
+/** A currency's code from its parser, as a fixture states one. */
+const code = (c: string): Currency => {
+  const r = parseCurrency(c);
+  if (!r.ok) throw new Error(r.error);
+  return r.value;
+};
+const fx = { USD: crossRate(perEur, code("USD"))!, EUR: crossRate(perEur, code("EUR"))! };
 const EUROPE = "מניות ו-ETF הנסחרות בבורסות אירופה";
 
 const plain = (tariff: SecuritiesInput["tariff"], goal: Partial<SecuritiesInput["goal"]> = {}): SecuritiesInput => ({

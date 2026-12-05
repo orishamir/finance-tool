@@ -1,6 +1,7 @@
 // Provident-family wrappers without a deposit-side tax effect: kupat gemel lehashkaa and the own-money
 // part of a keren hishtalmut. F-08 with no trade (F-27), F-11, F-15, F-16, the section 8 ceiling and lock,
 // and the exits F-44 and F-46.
+import { perYear } from "@finance-tool/schema";
 import { balanceFee, depositFee, discountEnd, feeForMonth, type Discount } from "../formulas/fees.ts";
 import { deductionValue, equalNetOutlay, pointsFloor, spreadReliefByYear, taxLessPoints } from "../formulas/deposit-side.ts";
 import { studyFundEarlyWithdrawal } from "../formulas/early-withdrawal.ts";
@@ -200,7 +201,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
   const first = goal.firstMonth ?? 1;
   const I = cpiPath(input.market.inflation, T);
   const C = contributions(goal, I);
-  const g = annualToMonthly(input.market.grossReturn);
+  const g = annualToMonthly(perYear(input.market.grossReturn));
   const benefited: Pot = { balance: 0, deposits: [] };
   const excess: Pot = { balance: 0, deposits: [] };
   const routed: { month: number; amount: number }[] = [];

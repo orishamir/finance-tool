@@ -1,6 +1,6 @@
 // docs/method.md §3: time, money and the deflator.
 // No I/O, no DOM, no clock: the engine runs unchanged in tests, at build time and in a Web Worker.
-import { isoCurrency } from "@finance-tool/schema";
+import { perMonth, perYear, type Currency, type MonthlyRate, type YearlyRate } from "@finance-tool/schema";
 
 /** The goal's outlay and horizon (method §2: A-04, A-05). */
 export interface Goal {
@@ -69,8 +69,8 @@ export function monthOfDate(runDate: string, date: string): number {
 /**
  * F-02 Monthly inflation. `π_m = (1 + π)^(1/12) − 1`, with `π` the annual rate A-02 as a fraction.
  */
-export function monthlyInflation(annualInflation: number): number {
-  return Math.pow(1 + annualInflation, 1 / 12) - 1;
+export function monthlyInflation(annualInflation: YearlyRate): MonthlyRate {
+  return perMonth(Math.pow(1 + annualInflation, 1 / 12) - 1);
 }
 
 /**
@@ -78,7 +78,7 @@ export function monthlyInflation(annualInflation: number): number {
  * `I_m`; the amount now uses `I_0`.
  */
 export function cpiPath(annualInflation: number, months: number): number[] {
-  const step = 1 + monthlyInflation(annualInflation);
+  const step = 1 + monthlyInflation(perYear(annualInflation));
   const path = [1];
   for (let m = 1; m <= months; m++) path.push(path[m - 1]! * step);
   return path;
@@ -106,11 +106,11 @@ export function fxPath(annualChange: number, months: number): number[] {
 
 /**
  * F-84 Exchange rate (cross rate). Shekels per one unit of `code`: `S_c = E_ILS / E_c`, where `perEur` holds the
- * ECB's units of each currency per one euro on one reference day; `S_EUR = E_ILS`, `S_ILS = 1` ("NIS" is read
+ * ECB's units of each currency per one euro on one reference day; `S_EUR = E_ILS`, `S_ILS = 1` (`parseCurrency` reads "NIS"
  * as "ILS"). Null when the day holds no shekel rate or no rate for `code` (D26).
  */
-export function crossRate(perEur: Readonly<Record<string, number>>, code: string): number | null {
-  const c = isoCurrency(code).toUpperCase();
+export function crossRate(perEur: Readonly<Record<string, number>>, code: Currency): number | null {
+  const c: string = code;
   const ils = perEur.ILS;
   if (!ils) return null;
   if (c === "ILS") return 1;
@@ -143,6 +143,6 @@ export function paidInAsEntered(amountNow: number, monthly: number, years: numbe
  * F-07 Annual to monthly rates. `g = (1 + r)^(1/12) − 1` for returns and yields quoted as
  * effective annual rates, `r` as a fraction.
  */
-export function annualToMonthly(effectiveAnnualRate: number): number {
-  return Math.pow(1 + effectiveAnnualRate, 1 / 12) - 1;
+export function annualToMonthly(effectiveAnnualRate: YearlyRate): MonthlyRate {
+  return perMonth(Math.pow(1 + effectiveAnnualRate, 1 / 12) - 1);
 }

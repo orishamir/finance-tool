@@ -1,5 +1,6 @@
 // An account built on a house (F-101): the starting points a house offers, the tariff built in layers (the house's list tariff, the group's
 // values, the person's own), and a price for a time through the page's own run. The expected figures are printed by tests/golden/expected_own_account.py from the data files and the fee formulas alone.
+import { parsePercent, type Percent } from "@finance-tool/schema";
 import { providerWorkbench, type ComparedProvider } from "@finance-tool/engine";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -9,6 +10,13 @@ import { applyOwn, baseOf, groupTrade, groupValues, layeredOf, layeredTariff, pr
 import { buildIndicesBundle } from "./providers.server";
 import { ruleContext, type WorkbenchInputs } from "./providers";
 import { entered } from "./value";
+
+/** A percent from its parser, as a fixture states one. */
+const percent = (n: number): Percent => {
+  const r = parsePercent(n);
+  if (!r.ok) throw new Error(r.error);
+  return r.value;
+};
 
 // How a house's standing-order line is layered (F-101) is read on Leumi's list with its line ranked, as the golden script reads it: the
 // latest record sets the line aside (`not_ranked`, D41), and no house's record holds a ranked one, so the mark is taken off here to keep
@@ -292,7 +300,7 @@ describe("the tariff built in layers (F-101)", () => {
   it("a conversion rate of one's own keeps the line's flat price for a small conversion and its bounds (F-13)", () => {
     // Hapoalim's direct channel: 0.17%, 5.7 $ to 2,300 $, up to 99 $ a flat 3.3 $; the person types 0.1%
     const fx = { rate: 0.0017, min: 5.7, max: 2_300, in: "instrument" as const, flatUpTo: { amount: 3.3, upTo: 99 } };
-    const got = applyOwn({ fx }, { fxPct: { value: 0.1 } } as never);
+    const got = applyOwn({ fx }, { fxPct: { value: 0.1, unit: "pct_of_trade" } } as never);
     expect(got.fx).toEqual({ ...fx, rate: 0.001 });
   });
   it("a minimum typed in shekels over a dollar line stays in shekels, and the line's dollar sums stay in dollars (F-12, F-101)", () => {
@@ -306,7 +314,7 @@ describe("the tariff built in layers (F-101)", () => {
     const usdRun = { fx: { USD: 3.7 }, instrumentClass: "foreign_securities", currency: { code: "USD", startRate: 3.7 }, sharePrice: undefined };
     expect(groupTrade(line, { flat: 7, currency: "USD" } as never, usdRun)).toEqual({ ...line, flatUpTo: { amount: 7, upTo: Infinity } });
     expect(groupTrade(line, { flat: 20 }, usdRun)).toEqual({ ...line, flatUpTo: { amount: 20, upTo: Infinity }, sumIn: { flatUpTo: "nis" } });
-    expect(groupTrade(line, { rate_pct: 0.1, max: 50 }, usdRun)).toEqual({ ...line, rate: 0.001, max: 50, sumIn: { max: "nis" } });
+    expect(groupTrade(line, { rate_pct: percent(0.1), max: 50 }, usdRun)).toEqual({ ...line, rate: 0.001, max: 50, sumIn: { max: "nis" } });
   });
   it("lays the person's values over the group's, a yearly custody percent as a quarter of it a quarter, and holds them for the whole plan", () => {
     const b = accountOn(STUDENT, { tradeMin: 12, custodyPct: 0.4 });

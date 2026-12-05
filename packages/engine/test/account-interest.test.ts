@@ -1,7 +1,7 @@
 // F-85 (the rate most banks pay on a current account) and the F-26 yearly reading used by the current-account page.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { DepositTerms } from "@finance-tool/schema";
+import { asPercent, type DepositTerms } from "@finance-tool/schema";
 import { type BreakRecord, type BreakTerm, type OfferRecord, type PlainDepositRecord, amountOpens, amountUnknown, bestOpenOffer, breakCount, brokenBalanceCondition, breakTermOf, currentAccountYearlyInterest, formulas, listFeeRange, mostCommonRate, oneYearDeposits, plainOneYearDeposits, rateRange, middleIndex } from "../src/index.ts";
 
 /** Every collected deposit record, the latest snapshot of each id, as the site reads them (`loadDepositTerms`): a record re-read on a later day is one record, not two. */
@@ -86,9 +86,9 @@ describe("F-105 a provident wrapper's list fee across the managers", () => {
 describe("F-26 the most a current account pays in a year", () => {
   it("is the rate on the first ceiling of the balance, less the tax withheld", () => {
     // Discount: 3% on at most 10,000 NIS, 15% withheld
-    expect(currentAccountYearlyInterest(10_000, 3, 10_000, 15)).toBeCloseTo(255, 9);
-    expect(currentAccountYearlyInterest(50_000, 3, 10_000, 15)).toBeCloseTo(255, 9);
-    expect(currentAccountYearlyInterest(4_000, 2, 10_000, 15)).toBeCloseTo(68, 9);
+    expect(currentAccountYearlyInterest(10_000, asPercent(3), 10_000, asPercent(15))).toBeCloseTo(255, 9);
+    expect(currentAccountYearlyInterest(50_000, asPercent(3), 10_000, asPercent(15))).toBeCloseTo(255, 9);
+    expect(currentAccountYearlyInterest(4_000, asPercent(2), 10_000, asPercent(15))).toBeCloseTo(68, 9);
   });
 
   it("names the bank's condition on the balance that the balance itself breaks", () => {
@@ -114,9 +114,9 @@ describe("F-26 the most a current account pays in a year", () => {
   });
 
   it("pays nothing at a rate of 0 or on a balance of 0, and takes the whole balance when the record prints no ceiling", () => {
-    expect(currentAccountYearlyInterest(10_000, 0, 10_000, 15)).toBe(0);
-    expect(currentAccountYearlyInterest(0, 3, 10_000, 15)).toBe(0);
-    expect(currentAccountYearlyInterest(20_000, 1, null, 15)).toBeCloseTo(170, 9);
+    expect(currentAccountYearlyInterest(10_000, asPercent(0), 10_000, asPercent(15))).toBe(0);
+    expect(currentAccountYearlyInterest(0, asPercent(3), 10_000, asPercent(15))).toBe(0);
+    expect(currentAccountYearlyInterest(20_000, asPercent(1), null, asPercent(15))).toBeCloseTo(170, 9);
   });
 });
 

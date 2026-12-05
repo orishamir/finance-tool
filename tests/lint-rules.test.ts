@@ -139,6 +139,29 @@ export const stores = (w: { localStorage: object }): object => w.localStorage; /
 export const tab = (): object => sessionStorage; // finance(storage-at-edge)
 declare const sessionStorage: object; // finance(storage-at-edge)
 `,
+  // a unit changes only through the function that names the change: no bare \`/ 100\` or \`* 100\`, but in the brands' module
+  "site/app/units.ts": `export const fraction = (p: number): number => p / 100; // finance(percent-scale)
+export const percent = (f: number): number => 100 * f; // finance(percent-scale)
+export const thousandths = (x: number): number => x / 1000;
+export function scaled(x: number): number {
+  const box = { v: x };
+  box.v *= 100; // finance(percent-scale)
+  return box.v;
+}
+`,
+  // a brand is made only in its own module: a cast to one, or a guard that says a value is one, anywhere else is caught
+  "packages/schema/src/brands.ts": `declare const percentBrand: unique symbol;
+export type Percent = number & { readonly [percentBrand]: true };
+export const parsePercent = (n: number): Percent | null => (Number.isFinite(n) ? (n as Percent) : null);
+export const fractionOf = (p: Percent): number => p / 100;
+export const isPercent = (n: number): n is Percent => Number.isFinite(n);
+`,
+  "site/app/forged.ts": `import type { Percent } from "../../packages/schema/src/brands";
+export const forged = (n: number): Percent => n as Percent; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
+export const guarded = (n: number): n is Percent => Number.isFinite(n); // finance(brand-assertion)
+export const inside = (n: number): { rate: Percent } => ({ rate: n }) as { rate: Percent }; // finance(brand-assertion) typescript(consistent-type-assertions) typescript(no-unsafe-type-assertion)
+export const plain = (n: unknown): number => (typeof n === "number" ? n : 0);
+`,
   // an expected failure is caught only at an edge (storage, fetch, JSON, the address), the schema's and the site's
   "packages/schema/src/edge.ts": `export function parsed(text: string): unknown {
   try {
@@ -208,7 +231,7 @@ describe("the lint rules of code.md's Rust model", () => {
     expect(found).toContain(want);
   });
 
-  it("raise nothing else on the planted files: not `== null`, not `as const`, not a written key with `in`, not a default outside the engine, not the error boundary, not a throw in the panic module, not a `try` at an edge, not a test", () => {
+  it("raise nothing else on the planted files: not `== null`, not `as const`, not a written key with `in`, not a default outside the engine, not the error boundary, not a throw in the panic module, not a `try` at an edge, not a cast in a brand's own module, not a test", () => {
     const ours = new Set(expected.map((e) => e.split(" ")[1]));
     expect(found.filter((f) => ours.has(f.split(" ")[1]) && !expected.includes(f))).toEqual([]);
   });
@@ -254,4 +277,25 @@ describe("the hook that lints each file an agent edits (tools/lint-hook.mjs)", (
     expect(hook("site/app/planted.ts")).toBe(0);
     expect(hook("tsconfig.json")).toBe(0);
   }, 30_000);
+});
+
+describe("the brands finance/brand-assertion holds (.oxlintrc.json)", () => {
+  /** Every type a source file brands, by the module that declares it: a type exported over a `unique symbol` declared in its file. */
+  const declared = (): Record<string, string> => {
+    const files = spawnSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "packages", "site/app"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n");
+    const out: Record<string, string> = {};
+    for (const file of files.filter((f) => /^(?:packages\/[^/]+\/src|site\/app)\/.*\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))) {
+      const text = readFileSync(join(ROOT, file), "utf8");
+      const symbols = [...text.matchAll(/declare const (\w+): unique symbol/g)].map((m) => m[1] ?? "");
+      for (const m of text.matchAll(/^export type (\w+) = ([^;]*);/gm))
+        if (symbols.some((s) => (m[2] ?? "").includes(`typeof ${s}`) || (m[2] ?? "").includes(`[${s}]`))) out[m[1] ?? ""] = file;
+    }
+    return out;
+  };
+
+  it("names every brand a module declares, each to the module that declares it, and no other", () => {
+    const config = JSON.parse(readFileSync(join(ROOT, ".oxlintrc.json"), "utf8").replace(/^\s*\/\/.*$/gm, "")) as { rules: Record<string, unknown> };
+    const [, options] = config.rules["finance/brand-assertion"] as [string, { brands: Record<string, string> }];
+    expect(options.brands).toEqual(declared());
+  });
 });
