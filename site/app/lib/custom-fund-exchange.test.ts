@@ -7,8 +7,8 @@
 import { describe, expect, it } from "vitest";
 import type { FundExchange, FundRecord } from "@finance-tool/schema";
 import { draftWithPlace, fundDraftOf, fundFromDraft, fundsAsRead, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer } from "./custom-entries";
-import { buildInvest, dealOnPlan, pairCosts, dealRunOf, fundWayAt, indexById, venueOfFund, type DealOnPlan, type FundWay, type WayPrice } from "./invest";
-import { invest as copy } from "../copy";
+import { buildInvest, dealOnPlan, dollarBound, pairCosts, pairValueFigure, dealRunOf, fundWayAt, indexById, venueOfFund, type DealOnPlan, type FundWay, type WayPrice } from "./invest";
+import { invest as copy, numbers } from "../copy";
 import { leftOf } from "../components/invest/receipt";
 import type { SiteValue } from "./value";
 import { buildIndicesBundle } from "./providers.server";
@@ -189,6 +189,20 @@ describe("a fund typed abroad with neither its exchange nor its country (F-65)",
       expect([h, near(left(unsure, h), e)]).toEqual([h, true]);
       expect((unsure.byHouse[h] as WayPrice).currency).toBe("EUR");
     }
+  });
+
+  it("priced on its euro line, its figure at the dollar's upper bound says what a line not said says: the currency held still named by none, and the line not said's doubt (F-65, F-94)", () => {
+    const f = typed(null, 100, "unsure");
+    const b = withCustomEntries(bundle, [f]);
+    const bound = must(dollarBound(b, "hi"), "P-02's upper bound");
+    // Psagot prices it on the euro line, as the test above shows
+    expect((wayOf(b, f.id).byHouse.psagot as WayPrice).currency).toBe("EUR");
+    const fig = must(pairValueFigure({ bundle: b, index: indexOf(b), plan, fundId: f.id, providerId: "psagot", fxChange: bound.value as number, about: f.id, dollarChange: bound }), "the figure at the bound");
+    expect(fig.doubt).toContain(numbers.denominationDoubt["line-not-said"].line.text);
+    expect(fig.doubt ?? "").not.toContain(numbers.denominationDoubt.documents.line.text);
+    const inputs = must(fig.computed_from, "the figure's calculation").inputs as Record<string, SiteValue>;
+    expect(inputs[copy.kinds.heldStillNotSaid.input]?.value).toBe(0);
+    expect(inputs[copy.kinds.heldStillInput(must(copy.currencies.EUR, "the euro's word"))]).toBeUndefined();
   });
 
   it("with no unit price it has no price at any house, and the reason says so (F-109)", () => {

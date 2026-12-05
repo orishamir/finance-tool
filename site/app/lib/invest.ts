@@ -1514,11 +1514,12 @@ function exposureOf(ctx: Ctx, rec: FundRecord) {
 }
 
 /**
- * A fund's run inputs. `line`: one of the lines a fund typed as bought abroad, not sure where, could be on (`linesOf`): its record read as
- * bought there, on that exchange in that currency.
+ * A fund's run inputs. `line`: one of the lines a fund typed as bought abroad, not sure where, could be on (`linesOf`): its record read in
+ * that currency, its exchange still not said, so the engine runs a line in another currency than its index's as a `candidate` whose figure
+ * says the line was not said (F-65), and bought on that exchange.
  */
 function fundSpec(ctx: Ctx, typedRec: FundRecord, line?: { exchange: Venue; currency: string }): { spec: Spec; other: OtherCurrency | null; a03: string | null } | { reason: Reason } {
-  const rec: FundRecord = line ? { ...typedRec, currency: line.currency, exchange: line.exchange } : typedRec;
+  const rec: FundRecord = line ? { ...typedRec, currency: line.currency } : typedRec;
   const exposure = exposureOf(ctx, rec);
   const found = subjectOf(ctx.bundle, rec.id);
   if (!found) return { reason: { code: "fund-type" } };
@@ -1531,7 +1532,7 @@ function fundSpec(ctx: Ctx, typedRec: FundRecord, line?: { exchange: Venue; curr
   if (rec.hedged === true && !comparedGapOf(rec) && typeof rec.fees.tracking_difference_12m?.value !== "number") return { reason: { code: isCustomFund(rec) ? "no-hedge-entered" : "no-hedge-record" } };
   const run = fundRun(subject, exposure, ctx.plan.grossReturn, ctx.assumptions, ctx.bundle.fx);
   if ("kind" in run) return { reason: run.kind === "need-rate" ? { code: "need-rate", currency: run.currency } : run.kind === "need-yield" ? { code: "need-yield" } : { code: "fund-type" } };
-  const spec: Spec = { fund: run.fund, market: run.market, ...(run.currency ? { currency: run.currency } : {}), cls: subject.instrumentClass, place: placeOf(rec, subject.instrumentClass) };
+  const spec: Spec = { fund: run.fund, market: run.market, ...(run.currency ? { currency: run.currency } : {}), cls: subject.instrumentClass, place: line ? { at: "listed", listing: line.exchange } : placeOf(rec, subject.instrumentClass) };
   // a fund whose tax rests on an open rule is listed with the reason and no rank (F-04); a fund whose tax index is an open reading (TXS OQ26,
   // TXF OQ10) computes, on the site's reading where the site read its documents (D119), else on the reading that leaves less where they
   // split, and a foreign fund's distribution on the site's reading that it is a dividend (F-20, D85)
@@ -1544,7 +1545,7 @@ function fundSpec(ctx: Ctx, typedRec: FundRecord, line?: { exchange: Venue; curr
   const differs = !!exposure && !isShekel(rec.currency) && rec.currency !== exposure.currency;
   const ic = spec.fund.indexCurrency;
   const other: OtherCurrency | null =
-    ic?.line === "not-said" ? { kind: "line-not-said", index: ic.code, moves: ic.moves }
+    ic && ic.line !== "known" ? { kind: "line-not-said", index: ic.code, moves: ic.moves }
     : !differs ? null
     : !ic ? { kind: "own", currency: currencyNotSaid(rec) ? null : rec.currency }
     : ic.moves === "index" ? { kind: "follows-index", currency: rec.currency, index: ic.code }
@@ -2270,14 +2271,15 @@ export function pairValue(a: PairValueArgs): number | null {
 
 /**
  * F-04, F-65: the currency A-03 moves in a fund's run (`fundRun`), so the one F-94's dollar bound sets: the index's for a fund bought in
- * another currency that follows it; the line's for a hedged class whose line is known, and none for one whose currency was not said; else
+ * another currency that follows it; the line's for a hedged class on a line known or a candidate's (`linesOf`), and none for one on the
+ * stand-in of a currency not said; else
  * the fund's own where it is in a foreign currency, which on an index the person added is the currency they said it is bought in, standing
  * in for the index's (`exposureOf`); for a shekel fund, its index's where that is foreign and the fund does not neutralise it; else none. The
  * dollar's range moves a figure as the dollar's only where it is the dollar.
  */
 function a03CurrencyOf(spec: Spec, rec: FundRecord, exposure: Pick<ExposureRecord, "currency"> | undefined): string | null {
   const ic = spec.fund.indexCurrency;
-  if (ic) return ic.moves === "index" ? ic.code : ic.line === "known" ? (spec.currency?.code ?? null) : null;
+  if (ic) return ic.moves === "index" ? ic.code : ic.line !== "not-said" ? (spec.currency?.code ?? null) : null;
   if (spec.market.returnIn === "instrument") return spec.currency?.code ?? isoCurrency(rec.currency);
   return rec.hedged !== true && exposure && !isShekel(exposure.currency) ? exposure.currency : null;
 }
@@ -2294,10 +2296,11 @@ export function pairValueFigure(a: PairValueArgs & { about: string; dollarChange
   const extra: Record<string, SiteValue> = a.dollarChange && a03CurrencyOf(r.spec, r.rec, exposureOf(r.ctx, r.rec)) === "USD" ? { [copy.kinds.dollarChangeInput]: a.dollarChange } : {};
   const ic = r.spec.fund.indexCurrency;
   // a line not said runs in its index's currency, so a currency it is bought in is held still only on the reading of TXF OQ34 that holds
-  // one, and only where the figure is on that reading (`DenominationCautiousLabel.taken`)
+  // one, and only where the figure is on that reading (`DenominationCautiousLabel.taken`); a candidate line in another currency holds its
+  // own still in its run, as a known line does
   const heldTaken = r.row.run.labels.some((l) => l.code === "cautious" && l.denomination !== undefined && l.taken === "line");
-  if (a.dollarChange && ic?.moves === "index" && (ic.line === "known" || heldTaken)) {
-    // the currency it is bought in, by name where the person said it; not said, the index's stands in for it, and the words name none
+  if (a.dollarChange && ic?.moves === "index" && (ic.line !== "not-said" || heldTaken)) {
+    // the currency it is bought in, by name where the person said it; not said, on the stand-in or a candidate line, the words name none
     const word = ic.line === "known" && r.spec.currency ? currencyWord(r.spec.currency.code) : null;
     const held = word ? { input: copy.kinds.heldStillInput(word), about: copy.kinds.heldStillAbout(word) } : copy.kinds.heldStillNotSaid;
     extra[held.input] = computed(0, "pct_per_year", "F-94", {}, { today: r.ctx.bundle.today, about: held.about });

@@ -196,6 +196,15 @@ describe("a fund bought abroad, not sure where, is measured as one bought in ano
     });
   }
 
+  it("read on its euro line, one line it could be on (`candidate`), it leaves what the euro line leaves, its cautious figure saying the line was not said", () => {
+    const candidate: SecuritiesInput = { ...euroLine(0.03), fund: { kind: "foreign-fund", drag, indexCurrency: { code: "USD", moves: "index", line: "candidate" } } };
+    const run = runSecurities(candidate, ctx);
+    expect(run.real).toBeCloseTo(runSecurities(euroLine(0.03), ctx).real, 9);
+    expect(run.labels).toContainEqual({ code: "cautious", ruleId: "TXF-03", denomination: "line-not-said", taken: "line" });
+    // a line in its index's own currency is the stand-in, never a candidate
+    expect(() => runSecurities({ ...candidate, tariff: { currency: { code: "USD", startRate: rate.USD } } }, ctx)).toThrow(/F-65/);
+  });
+
   it("is run in its index's currency, whose path is the index's", () => {
     expect(() => runSecurities({ ...notSaid(0), tariff: { currency: { code: "EUR", startRate: rate.EUR } } }, ctx)).toThrow(/F-65/);
     expect(() => runSecurities({ ...notSaid(0.03), market: { ...notSaid(0.03).market, fxChange: 0 } }, ctx)).toThrow(/F-65/);
@@ -268,6 +277,8 @@ describe("which fund is bought in another currency than its index's (fundOf, F-6
     expect(fundOf(typed, "foreign-fund", { foreignCurrency: "USD", typed: true }).fund.indexCurrency).toEqual({ code: "USD", moves: "index", line: "not-said" });
     expect(fundOf({ ...typed, hedged: true }, "foreign-fund", { foreignCurrency: "USD", typed: true }).fund.indexCurrency).toEqual({ code: "USD", moves: "line", line: "not-said" });
     expect(fundOf(typed, "foreign-fund", { typed: true }).fund.indexCurrency).toBeUndefined();
+    // the same record read in euros is one line it could be on, in another currency than its index's
+    expect(fundOf({ ...typed, currency: "EUR" }, "foreign-fund", { foreignCurrency: "USD", typed: true }).fund.indexCurrency).toEqual({ code: "USD", moves: "index", line: "candidate" });
   });
 
   it("one in the index's currency, and one on an index in shekels, are not bought in another currency than their index's", () => {

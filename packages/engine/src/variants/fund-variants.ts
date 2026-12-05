@@ -173,10 +173,12 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   // F-65: a fund bought abroad in a foreign currency other than its index's moves with the index's currency, unless it neutralises it into
   // its own (a hedged class: ETF-109 for an Irish UCITS, the site's assumption for another); either way its tax index is open between the two (TXF OQ34, TXF-63). The currency it is bought in is
   // its record's own (a typed fund's, the one it is bought in). A typed fund bought abroad on an exchange not said names no currency it is
-  // bought in, its index's standing in (`exchange` "unknown"): it may be bought in another, so it meets the same two readings
+  // bought in, its index's standing in (`exchange` "unknown"): it may be bought in another, so it meets the same two readings. Its record
+  // read in another currency than its index's is one line it could be on (`candidate`), which the site prices beside the stand-in (F-65)
   const own = isoCurrency(rec.currency);
   const notSaid = rec.exchange === "unknown";
-  if (kind === "foreign-fund" && foreignCurrency !== undefined && !isShekel(own) && (own !== foreignCurrency || notSaid)) fund.indexCurrency = { code: foreignCurrency, moves: rec.hedged === true ? "line" : "index", line: notSaid ? "not-said" : "known" };
+  const line = !notSaid ? "known" : own === foreignCurrency ? "not-said" : "candidate";
+  if (kind === "foreign-fund" && foreignCurrency !== undefined && !isShekel(own) && (own !== foreignCurrency || notSaid)) fund.indexCurrency = { code: foreignCurrency, moves: rec.hedged === true ? "line" : "index", line };
   // TXS-14, F-04: the principal currency the fund's own documents name, which the run takes as the site's reading (D119); where its record
   // says the status is not known (`value: null`), the exposure's foreign currency as the candidate, so the run meets both readings rather
   // than reading the gap as either answer

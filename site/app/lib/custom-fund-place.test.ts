@@ -766,13 +766,19 @@ describe("a fund bought abroad, not sure where, is measured as one bought in ano
     expect(inputs[copy.kinds.heldStillInput(must(copy.currencies.EUR, "the euro's word"))]).toBeUndefined();
   });
 
-  it("at the dollar's lower bound, where it is not on the reading that holds a currency still, its figure lists none held still and has no such doubt", () => {
+  it("at the dollar's lower bound, on its dollar line, where it is not on the reading that holds a currency still, its figure lists none held still and has no such doubt; on its euro line it lists the euro held still by no name", () => {
     const lo = must(dollarBound(b, "lo"), "P-02's lower bound");
-    const fig = at(unsure.id, lo.value as number, lo);
+    // each house's pair is read on the line it prices the fund on at a steady dollar (F-94)
+    const onLine = (currency: string) => must(Object.keys(way(unsure.id).byHouse).find((h) => pricedAt(way(unsure.id), h) && (way(unsure.id).byHouse[h] as WayPrice).currency === currency), `a house that prices it in ${currency}`);
+    const figAt = (h: string) => must(pairValueFigure({ bundle: b, index: sp, plan, fundId: unsure.id, providerId: h, fxChange: lo.value as number, about: unsure.id, dollarChange: lo }), `the figure at ${h}`);
+    const fig = figAt(onLine("USD"));
     const inputs = fig.computed_from?.inputs as Record<string, SiteValue>;
     expect(inputs[copy.kinds.dollarChangeInput]).toBe(lo);
     expect(inputs[copy.kinds.heldStillNotSaid.input]).toBeUndefined();
     expect(fig.doubt ?? "").not.toContain("לא זז מול השקל בזמן");
+    const onEuro = figAt(onLine("EUR")).computed_from?.inputs as Record<string, SiteValue>;
+    expect(onEuro[copy.kinds.heldStillNotSaid.input]?.value).toBe(0);
+    expect(onEuro[copy.kinds.heldStillInput(must(copy.currencies.EUR, "the euro's word"))]).toBeUndefined();
   });
 
   it("as the unhedged pick, the dollar a point up runs on the cautious tax index, and the figure F-95's worth and tax share rest on carries its doubt", () => {
