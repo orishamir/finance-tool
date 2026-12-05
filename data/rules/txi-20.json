@@ -13,7 +13,7 @@
     "eligibility"
   ],
   "likely_to_change": "yes",
-  "recheck_date": "2028-01-01",
+  "recheck_date": "2027-01-15",
   "figures": {
     "favoured_ceiling": {
       "value": 69840,
@@ -30,14 +30,14 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2024-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXI-20"
       ],
       "state": "sourced",
-      "notes": "NIS per year (the unit list has no nis-per-year; value is an annual amount). Applies for 2024-2027 per the statutory footnote and repeated for 2026 in the booklet. Indexed to the CPI under s.120B but frozen for 2025-2027; indexation resumes 1.1.2028. Income of the individual and spouse up to this ceiling gets the full deduction; above it the deduction is reduced by the excess (s.125D)."
+      "notes": "NIS per year (the unit list has no nis-per-year; value is an annual amount). Applies for 2024-2027 per the statutory footnote and repeated for 2026 in the booklet. Indexed to the CPI under s.120B but frozen for 2025-2027; indexation resumes 1.1.2028. Income of the individual and spouse up to this ceiling gets the full deduction; above it the deduction is reduced by the excess (s.125D). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     },
     "deduction": {
       "value": 10920,
@@ -54,14 +54,14 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2024-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXI-20"
       ],
       "state": "sourced",
-      "notes": "NIS per year, deductible from deposit and savings-plan interest only (not bonds or makam), not more than the interest. Frozen 2025-2027 like the ceiling; indexation resumes 1.1.2028."
+      "notes": "NIS per year, deductible from deposit and savings-plan interest only (not bonds or makam), not more than the interest. Frozen 2025-2027 like the ceiling; indexation resumes 1.1.2028. Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "il_finance_file": "tax-interest-deposits-bonds.md",

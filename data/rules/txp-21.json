@@ -25,14 +25,14 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2024-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXP-21"
       ],
       "state": "sourced",
-      "notes": "An employee whose severance-component balances for the employer do not exceed this amount (or the severance ceiling per year of work, whichever is higher) is deemed to have chosen to keep the money for an annuity unless they notify otherwise. 392,270 (2023); 360,000 at the 2017 base. CPI-linked, frozen 2025 to 2027."
+      "notes": "An employee whose severance-component balances for the employer do not exceed this amount (or the severance ceiling per year of work, whichever is higher) is deemed to have chosen to keep the money for an annuity unless they notify otherwise. 392,270 (2023); 360,000 at the 2017 base. CPI-linked, frozen 2025 to 2027. Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "il_finance_file": "tax-pension-gemel-lekitzba.md",

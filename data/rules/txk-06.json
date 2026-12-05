@@ -28,13 +28,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXK-06"
       ],
       "state": "sourced",
-      "notes": "Interest deemed under s.3(ה4)(3) on a lump-sum withdrawal from a kupat gemel lehashkaa: maximum rate \"שלא יעלה על 25%\", top slice of income (s.125C(b)). The base is the real gain: the linkage part is exempt under s.9(13) (TXK-07), and the 2016 bill's explanatory notes say \"25% מהרווח הריאלי\". Likely-to-change is \"yes\" because il-finance points to TXK-21 (the Finance Ministry team's July 2026 report: a 200,000 NIS total cap on the benefits, not law)."
+      "notes": "Interest deemed under s.3(ה4)(3) on a lump-sum withdrawal from a kupat gemel lehashkaa: maximum rate \"שלא יעלה על 25%\", top slice of income (s.125C(b)). The base is the real gain: the linkage part is exempt under s.9(13) (TXK-07), and the 2016 bill's explanatory notes say \"25% מהרווח הריאלי\". Likely-to-change is \"yes\" because il-finance points to TXK-21 (the Finance Ministry team's July 2026 report: a 200,000 NIS total cap on the benefits, not law). Holds until the law changes: s.125ג(ב), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "nominal_rate": {
       "value": 15,
@@ -48,13 +48,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXK-06"
       ],
       "state": "sourced",
-      "notes": "s.125C(c) limb: 15% of the nominal interest where the interest is paid on an asset not CPI-linked or only partly linked. It does not reach kupat gemel lehashkaa gains (TXK-07: linkage carved out and exempt; the 2016 notes say 25% of the real gain); the method no longer shows it beside F-44 (D73, 2026-11-06). The Minister may change the 15% by order (s.125C(c)(2))."
+      "notes": "s.125C(c) limb: 15% of the nominal interest where the interest is paid on an asset not CPI-linked or only partly linked. It does not reach kupat gemel lehashkaa gains (TXK-07: linkage carved out and exempt; the 2016 notes say 25% of the real gain); the method no longer shows it beside F-44 (D73, 2026-11-06). The Minister may change the 15% by order (s.125C(c)(2)). Holds until the law or an order changes it: s.125ג(ג)(1); s.125ג(ג)(2) lets the Finance Minister change it by order in line with the CPI (TXG-32); no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-gemel-lehashkaa-ira-child.md",

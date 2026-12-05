@@ -29,13 +29,13 @@
       "checked": "2026-11-07",
       "effective_from": "2012-01-01",
       "effective_to": null,
-      "tax_year": 2026,
-      "update_rule": "fixed in law",
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXF-05"
       ],
       "state": "sourced",
-      "notes": "Withholding regulations 2002 reg.2(a): a bank or TASE member through which a sale's proceeds pass withholds from an individual's real gain, also on a foreign security (TXF-29). That a TASE foreign fund's unit is a 'unit' of the Joint Investment Trust Law rested only on a copy of the Tax Authority's letter of 4.7.2019, not cited since 2026-11-07 (TXF OQ10)."
+      "notes": "Withholding regulations 2002 reg.2(a): a bank or TASE member through which a sale's proceeds pass withholds from an individual's real gain, also on a foreign security (TXF-29). That a TASE foreign fund's unit is a 'unit' of the Joint Investment Trust Law rested only on a copy of the Tax Authority's letter of 4.7.2019, not cited since 2026-11-07 (TXF OQ10). Holds until the regulation changes: the securities withholding regulations as amended by ק\"ת 7071 (in force 1.1.2012), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "distribution_withholding": {
       "value": 25,
@@ -52,13 +52,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXF-05"
       ],
       "state": "sourced",
-      "notes": "Distribution to an individual: the s.125B(1) rate, which reg.2(d) of the 2005 withholding regulations applies to a dividend a bank or TASE member receives from abroad on shares (TXF-30). For a fund organised as an arrangement rather than a company it is open (TXF OQ19); the letter of 4.7.2019 that covered it is known only from an unofficial copy, not cited since 2026-11-07."
+      "notes": "Distribution to an individual: the s.125B(1) rate, which reg.2(d) of the 2005 withholding regulations applies to a dividend a bank or TASE member receives from abroad on shares (TXF-30). For a fund organised as an arrangement rather than a company it is open (TXF OQ19); the letter of 4.7.2019 that covered it is known only from an unofficial copy, not cited since 2026-11-07. Holds until the law changes: s.125ב(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-foreign.md",

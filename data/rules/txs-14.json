@@ -32,13 +32,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXS-14"
       ],
       "state": "sourced",
-      "notes": "A foreign-investment fund (קרן נאמנות להשקעות חוץ) is an exempt fund with at least 90% of its investments in each tax year in assets indexed to its principal currency; its inflationary amount uses that currency's exchange rate, if the 2003 regulations still operate (TXS OQ26). A shekel fund holding foreign assets that is not such a fund uses the CPI, so currency moves beyond CPI are taxed as real gain."
+      "notes": "A foreign-investment fund (קרן נאמנות להשקעות חוץ) is an exempt fund with at least 90% of its investments in each tax year in assets indexed to its principal currency; its inflationary amount uses that currency's exchange rate, if the 2003 regulations still operate (TXS OQ26). A shekel fund holding foreign assets that is not such a fund uses the CPI, so currency moves beyond CPI are taxed as real gain. Holds until the regulation changes: reg. 1 of the 2003 inflationary-amount regulations (ק\"ת 6223; whether they still operate is TXS open question 26), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "tolerance_days": {
       "value": 10,
@@ -55,13 +55,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXS-14"
       ],
       "state": "sourced",
-      "notes": "A cumulative deviation from the 90% test of up to 10 days in a tax year does not count."
+      "notes": "A cumulative deviation from the 90% test of up to 10 days in a tax year does not count. Holds until the regulation changes: reg. 1 of the 2003 inflationary-amount regulations (ק\"ת 6223; whether they still operate is TXS open question 26), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-israeli.md",

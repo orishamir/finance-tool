@@ -28,13 +28,13 @@
       "checked": "2026-10-25",
       "effective_from": "2025-01-01",
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXG-10"
       ],
       "state": "sourced",
-      "notes": "Additional 2% on the part of taxable income FROM CAPITAL SOURCES above the threshold (on top of the 3%). The threshold is tested on capital-source income alone, not on total income. In force for income produced or received from 1.1.2025."
+      "notes": "Additional 2% on the part of taxable income FROM CAPITAL SOURCES above the threshold (on top of the 3%). The threshold is tested on capital-source income alone, not on total income. In force for income produced or received from 1.1.2025. Holds until the law changes: s.121ב(א1), added by ספר החוקים 3342 s.1(2)(ג), in force 1.1.2025 (s.3), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "threshold": {
       "value": 721560,
@@ -47,15 +47,15 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2025-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXG-10",
         "TXG-06"
       ],
       "state": "sourced",
-      "notes": "NIS per year, the same amount as the 3% surtax threshold (TXG-09), tested on capital-source income alone. Frozen 2025 to 2027."
+      "notes": "NIS per year, the same amount as the 3% surtax threshold (TXG-09), tested on capital-source income alone. Frozen 2025 to 2027. Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "il_finance_file": "tax-general.md",

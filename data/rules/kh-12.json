@@ -31,13 +31,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "KH-12"
       ],
       "state": "sourced",
-      "notes": "The age the law itself labels \"the retirement age\" (s.3), read as the age that shortens the study-fund period to 3 years. The law names only this age \"גיל הפרישה\" (s.3; the early age is \"גיל הפרישה המוקדמת\", s.5, and the mandatory age \"גיל פרישת חובה\", s.4), so the Ordinance's term points here (tax-hishtalmut.md open question 5 and keren-hishtalmut.md open question 8, closed 2026-10-26)."
+      "notes": "The age the law itself labels \"the retirement age\" (s.3), read as the age that shortens the study-fund period to 3 years. The law names only this age \"גיל הפרישה\" (s.3; the early age is \"גיל הפרישה המוקדמת\", s.5, and the mandatory age \"גיל פרישת חובה\", s.4), so the Ordinance's term points here (tax-hishtalmut.md open question 5 and keren-hishtalmut.md open question 8, closed 2026-10-26). Holds until the law changes: Retirement Age Law s.3, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "retirement_age_women": {
       "value": 65,
@@ -51,13 +51,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "KH-12"
       ],
       "state": "sourced",
-      "notes": "65 for women, with a schedule of lower ages (62 to 64 years and 9 months) for women born up to 1969. Same s.3 age as retirement_age_men; the Tax Authority prints the women's schedule as the change in \"גיל הפרישה\" (deductions booklet 2026, p.7)."
+      "notes": "65 for women, with a schedule of lower ages (62 to 64 years and 9 months) for women born up to 1969. Same s.3 age as retirement_age_men; the Tax Authority prints the women's schedule as the change in \"גיל הפרישה\" (deductions booklet 2026, p.7). Holds until the law changes: Retirement Age Law s.3 as amended by ספר החוקים 2933 s.73(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "keren-hishtalmut.md",

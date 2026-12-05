@@ -24,13 +24,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXI-17"
       ],
       "state": "sourced",
-      "notes": "s.92(a)(4): a same-year capital loss on securities may be offset against interest or dividends on securities, provided the rate on that interest does not exceed the s.125C(b) rate (25%). Government bonds and makam are securities (TXI-12). Bank-deposit and savings-plan interest is not interest on a security: s.92(a) lists what a capital loss offsets and s.92(b) carries the rest forward against capital gains only."
+      "notes": "s.92(a)(4): a same-year capital loss on securities may be offset against interest or dividends on securities, provided the rate on that interest does not exceed the s.125C(b) rate (25%). Government bonds and makam are securities (TXI-12). Bank-deposit and savings-plan interest is not interest on a security: s.92(a) lists what a capital loss offsets and s.92(b) carries the rest forward against capital gains only. Holds until the law changes: s.92(א)(4)(ב) with s.125ג(ב), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-interest-deposits-bonds.md",

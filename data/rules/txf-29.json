@@ -26,13 +26,13 @@
       "checked": "2026-11-07",
       "effective_from": "2012-01-01",
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXF-29"
       ],
       "state": "sourced",
-      "notes": "Reg. 2(a) of the 2002 withholding regulations: a bank or TASE member through which the proceeds pass withholds 25% of an individual's real gain, also on a security issued abroad (s.88, s.164)."
+      "notes": "Reg. 2(a) of the 2002 withholding regulations: a bank or TASE member through which the proceeds pass withholds 25% of an individual's real gain, also on a security issued abroad (s.88, s.164). Holds until the regulation changes: the securities withholding regulations as amended by ק\"ת 7071 (in force 1.1.2012), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-foreign.md",

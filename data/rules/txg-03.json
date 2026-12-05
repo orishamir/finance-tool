@@ -31,13 +31,13 @@
       "checked": "2026-10-25",
       "effective_from": "2026-01-01",
       "effective_to": null,
-      "tax_year": 2026,
-      "update_rule": "frozen 2025-2027",
+      "tax_year": null,
+      "update_rule": "fixed in law",
       "rule_ids": [
         "TXG-03"
       ],
       "state": "sourced",
-      "notes": "Taxable income that is not personal-effort income is taxed from the first shekel at 31% up to 301,200 NIS a year, 35% up to 560,280 and 47% above (2026, frozen to 2027). Study-fund gains withdrawn early (TXH-13) are measured against this schedule for a person under 60."
+      "notes": "Taxable income that is not personal-effort income is taxed from the first shekel at 31% up to 301,200 NIS a year, 35% up to 560,280 and 47% above (2026, frozen to 2027). Study-fund gains withdrawn early (TXH-13) are measured against this schedule for a person under 60. Holds until the law changes: s.121(א)(1); ספר החוקים 3511 changed the amounts only, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "brackets": [
       {
@@ -56,14 +56,14 @@
           },
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
-          "effective_to": null,
-          "tax_year": 2026,
+          "effective_to": "2027-12-31",
+          "tax_year": null,
           "update_rule": "frozen 2025-2027",
           "rule_ids": [
             "TXG-03"
           ],
           "state": "sourced",
-          "notes": "NIS per year of taxable income; upper edge of the 31% band (25,100 a month)."
+          "notes": "NIS per year of taxable income; upper edge of the 31% band (25,100 a month). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
         },
         "rate": {
           "value": 31,
@@ -81,12 +81,13 @@
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
           "effective_to": null,
-          "tax_year": 2026,
-          "update_rule": "frozen 2025-2027",
+          "tax_year": null,
+          "update_rule": "fixed in law",
           "rule_ids": [
             "TXG-03"
           ],
-          "state": "sourced"
+          "state": "sourced",
+          "notes": "Holds until the law changes: s.121(א); ספר החוקים 3511 changed the amounts only, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
         }
       },
       {
@@ -105,14 +106,14 @@
           },
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
-          "effective_to": null,
-          "tax_year": 2026,
+          "effective_to": "2027-12-31",
+          "tax_year": null,
           "update_rule": "frozen 2025-2027",
           "rule_ids": [
             "TXG-03"
           ],
           "state": "sourced",
-          "notes": "NIS per year; upper edge of the 35% band (46,690 a month)."
+          "notes": "NIS per year; upper edge of the 35% band (46,690 a month). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
         },
         "rate": {
           "value": 35,
@@ -130,12 +131,13 @@
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
           "effective_to": null,
-          "tax_year": 2026,
-          "update_rule": "frozen 2025-2027",
+          "tax_year": null,
+          "update_rule": "fixed in law",
           "rule_ids": [
             "TXG-03"
           ],
-          "state": "sourced"
+          "state": "sourced",
+          "notes": "Holds until the law changes: s.121(א); ספר החוקים 3511 changed the amounts only, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
         }
       },
       {
@@ -154,14 +156,14 @@
           },
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
-          "effective_to": null,
-          "tax_year": 2026,
+          "effective_to": "2027-12-31",
+          "tax_year": null,
           "update_rule": "frozen 2025-2027",
           "rule_ids": [
             "TXG-03"
           ],
           "state": "sourced",
-          "notes": "no upper limit"
+          "notes": "no upper limit Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
         },
         "rate": {
           "value": 47,
@@ -179,20 +181,35 @@
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
           "effective_to": null,
-          "tax_year": 2026,
-          "update_rule": "frozen 2025-2027",
+          "tax_year": null,
+          "update_rule": "fixed in law",
           "rule_ids": [
             "TXG-03"
           ],
-          "state": "sourced"
+          "state": "sourced",
+          "notes": "Holds until the law changes: s.121(א); ספר החוקים 3511 changed the amounts only, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
         }
       }
     ]
   },
   "il_finance_file": "tax-general.md",
-  "checked": "2026-10-22",
+  "checked": "2026-12-05",
   "scope": "general",
   "sources": [
+    {
+      "url": "https://www.gov.il/BlobFolder/legalinfo/law_pkudat_mas_hachnasa/he/LegalInformation_kesher_%D7%A4%D7%A7%D7%95%D7%93%D7%AA%20%D7%9E%D7%A1%20%D7%94%D7%9B%D7%A0%D7%A1%D7%94%20%5B%D7%A0%D7%95%D7%A1%D7%97%20%D7%97%D7%93%D7%A9%5D%20-%20%D7%9C%D7%90%20%D7%9E%D7%A8%D7%95%D7%91%D7%93.pdf",
+      "title": "פקודת מס הכנסה [נוסח חדש], נוסח רשות המסים",
+      "title_he": "פקודת מס הכנסה [נוסח חדש], נוסח משולב (רשות המסים)",
+      "publisher": "Israel Tax Authority",
+      "publisher_he": "רשות המסים",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.201, s.121(א)",
+      "locator_he": "עמוד 201, סעיף 121(א)",
+      "page": 201,
+      "checked": "2026-12-05",
+      "standing": "consolidated-not-binding"
+    },
     {
       "url": "https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf",
       "title": "Deductions booklet 2026, April update",
@@ -220,6 +237,19 @@
       "page": 10,
       "quote": "הכנסות שאינן מיגיעה אישית חייבות בשיעור מס התחלתי של 31%",
       "checked": "2026-10-25"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf",
+      "title": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "title_he": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1(1)",
+      "locator_he": "עמוד 2, סעיף 1(1)",
+      "page": 2,
+      "checked": "2026-12-05"
     }
   ]
 }

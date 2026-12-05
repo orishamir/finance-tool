@@ -28,13 +28,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXS-09"
       ],
       "state": "sourced",
-      "notes": "Exempt fund, sale or redemption by an individual: tax at most 25% of the real gain (top slice of income), and 25% of the real gain withheld by the bank or TASE member (reg. 3A). The ceiling and the withholding rate are both 25%. Real gain is measured against the CPI for shekel units. Age 60+ see TXS-23."
+      "notes": "Exempt fund, sale or redemption by an individual: tax at most 25% of the real gain (top slice of income), and 25% of the real gain withheld by the bank or TASE member (reg. 3A). The ceiling and the withholding rate are both 25%. Real gain is measured against the CPI for shekel units. Age 60+ see TXS-23. Holds until the law changes: s.91(ב)(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-israeli.md",

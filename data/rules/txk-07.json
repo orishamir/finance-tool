@@ -27,13 +27,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXK-07"
       ],
       "state": "sourced",
-      "notes": "Tax on a lump-sum withdrawal: up to 25% of the real gain. The gains are interest income (s.3(ה4)(3)); the part equal to linkage on the money is linkage income, exempt under s.9(13) since Amendment 190 deleted the provident-account exclusion from 1.1.2012; s.125C(b) caps the rest at 25% as the top slice. The withholding rate is a separate, unsettled question (TXK-26); it does not change the final tax. Likely to change via TXK-21 (proposals, not law)."
+      "notes": "Tax on a lump-sum withdrawal: up to 25% of the real gain. The gains are interest income (s.3(ה4)(3)); the part equal to linkage on the money is linkage income, exempt under s.9(13) since Amendment 190 deleted the provident-account exclusion from 1.1.2012; s.125C(b) caps the rest at 25% as the top slice. The withholding rate is a separate, unsettled question (TXK-26); it does not change the final tax. Likely to change via TXK-21 (proposals, not law). Holds until the law changes: s.125ג(ב), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-gemel-lehashkaa-ira-child.md",

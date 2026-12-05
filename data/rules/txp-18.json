@@ -30,13 +30,13 @@
       "checked": "2026-11-14",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
-      "update_rule": "fixed in law",
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXP-18"
       ],
       "state": "sourced",
-      "notes": "A withdrawal the law does not allow is taxed at the higher of 35% and the marginal rate, from a provident fund for benefits and from one for annuity alike (guide 2025 p.45 s.29; s.87(ד)). The fund withholds 35% from a fund for benefits and the higher of 35% and the marginal tax rate from a fund for annuity (booklet 2026 p.19, a table of withholding rates: \"הגבוה מבין 35% ושיעור המס השולי\"). Exceptions: low household income (form 159א), medical expenses above half the annual income, permanent disability of 75% or more (form 159), and heirs on death. The taxable base is the whole amount paid (reg. 3(1) of the 1962 regulations, \"על אותם כספים\"; s.87(ד) applies the ordinary tax where it is higher)."
+      "notes": "A withdrawal the law does not allow is taxed at the higher of 35% and the marginal rate, from a provident fund for benefits and from one for annuity alike (guide 2025 p.45 s.29; s.87(ד)). The fund withholds 35% from a fund for benefits and the higher of 35% and the marginal tax rate from a fund for annuity (booklet 2026 p.19, a table of withholding rates: \"הגבוה מבין 35% ושיעור המס השולי\"). Exceptions: low household income (form 159א), medical expenses above half the annual income, permanent disability of 75% or more (form 159), and heirs on death. The taxable base is the whole amount paid (reg. 3(1) of the 1962 regulations, \"על אותם כספים\"; s.87(ד) applies the ordinary tax where it is higher). Holds until the regulation changes: the 35% is set by reg. 3(1) of the 1962 regulations made under s.87(א), and s.87(ד) applies the ordinary tax where it is higher; neither has an end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "low_income_one": {
       "value": 6443.85,
@@ -49,14 +49,14 @@
       },
       "checked": "2026-11-14",
       "effective_from": "2026-04-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-03-31",
+      "tax_year": null,
       "update_rule": "average-wage-linked",
       "rule_ids": [
         "TXP-18"
       ],
       "state": "sourced",
-      "notes": "One monthly minimum wage. Reg. 34(ב)(2) of the 1964 provident-fund regulations (KT 6332, 2004) defines the minimal income as the monthly minimum wage under the Minimum Wage Law, with no figure of its own; the Minimum Wage Law sets it at 47.5% of the average wage as of 1 April each year. Until 31.3.2026 it was 6,247.67 (Tax Authority letter of 26.10.2025, \"as of 4/2025\"). The Tax Authority's deductions booklet updated to April 2026 still prints 6,248 in its table for tax year 2026, the amount in force on 1.1.2026; the regulation governs."
+      "notes": "One monthly minimum wage. Reg. 34(ב)(2) of the 1964 provident-fund regulations (KT 6332, 2004) defines the minimal income as the monthly minimum wage under the Minimum Wage Law, with no figure of its own; the Minimum Wage Law sets it at 47.5% of the average wage as of 1 April each year. Until 31.3.2026 it was 6,247.67 (Tax Authority letter of 26.10.2025, \"as of 4/2025\"). The Tax Authority's deductions booklet updated to April 2026 still prints 6,248 in its table for tax year 2026, the amount in force on 1.1.2026; the regulation governs. Valid from 1.4.2026 to 31.3.2027: the minimum wage is set as at 1 April of each year (Minimum Wage Law s.1), so the next amount is due on 1.4.2027."
     },
     "low_income_double": {
       "value": 12887.7,
@@ -69,14 +69,14 @@
       },
       "checked": "2026-11-14",
       "effective_from": "2026-04-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-03-31",
+      "tax_year": null,
       "update_rule": "average-wage-linked",
       "rule_ids": [
         "TXP-18"
       ],
       "state": "sourced",
-      "notes": "Twice the monthly minimum wage (6,443.85 × 2, computed), for a single person or a couple with a child under 18. Until 31.3.2026 it was 12,495.34 (Tax Authority letter of 26.10.2025, \"as of 4/2025\")."
+      "notes": "Twice the monthly minimum wage (6,443.85 × 2, computed), for a single person or a couple with a child under 18. Until 31.3.2026 it was 12,495.34 (Tax Authority letter of 26.10.2025, \"as of 4/2025\"). Valid from 1.4.2026 to 31.3.2027: the minimum wage is set as at 1 April of each year (Minimum Wage Law s.1), so the next amount is due on 1.4.2027."
     },
     "child_age_limit": {
       "value": 18,

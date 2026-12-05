@@ -28,13 +28,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXS-01"
       ],
       "state": "sourced",
-      "notes": "Real capital gain on Israeli-listed shares: maximum rate (\"בשיעור שלא יעלה על 25%\"), gain treated as the top slice of taxable income. A substantial shareholder (10% or more of any means of control) pays up to 30% (s.91(b)(2)); that figure is in the rule but not stored here. Guide 2025 p.47 and p.116 agree."
+      "notes": "Real capital gain on Israeli-listed shares: maximum rate (\"בשיעור שלא יעלה על 25%\"), gain treated as the top slice of taxable income. A substantial shareholder (10% or more of any means of control) pays up to 30% (s.91(b)(2)); that figure is in the rule but not stored here. Guide 2025 p.47 and p.116 agree. Holds until the law changes: s.91(ב)(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-israeli.md",

@@ -27,13 +27,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXH-01"
       ],
       "state": "sourced",
-      "notes": "Share of the determining salary (TXH-02, capped at 15,712 NIS a month) the employer may pay into a study fund without the payment being taxed as salary when paid. 8.4% applies only to members of three named teachers' funds. The resulting maximum exempt employer deposit for 2026 (7.5% x 188,544 = 14,140.80 NIS a year) is a computation, not a published figure. Lowering the salary ceiling is the option the Chief Economist preferred (TXH-22)."
+      "notes": "Share of the determining salary (TXH-02, capped at 15,712 NIS a month) the employer may pay into a study fund without the payment being taxed as salary when paid. 8.4% applies only to members of three named teachers' funds. The resulting maximum exempt employer deposit for 2026 (7.5% x 188,544 = 14,140.80 NIS a year) is a computation, not a published figure. Lowering the salary ceiling is the option the Chief Economist preferred (TXH-22). Holds until the law changes: s.3(ה), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-hishtalmut.md",

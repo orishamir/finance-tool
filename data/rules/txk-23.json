@@ -25,7 +25,7 @@
       "checked": "2026-11-07",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXK-23",
@@ -33,7 +33,7 @@
         "TXK-07"
       ],
       "state": "sourced",
-      "notes": "Child savings, provident track: up to 25% of the REAL gain, withheld by the managing company (TXK-26). The fund is a kupat gemel lehashkaa for every purpose (National Insurance Law s.74ב(א)(2א); the CMA circular 2022-9-29; the Ministry of Finance's tender answers, TXK-23), so the Ordinance's rule for a lump sum from one applies (TXK-07): s.125ג(ב) caps the rate at 25% as the top slice, and lower brackets apply first where the person has room (TXK-06). Re-sourced 2026-11-07 to the Ordinance from a dated press guide (Tashkif, 25.9.2026) that gives the same rate; the Tax Authority's file of 14.1.2026 is byte-identical to the one read on 2026-10-31."
+      "notes": "Child savings, provident track: up to 25% of the REAL gain, withheld by the managing company (TXK-26). The fund is a kupat gemel lehashkaa for every purpose (National Insurance Law s.74ב(א)(2א); the CMA circular 2022-9-29; the Ministry of Finance's tender answers, TXK-23), so the Ordinance's rule for a lump sum from one applies (TXK-07): s.125ג(ב) caps the rate at 25% as the top slice, and lower brackets apply first where the person has room (TXK-06). Re-sourced 2026-11-07 to the Ordinance from a dated press guide (Tashkif, 25.9.2026) that gives the same rate; the Tax Authority's file of 14.1.2026 is byte-identical to the one read on 2026-10-31. Holds until the law changes: s.125ג(ב), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-gemel-lehashkaa-ira-child.md",

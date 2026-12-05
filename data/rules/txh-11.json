@@ -29,13 +29,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXH-11"
       ],
       "state": "sourced",
-      "notes": "Gains accrued from 1.1.2003 on deposits above the ceiling, withdrawn after the holding period: maximum rate \"שלא יעלה על 25%\" (s.125C(b), top slice of income); the fund withholds 25%. The base is the real gain (figure real_base, Chief Economist paper). The linkage part is linkage income under s.3(ה4)(1), exempt under s.9(13) since Amendment 190 deleted the provident-account exclusion from 1.1.2012 (the guide's p.89 line is the pre-2012 law), so the 15% of s.125C(c) does not reach these gains. Strength is primary (the Tax Authority guide)."
+      "notes": "Gains accrued from 1.1.2003 on deposits above the ceiling, withdrawn after the holding period: maximum rate \"שלא יעלה על 25%\" (s.125C(b), top slice of income); the fund withholds 25%. The base is the real gain (figure real_base, Chief Economist paper). The linkage part is linkage income under s.3(ה4)(1), exempt under s.9(13) since Amendment 190 deleted the provident-account exclusion from 1.1.2012 (the guide's p.89 line is the pre-2012 law), so the 15% of s.125C(c) does not reach these gains. Strength is primary (the Tax Authority guide). Holds until the law changes: s.125ג(ב), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "real_base": {
       "value": true,
@@ -49,13 +49,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXH-11"
       ],
       "state": "sourced",
-      "notes": "Base of the 25%: the real gain, nominal gains less the cumulative rise in the CPI (the paper's note 7). It fits the law: s.3(ה4)(1) makes the linkage part linkage income, exempt under s.9(13) since Amendment 190 deleted the provident-account exclusion from 1.1.2012 (tax-bases research 2026-10-25). Moved from two managers' pages (Mor, Clal) to the paper in the 2026-10-25 scope pass."
+      "notes": "Base of the 25%: the real gain, nominal gains less the cumulative rise in the CPI (the paper's note 7). It fits the law: s.3(ה4)(1) makes the linkage part linkage income, exempt under s.9(13) since Amendment 190 deleted the provident-account exclusion from 1.1.2012 (tax-bases research 2026-10-25). Moved from two managers' pages (Mor, Clal) to the paper in the 2026-10-25 scope pass. Holds until the law changes: s.125ג(ב), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-hishtalmut.md",

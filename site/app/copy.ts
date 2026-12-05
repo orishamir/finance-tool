@@ -4485,6 +4485,21 @@ export const guideWorth = {
   upTo: "עד",
   /** after the figure's name, before the year a yearly figure is for ("חלק הבורסה במחזור המסחר השנתי, בשנת 2025") */
   inYear: "בשנת",
+  /** before the years an amount is for, where it holds several ("בשנים 2025 עד 2027": an amount s.120ב(ה) freezes) */
+  inYears: "בשנים",
+  /** an amount valid between two dates ("מ־01.04.2026 עד 31.03.2027"), and the end of a range of years */
+  from: "מ־",
+  to: "עד",
+} as const;
+
+/** The period after a yearly amount in guide prose (`YearOf`): "(הסכום של 2026)", "(הסכומים לשנים 2025 עד 2027)", "(הסכום מ־01.04.2026 עד 31.03.2027)". */
+export const guideYear = {
+  one: "הסכום",
+  many: "הסכומים",
+  of: "של",
+  years: "לשנים",
+  from: "מ־",
+  to: "עד",
 } as const;
 
 /**

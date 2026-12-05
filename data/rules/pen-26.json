@@ -33,13 +33,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "PEN-26"
       ],
       "state": "sourced",
-      "notes": "Early retirement age (גיל פרישה מוקדמת), 60 for men and women: the minimum age at which a member may start an old-age pension from the fund (PEN-27)."
+      "notes": "Early retirement age (גיל פרישה מוקדמת), 60 for men and women: the minimum age at which a member may start an old-age pension from the fund (PEN-27). Holds until the law changes: Retirement Age Law s.5, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "retirement_age_men": {
       "value": 67,
@@ -57,13 +57,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "PEN-26"
       ],
       "state": "sourced",
-      "notes": "Retirement age (גיל פרישה) for men; also the mandatory retirement age for both sexes."
+      "notes": "Retirement age (גיל פרישה) for men; also the mandatory retirement age for both sexes. Holds until the law changes: Retirement Age Law s.3, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "retirement_age_women": {
       "value": 65,
@@ -77,13 +77,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "PEN-26"
       ],
       "state": "sourced",
-      "notes": "Retirement age for women born from 1970 (s.3 as amended in 2021; the Tax Authority's 2026 booklet, p.7, gives 65 for women born from January 1970; open question 20 closed 2026-10-25); women born up to December 1969 have a transitional age from 62 to 64 years and 9 months."
+      "notes": "Retirement age for women born from 1970 (s.3 as amended in 2021; the Tax Authority's 2026 booklet, p.7, gives 65 for women born from January 1970; open question 20 closed 2026-10-25); women born up to December 1969 have a transitional age from 62 to 64 years and 9 months. Holds until the law changes: Retirement Age Law s.3 as amended by ספר החוקים 2933 s.73(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "graded_women_born_until": {
       "value": "1969-12-31",
