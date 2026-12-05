@@ -5267,6 +5267,8 @@ export const invest = {
       dividendTaxInYears: "נמדד מהשנים שהזנתם",
       /** Under the fund's years where the index's are missing: they are given in its form first. */
       yearsNeedIndex: "חסרות קודם ארבע השנים של המדד.",
+      /** Under the fund's years where they lack something (`yearsLack`): each answer missing, after the checklist's "חסר:". */
+      yearsLack: { returns: "תשואה בכל אחת מארבע השנים", currency: "באיזה מטבע התשואות שהוזנו", launched: "שנת ההשקה" },
       /** The way from that item to the index's form. */
       fillIndex: "להשלים את המדד",
       /** Under the gap not entered and the spread, which the panel does not ask: what the run counts in their place, and which way that moves the cost. */
