@@ -1,8 +1,9 @@
 // A page's loader runs only at build (react-router.config.ts: no server, every address pre-rendered), so its data depends on the path
 // alone. A change of the query on the same page (a filter tapped, an amount typed into the deposits page) must keep the data on screen
 // rather than fetch the page's whole `.data` file again: every page with a loader says so in its `shouldRevalidate`, and so does the root,
-// whose loader every page shares. With no server, one route that revalidates makes the browser fetch the page's whole `.data` file, the
-// query in its address, so a root that revalidates fetched all 490 KB of the deposits page on every tap.
+// whose loader every page shares. With ssr off, React Router already skips a reload when only the query changes (it wraps each server
+// loader's shouldRevalidate to compare path params; a network log of the built deposits page showed no `.data` fetch on a tap, before and
+// after). These exports hold the same rule should a server ever run the loaders.
 import { createMemoryRouter, type ShouldRevalidateFunctionArgs } from "react-router";
 import { describe, expect, it } from "vitest";
 import routes from "../routes";
