@@ -786,7 +786,7 @@ const chipOf = (p: KindPart) => ("date" in p ? <KindChip kind={p.kind} date={p.d
 function KindParts({ parts, data, said }: { parts: readonly SheetPartOf[]; data: ProvenanceData; said: ReadonlySet<string> }) {
   return (
     <>
-      {kindGroups(parts).map((g) => (
+      {kindGroups(withoutTitled(parts)).map((g) => (
         <div key={g.key} className="flex flex-col items-start gap-1.5" data-kind={g.head.kind}>
           {chipOf(g.head)}
           {g.parts.map((p, i) => (
@@ -799,6 +799,19 @@ function KindParts({ parts, data, said }: { parts: readonly SheetPartOf[]; data:
       ))}
     </>
   );
+}
+
+/**
+ * The sheet's parts with each rule read left out of its reading's part where a doubt of the same sheet already names that rule with its
+ * title (`DoubtPart.ruleId`): the doubt says in words what the reading does, so the rule is listed once; a reading left with no rule goes.
+ */
+function withoutTitled(parts: readonly SheetPartOf[]): SheetPartOf[] {
+  const titled = new Set(parts.flatMap((p) => (p.part.kind === "doubt" ? p.part.parts.map((d) => d.ruleId) : [])));
+  return parts.flatMap((p) => {
+    if (p.part.kind !== "reading") return [p];
+    const rules = p.part.rules.filter((id) => !titled.has(id));
+    return rules.length > 0 ? [{ ...p, part: { ...p.part, rules } }] : [];
+  });
 }
 
 /**
@@ -998,13 +1011,24 @@ function CatchPart({ c, data, said }: { c: Catch; data: ProvenanceData; said: Re
   switch (c.kind) {
     case "ahead":
       return <p className="text-sm">{copy.sourced.notYetInForce}</p>;
-    case "doubt":
+    case "doubt": {
+      // each doubt a paragraph of its own; the sentence a doubt opens with, where one before it already said it, is said once
+      const said = new Set<string>();
       return (
         <div className="flex flex-col gap-1.5 text-sm">
-          <PrintedText text={c.parts.map((d) => d.words).join(" ")} />
+          {c.parts.map((d) => {
+            const again = said.has(d.line) && d.words.startsWith(d.line);
+            said.add(d.line);
+            return (
+              <p key={d.words}>
+                <PrintedText text={again ? d.words.slice(d.line.length).trimStart() : d.words} />
+              </p>
+            );
+          })}
           <RuleTitleList ids={[...new Set(c.parts.map((d) => d.ruleId))]} />
         </div>
       );
+    }
     case "caveat":
     case "left-out":
       return (
