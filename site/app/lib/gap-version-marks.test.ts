@@ -4,6 +4,7 @@
 // its gap with no label (`in-gap`). The plan grid runs the page
 // over plans and indices, collected and with typed funds in it; the card check opens the figures' sheets for a few pairs. Patterns only,
 // never pinned amounts, so a data refresh does not break them.
+import { asPercent } from "@finance-tool/schema";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -249,7 +250,7 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
     const fundId = "custom-fund-marks-unsure";
     const f = must(allFunds(viewAt("index-sp500", "default", "typed")).find((x) => x.rec.id === fundId), fundId);
     const providerId = must(Object.keys(f.byHouse).find((h) => "valueN" in (f.byHouse[h] ?? {})), `a house that prices ${fundId}`);
-    const run = (tracking?: number) => must(pairRow({ bundle: b, index: refOf(b, "index-sp500"), plan: PLANS.default, fundId, providerId, fxChange: 0, ...(tracking === undefined ? {} : { tracking }) }), `${fundId}'s run`).run;
+    const run = (tracking?: number) => must(pairRow({ bundle: b, index: refOf(b, "index-sp500"), plan: PLANS.default, fundId, providerId, fxChange: asPercent(0), ...(tracking === undefined ? {} : { tracking }) }), `${fundId}'s run`).run;
     const marked = (r: ReturnType<typeof run>) => r.labels.some((l) => l.code === "cautious" && "version" in l && !!l.version);
     expect(marked(run())).toBe(true);
     expect(marked(run(0.002))).toBe(false);

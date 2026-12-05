@@ -1,3 +1,4 @@
+import { asPercent } from "@finance-tool/schema";
 import { describe, expect, it } from "vitest";
 import { loadCma, loadFees } from "./data.server";
 import { loadDepositTerms, loadFunds } from "./instruments.server";
@@ -37,7 +38,7 @@ describe("fundRun: the principal currency's path (F-04, TXS-14)", () => {
   };
   const dollarIndex = { id: rec.exposure_id, cash_like: false, currency: "USD" };
   const market = (hedged: boolean, value: string | false | null, exposure: { cash_like: boolean; currency: string } = dollarIndex) => {
-    const run = fundRun(subject(hedged, value), exposure, 0.07, { fxChange: 3 });
+    const run = fundRun(subject(hedged, value), exposure, 0.07, { fxChange: asPercent(3) });
     if ("kind" in run) throw new Error(run.kind);
     return run.market;
   };

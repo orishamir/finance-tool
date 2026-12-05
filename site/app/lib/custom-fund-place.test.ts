@@ -2,6 +2,7 @@
 // euros runs in euros (F-84, F-109); and what they say of an index they added, where its companies are and its dividend yield, feeds F-107
 // and says what is not counted. The expected answers are the panel's table as the method states it, the ECB's own rate (data/series/ecb-fx.json), TXF-16's
 // rate from the rule base and F-107's formula; none is copied from what the code printed.
+import { asPercent } from "@finance-tool/schema";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -478,7 +479,7 @@ describe("a fund in euros on an index in dollars says so, and moves with the dol
     const sp = must(indexById(b, SP), "S&P 500");
     const house = must(Object.keys(way(eur.id).byHouse).find((h) => "valueN" in (way(eur.id).byHouse[h] ?? {})), "a house that prices it");
     const bound = must(dollarBound(b, "hi"), "P-02's upper bound");
-    const at = (fundId: string) => must(pairValueFigure({ bundle: b, index: sp, plan, fundId, providerId: house, fxChange: bound.value as number, about: fundId, dollarChange: bound }), fundId);
+    const at = (fundId: string) => must(pairValueFigure({ bundle: b, index: sp, plan, fundId, providerId: house, fxChange: asPercent(bound.value as number), about: fundId, dollarChange: bound }), fundId);
     const inputs = at(eur.id).computed_from?.inputs as Record<string, SiteValue>;
     expect(inputs[copy.kinds.dollarChangeInput]).toBe(bound);
     const held = inputs[copy.kinds.heldStillInput(must(copy.currencies.EUR, "the euro's word"))];
@@ -527,7 +528,7 @@ describe("a fund in euros on an index in dollars says so, and moves with the dol
   it("its figure at a steady dollar carries the open question with no mark, both readings giving one tax; at the dollar's rise it is the euro's tax, which leaves less, and says so (TXF OQ34)", () => {
     const sp = must(indexById(b, SP), "S&P 500");
     const house = must(Object.keys(way(eur.id).byHouse).find((h) => "valueN" in (way(eur.id).byHouse[h] ?? {})), "a house that prices it");
-    const at = (fxChange: number) => must(pairValueFigure({ bundle: b, index: sp, plan, fundId: eur.id, providerId: house, fxChange, about: eur.name }), `the figure at ${fxChange}%`);
+    const at = (fxChange: number) => must(pairValueFigure({ bundle: b, index: sp, plan, fundId: eur.id, providerId: house, fxChange: asPercent(fxChange), about: eur.name }), `the figure at ${fxChange}%`);
     const steady = at(0);
     // a figure both readings give the same changes no choice: its card is kept, so the figure's sheet says nothing of it
     expect(steady.flags).toContain("TXF-OQ34");
@@ -586,7 +587,7 @@ describe("a fund bought in euros on an index the person added takes no range acr
 
   it("at the dollar's bound the euro fund's figure lists no dollar change; the dollar fund's does", () => {
     const bound = must(dollarBound(b, "hi"), "P-02's upper bound");
-    const at = (fundId: string) => must(pairValueFigure({ bundle: b, index: ref, plan, fundId, providerId: house, fxChange: bound.value as number, about: fundId, dollarChange: bound }), fundId).computed_from?.inputs as Record<string, SiteValue>;
+    const at = (fundId: string) => must(pairValueFigure({ bundle: b, index: ref, plan, fundId, providerId: house, fxChange: asPercent(bound.value as number), about: fundId, dollarChange: bound }), fundId).computed_from?.inputs as Record<string, SiteValue>;
     expect(at(eur.id)[copy.kinds.dollarChangeInput]).toBeUndefined();
     expect(at(usd.id)[copy.kinds.dollarChangeInput]).toBe(bound);
   });

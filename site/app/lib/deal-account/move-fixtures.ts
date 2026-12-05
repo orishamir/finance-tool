@@ -1,5 +1,6 @@
 // For the move tests (move.test.ts on a few indices, move.deals.deep.test.ts on every index): typed accounts, and what each leaves on each
 // fund before the move and after it.
+import { asPercent, type Percent } from "@finance-tool/schema";
 import { feesData } from "../fees.server";
 import { fxRunInput } from "../fx";
 import { buildIndicesBundle, latestSnapshots } from "../providers.server";
@@ -117,7 +118,7 @@ export function movedBundle(accounts: CustomBroker[], terms = false): IndicesBun
  * their deals' terms, F-128's stated exceptions taken out (exceptions-fixtures.ts); `p` and `fxChange`: the plan and A-03; `indices`: the
  * indices compared on, every index the bundle prices when absent.
  */
-export function compare(accounts: CustomBroker[], terms = false, p: WorkbenchInputs = plan, fxChange = 0, indices?: readonly string[]): Map<string, Row[]> {
+export function compare(accounts: CustomBroker[], terms = false, p: WorkbenchInputs = plan, fxChange: Percent = asPercent(0), indices?: readonly string[]): Map<string, Row[]> {
   const both = movedBundle(accounts, terms);
   const out = new Map(accounts.map((a) => [a.id, [] as Row[]]));
   for (const e of bundle.exposures) {

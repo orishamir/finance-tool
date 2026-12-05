@@ -2,6 +2,7 @@
 // mark, the account list says each row's own catches by that row's one mark and draws no mark at its head, and a plain difference or sum of
 // figures in sight draws none. Rendered on the collected data with a CatchMark that records what each mark opens: the modules are loaded afresh
 // with it in place (the fast tests share their modules).
+import { asPercent } from "@finance-tool/schema";
 import { createElement, type ReactElement } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Catch, CatchPlace } from "../provenance";
@@ -227,9 +228,9 @@ describe("a typed fund in euros on the S&P 500: the reading of its tax index ope
     const place = { today: f.t, figure: true, staleSaid: false, aheadSaid: false, onPage: (v: Parameters<typeof catchesOf>[0]) => v };
     const draw = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data: f.data } as never, el)));
     for (const fxChange of [0, 3]) {
-      const pc = pairCosts({ bundle: b, index, plan: f.plan, fundId: id, providerId: house, assumptions: { fxChange } });
-      const way = allFunds(buildInvest({ bundle: b, index, plan: f.plan, assumptions: { fxChange } })).find((x) => x.rec.id === id)?.byHouse[house];
-      const range = pairValueFigure({ bundle: b, index, plan: f.plan, fundId: id, providerId: house, fxChange, about: id });
+      const pc = pairCosts({ bundle: b, index, plan: f.plan, fundId: id, providerId: house, assumptions: { fxChange: asPercent(fxChange) } });
+      const way = allFunds(buildInvest({ bundle: b, index, plan: f.plan, assumptions: { fxChange: asPercent(fxChange) } })).find((x) => x.rec.id === id)?.byHouse[house];
+      const range = pairValueFigure({ bundle: b, index, plan: f.plan, fundId: id, providerId: house, fxChange: asPercent(fxChange), about: id });
       if (!pc || !way || !("valueN" in way) || !range) throw new Error(`${house} prices the euro fund at a dollar change of ${fxChange}%`);
       const figures: [string, boolean, Parameters<typeof catchesOf>[0]][] = [
         ...pc.account.map((l) => [`the account's line ${l.line}`, false, l.cost] as [string, boolean, typeof l.cost]),

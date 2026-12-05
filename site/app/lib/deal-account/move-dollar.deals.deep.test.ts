@@ -1,6 +1,7 @@
 // A typed account built on a house moved into a deal (method §10.4), with the dollar moving (A-03 = +3% a year over 20 years), on every index
 // the page prices: on the deal's terms it leaves what it left before on every fund, to the shekel (exceptions-fixtures.ts). move.test.ts runs
 // a slice of this on a few indices.
+import { asPercent } from "@finance-tool/schema";
 import { describe, expect, it } from "vitest";
 import { gainCounted, gainTaxOfRecord, saleConversion, type ComparedProvider } from "@finance-tool/engine";
 import type { CustomBroker } from "../custom-entries";
@@ -26,7 +27,7 @@ function statedDollarGap(a: CustomBroker, r: Row, p: WorkbenchInputs, fxChange: 
   const both = movedBundle([a], true);
   const index = indexById(both, r.ix);
   if (!index) return `no index ${r.ix}`;
-  const args = { bundle: both, index, plan: p, fundId: r.fund, fxChange };
+  const args = { bundle: both, index, plan: p, fundId: r.fund, fxChange: asPercent(fxChange) };
   const before = pairRow({ ...args, providerId: a.id });
   const dealRow = pairRow({ ...args, providerId: dealProviderId(movedDealId(a.id)) });
   if (!before || !dealRow) return "a side has no run";
@@ -90,7 +91,7 @@ describe("the move with the dollar moving: A-03 = +3% a year over 20 years, on e
     [id, "the conversion alone", on(id, { fxPct: 0.2 })],
     [id, "the trade's minimum alone", on(id, { tradeMin: 3 })],
   ]);
-  const got = compare(shapes.map((s) => s[2]), true, at(10_000), 3);
+  const got = compare(shapes.map((s) => s[2]), true, at(10_000), asPercent(3));
   it.each(shapes)("%s, %s: the same on every fund on the deal's terms, but the stated difference (3) at the exit sale", (_id, _, a) => {
     // a row that differs is one only where the deal leaves more at the exit sale of a cheap unit abroad (§10.4 (3), statedDollarGap)
     const unexplained = differing(got.get(a.id)!).map((r) => ({ ...r, why: statedDollarGap(a, r, at(10_000), 3) })).filter((r) => r.why !== null);
@@ -122,8 +123,8 @@ describe("the move with the dollar moving: A-03 = +3% a year over 20 years, on e
   // the third stated difference: beside a typed minimum, a maximum in dollars stands at F-84's rate, so where it binds (a large first sum)
   // and the dollar rises, the deal pays less than the account priced it at each month's rate; with the dollar still, the two agree
   const banks = ["hapoalim", "yahav", "massad"].map((id): [string, CustomBroker] => [id, on(id, { tradeMin: 3 })]);
-  const big = compare(banks.map((b) => b[1]), true, at(1_000_000), 3);
-  const still = compare(banks.map((b) => b[1]), true, at(1_000_000), 0);
+  const big = compare(banks.map((b) => b[1]), true, at(1_000_000), asPercent(3));
+  const still = compare(banks.map((b) => b[1]), true, at(1_000_000), asPercent(0));
   it.each(banks)("%s: a typed minimum over a maximum in dollars leaves no less with the dollar rising, and the same with it still", (_id, a) => {
     const rows = differing(big.get(a.id)!).filter((r) => r.abroad);
     expect(rows.length).toBeGreaterThan(0);

@@ -5,7 +5,7 @@
 import type { DealsInBundle } from "./deal-account/bundle";
 import type { Missing } from "./deal-account/plan";
 import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, tieThreshold, type RunContext } from "@finance-tool/engine";
-import { isoCurrency, isShekel, isTaseForeignLine, type ExposureRecord, type FeesSnapshot, type FundListFile, type FundRecord, type ParameterRecord, type RuleRecord } from "@finance-tool/schema";
+import { fractionOf, isoCurrency, isShekel, isTaseForeignLine, type ExposureRecord, type FeesSnapshot, type FundListFile, type FundRecord, type ParameterRecord, type Percent, type RuleRecord } from "@finance-tool/schema";
 import { nisPerNumber, type FxHistory, type FxSnapshot } from "./fx";
 import { withoutLtd } from "./company-name";
 import { isCustomFund, type EnteredInBundle } from "./custom-entries";
@@ -190,7 +190,7 @@ export interface IndicesBundle {
   /** The ECB's month-end rates as shekels per dollar since 2000 (F-93, the index page's dollar section). */
   fxHistory?: FxHistory;
   /** P-02's bounds for the dollar's yearly change against the shekel (A-03), percent a year (F-94); their figures are `p02`'s. */
-  dollarRange?: { lo: number; hi: number };
+  dollarRange?: { lo: Percent; hi: Percent };
   /** The funds the person typed (D44, `withCustomEntries`): only the index page's copies of the bundle have them. */
   entered?: EnteredInBundle;
   /** The person's securities-account deals (F-128): only a copy of the bundle with them has them (`withDeals`). */
@@ -332,7 +332,7 @@ export function subjectOf(bundle: IndicesBundle, recordId: string | null): Subje
 /** What the person can enter for a fund on the fund page (the same store feeds the workbench). */
 export interface FundAssumptions {
   /** A-03, % a year. Missing means flat (A-03's default 0). */
-  fxChange?: number;
+  fxChange?: Percent;
   w8ben?: boolean;
   /** A-10 per fund record id: yield in % a year and payments a year. */
   distributions?: Record<string, { yield: number; perYear: number }>;
@@ -376,7 +376,7 @@ export function fundRun(
     typed: isCustomFund(rec),
   });
   if (!built.hasManagement) return { kind: "fund-type" };
-  const f = (assumptions.fxChange ?? 0) / 100;
+  const f = assumptions.fxChange === undefined ? 0 : fractionOf(assumptions.fxChange);
   const market: FundMarket = { grossReturn };
   // F-04, TXS-14: the principal-currency reading's tax index is that currency's path: the one the fund's documents name, which the data check
   // holds to the exposure's (data-schema §4 item 21), or the exposure's own as the candidate where the status is not known; A-03 moves it

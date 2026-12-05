@@ -2,6 +2,7 @@
 // price list and left as filled, priced beside the house's own row. The two leave the same on every fund, except where F-128 states they do
 // not, each exception proven by its cause: with the cause taken out of the house's record, the two leave the same (exceptions-fixtures.ts).
 // No Hebrew.
+import type { Percent } from "@finance-tool/schema";
 import { feesData } from "../fees.server";
 import { buildIndicesBundle } from "../providers.server";
 import { entered } from "../value";
@@ -111,7 +112,7 @@ export function onHouse(s: Beside, id: string) {
  * the amount now is converted at) shows: as `onHouse`, and the funds where the deal has a price where its
  * house's row has none or the other way round (`pricedApart`).
  */
-export function onPlan(s: Beside, p: WorkbenchInputs, fxChange: number) {
+export function onPlan(s: Beside, p: WorkbenchInputs, fxChange: Percent) {
   let compared = 0;
   const unexplained: Differing[] = [];
   const onTerms: Differing[] = [];
