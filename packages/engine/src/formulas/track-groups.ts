@@ -21,10 +21,10 @@ export function companyAssets(assets: readonly (number | null)[]): number | null
 
 /** F-100's first part: the lowest and the highest fee among a group's shown tracks, and how many of them reported one. */
 export interface FeeRange {
-  low: number;
-  high: number;
+  readonly low: number;
+  readonly high: number;
   /** The tracks with a reported fee, of the group's shown tracks. */
-  count: number;
+  readonly count: number;
 }
 
 /**
@@ -54,13 +54,13 @@ export function kindStockMedian(shares: readonly (number | null)[]): number | nu
 /** F-135: how far apart the stock shares of one name's tracks are, and which tracks hold the two ends. */
 export interface NameSpread {
   /** The lowest and the highest stock share (F-87, percent). */
-  low: number;
-  high: number;
+  readonly low: number;
+  readonly high: number;
   /** The place in the input of the track with the lowest share and of the one with the highest; on a tie, the first. */
-  lowAt: number;
-  highAt: number;
+  readonly lowAt: number;
+  readonly highAt: number;
   /** The tracks with a share. */
-  count: number;
+  readonly count: number;
 }
 
 /**
@@ -69,24 +69,11 @@ export interface NameSpread {
  * a share above 100% (exposure through derivatives, CAT-44) is a share like any other.
  */
 export function nameStockSpread(shares: readonly (number | null)[]): NameSpread | null {
-  let spread: NameSpread | null = null;
-  for (let i = 0; i < shares.length; i++) {
-    const s = shares[i];
-    if (s === null || s === undefined || !Number.isFinite(s)) continue;
-    if (!spread) spread = { low: s, high: s, lowAt: i, highAt: i, count: 1 };
-    else {
-      spread.count += 1;
-      if (s < spread.low) {
-        spread.low = s;
-        spread.lowAt = i;
-      }
-      if (s > spread.high) {
-        spread.high = s;
-        spread.highAt = i;
-      }
-    }
-  }
-  return spread;
+  return shares.reduce<NameSpread | null>((spread, s, i) => {
+    if (s === null || !Number.isFinite(s)) return spread;
+    if (spread === null) return { low: s, high: s, lowAt: i, highAt: i, count: 1 };
+    return { ...spread, count: spread.count + 1, ...(s < spread.low ? { low: s, lowAt: i } : {}), ...(s > spread.high ? { high: s, highAt: i } : {}) };
+  }, null);
 }
 
 /**

@@ -13,7 +13,7 @@
 // assumption for the average wage's path (method G-36).
 
 /** How a figure moves in a later tax year, from its `update_rule`; null for a figure read as it is in every year. */
-export type YearlyMove = { kind: "frozen"; frozenTo: number } | { kind: "cpi-linked" };
+export type YearlyMove = { readonly kind: "frozen"; readonly frozenTo: number } | { readonly kind: "cpi-linked" };
 
 /** The last year of a figure's s.120ב freeze, from its `update_rule` ("frozen 2025-2027" → 2027); null for a figure not frozen. */
 export function freezeEnd(updateRule: string | null | undefined): number | null {

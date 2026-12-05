@@ -128,7 +128,7 @@ function exitInput(r: DepositTerms, name: string): SiteValue {
  * its kind (rate, linkage, exit points), so that every deposit counted stands on its own line (six of Discount's one-year rows
  * share "פקדון לשנה", three of Hapoalim's "פיקדון לשנה").
  */
-export function depositSheetNames(records: DepositTerms[]): Map<string, string> {
+export function depositSheetNames(records: readonly DepositTerms[]): Map<string, string> {
   const words = r4catalogue.depositKind;
   const base = (r: DepositTerms) => `${shortName(r.bank, r.bank)} · ${depositName(r)}`;
   const count = new Map<string, number>();
@@ -238,15 +238,10 @@ export function buildGuidePage(id: string, extraTermIds: string[] = [], relatedI
     let missing: string[] = [...r.missing];
     const fees = r.terms?.fees ?? null;
     if (fees) {
-      const terms: Bundle["terms"] = { fees };
-      if (id === "keren-hishtalmut") {
-        const h = buildHishtalmutTerms(id, p05.instruments?.[id], p05);
-        if ("missing" in h) missing = h.missing;
-        else {
-          terms.hishtalmut = h.hishtalmut;
-          Object.assign(feeValues, h.feeValues);
-        }
-      }
+      const h = id === "keren-hishtalmut" ? buildHishtalmutTerms(id, p05.instruments?.[id], p05) : null;
+      if (h !== null && "missing" in h) missing = h.missing;
+      else if (h !== null) Object.assign(feeValues, h.feeValues);
+      const terms: Bundle["terms"] = h !== null && !("missing" in h) ? { fees, hishtalmut: h.hishtalmut } : { fees };
       if (missing.length === 0) {
         const draft: Bundle = { record, p05, terms, feeValues, rules: Object.values(allRules), runDate: t, tieThreshold: tieThreshold(parameters) };
         const probe = runTimeline(draft, { entered: {}, age: null });

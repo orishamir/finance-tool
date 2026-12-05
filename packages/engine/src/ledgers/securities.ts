@@ -21,7 +21,7 @@ export interface Fund {
    * Israeli exempt fund (tracking fund, ETF), the two money-market fund types (F-23), a taxable shekel
    * money-market fund (F-20, TXS-12(b)), a foreign fund registered on TASE, or a foreign-domiciled fund.
    */
-  kind:
+  readonly kind:
     | "israeli-fund"
     | "money-market-daily"
     | "money-market-renewable"
@@ -29,79 +29,79 @@ export interface Fund {
     | "tase-foreign-fund"
     | "foreign-fund";
   /** F-10 drag, annual fractions: A-06 fixed fee, A-09 variable fee, trustee, A-07 tracking, A-11 withholding. */
-  drag?: {
-    management?: number;
-    variable?: number;
-    trustee?: number;
-    tracking?: number;
-    foreignWithholding?: number;
+  readonly drag?: {
+    readonly management?: number;
+    readonly variable?: number;
+    readonly trustee?: number;
+    readonly tracking?: number;
+    readonly foreignWithholding?: number;
     /**
      * A-11 by F-107 and F-133 (`fundOf`, `insideTaxOf`): the case, the index parts it rests on, and F-133 (b)'s years. The run reads the
      * rates from the rules; where the case has years, A-07 is what they charge (F-133 (b), or (e) where an added index's publisher is not
      * said) and `tracking` is not read. `foreignWithholding`, the record's
      * own figure, stands where there is no case (F-107 (a)); years against a net index carry the fund's tax instead (F-133 (b)).
      */
-    insideTax?: InsideTax;
+    readonly insideTax?: InsideTax;
     /**
      * F-92 (d): the fund's gap, its report's years or the gap a person entered for a fund they typed, is against an index whose version
      * neither its documents nor the person say, and runs at the net reading, the cautious end of the two; the run carries
      * `gapVersionNotSaid` where the gross reading would charge less. Its value says whose gap it is.
      */
-    gapVersionNotSaid?: "years" | "entered";
+    readonly gapVersionNotSaid?: "years" | "entered";
     /**
      * F-121: a fee lowered for a stated period (the fund record's `promotions`): the drag part it lowers, the rate charged during it as a
      * fraction a year, and its first and last days. The part's own value is the rate outside it; a promotion of a part the drag does not
      * hold changes nothing.
      */
-    promotions?: { part: "management" | "variable" | "trustee"; rate: number; from: string; to: string }[];
+    readonly promotions?: readonly { readonly part: "management" | "variable" | "trustee"; readonly rate: number; readonly from: string; readonly to: string }[];
   };
   /** A-08 half-spread on exchange trades. */
-  halfSpread?: number;
+  readonly halfSpread?: number;
   /** A-10 distribution yield and payments a year; none for an accumulating fund. */
-  distribution?: { yield: number; perYear: number };
+  readonly distribution?: { readonly yield: number; readonly perYear: number };
   /**
    * F-20, product D85: the legal form a foreign fund's own document names (the record's `legal_structure`); absent where the documents the
    * site read do not say, and for a fund the person typed. Only a company's distribution is settled as a dividend (`foreignDistributionRate`).
    */
-  legalStructure?: LegalStructure;
+  readonly legalStructure?: LegalStructure;
   /**
    * F-20, TXF open question 14: the kind of the exposure the fund follows (the exposure record's `kind`), where the caller knows it. A bond
    * fund's distribution is not settled as a dividend by its form: whether it is interest or a dividend is open (`foreignDistributionRate`).
    */
-  exposureKind?: ExposureRecord["kind"];
+  readonly exposureKind?: ExposureRecord["kind"];
   /** Domicile of a foreign-domiciled fund: decides the foreign withholding on distributions (F-20, `DISTRIBUTION_WITHHOLDING`). */
-  domicile?: ForeignFundCountry;
+  readonly domicile?: ForeignFundCountry;
   /**
    * W-8BEN on file with the US payer (TXF-12, TXF-13, A-31): absent, the run takes it as given, the treaty's 25% (product D121); `false`,
    * an entry that it was not, gives TXF-13's 30%, of which 25% is credited and 5% lost (F-20).
    */
-  w8ben?: boolean;
+  readonly w8ben?: boolean;
   /** Share price at the start, for per-share fees and the share count: in the instrument's currency, or in `sharePriceCurrency` where given. */
-  sharePrice?: number;
+  readonly sharePrice?: number;
   /** F-109: the currency `sharePrice` is printed in (ISO code), where it is not the instrument's: a Tel Aviv line of a foreign fund takes its issuer's NAV in dollars. */
-  sharePriceCurrency?: string;
+  readonly sharePriceCurrency?: string;
   /** The instrument's currency per one unit of `sharePriceCurrency` at the start (the run's rate), where the two differ: the price is taken
    *  to the instrument's currency with it. Absent where it is needed, the run has no share price (a per-share fee then cannot be priced). */
-  sharePriceRate?: number;
+  readonly sharePriceRate?: number;
   /**
    * TASE foreign fund (F-04, TXF OQ10): its record's own currency (ISO code, the shekel as "ILS"), whose exchange-rate path is the `fx`
    * reading of the tax index of one whose annex states none and whose documents the site did not read. The data check holds a foreign one
    * to the exposure's currency, so it is the run's one exchange-rate path; on the shekel both readings are the CPI. Absent for the kind with
    * no fund record, whose runs stop on TXF-04 (G-35).
    */
-  recordCurrency?: string;
+  readonly recordCurrency?: string;
   /**
    * TASE foreign fund (F-04, D84): the tax index its own Israeli prospectus annex states under the tax ruling given to it, the fund's
    * statement for its own units. Only a `tase-foreign-fund` reads it (`statedTaxIndexOf`): units of the same ISIN bought abroad keep TXF-03.
    */
-  statedIndex?: TaxIndexStatement;
+  readonly statedIndex?: TaxIndexStatement;
   /**
    * Israeli fund that may be measured by a principal currency (TXS-14, F-04): the currency (ISO code) its own documents name where they name
    * it a foreign-investment fund, or, where its record says the status is not known, its exposure's currency as the candidate. A fund the
    * documents name one is run on that currency's exchange rate (`market.principalFxChange`), the site's reading of TXS OQ26 (D119); one
    * whose status is not known is run with it and with the CPI as its tax index (`acrossReadings`).
    */
-  principalCurrency?: string;
+  readonly principalCurrency?: string;
   /**
    * F-65: a fund bought abroad on a line in a foreign currency other than its index's: the index's currency (`code`, ISO), and which of the
    * two its shekel value moves with (`moves`). `index`: a line that does not neutralise the index's currency is priced at the unit's value in
@@ -112,97 +112,97 @@ export interface Fund {
    * unit price) either way. Its tax index is the exchange rate of the line's currency or of the index's (TXF OQ34, TXF-63,
    * `denominationIndex`), the run taking the one that leaves the holder less.
    */
-  indexCurrency?: { code: string; moves: "index" | "line" };
+  readonly indexCurrency?: { readonly code: string; readonly moves: "index" | "line" };
   /**
    * Israeli fund (TXS-14, D119): its own document naming it a foreign-investment fund, the statement behind `principalCurrency` where the
    * documents name one (its `currency` is that one). A run on the site's reading carries it, so a page names the fund's document beside
    * the figures the principal currency moves.
    */
-  foreignInvestmentFund?: ForeignInvestmentFundStatement;
+  readonly foreignInvestmentFund?: ForeignInvestmentFundStatement;
   /**
    * F-04: what the site does not know of a fund whose tax index is an open reading (TXS OQ26, TXF OQ10), beside the open law: whether an
    * Israeli fund is a foreign-investment fund (`status`), or anything its own documents say (`documents`, a fund the person typed). Such a
    * fund is run under both readings, and its cautious reading's label carries it, so the doubt on the figure says it. Absent where the
    * fund's own documents were read and settle it: the run takes the site's own reading (D119, `RuleBook.taxIndex`).
    */
-  notKnown?: NotKnown;
+  readonly notKnown?: NotKnown;
   /** Renewable money-market fund: months between fixed dates (MF-35). */
-  fixedDatesEveryMonths?: number;
+  readonly fixedDatesEveryMonths?: number;
   /**
    * An accumulating Tel Aviv line whose own Israeli prospectus annex reports a Tax Authority ruling naming a sale and a distribution as the
    * only taxed events (TXF-11): taxed at sale on that ruling, which the run cites, rather than on the site's reading by implication (G-18).
    * Set by `saleOnlyRulingOf`, which keeps it off the same units bought abroad (D120).
    */
-  saleOnlyRuling?: boolean;
+  readonly saleOnlyRuling?: boolean;
 }
 
 /** The lines of a securities account's price list that the run charges (F-12 to F-14, F-17). */
 export type SecuritiesTariff = {
-  buy?: Commission;
+  readonly buy?: Commission;
   /** F-12: the price of a monthly purchase by standing order, where the tariff prints one; `buy` otherwise. */
-  buyStanding?: Commission;
-  sell?: Commission;
+  readonly buyStanding?: Commission;
+  readonly sell?: Commission;
   /** F-24: the tariff's own line for a redemption, where it names one. Only the makam run reads it. */
-  redeem?: Commission;
-  custody?: Custody;
+  readonly redeem?: Commission;
+  readonly custody?: Custody;
   /** F-17 monthly account fee in NIS. */
-  monthlyFee?: number;
+  readonly monthlyFee?: number;
   /** F-102 (D64): the monthly minimum of the current account at a bank, NIS a month. Each month reads its own stretch's (F-101: a group exempt for a time). */
-  currentAccount?: number;
+  readonly currentAccount?: number;
   /**
    * F-103 (D67): a charge for each dividend of a fund bought abroad (`currency` must be set): a sum in the instrument's currency, read at the
    * month's rate, or in shekels, held as it is (a dollar charge on a fund in another currency, at the run's dollar rate). Read from the run's
    * first tariff, whatever its periods.
    */
-  perDividend?: Sum;
+  readonly perDividend?: Sum;
   /**
    * F-13 FX conversion on each order and at exit: a bare number is the percentage with no bounds (kept for
    * callers that pass one); the `Commission` shape adds the tariff's minimum and maximum, in the instrument's
    * currency (`in: "instrument"`), converted at the rate of the trade; a `SizedConversion` prices it by its size.
    */
-  fx?: ConversionPrice;
+  readonly fx?: ConversionPrice;
   /** F-13: the conversion of a monthly purchase on a recurring plan, where the tariff prints a price for one; `fx` otherwise, and always on a lump sum and at exit. */
-  fxStanding?: ConversionPrice;
+  readonly fxStanding?: ConversionPrice;
   /**
    * F-13 (D65): the conversion spread the price list limits, at its ceiling, a fraction of each conversion's amount. Its own field, so
    * that no conversion price replaces it unseen: it is charged on every conversion beside whichever conversion fee applies (a lump sum, a monthly
    * purchase on a standing order or a recurring plan, the sale), and a conversion price the person or a group sets leaves it in place. A bare
    * fraction, or a `SizedConversion` whose steps set the spread by the conversion's size.
    */
-  fxSpread?: ConversionPrice;
+  readonly fxSpread?: ConversionPrice;
   /**
    * F-13: the sale's conversion, set only where the line that converts a sale is not the one that converts a purchase (a line that converts
    * only on a purchase, `conversion_side`: Interactive Brokers' automatic conversion, whose sale converts by a spot order): that line's price
    * and spread. Unset, a sale converts at `fx` and `fxSpread`. Read through `saleConversionOf`.
    */
-  fxSale?: SaleConversionPrice;
+  readonly fxSale?: SaleConversionPrice;
   /**
    * The instrument's currency, for tariff lines set in it: code and NIS per unit at the start; `dollarRate`, F-84's NIS per dollar at the
    * start where the currency is another, which a sum fixed in dollars is measured at (TXF-27's threshold for a US-domiciled fund).
    */
-  currency?: { code: string; startRate: number; dollarRate?: number };
+  readonly currency?: { readonly code: string; readonly startRate: number; readonly dollarRate?: number };
   /**
    * F-12 (own account): the group or the person set the regular trade price over the house's standing-order price. A monthly purchase
    * may then be placed the regular way, and the order pays the cheaper whole order (see `buy` in the securities ledger). Unset, `buyStanding`
    * replaces `buy` for a monthly purchase as always.
    */
-  cheaperOfStandingTrade?: boolean;
+  readonly cheaperOfStandingTrade?: boolean;
   /** F-13 (own account): the same for the conversion; set only where the group or the person set the regular conversion price. */
-  cheaperOfStandingFx?: boolean;
+  readonly cheaperOfStandingFx?: boolean;
 };
 
 /** F-13: a sale's conversion price and the spread beside it (`SecuritiesTariff.fxSale`). */
-export type SaleConversionPrice = { fx: ConversionPrice; fxSpread?: ConversionPrice };
+export type SaleConversionPrice = { readonly fx: ConversionPrice; readonly fxSpread?: ConversionPrice };
 
 /** F-13: the price a sale's proceeds convert at: the tariff's own for a sale where it has one (`fxSale`), else the purchase's with its spread. */
-export const saleConversionOf = (t: Pick<SecuritiesTariff, "fx" | "fxSpread" | "fxSale">): { fx: ConversionPrice | undefined; fxSpread: ConversionPrice | undefined } =>
+export const saleConversionOf = (t: Pick<SecuritiesTariff, "fx" | "fxSpread" | "fxSale">): { readonly fx: ConversionPrice | undefined; readonly fxSpread: ConversionPrice | undefined } =>
   t.fxSale ? { fx: t.fxSale.fx, fxSpread: t.fxSale.fxSpread } : { fx: t.fx, fxSpread: t.fxSpread };
 
 /**
  * F-101 A sequence of tariffs. The tariff applies to the run's months 1 to `until.months`, `until.then` to the months after
  * them, and `then` may carry a period of its own (its `months` counted from the start of the run, not from the end of the one before).
  */
-export type TariffSequence = SecuritiesTariff & { until?: { months: number; then: TariffSequence } };
+export type TariffSequence = SecuritiesTariff & { readonly until?: { readonly months: number; readonly then: TariffSequence } };
 
 /**
  * F-101: a period must end where a custody charge falls. A custody line charged every `n` months charges the quarter (or year) that ends in
@@ -224,71 +224,71 @@ export function checkTariffPeriods(tariff: TariffSequence, gridOffset = 0): void
 }
 
 export interface SecuritiesInput {
-  goal: Goal;
-  market: {
+  readonly goal: Goal;
+  readonly market: {
     /** A-01 gross return of the exposure, effective annual; A-20 for a daily money-market fund, A-24 for a renewable one. */
-    grossReturn: number;
+    readonly grossReturn: number;
     /**
      * Whether A-01 is in shekels (default) or in a foreign currency, whose A-03 is then added: the instrument's (`fxChange`), or, for a fund
      * bought in another currency than its index's that moves with the index's, the index's (`Fund.indexCurrency`, `indexFxChange`, F-65).
      */
-    returnIn?: "nis" | "instrument";
-    inflation: number;
+    readonly returnIn?: "nis" | "instrument";
+    readonly inflation: number;
     /** A-03 exchange-rate change of the instrument currency against the shekel. */
-    fxChange?: number;
+    readonly fxChange?: number;
     /**
      * A-03 for the fund's index's currency (`Fund.indexCurrency`, F-65): the `index` reading of its tax index (TXF OQ34), and the path its
      * value moves with where it moves with the index's. Required with `indexCurrency`.
      */
-    indexFxChange?: number;
+    readonly indexFxChange?: number;
     /**
      * A-03 for the fund's principal currency (`Fund.principalCurrency`), whose path is the tax index of a foreign-investment fund (F-04,
      * TXS-14). A shekel fund's value takes A-03 in `grossReturn`, so this path serves its tax index alone. Required with `principalCurrency`.
      */
-    principalFxChange?: number;
+    readonly principalFxChange?: number;
   };
-  fund: Fund;
+  readonly fund: Fund;
   /** F-101: the tariff, or a sequence of tariffs, each with the months it holds (see `TariffSequence`). `currency` is read from this first one only. */
-  tariff: TariffSequence;
+  readonly tariff: TariffSequence;
   /**
    * F-128: an account priced by a deal, in place of a price list's lines. Its run reads every charge from the deal, and `tariff` carries the
    * fund's currency alone.
    */
-  deal?: DealAccount;
+  readonly deal?: DealAccount;
   /** Where the account is: an Israeli bank or member withholds; a foreign broker does not (TXF-21, TXF-22). */
-  broker?: "israeli" | "foreign";
+  readonly broker?: "israeli" | "foreign";
   /**
    * F-09, G-20: who computes the tax on the sale, and so what its gain counts beside the price: the house's own record says it (data-schema
    * 3.6, `gain_tax`). Absent, the person's own at a foreign broker (`broker`), else a withholder that confirms none (`gainTaxOf`).
    */
-  gainTax?: GainTax;
+  readonly gainTax?: GainTax;
   /**
    * F-14: whether an Israeli account is at a bank or at a TASE member that is not a bank. A bank may not charge
    * custody on money-market fund units (BRK-17, BANK-18); no rule limits a non-bank member's custody fee on them, so there the
    * tariff's line applies (BRK-52: the distribution-fee regulations leave out an investment marketer, MF-26). Default
    * `bank`, the case every money-market guide and comparison assumes.
    */
-  memberKind?: "bank" | "non-bank";
+  readonly memberKind?: "bank" | "non-bank";
   /** F-51: the account is held inside an IRA hishtalmut, with the manager's balance fee. */
-  wrapper?: { kind: "ira-hishtalmut"; managerFee: number; clockStartMonth: number };
+  readonly wrapper?: { readonly kind: "ira-hishtalmut"; readonly managerFee: number; readonly clockStartMonth: number };
   /**
    * A-28 behaviour: orders a month. Each month's contribution is split into this many equal orders, each charged
    * its own commission, so a minimum bites per order (F-12, F-63). Default 1, as A-28 sets. The amount now is one order.
    */
-  ordersPerMonth?: number;
+  readonly ordersPerMonth?: number;
   /**
    * Months of the calendar grid that passed before this run's month 0 (F-66: the second leg of a switch starts
    * at month s of the first). Only the periodic fee phase (F-14) and the tax-year calendar read it; the CPI and
    * exchange-rate paths still start at 1, so the caller converts the real value (F-06) with the absolute index.
    */
-  gridOffset?: number;
+  readonly gridOffset?: number;
   /**
    * F-66: a real capital loss realised earlier in the same account (the sale at the switch), in nominal NIS. At exit
    * it offsets this run's real gain before tax, never more than the gain: in the same tax year under TXS-17 (the
    * institution nets inside itself, TXS-19), in a later year as a carried loss under TXS-18, which needs a return
    * filed for the year of the loss (flagged). The unused part is reported in `detail.lossUnused`.
    */
-  carriedLoss?: { amount: number; ruleIds: readonly string[]; carriedForward: boolean };
+  readonly carriedLoss?: { readonly amount: number; readonly ruleIds: readonly string[]; readonly carriedForward: boolean };
   /**
    * F-109 (D94): the fund is bought in whole units. `price` is one unit's price in shekels at the run's start (the fund record's
    * `share_price` at the run's exchange rate), moved with the fund's value as `sharePrice` is. Each order buys the most whole units its cash
@@ -296,8 +296,8 @@ export interface SecuritiesInput {
    * buys no unit is not placed and pays nothing. `monthlyByAmount`: the monthly purchases are bought by amount (a house's recurring plan that
    * buys fractions), every other order in whole units. Absent: every order is bought by amount, as F-08 says.
    */
-  wholeUnits?: { price: number; monthlyByAmount?: boolean };
-  profile: Profile;
+  readonly wholeUnits?: { readonly price: number; readonly monthlyByAmount?: boolean };
+  readonly profile: Profile;
 }
 
 /** The run cannot be done for this input; the comparison shows "not evaluated" with the gap. */
@@ -322,7 +322,7 @@ export const memberKindOf = (providerClass: string): NonNullable<SecuritiesInput
  * month's gain per unit, `carried` the fund's loss per unit not yet set against a gain. A loss adds to what is carried and pays no tax; a gain
  * pays `rate` on what is left of it after the carried loss. The tax is never below 0.
  */
-export function fundLevelTaxOn(gain: number, carried: number, rate: number): { tax: number; carried: number } {
+export function fundLevelTaxOn(gain: number, carried: number, rate: number): { readonly tax: number; readonly carried: number } {
   if (gain <= 0) return { tax: 0, carried: carried - gain };
   const offset = Math.min(carried, gain);
   return { tax: rate * (gain - offset), carried: carried - offset };
@@ -417,8 +417,8 @@ export function securitiesBlockedBy(fund: Pick<Fund, "kind" | "recordCurrency" |
 
 /** The rule a fund's runs stop on before the exit tax, with the open question whose readings split them where that is why. */
 export interface SecuritiesStop {
-  ruleId: string;
-  question?: string;
+  readonly ruleId: string;
+  readonly question?: string;
 }
 
 /**
@@ -478,7 +478,7 @@ export function securitiesStopOf(input: SecuritiesInput, ctx: RunContext): Secur
  * is what they charge at that end (`InsideTaxEnds.gap`): F-133 (b)'s whole cost beyond the fees, with A-11 0, or, an added index's
  * publisher not said, the reading F-133 (e) charges; else the drag's own.
  */
-function insideTaxDrag(d: NonNullable<Fund["drag"]>, book: RuleBook, ctx: RunContext): { withheld: number; tracking: number; formulas: string[]; flags: string[] } {
+function insideTaxDrag(d: NonNullable<Fund["drag"]>, book: RuleBook, ctx: RunContext): { readonly withheld: number; readonly tracking: number; readonly formulas: readonly string[]; readonly flags: readonly string[] } {
   const t = d.insideTax;
   if (!t) return { withheld: d.foreignWithholding ?? 0, tracking: d.tracking ?? 0, formulas: [], flags: [] };
   const ends = insideTaxEnds(t, (rule, figure) => book.rate(rule, figure));
@@ -544,8 +544,10 @@ const ACTIVITY_RUNS = 6;
  * and the cash it puts in), what it placed, and whether every charge prices what it placed in the steps of what it read.
  */
 interface ActivityTrace {
-  read: MonthActivity[] | null;
+  readonly read: readonly MonthActivity[] | null;
+  // oxlint-disable-next-line finance/mutable-field, finance/mutable-array -- the run's working record of what it placed, month by month
   placed: MonthActivity[];
+  // oxlint-disable-next-line finance/mutable-field -- set by the run once it has placed everything, for the loop that runs it again
   settled: boolean;
 }
 
@@ -649,7 +651,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   const indexPath = other ? fxPath(market.indexFxChange ?? 0, T) : null;
   // F-04: the tax index's path. TXS-14: on the principal-currency reading of TXS OQ26, a foreign-investment fund's index is that currency's;
   // TXF OQ34: on its `index` reading, a fund bought in another currency than its index's is measured by the index's currency's
-  const J = ((): number[] => {
+  const J = ((): readonly number[] => {
     switch (taxIndex) {
       case "fx":
         return X;
@@ -771,7 +773,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
    * One way to place an order (`buy` tries one or two): the conversion of the shekels `fresh`, then the trade the cash pays for with its
    * commission. Made once for the run, not for each order: `buy` passes what the order is placed with.
    */
-  const order = (at: SecuritiesTariff, terms: { fxRate: number }, tradeTerms: { fxRate: number; sharePrice: number | undefined }, fresh: number, held: number, whole: boolean, line: Commission | undefined, conversion: SecuritiesTariff["fx"]) => {
+  const order = (at: SecuritiesTariff, terms: { readonly fxRate: number }, tradeTerms: { readonly fxRate: number; readonly sharePrice: number | undefined }, fresh: number, held: number, whole: boolean, line: Commission | undefined, conversion: SecuritiesTariff["fx"]) => {
     if (!whole) {
       // F-08, F-12: by amount the order spends its cash. Its shekels are converted as far as converting them buys the most (F-13: a step by
       // size whose top a smaller conversion stays under can buy more than the whole cash; the rest waits unconverted), and only where that is

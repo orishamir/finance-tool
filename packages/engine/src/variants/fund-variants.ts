@@ -26,7 +26,7 @@ export function sumFees(rec: FundRecord): number {
 }
 
 /** A-10 as the record holds it: the yield as a fraction and the payments a year; undefined when the record has none. */
-export function recordDistribution(rec: Pick<FundRecord, "id" | "distribution">): { yield: number; perYear: number } | undefined {
+export function recordDistribution(rec: Pick<FundRecord, "id" | "distribution">): { readonly yield: number; readonly perYear: number } | undefined {
   if (!rec.distribution) return undefined;
   const y = fraction(rec.distribution.yield, "pct_per_year", `fund ${rec.id} distribution.yield`);
   return y === undefined ? undefined : { yield: y, perYear: rec.distribution.per_year };
@@ -36,7 +36,7 @@ export function recordDistribution(rec: Pick<FundRecord, "id" | "distribution">)
  * The fund's exposure's US part (`us_dividends`), as fractions: the dividend yield of the index's US shares and their share of the index
  * (1 when the record gives no weight: an index of US companies). Undefined when the exposure has no yield.
  */
-export function usDividendsOf(exposure: Pick<ExposureRecord, "id" | "us_dividends"> | undefined): { yield: number; weight: number } | undefined {
+export function usDividendsOf(exposure: Pick<ExposureRecord, "id" | "us_dividends"> | undefined): { readonly yield: number; readonly weight: number } | undefined {
   const u = exposure?.us_dividends;
   const y = fraction(u?.yield, "pct_per_year", `exposure ${exposure?.id} us_dividends.yield`);
   if (y === undefined) return undefined;
@@ -78,20 +78,20 @@ export function foreignInvestmentFundStatementOf(rec: Pick<FundRecord, "tax_stat
 /** What `fundOf` reads beside the record and its kind; each left out where the caller has none. */
 export interface FundOfOptions {
   /** A-10: the distribution the run pays out (yield and payments a year), for a fund that distributes. */
-  distribution?: { yield: number; perYear: number };
+  readonly distribution?: { readonly yield: number; readonly perYear: number };
   /** W-8BEN on file with the US payer (TXF-12, TXF-13): absent, taken as given (D121); `false` where the person said it was not. */
-  w8ben?: boolean;
+  readonly w8ben?: boolean;
   /** What the site holds of the index's dividends (`dividendsOf`, or an added index's place and yield): F-107's and F-133's inputs. */
-  dividends?: IndexDividends;
+  readonly dividends?: IndexDividends;
   /**
    * The exposure's currency where it is not the shekel: the candidate principal currency of an Israeli fund whose record says its status as
    * a foreign-investment fund is not known (F-04), and the currency a fund bought abroad in another one moves with (F-65).
    */
-  foreignCurrency?: string;
+  readonly foreignCurrency?: string;
   /** F-20: the kind of the exposure the fund follows, which keeps a bond fund's distribution on the reading whatever its form (TXF OQ14). */
-  exposureKind?: Fund["exposureKind"];
+  readonly exposureKind?: Fund["exposureKind"];
   /** The site read none of the fund's own documents: a fund the person typed (D44), whose record holds only what was typed (F-04, `Fund.notKnown`). */
-  typed?: boolean;
+  readonly typed?: boolean;
 }
 
 /** The fund the engine runs for a record, and the fee fields the record leaves empty. */
@@ -123,83 +123,90 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   // (e))
   const inside = insideTaxCaseOf(rec, { dividends, typed: typed === true, published: published !== undefined });
   const fromNet = inside.kind === "counted" && inside.tax.years !== undefined;
-  const drag: NonNullable<Fund["drag"]> = {};
-  if (management !== undefined) drag.management = management;
-  if (trustee !== undefined) drag.trustee = trustee;
-  if (variable !== undefined) drag.variable = variable;
-  if (tracking !== undefined && !fromNet) drag.tracking = tracking;
-  // F-92 (d): a gap whose index's version is not said, by the fund's documents or by the person, runs at the net reading, which the run
-  // says where the gross one would charge less
-  if (gap && !gap.said) drag.gapVersionNotSaid = gap.kind;
-  // the record's own figure stands as A-11 where no case is counted (F-107 (a)); years against a net index carry the fund's tax instead
-  // (F-133 (b))
-  if (withholding !== undefined && inside.kind !== "counted") drag.foreignWithholding = withholding;
+  // A-11 by F-107 and F-133 where the method counts it: the run reads the rates from the rules; the record's own figure, where it holds
+  // one, is `foreignWithholding` below
+  const counted = inside.kind === "counted" ? inside.tax : null;
   // F-121: a fee lowered for a stated period, charged at the promotion's rate in the months it covers
   const promotions = (rec.promotions ?? []).flatMap((p) => {
     const rate = fraction(p.rate, "pct_per_year", `fund ${rec.id} promotions.${p.fee}`);
     return rate === undefined || !p.rate.effective_from || !p.rate.effective_to ? [] : [{ part: PROMOTED_PART[p.fee], rate, from: p.rate.effective_from, to: p.rate.effective_to }];
   });
-  if (promotions.length) drag.promotions = promotions;
-  // A-11 by F-107 and F-133 where the method counts it: the run reads the rates from the rules; the record's own figure, where it holds
-  // one, is `foreignWithholding` above
-  if (inside.kind === "counted") {
-    drag.insideTax = inside.tax;
+  const drag: NonNullable<Fund["drag"]> = {
+    ...(management !== undefined ? { management } : {}),
+    ...(trustee !== undefined ? { trustee } : {}),
+    ...(variable !== undefined ? { variable } : {}),
+    ...(tracking !== undefined && !fromNet ? { tracking } : {}),
+    // F-92 (d): a gap whose index's version is not said, by the fund's documents or by the person, runs at the net reading, which the run
+    // says where the gross one would charge less
+    ...(gap && !gap.said ? { gapVersionNotSaid: gap.kind } : {}),
+    // the record's own figure stands as A-11 where no case is counted (F-107 (a)); years against a net index carry the fund's tax instead
+    // (F-133 (b))
+    ...(withholding !== undefined && counted === null ? { foreignWithholding: withholding } : {}),
+    ...(promotions.length ? { promotions } : {}),
+    ...(counted !== null ? { insideTax: counted } : {}),
+  };
+  if (counted !== null) {
     const missing = notCollected.indexOf("fund_level_withholding_drag");
     if (missing >= 0) notCollected.splice(missing, 1);
   }
-  const fund: Fund = { kind, drag };
-  // A-08: half of the published median bid-ask spread.
-  if (spread !== undefined) fund.halfSpread = spread / 2;
-  if (dist) fund.distribution = dist;
   const domicile = distributionCountryOf(rec.domicile);
-  if (domicile) fund.domicile = domicile;
-  // F-20, D85: the form the fund's own document names, which settles whether its distribution is a dividend
-  if (rec.legal_structure) fund.legalStructure = rec.legal_structure.form;
-  if (exposureKind !== undefined) fund.exposureKind = exposureKind;
-  if (w8ben !== undefined) fund.w8ben = w8ben;
-  // E1, F-109: the price of one unit, in the unit's currency, for per-share commissions and whole units; a price in agorot (a Tel Aviv
-  // unit's, as TASE quotes it, ETF-92) is a hundredth of a shekel.
+  // E1, F-109: the price of one unit, in the unit's currency, for per-share commissions and whole units
   const price = rec.share_price;
-  if (price && typeof price.value === "number") {
-    if (!isUnitPriceUnit(price.unit)) throw new RecordInputError(`fund ${rec.id} share_price: unit is ${price.unit}, expected a currency`);
-    const read = unitPriceUnits[price.unit];
-    fund.sharePrice = price.value * read.scale;
-    fund.sharePriceCurrency = read.code;
-  }
+  const priced = price && typeof price.value === "number" ? sharePriceOf(rec.id, price.value, price.unit) : null;
   // F-04, D84: the index a Tel Aviv line's own annex states; a record of the same units bought abroad may carry it, and keeps TXF-03
   const stated = kind === "tase-foreign-fund" ? taxIndexStatementOf(rec) : undefined;
-  if (stated) fund.statedIndex = stated;
-  // F-04, TXF OQ10: the record's own currency, whose exchange rate is one reading of the index of a Tel Aviv line whose annex states none,
-  // which a run reads where the site does not know the fund
-  if (kind === "tase-foreign-fund") fund.recordCurrency = isoCurrency(rec.currency);
   // F-65: a fund bought abroad in a foreign currency other than its index's moves with the index's currency, unless it neutralises it into
   // its own (a hedged class: ETF-109 for an Irish UCITS, the site's assumption for another); either way its tax index is open between the two (TXF OQ34, TXF-63). The currency it is bought in is
   // its record's own (a typed fund's, the one it is bought in on the line the person named)
   const own = isoCurrency(rec.currency);
-  if (kind === "foreign-fund" && foreignCurrency !== undefined && !isShekel(own) && own !== foreignCurrency) fund.indexCurrency = { code: foreignCurrency, moves: rec.hedged === true ? "line" : "index" };
   // TXS-14, F-04: the principal currency the fund's own documents name, which the run takes as the site's reading (D119); where its record
   // says the status is not known (`value: null`), the exposure's foreign currency as the candidate, so the run meets both readings rather
   // than reading the gap as either answer
   const status = rec.tax_status.foreign_investment_fund;
   const named = foreignInvestmentFundStatementOf(rec);
   const principal = named ? named.currency : status?.value === null ? foreignCurrency : undefined;
-  if (kind === "israeli-fund" && principal !== undefined) fund.principalCurrency = principal;
-  if (kind === "israeli-fund" && named) fund.foreignInvestmentFund = named;
-  // F-04: what the site does not know of the fund beside an open tax index, which keeps it from the site's reading (D119) and which the
-  // doubt on a cautious figure says
-  if (typed) fund.notKnown = "documents";
-  else if (kind === "israeli-fund" && principal !== undefined && status?.value === null) fund.notKnown = "status";
-  // TXF-11: a Tel Aviv line whose own annex reports a ruling that taxes it at sale and on distributions only
-  if (saleOnlyRulingOf(rec, kind)) fund.saleOnlyRuling = true;
+  const fund: Fund = {
+    kind,
+    drag,
+    // A-08: half of the published median bid-ask spread.
+    ...(spread !== undefined ? { halfSpread: spread / 2 } : {}),
+    ...(dist ? { distribution: dist } : {}),
+    ...(domicile ? { domicile } : {}),
+    // F-20, D85: the form the fund's own document names, which settles whether its distribution is a dividend
+    ...(rec.legal_structure ? { legalStructure: rec.legal_structure.form } : {}),
+    ...(exposureKind !== undefined ? { exposureKind } : {}),
+    ...(w8ben !== undefined ? { w8ben } : {}),
+    ...priced,
+    ...(stated ? { statedIndex: stated } : {}),
+    // F-04, TXF OQ10: the record's own currency, whose exchange rate is one reading of the index of a Tel Aviv line whose annex states
+    // none, which a run reads where the site does not know the fund
+    ...(kind === "tase-foreign-fund" ? { recordCurrency: own } : {}),
+    ...(kind === "foreign-fund" && foreignCurrency !== undefined && !isShekel(own) && own !== foreignCurrency ? { indexCurrency: { code: foreignCurrency, moves: rec.hedged === true ? "line" : "index" } } : {}),
+    ...(kind === "israeli-fund" && principal !== undefined ? { principalCurrency: principal } : {}),
+    ...(kind === "israeli-fund" && named ? { foreignInvestmentFund: named } : {}),
+    // F-04: what the site does not know of the fund beside an open tax index, which keeps it from the site's reading (D119) and which the
+    // doubt on a cautious figure says
+    ...(typed ? { notKnown: "documents" } : kind === "israeli-fund" && principal !== undefined && status?.value === null ? { notKnown: "status" } : {}),
+    // TXF-11: a Tel Aviv line whose own annex reports a ruling that taxes it at sale and on distributions only
+    ...(saleOnlyRulingOf(rec, kind) ? { saleOnlyRuling: true } : {}),
+  };
   return { fund, notCollected, hasManagement: management !== undefined };
+}
+
+/** E1, F-109: a unit's price in the unit's currency, read from the record's figure; a price in agorot (a Tel Aviv unit's, as TASE quotes it,
+ * ETF-92) is a hundredth of a shekel. */
+function sharePriceOf(id: string, value: number, unit: string): { readonly sharePrice: number; readonly sharePriceCurrency: string } {
+  if (!isUnitPriceUnit(unit)) throw new RecordInputError(`fund ${id} share_price: unit is ${unit}, expected a currency`);
+  const read = unitPriceUnits[unit];
+  return { sharePrice: value * read.scale, sharePriceCurrency: read.code };
 }
 
 /** What `insideTaxCaseOf` reads beside the record. */
 export interface InsideTaxContext {
-  dividends: IndexDividends | undefined;
-  typed: boolean;
+  readonly dividends: IndexDividends | undefined;
+  readonly typed: boolean;
   /** The record holds a published 12-month gap (`fees.tracking_difference_12m`). */
-  published: boolean;
+  readonly published: boolean;
 }
 
 /**
@@ -226,22 +233,22 @@ export function insideTaxCaseOf(rec: FundRecord, { dividends, typed, published }
  * entered (`entered`, F-92 (a)); a typed fund has no years and a collected one nothing entered (the data check, data-schema §3.5). Either is
  * always compared, at the version of the index it is measured against (`GapVersion`).
  */
-export type ComparedGap = ({ kind: "years"; years: readonly GapYear[] } | { kind: "entered"; gap: number }) & GapVersion;
+export type ComparedGap = ({ readonly kind: "years"; readonly years: readonly GapYear[] } | { readonly kind: "entered"; readonly gap: number }) & GapVersion;
 
 /** A typed fund's gap as F-92 (d) compares it (`ComparedGap`). */
-export type EnteredGap = Extract<ComparedGap, { kind: "entered" }>;
+export type EnteredGap = Extract<ComparedGap, { readonly kind: "entered" }>;
 
 /**
  * F-92 (d): the version of the index a gap is read against. Net or gross as the fund's documents, or the person, say it (`said`); where
  * neither says it, the net reading (`said: false`), which charges at least what the gross one would, as D ≥ 0 and w ≥ 0: the cautious end
  * of the two versions the fund may use (ETF-10), one rule for a collected fund and a typed one.
  */
-export type GapVersion = ({ benchmark: "gross"; said: true } | { benchmark: "net"; said: boolean }) & { read?: GapVersionRead };
+export type GapVersion = ({ readonly benchmark: "gross"; readonly said: true } | { readonly benchmark: "net"; readonly said: boolean }) & { readonly read?: GapVersionRead };
 
 /** F-92 (e): a version read from the record's printed index returns: the provider's rule it rests on and the documented records it was set beside. */
 export interface GapVersionRead {
-  rule_ids: readonly string[];
-  from: readonly string[];
+  readonly rule_ids: readonly string[];
+  readonly from: readonly string[];
 }
 
 /**

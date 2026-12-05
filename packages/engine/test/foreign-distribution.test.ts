@@ -9,7 +9,7 @@ import { beforeTax, fundOf, runSecurities, securitiesBlockedBy, waitingReal, typ
 import { context, loadRules } from "./golden/harness.ts";
 
 const ctx = context(loadRules());
-const codes = (r: { flags: { code: string }[] }) => r.flags.map((f) => f.code);
+const codes = (r: { readonly flags: readonly { readonly code: string }[] }) => r.flags.map((f) => f.code);
 
 const ISRAELI = 0.25;
 const CASES: { name: string; fund: Partial<Fund>; w: number }[] = [

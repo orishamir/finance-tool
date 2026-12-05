@@ -527,8 +527,8 @@ describe("pensions", () => {
     );
     expect(plan.run).toBe("runPension");
     if (plan.run !== "runPension") return;
-    plan.input.goal.contributions = "nominal";
-    const run = runPlanned(plan, {
+    const nominalPlan = { ...plan, input: { ...plan.input, goal: { ...plan.input.goal, contributions: "nominal" as const } } };
+    const run = runPlanned(nominalPlan, {
       rules: b.rules,
       runDate: b.runDate,
     }) as ReturnType<typeof runPlanned> & { deposits: number[] };

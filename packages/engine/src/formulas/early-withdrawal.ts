@@ -5,29 +5,29 @@ import { bracketTaxOnTopSlice } from "./exit-tax.ts";
 
 export interface EarlyWithdrawalInput {
   /** Nominal gains: balance less every deposit. Taxed at the s.121 rates for income not from personal effort. */
-  gains: number;
+  readonly gains: number;
   /** Benefited employer deposits being withdrawn: work income when received (TXH-13, TXH-01). 0 for own money. */
-  employerDeposits: number;
+  readonly employerDeposits: number;
   /** A-13: the person's other taxable income in the year, `Y`. */
-  otherIncome: number;
+  readonly otherIncome: number;
   /** The person is 60 or over in the exit year: the personal-effort brackets apply to everything (TXG-04). */
-  sixtyOrOver: boolean;
+  readonly sixtyOrOver: boolean;
   /** A-14: the over-withheld tax is claimed back. With it off the withholding is the final tax. */
-  refundClaimed: boolean;
+  readonly refundClaimed: boolean;
   /** Personal-effort schedule (TXG-02) and, for 60 or over, TXG-04's. */
-  workBrackets: readonly Bracket[];
+  readonly workBrackets: readonly Bracket[];
 }
 
 export interface EarlyWithdrawalTax {
   /** Tax on the gains (TXG-03 schedule, or TXG-04 at 60 or over), stacked on `Y` plus the employer deposits. */
-  taxOnGains: number;
+  readonly taxOnGains: number;
   /** Tax on the employer deposits as work income, stacked on `Y` (TXG-02). */
-  taxOnDeposits: number;
+  readonly taxOnDeposits: number;
   /** What the fund withholds at the highest rate (TXH-15), on the gains and the employer deposits. */
-  withheld: number;
+  readonly withheld: number;
   /** The tax that stands: the computed tax, or the withholding when the refund is not claimed (A-14). */
-  tax: number;
-  refund: number;
+  readonly tax: number;
+  readonly refund: number;
 }
 
 /**

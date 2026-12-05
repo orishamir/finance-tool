@@ -4,7 +4,7 @@
 // open rule (D10), or the reading that leaves the holder less stands, labelled the site's cautious reading of the rule. A tax-index case
 // also names the site's own reading of the law (`TaxIndexOpenReading.siteReading`, D119), which a fund whose documents the site read is run
 // under alone, so its run never meets the case.
-import type { ProfileInput, UsedRule } from "./resolver.ts";
+import type { ProfileInput, UsedRule, UsedRuleDraft } from "./resolver.ts";
 import { flagKey, labelWeight, READING_LABEL_RULES, type CautiousLabel, type DenominationWhy, type FieldRole, type Flag, type InsideTaxEndsLabel, type Label, type NotKnown, type Outcome, type ResultFields, type RunContext } from "./result.ts";
 import type { YearlyMove } from "./formulas/indexation.ts";
 import { PUBLISHER_NET } from "./variants/inside-tax.ts";
@@ -27,7 +27,7 @@ export type DenominationReadingId = "line" | "index";
 export type ReadingId = FallReadingId | TaxIndexReadingId | InsideTaxReadingId | DenominationReadingId;
 
 export interface FallReading {
-  id: FallReadingId;
+  readonly id: FallReadingId;
   /** The amount `value` after one yearly move per entry of `rises` (each a year's CPI rise, a fraction, below zero for a fall), in order. */
   amount(value: number, rises: readonly number[]): number;
 }
@@ -71,17 +71,17 @@ export type SplitPolicy = "stop" | "cautious";
  * the readings does (`onSplit`), and the readings. Each kind of case says where a run meets it.
  */
 interface OpenReadingBase {
-  ruleId: string;
-  question: string;
-  onSplit: SplitPolicy;
+  readonly ruleId: string;
+  readonly question: string;
+  readonly onSplit: SplitPolicy;
 }
 
 /** An amount moved by the CPI in a later tax year, at a falling CPI: the figures it covers and the ways the amount may stand. */
 export interface FallOpenReading extends OpenReadingBase {
-  kind: "fall";
+  readonly kind: "fall";
   /** The figures it covers: those that move by `move` in a later tax year, and, where named, only those of these rules. */
-  covers: { move: YearlyMove["kind"]; rules?: readonly string[] };
-  readings: readonly FallReading[];
+  readonly covers: { readonly move: YearlyMove["kind"]; readonly rules?: readonly string[] };
+  readonly readings: readonly FallReading[];
 }
 
 /**
@@ -89,10 +89,10 @@ export interface FallOpenReading extends OpenReadingBase {
  * documents the site did not read (`NotKnown`). A fund whose documents it read is run under `siteReading` alone (`RuleBook.taxIndex`).
  */
 export interface TaxIndexOpenReading extends OpenReadingBase {
-  kind: "tax-index";
-  readings: readonly { id: TaxIndexReadingId }[];
+  readonly kind: "tax-index";
+  readonly readings: readonly { readonly id: TaxIndexReadingId }[];
   /** D119: the site's own reading of the open law, one of `readings`, for a fund whose own documents the site read. */
-  siteReading: TaxIndexReadingId;
+  readonly siteReading: TaxIndexReadingId;
 }
 
 /**
@@ -101,9 +101,9 @@ export interface TaxIndexOpenReading extends OpenReadingBase {
  * doubt can say them.
  */
 export interface InsideTaxOpenReading extends OpenReadingBase {
-  kind: "inside-tax";
-  readings: readonly { id: InsideTaxReadingId }[];
-  ends: InsideTaxEndsLabel;
+  readonly kind: "inside-tax";
+  readonly readings: readonly { readonly id: InsideTaxReadingId }[];
+  readonly ends: InsideTaxEndsLabel;
 }
 
 /**
@@ -112,8 +112,8 @@ export interface InsideTaxOpenReading extends OpenReadingBase {
  * holds the figure to the cautious one until the question is settled, so the case names no site reading.
  */
 export interface DenominationOpenReading extends OpenReadingBase {
-  kind: "denomination";
-  readings: readonly { id: DenominationReadingId }[];
+  readonly kind: "denomination";
+  readonly readings: readonly { readonly id: DenominationReadingId }[];
 }
 
 export type OpenReading = FallOpenReading | TaxIndexOpenReading | InsideTaxOpenReading | DenominationOpenReading;
@@ -202,7 +202,7 @@ export const openReadings: readonly OpenReading[] = [
  * the data holds (`netDeductionRules`, an exposure's `net_deduction_rule`) and each publisher's an added index's form can name
  * (`PUBLISHER_NET`, F-133 (e)). Each one's record says why it is a reading (`reading_he`).
  */
-export function readingLabelRules(netDeductionRules: readonly string[]): string[] {
+export function readingLabelRules(netDeductionRules: readonly string[]): readonly string[] {
   const taxIndex = openReadings.filter((o): o is TaxIndexOpenReading => o.kind === "tax-index").map((o) => o.ruleId);
   const publishers = Object.values(PUBLISHER_NET).map((n) => n.rule);
   return [...new Set([...READING_LABEL_RULES, ...taxIndex, ...netDeductionRules, ...publishers])].sort();
@@ -304,7 +304,7 @@ function valueReader<R extends object>(fields: ResultFields<R>): (r: R) => numbe
  * - one outcome and different values: the lowest value stands, the first such reading where two give it alike, labelled with that
  *   reading's label in `labels` (one per reading, in the readings' order).
  */
-function cautiousAcross<R extends { labels?: Label[]; outcome: Outcome }>(results: readonly R[], fields: ResultFields<R>, labels: readonly CautiousLabel[]): R | null {
+function cautiousAcross<R extends { readonly labels?: readonly Label[]; readonly outcome: Outcome }>(results: readonly R[], fields: ResultFields<R>, labels: readonly CautiousLabel[]): R | null {
   const [first, ...rest] = results;
   if (!first) throw new Error("an open case has at least one reading");
   if (!rest.every((r) => sameValue(r.outcome, first.outcome))) {
@@ -324,7 +324,7 @@ function cautiousAcross<R extends { labels?: Label[]; outcome: Outcome }>(result
  * reading only still stands beside a figure all readings give. The readings are one run's, so a flag's amount is the largest any reading
  * gives it (method G-20).
  */
-export function mergedFlags(results: readonly { flags: readonly Flag[] }[]): Flag[] {
+export function mergedFlags(results: readonly { readonly flags: readonly Flag[] }[]): readonly Flag[] {
   const byCode = new Map<string, Flag>();
   for (const r of results) {
     for (const f of r.flags) {
@@ -347,7 +347,7 @@ export function mergedFlags(results: readonly { flags: readonly Flag[] }[]): Fla
 }
 
 /** The labels of every reading's result, one per rule in the order they first appear, each the strongest any reading gives it. */
-export function mergedLabels(results: readonly { labels?: readonly Label[] }[]): Label[] {
+export function mergedLabels(results: readonly { readonly labels?: readonly Label[] }[]): readonly Label[] {
   const byRule = new Map<string, Label>();
   for (const r of results) {
     for (const l of r.labels ?? []) {
@@ -365,8 +365,8 @@ export function mergedLabels(results: readonly { labels?: readonly Label[] }[]):
  * no reading read are those of a tax-index case, whose rule may be open: the `cautious` label a split adds (`SplitPolicy`) and the `reading`
  * label of the site's own reading (`RuleBook.taxIndex`).
  */
-export function mergedRules(results: readonly { rules?: readonly UsedRule[] }[]): UsedRule[] {
-  const byId = new Map<string, UsedRule>();
+export function mergedRules(results: readonly { readonly rules?: readonly UsedRule[] }[]): readonly UsedRule[] {
+  const byId = new Map<string, UsedRuleDraft>();
   for (const r of results) {
     for (const u of r.rules ?? []) {
       const seen = byId.get(u.id);
@@ -398,7 +398,7 @@ export function mergedRules(results: readonly { rules?: readonly UsedRule[] }[])
  * case's rule, or the reading that stopped where the outcomes differ (`cautiousAcross`). Where they agree, the first reading's result stands
  * with the flags, labels and rules of every reading merged (`mergedFlags`, `mergedLabels`, `mergedRules`), flagged with the question.
  */
-export function acrossReadings<R extends { flags: Flag[]; labels?: Label[]; rules?: UsedRule[]; profileUsed?: ProfileInput[]; outcome: Outcome }>(ctx: RunContext, run: (ctx: RunContext) => R, fields: ResultFields<R>): R {
+export function acrossReadings<R extends { readonly flags: readonly Flag[]; readonly labels?: readonly Label[]; readonly rules?: readonly UsedRule[]; readonly profileUsed?: readonly ProfileInput[]; readonly outcome: Outcome }>(ctx: RunContext, run: (ctx: RunContext) => R, fields: ResultFields<R>): R {
   /**
    * What a split between the readings of the case `e` met does, decided before they are explored: under `stop`, a split makes the run with
    * the question stopping it; under `cautious`, the reading that leaves the holder less stands (`cautiousAcross`). Each gives null where the
@@ -446,7 +446,7 @@ export function acrossReadings<R extends { flags: Flag[]; labels?: Label[]; rule
  * The rule and method gap a run stopped on where no reading of its case exists (a figure linked every 1 January at a falling CPI, G-38),
  * caught by its ledger as for any open rule, or null.
  */
-export function stoppedOnGap(r: { outcome: Outcome }): { ruleId: string; gap: string } | null {
+export function stoppedOnGap(r: { readonly outcome: Outcome }): { readonly ruleId: string; readonly gap: string } | null {
   const o = r.outcome;
   return o.code === "listed-not-ranked" && o.gap ? { ruleId: o.reason, gap: o.gap } : null;
 }
@@ -456,26 +456,26 @@ export function stoppedOnGap(r: { outcome: Outcome }): { ruleId: string; gap: st
  * stopped it, or null: a run with no value after that tax to compare (F-118, not built). A wrapper locked at the horizon (B3, `untilMonth`)
  * is not stopped on a rule.
  */
-export function stoppedOnRule(r: { outcome: Outcome }): { ruleId: string; question?: string; gap?: string } | null {
+export function stoppedOnRule(r: { readonly outcome: Outcome }): { readonly ruleId: string; readonly question?: string; readonly gap?: string } | null {
   const o = r.outcome;
   return o.code === "listed-not-ranked" && o.untilMonth === undefined ? { ruleId: o.reason, ...(o.question ? { question: o.question } : {}), ...(o.gap ? { gap: o.gap } : {}) } : null;
 }
 
 /** A run's end value after its exit tax, or the rule its ledger listed it on before that tax (`stoppedOnRule`). */
-export type EndValue = { kind: "settled"; nominal: number; real: number } | { kind: "blocked"; ruleId: string; question?: string; gap?: string };
+export type EndValue = { readonly kind: "settled"; readonly nominal: number; readonly real: number } | { readonly kind: "blocked"; readonly ruleId: string; readonly question?: string; readonly gap?: string };
 
 /**
  * A run's end value, V_T and V_T / I_T (F-09, F-06), only where its exit tax is counted. A run listed before that tax on a rule keeps its
  * value before the tax in `nominal` and `real` and a zero `taxAtExit` (`unlessBlocked`); this gives the rule instead, so no page shows that
  * value as the end value.
  */
-export function endValue(r: { nominal: number; real: number; outcome: Outcome }): EndValue {
+export function endValue(r: { readonly nominal: number; readonly real: number; readonly outcome: Outcome }): EndValue {
   const stopped = stoppedOnRule(r);
   return stopped ? { kind: "blocked", ...stopped } : { kind: "settled", nominal: r.nominal, real: r.real };
 }
 
 /** The rule and open question a run stopped on because the question's readings gave it different results, or null. */
-export function stoppedOnQuestion(r: { outcome: Outcome }): { ruleId: string; question: string } | null {
+export function stoppedOnQuestion(r: { readonly outcome: Outcome }): { readonly ruleId: string; readonly question: string } | null {
   const o = r.outcome;
   return o.code === "listed-not-ranked" && o.question ? { ruleId: o.reason, question: o.question } : null;
 }

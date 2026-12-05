@@ -278,21 +278,20 @@ export function partsOf(g: GroupCopy | null | undefined, list: SecuritiesTariff,
 
 /** The tariff with the group's prices on the lines they name; a fee the group says nothing about stays the list's. */
 export function applyParts(list: SecuritiesTariff, parts: readonly Part[], run: LayeredRun): SecuritiesTariff {
-  const out: SecuritiesTariff = { ...list };
-  for (const part of parts) {
-    if (part.fee === "account") out.currentAccount = 0;
-    else if (part.fee === "trade") {
-      // a price that names a purchase alone or a sale alone leaves the other side the list's price
-      if (part.side !== "sell") out.buy = groupTrade(list.buy, part.value, run);
-      if (part.side !== "buy") out.sell = groupTrade(list.sell, part.value, run);
-      // the list's standing-order line stays; a monthly purchase pays the lower of it and the group's regular price
-      if (part.side !== "sell" && list.buyStanding) out.cheaperOfStandingTrade = true;
-    } else {
-      const c = groupCustody(list.custody, part.value, run);
-      if (c) out.custody = c;
-    }
-  }
-  return out;
+  return parts.reduce<SecuritiesTariff>((out, part) => {
+    if (part.fee === "account") return { ...out, currentAccount: 0 };
+    if (part.fee === "trade")
+      return {
+        ...out,
+        // a price that names a purchase alone or a sale alone leaves the other side the list's price
+        ...(part.side !== "sell" ? { buy: groupTrade(list.buy, part.value, run) } : {}),
+        ...(part.side !== "buy" ? { sell: groupTrade(list.sell, part.value, run) } : {}),
+        // the list's standing-order line stays; a monthly purchase pays the lower of it and the group's regular price
+        ...(part.side !== "sell" && list.buyStanding ? { cheaperOfStandingTrade: true } : {}),
+      };
+    const c = groupCustody(list.custody, part.value, run);
+    return c ? { ...out, custody: c } : out;
+  }, { ...list });
 }
 
 // ---------------------------------------------------------------- the person's own values
@@ -307,75 +306,72 @@ type Own = Pick<CustomBroker, "tradePct" | "tradeMin" | "custodyPct" | "custodyM
  * pays the lower of the two.
  */
 export function applyOwn(base: SecuritiesTariff, own: Own, list: SecuritiesTariff = base): SecuritiesTariff {
-  const out: SecuritiesTariff = { ...base };
   const pct = numberOf(own.tradePct);
   const min = numberOf(own.tradeMin);
-  if (pct !== null || min !== null) {
-    const line = (c: Commission | undefined): Commission => {
-      let next: Commission = { ...(c ?? { rate: 0 }) };
-      if (pct !== null) {
-        // a rate of one's own replaces a flat price, and the minimum that came with it
-        const flat = !!next.flatUpTo;
-        next = { ...without(next, ...RATE_SHAPE), rate: pct / 100 };
-        if (flat && min === null) delete next.min;
-      }
-      // a minimum typed in shekels stays in shekels beside the line's other sums, each in its own currency (`Commission.sumIn`)
-      if (min !== null) next = withSumsIn({ ...next, min }, "nis", "min");
-      return next;
-    };
-    out.buy = line(base.buy);
-    out.sell = line(base.sell);
-    if (base.buyStanding) out.cheaperOfStandingTrade = true;
-  }
+  const line = (c: Commission | undefined): Commission => {
+    const was: Commission = { ...(c ?? { rate: 0 }) };
+    // a rate of one's own replaces a flat price, and the minimum that came with it
+    const rated: Commission = pct === null ? was : { ...without(was, ...RATE_SHAPE), rate: pct / 100 };
+    const next: Commission = pct !== null && was.flatUpTo !== undefined && min === null ? without(rated, "min") : rated;
+    // a minimum typed in shekels stays in shekels beside the line's other sums, each in its own currency (`Commission.sumIn`)
+    return min !== null ? withSumsIn({ ...next, min }, "nis", "min") : next;
+  };
+  const trade: Partial<SecuritiesTariff> = pct !== null || min !== null ? { buy: line(base.buy), sell: line(base.sell), ...(base.buyStanding ? { cheaperOfStandingTrade: true } : {}) } : {};
   const cPct = numberOf(own.custodyPct);
   const cMin = numberOf(own.custodyMin);
-  if (cPct !== null || cMin !== null) {
+  const custody = (): Custody => {
     const every = base.custody?.everyMonths ?? list.custody?.everyMonths ?? 1;
     // the list's bound is printed for the list's period; per month it is the same in every period (F-14)
     const fromList = (b: number | undefined) => (b === undefined || !list.custody ? undefined : (b / list.custody.everyMonths) * every);
     const keptMin = base.custody?.min ?? fromList(list.custody?.min);
     const keptMax = base.custody?.max ?? fromList(list.custody?.max);
-    const next: Custody = { rate: base.custody?.rate ?? 0, everyMonths: every, ...(keptMin !== undefined ? { min: keptMin } : {}), ...(keptMax !== undefined ? { max: keptMax } : {}) };
     // typed as a percent a year and shekels a month: a period of `every` months is `every / 12` of the year and `every` months (F-14)
-    if (cPct !== null) next.rate = ((cPct / 100) * every) / 12;
-    if (cMin !== null) next.min = cMin * every;
-    out.custody = next;
-  }
+    const ownMin = cMin !== null ? cMin * every : undefined;
+    return {
+      rate: cPct !== null ? ((cPct / 100) * every) / 12 : (base.custody?.rate ?? 0),
+      everyMonths: every,
+      ...(keptMin !== undefined ? { min: ownMin ?? keptMin } : {}),
+      ...(keptMax !== undefined ? { max: keptMax } : {}),
+      ...(keptMin === undefined && ownMin !== undefined ? { min: ownMin } : {}),
+    };
+  };
   const fx = numberOf(own.fxPct);
-  if (fx !== null) {
+  const monthly = numberOf(own.monthlyFee);
+  return {
+    ...base,
+    ...trade,
+    ...(cPct !== null || cMin !== null ? { custody: custody() } : {}),
     // a rate of one's own replaces the conversion's rate and a price per unit of currency, and keeps its bounds and its steps by size (a flat
     // price for a small conversion among them): the typed rate prices what the steps leave to the line, so it never makes a small conversion
     // dearer than the list (F-13)
-    out.fx = base.fx === undefined ? fx / 100 : conversionWithRate(base.fx, fx / 100);
-    if (base.fxStanding !== undefined) out.cheaperOfStandingFx = true;
+    ...(fx !== null ? { fx: base.fx === undefined ? fx / 100 : conversionWithRate(base.fx, fx / 100) } : {}),
+    ...(fx !== null && base.fxStanding !== undefined ? { cheaperOfStandingFx: true } : {}),
     // F-101 (1): the typed rate is laid over each side's own line, so a sale the list prices on a line of its own (F-13) keeps that line's
     // bounds and steps (Interactive Brokers' spot order, its USD 2 minimum) at the typed rate
-    if (base.fxSale) out.fxSale = { ...base.fxSale, fx: conversionWithRate(base.fxSale.fx, fx / 100) };
-  }
-  const monthly = numberOf(own.monthlyFee);
-  if (monthly !== null) out.monthlyFee = monthly;
-  return out;
+    ...(fx !== null && base.fxSale ? { fxSale: { ...base.fxSale, fx: conversionWithRate(base.fxSale.fx, fx / 100) } } : {}),
+    ...(monthly !== null ? { monthlyFee: monthly } : {}),
+  };
 }
 
 // ---------------------------------------------------------------- the sequence of tariffs
 
 /** The lines the entered tariff names: everything the layers built (the provider's own `currency` stays the run's). */
 function enteredOf(t: SecuritiesTariff): Omit<EnteredTariff, "until"> {
-  const out: Omit<EnteredTariff, "until"> = {};
-  if (t.buy) out.buy = t.buy;
-  if (t.buyStanding) out.buyStanding = t.buyStanding;
-  if (t.sell) out.sell = t.sell;
-  if (t.redeem) out.redeem = t.redeem;
-  if (t.custody) out.custody = t.custody;
-  if (t.fx !== undefined) out.fx = t.fx;
-  if (t.fxStanding !== undefined) out.fxStanding = t.fxStanding;
-  if (t.fxSpread !== undefined) out.fxSpread = t.fxSpread;
-  if (t.fxSale !== undefined) out.fxSale = t.fxSale;
-  if (t.monthlyFee !== undefined) out.monthlyFee = t.monthlyFee;
-  if (t.currentAccount !== undefined) out.currentAccount = t.currentAccount;
-  if (t.cheaperOfStandingTrade) out.cheaperOfStandingTrade = true;
-  if (t.cheaperOfStandingFx) out.cheaperOfStandingFx = true;
-  return out;
+  return {
+    ...(t.buy ? { buy: t.buy } : {}),
+    ...(t.buyStanding ? { buyStanding: t.buyStanding } : {}),
+    ...(t.sell ? { sell: t.sell } : {}),
+    ...(t.redeem ? { redeem: t.redeem } : {}),
+    ...(t.custody ? { custody: t.custody } : {}),
+    ...(t.fx !== undefined ? { fx: t.fx } : {}),
+    ...(t.fxStanding !== undefined ? { fxStanding: t.fxStanding } : {}),
+    ...(t.fxSpread !== undefined ? { fxSpread: t.fxSpread } : {}),
+    ...(t.fxSale !== undefined ? { fxSale: t.fxSale } : {}),
+    ...(t.monthlyFee !== undefined ? { monthlyFee: t.monthlyFee } : {}),
+    ...(t.currentAccount !== undefined ? { currentAccount: t.currentAccount } : {}),
+    ...(t.cheaperOfStandingTrade ? { cheaperOfStandingTrade: true } : {}),
+    ...(t.cheaperOfStandingFx ? { cheaperOfStandingFx: true } : {}),
+  };
 }
 
 export const untilMonthsOf = (b: Pick<CustomBroker, "untilYears">): number | null => (b.untilYears === null || b.untilYears === undefined ? null : Math.max(0, Math.round(b.untilYears * 12)));

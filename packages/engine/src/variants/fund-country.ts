@@ -27,8 +27,8 @@ export type ForeignFundCountry = Exclude<FundCountry, "israel">;
 
 /** A figure the run reads from a rule. */
 export interface RuleFigure {
-  rule: string;
-  figure: string;
+  readonly rule: string;
+  readonly figure: string;
 }
 
 /**
@@ -36,7 +36,7 @@ export interface RuleFigure {
  * dividend's withholding under the treaty (`treaty`), whose rate depends on a form the payer holds: one rate with it (`withForm`), another
  * without it (`withoutForm`), whose rule also says what happens without the form.
  */
-export type DistributionWithholding = { kind: "none"; rule: string } | { kind: "treaty-dividend-by-form"; treaty: string; withForm: RuleFigure; withoutForm: RuleFigure; noTreaty: string };
+export type DistributionWithholding = { readonly kind: "none"; readonly rule: string } | { readonly kind: "treaty-dividend-by-form"; readonly treaty: string; readonly withForm: RuleFigure; readonly withoutForm: RuleFigure; readonly noTreaty: string };
 
 /** F-20, by the fund's country: its withholding on a distribution. */
 export const DISTRIBUTION_WITHHOLDING: Record<ForeignFundCountry, DistributionWithholding> = {
@@ -82,8 +82,8 @@ export type CountryTaxName = "subscription-tax";
 
 /** A tax a fund's country charges the fund itself, and the rule that says what it is and where the run counts it. */
 export interface CountryTax {
-  tax: CountryTaxName;
-  rule: string;
+  readonly tax: CountryTaxName;
+  readonly rule: string;
 }
 
 /**
@@ -91,7 +91,7 @@ export interface CountryTax {
  * assets that its published cost already holds (`in-fee`), so the run counts them in the fund's yearly fee and not again; or `not-read`,
  * where no rule read says what the country taxes a fund on, and the run counts no such tax.
  */
-export type CountryFundTax = { kind: "none"; rule: string } | { kind: "in-fee"; taxes: readonly CountryTax[] } | { kind: "not-read" };
+export type CountryFundTax = { readonly kind: "none"; readonly rule: string } | { readonly kind: "in-fee"; readonly taxes: readonly CountryTax[] } | { readonly kind: "not-read" };
 
 export const COUNTRY_FUND_TAX: Record<FundCountry, CountryFundTax> = {
   ireland: { kind: "none", rule: "TXF-66" },

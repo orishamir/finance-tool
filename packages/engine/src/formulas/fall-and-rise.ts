@@ -4,11 +4,11 @@
 /** F-137's result for one fall from one starting price. */
 export interface FallAndRise {
   /** The price after the fall. */
-  after: number;
+  readonly after: number;
   /** The rise, in percent of the price after the fall, that brings it back to the starting price. */
-  neededRisePct: number;
+  readonly neededRisePct: number;
   /** The price after a rise of the same percent as the fall. */
-  sameRiseBack: number;
+  readonly sameRiseBack: number;
 }
 
 /**

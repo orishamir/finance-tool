@@ -85,7 +85,7 @@ export function exampleAmount(): number {
 
 /** One record per bank of its plain one-year deposit at a fixed rate with no linkage (F-86): the one with the highest rate P-05's amount opens (F-108), the engine's pick (`plainOneYearDeposits`). */
 export function oneYearDepositRecords(deposits: DepositTerms[]): DepositTerms[] {
-  return plainOneYearDeposits(deposits, exampleAmount());
+  return [...plainOneYearDeposits(deposits, exampleAmount())];
 }
 
 /** The records as the page reads them: the printed rate and ceiling as sourced figures, with the record's own Hebrew text. A record whose rate is not a number is left out. */

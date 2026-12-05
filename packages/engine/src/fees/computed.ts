@@ -18,10 +18,10 @@ export function weakestStrength(strengths: readonly Strength[]): Strength {
 
 export interface ComputedOptions {
   /** The run date: the day the figure was computed (`checked`). */
-  checked: string;
-  strength?: Strength;
-  ruleIds?: readonly string[];
-  notes?: string;
+  readonly checked: string;
+  readonly strength?: Strength;
+  readonly ruleIds?: readonly string[];
+  readonly notes?: string;
 }
 
 /** A `state: "computed"` value object. `value` null needs `notes` (the schema says why it is null). */

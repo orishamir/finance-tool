@@ -15,7 +15,10 @@
 
 let kept = 0;
 
-type Memo = Map<string, { result?: unknown; error?: unknown }>;
+/** A run remembered: its result, or the error it threw. */
+type Remembered = { readonly result: unknown } | { readonly error: unknown };
+// oxlint-disable-next-line finance/mutable-array -- the cache itself: it adds each run as it is asked for and lets the oldest go
+type Memo = Map<string, Remembered>;
 const memos = new WeakMap<object, Memo>();
 /** The results of the `withRunMemo` call under way, per rules array; null outside one. */
 let scoped: WeakMap<object, Memo> | null = null;
@@ -65,7 +68,7 @@ function deepFreeze<T>(value: T): T {
  * `run()`'s result for this rule base, run date, readings, tie threshold (which decides a flag, G-20) and input, run once while it is among the `kept` latest asked for, or once in the
  * `withRunMemo` call under way. A run that throws throws the same error again. `kind` keeps apart two ledgers that take the same input.
  */
-export function memoRun<R>(kind: string, ctx: { rules: readonly object[]; runDate: string; readings?: object; tieThreshold?: number }, input: unknown, run: () => R): R {
+export function memoRun<R>(kind: string, ctx: { readonly rules: readonly object[]; readonly runDate: string; readonly readings?: object; readonly tieThreshold?: number }, input: unknown, run: () => R): R {
   const store = kept > 0 ? memos : scoped;
   if (!store) return run();
   let memo = store.get(ctx.rules);

@@ -33,8 +33,8 @@ import { context, loadRules, runDate } from "./golden/harness.ts";
 
 const rules = loadRules();
 const ctx = context(rules);
-const codes = (r: { flags: { code: string }[] }) => r.flags.map((f) => f.code);
-const ids = (r: { rules: { id: string }[] }) => r.rules.map((u) => u.id);
+const codes = (r: { readonly flags: readonly { readonly code: string }[] }) => r.flags.map((f) => f.code);
+const ids = (r: { readonly rules: readonly { readonly id: string }[] }) => r.rules.map((u) => u.id);
 function must<T>(v: T | null | undefined, what: string): T {
   if (v === null || v === undefined) throw new Error(`missing: ${what}`);
   return v;
@@ -191,7 +191,7 @@ describe("an accumulating foreign fund (TXF-11, G-18, product D120)", () => {
 describe("foreign funds on TASE (TXF-04)", () => {
   const reading = { code: "cautious", ruleId: "TXF-04", notKnown: "documents" } as const;
   /** Whether a run carries any label on TXF-04: the site's reading of it or its cautious one. */
-  const labelsTxf04 = (r: { labels: { ruleId: string }[] }) => r.labels.some((l) => l.ruleId === "TXF-04");
+  const labelsTxf04 = (r: { readonly labels: readonly { readonly ruleId: string }[] }) => r.labels.some((l) => l.ruleId === "TXF-04");
   /** The same run made under one reading of TXF OQ10 (method §13): the exchange rate of the record's currency, or the CPI. */
   const under = (id: "fx" | "cpi") => ({ ...ctx, readings: { "TXF OQ10": id } });
   /** A line whose annex states no index, its documents read (a collected record): the site's reading of TXF OQ10 applies (D119). */

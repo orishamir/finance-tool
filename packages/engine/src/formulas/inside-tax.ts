@@ -4,9 +4,9 @@ import { gapOverPeriod, gapToIndex } from "./fund-gap.ts";
 
 /** One part of an index at one rate: the rate on its dividends, their yield and the part's share of the index, all fractions. */
 export interface RatedPart {
-  rate: number;
-  yield: number;
-  weight: number;
+  readonly rate: number;
+  readonly yield: number;
+  readonly weight: number;
 }
 
 const weighted = (parts: readonly RatedPart[]): number => parts.reduce((a, p) => a + p.rate * p.yield * p.weight, 0);
@@ -48,9 +48,9 @@ export function deductionOverPeriod(grossPct: number, netPct: number, years: num
 
 /** One calendar year of an index's own table: its gross return and its net return that year, percent. */
 export interface GrossNetYear {
-  year: number;
-  gross_pct: number;
-  net_pct: number;
+  readonly year: number;
+  readonly gross_pct: number;
+  readonly net_pct: number;
 }
 
 /** F-133 (f) year by year: the mean over the years typed of the gross return less the net one (`gapToIndex`'s mean), percent a year. Null with no year. */

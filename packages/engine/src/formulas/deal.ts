@@ -7,14 +7,14 @@ import { assertNever } from "@finance-tool/schema";
 
 /** A calendar month; `m` is 1 to 12. */
 export interface CalendarMonth {
-  y: number;
-  m: number;
+  readonly y: number;
+  readonly m: number;
 }
 
 /** A flat price for an action up to a sum (F-12, F-13's `flat_up_to`): an action of at most `upTo` pays `amount`, both in the price's currency. */
 export interface DealFlat {
-  amount: number;
-  upTo: number;
+  readonly amount: number;
+  readonly upTo: number;
 }
 
 /**
@@ -22,66 +22,66 @@ export interface DealFlat {
  * minimum and maximum, each sum in `currency` (the shekel where absent). It is charged on the same action as the price it is printed with.
  */
 export type DealThird =
-  | { kind: "action"; rate: number; min?: number; max?: number; currency?: string }
-  | { kind: "perUnit"; amount: number; min?: number; max?: number; currency?: string }
-  | { kind: "perAction"; amount: number; currency?: string };
+  | { readonly kind: "action"; readonly rate: number; readonly min?: number; readonly max?: number; readonly currency?: string }
+  | { readonly kind: "perUnit"; readonly amount: number; readonly min?: number; readonly max?: number; readonly currency?: string }
+  | { readonly kind: "perAction"; readonly amount: number; readonly currency?: string };
 
 /** One price of a fee (F-110). */
 export type DealPrice =
   /** Nothing is charged while it holds. */
-  | { kind: "free" }
+  | { readonly kind: "free" }
   /**
    * A share of each action, `min(cap × a, max(min, min(rate × a, max)))` (F-12, F-13), and on an action of at most `flat.upTo` the flat
    * price alone. The bounds and the flat price are in `currency` (an ISO code; the shekel where absent): F-112 gives their sums in their
    * own currency, and the cost of an action converts them at the rate it is given. `cap` is a share of the action, like `rate`.
    */
-  | { kind: "action"; rate: number; min?: number; max?: number; cap?: number; flat?: DealFlat; currency?: string; third?: DealThird }
+  | { readonly kind: "action"; readonly rate: number; readonly min?: number; readonly max?: number; readonly cap?: number; readonly flat?: DealFlat; readonly currency?: string; readonly third?: DealThird }
   /**
    * A sum for each unit the action buys or sells, `min(cap × a, max(min, min(amount × n, max)))` with `n` the units (F-12's price per
    * share), and the flat price on a small action as above. `amount`, the bounds and the flat price are in `currency` (the shekel where
    * absent). The units of an action of `a` shekels are `a` over the unit's price, so its cost needs that price (F-112).
    */
-  | { kind: "perUnit"; amount: number; min?: number; max?: number; cap?: number; flat?: DealFlat; currency?: string; third?: DealThird }
+  | { readonly kind: "perUnit"; readonly amount: number; readonly min?: number; readonly max?: number; readonly cap?: number; readonly flat?: DealFlat; readonly currency?: string; readonly third?: DealThird }
   /**
    * A share of what is held, charged every `everyMonths` months, with a minimum and a maximum per charge in shekels (F-14, F-15), and a
    * maximum per charge on each security held (`perSecurity`, Leumi's "3700 ש״ח לני״ע" beside "11500 לפקדון"). A deal holds one security
    * (F-128's plan buys one fund; F-112 reads a value held as one), so a charge is held to the lower of the two maximums (`heldBounds`).
    */
-  | { kind: "held"; rate: number; everyMonths: number; min?: number; max?: number; perSecurity?: number }
+  | { readonly kind: "held"; readonly rate: number; readonly everyMonths: number; readonly min?: number; readonly max?: number; readonly perSecurity?: number }
   /** A sum in shekels every `everyMonths` months, whatever the account holds (F-17). */
-  | { kind: "sum"; amount: number; everyMonths: number }
+  | { readonly kind: "sum"; readonly amount: number; readonly everyMonths: number }
   /**
    * A sum on each action, in `currency` (the shekel where absent; One Zero's 50 dollars for each corporate event, F-103), held to `cap`, a
    * share of the action, where the list prints one over it (Excellence's "11$ פיקס לעסקה" under "עמלת מקסימום 2% משווי העסקה").
    */
-  | { kind: "perAction"; amount: number; cap?: number; currency?: string; third?: DealThird }
+  | { readonly kind: "perAction"; readonly amount: number; readonly cap?: number; readonly currency?: string; readonly third?: DealThird }
   /**
    * A conversion priced in shekels for each dollar converted (F-13: Psagot's "1.5 אגורות עבור כל דולר"), `amount` shekels a dollar: an
    * action of `a` shekels converts `a` over the dollar's rate, and pays `amount` on each of those dollars. It is the same price a house's
    * row charges for the line (`Commission.perCurrencyUnit`), and is charged through it (`priceCost`). It has no bounds: the price lists
    * print none beside it.
    */
-  | { kind: "perDollar"; amount: number };
+  | { readonly kind: "perDollar"; readonly amount: number };
 
 /** A price and the calendar month at whose start it ends; the last price of a fee has no end (F-110). */
 export interface DealStage {
-  price: DealPrice;
-  until?: CalendarMonth;
+  readonly price: DealPrice;
+  readonly until?: CalendarMonth;
 }
 
 /** What a fee is: a fee base of the records (`feeBase` in packages/schema), or a name the person gave it. */
-export type DealBase = { key: FeeBase } | { name: string };
+export type DealBase = { readonly key: FeeBase } | { readonly name: string };
 
 /**
  * One fee of a deal: its base, its prices in order, and its prices for a sale where they differ from a purchase's. A fee charged on one
  * side of a trade alone (`load` on a purchase, `redemption_deduction` on a sale, F-111) has no `sale`: its `stages` are that side's.
  */
 export interface DealFee {
-  base: DealBase;
-  stages: DealStage[];
-  sale?: DealStage[];
+  readonly base: DealBase;
+  readonly stages: readonly DealStage[];
+  readonly sale?: readonly DealStage[];
   /** The stretch of sizes the fee is charged on alone, where it is one step of a price that changes by size (F-115). */
-  within?: DealWithin;
+  readonly within?: DealWithin;
 }
 
 /**
@@ -90,19 +90,19 @@ export interface DealFee {
  * (`on: "held"`), only while the value held is in that stretch. `from` and `to` are in `currency`.
  */
 export interface DealWithin {
-  on: "action" | "held";
-  from: number;
-  to: number | null;
-  currency: string;
+  readonly on: "action" | "held";
+  readonly from: number;
+  readonly to: number | null;
+  readonly currency: string;
 }
 
 /** The fees of one product as the person typed them (§10.6). */
 export interface Deal {
-  fees: DealFee[];
+  readonly fees: readonly DealFee[];
   /** Whether what is held is in a currency other than the shekel: its purchase and sale then carry a conversion (F-111). */
-  foreign: boolean;
+  readonly foreign: boolean;
   /** The kind of provider the deal names, where it names one: a cap that binds only some providers is judged by it (F-113). */
-  provider?: "bank" | "non-bank";
+  readonly provider?: "bank" | "non-bank";
 }
 
 /** Which prices of a fee a figure is for: `all` where the fee has one price list, `buy` or `sell` where its sale has its own. */
@@ -110,16 +110,16 @@ export type DealSide = "all" | "buy" | "sell";
 
 /** A fee's prices in one period: `sale` where the fee has separate prices for a sale. */
 export interface DealPeriodPrices {
-  price: DealPrice;
-  sale?: DealPrice;
+  readonly price: DealPrice;
+  readonly sale?: DealPrice;
 }
 
 /** One period of F-110: from `from` up to the start of `to` (open where `to` is null), every fee at one price. */
 export interface DealPeriod {
-  from: CalendarMonth;
-  to: CalendarMonth | null;
+  readonly from: CalendarMonth;
+  readonly to: CalendarMonth | null;
   /** Each fee's prices, in the deal's order. */
-  prices: DealPeriodPrices[];
+  readonly prices: readonly DealPeriodPrices[];
 }
 
 /**
@@ -130,24 +130,24 @@ export type ChangeKind = "starts" | "ends" | "rises" | "falls" | "changes";
 
 /** A fee's change at the start of `at`, between the two prices around it. */
 export interface DealChange {
-  at: CalendarMonth;
-  side: DealSide;
-  from: DealPrice;
-  to: DealPrice;
-  kind: ChangeKind;
+  readonly at: CalendarMonth;
+  readonly side: DealSide;
+  readonly from: DealPrice;
+  readonly to: DealPrice;
+  readonly kind: ChangeKind;
 }
 
 /** A fee across the reading: it `holds` throughout where none of its change points falls after the reading's month, else it has `changes`. */
 export interface DealFeeReading {
-  holds: boolean;
-  changes: DealChange[];
+  readonly holds: boolean;
+  readonly changes: readonly DealChange[];
 }
 
 /** F-110's reading: the month it is made for, the periods it cuts, and each fee's changes. */
 export interface DealReading {
-  from: CalendarMonth;
-  periods: DealPeriod[];
-  fees: DealFeeReading[];
+  readonly from: CalendarMonth;
+  readonly periods: readonly DealPeriod[];
+  readonly fees: readonly DealFeeReading[];
 }
 
 const index = (c: CalendarMonth): number => c.y * 12 + c.m - 1;
@@ -183,7 +183,7 @@ function priceIn(stages: readonly DealStage[], i: number): DealPrice {
  * The figure a change rises or falls by: the rate of a share of an action, the yearly rate or sum of F-111, a sum per action or per unit
  * (each in its currency), a sum per dollar converted.
  */
-function mainFigure(p: DealPrice): { of: string; value: number } | null {
+function mainFigure(p: DealPrice): { readonly of: string; readonly value: number } | null {
   switch (p.kind) {
     case "free":
       return null;
@@ -293,7 +293,7 @@ export function dealPeriods(deal: Deal, today: CalendarMonth): DealReading {
   const t = index(today);
   const endsAfter = (stages: readonly DealStage[]) =>
     stages.flatMap((s) => (s.until !== undefined && index(s.until) > t && !samePrice(priceIn(stages, index(s.until) - 1), priceIn(stages, index(s.until))) ? [index(s.until)] : []));
-  const lists = (f: DealFee): [DealSide, DealStage[]][] => (f.sale ? [["buy", f.stages], ["sell", f.sale]] : [[sideOf(f.base) ?? "all", f.stages]]);
+  const lists = (f: DealFee): readonly [DealSide, readonly DealStage[]][] => (f.sale ? [["buy", f.stages], ["sell", f.sale]] : [[sideOf(f.base) ?? "all", f.stages]]);
   const cuts = [...new Set(deal.fees.flatMap((f) => lists(f).flatMap(([, s]) => endsAfter(s))))].sort((a, b) => a - b);
   const starts = [t, ...cuts];
   const periods = starts.map((from, k): DealPeriod => ({
@@ -322,7 +322,7 @@ export type DealAction = "trade" | "conversion" | "deposit" | "distribution" | "
  * named): it is charged on an action, and adds with no other fee. `side` is the one side of a trade a fee is charged on alone. `cover`
  * is `insurance_premium`, which buys cover, is not a fee, and is listed on its own.
  */
-export type ChargedOn = { on: "action"; action: DealAction | null; side?: "buy" | "sell" } | { on: "held" } | { on: "account" } | { on: "cover" };
+export type ChargedOn = { readonly on: "action"; readonly action: DealAction | null; readonly side?: "buy" | "sell" } | { readonly on: "held" } | { readonly on: "account" } | { readonly on: "cover" };
 
 /** The fee bases charged on an action, and which one; the ones a withdrawal is charged on (`exit`) are `null`. */
 const actionOfBase: Partial<Record<FeeBase, DealAction | null>> = {
@@ -377,8 +377,8 @@ export function perYear(price: DealPrice): number | null {
 
 /** A group of F-111: the fees whose shares add, and their sum; held shares as a yearly rate, an action's shares as a share of it. */
 export type DealGroup =
-  | { on: "held"; rate: number; fees: number[] }
-  | { on: "action"; action: DealAction; side: DealSide; rate: number; fees: number[] };
+  | { readonly on: "held"; readonly rate: number; readonly fees: readonly number[] }
+  | { readonly on: "action"; readonly action: DealAction; readonly side: DealSide; readonly rate: number; readonly fees: readonly number[] };
 
 /**
  * F-111 The action a fee's price is grouped under, or null where it is on no action §10.6 names: a conversion is part of the purchase or
@@ -401,7 +401,7 @@ function priceOn(fee: DealFee, p: DealPeriodPrices, side: DealSide): DealPrice |
 }
 
 /** The sides a fee's prices are read on: `buy` and `sell` where its sale has its own price, its one side where it has one, else `all`. */
-function sidesOf(fee: DealFee, p: DealPeriodPrices): [DealSide, DealPrice][] {
+function sidesOf(fee: DealFee, p: DealPeriodPrices): readonly [DealSide, DealPrice][] {
   if (p.sale) return [["buy", p.price], ["sell", p.sale]];
   return [[sideOf(fee.base) ?? "all", p.price]];
 }
@@ -410,7 +410,7 @@ function sidesOf(fee: DealFee, p: DealPeriodPrices): [DealSide, DealPrice][] {
  * The fees on an action in a period, and the sides it is read on: `buy` and `sell` where one of them has its own sale price or is
  * charged on one side alone (F-111).
  */
-function onAction(deal: Deal, period: DealPeriod, action: DealAction): { fees: number[]; sides: DealSide[] } {
+function onAction(deal: Deal, period: DealPeriod, action: DealAction): { readonly fees: readonly number[]; readonly sides: readonly DealSide[] } {
   const fees = deal.fees.flatMap((f, i) => {
     const p = period.prices[i]!;
     return groupAction(deal, f.base, p.price) === action || (p.sale && groupAction(deal, f.base, p.sale) === action) ? [i] : [];
@@ -438,7 +438,7 @@ export function actionShare(p: DealPrice): number {
  * with the share it is printed with (F-117), and a fee charged on one step of sizes alone (F-115) adds to nothing. Only groups with a fee
  * that adds are returned, held first.
  */
-export function groupRate(deal: Deal, period: DealPeriod): DealGroup[] {
+export function groupRate(deal: Deal, period: DealPeriod): readonly DealGroup[] {
   const groups: DealGroup[] = [];
   const held = deal.fees.flatMap((f, i) => {
     const p = period.prices[i]!.price;
@@ -468,14 +468,14 @@ export function groupRate(deal: Deal, period: DealPeriod): DealGroup[] {
  * (F-115): the top of a step of a price that changes by size, where the next step's price takes over above `amount`.
  */
 export interface DealMark {
-  kind: "min" | "max" | "cap" | "flat" | "edge";
-  on: "action" | "held";
-  fee: number;
-  side: DealSide;
-  amount: number;
-  from?: number;
-  units?: true;
-  currency: string;
+  readonly kind: "min" | "max" | "cap" | "flat" | "edge";
+  readonly on: "action" | "held";
+  readonly fee: number;
+  readonly side: DealSide;
+  readonly amount: number;
+  readonly from?: number;
+  readonly units?: true;
+  readonly currency: string;
 }
 
 /** What decides a price over a stretch of the amount (F-112): its flat price, its cap, its minimum, its rate, or its maximum. */
@@ -483,16 +483,16 @@ type Decider = "flat" | "cap" | "min" | "rate" | "max";
 
 /** A stretch of the amount, from `from` up to `to` (open where `to` is null), over which one part of a price decides it. */
 interface Stretch {
-  part: Decider;
-  from: number;
-  to: number | null;
+  readonly part: Decider;
+  readonly from: number;
+  readonly to: number | null;
 }
 
 /**
  * Which part decides a share of an action or of what is held at `a`, in the price's currency: the flat price on an action of at most its
  * sum; else F-12's order, the rate held to the maximum, lifted to the minimum, held to the cap.
  */
-function deciderAt(p: { rate: number; min?: number; max?: number; cap?: number; flat?: DealFlat }, a: number): Decider {
+function deciderAt(p: { readonly rate: number; readonly min?: number; readonly max?: number; readonly cap?: number; readonly flat?: DealFlat }, a: number): Decider {
   if (p.flat && a <= p.flat.upTo) return "flat";
   let fee = p.rate * a;
   let part: Decider = "rate";
@@ -507,7 +507,7 @@ function deciderAt(p: { rate: number; min?: number; max?: number; cap?: number; 
  * `min / rate`, `max / rate` and `max / cap`; between two of them one part decides, read at their middle (and past the last, at twice it).
  * Neighbouring stretches of the same part are one.
  */
-function stretchesOf(p: { rate: number; min?: number; max?: number; cap?: number; flat?: DealFlat }): Stretch[] {
+function stretchesOf(p: { readonly rate: number; readonly min?: number; readonly max?: number; readonly cap?: number; readonly flat?: DealFlat }): readonly Stretch[] {
   const over = (x: number | undefined, y: number | undefined) => (x !== undefined && y !== undefined && y > 0 ? x / y : Number.NaN);
   const cuts = [...new Set([p.flat?.upTo, over(p.min, p.cap), over(p.min, p.rate), over(p.max, p.rate), over(p.max, p.cap)].filter((x): x is number => x !== undefined && Number.isFinite(x) && x > 0))].sort((a, b) => a - b);
   const out: Stretch[] = [];
@@ -515,7 +515,7 @@ function stretchesOf(p: { rate: number; min?: number; max?: number; cap?: number
     const to = k < cuts.length ? cuts[k]! : null;
     const part = deciderAt(p, to === null ? Math.max(2 * from, 1) : (from + to) / 2);
     const last = out.at(-1);
-    if (last && last.part === part) last.to = to;
+    if (last && last.part === part) out[out.length - 1] = { ...last, to };
     else out.push({ part, from, to });
   });
   return out;
@@ -530,7 +530,7 @@ function stretchesOf(p: { rate: number; min?: number; max?: number; cap?: number
  * that depends on the unit's price, which marks do not take, and only the curve shows it. A sum per action marks nothing, unless it is held
  * to a percent maximum: then its cap, up to `amount / cap`, as a share of nothing whose minimum and maximum are the sum.
  */
-function priceMarks(price: DealPrice, fee: number, side: DealSide): DealMark[] {
+function priceMarks(price: DealPrice, fee: number, side: DealSide): readonly DealMark[] {
   // a sum per action held to a percent maximum is priced as F-12's line of a share of nothing whose minimum and maximum are the sum (see
   // `priceCost`), and marks as that line does: its cap, up to `amount / cap`, where it gives way to the sum
   if (price.kind === "perAction" && price.cap !== undefined && price.cap > 0 && price.amount > 0)
@@ -538,7 +538,7 @@ function priceMarks(price: DealPrice, fee: number, side: DealSide): DealMark[] {
   if (price.kind === "action" || price.kind === "held") {
     const on = price.kind === "action" ? "action" : "held";
     const currency = price.kind === "action" ? (price.currency ?? "ILS") : "ILS";
-    return stretchesOf(price.kind === "held" ? { rate: price.rate, ...heldBounds(price) } : price).flatMap((s): DealMark[] => {
+    return stretchesOf(price.kind === "held" ? { rate: price.rate, ...heldBounds(price) } : price).flatMap((s): readonly DealMark[] => {
       const from = s.from > 0 ? { from: s.from } : {};
       if ((s.part === "flat" || s.part === "cap" || s.part === "min") && s.to !== null) return [{ kind: s.part, on, fee, side, amount: s.to, ...from, currency }];
       if (s.part === "max" && s.from > 0 && s.to === null) return [{ kind: "max", on, fee, side, amount: s.from, currency }];
@@ -575,15 +575,16 @@ const sameMark = (a: DealMark, b: DealMark): boolean =>
  * (2) A share of what is held is (1) without a cap or a flat price, per charging period. Cover (`insurance_premium`) marks nothing. A fee
  * charged on one step of sizes (F-115) marks what falls in its step, and its step's top (`stepMarks`).
  */
-export function dealMarks(deal: Deal, period: DealPeriod): DealMark[] {
+export function dealMarks(deal: Deal, period: DealPeriod): readonly DealMark[] {
   const marks: DealMark[] = [];
   deal.fees.forEach((f, i) => {
     if (isCover(f.base)) return;
     const own: DealMark[] = [];
     for (const [side, price] of sidesOf(f, period.prices[i]!)) {
       for (const m of priceMarks(price, i, side)) {
-        const twin = own.find((x) => x.side !== side && sameMark(x, m));
-        if (twin) twin.side = "all";
+        const twinAt = own.findIndex((x) => x.side !== side && sameMark(x, m));
+        const twin = own[twinAt];
+        if (twin) own[twinAt] = { ...twin, side: "all" };
         else own.push(m);
       }
     }
@@ -597,7 +598,7 @@ export function dealMarks(deal: Deal, period: DealPeriod): DealMark[] {
  * step starting at the step's bottom, and the step's top (`edge`), above which the next step's price takes over. A mark in another
  * currency than the step's, or counted in units, cannot be set against the step, and is kept as it is.
  */
-function stepMarks(f: DealFee, i: number, own: readonly DealMark[]): DealMark[] {
+function stepMarks(f: DealFee, i: number, own: readonly DealMark[]): readonly DealMark[] {
   const w = f.within!;
   const out: DealMark[] = [];
   for (const m of own) {
@@ -623,16 +624,16 @@ export function inStep(w: Pick<DealWithin, "from" | "to">, amount: number): bool
 
 /** A cost of F-112 and each fee's part of it, in the deal's order. */
 export interface DealCost {
-  total: number;
+  readonly total: number;
   /** Each fee's cost, and on an action the part of it its third party's fee charges, where that is above nothing (F-117). */
-  parts: DealPart[];
+  readonly parts: readonly DealPart[];
 }
 
 /** A fee's part of a cost of F-112: its cost, and the third party's part of it where that is above nothing (F-117). */
 export interface DealPart {
-  fee: number;
-  cost: number;
-  third?: number;
+  readonly fee: number;
+  readonly cost: number;
+  readonly third?: number;
 }
 
 /**
@@ -679,11 +680,11 @@ function costOf(deal: Deal, period: DealPeriod, amount: number, side: "buy" | "s
 }
 
 /** A price charged on an action: a share of it, a sum per unit, a sum per action, a sum per dollar converted. */
-type OnActionPrice = Extract<DealPrice, { kind: "action" | "perUnit" | "perAction" | "perDollar" }>;
+type OnActionPrice = Extract<DealPrice, { readonly kind: "action" | "perUnit" | "perAction" | "perDollar" }>;
 const isOnAction = (p: DealPrice): p is OnActionPrice => p.kind === "action" || p.kind === "perUnit" || p.kind === "perAction" || p.kind === "perDollar";
 
 /** The fees an action on side `side` charges in a period: each on that action whose price there is on an action (`isOnAction`). */
-function chargedOnAction(deal: Deal, period: DealPeriod, action: DealAction, side: "buy" | "sell"): number[] {
+function chargedOnAction(deal: Deal, period: DealPeriod, action: DealAction, side: "buy" | "sell"): readonly number[] {
   return onAction(deal, period, action).fees.filter((i) => {
     const fee = deal.fees[i]!;
     const price = priceOn(fee, period.prices[i]!, side);
@@ -701,7 +702,7 @@ export const isConversionFee = (fee: Pick<DealFee, "base">): boolean => "key" in
  * The sum per unit a price's cost on an action rests on (F-112, F-117): its own where it is one, else its third party's where that is one;
  * null where neither is, so the cost needs no unit's price.
  */
-export function perUnitOf(p: DealPrice): Extract<DealPrice, { kind: "perUnit" }> | Extract<DealThird, { kind: "perUnit" }> | null {
+export function perUnitOf(p: DealPrice): Extract<DealPrice, { readonly kind: "perUnit" }> | Extract<DealThird, { readonly kind: "perUnit" }> | null {
   if (p.kind === "perUnit") return p;
   return (p.kind === "action" || p.kind === "perAction") && p.third?.kind === "perUnit" ? p.third : null;
 }
@@ -718,8 +719,8 @@ function feeCost(fee: DealFee, price: DealPrice, a: number, rates: Readonly<Reco
 /** F-13 on a purchase under a deal: a stretch of the currency bought (`ConversionStretch`), with each conversion fee's part of what converting `c` costs there. */
 export interface DealStretch extends ConversionStretch {
   /** Each fee charged in the stretch, with its price there (its flat price decided, `flatAt`). */
-  prices: { fee: number; price: DealPrice }[];
-  parts: (c: number) => DealPart[];
+  readonly prices: readonly { readonly fee: number; readonly price: DealPrice }[];
+  readonly parts: (c: number) => readonly DealPart[];
 }
 
 /**
@@ -730,7 +731,7 @@ export interface DealStretch extends ConversionStretch {
  * sum, else the rest of its price, on the shekels converted. So a deal reads a conversion's steps on what it buys, as a house's row reads
  * its line's (`conversionStretches`), and both solve them with F-13's one solver (`mostBought`, `boughtFor`).
  */
-export function dealConversionStretches(deal: Deal, period: DealPeriod, fees: readonly number[], side: "buy" | "sell", rates: Readonly<Record<string, number>>, unitPrice?: number): DealStretch[] {
+export function dealConversionStretches(deal: Deal, period: DealPeriod, fees: readonly number[], side: "buy" | "sell", rates: Readonly<Record<string, number>>, unitPrice?: number): readonly DealStretch[] {
   const priced = fees.flatMap((i) => {
     const price = priceOn(deal.fees[i]!, period.prices[i]!, side);
     return price && isOnAction(price) ? [{ i, fee: deal.fees[i]!, price }] : [];
@@ -770,7 +771,7 @@ function flatAt(price: DealPrice, inside: number, rates: Readonly<Record<string,
  * its cost, the shekels it converts and what it buys; the rest of the cash is not converted. A cash that buys nothing in any stretch (a
  * minimum above it) is in the first stretch, its whole cash charged there, as F-112's curve starts at the smallest action's cost.
  */
-export function buyConversion(stretches: readonly DealStretch[], cash: number): { stretch: DealStretch; parts: DealPart[]; converted: number; cost: number; bought: number } {
+export function buyConversion(stretches: readonly DealStretch[], cash: number): { readonly stretch: DealStretch; readonly parts: readonly DealPart[]; readonly converted: number; readonly cost: number; readonly bought: number } {
   const got = mostBought(cash, stretches);
   const stretch = stretches[got.at] ?? stretches[0]!;
   const converted = got.at >= 0 ? got.converted : cash;
@@ -784,10 +785,10 @@ export function buyConversion(stretches: readonly DealStretch[], cash: number): 
  */
 function priceCost(
   price:
-    | { kind: "action"; rate: number; min?: number; max?: number; cap?: number; flat?: DealFlat; currency?: string }
-    | { kind: "perUnit"; amount: number; min?: number; max?: number; cap?: number; flat?: DealFlat; currency?: string }
-    | { kind: "perAction"; amount: number; cap?: number; currency?: string }
-    | { kind: "perDollar"; amount: number },
+    | { readonly kind: "action"; readonly rate: number; readonly min?: number; readonly max?: number; readonly cap?: number; readonly flat?: DealFlat; readonly currency?: string }
+    | { readonly kind: "perUnit"; readonly amount: number; readonly min?: number; readonly max?: number; readonly cap?: number; readonly flat?: DealFlat; readonly currency?: string }
+    | { readonly kind: "perAction"; readonly amount: number; readonly cap?: number; readonly currency?: string }
+    | { readonly kind: "perDollar"; readonly amount: number },
   a: number,
   rateOf: (currency: string) => number,
   unitPrice: number | undefined,
@@ -806,19 +807,23 @@ function priceCost(
   const priced = price.kind === "perUnit" || price.min !== undefined || price.max !== undefined || price.flat !== undefined;
   const currency = priced ? (price.currency ?? "ILS") : "ILS";
   const fxRate = rateOf(currency);
-  const line: Commission = { rate: price.kind === "action" ? price.rate : 0, in: currency === "ILS" ? "nis" : "instrument" };
-  if (price.min !== undefined) line.min = price.min;
-  if (price.max !== undefined) line.max = price.max;
-  if (price.cap !== undefined) line.cap = price.cap;
-  if (price.flat) line.flatUpTo = { amount: price.flat.amount, upTo: price.flat.upTo };
-  const terms: TradeTerms = { fxRate };
+  const line: Commission = {
+    rate: price.kind === "action" ? price.rate : 0,
+    in: currency === "ILS" ? "nis" : "instrument",
+    ...(price.min !== undefined ? { min: price.min } : {}),
+    ...(price.max !== undefined ? { max: price.max } : {}),
+    ...(price.cap !== undefined ? { cap: price.cap } : {}),
+    ...(price.flat ? { flatUpTo: { amount: price.flat.amount, upTo: price.flat.upTo } } : {}),
+  };
   if (price.kind === "perUnit") {
     if (!(unitPrice !== undefined && unitPrice > 0)) throw new RangeError("a sum per unit needs the unit's price (F-112)");
     // F-12's per-share fee, in the price's currency like the line's other sums, on `a / unitPrice` units: the units are the shekels over the
     // unit's price in shekels
-    line.perShare = price.amount;
-    terms.sharePrice = unitPrice / fxRate;
+    const perUnit: Commission = { ...line, perShare: price.amount };
+    const unitTerms: TradeTerms = { fxRate, sharePrice: unitPrice / fxRate };
+    return isFx ? fxFee(perUnit, a, unitTerms) : tradeCommission(perUnit, a, unitTerms);
   }
+  const terms: TradeTerms = { fxRate };
   return isFx ? fxFee(line, a, terms) : tradeCommission(line, a, terms);
 }
 
@@ -874,7 +879,7 @@ export function heldCharge(deal: Deal, period: DealPeriod, i: number, value: num
  * its maximum on each security, the one that binds first (BRK-69's note 5 at Leumi: "הנמוכה מביניהן"; a maximum on each security alone,
  * Discount's, binds alone). Every reading of a held price takes its bounds from here.
  */
-export function heldBounds(p: Extract<DealPrice, { kind: "held" }>): { min?: number; max?: number } {
+export function heldBounds(p: Extract<DealPrice, { readonly kind: "held" }>): { readonly min?: number; readonly max?: number } {
   const max = p.max === undefined ? p.perSecurity : p.perSecurity === undefined ? p.max : Math.min(p.max, p.perSecurity);
   return { ...(p.min !== undefined ? { min: p.min } : {}), ...(max !== undefined ? { max } : {}) };
 }
@@ -902,9 +907,9 @@ export type PricePart = "free" | "flat" | "cap" | "min" | "rate" | "max" | "sum"
 
 /** A stretch of sizes, from `from` up to `to` (open where `to` is null), in the price's currency, over which one part decides the price. */
 export interface PartStretch {
-  part: PricePart;
-  from: number;
-  to: number | null;
+  readonly part: PricePart;
+  readonly from: number;
+  readonly to: number | null;
 }
 
 /**
@@ -914,7 +919,7 @@ export interface PartStretch {
  * on `a / U` units), so it needs `unitPrice`, what one unit costs in the price's currency; a sum per dollar converted has no bound, so
  * its rate decides throughout. Null for a sum per period, which no size moves, and for a sum per unit without its unit's price.
  */
-export function priceParts(price: DealPrice, unitPrice?: number): PartStretch[] | null {
+export function priceParts(price: DealPrice, unitPrice?: number): readonly PartStretch[] | null {
   switch (price.kind) {
     case "free":
       return [{ part: "free", from: 0, to: null }];
@@ -938,7 +943,7 @@ export function priceParts(price: DealPrice, unitPrice?: number): PartStretch[] 
 }
 
 /** A price's bounds, its cap and its flat price, where typed. */
-function bounds(p: { min?: number; max?: number; cap?: number; flat?: DealFlat }): { min?: number; max?: number; cap?: number; flat?: DealFlat } {
+function bounds(p: { readonly min?: number; readonly max?: number; readonly cap?: number; readonly flat?: DealFlat }): { readonly min?: number; readonly max?: number; readonly cap?: number; readonly flat?: DealFlat } {
   return { ...(p.min !== undefined ? { min: p.min } : {}), ...(p.max !== undefined ? { max: p.max } : {}), ...(p.cap !== undefined ? { cap: p.cap } : {}), ...(p.flat ? { flat: p.flat } : {}) };
 }
 
@@ -964,13 +969,13 @@ export function heldKind(price: DealPrice): HeldKind | null {
 }
 
 /** Whether a price is a share of what is held (`heldKind`), as its form. */
-const isShare = (price: DealPrice): price is Extract<DealPrice, { kind: "held" }> => heldKind(price) === "share";
+const isShare = (price: DealPrice): price is Extract<DealPrice, { readonly kind: "held" }> => heldKind(price) === "share";
 
 /**
  * F-123 Whether a share of what is held charges at its rate on a value of `value` shekels: neither its minimum nor its maximum per charge
  * decides there (a charge exactly at a bound counts as the rate's).
  */
-function atRate(p: Extract<DealPrice, { kind: "held" }>, value: number): boolean {
+function atRate(p: Extract<DealPrice, { readonly kind: "held" }>, value: number): boolean {
   const charge = p.rate * value;
   const { min, max } = heldBounds(p);
   return !((min !== undefined && charge < min && !near(charge, min)) || (max !== undefined && charge > max && !near(charge, max)));
@@ -984,7 +989,7 @@ function atRate(p: Extract<DealPrice, { kind: "held" }>, value: number): boolean
  * is no share, is left out. A free price adds nothing. Null where any share charged there is not at its rate, or where an action's fee is
  * not a share.
  */
-export function rateAt(deal: Deal, period: DealPeriod, on: { action: DealAction; side: "buy" | "sell" } | "held", amount: number, rates: Readonly<Record<string, number>>): number | null {
+export function rateAt(deal: Deal, period: DealPeriod, on: { readonly action: DealAction; readonly side: "buy" | "sell" } | "held", amount: number, rates: Readonly<Record<string, number>>): number | null {
   if (on === "held") {
     let rate = 0;
     for (const { fee } of holdingCost(deal, period, amount, rates).parts) {
@@ -1061,7 +1066,7 @@ export function heldCrossover(deal: Deal, period: DealPeriod, rates: Readonly<Re
     }
     return { sums, bound, slope };
   };
-  const reached = (at: number, s: { sums: number; bound: number; slope: number }) => s.bound + s.slope * at >= s.sums * (1 - 1e-12);
+  const reached = (at: number, s: { readonly sums: number; readonly bound: number; readonly slope: number }) => s.bound + s.slope * at >= s.sums * (1 - 1e-12);
   let found: { at: number; k: number } | null = null;
   for (let k = 0; k < pts.length && !found; k++) {
     const lo = pts[k]!;
@@ -1087,7 +1092,7 @@ export function heldCrossover(deal: Deal, period: DealPeriod, rates: Readonly<Re
  * The values held, in shekels and in order, where a price on what is held changes how it charges: each step's bottom and top (F-115) and
  * each value where a share's minimum or maximum per charge meets its rate (F-112). Between two of them every fee charges one way.
  */
-function heldCuts(deal: Deal, period: DealPeriod, rates: Readonly<Record<string, number>>): number[] {
+function heldCuts(deal: Deal, period: DealPeriod, rates: Readonly<Record<string, number>>): readonly number[] {
   const cuts = new Set<number>();
   deal.fees.forEach((f, i) => {
     const p = period.prices[i]!.price;
@@ -1112,7 +1117,7 @@ export const DROP_SIDE = 0.01;
  * side. Each side stops halfway to the next value where a price on what is held changes (`heldCuts`) where that is nearer, so neither
  * reads past another change.
  */
-export function acrossDrop(deal: Deal, period: DealPeriod, at: number, rates: Readonly<Record<string, number>>): { under: { value: number; cost: number }; over: { value: number; cost: number } } {
+export function acrossDrop(deal: Deal, period: DealPeriod, at: number, rates: Readonly<Record<string, number>>): { readonly under: { readonly value: number; readonly cost: number }; readonly over: { readonly value: number; readonly cost: number } } {
   const cuts = heldCuts(deal, period, rates).filter((c) => !near(c, at));
   const below = cuts.filter((c) => c < at).at(-1);
   const above = cuts.find((c) => c > at);
@@ -1131,7 +1136,7 @@ export function acrossDrop(deal: Deal, period: DealPeriod, at: number, rates: Re
  * charge to what is held), so the method does not settle what such a month costs.
  */
 export function idleMonth(deal: Deal, period: DealPeriod): DealCost | null {
-  const parts: DealCost["parts"] = [];
+  const parts: DealCost["parts"][number][] = [];
   for (const [i, f] of deal.fees.entries()) {
     if (isCover(f.base)) continue;
     if (f.within && !inStep(f.within, 0)) continue;
@@ -1149,7 +1154,7 @@ export function idleMonth(deal: Deal, period: DealPeriod): DealCost | null {
  * where one of them is a conversion's, every conversion fee charged on it, since together their stretches decide what the purchase
  * converts (F-13, `buyConversion`). Only these need their rates and the unit's price.
  */
-export function coverPriced(deal: Deal, period: DealPeriod, fees: readonly number[], action: DealAction, side: "buy" | "sell"): number[] {
+export function coverPriced(deal: Deal, period: DealPeriod, fees: readonly number[], action: DealAction, side: "buy" | "sell"): readonly number[] {
   const charged = chargedOnAction(deal, period, action, side);
   const own = charged.filter((i) => fees.includes(i));
   const conversions = new Set(deal.fees.flatMap((f, i) => (isConversionFee(f) ? [i] : [])));
@@ -1218,10 +1223,10 @@ export function coverFrom(
 
 /** The part of a `fee_caps` entry F-113 reads (`feeCap` in packages/schema). */
 export interface DealCap {
-  value: number | string | boolean | null;
-  state: string;
-  binds?: FeeCap["binds"];
-  caveat?: FeeCap["caveat"];
+  readonly value: number | string | boolean | null;
+  readonly state: string;
+  readonly binds?: FeeCap["binds"];
+  readonly caveat?: FeeCap["caveat"];
 }
 
 /**
@@ -1230,8 +1235,8 @@ export interface DealCap {
  * `not-sourced` (the record is not sourced), `binds` (the cap binds only some providers and the deal does not name one of them).
  */
 export type CapStanding =
-  | { judged: true; standing: "below" | "at" | "above"; share: number | null }
-  | { judged: false; why: "no-price" | "caveat" | "no-cap" | "not-sourced" | "binds" };
+  | { readonly judged: true; readonly standing: "below" | "at" | "above"; readonly share: number | null }
+  | { readonly judged: false; readonly why: "no-price" | "caveat" | "no-cap" | "not-sourced" | "binds" };
 
 /**
  * How far below and above the cap a converted price is still at it, as shares of the cap (F-113): compounding a yearly cap into a
@@ -1270,7 +1275,7 @@ export function capStanding(typed: number | undefined, cap: DealCap | undefined,
  * What a case of a fee says of one thing its price changes by (F-114): any value (`any`), one of some named values (`values`, several may
  * be named), or one step of a range (`step`, its index: step `k` holds what is above the `k`th top and at most the next one).
  */
-export type CaseCond = { any: true } | { values: readonly string[] } | { step: number };
+export type CaseCond = { readonly any: true } | { readonly values: readonly string[] } | { readonly step: number };
 
 /**
  * F-114 The case a fee is read in: of its cases (each a condition per thing, in the fee's order of things), the ones whose every condition
@@ -1307,7 +1312,7 @@ export function stepOf(tops: readonly number[], x: number): number {
  * F-114 A step of a range as a stretch of sizes (F-115): above the top before it (0 for the first) and at most its own top (none for the
  * last).
  */
-export function stepStretch(tops: readonly number[], k: number): { from: number; to: number | null } {
+export function stepStretch(tops: readonly number[], k: number): { readonly from: number; readonly to: number | null } {
   return { from: k === 0 ? 0 : tops[k - 1]!, to: k < tops.length ? tops[k]! : null };
 }
 

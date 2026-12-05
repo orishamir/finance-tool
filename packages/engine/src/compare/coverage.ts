@@ -3,10 +3,10 @@
 import type { CoverageEntry, CoverageLine, Reason } from "./types.ts";
 
 export interface Accounted<K extends string> {
-  id: string;
-  name?: string;
-  kind: K;
-  reasons: Reason[];
+  readonly id: string;
+  readonly name?: string;
+  readonly kind: K;
+  readonly reasons: readonly Reason[];
 }
 
 /**

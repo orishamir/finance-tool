@@ -2,16 +2,16 @@
 // Pure functions; the page supplies the records.
 
 export interface GapYear {
-  year: number;
+  readonly year: number;
   /** The fund's return in the calendar year, percent. */
-  fund_pct: number;
+  readonly fund_pct: number;
   /** Its tracking asset's return in the same year, percent. */
-  tracking_pct: number;
+  readonly tracking_pct: number;
   /**
    * The fees charged that year, percent of average net assets (an Israeli annual report's "הוצאות שנפרעו מנכסי הקרן"): fixed and variable
    * management and trustee. Omitted where the document prints no such table (a foreign fund's): F-92 (b) then uses today's listed fees.
    */
-  fees_charged?: { fixed: number; variable: number; trustee: number };
+  readonly fees_charged?: { readonly fixed: number; readonly variable: number; readonly trustee: number };
 }
 
 /** F-92 (b) The fees `c_y` charged in a year, as a fraction: the year's own when the record has them, else `fees` (today's listed fees). */
@@ -25,8 +25,8 @@ const beyondInYear = (y: GapYear, fees: number) => -(y.fund_pct - y.tracking_pct
 
 /** A record's yearly figures as `tracking_record` holds them, with the benchmark the document names (data-schema §3.5). */
 export interface TrackingRecordLike {
-  years: readonly GapYear[];
-  benchmark: { name: string; dividends: "net" | "gross" | "unstated"; read?: { dividends: "net" | "gross"; rule_ids: readonly string[]; from: readonly string[] } };
+  readonly years: readonly GapYear[];
+  readonly benchmark: { readonly name: string; readonly dividends: "net" | "gross" | "unstated"; readonly read?: { readonly dividends: "net" | "gross"; readonly rule_ids: readonly string[]; readonly from: readonly string[] } };
 }
 
 /**
@@ -83,9 +83,9 @@ export function shortfallBeyondFees(years: readonly GapYear[], fees: number): nu
  * took off in those years (`deduction`, F-133 (f), percent a year), null where they gave none.
  */
 export interface EnteredTracking {
-  benchmark: TrackingRecordLike["benchmark"]["dividends"];
-  gap: number | null;
-  deduction: number | null;
+  readonly benchmark: TrackingRecordLike["benchmark"]["dividends"];
+  readonly gap: number | null;
+  readonly deduction: number | null;
 }
 
 /**
@@ -134,16 +134,16 @@ export function variableForwardYears(years: readonly GapYear[], since: string | 
 
 export interface RatePoint {
   /** The month end, YYYY-MM-DD, as the series dates it. */
-  date: string;
+  readonly date: string;
   /** Shekels per one dollar on that day (F-84's cross rate). */
-  rate: number;
+  readonly rate: number;
 }
 
 /**
  * F-93 (a) The dollar's change against the shekel in each full calendar year: December's rate over the previous December's, less 1,
  * in percent. `points` are month ends, oldest first.
  */
-export function yearlyChanges(points: readonly RatePoint[]): { year: number; pct: number }[] {
+export function yearlyChanges(points: readonly RatePoint[]): readonly { readonly year: number; readonly pct: number }[] {
   const dec = points.filter((p) => p.date.slice(5, 7) === "12");
   const out: { year: number; pct: number }[] = [];
   for (let i = 1; i < dec.length; i++) {
@@ -157,7 +157,7 @@ export function yearlyChanges(points: readonly RatePoint[]): { year: number; pct
  * F-93 (b) The average yearly change over every stretch of `years` whole years that starts at a month end: `(r_{t+12H} / r_t)^(1/H) − 1`,
  * in percent; the lowest, the highest and how many stretches. Null when the series is shorter than one stretch.
  */
-export function stretchRange<P extends RatePoint>(points: readonly P[], years: number): { low: number; high: number; count: number; from: string; to: string; lowAt: Stretch<P>; highAt: Stretch<P> } | null {
+export function stretchRange<P extends RatePoint>(points: readonly P[], years: number): { readonly low: number; readonly high: number; readonly count: number; readonly from: string; readonly to: string; readonly lowAt: Stretch<P>; readonly highAt: Stretch<P> } | null {
   const h = Math.round(years);
   if (h < 1) return null;
   const k = 12 * h;
@@ -174,44 +174,44 @@ export function stretchRange<P extends RatePoint>(points: readonly P[], years: n
 
 /** The month ends a stretch's change is measured between: `r_t` and `r_{t+12H}`. */
 export interface Stretch<P extends RatePoint = RatePoint> {
-  start: P;
-  end: P;
+  readonly start: P;
+  readonly end: P;
 }
 
 export interface KindFund {
-  hedged: boolean;
-  years: readonly GapYear[];
+  readonly hedged: boolean;
+  readonly years: readonly GapYear[];
   /** The record's years count in its kind's gap (`kindGapCounted`); false leaves them out of the gaps, never out of the returns. Omitted: counted. */
-  compared?: boolean;
+  readonly compared?: boolean;
 }
 
 /** The lowest and highest of a kind's funds in a year, and how many funds. */
 export interface Spread {
-  low: number;
-  high: number;
-  count: number;
+  readonly low: number;
+  readonly high: number;
+  readonly count: number;
 }
 
 export interface KindYear {
-  year: number;
+  readonly year: number;
   /** The dollar against the shekel that calendar year (F-93), percent. */
-  dollar: number;
+  readonly dollar: number;
   /** The index in its own currency: the hedged funds' tracking asset, percent. */
-  index: number;
-  unhedged: Spread;
-  hedged: Spread;
+  readonly index: number;
+  readonly unhedged: Spread;
+  readonly hedged: Spread;
 }
 
 export interface KindRecord {
   /** Oldest first: the years with a report of each kind and a full year of the dollar. */
-  years: KindYear[];
+  readonly years: readonly KindYear[];
   /** The years compounded, over the funds of each kind with every one of them; null with one year, or a kind with no such fund. */
-  together: { dollar: number; index: number; unhedged: Spread; hedged: Spread } | null;
+  readonly together: { readonly dollar: number; readonly index: number; readonly unhedged: Spread; readonly hedged: Spread } | null;
   /** Each kind's return less its index over those years, in points: every fund-year whose record counts in its kind's gap (`kindGapCounted`); null for a kind with none. */
-  gaps: { unhedged: Spread | null; hedged: Spread | null };
+  readonly gaps: { readonly unhedged: Spread | null; readonly hedged: Spread | null };
   /** The year the index fell as the dollar rose the most, and the year it rose as the dollar fell the most; null without one. */
-  fell: KindYear | null;
-  rose: KindYear | null;
+  readonly fell: KindYear | null;
+  readonly rose: KindYear | null;
 }
 
 const spread = (xs: readonly number[], count = xs.length): Spread => ({ low: Math.min(...xs), high: Math.max(...xs), count });
@@ -221,7 +221,7 @@ const compound = (xs: readonly number[]) => (xs.reduce((a, x) => a * (1 + x / 10
  * F-95 What each kind of fund did in the same years, from the funds' own reports and the dollar's yearly change (F-93). Nothing here is
  * about the future or depends on a plan. Null when no year has a report of each kind.
  */
-export function kindRecord(funds: readonly KindFund[], dollar: readonly { year: number; pct: number }[]): KindRecord | null {
+export function kindRecord(funds: readonly KindFund[], dollar: readonly { readonly year: number; readonly pct: number }[]): KindRecord | null {
   const of = (hedged: boolean) => funds.filter((f) => f.hedged === hedged);
   const inYear = (kind: readonly KindFund[], year: number) => kind.flatMap((f) => f.years.filter((y) => y.year === year));
   const allYears = [...new Set(funds.flatMap((f) => f.years.map((y) => y.year)))].sort((a, b) => a - b);

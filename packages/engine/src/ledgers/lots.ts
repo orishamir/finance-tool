@@ -1,20 +1,20 @@
 // Tax lots (method §4): each purchase is a lot with its units, its cost and the tax index at purchase.
 
 export interface Lot {
-  units: number;
+  readonly units: number;
   /** Nominal cost: the price paid including the half-spread (TXG-12); no commission and no conversion fee (G-20). */
-  basis: number;
+  readonly basis: number;
   /** The purchase commission paid on the lot, its share where units left: in its cost where the gain's computation counts it (TXS-06, F-09). */
-  commission: number;
+  readonly commission: number;
   /** Tax index J at purchase: CPI or the exchange rate (F-03, F-04). */
-  index: number;
+  readonly index: number;
 }
 
 /**
  * Removes units oldest lot first (TXS-06), each lot's cost leaving with its units. Used for fees paid by
  * selling units (F-08 step 5): earlier years' fees then do not reduce the taxable gain.
  */
-export function removeFifo(lots: readonly Lot[], units: number): Lot[] {
+export function removeFifo(lots: readonly Lot[], units: number): readonly Lot[] {
   const out: Lot[] = [];
   let left = units;
   for (const lot of lots) {
@@ -37,7 +37,7 @@ export const totalUnits = (lots: readonly Lot[]) => lots.reduce((s, l) => s + l.
  * F-08 step 5: the first `units` units of `lots`, oldest first, which `removeFifo` (or `LotQueue.removeFifo`) takes, each with its share
  * of its lot's basis and commission, as a sale of them counts them, without taking them.
  */
-export function firstFifo(lots: Iterable<Lot>, units: number): Lot[] {
+export function firstFifo(lots: Iterable<Lot>, units: number): readonly Lot[] {
   const out: Lot[] = [];
   let left = units;
   for (const lot of lots) {
@@ -145,7 +145,7 @@ export class LotQueue {
   }
 
   /** The lots left, oldest first. */
-  lots(): Lot[] {
+  lots(): readonly Lot[] {
     const out: Lot[] = [];
     for (let i = this.head; i < this.end; i++) out.push({ units: lotAt(this.units, i), basis: lotAt(this.basis, i), commission: lotAt(this.commission, i), index: lotAt(this.index, i) });
     return out;
@@ -175,7 +175,7 @@ export const lotsAsCounted = (lots: readonly Lot[], purchase: boolean): readonly
  * falling index never makes it larger than the nominal gain. `unitValue` is one unit's consideration at the sale: its share of the sale's
  * value, less its share of the sale's commission where the computation counts it (TXS-06).
  */
-export function indexedCost(lots: readonly Lot[], indexAtSale: number, unitValue: number): { indexed: number; fallDisallowed: number; fell: boolean } {
+export function indexedCost(lots: readonly Lot[], indexAtSale: number, unitValue: number): { readonly indexed: number; readonly fallDisallowed: number; readonly fell: boolean } {
   let indexed = 0;
   let fallDisallowed = 0;
   let fell = false;

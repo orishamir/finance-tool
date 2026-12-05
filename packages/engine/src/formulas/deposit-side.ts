@@ -31,7 +31,7 @@ export function deductionValue(brackets: readonly Bracket[], income: number, ded
  */
 export interface YearTax {
   on(taxable: number): number;
-  gap: "G-23" | null;
+  readonly gap: "G-23" | null;
 }
 
 /** The year's tax at a schedule of brackets (TXG-02), with no credit points taken off (G-23). */
@@ -67,42 +67,42 @@ export function equalNetOutlay(netOutlay: number, benefit: (gross: number) => nu
 /** A person's pension-side facts for one tax year (A-12, A-13). Annual NIS. */
 export interface PensionRelief {
   /** Taxable work income (salary, or business income): the base of the caps. */
-  taxableIncome: number;
+  readonly taxableIncome: number;
   /** The part of it that is insured income, on which an employer pays into a provident fund for annuity (TXP-04). */
-  insuredIncome: number;
+  readonly insuredIncome: number;
   /** Own deposits already made through work this year: the credit cap is used on these first (TXP-02). */
-  existingOwn: number;
+  readonly existingOwn: number;
   /** Employer deposits this year: they count toward the beneficiary-member test (TXP-03). */
-  employer: number;
+  readonly employer: number;
   /**
    * The income is business income (self-employed), not work income: TXP-05 limb (1) and the "no work income"
    * credit rate of TXP-02 apply below the beneficiary threshold, not limb (2). Absent or false: work income.
    */
-  businessIncome?: boolean;
+  readonly businessIncome?: boolean;
 }
 
 /** What one gross deposit earns on the deposit side, and how. */
 export interface ReliefResult {
   /** Which formula gave it: F-31 (employee credit) or F-32 (beneficiary member, or self-employed). */
-  formula: "F-31" | "F-32";
-  beneficiary: boolean;
+  readonly formula: "F-31" | "F-32";
+  readonly beneficiary: boolean;
   /** Amount the s.45A credit is counted on, for the new deposit only. */
-  credited: number;
+  readonly credited: number;
   /** The credit for the new deposit, after the cap at the year's tax (`creditCap`). */
-  credit: number;
+  readonly credit: number;
   /**
    * The cap on the credit: the year's tax before the credit, after any deduction (TXP-01, TXP OQ20), and whether it bound. On F-31 the
    * brackets the tax is counted at (TXG-02) change the relief only where it bound: the caller takes them then.
    */
-  creditCap: { tax: number; binds: boolean; gap: YearTax["gap"] };
+  readonly creditCap: { readonly tax: number; readonly binds: boolean; readonly gap: YearTax["gap"] };
   /** s.47 deduction in two tiers (TXP-06) or the TXP-05 deduction (in `tier1`). */
-  tier1: number;
-  tier2: number;
-  deduction: number;
+  readonly tier1: number;
+  readonly tier2: number;
+  readonly deduction: number;
   /** The tax the deduction saves, at the person's brackets (TXG-02). */
-  deductionValue: number;
+  readonly deductionValue: number;
   /** Credit plus the value of the deduction: what the person gets back for this gross deposit. */
-  relief: number;
+  readonly relief: number;
 }
 
 /** The rule of an amount s.120ב moves (F-119), which `RuleBook.took` takes. */
@@ -112,13 +112,13 @@ type Moved = string;
  * `min(x, cap)` for a cap that is or rests on amounts s.120ב moves (F-119), each read through `peek`: they set the figure only where the
  * cap binds, and are taken (`took`) there alone, so a cap above the income it limits leaves its rule's use unchanged.
  */
-function upTo(book: RuleBook, x: number, cap: number, ...moved: Moved[]): number {
+function upTo(book: RuleBook, x: number, cap: number, ...moved: readonly Moved[]): number {
   if (cap < x) for (const id of moved) book.took(id);
   return Math.min(x, cap);
 }
 
 /** `max(x, floor)` for a floor that is such an amount, taken where it binds (`upTo`). */
-function atLeast(book: RuleBook, x: number, floor: number, ...moved: Moved[]): number {
+function atLeast(book: RuleBook, x: number, floor: number, ...moved: readonly Moved[]): number {
   if (floor > x) for (const id of moved) book.took(id);
   return Math.max(x, floor);
 }
@@ -151,8 +151,8 @@ function cappedCredit(rate: number, creditedAll: number, creditedExisting: numbe
  * counts the whole relief and leaves nothing out, and only the fall G-23 bounds rests on the reading.
  */
 export interface ReliefReading {
-  code: string;
-  atFloor: FlagForm;
+  readonly code: string;
+  readonly atFloor: FlagForm;
 }
 
 /**
@@ -167,7 +167,7 @@ const CREDIT_ABOVE_TAX: ReliefReading = { code: "TXP-OQ20", atFloor: "floor" };
  * and raises nothing (design.md, "Say a catch only where it earns it"). G-23, that credit points could lower the relief, is the run's, from
  * the run made with the relief at the floor (`pointsFloor`).
  */
-export function reliefReadings(r: Pick<ReliefResult, "creditCap">): ReliefReading[] {
+export function reliefReadings(r: Pick<ReliefResult, "creditCap">): readonly ReliefReading[] {
   return r.creditCap.binds ? [CREDIT_ABOVE_TAX] : [];
 }
 
@@ -175,7 +175,7 @@ export function reliefReadings(r: Pick<ReliefResult, "creditCap">): ReliefReadin
  * Method G-23 (a): the readings the relief at the floor of credit points rests on and the person's own does not (`own`), each as the flag a
  * G-23 its fall raises carries beside it, in the reading's floor wording (`ReliefReading.atFloor`).
  */
-export function floorOnlyReadings(atFloor: readonly ReliefReading[], own: readonly ReliefReading[]): Flag[] {
+export function floorOnlyReadings(atFloor: readonly ReliefReading[], own: readonly ReliefReading[]): readonly Flag[] {
   const codes = new Set(own.map((o) => o.code));
   const only = new Map(atFloor.filter((r) => !codes.has(r.code)).map((r) => [r.code, r]));
   return [...only.values()].map((r) => ({ code: r.code, form: r.atFloor }));
@@ -400,9 +400,9 @@ export function spreadReliefByYear(
   net: readonly number[],
   firstMonth: number,
   taxYearOf: (month: number, firstMonth: number) => number,
-  yearGross: (year: number, netYear: number, months: number[]) => number,
-): number[] {
-  const byYear = new Map<number, number[]>();
+  yearGross: (year: number, netYear: number, months: readonly number[]) => number,
+): readonly number[] {
+  const byYear = new Map<number, readonly number[]>();
   net.forEach((v, m) => {
     if (v <= 0) return;
     const y = taxYearOf(m, firstMonth);

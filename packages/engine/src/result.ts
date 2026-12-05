@@ -7,17 +7,17 @@ import type { Fund } from "./ledgers/securities.ts";
 
 /** What a run needs besides its inputs: the resolved rule bundle and the run date (tax year, D3). */
 export interface RunContext {
-  rules: readonly RuleRecord[];
+  readonly rules: readonly RuleRecord[];
   /** `YYYY-MM-DD`. The engine never reads a clock (architecture 3.4, determinism). */
-  runDate: string;
+  readonly runDate: string;
   /** The reading of each open question a run is made under (`acrossReadings` sets it; method §13). Absent for a run not yet evaluated. */
-  readings?: ReadingChoice;
+  readonly readings?: ReadingChoice;
   /**
    * P-01 as a fraction (`tieThreshold`): a doubt a run can bound, smaller than this share of what is left with the run's other bounds that
    * push the same way, changes no choice and raises no flag (method G-20, §13, `reachesTie`). Absent, such a flag is raised wherever its
    * bound is at least half an agora, the noise floor.
    */
-  tieThreshold?: number;
+  readonly tieThreshold?: number;
 }
 
 /** Fee types as reported (F-61 breaks totals down by these). Nominal NIS, summed over the run. */
@@ -62,23 +62,23 @@ export type TaxLine = "surtax" | "salaryTax";
  * result; `line` the fee line of a `fees` use, or the `TaxLine` of a `taxDuring` use that has one; `changed` whether the rule changed the number (false for a read only looked at, `peek`);
  * `figures` the figure names read through this use. A rule's uses are one per (part, line).
  */
-export type RuleUse = { changed: boolean; figures: string[] } & (
-  | { part: "fees"; line?: FeeType }
-  | { part: "taxDuring"; line?: TaxLine }
-  | { part: Exclude<RunPart, "fees" | "taxDuring"> | null; line?: undefined }
+export type RuleUse = { readonly changed: boolean; readonly figures: readonly string[] } & (
+  | { readonly part: "fees"; readonly line?: FeeType }
+  | { readonly part: "taxDuring"; readonly line?: TaxLine }
+  | { readonly part: Exclude<RunPart, "fees" | "taxDuring"> | null; readonly line?: undefined }
 );
 
 /** A G-ID, rule ID, assumption ID (A-nn) or open-question code the page must show, with the month it first applies. */
 export interface Flag {
-  code: string;
-  month?: number;
+  readonly code: string;
+  readonly month?: number;
   /** The run's own figure the flag's words hold (the `{amount}` slot in copy.ts), in today's shekels at the run's exit (F-06). */
-  amount?: number;
+  readonly amount?: number;
   /**
    * Which run raised a flag with an amount (`stampRun`): a figure built from several figures keeps one amount for one run's flag, and adds
    * the amounts of different runs' where it adds the runs (method G-20).
    */
-  run?: number;
+  readonly run?: number;
   /**
    * Which of its line's wordings the flag takes, where its line has more than one: G-20's `unread`, where the house's documents were not read
    * for what its computation counts (an account typed by hand, or a house whose record names no search, `gain_tax.searched_in`); G-23's
@@ -86,7 +86,7 @@ export interface Flag {
    * an open reading's `floor` (`ReliefReading.atFloor`), where only the relief at the floor of credit points rests on it, so only G-23's
    * possible fall does. A run raises a flag once in each wording that is a flag of its own (`flagKey`).
    */
-  form?: FlagForm;
+  readonly form?: FlagForm;
   /**
    * Set where the flag rests on the account (its house's price list, its deal, or its kind of house) rather than on the fund, the plan or
    * the law alone, so it can set one account apart from another: a page keeps it where it compares accounts on one fund (G-20, G-32, G-39,
@@ -94,7 +94,7 @@ export interface Flag {
    * that charge's figure rather than on what is left: the current account (F-102, BANK-35). A flag whose bound is a difference in the tax
    * (G-32 on the custodian's charge per corporate event) names no charge, and is said on what is left.
    */
-  account?: AccountFlag;
+  readonly account?: AccountFlag;
 }
 
 /**
@@ -102,9 +102,9 @@ export interface Flag {
  * the income beside it (`TaxedBeside`) leaves unused that year (`pointsUnused`).
  */
 export interface PointsTax {
-  year: number;
-  tax: number;
-  unused: number;
+  readonly year: number;
+  readonly tax: number;
+  readonly unused: number;
 }
 
 /**
@@ -115,8 +115,8 @@ export interface PointsTax {
  * `floorOnlyReadings`), which a G-23 its fall raises carries.
  */
 export interface CreditPoints {
-  taxes: PointsTax[];
-  floor?: { nominal: number; detail: Record<string, number>; readings: Flag[] };
+  readonly taxes: readonly PointsTax[];
+  readonly floor?: { readonly nominal: number; readonly detail: Record<string, number>; readonly readings: readonly Flag[] };
 }
 
 /** The wordings a flag's line may take beside its own (`Flag.form`). */
@@ -146,7 +146,7 @@ export function flagOfKey(key: string): Pick<Flag, "code" | "form"> {
  * Gives the flags with an amount of one run's result the run's own number (`Flag.run`), read off what the run left, its tax at the exit and
  * its exit month, so two runs that give the same figures carry the same number and compare equal; a result with none is returned as it is.
  */
-export function stampRun<R extends { flags: readonly Flag[]; exitMonth: number; nominal: number; taxAtExit: number }>(r: R): R {
+export function stampRun<R extends { readonly flags: readonly Flag[]; readonly exitMonth: number; readonly nominal: number; readonly taxAtExit: number }>(r: R): R {
   if (!r.flags.some((f) => f.amount !== undefined)) return r;
   // FNV-1a over the three figures as written
   let run = 0x811c9dc5;
@@ -156,7 +156,7 @@ export function stampRun<R extends { flags: readonly Flag[]; exitMonth: number; 
 
 /** What makes a flag the account's (`Flag.account`). */
 export interface AccountFlag {
-  charge?: "current_account";
+  readonly charge?: "current_account";
 }
 
 /** How a number that rests on a rule must be labelled (D10): what a rule's use says of it (`RuleLabel`), or the site's cautious reading of an open case (`CautiousLabel`). */
@@ -169,8 +169,8 @@ export type Label = RuleLabel | CautiousLabel;
  * another (MF-34).
  */
 export interface RuleLabel {
-  code: "secondary-source" | "institution-source" | "reading" | "derived" | "proxy";
-  ruleId: string;
+  readonly code: "secondary-source" | "institution-source" | "reading" | "derived" | "proxy";
+  readonly ruleId: string;
 }
 
 /**
@@ -189,14 +189,14 @@ export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | Gap
  * took, the line's currency or the index's, which a page says the figure rests on.
  */
 export interface DenominationCautiousLabel {
-  code: "cautious";
-  ruleId: string;
-  denomination: DenominationWhy;
-  taken: DenominationReadingId;
-  notKnown?: never;
-  ends?: never;
-  version?: never;
-  publisher?: never;
+  readonly code: "cautious";
+  readonly ruleId: string;
+  readonly denomination: DenominationWhy;
+  readonly taken: DenominationReadingId;
+  readonly notKnown?: never;
+  readonly ends?: never;
+  readonly version?: never;
+  readonly publisher?: never;
 }
 
 /**
@@ -207,24 +207,24 @@ export type DenominationWhy = "law" | "documents";
 
 /** A tax-index case's cautious reading, met for a fund the site does not know (`notKnown`). */
 export interface TaxIndexCautiousLabel {
-  code: "cautious";
-  ruleId: string;
-  notKnown: NotKnown;
-  ends?: never;
-  version?: never;
-  denomination?: never;
-  publisher?: never;
+  readonly code: "cautious";
+  readonly ruleId: string;
+  readonly notKnown: NotKnown;
+  readonly ends?: never;
+  readonly version?: never;
+  readonly denomination?: never;
+  readonly publisher?: never;
 }
 
 /** A-11 at two ends (method F-107), met for any fund whose case has them: its two ends and why, which the figure's doubt says. */
 export interface InsideTaxCautiousLabel {
-  code: "cautious";
-  ruleId: string;
-  ends: InsideTaxEndsLabel;
-  notKnown?: never;
-  version?: never;
-  denomination?: never;
-  publisher?: never;
+  readonly code: "cautious";
+  readonly ruleId: string;
+  readonly ends: InsideTaxEndsLabel;
+  readonly notKnown?: never;
+  readonly version?: never;
+  readonly denomination?: never;
+  readonly publisher?: never;
 }
 
 /**
@@ -234,15 +234,15 @@ export interface InsideTaxCautiousLabel {
  * the version the fund's own statement (ETF-10).
  */
 export interface GapVersionCautiousLabel {
-  code: "cautious";
-  ruleId: string;
-  version: "not-said";
+  readonly code: "cautious";
+  readonly ruleId: string;
+  readonly version: "not-said";
   /** Whose gap it is: a record's years, whose documents do not state the version, or the gap a person entered, who did not say it. */
-  gap: "years" | "entered";
-  notKnown?: never;
-  ends?: never;
-  denomination?: never;
-  publisher?: never;
+  readonly gap: "years" | "entered";
+  readonly notKnown?: never;
+  readonly ends?: never;
+  readonly denomination?: never;
+  readonly publisher?: never;
 }
 
 /** The label a run carries where the version of the index a fund's gap is measured against is not said (`GapVersionCautiousLabel`). */
@@ -255,13 +255,13 @@ export const gapVersionNotSaid = (gap: GapVersionCautiousLabel["gap"]): GapVersi
  * provider's own (ETF-53).
  */
 export interface PublisherCautiousLabel {
-  code: "cautious";
-  ruleId: string;
-  publisher: "not-said";
-  notKnown?: never;
-  ends?: never;
-  version?: never;
-  denomination?: never;
+  readonly code: "cautious";
+  readonly ruleId: string;
+  readonly publisher: "not-said";
+  readonly notKnown?: never;
+  readonly ends?: never;
+  readonly version?: never;
+  readonly denomination?: never;
 }
 
 /** The label a run carries where an added index's publisher is not said and the readings F-133 (e) compares differ (`PublisherCautiousLabel`). */
@@ -303,7 +303,7 @@ export type RefusedClaim = "above-high" | "within-high";
  * the fund's tax and gap together by its years (F-133 (b)) at the two ends of the net deduction of an added index's region; or, for
  * `swap-region`, a swap fund's A-11 at the two ends of that deduction (F-133 (a)).
  */
-export type InsideTaxEndsLabel = { low: number; high: number; parts: InsideTaxParts } & ({ why: "region"; refused: RefusedClaim } | { why: "net-region" } | { why: "swap-region" } | { why: CautiousWay });
+export type InsideTaxEndsLabel = { readonly low: number; readonly high: number; readonly parts: InsideTaxParts } & ({ readonly why: "region"; readonly refused: RefusedClaim } | { readonly why: "net-region" } | { readonly why: "swap-region" } | { readonly why: CautiousWay });
 
 /**
  * What the site does not know of a fund whose tax index is an open reading (F-04), so that it has no reading of its own to apply (D119) and
@@ -361,19 +361,19 @@ export function readsStatedIndex(kind: Fund["kind"]): boolean {
 
 /** What every fund statement carries: the document as the fund record holds it, and the date its words were read (ISO). */
 interface StatementSource {
-  source: ValueObject["source"];
-  checked: string;
+  readonly source: ValueObject["source"];
+  readonly checked: string;
 }
 
 /**
  * The index of the inflationary amount on a sale by an individual (F-04) a fund's annex states: `page` is the PDF page of `source` the
  * words are on, `quote` its words there.
  */
-export type TaxIndexStatement = StatementSource & { term: "tax-index"; page: number; quote: string } & (
+export type TaxIndexStatement = StatementSource & { readonly term: "tax-index"; readonly page: number; readonly quote: string } & (
   /** The main currency's exchange rate (its ISO code), the record's own currency and the exposure's, and so the run's one exchange-rate path (`fx`). */
-  | { index: "fx"; currency: string }
+  | { readonly index: "fx"; readonly currency: string }
   /** The CPI. */
-  | { index: "cpi" }
+  | { readonly index: "cpi" }
 );
 
 /**
@@ -382,84 +382,84 @@ export type TaxIndexStatement = StatementSource & { term: "tax-index"; page: num
  * (`tax_status.foreign_investment_fund`, data-schema §3.5): its address opens at the page (`#page=`), and its title carries the words there.
  */
 export interface ForeignInvestmentFundStatement extends StatementSource {
-  term: "foreign-investment-fund";
-  currency: string;
+  readonly term: "foreign-investment-fund";
+  readonly currency: string;
 }
 
 /** Section 8 and B3: whether the run may enter a ranking. */
 export type Outcome =
-  | { code: "eligible" }
+  | { readonly code: "eligible" }
   /**
    * `question`: the open question that stopped the run on `reason`, the readings it allows giving different results (`acrossReadings`);
    * `gap`: the method gap that stopped it, where no reading of the case exists (G-38).
    */
-  | { code: "listed-not-ranked"; reason: string; untilMonth?: number; question?: string; gap?: string };
+  | { readonly code: "listed-not-ranked"; readonly reason: string; readonly untilMonth?: number; readonly question?: string; readonly gap?: string };
 
 /** State at the end of month m (m = 0 is the start). Balance is the market value before exit costs. */
 export interface MonthPoint {
-  month: number;
+  readonly month: number;
   /** CPI index I_m (F-03). */
-  index: number;
-  paidIn: number;
-  balance: number;
-  fees: number;
+  readonly index: number;
+  readonly paidIn: number;
+  readonly balance: number;
+  readonly fees: number;
   /** Cumulative nominal trade, custody, FX and fixed-fee charges up to the month (the provider's own lines, F-63); absent from runs that do not report it. */
-  providerFees?: number;
-  taxDuring: number;
+  readonly providerFees?: number;
+  readonly taxDuring: number;
 }
 
 export interface RunResult {
   /** Month of the liquidation (F-09): the horizon, or a later lawful exit (B3), or an earlier fixed date (F-23). */
-  exitMonth: number;
+  readonly exitMonth: number;
   /** V_T, nominal, after exit costs and exit tax. */
-  nominal: number;
+  readonly nominal: number;
   /** V_T / I_T (F-06). */
-  real: number;
-  paidIn: number;
-  fees: Record<FeeType, number>;
-  taxDuring: number;
-  taxAtExit: number;
-  series: MonthPoint[];
+  readonly real: number;
+  readonly paidIn: number;
+  readonly fees: Record<FeeType, number>;
+  readonly taxDuring: number;
+  readonly taxAtExit: number;
+  readonly series: readonly MonthPoint[];
   /** Named intermediate figures a page or test needs (real gain, withheld, refund, the tax at the full rate). */
-  detail: Record<string, number>;
-  flags: Flag[];
-  labels: Label[];
-  outcome: Outcome;
+  readonly detail: Record<string, number>;
+  readonly flags: readonly Flag[];
+  readonly labels: readonly Label[];
+  readonly outcome: Outcome;
   /** Formulas this run applied, by method ID. */
-  formulas: string[];
+  readonly formulas: readonly string[];
   /**
    * Every rule the run read, with its strength and dimensions: the dimension checklist derives from it. A rule only looked at (`peek`) is
    * here too, its uses saying it changed nothing.
    */
-  rules: UsedRule[];
+  readonly rules: readonly UsedRule[];
   /** Every fund statement the run read in place of a rule (D84): absent where it read none. */
-  statements?: FundStatement[];
+  readonly statements?: readonly FundStatement[];
   /** Method G-23's bounds, for a figure built from several runs to test the credit points against itself (§13): absent where it has none. */
-  creditPoints?: CreditPoints;
+  readonly creditPoints?: CreditPoints;
   /**
    * The person's age and income where they changed the result (A-12): the age where it brought in the age-60 brackets (F-42) or a lawful
    * exit at an age (TXH-10); the income where it set those brackets' slice, a surtax (F-43), a deduction (TXI-20, TXH-05). A figure's sheet
    * lists them only then.
    */
-  profileUsed: ProfileInput[];
+  readonly profileUsed: readonly ProfileInput[];
   /**
    * F-91 (securities runs): each fee line's payments carried to the exit at the fund's total return from the month each was paid, nominal at
    * the exit; what the money a line took would have been worth in the fund. The split of a whole-units run by fee line reads it (F-63).
    */
-  feesCarried?: Record<FeeType, number>;
+  readonly feesCarried?: Record<FeeType, number>;
   /** F-128, F-91 (a run of an account priced by a deal): each fee of the deal's payments carried the same way, by the fee's index in the deal. */
-  feesCarriedBy?: number[];
+  readonly feesCarriedBy?: readonly number[];
   /**
    * F-128 (a run of an account priced by a deal): for each fee of the deal with a step, the run months in which a charge of the run fell in
    * all its steps (`DealCharges.reach`), by the fee's index in the deal; what the page marks as the steps the plan reaches.
    */
-  dealReach?: number[][];
+  readonly dealReach?: readonly number[][];
   /**
    * F-109, F-91 (a securities run in whole units): what the cash waiting for a whole unit did against the fund, carried to the exit the same
    * way, nominal at the exit. Each month, the waiting cash times the month's total return of a shekel in the account (`R_m / R_{m−1} − 1`),
    * carried from the month's end to the exit (`R_T / R_m`): above zero where the waiting cash missed a rise, below zero where it missed a fall.
    */
-  waitingCarried?: number;
+  readonly waitingCarried?: number;
 }
 
 /**

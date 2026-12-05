@@ -291,7 +291,7 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
   // deposit first crosses it; else the room left under it. The room and what is above the limit each carry what they rest on: a
   // self-employed person's year grossed up for the tax back at the brackets (G-23, tested on each, `limitStanding`)
   const standingValues = (st: StudyStanding, employee: boolean) => {
-    const whole = (value: number, about: string, flags: string[]) => standingNum(value, about, "nis", standingIn, flags);
+    const whole = (value: number, about: string, flags: readonly string[]) => standingNum(value, about, "nis", standingIn, [...flags]);
     const [own = 0, employer = 0] = st.over.map(Math.round);
     const over = own + employer;
     if (over >= 1) {

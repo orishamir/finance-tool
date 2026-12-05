@@ -15,7 +15,7 @@ const positive = (n: number | undefined) => (n ?? 0) > 0;
 const configured = (c: Commission | Custody | undefined) => c !== undefined && (positive(c.rate) || positive(c.min) || ("perCurrencyUnit" in c && positive(c.perCurrencyUnit)) || ("flatUpTo" in c && positive(c.flatUpTo?.amount)));
 
 /** The fee lines this plan charges: those whose input is set and not zero. Deposits (bank) have none. */
-export function feeLines(plan: RunPlan): FeeLine[] {
+export function feeLines(plan: RunPlan): readonly FeeLine[] {
   const has = new Set<FeeLine>();
   switch (plan.run) {
     case "runProvident":

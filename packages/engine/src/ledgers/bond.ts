@@ -10,20 +10,20 @@ import { boundsRaised, exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, m
 import { firstFifo, indexedCost, lotsAsCounted, removeFifo, saleGain, totalUnits, type Lot } from "./lots.ts";
 
 export interface BondInput {
-  goal: Goal;
-  market: { inflation: number };
-  bond: {
+  readonly goal: Goal;
+  readonly market: { readonly inflation: number };
+  readonly bond: {
     /** A-23 annual coupon on face value; for a CPI-linked series, the real coupon. */
-    coupon: number;
-    linkage: "unlinked" | "cpi";
+    readonly coupon: number;
+    readonly linkage: "unlinked" | "cpi";
     /** Months between coupons, from the series data (GOV-11 yearly for CPI-linked; GOV-13 for fixed-rate). */
-    couponEveryMonths: number;
+    readonly couponEveryMonths: number;
   };
   /** The account's lines for bonds: F-12 commissions, F-14 custody, and its F-17 monthly fee in NIS (an account fee, on whatever it holds). */
-  tariff: { buy?: Commission; sell?: Commission; custody?: Custody; monthlyFee?: number };
-  profile: Profile;
+  readonly tariff: { readonly buy?: Commission; readonly sell?: Commission; readonly custody?: Custody; readonly monthlyFee?: number };
+  readonly profile: Profile;
   /** F-09, G-20: who computes the tax on the sale, so what its gain counts beside the price; absent, a withholder that confirms none (`gainTaxOf`). */
-  gainTax?: GainTax;
+  readonly gainTax?: GainTax;
 }
 
 /**
@@ -74,7 +74,7 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
 
   // Units are 100-NIS face amounts at the issue index; price per unit is 100 × I_m for a linked series.
   const price = (m: number) => (linked ? I[m]! : 1);
-  let lots: Lot[] = [];
+  let lots: readonly Lot[] = [];
   // F-09: what the sale's gain counts beside the price, by who computes its tax (G-20)
   const counted = gainCounted(gainTaxOf(input.gainTax));
   const orders = new OrderCash(tariff.buy, { fxRate: 1 });
@@ -84,7 +84,7 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
     if (!(trade > 0)) return;
     tally.fee("trade", commission);
     // the order's commission is kept beside the lot's cost, which counts it where the gain's computation does (TXS-06)
-    lots.push({ units: trade / price(m), basis: trade, commission, index: eventIndex });
+    lots = [...lots, { units: trade / price(m), basis: trade, commission, index: eventIndex }];
   };
 
   const detail: Record<string, number> = {};

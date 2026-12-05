@@ -16,48 +16,48 @@ export type PensionWrapper = "pension-comprehensive" | "pension-general" | "prov
 
 /** A-12 for a pension: who the person is and what is already deposited through work (annual figures are 12 × monthly). */
 export interface PensionProfile {
-  employment: "employee" | "self-employed";
+  readonly employment: "employee" | "self-employed";
   /** Employee: gross monthly salary. */
-  monthlySalary?: number;
+  readonly monthlySalary?: number;
   /** Self-employed: taxable business income for the year. */
-  annualIncome?: number;
+  readonly annualIncome?: number;
   /** Employee deposits already made through work, a share of salary. They use the credit cap first (TXP-02). */
-  existingEmployeeRate?: number;
+  readonly existingEmployeeRate?: number;
   /**
    * The employer's rates on the payslip, shares of salary: pension (tagmulim) and severance (A-12). `salary` is the salary the employer
    * deposits on when it is not the whole gross salary (PEN-04 caps the mandatory minimum at the average wage): the rates apply to it, and
    * it is TXP-10's "salary", the salary on which the employer paid the fund. Without it the employer deposits on `monthlySalary`.
    */
-  employer?: { pensionRate: number; severanceRate: number; salary?: number };
+  readonly employer?: { readonly pensionRate: number; readonly severanceRate: number; readonly salary?: number };
 }
 
 export interface PensionInput {
-  wrapper: PensionWrapper;
+  readonly wrapper: PensionWrapper;
   /** `goal.monthly` and `goal.amountNow` are the person's net outlay (B1, F-30). */
-  goal: Goal;
-  market: { grossReturn: number; inflation: number };
+  readonly goal: Goal;
+  readonly market: { readonly grossReturn: number; readonly inflation: number };
   /** Fee rates as fractions: deposit fee (F-11), balance fee (F-15), direct expenses (A-18), the balance fee's discount and the deposit fee's (A-19, F-16). */
-  fees: { deposit: number; balance: number; direct: number; discount?: Discount; depositDiscount?: Discount };
+  readonly fees: { readonly deposit: number; readonly balance: number; readonly direct: number; readonly discount?: Discount; readonly depositDiscount?: Discount };
   /** A-17: the insurance cost as a share of each deposit, entered by the person (G-12). Zero for a provident fund for annuity (PEN-35). */
-  insurance: { rate: number };
-  pension: PensionProfile;
-  profile: Profile;
+  readonly insurance: { readonly rate: number };
+  readonly pension: PensionProfile;
+  readonly profile: Profile;
 }
 
 /** The relief of one tax year, as F-30 to F-32 gave it. */
 export interface YearRelief {
-  year: number;
-  net: number;
-  gross: number;
-  formula: "F-31" | "F-32";
-  beneficiary: boolean;
-  credited: number;
-  credit: number;
-  tier1: number;
-  tier2: number;
-  deduction: number;
-  deductionValue: number;
-  relief: number;
+  readonly year: number;
+  readonly net: number;
+  readonly gross: number;
+  readonly formula: "F-31" | "F-32";
+  readonly beneficiary: boolean;
+  readonly credited: number;
+  readonly credit: number;
+  readonly tier1: number;
+  readonly tier2: number;
+  readonly deduction: number;
+  readonly deductionValue: number;
+  readonly relief: number;
 }
 
 /**
@@ -65,18 +65,18 @@ export interface YearRelief {
  * run's working, not an output: each tax year's tax the credit is capped at, and whether it bound (TXP-01, TXP OQ20), beside `years`; the
  * credit and the relief are the outputs it shapes.
  */
-export type PensionResult = RunResult & { exit: BlockedExit; years: YearRelief[]; deposits: number[]; working: { years: { year: number; creditCap: ReliefResult["creditCap"] }[] } };
+export type PensionResult = RunResult & { readonly exit: BlockedExit; readonly years: readonly YearRelief[]; readonly deposits: readonly number[]; readonly working: { readonly years: readonly { readonly year: number; readonly creditCap: ReliefResult["creditCap"] }[] } };
 
 /** The fields of a pension run's result (`ResultFields`). */
 export const PENSION_RESULT_FIELDS: ResultFields<PensionResult> = { ...RUN_RESULT_FIELDS, exit: "output", years: "output", deposits: "output", working: "working" };
 
 /** The employer line (F-52): shown beside the ranking, never inside it (B2). */
-export type PensionEmployerLine = RunResult & { line: "only-available-here"; ranked: false; exit: BlockedExit };
+export type PensionEmployerLine = RunResult & { readonly line: "only-available-here"; readonly ranked: false; readonly exit: BlockedExit };
 
 /** The fields of the employer line's result (`ResultFields`). */
 export const EMPLOYER_LINE_FIELDS: ResultFields<PensionEmployerLine> = { ...RUN_RESULT_FIELDS, line: "output", ranked: "output", exit: "output" };
 
-const feeCaps: Record<PensionWrapper, { rule: string }> = {
+const feeCaps: Record<PensionWrapper, { readonly rule: string }> = {
   "pension-comprehensive": { rule: "PF-04" },
   "pension-general": { rule: "PF-05" },
   "provident-for-annuity": { rule: "PEN-22" },
@@ -111,9 +111,9 @@ function check(i: PensionInput) {
 }
 
 interface LedgerOut {
-  balance: number;
-  insurance: number;
-  series: number[];
+  readonly balance: number;
+  readonly insurance: number;
+  readonly series: readonly number[];
 }
 
 /**
@@ -246,7 +246,7 @@ function runPensionUnder(input: PensionInput, ctx: RunContext, floor = false): P
   const existingOwn = employee ? (p.existingEmployeeRate ?? 0) * income : 0;
 
   const years: YearRelief[] = [];
-  const working: PensionResult["working"] = { years: [] };
+  const workingYears: PensionResult["working"]["years"][number][] = [];
   // G-23: whether some year's relief at the floor of credit points buys a different deposit, so the run at the floor can leave less; and
   // the open readings the person's relief and the floor's rest on, each over every year
   let pointsMayLower = false;
@@ -277,7 +277,7 @@ function runPensionUnder(input: PensionInput, ctx: RunContext, floor = false): P
     // new money gets neither the deduction nor the credit, or the credit is cut to the year's tax
     if (year === 1 && first > 1 && (r.relief.creditCap.binds || r.relief.credited + r.relief.deduction < r.gross - 1e-6)) tally.flag("A-30", 1);
     years.push({ year, net: netYear, gross: r.gross, formula: r.relief.formula, beneficiary: r.relief.beneficiary, credited: r.relief.credited, credit: r.relief.credit, tier1: r.relief.tier1, tier2: r.relief.tier2, deduction: r.relief.deduction, deductionValue: r.relief.deductionValue, relief: r.relief.relief });
-    working.years.push({ year, creditCap: r.relief.creditCap });
+    workingYears.push({ year, creditCap: r.relief.creditCap });
     return r.gross;
   });
   if (years.some((y) => y.formula === "F-32")) formulas.push("F-32");
@@ -345,7 +345,7 @@ function runPensionUnder(input: PensionInput, ctx: RunContext, floor = false): P
       insurance: out.insurance,
     },
   });
-  return { ...result, exit, years, deposits: gross, working };
+  return { ...result, exit, years, deposits: gross, working: { years: workingYears } };
 }
 
 /**

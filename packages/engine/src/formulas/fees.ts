@@ -4,33 +4,33 @@ import { assertNever } from "@finance-tool/schema";
 
 /** A tariff line (F-12): `min(cap × amount, max(min, min(rate × amount + perShare × shares, max)))`, plus a per-share part above a threshold where the tariff has one. */
 export interface Commission {
-  rate: number;
-  min?: number;
-  max?: number;
+  readonly rate: number;
+  readonly min?: number;
+  readonly max?: number;
   /**
    * The currency of the line's sums (its minimum, maximum, flat price and fees per share): shekels (default), or the instrument's own currency,
    * kept in it and charged at that currency's rate at each trade (`TradeTerms.fxRate`, the month's rate on the run's path). A sum in another
    * currency than the line's says so in `sumIn`.
    */
-  in?: "nis" | "instrument";
+  readonly in?: "nis" | "instrument";
   /**
    * F-12, F-101 The currency of each sum that is not in the line's (`in`): a sum a group or the person sets in shekels over a line whose sums are
    * in the fund's currency, or the reverse. Each sum is read at its own currency's rate, so the line's other sums keep theirs.
    */
-  sumIn?: Partial<Record<CommissionSum, "nis" | "instrument">>;
+  readonly sumIn?: Partial<Record<CommissionSum, "nis" | "instrument">>;
   /**
    * A flat price for an order up to a sum (BRK-54); a larger order pays the rest of the line. Both in NIS, or the instrument's currency under `in`.
    * On a conversion it is the one-step form of a price by size (`SizedConversion`, `sizedOf`).
    */
-  flatUpTo?: { amount: number; upTo: number };
+  readonly flatUpTo?: { readonly amount: number; readonly upTo: number };
   /** A fee per share above a number of shares in one order (BRK-40). */
-  perShareAbove?: { shares: number; perShare: number };
+  readonly perShareAbove?: { readonly shares: number; readonly perShare: number };
   /** A fee per share on the whole order, in the line's currency (`in`). Needs the share price. */
-  perShare?: number;
+  readonly perShare?: number;
   /** The most the commission can be, as a fraction of the trade value; it wins over the minimum (E3). */
-  cap?: number;
+  readonly cap?: number;
   /** F-13: a conversion priced in shekels per unit of the currency converted (Psagot's 1.5 agorot a dollar). */
-  perCurrencyUnit?: number;
+  readonly perCurrencyUnit?: number;
 }
 
 /** The sums of a tariff line, each in a currency (`Commission.in`, `Commission.sumIn`). */
@@ -50,7 +50,7 @@ export function sumRate(c: Commission, sum: CommissionSum, fxRate: number): numb
  * F-12, F-101 A line with sums set in `currency`: each named sum is marked in that currency where it is not the line's (`sumIn`), and loses its
  * mark where it is; the line's other sums keep their own.
  */
-export function withSumsIn(c: Commission, currency: "nis" | "instrument", ...sums: CommissionSum[]): Commission {
+export function withSumsIn(c: Commission, currency: "nis" | "instrument", ...sums: readonly CommissionSum[]): Commission {
   const marks = { ...c.sumIn };
   for (const s of sums) {
     if ((c.in ?? "nis") === currency) delete marks[s];
@@ -62,16 +62,16 @@ export function withSumsIn(c: Commission, currency: "nis" | "instrument", ...sum
 
 /** A sum in a currency (F-103's charge per dividend): shekels, or the instrument's own currency, read at that currency's rate of the month. */
 export interface Sum {
-  amount: number;
-  in: "nis" | "instrument";
+  readonly amount: number;
+  readonly in: "nis" | "instrument";
 }
 
 /** Converts a tariff line's fixed amounts to NIS: the rate of the instrument's currency at the trade. */
 export interface TradeTerms {
   /** NIS per unit of the instrument's currency at the trade; 1 for a shekel instrument. */
-  fxRate: number;
+  readonly fxRate: number;
   /** Instrument price in its own currency, for per-share fees. */
-  sharePrice?: number;
+  readonly sharePrice?: number;
 }
 
 /**
@@ -140,7 +140,7 @@ const isFixedSum = (line: Commission): boolean =>
  * the caller keeps the cash for the next order (F-12, F-109). The iteration finds that on its first step: from
  * `V = cash` it reaches `cash − fee_trade(cash) ≤ 0`, as the commission on any trade is at least that minimum.
  */
-export function buyWithCash(cash: number, line: Commission | undefined, terms: TradeTerms): { trade: number; commission: number } {
+export function buyWithCash(cash: number, line: Commission | undefined, terms: TradeTerms): { readonly trade: number; readonly commission: number } {
   const none = { trade: 0, commission: 0 };
   if (!(cash > 0)) return none;
   // A flat price jumps at its sum, which the iteration below cannot cross: an order that fits under it is settled here, and a larger one leaves the flat price out.
@@ -176,9 +176,9 @@ export function tradeOfCash(cash: number, cost: (trade: number) => number): numb
 
 /** F-13 A conversion of shekels: the shekels `converted`, its fee and spread `cost`, and what it buys, `left`, in shekels at its rate. */
 export interface Conversion {
-  converted: number;
-  cost: number;
-  left: number;
+  readonly converted: number;
+  readonly cost: number;
+  readonly left: number;
 }
 
 /**
@@ -190,7 +190,7 @@ export interface Conversion {
  * charged, and the cash waits for the next order in the pocket it was in. What the cash does not spend (`left`, a deal's charge that jumps past
  * it) waits in the fund's currency, converted already, as F-109's two pockets keep it.
  */
-export function orderByAmount<B extends { trade: number; commission: number; left?: number }>(fresh: number, held: number, conv: Conversion, buy: (cash: number) => B): { converts: boolean; fx: number; bought: B; leftNis: number; leftHeld: number } | null {
+export function orderByAmount<B extends { readonly trade: number; readonly commission: number; readonly left?: number }>(fresh: number, held: number, conv: Conversion, buy: (cash: number) => B): { readonly converts: boolean; readonly fx: number; readonly bought: B; readonly leftNis: number; readonly leftHeld: number } | null {
   const converts = conv.left > 0;
   const bought = buy((converts ? conv.left : 0) + held);
   if (!(bought.trade > 0)) return null;
@@ -228,16 +228,16 @@ export function navBought(trade: number, halfSpread: number): number {
  * step from nothing). `upTo` is in the steps' currency (`SizedConversion.in`); a step with no top is `Infinity`.
  */
 export interface SizeStep {
-  upTo: number;
-  price:
+  readonly upTo: number;
+  readonly price:
     /** nothing */
-    | { kind: "exempt" }
+    | { readonly kind: "exempt" }
     /** a sum on each conversion, in the steps' currency: a flat price for a small conversion */
-    | { kind: "flat"; amount: number }
+    | { readonly kind: "flat"; readonly amount: number }
     /** the line's price with the share `off` taken off its rate and its price per unit of currency, and off its minimum where `onMin` (F-116's reading) */
-    | { kind: "discount"; off: number; onMin: boolean }
+    | { readonly kind: "discount"; readonly off: number; readonly onMin: boolean }
     /** the line with `rate` in place of its own rate: a spread that changes with the conversion's size */
-    | { kind: "rate"; rate: number };
+    | { readonly kind: "rate"; readonly rate: number };
 }
 
 /**
@@ -247,9 +247,9 @@ export interface SizeStep {
  * and the currency sold on a sale (the site's reading of the records' words, F-13); the line's rate is charged on the shekels converted.
  */
 export interface SizedConversion {
-  line: number | Commission;
-  steps: SizeStep[];
-  in: "nis" | "instrument";
+  readonly line: number | Commission;
+  readonly steps: readonly SizeStep[];
+  readonly in: "nis" | "instrument";
 }
 
 /** F-13 A conversion's price: a bare percentage, a line with bounds (`Commission`), or a price by the conversion's size. */
@@ -362,7 +362,7 @@ export function saleConversion(fee: ConversionPrice | undefined, amount: number,
 }
 
 /** F-13: the tops, in shekels at the rate of the conversion, where the fee's or the spread's price changes, ascending; Infinity is none. */
-function stepTops(prices: (ConversionPrice | undefined)[], terms: TradeTerms): number[] {
+function stepTops(prices: readonly (ConversionPrice | undefined)[], terms: TradeTerms): readonly number[] {
   const tops = new Set<number>();
   for (const p of prices) {
     if (p === undefined || typeof p === "number") continue;
@@ -379,9 +379,9 @@ function stepTops(prices: (ConversionPrice | undefined)[], terms: TradeTerms): n
  * them from its line's fee and spread (`conversionStretches`), an account priced by a deal from the deal's conversion fees (F-115, F-128).
  */
 export interface ConversionStretch {
-  lo: number;
-  hi: number;
-  cost: (c: number) => number;
+  readonly lo: number;
+  readonly hi: number;
+  readonly cost: (c: number) => number;
 }
 
 /**
@@ -389,7 +389,7 @@ export interface ConversionStretch {
  * (its cost, and whatever else the caller keeps of it), read at its top where it has one (a top belongs to the step below it), else just
  * above its bottom.
  */
-export function stretchesAt<T extends Pick<ConversionStretch, "cost">>(tops: readonly number[], at: (inside: number) => T): (T & ConversionStretch)[] {
+export function stretchesAt<T extends Pick<ConversionStretch, "cost">>(tops: readonly number[], at: (inside: number) => T): readonly (T & ConversionStretch)[] {
   const out: (T & ConversionStretch)[] = [];
   let lo = 0;
   for (const hi of [...tops, Infinity]) {
@@ -400,7 +400,7 @@ export function stretchesAt<T extends Pick<ConversionStretch, "cost">>(tops: rea
 }
 
 /** F-13 A house's conversion on a purchase as stretches: its line's fee and spread, each priced by its own steps (`SizedConversion`). */
-export function conversionStretches(fee: ConversionPrice | undefined, spread: ConversionPrice, terms: TradeTerms): ConversionStretch[] {
+export function conversionStretches(fee: ConversionPrice | undefined, spread: ConversionPrice, terms: TradeTerms): readonly ConversionStretch[] {
   const parts = [fee, spread].filter((p): p is ConversionPrice => p !== undefined && typeof p !== "number").map(sizedOf);
   const bare = [fee, spread].filter((p): p is number => typeof p === "number").reduce((a, b) => a + b, 0);
   return stretchesAt(stepTops([fee, spread], terms), (inside) => {
@@ -432,7 +432,7 @@ function shekelsFor(value: number, st: ConversionStretch): number {
  * buying just over the top can take fewer shekels than buying `owed` in the dearer step; the fewest is taken, and what it buys beyond `owed`
  * is `extra`, kept in the fund's currency, and `at` is the stretch it falls in (-1 where nothing is owed).
  */
-export function boughtFor(owed: number, stretches: readonly ConversionStretch[], cent: number): { converted: number; cost: number; extra: number; at: number } {
+export function boughtFor(owed: number, stretches: readonly ConversionStretch[], cent: number): { readonly converted: number; readonly cost: number; readonly extra: number; readonly at: number } {
   if (!(owed > 0)) return { converted: 0, cost: 0, extra: 0, at: -1 };
   let best: { converted: number; cost: number; extra: number; at: number } | undefined;
   stretches.forEach((st, k) => {
@@ -448,7 +448,7 @@ export function boughtFor(owed: number, stretches: readonly ConversionStretch[],
 }
 
 /** F-13 `boughtFor` on a house's line: a cent of the fund's currency at the rate of the conversion. */
-export function convertFor(owed: number, fee: ConversionPrice | undefined, terms: TradeTerms, spread: ConversionPrice = 0): { converted: number; cost: number; extra: number } {
+export function convertFor(owed: number, fee: ConversionPrice | undefined, terms: TradeTerms, spread: ConversionPrice = 0): { readonly converted: number; readonly cost: number; readonly extra: number } {
   const { at: _, ...conv } = boughtFor(owed, conversionStretches(fee, spread, terms), 0.01 * terms.fxRate);
   return conv;
 }
@@ -461,7 +461,7 @@ export function convertFor(owed: number, fee: ConversionPrice | undefined, terms
  * A step that charges less (nothing, a flat price, a share off) can make a conversion below the whole cash buy the most: the rest of the cash
  * waits unconverted.
  */
-export function mostBought(cash: number, stretches: readonly ConversionStretch[]): Conversion & { at: number } {
+export function mostBought(cash: number, stretches: readonly ConversionStretch[]): Conversion & { readonly at: number } {
   let best = { converted: 0, cost: 0, left: 0, at: -1 };
   if (!(cash > 0)) return best;
   stretches.forEach((st, k) => {
@@ -484,7 +484,7 @@ export function convertedAtMost(cash: number, fee: ConversionPrice | undefined, 
  * below (from there the stretch below buys its top and the rest waits) and in the stretch above (from just over there the stretch above buys
  * more). Between two of them the stretch chosen holds, so what the cash costs never falls inside.
  */
-export function stretchCuts(stretches: readonly ConversionStretch[]): number[] {
+export function stretchCuts(stretches: readonly ConversionStretch[]): readonly number[] {
   const cuts = new Set<number>();
   stretches.forEach((st, k) => {
     if (!Number.isFinite(st.hi)) return;
@@ -501,14 +501,14 @@ export function stretchCuts(stretches: readonly ConversionStretch[]): number[] {
  * rest (`convert`, the fewest shekels that buy what is owed, `boughtFor`). What the conversion buys beyond what is owed waits in the fund's
  * currency. A house's row and an account priced by a deal (F-128) place their unit orders through it. Null where no unit is paid for.
  */
-export function orderInUnits<B extends { commission: number }, C extends { converted: number; cost: number; extra: number }>(
+export function orderInUnits<B extends { readonly commission: number }, C extends { readonly converted: number; readonly cost: number; readonly extra: number }>(
   fresh: number,
   held: number,
   ask: number,
   most: number,
   price: (trade: number) => B,
   convert: (owed: number) => C,
-): { trade: number; bought: B; conv: C; leftNis: number; leftHeld: number } | null {
+): { readonly trade: number; readonly bought: B; readonly conv: C; readonly leftNis: number; readonly leftHeld: number } | null {
   for (let n = Math.floor(most / ask + 1e-9); n > 0; n--) {
     const trade = n * ask;
     const bought = price(trade);
@@ -522,11 +522,11 @@ export function orderInUnits<B extends { commission: number }, C extends { conve
 
 /** A custody fee per period (F-14), on the holdings it applies to. */
 export interface Custody {
-  rate: number;
-  min?: number;
-  max?: number;
+  readonly rate: number;
+  readonly min?: number;
+  readonly max?: number;
   /** Months per charging period (3 for a quarterly tariff). */
-  everyMonths: number;
+  readonly everyMonths: number;
 }
 
 /**
@@ -560,8 +560,8 @@ export function balanceFee(annualRate: number, cap: number, balance: number): nu
 /** A discounted fee and the list fee it reverts to (A-19). */
 export interface Discount {
   /** Months the provider says the discount lasts. */
-  months: number;
-  listRate: number;
+  readonly months: number;
+  readonly listRate: number;
 }
 
 /**
@@ -586,11 +586,11 @@ export function discountEnd(discount: Discount, minMonths: number, endsBy?: numb
 
 /** The provident family's fee lines with their discounts (F-11, F-15, A-18, A-19): the shape the provident and pension runs take. */
 export interface DiscountedFees {
-  deposit: number;
-  balance: number;
-  direct: number;
-  discount?: Discount;
-  depositDiscount?: Discount;
+  readonly deposit: number;
+  readonly balance: number;
+  readonly direct: number;
+  readonly discount?: Discount;
+  readonly depositDiscount?: Discount;
 }
 
 /** The discount that belongs to each line: the balance fee's is `discount`, the deposit fee's `depositDiscount`; direct expenses have none. */
@@ -644,10 +644,9 @@ export function revertRate(fees: DiscountedFees, line: "deposit" | "balance" | "
 
 /** F-81 on a discounted line: the line scaled by `k` in both of its periods, the discounted rate and the rate it reverts to alike. */
 export function withFeeScaled<T extends DiscountedFees>(fees: T, line: "deposit" | "balance" | "direct", k: number): T {
-  const next: DiscountedFees = { ...fees, [line]: fees[line] * k };
   const key = discountKey[line];
   const d = key !== null ? fees[key] : undefined;
-  if (key !== null && d) next[key] = { ...d, listRate: d.listRate * k };
+  const next: DiscountedFees = { ...fees, [line]: fees[line] * k, ...(key !== null && d ? { [key]: { ...d, listRate: d.listRate * k } } : {}) };
   return next as T;
 }
 
