@@ -1541,16 +1541,27 @@ function fundSpec(ctx: Ctx, typedRec: FundRecord, line?: { exchange: Venue | nul
   if (stop) {
     return { reason: { code: "rule-open", ruleId: stop.ruleId, ...(stop.question ? { question: stop.question } : {}) } };
   }
-  // F-65: a fund in a foreign currency other than its index's; a shekel fund on a dollar index is the usual case, not one
+  return { spec, other: otherCurrencyOf(rec, exposure, spec.fund.indexCurrency), a03: a03CurrencyOf(spec, rec, exposure) };
+}
+
+/**
+ * F-65: what a fund's row says of a foreign currency other than its index's (`OtherCurrency`), from its record and its run's index currency
+ * (`ic`): a line not said, on the stand-in or a candidate, names none; a known one names its own; a fund with none whose own currency is
+ * foreign on an index in another moves with its own. A shekel fund on a dollar index is the usual case, not one.
+ */
+function otherCurrencyOf(rec: FundRecord, exposure: Pick<ExposureRecord, "currency"> | undefined, ic: Spec["fund"]["indexCurrency"]): OtherCurrency | null {
   const differs = !!exposure && !isShekel(rec.currency) && rec.currency !== exposure.currency;
-  const ic = spec.fund.indexCurrency;
-  const other: OtherCurrency | null =
-    ic && ic.line !== "known" ? { kind: "line-not-said", index: ic.code, moves: ic.moves }
-    : !differs ? null
-    : !ic ? { kind: "own", currency: currencyNotSaid(rec) ? null : rec.currency }
-    : ic.moves === "index" ? { kind: "follows-index", currency: rec.currency, index: ic.code }
-    : { kind: "hedged", currency: rec.currency, index: ic.code };
-  return { spec, other, a03: a03CurrencyOf(spec, rec, exposure) };
+  if (!ic) return differs ? { kind: "own", currency: currencyNotSaid(rec) ? null : rec.currency } : null;
+  switch (ic.line) {
+    case "not-said":
+    case "candidate":
+      return { kind: "line-not-said", index: ic.code, moves: ic.moves };
+    case "known":
+      if (!differs) return null;
+      return ic.moves === "index" ? { kind: "follows-index", currency: rec.currency, index: ic.code } : { kind: "hedged", currency: rec.currency, index: ic.code };
+    default:
+      return assertNever(ic.line);
+  }
 }
 
 /**
@@ -2318,7 +2329,18 @@ export function pairValue(a: PairValueArgs): number | null {
  */
 function a03CurrencyOf(spec: Spec, rec: FundRecord, exposure: Pick<ExposureRecord, "currency"> | undefined): string | null {
   const ic = spec.fund.indexCurrency;
-  if (ic) return ic.moves === "index" ? ic.code : ic.line !== "not-said" ? (spec.currency?.code ?? null) : null;
+  if (ic?.moves === "index") return ic.code;
+  if (ic) {
+    switch (ic.line) {
+      case "known":
+      case "candidate":
+        return spec.currency?.code ?? null;
+      case "not-said":
+        return null;
+      default:
+        return assertNever(ic.line);
+    }
+  }
   if (spec.market.returnIn === "instrument") return spec.currency?.code ?? isoCurrency(rec.currency);
   return rec.hedged !== true && exposure && !isShekel(exposure.currency) ? exposure.currency : null;
 }
@@ -2338,11 +2360,23 @@ export function pairValueFigure(a: PairValueArgs & { about: string; dollarChange
   // one, and only where the figure is on that reading (`DenominationCautiousLabel.taken`); a candidate line in another currency holds its
   // own still in its run, as a known line does
   const heldTaken = r.row.run.labels.some((l) => l.code === "cautious" && l.denomination !== undefined && l.taken === "line");
-  if (a.dollarChange && ic?.moves === "index" && (ic.line !== "not-said" || heldTaken)) {
+  if (a.dollarChange && ic?.moves === "index") {
     // the currency it is bought in, by name where the person said it; not said, on the stand-in or a candidate line, the words name none
-    const word = ic.line === "known" && r.spec.currency ? currencyWord(r.spec.currency.code) : null;
-    const held = word ? { input: copy.kinds.heldStillInput(word), about: copy.kinds.heldStillAbout(word) } : copy.kinds.heldStillNotSaid;
-    extra[held.input] = computed(0, "pct_per_year", "F-94", {}, { today: r.ctx.bundle.today, about: held.about });
+    const held = ((): { input: string; about: string } | null => {
+      switch (ic.line) {
+        case "known": {
+          const word = r.spec.currency ? currencyWord(r.spec.currency.code) : null;
+          return word ? { input: copy.kinds.heldStillInput(word), about: copy.kinds.heldStillAbout(word) } : copy.kinds.heldStillNotSaid;
+        }
+        case "candidate":
+          return copy.kinds.heldStillNotSaid;
+        case "not-said":
+          return heldTaken ? copy.kinds.heldStillNotSaid : null;
+        default:
+          return assertNever(ic.line);
+      }
+    })();
+    if (held) extra[held.input] = computed(0, "pct_per_year", "F-94", {}, { today: r.ctx.bundle.today, about: held.about });
   }
   return valueFigure(r.ctx, r.row, { house: a.providerId, fund: a.fundId, spec: r.spec, row: r.row }, a.about, extra);
 }

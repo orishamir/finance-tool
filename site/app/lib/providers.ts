@@ -4,7 +4,7 @@
 // state. Pure: no storage; the bundle is fetched once.
 import type { DealsInBundle } from "./deal-account/bundle";
 import type { Missing } from "./deal-account/plan";
-import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, tieThreshold, type AddedDividends, type RunContext } from "@finance-tool/engine";
+import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, tieThreshold, type AddedDividends, type IndexCurrencyLine, type RunContext } from "@finance-tool/engine";
 import { isoCurrency, isShekel, isTaseForeignLine, type ExposureRecord, type FeesSnapshot, type FundListFile, type FundRecord, type ParameterRecord, type RuleRecord } from "@finance-tool/schema";
 import { nisPerNumber, type FxHistory, type FxSnapshot } from "./fx";
 import { withoutLtd } from "./company-name";
@@ -359,10 +359,10 @@ export function fundRun(
   if (!other) market.fxChange = f;
   else if (other.moves === "index") {
     market.indexFxChange = f;
-    market.fxChange = other.line === "not-said" ? f : 0;
+    market.fxChange = ({ known: 0, candidate: 0, "not-said": f } satisfies Record<IndexCurrencyLine, number>)[other.line];
   } else {
     market.indexFxChange = 0;
-    market.fxChange = other.line === "not-said" ? 0 : f;
+    market.fxChange = ({ known: f, candidate: f, "not-said": 0 } satisfies Record<IndexCurrencyLine, number>)[other.line];
   }
   const quote = rec.trading_currency_on_tase;
   if (quote === null || !isShekel(quote)) {

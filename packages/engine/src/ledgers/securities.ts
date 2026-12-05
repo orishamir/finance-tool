@@ -12,7 +12,7 @@ import { promotedDrag } from "../formulas/fund-promotion.ts";
 import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../resolver.ts";
 import { acrossReadings, denominationIndex, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
 import { memoRun } from "../run-memo.ts";
-import { gapVersionNotSaid, RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
+import { gapVersionNotSaid, RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type DenominationWhy, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
 import { boundsRaised, exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, SalesDuringRun, takeCounted, taxedBeside, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 import { firstFifo, indexedCost, LotQueue, lotsAsCounted, saleGain, type Lot } from "./lots.ts";
 import { dealCharges, scaled, type Charged, type DealAccount, type MonthActivity } from "./deal-account.ts";
@@ -119,7 +119,7 @@ export interface Fund {
    * read on one line it could be on in another currency than its index's (the site prices it on each, F-65): run as a known line in that
    * currency, its cautious figure saying the line was not said.
    */
-  indexCurrency?: { code: string; moves: "index" | "line"; line: "known" | "not-said" | "candidate" };
+  indexCurrency?: { code: string; moves: "index" | "line"; line: IndexCurrencyLine };
   /**
    * Israeli fund (TXS-14, D119): its own document naming it a foreign-investment fund, the statement behind `principalCurrency` where the
    * documents name one (its `currency` is that one). A run on the site's reading carries it, so a page names the fund's document beside
@@ -346,6 +346,25 @@ export function statedTaxIndexOf(fund: Pick<Fund, "kind" | "statedIndex">): TaxI
  */
 export type TaxIndex = "fx" | "principal" | "index" | "held" | "cpi";
 
+/** F-65: whether the line of a fund bought in another currency than its index's is known, not said, or one it could be on (`Fund.indexCurrency`). */
+export type IndexCurrencyLine = "known" | "not-said" | "candidate";
+
+/**
+ * F-65: why the site holds no reading of its own of TXF OQ34 for a fund on a line in another currency than its index's: a line not said, on
+ * the stand-in or a candidate, gives that as its reason; a known line the fund's documents where the site did not read them, else the law.
+ */
+function denominationWhyOf(line: IndexCurrencyLine, notKnown: Fund["notKnown"]): DenominationWhy {
+  switch (line) {
+    case "known":
+      return notKnown === "documents" ? "documents" : "law";
+    case "not-said":
+    case "candidate":
+      return "line-not-said";
+    default:
+      return assertNever(line);
+  }
+}
+
 /** F-04: the rule `taxIndexOf` cites for a fund's tax index: TXF-03 for a foreign-currency fund held directly, TXS-14 for an Israeli fund; else none. */
 export function taxIndexRule(fund: Pick<Fund, "kind">): "TXF-03" | "TXS-14" | null {
   return fund.kind === "foreign-fund" ? "TXF-03" : fund.kind === "israeli-fund" ? "TXS-14" : null;
@@ -372,9 +391,17 @@ export function taxIndexOf(fund: Pick<Fund, "kind" | "recordCurrency" | "princip
   if (rule) reads.cite(rule);
   const other = fund.indexCurrency;
   if (fund.kind === "foreign-fund" && other) {
-    const why = other.line !== "known" ? "line-not-said" : fund.notKnown === "documents" ? "documents" : "law";
-    if (book.denomination(denominationIndex, why) === "index") return "index";
-    return other.line === "not-said" && other.moves === "index" ? "held" : "fx";
+    if (book.denomination(denominationIndex, denominationWhyOf(other.line, fund.notKnown)) === "index") return "index";
+    switch (other.line) {
+      case "known":
+      case "candidate":
+        return "fx";
+      // the stand-in moves with the index's currency, so a line in another currency is measured by one held at A-03's default
+      case "not-said":
+        return other.moves === "index" ? "held" : "fx";
+      default:
+        return assertNever(other.line);
+    }
   }
   if (fund.kind === "foreign-fund") return "fx";
   if (fund.kind === "israeli-fund" && fund.principalCurrency !== undefined) return book.taxIndex(foreignInvestmentFundIndex, fund.notKnown);
@@ -639,10 +666,19 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
     if (market.returnIn !== "instrument" || market.indexFxChange === undefined) throw new Error(`F-65: fund bought in another currency than its index's ${other.code} run without A-01 in a foreign currency and market.indexFxChange`);
     // the line's currency is the run's instrument currency, the other reading of TXF OQ34 and what the conversion is priced in
     if (!tariff.currency) throw new Error(`F-65: fund bought in another currency than its index's ${other.code} run with no tariff.currency, the line's currency`);
-    if (other.line !== "not-said" && tariff.currency.code === other.code) throw new Error(`F-65: fund's index currency ${other.code} is its line's own; a fund on a line in its index's currency is no fund bought in another`);
-    // a line not said is run in its index's currency as the stand-in, whose path is then the index's
-    if (other.line === "not-said" && tariff.currency.code !== other.code) throw new Error(`F-65: a fund whose line's currency was not said is run in its index's ${other.code} as the stand-in, not ${tariff.currency.code}`);
-    if (other.line === "not-said" && other.moves === "index" && market.fxChange !== market.indexFxChange) throw new Error(`F-65: the stand-in for a line not said is the index's ${other.code}, whose path market.fxChange must be market.indexFxChange`);
+    switch (other.line) {
+      case "known":
+      case "candidate":
+        if (tariff.currency.code === other.code) throw new Error(`F-65: fund's index currency ${other.code} is its line's own; a fund on a line in its index's currency is no fund bought in another`);
+        break;
+      // a line not said is run in its index's currency as the stand-in, whose path is then the index's
+      case "not-said":
+        if (tariff.currency.code !== other.code) throw new Error(`F-65: a fund whose line's currency was not said is run in its index's ${other.code} as the stand-in, not ${tariff.currency.code}`);
+        if (other.moves === "index" && market.fxChange !== market.indexFxChange) throw new Error(`F-65: the stand-in for a line not said is the index's ${other.code}, whose path market.fxChange must be market.indexFxChange`);
+        break;
+      default:
+        assertNever(other.line);
+    }
   }
   const indexPath = other ? fxPath(market.indexFxChange ?? 0, T) : null;
   // F-04: the tax index's path. TXS-14: on the principal-currency reading of TXS OQ26, a foreign-investment fund's index is that currency's;
