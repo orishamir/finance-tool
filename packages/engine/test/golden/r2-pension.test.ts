@@ -351,8 +351,9 @@ describe("F-31, F-32, F-53, F-49 pension (S27, S28, S29)", () => {
   });
 
   it("the pension needs the person's salary or income (A-12)", () => {
-    expect(() => runPension({ ...s27, pension: { employment: "employee" } }, ctx)).toThrow(/monthlySalary/);
-    expect(() => runPension({ ...s27, pension: { employment: "self-employed" } }, ctx)).toThrow(/annualIncome/);
+    // the type asks for each; the run still refuses an input that reaches it without, from data no compiler read
+    expect(() => runPension({ ...s27, pension: { employment: "employee" } as unknown as PensionInput["pension"] }, ctx)).toThrow(/monthlySalary/);
+    expect(() => runPension({ ...s27, pension: { employment: "self-employed" } as unknown as PensionInput["pension"] }, ctx)).toThrow(/annualIncome/);
   });
 });
 
@@ -396,7 +397,7 @@ describe("S30 provident fund for annuity, same money as S27", () => {
 
 describe("F-52 pension employer line: TXP-10 on the salary the employer deposits on", () => {
   const base: PensionInput = { ...s27, wrapper: "provident-for-annuity", fees: { deposit: 0, balance: 0.005, direct: 0 }, insurance: { rate: 0 }, goal: { amountNow: 0, monthly: 0, months: 120 } };
-  const withEmployer = (employer: NonNullable<PensionInput["pension"]["employer"]>, monthlySalary = 50_000): PensionInput => ({
+  const withEmployer = (employer: NonNullable<Extract<PensionInput["pension"], { employment: "employee" }>["employer"]>, monthlySalary = 50_000): PensionInput => ({
     ...base,
     pension: { employment: "employee", monthlySalary, existingEmployeeRate: 0, employer },
   });

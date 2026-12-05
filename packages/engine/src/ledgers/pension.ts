@@ -14,14 +14,15 @@ import { lookedAt, reachesTie, SAME_GROSS, Tally, taxedBeside, type Profile } fr
 
 export type PensionWrapper = "pension-comprehensive" | "pension-general" | "provident-for-annuity";
 
-/** A-12 for a pension: who the person is and what is already deposited through work (annual figures are 12 × monthly). */
-export interface PensionProfile {
-  readonly employment: "employee" | "self-employed";
-  /** Employee: gross monthly salary. */
-  readonly monthlySalary?: number;
-  /** Self-employed: taxable business income for the year. */
-  readonly annualIncome?: number;
-  /** Employee deposits already made through work, a share of salary. They use the credit cap first (TXP-02). */
+/** A-12 for a pension: who the person is, their income, and what is already deposited through work (annual figures are 12 × monthly). */
+export type PensionProfile = PensionEmployee | PensionSelfEmployed;
+
+/** An employee, by the gross monthly salary. */
+export interface PensionEmployee {
+  readonly employment: "employee";
+  /** Gross monthly salary. */
+  readonly monthlySalary: number;
+  /** Deposits already made through work, a share of salary. They use the credit cap first (TXP-02). */
   readonly existingEmployeeRate?: number;
   /**
    * The employer's rates on the payslip, shares of salary: pension (tagmulim) and severance (A-12). `salary` is the salary the employer
@@ -29,6 +30,13 @@ export interface PensionProfile {
    * it is TXP-10's "salary", the salary on which the employer paid the fund. Without it the employer deposits on `monthlySalary`.
    */
   readonly employer?: { readonly pensionRate: number; readonly severanceRate: number; readonly salary?: number };
+}
+
+/** A self-employed person, by the year's taxable business income; no employer deposits. */
+export interface PensionSelfEmployed {
+  readonly employment: "self-employed";
+  /** Taxable business income for the year. */
+  readonly annualIncome: number;
 }
 
 export interface PensionInput {
@@ -94,20 +102,37 @@ function citeIfPresent(book: Pick<RuleBook, "cite">, ids: readonly string[]) {
 }
 
 /** The salary the employer deposits on (TXP-10's "salary"): the one the payslip's rates apply to. */
-const depositSalary = (p: PensionProfile) => p.employer?.salary ?? p.monthlySalary ?? 0;
+const depositSalary = (p: PensionEmployee): number => p.employer?.salary ?? p.monthlySalary;
 
-const employerMonthly = (p: PensionProfile) =>
-  p.employer ? (p.employer.pensionRate + p.employer.severanceRate) * depositSalary(p) : 0;
+/** The employer's monthly deposit: its rates on the salary it deposits on; none for a self-employed person. */
+function employerMonthly(p: PensionProfile): number {
+  switch (p.employment) {
+    case "employee":
+      return p.employer ? (p.employer.pensionRate + p.employer.severanceRate) * depositSalary(p) : 0;
+    case "self-employed":
+      return 0;
+  }
+}
+
+/** The year's income the relief reads: twelve months of an employee's salary, or a self-employed person's business income. */
+function yearIncome(p: PensionProfile): number {
+  switch (p.employment) {
+    case "employee":
+      return 12 * p.monthlySalary;
+    case "self-employed":
+      return p.annualIncome;
+  }
+}
 
 /** Checks the person's A-12 inputs once, with the field named. */
 function check(i: PensionInput) {
   const p = i.pension;
-  if (p.employment === "self-employed" && p.employer) throw new RangeError("a self-employed person has no employer deposits (pension.employer)");
+  if (p.employment === "self-employed" && "employer" in p) throw new RangeError("a self-employed person has no employer deposits (pension.employer)");
   if (i.wrapper === "provident-for-annuity" && i.insurance.rate > 0) throw new RangeError("a provident fund for annuity has no pooled insurance (PEN-35): insurance.rate must be 0");
   // Without new money there is nothing to relieve, so no income is needed (a holding's existing balance only).
   if (i.goal.amountNow === 0 && i.goal.monthly === 0) return;
-  if (p.employment === "employee" && !(p.monthlySalary !== undefined && p.monthlySalary > 0)) throw new RangeError("pension.monthlySalary is required for an employee (A-12)");
-  if (p.employment === "self-employed" && !(p.annualIncome !== undefined && p.annualIncome > 0)) throw new RangeError("pension.annualIncome is required for a self-employed person (A-12)");
+  if (p.employment === "employee" && !(p.monthlySalary > 0)) throw new RangeError("pension.monthlySalary is required for an employee (A-12)");
+  if (p.employment === "self-employed" && !(p.annualIncome > 0)) throw new RangeError("pension.annualIncome is required for a self-employed person (A-12)");
 }
 
 interface LedgerOut {
@@ -240,10 +265,10 @@ function runPensionUnder(input: PensionInput, ctx: RunContext, floor = false): P
   const employee = p.employment === "employee";
   // The person's work in every tax year is a whole year's: the income, the own deposits already made through work and the employer's
   // deposits, so TXP-03's 16% test counts own and employer money on one basis; only the run's new money starts at the run date (A-30).
-  const income = employee ? 12 * (p.monthlySalary ?? 0) : (p.annualIncome ?? 0);
+  const income = yearIncome(p);
   const employerMonth = employerMonthly(p);
   const insured = employee && employerMonth > 0 ? income : 0;
-  const existingOwn = employee ? (p.existingEmployeeRate ?? 0) * income : 0;
+  const existingOwn = p.employment === "employee" ? (p.existingEmployeeRate ?? 0) * income : 0;
 
   const years: YearRelief[] = [];
   const workingYears: PensionResult["working"]["years"][number][] = [];
@@ -372,14 +397,14 @@ export function employerLinePension(input: PensionInput, ctx: RunContext): Pensi
 function employerLinePensionUnder(input: PensionInput, ctx: RunContext): PensionEmployerLine {
   check(input);
   const p = input.pension;
-  if (!p.employer || p.employment !== "employee") throw new RangeError("pension.employer is required for the employer line (A-12)");
+  if (p.employment !== "employee" || !p.employer) throw new RangeError("pension.employer is required for the employer line (A-12)");
   const book = ruleBook(ctx, { inflation: input.market.inflation });
   const { goal } = input;
   const first = goal.firstMonth ?? 1;
   const T = goal.months;
   const I = cpiPath(input.market.inflation, T);
   const tally = new Tally();
-  const salary = p.monthlySalary ?? 0;
+  const salary = p.monthlySalary;
   const deposited = depositSalary(p);
   const month = employerMonthly(p);
   const gross = Array.from({ length: T + 1 }, (_, m) => (m === 0 ? 0 : month));
