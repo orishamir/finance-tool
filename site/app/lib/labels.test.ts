@@ -3,7 +3,9 @@ import type { FundRecord } from "@finance-tool/schema";
 import { INDEX_VERSIONS_RULE, comparedYears, taxIndexStatementOf } from "@finance-tool/engine";
 import { loadRules } from "./data.server";
 import { loadExposures, loadFunds } from "./instruments.server";
-import { knownIndices, rulesRate, type IndexRef } from "./invest";
+import { indexSeenBy, knownIndices, rulesRate, type IndexRef } from "./invest";
+import { fundDraftOf, fundFromDraft, withCustomEntries } from "./custom-entries";
+import { asAnswered, withCent } from "./typed-fund-fixtures";
 import { allLabels, dividendTaxLabel, fundLabels, isHedgeLabel, label, labelDefs, statementExamples, versionReadLabel } from "./labels";
 import { invest as copy } from "../copy";
 import { labelDoc, labelRules } from "./label-rests";
@@ -35,7 +37,7 @@ describe("label icons (2026-11-05 sweep)", () => {
     ["currency", "currency-many", "currency-bought"],
     ["hedged", "hedged-many", "hedged-into"],
     ["tax-index-currency", "tax-index-cpi"],
-    ["tax-fund-dividend", "tax-fund-dividend-claim-open", "tax-fund-dividend-left-out", "tax-fund-dividend-part", "tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-need-yield", "tax-fund-dividend-need-place", "tax-fund-dividend-need-index", "tax-fund-dividend-israel", "tax-fund-dividend-place", "tax-fund-dividend-years", "tax-fund-dividend-gap", "tax-fund-dividend-gap-read", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-range", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-swap-years", "tax-fund-dividend-entered", "tax-fund-dividend-swap-entered", "tax-fund-dividend-net-entered", "tax-fund-dividend-synthetic-entered", "tax-fund-dividend-gap-entered", "tax-fund-dividend-net-reading-gross", "tax-fund-dividend-net-reading-unsure", "tax-fund-dividend-synthetic-years"],
+    ["tax-fund-dividend", "tax-fund-dividend-claim-open", "tax-fund-dividend-left-out", "tax-fund-dividend-part", "tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-need-yield", "tax-fund-dividend-need-place", "tax-fund-dividend-need-index", "tax-fund-dividend-israel", "tax-fund-dividend-place", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-range", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-net-entered", "tax-fund-dividend-net-reading-gross", "tax-fund-dividend-net-reading-unsure"],
   ];
   const kin = (a: string, b: string) => same.some((g) => g.includes(a) && g.includes(b));
 
@@ -70,7 +72,9 @@ describe("the tax inside an Irish fund that holds its index's shares (TXF-16, F-
     const noNet = { ...index, exposure: noRule };
     expect(ids(rec, noNet)).toContain("tax-fund-dividend");
     expect(ids(rec, noNet)).not.toContain("tax-fund-dividend-left-out");
-    expect(ids(rec, index)).toContain("tax-fund-dividend-years");
+    // on the S&P 500 its years against the net index hold it, and no label says so (F-133 (b))
+    expect(dividendTaxLabel(rec, index, rate)).toBe("in-gap");
+    expect(ids(rec, index).filter((id) => id.startsWith("tax-fund-dividend"))).toEqual([]);
     const { us_dividends: _none, ...bare } = exposure;
     const noYield = { ...index, exposure: bare };
     expect(ids(rec, noYield)).toContain("tax-fund-dividend-left-out");
@@ -80,7 +84,8 @@ describe("the tax inside an Irish fund that holds its index's shares (TXF-16, F-
     const swap = { ...rec, replication: { ...replication, method: "swap" as const } };
     expect(ids(swap, noYield).filter((id) => id.startsWith("tax-fund-dividend"))).toEqual(["tax-fund-dividend-swap"]);
     expect(ids(swap, noNet).filter((id) => id.startsWith("tax-fund-dividend"))).toEqual(["tax-fund-dividend-range"]);
-    expect(ids(swap, index).filter((id) => id.startsWith("tax-fund-dividend"))).toEqual(["tax-fund-dividend-swap-years"]);
+    expect(ids(swap, index).filter((id) => id.startsWith("tax-fund-dividend"))).toEqual([]);
+    expect(dividendTaxLabel(swap, index, rate)).toBe("in-gap");
   });
 
   it("every fund on the records carries the label its own run agrees with", () => {
@@ -90,8 +95,10 @@ describe("the tax inside an Irish fund that holds its index's shares (TXF-16, F-
         const own = typeof f.fees.fund_level_withholding_drag?.value === "number" || typeof f.fees.tracking_difference_12m?.value === "number";
         // F-107 counts the US part of the index (its US share, MSCI's country weight where the record gives one); the rest is not counted,
         // unless the fund's years against a net index whose deduction is known carry it (F-133 (b))
-        const expected = own ? "tax-fund-dividend" : netYears(f, i) ? "tax-fund-dividend-years" : !i.exposure?.us_dividends ? "tax-fund-dividend-left-out" : i.exposure.us_dividends.weight ? "tax-fund-dividend-part" : "tax-fund-dividend";
+        // years against a net index whose deduction is known hold it (F-133 (b)), and no chip says so
+        const expected = own ? "tax-fund-dividend" : netYears(f, i) ? "" : !i.exposure?.us_dividends ? "tax-fund-dividend-left-out" : i.exposure.us_dividends.weight ? "tax-fund-dividend-part" : "tax-fund-dividend";
         expect(`${f.id} ${ids(f, i).filter((id) => id.startsWith("tax-fund-dividend")).join()}`).toBe(`${f.id} ${expected}`);
+        if (!own && netYears(f, i)) expect(dividendTaxLabel(f, i, rate), f.id).toBe("in-gap");
       }
     }
   });
@@ -107,10 +114,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
   };
   const taxOf = (f: FundRecord) => dividendTaxLabel(f, indexOf(f), rate);
   /** F-133 (b) first: a fund with years against a net index whose deduction is known is counted through them, whatever else it is. */
-  // a swap fund's years say what its swap pays, not a tax the fund pays (the founder's words for a swap fund's chip); a futures or mixed
-  // fund's that no rule says what a futures price holds; the same three labels as for a gap entered for a typed fund
-  const yearsLabel = (f: FundRecord) => (f.replication?.method === "swap" ? "tax-fund-dividend-swap-years" : f.replication?.method === "futures" || f.replication?.method === "mixed" ? "tax-fund-dividend-synthetic-years" : "tax-fund-dividend-years");
-  const orYears = (f: FundRecord, label: string | null) => (netYears(f, indexOf(f)) ? yearsLabel(f) : label);
+  const orYears = (f: FundRecord, label: string | null) => (netYears(f, indexOf(f)) ? "in-gap" : label);
   const funds = (pick: (f: FundRecord) => boolean) => {
     const out = bundle.funds.filter(pick);
     if (out.length === 0) throw new Error("no fund on the records is of this case");
@@ -129,7 +133,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
     const hasPart = (f: FundRecord) => indexOf(f).exposure?.us_dividends !== undefined;
     const swapLabel = (f: FundRecord) => (f.replication?.method === "swap" ? (indexOf(f).exposure?.net_deduction_rule ? "tax-fund-dividend-net" : "tax-fund-dividend-swap") : hasPart(f) ? "tax-fund-dividend-range" : "tax-fund-dividend-swap");
     for (const f of funds((x) => x.replication?.method === "swap" || x.replication?.method === "futures")) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${orYears(f, swapLabel(f))}`);
-    for (const f of funds((x) => x.replication?.method === "mixed")) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${yearsOf(f, indexOf(f)) === "gross" ? "tax-fund-dividend-gap" : orYears(f, swapLabel(f))}`);
+    for (const f of funds((x) => x.replication?.method === "mixed")) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${yearsOf(f, indexOf(f)) === "gross" ? "in-gap" : orYears(f, swapLabel(f))}`);
     // the S&P 500's mixed fund with no years is one such, at the cautious end (F-107)
     const mixed = bundle.funds.find((x) => x.id === "1218916");
     if (!mixed) throw new Error("the S&P 500's mixed fund 1218916");
@@ -140,10 +144,20 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
 
   it("a label that speaks of the fund's net index rests on that index's own rule for what its net version deducts (F-133), says what of the index is counted, and names no provider", () => {
     const seen = new Set<string>();
-    for (const f of bundle.funds) {
-      const i = indices.find((x) => x.id === f.exposure_id);
+    // the collected funds, and a typed swap fund with no gap on each index whose net deduction is known, by each answer on its index's
+    // version (F-133 (a)): its own statement, or the site's reading
+    const typed = indices.filter((i) => i.exposure?.net_deduction_rule).flatMap((i) =>
+      (["net", "gross", "unsure"] as const).map((indexVersion) => {
+        const id = `custom-fund-net-${i.id}-${indexVersion}`;
+        return fundFromDraft(asAnswered(withCent({ ...fundDraftOf(null, { buyAt: "tase", country: "IL" }), name: id, fixed: 0.1, variable: 0, trustee: 0, payout: "accumulating", tracking: "swap", hedged: false, indexVersion })), id, i.id, listBundle.today);
+      }),
+    );
+    const withTyped = withCustomEntries(bundle, typed);
+    for (const f of withTyped.funds) {
+      const known = indices.find((x) => x.id === f.exposure_id);
+      const i = known ? indexSeenBy(known, f, withTyped) : undefined;
       const id = i ? dividendTaxLabel(f, i, rate) : null;
-      if (!i || !id || !labelDefs[id].ofNetIndex) continue;
+      if (!i || !id || id === "in-gap" || !labelDefs[id].ofNetIndex) continue;
       const shown = fundLabels(f, i, "abroad", rate).find((x) => x.id === id);
       if (!shown) throw new Error(`${f.id} shows its ${id} label`);
       expect(labelRules(shown), f.id).toContain(i.exposure?.net_deduction_rule);
@@ -154,7 +168,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
     }
     expect([...seen].some((x) => x.endsWith(" whole")) && [...seen].some((x) => x.endsWith(" part"))).toBe(true);
     // S&P's net version deducts on regular cash dividends only (ETF-126): the whole index's words say so, MSCI's part words do not
-    for (const id of ["tax-fund-dividend-years", "tax-fund-dividend-swap-years", "tax-fund-dividend-synthetic-years", "tax-fund-dividend-entered", "tax-fund-dividend-swap-entered", "tax-fund-dividend-synthetic-entered", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-reading-gross", "tax-fund-dividend-net-reading-unsure", "tax-fund-dividend-net-entered"] as const) {
+    for (const id of ["tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-reading-gross", "tax-fund-dividend-net-reading-unsure", "tax-fund-dividend-net-entered"] as const) {
       const words = copy.labels[id].explain as Record<"whole" | "part", string>;
       for (const w of Object.values(words)) expect(w, id).not.toMatch(/MSCI|S&P (?!500)/);
       expect(words.whole, id).toContain("מכל דיבידנד רגיל");
@@ -162,7 +176,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
       expect(words.whole, id).not.toContain("מחוץ לארה״ב");
       expect(words.part, id).toContain("מחוץ לארה״ב");
     }
-    expect(Object.keys(labelDefs).filter((id) => labelDefs[id as keyof typeof labelDefs].ofNetIndex).sort()).toEqual(["tax-fund-dividend-entered", "tax-fund-dividend-net", "tax-fund-dividend-net-entered", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-reading-gross", "tax-fund-dividend-net-reading-unsure", "tax-fund-dividend-swap-entered", "tax-fund-dividend-swap-years", "tax-fund-dividend-synthetic-entered", "tax-fund-dividend-synthetic-years", "tax-fund-dividend-years"]);
+    expect(Object.keys(labelDefs).filter((id) => labelDefs[id as keyof typeof labelDefs].ofNetIndex).sort()).toEqual(["tax-fund-dividend-net", "tax-fund-dividend-net-entered", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-reading-gross", "tax-fund-dividend-net-reading-unsure"]);
   });
 
   it("a label that speaks of the net index is chosen only where the fund's index names a rule for its net deduction (F-133, `net_deduction_rule`)", () => {
@@ -173,16 +187,16 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
       // the same fund on its index with the rule taken out: whatever it is, no label of the net index
       const { net_deduction_rule: rule, ...noRule } = i.exposure;
       const without = dividendTaxLabel(f, { ...i, exposure: noRule }, rate);
-      expect(`${f.id} ${without && labelDefs[without].ofNetIndex ? without : "no net label"}`).toBe(`${f.id} no net label`);
+      expect(`${f.id} ${without && without !== "in-gap" && labelDefs[without].ofNetIndex ? without : "no net label"}`).toBe(`${f.id} no net label`);
       const id = dividendTaxLabel(f, i, rate);
-      if (id && labelDefs[id].ofNetIndex) {
+      if (id && id !== "in-gap" && labelDefs[id].ofNetIndex) {
         expect(rule, f.id).toBeDefined();
         netCases++;
       }
     }
     expect(netCases).toBeGreaterThan(0);
     // the words are made only with the index's rule: a label of the net index has no words of its own without one
-    expect(() => label("tax-fund-dividend-years")).toThrow(/net index/);
+    expect(() => label("tax-fund-dividend-net")).toThrow(/net index/);
   });
 
   // with years against the net index, a way not recorded is read as the shares' dearest answer (F-133 (b)), which bears none on US
@@ -190,19 +204,19 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
   // tax in its gap (F-92 (e), F-133 (c))
   it("a US fund that pays out its income and holds the shares bears none on an index of US companies, one whose record does not say how it follows it runs at the cautious end of two, and either may on one with companies elsewhere (TXF-56, F-107)", () => {
     const sp = funds((x) => x.domicile === "US" && x.distribution_policy === "distributing" && x.exposure_id === "index-sp500");
-    for (const f of sp) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${grossRead(f, indexOf(f)) ? "tax-fund-dividend-gap-read" : f.replication?.method === "physical" || netYears(f, indexOf(f)) ? null : "tax-fund-dividend-range"}`);
+    for (const f of sp) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${grossRead(f, indexOf(f)) ? "in-gap" : f.replication?.method === "physical" || netYears(f, indexOf(f)) ? null : "tax-fund-dividend-range"}`);
     expect(sp.some((f) => f.replication?.method === "physical") && sp.some((f) => (f.replication?.method ?? null) === null)).toBe(true);
     for (const f of funds((x) => x.domicile === "US" && x.distribution_policy === "distributing" && weighed(x))) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${orYears(f, "tax-fund-dividend-us-fund")}`);
   });
 
   it("a US fund that keeps its income pays US tax on what it keeps inside it (TXF-50): not counted, whatever its index, unless its years carry it (F-133 (b))", () => {
     // years against the gross version, read from its printed returns, hold its tax in its gap, a fund that keeps its income's too (F-133 (c))
-    for (const f of funds((x) => x.domicile === "US")) expect(`${f.id} ${taxOf({ ...f, distribution_policy: "accumulating" })}`).toBe(`${f.id} ${grossRead(f, indexOf(f)) ? "tax-fund-dividend-gap-read" : orYears(f, "tax-fund-dividend-us-keeps")}`);
+    for (const f of funds((x) => x.domicile === "US")) expect(`${f.id} ${taxOf({ ...f, distribution_policy: "accumulating" })}`).toBe(`${f.id} ${grossRead(f, indexOf(f)) ? "in-gap" : orYears(f, "tax-fund-dividend-us-keeps")}`);
     expect(labelDefs["tax-fund-dividend-us-keeps"].rules).toContain("TXF-50");
   });
 
   it("an Israeli fund holding shares on an index of Israeli companies may hold foreign ones too (ETF-44): counted in its gap against the gross index where it has years (F-133 (c)), not counted otherwise (TXF-57)", () => {
-    for (const f of funds((x) => x.domicile === "IL" && x.exposure_id === "index-ta35")) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${yearsOf(f, indexOf(f)) === "gross" ? "tax-fund-dividend-gap" : "tax-fund-dividend-il-fund"}`);
+    for (const f of funds((x) => x.domicile === "IL" && x.exposure_id === "index-ta35")) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${yearsOf(f, indexOf(f)) === "gross" ? "in-gap" : "tax-fund-dividend-il-fund"}`);
     // an Israeli mixed fund on the S&P 500 runs at the cautious end of two, and on the NASDAQ-100, which has no part whose yield the site
     // holds, is not counted for a swap's reason, not as a fund that may hold foreign shares, unless its years against a net index whose
     // deduction is known carry it (F-133 (b))

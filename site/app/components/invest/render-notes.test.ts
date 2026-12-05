@@ -264,10 +264,6 @@ describe("what the total rests on is a line under it, and what a price leaves ou
       expect(parts.indexOf("flag TXF-OQ7")).toBeLessThan(parts.findIndex((p) => p.startsWith("left-out ")));
     });
   }
-  it("the fund's part shows no chip of how its inside tax is counted, and Leumi's none", () => {
-    for (const k of ["world ticket", "leumi ticket"]) expect(drawn[k]?.html, k).not.toContain(words.invest.labels["tax-fund-dividend-gap"].text);
-    expect(drawn["world ticket"]?.html).not.toContain(words.invest.labels["tax-fund-dividend-years"].text);
-  });
 });
 
 
