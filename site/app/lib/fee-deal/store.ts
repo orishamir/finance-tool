@@ -3,7 +3,7 @@
 // stamps the day; the deal last on screen is kept by its id (`OPEN_KEY`), which a reload opens. A stored deal the page cannot open (one
 // a later site wrote, or one damaged) is never dropped: it is kept as stored, written back after the deals the page reads on every save,
 // and the page says one could not be opened.
-import { andThen } from "@finance-tool/schema";
+import { andThen, ok } from "@finance-tool/schema";
 import { deviceStore } from "../device-store";
 import { storeOf } from "../edge";
 import { readDeal, sameContent, type FeeDeal } from "./model";
@@ -44,7 +44,7 @@ const kept = deviceStore<FeeDeal[]>(
   (raw) => {
     const r = readDealsDoc(raw);
     unreadNow = r.unread;
-    return r.deals;
+    return ok(r.deals);
   },
   (deals) => dealsDoc(deals, unreadNow),
   { holds: "made", parsesMissing: true },

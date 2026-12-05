@@ -3,7 +3,7 @@
 // is. An account leaves the saved state only once the device holds its deal, so a page closed midway loses nothing; an older export file
 // imported with typed accounts in it puts them back in the saved state, and the next of these pages moves them the same way. An account
 // that cannot become a deal stays in the saved state, and the indices page says which and why.
-import { andThen, parseJson } from "@finance-tool/schema";
+import { andThen, mapResult, ok, parseJson } from "@finance-tool/schema";
 import { useEffect, useState } from "react";
 import { storeOf } from "../edge";
 import type { CustomBroker } from "../custom-entries";
@@ -19,8 +19,11 @@ import { dealOfTypedAccount, MoveGap, movedDealId, withMoved, type MoveContext, 
 /** The ids of the deals the device holds, read back from where the store wrote them. */
 function storedDealIds(): Set<string> {
   const raw = andThen(storeOf("local"), (s) => s.get(DEALS_KEY));
-  const doc = raw.ok && raw.value ? parseJson(raw.value) : null;
-  return new Set(doc?.ok === true ? parseDeals(doc.value).map((d) => d.id) : []);
+  const ids = mapResult(
+    andThen(raw, (text) => (text ? parseJson(text) : ok(null))),
+    (doc) => parseDeals(doc).map((d) => d.id),
+  );
+  return new Set(ids.ok ? ids.value : []);
 }
 
 /** A typed account the move left in the saved state: its id, its name, and why (`MoveGapWhy`), for the indices page to say. */

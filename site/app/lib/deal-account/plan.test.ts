@@ -84,6 +84,11 @@ describe("F-128 the plan sets what is bought and the channel", () => {
     expect(miss && miss.on === "missing" && miss.missing).toMatchObject({ why: "case", kind: "trade", fee: trade.id });
     expect(missingOf(missingKey({ why: "case", fee: deal.fees[0]!.id, kind: "trade" }))).toEqual({ why: "case", fee: deal.fees[0]!.id, kind: "trade" });
   });
+
+  it("reads back only the text missingKey writes: anything else, a list or not, is no missing fee", () => {
+    for (const text of ["null", "5", "{}", '"case"', "[]", '["case", "f1"]', '["why", "f1", "trade", null]', '["case", "f1", "no-such-kind", null]', "not json"]) expect(missingOf(text)).toBeNull();
+    expect(missingOf(missingKey({ why: "price", fee: "f1", kind: "trade", name: "x" }))).toEqual({ why: "price", fee: "f1", kind: "trade", name: "x" });
+  });
 });
 
 describe("F-128 a deal filled from Psagot converts a fund bought abroad at the price per dollar its row charges (F-13)", () => {

@@ -6,6 +6,7 @@
 // range a guide's field takes is a site parameter by the wrapper's kind (P-05 `ranges.interest` or `ranges.pct`, `cashRateRange`), and
 // the field applies it (`cashRateCheck`): a money-market fund's −1% is kept and run, and a negative interest rate kept from an older device
 // or an imported file reaches the run, which says why it stops (method G-41).
+import { ok } from "@finance-tool/schema";
 import { deviceStore } from "./device-store";
 
 /** One wrapper's stored terms: `rate` and `fee` in % a year, `provider` and `index` ids. */
@@ -75,7 +76,7 @@ export function termsOfGoal(stored: Record<string, OwnTermsStored> | undefined):
 
 /** Where the device keeps the entered terms; side-stores.ts names it in `SIDE_KEYS` (which imports this file, so the key is defined here). */
 export const OWN_RATES_KEY = "mekor.v2.own-rates";
-const store = deviceStore<OwnRates>(OWN_RATES_KEY, {}, parseOwnRates, (v) => v, { holds: "made" });
+const store = deviceStore<OwnRates>(OWN_RATES_KEY, {}, (raw) => ok(parseOwnRates(raw)), (v) => v, { holds: "made" });
 
 /** Sets one wrapper's rate in one goal's terms (undefined clears it), keeping whatever else the stored entry holds. */
 function withRate(all: OwnRates, goalId: string, wrapperId: string, pct: number | undefined): OwnRates {
