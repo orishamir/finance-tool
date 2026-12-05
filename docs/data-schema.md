@@ -10,6 +10,8 @@ Every number the engine reads comes from a file in one of the collections below,
 
 **File name.** `<collection>/<id>.json`, where `id` is the record's `id` field: lowercase ASCII, digits and hyphens. Dated snapshots (tariffs, series, funds) add the snapshot date: `<id>@<YYYY-MM-DD>.json`. The latest snapshot is the one the engine reads; older ones stay as history.
 
+**Being moved:** `guidelines/code.md` ("Rust is the model", In the data) makes found, not found and doesn't apply three separate shapes. The `null` value with notes described below is the old form. It stays until the schema moves, and new kinds of data use the new shapes.
+
 **Every value is wrapped.** A number never appears bare. It appears as a *value object* (`valueObject` in `packages/schema/src/value.ts`):
 
 ```json

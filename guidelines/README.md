@@ -6,7 +6,7 @@ How to do each kind of task on this project. Every agent follows them.
 |---|---|
 | start any work | [project.md](project.md): what the site is, its constraints, where things are |
 | plan, brief, check or land work | [working.md](working.md) |
-| write or change code | [code.md](code.md) |
+| write or change code, or shape data, a page's states or a form | [code.md](code.md), starting with "Rust is the model" |
 | ask the founder something or report to him | [working-with-the-founder.md](working-with-the-founder.md) |
 | research a rule or collect prices | [research.md](research.md) |
 | build an interface piece, or change a page the founder asked for | [design.md](design.md) |

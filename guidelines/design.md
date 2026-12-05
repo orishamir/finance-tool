@@ -1,7 +1,8 @@
 # How to build an interface piece
 
 Tokens live in `site/app/theme.css`. `docs/design-system.md` explains each
-one and specifies every component.
+one and specifies every component. How a piece's states and props are
+shaped follows "Rust is the model" in [code.md](code.md).
 
 ## Steps
 

@@ -5,6 +5,95 @@ their data, the browser, safety, tests, commits and review. Where code
 goes and the shared pieces to reuse are in `docs/architecture.md` 3.10;
 interface pieces follow [design.md](design.md).
 
+## Rust is the model
+
+Everything on the project is shaped the way Rust would make you shape it:
+the code, the data files, what a page shows and the interface. A mistake is
+ruled out by the shape of the thing, not caught later by a test, a reviewer
+or the reader. When a choice comes up, pick what Rust would force.
+
+- **Data and functions, no objects.** Records are plain, read-only data,
+  and kinds are unions. Behaviour is functions over the data. There are no
+  classes, inheritance or methods that hide state. A new kind is a new
+  member of a union, and the compiler then shows every place that must
+  handle it.
+
+**In the code**
+
+- **No silent conversions.** Rust never turns one type into another
+  without being asked. Here that means:
+  - no `==`;
+  - no adding a number to a string;
+  - no `Number("")`, which quietly gives 0;
+  - no `if (x)` on a number or a string. A fee of 0% is a real fee and
+    never reads as "missing".
+
+  Parsing gives a checked value or an error, never `NaN`.
+- **Escape hatches are `unsafe`.** `as`, `!` and `any` are our `unsafe`
+  blocks. Each one carries the reason the compiler can't see, and their
+  count is a ratchet. `!` is already a ratchet, and `as` joins it.
+- **A result must be used.** The outcome of a parse or a check can't be
+  dropped, as with Rust's `#[must_use]`.
+- **Expected failures are values** (Modules, below), as Rust's `Result`
+  is. Throwing is only for a broken promise.
+- **No hidden choices.** No default argument makes a financial decision
+  silently. The caller passes it. Rust has no default arguments, so it
+  forces the same.
+
+**In the data** (the files under `data/` and their schemas)
+
+- **A record's kind is a tag, and each kind has only its own fields.** A
+  deposit has no stock-fund fields left empty. A field that means
+  something only for one kind lives in that kind.
+- **"Found", "not found" and "doesn't apply" are different shapes.** A
+  missing value isn't a `null` that a reader might take for a zero.
+  - Not found carries what was searched.
+  - Doesn't apply carries why.
+  - Only a found value has a number.
+- **The proof is part of the type.** A value without its source and
+  checked date can't be written, because the schema has no shape for it.
+- **The unit is part of the type.** A percent and a fraction, or a yearly
+  and a monthly rate, are different types and never mix.
+- **Closed lists are closed.** Allowed values are a fixed union. "Other"
+  is a member only where it is a real answer that the code handles on
+  its own path.
+- **One owner per fact.** Each fact lives in one file. Anything else that
+  needs it reads it or derives it, and never keeps a copy.
+- Data that breaks one of these rules today is moved over as a ratchet:
+  new data follows the rule, and the count of files that break it only
+  goes down.
+
+**In what a page shows**
+
+- **A figure is one of a fixed set of states:**
+  - known;
+  - estimated (with `~`);
+  - blocked, with the reason;
+  - missing, with what the person needs to enter.
+
+  Each state is its own shape. The piece that draws a figure handles
+  every state, the way a `match` must. A blocked figure has no number to
+  show by mistake.
+- **A figure carries its trace:** a dated source, a line in the method, or
+  what the person entered. A figure without one has no type, so it can't
+  be drawn.
+- **Nothing is filled in quietly.** The page never puts a guess in a gap.
+  An assumption is a state the reader sees.
+
+**In the interface**
+
+- **A screen's state is one union** (loading, empty, ready, failed), never
+  booleans such as `isLoading` and `hasError` that can both be true.
+- **A form is a typestate.** It holds a draft. Saving acts only on the
+  complete value its parse returns, and the "missing" line is the list
+  that parse gave. The form draws only the choices the model allows
+  (Types, below).
+- **A component takes the parsed type.** It never takes raw text that it
+  must check again. A component that can't draw a state doesn't accept
+  that state.
+- **The address is input.** Its parameters are parsed at the edge. A bad
+  address is a value, shown as "not found", never a crash.
+
 ## The checks decide
 
 - **A rule a script can check is checked by a script,** in `npm run check`,
@@ -30,13 +119,35 @@ interface pieces follow [design.md](design.md).
   branches are a `Record<Kind, …>`. Adding a kind then fails to compile
   everywhere it isn't handled. This is the type side of "a new kind of
   thing gets its own abstraction" ([working.md](working.md)).
-- **States that exclude each other are separate shapes,** not optional
-  fields plus flags. A blocked figure has no value to read by mistake.
-- **Units that are easy to confuse get their own type:** a fraction and a
-  percent (0.25 and 25), a yearly and a monthly rate, an ISO date, a fund
-  or rule id. The brand is set where the value is parsed (Zod `.brand()`),
-  and a small helper sets it again after arithmetic. An ordinary amount
-  stays a `number`.
+- **Wrong states can't be written.** The compiler, not a reviewer or a
+  runtime check, keeps an impossible state out:
+  - **States that exclude each other are separate shapes,** not optional
+    fields plus flags. A blocked figure has no value to read by mistake.
+  - **Absence is explicit.** A value that may be missing is `T | null`,
+    set on purpose. An optional field (`?`) only where leaving it out
+    means exactly the same as never having it.
+    `exactOptionalPropertyTypes` is on.
+  - **A domain value has its own type, made only by its parser:** an ISIN,
+    a Tel Aviv security number, a year, a currency, a fraction and a
+    percent (0.25 and 25), a yearly and a monthly rate, an ISO date, a fund
+    or rule id. The brand is not exported, so the one way to get one is
+    the function that checks it (Zod `.brand()` where a schema parses
+    it); a small helper sets it again after arithmetic. Raw strings and
+    numbers stop where they come in. An ordinary amount stays a `number`.
+  - **Parse once, where input enters.** What a person types, pastes or
+    saved is parsed into those types at the edge, and code behind the
+    edge never re-checks raw text.
+  - **A half-done thing and a finished one are different types.** A draft
+    has its unanswered fields. Only a function that checks every answer
+    turns it into the complete type, returning the complete value or the
+    list of what's missing. The engine accepts only complete types.
+  - **A form offers only what the model allows.** Its choices come from
+    the same table that defines the valid combinations. A choice the model
+    rules out isn't drawn, not even disabled. A field a fair comparison
+    needs is required ([design.md](design.md)).
+  - **Data is read-only unless it must change.** Records, results and
+    tables are `readonly`, and a function returns a new value rather than
+    changing its input.
 - **What comes from outside the code is `unknown` until its schema parses
   it:** device storage, the address, an imported file, fetched JSON. Never
   `JSON.parse(x) as T`. A type comes from its schema (`z.infer`), never
@@ -173,6 +284,8 @@ interface pieces follow [design.md](design.md).
   click or key on it.** A site added to the Home Screen is exempt, but its
   storage is separate from Safari's and starts empty. The export file is
   the way across and the backup.
+- **Keys from saved or imported data are checked with `Object.hasOwn`,**
+  never `in`, which also matches built-in names such as `toString`.
 
 ## Safety
 
@@ -197,7 +310,9 @@ interface pieces follow [design.md](design.md).
 
 - **A test checks what the reader sees or what a function returns,** never
   how it is built: no class names, no internal names. A page element is
-  found by its role and its words.
+  found by its role and its words. Its name gives the concrete case ("a
+  Luxembourg fund bought abroad is not offered Israel").
+- **A bug fix starts with a test that fails on the bug,** then the fix.
 - **An expected value comes from somewhere other than the code under
   test.**
   - The sources are the Python check for the golden cases, a worked
