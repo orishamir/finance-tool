@@ -3,7 +3,7 @@
 // bundle (`runTimeline`, `runAtMonths`) or an engine formula over a sourced figure, never a number typed here. The components
 // wrap the results in `computed(...)` value objects so every figure goes through `Num` with its state.
 import { paysAtPlanEnd } from "./plan-end";
-import { bondPrice, brokenBalanceCondition, calendarMonthOf, cashRateIn, currentAccountYearlyInterest, makamPrice, mergedRules, rateBasisOf, runInputs, runPlanned, type AnnualRateForm, type Flag, type Label, type P05Input, type RunResult, type UsedRule } from "@finance-tool/engine";
+import { bondPrice, brokenBalanceCondition, calendarMonthOf, cashRateIn, currentAccountYearlyInterest, endValue, makamPrice, mergedRules, rateBasisOf, runInputs, runPlanned, type AnnualRateForm, type Flag, type Label, type P05Input, type RunResult, type UsedRule } from "@finance-tool/engine";
 import type { ValueObject } from "@finance-tool/schema";
 import { bundleContext, p05Value, runTimeline, withP05Inputs, type Bundle } from "./engine";
 import { p05Units, entered as enteredValue, type SiteValue } from "./value";
@@ -242,18 +242,36 @@ export interface PlanRow {
   unlock: number;
 }
 
-export interface PlanModel {
+/** How many deposits are free, locked and not yet made at a month, and the locked ones' face. */
+interface PlanAt {
+  free: number;
+  locked: number;
+  lockedPrincipal: number;
+  notYet: number;
+}
+
+interface PlanBase {
   term: number;
   /** One deposit a month, from the plan's start up to the month before its end. */
   rows: PlanRow[];
-  /** Each deposit's net value at the plan's end, by its row: an engine run of the plan's record for one deposit, from its month to the end. */
-  values: number[];
-  /** The whole plan's net value at its end: the deposits' values summed. */
-  endValue: number;
   /** The rules each deposit's run read, merged (`mergedRules`): the plan's value at its end lists those that changed it. */
   rules: UsedRule[];
-  at: (month: number) => { free: number; locked: number; freeValue: number; lockedPrincipal: number; notYet: number };
 }
+
+/**
+ * The plan paid out at its end (`paid`), or a plan a deposit's run was listed on a rule before its exit tax (`blocked`, `endValue`): that
+ * plan has no value at its end, only the rule, and what is locked before the end stays its deposits' face.
+ */
+export type PlanModel =
+  | (PlanBase & {
+      kind: "paid";
+      /** Each deposit's net value at the plan's end, by its row: an engine run of the plan's record for one deposit, from its month to the end. */
+      values: number[];
+      /** The whole plan's net value at its end: the deposits' values summed. */
+      endValue: number;
+      at: (month: number) => PlanAt & { freeValue: number };
+    })
+  | (PlanBase & { kind: "blocked"; blocked: string; at: (month: number) => PlanAt });
 
 /** Throws where a savings plan's record is not one whose terms are read as paying every deposit out at the plan's end (F-22, G-42). */
 export function planEndCheck(recordId: string): void {
@@ -268,28 +286,35 @@ export function planModel(d: SignatureData, monthly: number): PlanModel | null {
   const plan = d.bundles["savings-plan"];
   const term = factNumber(d, "term");
   if (!plan || term === null || !Number.isInteger(term) || term < 1) return null;
-  const rows: PlanRow[] = Array.from({ length: term }, (_, from) => ({ from, unlock: term }));
-  const values: number[] = [];
   const runs: RunResult[] = [];
-  for (const r of rows) {
-    const run = runAtMonths(plan, { amount_now: monthly, monthly_deposit: 0 }, term - r.from);
+  for (let from = 0; from < term; from++) {
+    const run = runAtMonths(plan, { amount_now: monthly, monthly_deposit: 0 }, term - from);
     if (!run) return null;
-    values.push(run.nominal);
     runs.push(run);
   }
-  const endValue = values.reduce((a, b) => a + b, 0);
-  return {
-    term,
-    rows,
-    values,
-    endValue,
-    rules: mergedRules(runs),
-    at: (month) => {
-      if (month >= term) return { free: term, locked: 0, freeValue: endValue, lockedPrincipal: 0, notYet: 0 };
-      const locked = Math.min(term, Math.max(0, month + 1));
-      return { free: 0, locked, freeValue: 0, lockedPrincipal: locked * monthly, notYet: term - locked };
-    },
+  return planOfRuns(monthly, runs);
+}
+
+/** F-22 from each deposit's run, by its month from the plan's start: the plan's term is their count. */
+export function planOfRuns(monthly: number, runs: readonly RunResult[]): PlanModel {
+  const term = runs.length;
+  const rows: PlanRow[] = runs.map((_, from) => ({ from, unlock: term }));
+  const values: number[] = [];
+  let blocked: string | null = null;
+  for (const run of runs) {
+    const end = endValue(run);
+    if (end.kind === "blocked") blocked ??= end.ruleId;
+    else values.push(end.nominal);
+  }
+  const at = (month: number): PlanAt => {
+    if (month >= term) return { free: term, locked: 0, lockedPrincipal: 0, notYet: 0 };
+    const locked = Math.min(term, Math.max(0, month + 1));
+    return { free: 0, locked, lockedPrincipal: locked * monthly, notYet: term - locked };
   };
+  const base = { term, rows, rules: mergedRules(runs) };
+  if (blocked !== null) return { ...base, kind: "blocked", blocked, at };
+  const total = values.reduce((a, b) => a + b, 0);
+  return { ...base, kind: "paid", values, endValue: total, at: (month) => ({ ...at(month), freeValue: month >= term ? total : 0 }) };
 }
 
 // ---------------------------------------------------------------- the ladder (daily money-market fund)
@@ -351,7 +376,7 @@ export function slowerPayNoMore(rows: LadderRow[], id: string): boolean {
 
 // ---------------------------------------------------------------- makam
 
-export interface MakamModel {
+interface MakamBase {
   /** Months to redemption at purchase (the ledger's series term). */
   term: number;
   yieldPct: number;
@@ -370,7 +395,6 @@ export interface MakamModel {
   value: number;
   /** The gain before fees and tax, from the engine run (sale gain, or the discount at redemption). */
   gain: number;
-  tax: number;
   /**
    * What the tax is the rate of, from the run (so a reader can redo it): on a sale, the capital gain (the sale's and the slices sold to pay
    * custody) less the year's custody and account fees (TXS-06); at redemption, the discount (TXI-11). The capital gains count the
@@ -388,17 +412,20 @@ export interface MakamModel {
   fees: number;
   /** Of `fees`: the custody fee (F-14), paid where the tariff's house may charge it on makam (a non-bank member, BRK-52). */
   custody: number;
-  net: number;
   /** True when the sale month is the redemption (the discount is taxed as interest, TXI-11) rather than a capital gain (TXI-12). */
   atRedemption: boolean;
   /** The rules the run read, with how it used each: each figure lists those that changed its part (`rulesOfRun`). */
   rules: UsedRule[];
-  /** The sale is blocked by an open rule (the run lists it, not ranked). */
-  blocked: string | null;
   /** The run's own flags, each with the month and figure it carries, and its labels, for the figures of its tax (G-20, G-39; TXS-47). */
   flags: readonly Flag[];
   labels: readonly Label[];
 }
+
+/**
+ * The holding at the sale month with its tax and what is left (`taxed`), or a sale whose run was listed on a rule before its exit tax
+ * (`blocked`, `endValue`): its tax and what is left are not computed, so it has neither, only the rule.
+ */
+export type MakamModel = (MakamBase & { kind: "taxed"; tax: number; net: number }) | (MakamBase & { kind: "blocked"; blocked: string });
 
 /** A bundle's cash rate (P-05 `cash_rate`) as a fraction in the form a formula reads it, by its unit (F-60, `cashRateIn`). */
 function cashRateOf(b: Bundle, form: AnnualRateForm): number {
@@ -409,20 +436,26 @@ function cashRateOf(b: Bundle, form: AnnualRateForm): number {
 export function makamModel(d: SignatureData, c: { amount: number; month: number }): MakamModel | null {
   const b = d.bundles["makam"];
   if (!b) return null;
+  const month = Math.min(Math.max(c.month, 1), b.terms.makam?.termMonths ?? 12);
+  const run = runAtMonths(b, { amount_now: c.amount, monthly_deposit: 0 }, month);
+  return run ? makamOfRun(b, month, run) : null;
+}
+
+/** The makam sold at `month` (1 to its term), from the run of that sale. */
+export function makamOfRun(b: Bundle, month: number, run: RunResult): MakamModel {
   const term = b.terms.makam?.termMonths ?? 12;
   // the yield to redemption is an effective annual rate (F-24)
   const y = cashRateOf(b, { kind: "effective" });
   // the price at month m; the purchase price, at month 0, is the line's start and sets the face value the amount buys
   const priceAt = (m: number) => makamPrice(y, (365 * (term - m)) / 12);
   const prices = Array.from({ length: term + 1 }, (_, m) => priceAt(m));
-  const month = Math.min(Math.max(c.month, 1), term);
-  const run = runAtMonths(b, { amount_now: c.amount, monthly_deposit: 0 }, month);
-  if (!run) return null;
   const fees = totalFees(run);
   const tax = run.taxDuring + run.taxAtExit;
   const atRedemption = month >= term;
   // a year's fees above the gain leave nothing to tax (the tax is on max(0, gain), ledgers/common.ts)
   const taxedBase = Math.max(0, (atRedemption ? run.detail.taxedDiscount : run.detail.taxedGain) ?? 0);
+  // before fees and tax, so it holds whether the exit tax was counted or blocked: a blocked run's `nominal` is before that tax, its
+  // `taxAtExit` 0 (`endValue`)
   const gain = run.nominal + tax + fees - run.paidIn;
   // a sale whose capital gains, before the year's fees, are a loss: the commissions they count took more than the gain (G-07)
   const commissionsAboveGain = !atRedemption && (run.detail.taxedGain ?? 0) + (run.detail.exitYearFees ?? 0) < 0;
@@ -444,7 +477,9 @@ export function makamModel(d: SignatureData, c: { amount: number; month: number 
   };
   const taxedFees = commissions > 0 ? agorot(deducted) / 100 : printed(deducted, 0);
   const taxedCommissions = commissions > 0 ? printed(commissions, taxedFees) : 0;
-  return { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / priceAt(0), value: run.paidIn + gain, gain, tax, taxedBase, taxedSlices, taxedCommissions, taxedFees, commissionsAboveGain, fees, custody: run.fees.custody ?? 0, net: run.nominal, atRedemption, rules: run.rules, blocked: run.outcome.code === "listed-not-ranked" ? run.outcome.reason : null, flags: run.flags, labels: run.labels };
+  const base: MakamBase = { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / priceAt(0), value: run.paidIn + gain, gain, taxedBase, taxedSlices, taxedCommissions, taxedFees, commissionsAboveGain, fees, custody: run.fees.custody ?? 0, atRedemption, rules: run.rules, flags: run.flags, labels: run.labels };
+  const end = endValue(run);
+  return end.kind === "blocked" ? { ...base, kind: "blocked", blocked: end.ruleId } : { ...base, kind: "taxed", tax, net: end.nominal };
 }
 
 // ---------------------------------------------------------------- government bond
