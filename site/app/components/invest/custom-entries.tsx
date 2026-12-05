@@ -996,7 +996,7 @@ function YearsQuestion({ id, draft, set, index, block, errors }: { id: string; d
     <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{errors.includes("years-none") && <MissingLine text={c.errors["years-none"]} question={`${id}-grid`} />}<BlockLine block={block} kind="currency-differs" /><BlockLine block={block} kind="years-beyond" /></>}>
       {index && (
         <div className="flex flex-col gap-1.5">
-          <TextField label={<HeldMark words={c.launched} mark={<HelpMark about={c.launchedWhere.about} text={c.launchedWhere.text} />} />} value={draft.launched} onChange={(v) => set("launched", v)} maxLength={4} dir="ltr" error={errors.includes("launched-none") ? c.errors["launched-none"] : null} />
+          <TextField label={<HeldMark words={c.launched} mark={<HelpMark about={c.launchedWhere.about} text={c.launchedWhere.text} />} />} value={draft.launched} onChange={(v) => set("launched", v)} maxLength={4} error={errors.includes("launched-none") ? c.errors["launched-none"] : null} />
           <BlockLine block={block} kind="young" />
         </div>
       )}
