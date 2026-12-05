@@ -1516,9 +1516,9 @@ function exposureOf(ctx: Ctx, rec: FundRecord) {
 /**
  * A fund's run inputs. `line`: one of the lines a fund typed as bought abroad, not sure where, could be on (`linesOf`): its record read in
  * that currency, its exchange still not said, so the engine runs a line in another currency than its index's as a `candidate` whose figure
- * says the line was not said (F-65), and bought on that exchange.
+ * says the line was not said (F-65), and bought on that exchange, or on either (`exchange` null).
  */
-function fundSpec(ctx: Ctx, typedRec: FundRecord, line?: { exchange: Venue; currency: string }): { spec: Spec; other: OtherCurrency | null; a03: string | null } | { reason: Reason } {
+function fundSpec(ctx: Ctx, typedRec: FundRecord, line?: { exchange: Venue | null; currency: string }): { spec: Spec; other: OtherCurrency | null; a03: string | null } | { reason: Reason } {
   const rec: FundRecord = line ? { ...typedRec, currency: line.currency } : typedRec;
   const exposure = exposureOf(ctx, rec);
   const found = subjectOf(ctx.bundle, rec.id);
@@ -1532,7 +1532,7 @@ function fundSpec(ctx: Ctx, typedRec: FundRecord, line?: { exchange: Venue; curr
   if (rec.hedged === true && !comparedGapOf(rec) && typeof rec.fees.tracking_difference_12m?.value !== "number") return { reason: { code: isCustomFund(rec) ? "no-hedge-entered" : "no-hedge-record" } };
   const run = fundRun(subject, exposure, ctx.plan.grossReturn, ctx.assumptions, ctx.bundle.fx);
   if ("kind" in run) return { reason: run.kind === "need-rate" ? { code: "need-rate", currency: run.currency } : run.kind === "need-yield" ? { code: "need-yield" } : { code: "fund-type" } };
-  const spec: Spec = { fund: run.fund, market: run.market, ...(run.currency ? { currency: run.currency } : {}), cls: subject.instrumentClass, place: line ? { at: "listed", listing: line.exchange } : placeOf(rec, subject.instrumentClass) };
+  const spec: Spec = { fund: run.fund, market: run.market, ...(run.currency ? { currency: run.currency } : {}), cls: subject.instrumentClass, place: line?.exchange ? { at: "listed", listing: line.exchange } : placeOf(rec, subject.instrumentClass) };
   // a fund whose tax rests on an open rule is listed with the reason and no rank (F-04); a fund whose tax index is an open reading (TXS OQ26,
   // TXF OQ10) computes, on the site's reading where the site read its documents (D119), else on the reading that leaves less where they
   // split, and a foreign fund's distribution on the site's reading that it is a dividend (F-20, D85)
@@ -1654,22 +1654,33 @@ function fundWayOf(ctx: Ctx, rec: FundRecord, option: OptionId): FundWay {
 type Line = { spec: Spec; venue: Venue | null };
 
 /**
- * F-65: the lines a fund is priced on. A fund the person typed as bought abroad, not sure where (`exchange` "unknown"), could be on any
- * line the panel's answers abroad name (`abroadLines`): its own spec, in the currency standing in for the one it is bought in, covers the
- * lines in that currency on either exchange, and each line in another currency is a spec of its own. Saying less must never leave more, so
- * each house prices it on the line that leaves the least, fees and tax together (`priceLines`). Any other fund has its one line.
+ * F-65: the lines a fund is priced on. A fund the person typed as bought abroad, not sure where (`exchange` "unknown"), could be on exactly
+ * the lines the panel's answers abroad name (`abroadLines`): a spec for each currency they name, on the one exchange they name it on, or on
+ * either where they name it on both (`Place` "unknown-exchange"); in the currency standing in for the one it is bought in (its index's)
+ * on either exchange that is its own spec. Saying less must never leave more than saying any of them at the plan's A-03, so each house
+ * prices it on the line that leaves the least, fees and tax together (`priceLines`). Any other fund has its one line.
  */
 function linesOf(ctx: Ctx, rec: FundRecord, fs: { spec: Spec }, option: OptionId): { lines: [Line, ...Line[]] } | { reason: Reason } {
   const own: Line = { spec: fs.spec, venue: option === "abroad" ? venueOfFund(rec) : null };
   if (rec.exchange !== "unknown") return { lines: [own] };
-  const lines: [Line, ...Line[]] = [{ ...own, spec: { ...own.spec, lineNotSaid: true } }];
-  for (const l of abroadLines()) {
-    if (l.currency === isoCurrency(rec.currency)) continue;
-    const other = fundSpec(ctx, rec, l);
+  const named = new Map<string, Venue[]>();
+  for (const l of abroadLines()) named.set(l.currency, [...(named.get(l.currency) ?? []), l.exchange]);
+  const lines: Line[] = [];
+  for (const [currency, exchanges] of named) {
+    const either = EXCHANGES.every((v) => exchanges.includes(v));
+    const exchange = either ? null : exchanges[0];
+    if (exchange === undefined || (!either && exchanges.length > 1)) throw new Error(`abroadLines names ${currency} on ${exchanges.join(", ")}: a line is on one exchange or on each`);
+    if (either && currency === isoCurrency(rec.currency)) {
+      lines.push({ spec: { ...fs.spec, lineNotSaid: true }, venue: null });
+      continue;
+    }
+    const other = fundSpec(ctx, rec, { exchange, currency });
     if ("reason" in other) return { reason: other.reason };
-    lines.push({ spec: { ...other.spec, lineNotSaid: true }, venue: l.exchange });
+    lines.push({ spec: { ...other.spec, lineNotSaid: true }, venue: exchange });
   }
-  return { lines };
+  const [first, ...rest] = lines;
+  if (!first) throw new Error("abroadLines names no line abroad");
+  return { lines: [first, ...rest] };
 }
 
 /** A house's price on the line it is priced on (`priceLines`), with that line's spec and currency. */

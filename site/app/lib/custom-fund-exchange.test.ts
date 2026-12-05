@@ -6,7 +6,7 @@
 // pricing of another fund or another answer.
 import { describe, expect, it } from "vitest";
 import type { FundExchange, FundRecord } from "@finance-tool/schema";
-import { draftWithPlace, fundDraftOf, fundFromDraft, fundsAsRead, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer } from "./custom-entries";
+import { abroadLines, draftWithPlace, fundDraftOf, fundFromDraft, fundsAsRead, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer } from "./custom-entries";
 import { buildInvest, dealOnPlan, dollarBound, pairCosts, pairValue, pairValueFigure, dealRunOf, fundWayAt, indexById, venueOfFund, type DealOnPlan, type FundWay, type WayPrice } from "./invest";
 import { invest as copy, numbers } from "../copy";
 import { leftOf } from "../components/invest/receipt";
@@ -244,6 +244,21 @@ describe("a pair on a fund typed abroad with neither its exchange nor its countr
   it("with the plan's dollar a point down, where it is priced on Europe's dollar line, a steady dollar reads that line too", () => {
     expect(near(at(unsure, -1, -1), at(europe, -1, -1))).toBe(true);
     expect(near(at(unsure, 0, -1), at(europe, 0, -1))).toBe(true);
+  });
+});
+
+describe("on an index in euros, a fund typed abroad with neither its exchange nor its country is priced only on the lines the panel's answers name (F-65)", () => {
+  const exposures = bundle.exposures.map((e) => (e.id === SP ? { ...e, currency: "EUR" } : e));
+  // its unit price in the euro that stands in for the currency it is bought in (`fundCurrencyOf`)
+  const f = fundFromDraft({ ...draftAt("abroad", "unsure"), name: "שלי מדד באירו", fixed: 0.07, payout: "accumulating", hedged: false, unitPrice: { value: 100, unit: "eur" } }, "custom-fund-unsure-eur-index", SP, t, "EUR");
+  const b = withCustomEntries({ ...bundle, exposures }, [f]);
+
+  it("each house's price is on one of them, never on the US exchange in euros, which no answer names", () => {
+    const lines = abroadLines().map((l) => `${l.exchange} ${l.currency}`);
+    const w = wayOf(b, f.id);
+    const priced = houses.flatMap((h) => { const at = w.byHouse[h]; return at && "valueN" in at ? [[h, `${at.venue} ${at.currency}`] as const] : []; });
+    expect(priced.length).toBeGreaterThan(3);
+    for (const [h, line] of priced) expect([h, line, lines.includes(line)]).toEqual([h, line, true]);
   });
 });
 
