@@ -5032,10 +5032,13 @@ export const invest = {
     openJustEtf: "פתחו את הקרן ב־justETF ↗",
     openTase: "פתחו את הקרן באתר הבורסה בתל אביב ↗",
     /**
-     * Behind the paste step's "?": select the whole page and paste it; what fills the form (justetf-paste.ts), and the site's assumption that
-     * the yearly returns it prints hold the fund's distributions, as the index's gross ones do (method F-92 (a), assumption (iii)).
+     * Behind the paste step's "?": select the whole page and paste it; what fills the form (justetf-paste.ts); and how justETF works out the
+     * returns it prints, in its own words (justETF, "Avoiding ETF performance pitfalls", 13 July 2021,
+     * https://www.justetf.com/en/news/etf/avoiding-etf-performance-pitfalls.html: from the NAV as far as possible, closing prices bridging
+     * missing days, all distributions reinvested on the ex-dividend date), which makes them total returns, as the index's gross ones are
+     * (method F-92 (a), assumption (iii)).
      */
-    pasteWhere: { about: "הדף של הקרן ב־justETF", text: "פתחו את דף הקרן ב־justETF, סמנו את כל הדף (Ctrl+A), העתיקו והדביקו כאן. האתר ממלא מהטקסט את השם, דמי הניהול, הנטרול, מה הקרן עושה עם הדיבידנדים, המדינה, הבורסות, שנת ההשקה והתשואות לפי שנה. אפשר לתקן כל שדה. האתר מניח שהתשואות שם כוללות את החלוקות, כמו התשואות ברוטו של המדד." },
+    pasteWhere: { about: "הדף של הקרן ב־justETF", text: "פתחו את דף הקרן ב־justETF, סמנו את כל הדף (Ctrl+A), העתיקו והדביקו כאן. האתר ממלא מהטקסט את השם, דמי הניהול, הנטרול, מה הקרן עושה עם הדיבידנדים, המדינה, הבורסות, שנת ההשקה והתשואות לפי שנה. אפשר לתקן כל שדה. לפי justETF עצמו (Avoiding ETF performance pitfalls), התשואות שם מחושבות מהשווי של הקרן (NAV), וימים חסרים מושלמים במחיר הסגירה בבורסה, וכל החלוקות מושקעות מחדש בקרן ביום האקס. לכן הן כוללות את החלוקות, כמו התשואות ברוטו של המדד." },
     paste: "הדביקו כאן את הדף",
     /** Under the paste box: how many fields were read and filled. */
     pasteRead: (n: number) => n === 1 ? "מולא מהדף שדה אחד. בדקו אותו למטה." : `מולאו מהדף ${n} שדות. בדקו אותם למטה.`,
