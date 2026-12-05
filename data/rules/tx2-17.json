@@ -28,13 +28,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TX2-17"
       ],
       "state": "sourced",
-      "notes": "Rate on a transaction in Israel; the Minister changes it by order. The amendment's start date was not read in an official text."
+      "notes": "Rate on a transaction in Israel; the Minister changes it by order. The amendment's start date was not read in an official text. Holds until the law or an order changes it: the VAT rate order (ק\"ת 11179, s.1, in force 1.1.2025; VAT Law s.2); no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "financial_institution_turnover_test": {
       "value": 75,

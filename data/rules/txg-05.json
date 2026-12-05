@@ -27,19 +27,19 @@
       },
       "checked": "2026-12-03",
       "effective_from": "2024-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXG-05",
         "TXG-06"
       ],
       "state": "sourced",
-      "notes": "NIS a month for each credit point in 2026 (booklet chapter ג, 'סכומים מתואמים לשנת המס 2026'); the Tax Authority's 2026 leaflet for discharged soldiers says the same. The Ordinance's point is a yearly sum (s.33א: 504 NIS a year in its text, CPI-linked); the year's value is twelve times this (computed; 2,904 NIS in the guide for 2025, the same amount under the freeze). Frozen at the 1.1.2024 value for 2025 to 2027 (TXG-06)."
+      "notes": "NIS a month for each credit point in 2026 (booklet chapter ג, 'סכומים מתואמים לשנת המס 2026'); the Tax Authority's 2026 leaflet for discharged soldiers says the same. The Ordinance's point is a yearly sum (s.33א: 504 NIS a year in its text, CPI-linked); the year's value is twelve times this (computed; 2,904 NIS in the guide for 2025, the same amount under the freeze). Frozen at the 1.1.2024 value for 2025 to 2027 (TXG-06). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "il_finance_file": "tax-general.md",
-  "checked": "2026-10-26",
+  "checked": "2026-12-05",
   "scope": "general",
   "sources": [
     {
@@ -97,6 +97,19 @@
       "page": 98,
       "quote": "נקודת זיכוי שווה 2,904 ₪ לשנה",
       "checked": "2026-10-22"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf",
+      "title": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "title_he": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1(1)",
+      "locator_he": "עמוד 2, סעיף 1(1)",
+      "page": 2,
+      "checked": "2026-12-05"
     }
   ]
 }

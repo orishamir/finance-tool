@@ -27,13 +27,13 @@
       "checked": "2026-10-25",
       "effective_from": "2026-01-01",
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXH-15"
       ],
       "state": "sourced",
-      "notes": "Withholding on \"amounts from a study fund\" paid before the period (the non-exempt early amounts of the 1997 Order): the maximum rate of s.121, 47% in 2026. Not the final tax: a lower marginal rate is recovered through a return."
+      "notes": "Withholding on \"amounts from a study fund\" paid before the period (the non-exempt early amounts of the 1997 Order): the maximum rate of s.121, 47% in 2026. Not the final tax: a lower marginal rate is recovered through a return. Holds until the law changes: the top rate of s.121(א)(3), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "withholding_taxable_interest": {
       "value": 25,
@@ -47,13 +47,13 @@
       "checked": "2026-11-07",
       "effective_from": "2012-01-01",
       "effective_to": null,
-      "tax_year": 2026,
-      "update_rule": "fixed in law",
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXH-15"
       ],
       "state": "sourced",
-      "notes": "Withholding on gains paid after the period that do not come from a benefited deposit (TXH-11)."
+      "notes": "Withholding on gains paid after the period that do not come from a benefited deposit (TXH-11). Holds until the regulation changes: the study-fund withholding regulations as amended by ק\"ת 7080 (in force 1.1.2012), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-hishtalmut.md",

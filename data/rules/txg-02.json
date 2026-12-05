@@ -30,14 +30,14 @@
           },
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
-          "effective_to": null,
-          "tax_year": 2026,
+          "effective_to": "2027-12-31",
+          "tax_year": null,
           "update_rule": "frozen 2025-2027",
           "rule_ids": [
             "TXG-02"
           ],
           "state": "sourced",
-          "notes": "NIS per year of taxable income. up_to is the upper edge of the band (inclusive). Personal-effort income, tax year 2026 (law of 31.3.2026, in force from 1.1.2026). This amount is not one the 2026 law sets: it is the 1.1.2024 amount after rounding (2024 deductions booklet p.9), kept through 2027 by s.120ב(ה)(1); from 1.1.2028 its 1.1.2024 amount before rounding, which is not published, is indexed (TXG-06, TXG OQ16)."
+          "notes": "NIS per year of taxable income. up_to is the upper edge of the band (inclusive). Personal-effort income, tax year 2026 (law of 31.3.2026, in force from 1.1.2026). This amount is not one the 2026 law sets: it is the 1.1.2024 amount after rounding (2024 deductions booklet p.9), kept through 2027 by s.120ב(ה)(1); from 1.1.2028 its 1.1.2024 amount before rounding, which is not published, is indexed (TXG-06, TXG OQ16). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
         },
         "rate": {
           "value": 10,
@@ -54,12 +54,13 @@
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
           "effective_to": null,
-          "tax_year": 2026,
+          "tax_year": null,
           "update_rule": "fixed in law",
           "rule_ids": [
             "TXG-02"
           ],
-          "state": "sourced"
+          "state": "sourced",
+          "notes": "Holds until the law changes: s.121(א) and (ב)(1); ספר החוקים 3511 changed the amounts only, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
         }
       },
       {
@@ -77,14 +78,14 @@
           },
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
-          "effective_to": null,
-          "tax_year": 2026,
+          "effective_to": "2027-12-31",
+          "tax_year": null,
           "update_rule": "frozen 2025-2027",
           "rule_ids": [
             "TXG-02"
           ],
           "state": "sourced",
-          "notes": "NIS per year of taxable income. up_to is the upper edge of the band (inclusive). Band 14%: 84,121 to 120,720. This amount is not one the 2026 law sets: it is the 1.1.2024 amount after rounding (2024 deductions booklet p.9), kept through 2027 by s.120ב(ה)(1); from 1.1.2028 its 1.1.2024 amount before rounding, which is not published, is indexed (TXG-06, TXG OQ16)."
+          "notes": "NIS per year of taxable income. up_to is the upper edge of the band (inclusive). Band 14%: 84,121 to 120,720. This amount is not one the 2026 law sets: it is the 1.1.2024 amount after rounding (2024 deductions booklet p.9), kept through 2027 by s.120ב(ה)(1); from 1.1.2028 its 1.1.2024 amount before rounding, which is not published, is indexed (TXG-06, TXG OQ16). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
         },
         "rate": {
           "value": 14,
@@ -101,12 +102,13 @@
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
           "effective_to": null,
-          "tax_year": 2026,
+          "tax_year": null,
           "update_rule": "fixed in law",
           "rule_ids": [
             "TXG-02"
           ],
-          "state": "sourced"
+          "state": "sourced",
+          "notes": "Holds until the law changes: s.121(א) and (ב)(1); ספר החוקים 3511 changed the amounts only, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
         }
       },
       {
@@ -124,14 +126,14 @@
           },
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
-          "effective_to": null,
-          "tax_year": 2026,
+          "effective_to": "2027-12-31",
+          "tax_year": null,
           "update_rule": "frozen 2025-2027",
           "rule_ids": [
             "TXG-02"
           ],
           "state": "sourced",
-          "notes": "NIS per year of taxable income. up_to is the upper edge of the band (inclusive). Band 20%: 120,721 to 228,000 (widened by the 2026 law; was 193,800 in 2025). Set by the 2026 law (SH 3511 s.5), which deems it the adjusted amount of 1.1.2024 (s.7)."
+          "notes": "NIS per year of taxable income. up_to is the upper edge of the band (inclusive). Band 20%: 120,721 to 228,000 (widened by the 2026 law; was 193,800 in 2025). Set by the 2026 law (SH 3511 s.5), which deems it the adjusted amount of 1.1.2024 (s.7). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
         },
         "rate": {
           "value": 20,
@@ -148,12 +150,13 @@
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
           "effective_to": null,
-          "tax_year": 2026,
+          "tax_year": null,
           "update_rule": "fixed in law",
           "rule_ids": [
             "TXG-02"
           ],
-          "state": "sourced"
+          "state": "sourced",
+          "notes": "Holds until the law changes: s.121(א) and (ב)(1); ספר החוקים 3511 changed the amounts only, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
         }
       },
       {
@@ -171,14 +174,14 @@
           },
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
-          "effective_to": null,
-          "tax_year": 2026,
+          "effective_to": "2027-12-31",
+          "tax_year": null,
           "update_rule": "frozen 2025-2027",
           "rule_ids": [
             "TXG-02"
           ],
           "state": "sourced",
-          "notes": "NIS per year of taxable income. up_to is the upper edge of the band (inclusive). Band 31%: 228,001 to 301,200 (widened by the 2026 law; was 269,280 in 2025). Set by the 2026 law (SH 3511 s.5), which deems it the adjusted amount of 1.1.2024 (s.7)."
+          "notes": "NIS per year of taxable income. up_to is the upper edge of the band (inclusive). Band 31%: 228,001 to 301,200 (widened by the 2026 law; was 269,280 in 2025). Set by the 2026 law (SH 3511 s.5), which deems it the adjusted amount of 1.1.2024 (s.7). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
         },
         "rate": {
           "value": 31,
@@ -195,12 +198,13 @@
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
           "effective_to": null,
-          "tax_year": 2026,
+          "tax_year": null,
           "update_rule": "fixed in law",
           "rule_ids": [
             "TXG-02"
           ],
-          "state": "sourced"
+          "state": "sourced",
+          "notes": "Holds until the law changes: s.121(א) and (ב)(1); ספר החוקים 3511 changed the amounts only, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
         }
       },
       {
@@ -218,14 +222,14 @@
           },
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
-          "effective_to": null,
-          "tax_year": 2026,
+          "effective_to": "2027-12-31",
+          "tax_year": null,
           "update_rule": "frozen 2025-2027",
           "rule_ids": [
             "TXG-02"
           ],
           "state": "sourced",
-          "notes": "NIS per year of taxable income. up_to is the upper edge of the band (inclusive). Band 35%: 301,201 to 560,280. Set by the 2026 law (SH 3511 s.5), which deems it the adjusted amount of 1.1.2024 (s.7)."
+          "notes": "NIS per year of taxable income. up_to is the upper edge of the band (inclusive). Band 35%: 301,201 to 560,280. Set by the 2026 law (SH 3511 s.5), which deems it the adjusted amount of 1.1.2024 (s.7). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
         },
         "rate": {
           "value": 35,
@@ -242,12 +246,13 @@
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
           "effective_to": null,
-          "tax_year": 2026,
+          "tax_year": null,
           "update_rule": "fixed in law",
           "rule_ids": [
             "TXG-02"
           ],
-          "state": "sourced"
+          "state": "sourced",
+          "notes": "Holds until the law changes: s.121(א) and (ב)(1); ספר החוקים 3511 changed the amounts only, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
         }
       },
       {
@@ -265,14 +270,14 @@
           },
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
-          "effective_to": null,
-          "tax_year": 2026,
+          "effective_to": "2027-12-31",
+          "tax_year": null,
           "update_rule": "frozen 2025-2027",
           "rule_ids": [
             "TXG-02"
           ],
           "state": "sourced",
-          "notes": "no upper limit"
+          "notes": "no upper limit Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
         },
         "rate": {
           "value": 47,
@@ -289,18 +294,19 @@
           "checked": "2026-10-25",
           "effective_from": "2026-01-01",
           "effective_to": null,
-          "tax_year": 2026,
+          "tax_year": null,
           "update_rule": "fixed in law",
           "rule_ids": [
             "TXG-02"
           ],
-          "state": "sourced"
+          "state": "sourced",
+          "notes": "Holds until the law changes: s.121(א) and (ב)(1); ספר החוקים 3511 changed the amounts only, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
         }
       }
     ]
   },
   "il_finance_file": "tax-general.md",
-  "checked": "2026-10-22",
+  "checked": "2026-12-05",
   "scope": "general",
   "sources": [
     {
@@ -340,6 +346,19 @@
       "locator": "p.98 table A",
       "page": 98,
       "checked": "2026-10-25"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf",
+      "title": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "title_he": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1(1)",
+      "locator_he": "עמוד 2, סעיף 1(1)",
+      "page": 2,
+      "checked": "2026-12-05"
     },
     {
       "url": "https://fs.knesset.gov.il/25/law/25_lsr_12846863.pdf",

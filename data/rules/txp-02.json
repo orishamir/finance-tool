@@ -34,13 +34,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXP-02"
       ],
       "state": "sourced",
-      "notes": "For someone with work income who is not a beneficiary member: the credit is counted on deposits up to 7% of eligible income (5% without work income). Within it, survivors'-annuity insurance at most 1.5% and life insurance plus non-work payments at most 5%."
+      "notes": "For someone with work income who is not a beneficiary member: the credit is counted on deposits up to 7% of eligible income (5% without work income). Within it, survivors'-annuity insurance at most 1.5% and life insurance plus non-work payments at most 5%. Holds until the law changes: s.45א(ד)(2)(ב)(2), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "eligible_income_cap": {
       "value": 116400,
@@ -53,14 +53,14 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2024-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXP-02"
       ],
       "state": "sourced",
-      "notes": "NIS per year. Eligible income (הכנסה מזכה) for someone with only work income is taxable income up to this cap. Base 84,000 (2004), CPI-indexed under s.120B and frozen at the 1.1.2024 value for 2025 to 2027 (TXP-27). Not tied to the average wage."
+      "notes": "NIS per year. Eligible income (הכנסה מזכה) for someone with only work income is taxable income up to this cap. Base 84,000 (2004), CPI-indexed under s.120B and frozen at the 1.1.2024 value for 2025 to 2027 (TXP-27). Not tied to the average wage. Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     },
     "credit_floor": {
       "value": 2268,
@@ -73,14 +73,14 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2024-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXP-02"
       ],
       "state": "sourced",
-      "notes": "NIS per year. A credit is given for a minimum deposit of 2,268 NIS regardless of the income cap. Frozen 2025 to 2027."
+      "notes": "NIS per year. A credit is given for a minimum deposit of 2,268 NIS regardless of the income cap. Frozen 2025 to 2027. Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     },
     "credited_pct_no_work_income": {
       "value": 5,
@@ -94,17 +94,17 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXP-02"
       ],
       "state": "sourced",
-      "notes": "Someone with no work income (business income only) who is not a beneficiary member: the credit is counted on deposits up to 5% of eligible income (TXP-02 rule text; the work-income rate is credited_pct_of_income). Added 2026-10-23 from the rule base's figure for the no-work-income limb."
+      "notes": "Someone with no work income (business income only) who is not a beneficiary member: the credit is counted on deposits up to 5% of eligible income (TXP-02 rule text; the work-income rate is credited_pct_of_income). Added 2026-10-23 from the rule base's figure for the no-work-income limb. Holds until the law changes: s.45א(ד)(2)(ב)(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-pension-gemel-lekitzba.md",
-  "checked": "2026-10-25",
+  "checked": "2026-12-05",
   "scope": "general",
   "sources": [
     {
@@ -173,6 +173,19 @@
       "locator_he": "עמוד 15, פרטים 22-23",
       "page": 15,
       "checked": "2026-10-25"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf",
+      "title": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "title_he": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1(1)",
+      "locator_he": "עמוד 2, סעיף 1(1)",
+      "page": 2,
+      "checked": "2026-12-05"
     }
   ],
   "derived_from": [

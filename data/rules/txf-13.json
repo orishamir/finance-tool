@@ -25,13 +25,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXF-13"
       ],
       "state": "sourced",
-      "notes": "\"Failure to provide a Form W-8BEN when requested may lead to withholding at the foreign-person withholding rate of 30%.\" The form goes to the withholding agent, not the IRS. Validity: from the date signed until the last day of the third succeeding calendar year, unless circumstances change."
+      "notes": "\"Failure to provide a Form W-8BEN when requested may lead to withholding at the foreign-person withholding rate of 30%.\" The form goes to the withholding agent, not the IRS. Validity: from the date signed until the last day of the third succeeding calendar year, unless circumstances change. Holds until the law changes: the US statutory 30% the IRS states for a payee with no form, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-foreign.md",

@@ -25,13 +25,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXS-10"
       ],
       "state": "sourced",
-      "notes": "Distributions of an Israeli exempt fund to an individual (not business income) are taxed at 25%, withheld by the fund manager at 25%."
+      "notes": "Distributions of an Israeli exempt fund to an individual (not business income) are taxed at 25%, withheld by the fund manager at 25%. Holds until the law changes: s.125ב1(ב) as amended by ספר החוקים 2324, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-israeli.md",

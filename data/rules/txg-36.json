@@ -32,13 +32,13 @@
       "checked": "2026-12-03",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXG-36"
       ],
       "state": "sourced",
-      "notes": "Points for every individual resident in the tax year (s.34). A yearly count against the year's tax, not divided by months of income (s.33א; TXG-36). With travel_points it makes 2.25, the points every resident individual has."
+      "notes": "Points for every individual resident in the tax year (s.34). A yearly count against the year's tax, not divided by months of income (s.33א; TXG-36). With travel_points it makes 2.25, the points every resident individual has. Holds until the law changes: s.34, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "travel_points": {
       "value": 0.25,
@@ -56,13 +56,13 @@
       "checked": "2026-12-03",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXG-36"
       ],
       "state": "sourced",
-      "notes": "Travel credit for every resident individual (s.36); the section names no condition but residence."
+      "notes": "Travel credit for every resident individual (s.36); the section names no condition but residence. Holds until the law changes: s.36, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "woman_points": {
       "value": 0.5,
@@ -80,13 +80,13 @@
       "checked": "2026-12-03",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXG-36"
       ],
       "state": "sourced",
-      "notes": "A woman's extra half point (s.36א). The site does not ask sex, so this is outside the floor every resident has."
+      "notes": "A woman's extra half point (s.36א). The site does not ask sex, so this is outside the floor every resident has. Holds until the law changes: s.36א, with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-general.md",

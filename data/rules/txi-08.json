@@ -26,13 +26,13 @@
       "checked": "2026-11-07",
       "effective_from": "2012-01-01",
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXI-08"
       ],
       "state": "sourced",
-      "notes": "A banking corporation that pays interest to an individual withholds 25% (reg. 4). Covers any interest a bank pays to an individual, so it reaches current-account credit interest as well as deposits and plans. Reg. 4 set 20% from 1.1.2006 (KT 6449); the 2012 amendment (KT 7076, s.3) made it 25% from 1.1.2012. The only later amendment of the regulations (KT 7907, 2017) touches regs. 13-14."
+      "notes": "A banking corporation that pays interest to an individual withholds 25% (reg. 4). Covers any interest a bank pays to an individual, so it reaches current-account credit interest as well as deposits and plans. Reg. 4 set 20% from 1.1.2006 (KT 6449); the 2012 amendment (KT 7076, s.3) made it 25% from 1.1.2012. The only later amendment of the regulations (KT 7907, 2017) touches regs. 13-14. Holds until the regulation changes: the interest and dividend withholding regulations as amended by ק\"ת 7076 (in force 1.1.2012), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "withholding_rate_unlinked": {
       "value": 15,
@@ -48,13 +48,13 @@
       "checked": "2026-11-07",
       "effective_from": "2006-01-01",
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXI-08"
       ],
       "state": "sourced",
-      "notes": "If the interest is on an asset not linked to the index, the bank withholds 15% (reg. 4). The rate itself is TXI-03; a partly linked deposit counts as unlinked (TXI-04). Annual certificate on form 0867 by 20 March (reg. 16)."
+      "notes": "If the interest is on an asset not linked to the index, the bank withholds 15% (reg. 4). The rate itself is TXI-03; a partly linked deposit counts as unlinked (TXI-04). Annual certificate on form 0867 by 20 March (reg. 16). Holds until the regulation changes: reg. 4 of the interest and dividend withholding regulations (ק\"ת 6449, in force 1.1.2006), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-interest-deposits-bonds.md",

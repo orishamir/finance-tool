@@ -27,13 +27,13 @@
       "checked": "2026-11-07",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
-      "update_rule": "fixed in law",
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXP-10"
       ],
       "state": "sourced",
-      "notes": "Employer deposits to the employer-contribution component up to 7.5% of the salary (capped at employer_ceiling) are work income only when the employee receives them; the part above is salary when paid to the fund (Form 106: \"סה\"כ ההפרשה שהעובד חוייב במס בגינה\"). Reg. 19's rates are quoted from the NII's consolidated copy of the regulations on btl.gov.il (open question 12 closed 2026-10-25)."
+      "notes": "Employer deposits to the employer-contribution component up to 7.5% of the salary (capped at employer_ceiling) are work income only when the employee receives them; the part above is salary when paid to the fund (Form 106: \"סה\"כ ההפרשה שהעובד חוייב במס בגינה\"). Reg. 19's rates are quoted from the NII's consolidated copy of the regulations on btl.gov.il (open question 12 closed 2026-10-25). Holds until the regulation changes: reg. 19(א)(1)(ג)(1) of the provident fund rules regulations as amended by ק\"ת 6349 (in force 1.1.2005), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     },
     "employer_ceiling": {
       "value": 34423,

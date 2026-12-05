@@ -20,72 +20,86 @@
       "value": 7703,
       "unit": "nis_per_month",
       "source": {
-        "url": "https://www.btl.gov.il/Insurance/Rates/Pages/%D7%9C%D7%A2%D7%95%D7%91%D7%93%D7%99%D7%9D%20%D7%A9%D7%9B%D7%99%D7%A8%D7%99%D7%9D.aspx",
-        "title": "NII, \"לעובדים שכירים - שיעורי וסכומי דמי ביטוח\"",
+        "url": "https://www.btl.gov.il/Insurance/HozrimBituah/Hozrim/%d7%90%d7%99%d7%92%d7%a8%d7%aa%20%d7%9c%d7%9e%d7%a2%d7%a1%d7%99%d7%a7%20%d7%9c%d7%a9%d7%a0%d7%aa%202026.pdf",
+        "title": "אגרת למעסיק לשנת 2026 (בל/651)",
         "publisher": "National Insurance Institute",
-        "strength": "primary"
+        "strength": "primary",
+        "locator": "p.1",
+        "locator_he": "עמוד 1",
+        "page": 1,
+        "quote": "בשנים 2026-2028 – לפי שיעור עלייה של המדד"
       },
-      "checked": "2026-10-25",
+      "checked": "2026-12-05",
       "effective_from": "2026-01-01",
       "effective_to": null,
       "tax_year": 2026,
-      "update_rule": "average-wage-linked",
+      "update_rule": "cpi-linked 1 jan",
       "rule_ids": [
         "TXG-35"
       ],
       "state": "sourced",
-      "notes": "Monthly salary up to this amount pays the reduced rate (from 1.1.2026). Updated each January."
+      "notes": "Monthly salary up to this amount pays the reduced rate (from 1.1.2026). Updated each January. Updated each 1 January by the CPI in 2026 to 2028 and by the average wage from 2029 (NII employer letter 2026, p.1; NII circular עדכון קצבאות ינואר 2026, p.4 s.8)."
     },
     "max_income": {
       "value": 51910,
       "unit": "nis_per_month",
       "source": {
-        "url": "https://www.btl.gov.il/Insurance/Rates/Pages/%D7%9C%D7%A2%D7%95%D7%91%D7%93%D7%99%D7%9D%20%D7%A9%D7%9B%D7%99%D7%A8%D7%99%D7%9D.aspx",
-        "title": "NII, \"לעובדים שכירים - שיעורי וסכומי דמי ביטוח\"",
+        "url": "https://www.btl.gov.il/Publications/benefits_update/Documents/hozerkizba2026.pdf",
+        "title": "עדכון קצבאות ינואר 2026 (המוסד לביטוח לאומי, 30.12.2025)",
         "publisher": "National Insurance Institute",
-        "strength": "primary"
+        "strength": "primary",
+        "locator": "p.4, s.7",
+        "locator_he": "עמוד 4, סעיף 7",
+        "page": 4
       },
-      "checked": "2026-10-25",
+      "checked": "2026-12-05",
       "effective_from": "2026-01-01",
       "effective_to": null,
       "tax_year": 2026,
-      "update_rule": "average-wage-linked",
+      "update_rule": "cpi-linked 1 jan",
       "rule_ids": [
         "TXG-35"
       ],
       "state": "sourced",
-      "notes": "Maximum insurable monthly income (from 1.1.2026); salary above it is not charged."
+      "notes": "Maximum insurable monthly income (from 1.1.2026); salary above it is not charged. Five times the basic amount of paragraph (3) (10,382 in 2026), which moves each 1 January with the CPI (same circular, p.2 s.1)."
     },
     "reduced_rate": {
       "value": 4.27,
       "unit": "pct",
       "source": {
-        "url": "https://www.btl.gov.il/Insurance/Rates/Pages/%D7%9C%D7%A2%D7%95%D7%91%D7%93%D7%99%D7%9D%20%D7%A9%D7%9B%D7%99%D7%A8%D7%99%D7%9D.aspx",
-        "title": "NII, \"לעובדים שכירים - שיעורי וסכומי דמי ביטוח\"",
+        "url": "https://www.btl.gov.il/Insurance/HozrimBituah/Hozrim/%d7%90%d7%99%d7%92%d7%a8%d7%aa%20%d7%9c%d7%9e%d7%a2%d7%a1%d7%99%d7%a7%20%d7%9c%d7%a9%d7%a0%d7%aa%202026.pdf",
+        "title": "אגרת למעסיק לשנת 2026 (בל/651)",
         "publisher": "National Insurance Institute",
-        "strength": "primary"
+        "strength": "primary",
+        "locator": "p.1",
+        "locator_he": "עמוד 1",
+        "page": 1,
+        "quote": "הוראת השעה תקפה עד לסוף שנת 2026 עם אופציה להארכה לשנתיים נוספות בכפוף לאישור שר האוצר וועדת העבודה"
       },
-      "checked": "2026-10-25",
+      "checked": "2026-12-05",
       "effective_from": "2026-01-01",
-      "effective_to": null,
+      "effective_to": "2026-12-31",
       "tax_year": 2026,
-      "update_rule": "fixed in law",
+      "update_rule": "set yearly",
       "rule_ids": [
         "TXG-35"
       ],
       "state": "sourced",
-      "notes": "Employee rate up to the threshold: 1.04% National Insurance + 3.23% health (NII page, rates from 1.1.2025 and 1.2.2025)."
+      "notes": "Employee rate up to the threshold: 1.04% National Insurance + 3.23% health (NII page, rates from 1.1.2025 and 1.2.2025). The National Insurance part, 1.04%, is a temporary provision for contributions for 2025 and 2026, to 31.12.2026 (חוק הביטוח הלאומי (תיקון מס' 252 והוראת שעה), ספר החוקים 3347, s.7(א)); the Finance Minister may extend it by order with the Labour and Welfare Committee's approval for 2027 and 2028, one year at a time (s.7(ב)), so the rate is set again for each year (TXG open question 19). The health part is permanent: חוק ביטוח בריאות ממלכתי s.14 as amended by ספר החוקים 3177 s.1 and ספר החוקים 3348 s.1, whose only temporary provisions are a report to the Knesset (3177 s.3) and January 2025's rate (3348 s.4)."
     },
     "full_rate": {
       "value": 12.17,
       "unit": "pct",
       "source": {
-        "url": "https://www.btl.gov.il/Insurance/Rates/Pages/%D7%9C%D7%A2%D7%95%D7%91%D7%93%D7%99%D7%9D%20%D7%A9%D7%9B%D7%99%D7%A8%D7%99%D7%9D.aspx",
-        "title": "NII, \"לעובדים שכירים - שיעורי וסכומי דמי ביטוח\"",
+        "url": "https://www.btl.gov.il/Insurance/HozrimBituah/Hozrim/%d7%90%d7%99%d7%92%d7%a8%d7%aa%20%d7%9c%d7%9e%d7%a2%d7%a1%d7%99%d7%a7%20%d7%9c%d7%a9%d7%a0%d7%aa%202026.pdf",
+        "title": "אגרת למעסיק לשנת 2026 (בל/651)",
         "publisher": "National Insurance Institute",
-        "strength": "primary"
+        "strength": "primary",
+        "locator": "p.1",
+        "locator_he": "עמוד 1",
+        "page": 1
       },
-      "checked": "2026-10-25",
+      "checked": "2026-12-05",
       "effective_from": "2026-01-01",
       "effective_to": null,
       "tax_year": 2026,
@@ -94,13 +108,68 @@
         "TXG-35"
       ],
       "state": "sourced",
-      "notes": "Employee rate from the threshold up to the maximum income: 7% National Insurance + 5.17% health. An employer's study-fund deposit above the s.3(e) ceiling (TXH-01, TXH-03) is in this base as imputed value: National Insurance's circular 1473 (employers 1487, 21.2.2019, p.3 row 5) says \"הפרשות המעסיק מעבר לתקרה-חייבות בזקיפת שווי\" (TXH-26), so the engine charges it without a label; only the month it falls in is the rule base's inference (TXH-26)."
+      "notes": "Employee rate from the threshold up to the maximum income: 7% National Insurance + 5.17% health. An employer's study-fund deposit above the s.3(e) ceiling (TXH-01, TXH-03) is in this base as imputed value: National Insurance's circular 1473 (employers 1487, 21.2.2019, p.3 row 5) says \"הפרשות המעסיק מעבר לתקרה-חייבות בזקיפת שווי\" (TXH-26), so the engine charges it without a label; only the month it falls in is the rule base's inference (TXH-26). The temporary provision of חוק הביטוח הלאומי (תיקון מס׳ 252 והוראת שעה), ספר החוקים 3347, s.7(א), replaces only the columns of Table י for the part of the salary up to 60% of the average wage, so it does not reach the 7%; the health part, 5.17%, is permanent (חוק ביטוח בריאות ממלכתי s.14 as amended by ספר החוקים 3177 s.1 and ספר החוקים 3348 s.1). The 7% was not read in a binding text of Table י, so the figure stays listed for 2026 until National Insurance’s January 2027 circular gives the 2027 rates; the same run reads it with reduced_rate, which stops in 2027 anyway."
     }
   },
   "il_finance_file": "tax-general.md",
-  "checked": "2026-11-06",
+  "checked": "2026-12-05",
   "scope": "general",
   "sources": [
+    {
+      "url": "https://www.btl.gov.il/Insurance/HozrimBituah/Hozrim/%d7%90%d7%99%d7%92%d7%a8%d7%aa%20%d7%9c%d7%9e%d7%a2%d7%a1%d7%99%d7%a7%20%d7%9c%d7%a9%d7%a0%d7%aa%202026.pdf",
+      "title": "אגרת למעסיק לשנת 2026 (בל/651)",
+      "title_he": "אגרת למעסיק לשנת 2026 (בל/651)",
+      "publisher": "National Insurance Institute",
+      "publisher_he": "המוסד לביטוח לאומי",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "quote": "הוראת השעה תקפה עד לסוף שנת 2026 עם אופציה להארכה לשנתיים נוספות בכפוף לאישור שר האוצר וועדת העבודה",
+      "checked": "2026-12-05"
+    },
+    {
+      "url": "https://www.btl.gov.il/Publications/benefits_update/Documents/hozerkizba2026.pdf",
+      "title": "עדכון קצבאות ינואר 2026 (המוסד לביטוח לאומי, 30.12.2025)",
+      "title_he": "עדכון קצבאות ינואר 2026 (המוסד לביטוח לאומי, 30.12.2025)",
+      "publisher": "National Insurance Institute",
+      "publisher_he": "המוסד לביטוח לאומי",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.2, s.1",
+      "locator_he": "עמוד 2, סעיף 1",
+      "page": 2,
+      "checked": "2026-12-05"
+    },
+    {
+      "url": "https://www.btl.gov.il/Publications/benefits_update/Documents/hozerkizba2026.pdf",
+      "title": "עדכון קצבאות ינואר 2026 (המוסד לביטוח לאומי, 30.12.2025)",
+      "title_he": "עדכון קצבאות ינואר 2026 (המוסד לביטוח לאומי, 30.12.2025)",
+      "publisher": "National Insurance Institute",
+      "publisher_he": "המוסד לביטוח לאומי",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.4, s.7",
+      "locator_he": "עמוד 4, סעיף 7",
+      "page": 4,
+      "quote": "המחושבת לפי הסכום הבסיסי של 10,382",
+      "checked": "2026-12-05"
+    },
+    {
+      "url": "https://www.btl.gov.il/Publications/benefits_update/Documents/hozerkizba2026.pdf",
+      "title": "עדכון קצבאות ינואר 2026 (המוסד לביטוח לאומי, 30.12.2025)",
+      "title_he": "עדכון קצבאות ינואר 2026 (המוסד לביטוח לאומי, 30.12.2025)",
+      "publisher": "National Insurance Institute",
+      "publisher_he": "המוסד לביטוח לאומי",
+      "kind": "regulator_page",
+      "strength": "primary",
+      "locator": "p.4, s.8",
+      "locator_he": "עמוד 4, סעיף 8",
+      "page": 4,
+      "quote": "בשנים 2026 עד 2028 תקרת ההכנסה לתשלום דמי ביטוח לאומי ודמי ביטוח בריאות בשיעורים מופחתים תוצמד למדד המחירים לצרכן",
+      "checked": "2026-12-05"
+    },
     {
       "url": "https://www.btl.gov.il/Insurance/HozrimBituah/Hozrim/%d7%94%d7%9b%d7%a0%d7%a1%d7%95%d7%aa%20%d7%a2%d7%95%d7%91%d7%93%20%d7%a9%d7%9b%d7%99%d7%a8%20%d7%94%d7%a4%d7%98%d7%95%d7%a8%d7%95%d7%aa%20%d7%9e%d7%aa%d7%a9%d7%9c%d7%95%d7%9d%20%d7%93%d7%9e%d7%99%20%d7%91%d7%99%d7%98%d7%95%d7%97%202019%20(004).pdf#page=3",
       "title": "המוסד לביטוח לאומי, חוזר ביטוח 1473 / חוזר מעסיקים 1487: הכנסות עובד שכיר הפטורות מתשלום דמי ביטוח, 21.2.2019 (תחולה 1.1.2019)",
@@ -125,6 +194,73 @@
       "kind": "regulator_page",
       "strength": "primary",
       "checked": "2026-10-25"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5482787.pdf#page=3",
+      "title": "חוק הביטוח הלאומי (תיקון מס' 252 והוראת שעה), התשפ\"ה-2025, ספר החוקים 3347",
+      "title_he": "חוק הביטוח הלאומי (תיקון מס' 252 והוראת שעה), התשפ\"ה-2025, ספר החוקים 3347",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.3 (gazette p.177), s.7(א)",
+      "locator_he": "עמוד הקובץ 3 (עמוד ספר החוקים 177), סעיף 7(א)",
+      "page": 3,
+      "quote": "שייגבו בעד השנים 2025 ו־2026",
+      "checked": "2026-12-05"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5482787.pdf#page=4",
+      "title": "חוק הביטוח הלאומי (תיקון מס' 252 והוראת שעה), התשפ\"ה-2025, ספר החוקים 3347",
+      "title_he": "חוק הביטוח הלאומי (תיקון מס' 252 והוראת שעה), התשפ\"ה-2025, ספר החוקים 3347",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.4 (gazette p.178), s.7(ב)",
+      "locator_he": "עמוד הקובץ 4 (עמוד ספר החוקים 178), סעיף 7(ב)",
+      "page": 4,
+      "quote": "בשנה אחת בכל פעם",
+      "checked": "2026-12-05"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5482787.pdf#page=4",
+      "title": "חוק הביטוח הלאומי (תיקון מס' 252 והוראת שעה), התשפ\"ה-2025, ספר החוקים 3347",
+      "title_he": "חוק הביטוח הלאומי (תיקון מס' 252 והוראת שעה), התשפ\"ה-2025, ספר החוקים 3347",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.4 (gazette p.178), s.7(ג)",
+      "locator_he": "עמוד הקובץ 4 (עמוד ספר החוקים 178), סעיף 7(ג)",
+      "page": 4,
+      "checked": "2026-12-05"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_4227554.pdf#page=2",
+      "title": "חוק ביטוח בריאות ממלכתי (תיקון מס' 69 והוראת שעה), התשפ\"ד-2024, ספר החוקים 3177",
+      "title_he": "חוק ביטוח בריאות ממלכתי (תיקון מס' 69 והוראת שעה), התשפ\"ד-2024, ספר החוקים 3177",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.2 (gazette p.606), ss.1-3",
+      "locator_he": "עמוד הקובץ 2 (עמוד ספר החוקים 606), סעיפים 1-3",
+      "page": 2,
+      "checked": "2026-12-05"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5482809.pdf#page=2",
+      "title": "חוק ביטוח בריאות ממלכתי (תיקון מס' 72 והוראת שעה), התשפ\"ה-2025, ספר החוקים 3348",
+      "title_he": "חוק ביטוח בריאות ממלכתי (תיקון מס' 72 והוראת שעה), התשפ\"ה-2025, ספר החוקים 3348",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "file p.2 (gazette p.180), ss.1, 3-4",
+      "locator_he": "עמוד הקובץ 2 (עמוד ספר החוקים 180), סעיפים 1, 3-4",
+      "page": 2,
+      "checked": "2026-12-05"
     }
   ]
 }

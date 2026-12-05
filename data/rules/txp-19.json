@@ -26,14 +26,14 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2024-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXP-19"
       ],
       "state": "sourced",
-      "notes": "A retirement grant is exempt up to one month's last salary per year of work, never above this amount per year of work (13,310 in 2023; 3,900 at the 1990 base). CPI-linked under s.120B and frozen 2025 to 2027. Taking it exempt reduces the later annuity exemption (TXP-15)."
+      "notes": "A retirement grant is exempt up to one month's last salary per year of work, never above this amount per year of work (13,310 in 2023; 3,900 at the 1990 base). CPI-linked under s.120B and frozen 2025 to 2027. Taking it exempt reduces the later annuity exemption (TXP-15). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "il_finance_file": "tax-pension-gemel-lekitzba.md",

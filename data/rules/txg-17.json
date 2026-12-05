@@ -25,14 +25,14 @@
       },
       "checked": "2026-10-26",
       "effective_from": null,
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXG-17"
       ],
       "state": "sourced",
-      "notes": "Interest, discount fees and linkage from deposits, savings plans, provident funds and traded bonds, where full tax was withheld (guide p.4). The Tax Authority's refund guide (updated 20.4.2026) gives this ceiling \"נכון לשנת 2026\"; the 2025 guide gave the same amount for 2025 (TXG open question 5 closed 2026-10-26)."
+      "notes": "Interest, discount fees and linkage from deposits, savings plans, provident funds and traded bonds, where full tax was withheld (guide p.4). The Tax Authority's refund guide (updated 20.4.2026) gives this ceiling \"נכון לשנת 2026\"; the 2025 guide gave the same amount for 2025 (TXG open question 5 closed 2026-10-26). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     },
     "securities_proceeds_ceiling": {
       "value": 2810000,
@@ -45,18 +45,18 @@
       },
       "checked": "2026-10-26",
       "effective_from": null,
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXG-17"
       ],
       "state": "sourced",
-      "notes": "Sale proceeds (turnover) from traded securities, including short-term loans, where full tax was withheld or an exemption applied (Exemption Regulations reg. 1, \"הכנסה מנייר ערך\"; the 2025 guide p.4 adds \"or an advance was paid\", which is wider than the regulation, TXG-17). The Tax Authority's refund guide (updated 20.4.2026) gives this ceiling \"נכון לשנת 2026\"; the 2025 guide gave the same amount for 2025 (TXG open question 5 closed 2026-10-26)."
+      "notes": "Sale proceeds (turnover) from traded securities, including short-term loans, where full tax was withheld or an exemption applied (Exemption Regulations reg. 1, \"הכנסה מנייר ערך\"; the 2025 guide p.4 adds \"or an advance was paid\", which is wider than the regulation, TXG-17). The Tax Authority's refund guide (updated 20.4.2026) gives this ceiling \"נכון לשנת 2026\"; the 2025 guide gave the same amount for 2025 (TXG open question 5 closed 2026-10-26). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "il_finance_file": "tax-general.md",
-  "checked": "2026-11-12",
+  "checked": "2026-12-05",
   "scope": "general",
   "sources": [
     {
@@ -191,6 +191,19 @@
       "strength": "primary",
       "quote": "מי הם החייבים להגיש דוח שנתי למס הכנסה",
       "checked": "2026-10-26"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf",
+      "title": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "title_he": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1(1)",
+      "locator_he": "עמוד 2, סעיף 1(1)",
+      "page": 2,
+      "checked": "2026-12-05"
     }
   ],
   "derived_from": [

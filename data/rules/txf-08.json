@@ -30,13 +30,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXF-08"
       ],
       "state": "sourced",
-      "notes": "Dividends from foreign companies and funds: 25% (30% for a substantial shareholder in the paying company, not stored here). Listed in the 2026 Tax Authority table as \"דיבידנד מחברות זרות- 25%, 30%\". Budget-sensitive rate."
+      "notes": "Dividends from foreign companies and funds: 25% (30% for a substantial shareholder in the paying company, not stored here). Listed in the 2026 Tax Authority table as \"דיבידנד מחברות זרות- 25%, 30%\". Budget-sensitive rate. Holds until the law changes: s.125ב(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-foreign.md",

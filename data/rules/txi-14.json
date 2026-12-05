@@ -29,13 +29,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXI-14"
       ],
       "state": "sourced",
-      "notes": "CPI-linked government bond: real interest (linkage exempt, TXI-05) and real capital gain, both at a maximum of 25% as the top slice (\"שלא יעלה על 25%\"). Guide 2025 p.39 item 2 agrees."
+      "notes": "CPI-linked government bond: real interest (linkage exempt, TXI-05) and real capital gain, both at a maximum of 25% as the top slice (\"שלא יעלה על 25%\"). Guide 2025 p.39 item 2 agrees. Holds until the law changes: s.91(ב)(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-interest-deposits-bonds.md",

@@ -27,13 +27,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXI-15"
       ],
       "state": "sourced",
-      "notes": "Unlinked government bonds (Shahar and Gilon types): coupons at 15% of the nominal coupon (TXI-03), sale or redemption gain at up to 15% with the whole gain treated as real (TXI-12). The test is whether the principal is CPI-linked, not the product name. The Accountant General lists every fixed-rate and floating-rate shekel type under unlinked bonds, and the 2006 regulations for the current types have no linkage clause. Rate can be changed by ministerial order."
+      "notes": "Unlinked government bonds (Shahar and Gilon types): coupons at 15% of the nominal coupon (TXI-03), sale or redemption gain at up to 15% with the whole gain treated as real (TXI-12). The test is whether the principal is CPI-linked, not the product name. The Accountant General lists every fixed-rate and floating-rate shekel type under unlinked bonds, and the 2006 regulations for the current types have no linkage clause. Rate can be changed by ministerial order. Holds until the law or an order changes it: s.125ג(ג)(1) and s.91(ב)(3)(א); ss.125ג(ג)(2) and 91(ב)(3)(ב) let the Finance Minister change them by order in line with the CPI (TXG-32); no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-interest-deposits-bonds.md",

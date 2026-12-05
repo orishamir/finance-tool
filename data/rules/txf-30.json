@@ -27,13 +27,13 @@
       "checked": "2026-11-07",
       "effective_from": "2012-01-01",
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXF-30"
       ],
       "state": "sourced",
-      "notes": "Reg. 2(d)(1) of the 2005 withholding regulations: whoever receives from a foreign resident a dividend on shares for an Israeli resident individual withholds 25%. A fund organised as a trust or contractual fund, and a bond fund's distribution, are not settled (the file's open questions)."
+      "notes": "Reg. 2(d)(1) of the 2005 withholding regulations: whoever receives from a foreign resident a dividend on shares for an Israeli resident individual withholds 25%. A fund organised as a trust or contractual fund, and a bond fund's distribution, are not settled (the file's open questions). Holds until the regulation changes: the interest and dividend withholding regulations as amended by ק\"ת 7076 (in force 1.1.2012), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-foreign.md",

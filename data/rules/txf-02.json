@@ -28,13 +28,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXF-02"
       ],
       "state": "sourced",
-      "notes": "Real capital gain: maximum rate \"שלא יעלה על 25%\", top slice of income. No separate rate for foreign assets. Guide 2025 pp.47, 116 agree. The rate has been a target of budget proposals; re-check with each budget law."
+      "notes": "Real capital gain: maximum rate \"שלא יעלה על 25%\", top slice of income. No separate rate for foreign assets. Guide 2025 pp.47, 116 agree. The rate has been a target of budget proposals; re-check with each budget law. Holds until the law changes: s.91(ב)(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-foreign.md",

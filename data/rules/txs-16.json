@@ -28,13 +28,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXS-16"
       ],
       "state": "sourced",
-      "notes": "s.125B(1); withheld at 25% under the 2005 withholding regulations reg.2(a)(1). 30% for a substantial shareholder (not stored). Enterprise dividends at 15% or 20% depend on the paying company's status."
+      "notes": "s.125B(1); withheld at 25% under the 2005 withholding regulations reg.2(a)(1). 30% for a substantial shareholder (not stored). Enterprise dividends at 15% or 20% depend on the paying company's status. Holds until the law changes: s.125ב(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-israeli.md",

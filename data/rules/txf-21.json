@@ -25,18 +25,18 @@
       },
       "checked": "2026-10-31",
       "effective_from": null,
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXF-21"
       ],
       "state": "sourced",
-      "notes": "Foreign income up to this ceiling on which an advance was paid by 30 April can exempt the person from filing. The 2025 guide gives 375,000 for 2025 (p.5 item 3); the refund guide gives 375,000 for schedule ד for 2026, read in the library copy of 31.10.2026. Indexation frozen 2025-2027 (TXG-06)."
+      "notes": "Foreign income up to this ceiling on which an advance was paid by 30 April can exempt the person from filing. The 2025 guide gives 375,000 for 2025 (p.5 item 3); the refund guide gives 375,000 for schedule ד for 2026, read in the library copy of 31.10.2026. Indexation frozen 2025-2027 (TXG-06). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "il_finance_file": "tax-securities-foreign.md",
-  "checked": "2026-10-26",
+  "checked": "2026-12-05",
   "scope": "general",
   "sources": [
     {
@@ -62,6 +62,19 @@
       "strength": "primary",
       "quote": "קצבת חוץ (תוספת ד') 375,000",
       "checked": "2026-10-31"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf",
+      "title": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "title_he": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1(1)",
+      "locator_he": "עמוד 2, סעיף 1(1)",
+      "page": 2,
+      "checked": "2026-12-05"
     }
   ]
 }

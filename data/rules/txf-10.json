@@ -25,13 +25,13 @@
       "checked": "2026-11-07",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXF-10"
       ],
       "state": "sourced",
-      "notes": "Reg.2(d) of the 2005 withholding regulations. Whether the bank withholds the full 25% or only the difference after foreign withholding is not sourced (TXF OQ3)."
+      "notes": "Reg.2(d) of the 2005 withholding regulations. Whether the bank withholds the full 25% or only the difference after foreign withholding is not sourced (TXF OQ3). Holds until the regulation changes: the interest and dividend withholding regulations as amended by ק\"ת 7076 (in force 1.1.2012), with no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-foreign.md",

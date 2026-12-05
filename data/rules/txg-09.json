@@ -32,13 +32,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXG-09"
       ],
       "state": "sourced",
-      "notes": "Surtax (\"מס נוסף\", \"מס יסף\") base 3% on taxable income above the threshold. Applies also to capped-rate income such as capital-market income. Taxable income for this purpose excludes the inflationary amount."
+      "notes": "Surtax (\"מס נוסף\", \"מס יסף\") base 3% on taxable income above the threshold. Applies also to capped-rate income such as capital-market income. Taxable income for this purpose excludes the inflationary amount. Holds until the law changes: s.121ב(א), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "threshold": {
       "value": 721560,
@@ -55,15 +55,15 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2024-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXG-09",
         "TXG-06"
       ],
       "state": "sourced",
-      "notes": "NIS per year (= 60,130 NIS per month, the employer withholding threshold on salary). Valid 2024 to 2027 (frozen, TXG-06). From 1.1.2028 the unrounded 1.1.2024 amount is indexed by the CPI rise of 2027 only, then yearly by the previous year's rise (s.120ב(ה)(2), s.120ב(א); the bill's explanatory notes); the formula and its open points are in TXG-09 and TXG OQ16."
+      "notes": "NIS per year (= 60,130 NIS per month, the employer withholding threshold on salary). Valid 2024 to 2027 (frozen, TXG-06). From 1.1.2028 the unrounded 1.1.2024 amount is indexed by the CPI rise of 2027 only, then yearly by the previous year's rise (s.120ב(ה)(2), s.120ב(א); the bill's explanatory notes); the formula and its open points are in TXG-09 and TXG OQ16. Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "il_finance_file": "tax-general.md",

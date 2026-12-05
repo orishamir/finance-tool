@@ -29,13 +29,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXI-19"
       ],
       "state": "sourced",
-      "notes": "s.121(b)(1): the reduced brackets apply to the taxable income of an individual aged 60 or over, so a person with low total income can pay less than the 25% ceiling on real interest from linked bonds (a maximum rate). The 15% on unlinked interest is worded as a fixed rate; whether it is reduced for people aged 60 or over is TXI open question 9. Brackets are in TXG-04."
+      "notes": "s.121(b)(1): the reduced brackets apply to the taxable income of an individual aged 60 or over, so a person with low total income can pay less than the 25% ceiling on real interest from linked bonds (a maximum rate). The 15% on unlinked interest is worded as a fixed rate; whether it is reduced for people aged 60 or over is TXI open question 9. Brackets are in TXG-04. Holds until the law changes: s.121(ב)(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-interest-deposits-bonds.md",

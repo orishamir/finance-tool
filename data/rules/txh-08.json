@@ -27,13 +27,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXH-08"
       ],
       "state": "sourced",
-      "notes": "Employee's benefited deposit: up to 2.5% of the determining salary (TXH-02); alternatives in the law are one third of the employer's payment at the s.3(e) rate, or another rate in a collective agreement approved before 12 June 2002."
+      "notes": "Employee's benefited deposit: up to 2.5% of the determining salary (TXH-02); alternatives in the law are one third of the employer's payment at the s.3(e) rate, or another rate in a collective agreement approved before 12 June 2002. Holds until the law changes: s.9(16א), definition \"הפקדה מוטבת\", with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "self_employed_benefited": {
       "value": 20566,
@@ -46,14 +46,14 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2025-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXH-08"
       ],
       "state": "sourced",
-      "notes": "NIS per year, self-employed benefited deposit (s.9(16B)). The Ordinance names 14,140; it is one of the s.120א social reliefs, updated each 1 January by the CPI (s.120ב(א)) and frozen on 1 January of 2025 to 2027 (s.120ב(ה); TXH-08, TXG-09). The Tax Authority's notice of 30.4.2025 (in its 2024 and 2025 deductions booklets) set the amount at 20,566 a year, and the 2026 booklet gives the same; the freeze keeps it for 2027. The Chief Economist's 'about 20,538' is superseded (open question 3 closed 2026-10-25). Deposits between the deduction ceiling (13,203) and this amount are not deductible but their gains are exempt."
+      "notes": "NIS per year, self-employed benefited deposit (s.9(16B)). The Ordinance names 14,140; it is one of the s.120א social reliefs, updated each 1 January by the CPI (s.120ב(א)) and frozen on 1 January of 2025 to 2027 (s.120ב(ה); TXH-08, TXG-09). The Tax Authority's notice of 30.4.2025 (in its 2024 and 2025 deductions booklets) set the amount at 20,566 a year, and the 2026 booklet gives the same; the freeze keeps it for 2027. The Chief Economist's 'about 20,538' is superseded (open question 3 closed 2026-10-25). Deposits between the deduction ceiling (13,203) and this amount are not deductible but their gains are exempt. Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "il_finance_file": "tax-hishtalmut.md",
