@@ -41,7 +41,10 @@ export function parseIndexPlace(region: unknown, country: unknown): IndexPlace |
 
 /** Who publishes an index the person added, as the form asks it: one whose net deduction the method reads (F-133 (e)), or "other", another or not sure. */
 export type PublisherAnswer = IndexPublisher | "other";
-export const PUBLISHER_ANSWERS: readonly PublisherAnswer[] = ["msci", "sp-dji", "other"];
+/** Every answer once, in the order the form shows them: a publisher the engine adds fails to compile here until the form asks it. */
+const ANSWERS = { msci: true, "sp-dji": true, other: true } as const satisfies Record<PublisherAnswer, true>;
+// the keys of a table typed by `satisfies Record<PublisherAnswer, true>`, so each is an answer and every answer is one, in written order
+export const PUBLISHER_ANSWERS: readonly PublisherAnswer[] = Object.keys(ANSWERS) as PublisherAnswer[];
 
 /** A publisher as the device keeps it; undefined where nothing that parses is said, which reads as not said (F-133 (d)). */
 const isPublisher = (x: unknown): x is PublisherAnswer => typeof x === "string" && (PUBLISHER_ANSWERS as readonly string[]).includes(x);

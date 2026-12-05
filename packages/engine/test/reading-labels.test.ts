@@ -25,7 +25,7 @@ describe("READING_LABEL_RULES", () => {
         else throughValue.push(arg);
       }
     }
-    expect(throughValue).toEqual(["t.netRule"]);
+    expect(throughValue).toEqual(["t.net.rule"]);
     expect([...named].sort()).toEqual([...READING_LABEL_RULES].sort());
   });
 

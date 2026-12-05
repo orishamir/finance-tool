@@ -1134,7 +1134,7 @@ export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, 
   if (notSaid && netReadingDearer(t, ends.high, ends.gap?.high)) doubt.labels.push(gapVersionNotSaid(notSaid));
   if (unsaid?.doubt) doubt.labels.push(publisherNotSaid);
   const value = insideTaxPct(two ? ends.high : ends.low);
-  const about = formula === "F-133" && t.netRule ? w.insideTaxNetAbout(netRuleProvider(bundle.rules, t.netRule)) : w.insideTaxAbout;
+  const about = formula === "F-133" && t.net ? w.insideTaxNetAbout(netRuleProvider(bundle.rules, t.net.rule)) : w.insideTaxAbout;
   return computed(value, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about, ...(working ? { working } : {}) });
 }
 
@@ -1317,9 +1317,9 @@ function raisedGap(bundle: GapBundle, rec: FundRecord): { value: number; inputs:
   // then carries
   const at = k.kind === "counted" ? netYearsCase(k.tax, rulesRate(bundle)) : null;
   const c = at?.tax;
-  if (!at || !c?.netRule) return null;
+  if (!at || !c?.net) return null;
   const w = copy.pair.fundInputs;
-  const netRule = c.netRule;
+  const netRule = c.net.rule;
   // D on the index's parts at its provider's rates, and the cost at each of its ends
   const net = ruleRates(bundle);
   const ends = insideTaxEnds(c, net.rate);
@@ -2249,7 +2249,7 @@ function pairRun(a: PairValueArgs) {
     const fund = spec.fund as { drag?: { insideTax?: InsideTax; gapVersionNotSaid?: unknown } & Record<string, unknown> };
     const { gapVersionNotSaid: _notSaid, ...drag } = fund.drag ?? {};
     const inside = drag.insideTax;
-    const kept = inside ? { insideTax: { basis: inside.basis, parts: inside.parts, ...(inside.netRule ? { netRule: inside.netRule } : {}) } } : {};
+    const kept = inside ? { insideTax: { basis: inside.basis, parts: inside.parts, ...(inside.net ? { net: inside.net } : {}) } } : {};
     spec = { ...spec, fund: { ...fund, drag: { ...drag, ...kept, tracking: a.tracking } } } as Spec;
   }
   const row = pair.price(spec);

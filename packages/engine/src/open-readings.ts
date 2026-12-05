@@ -198,7 +198,7 @@ export const openReadings: readonly OpenReading[] = [
  * Every rule a run can label as the site's own reading (a `reading` label): those the ledgers label by name (`READING_LABEL_RULES`), the
  * rule of each tax-index case, which a fund whose documents the site read is run on under the site's reading (`RuleBook.taxIndex`), and
  * `netDeductionRules`, the indices' net-deduction rules the data holds (an exposure's `net_deduction_rule`), which a swap fund that does
- * not say what it measures itself against is counted on (`InsideTax.netRule`). Each one's record says why it is a reading (`reading_he`).
+ * not say what it measures itself against is counted on (`InsideTax.net`). Each one's record says why it is a reading (`reading_he`).
  */
 export function readingLabelRules(netDeductionRules: readonly string[]): string[] {
   const taxIndex = openReadings.filter((o): o is TaxIndexOpenReading => o.kind === "tax-index").map((o) => o.ruleId);

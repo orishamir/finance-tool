@@ -483,7 +483,7 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   if (!t) return { withheld: d.foreignWithholding ?? 0, tracking: d.tracking ?? 0, formulas: [], flags: [] };
   const ends = insideTaxEnds(t, (rule, figure) => book.rate(rule, figure));
   for (const r of ends.cites) book.cite(r);
-  if (t.basis.kind === "net" && t.basis.statement === "reading" && t.netRule) book.label("reading", t.netRule);
+  if (t.basis.kind === "net" && t.basis.statement === "reading" && t.net) book.label("reading", t.net.rule);
   let end: "low" | "high" = "low";
   const two = ends.low !== ends.high || (ends.gap !== undefined && ends.gap.low !== ends.gap.high);
   if (two) {
@@ -503,7 +503,7 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   // = max(0, s), which a net reading's A-07 without F-133 (b) already is. Where the two charge alike there is one figure and no doubt
   if (d.gapVersionNotSaid && netReadingDearer(t, withheld, ends.gap?.[end])) book.cautious(gapVersionNotSaid(d.gapVersionNotSaid));
   // F-133 (e): an added index whose publisher is not said, charged the dearer of the readings it compares, where they differ
-  if (ends.publisher?.doubt) book.cautious(publisherNotSaid);
+  if (ends.publisherDoubt) book.cautious(publisherNotSaid);
   return { withheld, tracking, formulas: ends.formulas, flags: ends.flags };
 }
 

@@ -337,7 +337,7 @@ export const RUN_FLAG_CODES: readonly string[] = [
  * Every rule a ledger run labels by name as the site's own reading (`RuleBook.label("reading", …)`), so the data check can ask each for the
  * sentence that says why (data-schema §3.1, `reading_he`). A run also labels as a reading the rule of a tax-index case it runs on the
  * site's reading (`RuleBook.taxIndex`, the `openReadings` of kind "tax-index") and an index's net-deduction rule read for a swap fund
- * (`InsideTax.netRule`, an exposure's `net_deduction_rule`); those come from their own lists. A test holds this list to the ledgers.
+ * (`InsideTax.net`, an exposure's `net_deduction_rule`); those come from their own lists. A test holds this list to the ledgers.
  */
 export const READING_LABEL_RULES: readonly string[] = ["KH-12", "TXF-08", "TXF-11", "TXH-11", "TXK-07", "TXS-24"];
 
