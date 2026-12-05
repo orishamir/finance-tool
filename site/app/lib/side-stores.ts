@@ -11,7 +11,8 @@
 //     ownRates: { [goalId]: { [wrapperId]: pctPerYear | { rate?, fee?, provider?, index? } } }, deals: FeeDeal[] } (the object form as lib/own-rate.ts reads it) (ownRates (sweep), deals; a file without one reads as none;
 //   a tick key of the old `wrapper|from|to` shape is folded into the wrapper's key on import)
 // Keys of the stores are kept verbatim (a tick key is a product id, or an old `wrapper|from|to` key, folded on import).
-import { valueObject } from "@finance-tool/schema";
+import { andThen, err, mapResult, ok, parseJson, valueObject, type Result, type Thrown } from "@finance-tool/schema";
+import type { Store } from "./edge";
 import { readDeal, type FeeDeal } from "./fee-deal/model";
 import { DEALS_KEY, dealsDoc, parseDeals, readDealsDoc } from "./fee-deal/store";
 import { OWN_RATES_KEY, parseOwnRates, type OwnRates } from "./own-rate";
@@ -176,59 +177,59 @@ export function readSideFile(raw: unknown): { side: SideStores | null; problems:
 
 // ---------------------------------------------------------------- the device
 
-type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
+/** Why a stored document is not read: the store or its text can't be read, or it keeps none, or it is not a document this page writes. */
+type NotRead = Thrown | "none" | "not a document";
 
-function readDoc(s: Storage, key: string): Rec | null {
-  try {
-    const raw = s.getItem(key);
-    const v: unknown = raw ? JSON.parse(raw) : null;
-    return isRec(v) && v.version === 1 ? v : null;
-  } catch {
-    return null;
-  }
+/** The JSON a store keeps under `key`. */
+function readJson(s: Store, key: string): Result<unknown, NotRead> {
+  return andThen(
+    andThen(s.get(key), (raw) => (raw === null || raw === "" ? err("none") : ok(raw))),
+    parseJson,
+  );
+}
+
+/** The document a store keeps under `key`, of the version this page writes. */
+function readDoc(s: Store, key: string): Result<Rec, NotRead> {
+  return andThen(readJson(s, key), (v) => (isRec(v) && v.version === 1 ? ok(v) : err("not a document")));
 }
 
 /** What the device holds in the side keys (items that do not check out are left out, as the stores themselves drop them). */
-export function readSideStores(s: Storage | null): SideStores {
+export function readSideStores(s: Store | null): SideStores {
   const out = emptySide();
   if (!s) return out;
   const o = readDoc(s, SIDE_KEYS.offers);
-  if (o && Array.isArray(o.offers)) for (const x of o.offers) if (!offerProblem(x)) out.offers.push(x as Rec);
+  if (o.ok && Array.isArray(o.value.offers)) for (const x of o.value.offers) if (!offerProblem(x)) out.offers.push(x as Rec);
   const v = readDoc(s, SIDE_KEYS.variants);
-  if (v && isRec(v.byExposure)) for (const [id, a] of Object.entries(v.byExposure)) if (!assumptionsProblem(a)) out.variantAssumptions[id] = a as Rec;
+  if (v.ok && isRec(v.value.byExposure)) for (const [id, a] of Object.entries(v.value.byExposure)) if (!assumptionsProblem(a)) out.variantAssumptions[id] = a as Rec;
   const t = readDoc(s, SIDE_KEYS.ticks);
-  if (t && isRec(t.byKey)) for (const [k, ids] of Object.entries(t.byKey)) if (Array.isArray(ids) && ids.every((x) => typeof x === "string")) out.playbookTicks[k] = ids;
-  const r = s.getItem(SIDE_KEYS.ownRates);
-  try {
-    out.ownRates = r ? parseOwnRates(JSON.parse(r)) : {};
-  } catch {
-    out.ownRates = {};
-  }
-  out.deals = parseDeals(readDoc(s, SIDE_KEYS.deals));
+  if (t.ok && isRec(t.value.byKey)) for (const [k, ids] of Object.entries(t.value.byKey)) if (Array.isArray(ids) && ids.every((x) => typeof x === "string")) out.playbookTicks[k] = ids;
+  const r = mapResult(readJson(s, SIDE_KEYS.ownRates), parseOwnRates);
+  out.ownRates = r.ok ? r.value : {};
+  const d = mapResult(readDoc(s, SIDE_KEYS.deals), parseDeals);
+  out.deals = d.ok ? d.value : [];
   return out;
 }
 
 /** The items the last imports added (see IMPORTED_SIDE_KEY), empty when none. */
-export function readImportedSide(s: Storage | null): SideStores {
+export function readImportedSide(s: Store | null): SideStores {
   if (!s) return emptySide();
-  try {
-    const raw = s.getItem(IMPORTED_SIDE_KEY);
-    if (!raw) return emptySide();
-    const j: unknown = JSON.parse(raw);
-    const out = emptySide();
-    if (isRec(j) && Array.isArray(j.offers)) out.offers = j.offers.filter((o: unknown) => isRec(o) && typeof o.providerId === "string") as Rec[];
-    if (isRec(j) && isRec(j.variantAssumptions)) out.variantAssumptions = j.variantAssumptions as Record<string, Rec>;
-    if (isRec(j) && isRec(j.playbookTicks)) for (const [k, ids] of Object.entries(j.playbookTicks)) if (Array.isArray(ids)) out.playbookTicks[k] = ids.filter((x) => typeof x === "string");
-    if (isRec(j)) out.ownRates = parseOwnRates(j.ownRates);
-    if (isRec(j) && Array.isArray(j.deals)) out.deals = j.deals.map(readDeal).filter((d): d is FeeDeal => d !== null);
-    return out;
-  } catch {
-    return emptySide();
-  }
+  const imported = mapResult(readJson(s, IMPORTED_SIDE_KEY), importedSideOf);
+  return imported.ok ? imported.value : emptySide();
+}
+
+/** The items a stored record of the last imports holds, each kind checked as the device's stores check it. */
+function importedSideOf(j: unknown): SideStores {
+  const out = emptySide();
+  if (isRec(j) && Array.isArray(j.offers)) out.offers = j.offers.filter((o: unknown) => isRec(o) && typeof o.providerId === "string") as Rec[];
+  if (isRec(j) && isRec(j.variantAssumptions)) out.variantAssumptions = j.variantAssumptions as Record<string, Rec>;
+  if (isRec(j) && isRec(j.playbookTicks)) for (const [k, ids] of Object.entries(j.playbookTicks)) if (Array.isArray(ids)) out.playbookTicks[k] = ids.filter((x) => typeof x === "string");
+  if (isRec(j)) out.ownRates = parseOwnRates(j.ownRates);
+  if (isRec(j) && Array.isArray(j.deals)) out.deals = j.deals.map(readDeal).filter((d): d is FeeDeal => d !== null);
+  return out;
 }
 
 /** Takes the items an "add" import brought out of the device's side stores (those not since replaced by the person), and forgets the record. */
-export function removeImportedSide(s: Storage | null): boolean {
+export function removeImportedSide(s: Store | null): boolean {
   if (!s) return false;
   const imp = readImportedSide(s);
   const dev = readSideStores(s);
@@ -245,13 +246,8 @@ export function removeImportedSide(s: Storage | null): boolean {
     if (Object.keys(left).length > 0) ownRates[g] = left;
   }
   const deals = dev.deals.filter((d) => !imp.deals.some((x) => x.id === d.id && JSON.stringify(x) === JSON.stringify(d)));
-  const ok = writeSideStores(s, { offers, variantAssumptions, playbookTicks, ownRates, deals });
-  try {
-    s.removeItem(IMPORTED_SIDE_KEY);
-  } catch {
-    return false;
-  }
-  return ok;
+  const kept = writeSideStores(s, { offers, variantAssumptions, playbookTicks, ownRates, deals });
+  return s.remove(IMPORTED_SIDE_KEY).ok && kept;
 }
 
 /** The result of merging a file's side stores into the device's. */
@@ -328,17 +324,13 @@ export function mergeSide(device: SideStores, file: SideStores | null, mode: "ad
   return { merged: { offers, variantAssumptions, playbookTicks, ownRates, deals }, added, skipped, addedItems };
 }
 /** The stored deals the device holds that the page cannot open (fee-deal/store.ts): kept as stored when the deals are written. */
-function unreadDealsOn(s: Storage): unknown[] {
-  try {
-    const raw = s.getItem(SIDE_KEYS.deals);
-    return raw ? readDealsDoc(JSON.parse(raw)).unread : [];
-  } catch {
-    return [];
-  }
+function unreadDealsOn(s: Store): unknown[] {
+  const unread = mapResult(readJson(s, SIDE_KEYS.deals), (doc) => readDealsDoc(doc).unread);
+  return unread.ok ? unread.value : [];
 }
 
 /** Writes the side keys and tells the stores of this page (a `storage` event reaches only other tabs on its own). Returns whether the device kept them. */
-export function writeSideStores(s: Storage | null, side: SideStores): boolean {
+export function writeSideStores(s: Store | null, side: SideStores): boolean {
   if (!s) return false;
   const docs: [string, unknown][] = [
     [SIDE_KEYS.offers, { version: 1, offers: side.offers }],
@@ -349,12 +341,9 @@ export function writeSideStores(s: Storage | null, side: SideStores): boolean {
   ];
   let ok = true;
   for (const [key, doc] of docs) {
-    try {
-      s.setItem(key, JSON.stringify(doc));
-      if (typeof window !== "undefined" && typeof StorageEvent !== "undefined") window.dispatchEvent(new StorageEvent("storage", { key }));
-    } catch {
-      ok = false;
-    }
+    const wrote = s.set(key, JSON.stringify(doc));
+    if (!wrote.ok) ok = false;
+    else if (typeof window !== "undefined" && typeof StorageEvent !== "undefined") window.dispatchEvent(new StorageEvent("storage", { key }));
   }
   return ok;
 }

@@ -1,4 +1,5 @@
 // The receipt, with its account and fund parts, rendered on the collected data (part of render.test.ts, which says why it is split).
+import { asPercent } from "@finance-tool/schema";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { feeDeal, help, invest, numbers } from "../../copy";
@@ -122,7 +123,7 @@ describe("the receipt", () => {
       const f = allFunds(v).find((x) => x.rec.id === fund);
       const house = f && Object.keys(f.byHouse).find((h) => "valueN" in (f.byHouse[h] ?? {}));
       if (!house) throw new Error(`${fund} is priced on ${index.id}`);
-      const run = pairRow({ bundle: b, index, plan, fundId: fund, providerId: house, fxChange: 0 })?.run;
+      const run = pairRow({ bundle: b, index, plan, fundId: fund, providerId: house, fxChange: asPercent(0) })?.run;
       if (!run) throw new Error(`${fund}'s run`);
       return { text: shown(html(createElement(PairReceipt, { view: v, bundle: b, plan, pick: { house, fund }, chosen: true, layout: "ticket" }))).replace(/[\u2066-\u2069]/g, ""), run };
     };

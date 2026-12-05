@@ -1,6 +1,6 @@
 // Value objects on the site: the schema's object plus what a page needs to show it (D7, D3, D10).
-import { flagKey as engineFlagKey, flagOfKey, type Flag, type FlagForm, type FundStatement, type Label, type P05Input } from "@finance-tool/engine";
-import type { ParameterRecord, RuleRecord, ValueObject, Working } from "@finance-tool/schema";
+import { flagKey as engineFlagKey, flagOfKey, PERCENT_UNITS, type Flag, type FlagForm, type FundStatement, type Label, type P05Input } from "@finance-tool/engine";
+import { invariant, parsePercent, type ParameterRecord, type Percent, type RuleRecord, type ValueObject, type Working } from "@finance-tool/schema";
 import type { RuleFigures } from "./rule-card-file";
 import { amountShown, fmt, formatValue, numberShown, SHORT_IN_ROW } from "./format";
 import { flagCard, flags, numbers } from "../copy";
@@ -209,6 +209,15 @@ export const p05Units: Record<P05Input, ValueObject["unit"]> = {
 
 /** A value's number, or null when it holds none (empty, text, a flag). */
 export const numberOf = (v: { value: unknown } | null | undefined): number | null => (v && typeof v.value === "number" ? v.value : null);
+
+/** A value object's number read as a percent, its unit one of data-schema §2's percent units; null where it holds no finite number. */
+export function percentValue(v: { value: unknown; unit: string } | null | undefined): Percent | null {
+  const n = numberOf(v);
+  if (n === null || v === null || v === undefined) return null;
+  invariant(PERCENT_UNITS.has(v.unit), `a value in ${v.unit} read as a percent`);
+  const p = parsePercent(n);
+  return p.ok ? p.value : null;
+}
 
 const order: Record<Strength, number> = { primary: 0, research: 1, entered: 2, institution: 3, secondary: 4, open: 5 };
 

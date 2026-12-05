@@ -2,7 +2,7 @@
 // inputs of one run: docs/method.md §2.4. Every value is passed through as it is, converted only from
 // percent to a fraction and from years to months. Anything missing or unexpected stops here with the
 // field named; a run the method cannot evaluate yet stops here with its gap (F-83 "not evaluated").
-import { securityRecord, parameterRecord, valueObject, productSchemaOf, type ValueObject, type ProductId, type ProductRecord, assertNever } from "@finance-tool/schema";
+import { securityRecord, parameterRecord, valueObject, productSchemaOf, assertNever, asPercent, fractionOf, type ValueObject, type ProductId, type ProductRecord } from "@finance-tool/schema";
 import type { z } from "zod";
 import type { BondInput } from "./ledgers/bond.ts";
 import type { Profile } from "./ledgers/common.ts";
@@ -180,11 +180,11 @@ export function runInputs(
   const months = 12 * p05.horizon_years;
   if (!Number.isInteger(months)) throw new RecordInputError(`P-05 horizon_years: ${p05.horizon_years} years is not a whole number of months`);
   const goal = { amountNow: p05.amount_now, monthly: p05.monthly_deposit, months, ...(options.firstMonth ? { firstMonth: options.firstMonth } : {}) };
-  const inflation = p05["A-02"] / 100;
+  const inflation = fractionOf(asPercent(p05["A-02"]));
   // P-05's cash rate is the default for a cash-like product; a comparison replaces it per candidate with the
   // product's sourced or entered rate (A-20 to A-25, `withCashRate`). Its unit says how it is quoted: a bank's own rate is nominal
   // (BANK-50), the Bank of Israel's averages effective (A-21, BANK-53). Each run takes it in the form its formula reads (F-60, `cashRateIn`).
-  const cashRate = p05.cash_rate / 100;
+  const cashRate = fractionOf(asPercent(p05.cash_rate));
   const rateBasis = p05.cash_rate_basis;
   // P-05's income is a default for the illustrative run only: the caller's own income (the person's entered income) wins.
   const profile: Profile = { ...(options.profile ?? {}) };
@@ -196,7 +196,7 @@ export function runInputs(
       const input: ProvidentInput = {
         wrapper: w.id as ProvidentInput["wrapper"],
         goal,
-        market: { grossReturn: p05["A-01"] / 100, inflation },
+        market: { grossReturn: fractionOf(asPercent(p05["A-01"])), inflation },
         fees: t.fees!,
         profile,
       };
@@ -208,7 +208,7 @@ export function runInputs(
       const input: PensionInput = {
         wrapper: w.id as PensionInput["wrapper"],
         goal,
-        market: { grossReturn: p05["A-01"] / 100, inflation },
+        market: { grossReturn: fractionOf(asPercent(p05["A-01"])), inflation },
         fees: t.fees!,
         insurance: t.insurance ?? { rate: 0 },
         pension: t.pension!,
@@ -225,7 +225,7 @@ export function runInputs(
       // F-23 G-30: which series a monthly deposit into a renewable fund buys is not set.
       if (t.fund!.kind === "money-market-renewable" && goal.monthly > 0) throw new NotEvaluatedError("G-30");
       // a money-market fund's return is an effective annual rate (F-23, F-07)
-      const grossReturn = fundsHeldAsSecurities.includes(t.fund!.kind) ? p05["A-01"] / 100 : cashRateIn(cashRate, rateBasis, { kind: "effective" });
+      const grossReturn = fundsHeldAsSecurities.includes(t.fund!.kind) ? fractionOf(asPercent(p05["A-01"])) : cashRateIn(cashRate, rateBasis, { kind: "effective" });
       const input: SecuritiesInput = { goal, market: { grossReturn, inflation, ...t.currency }, fund: t.fund!, tariff: t.tariff!, profile };
       if (t.broker) input.broker = t.broker;
       if (t.memberKind) input.memberKind = t.memberKind;

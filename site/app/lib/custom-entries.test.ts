@@ -1,6 +1,7 @@
 // A fund the person types (D44): it runs through the engine's path, ranks with the collected funds, and goes through the saved state and the
 // export file; and an account typed before a deal took its place leaves, once moved into a deal (the move, method §10.4), what it left. The expected figures
 // are printed by tests/golden/expected_custom_entries.py, none written by hand.
+import { asPercent } from "@finance-tool/schema";
 import { PairReceipt } from "../components/invest/receipt";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -288,7 +289,7 @@ describe("a fund the person types is priced at the collected houses under its ki
     // the site read none of its documents, and its doubt says so
     expect(f.best?.value.doubt).toBe(numbers.readingDoubt["TXS-14"]?.documents?.text);
     // where the currency moves as prices do, the readings agree: it is ranked, and is the page's headline
-    const agree = buildInvest({ bundle: withCustomEntries(bundle, [onCustom], [custom]), index: refOfCustom(custom), plan, assumptions: { fxChange: 2 } });
+    const agree = buildInvest({ bundle: withCustomEntries(bundle, [onCustom], [custom]), index: refOfCustom(custom), plan, assumptions: { fxChange: asPercent(2) } });
     expect(allFunds(agree).find((x) => x.rec.id === onCustom.id)?.best?.valueN).toBeGreaterThan(0);
     expect(agree.headline?.fund.rec.id).toBe(onCustom.id);
   });

@@ -1,4 +1,5 @@
 // D29 visuals: every figure equals an engine run, and the timeline's sums hold.
+import { asPercent } from "@finance-tool/schema";
 import { describe, expect, it } from "vitest";
 import { bondPrice, makamPrice } from "@finance-tool/engine";
 import { buildGuidePage, depositSheetNames } from "./guide.server";
@@ -167,7 +168,7 @@ describe("current account", () => {
   it("the most each bank pays in a year on a balance, after the 15% withheld: the ceiling caps it, and a balance that breaks the bank's own condition on it earns nothing", () => {
     const tax = Number(fact(d, "taxRate")!.value);
     const by = (bank: string) => d.banks!.find((b) => b.bank === bank)!;
-    const of = (bank: string, balance: number) => bankYearlyMax(by(bank), balance, tax);
+    const of = (bank: string, balance: number) => bankYearlyMax(by(bank), balance, asPercent(tax));
     expect(of("discount", 10000)).toBeCloseTo(255, 9);
     expect(of("fibi", 10000)).toBeCloseTo(170, 9);
     expect(of("leumi", 10000)).toBeCloseTo(85, 9);

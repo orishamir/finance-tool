@@ -6,6 +6,7 @@
 // says them on an index with a fund; the ones that price no kind stand after them with why. What a house's price leaves out, a standing
 // order's price first, is in its terms, which the file icon beside its name opens (D106). The funds' side holds only the funds typed
 // that cannot be priced, with why, then where to find a fund's fees. Once a fund is priced the page is the pair page.
+import { writeClipboard } from "../../lib/edge";
 import { useState } from "react";
 import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
@@ -176,12 +177,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
 function FundsWhere({ view, mayaHref }: { view: InvestView; mayaHref: string | null }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(c.funds.requestText(view.index.name));
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
+    setCopied((await writeClipboard(c.funds.requestText(view.index.name))).ok);
   };
   return (
     <div className="flex flex-col gap-0.5 text-sm">

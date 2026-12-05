@@ -2,7 +2,7 @@
 // built at build time and served as /indices-bundle.json: the latest snapshot of every provider, the fund records, the
 // exposure records, the saved fund lists (none yet), the rule records a securities run may read, P-01 and P-05, and the
 // link-outs. Server-only.
-import type { FeesSnapshot, RuleRecord } from "@finance-tool/schema";
+import { parsePercent, type FeesSnapshot, type RuleRecord } from "@finance-tool/schema";
 import { collectRuleIds, loadCma, loadFees, loadParameters, loadRules, pointedShipment, today } from "./data.server";
 import { loadExposures, loadFunds } from "./instruments.server";
 import { HOUSE_CLASSES, onlyWhatCanBeDoneFundByFund, shippedSnapshot, type IndicesBundle } from "./providers";
@@ -70,7 +70,9 @@ export function buildIndicesBundle(): IndicesBundle {
   const fxHistory = loadFxHistory();
   const p02 = find("P-02");
   const a03 = (p02 as unknown as { bounds: Record<string, { lo: { value: number }; hi: { value: number } }> }).bounds["A-03"];
-  const dollarRange = a03 ? { lo: a03.lo.value, hi: a03.hi.value } : undefined;
+  const lo = a03 ? parsePercent(a03.lo.value) : null;
+  const hi = a03 ? parsePercent(a03.hi.value) : null;
+  const dollarRange = lo?.ok === true && hi?.ok === true ? { lo: lo.value, hi: hi.value } : undefined;
   const shipment = pointedShipment(rules, allRules);
   const shipped = { pointed: Object.values(shipment.pointed), heads: shipment.heads };
   const bundle: IndicesBundle = { today: t, snapshots, funds, exposures, fundLists, rules, ...shipped, p01: find("P-01"), p02, p05: find("P-05"), links: workbenchLinks(), providerCompany, wrapperCompanies, ...(fx ? { fx } : {}), ...(fxHistory ? { fxHistory } : {}), ...(dollarRange ? { dollarRange } : {}) };

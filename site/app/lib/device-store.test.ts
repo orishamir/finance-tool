@@ -1,6 +1,7 @@
 // A device store's writes and reads against a fake device (lib/device-store.ts, lib/keep-storage.ts): the request to keep the site's
 // storage, once per device and only after a write of something the person made, and the other tab's write and the Back button read
 // again only while the last write held. Each test loads the two modules afresh, as a page load does, and puts the globals back after.
+import { err, ok } from "@finance-tool/schema";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 const ASKED_KEY = "mekor.v2.storage-asked";
@@ -45,7 +46,8 @@ function valueOf<T>(store: { update(fn: (v: T) => T): void }): T | undefined {
   return seen;
 }
 
-const text = (raw: unknown) => (typeof raw === "string" ? raw : "");
+/** A parser of stored text, which refuses anything else. */
+const text = (raw: unknown) => (typeof raw === "string" ? ok(raw) : err("not text"));
 
 afterEach(() => vi.unstubAllGlobals());
 afterAll(() => vi.resetModules());
@@ -108,4 +110,15 @@ describe("reading again what another tab wrote", () => {
       expect(valueOf(store)).toBe("other tab");
     });
   }
+});
+
+describe("reading a stored value its parser refuses", () => {
+  it("reads as the empty value, and the device still takes writes", async () => {
+    fakeDevice({ "test.value": JSON.stringify(42) });
+    const { deviceStore } = await load();
+    const store = deviceStore("test.value", "empty", text, (v) => v, { holds: "kept" });
+    expect(valueOf(store)).toBe("empty");
+    store.set("mine");
+    expect(valueOf(store)).toBe("mine");
+  });
 });

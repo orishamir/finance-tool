@@ -26,6 +26,7 @@ import { entered } from "./value";
 import { validCustomFunds } from "./custom-entries";
 import { readSideStores, sideCounts, type SideStores } from "./side-stores";
 import type { PlanBounds } from "./plan-bounds";
+import { storeOver } from "./edge";
 
 /** The plan numbers' bounds an import checks against, fixed here (P-05's as written on 2026-11-23: the horizon slider's 1 to 40 years, its
  *  `pct` and `age` ranges). */
@@ -411,7 +412,7 @@ describe("side stores in the export file (A32)", () => {
 
   it("reads the three keys, writes them into the file, and a second device takes them back; the same file again adds nothing", () => {
     seed(storage, device());
-    const side = readSideStores(storage);
+    const side = readSideStores(storeOver(storage));
     expect(sideCounts(side)).toEqual({ offers: 1, variants: 1, ticks: 2, ownRates: 1, deals: 0 });
     ensureLoaded();
     saveHolding(holding("a"));
@@ -426,11 +427,11 @@ describe("side stores in the export file (A32)", () => {
     if (!r.ok) return;
     const first = applySideImport(r.preview.side, "add");
     expect(first.added).toEqual({ offers: 1, variants: 1, ticks: 2, ownRates: 1, deals: 0 });
-    expect(readSideStores(other)).toEqual(side);
+    expect(readSideStores(storeOver(other))).toEqual(side);
     const again = applySideImport(r.preview.side, "add");
     expect(again.added).toEqual({ offers: 0, variants: 0, ticks: 0, ownRates: 0, deals: 0 });
     expect(again.skipped).toBe(5);
-    expect(readSideStores(other)).toEqual(side);
+    expect(readSideStores(storeOver(other))).toEqual(side);
   });
 
   it("add keeps the device's own offer and unions the ticks; replace takes the file's", () => {
@@ -440,7 +441,7 @@ describe("side stores in the export file (A32)", () => {
     expect(added.merged.offers[0]!.savedAt).toBe(day);
     expect(added.merged.playbookTicks.k).toEqual(["s1", "s9"]);
     const replaced = applySideImport(file, "replace");
-    expect(readSideStores(storage).offers[0]!.savedAt).toBe("2026-01-01");
+    expect(readSideStores(storeOver(storage)).offers[0]!.savedAt).toBe("2026-01-01");
     expect(replaced.merged.variantAssumptions).toEqual({});
   });
 
@@ -459,7 +460,7 @@ describe("side stores in the export file (A32)", () => {
     expect(r.ok && r.preview.counts).toMatchObject({ offers: 1, variants: 1, ticks: 2, ownRates: 1 });
     const none = applySideImport(null, "replace");
     expect(none.added).toEqual({ offers: 0, variants: 0, ticks: 0, ownRates: 0, deals: 0 });
-    expect(sideCounts(readSideStores(storage))).toEqual({ offers: 1, variants: 1, ticks: 2, ownRates: 1, deals: 0 });
+    expect(sideCounts(readSideStores(storeOver(storage)))).toEqual({ offers: 1, variants: 1, ticks: 2, ownRates: 1, deals: 0 });
   });
 
   it("a state with only side stores is not an empty export", async () => {
@@ -493,7 +494,7 @@ describe("side stores in the export file (A32)", () => {
     expect(importedSideCount()).toBe(4);
     deleteImported();
     expect(importedSideCount()).toBe(0);
-    expect(readSideStores(storage)).toEqual({ offers: [], variantAssumptions: {}, playbookTicks: { keren: ["own"] }, ownRates: {}, deals: [] });
+    expect(readSideStores(storeOver(storage))).toEqual({ offers: [], variantAssumptions: {}, playbookTicks: { keren: ["own"] }, ownRates: {}, deals: [] });
   });
 
   it("replace leaves nothing tagged as imported", async () => {

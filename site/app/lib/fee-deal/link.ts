@@ -4,6 +4,7 @@
 // `/deal?track=<fundId>` a new deal of the track's kind filled from the track. A link is read with every field checked (`readLinkedDeal`):
 // a broken or hostile value opens an empty deal with the reason it failed, and never throws; a fee in it that does not open is left out
 // and named, and the rest of the deal opens.
+import { parseJson } from "@finance-tool/schema";
 import type { FeesData } from "../fee-page-data";
 import { dealPagePath } from "../site-paths";
 import { isProductId, newDeal, newDealId, newFeeId, readLinkedDeal, type FeeDeal, type FeeLeftOut, type Sourced } from "./model";
@@ -132,12 +133,9 @@ function dealText(deal: FeeDeal): string {
 
 /** A deal from the text of a link, every field checked, with new ids, and the fees in it that did not open; or why it is not a deal the site wrote. */
 function dealOfText(text: string): Unpacked {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return failed("broken");
-  }
+  const parsed = parseJson(text);
+  if (!parsed.ok) return failed("broken");
+  const raw = parsed.value;
   if (!Array.isArray(raw) || raw.length !== 3) return failed("broken");
   if (!READ_VERSIONS.includes(raw[0] as number)) return failed(typeof raw[0] === "number" ? "version" : "broken");
   if (!isObj(raw[1]) || !Array.isArray(raw[2])) return failed("broken");

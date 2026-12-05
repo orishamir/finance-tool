@@ -401,9 +401,6 @@ export function newFee(kind: FeeKindId, name?: string, form: FormId = capacity(k
   return { id: newFeeId(), kind, ...(kind === "own" && name ? { name: name.slice(0, NAME_MAX) } : {}), stages: [{ price: blankPrice(form) }] };
 }
 
-/** A typed percent as the engine's fraction: the one place the two meet (to-engine.ts uses it). */
-export const fraction = (pct: number): number => pct / 100;
-
 /**
  * What is bought for the reading's pick of `what` (F-114): where it is bought and its currency as the pick says them where it does (a deal
  * saved before cases), else as its value names them (`placeOf`).

@@ -34,7 +34,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dimensionId, ideaGuideIds, termWhere, wrapperId, productIds, termRecord, dimensionRecord } from "@finance-tool/schema";
+import { dimensionId, ideaGuideIds, termWhere, wrapperId, productIds, termRecord, dimensionRecord, parseUrl } from "@finance-tool/schema";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const TODAY = "2026-10-23";
@@ -153,12 +153,8 @@ const hostPublisher: [RegExp, string][] = [
   [/(^|\.)btl\.gov\.il$/, "National Insurance Institute"],
 ];
 function publisherOf(url: string): string | null {
-  try {
-    const host = new URL(url).hostname;
-    return hostPublisher.find(([re]) => re.test(host))?.[1] ?? null;
-  } catch {
-    return null;
-  }
+  const u = parseUrl(url);
+  return u.ok ? (hostPublisher.find(([re]) => re.test(u.value.hostname))?.[1] ?? null) : null;
 }
 
 // ------------------------------------------------------------------ write terms

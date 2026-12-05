@@ -2,6 +2,7 @@
 // and what its gain counts (`gain_tax`), so the bound G-20 carries is that house's own, the same run with every item counted against this
 // run, and the receipt's tax line carries it where the run raised it. Read off every fund's run at every house (`FundWay.byHouse`), on a grid
 // of plans, at the indices the page opens most.
+import { asPercent } from "@finance-tool/schema";
 import { flagKey } from "@finance-tool/engine";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -274,12 +275,12 @@ describe("a typed fund in euros on the S&P 500 (TXF OQ34), on a grid of plans an
   const euroView = (plan: keyof typeof PLANS, fxChange: number): InvestView => {
     const key = `${plan} ${fxChange}`;
     let v = euroViews.get(key);
-    if (!v) euroViews.set(key, (v = buildInvest({ bundle: typed, index: refOf(typed, "index-sp500"), plan: PLANS[plan], assumptions: { fxChange } })));
+    if (!v) euroViews.set(key, (v = buildInvest({ bundle: typed, index: refOf(typed, "index-sp500"), plan: PLANS[plan], assumptions: { fxChange: asPercent(fxChange) } })));
     return v;
   };
   const on = (v: InvestView, fund: string) => runsOf(v).filter((r) => r.fund === fund);
   /** The tax the euro fund's run at `house` pays at its exit, on the reading that stood. */
-  const taxAt = (plan: keyof typeof PLANS, fxChange: number, house: string): number => pairRow({ bundle: typed, index: refOf(typed, "index-sp500"), plan: PLANS[plan], fundId: eur.id, providerId: house, fxChange })?.run.taxAtExit ?? Number.NaN;
+  const taxAt = (plan: keyof typeof PLANS, fxChange: number, house: string): number => pairRow({ bundle: typed, index: refOf(typed, "index-sp500"), plan: PLANS[plan], fundId: eur.id, providerId: house, fxChange: asPercent(fxChange) })?.run.taxAtExit ?? Number.NaN;
   const cautious = (v: SiteValue): boolean => (v.labels ?? []).some((l) => l.code === "cautious" && l.ruleId === "TXF-03") || (v.doubtRules ?? []).includes("TXF-03");
 
   for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[])

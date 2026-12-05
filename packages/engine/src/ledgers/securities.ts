@@ -1,7 +1,7 @@
 // Funds and ETFs held as securities: the F-08 month step and the F-09 exit, with F-10 drag, F-12 to F-14
 // and F-17 costs, F-20 distributions, F-23 money-market funds and F-40 to F-43 exit tax. Also the
 // brokerage account inside an IRA hishtalmut (F-51).
-import { assertNever, isShekel, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
+import { assertNever, isShekel, perYear, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
 import { buyWithCash, commissionBound, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
 import { insideTaxEnds, insideTaxEndsLabel, netReadingDearer, type InsideTax } from "../variants/inside-tax.ts";
 import { DISTRIBUTION_WITHHOLDING, taxesInFeeOf, type ForeignFundCountry } from "../variants/fund-country.ts";
@@ -662,7 +662,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   // else the instrument's (a hedged class moves with its own)
   const valueFx = other?.moves === "index" ? market.indexFxChange : market.fxChange;
   const annual = market.returnIn === "instrument" ? (1 + market.grossReturn) * (1 + (valueFx ?? 0)) - 1 : market.grossReturn;
-  const g = annualToMonthly(annual);
+  const g = annualToMonthly(perYear(annual));
   const d = fund.drag ?? {};
   // A-11: the record's figure, else F-107 and F-133 by the fund's case; A-07 by F-133 (b) where the case has years against a net index
   const inside = insideTaxDrag(d, book.on("fees", "fund"), ctx);

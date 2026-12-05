@@ -77,6 +77,16 @@
     "typescript/explicit-function-return-type": ["error", { "allowExpressions": true, "allowTypedFunctionExpressions": true, "allowHigherOrderFunctions": true }],
     // a condition the types say is always true or always false
     "typescript/no-unnecessary-condition": "error",
+    // Rust's Result at the edges: the browser's storage only through the edge's helpers (site/app/lib/edge.ts)
+    "finance/storage-at-edge": "error",
+    // Rust's newtypes: a brand only from its parser (each brand's module named here), a unit changed only by a function that names the change
+    "finance/brand-assertion": ["error", { "brands": { "Percent": "packages/schema/src/brands.ts", "Fraction": "packages/schema/src/brands.ts", "YearlyRate": "packages/schema/src/brands.ts", "MonthlyRate": "packages/schema/src/brands.ts", "IsoDate": "packages/schema/src/brands.ts", "Currency": "packages/schema/src/brands.ts", "Isin": "site/app/lib/fund-id.ts", "TaseNumber": "site/app/lib/fund-id.ts", "CalendarYear": "site/app/lib/index-years.ts", "ReturnPct": "site/app/lib/index-years.ts" } }],
+    "finance/percent-scale": "error",
+    // a brand forged without a cast: an overload's promised type, a zod brand set outside the brands' module
+    "finance/overload": "error",
+    "finance/brand-at-home": "error",
+    // Rust's Result: a throw or a catch written as a promise (`.catch`, `Promise.reject`, `node:assert`) only at an edge or the panic module
+    "finance/no-rejection": "error",
     // a style rule filed under correctness
     "unicorn/prefer-string-starts-ends-with": "off",
     // `then` is a field of the domain (a price's later stretch, a step's next value), never a promise's
@@ -108,13 +118,29 @@
         "typescript/no-unsafe-return": "off",
         "typescript/explicit-module-boundary-types": "off",
         "typescript/explicit-function-return-type": "off",
-        "typescript/no-unnecessary-condition": "off"
+        "typescript/no-unnecessary-condition": "off",
+        "finance/storage-at-edge": "off",
+        "finance/percent-scale": "off",
+        "finance/no-rejection": "off"
       }
     },
     // the engine takes every choice from its caller (tools/lint-rules.mjs)
     { "files": ["packages/engine/src/**"], "rules": { "finance/default-param": "error" } },
     // an error boundary is a class in React, which has no other way to catch a render's error
-    { "files": ["site/app/components/tool-boundary.tsx"], "rules": { "finance/no-classes": "off" } }
+    { "files": ["site/app/components/tool-boundary.tsx"], "rules": { "finance/no-classes": "off" } },
+    // Rust's Result and panic: a panic goes through the one module that throws (`unreachable`, `invariant`), and an expected failure is
+    // caught only at an edge that calls what throws (storage, fetch, JSON, the address), which hands it on as a Result
+    { "files": ["packages/schema/src/panic.ts"], "rules": { "finance/no-throw-statements": "off", "finance/no-rejection": "off" } },
+    { "files": ["packages/schema/src/edge.ts", "site/app/lib/edge.ts"], "rules": { "finance/no-try-statements": "off", "finance/no-rejection": "off" } },
+    { "files": ["site/app/lib/edge.ts"], "rules": { "finance/storage-at-edge": "off" } },
+    // the checks that drive a browser read the page's storage inside the page, through Playwright, where the site's edge isn't loaded
+    { "files": ["site/scripts/**", "tools/**"], "rules": { "finance/storage-at-edge": "off" } },
+    // a brand is set only in its own module, the one place a cast makes one (Rust's newtype constructor), and a unit changes there through
+    // the function that names the change
+    {
+      "files": ["packages/schema/src/brands.ts"],
+      "rules": { "typescript/consistent-type-assertions": "off", "typescript/no-unsafe-type-assertion": "off", "finance/percent-scale": "off", "finance/overload": "off", "finance/brand-at-home": "off" }
+    }
   ],
   // the vendored chart checker stays as its authors wrote it; research/ is a record of its day
   "ignorePatterns": ["site/scripts/chart-check/vendor/**", "**/build/**", "**/.react-router/**", "**/coverage/**", ".claude/**", "research/**", "data/**"]

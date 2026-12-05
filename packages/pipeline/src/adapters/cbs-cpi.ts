@@ -1,7 +1,7 @@
 // CBS adapter: the general consumer price index (code 120010) from the CBS price-index API.
 // Licence: CBS open licence v2.1 (data/series/cbs-cpi.json carries the attribution line).
 // Pure functions (normalise, mergeObservations, sanityCheck, diffSeries) do no I/O.
-import { seriesRecord, type SeriesObservation, type SeriesRecord } from "@finance-tool/schema";
+import { seriesRecord, parseJson, type SeriesObservation, type SeriesRecord } from "@finance-tool/schema";
 import { USER_AGENT, type Downloaded } from "./cma.ts";
 import { keepChecked, lastDate, refreshSeries, type SeriesDiff, type SeriesRefreshOptions, type SeriesSpec, type SourceReport } from "./series-common.ts";
 
@@ -53,12 +53,9 @@ const lastDayOfMonth = (ym: string): string => {
 /** Parse the API response into the months printed in the expected base, oldest first. */
 export function parseResponse(jsonText: string): { rows: CpiRow[]; name: string | null; problems: string[] } {
   const problems: string[] = [];
-  let doc: any;
-  try {
-    doc = JSON.parse(jsonText);
-  } catch (e) {
-    return { rows: [], name: null, problems: [`response is not JSON: ${(e as Error).message}`] };
-  }
+  const parsed = parseJson(jsonText);
+  if (!parsed.ok) return { rows: [], name: null, problems: [`response is not JSON: ${parsed.error.message}`] };
+  const doc: any = parsed.value;
   const series = doc?.month?.[0];
   if (!series || !Array.isArray(series.date)) return { rows: [], name: null, problems: ["response has no month[0].date list"] };
   if (series.code !== CPI_CODE) problems.push(`series code is ${series.code}, expected ${CPI_CODE}`);

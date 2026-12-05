@@ -2,6 +2,7 @@
 // can undo), each row with its product and the day it was saved under its name; and a link to the deal on screen once it has a kind. A
 // control that could do nothing is not drawn: no list before a deal is saved. Copying the link says so on its button for a moment; where the browser refuses the
 // clipboard, the page shows the address to copy by hand, and where the deal is too big for a link that opens, it says so and copies nothing.
+import { writeClipboard } from "../../lib/edge";
 import { useEffect, useRef, useState } from "react";
 import { feeDeal as copy } from "../../copy";
 import { encodedDealPath } from "../../lib/fee-deal/link";
@@ -53,16 +54,15 @@ export function useCopyLink(deal: FeeDeal) {
       setFailed({ deal, text: null });
       return;
     }
-    try {
-      await navigator.clipboard.writeText(text);
-      setFailed(null);
-      setCopied(true);
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(false), 2000);
-    } catch {
+    if (!(await writeClipboard(text)).ok) {
       setCopied(false);
       setFailed({ deal, text });
+      return;
     }
+    setFailed(null);
+    setCopied(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 2000);
   };
   const now = failed?.deal === deal ? failed : null;
   return { copied, blocked: now?.text ?? null, tooLong: !!now && now.text === null, copyLink, closeBlocked: () => setFailed(null) };

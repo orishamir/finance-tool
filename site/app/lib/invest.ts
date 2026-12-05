@@ -5,7 +5,7 @@
 import { rankByValue } from "./rank";
 import { gershayim } from "./format";
 import { BlockedError, comparedGapOf, gapVersionNotSaid, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, insideTaxCaseOf, insideTaxEnds, insideTaxEndsLabel, netReadingDearer, type IndexDividends, type InsideTax, type RateOf, buildTariff, comparedYears, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
-import { assertNever, exchangeOfTicker, fundExchange, isoCurrency, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
+import { assertNever, exchangeOfTicker, fundExchange, isoCurrency, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord, asPercent, type Percent } from "@finance-tool/schema";
 import { currencyWord, invest as copy } from "../copy";
 import { addedIndexCurrency, currencyNotSaid, customFundGaps, isCustomFund, unitPriceMissing, type AddedIndexCurrency } from "./custom-entries";
 import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bundle";
@@ -1809,7 +1809,7 @@ export function pairCostsKept(a: InvestArgs & { fundId: string; providerId: stri
  * plan: so the gap in what is left between two ways is the gap in their costs. Null when the account cannot price the fund. `fxChange`: an
  * A-03 other than the plan's (F-95's points).
  */
-export function pairCosts(a: InvestArgs & { fundId: string; providerId: string; fxChange?: number }): PairCosts | null {
+export function pairCosts(a: InvestArgs & { fundId: string; providerId: string; fxChange?: Percent }): PairCosts | null {
   const ctx = makeCtx(a.bundle, a.plan, a.fxChange === undefined ? a.assumptions : { ...a.assumptions, fxChange: a.fxChange });
   const pair = pairOf(ctx, a);
   if (!pair) return null;
@@ -2082,7 +2082,7 @@ export function hasKinds(view: InvestView): boolean {
   return (["unhedged", "hedged"] as const).every((k) => funds.some((f) => kindOf(f.rec) === k && Object.values(f.byHouse).some((x) => "valueN" in x)));
 }
 
-type PairValueArgs = InvestArgs & { fundId: string; providerId: string; fxChange: number; tracking?: number };
+type PairValueArgs = InvestArgs & { fundId: string; providerId: string; fxChange: Percent; tracking?: number };
 
 /**
  * One pair's run at a dollar change `fxChange` (percent a year, A-03), A-07 replaced by `tracking` when given.
@@ -2248,11 +2248,11 @@ export interface KindMoney {
 export function kindMoney(a: InvestArgs & { unhedged: { fundId: string; providerId: string }; hedged: { fundId: string; providerId: string } }): KindMoney | null {
   // a point either way from 0 is an A-03 the run is at, which its figure lists as it lists P-02's bound (F-94)
   const step = (fx: number) => computed(fx, "pct_per_year", "F-95", {}, { today: a.bundle.today, about: copy.dollar.pointStepAbout(fx > 0) });
-  const figure = (p: { fundId: string; providerId: string }, fxChange = 0) => {
+  const figure = (p: { fundId: string; providerId: string }, fxChange: Percent = asPercent(0)) => {
     const rec = a.bundle.funds.find((f) => f.id === p.fundId);
     return pairValueFigure({ ...a, ...p, fxChange, about: rec ? nameOf(rec) : p.fundId, ...(fxChange !== 0 ? { dollarChange: step(fxChange) } : {}) });
   };
-  const uFig = figure(a.unhedged), hFig = figure(a.hedged), downFig = figure(a.unhedged, -1), upFig = figure(a.unhedged, 1);
+  const uFig = figure(a.unhedged), hFig = figure(a.hedged), downFig = figure(a.unhedged, asPercent(-1)), upFig = figure(a.unhedged, asPercent(1));
   const u0 = (uFig?.value as number | undefined) ?? null, uDown = (downFig?.value as number | undefined) ?? null, uUp = (upFig?.value as number | undefined) ?? null;
   const h0 = (hFig?.value as number | undefined) ?? null;
   if (u0 === null || uDown === null || uUp === null || h0 === null || !uFig || !hFig || !downFig || !upFig) return null;
@@ -2260,16 +2260,16 @@ export function kindMoney(a: InvestArgs & { unhedged: { fundId: string; provider
   const rec = a.bundle.funds.find((f) => f.id === a.hedged.fundId);
   const reported = rec ? comparedGapOf(rec) : null;
   // the A-07 the hedged pair's run charged (F-92 (b), or F-133 (b) against a net index whose deduction is known)
-  const used = rec && reported && typeof rec.fees.tracking_difference_12m?.value !== "number" ? (pairRow({ ...a, ...a.hedged, fxChange: 0 })?.run.detail.trackingGap ?? null) : null;
+  const used = rec && reported && typeof rec.fees.tracking_difference_12m?.value !== "number" ? (pairRow({ ...a, ...a.hedged, fxChange: asPercent(0) })?.run.detail.trackingGap ?? null) : null;
   if (used !== null) {
-    const more = pairValue({ ...a, ...a.hedged, fxChange: 0, tracking: used + 0.01 });
-    const less = used >= 0.01 ? pairValue({ ...a, ...a.hedged, fxChange: 0, tracking: used - 0.01 }) : null;
+    const more = pairValue({ ...a, ...a.hedged, fxChange: asPercent(0), tracking: used + 0.01 });
+    const less = used >= 0.01 ? pairValue({ ...a, ...a.hedged, fxChange: asPercent(0), tracking: used - 0.01 }) : null;
     if (more !== null) steps.push(h0 - more);
     if (less !== null) steps.push(less - h0);
   }
   // tax on a difference: the unhedged pair with the dollar a point up and a point down
-  const at = (fx: number) => pairCosts({ ...a, ...a.unhedged, fxChange: fx });
-  const cDown = at(-1), cUp = at(1);
+  const at = (fx: Percent) => pairCosts({ ...a, ...a.unhedged, fxChange: fx });
+  const cDown = at(asPercent(-1)), cUp = at(asPercent(1));
   const leftGap = cDown && cUp ? (cUp.left.value as number) - (cDown.left.value as number) : 0;
   const taxGap = cDown && cUp ? (cUp.tax.value as number) - (cDown.tax.value as number) : 0;
   const w = copy.dollar.taxInputs;

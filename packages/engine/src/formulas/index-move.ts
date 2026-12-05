@@ -1,18 +1,19 @@
 // F-134: what each part of a weighted index adds to its change over a period, the change in points and the value after it. Exact only
 // within a period with no parameter update, no constituent change and no corporate action (docs/method.md F-134); the index guide's
 // drawing runs it on the round example numbers the reader may change.
+import { asFraction, asPercent, fractionOf, percentOf } from "@finance-tool/schema";
 
 /**
  * F-134 What a part of weight `weightPct` (a percent of the index's value at the start of the period) that changes by `changePct` (a
  * percent) adds to the index's change, in percent.
  */
 export function indexContribution(weightPct: number, changePct: number): number {
-  return (weightPct / 100) * changePct;
+  return fractionOf(asPercent(weightPct)) * changePct;
 }
 
 /** F-134 A change of `points` from a starting value `start`, in percent; null where the start is not above zero. */
 export function pointsAsChange(points: number, start: number): number | null {
-  return start > 0 ? (points / start) * 100 : null;
+  return start > 0 ? percentOf(asFraction(points / start)) : null;
 }
 
 /** One part of an index: its weight at the start of the period and its own change, both in percent. */
@@ -43,6 +44,6 @@ export function indexMove(parts: readonly IndexPart[], start: number): IndexMove
   const weightSum = parts.reduce((t, p) => t + p.weightPct, 0);
   const contributions = parts.map((p) => (weightSum === 0 ? 0 : indexContribution((p.weightPct * 100) / weightSum, p.changePct)));
   const changePct = contributions.reduce((t, a) => t + a, 0);
-  const points = (changePct / 100) * start;
+  const points = fractionOf(asPercent(changePct)) * start;
   return { contributions, changePct, points, after: start + points, weightSum };
 }

@@ -1,6 +1,6 @@
 // docs/method.md §4.1: fee types and their bases. Rates are fractions; amounts are NIS unless a tariff
 // line says it is set in the instrument's currency.
-import { assertNever } from "@finance-tool/schema";
+import { assertNever, unitsOfCents } from "@finance-tool/schema";
 
 /** A tariff line (F-12): `min(cap × amount, max(min, min(rate × amount + perShare × shares, max)))`, plus a per-share part above a threshold where the tariff has one. */
 export interface Commission {
@@ -449,7 +449,7 @@ export function boughtFor(owed: number, stretches: readonly ConversionStretch[],
 
 /** F-13 `boughtFor` on a house's line: a cent of the fund's currency at the rate of the conversion. */
 export function convertFor(owed: number, fee: ConversionPrice | undefined, terms: TradeTerms, spread: ConversionPrice = 0): { converted: number; cost: number; extra: number } {
-  const { at: _, ...conv } = boughtFor(owed, conversionStretches(fee, spread, terms), 0.01 * terms.fxRate);
+  const { at: _, ...conv } = boughtFor(owed, conversionStretches(fee, spread, terms), unitsOfCents(1) * terms.fxRate);
   return conv;
 }
 

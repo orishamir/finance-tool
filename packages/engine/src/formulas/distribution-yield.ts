@@ -1,5 +1,5 @@
 // F-132: a fund's 12-month trailing distribution yield, worked out from the manager's own payments and NAV where it publishes none (A-10).
-import { assertNever, type DistributionPayment } from "@finance-tool/schema";
+import { assertNever, asFraction, percentOf, type DistributionPayment } from "@finance-tool/schema";
 
 /** The first day after the 12 months that end on `asOf` (`YYYY-MM-DD`): the same day a year before, so the window holds 12 months. */
 function yearBefore(asOf: string): string {
@@ -34,5 +34,5 @@ export function trailingDistributionYield(payments: readonly Pick<DistributionPa
         return assertNever(p.kind);
     }
   }
-  return (income / (nav + capitalGains)) * 100;
+  return percentOf(asFraction(income / (nav + capitalGains)));
 }

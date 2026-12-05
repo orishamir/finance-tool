@@ -17,7 +17,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { SeeAlso, SourceStanding, SourceStrength } from "@finance-tool/schema";
+import { decodeComponent, parseUrl, type SeeAlso, type SourceStanding, type SourceStrength } from "@finance-tool/schema";
 import { dataGovOwner } from "../src/dataset-owners.ts";
 import { questionCodesIn, questionWordsAt, readFilePages, readFormulaIds, readQuestionPrefixes, readRuleBaseIds, type RuleBlock } from "../src/references.ts";
 import { readRegistry, scopeFromLine, scopeLineOf } from "../src/scope.ts";
@@ -153,11 +153,8 @@ export function findLinks(line: string, defs: Record<string, string>, skipped: s
 // ---------------------------------------------------------------- small helpers
 
 const hostOf = (url: string): string => {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
+  const u = parseUrl(url);
+  return u.ok ? u.value.host.replace(/^www\./, "") : "";
 };
 /**
  * The Ministry of Justice's Reshumot resolver (`api.justice.gov.il/reshumot/resolver?path=akn/il/officialGazette/...`) serves a whole
@@ -171,13 +168,11 @@ export const isGazetteBooklet = (url: string): boolean => /^https:\/\/api\.justi
 const LIBRARY_PDFS = readFilePages(fileURLToPath(new URL("../../../research/library/index.jsonl", import.meta.url)));
 const isPdf = (url: string): boolean => {
   if (LIBRARY_PDFS.has(url.replace(/#.*$/, ""))) return true;
-  try {
-    const u = new URL(url);
-    // the Reshumot gazette service serves PDFs at a document key with no `.pdf` (2026-10-25)
-    return /\.pdf$/i.test(u.pathname) || u.pathname.includes("BlobFolder") || (u.host === "free-justice.openapi.gov.il" && u.pathname.includes("/Documents/")) || isGazetteBooklet(url);
-  } catch {
-    return false;
-  }
+  const parsed = parseUrl(url);
+  if (!parsed.ok) return false;
+  const u = parsed.value;
+  // the Reshumot gazette service serves PDFs at a document key with no `.pdf` (2026-10-25)
+  return /\.pdf$/i.test(u.pathname) || u.pathname.includes("BlobFolder") || (u.host === "free-justice.openapi.gov.il" && u.pathname.includes("/Documents/")) || isGazetteBooklet(url);
 };
 const NEWS_HOSTS = ["calcalist.co.il", "globes.co.il", "bizportal.co.il", "funder.co.il", "cdn.funder.co.il", "ice.co.il", "themarker.com"];
 const OFFICIAL = (h: string) => h === "gov.il" || h.endsWith(".gov.il") || h === "boi.org.il" || h.endsWith(".boi.org.il");
@@ -454,13 +449,9 @@ function straightSpans(s: string): { at: number; text: string }[] {
 function fragmentWords(url: string): string[] {
   const m = /#:~:text=([^&]+)/.exec(url);
   if (!m?.[1]) return [];
-  let text: string;
-  try {
-    text = decodeURIComponent(m[1].split(",")[0] ?? "");
-  } catch {
-    return [];
-  }
-  return text.toLowerCase().split(/\s+/).filter(Boolean);
+  const text = decodeComponent(m[1].split(",")[0] ?? "");
+  if (!text.ok) return [];
+  return text.value.toLowerCase().split(/\s+/).filter(Boolean);
 }
 
 /** The fewest words in a row a quoted span must share with its link's text fragment to be the document's words. */
