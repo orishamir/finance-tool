@@ -202,10 +202,44 @@ export const BROKERAGE = "brokerage-account";
 /** The channels a house's own price is read in, in order: its direct channel, then its branch; the first that prices a trade is the house's. */
 export const HOUSE_CHANNELS = ["direct", "branch"] as const;
 
+/** The keys an `IndicesBundle` must have. */
+type RequiredKey = { [K in keyof IndicesBundle]-?: object extends Pick<IndicesBundle, K> ? never : K }[keyof IndicesBundle];
+/** What each key the bundle must have holds; a key added to `IndicesBundle` without an entry here does not compile. */
+const BUNDLE_TOP = { today: "string", snapshots: "array", funds: "array", exposures: "array", fundLists: "array", rules: "array", p01: "object", p02: "object", p05: "object", links: "object", providerCompany: "object", wrapperCompanies: "object" } as const satisfies Record<RequiredKey, "string" | "array" | "object">;
+
+/**
+ * The fetched bundle, checked at its top level: every key it must have, holding the kind of value it must. A full parse of its 4 MB would
+ * cost a phone more than the fetch; the records inside are the build's own (`buildIndicesBundle`), written from schema-checked data. A
+ * body of another shape (an error page, a file from a deploy newer than the open tab) is null.
+ */
+export function checkedIndicesBundle(body: unknown): IndicesBundle | null {
+  if (typeof body !== "object" || body === null) return null;
+  for (const [key, kind] of Object.entries(BUNDLE_TOP)) {
+    const value: unknown = Object.hasOwn(body, key) ? Reflect.get(body, key) : undefined;
+    const holds = kind === "array" ? Array.isArray(value) : kind === "string" ? typeof value === "string" : typeof value === "object" && value !== null && !Array.isArray(value);
+    if (!holds) return null;
+  }
+  // the loop above checked every key `IndicesBundle` requires (`BUNDLE_TOP` lists them all, or the file does not compile)
+  return body as IndicesBundle;
+}
+
 let bundlePromise: Promise<IndicesBundle> | null = null;
-/** The provider and fund data (`/indices-bundle.json`), fetched once per visit by the indices page. */
+/**
+ * The provider and fund data (`/indices-bundle.json`), fetched once per visit. A dropped connection, a server's error or a body of another
+ * shape rejects, and is not kept: the next call fetches again.
+ */
 export function loadIndicesBundle(): Promise<IndicesBundle> {
-  if (!bundlePromise) bundlePromise = fetch(`${import.meta.env.BASE_URL}indices-bundle.json`).then((r) => r.json() as Promise<IndicesBundle>);
+  bundlePromise ??= fetch(`${import.meta.env.BASE_URL}indices-bundle.json`)
+    .then(async (r) => {
+      if (!r.ok) throw new Error(`indices-bundle.json answered ${r.status}`);
+      const bundle = checkedIndicesBundle(await r.json());
+      if (!bundle) throw new Error("indices-bundle.json does not have the bundle's shape");
+      return bundle;
+    })
+    .catch((e: unknown) => {
+      bundlePromise = null;
+      throw e;
+    });
   return bundlePromise;
 }
 

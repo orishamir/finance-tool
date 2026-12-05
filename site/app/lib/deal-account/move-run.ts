@@ -9,6 +9,7 @@ import { DEALS_KEY, dealStore, parseDeals } from "../fee-deal/store";
 import { readDeal, type FeeDeal } from "../fee-deal/model";
 import type { FeesData } from "../fee-page-data";
 import { fxRunInput } from "../fx";
+import { inBackground } from "../background";
 import { loadIndicesBundle, type IndicesBundle } from "../providers";
 import { dropTypedAccounts, isoToday, useInvestState } from "../state";
 import { dealOfTypedAccount, MoveGap, movedDealId, withMoved, type MoveContext, type MoveGapWhy } from "./move";
@@ -68,6 +69,14 @@ export function moveTypedAccounts(accounts: readonly CustomBroker[], ctx: MoveCo
 }
 
 /**
+ * Fetches the houses' records the move reads, on a page without the indices bundle. A failure is reported (`inBackground`), so the page
+ * says that something broke instead of leaving the typed accounts unmoved in silence; it is not kept, so the next page fetches again.
+ */
+export function fetchMoveRecords(onLoaded: (records: Pick<IndicesBundle, "snapshots" | "fx">) => void): void {
+  inBackground(loadIndicesBundle().then(onLoaded));
+}
+
+/**
  * Runs the move on a page that has the price lists (`data`): the houses' records it reads (each one's line choice and the run's
  * rates) are `bundle`'s where the page has the indices bundle, else loaded once a typed account is waiting. Returns the
  * typed accounts the move left, with why, for the page to say (none until the move has run).
@@ -80,7 +89,7 @@ export function useTypedAccountsMove(data: FeesData | null, bundle?: Pick<Indice
   const [loaded, setLoaded] = useState<Pick<IndicesBundle, "snapshots" | "fx"> | null>(null);
   const [left, setLeft] = useState<MoveLeft[]>([]);
   useEffect(() => {
-    if (waiting && bundle === undefined && !loaded) void loadIndicesBundle().then(setLoaded, () => undefined);
+    if (waiting && bundle === undefined && !loaded) fetchMoveRecords(setLoaded);
   }, [waiting, bundle, loaded]);
   const records = bundle ?? loaded;
   useEffect(() => {
