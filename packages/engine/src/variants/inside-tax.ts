@@ -65,9 +65,10 @@ interface Cell {
   /**
    * The rule by which the company country's tax falls not on the fund but on its distribution to the holder, credited in Israel up to the
    * Israeli tax on it (a US fund on US companies, TXF-41; method F-20 runs it): what the cell's 0 inside the fund rests on, TXF-56's reading
-   * of TXF-41, which no source read states in words.
+   * of TXF-41, which no source read states in words; with the rule of the rate withheld from a holder who gave no W-8BEN, the excess not
+   * credited against that distribution (TXF-13).
    */
-  atDistribution?: string;
+  atDistribution?: readonly string[];
 }
 
 const DOMESTIC = "TXF-53";
@@ -123,7 +124,7 @@ export const INSIDE_TAX_ROWS: Record<FundCountry, InsideTaxRow> = {
   us: {
     rule: "TXF-56",
     cells: {
-      us: { ...settled(["TXF-56", "us"]), atDistribution: "TXF-41" },
+      us: { ...settled(["TXF-56", "us"]), atDistribution: ["TXF-41", "TXF-13"] },
       uk: domestic("uk"),
       ch: settled(["TXF-56", "ch"]),
       fr: claim(["TXF-56", "fr_treaty"], "fr", "TXF-OQ29"),

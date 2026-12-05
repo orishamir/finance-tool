@@ -213,7 +213,7 @@ describe("what a fund on the index can be counted for, as the form is typed (F-1
     expect(us?.text).toBe(`${copy.indexForm.reach.heldUs}: 0% בשנה`);
     expect(us?.figure).toBeUndefined();
     expect(helpOf(us)).toBe(copy.indexForm.reach.atDistributionWhy([copy.indexForm.countries.us]));
-    expect(us?.help?.rules).toEqual(expect.arrayContaining(["TXF-56", "TXF-41"]));
+    expect(us?.help?.rules).toEqual(expect.arrayContaining(["TXF-56", "TXF-41", "TXF-13"]));
   });
 
   it("a yield typed as 0 has nothing to tax: every place with a rule draws each fund kind's 0 with no figure, no open question and no mark (F-107, `no-dividends`)", () => {

@@ -179,8 +179,9 @@ export const labelDefs: Record<RuleLabelId, LabelDef> = {
   "tax-currency-unknown": { icon: "scale", tone: "open", rules: ["TXS-14"] },
   "tax-fund-dividend": { icon: "badgePercent", tone: "neutral", rules: ["TXF-16", "TXF-53"] },
   // a 0 the run counts on the reading that the fund's claim is accepted (France's for an Irish, a Luxembourg or an Israeli fund): the rows'
-  // rules hold the claim open, and the company country's own rate is what the fund bears where it is refused (TXF-53)
-  "tax-fund-dividend-claim-open": { icon: "badgePercent", tone: "neutral", rules: ["TXF-53"], ofRows: true },
+  // rules hold the claim open, the company country's own rate is what the fund bears where it is refused (TXF-53), and a tax the fund bears
+  // is no foreign tax credited in Israel (TXF-16)
+  "tax-fund-dividend-claim-open": { icon: "badgePercent", tone: "neutral", rules: ["TXF-16", "TXF-53"], ofRows: true },
   "tax-fund-dividend-left-out": { icon: "badgePercent", tone: "open", rules: ["TXF-16"] },
   "tax-fund-dividend-part": { icon: "badgePercent", tone: "open", rules: ["TXF-16", "TXF-54", "TXF-53"] },
   // on part of the index, what the net index deducts outside it is not counted against the years (F-133 (b)); on the whole, nothing is left out.

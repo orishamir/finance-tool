@@ -1258,7 +1258,7 @@ export function addedIndexGroups(rate: RateOf, facts: IndexFacts): ReachGroup[] 
     const most = more.reduce((a, x) => (x.rate > a.rate ? x : a), first);
     const row = INSIDE_TAX_ROWS[fund];
     // what a 0 rests on where the place's tax falls on the distribution, for a fund that bears the dividends (not a yield typed as 0)
-    const atDistribution = t.basis.kind === "held" && countries.every((c) => row.cells[c].atDistribution) ? { countries: [...countries], rules: [...new Set(countries.flatMap((c) => [row.cells[c].low[0], ...(row.cells[c].atDistribution ? [row.cells[c].atDistribution] : [])]))] } : null;
+    const atDistribution = t.basis.kind === "held" && countries.every((c) => row.cells[c].atDistribution) ? { countries: [...countries], rules: [...new Set(countries.flatMap((c) => [row.cells[c].low[0], ...(row.cells[c].atDistribution ?? [])]))] } : null;
     const g: ReachGroup = { funds: [fund], low: ends.low, high: ends.high, least, most, refused: ends.open?.why === "region" ? refusedClaimOf(fund, t.parts, rate) : null, questions: ends.flags, atDistribution, rules: heldRowRules(fund, countries) };
     const k = key(g, ends.open?.rule ?? null);
     const same = fund === "us" ? undefined : out.find((x) => !x.funds.includes("us") && keys.get(x) === k);

@@ -289,9 +289,10 @@ describe("what the person says of an index they added feeds F-107, and the label
     // never that the fund pays the tax and the calculation counts it: the 0 rests on the claim's being accepted
     expect(chip.explain).not.toBe(label("tax-fund-dividend").explain);
     expect(chip.explain).toContain("מניח");
-    // its "?" opens the fund's own row and the country's own rate, never another row's
-    expect("rules" in chip.rests ? chip.rests.rules : []).toEqual(expect.arrayContaining(["TXF-54", "TXF-53"]));
-    for (const other of ["TXF-55", "TXF-56", "TXF-57", "TXF-16"]) expect("rules" in chip.rests ? chip.rests.rules : [], other).not.toContain(other);
+    // its "?" opens the fund's own row, the country's own rate and the rule that a tax the fund bears is not credited in Israel (TXF-16),
+    // never another row's
+    expect("rules" in chip.rests ? chip.rests.rules : []).toEqual(expect.arrayContaining(["TXF-54", "TXF-53", "TXF-16"]));
+    for (const other of ["TXF-55", "TXF-56", "TXF-57"]) expect("rules" in chip.rests ? chip.rests.rules : [], other).not.toContain(other);
     const tax = must(r.inputs[words.insideTax], "F-107's figure");
     expect(tax.value).toBe(0);
     expect(tax.flags).toEqual(["TXF-OQ29"]);
