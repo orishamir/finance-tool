@@ -7,7 +7,7 @@ import type { Fund } from "../ledgers/securities.ts";
 import { RecordInputError } from "../resolver.ts";
 import type { ForeignInvestmentFundStatement, TaxIndexStatement } from "../result.ts";
 import { distributionCountryOf } from "./fund-country.ts";
-import { collectedParts, insideTaxOf, type CollectedDividends, type IndexDividends, type InsideTaxCase } from "./inside-tax.ts";
+import { collectedParts, insideTaxOf, type IndexDividends, type InsideTaxCase } from "./inside-tax.ts";
 
 function fraction(vo: ValueObject | null | undefined, unit: ValueObject["unit"], what: string): number | undefined {
   if (!vo || vo.value === null) return undefined;
@@ -81,7 +81,7 @@ export interface FundOfOptions {
   distribution?: { yield: number; perYear: number };
   /** W-8BEN on file with the US payer (TXF-12, TXF-13): absent, taken as given (D121); `false` where the person said it was not. */
   w8ben?: boolean;
-  /** What the site holds of the index's dividends (`dividendsOf`, or an added index's place and yield): F-107's and F-133's inputs. */
+  /** What the site holds of a collected index's dividends (`dividendsOf`): F-107's and F-133's inputs; none on an index the person added. */
   dividends?: IndexDividends;
   /**
    * The exposure's currency where it is not the shekel: the candidate principal currency of an Israeli fund whose record says its status as
@@ -212,12 +212,10 @@ export function insideTaxCaseOf(rec: FundRecord, { dividends, typed, published }
   // the fund's own document names a net index, or the person said so of a fund they typed
   const tracksNet = (rec.tracking_record ? rec.tracking_record.benchmark.dividends : rec.entered_tracking?.benchmark) === "net";
   const withholding = fraction(rec.fees.fund_level_withholding_drag, "pct_per_year", `fund ${rec.id} fees.fund_level_withholding_drag`) ?? null;
-  // F-133 (f): a gap the person entered against the net version, said so, with what that version took off in the same years
-  const measured = gap?.kind === "entered" && gap.benchmark === "net" && gap.said ? enteredTrackingOf(rec)?.deduction : null;
   return insideTaxOf(
     { domicile: rec.domicile, replication: rec.replication?.method ?? null, distribution: rec.distribution_policy, withholding, publishedGap: published, tracksNet, typed },
     dividends,
-    { net: gap?.benchmark === "net" ? { shortfall: gapShortfall(gap, sumFees(rec)) } : null, gross: gap?.benchmark === "gross", ...(typeof measured === "number" ? { measured: measured / 100 } : {}) },
+    { net: gap?.benchmark === "net" ? { shortfall: gapShortfall(gap, sumFees(rec)) } : null, gross: gap?.benchmark === "gross" },
   );
 }
 
@@ -276,9 +274,7 @@ export function enteredTrackingOf(rec: Pick<FundRecord, "id" | "entered_tracking
     if (v.unit !== "pct_per_year" || typeof v.value !== "number") throw new RecordInputError(`fund ${rec.id} entered_tracking.${field}: ${JSON.stringify(v.value)} ${v.unit} is not a percent a year`);
     return v.value;
   };
-  const gap = pctOf(e.gap, "gap");
-  // F-133 (f): what the net version took off in the gap's years, read only beside a gap
-  return { benchmark: e.benchmark, gap, deduction: gap === null ? null : pctOf(e.deduction, "deduction") };
+  return { benchmark: e.benchmark, gap: pctOf(e.gap, "gap") };
 }
 
 /** F-92 (b)'s shortfall beyond the fees, before its floor, from a compared gap: over its years, or from the gap entered (`shortfallOfGap`). */
@@ -290,6 +286,6 @@ export function gapShortfall(g: ComparedGap, fees: number): number {
 }
 
 /** What the site holds of a collected index's dividends (F-107, F-133): its US part and the rule of its net version's deduction. */
-export function dividendsOf(exposure: Pick<ExposureRecord, "id" | "us_dividends" | "net_deduction_rule"> | undefined): CollectedDividends {
-  return { source: "collected", parts: collectedParts(usDividendsOf(exposure)), netRule: exposure?.net_deduction_rule ?? null };
+export function dividendsOf(exposure: Pick<ExposureRecord, "id" | "us_dividends" | "net_deduction_rule"> | undefined): IndexDividends {
+  return { parts: collectedParts(usDividendsOf(exposure)), netRule: exposure?.net_deduction_rule ?? null };
 }

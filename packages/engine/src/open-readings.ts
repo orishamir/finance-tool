@@ -7,7 +7,6 @@
 import type { ProfileInput, UsedRule } from "./resolver.ts";
 import { flagKey, labelWeight, READING_LABEL_RULES, type CautiousLabel, type DenominationWhy, type FieldRole, type Flag, type InsideTaxEndsLabel, type Label, type NotKnown, type Outcome, type ResultFields, type RunContext } from "./result.ts";
 import type { YearlyMove } from "./formulas/indexation.ts";
-import { PUBLISHER_NET } from "./variants/inside-tax.ts";
 import { assertNever } from "@finance-tool/schema";
 
 /** One way the rule base allows an amount to stand after a year in which the CPI fell. */
@@ -198,14 +197,13 @@ export const openReadings: readonly OpenReading[] = [
 /**
  * Every rule a run can label as the site's own reading (a `reading` label): those the ledgers label by name (`READING_LABEL_RULES`), the
  * rule of each tax-index case, which a fund whose documents the site read is run on under the site's reading (`RuleBook.taxIndex`), and
- * the net-deduction rules a swap fund that does not say what it measures itself against is counted on (`InsideTax.net`): the indices'
- * the data holds (`netDeductionRules`, an exposure's `net_deduction_rule`) and each publisher's an added index's form can name
- * (`PUBLISHER_NET`, F-133 (e)). Each one's record says why it is a reading (`reading_he`).
+ * the net-deduction rules a swap fund that does not say what it measures itself against is counted on (`InsideTax.netRule`): the
+ * indices' the data holds (`netDeductionRules`, an exposure's `net_deduction_rule`). Each one's record says why it is a reading
+ * (`reading_he`).
  */
 export function readingLabelRules(netDeductionRules: readonly string[]): string[] {
   const taxIndex = openReadings.filter((o): o is TaxIndexOpenReading => o.kind === "tax-index").map((o) => o.ruleId);
-  const publishers = Object.values(PUBLISHER_NET).map((n) => n.rule);
-  return [...new Set([...READING_LABEL_RULES, ...taxIndex, ...netDeductionRules, ...publishers])].sort();
+  return [...new Set([...READING_LABEL_RULES, ...taxIndex, ...netDeductionRules])].sort();
 }
 
 /** The open reading that covers a figure of rule `ruleId` moving by `move` at a falling CPI, or null. */
