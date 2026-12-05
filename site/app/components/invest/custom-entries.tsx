@@ -758,7 +758,7 @@ function FundQuestions({ ids, draft, set, setMany, index, errors, today, priceOn
   return (
     <div className="flex flex-col gap-4">
       <Step n={1} done={step1} title={c.steps.place}>
-        <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt, ["ETF-28"])} after={held("place-none")}>
+        <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt, ["MF-11", "ETF-130"])} after={held("place-none")}>
           <div className="@container">
             <div className="grid gap-x-4 gap-y-2 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
               <span className="text-sm text-muted-foreground">{c.buyGroups.israel}</span>
@@ -807,9 +807,9 @@ function FundQuestions({ ids, draft, set, setMany, index, errors, today, priceOn
             />
             <div id={`${ids}-fee`} className="contents">
               {registered === "abroad" ? (
-                percent("fixed", w.yearly, draft.country && <FeeHint country={draft.country} />, whereMark(c.where.yearly, ["ETF-28"]))
+                percent("fixed", w.yearly, draft.country && <FeeHint country={draft.country} />, whereMark(c.where.yearly))
               ) : registered === "not-known" ? (
-                percent("fixed", w.fee, undefined, whereMark(c.where.yearly, ["ETF-28"]))
+                percent("fixed", w.fee, undefined, whereMark(c.where.yearly))
               ) : (
                 <>
                   {percent("fixed", w.fixed, undefined, whereMark(c.where.israeliFees, ["ETF-14"]))}
@@ -829,7 +829,7 @@ function FundQuestions({ ids, draft, set, setMany, index, errors, today, priceOn
       <Step n={3} done={step3} title={c.steps.traits} value={c.stepNotes.traits}>
         <Question
           id={`${ids}-payout`}
-          text={asked(c.ask.payout, c.where.payout, ["TXS-10", "TXF-10", "ETF-28"])}
+          text={asked(c.ask.payout, c.where.payout, ["TXS-10", "TXF-10"])}
           after={
             <>
             {held("payout-none")}
