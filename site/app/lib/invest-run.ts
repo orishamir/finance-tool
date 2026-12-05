@@ -184,7 +184,7 @@ export function channelOf<K extends WorkKind, A extends Asked<K> = Asked<K>>(kin
     c.post(kind, job.asked, (m) => {
       busy = false;
       // the worker's answer is this channel's kind: it answered the request this channel sent
-      if (job.live) job.done("failed" in m ? { failed: m.failed } : { asked: job.asked, answer: relink[kind](job.asked, m.answer as Works[K]["answer"]) });
+      if (job.live) job.done("failed" in m ? { failed: m.failed } : { asked: job.asked, answer: relink[kind](job.asked, m.answer) });
       const after = next;
       next = null;
       if (after) send(after, c);

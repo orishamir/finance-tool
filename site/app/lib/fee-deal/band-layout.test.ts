@@ -6,8 +6,8 @@ import { entered, type SiteValue } from "../value";
 import type { SlimPart } from "./case-words";
 
 const today = "2026-11-14";
-const sourced = (v: number): SiteValue => ({ ...entered(v, "pct_of_trade", today), state: "sourced" } as SiteValue);
-const max = (figure: SiteValue): SlimPart => ({ id: "cap", kind: "bound", words: { lead: "מקסימום ", figure, tail: " מהפעולה" } } as SlimPart);
+const sourced = (v: number): SiteValue => ({ ...entered(v, "pct_of_trade", today), state: "sourced" });
+const max = (figure: SiteValue): SlimPart => ({ id: "cap", kind: "bound", words: { lead: "מקסימום ", figure, tail: " מהפעולה" } });
 
 describe("two parts that read the same", () => {
   it("are equal whatever the figure's state: a copy of a listed figure shares one cell with it", () => {

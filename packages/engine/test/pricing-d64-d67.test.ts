@@ -354,7 +354,7 @@ describe("F-103 at an average level follows custody (finance review 2, should-fi
       currency: { code: "USD", startRate: 3.7 },
       fx: { USD: 3.7 },
       theta: 0.005,
-      providers: [{ snapshot, level } as ProviderInput],
+      providers: [{ snapshot, level }],
     });
     expect(compared(input(averaged, "list")).linesUsed).toContain("one-zero-test-corporate-event");
     const avg = compared(input(averaged, "regulator_average"));

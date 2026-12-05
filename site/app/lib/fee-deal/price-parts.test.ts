@@ -67,10 +67,10 @@ describe("the price parts as the device keeps them", () => {
     const linked = (await throughLink(d))!;
     expect(linked.fees.map(({ id: _id, ...f }) => f)).toEqual(d.fees.map(({ id: _id, ...f }) => f));
     // a cap on a conversion, and a sum per event in dollars on a transfer out, are no fields of theirs
-    expect(readDeal({ ...d, fees: [fx({ ...mizrahiFx, cap: typed(25) } as Price)] })).toBeNull();
+    expect(readDeal({ ...d, fees: [fx({ ...mizrahiFx, cap: typed(25) })] })).toBeNull();
     expect(readDeal({ ...d, fees: [{ id: "fee-out", kind: "transfer_out", stages: [{ price: { form: "perAction", amount: typed(5), currency: "USD" } }] }] })).toBeNull();
     // a flat price's figures may be blank, and the price then states no price yet
-    const asked: Price = { ...mizrahiFx, flat: { amount: { v: 0, blank: true }, upTo: typed(50) } } as Price;
+    const asked: Price = { ...mizrahiFx, flat: { amount: { v: 0, blank: true }, upTo: typed(50) } };
     const kept = readDeal({ ...d, fees: [fx(asked)] })!;
     expect(kept.fees[0]!.stages![0]!.price).toEqual(asked);
     expect(feePriced(kept.fees[0]!, "2026-11")).toBe(false);
@@ -81,19 +81,19 @@ describe("the price parts as the device keeps them", () => {
     const one = (kind: Fee["kind"], price: Price) => readDeal({ ...d, fees: [{ id: "fee-x", kind, stages: [{ price }] }] });
     const spread: Price = { form: "action", rate: typed(0.1) };
     // a spread's share lists its rate alone: no percent maximum, no flat price, no sums in the trade's currency
-    expect(one("spread", { ...spread, cap: typed(1) } as Price)).toBeNull();
-    expect(one("spread", { ...spread, inTrade: true } as Price)).toBeNull();
-    expect(one("balance", { form: "held", rate: typed(0.5), per: 12, every: 1, perSecurity: typed(10) } as Price)).toBeNull();
+    expect(one("spread", { ...spread, cap: typed(1) })).toBeNull();
+    expect(one("spread", { ...spread, inTrade: true })).toBeNull();
+    expect(one("balance", { form: "held", rate: typed(0.5), per: 12, every: 1, perSecurity: typed(10) })).toBeNull();
     // bounds and a currency on a share of an action, and bounds on a held share, still read where a deal was saved with them
-    expect(one("spread", { ...spread, min: typed(5), currency: "USD" } as Price)).not.toBeNull();
-    expect(one("insurance_premium", { form: "held", rate: typed(0.5), per: 12, every: 1, min: typed(5) } as Price)).not.toBeNull();
+    expect(one("spread", { ...spread, min: typed(5), currency: "USD" })).not.toBeNull();
+    expect(one("insurance_premium", { form: "held", rate: typed(0.5), per: 12, every: 1, min: typed(5) })).not.toBeNull();
     // a shekel is the absent currency, on any form
-    expect(one("deposit", { ...spread, currency: "ILS" } as Price)!.fees[0]!.stages![0]!.price).toEqual(spread);
+    expect(one("deposit", { ...spread, currency: "ILS" })!.fees[0]!.stages![0]!.price).toEqual(spread);
   });
   it("puts a part on a price only where the fee's form lists its field", () => {
     const deposit: Fee = { id: "fee-d", kind: "deposit", stages: [{ price: { form: "action", rate: typed(1) } }] };
     expect(setPart(deposit, "min", true, { value: 5 })).toEqual(deposit);
-    expect(setPart({ ...deposit, kind: "trade" }, "min", true, { value: 5 }).stages![0]!.price).toMatchObject({ min: typed(5) });
+    expect(setPart({ ...deposit, kind: "trade" }, "min", true, { value: 5 }).stages[0]!.price).toMatchObject({ min: typed(5) });
     expect(setPart(deposit, "inTrade", true)).toEqual(deposit);
   });
   it("turns a percent maximum into a fraction, and carries the currency of a flat price, a sum per unit and a sum per action", () => {
@@ -154,7 +154,7 @@ describe("sums in the trade's currency", () => {
 describe("sums in the trade's currency printed for some currencies only (trade_currencies, F-114, §10.6)", () => {
   /** Excellence's line outside the US: 0.4%, at least 35 in the trade's currency, printed for shekels, dollars and euros (BRK-76). */
   const printed: Price = { form: "action", rate: typed(0.4), min: typed(35), inTrade: ["ILS", "USD", "EUR"] };
-  const own = (currency: string): FeeDeal => ({ ...newDeal("brokerage-account"), readFor: [{ by: "what", is: "mine", place: "abroad", currency }], fees: [trade(printed)] } as FeeDeal);
+  const own = (currency: string): FeeDeal => ({ ...newDeal("brokerage-account"), readFor: [{ by: "what", is: "mine", place: "abroad", currency }], fees: [trade(printed)] });
   it("reads the minimum in a currency the list prints it for", () => {
     expect(read(own("EUR")).fees[0]!.stages[0]!.price).toMatchObject({ min: { v: 35 }, currency: "EUR" });
   });
@@ -236,7 +236,7 @@ describe("the price parts as the screen edits them", () => {
     expect(setPart(trade({ form: "action", rate: typed(0.3), currency: "USD" }), "perUnit", true).stages![0]!.price).toEqual({ form: "perUnit", amount: { v: 0, blank: true } });
     expect(setPart(trade({ form: "action", rate: typed(0.3), min: typed(8), currency: "USD" }), "perAction", true).stages![0]!.price).toMatchObject({ form: "perAction", currency: "USD" });
     const payout: Fee = { id: "fee-payout", kind: "distribution_handling", stages: [{ price: { form: "action", rate: typed(0.1), min: typed(5), currency: "USD" } }] };
-    expect(setPart(payout, "perAction", true).stages![0]!.price).toEqual({ form: "perAction", amount: { v: 0, blank: true } });
+    expect(setPart(payout, "perAction", true).stages[0]!.price).toEqual({ form: "perAction", amount: { v: 0, blank: true } });
     const event: Fee = { id: "fee-event", kind: "corporate_event", stages: [{ price: { form: "perAction", amount: typed(50), currency: "USD" } }] };
     expect(setPart(event, "perAction", true)).toEqual(event);
     expect(setPart(trade(ibFixed), "share", true).stages![0]!.price).toMatchObject({ form: "action", min: { v: 1 }, cap: { v: 1 }, currency: "USD" });
@@ -296,7 +296,7 @@ describe("the templates", () => {
     // a conversion's own fee is what is charged, no ceiling
     expect(ceilingOf(firstPrice(house("meitav-trade").fees.find((f) => f.kind === "fx")))).toBe(false);
     // the words: "עד" leads the share while the figure is the list's; typed over, it is the person's figure and says none
-    const deal: FeeDeal = { ...newDeal("brokerage-account"), fees: meitav ? [{ ...meitav, id: "s" } as Fee] : [] };
+    const deal: FeeDeal = { ...newDeal("brokerage-account"), fees: meitav ? [{ ...meitav, id: "s" }] : [] };
     const leadOf = (d: FeeDeal) => panel(read(d), "s")?.open.buy[0]?.parts.find((p) => p.id === "share")?.words.lead;
     expect(leadOf(deal)).toBe(pp.ceiling);
     const typedOver: FeeDeal = { ...deal, fees: deal.fees.map((f) => ({ ...f, stages: [{ price: { form: "action", rate: typed(0.8) } }] }) as Fee) };
@@ -498,7 +498,7 @@ describe("the templates", () => {
     // every Excellence trade line is named "(כולל קניה או מכירה שלא בוצעה)" but the one for traditional mutual funds
     const notes = trade.cases!.map((c) => (c.stages[0]!.price as { notes?: string[] }).notes ?? []);
     expect(notes.filter((n) => n.includes("unfilled")).length).toBe(trade.cases!.length - 1);
-    const funds = trade.cases!.find((c) => Array.isArray(c.when[0]) && (c.when[0] as string[]).includes("קרנות נאמנות מסורתיות"))!;
+    const funds = trade.cases!.find((c) => Array.isArray(c.when[0]) && c.when[0].includes("קרנות נאמנות מסורתיות"))!;
     expect((funds.stages[0]!.price as { notes?: string[] }).notes).toBeUndefined();
     const line = (names: string[]) => ({ names: { tariff: names } }) as unknown as Parameters<typeof chargesUnfilled>[0];
     expect(chargesUnfilled(line(["קניה, מכירה ופדיון (כולל קנייה או מכירה שלא בוצעה) - מניות"]))).toBe(true);
@@ -532,11 +532,11 @@ describe("the templates", () => {
     const lane = actionChart(deal)!.lanes[0]!.parts!;
     expect(lane.map((x) => x.part)).toEqual(["cap", "sum"]);
     expect(lane[0]!.end).toMatchObject({ unit: "usd", state: "computed" });
-    expect(v(lane[0]!.end!)).toBeCloseTo(550, 9);
+    expect(v(lane[0]!.end)).toBeCloseTo(550, 9);
     // a discount off the sum moves the turn as F-116 lowers the sum: (1 − 50%) × 11 / 2% = 275 $, the sum it meets 5.50 $
-    const offDeal = account([trade({ ...capped, discount: { pct: typed(50) } } as Price)]);
+    const offDeal = account([trade({ ...capped, discount: { pct: typed(50) } })]);
     const off = actionChart(offDeal)!.lanes[0]!.parts!;
-    expect(v(off[0]!.end!)).toBeCloseTo(275, 9);
+    expect(v(off[0]!.end)).toBeCloseTo(275, 9);
     expect(off[1]!.figure).toMatchObject({ value: 5.5, state: "computed" });
     // a sum per action with no cap marks nothing
     const plain = engineDeal(account([trade({ form: "perAction", amount: { v: 11, src }, currency: "USD" })]));
@@ -747,9 +747,9 @@ describe("the reading", () => {
   it("ends the percent maximum's part where it meets the minimum, and the minimum's where the rate takes over", () => {
     const [cap, min, , max] = partsOf(account([trade(mizrahi)]));
     expect(cap).toMatchObject({ part: "cap", figure: { value: 25, unit: "pct_of_trade" }, end: { unit: "usd", state: "computed", computed_from: { formula: "F-112" } } });
-    expect(v(cap!.end!)).toBeCloseTo(100, 10);
+    expect(v(cap!.end)).toBeCloseTo(100, 10);
     expect(min).toMatchObject({ part: "min", figure: { value: 25, unit: "usd_per_trade" } });
-    expect(v(min!.end!)).toBeCloseTo(8333.33, 2);
+    expect(v(min!.end)).toBeCloseTo(8333.33, 2);
     expect(max).toMatchObject({ part: "max" });
   });
   it("ends the flat price's part at its sum as filled, and the minimum's after it", () => {
@@ -801,6 +801,6 @@ describe("a flat price in the open case", () => {
     const blank: Price = { form: "action", rate: typed(0.1), min: typed(5), flat: { amount: { v: 0, blank: true }, upTo: { v: 0, blank: true } }, refund: typed(1), notes: ["unfilled"] };
     const ids = (p: Price) => panel(read(account([trade(p)])), "fee-trade")!.open.buy[0]!.parts.map((x) => x.id);
     expect(ids(blank)).toEqual(["share", "min", "flat", "refund", "unfilled"]);
-    expect(ids({ ...blank, flat: { amount: typed(3), upTo: typed(50) } } as Price)).toEqual(ids(blank));
+    expect(ids({ ...blank, flat: { amount: typed(3), upTo: typed(50) } })).toEqual(ids(blank));
   });
 });

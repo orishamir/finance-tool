@@ -52,7 +52,7 @@ describe("F-128 the plan sets what is bought and the channel", () => {
   it("charges a fee in the person's own words on what is held or on the account, and names why one on an action is not", () => {
     const base = fromHouse("psagot");
     const own = (form: "sum" | "action") => ({ id: `own-${form}`, kind: "own" as const, name: "שלי", stages: [{ price: form === "sum" ? { form: "sum" as const, amount: { v: 10 }, every: 1 as const } : { form: "action" as const, rate: { v: 0.1 } } }] });
-    const d = { ...base, fees: [...base.fees, own("sum"), own("action")] } as FeeDeal;
+    const d = { ...base, fees: [...base.fees, own("sum"), own("action")] };
     const on = feesOnPlan(d, run, ctx);
     expect(on.find((x) => x.fee === "own-sum")?.on).toBe("charged");
     expect(on.find((x) => x.fee === "own-action")).toMatchObject({ on: "off", why: "own-words" });
@@ -183,7 +183,7 @@ describe("F-128 a deal filled from a house prices as the house does, on a few in
     expect(Math.abs(pc.interaction)).toBeLessThan(0.15 * lines);
     const sheet = accountSum(pc, "x", t);
     expect(sheet.value).toBeCloseTo(pc.accountFees, 6);
-    expect(Object.keys((sheet.computed_from?.inputs ?? {}) as Record<string, unknown>)).toEqual(expect.arrayContaining([...pc.dealLines!.map((l) => l.name), words.pair.remainder]));
+    expect(Object.keys((sheet.computed_from?.inputs ?? {}))).toEqual(expect.arrayContaining([...pc.dealLines!.map((l) => l.name), words.pair.remainder]));
     const r = receiptAmounts(pc);
     expect(r.accountLines).toHaveLength(pc.dealLines!.length);
     expect(r.accountLines.reduce((a, n) => a + n, 0) + r.remainder).toBe(r.account);
@@ -244,7 +244,7 @@ describe("F-128 a deal filled from a house prices as the house does, on a few in
     const blank: Fee = { ...cased, cases: [low, { ...high, stages: [{ price: { form: "sum" as const, amount: { v: 0, blank: true as const }, every: 1 as const } }] }] };
     const [by] = cased.by;
     if (!by) throw new Error("the step's thing");
-    const priced = (id: string, f: Fee, pick?: string): FeeDeal => ({ ...leumi, id, fees: leumi.fees.map((x) => (x === card ? f : x)) as FeeDeal["fees"], readFor: [...(leumi.readFor ?? []), ...(pick ? [{ by: pickKey(by), is: pick }] : [])] });
+    const priced = (id: string, f: Fee, pick?: string): FeeDeal => ({ ...leumi, id, fees: leumi.fees.map<FeeDeal["fees"][number]>((x) => (x === card ? f : x)), readFor: [...(leumi.readFor ?? []), ...(pick ? [{ by: pickKey(by), is: pick }] : [])] });
     const flat20 = priced("deal-flat-20", { ...card, stages: [{ price: { form: "sum", amount: { v: 20 }, every: 1 } }] } as Fee);
     const unpicked = priced("deal-unpicked", dear);
     const low2 = priced("deal-low", dear, stepPick(2));
@@ -265,7 +265,7 @@ describe("F-128 a deal filled from a house prices as the house does, on a few in
     if (!ix) throw new Error("the Tel Aviv 125 is priced");
     const v = buildInvest({ bundle: bs, index: ix, plan });
     const entry = (id: string) => v.houses.find((r) => r.provider.id === dealProviderId(id))?.entries.find((e) => e.fund.option === "il-etf");
-    const at = (id: string) => Math.round(entry(id)?.price?.valueN ?? NaN);
+    const at = (id: string) => Math.round(entry(id)?.price?.valueN ?? Number.NaN);
     // a pick: priced at that step, the list's minimum at up to two, 20 ₪ a month above
     expect(at("deal-low")).toBe(at(leumi.id));
     expect(at("deal-high")).toBe(at("deal-flat-20"));
@@ -297,13 +297,13 @@ describe("F-128 a deal filled from a house prices as the house does, on a few in
       return e;
     };
     const v = buildInvest({ bundle: bs, index: ix, plan: { ...plan, currentAccounts: true } });
-    const at = (id: string) => Math.round(etfOn(v, id).price?.valueN ?? NaN);
+    const at = (id: string) => Math.round(etfOn(v, id).price?.valueN ?? Number.NaN);
     expect(at(dealProviderId("deal-leumi"))).toBe(at("leumi"));
     expect(at(dealProviderId("deal-mine"))).toBeLessThan(at(dealProviderId("deal-leumi")));
     // taken away, the plan counts none: the deal leaves what the bank's row leaves where the page counts no current account
     expect(at(dealProviderId("deal-none"))).toBeGreaterThan(at(dealProviderId("deal-leumi")));
     const { currentAccounts: _c, ...uncounted } = plan;
-    expect(at(dealProviderId("deal-none"))).toBe(Math.round(etfOn(buildInvest({ bundle: bs, index: ix, plan: uncounted }), "leumi").price?.valueN ?? NaN));
+    expect(at(dealProviderId("deal-none"))).toBe(Math.round(etfOn(buildInvest({ bundle: bs, index: ix, plan: uncounted }), "leumi").price?.valueN ?? Number.NaN));
     // the page opens a deal saved before with the card, so its account is counted, once
     expect(at(dealProviderId("deal-opened"))).toBe(at(dealProviderId("deal-leumi")));
     expect(at(dealProviderId("deal-stored"))).toBe(at(dealProviderId("deal-none")));

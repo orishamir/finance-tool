@@ -671,7 +671,7 @@ describe("a reading is the site's reading, not a secondary source", () => {
     const v = { value: 1200, unit: "nis", state: "computed", source: { url: "", title: "" }, checked: "2026-11-07", effective_from: null, effective_to: null, update_rule: "computed", formula: "F-44", inputs: {}, labels: [{ code: "reading", ruleId: "TXK-07" }] } as unknown as SiteValue;
     const sheet = (value: SiteValue) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value, catches: catchesOf(value, { today: data.today, figure: false, staleSaid: false, aheadSaid: false, onPage: (x) => x }), exact: false, data, headId: "h", descId: "d" }))));
     expect(sheet(v)).toContain(numbers.reading);
-    expect(sheet({ ...v, labels: [] } as SiteValue)).not.toContain(numbers.reading);
+    expect(sheet({ ...v, labels: [] })).not.toContain(numbers.reading);
   });
   // A difference of two funds is its two figures and nothing else: the doubt one of them carries is that figure's, which shows its own "?"
   // where it stands, so the difference shows none for it; the doubted figure's catch sheet says the doubt in words.

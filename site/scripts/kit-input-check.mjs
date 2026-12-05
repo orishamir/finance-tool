@@ -1157,7 +1157,7 @@ async function headerFaults(page) {
     if (links.length !== 5) faults.push(`${links.length} of the five sections in sight`);
     const boxes = links.map((a) => a.getBoundingClientRect());
     links.forEach((a, i) => {
-      const line = parseFloat(getComputedStyle(a).lineHeight) || 24;
+      const line = Number.parseFloat(getComputedStyle(a).lineHeight) || 24;
       if (boxes[i].height > line * 1.5 + 16) faults.push(`"${a.textContent}" wraps`);
     });
     const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;

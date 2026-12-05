@@ -633,7 +633,7 @@ export function withHeldRate<T extends DiscountedFees>(fees: T, line: "deposit" 
   // so it holds for that period alone
   const own = fees[key];
   const keep = own && rate >= fees[line] ? own.months : 0;
-  return { ...fees, [line]: rate, [key]: { months: Math.max(months, keep), listRate: revertsTo } } as T;
+  return { ...fees, [line]: rate, [key]: { months: Math.max(months, keep), listRate: revertsTo } };
 }
 
 /** The rate a discounted line reverts to (A-19), if the line has a discount. */

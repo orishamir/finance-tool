@@ -206,7 +206,7 @@ export function tradeCurrency(fees: readonly Fee[], picks: readonly ReadPick[]):
 export function inCurrency(p: Price, currency: BoundCurrency): Price {
   if (!("inTrade" in p) || !p.inTrade) return p;
   const { inTrade: _t, currency: _c, ...rest } = p;
-  return (currency === "ILS" ? rest : { ...rest, currency }) as Price;
+  return (currency === "ILS" ? rest : { ...rest, currency });
 }
 
 /** Whether a read fee has a price whose sums are in the action's currency. */

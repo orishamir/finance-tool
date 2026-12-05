@@ -178,7 +178,7 @@ export function thingMenu(r: DealRead, feeId: string, t: number): ThingMenu | nu
     seen.add(key);
     values.push(whenWords(fee, c.when[t]!, t, r.today));
   }
-  const named = new Set(fee.cases.flatMap((c) => (Array.isArray(c.when[t]) ? (c.when[t] as string[]) : [])));
+  const named = new Set(fee.cases.flatMap((c) => (Array.isArray(c.when[t]) ? c.when[t] : [])));
   for (const v of thingValues(fee, t)) if (!named.has(v)) values.push(whenWords(fee, [v], t, r.today));
   const left = removeBy(fee, t);
   const from = fee.cases.length;

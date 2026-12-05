@@ -966,7 +966,7 @@ function readFeeCaps(files: string[], dataDir: string): FeeCaps {
     if (!r.startsWith("instruments/wrappers/") || !r.endsWith(".json")) continue;
     const rec = parseJson(readFileSync(f, "utf8")).value as { id?: string; fee_caps?: Record<string, { value?: unknown }> } | undefined;
     if (!rec?.id || !rec.fee_caps) continue;
-    const num = (k: string) => (typeof rec.fee_caps![k]?.value === "number" ? (rec.fee_caps![k]!.value as number) : undefined);
+    const num = (k: string) => (typeof rec.fee_caps![k]?.value === "number" ? (rec.fee_caps![k].value) : undefined);
     const caps = { ...(num("balance") !== undefined ? { balance: num("balance") } : {}), ...(num("deposit") !== undefined ? { deposit: num("deposit") } : {}) };
     if (Object.keys(caps).length) out[rec.id] = caps;
   }
@@ -984,13 +984,13 @@ export function checkLinesUnderCap(snap: DiscountSnapshot, caps: FeeCaps): strin
     if (l.level !== "list" || (l.base !== "balance" && l.base !== "deposit")) continue;
     // the rate a discount reverts to is what the binding documents allow, never above the regulations' cap
     const to = l.reverts_to?.value;
-    const over = typeof to === "number" ? (l.applies_to ?? []).filter((w) => caps[w]?.[l.base as "balance" | "deposit"] !== undefined && to > caps[w]![l.base as "balance" | "deposit"]! + 1e-9) : [];
-    if (over.length) out.push(`${l.id}: reverts_to ${to}% is above the cap of ${over.join(", ")} (${caps[over[0]!]![l.base as "balance" | "deposit"]}%); the run never charges above the cap (PF-02 to PF-06)`);
+    const over = typeof to === "number" ? (l.applies_to ?? []).filter((w) => caps[w]?.[l.base as "balance" | "deposit"] !== undefined && to > caps[w][l.base as "balance" | "deposit"]! + 1e-9) : [];
+    if (over.length) out.push(`${l.id}: reverts_to ${to}% is above the cap of ${over.join(", ")} (${caps[over[0]!]![l.base]}%); the run never charges above the cap (PF-02 to PF-06)`);
     if (l.reverts_to) continue;
     const r = l.rate.value;
     if (typeof r !== "number") continue;
-    const under = (l.applies_to ?? []).filter((w) => !PENSION.has(w) && caps[w]?.[l.base as "balance" | "deposit"] !== undefined && r < caps[w]![l.base as "balance" | "deposit"]!);
-    if (under.length) out.push(`${l.id}: ${r}% is below the cap of ${under.join(", ")} (${caps[under[0]!]![l.base as "balance" | "deposit"]}%) with no reverts_to; a rate under the cap is a discount that may end (A-19, D83)`);
+    const under = (l.applies_to ?? []).filter((w) => !PENSION.has(w) && caps[w]?.[l.base as "balance" | "deposit"] !== undefined && r < caps[w][l.base as "balance" | "deposit"]!);
+    if (under.length) out.push(`${l.id}: ${r}% is below the cap of ${under.join(", ")} (${caps[under[0]!]![l.base]}%) with no reverts_to; a rate under the cap is a discount that may end (A-19, D83)`);
   }
   return out;
 }
@@ -1419,7 +1419,7 @@ function checkPinnedRules(files: string[], dataDir: string, all: Map<string, Rul
     const id = fact.id ?? "";
     if (factIds.has(id)) report(file, `pinned-rules: fact ${id} appears twice`);
     factIds.add(id);
-    const rule = all.get(id) as (RuleLike & { scope?: string; figures?: Record<string, unknown> }) | undefined;
+    const rule = all.get(id);
     if (!rule) {
       report(file, `pinned-rules: fact ${id} has no record under data/rules/`);
       continue;

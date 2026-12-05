@@ -683,7 +683,7 @@ function Choices() {
           </div>
         </State>
         <State label="a disabled option among three (a period with nothing to draw)">
-          <SegmentedControl fit label={g.sample.title} options={[{ value: "a", label: dealWords.read.periods.today }, { value: "b", label: g.sample.option[1]!, disabled: true }, { value: "c", label: g.sample.option[2]! }]} value="c" onChange={() => undefined} />
+          <SegmentedControl fit label={g.sample.title} options={[{ value: "a", label: dealWords.read.periods.today }, { value: "b", label: g.sample.option[1], disabled: true }, { value: "c", label: g.sample.option[2] }]} value="c" onChange={() => undefined} />
         </State>
       </Demo>
       <Demo name="PickCard" use={g.uses.PickCard}>
@@ -743,7 +743,7 @@ function Chips() {
   const [on, setOn] = useState<string | null>("b");
   const [added, setAdded] = useState(false);
   const label = (id: string) => names[id] ?? w.items[["a", "b", "c"].indexOf(id)]!;
-  const sites = [{ id: "x", label: w.items[0]!, href: "/kit" }, { id: "y", label: w.items[1]!, href: "/kit" }, { id: "z", label: w.longItem, href: "/kit" }];
+  const sites = [{ id: "x", label: w.items[0], href: "/kit" }, { id: "y", label: w.items[1], href: "/kit" }, { id: "z", label: w.longItem, href: "/kit" }];
   return (
     <>
       <Demo name="ChipList" use={g.uses.ChipList}>
@@ -760,7 +760,7 @@ function Chips() {
             onRename={(id, name) => setNames((n) => ({ ...n, [id]: name || label(id) }))}
             onDelete={(id) => setOrder((o) => o.filter((x) => x !== id))}
             onMove={(id, to) => setOrder((o) => { const r = o.filter((x) => x !== id); r.splice(to, 0, id); return r; })}
-            add={{ label: w.add, onClick: () => setOrder((o) => (o.length < 5 ? [...o, "n" + o.length] : o)) }}
+            add={{ label: w.add, onClick: () => setOrder((o) => (o.length < 5 ? [...o, `n${o.length}`] : o)) }}
             footer={<p className="text-sm text-muted-foreground">{w.foot}</p>}
           />
         </State>
@@ -788,7 +788,7 @@ function Chips() {
               onSelect={setOn}
               onRename={(id, name) => setNames((n) => ({ ...n, [id]: name || label(id) }))}
               onDelete={(id) => setOrder((o) => o.filter((x) => x !== id))}
-              add={{ label: w.add, onClick: () => setOrder((o) => (o.length < 5 ? [...o, "n" + o.length] : o)) }}
+              add={{ label: w.add, onClick: () => setOrder((o) => (o.length < 5 ? [...o, `n${o.length}`] : o)) }}
             />
           </h3>
         </State>
@@ -796,7 +796,7 @@ function Chips() {
           <MenuPicker name={w.heading} placeholder={w.heading} items={sites} value={null} />
         </State>
         <State label="buttonLabel: the button names the list and its count; the chosen item is marked in the list, and an item is deleted after a question">
-          <MenuPicker name={w.heading} placeholder={w.heading} buttonLabel={g.sample.menuFace} items={order.map((id) => ({ id, label: label(id), editable: true }))} value={on} words={words} onSelect={setOn} onDelete={(id) => setOrder((o) => o.filter((x) => x !== id))} add={{ label: w.add, onClick: () => setOrder((o) => (o.length < 5 ? [...o, "n" + o.length] : o)) }} />
+          <MenuPicker name={w.heading} placeholder={w.heading} buttonLabel={g.sample.menuFace} items={order.map((id) => ({ id, label: label(id), editable: true }))} value={on} words={words} onSelect={setOn} onDelete={(id) => setOrder((o) => o.filter((x) => x !== id))} add={{ label: w.add, onClick: () => setOrder((o) => (o.length < 5 ? [...o, `n${o.length}`] : o)) }} />
         </State>
       </Demo>
     </>
@@ -1138,13 +1138,13 @@ function Words({ today }: { today: string }) {
       <Demo name="Stat, StatRow" use={g.uses.Stat}>
         <State label="StatRow cols=3">
           <StatRow cols={3}>
-            <Stat label={g.sample.statLabels[0]!} tone="value" note={g.sample.note}>
+            <Stat label={g.sample.statLabels[0]} tone="value" note={g.sample.note}>
               <Num value={s.comp} />
             </Stat>
-            <Stat label={g.sample.statLabels[1]!} tone="alt">
+            <Stat label={g.sample.statLabels[1]} tone="alt">
               <Num value={s.comp2} />
             </Stat>
-            <Stat label={g.sample.statLabels[2]!}>
+            <Stat label={g.sample.statLabels[2]}>
               <Num value={s.stale} />
             </Stat>
           </StatRow>
@@ -1153,13 +1153,13 @@ function Words({ today }: { today: string }) {
       <Demo name="StatTile" use={g.uses.StatTile}>
         <State label="StatRow cols=tiles: three in a row from lg, one under another below" wide>
           <StatRow cols="tiles">
-            <StatTile label={g.sample.statLabels[0]!} note={g.sample.note}>
+            <StatTile label={g.sample.statLabels[0]} note={g.sample.note}>
               <Num value={s.comp} />
             </StatTile>
-            <StatTile label={g.sample.statLabels[1]!} note={g.sample.note}>
+            <StatTile label={g.sample.statLabels[1]} note={g.sample.note}>
               <Num value={s.comp2} />
             </StatTile>
-            <StatTile label={g.sample.statLabels[2]!} note={g.sample.note}>
+            <StatTile label={g.sample.statLabels[2]} note={g.sample.note}>
               <Num value={s.stale} />
             </StatTile>
           </StatRow>
@@ -1169,13 +1169,13 @@ function Words({ today }: { today: string }) {
         <Grid>
           <State label="KeyValue">
             <dl className="flex flex-col">
-              <KeyValue label={g.sample.kv[0]!}>
+              <KeyValue label={g.sample.kv[0]}>
                 <Num value={s.rate} size="cell" />
               </KeyValue>
-              <KeyValue label={g.sample.kv[1]!} size="base">
+              <KeyValue label={g.sample.kv[1]} size="base">
                 <Num value={s.rate} size="cell" />
               </KeyValue>
-              <KeyValue label={g.sample.kv[2]!}>
+              <KeyValue label={g.sample.kv[2]}>
                 <Num value={s.sourced} size="cell" display="12" />
               </KeyValue>
             </dl>
@@ -1194,7 +1194,7 @@ function Words({ today }: { today: string }) {
           <State label="KeyValueList plain: the same rows between hairlines, inside a card that holds more">
             <Card className="flex flex-col gap-3">
               <p className="font-semibold">{g.sample.title}</p>
-              <KeyValueList plain items={g.sample.cards.map((c) => ({ ...c, value: <Num value={s.sourced} />, tag: c.id === g.sample.cards[0]!.id ? <Tag tone="positive">{g.states.sourced}</Tag> : undefined }))} />
+              <KeyValueList plain items={g.sample.cards.map((c) => ({ ...c, value: <Num value={s.sourced} />, tag: c.id === g.sample.cards[0].id ? <Tag tone="positive">{g.states.sourced}</Tag> : undefined }))} />
             </Card>
           </State>
         </Grid>
@@ -1207,7 +1207,7 @@ function Words({ today }: { today: string }) {
             </p>
           </State>
           <State label="size=xs, one link">
-            <NameList size="xs" lead={g.sample.companyLead} items={[{ name: g.sample.companies[2]!, href: "/kit" }]} />
+            <NameList size="xs" lead={g.sample.companyLead} items={[{ name: g.sample.companies[2], href: "/kit" }]} />
           </State>
           <State label="size=sm, buttons">
             <p>
@@ -2983,7 +2983,7 @@ function GlideDemo() {
 
 function PhoneFoldChips() {
   const chips = g.sample.phoneFold.chips;
-  const [on, setOn] = useState<string>(chips[0]!);
+  const [on, setOn] = useState<string>(chips[0]);
   return <ChoiceChips wrap ids={chips} labels={Object.fromEntries(chips.map((c) => [c, c]))} value={on} onChange={setOn} counts={Object.fromEntries(chips.map((c, i) => [c, i + 2]))} ariaLabel={g.sample.phoneFold.summary} />;
 }
 
@@ -3135,9 +3135,9 @@ function DealDemos({ today }: { today: string }) {
   const [month, setMonth] = useState<string | null>("2027-03");
   const [added, setAdded] = useState<string[]>([]);
   const items = [
-    { id: "a", label: g.sample.phoneFold.chips[0]!, usual: true },
-    { id: "b", label: g.sample.phoneFold.chips[1]!, usual: true },
-    { id: "c", label: g.sample.phoneFold.chips[2]! },
+    { id: "a", label: g.sample.phoneFold.chips[0], usual: true },
+    { id: "b", label: g.sample.phoneFold.chips[1], usual: true },
+    { id: "c", label: g.sample.phoneFold.chips[2] },
   ].filter((i) => !added.includes(i.id));
   return (
     <>
@@ -3388,8 +3388,8 @@ const TRADE: Case[] = [
   { id: "mutual", when: [{ text: sc.what.mutual }, { text: sc.anyTrack, any: true }], slots: [{ text: sc.what.mutual, menu: "what" }, { text: sc.anyTrack, menu: "track" }], parts: [{ id: "sum", kind: "charge", n: 16, ...nis, words: perAction }] },
   {
     id: "us1",
-    when: [{ text: sc.what.us }, { text: sc.tracks[0]!, mine: true }],
-    slots: [{ text: sc.what.us, menu: "what" }, { text: sc.tracks[0]!, menu: "track" }],
+    when: [{ text: sc.what.us }, { text: sc.tracks[0], mine: true }],
+    slots: [{ text: sc.what.us, menu: "what" }, { text: sc.tracks[0], menu: "track" }],
     mine: true,
     parts: [{ id: "unit", kind: "charge", n: 0.03, unit: "usd_per_share", sign: "$", words: dealWords.price.perUnit }, { id: "min", kind: "bound", mark: "min", lead: dealWords.builder.minWord, n: 8, ...usd, words: sc.toAction }, { id: "cap", kind: "bound", mark: "max", lead: dealWords.builder.maxWord, n: 2, ...pct, words: sc.capWords }, unexecuted],
   },
@@ -3435,7 +3435,7 @@ type Menu = { kind: "what" | "track" | "range" | "thing"; at: HTMLElement } | nu
 /** The value menus as they open from a slot, with the sample's values; `thing`, what a thing of the band's head opens. */
 function MenuBody({ kind }: { kind: "what" | "track" | "range" | "thing" }) {
   const [ticked, setTicked] = useState<string[]>(["us"]);
-  const [name, setName] = useState<string>(sc.tracks[0]!);
+  const [name, setName] = useState<string>(sc.tracks[0]);
   const [mine, setMine] = useState(true);
   const [side, setSide] = useState<"upTo" | "over">("over");
   const [top, setTop] = useState<SiteValue>(entered(100, "usd", "2026-01-01", g.sampleAbout));
@@ -3704,7 +3704,7 @@ function HoldDemo({ today }: { today: string }) {
   // the discount on price `k`, its box empty until typed; the same part, faint and out of reach, as its landing copy
   const discount = (k: number, landing?: Landing) => (
     <PartEdit kind="off" lead={sc.discount.trim()} onRemove={() => setOn((o) => o.filter((j) => j !== k))} {...(landing ? { landing } : {})}>
-      <FigureField value={rates[k] === undefined ? null : entered(rates[k]!, "pct_of_trade", today, g.sampleAbout)} label={sc.discount.trim()} unit="%" sign="%" tight onCommit={(n) => setRates((r) => ({ ...r, [k]: n }))} />
+      <FigureField value={rates[k] === undefined ? null : entered(rates[k], "pct_of_trade", today, g.sampleAbout)} label={sc.discount.trim()} unit="%" sign="%" tight onCommit={(n) => setRates((r) => ({ ...r, [k]: n }))} />
       <span className="text-muted-foreground">{sc.ofPrice.split(",")[0]!}</span>
     </PartEdit>
   );

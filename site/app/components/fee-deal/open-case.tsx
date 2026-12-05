@@ -488,4 +488,4 @@ export function WhenText({ words }: { words: { text?: string; lead?: string; fig
 export const whenText = (words: { text?: string; lead?: string; figure?: SiteValue }): string => (words.figure ? `${words.lead ?? ""}${numText(words.figure)}` : (words.text ?? ""));
 
 /** A range's top as plain words ("100 $", "200 יחידות"), for a menu's line, a band's step and a case's spoken name: isolated, never wrapped apart (`amountWords`). */
-export const numText = (v: SiteValue): string => amountWords(formatValue(v.value as number, v.unit));
+export const numText = (v: SiteValue): string => amountWords(formatValue(v.value, v.unit));

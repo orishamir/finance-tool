@@ -40,12 +40,12 @@ const minus = takenWords;
 /** One part of a rate in words: the figure (it opens the house's price list) and what it is of. */
 function RatePartWords({ part, house }: { part: RatePart; house: string }) {
   const r = c.rate;
-  const fig = <Num value={ownBy({ ...part.value } as SiteValue, house)} />;
+  const fig = <Num value={ownBy({ ...part.value }, house)} />;
   const per = part.per ? <> {r.per[part.per]}</> : null;
   if (part.kind === "rate") return <>{fig}{per}</>;
   if (part.kind === "cap") return <>{r.cap.before} {fig} {r.cap.after}</>;
   // "3.30 $ להמרה של עד 99 $": the sum it holds up to is the list's own figure too
-  if (part.kind === "flat" && part.upTo) return <>{fig} {r.flat[part.per ?? "eachTrade"]} <Num value={ownBy({ ...part.upTo } as SiteValue, house)} display={wholeSum(part.upTo.unit)} /></>;
+  if (part.kind === "flat" && part.upTo) return <>{fig} {r.flat[part.per ?? "eachTrade"]} <Num value={ownBy({ ...part.upTo }, house)} display={wholeSum(part.upTo.unit)} /></>;
   if (part.kind === "spread") return <>{r.spread} {fig}</>;
   return <>{part.kind === "min" ? r.min : r.max} {fig}{per}</>;
 }
@@ -413,7 +413,7 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
           <RateLine words={words} house={at.pc.priced.house} />
           {bound && said && (
             <span className="block text-xs text-muted-foreground">
-              {said.before} <Num value={ownBy({ ...bound.figure } as SiteValue, at.pc.priced.house)} /> {bound.all ? said.all : said.some(bound.count, bound.of)}
+              {said.before} <Num value={ownBy({ ...bound.figure }, at.pc.priced.house)} /> {bound.all ? said.all : said.some(bound.count, bound.of)}
               {bound.kind === "cap" && bound.line.cap_over_min === "unstated" && ` ${feeDeal.cases.parts.notes.capRead}.`}
             </span>
           )}

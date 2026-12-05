@@ -157,7 +157,7 @@ describe("a figure's way out leads only to a place that holds what the sheet is 
     expect(html(sourced(0.5, { parameter: { rationale: "x", methodId: "P-99" } }))).not.toContain("/parameters");
   });
   it("a figure read from a company's own document: that company's entry; a figure of no rule and no company: none", () => {
-    const withCompany: ProvenanceData = { ...data, companies: { leumi: { name: "לאומי", href: "/companies/leumi", hasPage: true, docs: { own_hosts: ["example.org"] } as never } } };
+    const withCompany: ProvenanceData = { ...data, companies: { leumi: { name: "לאומי", href: "/companies/leumi", hasPage: true, docs: { own_hosts: ["example.org"] } } } };
     expect(html(sourced(3), withCompany)).toContain('href="/companies/leumi"');
     const bare = html(sourced(3));
     expect(bare).not.toContain("/rules");

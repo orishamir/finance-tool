@@ -131,7 +131,7 @@ type Sourced = { source?: { url: string; title: string; publisher: string; stren
 function valueObjects(x: unknown): Sourced[] {
   if (!x || typeof x !== "object") return [];
   const o = x as Record<string, unknown>;
-  if (o.source && typeof o.source === "object" && "url" in o.source) return [o as Sourced];
+  if (o.source && typeof o.source === "object" && "url" in o.source) return [o];
   return Object.values(o).flatMap(valueObjects);
 }
 
@@ -139,7 +139,7 @@ function valueObjects(x: unknown): Sourced[] {
 export function entriesOf(rules: Record<string, RuleRecord>): Entry[] {
   const out: Entry[] = [];
   for (const rule of Object.values(rules)) {
-    const sources = ((rule as unknown as { sources?: Omit<Entry, "ruleId">[] }).sources ?? []) as Omit<Entry, "ruleId">[];
+    const sources = ((rule as unknown as { sources?: Omit<Entry, "ruleId">[] }).sources ?? []);
     const seen = new Set<string>();
     for (const s of sources) {
       out.push({ ...s, ruleId: rule.id });
@@ -198,21 +198,21 @@ export function groupDocuments(rules: Record<string, RuleRecord>, table: TableDo
     const url0 = doc?.official_url ?? mostCommon(entries.map((e) => e.url))!;
     const kind0 = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => !!x));
     // never an English working title: the kind's word stands in
-    const title = titleHe ?? (kind0 ? (documentsCopy.kinds as Record<string, string>)[kind0] : undefined) ?? hostOf(url0);
+    const title = titleHe ?? (kind0 ? documentsCopy.kinds[kind0] : undefined) ?? hostOf(url0);
     // the record's own Hebrew name before the host table's, and never a shared portal's name or host (`publisherName`): there the
     // title names who published the document
     const publisher = doc?.publisher_he ?? mostCommon(entries.map((e) => publisherName({ url: e.url, publisher: e.publisher ?? "", ...(e.publisher_he ? { publisher_he: e.publisher_he } : {}) }, publishersHe)).filter((x) => !!x)) ?? entries.filter((e) => !onSharedPortal(e.url)).map((e) => hostOf(e.url))[0] ?? "";
     const kind = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => !!x)) ?? pub(entries[0]!)?.kind ?? "other";
     // an official url is the card's link; without one the most common url
     const url = doc?.official_url ?? mostCommon(entries.map((e) => e.url))!;
-    const strength = entries.map((e) => e.strength ?? "secondary").sort((a, b) => (strengthOrder[a] ?? 9) - (strengthOrder[b] ?? 9))[0]! as Strength;
+    const strength = entries.map((e) => e.strength ?? "secondary").sort((a, b) => (strengthOrder[a] ?? 9) - (strengthOrder[b] ?? 9))[0]!;
     const checked = entries.map((e) => e.checked ?? "").sort().at(-1) ?? "";
     const ids = [...new Set(entries.map((e) => e.ruleId))].sort();
     const cardRules = ids.map((id) => ({ id, title: ruleTitle(rules[id]!, { rules, today: dataServer.today() }).text, href: hrefOf(id) }));
     // a card for a document the table names or that several rules rest on; the long tail of single-rule pages and articles is a row
     const featured = !!doc || ids.length >= 3;
     const section = sectionOf(kind, strength, hostOf(url), doc ? undefined : pub(entries[0]!)?.kind);
-    cards.push({ key, title, titleEnglish: !titleHe && !(kind0 && (documentsCopy.kinds as Record<string, string>)[kind0]), publisher, kind, url, strength, checked, rules: cardRules, section, featured });
+    cards.push({ key, title, titleEnglish: !titleHe && !(kind0 && documentsCopy.kinds[kind0]), publisher, kind, url, strength, checked, rules: cardRules, section, featured });
   }
   return cards.sort((a, b) => b.rules.length - a.rules.length || a.title.localeCompare(b.title, "he"));
 }
@@ -225,7 +225,7 @@ export function loadDocuments(): DocumentCard[] {
   // the rules page lists general rules only (D30): a company's term links to where it is listed
   const links = companyLinks();
   const ownDocs = ownDocuments(rules);
-  const hrefOf = (id: string) => (rules[id] && rules[id]!.scope !== "general" ? companyTermsHref(rules[id]!, links, ownDocs) : rulesPath({ hash: id }));
+  const hrefOf = (id: string) => (rules[id] && rules[id].scope !== "general" ? companyTermsHref(rules[id], links, ownDocs) : rulesPath({ hash: id }));
   return groupDocuments(rules, (Array.isArray(table) ? table : []).filter((d) => !d.doc_kind), publishers, hrefOf);
 }
 
@@ -307,7 +307,7 @@ export async function loadDocumentData(): Promise<DocumentData> {
   for (const id of ["cbs-cpi", "mof-child-savings-rates", "mof-gov-bond-auction-coupons", "ecb-fx", "ecb-fx-month-end"]) {
     const p = join(root, "data/series", id + ".json");
     if (!existsSync(p)) continue;
-    const rec = readJsonCached<{ observations?: (import("./value").SiteValue & { date: string; key?: string })[]; names?: { he?: string[] }; terms_of_use?: { attribution?: string } }>(p);
+    const rec = readJsonCached(p) as { observations?: (import("./value").SiteValue & { date: string; key?: string })[]; names?: { he?: string[] }; terms_of_use?: { attribution?: string } };
     const newest = [...(rec.observations ?? [])].sort((a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date)).at(-1);
     const single = newest && !newest.key;
     series.push({

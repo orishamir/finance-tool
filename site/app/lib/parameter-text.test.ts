@@ -67,7 +67,7 @@ describe("the reader text of every parameter file", () => {
     it(`${f}: a general line, and its own short Hebrew line for every number`, () => {
       const d = raw(f);
       expect(typeof d.rationale_he === "string" && hebrew.test(d.rationale_he)).toBe(true);
-      const bare = valueObjects(d, "", []).filter(({ v }) => typeof v.rationale_he !== "string" || !hebrew.test(v.rationale_he) || (v.rationale_he as string).length > 400);
+      const bare = valueObjects(d, "", []).filter(({ v }) => typeof v.rationale_he !== "string" || !hebrew.test(v.rationale_he) || v.rationale_he.length > 400);
       expect(bare.map((b) => b.path)).toEqual([]);
     });
   }
@@ -112,7 +112,7 @@ describe("the sheet of the yearly inflation", () => {
 
   it("a number with no line of its own shows the file's line directly, without a fold", () => {
     const { rationale_he: _gone, ...plain } = a02;
-    const html = sheet(plain as SiteValue);
+    const html = sheet(plain);
     expect(html).toContain(general);
     expect(html).not.toContain("עוד על הפרמטר");
   });

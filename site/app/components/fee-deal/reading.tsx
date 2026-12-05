@@ -27,7 +27,7 @@ import { ToolBoundary } from "../tool-boundary";
 const w = copy.read;
 
 /** A figure as a plain string, as `Fig` shows it: for a chart's words, which are drawn, not read as values. */
-const textOf = (v: SiteValue): string => sumDisplay(v)?.(v.value as number) ?? formatValue(v.value as number, v.unit, v.state);
+const textOf = (v: SiteValue): string => sumDisplay(v)?.(v.value as number) ?? formatValue(v.value, v.unit, v.state);
 /** A word of an action's tab, by the tab's key where it has its own ("trade:sell"), else by its action. */
 const tabWord = (table: Record<string, string>, tab: { key: string; action: string }) => table[tab.key] ?? table[tab.action] ?? "";
 /** A period's first month in words with its lead ("מינואר 2027"), as a plain string for a control's option. */
@@ -180,7 +180,7 @@ const sameWords = (a: StatedPart, b: StatedPart) => dealFee(a.fee) === dealFee(b
  */
 function statedOf(parts: readonly StatedPart[], fees: readonly ChartFee[]): StatedPart[] {
   const mine = parts.filter((s) => fees.some((f) => f.ref.fee === dealFee(s.fee)));
-  return mine.filter((s, k) => mine.findIndex((t) => sameWords(s, t)) === k).map((s) => (s.fee.step && mine.filter((t) => dealFee(t.fee) === dealFee(s.fee) && t.part === s.part).every((t) => sameWords(s, t)) ? { ...s, fee: { ...s.fee, step: undefined } as FeeRef } : s));
+  return mine.filter((s, k) => mine.findIndex((t) => sameWords(s, t)) === k).map((s) => (s.fee.step && mine.filter((t) => dealFee(t.fee) === dealFee(s.fee) && t.part === s.part).every((t) => sameWords(s, t)) ? { ...s, fee: { ...s.fee, step: undefined } } : s));
 }
 
 /** Where nothing in a chart varies, its headline: one number in its place (charts.md), or that nothing is charged. */
@@ -1096,7 +1096,7 @@ function LawCard({ reading, saved }: { reading: Reading; saved: boolean }) {
             {none.map((r) => (
               <li key={dealFee(r)} data-law-row={r.fee} tabIndex={-1} className="anchor-target inline-flex items-center gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
                 <Swatch shape="box" className={feeColour(r.kind, r.house).bg} />
-                {r.cap.state === "none" && <Num value={r.cap.value} display={refName({ ...r, step: undefined } as FeeRef)} name={copy.standing.noCapRules(refName(r))} />}
+                {r.cap.state === "none" && <Num value={r.cap.value} display={refName({ ...r, step: undefined })} name={copy.standing.noCapRules(refName(r))} />}
               </li>
             ))}
           </ul>

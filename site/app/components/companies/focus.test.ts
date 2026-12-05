@@ -13,7 +13,7 @@ import { ProductLine } from "./focus";
 
 const data = { rules: {}, terms: {}, dimensions: {}, today: "2026-11-23" };
 const line = (asOf: FocusProduct["asOf"]) =>
-  renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(ProductLine, { p: { id: "bank-deposit", count: 3, asOf, href: "/x" } as FocusProduct, figures: undefined }) } as never)))
+  renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(ProductLine, { p: { id: "bank-deposit", count: 3, asOf, href: "/x" }, figures: undefined }) } as never)))
     // the text alone, without its markup and isolates
     .replace(/<[^>]+>/g, "")
     .replace(/[⁦-⁩‎‏]/g, "");
@@ -34,7 +34,7 @@ describe("the focus pane's date line", () => {
 describe("the focus pane's fee line", () => {
   const age = { value: 21, unit: "years", state: "sourced" } as unknown as SiteValue;
   const fees = (id: string) =>
-    renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(ProductLine, { p: { id, count: 4, fees: { low: 0.01, high: 0.02 }, href: "/x" } as FocusProduct, figures: undefined, childAge: age }) } as never)));
+    renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(ProductLine, { p: { id, count: 4, fees: { low: 0.01, high: 0.02 }, href: "/x" }, figures: undefined, childAge: age }) } as never)));
   const caution = `aria-label="${help.catchLabel.replace("{about}", trackBrowser.childFee.about)}"`;
   it("labels a child-savings fee as the track page does, over the whole track, with its caution \"?\"", () => {
     const out = fees(CHILD_SAVINGS);

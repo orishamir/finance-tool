@@ -226,9 +226,14 @@ export function strengthOf(v: SiteValue): Strength {
   return v.state === "computed" ? (v.weakest ?? v.source.strength) : v.source.strength;
 }
 
-/** An empty value whose rule is open (D7 blocked, D10): no rule covers it, so the site shows the open question, never a figure or "unknown". */
+/**
+ * An empty value whose rule is open (D7 blocked, D10): no rule covers it, so the site shows the open question, never a figure or "unknown".
+ * It is a sourced value whose source is the open question, or a calculation an open rule left empty (`computed` with `blockedBy`).
+ */
 export function isOpenValue(v: SiteValue): boolean {
-  return v.value === null && v.state === "sourced" && v.source.strength === "open";
+  if (v.value !== null) return false;
+  if (v.state === "sourced") return v.source.strength === "open";
+  return v.state === "computed" && (v.rulesUsed ?? []).some((r) => r.strength === "open");
 }
 
 /** Whether a figure carries the caution flag (D7, D31): a secondary source, or a company's figure out of its own context. */

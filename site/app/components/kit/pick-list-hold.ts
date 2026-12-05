@@ -18,7 +18,7 @@ export function foldShown(rows: readonly FoldRow[], limit: number): Set<number> 
   const must = rows.map((r) => !!(r.keep || r.heading || r.selected));
   let left = limit - rows.filter((r, i) => must[i] && !r.keep).length;
   const out = new Set<number>();
-  rows.forEach((r, i) => {
+  rows.forEach((_r, i) => {
     if (must[i]) out.add(i);
     else if (left > 0) {
       out.add(i);

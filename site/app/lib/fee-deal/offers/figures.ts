@@ -148,7 +148,7 @@ export const FIGURES: Readonly<Record<Figure, FigureDef>> = {
   },
   refund: {
     get: (p) => (charged(p) ? p.refund : undefined),
-    set: (p, n) => (charged(p) && p.refund !== undefined && n ? ({ ...p, refund: n } as Price) : p),
+    set: (p, n) => (charged(p) && p.refund !== undefined && n ? ({ ...p, refund: n }) : p),
     emptied: "blank",
     placed: (p) => charged(p) && p.refund !== undefined,
     unit: inPrice,

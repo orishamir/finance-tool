@@ -36,7 +36,11 @@ const t0 = Date.now();
 
 const measureJs = readFileSync(join(here, "vendor/scripts/measure_svg.js"), "utf8");
 const assets = join(build, "assets/");
-const font = (prefix) => readFileSync(assets + readdirSync(assets).find((f) => f.startsWith(prefix) && f.endsWith(".woff2"))).toString("base64");
+const font = (prefix) => {
+  const file = readdirSync(assets).find((f) => f.startsWith(prefix) && f.endsWith(".woff2"));
+  if (!file) throw new Error(`no ${prefix}*.woff2 in ${assets}`);
+  return readFileSync(assets + file).toString("base64");
+};
 const fontCss =
   `@font-face{font-family:"Inter";src:url(data:font/woff2;base64,${font("inter-latin-wght-normal-")}) format("woff2");font-weight:100 900}` +
   `@font-face{font-family:"Heebo";src:url(data:font/woff2;base64,${font("heebo-hebrew-wght-normal-")}) format("woff2");font-weight:100 900}`;
@@ -417,7 +421,7 @@ function inspect({ MIN_TEXT_PX, MAX_COLOURS, scope }) {
         if (ro > TOL) findings.push({ check: "text-cut", severity: "fail", where: t.what, detail: `${r1(ro)} px past the chart's edge` });
         const area = visibleArea(t.el, true);
         cutBy(t.box, area, findings, t.what);
-        const px = parseFloat(getComputedStyle(t.el).fontSize);
+        const px = Number.parseFloat(getComputedStyle(t.el).fontSize);
         if (px < MIN_TEXT_PX - 0.01) findings.push({ check: "small-text", severity: "fail", where: t.what, detail: `${px} px, under ${MIN_TEXT_PX} px` });
         for (const o of texts.slice(0, k)) {
           if (o.el === t.el) continue;

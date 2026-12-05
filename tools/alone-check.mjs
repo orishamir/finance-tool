@@ -142,7 +142,7 @@ if (SELF_TEST) {
     if (process.env.DEBUG) console.log(found);
     const ok = want ? got >= want : got === 0;
     if (!ok) failed++;
-    console.log(`${ok ? "ok  " : "FAIL"} ${name}: ${got} found, ${want ? "at least " + want : "none"} expected`);
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}: ${got} found, ${want ? `at least ${want}` : "none"} expected`);
   }
   await browser.close();
   process.exit(failed ? 1 : 0);

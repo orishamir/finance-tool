@@ -668,7 +668,7 @@ describe("a timeline its open question stops", () => {
     // 6,970 a month into a kupat gemel lehashkaa at −1%: 83,640 a year, under 2026's ceiling and over 2027's lowered one, so the readings
     // route different amounts and the drawing stops on KGL-03 with the question
     const t = runTimeline(page("kupat-gemel-lehashkaa").bundle!, {
-      entered: { amount_now: 0, monthly_deposit: 6_970, "A-02": -1 } as never,
+      entered: { amount_now: 0, monthly_deposit: 6_970, "A-02": -1 },
       age: null,
     });
     expect(t).toMatchObject({
@@ -702,7 +702,7 @@ describe("a timeline its open question stops", () => {
     };
     for (const id of ["bank-deposit", "brokerage-account"]) {
       const t = runTimeline(linkedSurtax(id), {
-        entered: { "A-02": -1 } as never,
+        entered: { "A-02": -1 },
         age: null,
       });
       expect(t, id).toMatchObject({

@@ -6,7 +6,7 @@ import { redirect, useLoaderData } from "react-router";
 import type { Route } from "./+types/guide";
 import { formulaNames, guideBlocks as blocks, guide as copy, guideIndex, pagePreview, scopeWords } from "../copy";
 import { pageMeta } from "../lib/page-meta";
-import { feeRowKind, type FeeFacts } from "../lib/guide-fees";
+import { feeRowKind } from "../lib/guide-fees";
 import { ExposureLinks, FeeTable, GuideSection, InstitutionChips, RelatedProducts, RuleRows, GuideFrame, GuideHeader, TaxSteps, useCurrentSection, type FeeRow, type GlanceItem, type RuleRowItem, type TaxStep } from "../components/guide/sections";
 import { IdRef, Num, ReadingTag, Ruled, StrengthLabel, VariesByCompany } from "../components/provenance";
 import { PageShell } from "../components/shell";
@@ -56,7 +56,7 @@ export async function loader({ params }: Route.LoaderArgs) {
     const rateRange = cashRateRangeOf(params.id);
     const timeline: BeginnerGuideData["timeline"] =
       !hasSignatureVisual(params.id, data.signature) && data.bundle && data.initial
-        ? { bundle: data.bundle, initial: data.initial, lock: { years: (exit.years as SiteValue | undefined) ?? null, age: exit.kind === "at_age" ? ((exit.age as SiteValue | undefined) ?? null) : null }, cash: rateRange ? { id: params.id, rateRange, common: null } : null, lumpSum: lumpSumIds.includes(params.id) }
+        ? { bundle: data.bundle, initial: data.initial, lock: { years: exit.years ?? null, age: exit.kind === "at_age" ? (exit.age ?? null) : null }, cash: rateRange ? { id: params.id, rateRange, common: null } : null, lumpSum: lumpSumIds.includes(params.id) }
         : null;
     const linked = content.exposureIds ?? [];
     const exposures = data.exposures.filter((e) => linked.includes(e.id)).map((e) => ({ id: e.id, href: e.href }));
@@ -82,7 +82,7 @@ export async function loader({ params }: Route.LoaderArgs) {
  * the product's: the company that publishes the document, read from the rule's sources, which the page does not ship. Null otherwise.
  */
 function payoutOnlyAt(record: ProductRecord, all: Record<string, RuleRecord>): string | null {
-  const days = record.lawful_exit.payout_business_days as SiteValue | undefined;
+  const days = record.lawful_exit.payout_business_days;
   const dayRule = days?.rule_ids?.[0] ? all[days.rule_ids[0]] : undefined;
   if (!days || days.source.strength !== "institution" || dayRule?.strength !== "institution") return null;
   return dayRule.sources?.find((s) => s.url === days.source.url)?.publisher_he ?? null;
@@ -136,10 +136,10 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
   const exitTextRules = exit.kind === "any_time" ? [] : data.exitTextRules.filter((id) => isGeneral(heads[id]));
   // a value with a figure: the figure opens the rules behind it; a value in words: the words state the fact's rules and those of the record's sentence
   const exitValue = (): ReactNode => {
-    const years = exit.years as SiteValue | undefined;
-    const age = exit.age as SiteValue | undefined;
-    const term = exit.term_months as SiteValue | undefined;
-    const days = exit.payout_business_days as SiteValue | undefined;
+    const years = exit.years;
+    const age = exit.age;
+    const term = exit.term_months;
+    const days = exit.payout_business_days;
     const other = stated(exitCopy.otherKind as string, exitTextRules);
     switch (exit.kind) {
       case "any_time":
@@ -287,12 +287,12 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
   // record does not allow but caps at 0 is a fee the law bars (a study fund's fee from deposits, KH-22): its row says no one charges it, from
   // that cap, so a reader comparing products sees the ban; it is not a fee the product has.
   const provident = isProvidentFamily(record.id);
-  const feeCopy = blocks.fees as Record<string, any>;
+  const feeCopy = blocks.fees;
   const fees: FeeRow[] = [];
   const feeOrder = ["balance", "deposit", "variable_management", "trustee", "trade", "spread", "custody", "fx", "fixed_period", "distribution_handling", "creation_redemption", "load", "redemption_deduction", "transfer_out", "insurance_premium", "exit"];
   for (const base of feeOrder) {
     const cap = record.fee_caps[base as keyof typeof record.fee_caps] as SiteValue | undefined;
-    const kind = feeRowKind(record as unknown as FeeFacts, base);
+    const kind = feeRowKind(record, base);
     if (!kind) continue;
     // a fund's own fee is the manager's percentage inside the unit price (MF-16), not a provident fund's fee on savings (glossary)
     const c = base === "balance" && (record as { held_as?: string }).held_as === "fund_units" ? feeCopy.balanceFund : feeCopy[base];
@@ -379,7 +379,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
   const plainStep = (id: string, when: string, step: { formula: string; rule_ids: string[] }): TaxStep => ({
     id,
     when,
-    headline: stepCopy(step.formula)?.headline ? stated(stepCopy(step.formula)!.headline!, step.rule_ids) : formulaHeadline(step.formula, step.rule_ids),
+    headline: stepCopy(step.formula)?.headline ? stated(stepCopy(step.formula)!.headline, step.rule_ids) : formulaHeadline(step.formula, step.rule_ids),
     // a line that says moving is not taxed shows only where the record knows it (child savings' bank route does not, TXK OQ1)
     text: pendingLine(step.formula) ?? (record.switch_is_tax_event?.value !== false ? stepCopy(step.formula)?.textSwitchOpen : undefined) ?? stepCopy(step.formula)?.text ?? "",
   });
@@ -475,7 +475,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
   const abroad = data.abroad && content?.abroad ? <GuideAbroad view={data.abroad} words={content.abroad} cp={cp} /> : null;
   const timelineNode =
     data.bundle && data.initial ? (
-      <Timeline bundle={data.bundle} initial={data.initial} wrapperName={data.name} ageMarker={{ ruleId: "TXG-04", figure: "age" }} lock={{ years: (record.lawful_exit.years as SiteValue | undefined) ?? null, age: record.lawful_exit.kind === "at_age" ? ((record.lawful_exit.age as SiteValue | undefined) ?? null) : null }} employment={byEmployment} cash={cash} lumpSum={lumpSumIds.includes(record.id) ? { note: content?.lumpNote ?? null } : null} />
+      <Timeline bundle={data.bundle} initial={data.initial} wrapperName={data.name} ageMarker={{ ruleId: "TXG-04", figure: "age" }} lock={{ years: record.lawful_exit.years ?? null, age: record.lawful_exit.kind === "at_age" ? (record.lawful_exit.age ?? null) : null }} employment={byEmployment} cash={cash} lumpSum={lumpSumIds.includes(record.id) ? { note: content?.lumpNote ?? null } : null} />
     ) : null;
 
   // the header's card: when the money is free, the deposit ceiling, the tax on the way out and the first fee, each as its section states it

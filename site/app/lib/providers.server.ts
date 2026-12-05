@@ -2,7 +2,7 @@
 // built at build time and served as /indices-bundle.json: the latest snapshot of every provider, the fund records, the
 // exposure records, the saved fund lists (none yet), the rule records a securities run may read, P-01 and P-05, and the
 // link-outs. Server-only.
-import type { FeesSnapshot, ParameterRecord, RuleRecord } from "@finance-tool/schema";
+import type { FeesSnapshot, RuleRecord } from "@finance-tool/schema";
 import { collectRuleIds, loadCma, loadFees, loadParameters, loadRules, pointedShipment, today } from "./data.server";
 import { loadExposures, loadFunds } from "./instruments.server";
 import { HOUSE_CLASSES, onlyWhatCanBeDoneFundByFund, shippedSnapshot, type IndicesBundle } from "./providers";
@@ -50,7 +50,7 @@ export function buildIndicesBundle(): IndicesBundle {
   const t = today();
   const parameters = loadParameters();
   const find = (id: string) => {
-    const p = parameters.find((x) => (x as { method_id?: string }).method_id === id) as ParameterRecord | undefined;
+    const p = parameters.find((x) => (x as { method_id?: string }).method_id === id);
     if (!p) throw new Error(`data/parameters/ holds no ${id} record`);
     return p;
   };

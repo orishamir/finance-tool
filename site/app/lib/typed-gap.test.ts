@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { comparedGapOf } from "@finance-tool/engine";
 import { answeredFunds, customFundGaps, draftGapBeyond, gapFormOf, gapFormsFor, gapProblemOf, periodGap, PERIOD_YEARS_MAX, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
-import { fundWayAt, indexById, optionOfFund, reportGapFigure, rulesRate, type FundWay, type WayPrice } from "./invest";
+import { fundWayAt, indexById, optionOfFund, reportGapFigure, rulesRate, type FundWay } from "./invest";
 import { panelStateOf } from "../components/invest/custom-entries";
 import { dividendTaxChip, dividendTaxLabel } from "./labels";
 import { buildIndicesBundle } from "./providers.server";
@@ -75,7 +75,7 @@ const typedLike = (r: FundRecord, more: Partial<Omit<FundDraft, "buyAt">>, id = 
     t,
   );
 
-const priced = (w: FundWay) => Object.fromEntries(Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, (at as WayPrice).valueN]] : [])));
+const priced = (w: FundWay) => Object.fromEntries(Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, at.valueN]] : [])));
 const wayOf = (f: CustomFund | null, fundId: string) => {
   const b = f ? withCustomEntries(bundle, [f], []) : bundle;
   return must(fundWayAt({ bundle: b, index: must(indexById(b, SP), "the S&P 500"), plan, fundId }), fundId);
@@ -115,7 +115,7 @@ describe("a typed fund with a collected fund's facts and its gap runs to the col
       sameFigures(priced(wayOf(typedLike(r, { gapForm: "years", gapRows: rowsOf(r), indexVersion: versionOf(r) }), `custom-fund-${r.id}`)), priced(wayOf(null, r.id)));
     });
     it(`${name}: the typed fund's figures carry the "~" of a version not said exactly where the record's do`, () => {
-      const doubts = (w: FundWay) => Object.fromEntries(Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, Object.values(numbers.gapVersionDoubt).some((d) => ((at as WayPrice).value.doubt ?? "").includes(d.text))]] : [])));
+      const doubts = (w: FundWay) => Object.fromEntries(Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, Object.values(numbers.gapVersionDoubt).some((d) => (at.value.doubt ?? "").includes(d.text))]] : [])));
       const theirs = doubts(wayOf(null, r.id));
       expect(doubts(wayOf(typedLike(r, { gap: meanGap(r), indexVersion: versionOf(r) }), `custom-fund-${r.id}`))).toEqual(theirs);
       expect(Object.values(theirs).every((d) => d === (r.tracking_record?.benchmark.dividends === "unstated" && !r.tracking_record.benchmark.read)), r.id).toBe(true);
@@ -165,9 +165,9 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
       for (const [house, v] of Object.entries(mine)) expect(v, house).toBeLessThanOrEqual((gross[house] ?? Number.NaN) + 1e-9);
       // and each figure says the version was not said, with the "~" of a cautious reading; the net answer's says nothing of it
       const way = wayOf(typed, id);
-      for (const at of Object.values(way.byHouse)) if ("valueN" in at) expect((at as WayPrice).value.doubt, String(indexVersion)).toContain(numbers.gapVersionDoubt.entered.text);
+      for (const at of Object.values(way.byHouse)) if ("valueN" in at) expect(at.value.doubt, String(indexVersion)).toContain(numbers.gapVersionDoubt.entered.text);
     }
-    for (const at of Object.values(wayOf(typedLike(invesco, { gap: -2, indexVersion: "net" }, id), id).byHouse)) if ("valueN" in at) expect((at as WayPrice).value.doubt ?? "").not.toContain(numbers.gapVersionDoubt.entered.text);
+    for (const at of Object.values(wayOf(typedLike(invesco, { gap: -2, indexVersion: "net" }, id), id).byHouse)) if ("valueN" in at) expect(at.value.doubt ?? "").not.toContain(numbers.gapVersionDoubt.entered.text);
   });
 
   it("a typed fund's gap is compared alone, whatever the funds collected on its index measure against, in the panel as on the page (F-92 (d))", () => {

@@ -87,7 +87,7 @@ const viewAt = (index: string, plan: PlanName, set: Data = "collected"): InvestV
 
 /** Every priced run on the view: each fund at each house. */
 const runsOf = (view: InvestView): { house: string; rec: FundRecord; way: WayPrice }[] =>
-  allFunds(view).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, way]) => ("valueN" in way ? [{ house, rec: f.rec, way: way as WayPrice }] : [])));
+  allFunds(view).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, way]) => ("valueN" in way ? [{ house, rec: f.rec, way: way }] : [])));
 
 /** The "~" of a gap read at the net version: the run's label, and its words in the figure's doubt. */
 const versionMark = (v: SiteValue): boolean => (v.labels ?? []).some((l) => l.code === "cautious" && "version" in l && !!l.version);
@@ -181,7 +181,7 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
   const data = { rules: {}, terms: {}, dimensions: {}, today: t };
   const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
   const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data, headId: "h", descId: "d" })))));
   const pairOf = (set: Data, fund: string) => {
     const b = BUNDLES[set];
     const view = viewAt("index-sp500", "default", set);
@@ -216,7 +216,7 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
     }
   });
   it("a typed fund's A-07 line is a collected one's: the gap with the net index's deduction among its inputs, and no tax of the fund's own beside it (F-133 (b))", () => {
-    const keys = (v: SiteValue | undefined) => Object.keys((must(v, "an A-07 line").computed_from?.inputs ?? {}) as Record<string, SiteValue>);
+    const keys = (v: SiteValue | undefined) => Object.keys((must(v, "an A-07 line").computed_from?.inputs ?? {}));
     const w = invest.pair.fundInputs;
     for (const [set, fund] of [["collected", "ie00b5bmr087"], ["typed", "custom-fund-marks-net"], ["typed", "custom-fund-marks-unsure"]] as const) {
       const pc = pairOf(set, fund);

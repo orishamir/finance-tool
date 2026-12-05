@@ -61,7 +61,7 @@ export function spelledNumbers(text: string): string[] {
 function figureValues(figure: unknown): { value?: unknown; unit?: unknown }[] {
   if (!figure || typeof figure !== "object" || Array.isArray(figure)) return [];
   const byYear = (figure as { by_tax_year?: unknown }).by_tax_year;
-  return byYear && typeof byYear === "object" ? (Object.values(byYear) as { value?: unknown; unit?: unknown }[]) : [figure as { value?: unknown }];
+  return byYear && typeof byYear === "object" ? (Object.values(byYear) as { value?: unknown; unit?: unknown }[]) : [figure];
 }
 
 const grouped = new Intl.NumberFormat("he-IL", { maximumFractionDigits: 6 });

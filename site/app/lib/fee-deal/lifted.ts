@@ -182,7 +182,7 @@ function swapPlaces(fee: Fee, a: string, b: string): Fee {
 function aloneMoved(fee: Fee, id: string, t: number, at: string): Fee {
   const c = caseIn(fee, id);
   if (!hasCases(fee) || !c || c.when[t] === undefined) return fee;
-  const key = valueKey(c.when[t]!);
+  const key = valueKey(c.when[t]);
   if (key === at || fee.cases.some((o) => o.id !== id && valueKey(o.when[t]!) === key)) return fee;
   return moveValue(fee, t, key, at);
 }

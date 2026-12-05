@@ -166,7 +166,7 @@ function ordered(heads: Head[], thing: LayoutThing): Head[] {
 
 /** The values of list thing `t` that no case of the fee names (`all`, every case, whatever the switch shows): each a head with no case. */
 function emptyHeads(input: LayoutInput, t: number): Head[] {
-  const named = new Set(input.cases.flatMap((c) => (Array.isArray(c.when[t]) ? (c.when[t] as string[]) : [])));
+  const named = new Set(input.cases.flatMap((c) => (Array.isArray(c.when[t]) ? c.when[t] : [])));
   return (input.things[t]!.values ?? []).filter((v) => !named.has(v)).map((v) => ({ key: valueKey([v]), when: [v], cases: [] }));
 }
 

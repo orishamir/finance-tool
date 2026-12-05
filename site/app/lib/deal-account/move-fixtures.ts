@@ -70,7 +70,7 @@ export type Typed = Partial<Record<keyof typeof full, number | null>>;
 let n = 0;
 /** A typed account with the fields of `typed`, the others left empty, selling in Israel and abroad unless `more` says otherwise. */
 export function account(typed: Typed, more: Partial<CustomBroker> = {}): CustomBroker {
-  const v = (k: keyof typeof full) => (typed[k] === undefined || typed[k] === null ? null : typed[k]!);
+  const v = (k: keyof typeof full) => (typed[k] === undefined || typed[k] === null ? null : typed[k]);
   const at = (k: keyof typeof full, unit: Parameters<typeof entered>[1]) => (v(k) === null ? null : fig(v(k)!, unit));
   return {
     id: `custom-broker-test-${n++}`,

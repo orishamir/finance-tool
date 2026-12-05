@@ -100,6 +100,7 @@ const KINDS = ["script", "style", "font", "html", "data", "other"];
 const results = [];
 try {
   for (const [kind, path] of kinds) {
+    if (!path) continue;
     const context = await newContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     const files = [];

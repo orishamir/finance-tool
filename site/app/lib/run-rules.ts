@@ -55,7 +55,7 @@ export function rulesOfRun(rules: readonly UsedRule[], parts: RunParts): ListedR
     const uses = r.uses.filter((u) => u.changed && selects(parts, u));
     if (uses.length === 0) continue;
     const names = new Set(uses.flatMap((u) => u.figures));
-    const strength = r.figures.filter((f) => names.has(f.name)).reduce<Strength>((w, f) => weaker(w, f.strength as Strength) ?? w, r.strength as Strength);
+    const strength = r.figures.filter((f) => names.has(f.name)).reduce<Strength>((w, f) => weaker(w, f.strength) ?? w, r.strength as Strength);
     out.push({ id: r.id, strength });
   }
   return out;

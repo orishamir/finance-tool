@@ -12,7 +12,7 @@ import type { SiteValue } from "../../lib/value";
 
 import { Callout, InputSlot, LongestCase, Marker, MarkerMark, Sentence, Stat, StatRow, fill, useWidth, MixedName } from "../kit";
 import { Num, Ruled, Term } from "../provenance";
-import { figure, inputSite, SigAmountField, termInputs, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
+import { blockedFigure, figure, inputSite, SigAmountField, termInputs, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { onTaxFigure, rulesOfRun } from "../../lib/run-rules";
 
 const HEIGHT = 230;
@@ -73,10 +73,11 @@ export function MakamVisual({ data, today, question }: VisualProps) {
         gain: figure(model.gain, "nis", "F-24", runInputs, today, copy.makam.about.gain),
         // the run's notes on its tax, with what each says (G-20's bound, G-39), and its labels (a house's own words, TXS-47), as the timeline's
         // tax figure carries them
-        tax: figure(model.tax, "nis", model.atRedemption ? "F-24" : "F-40", taxInputs, today, copy.makam.about.tax, rulesOfRun(model.rules, tax), model.flags.filter(onTaxFigure), model.labels),
+        // a sale whose run an open rule listed before its exit tax has neither its tax nor what is left, only that rule
+        tax: model.kind === "taxed" ? figure(model.tax, "nis", model.atRedemption ? "F-24" : "F-40", taxInputs, today, copy.makam.about.tax, rulesOfRun(model.rules, tax), model.flags.filter(onTaxFigure), model.labels) : blockedFigure("nis", model.atRedemption ? "F-24" : "F-40", taxInputs, today, copy.makam.about.tax, model.blocked),
         // the commissions, custody and the account's fixed fee of the run, with the redemption's commission (F-24)
         fees: figure(model.fees, "nis", "F-24", runInputs, today, copy.makam.about.fees, rulesOfRun(model.rules, ["fees"])),
-        net: figure(model.net, "nis", "F-24", taxInputs, today, copy.makam.about.net, rulesOfRun(model.rules, "all")),
+        net: model.kind === "taxed" ? figure(model.net, "nis", "F-24", taxInputs, today, copy.makam.about.net, rulesOfRun(model.rules, "all")) : blockedFigure("nis", "F-24", taxInputs, today, copy.makam.about.net, model.blocked),
         base: figure(model.taxedBase, "nis", model.atRedemption ? "F-24" : "F-40", runInputs, today, copy.makam.taxBase.about.base, rulesOfRun(model.rules, tax)),
         // the slices' gain taxed at their sales, where the fees they paid do not come off it (F-24, G-20)
         slices: figure(model.taxedSlices, "nis", "F-24", runInputs, today, copy.makam.taxBase.about.slices, rulesOfRun(model.rules, ["taxDuring"])),
@@ -219,7 +220,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
           </StatRow>
           {gainRate && discountRate && (
             <LongestCase cases={[taxLine(tb.commissionsFees, gainRate), taxLine(tb.commissions, gainRate), taxLine(tb.commissionsAbove, gainRate), taxLine(tb.fees, gainRate), taxLine(tb.sale, gainRate), taxLine(tb.redeemFees, discountRate), taxLine(tb.redeem, discountRate)]}>
-              {!model.blocked && taxLine(taxText, model.atRedemption ? discountRate : gainRate)}
+              {model.kind === "taxed" && taxLine(taxText, model.atRedemption ? discountRate : gainRate)}
             </LongestCase>
           )}
           {/* the custody clause comes with the quarter's charge (none in the first two months): one height with it or without. The line
@@ -233,7 +234,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
               {copy.makam.custodyBan.after}
             </Sentence>
           )}
-          {model.blocked && (
+          {model.kind === "blocked" && (
             <Callout tone="blocked">
               {copy.makam.blocked.lead} <Ruled id={model.blocked}>{copy.makam.blocked.stated}</Ruled> {copy.makam.blocked.after}
             </Callout>

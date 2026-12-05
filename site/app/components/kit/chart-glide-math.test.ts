@@ -18,7 +18,7 @@ describe("sameSeries", () => {
     expect(sameSeries({ a: pts(1) }, { b: pts(1) })).toBe(false);
   });
   it("sees a line with no price as the same, so it starts no endless glide", () => {
-    expect(sameSeries({ a: pts(NaN) }, { a: pts(NaN) })).toBe(true);
+    expect(sameSeries({ a: pts(Number.NaN) }, { a: pts(Number.NaN) })).toBe(true);
   });
 });
 
@@ -49,8 +49,8 @@ describe("alignLine", () => {
 describe("follow", () => {
   it("goes part of the way", () => expect(follow(0, 10, 0.5)).toBe(5));
   it("takes a value with no price at once, in and out", () => {
-    expect(follow(NaN, 10, 0.1)).toBe(10);
-    expect(follow(10, NaN, 0.1)).toBeNaN();
+    expect(follow(Number.NaN, 10, 0.1)).toBe(10);
+    expect(follow(10, Number.NaN, 0.1)).toBeNaN();
   });
 });
 
@@ -79,6 +79,6 @@ describe("cssMs", () => {
 
 describe("valueOn beside a year with no price", () => {
   it("reads a point exactly, whatever stands before it", () => {
-    expect(valueOn([{ year: 0, v: NaN }, { year: 1, v: 5 }], 1)).toBe(5);
+    expect(valueOn([{ year: 0, v: Number.NaN }, { year: 1, v: 5 }], 1)).toBe(5);
   });
 });

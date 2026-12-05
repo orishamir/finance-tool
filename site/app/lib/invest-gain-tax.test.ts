@@ -50,7 +50,7 @@ function runsOf(view: InvestView): { house: string; fund: string; way: WayPrice 
   return allFunds(view).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, way]) => ("valueN" in way ? [{ house, fund: f.rec.id, way }] : [])));
 }
 
-const g20 = (way: Pick<WayPrice, "value">): number | undefined => (way.value.flags?.includes("G-20") ? (way.value.flagAmounts?.["G-20"] ?? NaN) : undefined);
+const g20 = (way: Pick<WayPrice, "value">): number | undefined => (way.value.flags?.includes("G-20") ? (way.value.flagAmounts?.["G-20"] ?? Number.NaN) : undefined);
 /** The other bounds on what is left that push the way G-20 does, a lower tax and more left (G-32, G-39). */
 // the flags that push the way G-20 does: G-32, G-39 and G-23 in its tax wording (its key, `SiteValue.flags`)
 const beside = (way: Pick<WayPrice, "value">): string[] => (way.value.flags ?? []).filter((c) => c === "G-32" || c === "G-39" || c === flagKey({ code: "G-23", form: "tax" }));
@@ -198,7 +198,7 @@ describe("the receipt's tax line carries G-20 where the run raised it, and only 
     const pc = pairCostsKept({ bundle, index: refOf(bundle, index), plan: PLANS[plan], fundId: fund, providerId: house });
     if (!pc) throw new Error(`${house} prices no ${fund}`);
     const tax = taxOf(pc);
-    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: tax, catches: catchesOf(tax, place), exact: false, data: data as never, headId: "h", descId: "d" }))));
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: tax, catches: catchesOf(tax, place), exact: false, data: data, headId: "h", descId: "d" }))));
     return { tax, html, text: words(html) };
   };
   // the words of G-20's line after its amount, as the sheet writes them for a house whose documents were read
@@ -279,7 +279,7 @@ describe("a typed fund in euros on the S&P 500 (TXF OQ34), on a grid of plans an
   };
   const on = (v: InvestView, fund: string) => runsOf(v).filter((r) => r.fund === fund);
   /** The tax the euro fund's run at `house` pays at its exit, on the reading that stood. */
-  const taxAt = (plan: keyof typeof PLANS, fxChange: number, house: string): number => pairRow({ bundle: typed, index: refOf(typed, "index-sp500"), plan: PLANS[plan], fundId: eur.id, providerId: house, fxChange })?.run.taxAtExit ?? NaN;
+  const taxAt = (plan: keyof typeof PLANS, fxChange: number, house: string): number => pairRow({ bundle: typed, index: refOf(typed, "index-sp500"), plan: PLANS[plan], fundId: eur.id, providerId: house, fxChange })?.run.taxAtExit ?? Number.NaN;
   const cautious = (v: SiteValue): boolean => (v.labels ?? []).some((l) => l.code === "cautious" && l.ruleId === "TXF-03") || (v.doubtRules ?? []).includes("TXF-03");
 
   for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[])

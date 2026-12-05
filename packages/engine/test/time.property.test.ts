@@ -23,7 +23,7 @@ describe("F-106", () => {
       fc.property(fc.double({ min: 0, max: 1e6, noNaN: true }), fc.double({ min: 0, max: 1e5, noNaN: true }), fc.integer({ min: 0, max: 40 }), fc.double({ min: -0.05, max: 0.2, noNaN: true }), (amountNow, monthly, years, inflation) => {
         const months = 12 * years;
         const index = cpiPath(inflation, months);
-        const deposits = contributions({ amountNow, monthly, months, contributions: "real" } as Parameters<typeof contributions>[0], index);
+        const deposits = contributions({ amountNow, monthly, months, contributions: "real" }, index);
         const today = deposits.reduce((a, c, m) => a + c / index[m]!, 0);
         expect(paidInAsEntered(amountNow, monthly, years)).toBeCloseTo(today, 4);
       }),

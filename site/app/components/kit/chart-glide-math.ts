@@ -65,6 +65,6 @@ export function mergeTicks(prev: readonly GlideTick[], next: readonly number[]):
 
 /** A CSS time in ms. The built stylesheet writes 400ms as .4s, so the unit has to be read: taken as a bare number, every glide lasted under a ms. */
 export function cssMs(text: string): number {
-  const v = parseFloat(text) || 0;
+  const v = Number.parseFloat(text) || 0;
   return /ms\s*$/.test(text) ? v : v * 1000;
 }

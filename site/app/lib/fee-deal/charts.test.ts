@@ -511,8 +511,8 @@ describe("a step that charges nothing, free or a price of zero (F-110, F-115)", 
     expect(parts(view(deal(custody([100_000], [held(0.2)], [held(0)]))))).toEqual([["rate", 0, 100_000], ["free", 100_000, null]]);
   });
   it("leaves a fee that charges nothing in the period off the chart, so the others' one number stands: 0 ₪ a month, or 0% a year", () => {
-    expect(view(deal({ id: "fee-c", kind: "custody", stages: [held(0.1)] } as FeeDeal["fees"][number], account(0)))).toEqual({ one: expect.objectContaining({ one: { value: expect.objectContaining({ value: 0.1 }), of: "share" } }) });
-    expect(view(deal({ id: "fee-c", kind: "custody", stages: [held(0)] } as FeeDeal["fees"][number], account(10)))).toEqual({ one: expect.objectContaining({ one: { value: expect.objectContaining({ value: 120 }), of: "sum" } }) });
+    expect(view(deal({ id: "fee-c", kind: "custody", stages: [held(0.1)] }, account(0)))).toEqual({ one: expect.objectContaining({ one: { value: expect.objectContaining({ value: 0.1 }), of: "share" } }) });
+    expect(view(deal({ id: "fee-c", kind: "custody", stages: [held(0)] }, account(10)))).toEqual({ one: expect.objectContaining({ one: { value: expect.objectContaining({ value: 120 }), of: "sum" } }) });
   });
 });
 

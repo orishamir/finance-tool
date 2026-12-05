@@ -142,7 +142,7 @@ export function graduationStatuses(): GraduationStatusView[] {
       const n = narrowing(q, lines);
       const inst = institutionAnswers.find((a) => a.instrument === t.id && a.code === q);
       const ok = inst && rules[inst.ruleId]?.strength === "institution";
-      return { code: q, ...(n.on ? { narrowedOn: n.on } : {}), ...(n.by ? { narrowedBy: n.by } : {}), ...(ok ? { institutionAnswer: { ruleId: inst!.ruleId } } : {}) };
+      return { code: q, ...(n.on ? { narrowedOn: n.on } : {}), ...(n.by ? { narrowedBy: n.by } : {}), ...(ok ? { institutionAnswer: { ruleId: inst.ruleId } } : {}) };
     });
     return { id: t.id, name: t.he, status: open.length > 0 ? "blocked" : "remaining", open, closed, ...(open.length === 0 ? { remaining: ["record" as const] } : {}) };
   });

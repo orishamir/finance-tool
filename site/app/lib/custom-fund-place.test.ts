@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { countriesAt, customFundGaps, draftWithPlace, isIncomplete, recordOfFund, taxesInFeeAt, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking, missingOf, fundOfAnswers } from "./custom-entries";
 import type { CustomIndex } from "./invest";
-import { buildInvest, dollarBound, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, pairValueFigure, refOfCustom, rulesRate, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
+import { buildInvest, dollarBound, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, pairValueFigure, refOfCustom, rulesRate, type FundWay, type IndexRef, allFunds } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, hedgedIntoLabel, labelDefs, listingLabel, type NetReadingWhy } from "./labels";
 import { invest as copy, numbers } from "../copy";
 import { reasonText } from "../components/invest/parts";
@@ -71,7 +71,7 @@ function flatSaved(f: CustomFund): Record<string, unknown> {
   return { ...rest, ...answers };
 }
 
-const priced = (w: FundWay) => Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, at as WayPrice] as const] : []));
+const priced = (w: FundWay) => Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, at] as const] : []));
 
 describe("where the person buys a fund and where it is registered make its kind, exchange and currency (F-65)", () => {
   it("each answer gives the kind, the exchange and the currency the method names", () => {
@@ -380,12 +380,12 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
     const w = copy.customEntries.needs;
     const onExchange = stateOf(answeredAt("us-usd", "US", { tracking: "swap", payout: "distributing", yield: 1.2, perYear: 4 }));
     expect(onExchange.needs.find((x) => x.id === "gap")).toMatchObject({ state: "left-out", note: w.gapNotEntered });
-    expect(onExchange.needs.find((x) => (x.id as string) === "spread")).toBeUndefined();
+    expect(onExchange.needs.find((x) => (x.id) === "spread")).toBeUndefined();
     expect(onExchange.status).toBe("left-out");
     expect(onExchange.without).toEqual([w.without.gap]);
     // bought from its manager, a fund trades on no exchange (A-08): no spread, but the gap still
     const fromManager = stateOf(answeredAt("manager", "IL", { tracking: "physical" }));
-    expect(fromManager.needs.find((x) => (x.id as string) === "spread")).toBeUndefined();
+    expect(fromManager.needs.find((x) => (x.id) === "spread")).toBeUndefined();
     expect(fromManager.needs.find((x) => x.id === "gap")?.state).toBe("left-out");
     // a hedged fund's gap is missing: no price without it (F-92 (c))
     expect(stateOf(answeredAt("us-usd", "US", { hedged: true })).needs.find((x) => x.id === "gap")).toMatchObject({ state: "missing", note: w.gap });

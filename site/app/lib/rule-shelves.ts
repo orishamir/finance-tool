@@ -99,7 +99,7 @@ export function shelfOf(rule: Pick<RuleRecord, "id" | "dimensions" | "il_finance
   const file = byFile[rule.il_finance_file];
   if (file && uniformFiles.has(rule.il_finance_file)) return file;
   const first = rule.dimensions?.[0];
-  if (first && byDimension[first]) return byDimension[first]!;
+  if (first && byDimension[first]) return byDimension[first];
   return file ?? "structure";
 }
 

@@ -61,7 +61,7 @@ export function nisPer(fx: FxSnapshot, code: string, today: string): SiteValue |
   const stale = daysBetween(fx.date, today) > fx.staleAfterDays ? { since: fx.date, cadence: "daily" as const } : null;
   const source = (cur: string): SiteValue => ({
     value: fx.perEur[cur] ?? 1,
-    unit: "fx_per_eur" as never,
+    unit: "fx_per_eur",
     source: { url: fx.sourceUrl, title: "ECB euro foreign exchange reference rates (daily)", publisher: "הבנק המרכזי האירופי (ECB)", strength: "primary" },
     checked: fx.checked,
     effective_from: fx.date,
@@ -96,7 +96,7 @@ export interface FxHistory {
 export function monthEndRate(history: FxHistory, point: FxHistory["points"][number], today: string, about: string): SiteValue {
   const ecb = (value: number): SiteValue => ({
     value,
-    unit: "fx_per_eur" as never,
+    unit: "fx_per_eur",
     source: history.source,
     checked: history.checked,
     effective_from: point.date,

@@ -144,9 +144,9 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
   // the text inside each part, where it fits: 13 px figures at their measured width (chart-text.ts) and 5 px of air at both sides; a
   // caller's own text is taken as six figures wide
   const inner = list.map((p, i) => (p.inside === true ? amountOf(p, i).toLocaleString("he-IL") : p.inside));
-  const fits = list.map((_, i) => widths[i]! * px >= chartTextWidth(typeof inner[i] === "string" ? (inner[i] as string) : "000000", CHART_TEXT_PX) + 10);
+  const fits = list.map((_, i) => widths[i]! * px >= chartTextWidth(typeof inner[i] === "string" ? inner[i] : "000000", CHART_TEXT_PX) + 10);
   // on a `md` bar, an amount too narrow for its part is written under the bar, at the part's place
-  const under = size === "md" ? list.map((p, i) => i).filter((i) => list[i]!.inside === true && shows(i) && !fits[i]) : [];
+  const under = size === "md" ? list.map((_p, i) => i).filter((i) => list[i]!.inside === true && shows(i) && !fits[i]) : [];
   const underText = under.map((i) => amountOf(list[i]!, i).toLocaleString("he-IL"));
   // where the amounts with their air don't fit side by side under the bar, they give up the air: placed with it, the last ones were pushed
   // back over each other (the chart check: at 320 px the kit's "693" ran its colour mark into "3")

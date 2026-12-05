@@ -43,7 +43,7 @@ describe("whole units on the indices page (F-109, D94)", () => {
   const priced = withUnits({ ...noPrices(bundle), [etfId]: 2500, ie00b5bmr087: 814.9 }, noEntries, [etfId]);
   it("a fund with no unit price is priced by amount at every house, as before", () => {
     // on every index, so the count does not rest on which of one index's funds are ranked
-    const w = knownIndices(bare).flatMap((i) => buildInvest({ bundle: bare, index: i, plan }).options.flatMap((o) => o.funds)).flatMap((f) => Object.values(f.byHouse)).filter((x) => "valueN" in x) as WayPrice[];
+    const w = knownIndices(bare).flatMap((i) => buildInvest({ bundle: bare, index: i, plan }).options.flatMap((o) => o.funds)).flatMap((f) => Object.values(f.byHouse)).filter((x): x is WayPrice => "valueN" in x);
     expect(w.length).toBeGreaterThan(100);
     expect(w.every((x) => x.units === null)).toBe(true);
   });

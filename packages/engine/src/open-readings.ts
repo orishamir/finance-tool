@@ -459,6 +459,19 @@ export function stoppedOnRule(r: { outcome: Outcome }): { ruleId: string; questi
   return o.code === "listed-not-ranked" && o.untilMonth === undefined ? { ruleId: o.reason, ...(o.question ? { question: o.question } : {}), ...(o.gap ? { gap: o.gap } : {}) } : null;
 }
 
+/** A run's end value after its exit tax, or the rule its ledger listed it on before that tax (`stoppedOnRule`). */
+export type EndValue = { kind: "settled"; nominal: number; real: number } | { kind: "blocked"; ruleId: string; question?: string; gap?: string };
+
+/**
+ * A run's end value, V_T and V_T / I_T (F-09, F-06), only where its exit tax is counted. A run listed before that tax on a rule keeps its
+ * value before the tax in `nominal` and `real` and a zero `taxAtExit` (`unlessBlocked`); this gives the rule instead, so no page shows that
+ * value as the end value.
+ */
+export function endValue(r: { nominal: number; real: number; outcome: Outcome }): EndValue {
+  const stopped = stoppedOnRule(r);
+  return stopped ? { kind: "blocked", ...stopped } : { kind: "settled", nominal: r.nominal, real: r.real };
+}
+
 /** The rule and open question a run stopped on because the question's readings gave it different results, or null. */
 export function stoppedOnQuestion(r: { outcome: Outcome }): { ruleId: string; question: string } | null {
   const o = r.outcome;

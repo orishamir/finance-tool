@@ -33,7 +33,7 @@ export function loadFx(): FxSnapshot | null {
   if (cached) return cached;
   const p = join(root, "data/series/ecb-fx.json");
   if (!existsSync(p)) return null;
-  cached = snapshotFromSeries(readJsonCached(p));
+  cached = snapshotFromSeries(readJsonCached(p) as Parameters<typeof snapshotFromSeries>[0]);
   return cached;
 }
 

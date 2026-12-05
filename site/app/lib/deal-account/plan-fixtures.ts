@@ -116,7 +116,7 @@ export function onPlan(s: Beside, p: WorkbenchInputs, fxChange: number) {
   const unexplained: Differing[] = [];
   const onTerms: Differing[] = [];
   const pricedApart: { id: string; ix: string; fund: string }[] = [];
-  const priced = (f: FundWay, at: string) => `${!!f.byHouse[at] && "valueN" in f.byHouse[at]!}`;
+  const priced = (f: FundWay, at: string) => `${!!f.byHouse[at] && "valueN" in f.byHouse[at]}`;
   for (const ix of s.indices) {
     const funds = buildInvest({ bundle: s.b, index: indexById(s.b, ix)!, plan: p, assumptions: { fxChange } }).options.flatMap((o) => o.funds);
     const fundsT = buildInvest({ bundle: s.bTerms, index: indexById(s.bTerms, ix)!, plan: p, assumptions: { fxChange } }).options.flatMap((o) => o.funds);

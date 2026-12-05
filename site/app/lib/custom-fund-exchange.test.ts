@@ -60,7 +60,7 @@ const wayOf = (b: typeof bundle, fundId: string): FundWay => {
 };
 const left = (w: FundWay, house: string): number | null => {
   const at = w.byHouse[house];
-  return at && "valueN" in at ? (at as WayPrice).valueN : null;
+  return at && "valueN" in at ? at.valueN : null;
 };
 const houses = bundle.snapshots.map((s) => s.id);
 

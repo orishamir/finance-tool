@@ -102,7 +102,7 @@ export default function Invest() {
     loadIndicesBundle().then(setWb, () => setFailed(true));
   }, []);
   const provenance = useMemo(() => {
-    const rules: Record<string, RuleRecord> = Object.fromEntries((wb?.rules ?? []).map((r) => [r.id, r as RuleRecord]));
+    const rules: Record<string, RuleRecord> = Object.fromEntries((wb?.rules ?? []).map((r) => [r.id, r]));
     return { rules, pointed: recordsById(wb?.pointed), heads: { ...data.feeHeads, ...wb?.heads }, terms: data.feeTerms, dimensions: data.dimensions, today: data.today };
   }, [wb, data.today, data.feeHeads, data.feeTerms, data.dimensions]);
   return (

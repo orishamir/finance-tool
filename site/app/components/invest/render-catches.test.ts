@@ -245,7 +245,7 @@ describe("a typed fund in euros on the S&P 500: the reading of its tax index ope
         about,
         after,
         mark: draw(createElement(Num, { value: v })).split("<dialog")[0] ?? "",
-        sheet: draw(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: f.data as never, headId: "h", descId: "d" })),
+        sheet: draw(createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: f.data, headId: "h", descId: "d" })),
       }));
     }
   }, 120_000);

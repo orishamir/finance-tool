@@ -576,7 +576,7 @@ describe("a bank's current account on the indices page (D64, F-102)", () => {
       expect(m.value).toBe(rec.value);
       expect(m.source.url).toBe(rec.source.url);
       expect(m.state).toBe("sourced");
-      expect((best(counted, id).value.computed_from!.inputs as Record<string, unknown>)[words.pair.accountMinimum]).toBeDefined();
+      expect((best(counted, id).value.computed_from!.inputs)[words.pair.accountMinimum]).toBeDefined();
     }
     // not where nothing is counted: before the page counts it, at an investment house
     expect(minimumOf(before, "leumi")).toBeUndefined();
@@ -586,8 +586,8 @@ describe("a bank's current account on the indices page (D64, F-102)", () => {
     // the pair's breakdown: its cost lines list the minimum, what was paid in (the plan alone) does not
     const fundId = counted.houses.find((h) => h.provider.id === "leumi")!.best!.fund.rec.id;
     const pc = pairCosts({ bundle, index: sp, plan: plan({ currentAccounts: true }), fundId, providerId: "leumi" })!;
-    expect((pc.account[0]!.cost.computed_from!.inputs as Record<string, unknown>)[words.pair.accountMinimum]).toBeDefined();
-    expect((pc.paidIn.computed_from!.inputs as Record<string, unknown>)[words.pair.accountMinimum]).toBeUndefined();
+    expect((pc.account[0]!.cost.computed_from!.inputs)[words.pair.accountMinimum]).toBeDefined();
+    expect((pc.paidIn.computed_from!.inputs)[words.pair.accountMinimum]).toBeUndefined();
   });
 
   it("an investment house, a foreign broker and a bank that charges nothing keep their figures", () => {

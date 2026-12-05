@@ -66,7 +66,7 @@ describe("the index page's sections render", () => {
   it("before the first map comes, the map's card stands in its place with its question and no answer, and its panel keeps the room", () => {
     const pick = pickOfHeadline(view);
     if (!pick) throw new Error("missing: the page's pair");
-    const tab = mapTab("waiting", view, pick, bundle);
+    const tab = mapTab("waiting", view, pick);
     expect(tab?.key).toBe("map");
     expect(tab?.question).toBe(invest.before.map.question);
     // a blank that keeps the card's line
@@ -74,7 +74,7 @@ describe("the index page's sections render", () => {
     const out = html(createElement("div", null, tab?.panel()));
     expect(out).toContain(invest.before.map.question);
     // nothing asked, no card
-    expect(mapTab(null, view, pick, bundle)).toBeNull();
+    expect(mapTab(null, view, pick)).toBeNull();
   });
 
   it("before any pick, the page's own pair is never called the person's, and each tile names its account and fund (2026-11-05)", () => {
@@ -184,7 +184,7 @@ describe("the index page's sections render", () => {
     // shut out, its entries and rule as the record writes them
     const ii = bundle.snapshots.find((s) => s.id === "interactive-israel")!;
     const no = ii.availability!.find((a) => a.available === false)!;
-    const planted = { ...bundle, snapshots: bundle.snapshots.map((s) => (s === ii ? { ...s, availability: [...s.availability!, { ...no, applies_to: ["foreign_securities"] }] } : s)) } as typeof bundle;
+    const planted: typeof bundle = { ...bundle, snapshots: bundle.snapshots.map((s) => (s === ii ? { ...s, availability: [...s.availability!, { ...no, applies_to: ["foreign_securities"] }] } : s)) };
     const v = buildInvest({ bundle: planted, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t, years: null }), plan });
     const out = html(createElement(NoFundLists, { view: v, bundle: planted, years: 20, monthly: plan.monthly, mayaHref: null, beside: false }));
     // in the order the list draws them: "not possible there" after "not clear"
@@ -263,7 +263,7 @@ describe("an account that prices no fund on an index says why, over every kind o
       for (const idx of knownIndices(bundle)) {
         const v = buildInvest({ bundle, index: idx, plan });
         const priced = allFunds(v).find((f) => "valueN" in (f.byHouse[house] ?? {}));
-        const unpriced = allFunds(v).filter((f) => f.byHouse[house] && !("valueN" in f.byHouse[house]!));
+        const unpriced = allFunds(v).filter((f) => f.byHouse[house] && !("valueN" in f.byHouse[house]));
         if (!priced || unpriced.length === 0) continue;
         const o = lists(v, bundle, plan, { house, fund: priced.rec.id });
         const words = [...Object.values(invest.lists.funds.why), ...Object.values(invest.lists.funds.whyCode)].map((w) => w.replace(/"/g, "&quot;"));
@@ -477,7 +477,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     // iShares VII plc's prospectus and CSPX's Israeli annex ("net total return performance", "תשואתו הכוללת הנקייה"), Invesco's Israeli annexes
     // ("התשואה הכוללת נטו"): the issuer's binding document states the benchmark is the net index, so the gap stands with its source and page
     for (const [id, years] of [["ie00b5bmr087", 10], ["1159250", 10], ["ie00b53szb19", 10], ["1159243", 10], ["1183441", 10], ["1185164", 10], ["1186063", 4]] as const) {
-      const b = rec(id).tracking_record!.benchmark!;
+      const b = rec(id).tracking_record!.benchmark;
       expect(b.dividends, id).toBe("net");
       expect(b.source?.url, id).toMatch(/^https:\/\/mayafiles\.tase\.co\.il\//);
       expect(b.page, id).toBeGreaterThan(0);
@@ -525,7 +525,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
       expect(cell(id), id).not.toContain("גרסה לא ידועה");
       expect(kindIn(id).value, id).toBe(invest.kinds.gapKindWord.gross);
     }
-    expect(kindIn("1143783").source!.url).toBe("https://market.tase.co.il/he/market_data/index/143/about");
+    expect(kindIn("1143783").source.url).toBe("https://market.tase.co.il/he/market_data/index/143/about");
     // the document that says the index is net opens from the sheet, at its page (every number traces to its source)
     expect(kindIn("1159250").source).toMatchObject({ url: "https://mayafiles.tase.co.il/rpdf/1244001-1245000/P1244042-01.pdf", page: 9 });
     // the same report as the years': one citation for the three inputs

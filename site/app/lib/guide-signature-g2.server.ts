@@ -125,7 +125,7 @@ function addHoldings(d: SignatureData, c: SignatureCtx, holding: { fund: FundRec
 function trackBundle(c: SignatureCtx, wrapperId: string, track: IndexTrack): { bundle: Bundle | null; gap?: string } {
   const record = c.wrappers.find((w) => w.id === wrapperId);
   if (!record) return { bundle: null, gap: `bundle:${wrapperId}` };
-  const reg = regulatorAverageFees(wrapperId, { track: track.id } as never, loadCmaFees(), c.allRules, c.t);
+  const reg = regulatorAverageFees(wrapperId, { track: track.id }, loadCmaFees(), c.allRules, c.t);
   if (!reg || "missing" in reg) return { bundle: null, gap: `fees:${wrapperId}` };
   return { bundle: { record, p05: c.p05, terms: { fees: reg.fees }, feeValues: reg.feeValues, rules: [], runDate: c.t, tieThreshold: tieThreshold(loadParameters()) } };
 }
