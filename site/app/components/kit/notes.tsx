@@ -177,7 +177,8 @@ export function PrintedText({ text }: { text: string }) {
     last = m.index + m[0].length;
   }
   parts.push(gershayim(text.slice(last)));
-  return <>{parts}</>;
+  // one inline box, so a flex parent lays the text out as one run, not a line for each figure and each piece between them
+  return <span>{parts}</span>;
 }
 
 /**
