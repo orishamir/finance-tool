@@ -2261,11 +2261,25 @@ function pairRun(a: PairValueArgs) {
     const fund = spec.fund as { drag?: { insideTax?: InsideTax; gapVersionNotSaid?: unknown } & Record<string, unknown> };
     const { gapVersionNotSaid: _notSaid, ...drag } = fund.drag ?? {};
     const inside = drag.insideTax;
-    const kept = inside ? { insideTax: { basis: inside.basis, parts: inside.parts, ...(inside.net ? { net: inside.net } : {}) } } : {};
+    const kept = inside ? { insideTax: withoutYears(inside, rulesRate(a.bundle)) } : {};
     spec = { ...spec, fund: { ...fund, drag: { ...drag, ...kept, tracking: a.tracking } } } as Spec;
   }
   const row = pair.price(spec);
   return row ? { ctx, rec: pair.rec, spec, row } : null;
+}
+
+/**
+ * A fund's inside tax with its years dropped, for a run whose A-07 is replaced whole by a figure that stands for what those years charged
+ * (`pairRun`): where the years carry the fund's whole cost beyond its fees (F-133 (b), or under (e) a publisher's reading, `netYearsCase`),
+ * nothing is counted inside the fund beside the figure, as the run with them counted nothing; where an added index whose publisher is not
+ * said charges them at (d)'s reading, the fund reads as one with no years, F-107's `w` of what it holds (or a US fund that keeps its income,
+ * none) beside the figure, its A-07 being the lag alone. Any other case keeps its basis, with no years to read.
+ */
+function withoutYears(t: InsideTax, rate: RateOf): InsideTax {
+  const net = t.net ? { net: t.net } : {};
+  if (t.basis.kind !== "publisher-not-said") return { basis: t.basis, parts: t.parts, ...net };
+  const at = netYearsCase(t, rate);
+  return at ? { basis: { kind: "none" }, parts: t.parts, ...(at.tax.net ? { net: at.tax.net } : {}) } : { basis: t.basis.reading, parts: t.parts };
 }
 
 /** One pair's run as the page prices it at a dollar change `fxChange` (F-91's `B(u, p)`): its result and the price list it ran on. */

@@ -543,3 +543,23 @@ describe("F-133 (f): a gap against the net version with the index's gross return
     }
   });
 });
+
+describe("a run whose A-07 is replaced whole (the dollar section's step on a fund's shortfall, `pairRow` with `tracking`)", () => {
+  it("reads the fund as one with no years: replaced by what its years charged, it leaves what the run with them leaves, on an added index whose publisher is not said as on one whose publisher is", () => {
+    for (const index of ["unsaid", "other", "msci", "sp"] as const) {
+      for (const form of ["lu-net", "ie-net", "us-net", "ie-unsure", "ie-measured"]) {
+        const fundId = `custom-fund-${INDICES[index].id}-${form}`;
+        const view = viewAt(index, "default");
+        const fw = must(allFunds(view).find((x) => x.rec.id === fundId), fundId);
+        const providerId = must(Object.keys(fw.byHouse).find((h) => "valueN" in (fw.byHouse[h] ?? {})), `a house that prices ${fundId}`);
+        const args = { bundle: DATA, index: refOfCustom(INDICES[index]), plan: PLANS.default, fundId, providerId, fxChange: 0 };
+        const run = must(pairRow(args), `${fundId}'s run`);
+        const used = run.run.detail.trackingGap ?? 0;
+        const replaced = must(pairRow({ ...args, tracking: used }), `${fundId}'s run with its A-07 replaced`);
+        // (d)'s reading keeps the tax inside the fund beside the lag; a publisher's reading, or (b)'s, holds it in the whole cost
+        expect(replaced.run.detail.insideTax ?? 0, `${index} ${form}`).toBeCloseTo(run.run.detail.insideTax ?? 0, 12);
+        expect(replaced.real, `${index} ${form}`).toBeCloseTo(run.real, 6);
+      }
+    }
+  });
+});
