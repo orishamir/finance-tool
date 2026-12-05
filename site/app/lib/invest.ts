@@ -4,7 +4,7 @@
 // exchange rates are the ECB's (D26). Nothing is chosen for the person (D27): an index is always an argument.
 import { rankByValue } from "./rank";
 import { gershayim } from "./format";
-import { BlockedError, comparedGapOf, countedTaxEnds, gapVersionNotSaid, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, netReadingDearer, acceptedRate, heldBasisOf, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
+import { BlockedError, comparedGapOf, countedTaxEnds, gapVersionNotSaid, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, insideTaxEndsLabel, refusedClaimOf, netReadingDearer, acceptedRate, heldCaseOf, INSIDE_TAX_ROWS, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, type RefusedClaim, buildTariff, comparedYears, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
 import { assertNever, exchangeOfTicker, fundExchange, isoCurrency, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
 import { currencyWord, invest as copy } from "../copy";
 import { abroadLines, addedIndexCurrency, currencyNotSaid, customFundGaps, isCustomFund, kindNotKnown, unitPriceMissing, type AddedIndexCurrency, type FundKind } from "./custom-entries";
@@ -14,10 +14,11 @@ import { feeNameOf } from "./fee-deal/part-words";
 import { freeConversionWay } from "./fee-deal/templates";
 import { aliasRows } from "./search-aliases";
 import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-region";
+import { heldRowRules } from "./labels";
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
 import { LINE_BASE } from "./rate-words";
-import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type ExchangeLabel, type FlagIn, type LineChosen, type SiteLabel, type SiteValue, type Strength } from "./value";
+import { computed, fundOrigin, houseOrigin, insideTaxPct, onlyFrom, ownBy, ruleFigure, sumOf, weaker, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type ExchangeLabel, type FlagIn, type LineChosen, type SiteLabel, type SiteValue, type Strength } from "./value";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
 import { joinNames, scopeCompanies } from "./scope";
@@ -1124,7 +1125,10 @@ export function bearsNothingIn(bundle: Pick<IndicesBundle, "rules" | "today">): 
 }
 
 /** The yield and share a case's parts rest on, as sourced or entered values: a collected index's US part, or the yield typed for an added index. */
-function partInputs(exposure: ReturnType<typeof exposureOf>, t: InsideTax): Record<string, SiteValue> {
+/** Where a case's parts come from: the index a fund is on as its run reads it, or what the person said of an index they added. */
+type PartSource = ReturnType<typeof exposureOf> | Pick<IndexFacts, "dividendYield">;
+
+function partInputs(exposure: PartSource, t: InsideTax): Record<string, SiteValue> {
   const w = copy.pair.fundInputs;
   if (exposure && "dividendYield" in exposure && exposure.dividendYield) return { [w.indexYield]: exposure.dividendYield as SiteValue };
   const us = exposure && "us_dividends" in exposure ? exposure.us_dividends : undefined;
@@ -1161,17 +1165,18 @@ function netRuleProvider(bundle: Pick<IndicesBundle, "rules">, netRule: string):
 /**
  * A-11 as a figure, for a case the run counts by F-107 or F-133, with the rates and the index's yield and share it multiplies: the index
  * page's sheets list it, and a guide's terms block shows it. At two ends it is the cautious end, with a doubt that says both and why (method
- * F-107, "One reading, or two ends"). Null where it is 0 or the case
- * has nothing of the fund's own: its years carry it all (`none`, F-133 (b)), or the record's own figure is its fee line's (`own`, F-107 (a)).
+ * F-107, "One reading, or two ends"). Null where it is 0 with nothing open (a 0 whose claim the rule base holds open carries that question
+ * as its flag, A-11 (3)), where the index pays no dividend to tax (`no-dividends`), or the case has nothing of the fund's own: its years
+ * carry it all (`none`, F-133 (b)), or the record's own figure is its fee line's (`own`, F-107 (a)).
  * Where the gap's version was not said (`notSaid`, the run's `gapVersionNotSaid`), it carries that doubt as the run does, where the net
  * reading charges more in all than the gross reading, whose `w` is 0 (F-92 (d), `netReadingDearer`).
  */
-export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, exposure: ReturnType<typeof exposureOf>, t: InsideTax, notSaid?: "years" | "entered"): SiteValue | null {
-  if (t.basis.kind === "none" || t.basis.kind === "own") return null;
+export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, exposure: PartSource, t: InsideTax, notSaid?: "years" | "entered"): SiteValue | null {
+  if (t.basis.kind === "none" || t.basis.kind === "own" || t.basis.kind === "no-dividends") return null;
   const reads = ruleRates(bundle);
   const ends = insideTaxEnds(t, reads.rate);
   for (const id of ends.cites) reads.cite(id);
-  if (ends.high === 0) return null;
+  if (ends.high === 0 && ends.flags.length === 0) return null;
   const w = copy.pair.fundInputs;
   const two = ends.low !== ends.high;
   const parts = partInputs(exposure, t);
@@ -1183,11 +1188,13 @@ export function insideTaxFigure(bundle: Pick<IndicesBundle, "rules" | "today">, 
   const sym = formula === "F-107" ? String.raw`\rho_p` : String.raw`\tau_p`;
   const working = single ? ({ kind: "formula", entry: formula, line: 0, symbols: { [rateName]: sym, ...Object.fromEntries(Object.keys(parts).map((k) => [k, k === w.usWeight ? "s_p" : "y_p"])) } } as const) : undefined;
   // the cautious label the run gives the two ends (method F-107)
-  const doubt: { labels: SiteLabel[] } = { labels: two && ends.open ? [{ code: "cautious" as const, ruleId: ends.open.rule, ends: { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts } }] : [] };
+  // what a refused claim does to a region's high end moves no number: read apart from the figure's rates
+  const label = two && ends.open ? insideTaxEndsLabel(t, ends, rulesRate(bundle)) : null;
+  const doubt: { labels: SiteLabel[] } = { labels: label && ends.open ? [{ code: "cautious", ruleId: ends.open.rule, ends: label }] : [] };
   if (notSaid && netReadingDearer(t, ends.high, ends.deduction)) doubt.labels.push(gapVersionNotSaid(notSaid));
-  const value = (two ? ends.high : ends.low) * 100;
+  const value = insideTaxPct(two ? ends.high : ends.low);
   const about = formula === "F-133" && t.netRule ? w.insideTaxNetAbout(netRuleProvider(bundle, t.netRule)) : w.insideTaxAbout;
-  return computed(Math.round(value * 1000) / 1000, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about, ...(working ? { working } : {}) });
+  return computed(value, "pct_per_year", formula, { ...reads.read, ...parts }, { today: bundle.today, rules: reads.rules, flags: ends.flags, labels: doubt.labels, about, ...(working ? { working } : {}) });
 }
 
 /** The fund countries F-107 has a row for, in the order the index form says them. */
@@ -1200,45 +1207,115 @@ interface CountryRate {
 }
 
 /**
- * The tax inside funds of some countries on an index the person added (method F-107), one figure or two ends, fractions of the fund a
- * year; with the company country whose dividend loses least for them and the one whose loses most (F-107 (b)'s cells over the place's
- * countries, each with the fund's claim accepted), which say why a region's range is wide.
+ * The tax inside funds of some countries that hold the shares of an index the person added (method F-107), as the run reads it: one figure
+ * or two ends, fractions of the fund a year; the company country whose dividend loses least for them and the one whose loses most (F-107
+ * (b)'s cells over the place's countries, each with the fund's claim accepted), which say why a region's range is wide; at two ends, what
+ * a refused claim does to the high end (`RefusedClaim`); the open questions the run flags on it; the place's countries whose tax falls on
+ * the fund's distribution to the holder instead (`atDistribution`), where every one does and the tax inside is 0; and the rules their rows
+ * read there.
  */
-export interface AddedReach {
+interface ReachGroup {
   funds: FundCountry[];
   low: number;
   high: number;
   least: CountryRate;
   most: CountryRate;
+  refused: RefusedClaim | null;
+  questions: string[];
+  atDistribution: { countries: CompanyCountry[]; rules: string[] } | null;
+  rules: string[];
+}
+
+/** A group of the index form's reach with the run's figure of it (`insideTaxFigure`): one figure, or the high end with its "~"; null where it is 0 with nothing open. */
+export interface AddedReach extends ReachGroup {
+  figure: SiteValue | null;
 }
 
 /**
- * What the tax inside a fund on an index the person added comes to, by the fund's country (method F-107), for the index form: for a fund
- * that holds the shares, the case `insideTaxOf` gives it (`heldBasisOf`), one figure on one country and two ends on a region; a US fund as
- * one that pays out, since one that keeps its income is not counted (TXF-50). Countries whose ends and extremes are the same stand together.
- * Null where no part is counted (the index lacks its yield or its place, or no rule reaches its place).
+ * The tax inside a fund that holds the shares of an index the person added, by the fund's country (method F-107), as `insideTaxOf` reads
+ * it (`heldCaseOf`): one figure on one country and two ends on a region, or nothing to tax where the yield typed is 0; a US fund as one
+ * that pays out, since one that keeps its income is not counted (TXF-50). Countries stand together where everything their line says is the
+ * same: their ends, their extremes, what a refused claim does, the open questions the run flags and the rule a range's "~" names, so a
+ * range never stands for two rows; a US fund stands alone, since only one that pays out is counted. Null where no part is counted (the
+ * index lacks its yield or its place, or no rule reaches its place).
  */
-export function addedIndexReach(bundle: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): AddedReach[] | null {
+export function addedIndexGroups(rate: RateOf, facts: IndexFacts): ReachGroup[] | null {
   const d = dividendsOfTyped(facts);
   if (!d) return null;
-  const rate = rulesRate(bundle);
   const countries = placeCountries(d.place);
   const parts = dividendPartsOf(d);
-  const out: AddedReach[] = [];
+  const out: ReachGroup[] = [];
+  const key = (g: ReachGroup, open: string | null) => JSON.stringify([g.low, g.high, g.least.country, g.most.country, g.refused, [...g.questions].sort(), open]);
+  const keys = new Map<ReachGroup, string>();
   for (const fund of REACH_FUNDS) {
-    const { low, high } = insideTaxEnds({ basis: heldBasisOf(fund, parts), parts }, rate);
+    const t = heldCaseOf(fund, parts);
+    const ends = insideTaxEnds(t, rate);
     // each country of the place alone, its cell with the fund's claim accepted, as a rate on the dividend
     const cells = countries.map((country) => ({ country, rate: acceptedRate(fund, country, rate) }));
     const [first, ...more] = cells;
     if (!first) throw new Error("F-107: an added index's place has no country");
     const least = more.reduce((a, x) => (x.rate < a.rate ? x : a), first);
     const most = more.reduce((a, x) => (x.rate > a.rate ? x : a), first);
-    const r: AddedReach = { funds: [fund], low, high, least, most };
-    const same = out.find((x) => Math.abs(x.low - r.low) < 1e-12 && Math.abs(x.high - r.high) < 1e-12 && x.least.country === r.least.country && x.most.country === r.most.country);
-    if (same) same.funds.push(fund);
-    else out.push(r);
+    const row = INSIDE_TAX_ROWS[fund];
+    // what a 0 rests on where the place's tax falls on the distribution, for a fund that bears the dividends (not a yield typed as 0)
+    const atDistribution = t.basis.kind === "held" && countries.every((c) => row.cells[c].atDistribution) ? { countries: [...countries], rules: [...new Set(countries.flatMap((c) => [row.cells[c].low[0], ...(row.cells[c].atDistribution ?? [])]))] } : null;
+    const g: ReachGroup = { funds: [fund], low: ends.low, high: ends.high, least, most, refused: ends.open?.why === "region" ? refusedClaimOf(fund, t.parts, rate) : null, questions: ends.flags, atDistribution, rules: heldRowRules(fund, countries) };
+    const k = key(g, ends.open?.rule ?? null);
+    const same = fund === "us" ? undefined : out.find((x) => !x.funds.includes("us") && keys.get(x) === k);
+    keys.set(g, k);
+    if (same) {
+      same.funds.push(fund);
+      same.rules = [...new Set([...same.rules, ...g.rules])];
+    } else out.push(g);
   }
   return out;
+}
+
+/**
+ * What the tax inside a fund on an index the person added comes to, by the fund's country, for the index form (`addedIndexGroups`), each
+ * group with the run's figure of it, which cites the rules of every fund country it stands for.
+ */
+export function addedIndexReach(bundle: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): AddedReach[] | null {
+  const d = dividendsOfTyped(facts);
+  const groups = addedIndexGroups(rulesRate(bundle), facts);
+  if (!d || !groups) return null;
+  const parts = dividendPartsOf(d);
+  const yieldOf = { dividendYield: facts.dividendYield };
+  return groups.map((g) => {
+    // rows stand together only with the same ends and questions, so all of them have a figure or none does
+    const figures = g.funds.map((fund) => insideTaxFigure(bundle, yieldOf, heldCaseOf(fund, parts)));
+    const [one, ...more] = figures;
+    if (!one && more.every((v) => v === null)) return { ...g, figure: null };
+    if (!one || more.some((v) => v === null)) throw new Error(`F-107: ${g.funds.join(", ")} stand together, and only some of them have a figure`);
+    return { ...g, figure: standingTogether(one, more.filter((v) => v !== null)) };
+  });
+}
+
+/**
+ * The figure of a line that stands for several fund countries (`addedIndexGroups`): the first row's, with every row's rules and every rate
+ * each row reads among its inputs, since the rows of the other fund countries read their own rules for the same rates. A rate two rows read
+ * under one name is one input, citing both rules. Rows stand together only with the same labels (a range never stands for two rows), so
+ * the first row's are every row's; one rate on one part is worked as a formula only while the line reads one.
+ */
+function standingTogether(one: SiteValue, more: readonly SiteValue[]): SiteValue {
+  if (more.length === 0) return one;
+  const from = one.computed_from;
+  if (!from) throw new Error("F-107: an inside-tax figure is computed");
+  const inputs: Record<string, SiteValue> = { ...(from.inputs as Record<string, SiteValue>) };
+  for (const v of more) {
+    if (JSON.stringify(v.labels ?? []) !== JSON.stringify(one.labels ?? [])) throw new Error("F-107: rows stand together only with the same labels");
+    for (const [name, input] of Object.entries((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>)) {
+      const had = inputs[name];
+      if (!had) inputs[name] = input;
+      else if (had.value !== input.value) throw new Error(`F-107: rows that stand together read ${name} as ${String(had.value)} and ${String(input.value)}`);
+      else inputs[name] = { ...had, rule_ids: [...new Set([...(had.rule_ids ?? []), ...(input.rule_ids ?? [])])] };
+    }
+  }
+  const grew = Object.keys(inputs).length > Object.keys(from.inputs).length;
+  const { working: _working, ...plain } = from;
+  const rulesUsed = [...new Map([one, ...more].flatMap((v) => v.rulesUsed ?? []).map((r) => [r.id, r])).values()];
+  const weakest = rulesUsed.reduce<Strength | undefined>((a, r) => weaker(a, r.strength), one.weakest);
+  return { ...one, computed_from: grew ? { ...plain, inputs } : { ...from, inputs }, rulesUsed, ...(weakest ? { weakest, source: { ...one.source, strength: weakest } } : {}) };
 }
 
 /**

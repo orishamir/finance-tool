@@ -2,7 +2,7 @@
 // Figures never appear here: a `{…}` place in copy.md is filled by a Num on the page.
 import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, FundDocument, SourceStanding } from "@finance-tool/schema";
-import type { ChangeKind, CompanyCountry, CountryTaxName, FlagForm, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, InsideTaxWhy, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
+import type { CautiousWay, ChangeKind, CompanyCountry, CountryTaxName, FlagForm, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, RefusedClaim, TaxIndexStatement } from "@finance-tool/engine";
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { IndexRegion } from "./lib/index-region";
 import type { DatedKind, DoubtKind, FlagKind, ReaderKind } from "./lib/reader-kind";
@@ -52,9 +52,24 @@ export function currencyWord(code: string): string {
 const insideTaxRange = (low: string, high: string, parts: InsideTaxParts): string =>
   `${parts === "part" ? "המס על הדיבידנדים של המניות האמריקניות בתוך הקרן" : "המס על הדיבידנדים בתוך הקרן"} ${parts === "region" ? "יכול להיות שונה מזה שבחישוב. במדינות שיש עליהן כלל באתר הוא" : "יכול להיות נמוך יותר, ויישאר לכם יותר. הוא"} ${low} עד ${high} בשנה, והחישוב לפי ${high}, הקצה שמשאיר לכם פחות.`;
 
+/**
+ * What both ends of a region's range take for each of its countries (method F-107): the rate F-107 (b) counts for the fund's row, a lower
+ * rate where the rule base read one for that row (a claim it holds open taken as accepted), else the country's own rate (TXF-53), a treaty
+ * not read among them; then what a refused claim does to the high end (`RefusedClaim`). The figure's "~" sheet and the index form's "?" say
+ * it alike.
+ */
+const regionRates = (refused: RefusedClaim): string =>
+  `בשני הקצוות דיבידנד מכל מדינה מאבד את השיעור שהחישוב לוקח לקרן כזו: שיעור מופחת, איפה שהאתר קרא כזה לקרן כזו, ואחרת השיעור הרגיל של המדינה. כשהשיעור המופחת תלוי בבקשה של הקרן, החישוב מניח שהמדינה מקבלת אותה. ${refused === "above-high" ? "אם מדינה לא מקבלת את הבקשה, הקרן יכולה לשלם יותר מהקצה הגבוה." : "גם אם מדינה בטווח לא מקבלת את הבקשה, הקרן לא משלמת עליה יותר מהקצה הגבוה."}`;
+
 /** What the tax inside a fund at two ends does to the reader's money in one short sentence (`DoubtPart.line`). */
 const insideTaxLine = (parts: InsideTaxParts): string =>
   `${parts === "part" ? "המס על הדיבידנדים של המניות האמריקניות בתוך הקרן" : "המס על הדיבידנדים בתוך הקרן"} ${parts === "region" ? "יכול להיות שונה מזה שבחישוב." : "יכול להיות נמוך יותר, ויישאר לכם יותר."}`;
+
+/**
+ * Where a US fund that keeps its income is counted on an index the person added: only through a gap entered against the index's gross
+ * version, which holds whatever tax the fund bore (F-133 (c)); else not, for its own reasons (F-107, TXF-50).
+ */
+const usKeepsCounted = "בקרן רשומה בארה״ב שלא מחלקת הוא ייכלל רק אם תזינו לה הפרש עקיבה מול גרסת הברוטו של המדד.";
 
 /** The one chip of an index the person added that lacks its dividend yield, where its companies are, or both: the card says which. */
 const needIndexChip = "מס דיבידנד בקרן: חסרים פרטי המדד";
@@ -191,14 +206,14 @@ export const numbers = {
    * are in, and what a fund's holdings bear where they do not say it, are not known.
    */
   insideTaxDoubt: {
-    region: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי באילו מדינות החברות במדד שהוספתם: האתר יודע רק את האזור שלהן. בשני הקצוות המדינות מקבלות את הבקשה של הקרן לשיעור מופחת.` },
+    region: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts, refused: RefusedClaim) => `${insideTaxRange(low, high, parts)} זה תלוי באילו מדינות החברות במדד שהוספתם: האתר יודע רק את האזור שלהן. ${regionRates(refused)}` },
     futures: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בחוזים עתידיים, והאתר לא מצא בכללים שקרא כמה מס על הדיבידנדים יש במחיר של חוזה עתידי.` },
     mixed: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בשילוב של דרכים, והמס על הדיבידנדים שונה בין הדרכים. לא ידוע כמה מהקרן בכל דרך.` },
     "way-not-said": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} לא הזנתם אם הקרן מחזיקה את המניות או עוקבת אחרי המדד בעסקת החלף או בחוזים עתידיים, והמס שונה בין הדרכים. אפשר לבחור את הדרך בעריכת הקרן.` },
     "way-not-recorded": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} במסמכים של הקרן שהאתר קרא לא כתוב אם היא מחזיקה את המניות או עוקבת אחרי המדד בעסקת החלף או בחוזים עתידיים, והמס שונה בין הדרכים.` },
     "swap-deduction-unknown": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בעסקת החלף, ומה שהעסקה מנכה מהדיבידנדים נקבע בתנאים שלה. האתר לא יודע כמה מנכה גרסת הנטו של מדד שהוספתם, ולכן הקצה הגבוה הוא השיעור הגבוה ביותר שהמדינות של החברות במדד מנכות מדיבידנד.` },
     "country-not-said": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי במדינה שבה הקרן רשומה: לא הזנתם אותה, או שלאתר אין שיעורים למדינה שהזנתם. הקצוות הם השיעור הנמוך והגבוה של קרן שרשומה באירלנד או בלוקסמבורג, ובקרן שמחלקת גם בארה״ב, כשהבקשה של הקרן לשיעור מופחת מתקבלת. אפשר לבחור את המדינה בעריכת הקרן.` },
-  } satisfies Record<InsideTaxWhy, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
+  } satisfies { region: { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts, refused: RefusedClaim) => string } } & Record<CautiousWay, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
   /**
    * The doubt of a figure that rests on a fund's gap whose index's version is not said (method F-92 (d), the engine's
    * `GapVersionCautiousLabel`): a record's years whose documents do not state it, or a typed fund's gap whose version the person did not
@@ -4612,36 +4627,52 @@ export const invest = {
     reach: {
       title: "מה אפשר לחשב בקרנות על המדד",
       short: "מה אפשר לחשב",
-      /** A fund's country, after "בתוך קרן": a US fund as one that pays out, since one that keeps its income is not counted. */
-      places: { luxembourg: "בלוקסמבורג", ireland: "באירלנד", israel: "בישראל", us: "אמריקנית שמחלקת" },
-      /** For a fund that holds the index's shares: a swap or futures fund bears what its swap or futures deduct (F-107). */
-      held: (places: string[]) => `המס על הדיבידנדים בתוך קרן ${places.join(" או ")}, כשהיא מחזיקה את המניות`,
-      figure: (v: string) => `${v} מהקרן בשנה`,
+      /** A fund's country, after "קרן רשומה": where it is registered, not where it is bought. */
+      places: { luxembourg: "בלוקסמבורג", ireland: "באירלנד", israel: "בישראל" },
+      /** A kind of fund, by the countries it is registered in: one that holds the index's shares (a swap or futures fund bears what its swap or futures deduct, F-107). */
+      held: (places: string[]) => `קרן רשומה ${places.length < 2 ? (places[0] ?? "") : `${places.slice(0, -1).join(", ")} או ${places[places.length - 1]}`} שמחזיקה את המניות`,
+      /** A US fund: only one that pays out its income is counted (F-107, TXF-50). */
+      heldUs: "קרן רשומה בארה״ב שמחלקת ומחזיקה את המניות",
+      /** After a figure of the tax. */
+      perYear: "בשנה",
+      /** At two ends on a region, ranked by the high end: the words before the high end, and after it. */
+      rangeFrom: (low: string) => `${low} עד `,
+      rangeTail: " בשנה, לפי הקצה הגבוה",
       /**
-       * At two ends on a region: both, and why the range is wide: the site does not know the index's share in each country, from the
-       * country whose dividend loses least (its rate null where it loses nothing) to the one whose loses most for this fund, each with the
-       * fund's claim to a lower rate accepted (F-107's table), and the list ranks by the high end.
+       * Behind that line's "?": why the range is wide: the site does not know the index's share in each country, from the country whose
+       * dividend loses least (its rate null where it loses nothing) to the one whose loses most for this fund; what both ends take for each
+       * country, and what a refused claim does to the high end, as the figure's "~" sheet says them (`regionRates`).
        */
-      mix: (low: string, high: string, least: { country: string; rate: string | null }, most: { country: string; rate: string }) =>
-        `${low} עד ${high} מהקרן בשנה. הטווח רחב כי האתר לא יודע כמה מהמדד בכל מדינה: דיבידנד מ${least.country} ${least.rate === null ? "לא מאבד כלום" : `מאבד ${least.rate}`} בתוך הקרן, ומ${most.country} ${most.rate}, כשהמדינה מקבלת את הבקשה של הקרן לשיעור מופחת. הקרנות ברשימה לפי הקצה הגבוה. מס על דיבידנדים ממדינות שהאתר עוד לא קרא את השיעורים שלהן לא בטווח.`,
-      usKeeps: "המס בתוך קרן אמריקנית שצוברת",
-      usKeepsNote: "היא משלמת מס על הכנסה שהיא שומרת, והאתר לא יודע כמה היא שומרת.",
+      rangeWhy: (least: { country: string; rate: string | null }, most: { country: string; rate: string }, refused: RefusedClaim) =>
+        `האתר לא יודע כמה מהמדד בכל מדינה, ולכן המס על הדיבידנדים בתוך הקרן הוא טווח: דיבידנד מ${least.country} ${least.rate === null ? "לא מאבד כלום" : `מאבד ${least.rate}`} בתוך הקרן, ומ${most.country} ${most.rate}. ${regionRates(refused)} החישוב והסדר ברשימה לפי הקצה הגבוה, שמשאיר לכם פחות. מס על דיבידנדים ממדינות שהאתר עוד לא קרא את השיעורים שלהן לא בטווח.`,
+      /**
+       * Behind a line of 0 whose countries' tax falls not inside the fund but on its distribution to the holder (F-107 (b)'s cell
+       * `atDistribution`: a US fund on US companies), TXF-56's reading, which no source states in words; credited in Israel up to the
+       * Israeli tax on that distribution (TXF-41, F-20); without a W-8BEN the US may withhold 30%, whose excess is not credited against the tax
+       * on that distribution (TXF-13, F-20).
+       */
+      atDistributionWhy: (countries: string[]) =>
+        `לפי קריאה של האתר, דיבידנד מ${countries.join(" ומ")} לא מאבד דבר בתוך קרן כזו: מס ההכנסה שם מנוכה מהחלוקה של הקרן לכם. הוא מזוכה ממס ההכנסה שלכם בישראל עד גובה המס בישראל על החלוקה. בלי טופס \u2068W-8BEN\u2069 ארצות הברית יכולה לנכות 30%, ומה שמעבר למס בישראל לא מזוכה על החלוקה הזו.`,
       /** Where no rule reaches the index's place: Israeli companies, or another place (G-44). */
       none: "המס על הדיבידנדים בתוך הקרנות על המדד",
       noneWhy: {
         israel: "אין כלל לשיעור המס שישראל מנכה מדיבידנד לקרן זרה. מדד של חברות ישראליות יכול להחזיק גם מניות זרות, והאתר לא יודע כמה.",
         other: "האתר לא יודע באיזו מדינה החברות במדד, או שהן במדינה שהאתר עוד לא קרא את שיעורי המס שלה. המס תלוי במדינה של כל חברה.",
       },
-      /** Where every country of the index's place withholds nothing from a dividend to a foreign fund (TXF-53): no fund bears the tax. */
-      untaxed: (countries: string[]) => `אין מס על הדיבידנדים בתוך הקרנות על המדד: ${countries.join(" ו")} ${countries.length === 1 ? "לא מנכה" : "לא מנכות"} מס מדיבידנד לקרן זרה`,
+      /**
+       * Where every country of the index's place withholds nothing from a dividend to a foreign fund (TXF-53): no fund bears the tax, but a
+       * US fund that keeps its income, which is taxed in the US on what it keeps (TXF-50); why behind its "?".
+       */
+      untaxed: "אין מס על הדיבידנדים בתוך קרן על המדד, ובקרן רשומה בארה״ב רק אם היא מחלקת",
+      untaxedWhy: (countries: string[]) => `${countries.join(" ו")} ${countries.length === 1 ? "לא מנכה" : "לא מנכות"} מס מדיבידנד לקרן זרה. קרן רשומה בארה״ב שלא מחלקת את ההכנסה שלה משלמת עליה מס הכנסה בארה״ב.`,
       needYield: "תשואת הדיבידנד של המדד",
       needPlace: "איפה החברות במדד",
       needNote: "עד שיוזן, המס בתוך הקרנות על המדד לא נכלל.",
     },
     /** Where the tax inside the index's funds stands, under the list in full and in a phone's bar in short. */
     status: {
-      range: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות ייכלל כטווח.", short: "אפשר להוסיף קרנות · כטווח" },
-      counted: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות ייכלל.", short: "אפשר להוסיף קרנות" },
+      range: { full: `אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל כטווח. ${usKeepsCounted}`, short: "אפשר להוסיף קרנות · כטווח" },
+      counted: { full: `אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל. ${usKeepsCounted}`, short: "אפשר להוסיף קרנות" },
       notCounted: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות לא ייכלל.", short: "אפשר להוסיף קרנות · בלי המס" },
       missing: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות לא ייכלל עד שיושלם מה שחסר.", short: "אפשר להוסיף קרנות · בלי המס" },
     },
@@ -5223,6 +5254,14 @@ export const invest = {
         "tax-fund-dividend-us-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לארה״ב, אם הקרן מחזיקה כאלה.",
         "tax-fund-dividend-il-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לישראל, אם הקרן מחזיקה כאלה.",
       } as Record<string, string>,
+      /**
+       * Under the dividend tax, done, where its two ends come only from the index the person added (its countries' shares not known): the
+       * range the index's form shows on the line of this fund's kind (`kind`, that line's name); the why behind its "?".
+       */
+      dividendTaxByIndex: {
+        text: "לפי המדד",
+        explain: (kind: string) => `האתר לא יודע כמה מהמדד בכל מדינה, ולכן המס על הדיבידנדים בתוך הקרן הוא טווח. הטווח מופיע גם בטופס של המדד, בשורה של ${kind}. החישוב לפי הקצה הגבוה, שמשאיר לכם פחות.`,
+      },
       /** Under an item answered "not sure" where the fund is still priced: what stands in for the answer. */
       standIn: {
         place: (anyExchange: boolean) => (anyExchange ? "החישוב בבורסה ובמטבע שמשאירים לכם פחות." : "החישוב במטבע של המדד."),
@@ -5980,6 +6019,7 @@ export const invest = {
     "currency-many": { text: (ccy: string) => `חשיפה ל${ccy} ולמטבעות נוספים`, explain: (ccy: string) => `ערך הקרן עולה ויורד עם שער ה${ccy} מול השקל, ועם המטבעות האחרים שבמדד, כי המדד מחושב ב${ccy} מתוך מניות בכמה מטבעות.` },
     "tax-currency": { text: "מס גם על שינויי המטבע", explain: "ביחידות שקליות של קרן ישראלית שאינה קרן נאמנות להשקעות חוץ, הרווח הריאלי נמדד מול מדד המחירים לצרכן, ולכן גם עליית המטבע שבתוך הרווח ממוסה." },
     "tax-currency-unknown": { text: "מס רווחי הון על המטבע: לא ידוע", explain: "האתר לא יודע אם הקרן הזו היא קרן נאמנות להשקעות חוץ. בקרן כזו הרווח הריאלי נמדד מול שער המטבע העיקרי שלה, אם תקנות מ־2003 שקובעות זאת עדיין בתוקף, וגם זה לא ידוע. בקרן אחרת הוא נמדד מול מדד המחירים לצרכן. המטבע העיקרי נקבע בתשקיף, והאתר לוקח במקומו את המטבע שהמדד מחושב בו. האתר מחשב את שתי הדרכים, וכשהן נותנות מס רווחי הון שונה, מציג את זו שמשאירה פחות כסף." },
+    "tax-fund-dividend-claim-open": { text: "מס דיבידנד בקרן: 0 אם יאושר", explain: "החישוב לוקח 0: הקרן לא משלמת מס על הדיבידנדים מהחברות שבמדד אם המדינה שלהן מקבלת את בקשת הקרן לשיעור מופחת, והחישוב מניח שהיא מקבלת. אם המדינה לא מקבלת את הבקשה, הקרן משלמת את השיעור הרגיל של המדינה, והעלות שלה גבוהה ממה שמוצג כאן. המס הזה הוא עלות של הקרן ולא מזוכה בישראל: זו קריאה של האתר." },
     "tax-fund-dividend": { text: "מס דיבידנד בתוך הקרן", explain: "הקרן משלמת מס על הדיבידנדים מהחברות שבמדד, בשיעור שתלוי במדינה שבה היא רשומה ובמדינה של כל חברה. החישוב כולל אותו. המס הזה הוא עלות של הקרן ולא מזוכה בישראל: פקודת מס הכנסה מזכה רק מס זר ששילם תושב ישראל, ואת המס הזה שילמה הקרן. זו קריאה של האתר, גם בקרן שרשומה בבורסה בתל אביב וגם בקרן שנקנית בחו״ל." },
     /**
      * A fund with yearly records against a net index whose deduction is known: its tax counted through its years (F-133 (b)). Its words, and
@@ -6348,7 +6388,7 @@ export const kit = {
       MonthField: "חודש ושנה באותה תיבה של FigureField, עם סימן של לוח שנה. לחיצה על התיבה פותחת לידה את השנה ואת שנים־עשר החודשים שלה (MonthPicker), ובחירה בחודש שומרת אותו. אפשר גם להקליד, כמו 03.2027: נשמר כשיוצאים מהשדה או לוחצים Enter, ושדה רשות שמרוקנים נמחק. חודש שהעמוד לא מקבל מופיע מחוק ואי אפשר לבחור בו, וחודש כזה שמקלידים נדחה, והסיבה כתובה מתחת לתיבה.",
       TypedPlain: "עוטף סיכום שעומד ליד התיבות שהמספרים הוקלדו בהן: מספר שהאדם הקליד נקרא בו כמילים רגילות, בלי הכחול ובלי לחיצה, כי התיבה לידו כבר מראה של מי הוא. מספר מחושב שומר על הקו המנוקד, ומספר ממקור על הקו האפור.",
       Step: "שלב בעמוד שבונים בו משהו לפי סדר: מספר בעיגול, או סימן וי כשהשלב הושלם, הכותרת, מה נבחר, והדרך לשנות בסוף השורה. קו דק בין השלבים.",
-      NeedList: "מה החישוב צריך, בזמן שממלאים טופס: כל פריט עם סימן של המצב שלו בצבע שלו, ומתחת לפריט שלא הושלם מילה שאומרת את המצב ומה הוא משאיר: חסר, ולכן אין תוצאה; חסר שאפשר להשלים, עם הדרך למקום שבו משלימים אותו, והתוצאה בלעדיו עד אז; או לא נכלל, והתוצאה בלעדיו.",
+      NeedList: "מה החישוב צריך, בזמן שממלאים טופס: כל פריט עם סימן של המצב שלו בצבע שלו, ומתחת לפריט שלא הושלם מילה שאומרת את המצב ומה הוא משאיר: חסר, ולכן אין תוצאה; חסר שאפשר להשלים, עם הדרך למקום שבו משלימים אותו, והתוצאה בלעדיו עד אז; או לא נכלל, והתוצאה בלעדיו. מתחת לפריט שהושלם יכולות להופיע כמה מילים על מה שהוא נשען עליו.",
       NeedBar: "התחתית של טופס בקופסה צרה, שנשארת למטה בזמן הגלילה: איפה החישוב עומד בכמה מילים, כפתור שפותח מעליה את מה שהחישוב צריך, והפעולה היחידה של הטופס.",
       StepStrip: "השלבים אחרי שנעשו, בשורה אחת מעל מה שנבנה בהם, כשכמעט לא חוזרים לשנות אותם: השם של כל שלב ומה נבחר, נקודה, והדרך לשנות. מתחת לשורה מה ששלב פותח כדי לשנות אותו או מה שנאמר על הבחירה, צמוד אליה. כשאין מקום, השורה נשברת.",
       ShareChart: "מה משהו עולה באחוזים מסכום, והסכום על ציר לוגריתמי. העקומה היא קו אחד (מה עולה פעולה אחת) או שכבות זו על זו מאפס והסכום שלהן כקו מעליהן (מה עולה שנה של החזקה), עם שם של כל קבוצת שכבות בתוך אחת השכבות שלה, איפה שיש לשם מקום שלם. מעל הגרף אזורים עם השם שלהם, ובסכומים שבהם העלות משנה התנהגות נקודות עם המילים שלהן צמודות אליהן, בלי קו מחבר. כשהעקומה יוצאת מראש הציר, הערך שלה בתחילת הציר כתוב מעל ציר הערכים. נקודה שגוררים קוראת סכום אחד; בלעדיה המצביע קורא את הסכום שמתחתיו, הקשה בטלפון, וגרירה בעכבר בוחרת טווח להתקרב אליו.",
@@ -6612,6 +6652,9 @@ export const kit = {
       /** NeedList's item the person can fill elsewhere, and the way there. */
       needFill: "פריט שאפשר להשלים",
       needFillGo: "להשלים",
+      /** NeedList's done item with a note on what it follows. */
+      needDoneNote: "פריט שהושלם, עם מה שהוא נשען עליו",
+      needDoneNoteText: "לפי המדד",
       field: "סכום לדוגמה",
       longTag: "של קרן לדוגמה בעלת שם ארוך מאוד, ועוד קרן לדוגמה עם שם ארוך",
       knobStep: "עוד צעד:",

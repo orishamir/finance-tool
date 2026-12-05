@@ -3,7 +3,7 @@
 // (site/app/lib/labels.ts), so a fund is never counted one way and labelled another.
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { gapFromNet, heldDividendTax, netDeduction, type RatedPart } from "../formulas/inside-tax.ts";
-import type { CautiousWay, InsideTaxParts, InsideTaxWhy } from "../result.ts";
+import type { CautiousWay, InsideTaxEndsLabel, InsideTaxParts, InsideTaxWhy, RefusedClaim } from "../result.ts";
 import { fundCountryOf, type FundCountry } from "./fund-country.ts";
 
 /** The company countries whose own rates the rule base has read (TXF-53), each a figure name of the rules in F-107's table. */
@@ -62,6 +62,13 @@ interface Cell {
   question?: string;
   /** The row's rule, where it is what settles that the fund bears the domestic rate (Luxembourg's own statement of which treaties reach its funds, TXF-55). */
   settledBy?: string;
+  /**
+   * The rule by which the company country's tax falls not on the fund but on its distribution to the holder, credited in Israel up to the
+   * Israeli tax on it (a US fund on US companies, TXF-41; method F-20 runs it): what the cell's 0 inside the fund rests on, TXF-56's reading
+   * of TXF-41, which no source read states in words; with the rule of the rate withheld from a holder who gave no W-8BEN, the excess not
+   * credited against that distribution (TXF-13).
+   */
+  atDistribution?: readonly string[];
 }
 
 const DOMESTIC = "TXF-53";
@@ -73,11 +80,21 @@ const domesticBy = (c: CompanyCountry, rule: string): Cell => ({ ...domestic(c),
 const starred = (c: CompanyCountry, question: string): Cell => ({ ...domestic(c), question });
 
 /**
+ * A row of F-107 (b)'s table: its rule, the rules the run cites beside the rates it reads for every fund of the row (an Israeli fund's tax,
+ * which TXS-41 decides), and a cell per company country.
+ */
+interface InsideTaxRow {
+  rule: string;
+  cites?: readonly string[];
+  cells: Record<CompanyCountry, Cell>;
+}
+
+/**
  * F-107 (b)'s table, each fund country's row with its rule and a cell per company country, every rate a figure of a rule in `data/rules/`.
  * A cell whose low end the rule base leaves at the domestic rate (a treaty not read) is the domestic rate at both ends; where the table
  * stars it, with the question that holds it open.
  */
-export const INSIDE_TAX_ROWS: Record<FundCountry, { rule: string; cells: Record<CompanyCountry, Cell> }> = {
+export const INSIDE_TAX_ROWS: Record<FundCountry, InsideTaxRow> = {
   ireland: {
     rule: "TXF-54",
     cells: {
@@ -107,7 +124,7 @@ export const INSIDE_TAX_ROWS: Record<FundCountry, { rule: string; cells: Record<
   us: {
     rule: "TXF-56",
     cells: {
-      us: settled(["TXF-56", "us"]),
+      us: { ...settled(["TXF-56", "us"]), atDistribution: ["TXF-41", "TXF-13"] },
       uk: domestic("uk"),
       ch: settled(["TXF-56", "ch"]),
       fr: claim(["TXF-56", "fr_treaty"], "fr", "TXF-OQ29"),
@@ -119,6 +136,7 @@ export const INSIDE_TAX_ROWS: Record<FundCountry, { rule: string; cells: Record<
   },
   israel: {
     rule: "TXF-57",
+    cites: ["TXS-41"],
     cells: {
       us: claim(["TXF-57", "us_accepted"], "us", "TXS-OQ24"),
       uk: domestic("uk"),
@@ -158,14 +176,16 @@ export const INSIDE_TAX_FLAGS: readonly string[] = [
  *   rate for the rows it may be, its own country's or, where that is not one (b) has a row for, every row its kind allows
  *   (`rowsNotSaid`), where that is more. A fund that holds the shares of a country not known (`country-not-said`) has no swap's side: its
  *   ends are the least and the greatest of those rows' accepted rates;
- * - `none`: 0, where its years carry what it bore (F-133 (b)).
+ * - `none`: 0, where its years carry what it bore (F-133 (b));
+ * - `no-dividends`: 0, the index's parts paying no dividend (a yield typed as 0), so there is nothing to tax (`paysDividends`).
  */
 export type InsideTaxBasis =
   | { kind: "held"; fund: FundCountry; ends: "accepted" | "both" }
   | { kind: "own"; rate: number }
   | { kind: "net"; statement: "fund" | "entered" | "reading" }
   | { kind: "cautious"; why: CautiousWay; funds: readonly FundCountry[] }
-  | { kind: "none" };
+  | { kind: "none" }
+  | { kind: "no-dividends" };
 
 /** A-11 as the run counts it: its basis, the index parts it rests on, the index's net rule, and F-133 (b)'s years where they apply. */
 export interface InsideTax {
@@ -237,6 +257,9 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
   // F-133 (c): years or a gap against a gross index hold whatever tax the fund bore, a US fund that keeps its income's too
   if (years.gross) return { kind: "gap-gross" };
   if (keeps) return notCounted("us-keeps");
+  // an index whose parts pay no dividend leaves nothing to tax, however the fund follows it: no rate, nor any question open on one, moves a
+  // tax on nothing
+  if (parts.length > 0 && !paysDividends(parts)) return counted({ kind: "no-dividends" });
   // what the fund holds does not say what it bears, or its country is not one the rules read: the cautious end of what the rules allow it,
   // so a fund that says less of itself is never ranked better than one that holds the shares or says its country (research.md step 6)
   const cautious = (why: CautiousWay, funds: readonly FundCountry[]): InsideTaxCase => counted({ kind: "cautious", why, funds });
@@ -303,6 +326,16 @@ const rowsNotSaid = (distribution: InsideTaxFund["distribution"]): readonly Fund
  */
 export const heldBasisOf = (fund: FundCountry, parts: readonly DividendPart[]): InsideTaxBasis => ({ kind: "held", fund, ends: parts.some((p) => p.countries.length > 1) ? "both" : "accepted" });
 
+/** Whether an index's parts pay a dividend: a part whose yield or share is 0 pays none (an added index whose yield is typed as 0). */
+export const paysDividends = (parts: readonly DividendPart[]): boolean => parts.some((p) => p.yield > 0 && p.weight > 0);
+
+/**
+ * The case of a fund of this country that holds the shares of these parts and pays out its income, with no years and no figure of its own,
+ * as `insideTaxOf` reads it: nothing to tax where they pay no dividend, else (b)'s rates (`heldBasisOf`). The index form shows it for each
+ * fund country.
+ */
+export const heldCaseOf = (fund: FundCountry, parts: readonly DividendPart[]): InsideTax => ({ basis: paysDividends(parts) ? heldBasisOf(fund, parts) : { kind: "no-dividends" }, parts });
+
 /** Whether a case's parts are the whole index: their shares add up to one (an index of US companies, or an added index's region). */
 export const coversIndex = (t: Pick<InsideTax, "parts">): boolean => Math.abs(t.parts.reduce((a, p) => a + p.weight, 0) - 1) < 1e-9;
 
@@ -366,6 +399,33 @@ function heldEnds(fund: FundCountry, parts: readonly DividendPart[], both: boole
   }
   const w = heldDividendTax(low);
   return { low: w, high: both ? heldDividendTax(high) : w, flags: [...flags], cites: [...cites] };
+}
+
+/**
+ * What a refused claim does to the high end of a fund that holds the shares of a region (method F-107, `RefusedClaim`): above it where a
+ * cell of a part holds the fund's claim open below a domestic rate (TXF-53) above that part's greatest accepted rate. It moves no number,
+ * so `peek` reads the rates without counting them among the figure's (the run's `RuleBook.glance`).
+ */
+export function refusedClaimOf(fund: FundCountry, parts: readonly DividendPart[], peek: RateOf): RefusedClaim {
+  const row = INSIDE_TAX_ROWS[fund].cells;
+  for (const p of parts) {
+    const cells = p.countries.map((c) => row[c]);
+    const most = Math.max(...cells.map((c) => peek(...c.low)));
+    if (cells.some((c) => c.question !== undefined && peek(...c.high) > most + 1e-12)) return "above-high";
+  }
+  return "within-high";
+}
+
+/**
+ * The cautious label's ends of a case at two ends (`InsideTaxEnds.open`): both ends, why and on what of the index, a region's with what a
+ * refused claim does to its high end (`refusedClaimOf`, read through `peek`); null at one end.
+ */
+export function insideTaxEndsLabel(t: InsideTax, ends: InsideTaxEnds, peek: RateOf): InsideTaxEndsLabel | null {
+  const o = ends.open;
+  if (!o) return null;
+  if (o.why !== "region") return { why: o.why, parts: o.parts, low: ends.low, high: ends.high };
+  if (t.basis.kind !== "held") throw new Error(`F-107: a region's two ends are a fund's that holds the shares, and this one's basis is ${t.basis.kind}`);
+  return { why: "region", parts: o.parts, refused: refusedClaimOf(t.basis.fund, t.parts, peek), low: ends.low, high: ends.high };
 }
 
 /** F-133: the net index's deduction over the parts, each part one company country at its provider's rate. */
@@ -472,6 +532,8 @@ export function insideTaxEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
   switch (b.kind) {
     case "none":
       return withYears({ low: 0, high: 0, cites: [], flags: [], formulas: [] });
+    case "no-dividends":
+      return { low: 0, high: 0, cites: [], flags: [], formulas: [] };
     case "own":
       return withYears({ low: b.rate, high: b.rate, cites: [], flags: [], formulas: ["F-107"] });
     case "held": {
@@ -479,7 +541,7 @@ export function insideTaxEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
       // the rates read are cited by their reading, with the row's rule where it settles a domestic rate; the row's rule otherwise only holds
       // a case at two ends open (its cautious label)
       const rule = INSIDE_TAX_ROWS[b.fund].rule;
-      const cites = [...(b.fund === "israel" ? ["TXS-41"] : []), ...e.cites];
+      const cites = [...(INSIDE_TAX_ROWS[b.fund].cites ?? []), ...e.cites];
       return withYears({ low: e.low, high: e.high, ...(e.low !== e.high ? { open: { rule, why: "region" as const, parts: partsScope(t) } } : {}), cites, flags: e.flags, formulas: ["F-107"] });
     }
     case "net": {

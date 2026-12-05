@@ -106,6 +106,13 @@ export interface RuleBook {
    */
   readonly peek: RuleReads;
   /**
+   * What a percentage figure holds, as a fraction, read with no record and no check: for words the run says beside its figures that move
+   * no number (what a refused claim does to a region's high end, method F-107, `RefusedClaim`). It records no use, so no input or label of
+   * the run names it, and an open rule or a figure past its date does not stop the run on it; a figure the bundle does not hold as one
+   * percentage is missing (`MissingRuleError`).
+   */
+  glance(ruleId: string, figure: string): number;
+  /**
    * Marks the use of `ruleId` on this book's part and line as changed, adding it if absent, with the figures of the rule's unchanged uses,
    * which are the reads it now says went into this part. It works on the store, so a peek through `inYear(year)` is taken on the book
    * it came from. Throws if the run holds no read of the rule: a rule is taken only after it was read.
@@ -301,6 +308,11 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
     taxYear,
     ...readsFor(taxYear, at, true),
     peek: readsFor(taxYear, at, false),
+    glance(id, name) {
+      const v = byId.get(id)?.figures?.[name] as ValueObject | undefined;
+      if (!v || typeof v.value !== "number" || !PERCENT_UNITS.has(v.unit)) throw new MissingRuleError(id, `${name} as one percentage`);
+      return v.value / 100;
+    },
     on: (part: RunPart, line?: FeeType | TaxLine) => bookFor(taxYear, line === undefined ? { part } : { part, line }),
     took(id) {
       const u = used.get(id);

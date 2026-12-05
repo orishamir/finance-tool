@@ -17,7 +17,7 @@ export interface NeedItem {
   id: string;
   text: ReactNode;
   state: NeedState;
-  /** What the state leaves, after its word: why it is missing, what is not counted, or what stands in. */
+  /** What the state leaves, after its word: why it is missing, what is not counted, or what stands in; on a done item, alone, what it follows. */
   note?: ReactNode;
   /** Under the note, the way to where the person gives what is missing (a quiet `Button`), for an item filled elsewhere than the form it is in. */
   action?: ReactNode;
@@ -39,7 +39,7 @@ const CloseList = createContext<(() => void) | null>(null);
 
 /**
  * The items, one under the other: a mark of its state in its colour, the item, and under one that is not done the word of its state with
- * what it leaves, so the state is said in words too. An item not done that the form asks (`go`) is its way there, and in a `NeedBar` it
+ * what it leaves, so the state is said in words too; under a done item its note alone, in quiet ink, where it has one. An item not done that the form asks (`go`) is its way there, and in a `NeedBar` it
  * closes the bar's list on the way.
  */
 export function NeedList({ items }: { items: readonly NeedItem[] }) {
@@ -67,11 +67,13 @@ export function NeedList({ items }: { items: readonly NeedItem[] }) {
             ) : (
               <span>{x.text}</span>
             )}
-            {x.state !== "done" && (
+            {x.state !== "done" ? (
               <span className="text-xs text-muted-foreground">
                 <span className={MARK[x.state].tone}>{copy.needStates[x.state]}</span>
                 {x.note ? <>: {x.note}</> : null}
               </span>
+            ) : (
+              x.note && <span className="text-xs text-muted-foreground">{x.note}</span>
             )}
             {x.action && <span className="self-start">{x.action}</span>}
           </span>

@@ -1,20 +1,21 @@
 // The form of an index the person adds or edits (D44, method F-107): its name, where its companies are (a region, one country whose rates
 // the site has read, Israel, or another place) and its dividend yield, as the index's factsheet gives it. Beside them, what the tax inside
-// a fund on it comes to by the fund's country, worked out as it is typed (`addedIndexReach`), and what is not counted. The same panel as a
+// a fund on it comes to by the fund's country, worked out as it is typed (`addedIndexReach`), and what the index leaves not counted. The same panel as a
 // fund's: a dialog on a computer, a sheet on a phone, whose foot holds the save and opens that list.
 import { useRef, useState } from "react";
 import { assertNever, type ValueObject } from "@finance-tool/schema";
 import { invest as root } from "../../copy";
-import { placeCountries } from "@finance-tool/engine";
+import { placeCountries, type FundCountry } from "@finance-tool/engine";
 import { asksYield, INDEX_REGIONS, indexLacks, ONE_COUNTRIES, typedDividendTax, type BearsNothing, type IndexFacts, type IndexPlace, type IndexRegion, type OneCountry } from "../../lib/index-region";
 import { NAME_MAX } from "../../lib/custom-entries";
 import { addedIndexReach, bearsNothingIn, customIdOf, matchKnownIndex, type AddedReach, type CustomIndex } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { fmt } from "../../lib/format";
 import { todayLocal } from "../../lib/today";
-import { entered } from "../../lib/value";
+import { entered, insideTaxPct, type SiteValue } from "../../lib/value";
+import { Num } from "../provenance";
 import { isInvalid } from "./editors";
-import { Button, ChoiceChips, HelpMark, MixedName, NeedBar, NeedList, NumberField, Step, TextField, percentCheck, type NeedItem } from "../kit";
+import { Button, ChoiceChips, HeldMark, HelpMark, MixedName, NeedBar, NeedList, NumberField, Step, TextField, percentCheck, type NeedItem, type NeedState } from "../kit";
 
 const c = root.indexForm;
 
@@ -49,15 +50,69 @@ function factsOf(saved: IndexFacts | null, draft: Pick<IndexDraft, "region" | "c
  */
 const bearsNothingOf = (data: IndexFormData | null): BearsNothing => (data ? bearsNothingIn(data) : () => false);
 
-/** A fund-country group's line in the reach: one figure, or a region's two ends with why (the mix of its countries). */
-function heldItem(g: AddedReach): NeedItem {
+/**
+ * A line of the reach: its words and state as the list draws them, with what stands behind its "?" where it has one (`help`, the mark's
+ * subject `about`, and the rules it rests on), held to its last word; and where it shows the tax as a fund's run carries it (one figure, or
+ * a range's high end), that figure drawn between the words before it and after it (`figure`), so its sources and open questions show as
+ * that figure's mark, named by the line's fund kind (`name`).
+ */
+interface ReachLine {
+  id: string;
+  text: string;
+  state: NeedState;
+  note?: string;
+  help?: { about: string; text: string; rules?: readonly string[] };
+  figure?: { lead: string; value: SiteValue; tail: string; name: string };
+}
+
+/** The name of a kind of fund on the index, by the countries it is registered in: a US one alone, as one that pays out (F-107, TXF-50). */
+export function fundKindName(funds: readonly FundCountry[]): string {
+  const w = c.reach;
+  if (!funds.includes("us")) return w.held(funds.map((x) => w.places[x as Exclude<FundCountry, "us">]));
+  if (funds.length > 1) throw new Error("F-107: a US fund stands alone in the index form's reach, as one that pays out");
+  return w.heldUs;
+}
+
+/**
+ * A fund-country group's line in the reach, one short line: one figure, as the run carries it (`insideTaxFigure`), with its sources and
+ * open questions, a 0 among them; a 0 with nothing open, plain (a country that withholds nothing from the fund, an index that pays no
+ * dividend), or, where its countries' tax falls on the fund's distribution to the holder, with that behind its "?"; or a region's two ends, ranked by the high end, which is the run's figure with its "~", and why behind its "?", which opens
+ * the rules the group's rows read.
+ */
+function heldLine(g: AddedReach): ReachLine {
   const w = c.reach;
   const id = `held-${g.funds.join("-")}`;
-  const text = w.held(g.funds.map((x) => w.places[x]));
-  const pct = (x: number) => fmt.pctNonZero(x * 100);
-  if (g.low === g.high) return { id, text: `${text}: ${w.figure(pct(g.low))}`, state: "done" };
-  const note = w.mix(pct(g.low), pct(g.high), { country: c.countries[g.least.country], rate: g.least.rate > 0 ? fmt.pctPrinted(g.least.rate * 100) : null }, { country: c.countries[g.most.country], rate: fmt.pctPrinted(g.most.rate * 100) });
-  return { id, text, state: "range", note };
+  const name = fundKindName(g.funds);
+  const pct = (x: number) => fmt.pctNonZero(insideTaxPct(x));
+  if (g.low === g.high) {
+    const lead = `${name}: `;
+    const tail = ` ${w.perYear}`;
+    const text = `${lead}${pct(g.low)}${tail}`;
+    if (g.figure) return { id, text, state: "done", figure: { lead, value: g.figure, tail, name } };
+    // a 0 with nothing open and no figure: drawn without a mark, or with why where its countries' tax falls on the distribution
+    if (!g.atDistribution) return { id, text, state: "done" };
+    return { id, text, state: "done", help: { about: name, text: w.atDistributionWhy(g.atDistribution.countries.map((x) => c.countries[x])), rules: g.atDistribution.rules } };
+  }
+  if (!g.refused || !g.figure) throw new Error(`F-107: ${g.funds.join(", ")}'s two ends are not a region's`);
+  const why = w.rangeWhy({ country: c.countries[g.least.country], rate: g.least.rate > 0 ? fmt.pctPrinted(g.least.rate * 100) : null }, { country: c.countries[g.most.country], rate: fmt.pctPrinted(g.most.rate * 100) }, g.refused);
+  const lead = `${name}: ${w.rangeFrom(pct(g.low))}`;
+  return { id, text: `${lead}${pct(g.high)}${w.rangeTail}`, state: "done", figure: { lead, value: g.figure, tail: w.rangeTail, name }, help: { about: name, text: why, rules: g.rules } };
+}
+
+/** A line of the reach as the list draws it: its figure with that figure's mark, and its "?" held to its last word. */
+function needOf({ help, figure, ...x }: ReachLine): NeedItem {
+  const mark = help ? <HelpMark about={help.about} text={help.text} {...(help.rules ? { rules: help.rules } : {})} /> : null;
+  if (!figure) return mark ? { ...x, text: <HeldMark words={x.text} mark={mark} /> } : x;
+  return {
+    ...x,
+    text: (
+      <>
+        {figure.lead}
+        <Num value={figure.value} name={figure.name} />
+        {mark ? <HeldMark words={figure.tail} mark={mark} /> : figure.tail}
+      </>
+    ),
+  };
 }
 
 /** Where the tax inside the index's funds stands, in full and short. */
@@ -65,22 +120,23 @@ type Standing = keyof typeof c.status;
 
 /**
  * What a fund on the index can be counted for, as the form stands (method F-107): what the index still lacks, to fill here; the tax inside a
- * fund by its country, at two ends or one; where no rule reaches its place, why; and a US fund that keeps its income, never counted (TXF-50).
+ * fund by its country, at two ends or one; where no rule reaches its place, why. Only what follows from the index: what follows from a
+ * fund's own answers (a US fund that keeps its income, TXF-50) is said on that fund's checklist.
  */
-export function reachOf(data: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): { items: NeedItem[]; standing: Standing } {
+export function reachOf(data: Pick<IndicesBundle, "rules" | "today">, facts: IndexFacts): { items: ReachLine[]; standing: Standing } {
   const w = c.reach;
-  const items: NeedItem[] = [];
+  const items: ReachLine[] = [];
   const bearsNothing = bearsNothingIn(data);
   const lacks = indexLacks(facts, bearsNothing);
   if (lacks === "place" || lacks === "both") items.push({ id: "need-place", text: w.needPlace, state: "fill", note: w.needNote });
   if (lacks === "yield" || lacks === "both") items.push({ id: "need-yield", text: w.needYield, state: "fill", note: w.needNote });
   const t = typedDividendTax(facts, bearsNothing);
-  if (t === "israel" || t === "other-place") items.push({ id: "none", text: w.none, state: "left-out", note: w.noneWhy[t === "israel" ? "israel" : "other"] });
-  // a place whose every rate is 0: no fund on it bears the tax, whatever the yield (TXF-53)
-  if (t === "untaxed" && facts.region !== undefined) items.push({ id: "untaxed", text: w.untaxed(untaxedNames(facts)), state: "done" });
+  if (t === "israel" || t === "other-place") items.push({ id: "none", text: w.none, state: "left-out", help: { about: w.none, text: w.noneWhy[t === "israel" ? "israel" : "other"] } });
+  // a place whose every rate is 0: no fund on it bears the tax, whatever the yield (TXF-53), but a US fund that does not pay out, taxed in
+  // the US on what it keeps (TXF-50)
+  if (t === "untaxed" && facts.region !== undefined) items.push({ id: "untaxed", text: w.untaxed, state: "done", help: { about: w.untaxed, text: w.untaxedWhy(untaxedNames(facts)), rules: ["TXF-53", "TXF-50"] } });
   const groups = t === "untaxed" ? [] : (addedIndexReach(data, facts) ?? []);
-  items.push(...groups.map(heldItem));
-  if (t !== "israel" && t !== "other-place") items.push({ id: "us-keeps", text: w.usKeeps, state: "left-out", note: w.usKeepsNote });
+  items.push(...groups.map(heldLine));
   const standing: Standing = lacks !== null ? "missing" : t === "untaxed" ? "counted" : groups.length === 0 ? "notCounted" : groups.some((g) => g.low !== g.high) ? "range" : "counted";
   return { items, standing };
 }
@@ -189,7 +245,7 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
     <>
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{c.reach.title}</p>
-        <NeedList items={reach.items} />
+        <NeedList items={reach.items.map(needOf)} />
       </div>
       <p className="text-sm">{words.full}</p>
     </>

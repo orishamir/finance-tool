@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { denominationIndex, foreignInvestmentFundIndex, gapVersionNotSaid, openReadings, type FundStatement, type Label } from "@finance-tool/engine";
 import type { RuleRecord } from "@finance-tool/schema";
 import { numbers } from "../copy";
+import { fmt } from "./format";
 import { figureRows } from "./figure-slots";
 import { asParameter, compactFee, computed, houseOrigin, onlyFrom, figureStale, figureYear, depositFeeNoneByRule, differenceOf, entered, sumOf, expandFee, isParameter, isWeak, ownBy, ownEach, recheckStale, ruleFigure, sheetFlags, sheetReading, sheetRules, staleCma, staleCmaFee, strengthOf, templateRow, type SiteValue } from "./value";
 
@@ -293,6 +294,15 @@ describe("the doubt of the site's cautious reading (method §13)", () => {
       expect(sheetReading(v), gap).toBe(false);
     }
     expect(numbers.gapVersionDoubt.years.text).not.toContain("שהזנתם");
+  });
+  it("says A-11's two ends as its figure rounds them, to the thousandth of a percent, and a region's with what a refused claim does to the high end (F-107)", () => {
+    // an Irish fund on the world at a typed 3.15%: Canada's 25% × 3.15% = 0.7875% a year, which the figure holds as 0.788
+    const ends = (refused: "above-high" | "within-high") => ({ why: "region" as const, parts: "region" as const, refused, low: 0, high: 0.007875 });
+    for (const refused of ["above-high", "within-high"] as const) {
+      const v = computed(0.788, "pct_per_year", "F-107", {}, { today, labels: [{ code: "cautious", ruleId: "TXF-54", ends: ends(refused) }] });
+      expect(v.doubt, refused).toBe(numbers.insideTaxDoubt.region.text(fmt.pctNonZero(0), fmt.pctNonZero(0.788), "region", refused));
+    }
+    expect(numbers.insideTaxDoubt.region.text("0%", "1%", "region", "above-high")).not.toBe(numbers.insideTaxDoubt.region.text("0%", "1%", "region", "within-high"));
   });
   it("names in the sheet the open rule the site reads for the fund, which the run did not read, after the rules it read (D119)", () => {
     const read = [{ id: "TXS-09", strength: "primary" as const }];
