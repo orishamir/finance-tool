@@ -84,7 +84,7 @@ export type PensionEmployerLine = RunResult & { readonly line: "only-available-h
 /** The fields of the employer line's result (`ResultFields`). */
 export const EMPLOYER_LINE_FIELDS: ResultFields<PensionEmployerLine> = { ...RUN_RESULT_FIELDS, line: "output", ranked: "output", exit: "output" };
 
-const feeCaps: Record<PensionWrapper, { readonly rule: string }> = {
+const feeCaps: Readonly<Record<PensionWrapper, { readonly rule: string }>> = {
   "pension-comprehensive": { rule: "PF-04" },
   "pension-general": { rule: "PF-05" },
   "provident-for-annuity": { rule: "PEN-22" },
@@ -124,15 +124,37 @@ function yearIncome(p: PensionProfile): number {
   }
 }
 
-/** Checks the person's A-12 inputs once, with the field named. */
+/** Whether a self-employed profile was given an employer's rates: read as data, since its type has no place for them. */
+function strayEmployer(p: PensionProfile): boolean {
+  switch (p.employment) {
+    case "employee":
+      return false;
+    case "self-employed":
+      return Object.entries(p).some(([field, value]) => field === "employer" && value !== undefined && value !== null);
+  }
+}
+
+/**
+ * Checks the person's A-12 inputs once, with the field named. An employee's salary and a self-employed person's income are read for every
+ * run (the year's income, the employer's deposit), so one that is not a number refuses the run; with new money it must be above 0, since
+ * the relief rests on it.
+ */
 function check(i: PensionInput) {
   const p = i.pension;
-  if (p.employment === "self-employed" && "employer" in p) throw new RangeError("a self-employed person has no employer deposits (pension.employer)");
+  if (strayEmployer(p)) throw new RangeError("a self-employed person has no employer deposits (pension.employer)");
   if (i.wrapper === "provident-for-annuity" && i.insurance.rate > 0) throw new RangeError("a provident fund for annuity has no pooled insurance (PEN-35): insurance.rate must be 0");
-  // Without new money there is nothing to relieve, so no income is needed (a holding's existing balance only).
-  if (i.goal.amountNow === 0 && i.goal.monthly === 0) return;
-  if (p.employment === "employee" && !(p.monthlySalary > 0)) throw new RangeError("pension.monthlySalary is required for an employee (A-12)");
-  if (p.employment === "self-employed" && !(p.annualIncome > 0)) throw new RangeError("pension.annualIncome is required for a self-employed person (A-12)");
+  // Without new money there is nothing to relieve, so the income may be 0 (a holding's existing balance only).
+  const newMoney = i.goal.amountNow !== 0 || i.goal.monthly !== 0;
+  switch (p.employment) {
+    case "employee":
+      if (!Number.isFinite(p.monthlySalary)) throw new RangeError("pension.monthlySalary is missing for an employee (A-12): the run reads the year's income and the employer's deposit from it");
+      if (newMoney && !(p.monthlySalary > 0)) throw new RangeError("pension.monthlySalary is required for an employee (A-12)");
+      return;
+    case "self-employed":
+      if (!Number.isFinite(p.annualIncome)) throw new RangeError("pension.annualIncome is missing for a self-employed person (A-12): the run reads the year's income from it");
+      if (newMoney && !(p.annualIncome > 0)) throw new RangeError("pension.annualIncome is required for a self-employed person (A-12)");
+      return;
+  }
 }
 
 interface LedgerOut {

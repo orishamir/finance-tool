@@ -444,8 +444,39 @@ const actions: readonly DealAction[] = ["trade", "conversion", "deposit", "distr
  * where that is a share too; nothing for any other price.
  */
 export function actionShare(p: DealPrice): number {
-  if (p.kind !== "action") return 0;
-  return p.rate + (p.third?.kind === "action" ? p.third.rate : 0);
+  switch (p.kind) {
+    case "action":
+      return p.rate + (p.third === undefined ? 0 : thirdActionShare(p.third));
+    case "free":
+    case "perUnit":
+    case "held":
+    case "sum":
+    case "perAction":
+    case "perDollar":
+      return 0;
+  }
+}
+
+/** F-117 The share of the action a third party's fee printed with a share adds: its rate where it is a share, nothing where it is a sum. */
+function thirdActionShare(t: DealThird): number {
+  switch (t.kind) {
+    case "action":
+      return t.rate;
+    case "perUnit":
+    case "perAction":
+      return 0;
+  }
+}
+
+/** F-117 A third party's share of the action where it is a share with no bound, or null where it is a sum or a bound decides it. */
+function boundlessShare(t: DealThird): number | null {
+  switch (t.kind) {
+    case "action":
+      return t.min === undefined && t.max === undefined ? t.rate : null;
+    case "perUnit":
+    case "perAction":
+      return null;
+  }
 }
 
 /**
@@ -1080,15 +1111,25 @@ export function rateAt(deal: Deal, period: DealPeriod, on: { readonly action: De
       price = here.price;
       at = fx.converted;
     } else if (fee.within?.on === "action" && !inStep(fee.within, amount / shekelsPer(fee.within.currency, rates))) continue;
-    if (price.kind === "free") continue;
-    if (price.kind !== "action") return null;
+    switch (price.kind) {
+      case "free":
+        continue;
+      case "perUnit":
+      case "held":
+      case "sum":
+      case "perAction":
+      case "perDollar":
+        return null;
+      case "action":
+        break;
+    }
     // a third party's fee adds where it is a share with no bound (F-117), and leaves no rate where it is a sum or a bound decides it
-    const t = price.third;
-    if (t && (t.kind !== "action" || t.min !== undefined || t.max !== undefined)) return null;
+    const third = price.third === undefined ? 0 : boundlessShare(price.third);
+    if (third === null) return null;
     // a cap of 0 holds the price's own fee on every action to nothing, as a free one (F-110), unless a flat price above nothing is typed,
     // which decides alone on a small action and leaves no rate there; its third party's share still adds (F-117)
     if (price.cap !== undefined && !(price.cap > 0) && !(price.flat && price.flat.amount > 0 && at / shekelsPer(price.currency ?? "ILS", rates) <= price.flat.upTo)) {
-      rate += t ? t.rate : 0;
+      rate += third;
       continue;
     }
     const priced = price.min !== undefined || price.max !== undefined || price.flat !== undefined || price.cap !== undefined;
@@ -1287,7 +1328,7 @@ export function coverFrom(
 /** The part of a `fee_caps` entry F-113 reads (`feeCap` in packages/schema). */
 export interface DealCap {
   readonly value: number | string | boolean | null;
-  readonly state: string;
+  readonly state: FeeCap["state"];
   readonly binds?: FeeCap["binds"];
   readonly caveat?: FeeCap["caveat"];
 }
@@ -1324,7 +1365,13 @@ export function capStanding(typed: number | undefined, cap: DealCap | undefined,
   if (cap?.caveat !== undefined) return { judged: false, why: "caveat" };
   if (typed === undefined || !Number.isFinite(typed)) return { judged: false, why: "no-price" };
   if (!cap || typeof cap.value !== "number") return { judged: false, why: "no-cap" };
-  if (cap.state !== "sourced") return { judged: false, why: "not-sourced" };
+  switch (cap.state) {
+    case "computed":
+    case "entered":
+      return { judged: false, why: "not-sourced" };
+    case "sourced":
+      break;
+  }
   if (cap.binds !== undefined && provider !== "bank") return { judged: false, why: "binds" };
   const c = cap.value;
   if (!(c > 0)) return { judged: true, standing: typed > 0 ? "above" : "at", share: null };

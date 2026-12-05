@@ -355,6 +355,23 @@ describe("F-31, F-32, F-53, F-49 pension (S27, S28, S29)", () => {
     expect(() => runPension({ ...s27, pension: { employment: "employee" } as unknown as PensionInput["pension"] }, ctx)).toThrow(/monthlySalary/);
     expect(() => runPension({ ...s27, pension: { employment: "self-employed" } as unknown as PensionInput["pension"] }, ctx)).toThrow(/annualIncome/);
   });
+
+  it("refuses a salary or an income that is not a number even with no new money, where the year's income and the employer's deposit would be NaN", () => {
+    const noNewMoney = { ...s27, goal: { ...s27.goal, amountNow: 0, monthly: 0 } };
+    const employee = { employment: "employee", employer: { pensionRate: 0.065, severanceRate: 0.06 } } as unknown as PensionInput["pension"];
+    expect(() => runPension({ ...noNewMoney, pension: employee }, ctx)).toThrow(/monthlySalary is missing/);
+    expect(() => employerLinePension({ ...noNewMoney, pension: employee }, ctx)).toThrow(/monthlySalary is missing/);
+    expect(() => runPension({ ...noNewMoney, pension: { employment: "self-employed", annualIncome: Number.NaN } }, ctx)).toThrow(/annualIncome is missing/);
+    // a salary of 0 with no new money still runs: nothing to relieve, and no deposit rests on it
+    expect(runPension({ ...noNewMoney, pension: { employment: "employee", monthlySalary: 0 } }, ctx).nominal).toBeGreaterThanOrEqual(0);
+  });
+
+  it("refuses an employer's rates on a self-employed person's profile, written as data the type has no place for", () => {
+    const selfWithEmployer = { employment: "self-employed", annualIncome: 120_000, employer: { pensionRate: 0.065, severanceRate: 0.06 } } as unknown as PensionInput["pension"];
+    expect(() => runPension({ ...s27, pension: selfWithEmployer }, ctx)).toThrow(/no employer deposits/);
+    const withoutEmployer = { employment: "self-employed", annualIncome: 120_000, employer: undefined } as unknown as PensionInput["pension"];
+    expect(() => runPension({ ...s27, pension: withoutEmployer }, ctx)).not.toThrow();
+  });
 });
 
 describe("S30 provident fund for annuity, same money as S27", () => {

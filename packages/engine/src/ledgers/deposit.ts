@@ -101,7 +101,14 @@ export function pieceAtExitPoint(m: number, startMonth: number, deposit: Pick<De
   const every = wholeMonths(deposit.exitEveryMonths);
   const age = m - startMonth + 1;
   if (!onExitPoint(age, first, every)) return false;
-  if (deposit.kind !== "savings-plan") return true;
+  switch (deposit.kind) {
+    case undefined:
+    case "deposit":
+    case "current-account":
+      return true;
+    case "savings-plan":
+      break;
+  }
   const planMonth = age + ((startMonth - 1) % deposit.termMonths);
   return planMonth >= deposit.termMonths || onExitPoint(planMonth, first, every);
 }
