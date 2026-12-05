@@ -16,7 +16,7 @@
   "rules": {
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
-    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": false }],
+    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": false, "requireDefaultForNonUnion": true }],
     // a value that may be `undefined` or `null`, printed into text as the word
     "typescript/restrict-template-expressions": ["error", { "allowNullish": false }],
     "typescript/no-explicit-any": "error",
@@ -77,10 +77,11 @@
     "typescript/explicit-function-return-type": ["error", { "allowExpressions": true, "allowTypedFunctionExpressions": true, "allowHigherOrderFunctions": true }],
     // a condition the types say is always true or always false
     "typescript/no-unnecessary-condition": "error",
-    // immutable by default: a field, an array, a tuple, a Map or a Set is read-only unless it carries its `mut`, a silencing comment with
-    // its reason (tools/lint-rules.mjs)
+    // immutable by default (a field, an array, a tuple, a Map or a Set is read-only unless it carries its `mut`, a silencing comment with
+    // its reason), and a branch on a kind is a `switch` on its tag (tools/lint-rules.mjs)
     "finance/mutable-field": "error",
     "finance/mutable-array": "error",
+    "finance/kind-if": "error",
     // a style rule filed under correctness
     "unicorn/prefer-string-starts-ends-with": "off",
     // `then` is a field of the domain (a price's later stretch, a step's next value), never a promise's
@@ -120,9 +121,12 @@
         "typescript/no-unnecessary-condition": "off",
         "finance/mutable-field": "off",
         "finance/mutable-array": "off",
-        "finance/optional-field": "off"
+        "finance/optional-field": "off",
+        "finance/kind-if": "off"
       }
     },
+    // a `switch` is held to every kind only where types are read: untyped JavaScript may branch on a tag with an `if`
+    { "files": ["**/*.mjs", "**/*.js", "**/*.cjs", "**/*.jsx"], "rules": { "finance/kind-if": "off" } },
     // the engine takes every choice from its caller (tools/lint-rules.mjs)
     { "files": ["packages/engine/src/**"], "rules": { "finance/default-param": "error" } },
     // an error boundary is a class in React, which has no other way to catch a render's error

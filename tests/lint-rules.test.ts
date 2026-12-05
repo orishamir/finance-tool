@@ -100,6 +100,13 @@ export function kinds(k: Kind, list: readonly number[], u: number | undefined, l
   }
   return String(list[0]!) + String(loose); // typescript(no-non-null-assertion)
 }
+export function plain(n: number): string {
+  switch (n) { // typescript(switch-exhaustiveness-check)
+    case 1:
+      return "one";
+  }
+  return "other";
+}
 export function Hooked({ on, n }: { readonly on: boolean; readonly n: number }): JSX.Element {
   if (on) useState(0); // react-hooks(rules-of-hooks)
   const [m, setM] = useState(0);
@@ -156,6 +163,68 @@ export type Either = { readonly a: number; readonly b?: never } | { readonly a?:
   "packages/schema/src/absent.ts": `export interface Dated { readonly at?: string; at2?(): string } // finance(optional-field)
 `,
   "site/app/components/props.ts": `export type Props = { readonly label?: string };
+`,
+  // a branch on a kind is a switch on its tag; a callback that selects one kind and a guard that leaves unless the value is one kind stay
+  "site/app/kinds.ts": `
+type Shape = { readonly kind: "a"; readonly n: number } | { readonly kind: "b" } | { readonly kind: "c" };
+type Outcome = { readonly code: "ok" } | { readonly code: "blocked"; readonly why: string };
+type Held = { readonly outcome: Outcome; readonly name: string };
+export function ifOnKind(s: Shape): number {
+  if (s.kind === "a") return s.n; // finance(kind-if)
+  return 0;
+}
+export const ternaryOnKind = (s: Shape): number => (s.kind === "b" ? 1 : 2); // finance(kind-if)
+export function deepTag(h: Held, n: number): number {
+  if (h.outcome.code === "blocked" && n > 1) return 0; // finance(kind-if)
+  return 1;
+}
+export function boundTag({ kind }: Shape): number {
+  if (kind === "c") return 3; // finance(kind-if)
+  return 4;
+}
+export function reversed(s: Shape): number {
+  if ("a" === s.kind) return 4; // finance(kind-if)
+  return 5;
+}
+export function guardWithElse(s: Shape): number {
+  if (s.kind !== "a") { // finance(kind-if)
+    return 6;
+  } else {
+    return s.n;
+  }
+}
+export function guardThatWorks(s: Shape, log: (x: string) => void): number {
+  if (s.kind !== "a") { // finance(kind-if)
+    log("not a");
+    return 7;
+  }
+  return s.n;
+}
+export function guardInAnd(h: Held, n: number): number {
+  if (h.outcome.code !== "ok" && n > 1) return 8; // finance(kind-if)
+  return 9;
+}
+export function allowed(s: Shape, list: readonly Shape[], h: Held, name: string): number {
+  const as = list.filter((x) => x.kind === "a");
+  if (list.some((x) => x.kind === "c")) return as.length;
+  for (const x of list) {
+    if (x.kind !== "a") continue;
+    if (x.n > 3) return x.n;
+  }
+  if (name === "") return 10;
+  if (h.name !== "x" || h.outcome.code !== "ok") return 11;
+  if (s.kind !== "a") throw new Error("only kind a reaches here"); // finance(no-throw-statements)
+  return s.n;
+}
+export function matched(s: Shape): number {
+  switch (s.kind) {
+    case "a":
+      return s.n;
+    case "b":
+    case "c":
+      return 0;
+  }
+}
 `,
 };
 

@@ -106,8 +106,8 @@ const disableReason = {
   }),
 };
 
-// ---- Immutable by default, absence on purpose -----------------------------------------------------------------------------------------
-// Rust's `let` without `mut`, and its lack of an implicit Option: each a ratchet in tools/lint-baseline.json. The rules here read their nodes through the types below, so their
+// ---- Immutable by default, absence on purpose, a kind matched by a switch -------------------------------------------------------------
+// Rust's `let` without `mut`, its lack of an implicit Option, and its `match`: each a ratchet in tools/lint-baseline.json. The rules here read their nodes through the types below, so their
 // own code holds no value of type `any`.
 
 /**
@@ -118,6 +118,19 @@ const disableReason = {
  * @property {boolean} [readonly]
  * @property {boolean} [optional]
  * @property {SyntaxNode} [typeAnnotation]
+ * @property {unknown} [value]
+ * @property {boolean} [computed]
+ * @property {SyntaxNode} [left]
+ * @property {SyntaxNode} [right]
+ * @property {SyntaxNode} [argument]
+ * @property {SyntaxNode} [expression]
+ * @property {SyntaxNode} [property]
+ * @property {SyntaxNode} [test]
+ * @property {SyntaxNode} [consequent]
+ * @property {SyntaxNode | null} [alternate]
+ * @property {SyntaxNode[]} [body]
+ * @property {SyntaxNode[]} [expressions]
+ * @property {{ value: { cooked: string } }[]} [quasis]
  * @property {string} [operator]
  * @property {string} [name]
  * @property {SyntaxNode} [typeName]
@@ -194,6 +207,79 @@ const optionalField = {
   },
 };
 
+/** The fields that tag a union's members in this code, and the names a tag is bound to when it is taken out of its value. A comparison
+ * of one with a written string is a branch on a kind. */
+const TAG_FIELDS = new Set(["kind", "k", "code", "form", "state", "status", "on", "run", "source", "part", "basis", "found", "reading", "outcome", "verdict", "shape", "standing"]);
+const TAG_NAMES = new Set(["kind", "form", "state", "status", "outcome", "basis", "verdict", "shape", "standing"]);
+
+/** The text of a string written in the code, or null: a quoted string, or a template with nothing put in it. @param {SyntaxNode}
+ * node @returns {string | null} */
+const writtenText = (node) => {
+  if (node.type === "Literal") return typeof node.value === "string" ? node.value : null;
+  if (node.type === "TemplateLiteral" && node.expressions?.length === 0) return node.quasis?.[0]?.value.cooked ?? null;
+  return null;
+};
+
+/** Whether a node is a written string that could name a kind: any but the empty one, which tests for text, not for a kind.
+ * @param {SyntaxNode} node @returns {boolean} */
+const isWrittenTag = (node) => {
+  const text = writtenText(node);
+  return text !== null && text !== "";
+};
+
+/** Whether an expression reads a tag: `x.kind`, `x?.kind`, `x["kind"]` or a binding named `kind`. @param {SyntaxNode} node @returns {boolean} */
+const readsTag = (node) => {
+  const n = (node.type === "ChainExpression" || node.type === "TSNonNullExpression" ? node.expression : node) ?? node;
+  if (n.type === "Identifier") return TAG_NAMES.has(n.name ?? "");
+  if (n.type !== "MemberExpression" || n.property === undefined) return false;
+  const field = n.computed === true ? writtenText(n.property) : n.property.type === "Identifier" ? (n.property.name ?? null) : null;
+  return field !== null && TAG_FIELDS.has(field);
+};
+
+/** A comparison of a tag with a written string, and whether it is a guard's: a `!==` reached through `||` alone. @typedef {{ node:
+ * SyntaxNode, guard: boolean }} TagTest */
+
+/** Each comparison of a tag with a written string in a condition, reached through `&&`, `||`, `!` and brackets. A comparison inside a call
+ * or a function in the condition (`list.some((x) => x.kind === "a")`) is not this branch's. @param {SyntaxNode} node @param {boolean}
+ * viaOrOnly whether the way down to `node` was through `||` alone @returns {TagTest[]} */
+const tagTests = (node, viaOrOnly) => {
+  const { left, right, argument, operator = "" } = node;
+  if (node.type === "LogicalExpression" && left !== undefined && right !== undefined)
+    return [...tagTests(left, viaOrOnly && operator === "||"), ...tagTests(right, viaOrOnly && operator === "||")];
+  if (node.type === "UnaryExpression" && operator === "!" && argument !== undefined) return tagTests(argument, false);
+  if (node.type !== "BinaryExpression" || !["===", "!==", "==", "!="].includes(operator) || left === undefined || right === undefined) return [];
+  const tagged = (readsTag(left) && isWrittenTag(right)) || (readsTag(right) && isWrittenTag(left));
+  return tagged ? [{ node, guard: viaOrOnly && operator.startsWith("!") }] : [];
+};
+
+/** A statement that leaves at once: `return`, `throw` or `continue`, alone or alone in a block. @param {SyntaxNode} node @returns {boolean} */
+const leaves = (node) => {
+  if (["ReturnStatement", "ThrowStatement", "ContinueStatement"].includes(node.type)) return true;
+  const body = node.type === "BlockStatement" ? (node.body ?? []) : [];
+  return body.length === 1 && body.every(leaves);
+};
+
+/** An `if` or a `? :` whose condition compares a tag with a written string: a branch on a kind is a `switch` on the tag, which
+ * `typescript/switch-exhaustiveness-check` holds to every member, as Rust's `match` is, so a new kind fails to compile where it is not
+ * handled. Two forms choose no behaviour by kind and stay: a callback that selects one kind (`list.filter((x) => x.kind === "a")`), which is
+ * not a condition here; and a guard that leaves unless the value is one kind (`if (x.kind !== "a") return`, `continue` or `throw`, its tag
+ * tests joined by `||` alone, with no `else`), after which the code handles that one kind only. @type {Rule} */
+const kindIf = {
+  meta: { type: "problem", docs: { description: "an if or a ternary on a union's tag" } },
+  create: (context) => {
+    const message = "A branch on a kind is a `switch` on its tag, so the compiler shows every place a new kind must be handled.";
+    return {
+      IfStatement: (node) => {
+        const guard = node.alternate === null && node.consequent !== undefined && leaves(node.consequent);
+        if (node.test !== undefined) for (const t of tagTests(node.test, true)) if (!(guard && t.guard)) context.report({ node: t.node, message });
+      },
+      ConditionalExpression: (node) => {
+        if (node.test !== undefined) for (const t of tagTests(node.test, true)) context.report({ node: t.node, message });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "finance" },
   rules: {
@@ -206,9 +292,10 @@ export default {
     "no-try-statements": noTry,
     "disable-comment": disableComment,
     "disable-reason": disableReason,
-    // immutable by default, absence on purpose
+    // immutable by default, absence on purpose, a kind matched by a switch
     "mutable-field": mutableField,
     "mutable-array": mutableArray,
     "optional-field": optionalField,
+    "kind-if": kindIf,
   },
 };
