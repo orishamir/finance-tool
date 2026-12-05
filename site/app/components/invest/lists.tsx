@@ -12,7 +12,7 @@
 // as the person's, and a fund's kind, number, document, yield and manager. The page shows no star on the cheapest account, no
 // house's full name as a link, no deal's basis, no note that a fund is the same as one bought another way, and no choice of a customer
 // group: every house is priced at its general price (D43, D103). What
-// holds for the chosen fund alone (no unit price, no spread) is said at the foot of the receipt's fund part, or below 1280 px under the fund
+// holds for the chosen fund alone (no unit price; no spread where others have one) is said at the foot of the receipt's fund part, or below 1280 px under the fund
 // list's title. A ranked house with a price list carries a
 // file icon beside its name that opens its terms (deal-account.tsx, `TermsPopup`): its price list read-only on the plan, with what its
 // price leaves out, a standing order's price the figure leaves out first (D41, D56, D106). The person's own deal carries its pencil
@@ -35,7 +35,7 @@ import { feeNameOf } from "../../lib/fee-deal/part-words";
 import { chosenWord, crossCell, figureCell, fundSubOf, FundRowName, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { crossesWith, crossOf, kindRank, kindsShown, pickKeyOf, pricedOrderAt, type Cross, type Pick } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { ANCHOR, FundFoot, fundFootOf, leftOutOf, receiptFigures, receiptSays, verdictOf } from "./receipt";
+import { ANCHOR, FundFoot, fundFootOf, leftOutOf, noSpreadOnPage, receiptFigures, receiptSays, verdictOf } from "./receipt";
 import { listChipsOf, pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type WhyNone } from "./pair";
 
 export interface ListsProps {
@@ -502,6 +502,7 @@ export function PairLists(props: ListsProps) {
   const fundsFoot = (
     <div className="flex flex-col gap-3">
       <LabelRow labels={listChipsOf(view, bundle)} lead={c.lists.funds.allCarry} />
+      {noSpreadOnPage(view) && <p className="text-xs text-muted-foreground">{c.lists.funds.noSpread}</p>}
       {abroadLine}
       <AddEntryButton none={funds.length === 0} />
     </div>

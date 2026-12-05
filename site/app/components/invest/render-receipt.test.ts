@@ -271,13 +271,15 @@ describe("in whole units, the fees charged and the waiting cash apart (F-91, F-1
         expect(at).toBeGreaterThan(0);
         const sign = returnPct < 0 ? "+" : "−";
         expect(out.slice(at, at + 60)).toContain(`${sign}${Math.abs(r.waiting).toLocaleString("en-US")} ₪`);
-        // why it waited: behind a "?" on the account's own lines (the ticket's side part; on paper behind a tap on the account's name),
+        // why it waited: behind a "?" on its own line among the lines that add up to the total,
         // never a line of words under it
         if (layout === "ticket") {
           const raw = html(createElement(PairReceipt, { view, bundle, plan: p, pick, chosen: true, layout }));
           expect(raw).toContain(help.markLabel.replace("{about}", w.pair.waiting));
           expect(out).not.toContain(w.pair.waitingWhy.fell);
           expect(out).not.toContain(w.pair.waitingWhy.rose);
+          // written once: not again beside the account's fees, which it is not among
+          expect(out.split(w.pair.waiting).length - 1).toBe(1);
         }
         // the waiting cash is among the lines that add up to the total
         expect(r.paidIn + r.added - r.account - r.fund - r.waiting - ch.inflation - ch.tax).toBe(ch.left);
