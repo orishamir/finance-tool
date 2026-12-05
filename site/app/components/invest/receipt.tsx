@@ -92,10 +92,10 @@ export function verdictOf(v: ReturnType<typeof pairVerdict>, chosen: boolean): {
 }
 
 /**
- * What the fund charges beyond its fees, as rows after them, in % a year as they are, so the rows add up to the fund's line
- * (`beyondFeesOf`): one row for its tax and gap together where its years, or a gap entered, against the net index are its whole cost beyond
- * its fees (F-133 (b)), from its low end to its figure where it has two ends; else a row for the tax inside the fund and one for the lag
- * beyond the fees, each where it has a figure.
+ * What the fund charges beyond its fees, as rows after them, in % a year (`beyondFeesOf`): the rows' rates, its fees' and these, add up to
+ * the yearly rate its line charges, which the line itself shows in shekels. One row for its tax and gap together where its years, or a
+ * gap entered, against the net index are its whole cost beyond its fees (F-133 (b)), from its low end to its figure where it has two ends;
+ * else a row for the tax inside the fund and one for the lag beyond the fees, each where it has a figure.
  */
 function beyondFeeRows(rec: FundRecord, bundle: IndicesBundle) {
   const w = c.receipt.beyondFees;
