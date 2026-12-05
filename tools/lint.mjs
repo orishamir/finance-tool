@@ -1,16 +1,16 @@
 // npm run lint: Oxlint with its type-aware and React rules (.oxlintrc.json) and knip (knip.jsonc) over the whole repository, after the
 // typecheck in npm run check (guidelines/code.md, "The checks decide"). Most rules have findings older than the check, so each is a
-// ratchet whose count only goes down: tools/lint-baseline.json records how many findings each Oxlint rule and each kind of knip finding
-// has, file by file, and the check fails when the counts differ from it in any of three ways:
-// - a rule's total is above its record (a rule with no record allows none): fix the new findings;
-// - a file's count for a rule grew though the rule's total did not: fix them, or, when findings moved with code or a renamed file,
-//   lower the record so the move shows in its diff;
-// - a rule's total is below its record: lower the record, so the findings fixed can't come back.
-// `node tools/lint.mjs --lower` writes the counts as they are, and refuses while any rule's total is above its record.
-// `node tools/lint.mjs --accept <rule>` writes one named rule's counts as they are, for a rule just turned on or renamed, and changes
-// nothing else in the record. The check also fails on a comment that silences a rule other than the one way code.md allows.
+// ratchet held file by file: tools/lint-baseline.json records how many findings each Oxlint rule and each kind of knip finding has in each
+// file, and a file it does not list is allowed none. The check fails when the counts differ from it in either way:
+// - a file's count for a rule rose above its record: fix the new findings. Code moved to another file, or a renamed file, meets the rules
+//   there, since the new place starts at zero;
+// - a file's count fell below its record: run `node tools/lint.mjs --lower` and commit the record, so the findings fixed can't come back.
+// `--lower` sets each count to the lower of its record and what the run found: it never raises a count, whatever the run found.
+// `--accept <rule>` records the counts of a rule the record does not have yet, for a rule just turned on or renamed, and refuses a rule it
+// has. The check also fails on a comment that silences a rule other than the one way code.md allows. tools/lint-hook.mjs holds one file
+// to the same record as an agent edits it.
 // Usage: node tools/lint.mjs [--lower | --accept <rule>]
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -74,63 +74,82 @@ export function knipCounts(issues) {
   return out;
 }
 
+/** @typedef {Record<string, Record<string, Record<string, number>>>} Counts `{ tool: { rule: { file: count } } }` */
+
+/** @param {Record<string, number> | undefined} files */
 const total = (files) => Object.values(files ?? {}).reduce((a, b) => a + b, 0);
 
 /**
- * How the counts differ from the record, rule by rule: `up`, each rule whose total is above its record, with the files where its count
- * grew; `grew`, each rule whose total is not above its record but whose count grew in a file, with those files; `down`, each rule whose
- * total is below its record. `baseline` and `current` are `{ tool: { rule: { file: count } } }`.
+ * How the counts differ from the record, file by file: `rose`, each file whose count for a rule is above its record (a file or a rule the
+ * record lacks has a record of 0), and `fell`, each one below it. Each entry is `{ tool, rule, file, was, now }`; `baseline` and `current`
+ * are `Counts`.
+ * @param {Counts} baseline
+ * @param {Counts} current
  */
 export function compare(baseline, current) {
-  const up = [];
-  const grew = [];
-  const down = [];
-  for (const tool of new Set([...Object.keys(baseline), ...Object.keys(current)])) {
+  /** @type {{ tool: string, rule: string, file: string, was: number, now: number }[]} */
+  const rose = [];
+  /** @type {typeof rose} */
+  const fell = [];
+  /** @type {(...objects: (object | undefined)[]) => string[]} */
+  const keys = (...objects) => [...new Set(objects.flatMap((o) => Object.keys(o ?? {})))];
+  for (const tool of keys(baseline, current)) {
     const was = baseline[tool] ?? {};
     const now = current[tool] ?? {};
-    for (const rule of [...new Set([...Object.keys(was), ...Object.keys(now)])].sort()) {
-      const [a, b] = [total(was[rule]), total(now[rule])];
-      const files = Object.entries(now[rule] ?? {})
-        .filter(([f, n]) => n > (was[rule]?.[f] ?? 0))
-        .map(([file, n]) => ({ file, was: was[rule]?.[file] ?? 0, now: n }));
-      if (b > a) up.push({ tool, rule, was: a, now: b, files });
-      else if (files.length) grew.push({ tool, rule, files });
-      if (b < a) down.push({ tool, rule, was: a, now: b });
-    }
+    for (const rule of keys(was, now))
+      for (const file of keys(was[rule], now[rule])) {
+        const entry = { tool, rule, file, was: was[rule]?.[file] ?? 0, now: now[rule]?.[file] ?? 0 };
+        if (entry.now > entry.was) rose.push(entry);
+        else if (entry.now < entry.was) fell.push(entry);
+      }
   }
-  return { up, grew, down };
+  return { rose, fell };
 }
 
-/**
- * Whether a run fails. The check (`check`) passes only on counts equal to the record, file by file. Lowering the record (`lower`) is
- * refused while a rule's total is above it, and takes findings moved between files, so a move or a rename has a way through. Either fails
- * while a comment silences a rule other than the one way allowed (`directives`, the problems `directiveProblems` found).
+/** Whether the check fails: on any count that differs from its record, or a comment that silences a rule other than the one way allowed
+ * (`directives`, the problems `directiveProblems` found).
+ * @param {ReturnType<typeof compare>} result
+ * @param {string[]} directives
  */
-export function fails({ up, grew, down }, mode, directives = []) {
-  if (directives.length) return true;
-  return mode === "lower" ? up.length > 0 : up.length + grew.length + down.length > 0;
+export function fails({ rose, fell }, directives = []) {
+  return rose.length + fell.length + directives.length > 0;
 }
 
-/** `{ tool: { rule: { file: count } } }` with its keys sorted, so the record's diff shows only what changed. */
+/** `Counts` with its keys sorted, so the record's diff shows only what changed. @param {Counts} counts @returns {Counts} */
 export function sorted(counts) {
   const by = (o, f) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, f(o[k])]));
   return by(counts, (rules) => by(rules, (files) => by(files, (n) => n)));
 }
 
+/** The record with each count set to the lower of its record and the current count: a count found above its record keeps the record, a
+ * count gone to 0 leaves it, and nothing the record lacks is added. @param {Counts} baseline @param {Counts} current @returns {Counts} */
+export function lowered(baseline, current) {
+  /** @type {Counts} */
+  const out = {};
+  for (const [tool, rules] of Object.entries(baseline))
+    for (const [rule, files] of Object.entries(rules))
+      for (const [file, was] of Object.entries(files)) {
+        const n = Math.min(was, current[tool]?.[rule]?.[file] ?? 0);
+        if (n > 0) ((out[tool] ??= {})[rule] ??= {})[file] = n;
+      }
+  return sorted(out);
+}
+
 /**
- * The record with one named rule's counts replaced by its current ones (a rule with none now leaves the record), and every other rule as
- * it was. Throws when neither the record nor the current counts know the rule.
+ * The record with a rule it does not have yet added at its current counts, and every other rule as it was; or, as `error`, why not: the
+ * record has the rule (its counts are lowered with `lowered`, never raised), or no finding of it was made.
+ * @param {Counts} baseline
+ * @param {Counts} current
+ * @param {string} rule
+ * @returns {{ kind: "record", record: Counts } | { kind: "error", error: string }}
  */
 export function accept(baseline, current, rule) {
-  const tools = [...new Set([...Object.keys(baseline), ...Object.keys(current)])].filter((t) => rule in (baseline[t] ?? {}) || rule in (current[t] ?? {}));
-  if (!tools.length) throw new Error(`no rule or kind named ${rule} in the record or in the findings`);
+  if (Object.values(baseline).some((rules) => Object.hasOwn(rules, rule))) return { kind: "error", error: `the record already holds ${rule}: its counts only go down (--lower)` };
+  const tools = Object.keys(current).filter((t) => Object.hasOwn(current[t] ?? {}, rule));
+  if (!tools.length) return { kind: "error", error: `no finding of a rule or kind named ${rule}` };
   const out = structuredClone(baseline);
-  for (const tool of tools) {
-    out[tool] ??= {};
-    if (current[tool]?.[rule]) out[tool][rule] = current[tool][rule];
-    else delete out[tool][rule];
-  }
-  return sorted(out);
+  for (const tool of tools) (out[tool] ??= {})[rule] = current[tool]?.[rule] ?? {};
+  return { kind: "record", record: sorted(out) };
 }
 
 /**
@@ -186,20 +205,30 @@ function sourceFiles() {
     .filter((f) => /\.(?:[cm]?[jt]sx?)$/.test(f) && !/^(?:research|data)\//.test(f) && !f.startsWith("site/scripts/chart-check/vendor/"));
 }
 
-/** A program's JSON output; exits with its words when it printed none. */
+/** A program's JSON output, from a run beside the others; exits with its words when it printed none. */
 function runJson(name, args) {
-  const r = spawnSync(join(ROOT, "node_modules/.bin", name), args, { cwd: ROOT, encoding: "utf8", maxBuffer: 256 << 20 });
-  try {
-    return JSON.parse(r.stdout);
-  } catch (e) {
-    console.error(`${name} did not report (exit ${r.status}):\n${r.stderr || r.stdout}`);
-    throw new Error(`${name} printed no JSON`, { cause: e });
-  }
+  return new Promise((done, fail) => {
+    const child = spawn(join(ROOT, "node_modules/.bin", name), args, { cwd: ROOT });
+    const out = [];
+    const err = [];
+    child.stdout.on("data", (b) => out.push(b));
+    child.stderr.on("data", (b) => err.push(b));
+    child.on("error", fail);
+    child.on("close", (status) => {
+      const text = Buffer.concat(out).toString("utf8");
+      try {
+        done(JSON.parse(text));
+      } catch (e) {
+        console.error(`${name} did not report (exit ${status}):\n${Buffer.concat(err).toString("utf8") || text}`);
+        fail(new Error(`${name} printed no JSON`, { cause: e }));
+      }
+    });
+  });
 }
 
 const write = (record) => writeFileSync(BASELINE, `${JSON.stringify(record, null, 1)}\n`);
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   const lower = args.includes("--lower");
   const acceptAt = args.indexOf("--accept");
@@ -208,22 +237,21 @@ function main() {
     console.error("Usage: node tools/lint.mjs --accept <rule>, with the rule's name as the lint prints it.");
     process.exit(2);
   }
-  const ox = runJson("oxlint", ["--format", "json"]);
-  const knip = runJson("knip", ["--reporter", "json", "--no-progress", "--no-exit-code", "--no-config-hints"]);
+  const [ox, knip] = await Promise.all([
+    runJson("oxlint", ["--format", "json"]),
+    runJson("knip", ["--reporter", "json", "--no-progress", "--no-exit-code", "--no-config-hints"]),
+  ]);
   const current = sorted({ oxlint: oxlintCounts(ox.diagnostics), knip: knipCounts(knip.issues) });
   const baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
 
   if (accepted) {
-    const tools = Object.keys(current).filter((t) => accepted in current[t] || accepted in (baseline[t] ?? {}));
-    let next;
-    try {
-      next = accept(baseline, current, accepted);
-    } catch (e) {
-      console.error(e instanceof Error ? e.message : e);
+    const next = accept(baseline, current, accepted);
+    if (next.kind === "error") {
+      console.error(next.error);
       process.exit(1);
     }
-    write(next);
-    for (const t of tools) console.log(`${t} ${accepted}: recorded ${total(current[t][accepted])} findings, was ${total(baseline[t]?.[accepted])}.`);
+    write(next.record);
+    for (const t of Object.keys(current).filter((t) => Object.hasOwn(current[t], accepted))) console.log(`${t} ${accepted}: recorded ${total(current[t][accepted])} findings.`);
     console.log("tools/lint-baseline.json holds this rule's counts as they are and every other rule's as they were; commit it.");
     return;
   }
@@ -235,40 +263,26 @@ function main() {
     tool === "oxlint"
       ? ox.diagnostics.filter((d) => oxlintRule(d) === rule && d.filename === file).map((d) => `    ${file}:${d.labels?.[0]?.span.line ?? "?"} ${d.message}`)
       : (knip.issues.find((i) => i.file === file)?.[rule] ?? []).map((x) => `    ${file}:${x.line ?? "?"} ${x.name ?? ""}`);
-  const where = (files) => {
-    for (const f of files) {
-      console.log(`  ${f.file}: ${f.now}, recorded ${f.was}`);
-      for (const line of findings(f.tool, f.rule, f.file)) console.log(line);
-    }
-  };
 
-  for (const u of result.up) {
-    console.log(`${u.tool} ${u.rule}: ${u.now} findings, above the record of ${u.was}. Where it grew:`);
-    where(u.files.map((f) => ({ ...f, tool: u.tool, rule: u.rule })));
+  for (const r of result.rose) {
+    console.log(`${r.file}: ${r.tool} ${r.rule}: ${r.now} findings, above the record of ${r.was}:`);
+    for (const line of findings(r.tool, r.rule, r.file)) console.log(line);
   }
-  for (const g of result.grew) {
-    console.log(`${g.tool} ${g.rule}: the total is within its record, but a file's count grew:`);
-    where(g.files.map((f) => ({ ...f, tool: g.tool, rule: g.rule })));
-  }
-  for (const d of result.down) console.log(`${d.tool} ${d.rule}: ${d.now} findings, below the record of ${d.was}`);
+  if (!lower) for (const f of result.fell) console.log(`${f.file}: ${f.tool} ${f.rule}: ${f.now} findings, below the record of ${f.was}`);
   for (const p of directives) console.log(`silencing comment: ${p}`);
 
   if (lower) {
-    if (fails(result, "lower", directives)) {
-      console.log("\nThe record is not lowered while a rule's total is above it or a silencing comment breaks the rule: fix those first.");
-      process.exit(1);
-    }
-    write(current);
-    console.log(`\ntools/lint-baseline.json now holds the counts as they are; commit it.`);
+    write(lowered(baseline, current));
+    console.log(`\ntools/lint-baseline.json: ${result.fell.length} counts lowered; commit it.`);
+    if (result.rose.length) console.log(`${result.rose.length} counts above their record stay at the record: fix the findings above.`);
+    if (result.rose.length || directives.length) process.exit(1);
     return;
   }
   const sum = (tool) => Object.values(current[tool]).reduce((a, files) => a + total(files), 0);
   console.log(`\noxlint: ${sum("oxlint")} findings over ${Object.keys(current.oxlint).length} rules; knip: ${sum("knip")} over ${Object.keys(current.knip).length} kinds.`);
-  if (result.up.length) console.log('A total went up: fix the new findings above (guidelines/code.md, "The checks decide").');
-  if (result.grew.length)
-    console.log("A file's count grew: fix the findings above, or, if they moved with code or a renamed file, run `node tools/lint.mjs --lower` and commit tools/lint-baseline.json.");
-  if (result.down.length && !result.up.length) console.log("A total went down: run `node tools/lint.mjs --lower` and commit tools/lint-baseline.json.");
-  if (fails(result, "check", directives)) process.exit(1);
+  if (result.rose.length) console.log('A file\'s count rose: fix the new findings above (guidelines/code.md, "The checks decide"). Code moved to a new file meets the rules there.');
+  if (result.fell.length) console.log("A file's count fell: run `node tools/lint.mjs --lower` and commit tools/lint-baseline.json.");
+  if (fails(result, directives)) process.exit(1);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main();

@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+// @ts-expect-error: a plain node script without types
+import { compare, fails, oxlintCounts } from "../tools/lint.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -85,7 +87,9 @@ export const options = ({ fee = 0 }: { fee?: number }): number => fee; // financ
 `,
 };
 
-/** The rule codes Oxlint reports, as `file:line rule`. */
+type Diagnostic = { code?: string; message: string; filename: string; labels?: { span: { line: number } }[] };
+/** What Oxlint reports, and its rule codes as `file:line rule`. */
+let diagnostics: Diagnostic[] = [];
 let found: string[] = [];
 let dir = "";
 
@@ -100,8 +104,8 @@ beforeAll(() => {
     writeFileSync(join(dir, file), text.trimStart());
   }
   const r = spawnSync(join(ROOT, "node_modules/.bin/oxlint"), ["--format", "json"], { cwd: dir, encoding: "utf8", maxBuffer: 64 << 20 });
-  const out = JSON.parse(r.stdout) as { diagnostics: { code?: string; message: string; filename: string; labels?: { span: { line: number } }[] }[] };
-  found = out.diagnostics.map((d) => `${d.filename}:${d.labels?.[0]?.span.line ?? 0} ${d.code ?? d.message}`);
+  diagnostics = (JSON.parse(r.stdout) as { diagnostics: Diagnostic[] }).diagnostics;
+  found = diagnostics.map((d) => `${d.filename}:${d.labels?.[0]?.span.line ?? 0} ${d.code ?? d.message}`);
 }, 60_000);
 
 afterAll(() => {
@@ -124,5 +128,29 @@ describe("the lint rules of code.md's Rust model", () => {
   it("raise nothing else on the planted files: not `== null`, not `as const`, not a written key with `in`, not a default outside the engine, not the error boundary, not a test", () => {
     const ours = new Set(expected.map((e) => e.split(" ")[1]));
     expect(found.filter((f) => ours.has(f.split(" ")[1]) && !expected.includes(f))).toEqual([]);
+  });
+});
+
+describe("the ratchet, file by file, over Oxlint's findings on the planted files", () => {
+  type Counts = Record<string, Record<string, Record<string, number>>>;
+  type Entry = { rule: string; file: string; was: number; now: number };
+  const counts = (): Counts => ({ oxlint: oxlintCounts(diagnostics) });
+
+  it("passes the findings as they are", () => {
+    expect(fails(compare(counts(), counts()))).toBe(false);
+  });
+
+  it("fails one finding more in a file the record holds, and one in a file the record does not hold", () => {
+    const record = counts();
+    const lets = record.oxlint?.["finance(no-let)"] ?? {};
+    // the record as it stood before the planted rust.ts gained one `let` and classes.ts was written
+    lets["site/app/rust.ts"] = (lets["site/app/rust.ts"] ?? 0) - 1;
+    for (const files of Object.values(record.oxlint ?? {})) delete files["site/app/classes.ts"];
+    const result = compare(record, counts()) as { rose: Entry[]; fell: Entry[] };
+    expect(result.rose.map((r) => `${r.file} ${r.rule} ${r.was}->${r.now}`).toSorted()).toEqual([
+      "site/app/classes.ts finance(no-classes) 0->2",
+      "site/app/rust.ts finance(no-let) 0->1",
+    ]);
+    expect(fails(result)).toBe(true);
   });
 });
