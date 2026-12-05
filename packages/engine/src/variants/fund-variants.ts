@@ -133,7 +133,7 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   if (gap && !gap.said) drag.gapVersionNotSaid = gap.kind;
   // the record's own figure stands as A-11 where no case is counted (F-107 (a)); years against a net index carry the fund's tax instead
   // (F-133 (b))
-  if (withholding !== undefined && inside.kind !== "counted") drag.foreignWithholding = withholding;
+  if (withholding !== undefined && inside.kind !== "counted" && inside.kind !== "gap-gross") drag.foreignWithholding = withholding;
   // F-121: a fee lowered for a stated period, charged at the promotion's rate in the months it covers
   const promotions = (rec.promotions ?? []).flatMap((p) => {
     const rate = fraction(p.rate, "pct_per_year", `fund ${rec.id} promotions.${p.fee}`);
@@ -213,9 +213,9 @@ export function insideTaxCaseOf(rec: FundRecord, { dividends, typed, published }
   const tracksNet = (rec.tracking_record ? rec.tracking_record.benchmark.dividends : rec.entered_tracking?.benchmark) === "net";
   const withholding = fraction(rec.fees.fund_level_withholding_drag, "pct_per_year", `fund ${rec.id} fees.fund_level_withholding_drag`) ?? null;
   return insideTaxOf(
-    { domicile: rec.domicile, replication: rec.replication?.method ?? null, distribution: rec.distribution_policy, withholding, publishedGap: published, tracksNet, typed },
+    { domicile: rec.domicile, replication: rec.replication?.method ?? null, distribution: rec.distribution_policy, publishedGap: published, tracksNet, typed },
     dividends,
-    { net: gap?.benchmark === "net" ? { shortfall: gapShortfall(gap, sumFees(rec)) } : null, gross: gap?.benchmark === "gross" },
+    gap?.benchmark === "gross" ? { kind: "gross" } : gap?.benchmark === "net" ? { kind: "net", shortfall: gapShortfall(gap, sumFees(rec)), withholding } : { kind: "none", withholding },
   );
 }
 

@@ -10,6 +10,7 @@ import {
   heldDividendTax,
   INSIDE_TAX_ROWS,
   insideTaxEnds,
+  insideTaxCaseOf,
   insideTaxOf,
   netDeduction,
   partsScope,
@@ -158,14 +159,14 @@ describe("F-133 a net index's deduction, and a fund's gap measured from it", () 
     expect(pct(gapFromNet(0.001, 0.0024669))).toBeCloseTo(0.34669, 9);
   });
   it("is one figure, max(0, s + D), whatever the fund's country or way: the method's worked funds on the S&P 500, % a year", () => {
-    const base = { distribution: "accumulating" as const, withholding: null, publishedGap: false, tracksNet: false, typed: false };
+    const base = { distribution: "accumulating" as const, publishedGap: false, tracksNet: false, typed: false };
     const sp = { parts: sp500Us, netRule: "ETF-126" };
     // D = 30% × 1.13% = 0.339; led the net index by 0.20 at a fee of 0.07%: s = −0.27, 0.069; lagged it by 0.50: s = 0.43, 0.769
     for (const [s, cost] of [[-0.0027, 0.069], [0.0043, 0.769]] as const) {
       for (const domicile of ["IE", "LU", "US", "IL", "DE", "unknown"]) {
         for (const replication of ["physical", "swap", "futures", "mixed", null] as const) {
           for (const withholding of [null, 0.0005]) {
-            const c = insideTaxOf({ ...base, domicile, replication, withholding }, sp, { net: { shortfall: s }, gross: false });
+            const c = insideTaxOf({ ...base, domicile, replication }, sp, { kind: "net", shortfall: s, withholding });
             const what = `${s} ${domicile} ${replication} ${withholding}`;
             if (c.kind !== "counted") throw new Error(`${what}: not counted`);
             const e = insideTaxEnds(c.tax, methodRate2);
@@ -202,15 +203,15 @@ describe("two ends", () => {
 });
 
 describe("the case of each fund (method F-107, F-133)", () => {
-  const base = { domicile: "IE", replication: "physical" as const, distribution: "accumulating" as const, withholding: null, publishedGap: false, tracksNet: false, typed: false };
-  const noYears = { net: null, gross: false };
+  const base = { domicile: "IE", replication: "physical" as const, distribution: "accumulating" as const, publishedGap: false, tracksNet: false, typed: false };
+  const noYears = { kind: "none" as const, withholding: null };
   it("reads the collected index: the S&P 500's US part with ETF-126, MSCI World's with TXF-59, the NASDAQ-100 none", () => {
     expect(dividendsOf(sp500)).toEqual({ parts: [{ country: "us", ...must(usDividendsOf(sp500), "the S&P 500's US part") }], netRule: "ETF-126" });
     expect(dividendsOf(world).netRule).toBe("TXF-59");
     expect(dividendsOf(nasdaq).parts).toEqual([]);
   });
   it("charges every fund with years against a net index whose deduction is known from them, whatever way it follows it", () => {
-    const years = { net: { shortfall: 0.001 }, gross: false };
+    const years = { kind: "net" as const, shortfall: 0.001, withholding: null };
     // the years carry the fund's whole cost beyond its fees, its tax among it: nothing beside them, however it holds the index (F-133 (b))
     for (const replication of ["physical", "swap", "futures", "mixed", null] as const) expect(insideTaxOf({ ...base, domicile: "IL", replication }, dividendsOf(world), years), String(replication)).toMatchObject({ kind: "counted", tax: { basis: { kind: "none" }, years: { shortfall: 0.001 } } });
     // the S&P 500's are counted so too, its deduction known (ETF-126); on an index whose deduction is not known, years change nothing (F-133
@@ -220,10 +221,11 @@ describe("the case of each fund (method F-107, F-133)", () => {
     expect(insideTaxOf({ ...base, domicile: "IL", replication: "swap" }, dividendsOf(noNet), years)).toMatchObject({ kind: "counted", tax: { basis: { kind: "cautious", why: "swap-deduction-unknown" } } });
   });
   it("needs no record's own figure beside its years against a net index (F-133 (b)), and lets it stand alone only without them (F-107 (a))", () => {
-    const years = { net: { shortfall: 0.001 }, gross: false };
-    expect(insideTaxOf({ ...base, withholding: 0.0005 }, dividendsOf(world), years)).toMatchObject({ kind: "counted", tax: { basis: { kind: "none" }, years: { shortfall: 0.001 } } });
-    expect(insideTaxOf({ ...base, withholding: 0.0005 }, dividendsOf(world), noYears)).toEqual({ kind: "own-figure" });
-    expect(insideTaxOf({ ...base, withholding: 0.0005 }, dividendsOf(noNet), years)).toEqual({ kind: "own-figure" });
+    const years = { kind: "net" as const, shortfall: 0.001, withholding: null };
+    const own = { ...years, withholding: 0.0005 };
+    expect(insideTaxOf(base, dividendsOf(world), own)).toMatchObject({ kind: "counted", tax: { basis: { kind: "none" }, years: { shortfall: 0.001 } } });
+    expect(insideTaxOf(base, dividendsOf(world), { ...noYears, withholding: 0.0005 })).toEqual({ kind: "own-figure" });
+    expect(insideTaxOf(base, dividendsOf(noNet), own)).toEqual({ kind: "own-figure" });
     // a published 12-month gap stands, whatever else the record holds (A-11 (2))
     expect(insideTaxOf({ ...base, publishedGap: true }, dividendsOf(world), noYears)).toEqual({ kind: "own-figure" });
   });
@@ -237,9 +239,9 @@ describe("the case of each fund (method F-107, F-133)", () => {
     // a fund of a country F-107 has no row for, on an index with no part: what the index lacks, as for any country
     expect(insideTaxOf({ ...base, domicile: "DE" }, dividendsOf(nasdaq), noYears)).toEqual({ kind: "not-counted", why: "no-parts" });
     expect(insideTaxOf({ ...base, domicile: "unknown", replication: "mixed" }, dividendsOf(nasdaq), noYears)).toEqual({ kind: "not-counted", why: "synthetic" });
-    expect(insideTaxOf({ ...base, domicile: "IL" }, dividendsOf(sp500), { net: null, gross: true })).toEqual({ kind: "gap-gross" });
+    expect(insideTaxOf({ ...base, domicile: "IL" }, dividendsOf(sp500), { kind: "gross" as const })).toEqual({ kind: "gap-gross" });
     // a US fund that keeps its income, with years against a gross index: its tax is counted in its gap, as any fund's (F-133 (c))
-    expect(insideTaxOf({ ...base, domicile: "US", distribution: "accumulating" }, dividendsOf(sp500), { net: null, gross: true })).toEqual({ kind: "gap-gross" });
+    expect(insideTaxOf({ ...base, domicile: "US", distribution: "accumulating" }, dividendsOf(sp500), { kind: "gross" as const })).toEqual({ kind: "gap-gross" });
   });
   it("reads a swap fund with no years as paying its net index: the fund's statement where its own document names the net index, else the site's reading", () => {
     expect(insideTaxOf({ ...base, domicile: "IL", replication: "swap", tracksNet: true }, dividendsOf(world), noYears)).toMatchObject({ kind: "counted", tax: { basis: { kind: "net", statement: "fund" } } });
@@ -268,8 +270,8 @@ describe("the case of each fund (method F-107, F-133)", () => {
 });
 
 describe("the cautious end: a fund whose holdings do not say what it bears, with no years against a net index (F-107)", () => {
-  const base = { domicile: "IE", distribution: "accumulating" as const, withholding: null, publishedGap: false, tracksNet: false, typed: false };
-  const noYears = { net: null, gross: false };
+  const base = { domicile: "IE", distribution: "accumulating" as const, publishedGap: false, tracksNet: false, typed: false };
+  const noYears = { kind: "none" as const, withholding: null };
   const endsOf = (c: ReturnType<typeof insideTaxOf>) => {
     if (c.kind !== "counted") throw new Error(`not counted: ${JSON.stringify(c)}`);
     return insideTaxEnds(c.tax, rate);
@@ -418,6 +420,13 @@ describe("the run", () => {
     expect(p.fund.drag?.insideTax).toBeUndefined();
     expect(p.fund.drag?.foreignWithholding).toBeUndefined();
   });
+  it("years against a gross index carry the fund's tax, so the record's own figure is never counted beside them (F-133 (c))", () => {
+    const { tracking_record: _years, ...facts } = ishares;
+    const gross = { ...facts, id: "custom-fund-gross", fees: { ...ishares.fees, fund_level_withholding_drag: { ...ishares.fees.fixed_management, value: 0.2 } }, entered_tracking: { benchmark: "gross" as const, gap: { ...ishares.fees.fixed_management, value: -0.3 } } };
+    const d = must(fundOf(gross, "foreign-fund", { dividends: dividendsOf(sp500), typed: true }).fund.drag, "the drag");
+    expect(insideTaxCaseOf(gross, { dividends: dividendsOf(sp500), typed: true, published: false })).toEqual({ kind: "gap-gross" });
+    expect(d.foreignWithholding).toBeUndefined();
+  });
   it("runs a typed fund that holds the shares at the accepted rate, flagged with its row's question, as the collected fund with its facts", () => {
     const facts = { ...ishares, tracking_record: undefined };
     const typed = runOf({ ...facts, id: "typed" }, { typed: true });
@@ -558,8 +567,8 @@ describe("the run", () => {
 });
 
 describe("an index that pays no dividend (method F-107)", () => {
-  const typed = { withholding: null, publishedGap: false, tracksNet: false, typed: true };
-  const noYears = { net: null, gross: false };
+  const typed = { publishedGap: false, tracksNet: false, typed: true };
+  const noYears = { kind: "none" as const, withholding: null };
   it("has nothing to tax, however the fund follows it and wherever it is registered: 0, one figure, no question open on it", () => {
     const zero = { parts: [{ country: "us" as const, yield: 0, weight: 1 }], netRule: "ETF-126" };
     for (const domicile of ["IE", "LU", "US", "IL", "unknown"]) {

@@ -184,8 +184,6 @@ export interface InsideTaxFund {
   domicile: string;
   replication: NonNullable<FundRecord["replication"]>["method"] | null;
   distribution: FundRecord["distribution_policy"];
-  /** The record's own withholding figure (A-11 (1), F-107 (a)), a fraction a year; null where it holds none. */
-  withholding: number | null;
   /** The record holds a published 12-month gap (A-11 (2)). */
   publishedGap: boolean;
   /** The fund's own document names a net index as its tracking asset (`tracking_record.benchmark.dividends`, with years or none), or, for a fund the person typed, they said so (`entered_tracking.benchmark`). */
@@ -194,11 +192,13 @@ export interface InsideTaxFund {
   typed: boolean;
 }
 
-/** What a fund's years, or the gap entered for a typed one, give: its mean shortfall against a net benchmark (F-92 (d) compares it), or whether it is compared on a gross one. */
-export interface InsideTaxYears {
-  net: { shortfall: number } | null;
-  gross: boolean;
-}
+/**
+ * What a fund's years, or the gap entered for a typed one, give, with the record's own withholding figure (A-11 (1), F-107 (a), a fraction
+ * a year, null where it holds none) where it can stand: against a gross benchmark (`gross`) the years carry the fund's tax and no figure
+ * stands beside them (F-133 (c)), so that shape has none; against a net one (`net`, F-92 (b)'s mean shortfall before its floor) the figure
+ * stands only where the index's deduction is not known; with no years (`none`) it stands.
+ */
+export type InsideTaxYears = { kind: "gross" } | { kind: "net"; shortfall: number; withholding: number | null } | { kind: "none"; withholding: number | null };
 
 /** One rule for every fund, collected or typed (method F-107): the case it is in, from what it is, its index and its years. */
 export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | undefined, years: InsideTaxYears): InsideTaxCase {
@@ -215,13 +215,13 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
   // F-133 (b): years against a net index whose deduction is known, a record's years or a gap a person entered for a fund they typed (F-92
   // (a)), are the fund's whole cost beyond its fees: whatever it bore on its dividends is in them, whatever its country and way of
   // following, so nothing is counted beside them, the record's own figure neither (F-107 (a))
-  if (years.net && netRule && parts.length > 0) {
-    return { kind: "counted", tax: { basis: { kind: "none" }, parts, netRule, years: years.net } };
+  if (years.kind === "net" && netRule && parts.length > 0) {
+    return { kind: "counted", tax: { basis: { kind: "none" }, parts, netRule, years: { shortfall: years.shortfall } } };
   }
-  // F-107 (a): with no such years, the record's own figure stands for the fund
-  if (fund.withholding !== null) return { kind: "own-figure" };
   // F-133 (c): years or a gap against a gross index hold whatever tax the fund bore, a US fund that keeps its income's too
-  if (years.gross) return { kind: "gap-gross" };
+  if (years.kind === "gross") return { kind: "gap-gross" };
+  // F-107 (a): with no such years, the record's own figure stands for the fund
+  if (years.withholding !== null) return { kind: "own-figure" };
   if (keeps) return notCounted("us-keeps");
   // an index whose parts pay no dividend leaves nothing to tax, however the fund follows it: no rate, nor any question open on one, moves a
   // tax on nothing
