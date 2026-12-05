@@ -478,7 +478,7 @@ export function securitiesStopOf(input: SecuritiesInput, ctx: RunContext): Secur
  * is what they charge at that end (`InsideTaxEnds.gap`): F-133 (b)'s whole cost beyond the fees, with A-11 0, or, an added index's
  * publisher not said, the reading F-133 (e) charges; else the drag's own.
  */
-function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook, ctx: RunContext): { withheld: number; tracking: number; formulas: string[]; flags: string[] } {
+function insideTaxDrag(d: NonNullable<Fund["drag"]>, book: RuleBook, ctx: RunContext): { withheld: number; tracking: number; formulas: string[]; flags: string[] } {
   const t = d.insideTax;
   if (!t) return { withheld: d.foreignWithholding ?? 0, tracking: d.tracking ?? 0, formulas: [], flags: [] };
   const ends = insideTaxEnds(t, (rule, figure) => book.rate(rule, figure));
@@ -672,7 +672,7 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   const g = annualToMonthly(annual);
   const d = fund.drag ?? {};
   // A-11: the record's figure, else F-107 and F-133 by the fund's case; A-07 by F-133 (b) where the case has years against a net index
-  const inside = insideTaxDrag(d, fund, book.on("fees", "fund"), ctx);
+  const inside = insideTaxDrag(d, book.on("fees", "fund"), ctx);
   formulas.push(...inside.formulas);
   for (const f of inside.flags) tally.flag(f);
   // F-20: a tax the fund's country charges the fund itself that its yearly fee already holds (Luxembourg's subscription tax, TXF-65) is

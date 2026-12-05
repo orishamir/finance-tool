@@ -1,8 +1,8 @@
-// tools/lint.mjs holds every Oxlint rule and every kind of knip finding to its recorded count (guidelines/code.md, "The checks decide").
+// tools/lint.mjs holds every Oxlint rule and every kind of knip finding to its recorded count in each file (guidelines/code.md, "The checks decide").
 // These tests hold its reading of the two tools' reports, the ratchet's verdicts, and its reading of the comments that silence a rule.
 import { describe, expect, it } from "vitest";
 // @ts-expect-error: a plain node script without types
-import { accept, compare, directiveProblems, fails, knipCounts, oxlintCounts, sorted } from "../../../tools/lint.mjs";
+import { accept, compare, directiveProblems, fails, knipCounts, lowered, oxlintCounts, sorted } from "../../../tools/lint.mjs";
 
 // a silencing comment is spelled in pieces here, so the scan of this file does not read the examples as this file's own
 const c = (words: string) => `${"/"}/ ${words}`;
@@ -31,49 +31,46 @@ describe("tools/lint.mjs", () => {
     expect(knipCounts(issues)).toEqual({ exports: { "a.ts": 2 }, dependencies: { "package.json": 1 } });
   });
 
-  it("fails a rule whose total goes up, naming the files where it grew, and does not lower the record over it", () => {
-    const baseline = { oxlint: { r: { "a.ts": 2, "b.ts": 1 } } };
-    const result = compare(baseline, { oxlint: { r: { "a.ts": 2, "b.ts": 2 } } });
-    expect(result.up).toEqual([{ tool: "oxlint", rule: "r", was: 3, now: 4, files: [{ file: "b.ts", was: 1, now: 2 }] }]);
-    expect(result.down).toEqual([]);
-    expect(fails(result, "check")).toBe(true);
-    expect(fails(result, "lower")).toBe(true);
-  });
-
-  it("allows no finding of a rule with no record", () => {
-    const { up } = compare({ oxlint: {} }, { oxlint: { "typescript(no-floating-promises)": { "c.ts": 1 } }, knip: { files: { "d.ts": 1 } } });
-    expect(up.map((u: { rule: string }) => u.rule)).toEqual(["typescript(no-floating-promises)", "files"]);
-  });
-
-  it("fails a file whose count grows though its rule's total did not, and lowers the record over the move", () => {
+  it("fails a new finding in a file the record holds, even where another file's count fell by as many", () => {
     const baseline = { oxlint: { r: { "a.ts": 2, "b.ts": 1 } } };
     const result = compare(baseline, { oxlint: { r: { "a.ts": 1, "b.ts": 2 } } });
-    expect(result.up).toEqual([]);
-    expect(result.grew).toEqual([{ tool: "oxlint", rule: "r", files: [{ file: "b.ts", was: 1, now: 2 }] }]);
-    expect(fails(result, "check")).toBe(true);
-    expect(fails(result, "lower")).toBe(false);
+    expect(result.rose).toEqual([{ tool: "oxlint", rule: "r", file: "b.ts", was: 1, now: 2 }]);
+    expect(result.fell).toEqual([{ tool: "oxlint", rule: "r", file: "a.ts", was: 2, now: 1 }]);
+    expect(fails(result)).toBe(true);
   });
 
-  it("fails a total below its record until the record is lowered", () => {
+  it("allows no finding in a file the record does not hold, nor of a rule it does not hold: moved code meets the rules in its new place", () => {
+    const { rose } = compare({ oxlint: { r: { "a.ts": 3 } } }, { oxlint: { r: { "a.ts": 2, "moved.ts": 1 }, "typescript(no-floating-promises)": { "a.ts": 1 } }, knip: { files: { "d.ts": 1 } } });
+    expect(rose.map((r: { rule: string; file: string }) => `${r.rule} ${r.file}`).toSorted()).toEqual(["files d.ts", "r moved.ts", "typescript(no-floating-promises) a.ts"]);
+  });
+
+  it("fails a count below its record until the record is lowered", () => {
     const baseline = { oxlint: { r: { "a.ts": 2 }, s: { "a.ts": 3 } } };
-    const result = compare(baseline, { oxlint: { r: { "a.ts": 2 }, s: { "a.ts": 1 } } });
-    expect(result.down).toEqual([{ tool: "oxlint", rule: "s", was: 3, now: 1 }]);
-    expect(fails(result, "check")).toBe(true);
-    expect(fails(result, "lower")).toBe(false);
+    const current = { oxlint: { r: { "a.ts": 2 }, s: { "a.ts": 1 } } };
+    const result = compare(baseline, current);
+    expect(result).toEqual({ rose: [], fell: [{ tool: "oxlint", rule: "s", file: "a.ts", was: 3, now: 1 }] });
+    expect(fails(result)).toBe(true);
+    expect(fails(compare(lowered(baseline, current), current))).toBe(false);
+  });
+
+  it("lowers each count to the lower of its record and the run's, and never raises one: a rise, a new file and a new rule stay out", () => {
+    const baseline = { oxlint: { r: { "a.ts": 2, "b.ts": 1, "gone.ts": 4 }, s: { "a.ts": 3 } } };
+    const current = { oxlint: { r: { "a.ts": 1, "b.ts": 5, "new.ts": 2 }, s: { "a.ts": 3 }, t: { "a.ts": 1 } }, knip: { files: { "x.ts": 1 } } };
+    expect(lowered(baseline, current)).toEqual({ oxlint: { r: { "a.ts": 1, "b.ts": 1 }, s: { "a.ts": 3 } } });
   });
 
   it("passes counts equal to the record", () => {
     const counts = { oxlint: { r: { "a.ts": 2 } }, knip: { exports: { "b.ts": 1 } } };
-    expect(fails(compare(counts, counts), "check")).toBe(false);
+    expect(fails(compare(counts, counts))).toBe(false);
   });
 
-  it("accepts one named rule's counts as they are and changes nothing else", () => {
-    const baseline = { oxlint: { r: { "a.ts": 1 }, s: { "a.ts": 5 }, t: { "a.ts": 1 } } };
+  it("accepts the counts of a rule the record lacks, changes nothing else, and refuses a rule it holds or one with no finding", () => {
+    const baseline = { oxlint: { r: { "a.ts": 1 } } };
     const current = { oxlint: { r: { "a.ts": 2, "b.ts": 1 }, s: { "a.ts": 7 } }, knip: { files: { "x.ts": 1 } } };
-    expect(accept(baseline, current, "r")).toEqual({ oxlint: { r: { "a.ts": 2, "b.ts": 1 }, s: { "a.ts": 5 }, t: { "a.ts": 1 } } });
-    expect(accept(baseline, current, "t")).toEqual({ oxlint: { r: { "a.ts": 1 }, s: { "a.ts": 5 } } });
-    expect(accept(baseline, current, "files")).toEqual({ ...baseline, knip: { files: { "x.ts": 1 } } });
-    expect(() => accept(baseline, current, "no-such-rule")).toThrow(/no-such-rule/);
+    expect(accept(baseline, current, "s")).toEqual({ kind: "record", record: { oxlint: { r: { "a.ts": 1 }, s: { "a.ts": 7 } } } });
+    expect(accept(baseline, current, "files")).toEqual({ kind: "record", record: { ...baseline, knip: { files: { "x.ts": 1 } } } });
+    expect(accept(baseline, current, "r")).toEqual({ kind: "error", error: expect.stringMatching(/already holds r/) });
+    expect(accept(baseline, current, "no-such-rule")).toEqual({ kind: "error", error: expect.stringMatching(/no-such-rule/) });
   });
 
   it("writes the record with its keys in order", () => {
@@ -118,11 +115,10 @@ describe("tools/lint.mjs", () => {
     expect(directiveProblems(`/${"*"}*\n * The one way allowed is oxlint-disable-next-line, on its own line.\n */`)).toEqual([]);
   });
 
-  it("fails the run, and lowers no record, while a silencing comment breaks the rule", () => {
+  it("fails the run while a silencing comment breaks the rule", () => {
     const counts = { oxlint: { r: { "a.ts": 2 } } };
     const result = compare(counts, counts);
-    expect(fails(result, "check", ["a.ts line 1: oxlint-disable"])).toBe(true);
-    expect(fails(result, "lower", ["a.ts line 1: oxlint-disable"])).toBe(true);
-    expect(fails(result, "lower", [])).toBe(false);
+    expect(fails(result, ["a.ts line 1: oxlint-disable"])).toBe(true);
+    expect(fails(result, [])).toBe(false);
   });
 });

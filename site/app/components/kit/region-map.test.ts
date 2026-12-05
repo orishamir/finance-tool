@@ -184,9 +184,9 @@ describe("the legend's items for the band", () => {
   it("leaves out a pair whose band covers under a hundredth of the plot", () => {
     const g = planeGrid();
     // the lead under 1 only at one node of the 121
-    const one: RegionGrid = { ...g, ahead: g.ahead.map((a, k) => (k === 60 ? 0.5 : 1)) };
+    const one: RegionGrid = { ...g, ahead: g.ahead.map((_a, k) => (k === 60 ? 0.5 : 1)) };
     expect(stripedPairs(one)).toEqual([]);
-    const two: RegionGrid = { ...g, ahead: g.ahead.map((a, k) => (k === 60 || k === 61 ? 0.5 : 1)) };
+    const two: RegionGrid = { ...g, ahead: g.ahead.map((_a, k) => (k === 60 || k === 61 ? 0.5 : 1)) };
     expect(stripedPairs(two).length).toBe(1);
   });
 
