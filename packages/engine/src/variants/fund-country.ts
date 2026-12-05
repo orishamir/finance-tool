@@ -39,7 +39,7 @@ export interface RuleFigure {
 export type DistributionWithholding = { readonly kind: "none"; readonly rule: string } | { readonly kind: "treaty-dividend-by-form"; readonly treaty: string; readonly withForm: RuleFigure; readonly withoutForm: RuleFigure; readonly noTreaty: string };
 
 /** F-20, by the fund's country: its withholding on a distribution. */
-export const DISTRIBUTION_WITHHOLDING: Record<ForeignFundCountry, DistributionWithholding> = {
+export const DISTRIBUTION_WITHHOLDING: Readonly<Record<ForeignFundCountry, DistributionWithholding>> = {
   ireland: { kind: "none", rule: "TXF-28" },
   luxembourg: { kind: "none", rule: "TXF-62" },
   // a US fund is a US corporation for the treaty, so the tax withheld on its distribution is a dividend's (TXF-41), at the treaty's rate
@@ -93,7 +93,7 @@ export interface CountryTax {
  */
 export type CountryFundTax = { readonly kind: "none"; readonly rule: string } | { readonly kind: "in-fee"; readonly taxes: readonly CountryTax[] } | { readonly kind: "not-read" };
 
-export const COUNTRY_FUND_TAX: Record<FundCountry, CountryFundTax> = {
+export const COUNTRY_FUND_TAX: Readonly<Record<FundCountry, CountryFundTax>> = {
   ireland: { kind: "none", rule: "TXF-66" },
   // the subscription tax, where the fund pays it, is a payment from its assets that the EU cost methods count in its TER or ongoing charges,
   // the fee the run charges (TXF-65, the method's reading)

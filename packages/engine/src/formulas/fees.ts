@@ -17,7 +17,7 @@ export interface Commission {
    * F-12, F-101 The currency of each sum that is not in the line's (`in`): a sum a group or the person sets in shekels over a line whose sums are
    * in the fund's currency, or the reverse. Each sum is read at its own currency's rate, so the line's other sums keep theirs.
    */
-  readonly sumIn?: Partial<Record<CommissionSum, "nis" | "instrument">>;
+  readonly sumIn?: Partial<Readonly<Record<CommissionSum, "nis" | "instrument">>>;
   /**
    * A flat price for an order up to a sum (BRK-54); a larger order pays the rest of the line. Both in NIS, or the instrument's currency under `in`.
    * On a conversion it is the one-step form of a price by size (`SizedConversion`, `sizedOf`).

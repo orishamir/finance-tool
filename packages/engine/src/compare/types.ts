@@ -28,7 +28,7 @@ export interface CoverageEntry<K extends string> {
 /** `considered`, the count per outcome, every row not compared with its reasons, the invariant. */
 export interface CoverageLine<K extends string> {
   readonly considered: number;
-  readonly counts: Record<K, number>;
+  readonly counts: Readonly<Record<K, number>>;
   readonly notRanked: readonly CoverageEntry<K>[];
   readonly invariant: { readonly ok: boolean; readonly sum: number; readonly duplicates: readonly string[] };
 }

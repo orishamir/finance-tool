@@ -14,7 +14,7 @@ export type CompanyCountry = (typeof COMPANY_COUNTRIES)[number];
 export type DividendRegion = "us" | "europe" | "world";
 
 /** F-107: the countries each region is bounded over, those of TXF-53 in it. */
-export const REGION_COUNTRIES: Record<DividendRegion, readonly CompanyCountry[]> = {
+export const REGION_COUNTRIES: Readonly<Record<DividendRegion, readonly CompanyCountry[]>> = {
   us: ["us"],
   europe: ["uk", "ch", "fr", "de", "nl"],
   world: ["us", "uk", "ch", "fr", "de", "nl", "jp", "ca"],
@@ -47,7 +47,7 @@ export type IndexPublisher = (typeof INDEX_PUBLISHERS)[number];
  * ("Foreign" column, TXF-59), the rule MSCI World and ACWI read too; for S&P Dow Jones Indices, each company country's own rate (TXF-53),
  * read through its statement (ETF-126) as for the S&P 500.
  */
-export const PUBLISHER_NET: Record<IndexPublisher, { readonly rule: string; readonly rates: string }> = {
+export const PUBLISHER_NET: Readonly<Record<IndexPublisher, { readonly rule: string; readonly rates: string }>> = {
   msci: { rule: "TXF-59", rates: "TXF-59" },
   "sp-dji": { rule: "ETF-126", rates: "TXF-53" },
 };
@@ -164,7 +164,7 @@ const starred = (c: CompanyCountry, question: string): Cell => ({ ...domestic(c)
 interface InsideTaxRow {
   readonly rule: string;
   readonly cites?: readonly string[];
-  readonly cells: Record<CompanyCountry, Cell>;
+  readonly cells: Readonly<Record<CompanyCountry, Cell>>;
 }
 
 /**
@@ -172,7 +172,7 @@ interface InsideTaxRow {
  * A cell whose low end the rule base leaves at the domestic rate (a treaty not read) is the domestic rate at both ends; where the table
  * stars it, with the question that holds it open.
  */
-export const INSIDE_TAX_ROWS: Record<FundCountry, InsideTaxRow> = {
+export const INSIDE_TAX_ROWS: Readonly<Record<FundCountry, InsideTaxRow>> = {
   ireland: {
     rule: "TXF-54",
     cells: {

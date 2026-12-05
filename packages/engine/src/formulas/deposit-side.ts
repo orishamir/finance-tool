@@ -30,7 +30,7 @@ export function deductionValue(brackets: readonly Bracket[], income: number, ded
  * for, so it is an upper bound on the tax and a credit capped at it may be larger than the credit the person gets.
  */
 export interface YearTax {
-  on(taxable: number): number;
+  readonly on: (taxable: number) => number;
   readonly gap: "G-23" | null;
 }
 

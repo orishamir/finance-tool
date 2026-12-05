@@ -29,7 +29,7 @@ export type ReadingId = FallReadingId | TaxIndexReadingId | InsideTaxReadingId |
 export interface FallReading {
   readonly id: FallReadingId;
   /** The amount `value` after one yearly move per entry of `rises` (each a year's CPI rise, a fraction, below zero for a fall), in order. */
-  amount(value: number, rises: readonly number[]): number;
+  readonly amount: (value: number, rises: readonly number[]) => number;
 }
 
 /**
@@ -263,7 +263,7 @@ function sameValue(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => sameValue(x, b[i]));
   if (a && b && typeof a === "object" && typeof b === "object") {
     const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-    return [...keys].every((k) => sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+    return [...keys].every((k) => sameValue((a as Readonly<Record<string, unknown>>)[k], (b as Readonly<Record<string, unknown>>)[k]));
   }
   return a === b;
 }
@@ -276,7 +276,7 @@ function sameValue(a: unknown, b: unknown): boolean {
 export function sameResult<R extends object>(a: R, b: R, fields: ResultFields<R>): boolean {
   const role = fields as Readonly<Record<string, FieldRole | undefined>>;
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  return [...keys].every((k) => !compared(role[k]) || sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+  return [...keys].every((k) => !compared(role[k]) || sameValue((a as Readonly<Record<string, unknown>>)[k], (b as Readonly<Record<string, unknown>>)[k]));
 }
 
 /** Whether a field of this role is compared across readings: an output, the declared value among them, or a field not declared. */
@@ -289,7 +289,7 @@ function valueReader<R extends object>(fields: ResultFields<R>): (r: R) => numbe
   if (!declared || more.length > 0) throw new Error(`a cautious reading reads the one value its result type declares; this one declares ${values.length}`);
   const key = declared[0];
   return (r) => {
-    const v = (r as Record<string, unknown>)[key];
+    const v = (r as Readonly<Record<string, unknown>>)[key];
     if (typeof v !== "number") throw new Error(`a cautious reading reads ${key}, which a result gave as ${typeof v}`);
     return v;
   };

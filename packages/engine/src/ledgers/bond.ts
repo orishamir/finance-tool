@@ -88,6 +88,7 @@ function runBondUnder(input: BondInput, ctx: RunContext): RunResult {
   };
 
   const detail: Record<string, number> = {};
+  // oxlint-disable-next-line finance/mutable-field -- each coupon's figure, named as the month loop pays it
   let couponCount = 0;
   // TXS-06: the exit tax year's custody and the account's periodic fee, which the gain counts where its computation does (G-20)
   let exitYearCustody = 0;

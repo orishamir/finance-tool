@@ -14,6 +14,7 @@ export interface Accounted<K extends string> {
  * the comparison), and checks the invariant. `kinds` names every outcome so each has a count, zero included.
  */
 export function coverageLine<K extends string>(entries: readonly Accounted<K>[], kinds: readonly K[], positive: readonly K[]): CoverageLine<K> {
+  // oxlint-disable-next-line finance/mutable-field -- a count per kind, added to as each entry is read
   const counts = Object.fromEntries(kinds.map((k) => [k, 0])) as Record<K, number>;
   const seen = new Set<string>();
   const duplicates: string[] = [];

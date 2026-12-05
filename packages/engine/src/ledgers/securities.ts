@@ -1309,13 +1309,13 @@ function securitiesLedgerAt(input: SecuritiesInput, ctx: RunContext, trace: Acti
   // month's exchange rate, one unit's price in shekels, so a page or test can count the units sold (`exitGross / exitUnitPrice`), and the
   // shekels the sale's conversion converts
   const exitUnitPrice = tariff.currency ? sharePrice(T) : undefined;
-  const exitDetail: Record<string, number> =
+  const exitDetail: Readonly<Record<string, number>> =
     exitUnitPrice !== undefined ? { exitGross: gross, exitFxRate: fxRate(T), exitUnitPrice: exitUnitPrice * fxRate(T), exitConverted: converted } : {};
   // F-109: what whole units did to the monthly purchases, for the page's line on the row
-  const unitDetail: Record<string, number> = unitBuy ? { wholeUnits: 1, unitPrice: unitBuy.price, cashLeft: waitingNis + heldAtExit } : {};
+  const unitDetail: Readonly<Record<string, number>> = unitBuy ? { wholeUnits: 1, unitPrice: unitBuy.price, cashLeft: waitingNis + heldAtExit } : {};
   // A-28, F-12, F-109: the monthly purchases, those placed and those whose cash waited, and of those placed, the ones whose commission was the
   // line's minimum or its cap, by a house's price list (a deal's orders are its own, F-128)
-  const orderDetail: Record<string, number> = { monthlyBuys: wait.monthly, monthlyOrders: wait.placed, monthlySkipped: wait.skipped, ...(dc ? {} : { monthlyAtMinimum: wait.atMinimum, monthlyCapped: wait.capped, monthlyFixed: wait.fixed, monthlyAtMinimumStanding: wait.standingAtMinimum, monthlyCappedStanding: wait.standingCapped, monthlyFixedStanding: wait.standingFixed }) };
+  const orderDetail: Readonly<Record<string, number>> = { monthlyBuys: wait.monthly, monthlyOrders: wait.placed, monthlySkipped: wait.skipped, ...(dc ? {} : { monthlyAtMinimum: wait.atMinimum, monthlyCapped: wait.capped, monthlyFixed: wait.fixed, monthlyAtMinimumStanding: wait.standingAtMinimum, monthlyCappedStanding: wait.standingCapped, monthlyFixedStanding: wait.standingFixed }) };
   // F-128: the months each of a deal's fees was charged within its steps, out of the run as data for the page's marks
   const reached = (r: RunResult): RunResult => (dc ? { ...r, dealReach: dc.reach() } : r);
 

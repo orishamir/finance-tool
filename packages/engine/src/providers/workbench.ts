@@ -56,7 +56,7 @@ export interface EnteredTariff {
 
 /** What the run holds that a layered account may need (F-101): the shekels per unit of a currency, the fund's class and currency, its share price. */
 export interface LayeredRun {
-  readonly fx: Record<string, number> | undefined;
+  readonly fx: Readonly<Record<string, number>> | undefined;
   readonly instrumentClass: string;
   readonly currency: { readonly code: string; readonly startRate: number } | undefined;
   readonly sharePrice: number | undefined;
@@ -101,7 +101,7 @@ export interface DealRun {
   /** The fund's currency (ISO), null for shekels. */
   readonly currency: string | null;
   readonly distributes: boolean;
-  readonly fx: Record<string, number> | undefined;
+  readonly fx: Readonly<Record<string, number>> | undefined;
 }
 
 /** A deal account with no price for this run, and why, in the caller's words for it (a fee not priced yet, no case for what the plan buys). */
@@ -128,7 +128,7 @@ export interface DealProvider {
 }
 
 /** A record's gain item (data-schema 3.6, `gain_tax.counts`) as a run counts it (`GainItem`). */
-const GAIN_ITEM_OF: Record<NonNullable<FeesSnapshot["gain_tax"]>["counts"][number]["item"], GainItem> = {
+const GAIN_ITEM_OF: Readonly<Record<NonNullable<FeesSnapshot["gain_tax"]>["counts"][number]["item"], GainItem>> = {
   purchase_commission: "purchase",
   sale_commission: "sale",
   custody_fee: "custody",
@@ -144,6 +144,7 @@ export function gainTaxOfRecord(snapshot: { readonly provider: Pick<FeesSnapshot
   const g = snapshot.gain_tax;
   if (!g) return snapshot.provider.class === "foreign_broker" ? { by: "self" } : WITHHELD_NOTHING_CONFIRMED;
   if (g.computed_by === "self") return { by: "self" };
+  // oxlint-disable-next-line finance/mutable-field -- filled item by item from the record's counts
   const counts: Partial<Record<GainItem, readonly string[]>> = {};
   for (const c of g.counts) counts[GAIN_ITEM_OF[c.item]] = c.rule_ids;
   return { by: "withholder", counts, ...(g.searched_in?.length ? { read: true } : {}) };
@@ -180,7 +181,7 @@ export interface WorkbenchInput {
    * dollars, euros or pounds (per share, minimum, maximum). The site fills it from the ECB series with `crossRate` (F-84). A provider
    * whose line needs a currency this does not hold is "not comparable" (`needs-fx-rate`).
    */
-  readonly fx?: Record<string, number>;
+  readonly fx?: Readonly<Record<string, number>>;
   /** P-01 as a fraction (`tieThreshold`). */
   readonly theta: number;
   /**
@@ -314,7 +315,7 @@ export interface DecidingFeeType {
   /** The fee type with the largest absolute gap between the top two; null when every gap is zero. */
   readonly line: FeeLine | null;
   /** Second minus top, per type: positive means the type costs the runner-up more. */
-  readonly gaps: Partial<Record<FeeLine, number>>;
+  readonly gaps: Partial<Readonly<Record<FeeLine, number>>>;
 }
 
 export interface ProviderRanking {
@@ -390,7 +391,7 @@ function nis(vo: ValueObject, what: string): number {
 
 const USD_UNITS = new Set(["usd", "usd_per_trade"]);
 /** The currency a fixed amount of a tariff line is printed in, by its unit (F-12): one table, so a bound in any of them is converted the same way (F-84). */
-const CURRENCY_OF_UNIT: Partial<Record<ValueObject["unit"], string>> = { usd: "USD", usd_per_trade: "USD", eur: "EUR", gbp_per_trade: "GBP" };
+const CURRENCY_OF_UNIT: Partial<Readonly<Record<ValueObject["unit"], string>>> = { usd: "USD", usd_per_trade: "USD", eur: "EUR", gbp_per_trade: "GBP" };
 
 /**
  * The run's instrument currency, with the dollar's rate beside another currency's where the run holds one (`fx`): TXF-27's threshold, in
@@ -910,7 +911,7 @@ export type AccountKind = "price-list" | "deal";
  * trade line a house's list prices the fund on names its exchange in its band, which the caller picks (F-63), not the listing.
  */
 export function listingChangesRun(input: Pick<WorkbenchInput, "instrumentClass" | "fund">, account: AccountKind): boolean {
-  const changes: Record<AccountKind, () => boolean> = { deal: () => true, "price-list": () => unitPriced(input) };
+  const changes: Readonly<Record<AccountKind, () => boolean>> = { deal: () => true, "price-list": () => unitPriced(input) };
   return changes[account]();
 }
 
@@ -1316,6 +1317,7 @@ export function providerWorkbench(input: WorkbenchInput, ctx: RunContext): Provi
   // read from the rows' split, so it runs only when first read too
   const decide = once(() => {
     if (!top || !second) throw new Error("unreachable: read only with two ranked providers");
+    // oxlint-disable-next-line finance/mutable-field -- each line's gap, set as the loop over the lines reads it
     const gaps: Partial<Record<FeeLine, number>> = {};
     let line: FeeLine | null = null;
     let best = 0;

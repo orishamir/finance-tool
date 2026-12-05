@@ -47,7 +47,7 @@ export type GainTax =
   | { readonly by: "self" }
   | {
       readonly by: "withholder";
-      readonly counts: Partial<Record<GainItem, readonly string[]>>;
+      readonly counts: Partial<Readonly<Record<GainItem, readonly string[]>>>;
       /**
        * Whether the house's documents were read for what its computation counts (its record's `gain_tax.searched_in`), so an item they do
        * not name was not found there; absent, they were not read (an account typed by hand, or a house whose record names no search).
@@ -62,7 +62,7 @@ export const WITHHELD_NOTHING_CONFIRMED: GainTax = { by: "withholder", counts: {
 export const gainTaxOf = (given: GainTax | undefined, broker?: "israeli" | "foreign"): GainTax => given ?? (broker === "foreign" ? { by: "self" } : WITHHELD_NOTHING_CONFIRMED);
 
 /** F-09: whether a computation counts each item in the gain, and the rules a withholder's counting of each rests on (none for `self`, whose counting is TXS-06's). */
-export type GainCounted = Record<GainItem, boolean> & { readonly rules: Partial<Record<GainItem, readonly string[]>>; readonly read: boolean };
+export type GainCounted = Readonly<Record<GainItem, boolean>> & { readonly rules: Partial<Readonly<Record<GainItem, readonly string[]>>>; readonly read: boolean };
 
 /** Every item counted, as the person's own computation counts them (TXS-06). */
 export const ALL_COUNTED: GainCounted = { purchase: true, sale: true, custody: true, account: true, rules: {}, read: true };
@@ -83,7 +83,7 @@ export function gainCounted(g: GainTax): GainCounted {
  * F-09, method §13: the rules a withholder's counting rests on, of each item that went into the gain (`entered`), read and taken on the exit's
  * book, so a figure resting on a house's own words carries that rule's strength (an institution's, TXS-47).
  */
-export function takeCounted(book: RuleBook, counted: GainCounted, entered: Partial<Record<GainItem, boolean>>): void {
+export function takeCounted(book: RuleBook, counted: GainCounted, entered: Partial<Readonly<Record<GainItem, boolean>>>): void {
   for (const item of GAIN_ITEMS) {
     if (!counted[item] || !entered[item]) continue;
     for (const id of counted.rules[item] ?? []) {
@@ -145,12 +145,12 @@ export function reachesTie(ctx: Pick<RunContext, "tieThreshold">, own: number, l
  * one together, and a bound that reaches it alone is raised anyway, so a small doubt does not ride on it. The sum is never more than `tax`:
  * a tax cannot fall by more than itself.
  */
-export function boundsRaised<K extends string>(ctx: Pick<RunContext, "tieThreshold">, bounds: Readonly<Record<K, number>>, left: number, tax: number): Record<K, boolean> {
+export function boundsRaised<K extends string>(ctx: Pick<RunContext, "tieThreshold">, bounds: Readonly<Record<K, number>>, left: number, tax: number): Readonly<Record<K, boolean>> {
   const tie = (ctx.tieThreshold ?? 0) * Math.max(0, left);
   const keys = Object.keys(bounds) as K[];
   const below = keys.reduce((sum, k) => (bounds[k] >= ROUNDING && bounds[k] < tie ? sum + bounds[k] : sum), 0);
   const together = Math.min(below, Math.max(0, tax)) >= tie;
-  return Object.fromEntries(keys.map((k) => [k, bounds[k] >= ROUNDING && (bounds[k] >= tie || together)])) as Record<K, boolean>;
+  return Object.fromEntries(keys.map((k) => [k, bounds[k] >= ROUNDING && (bounds[k] >= tie || together)])) as Readonly<Record<K, boolean>>;
 }
 
 /**
@@ -492,7 +492,8 @@ export class OrderCash {
 
 /** Running totals a ledger keeps while it steps through the months. */
 export class Tally {
-  fees = emptyFees();
+  // oxlint-disable-next-line finance/mutable-field -- each fee line's running total, added to by every charge in the hot loop
+  fees: Record<FeeType, number> = emptyFees();
   taxDuring = 0;
   paidIn = 0;
   // oxlint-disable-next-line finance/mutable-array -- the run's flags, raised as each month meets one; `result` hands them out at the end
@@ -503,7 +504,8 @@ export class Tally {
   statements: FundStatement[] = [];
 
   /** F-91 on a run in whole units: each fee in units of the fund's total-return index at the time it was paid (`grow`), so `feesCarried` is what it would be worth at the exit. */
-  private carried = emptyFees();
+  // oxlint-disable-next-line finance/mutable-field -- each fee line's running total in index units, added to by every charge in the hot loop
+  private carried: Record<FeeType, number> = emptyFees();
   private growth = 1;
   private grows = false;
   /** F-109 on a run in whole units: the waiting cash in units of the same index, entered at a month's start and left at its end (`waitFrom`, `waitTo`). */
@@ -513,7 +515,8 @@ export class Tally {
   // oxlint-disable-next-line finance/mutable-array -- added to in place by each charge of the deal's fee, in the hot loop
   private carriedBy: number[] = [];
   /** F-91: the tax on distributions the money each pot carries would have paid, nominal, as `tax_real` counts tax (`distributionTaxed`). */
-  private carriedTax = emptyFees();
+  // oxlint-disable-next-line finance/mutable-field -- each fee line's tax on distributions, added to by every distribution in the hot loop
+  private carriedTax: Record<FeeType, number> = emptyFees();
   private waitedTax = 0;
   // oxlint-disable-next-line finance/mutable-array -- added to in place by each distribution's tax, in the hot loop
   private carriedByTax: number[] = [];
@@ -657,7 +660,7 @@ export class Tally {
       readonly nominal: number;
       readonly index: readonly number[];
       readonly taxAtExit: number;
-      readonly detail?: Record<string, number>;
+      readonly detail?: Readonly<Record<string, number>>;
       readonly outcome?: Outcome;
       readonly formulas: readonly string[];
     },
@@ -682,7 +685,7 @@ export class Tally {
       profileUsed: book.profileUsed(),
       ...(this.statements.length ? { statements: this.statements } : {}),
       ...(this.creditPoints ? { creditPoints: this.creditPoints } : {}),
-      ...(this.grows ? { feesCarried: Object.fromEntries(Object.entries(this.carried).map(([k, v]) => [k, v * this.growth + this.carriedTax[k as FeeType]])) as Record<FeeType, number> } : {}),
+      ...(this.grows ? { feesCarried: Object.fromEntries(Object.entries(this.carried).map(([k, v]) => [k, v * this.growth + this.carriedTax[k as FeeType]])) as Readonly<Record<FeeType, number>> } : {}),
       ...(this.grows && this.waits ? { waitingCarried: this.waited * this.growth + this.waitedTax } : {}),
       ...(this.carriedBy.length ? { feesCarriedBy: Array.from(this.carriedBy, (v, i) => (v ?? 0) * this.growth + (this.carriedByTax[i] ?? 0)) } : {}),
     };

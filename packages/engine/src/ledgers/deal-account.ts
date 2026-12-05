@@ -168,38 +168,38 @@ export interface DealCharges {
    * placed when what is held is worth `balance`, at the rate and unit price of month `rateMonth` (the amount now's, month 0, as the
    * house's row reads it; `m` where not given).
    */
-  order(m: number, fresh: number, held: number, ask: number | null, balance: number, rateMonth?: number): DealOrder;
+  readonly order: (m: number, fresh: number, held: number, ask: number | null, balance: number, rateMonth?: number) => DealOrder;
   /** F-14 the shares of what is held due in month `m` on `value`, and the share of a shekel more that they take (F-91). */
-  held(m: number, value: number): Charged & { readonly atRate: number };
+  readonly held: (m: number, value: number) => Charged & { readonly atRate: number };
   /** F-17, F-102 the sums due in month `m` on an account holding `value`, before what the account holds limits them. */
-  sums(m: number, value: number): DealSums;
+  readonly sums: (m: number, value: number) => DealSums;
   /** F-103 the charges on a dividend paid in month `m` on a holding of `value`, before what is held limits them. */
-  event(m: number, value: number): Charged;
+  readonly event: (m: number, value: number) => Charged;
   /**
    * F-09 the sale's charges in month `m` on `gross`, and the conversion of the proceeds `converted`, sold when what is held is worth
    * `balance`: each at most what it is charged on.
    */
-  sale(m: number, gross: number, balance: number): Charged;
-  convertOut(m: number, converted: number, balance: number): Charged;
+  readonly sale: (m: number, gross: number, balance: number) => Charged;
+  readonly convertOut: (m: number, converted: number, balance: number) => Charged;
   /** F-128: whether a fee is charged within a month's orders or trading, which the run then settles (`activityKey`). */
   readonly readsActivity: boolean;
   /**
    * F-128: the step of every fee charged within a month's orders or trading that `activity` puts each charge of months 1 to `T` in, as one
    * key: two runs whose keys agree price every such charge in the same steps.
    */
-  activityKey(activity: (m: number) => MonthActivity, T: number): string;
+  readonly activityKey: (activity: (m: number) => MonthActivity, T: number) => string;
   /**
    * F-102 with BANK-35: what the current account is charged for month `m`, a month's worth, for the cap's flag: each of its fees that
    * month's steps charge (a card split by a month's trading, or by the value held at `value`, charges one step's price, never the sum of
    * its steps; it is never split by the month's orders, whose step is the deal's pick), at its sum over the months it covers. Read once
    * the month's orders are placed.
    */
-  accountMonthly(m: number, value: number): number;
+  readonly accountMonthly: (m: number, value: number) => number;
   /**
    * F-128: for each fee with a step (of an action's size, of the value held, of a month's orders or trading, or of the balance), the run
    * months in which a charge of the run fell in all its steps, in order; empty for a fee with none.
    */
-  reach(): readonly (readonly number[])[];
+  readonly reach: () => readonly (readonly number[])[];
 }
 
 const monthIndex = (c: CalendarMonth): number => c.y * 12 + c.m - 1;
@@ -264,8 +264,8 @@ export function dealCharges(account: DealAccount, run: DealRunFacts): DealCharge
     }
     return p;
   };
-  const rateCache: Record<string, number>[] = [];
-  const ratesAt = (m: number): Record<string, number> => {
+  const rateCache: Readonly<Record<string, number>>[] = [];
+  const ratesAt = (m: number): Readonly<Record<string, number>> => {
     const k = Math.max(0, m);
     let r = rateCache[k];
     if (!r) {

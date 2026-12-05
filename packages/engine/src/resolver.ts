@@ -88,7 +88,7 @@ export class MissingRuleError extends Error {
   }
 }
 
-const labelFor: Partial<Record<Strength, RuleLabel["code"]>> = {
+const labelFor: Partial<Readonly<Record<Strength, RuleLabel["code"]>>> = {
   secondary: "secondary-source",
   institution: "institution-source",
 };
@@ -100,22 +100,24 @@ export interface RuleBook {
   /** The calendar tax year the book reads in: the run's, or a later one (`inYear`). */
   readonly taxYear: number;
   /** A percentage figure, returned as a fraction (25 → 0.25). */
-  rate(ruleId: string, figure: string): number;
+  readonly rate: (ruleId: string, figure: string) => number;
   /** A money, count or period figure. A money figure in another currency must name it. */
-  amount(ruleId: string, figure: string, currency?: string): number;
+  readonly amount: (ruleId: string, figure: string, currency?: string) => number;
   /** A figure that is a fact rather than a number (a boolean or a text), as stored. */
-  fact(ruleId: string, figure: string): number | string | boolean | null;
+  readonly fact: (ruleId: string, figure: string) => number | string | boolean | null;
   /** An income-tax schedule, rates as fractions. */
-  brackets(ruleId: string, figure: string): readonly Bracket[];
+  readonly brackets: (ruleId: string, figure: string) => readonly Bracket[];
   /** Records that a rule with no figure governs this run (a treatment, not a number). */
-  cite(ruleId: string): void;
+  readonly cite: (ruleId: string) => void;
   /**
    * A view on the same store whose every read is a changed use on `part` (a `fees` use always on its fee line, a `taxDuring` use on its
    * `TaxLine` where it has one). The view's `inYear` keeps the part and the line; the root book records part null.
    */
-  on(part: Exclude<RunPart, "fees" | "taxDuring">): RuleBook;
-  on(part: "taxDuring", line?: TaxLine): RuleBook;
-  on(part: "fees", line: FeeType): RuleBook;
+  readonly on: {
+    (part: Exclude<RunPart, "fees" | "taxDuring">): RuleBook;
+    (part: "taxDuring", line?: TaxLine): RuleBook;
+    (part: "fees", line: FeeType): RuleBook;
+  };
   /**
    * The same reads with the same checks (an open, stale or missing rule stops the run as a read does), recorded on this book's part and line
    * as a use that changed nothing and so gives no label: a rule looked at before the run knows whether it applies. `took` marks it changed.
@@ -127,22 +129,22 @@ export interface RuleBook {
    * the run names it, and an open rule or a figure past its date does not stop the run on it; a figure the bundle does not hold as one
    * percentage is missing (`MissingRuleError`).
    */
-  glance(ruleId: string, figure: string): number;
+  readonly glance: (ruleId: string, figure: string) => number;
   /**
    * Marks the use of `ruleId` on this book's part and line as changed, adding it if absent, with the figures of the rule's unchanged uses,
    * which are the reads it now says went into this part. It works on the store, so a peek through `inYear(year)` is taken on the book
    * it came from. Throws if the run holds no read of the rule: a rule is taken only after it was read.
    */
-  took(ruleId: string): void;
+  readonly took: (ruleId: string) => void;
   /** Adds a label the rule's strength does not imply (a reading, a derivation, a proxy). */
-  label(code: RuleLabel["code"], ruleId: string): void;
+  readonly label: (code: RuleLabel["code"], ruleId: string) => void;
   /**
    * Adds the site's cautious reading of a case the run settles itself, with no reading to explore: a fund's gap, its report's years or a
    * gap entered for a typed fund, against an index whose version is not said, read at the net version (method F-92 (d),
    * `GapVersionCautiousLabel`); or an added index's publisher not said, charged the dearer of the readings F-133 (e) compares
    * (`PublisherCautiousLabel`).
    */
-  cautious(label: GapVersionCautiousLabel | PublisherCautiousLabel): void;
+  readonly cautious: (label: GapVersionCautiousLabel | PublisherCautiousLabel) => void;
   /**
    * D119, F-04: the reading of a tax-index case a fund's run is made under. A fund whose own documents the site read (`notKnown` absent) is
    * run under the site's own reading (`siteReading`), with a `reading` label on the case's rule, which may be open and so is not read; the
@@ -151,28 +153,28 @@ export interface RuleBook {
    * (`OpenReadingError`, carrying `notKnown` for the label of a cautious reading, `CautiousLabel`), and one made with the question stopping it
    * stops on the rule with the question (`BlockedError`).
    */
-  taxIndex(open: TaxIndexOpenReading, notKnown: NotKnown | undefined): TaxIndexReadingId;
+  readonly taxIndex: (open: TaxIndexOpenReading, notKnown: NotKnown | undefined) => TaxIndexReadingId;
   /**
    * F-65, TXF OQ34: the currency a fund bought on a line in another currency than its index's is measured by. The case names no site
    * reading, so every such fund meets it: the run is made under the reading its context chooses, or stops so that `acrossReadings` can make
    * it under each (`OpenReadingError`, carrying why the site holds no reading of its own, for the label of the cautious reading,
    * `DenominationCautiousLabel`).
    */
-  denomination(open: DenominationOpenReading, why: DenominationWhy): DenominationReadingId;
-  used(): readonly UsedRule[];
+  readonly denomination: (open: DenominationOpenReading, why: DenominationWhy) => DenominationReadingId;
+  readonly used: () => readonly UsedRule[];
   /** The labels of the rules with a changed use (`RuleUse`), and those added (`label`, `taxIndex`). */
-  labels(): readonly Label[];
+  readonly labels: () => readonly Label[];
   /**
    * F-119, F-120: the same rules read in the run's tax year `year` on its grid (1 = the run's own, `taxYearOf`): a money figure or a band's
    * bound that s.120ב freezes (`update_rule` "frozen YYYY-YYYY") is indexed past its freeze, and one linked to the CPI every 1 January
    * ("cpi-linked 1 jan") past the year read, by the run's inflation (`RunYears`); every other figure is as read. What the view reads is
    * recorded with the book's.
    */
-  inYear(year: number): RuleBook;
+  readonly inYear: (year: number) => RuleBook;
   /** Records that the person's age or income changed what the run computed (A-12): a rule it brings in applied. */
-  profile(input: ProfileInput): void;
+  readonly profile: (input: ProfileInput) => void;
   /** The profile inputs `profile` recorded, in a fixed order. */
-  profileUsed(): readonly ProfileInput[];
+  readonly profileUsed: () => readonly ProfileInput[];
 }
 
 /** A taxpayer input a run can rest on (A-12): the age at the start, the yearly income. */
@@ -241,7 +243,7 @@ export function ruleBook(ctx: RunContext, years?: RunYears): RuleBook {
   }
 
   function current(id: string, name: string, f: unknown, use: RuleUseDraft): ValueObject {
-    const byYear = (f as { by_tax_year?: Record<string, ValueObject> }).by_tax_year;
+    const byYear = (f as { by_tax_year?: Readonly<Record<string, ValueObject>> }).by_tax_year;
     const v = byYear ? byYear[String(runYear)] : (f as ValueObject);
     if (!v) throw new FigureNotUpdatedError(id, name);
     if (v.source.strength === "open") throw new BlockedError(id);

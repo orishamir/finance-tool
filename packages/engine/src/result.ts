@@ -116,7 +116,7 @@ export interface PointsTax {
  */
 export interface CreditPoints {
   readonly taxes: readonly PointsTax[];
-  readonly floor?: { readonly nominal: number; readonly detail: Record<string, number>; readonly readings: readonly Flag[] };
+  readonly floor?: { readonly nominal: number; readonly detail: Readonly<Record<string, number>>; readonly readings: readonly Flag[] };
 }
 
 /** The wordings a flag's line may take beside its own (`Flag.form`). */
@@ -127,7 +127,7 @@ export type FlagForm = "unread" | "tax" | "floor";
  * may be lower, beside its own, a relief that may be lower; a reading's `floor`, that only G-23's fall rests on it, beside its own, that the
  * figure leaves a part out. G-20's `unread` says the same as its own in other words: one flag.
  */
-const OWN_FLAG: Record<FlagForm, boolean> = { unread: false, tax: true, floor: true };
+const OWN_FLAG: Readonly<Record<FlagForm, boolean>> = { unread: false, tax: true, floor: true };
 
 const isFlagForm = (s: string | undefined): s is FlagForm => s === "unread" || s === "tax" || s === "floor";
 
@@ -313,7 +313,7 @@ export type InsideTaxEndsLabel = { readonly low: number; readonly high: number; 
 export type NotKnown = "status" | "documents";
 
 /** How much a label says, so a rule keeps its strongest one: the site's cautious reading, then a reading, derivation or proxy, over a source's strength. */
-export const labelWeight: Record<Label["code"], number> = {
+export const labelWeight: Readonly<Record<Label["code"], number>> = {
   "secondary-source": 3,
   "institution-source": 2,
   reading: 4,
@@ -416,12 +416,12 @@ export interface RunResult {
   /** V_T / I_T (F-06). */
   readonly real: number;
   readonly paidIn: number;
-  readonly fees: Record<FeeType, number>;
+  readonly fees: Readonly<Record<FeeType, number>>;
   readonly taxDuring: number;
   readonly taxAtExit: number;
   readonly series: readonly MonthPoint[];
   /** Named intermediate figures a page or test needs (real gain, withheld, refund, the tax at the full rate). */
-  readonly detail: Record<string, number>;
+  readonly detail: Readonly<Record<string, number>>;
   readonly flags: readonly Flag[];
   readonly labels: readonly Label[];
   readonly outcome: Outcome;
@@ -446,7 +446,7 @@ export interface RunResult {
    * F-91 (securities runs): each fee line's payments carried to the exit at the fund's total return from the month each was paid, nominal at
    * the exit; what the money a line took would have been worth in the fund. The split of a whole-units run by fee line reads it (F-63).
    */
-  readonly feesCarried?: Record<FeeType, number>;
+  readonly feesCarried?: Readonly<Record<FeeType, number>>;
   /** F-128, F-91 (a run of an account priced by a deal): each fee of the deal's payments carried the same way, by the fee's index in the deal. */
   readonly feesCarriedBy?: readonly number[];
   /**
@@ -502,6 +502,6 @@ export const RUN_RESULT_FIELDS: ResultFields<RunResult> = {
   profileUsed: "trail",
 };
 
-export function emptyFees(): Record<FeeType, number> {
+export function emptyFees(): Readonly<Record<FeeType, number>> {
   return { deposit: 0, balance: 0, direct: 0, trade: 0, spread: 0, custody: 0, fixed: 0, account: 0, fund: 0, fx: 0, manager: 0 };
 }

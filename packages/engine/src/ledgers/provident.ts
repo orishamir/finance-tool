@@ -452,6 +452,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
   const fellFor = (pot: Pot) => pot.deposits.some((d) => I[T]! < d.index);
   const realGain = (pot: Pot) => pot.balance - pot.deposits.reduce((s, d) => s + (I[T]! >= d.index ? (d.amount * I[T]!) / d.index : d.amount), 0);
   const nominalGain = (pot: Pot) => pot.balance - pot.deposits.reduce((s, d) => s + d.amount, 0);
+  // oxlint-disable-next-line finance/mutable-field -- the exit's named figures, each set by the branch of the exit that computes it
   const detail: Record<string, number> = { grossBalance: gross };
   let taxAtExit: number;
 

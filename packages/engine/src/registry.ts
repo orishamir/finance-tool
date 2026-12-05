@@ -147,7 +147,7 @@ export const runs = { runBond, runDeposit, runMakam, runPension, runProvident, r
  * Formulas in docs/method.md the engine does not compute, each with why: one not built yet (with the release that brings it,
  * architecture §7), one no page uses and whose code is removed (marked not built in the method), or one computed elsewhere.
  */
-export const pending: Record<string, string> = {
+export const pending: Readonly<Record<string, string>> = {
   "F-18": "R4: interest and dividend handling fee, with full tariff detail",
   "F-129": "computed where it is read: the indices page's receipt multiplies F-91's figures by the run's I_T (site/app/components/invest/receipt.tsx, site/app/lib/receipt.ts)",
   "F-130": "computed where it is read: the receipt's end in the shekels of the horizon less its end in today's money (site/app/components/invest/receipt.tsx, site/app/lib/receipt.ts)",

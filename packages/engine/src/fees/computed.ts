@@ -29,7 +29,7 @@ export function computedValue(
   value: number | null,
   unit: ValueObject["unit"],
   formula: string,
-  inputs: Record<string, unknown>,
+  inputs: Readonly<Record<string, unknown>>,
   options: ComputedOptions,
 ): ValueObject {
   const v: ValueObject = {

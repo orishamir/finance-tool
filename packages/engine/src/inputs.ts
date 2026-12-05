@@ -27,7 +27,7 @@ const p05Units = {
   "A-02": "pct_per_year",
   cash_rate: ["pct_per_year", "pct_per_year_effective"],
   annual_income: "nis",
-} as const satisfies Record<string, ValueObject["unit"] | readonly ValueObject["unit"][]>;
+} as const satisfies Readonly<Record<string, ValueObject["unit"] | readonly ValueObject["unit"][]>>;
 
 export type P05Input = keyof typeof p05Units;
 
@@ -69,7 +69,7 @@ export interface InstrumentTerms {
 
 export interface RunInputOptions {
   /** Values the person entered, each replacing its P-05 counterpart (F-67). */
-  readonly entered?: Partial<Record<P05Input, ValueObject>>;
+  readonly entered?: Partial<Readonly<Record<P05Input, ValueObject>>>;
   /** A-12 to A-14, as entered. */
   readonly profile?: Profile;
   /** Take P-05's illustrative `annual_income` as the profile's income when the profile has none. Only the guide page's illustrative run sets it; a comparison never invents an income for the person. */
@@ -89,7 +89,7 @@ export type RunPlan =
 type Family = "provident" | "pension" | "deposit" | "securities" | "makam" | "bond";
 
 /** The run each product uses (a wrapper, or a security run in the account that holds it: D6), and the instrument terms it takes. */
-const runOf: Partial<Record<ProductId, Family>> = {
+const runOf: Partial<Readonly<Record<ProductId, Family>>> = {
   "kupat-gemel-lehashkaa": "provident",
   "keren-hishtalmut": "provident",
   "pension-comprehensive": "pension",
@@ -106,13 +106,13 @@ const runOf: Partial<Record<ProductId, Family>> = {
   "government-bond": "bond",
 };
 
-const notRun: Partial<Record<ProductId, string>> = {
+const notRun: Partial<Readonly<Record<ProductId, string>>> = {
   "child-savings-provident": "its run, on the NII amounts (F-54), is not built",
   "child-savings-bank": "its run, on the NII amounts (F-54), is not built",
   "ira-provident": "exit F-49 is blocked (G-03) and F-48 is not built yet",
 };
 
-const termKeys: Record<Family, { readonly required: readonly (keyof InstrumentTerms)[]; readonly optional: readonly (keyof InstrumentTerms)[] }> = {
+const termKeys: Readonly<Record<Family, { readonly required: readonly (keyof InstrumentTerms)[]; readonly optional: readonly (keyof InstrumentTerms)[] }>> = {
   provident: { required: ["fees"], optional: [] },
   pension: { required: ["fees", "pension"], optional: ["insurance"] },
   deposit: { required: ["deposit"], optional: [] },
@@ -122,7 +122,7 @@ const termKeys: Record<Family, { readonly required: readonly (keyof InstrumentTe
 };
 
 /** Fields of each nested term; any other field (a rate, a yield) would override P-05, so it is an error. */
-const nestedKeys: Partial<Record<keyof InstrumentTerms, readonly string[]>> = {
+const nestedKeys: Partial<Readonly<Record<keyof InstrumentTerms, readonly string[]>>> = {
   fees: ["deposit", "balance", "direct", "discount", "depositDiscount"],
   hishtalmut: ["employment", "monthlySalary", "clockStartMonth", "earlyWithdrawal", "employerMonthly", "money", "salaryFollowsPrices"],
   pension: ["employment", "monthlySalary", "annualIncome", "existingEmployeeRate", "employer"],
@@ -136,7 +136,7 @@ const nestedKeys: Partial<Record<keyof InstrumentTerms, readonly string[]>> = {
 };
 
 /** Tariff lines each run reads; a line the run would ignore is an error, not a silent drop. */
-const tariffKeys: Partial<Record<Family, readonly string[]>> = { makam: ["buy", "sell", "redeem", "custody", "monthlyFee"], bond: ["buy", "sell", "custody", "monthlyFee"] };
+const tariffKeys: Partial<Readonly<Record<Family, readonly string[]>>> = { makam: ["buy", "sell", "redeem", "custody", "monthlyFee"], bond: ["buy", "sell", "custody", "monthlyFee"] };
 
 /**
  * Fund kinds a wrapper can hold. The engine runs a taxable money-market fund with a daily fund's liquidity
@@ -144,7 +144,7 @@ const tariffKeys: Partial<Record<Family, readonly string[]>> = { makam: ["buy", 
  * renewable fund is not in the rule base, and its fund record must say.
  */
 const fundsHeldAsSecurities: readonly Fund["kind"][] = ["israeli-fund", "tase-foreign-fund", "foreign-fund"];
-const fundKinds: Partial<Record<ProductId, readonly Fund["kind"][]>> = {
+const fundKinds: Partial<Readonly<Record<ProductId, readonly Fund["kind"][]>>> = {
   "money-market-fund-daily": ["money-market-daily", "money-market-taxable"],
   "money-market-fund-renewable": ["money-market-renewable"],
   "brokerage-account": fundsHeldAsSecurities,
@@ -152,7 +152,7 @@ const fundKinds: Partial<Record<ProductId, readonly Fund["kind"][]>> = {
 };
 
 /** Instrument terms a wrapper needs beyond its run's own. */
-const extraTerms: Partial<Record<ProductId, keyof InstrumentTerms>> = { "keren-hishtalmut": "hishtalmut", "ira-hishtalmut": "ira" };
+const extraTerms: Partial<Readonly<Record<ProductId, keyof InstrumentTerms>>> = { "keren-hishtalmut": "hishtalmut", "ira-hishtalmut": "ira" };
 
 const depositKind = {
   "bank-deposit": "deposit",
@@ -321,7 +321,7 @@ function checkTerms(id: ProductId, family: Family, t: InstrumentTerms) {
 }
 
 /** P-05's seven inputs (the seventh optional) as numbers in their units, each replaced by the person's entered value when there is one. */
-function scenario(parameters: readonly unknown[], entered: Partial<Record<string, ValueObject>>): Record<Exclude<P05Input, "annual_income">, number> & { readonly annual_income?: number; readonly cash_rate_basis?: RateBasis } {
+function scenario(parameters: readonly unknown[], entered: Partial<Readonly<Record<string, ValueObject>>>): Readonly<Record<Exclude<P05Input, "annual_income">, number>> & { readonly annual_income?: number; readonly cash_rate_basis?: RateBasis } {
   const found = parameters.filter((p) => (p as { method_id?: unknown })?.method_id === "P-05");
   if (found.length !== 1) throw new RecordInputError(`data/parameters/ holds ${found.length} records for P-05; the run needs exactly one`);
   const p = parse(parameterRecord, found[0], "P-05");
@@ -336,11 +336,12 @@ function scenario(parameters: readonly unknown[], entered: Partial<Record<string
     if (!(key in p05Units)) throw new RecordInputError(`entered ${key} has no P-05 counterpart to replace`);
   }
 
+  // oxlint-disable-next-line finance/mutable-field -- the scenario's inputs, set one by one as each is read and checked
   const out = {} as Record<P05Input, number> & { cash_rate_basis?: RateBasis };
   for (const key of keys) {
     const own = entered[key];
     const where = own ? `entered ${key}` : `P-05 inputs.${key}`;
-    const raw = own ?? (inputs as Record<string, unknown>)[key];
+    const raw = own ?? (inputs as Readonly<Record<string, unknown>>)[key];
     if (raw === undefined && p05Optional.includes(key)) continue;
     if (raw === undefined) throw new RecordInputError(`${where} is missing`);
     const v = parse(valueObject, raw, where);

@@ -154,7 +154,7 @@ const index = (c: CalendarMonth): number => c.y * 12 + c.m - 1;
 const monthAt = (i: number): CalendarMonth => ({ y: Math.floor(i / 12), m: (i % 12) + 1 });
 
 /** The side of a trade a fee base is charged on alone (F-111): a load on a purchase, a redemption deduction on a sale. */
-const oneSide: Partial<Record<FeeBase, "buy" | "sell">> = { load: "buy", redemption_deduction: "sell" };
+const oneSide: Partial<Readonly<Record<FeeBase, "buy" | "sell">>> = { load: "buy", redemption_deduction: "sell" };
 
 /** The side a fee is charged on alone, or null where it is charged on both or is not a trade's. */
 export function sideOf(base: DealBase): "buy" | "sell" | null {
@@ -245,7 +245,7 @@ const thirdCharges = (t: DealThird | undefined): boolean => !!t && ((t.kind === 
  */
 export function samePrice(a: DealPrice, b: DealPrice): boolean {
   if (chargesNothing(a) || chargesNothing(b)) return chargesNothing(a) && chargesNothing(b);
-  const norm = (p: DealPrice): Record<string, unknown> => {
+  const norm = (p: DealPrice): Readonly<Record<string, unknown>> => {
     const lifted = "min" in p && p.min === 0 ? { ...p, min: undefined } : p;
     if (lifted.kind !== "action" && lifted.kind !== "perUnit" && lifted.kind !== "perAction") return lifted;
     const { currency, third, ...rest } = lifted;
@@ -325,7 +325,7 @@ export type DealAction = "trade" | "conversion" | "deposit" | "distribution" | "
 export type ChargedOn = { readonly on: "action"; readonly action: DealAction | null; readonly side?: "buy" | "sell" } | { readonly on: "held" } | { readonly on: "account" } | { readonly on: "cover" };
 
 /** The fee bases charged on an action, and which one; the ones a withdrawal is charged on (`exit`) are `null`. */
-const actionOfBase: Partial<Record<FeeBase, DealAction | null>> = {
+const actionOfBase: Partial<Readonly<Record<FeeBase, DealAction | null>>> = {
   trade: "trade",
   spread: "trade",
   creation_redemption: "trade",

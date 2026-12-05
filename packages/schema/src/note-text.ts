@@ -97,21 +97,21 @@ interface NoteWords {
 }
 
 /** The flaws a shown note carries, each with what was found. */
-export function noteFlaws(text: string, words: NoteWords = {}): Partial<Record<NoteFlaw, string>> {
-  const out: Partial<Record<NoteFlaw, string>> = {};
+export function noteFlaws(text: string, words: NoteWords = {}): Partial<Readonly<Record<NoteFlaw, string>>> {
   const ids = text.replace(SLOT, " ").match(RULE_ID);
-  if (ids) out["bare-id"] = ids.join(", ");
   const talk = phrasesIn(text, [...new Set([...(words.talk?.phrases ?? []), ...NOTE_TALK])], words.talk?.allowed ?? []);
-  if (talk.length) out["research-talk"] = talk.map((p) => `"${p}"`).join(", ");
   const said = sameName(text);
   const titles = (words.chipTitles ?? []).filter((t) => sameName(t) && said.includes(sameName(t)));
-  if (titles.length) out["chip-title"] = titles.map((t) => `"${t}"`).join(", ");
   const date = MACHINE_DATE.exec(text);
-  if (date) out["machine-date"] = date[0];
   const run = LATIN_RUN.exec(text);
-  if (run) out.latin = `"${run[0]}"`;
-  if (LEADING_QUOTE.test(text)) out["quote-mark"] = text.trim().slice(0, 20);
   const n = sentenceCount(text);
-  if (n > NOTE_MAX_SENTENCES) out["too-long"] = `${n} sentences`;
-  return out;
+  return {
+    ...(ids ? { "bare-id": ids.join(", ") } : {}),
+    ...(talk.length ? { "research-talk": talk.map((p) => `"${p}"`).join(", ") } : {}),
+    ...(titles.length ? { "chip-title": titles.map((t) => `"${t}"`).join(", ") } : {}),
+    ...(date ? { "machine-date": date[0] } : {}),
+    ...(run ? { latin: `"${run[0]}"` } : {}),
+    ...(LEADING_QUOTE.test(text) ? { "quote-mark": text.trim().slice(0, 20) } : {}),
+    ...(n > NOTE_MAX_SENTENCES ? { "too-long": `${n} sentences` } : {}),
+  };
 }

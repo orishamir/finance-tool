@@ -74,7 +74,7 @@ export const unitPriceUnits = {
   agorot: { code: "ILS", scale: 0.01 },
   usd: { code: "USD", scale: 1 },
   eur: { code: "EUR", scale: 1 },
-} as const satisfies Partial<Record<z.infer<typeof unit>, { readonly code: string; readonly scale: number }>>;
+} as const satisfies Partial<Readonly<Record<z.infer<typeof unit>, { readonly code: string; readonly scale: number }>>>;
 export type UnitPriceUnit = keyof typeof unitPriceUnits;
 export const isUnitPriceUnit = (u: unknown): u is UnitPriceUnit => typeof u === "string" && Object.hasOwn(unitPriceUnits, u);
 
