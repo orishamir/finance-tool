@@ -7,7 +7,7 @@
 // - a file's count fell below its record: run `node tools/lint.mjs --lower` and commit the record, so the findings fixed can't come back.
 // `--lower` sets each count to the lower of its record and what the run found: it never raises a count, whatever the run found.
 // `--accept <rule>` records the counts of a rule the record does not have yet, for a rule just turned on or renamed, and refuses a rule it
-// has. The check also fails on a comment that silences a rule other than the one way code.md allows. tools/lint-hook.mjs holds one file
+// has. The check also fails on a comment that silences a rule other than the one way allowed. tools/lint-hook.mjs holds one file
 // to the same record as an agent edits it.
 // Usage: node tools/lint.mjs [--lower | --accept <rule>]
 import { spawn, spawnSync } from "node:child_process";
@@ -180,8 +180,8 @@ export function accept(baseline, current, rule) {
 }
 
 /**
- * The rules a comment may never silence: a dependency list and the rules of hooks (guidelines/code.md). Oxlint takes a rule under its
- * plugin's name, its package's name, in any case or bare, so a rule is known by the last part of its name, lower-cased.
+ * The rules a comment may never silence, whose findings are always fixed: a dependency list and the rules of hooks. Oxlint takes a rule
+ * under its plugin's name, its package's name, in any case or bare, so a rule is known by the last part of its name, lower-cased.
  */
 const NEVER_SILENCED = new Set(["exhaustive-deps", "rules-of-hooks"]);
 const neverSilenced = (rule) => NEVER_SILENCED.has((rule.split("/").at(-1) ?? "").toLowerCase());
@@ -190,7 +190,7 @@ const neverSilenced = (rule) => NEVER_SILENCED.has((rule.split("/").at(-1) ?? ""
 const RULE = String.raw`[A-Za-z@][\w@/-]*`;
 
 /**
- * Each comment in a source file that silences a rule the way code.md does not allow. The one way allowed is a comment alone on its line
+ * Each comment in a source file that silences a rule other than the one way allowed. The one way allowed is a comment alone on its line
  * (in JSX, inside its braces) that silences the next line: `oxlint-disable-next-line <rule>[, <rule>…] -- <reason>`. Anything else is
  * a problem: an ESLint comment (no ESLint runs here, and Oxlint is set not to read them), an Oxlint comment for a block, a whole file or
  * the line it ends, one after code on its line, one without its rules or its reason, one that silences a rule never silenced, and one in

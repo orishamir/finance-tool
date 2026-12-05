@@ -5,7 +5,7 @@
 const isWrittenString = (node) => (node.type === "Literal" && typeof node.value === "string") || (node.type === "TemplateLiteral" && node.expressions.length === 0);
 
 /** `key in object` with a key that is not written in the code: a key from data is checked with `Object.hasOwn`, since `in` also finds
- * built-in names such as `toString` (code.md, "In the browser"). A private name (`#x in this`) is the class's own. */
+ * built-in names such as `toString`. A private name (`#x in this`) is the class's own. */
 const inDynamicKey = {
   meta: { type: "problem", docs: { description: "`in` with a key from data; use Object.hasOwn" } },
   create: (context) => ({
@@ -82,7 +82,7 @@ const silencing = (comment) => {
   return /^(?:oxlint|eslint)-disable(?:-next-line|-line)?\b/.test(text) ? text : null;
 };
 
-/** Each comment that silences a rule: each is an `unsafe` block (code.md, "Escape hatches are `unsafe`"), so their count is a ratchet. */
+/** Each comment that silences a rule: each is an escape hatch, as Rust's `unsafe` block is, so their count is a ratchet. */
 const disableComment = {
   meta: { type: "problem", docs: { description: "a comment that silences a rule" } },
   create: (context) => ({
@@ -93,8 +93,7 @@ const disableComment = {
   }),
 };
 
-/** A comment that silences a rule without the reason after ` -- `, which says what the compiler or the rule can't see (code.md, "The checks
- * decide"). */
+/** A comment that silences a rule without the reason after ` -- `, which says what the compiler or the rule can't see. */
 const disableReason = {
   meta: { type: "problem", docs: { description: "a silencing comment with no reason" } },
   create: (context) => ({
