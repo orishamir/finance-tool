@@ -1674,9 +1674,9 @@ type Line = { spec: Spec; venue: Venue | null };
  * the lines the panel's answers abroad name (`abroadLines`): a spec for each currency they name, on the one exchange they name it on, or on
  * either where they name it on both (`Place` "unknown-exchange"); in the currency standing in for the one it is bought in (its index's)
  * on either exchange that is its own spec. Saying less must never leave more than saying any of them at the plan's A-03, so each house
- * prices it on the line that leaves the least, fees and tax together (`priceLines`); the one exception is a line in euros away from
- * A-03 = 0, which holds a sum printed in dollars at its start rate (F-12, F-13, F-103), so at P-02's upper bound it can leave a little more
- * than it would. Any other fund has its one line.
+ * prices it on the line that leaves the least, fees and tax together (`priceLines`). A line in euros away from A-03 = 0 holds a sum printed
+ * in dollars at its start rate (F-12, F-13, F-103), a known simplification the answer Europe in euros carries too, measured against the
+ * truth, not against another answer. Any other fund has its one line.
  */
 function linesOf(ctx: Ctx, rec: FundRecord, fs: { spec: Spec }, option: OptionId): { lines: [Line, ...Line[]] } | { reason: Reason } {
   const own: Line = { spec: fs.spec, venue: option === "abroad" ? venueOfFund(rec) : null };
