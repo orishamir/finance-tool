@@ -24,7 +24,8 @@ export function barShare(d: number, unit: number): { share: number; cut: boolean
  * room for it at both ends, so the longest one's figure stays inside the row.
  */
 export function DiffBar({ d, unit, children }: { d: number; unit: number; children?: ReactNode }) {
-  const zero = Math.round(d) === 0;
+  // the same amount where fmt writes it as 0 ₪: under half a shekel either way (fmt rounds a half away from zero)
+  const zero = Math.abs(d) < 0.5;
   const { share, cut } = barShare(d, unit);
   const up = d > 0;
   const tone = up ? "bg-gain" : "bg-loss";
@@ -75,7 +76,7 @@ export function DiffHead({ name, left, versus, less, more, money }: { name: stri
 /** "עוד 4,875 ₪", "פחות 1,524 ₪" or "אותו סכום": the figure (a `Num` of the size, no sign) after a word of fixed width; on a phone the
  *  word stands over the figure, in the row's two lines. */
 export function DiffFigure({ d, words, figure }: { d: number; words: { more: string; fewer: string; same: string }; figure: ReactNode }) {
-  if (Math.round(d) === 0) return <span className="text-muted-foreground">{words.same}</span>;
+  if (Math.abs(d) < 0.5) return <span className="text-muted-foreground">{words.same}</span>;
   return (
     <span className={cx("flex items-baseline gap-1.5 whitespace-nowrap tabular-nums font-medium max-md:flex-col max-md:items-start max-md:gap-0", d < 0 && "text-muted-foreground font-normal")}>
       <span className="w-9 flex-none max-md:w-auto max-md:text-xs">{d < 0 ? words.fewer : words.more}</span>
