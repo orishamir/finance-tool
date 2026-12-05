@@ -1,0 +1,50 @@
+{
+  "id": "TXF-63",
+  "title": "A currency-hedged share class: the hedge's gains and losses reach an Israeli holder only through that class's price and its payouts",
+  "title_he": "סוג יחידות מנוטרל מטבע: הרווח וההפסד מהגידור מגיעים למחזיק בישראל רק דרך המחיר והחלוקות",
+  "text_he": "שום טקסט ישראלי לא מזכיר סוג יחידות מנוטרל מטבע, והכלל נגזר מהפקודה. הגידור הוא של הקרן: היא הצד לחוזים העתידיים על הפרשי שערי מטבע, והמחזיק מחזיק ביחידה ולא בחוזים. לכן הרווח או ההפסד מהגידור מגיעים אליו במחיר היחידה כשהוא מוכר או כשהקרן פודה, ובחלוקה רק אם הקרן מחלקת אותו. מול שער של איזה מטבע נמדד הרווח הריאלי, מטבע סוג היחידות, המטבע שבו היחידה נקנית או המטבע של הנכסים, היא שאלה פתוחה, ועד שתוכרע המספר מחושב על כל אחד מהם ולפי זה שמשאיר למחזיק פחות.",
+  "strength": "primary",
+  "dimensions": [
+    "real-vs-nominal",
+    "currency",
+    "tax-at-exit",
+    "distribution-policy"
+  ],
+  "likely_to_change": "no",
+  "il_finance_file": "tax-securities-foreign.md",
+  "checked": "2026-10-31",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://www.gov.il/BlobFolder/legalinfo/law_pkudat_mas_hachnasa/he/LegalInformation_kesher_%D7%A4%D7%A7%D7%95%D7%93%D7%AA%20%D7%9E%D7%A1%20%D7%94%D7%9B%D7%A0%D7%A1%D7%94%20%5B%D7%A0%D7%95%D7%A1%D7%97%20%D7%97%D7%93%D7%A9%5D%20-%20%D7%9C%D7%90%20%D7%9E%D7%A8%D7%95%D7%91%D7%93.pdf#page=148",
+      "title": "פקודת מס הכנסה [נוסח חדש], נוסח רשות המסים",
+      "title_he": "פקודת מס הכנסה [נוסח חדש], נוסח משולב (רשות המסים)",
+      "publisher": "Israel Tax Authority",
+      "publisher_he": "רשות המסים",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.148, s.88, definition עסקה עתידית",
+      "locator_he": "עמוד 148, סעיף 88, הגדרת עסקה עתידית",
+      "page": 148,
+      "quote": "התחייבות או זכות למסור או לקבל בעתיד כל אחד מאלה",
+      "checked": "2026-10-31",
+      "standing": "consolidated-not-binding"
+    },
+    {
+      "url": "https://www.gov.il/BlobFolder/legalinfo/law_pkudat_mas_hachnasa/he/LegalInformation_kesher_%D7%A4%D7%A7%D7%95%D7%93%D7%AA%20%D7%9E%D7%A1%20%D7%94%D7%9B%D7%A0%D7%A1%D7%94%20%5B%D7%A0%D7%95%D7%A1%D7%97%20%D7%97%D7%93%D7%A9%5D%20-%20%D7%9C%D7%90%20%D7%9E%D7%A8%D7%95%D7%91%D7%93.pdf#page=146",
+      "title": "פקודת מס הכנסה [נוסח חדש], נוסח רשות המסים",
+      "title_he": "פקודת מס הכנסה [נוסח חדש], נוסח משולב (רשות המסים)",
+      "publisher": "Israel Tax Authority",
+      "publisher_he": "רשות המסים",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.146, s.88, definition מדד",
+      "locator_he": "עמוד 146, סעיף 88, הגדרת מדד",
+      "page": 146,
+      "quote": "הנקוב במטבע חוץ או שערכו צמוד למטבע חוץ",
+      "checked": "2026-10-31",
+      "qualifier": "(library 4d9d397e88b5931d)",
+      "standing": "consolidated-not-binding"
+    }
+  ]
+}

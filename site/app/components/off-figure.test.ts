@@ -24,6 +24,7 @@ const markOf = (v: SiteValue) => renderToStaticMarkup(createElement(MemoryRouter
 const OFF: Record<string, "steps" | "kept"> = {
   "TXS-OQ26": "kept",
   "TXF-OQ10": "kept",
+  "TXF-OQ34": "kept",
   "TXG-OQ17": "kept",
   "KGL-OQ15": "kept",
   "G-21": "steps",

@@ -1,6 +1,6 @@
 // D31: a company's figure about its own product is not weak; the same figure out of context is.
 import { describe, expect, it } from "vitest";
-import { foreignInvestmentFundIndex, gapVersionNotSaid, openReadings, type FundStatement, type Label } from "@finance-tool/engine";
+import { denominationIndex, foreignInvestmentFundIndex, gapVersionNotSaid, openReadings, type FundStatement, type Label } from "@finance-tool/engine";
 import type { RuleRecord } from "@finance-tool/schema";
 import { numbers } from "../copy";
 import { fmt } from "./format";
@@ -255,15 +255,28 @@ describe("differenceOf and sumOf", () => {
 describe("the doubt of the site's cautious reading (method §13)", () => {
   const today = "2026-11-08";
   it("has words for the rule of every open case whose split takes the cautious reading, and for no other", () => {
-    expect(Object.keys(numbers.readingDoubt).sort()).toEqual(openReadings.filter((o) => o.onSplit === "cautious").map((o) => o.ruleId).sort());
+    expect(Object.keys(numbers.readingDoubt).sort()).toEqual(openReadings.filter((o) => o.onSplit === "cautious" && o.kind === "tax-index").map((o) => o.ruleId).sort());
   });
   it("has words for every fund a cautious case is met for, one the site does not know: one the person typed, and one whose status is not known where the case reads a status, and none for a fund whose documents were read, which takes the site's own reading (D119)", () => {
-    for (const o of openReadings.filter((x) => x.onSplit === "cautious")) {
+    for (const o of openReadings.filter((x) => x.onSplit === "cautious" && x.kind === "tax-index")) {
       const words = numbers.readingDoubt[o.ruleId];
       expect(words?.documents, o.ruleId).toBeTruthy();
       expect(Object.keys(words ?? {}).every((k) => k === "documents" || k === "status"), o.ruleId).toBe(true);
     }
     expect(numbers.readingDoubt[foreignInvestmentFundIndex.ruleId]?.status).toBeTruthy();
+  });
+  it("has words for the denomination case (TXF OQ34), which every fund it covers meets: one the person typed, one typed with no currency it is bought in, and one whose documents were read, the law alone open", () => {
+    expect(Object.keys(numbers.denominationDoubt).sort()).toEqual(["documents", "law", "line-not-said"]);
+    const of = (denomination: "law" | "documents" | "line-not-said", taken: "line" | "index" = "line") => computed(1, "nis", "F-65", {}, { today, labels: [{ code: "cautious", ruleId: denominationIndex.ruleId, denomination, taken }] });
+    expect(of("law").doubt).toBe(numbers.denominationDoubt.law.line.text);
+    expect(of("documents").doubt).toBe(numbers.denominationDoubt.documents.line.text);
+    expect(of("line-not-said").doubt).toBe(numbers.denominationDoubt["line-not-said"].line.text);
+    // the reading taken is the index's: the words say no currency held still
+    for (const why of ["law", "documents", "line-not-said"] as const) {
+      expect(of(why, "index").doubt).toBe(numbers.denominationDoubt[why].index.text);
+      expect(of(why, "index").doubt).not.toContain("לא זז מול השקל");
+    }
+    expect(of("law").doubtRules).toEqual([denominationIndex.ruleId]);
   });
   it("takes the words for what the label says the site does not know, and wears no doubt for a rule's own reading", () => {
     const of = (label: Label) => computed(1, "nis", "F-65", {}, { today, labels: [label] });

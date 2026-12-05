@@ -282,13 +282,21 @@ export function entered(value: number, unit: ValueObject["unit"], today: string,
  * exchanges, not inside a run, so it is a label of its own beside the engine's (`Label`); it makes the figure's doubt as the engine's
  * `cautious` label does (`readingDoubtOf`), and travels with the run's labels to every figure worked out from the run. Each account is
  * priced on its own such exchange, so the reading is the account's (`account`, as an engine flag's `Flag.account`): it can set one account
- * apart from another.
+ * apart from another. `chosen`: how the line the figure is read on was chosen (`LineChosen`), which its doubt's words follow.
  */
 export interface ExchangeLabel {
   code: "unknown-exchange";
   ruleId: string;
   account: true;
+  chosen: LineChosen;
 }
+
+/**
+ * F-65: how the line a figure of a fund whose exchange or currency is not known is read on was chosen: the one that leaves the least of its
+ * lines in the figure's own run (`least`), or the one the account prices it on at the plan's own A-03, read at another (`plan`: F-94's
+ * bounds, F-95's points), where another of its lines can leave more or less than it does.
+ */
+export type LineChosen = "least" | "plan";
 
 /** A label a figure on the site carries: the engine's (`Label`) or the site's own cautious reading of a fund's exchange (`ExchangeLabel`). */
 export type SiteLabel = Label | ExchangeLabel;
@@ -297,7 +305,8 @@ export type SiteLabel = Label | ExchangeLabel;
  * The doubt a figure carries for the labels it rests on, each cautious reading's words in order, with each case's rule beside them: the
  * engine's `cautious` label (method §13, `SplitPolicy` "cautious"), the site's cautious reading of an open case for a fund it does not know,
  * in the words for what it does not know of the fund (`notKnown`), for the tax inside a fund at two ends, both ends and why (`ends`), or a
- * typed fund's gap read at the net version of an index whose version was not said (`version`);
+ * typed fund's gap read at the net version of an index whose version was not said (`version`), or TXF OQ34's tax index of a fund bought in
+ * another currency than its index's, by why the site holds no reading of its own: the law, the fund's documents, or the currency it is bought in (`denomination`);
  * and the site's cautious reading of a fund's exchange (`ExchangeLabel`); each with the kind for the reader its copy names beside its words
  * (`DoubtPart`). None for any other label, the site's own `reading` of an open tax index among them (D119), which its sheet tags. A cautious case with no
  * words is a broken invariant (a test holds the words to the cases).
@@ -305,11 +314,16 @@ export type SiteLabel = Label | ExchangeLabel;
 function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValue, "doubt" | "doubtRules" | "doubtParts"> {
   const doubts: DoubtPart[] = [];
   for (const l of labels ?? []) {
-    if (l.code === "unknown-exchange") doubts.push({ ...words(invest.customEntries.exchangeUnknownDoubt), ruleId: l.ruleId });
+    if (l.code === "unknown-exchange") doubts.push({ ...words(invest.customEntries.exchangeUnknownDoubt[l.chosen]), ruleId: l.ruleId });
     if (l.code !== "cautious") continue;
     // a fund's gap whose index's version is not said, by its documents or by the person, read at the net version (method F-92 (d))
     if (l.version) {
       doubts.push({ ...words(numbers.gapVersionDoubt[l.gap]), ruleId: l.ruleId });
+      continue;
+    }
+    // TXF OQ34 (method F-65): the law alone open, or the fund's documents too
+    if (l.denomination) {
+      doubts.push({ ...words(numbers.denominationDoubt[l.denomination][l.taken]), ruleId: l.ruleId });
       continue;
     }
     // A-11 at two ends (method F-107): both ends as its figure rounds them and why there are two, with the rule of the case beside them; a

@@ -4,7 +4,7 @@
 // state. Pure: no storage; the bundle is fetched once.
 import type { DealsInBundle } from "./deal-account/bundle";
 import type { Missing } from "./deal-account/plan";
-import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, tieThreshold, type AddedDividends, type RunContext } from "@finance-tool/engine";
+import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, tieThreshold, type AddedDividends, type IndexCurrencyLine, type RunContext } from "@finance-tool/engine";
 import { isoCurrency, isShekel, isTaseForeignLine, type ExposureRecord, type FeesSnapshot, type FundListFile, type FundRecord, type ParameterRecord, type RuleRecord } from "@finance-tool/schema";
 import { nisPerNumber, type FxHistory, type FxSnapshot } from "./fx";
 import { withoutLtd } from "./company-name";
@@ -295,8 +295,11 @@ export interface FundAssumptions {
 
 type RunSpecError = { kind: "fund-type" } | { kind: "need-rate"; currency: string } | { kind: "need-yield" } | { kind: "other-currency"; fund: string; exposure: string };
 
-/** The market inputs a fund's run takes (F-04): A-01, how it is quoted, A-03 for the fund's currency, and A-03 for its principal currency. */
-type FundMarket = { grossReturn: number; returnIn?: "instrument"; fxChange?: number; principalFxChange?: number };
+/**
+ * The market inputs a fund's run takes (F-04): A-01, how it is quoted, A-03 for the fund's currency, A-03 for its index's currency where it
+ * is bought in another (F-65), and A-03 for its principal currency.
+ */
+type FundMarket = { grossReturn: number; returnIn?: "instrument"; fxChange?: number; indexFxChange?: number; principalFxChange?: number };
 
 /** The run inputs a fund fixes: its kind and drag (the same builder as F-65), the currency and how the return is quoted (F-04). */
 export function fundRun(
@@ -305,7 +308,7 @@ export function fundRun(
   grossReturn: number,
   assumptions: FundAssumptions,
   fx?: FxSnapshot,
-): { fund: NonNullable<ReturnType<typeof fundOf>>["fund"]; market: FundMarket; currency?: { code: string; startRate: number } } | RunSpecError {
+): { fund: NonNullable<ReturnType<typeof fundOf>>["fund"]; market: FundMarket; currency?: { code: string; startRate: number; dollarRate?: number } } | RunSpecError {
   const rec = s.record;
   if (!exposure || exposure.cash_like) return { kind: "fund-type" };
   const israeli = rec.domicile === "IL";
@@ -346,15 +349,29 @@ export function fundRun(
     if (!isShekel(exposure.currency) && rec.hedged !== true) market.grossReturn = (1 + grossReturn) * (1 + f) - 1;
     return { fund: built.fund, market };
   }
-  // E4: a fund in another currency than its index runs; A-01 stays in the index's currency, A-03 moves the fund's currency
-  // against the shekel, and the FX line and the tax index are the fund's trading currency's (the fund-against-index move is not modelled).
   market.returnIn = "instrument";
-  market.fxChange = f;
+  // F-65: A-03 moves the currency a fund's value moves with, and the other of a fund bought in another currency than its index's stays at
+  // A-03's default (flat): one that does not neutralise its index's currency moves with it, the currency it is bought in pricing its
+  // conversion and its unit price; a hedged class moves with its own, the index's currency standing still for the index reading of its tax.
+  // Where the currency it is bought in was not said, the index's stands in for it, so an unhedged fund's line moves with the index's, and a
+  // hedged class's own currency, not known, stays at the default with its index's (F-94 (b): A-03 does not move a hedged fund)
+  const other = built.fund.indexCurrency;
+  if (!other) market.fxChange = f;
+  else if (other.moves === "index") {
+    market.indexFxChange = f;
+    market.fxChange = ({ known: 0, candidate: 0, "not-said": f } satisfies Record<IndexCurrencyLine, number>)[other.line];
+  } else {
+    market.indexFxChange = 0;
+    market.fxChange = ({ known: f, candidate: f, "not-said": 0 } satisfies Record<IndexCurrencyLine, number>)[other.line];
+  }
   const quote = rec.trading_currency_on_tase;
   if (quote === null || !isShekel(quote)) {
     const rate = fx ? nisPerNumber(fx, fundCurrency) : null;
     if (rate === null) return { kind: "need-rate", currency: fundCurrency };
-    return { fund: built.fund, market, currency: { code: fundCurrency, startRate: rate } };
+    // TXF-27: a US-domiciled fund in another currency than the dollar is measured against the estate threshold in dollars, at F-84's rate;
+    // with no dollar rate it is priced all the same, and the run leaves the threshold unlooked at (method F-65)
+    const dollarRate = fundCurrency !== "USD" && rec.domicile === "US" && fx ? nisPerNumber(fx, "USD") : null;
+    return { fund: built.fund, market, currency: { code: fundCurrency, startRate: rate, ...(dollarRate !== null ? { dollarRate } : {}) } };
   }
   return { fund: built.fund, market };
 }

@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, fundFromDraft, fundTerms, recordOfFund, taxesInFeeAt, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer, type FundDraft, type FundTracking } from "./custom-entries";
 import type { CustomIndex } from "./invest";
-import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, refOfCustom, rulesRate, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
-import { dividendTaxLabel as dividendTaxLabelOn, dividendTaxWhy, fundLabels as fundLabelsOn, label, labelDefs, rangeOfIndex } from "./labels";
+import { buildInvest, dollarBound, fundWayAt, kindMoney, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, pairValueFigure, refOfCustom, rulesRate, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
+import { dividendTaxLabel as dividendTaxLabelOn, dividendTaxWhy, fundLabels as fundLabelsOn, hedgedIntoLabel, label, labelDefs, listingLabel, rangeOfIndex } from "./labels";
 import { flags, help, invest as copy, kit, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
 import { labelsOf, listChipsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
@@ -28,8 +28,9 @@ import { validCustomIndices } from "./state";
 import { ONE_COUNTRIES } from "./index-region";
 import { withCent } from "./typed-fund-fixtures";
 import { METHOD_RATES, withMethodRates } from "./method-rates-fixtures";
-import { entered, ruleFigure, type SiteValue } from "./value";
+import { entered, ruleFigure, sheetFlags, type SiteValue } from "./value";
 import { fmt } from "./format";
+import { crossesWith } from "./pair-pick";
 
 /** Why a typed fund has no price (`customFundGaps`), under the option its record falls in with no index read (`optionOfFund`). */
 const gapsOf = (f: CustomFund) => {
@@ -167,9 +168,9 @@ describe("a fund bought in euros runs in euros (F-65, F-84, F-109)", () => {
     expect(inputs[copy.pair.rateInput("USD")]).toBeUndefined();
   });
 
-  it("on an index in dollars it is a fund in another currency than its index, as a collected one is", () => {
-    expect(wayEur.currencyMismatch).toBe(true);
-    expect(wayUsd.currencyMismatch).toBe(false);
+  it("on an index in dollars it is a fund in another currency than its index, as a collected one is, and moves with the dollar", () => {
+    expect(wayEur.otherCurrency).toEqual({ kind: "follows-index", currency: "EUR", index: "USD" });
+    expect(wayUsd.otherCurrency).toBeNull();
   });
 
   it("on an index the person added, whose currency is not known, it moves with the euro, and its label names it", () => {
@@ -178,7 +179,7 @@ describe("a fund bought in euros runs in euros (F-65, F-84, F-109)", () => {
     const bc = withCustomEntries(bundle, [f], [custom]);
     const index = refOfCustom(custom);
     const w = must(fundWayAt({ bundle: bc, index, plan, fundId: f.id }), "the fund on its index");
-    expect(w.currencyMismatch).toBe(false);
+    expect(w.otherCurrency).toBeNull();
     expect(priced(w).length).toBeGreaterThan(0);
     const rec = must(bc.funds.at(-1), "the record");
     const currency = fundLabels(rec, indexSeenBy(index, rec, bc), "abroad").find((l) => l.family === "currency");
@@ -672,33 +673,79 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
   });
 });
 
-describe("a fund in euros on an index in dollars says so, and no figure calls its currency the dollar (F-65, F-94)", () => {
+describe("a fund in euros on an index in dollars says so, and moves with the dollar like any fund on the index (F-65, F-94)", () => {
   const eur = fundAt("europe-eur", "IE", { tracking: "swap" }, SP, "custom-fund-eur-swap");
   const usd = fundAt("europe-usd", "IE", { tracking: "swap" }, SP, "custom-fund-usd-swap");
   const b = withCustomEntries(bundle, [eur, usd]);
   const view = buildInvest({ bundle: b, index: must(indexById(b, SP), "S&P 500"), plan });
   const way = (id: string) => must(allFunds(view).find((f) => f.rec.id === id), id);
 
-  it("the label says the currency is the one the fund is bought in, as the site's reading", () => {
-    const { explain } = label("currency-mismatch", "EUR");
+  it("the label says it is bought in euros and moves with the dollar, that its price can differ a little, and that its tax is the figure that leaves less (method §13), not a reading", () => {
+    const { text, explain } = listingLabel("currency-follows-index", "EUR", "USD", true);
+    expect(text).toContain(copy.currencies.EUR);
     expect(explain).toContain("הקרן נקנית באירו");
-    expect(explain).toContain("זו קריאה של האתר");
+    expect(explain).toContain(`זז עם שער ה${copy.currencies.USD} מול השקל`);
+    expect(explain).toContain("שונה מעט");
+    expect(explain).toContain("לפי הדרך שמשאירה לכם פחות");
+    expect(explain).not.toContain("קריאה של האתר");
   });
 
-  it("its row carries the label that its currency is not its index's; the dollar twin's does not", () => {
+  it("the line's price near the unit's value is the site's assumption for every fund, with what ETF-129 says of a UCITS beside it where the fund may be one, never as a promise about its line; Xetra's rule (ETF-130) is no premise of the label", () => {
+    const ucits = listingLabel("currency-follows-index", "EUR", "USD", true);
+    const other = listingLabel("currency-follows-index", "EUR", "USD", false);
+    expect(ucits.rests.rules).toContain("ETF-129");
+    expect(ucits.explain).toContain("האתר מניח");
+    expect(ucits.explain).toContain("עושה שוק");
+    // what ETF-129 says and no more: one class at least, on a regulated market or a multilateral trading facility, said after the site's
+    // assumptions and what follows from them, never as their ground
+    expect(ucits.explain).toContain("סדרה אחת לפחות");
+    expect(ucits.explain).toContain("בבורסה או במערכת מסחר רב־צדדית");
+    expect(ucits.explain).toContain("לא מחייבים זאת בכל מקום שבו היא נקנית");
+    expect(ucits.explain.indexOf("עושה שוק")).toBeGreaterThan(ucits.explain.indexOf("לכן בשקלים"));
+    const own = listingLabel("currency-own", "EUR", "ILS", true).explain;
+    expect(own).toContain("בבורסה או במערכת מסחר רב־צדדית");
+    expect(own.indexOf("עושה שוק")).toBeGreaterThan(own.indexOf("לכן בשקלים"));
+    expect(other.rests.rules).not.toContain("ETF-129");
+    expect(other.explain).not.toContain("עושה שוק");
+    expect(other.explain).toContain("האתר מניח");
+    for (const l of [ucits, other, listingLabel("currency-own", "EUR", "ILS", true), listingLabel("currency-own", "EUR", "ILS", false)]) expect(l.rests.rules).not.toContain("ETF-130");
+    expect(listingLabel("currency-own", "EUR", "ILS", false).explain).toContain("האתר מניח");
+    // the euro fund on the S&P 500 is registered in Ireland, a UCITS
+    const rests = must(labelsOf(view, way(eur.id), b).find((l) => l.id === "currency-follows-index"), "its label").rests;
+    expect("rules" in rests ? rests.rules : []).toContain("ETF-129");
+  });
+
+  it("its figure at the dollar's upper bound lists the dollar at the bound and the euro held still, and its doubt says the euro holds still while the dollar moves (F-94)", () => {
+    const sp = must(indexById(b, SP), "S&P 500");
+    const house = must(Object.keys(way(eur.id).byHouse).find((h) => "valueN" in (way(eur.id).byHouse[h] ?? {})), "a house that prices it");
+    const bound = must(dollarBound(b, "hi"), "P-02's upper bound");
+    const at = (fundId: string) => must(pairValueFigure({ bundle: b, index: sp, plan, fundId, providerId: house, fxChange: bound.value as number, about: fundId, dollarChange: bound }), fundId);
+    const inputs = at(eur.id).computed_from?.inputs as Record<string, SiteValue>;
+    expect(inputs[copy.kinds.dollarChangeInput]).toBe(bound);
+    const held = inputs[copy.kinds.heldStillInput(must(copy.currencies.EUR, "the euro's word"))];
+    expect(held?.value).toBe(0);
+    expect(at(eur.id).doubt).toContain("לא זז מול השקל, בזמן ששער המטבע של המדד זז");
+    // the dollar twin is bought in its index's currency: nothing is held still beside the bound
+    const twin = at(usd.id).computed_from?.inputs as Record<string, SiteValue>;
+    expect(twin[copy.kinds.heldStillInput(must(copy.currencies.EUR, "the euro's word"))]).toBeUndefined();
+    expect(twin[copy.kinds.dollarChangeInput]).toBe(bound);
+  });
+
+  it("its row carries the label that it is bought in another currency than its index's; the dollar twin's does not", () => {
     const ids = (id: string) => labelsOf(view, way(id), b).map((l) => l.id);
-    expect(ids(eur.id)).toContain("currency-mismatch");
-    expect(ids(usd.id)).not.toContain("currency-mismatch");
-    const l = must(labelsOf(view, way(eur.id), b).find((x) => x.id === "currency-mismatch"), "the label");
+    expect(ids(eur.id)).toContain("currency-follows-index");
+    expect(ids(usd.id)).not.toContain("currency-follows-index");
+    const l = must(labelsOf(view, way(eur.id), b).find((x) => x.id === "currency-follows-index"), "the label");
     expect(l.explain).toContain(copy.currencies.EUR);
+    expect(l.explain).toContain(copy.currencies.USD);
   });
 
-  it("the figure's steady currency is the euro for it and the dollar for its twin", () => {
-    expect(steadyOf(view, b, eur.id)).toBe(copy.pair.steadyIn(must(copy.currencies.EUR, "the euro's word")));
+  it("the figure's steady currency is the dollar for it and for its twin: both move with the index's currency", () => {
+    expect(steadyOf(view, b, eur.id)).toBe(copy.pair.steadyIn(must(copy.currencies.USD, "the dollar's word")));
     expect(steadyOf(view, b, usd.id)).toBe(copy.pair.steadyIn(must(copy.currencies.USD, "the dollar's word")));
   });
 
-  it("the dollar's range against a hedged pick runs over the dollar twin and leaves the euro fund out", () => {
+  it("the dollar's range against a hedged pick runs over the dollar twin and the euro fund alike", () => {
     const hedged = allFunds(view).filter((f) => kindOf(f.rec) === "hedged");
     const house = Object.keys(way(eur.id).byHouse).find((h) => "valueN" in (way(eur.id).byHouse[h] ?? {}) && "valueN" in (way(usd.id).byHouse[h] ?? {}) && hedged.some((f) => "valueN" in (f.byHouse[h] ?? {})));
     const pickFund = hedged.find((f) => house && "valueN" in (f.byHouse[house] ?? {}));
@@ -715,7 +762,204 @@ describe("a fund in euros on an index in dollars says so, and no figure calls it
     };
     const range = new RegExp(`\\s${copy.kinds.between}\\s`);
     expect(row(usd.id)).toMatch(range);
-    expect(row(eur.id)).not.toMatch(range);
+    expect(row(eur.id)).toMatch(range);
+  });
+
+  it("its figure at a steady dollar carries the open question with no mark, both readings giving one tax; at the dollar's rise it is the euro's tax, which leaves less, and says so (TXF OQ34)", () => {
+    const sp = must(indexById(b, SP), "S&P 500");
+    const house = must(Object.keys(way(eur.id).byHouse).find((h) => "valueN" in (way(eur.id).byHouse[h] ?? {})), "a house that prices it");
+    const at = (fxChange: number) => must(pairValueFigure({ bundle: b, index: sp, plan, fundId: eur.id, providerId: house, fxChange, about: eur.name }), `the figure at ${fxChange}%`);
+    const steady = at(0);
+    // a figure both readings give the same changes no choice: its card is kept, so the figure's sheet says nothing of it
+    expect(steady.flags).toContain("TXF-OQ34");
+    expect(sheetFlags(steady)).not.toContain("TXF-OQ34");
+    expect(steady.doubt).toBeUndefined();
+    const rising = at(3);
+    expect(rising.flags ?? []).not.toContain("TXF-OQ34");
+    expect(rising.doubt).toBe(numbers.denominationDoubt.documents.line.text);
+  });
+
+  it("a fund that moves with a currency of its own takes no range, and a pick that is one gives none (F-94)", () => {
+    const unhedged = way(usd.id);
+    const hedged = must(allFunds(view).find((f) => kindOf(f.rec) === "hedged" && Object.values(f.byHouse).some((x) => "valueN" in x)), "a priced hedged fund");
+    const house = must(Object.keys(hedged.byHouse).find((h) => "valueN" in (hedged.byHouse[h] ?? {}) && "valueN" in (unhedged.byHouse[h] ?? {})), "a house that prices both");
+    const own: FundWay = { ...hedged, otherCurrency: { kind: "own", currency: "EUR" } };
+    expect(crossesWith(true, unhedged, house)(hedged)).toBe(true);
+    expect(crossesWith(true, unhedged, house)(own)).toBe(false);
+    expect(crossesWith(true, own, house)(unhedged)).toBe(false);
+    expect(labelsOf(view, own, b).map((l) => l.id)).toContain("currency-own");
+  });
+});
+
+// "Abroad, not sure where" names no currency the fund is bought in, its index's standing in. It may be bought in another, so it is measured
+// as one bought in euros is, under TXF OQ34's two readings with the cautious one (F-65): saying less never leaves more. At the dollar's
+// upper bound its tax is the euro fund's, well above its dollar twin's; at a steady dollar the readings agree and nothing changes.
+describe("a fund bought abroad, not sure where, is measured as one bought in another currency (F-65, F-94, TXF OQ34)", () => {
+  const unsure = fundAt("abroad", "IE", { tracking: "swap" }, SP, "custom-fund-unsure-swap");
+  const eur = fundAt("europe-eur", "IE", { tracking: "swap" }, SP, "custom-fund-eur-twin");
+  const usd = fundAt("europe-usd", "IE", { tracking: "swap" }, SP, "custom-fund-usd-twin");
+  const b = withCustomEntries(bundle, [unsure, eur, usd]);
+  const sp = must(indexById(b, SP), "S&P 500");
+  const view = buildInvest({ bundle: b, index: sp, plan });
+  const way = (id: string) => must(allFunds(view).find((f) => f.rec.id === id), id);
+  const pricedAt = (f: FundWay, h: string) => "valueN" in (f.byHouse[h] ?? {});
+  const hedgedAt = (h: string) => allFunds(view).find((f) => kindOf(f.rec) === "hedged" && pricedAt(f, h));
+  const house = must(Object.keys(way(unsure.id).byHouse).find((h) => [unsure, eur, usd].every((f) => pricedAt(way(f.id), h)) && hedgedAt(h)), "a house that prices all three and a hedged fund");
+  const bound = must(dollarBound(b, "hi"), "P-02's upper bound");
+  const at = (fundId: string, fxChange: number, dollarChange: SiteValue | null = null) => must(pairValueFigure({ bundle: b, index: sp, plan, fundId, providerId: house, fxChange, about: fundId, dollarChange }), `${fundId} at ${fxChange}%`);
+  const taxAt = (fundId: string, fxChange: number) => must(pairCosts({ bundle: b, index: sp, plan, fundId, providerId: house, assumptions: { fxChange } }), `${fundId}'s costs`).tax.value as number;
+
+  it("its row says its currency was not said, and it moves with the dollar like any unhedged fund on the index, with no currency label", () => {
+    expect(way(unsure.id).otherCurrency).toEqual({ kind: "line-not-said", index: "USD", moves: "index" });
+    expect(labelsOf(view, way(unsure.id), b).map((l) => l.id)).not.toContain("currency-follows-index");
+    expect(steadyOf(view, b, unsure.id)).toBe(copy.pair.steadyIn(must(copy.currencies.USD, "the dollar's word")));
+    expect(crossesWith(true, must(hedgedAt(house), "a hedged fund at the house"), house)(way(unsure.id))).toBe(true);
+  });
+
+  it("at a steady dollar the two readings agree: its figure carries the open question with no mark", () => {
+    const steady = at(unsure.id, 0);
+    expect(steady.flags).toContain("TXF-OQ34");
+    expect(sheetFlags(steady)).not.toContain("TXF-OQ34");
+    expect(steady.doubtRules ?? []).not.toContain("TXF-03");
+  });
+
+  it("at the dollar's upper bound its tax is the euro fund's, above its dollar twin's, and its figure says why", () => {
+    const hi = bound.value as number;
+    expect(taxAt(unsure.id, hi)).toBeGreaterThan(taxAt(usd.id, hi) + 1000);
+    // the same readings, its fees aside (on an exchange not said each house prices it at the exchange that leaves less, F-128)
+    expect(Math.abs(taxAt(unsure.id, hi) / taxAt(eur.id, hi) - 1)).toBeLessThan(0.02);
+    const fig = at(unsure.id, hi, bound);
+    expect(fig.doubt).toContain(numbers.denominationDoubt["line-not-said"].line.text);
+    expect(fig.doubtRules).toContain("TXF-03");
+    const inputs = fig.computed_from?.inputs as Record<string, SiteValue>;
+    expect(inputs[copy.kinds.dollarChangeInput]).toBe(bound);
+    expect(inputs[copy.kinds.heldStillNotSaid.input]?.value).toBe(0);
+    // no currency is named the person did not enter
+    expect(inputs[copy.kinds.heldStillInput(must(copy.currencies.EUR, "the euro's word"))]).toBeUndefined();
+  });
+
+  it("at the dollar's lower bound, on its dollar line, where it is not on the reading that holds a currency still, its figure lists none held still and has no such doubt; on its euro line it lists the euro held still by no name", () => {
+    const lo = must(dollarBound(b, "lo"), "P-02's lower bound");
+    // each house's pair is read on the line it prices the fund on at a steady dollar (F-94)
+    const onLine = (currency: string) => must(Object.keys(way(unsure.id).byHouse).find((h) => pricedAt(way(unsure.id), h) && (way(unsure.id).byHouse[h] as WayPrice).currency === currency), `a house that prices it in ${currency}`);
+    const figAt = (h: string) => must(pairValueFigure({ bundle: b, index: sp, plan, fundId: unsure.id, providerId: h, fxChange: lo.value as number, about: unsure.id, dollarChange: lo }), `the figure at ${h}`);
+    const fig = figAt(onLine("USD"));
+    const inputs = fig.computed_from?.inputs as Record<string, SiteValue>;
+    expect(inputs[copy.kinds.dollarChangeInput]).toBe(lo);
+    expect(inputs[copy.kinds.heldStillNotSaid.input]).toBeUndefined();
+    expect(fig.doubt ?? "").not.toContain("לא זז מול השקל בזמן");
+    const onEuro = figAt(onLine("EUR")).computed_from?.inputs as Record<string, SiteValue>;
+    expect(onEuro[copy.kinds.heldStillNotSaid.input]?.value).toBe(0);
+    expect(onEuro[copy.kinds.heldStillInput(must(copy.currencies.EUR, "the euro's word"))]).toBeUndefined();
+  });
+
+  it("at the dollar's upper bound, on its dollar line, on the reading that holds a currency still, its figure lists the currency its gain is measured against held still, its conversion following the dollar", () => {
+    const onDollar = must(Object.keys(way(unsure.id).byHouse).find((h) => pricedAt(way(unsure.id), h) && (way(unsure.id).byHouse[h] as WayPrice).currency === "USD"), "a house that prices it in dollars");
+    const fig = must(pairValueFigure({ bundle: b, index: sp, plan, fundId: unsure.id, providerId: onDollar, fxChange: bound.value as number, about: unsure.id, dollarChange: bound }), "the figure at the bound");
+    expect(fig.doubt).toContain(numbers.denominationDoubt["line-not-said"].line.text);
+    const inputs = fig.computed_from?.inputs as Record<string, SiteValue>;
+    expect(inputs[copy.kinds.dollarChangeInput]).toBe(bound);
+    expect(inputs[copy.kinds.heldTaxIndexNotSaid.input]?.value).toBe(0);
+    expect(inputs[copy.kinds.heldStillNotSaid.input]).toBeUndefined();
+  });
+
+  it("as the unhedged pick, the dollar a point up runs on the cautious tax index, and the figure F-95's worth and tax share rest on carries its doubt", () => {
+    const hedged = must(hedgedAt(house), "a hedged fund at the house");
+    const money = (fundId: string) => must(kindMoney({ bundle: b, index: sp, plan, unhedged: { fundId, providerId: house }, hedged: { fundId: hedged.rec.id, providerId: house } }), `F-95 on ${fundId}`);
+    const m = money(unsure.id);
+    expect(m.figures.up.doubtRules).toContain("TXF-03");
+    // each figure a point from 0 lists the dollar's change it is at
+    for (const [f, v] of [[m.figures.down, -1], [m.figures.up, 1]] as const) expect((must(f.computed_from, "the figure's calculation").inputs as Record<string, SiteValue>)[copy.kinds.dollarChangeInput]?.value).toBe(v);
+    expect(m.figures.down.doubtRules ?? []).not.toContain("TXF-03");
+    // the dollar's whole rise taxed on the cautious reading: a larger share of a difference goes to tax than on the dollar twin
+    expect(must(m.taxShare, "the tax's share").value as number).toBeGreaterThan(must(money(usd.id).taxShare, "the twin's").value as number);
+  });
+});
+
+// A typed hedged fund bought abroad, not sure where, neutralises its index's currency into one the person did not say: it moves with that
+// currency, not the dollar, so it takes no range across the dollar (F-94), and its figure rests on the currency it is bought in holding still.
+describe("a hedged fund bought abroad, not sure where, is not moved by the dollar (F-65, F-94 (b))", () => {
+  const hedged = fundAt("abroad", "IE", { tracking: "swap", hedged: true, gapForm: "returns", gapReturns: { fund: 60, index: 64, years: 5 } }, SP, "custom-fund-unsure-hedged");
+  const b = withCustomEntries(bundle, [hedged]);
+  const sp = must(indexById(b, SP), "S&P 500");
+  const view = buildInvest({ bundle: b, index: sp, plan });
+  const way = must(allFunds(view).find((f) => f.rec.id === hedged.id), "its row");
+
+  it("is priced in the hedged kind and takes no difference across the dollar", () => {
+    const at = priced(way);
+    expect(at.length).toBeGreaterThan(0);
+    expect(kindOf(way.rec)).toBe("hedged");
+    expect(way.otherCurrency).toEqual({ kind: "line-not-said", index: "USD", moves: "line" });
+    const unhedged = must(allFunds(view).find((f) => kindOf(f.rec) === "unhedged" && f.otherCurrency === null && priced(f).some(([h]) => "valueN" in (way.byHouse[h] ?? {}))), "an unhedged fund priced at a house that prices it");
+    const house = must(priced(unhedged).map(([h]) => h).find((h) => "valueN" in (way.byHouse[h] ?? {})), "a house that prices both");
+    expect(crossesWith(true, unhedged, house)(way)).toBe(false);
+    expect(crossesWith(true, way, house)(unhedged)).toBe(false);
+    expect(steadyOf(view, b, hedged.id)).toBe(copy.pair.steadyFundCurrency);
+    // its chip is the hedge into a class's own currency, which the person did not say, never the hedge of the dollar into shekels
+    const ids = labelsOf(view, way, b).map((l) => l.id);
+    expect(ids).toContain("hedged-into");
+    expect(ids).not.toContain("hedged");
+    const chip = must(labelsOf(view, way, b).find((l) => l.id === "hedged-into"), "the chip");
+    expect(chip.explain).toContain("לא אמרתם באיזה מטבע");
+    expect(chip.explain).not.toContain(must(copy.currencies.USD, "the dollar's word"));
+  });
+});
+
+// A foreign fund in Tel Aviv on an index the person added and said is in shekels: they name no currency of its own (it is bought in shekels),
+// and the run stands the dollar in for it (F-65); its row names no currency they never entered.
+describe("a typed foreign fund in Tel Aviv on an index in shekels names no currency of its own (F-65)", () => {
+  const index: CustomIndex = { id: "custom-shekel", name: "Shekel index", added: t };
+  const f = fundAt("tase", "IE", { tracking: "physical", shekelIndex: true }, index.id, "custom-fund-tase-ie-shekel");
+  const b = withCustomEntries(bundle, [f], [index]);
+  const view = buildInvest({ bundle: b, index: refOfCustom(index), plan });
+  const way = must(allFunds(view).find((x) => x.rec.id === f.id), "its row");
+
+  it("its row says its own currency is not known, and neither its label nor its steady currency names the dollar that stands in", () => {
+    expect(way.otherCurrency).toEqual({ kind: "own", currency: null });
+    const own = must(labelsOf(view, way, b).find((l) => l.id === "currency-own"), "its label");
+    expect(own.text).toBe(copy.labels["currency-own"].notSaid.text);
+    expect(own.explain).not.toContain(must(copy.currencies.USD, "the dollar's word"));
+    expect(steadyOf(view, b, f.id)).toBe(copy.pair.steadyFundCurrency);
+  });
+});
+
+// TXF-27's threshold is in dollars: a fund registered in the United States and bought in euros is measured against it in dollars, so its run
+// takes the dollar's rate beside the euro's (F-84).
+describe("a typed US fund bought in euros is measured against the US estate threshold in dollars (TXF-27)", () => {
+  it("is priced, its run holding the dollar's rate beside the euro's, and flags the threshold where its holding passes it", () => {
+    const f = fundAt("europe-eur", "US", { tracking: "physical", unitPrice: { value: 100, unit: "eur" } }, SP, "custom-fund-us-in-eur");
+    const b = withCustomEntries(bundle, [f]);
+    const way = must(fundWayAt({ bundle: b, index: must(indexById(b, SP), "S&P 500"), plan, fundId: f.id }), "its row");
+    const at = priced(way);
+    expect(at.length).toBeGreaterThan(0);
+    // the plan's 20,000 shekels and 1,000 a month for 15 years pass 60,000 dollars
+    for (const [house, p] of at) expect(p.value.flags ?? [], house).toContain("TXF-27");
+  });
+});
+
+// On an index the person added the site does not know its currency: a fund they say is bought in euros moves with the euro, which stands in
+// for it (F-65), so the dollar's range does not reach it and its figure lists no dollar change; one bought in dollars moves with the dollar.
+describe("a fund bought in euros on an index the person added takes no range across the dollar (F-65, F-94)", () => {
+  const index: CustomIndex = { id: "custom-euro-stand-in", name: "Euro stand-in", added: t };
+  const eur = fundAt("europe-eur", "IE", { tracking: "physical", unitPrice: { value: 100, unit: "eur" } }, index.id, "custom-fund-added-eur");
+  const usd = fundAt("europe-usd", "IE", { tracking: "physical" }, index.id, "custom-fund-added-usd");
+  const hedged = fundAt("europe-usd", "IE", { tracking: "physical", hedged: true, gapForm: "returns", gapReturns: { fund: 60, index: 64, years: 5 } }, index.id, "custom-fund-added-hedged");
+  const b = withCustomEntries(bundle, [eur, usd, hedged], [index]);
+  const ref = refOfCustom(index);
+  const view = buildInvest({ bundle: b, index: ref, plan });
+  const way = (id: string) => must(allFunds(view).find((f) => f.rec.id === id), id);
+  const house = must(Object.keys(way(eur.id).byHouse).find((h) => [eur, usd, hedged].every((f) => "valueN" in (way(f.id).byHouse[h] ?? {}))), "a house that prices all three");
+
+  it("the dollar's range against a hedged pick reaches the fund bought in dollars and not the one bought in euros", () => {
+    expect(crossesWith(true, way(hedged.id), house)(way(usd.id))).toBe(true);
+    expect(crossesWith(true, way(hedged.id), house)(way(eur.id))).toBe(false);
+  });
+
+  it("at the dollar's bound the euro fund's figure lists no dollar change; the dollar fund's does", () => {
+    const bound = must(dollarBound(b, "hi"), "P-02's upper bound");
+    const at = (fundId: string) => must(pairValueFigure({ bundle: b, index: ref, plan, fundId, providerId: house, fxChange: bound.value as number, about: fundId, dollarChange: bound }), fundId).computed_from?.inputs as Record<string, SiteValue>;
+    expect(at(eur.id)[copy.kinds.dollarChangeInput]).toBeUndefined();
+    expect(at(usd.id)[copy.kinds.dollarChangeInput]).toBe(bound);
   });
 });
 
@@ -863,6 +1107,63 @@ describe("the tax at two ends on an index the person added, said once on the ind
       expect(inside.flags, kind).toEqual([flag]);
       expect(sheetText(inside), kind).toContain(must(flags[flag], flag).line);
     }
+  });
+});
+
+// A collected record of a hedged class in another currency than its index's: the Irish S&P 500 fund's record given a euro currency, a hedge
+// and a 12-month gap, so the class runs end to end as a record collected from its own documents would.
+describe("a euro-hedged class on the S&P 500 moves with the euro, takes no range across the dollar, and says so (F-65, F-94, TXF-63)", () => {
+  const base = must(bundle.funds.find((f) => f.id === "ie00b5bmr087"), "the Irish S&P 500 fund's record");
+  const gap = { ...base.fees.fixed_management, value: 0.2 } as NonNullable<FundRecord["fees"]["tracking_difference_12m"]>;
+  const hedged: FundRecord = { ...base, id: "test-eur-hedged-class", currency: "EUR", hedged: true, fees: { ...base.fees, tracking_difference_12m: gap } };
+  const b = { ...bundle, funds: [...bundle.funds, hedged] };
+  const view = buildInvest({ bundle: b, index: must(indexById(b, SP), "S&P 500"), plan });
+  const way = must(allFunds(view).find((f) => f.rec.id === hedged.id), "its row");
+
+  it("is priced, and its run moves it with its own currency, not its index's", () => {
+    expect(priced(way).length).toBeGreaterThan(0);
+    expect(way.otherCurrency).toEqual({ kind: "hedged", currency: "EUR", index: "USD" });
+  });
+
+  it("takes no difference across the dollar beside an unhedged pick, and a pick that is it gives none", () => {
+    const unhedged = must(allFunds(view).find((f) => kindOf(f.rec) === "unhedged" && f.otherCurrency === null && priced(f).some(([h]) => h in way.byHouse && "valueN" in (way.byHouse[h] ?? {}))), "an unhedged fund priced at a house that prices it");
+    const house = must(priced(unhedged).map(([h]) => h).find((h) => "valueN" in (way.byHouse[h] ?? {})), "a house that prices both");
+    expect(crossesWith(true, unhedged, house)(way)).toBe(false);
+    expect(crossesWith(true, way, house)(unhedged)).toBe(false);
+  });
+
+  it("its chip says it neutralises the index's currency into the euro, and its figure rests on the euro holding still", () => {
+    const ids = labelsOf(view, way, b).map((l) => l.id);
+    expect(ids).toContain("hedged-into");
+    expect(ids).not.toContain("hedged");
+    expect(ids).not.toContain("currency-follows-index");
+    expect(must(labelsOf(view, way, b).find((l) => l.id === "hedged-into"), "the chip").explain).toContain(`שער ה${copy.currencies.EUR} מול השקל`);
+    expect(steadyOf(view, b, hedged.id)).toBe(copy.pair.steadyIn(must(copy.currencies.EUR, "the euro's word")));
+    // an Irish fund: as far as the hedge succeeds the class moves with its assets, which its prospectus must say (ETF-109)
+    const chip = must(labelsOf(view, way, b).find((l) => l.id === "hedged-into"), "the chip");
+    expect("rules" in chip.rests ? chip.rests.rules : []).toContain("ETF-109");
+    expect(chip.explain).toContain("צפוי לזוז עם הנכסים של הקרן");
+    expect(chip.explain).not.toContain("האתר מניח גם");
+    // that the class is bought in its own currency is the site's assumption, which ETF-109 does not say (one ISIN can trade in several, ETF-130)
+    expect(chip.explain).toContain("האתר מניח שזה גם המטבע של סוג היחידות שלה");
+  });
+
+  it("on a fund registered elsewhere the chip says the site assumes the hedge moves the class with its assets, and rests on no Irish rule", () => {
+    const other = hedgedIntoLabel("EUR", "assumed");
+    expect(other.rests.rules).not.toContain("ETF-109");
+    expect(other.explain).toContain("האתר מניח גם שככל שהנטרול מצליח");
+    expect(other.explain).toContain("האתר מניח שזה גם המטבע של סוג היחידות שלה");
+    // the currency not said: the class bought in its own currency is the site's assumption too
+    for (const rule of ["irish", "irish-if-ucits", "assumed"] as const) expect(hedgedIntoLabel(null, rule).explain).toContain("האתר מניח שהיא נקנית במטבע של סוג היחידות שלה");
+  });
+
+  it("on an Irish fund the person typed, which may be no UCITS, the chip says what ETF-109 says of a UCITS only, and that the site assumes it otherwise", () => {
+    const typedIrish = recordOfFund(fundAt("europe-eur", "IE", { tracking: "swap", hedged: true }), "USD");
+    const chip = must(fundLabels(typedIrish, must(indexById(bundle, SP), "S&P 500"), "abroad").find((l) => l.id === "hedged-into"), "the chip");
+    expect("rules" in chip.rests ? chip.rests.rules : []).toContain("ETF-109");
+    expect(chip.explain).toContain("אם הקרן היא קרן סל מסוג UCITS");
+    expect(chip.explain).toContain("אם היא לא, האתר מניח שכך");
+    expect(chip.explain).not.toContain("בקרן אירית, הכללים");
   });
 });
 

@@ -4,7 +4,7 @@ import { INDEX_VERSIONS_RULE, comparedYears, taxIndexStatementOf } from "@financ
 import { loadRules } from "./data.server";
 import { loadExposures, loadFunds } from "./instruments.server";
 import { knownIndices, rulesRate, type IndexRef } from "./invest";
-import { allLabels, dividendTaxLabel, fundLabels, label, labelDefs, statementExamples, versionReadLabel } from "./labels";
+import { allLabels, dividendTaxLabel, fundLabels, isHedgeLabel, label, labelDefs, statementExamples, versionReadLabel } from "./labels";
 import { invest as copy } from "../copy";
 import { labelDoc, labelRules } from "./label-rests";
 import { buildIndicesBundle } from "./providers.server";
@@ -33,7 +33,7 @@ describe("label icons (2026-11-05 sweep)", () => {
   // labels that say the same thing of a different case share an icon; any other two never do
   const same = [
     ["currency", "currency-many", "currency-bought"],
-    ["hedged", "hedged-many"],
+    ["hedged", "hedged-many", "hedged-into"],
     ["held-tase-foreign", "held-tase-unknown"],
     ["tax-index-currency", "tax-index-cpi"],
     ["tax-fund-dividend", "tax-fund-dividend-claim-open", "tax-fund-dividend-left-out", "tax-fund-dividend-part", "tax-fund-dividend-swap", "tax-fund-dividend-us-keeps", "tax-fund-dividend-need-yield", "tax-fund-dividend-need-place", "tax-fund-dividend-need-index", "tax-fund-dividend-israel", "tax-fund-dividend-place", "tax-fund-dividend-years", "tax-fund-dividend-gap", "tax-fund-dividend-gap-read", "tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-range", "tax-fund-dividend-us-fund", "tax-fund-dividend-il-fund", "tax-fund-dividend-swap-years", "tax-fund-dividend-entered", "tax-fund-dividend-swap-entered", "tax-fund-dividend-net-entered", "tax-fund-dividend-synthetic-entered", "tax-fund-dividend-gap-entered", "tax-fund-dividend-net-reading-gross", "tax-fund-dividend-net-reading-unsure", "tax-fund-dividend-synthetic-years"],
@@ -43,6 +43,10 @@ describe("label icons (2026-11-05 sweep)", () => {
   it("labels about different things never share an icon", () => {
     const all = allLabels(statementExamples(loadFunds()));
     for (const a of all) for (const b of all) if (a.id < b.id && !kin(a.id, b.id)) expect(`${a.id} ${a.icon}`).not.toBe(`${a.id} ${b.icon}`);
+  });
+
+  it("the hedge's chip, which the stairs pick out of a fund's labels, is every label that draws the shield", () => {
+    for (const id of Object.keys(labelDefs) as (keyof typeof labelDefs)[]) expect(isHedgeLabel(id), id).toBe(labelDefs[id].icon === "shield");
   });
 
   it("a currency label draws that currency's sign, and the general sign for one without its own", () => {

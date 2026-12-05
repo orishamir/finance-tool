@@ -379,8 +379,11 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     // read as the indices page reads them (`fundOf`): F-04, D84, the index a Tel Aviv line's own annex states under its ruling, and the
     // record's currency, whose exchange rate is one reading of the index of a line whose annex states none (TXF OQ10) for a fund the site
     // does not know; F-20, the domicile the foreign tax on a distribution is read by, and the legal form that settles its tax (D85) unless the
-    // fund follows a bond index (TXF OQ14)
-    const built = fundOf(rec, kind, { exposureKind: loadExposures().find((e) => e.id === rec.exposure_id)?.kind }).fund;
+    // fund follows a bond index (TXF OQ14). Its index's currency too, as the indices page passes it: the guides run no fund bought in another
+    // currency than its index's (F-65), whose run needs A-03 for both, and say so rather than run it as one in its own currency alone
+    const exposure = loadExposures().find((e) => e.id === rec.exposure_id);
+    const built = fundOf(rec, kind, { exposureKind: exposure?.kind, foreignCurrency: exposure && !isShekel(exposure.currency) ? exposure.currency : undefined }).fund;
+    if (built.indexCurrency) missing.push(`${wrapperId}: fund "${rec.id}" is bought in ${rec.currency} on an index in ${built.indexCurrency.code} (F-65); the guides run no fund in another currency than its index's`);
     if (built.statedIndex) fund.statedIndex = built.statedIndex;
     if (built.recordCurrency) fund.recordCurrency = built.recordCurrency;
     if (built.domicile) fund.domicile = built.domicile;
