@@ -131,8 +131,8 @@ export const isIncomplete = (f: SavedFund): f is IncompleteFund => "incomplete" 
 /**
  * The saved funds the page prices: those with their answers (not `IncompleteFund`), measured as their index asks: on a collected index by
  * the answers, on an index the person added by years that are the index's (`yearsOf`), so a fund is never priced against years its index
- * does not hold. A hedged fund on an index the person added is never priced: its years would set a hedge against an index that has none,
- * and its panel holds its save (`blockOf`).
+ * does not hold. A hedged fund on an index the person added, which its panel no longer saves (`blockOf`), is kept: it is listed with its
+ * reason and no price (`customFundGaps`).
  */
 export function answeredFunds(funds: readonly SavedFund[], indices: readonly CustomIndex[]): CustomFund[] {
   return funds.filter((f): f is CustomFund => {
@@ -142,7 +142,7 @@ export function answeredFunds(funds: readonly SavedFund[], indices: readonly Cus
       case "answers":
         return !isAddedIndexId(f.indexId);
       case "years":
-        return isAddedIndexId(f.indexId) && f.hedged !== true && yearsOf(m, indices.find((i) => i.id === f.indexId)?.years ?? null) !== null;
+        return isAddedIndexId(f.indexId) && yearsOf(m, indices.find((i) => i.id === f.indexId)?.years ?? null) !== null;
       default:
         return assertNever(m);
     }
@@ -1155,15 +1155,19 @@ export const unitPriceMissing = (rec: FundRecord, option: OptionId): boolean => 
  * Why a fund the person typed has no price, every reason, from what they said of it and the option it is listed under, in the order the
  * page names the first (its row says one); none: nothing they left out stops it. The page and the panel's checklist both read it.
  */
-export type CustomFundGap = "unit-price-unknown" | "need-yield" | "domicile-unknown" | "no-hedge-entered";
+export type CustomFundGap = "hedged-on-added" | "unit-price-unknown" | "need-yield" | "domicile-unknown" | "no-hedge-entered";
 export function customFundGaps(rec: FundRecord, option: OptionId): CustomFundGap[] {
   const out: CustomFundGap[] = [];
+  // a hedged fund on an index the person added: its years move with the exchange rate as well as its costs, against index years that are
+  // not hedged, so they measure no gap (F-92 (a)); its panel no longer saves one, and one saved before is listed with this reason
+  const hedgedOnAdded = rec.hedged === true && isAddedIndexId(rec.exposure_id);
+  if (hedgedOnAdded) out.push("hedged-on-added");
   // a fund bought on an exchange is bought in whole units (F-109): by amount, with no unit price, it would buy fractions the exchange does
   // not sell, which flatters it, and no bound is cautious for a price, so it has none until the price is entered
   if (unitPriceMissing(rec, option)) out.push("unit-price-unknown");
   // a hedged fund's cost is mostly its gap (F-92 (c)): it is priced on the gap entered, which F-92 (d) always compares, against the version
   // said or, not said, at the net reading
-  if (rec.hedged === true && !rec.entered_tracking?.gap) out.push("no-hedge-entered");
+  if (rec.hedged === true && !hedgedOnAdded && !rec.entered_tracking?.gap) out.push("no-hedge-entered");
   if (rec.distribution_policy === "distributing") {
     // the tax on a distribution is known by the fund's country (F-20, the engine's `distributionTaxKnown`): a country it has no row for has
     // no price

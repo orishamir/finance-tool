@@ -4768,6 +4768,7 @@ export const invest = {
         "no-fund-rate": "אין חשבון שמחשב אותה",
         "no-hedge-record": "חסר הפער מהמדד",
         "no-hedge-entered": "חסר הפער מהמדד",
+        "hedged-on-added": "מנוטרלת: לא מושווית כאן",
         "unit-price-unknown": "חסר מחיר יחידה",
         "domicile-unknown": "חסרה מדינת הרישום",
         "sold-fund-by-fund": "לא ברור אם נקנית",
@@ -5908,6 +5909,7 @@ export const invest = {
     needRate: (ccy: string) => `אין שער ל${ccy} בשערי הייחוס.`,
     noBroker: "אין חשבון ניירות ערך שאפשר לחשב לו את הקרן הזו.",
     noHedgeRecord: "אי אפשר לחשב: בדוח השנתי של הקרן עוד אין שנה מלאה, ובקרנות המנוטרלות שבנתוני האתר רוב העלות היא הפער מהמדד, מעבר לדמי הניהול.",
+    hedgedOnAdded: "אי אפשר להשוות: הקרן מנוטרלת, ולכן השנים שלה זזות גם עם שער המטבע, והמדד שהוספתם לא מנוטרל. קרן מנוטרלת על מדד שהוספתם לא מושווית כאן.",
     noHedgeEntered: "אי אפשר לחשב: בקרנות המנוטרלות שבנתוני האתר רוב העלות היא הפער מהמדד, מעבר לדמי הניהול. אפשר להזין את הפער בעריכת הקרן.",
     /** A fund the person typed with a fee left empty (D56). */
     /** A fund the person typed, bought on an exchange, with no unit price: it is bought in whole units (F-109). */

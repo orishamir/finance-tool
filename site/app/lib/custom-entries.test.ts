@@ -301,8 +301,9 @@ describe("a fund the person types is priced at the collected houses under its ki
     expect(labels.map((l) => l.id)).toContain("currency-foreign");
     expect(labels.map((l) => l.id)).not.toContain("currency");
     expect(labels.map((l) => l.text).join(" ")).not.toContain("דולר");
-    // a hedged fund is not priced on an index the person added (`answeredFunds`), so it has no record to label
-    expect(withCustomEntries(bundle, [{ ...onCustom, hedged: true }], [custom]).funds.some((f) => f.id === onCustom.id)).toBe(false);
+    // a hedged fund on an index the person added keeps its record, listed with its reason and no price; its labels name no dollar either
+    const hedgedRec = must(withCustomEntries(bundle, [{ ...onCustom, hedged: true }], [custom]).funds.find((f) => f.id === onCustom.id), "the hedged record");
+    expect(fundLabels(hedgedRec, refOfCustom(custom), optionOfFund(hedgedRec, undefined), rulesRate(bundle), bundle.rules).map((l) => l.explain).join(" ")).not.toContain("דולר");
   });
 
   it("on an index the person added, \"המדד בשקלים\" is the fund's own answer: no currency label, and it is priced, at home or abroad (2026-11-05)", () => {

@@ -178,6 +178,8 @@ export type Reason =
   | { code: "no-hedge-entered" }
   /** A fund the person typed, bought on an exchange, with no unit price (F-109). */
   | { code: "unit-price-unknown" }
+  /** A hedged fund the person typed on an index they added, saved before its panel refused one: its years measure no gap against the index's unhedged years (F-92 (a)). */
+  | { code: "hedged-on-added" }
   /** A distributing fund the person typed whose country's tax on a distribution the site has no row for (F-20). */
   | { code: "domicile-unknown" }
   /** The house sells this kind of fund fund by fund (its distribution agreements, BRK-38), and the run names no fund a report can name: the generic fund of the kind, or a fund the person typed. */

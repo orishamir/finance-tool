@@ -11,6 +11,7 @@ import type { CustomIndex } from "./invest";
 import { buildInvest, dollarBound, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, pairValueFigure, refOfCustom, rulesRate, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, fundLabels as fundLabelsOn, hedgedIntoLabel, labelDefs, listingLabel, type NetReadingWhy } from "./labels";
 import { invest as copy, numbers } from "../copy";
+import { reasonText } from "../components/invest/parts";
 import { panelStateOf, statusWords } from "../components/invest/custom-entries";
 import { labelsOf, steadyOf } from "../components/invest/pair";
 import { PairLists } from "../components/invest/lists";
@@ -594,8 +595,11 @@ describe("a fund bought in euros on an index the person added takes no range acr
   const way = (id: string) => must(allFunds(view).find((f) => f.rec.id === id), id);
   const house = must(Object.keys(way(eur.id).byHouse).find((h) => [eur, usd].every((f) => "valueN" in (way(f.id).byHouse[h] ?? {}))), "a house that prices both");
 
-  it("a hedged fund saved on it is not on the page: its years would set a hedge against an index that has none (`answeredFunds`)", () => {
-    expect(allFunds(view).some((f) => f.rec.id === hedged.id)).toBe(false);
+  it("a hedged fund saved on it stays on the page with its reason and no price: its years would set a hedge against an index that has none", () => {
+    const row = must(allFunds(view).find((f) => f.rec.id === hedged.id), "the hedged fund's row");
+    expect(row.reason).toEqual({ code: "hedged-on-added" });
+    expect(priced(row)).toEqual([]);
+    expect(reasonText({ code: "hedged-on-added" }, "etf")).toBe(copy.reasons.hedgedOnAdded);
   });
 
   it("at the dollar's bound the euro fund's figure lists no dollar change; the dollar fund's does", () => {
