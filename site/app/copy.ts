@@ -5914,14 +5914,15 @@ export const invest = {
     /**
      * A class in a foreign currency other than its index's that neutralises the index's currency into its own (F-65, `OtherCurrency`
      * "hedged"): its shekel value moves with its own currency; its tax index is the currency of the two that leaves less (TXF-63, TXF OQ34).
-     * `irish`: an Irish fund, whose prospectus must say the class moves with its assets to the extent the hedge succeeds (ETF-109); for any
-     * other fund the words say the site assumes it. `notSaid`: the person did not say the currency it is bought in (abroad, not sure where),
-     * and the words name none (`hedgedIntoLabel`).
+     * That the class is bought in its own currency is the site's assumption for every fund: ETF-109 does not say it, and one ISIN can trade
+     * in several currencies (ETF-130). `irish`: an Irish fund, whose prospectus must say the class is expected to move with its assets to the
+     * extent the hedge succeeds (ETF-109); for any other fund the words say the site assumes it. `notSaid`: the person did not say the
+     * currency it is bought in (abroad, not sure where), and the words name none (`hedgedIntoLabel`).
      */
     "hedged-into": {
       text: "מנוטרלת מט״ח",
-      explain: (ccy: string, irish: boolean) => `הקרן נקנית ב${ccy}, והיא מנטרלת את שער המטבע של המדד מול ה${ccy}. ${irish ? "ככל שהנטרול מצליח" : "האתר מניח שככל שהנטרול מצליח"}, ערכה בשקלים עולה ויורד עם שער ה${ccy} מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
-      notSaid: (irish: boolean) => `לא אמרתם באיזה מטבע הקרן נקנית. היא מנטרלת את שער המטבע של המדד מול מטבע סוג היחידות שלה, ו${irish ? "ככל שהנטרול מצליח" : "האתר מניח שככל שהנטרול מצליח"}, ערכה בשקלים עולה ויורד עם שער המטבע הזה מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער המטבע הזה או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
+      explain: (ccy: string, irish: boolean) => `הקרן נקנית ב${ccy}. האתר מניח שזה גם המטבע של סוג היחידות שלה, כלומר שהיא מנטרלת את שער המטבע של המדד מול ה${ccy}. ${irish ? "בקרן אירית, הכללים מחייבים את התשקיף לומר שככל שהנטרול מצליח, סוג היחידות צפוי לזוז עם הנכסים של הקרן." : "האתר מניח גם שככל שהנטרול מצליח, סוג היחידות זז עם הנכסים של הקרן."} לכן ערכה בשקלים עולה ויורד עם שער ה${ccy} מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
+      notSaid: (irish: boolean) => `לא אמרתם באיזה מטבע הקרן נקנית. האתר מניח שהיא נקנית במטבע של סוג היחידות שלה, המטבע שמולו היא מנטרלת את שער המטבע של המדד. ${irish ? "בקרן אירית, הכללים מחייבים את התשקיף לומר שככל שהנטרול מצליח, סוג היחידות צפוי לזוז עם הנכסים של הקרן." : "האתר מניח גם שככל שהנטרול מצליח, סוג היחידות זז עם הנכסים של הקרן."} לכן ערכה בשקלים עולה ויורד עם שער המטבע הזה מול השקל, ולא עם המטבע של המדד. הנטרול יכול להוסיף לקרן או לקחת ממנה, והתוצאה נראית בפער של הקרן מהמדד שלה. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער המטבע הזה או מול שער המטבע של המדד, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.`,
     },
     "hedged-many": { text: (ccy: string) => `מנוטרלת ${ccy}`, explain: (ccy: string) => `הקרן מנטרלת רק את החשיפה לשער ה${ccy} מול השקל, חוץ מחשיפה מזערית לצרכים תפעוליים. המדד מחושב ב${ccy} מתוך מניות בכמה מטבעות, ולכן המטבעות האחרים שבמדד עדיין משנים את ערכה, מול ה${ccy}. הנטרול יכול להוסיף לקרן או לקחת ממנה, לפי פער הריביות בין המטבעות ולפי האופן שבו המדד והמטבע זזים יחד. התוצאה נראית בפער של הקרן מהמדד שלה, והחישוב באתר כולל אותו.` },
     /**
@@ -5932,19 +5933,20 @@ export const invest = {
     /**
      * A fund bought in a foreign currency other than its index's that does not neutralise the index's (F-65, `OtherCurrency` "follows-index"):
      * the currency it is bought in, then the index's. Its value moves with the index's currency; its conversion is in its own; its tax index
-     * is the currency of the two that leaves less (TXF OQ34). `ucits` as for "currency-own".
+     * is the currency of the two that leaves less (TXF OQ34). The two assumptions and `ucits` as for "currency-own".
      */
-    "currency-follows-index": { text: (ccy: string) => `נקנית ב${ccy}`, explain: (ccy: string, index: string, ucits: boolean) => `הקרן נקנית ב${ccy}, אבל ערכה בשקלים זז עם שער ה${index} מול השקל, כמו כל קרן על המדד הזה שלא מנטרלת את ה${index}. האתר מניח שמחיר היחידה ב${ccy} לא מתרחק הרבה מהשווי שלה, ושהשווי הזה הוא הערך שלה ב${index} לפי שער ה${ccy} מול ה${index}.${ucits ? ` אם הקרן היא קרן סל מסוג UCITS, הכללים באירופה מחייבים עושה שוק שדואג לכך בבורסה אחת לפחות, לא בהכרח בזו שבה היא נקנית.` : ""} לכן בשקלים נשאר רק שער ה${index}. בפועל המחיר יכול להיות שונה מעט מהערך הזה. החישוב כולל את ההמרה של השקלים ל${ccy}. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער ה${index}, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.` },
+    "currency-follows-index": { text: (ccy: string) => `נקנית ב${ccy}`, explain: (ccy: string, index: string, ucits: boolean) => `הקרן נקנית ב${ccy}, אבל ערכה בשקלים זז עם שער ה${index} מול השקל, כמו כל קרן על המדד הזה שלא מנטרלת את ה${index}. האתר מניח שני דברים: שמחיר היחידה ב${ccy} לא מתרחק הרבה מהשווי שלה, ושהשווי הזה הוא הערך שלה ב${index} לפי שער ה${ccy} מול ה${index}. לכן בשקלים נשאר רק שער ה${index}. בפועל המחיר יכול להיות שונה מעט מהערך הזה.${ucits ? ` אם הקרן היא קרן סל מסוג UCITS, הכללים באירופה מחייבים שסדרה אחת לפחות שלה תיסחר בבורסה או במערכת מסחר רב־צדדית, עם עושה שוק שפועל כדי שמחיר היחידה שם לא יתרחק הרבה מהשווי הנקי שלה. הם לא מחייבים זאת בכל מקום שבו היא נקנית.` : ""} החישוב כולל את ההמרה של השקלים ל${ccy}. אין נוסח רשמי שאומר אם מס רווחי ההון נמדד אז מול שער ה${ccy} או מול שער ה${index}, ולכן המס מחושב בשתי הדרכים, והמספר הוא לפי הדרך שמשאירה לכם פחות.` },
     /**
      * A fund in a foreign currency on an index in shekels (F-65, `OtherCurrency` "own"): its price in that currency follows the unit's
      * shekel value, so in shekels it moves with its index, and the run, which moves it with its own currency, holds only while that currency
-     * stands still against the shekel: a known limitation. That the price stays near the unit's value is the site's assumption for every
-     * fund; `ucits`, a fund registered where UCITS ETFs are, adds what ETF-129 does say: a market maker on one market at least, not
-     * necessarily this line's (`listingLabel`).
+     * stands still against the shekel: a known limitation. That the price stays near the unit's value, and that value is the unit's at the
+     * current rate, are the site's assumptions for every fund; `ucits`, a fund registered where UCITS ETFs are, adds after them what ETF-129
+     * does say: one class at least traded on a regulated market or a multilateral trading facility with a market maker that acts to keep its
+     * price there near the NAV, not necessarily where this fund is bought (`listingLabel`).
      */
     "currency-own": {
       text: "מטבע שונה ממטבע המדד",
-      explain: (ccy: string, ucits: boolean) => `הקרן נקנית ב${ccy}, והמדד מחושב בשקלים. האתר מניח שהמחיר שלה ב${ccy} לא מתרחק הרבה מהשווי של היחידה, ושהשווי הזה הוא השווי בשקלים לפי שער ה${ccy}.${ucits ? ` אם הקרן היא קרן סל מסוג UCITS, הכללים באירופה מחייבים עושה שוק שדואג לכך בבורסה אחת לפחות, לא בהכרח בזו שבה היא נקנית.` : ""} לכן בשקלים היא אמורה לזוז עם המדד, גם כששער ה${ccy} זז. החישוב מזיז את ערך הקרן עם שער ה${ccy} מול השקל, ולכן הוא מדויק רק כשה${ccy} לא זז מול השקל.`,
+      explain: (ccy: string, ucits: boolean) => `הקרן נקנית ב${ccy}, והמדד מחושב בשקלים. האתר מניח שני דברים: שהמחיר שלה ב${ccy} לא מתרחק הרבה מהשווי של היחידה, ושהשווי הזה הוא השווי בשקלים לפי שער ה${ccy}. לכן בשקלים היא אמורה לזוז עם המדד, גם כששער ה${ccy} זז.${ucits ? ` אם הקרן היא קרן סל מסוג UCITS, הכללים באירופה מחייבים שסדרה אחת לפחות שלה תיסחר בבורסה או במערכת מסחר רב־צדדית, עם עושה שוק שפועל כדי שמחיר היחידה שם לא יתרחק הרבה מהשווי הנקי שלה. הם לא מחייבים זאת בכל מקום שבו היא נקנית.` : ""} החישוב מזיז את ערך הקרן עם שער ה${ccy} מול השקל, ולכן הוא מדויק רק כשה${ccy} לא זז מול השקל.`,
       /** The person did not say the currency it is bought in (a foreign fund in Tel Aviv, or abroad not sure where): the words name none. */
       notSaid: { text: "מטבע הקרן לא ידוע", explain: "האתר לא יודע באיזה מטבע הקרן, והמדד מחושב בשקלים. האתר מניח שבשקלים היא זזה עם המדד, אבל החישוב מזיז את ערכה עם שער של מטבע חוץ שעומד במקום המטבע שלה, ולכן הוא מדויק רק כשהשער הזה לא זז מול השקל." },
     },

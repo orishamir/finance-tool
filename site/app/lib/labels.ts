@@ -99,7 +99,8 @@ export type RuleLabelId = Exclude<LabelId, StatementLabelId>;
 /**
  * A label on what the line a fund is bought on prices (F-65, `listingLabel`), never made by `label`: its words name the currency it is
  * bought in and its index's, and say that the line's price stays near the unit's value, the site's assumption for every fund; for one
- * registered where UCITS ETFs are, also what ETF-129 does say, a market maker on one market at least.
+ * registered where UCITS ETFs are, also what ETF-129 does say, a market maker on at least one regulated market or multilateral trading
+ * facility, for one class at least.
  */
 const LISTING_LABELS = ["currency-follows-index", "currency-own"] as const satisfies readonly RuleLabelId[];
 type ListingLabelId = (typeof LISTING_LABELS)[number];
@@ -110,8 +111,9 @@ const HEDGE_LABELS = ["hedged", "hedged-many", "hedged-into"] as const satisfies
 export const isHedgeLabel = (id: string): boolean => (HEDGE_LABELS as readonly string[]).includes(id);
 
 /**
- * Whether a fund is registered where UCITS ETFs are, Ireland or Luxembourg, so it may be one, and ETF-129's rule (Irish and EU rules: a
- * market maker on at least one market keeps the units' price near their value) may be its own. It promises nothing of the line the fund is
+ * Whether a fund is registered where UCITS ETFs are, Ireland or Luxembourg, so it may be one, and ETF-129's rule (Irish and EU rules: one
+ * class at least traded on a regulated market or a multilateral trading facility, with a market maker that acts so its price there does
+ * not stray far from the NAV) may be its own. It promises nothing of the line the fund is
  * bought on, and a fund the person typed may be no UCITS, so a label says it as what the rule says of a UCITS, never of this fund.
  */
 export const ucitsDomicile = (domicile: string): boolean => domicile === "IE" || domicile === "LU";
@@ -336,8 +338,9 @@ export function label(id: Exclude<RuleLabelId, ListingLabelId | "hedged-into">, 
 
 /**
  * F-65: a hedged class in another currency than its index's (`hedged-into`): `own` the currency it is bought in, null where the person did
- * not say it (abroad, not sure where), so the words name none; `irish`, an Irish fund, the class moving with its assets as far as the hedge
- * succeeds resting on ETF-109, which it then cites; for any other fund the words say the site assumes it.
+ * not say it (abroad, not sure where), so the words name none. That the class is bought in its own currency is the site's assumption for
+ * every fund; `irish`, an Irish fund, the class expected to move with its assets as far as the hedge succeeds resting on ETF-109, which it
+ * then cites; for any other fund the words say the site assumes that too.
  */
 export function hedgedIntoLabel(own: string | null, irish: boolean): RuleLabel {
   const id = "hedged-into";
