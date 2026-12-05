@@ -609,12 +609,21 @@ const norm = (s: string) => s.trim().replace(/\s+/g, " ");
 /**
  * A saved fund's draft, or a new one: `start` the first question's two answers it opens with (the panel's "save and add another" keeps
  * them); `israeliIndex`: a fund on an Israeli index has no currency to neutralise, so it starts and stays unhedged. An incomplete fund opens
- * with what it has, its missing answers unanswered.
+ * with what it has, its missing answers unanswered (`incompletePlaceOf`).
  */
 export const fundDraftOf = (f: SavedFund | null, start: { buyAt: BuyAt | null; country: CountryAnswer | null } = { buyAt: null, country: null }, israeliIndex = false): FundDraft =>
   f
-    ? { name: f.name, number: f.number ?? "", buyAt: isIncomplete(f) ? f.buyAt : buyAtOf(f), country: f.country, fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, shekelIndex: f.shekelIndex === true, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: f.tracking, indexVersion: f.indexVersion ?? null, ...draftGapOf(f.gap), unitPrice: draftPriceOf(f.unitPrice), fromNumber: NOT_FROM_NUMBER }
+    ? { name: f.name, number: f.number ?? "", ...(isIncomplete(f) ? incompletePlaceOf(f, israeliIndex) : { buyAt: buyAtOf(f), country: f.country }), fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, shekelIndex: f.shekelIndex === true, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: f.tracking, indexVersion: f.indexVersion ?? null, ...draftGapOf(f.gap), unitPrice: draftPriceOf(f.unitPrice), fromNumber: NOT_FROM_NUMBER }
     : { name: "", number: "", ...start, fixed: null, variable: null, trustee: null, hedged: israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), unitPrice: null, fromNumber: NOT_FROM_NUMBER };
+
+/**
+ * An incomplete fund's two place answers as its draft opens with them. On an Israeli index the panel offers Israel as the only country, as
+ * a new fund there starts with it: so its draft does too, and keeps where it is bought only where that answer leaves Israel open.
+ */
+function incompletePlaceOf(f: IncompleteFund, israeliIndex: boolean): { buyAt: BuyAt | null; country: CountryAnswer | null } {
+  if (!israeliIndex) return { buyAt: f.buyAt, country: f.country };
+  return { buyAt: f.buyAt && countriesAt(f.buyAt).includes("IL") ? f.buyAt : null, country: "IL" };
+}
 
 /** A draft no answer of which its number filled. */
 const NOT_FROM_NUMBER: FundDraft["fromNumber"] = { country: false };

@@ -428,6 +428,23 @@ describe("a fund saved without one of its five answers loads as incomplete, asks
     const b = withCustomEntries(bundle, [f]);
     expect(priced(must(fundWayAt({ bundle: b, index: must(indexById(b, SP), "S&P 500"), plan, fundId: f.id }), "its way")).length).toBeGreaterThan(0);
   });
+
+  it("on an Israeli index, whose panel offers Israel as the only country, an incomplete fund's draft opens with it, so the fund can be completed", () => {
+    const TA35 = "index-ta35";
+    const onTa35 = (id: string, more: Record<string, unknown>) => ({ ...israeliJson, id, indexId: TA35, ...more });
+    for (const [shape, saved, buyAt] of [
+      ["in Tel Aviv, \"not sure\" of its country", onTa35("custom-fund-ta35-unsure", { kind: "tase-unknown", country: "unsure", exchange: undefined, tradesIn: "ILS", unitPrice: undefined }), "tase"],
+      ["in Tel Aviv, of another country", onTa35("custom-fund-ta35-lu", { incomplete: true, buyAt: "tase", country: "LU", payout: null }), "tase"],
+      ["bought abroad, not sure where", onTa35("custom-fund-ta35-abroad", { kind: "abroad", country: "unsure", exchange: undefined, tradesIn: null, unitPrice: undefined }), null],
+    ] as const) {
+      const [read] = validCustomFunds([saved]);
+      const f = must(read, shape);
+      expect(isIncomplete(f), shape).toBe(true);
+      const draft = fundDraftOf(f, undefined, true);
+      expect(draft, shape).toMatchObject({ buyAt, country: "IL" });
+      expect(fundErrors(draft, [], f.id), shape).not.toContain("country-none");
+    }
+  });
 });
 
 
