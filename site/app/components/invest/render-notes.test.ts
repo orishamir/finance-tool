@@ -267,6 +267,14 @@ describe("what the total rests on is a line under it, and what a price leaves ou
 });
 
 
+// on paper the same part is the sheet the fund's name opens, which a page drawn on the server leaves closed
+describe("the fund's part says what owning it asks of the reader", () => {
+  it("a fund registered in the United States carries the US estate tax's chip (TXF-27), and an Irish one none", () => {
+    expect(drawn["voo ticket"]?.html).toContain('data-label="ask-estate"');
+    expect(drawn["world ticket"]?.html).not.toContain('data-label="ask-estate"');
+  });
+});
+
 describe("what is true of every fund is said once, under the funds list", () => {
   it("no fund's spread is collected: the funds list says once that the calculation takes none, and no fund's part says it again (founder, 2026-12-05)", () => {
     for (const k of ["world lists", "leumi lists"]) expect(drawn[k]?.html.split(words.invest.lists.funds.noSpread).length, k).toBe(2);

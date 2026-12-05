@@ -200,8 +200,11 @@ export function inflationOf(pc: Costs, ch: ReceiptChain, taxName: string, today:
   return differenceOf([b.nominal, beforeTaxOf(pc, ch, today)], [b.today, real], "F-130", { today, about: c.receipt.inflation, lead: c.receipt.inflationLead, working });
 }
 
-/** The label families a fund's part shows after its kind, in this order; a family the fund has no label in shows nothing. */
-const FUND_FAMILIES = ["follow", "payout", "currency", "tax"] as const;
+/**
+ * The label families a fund's part shows after its kind, in this order; a family the fund has no label in shows nothing. What owning the
+ * fund asks of the reader (`asks`: a US fund's estate tax, TXF-27) is the fund's own; an account's asks are its part's (`brokerLabels`).
+ */
+const FUND_FAMILIES = ["follow", "payout", "currency", "tax", "asks"] as const;
 
 /**
  * The account's facts: a standing order's price where the monthly deposit is bought on one, the house's labels, a phone-only purchase
