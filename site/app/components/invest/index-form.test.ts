@@ -56,29 +56,44 @@ describe("what a fund on the index can be counted for, as the form is typed (F-1
     expect(lu?.note).toBeUndefined();
     // named by where the fund is registered
     expect(lu?.text).toMatch(new RegExp(`^קרן רשומה בלוקסמבורג שמחזיקה את המניות: 0% עד ${pct(rateOf("TXF-53", "ch") * 0.031).replace(".", "\\.")} בשנה, לפי הקצה הגבוה$`));
-    // the why behind its "?": the countries it runs between, each at its rate; Switzerland's own 35% is settled for it, not a lower rate on
-    // its claim, so nothing says a claim is accepted (TXF-55); the "?" opens Luxembourg's row's rule
-    expect(helpOf(lu)).toContain(copy.indexForm.countries.uk);
-    expect(helpOf(lu)).toContain(`${copy.indexForm.countries.ch} ${fmt.pctPrinted(rateOf("TXF-53", "ch") * 100)}`);
+    // the why behind its "?": the countries it runs between, the UK's nothing and Switzerland's own 35%, settled for it (TXF-55); every
+    // country at the rate its row counts, and, since 35% is above every domestic rate it claims below (France's, Germany's), a refused
+    // claim leaves it no more than the high end; the "?" opens Luxembourg's row's rule
+    const uk = { country: copy.indexForm.countries.uk, rate: null };
+    const atRate = (country: "ch" | "ca", rule: string, figure: string) => ({ country: copy.indexForm.countries[country], rate: fmt.pctPrinted(rateOf(rule, figure) * 100) });
+    expect(helpOf(lu)).toBe(copy.indexForm.reach.rangeWhy(uk, atRate("ch", "TXF-53", "ch"), "within-high"));
+    expect(rateOf("TXF-53", "ch")).toBeGreaterThan(Math.max(rateOf("TXF-55", "fr_accepted"), rateOf("TXF-53", "fr"), rateOf("TXF-53", "de")));
     expect(helpOf(lu)).toContain("כמה מהמדד בכל מדינה");
-    expect(helpOf(lu)).not.toContain("הבקשה של הקרן");
     expect(lu?.help?.rules).toContain("TXF-55");
     expect(lu?.help?.rules).not.toContain("TXF-54");
-    // Irish and Israeli funds: the dearest European country with their claim accepted is Switzerland's 15%, the same ends for both, a lower
-    // rate on their claim (TXF-54, TXF-57)
-    const others = items.find((x) => x.id === "held-ireland-israel");
-    expect(others?.state).toBe("done");
-    expect(others?.text).toContain(`0% עד ${pct(rateOf("TXF-54", "ch_accepted") * 0.031)} בשנה, לפי הקצה הגבוה`);
-    expect(helpOf(others)).toContain("הבקשה של הקרן לשיעור מופחת");
-    expect(others?.help?.rules).toEqual(expect.arrayContaining(["TXF-54", "TXF-57"]));
+    // its high end is the run's figure, with the run's "~" of two ends and the question the region and the claims hold open (F-107, G-44)
+    expect(lu?.figure?.value.value).toBe(Math.round(rateOf("TXF-53", "ch") * 3.1 * 1000) / 1000);
+    expect(lu?.figure?.value.doubt).toBeTruthy();
+    expect(lu?.figure?.value.flags).toEqual(["TXF-OQ29"]);
+    // Irish and Israeli funds: the dearest European country with their claim accepted is Switzerland's 15%, the same ends for both, but
+    // each on its own line, since their claims are held open by different questions (TXF-OQ29; TXF-OQ30 for an Israeli fund); a refused
+    // claim (France's 25%, Switzerland's 35%, Germany's 26.375%) leaves them more than the high end
+    const ie = items.find((x) => x.id === "held-ireland");
+    const il = items.find((x) => x.id === "held-israel");
+    expect(items.some((x) => x.id === "held-ireland-israel")).toBe(false);
+    for (const [x, rule, flags] of [[ie, "TXF-54", ["TXF-OQ29"]], [il, "TXF-57", ["TXF-OQ29", "TXF-OQ30"]]] as const) {
+      expect(x?.state, rule).toBe("done");
+      expect(x?.text, rule).toContain(`0% עד ${pct(rateOf(rule, "ch_accepted") * 0.031)} בשנה, לפי הקצה הגבוה`);
+      expect(helpOf(x), rule).toBe(copy.indexForm.reach.rangeWhy(uk, atRate("ch", rule, "ch_accepted"), "above-high"));
+      expect(x?.help?.rules, rule).toContain(rule);
+      expect([...(x?.figure?.value.flags ?? [])].sort(), rule).toEqual(flags);
+    }
     expect(rateOf("TXF-57", "ch_accepted")).toBe(rateOf("TXF-54", "ch_accepted"));
+    // an Israeli fund's line cites what decides its tax, as its run does (TXS-41)
+    expect(il?.help?.rules).toContain("TXS-41");
     // a US fund: the same ends, Switzerland's rate for it read with nothing open (TXF-56), on a line of its own that names it as one that
-    // pays out, since only such a fund is counted (TXF-50)
+    // pays out, since only such a fund is counted (TXF-50); France's own 25% and Germany's 26.375%, refused, are above its 15%
     const us = items.find((x) => x.id === "held-us");
     expect(us?.text).toBe(`${copy.indexForm.reach.heldUs}: 0% עד ${pct(rateOf("TXF-56", "ch") * 0.031)} בשנה, לפי הקצה הגבוה`);
     expect(us?.text).toContain("שמחלקת");
-    expect(helpOf(us)).not.toContain("הבקשה של הקרן");
+    expect(helpOf(us)).toBe(copy.indexForm.reach.rangeWhy(uk, { country: copy.indexForm.countries.ch, rate: fmt.pctPrinted(rateOf("TXF-56", "ch") * 100) }, "above-high"));
     expect(us?.help?.rules).toContain("TXF-56");
+    expect(us?.figure?.value.flags).toEqual(["TXF-OQ29"]);
     expect(rateOf("TXF-56", "ch")).toBe(rateOf("TXF-54", "ch_accepted"));
     expect(standing).toBe("range");
   });
@@ -143,12 +158,44 @@ describe("what a fund on the index can be counted for, as the form is typed (F-1
     expect(standing).toBe("counted");
   });
 
-  it("the whole world at 3.1%: an Irish fund's dearest country is Canada at its own rate, no treaty rate read for the fund, which its \"?\" says instead of a claim accepted (TXF-54)", () => {
+  it("the whole world at 3.1%: an Irish fund's dearest country is Canada at its own rate, no treaty rate read for the fund; its \"?\" says every country is at the rate its row counts, and that a refused claim leaves it more than the high end (the US's 30%, Switzerland's 35%, Germany's 26.375%, TXF-54)", () => {
     const ie = reachOf(bundle, { region: "world", dividendYield: y31 }).items.find((x) => x.id.startsWith("held-") && x.id.includes("ireland"));
-    expect(helpOf(ie)).toContain(`${copy.indexForm.countries.ca} ${fmt.pctPrinted(rateOf("TXF-53", "ca") * 100)}`);
-    expect(helpOf(ie)).toContain("האתר לא קרא אם אמנה מורידה אותו");
-    expect(helpOf(ie)).not.toContain("הבקשה של הקרן");
+    expect(helpOf(ie)).toBe(copy.indexForm.reach.rangeWhy({ country: copy.indexForm.countries.uk, rate: null }, { country: copy.indexForm.countries.ca, rate: fmt.pctPrinted(rateOf("TXF-53", "ca") * 100) }, "above-high"));
+    expect(rateOf("TXF-53", "us")).toBeGreaterThan(rateOf("TXF-53", "ca"));
     expect(ie?.help?.rules).toEqual(expect.arrayContaining(["TXF-54", "TXF-16", "TXF-53"]));
+    // its figure carries the US claim's question and the region's (F-107, "One reading, or two ends")
+    expect(ie?.figure?.value.flags).toEqual(expect.arrayContaining(["TXF-OQ7", "TXF-OQ29"]));
+  });
+
+  it("one country whose rate for some funds is 0 on a claim held open, France's companies: each such line shows its 0 as the run's figure, with its source and its question, and funds stand together only where their questions are the same (F-107, A-11 (3))", () => {
+    const { items } = reachOf(bundle, { region: "country", country: "fr", dividendYield: y31 });
+    // an Irish and a Luxembourg fund: France's exemption read for them, held open by TXF-OQ29 (TXF-54, TXF-55)
+    const luIe = items.find((x) => x.id === "held-luxembourg-ireland");
+    expect(rateOf("TXF-54", "fr_accepted")).toBe(0);
+    expect(luIe?.figure?.value.value).toBe(0);
+    expect(luIe?.figure?.value.flags).toEqual(["TXF-OQ29"]);
+    expect(luIe?.figure?.value.rulesUsed?.map((r) => r.id)).toEqual(expect.arrayContaining(["TXF-54", "TXF-55"]));
+    // an Israeli fund: the same 0, its claim held open by TXF-OQ30, on its own line
+    const il = items.find((x) => x.id === "held-israel");
+    expect(il?.figure?.value.value).toBe(0);
+    expect(il?.figure?.value.flags).toEqual(["TXF-OQ30"]);
+    expect(il?.figure?.value.rulesUsed?.map((r) => r.id)).toEqual(expect.arrayContaining(["TXF-57", "TXS-41"]));
+  });
+
+  it("one country whose rate for two funds is the same on claims held open by the same question, Germany's companies: their one line cites both rows' rules (TXF-54, TXF-55)", () => {
+    const { items } = reachOf(bundle, { region: "country", country: "de", dividendYield: y31 });
+    const luIe = items.find((x) => x.id === "held-luxembourg-ireland");
+    expect(luIe?.figure?.value.flags).toEqual(["TXF-OQ29"]);
+    expect(luIe?.figure?.value.rulesUsed?.map((r) => r.id)).toEqual(expect.arrayContaining(["TXF-54", "TXF-55"]));
+  });
+
+  it("a US fund that pays out, on US companies: 0 inside it, since the US tax falls on its distribution to the holder and is credited, which its \"?\" says and opens (TXF-56, TXF-41, F-20)", () => {
+    const us = reachOf(bundle, { region: "us", dividendYield: y31 }).items.find((x) => x.id === "held-us");
+    expect(rateOf("TXF-56", "us")).toBe(0);
+    expect(us?.text).toBe(`${copy.indexForm.reach.heldUs}: 0% בשנה`);
+    expect(us?.figure).toBeUndefined();
+    expect(helpOf(us)).toBe(copy.indexForm.reach.atDistributionWhy([copy.indexForm.countries.us]));
+    expect(us?.help?.rules).toEqual(expect.arrayContaining(["TXF-56", "TXF-41"]));
   });
 
   it("with no yield or no place, says what to enter, and that until then nothing is counted", () => {
@@ -170,6 +217,8 @@ describe("what a fund on the index can be counted for, as the form is typed (F-1
         // no tax in any fund on it but a US fund that keeps its income, which is not counted (F-107): the line names the one counted
         expect(items[0]?.text, country).toBe(copy.indexForm.reach.untaxed);
         expect(helpOf(items[0]), country).toBe(copy.indexForm.reach.untaxedWhy([copy.indexForm.countries[country]]));
+        // its "?" opens what the countries withhold and what a US fund that does not pay out bears in the US (TXF-53, TXF-50)
+        expect(items[0]?.help?.rules, country).toEqual(["TXF-53", "TXF-50"]);
         expect(standing, country).toBe("counted");
       }
     }
@@ -210,6 +259,8 @@ describe("the form as drawn", () => {
     const lu = copy.indexForm.reach.held([copy.indexForm.reach.places.luxembourg]);
     expect(html).toContain(`aria-label="${help.markLabel.replace("{about}", lu)}"`);
     expect(html).toContain(`${lu}: 0% עד`);
+    // each line's high end is the run's figure with its "~", named by the line's fund kind
+    expect(html).toContain(`aria-label="${help.catchLabel.replace("{about}", lu)}"`);
   });
 
   it("draws a line of one figure with that figure's mark of what is open, and none where nothing is (F-107)", () => {

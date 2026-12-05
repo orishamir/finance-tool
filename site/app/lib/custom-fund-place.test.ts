@@ -10,7 +10,7 @@ import { countriesAt, customFundGaps, draftWithPlace, fundDraftOf, fundErrors, f
 import type { CustomIndex } from "./invest";
 import { buildInvest, fundWayAt, indexById, indexSeenBy, kindOf, optionOfFund, pairCosts, refOfCustom, rulesRate, type FundWay, type IndexRef, type WayPrice, allFunds } from "./invest";
 import { dividendTaxLabel as dividendTaxLabelOn, dividendTaxWhy, fundLabels as fundLabelsOn, label, labelDefs, rangeOfIndex } from "./labels";
-import { help, invest as copy, kit, numbers } from "../copy";
+import { flags, help, invest as copy, kit, numbers } from "../copy";
 import { panelStateOf, statusWords, withIndexWay } from "../components/invest/custom-entries";
 import { labelsOf, listChipsOf, steadyOf, whyNoFundAt } from "../components/invest/pair";
 import { PairReceipt } from "../components/invest/receipt";
@@ -28,6 +28,7 @@ import { validCustomIndices } from "./state";
 import { ONE_COUNTRIES } from "./index-region";
 import { withCent } from "./typed-fund-fixtures";
 import { entered, ruleFigure, type SiteValue } from "./value";
+import { fmt } from "./format";
 
 /** Why a typed fund has no price (`customFundGaps`), under the option its record falls in with no index read (`optionOfFund`). */
 const gapsOf = (f: CustomFund) => {
@@ -274,6 +275,19 @@ describe("what the person says of an index they added feeds F-107, and the label
     expect(tax.labels ?? []).toEqual([]);
   });
 
+  it("an added index of France's companies: an Irish fund holding the shares bears France's 0 on its claim, held open by TXF OQ29, so its run's figure is that 0 with its flag and source, and its label says the tax is counted, never nothing (F-107 (b), A-11 (3))", () => {
+    const r = run({ id: "custom-cac40", name: "CAC 40", added: t, region: "country", country: "fr", dividendYield: europeYield });
+    const [fr] = ratesOf([["TXF-54", "fr_accepted"]]);
+    expect(fr).toBe(0);
+    expect(r.label).toBe("tax-fund-dividend");
+    expect(r.labels.map((l) => l.id)).toContain("tax-fund-dividend");
+    const tax = must(r.inputs[words.insideTax], "F-107's figure");
+    expect(tax.value).toBe(0);
+    expect(tax.flags).toEqual(["TXF-OQ29"]);
+    expect(tax.rulesUsed?.map((x) => x.id)).toContain("TXF-54");
+    expect(tax.labels ?? []).toEqual([]);
+  });
+
   // the place whose every country's own rate is 0 is found from the rule files, never named
   const free = must(ONE_COUNTRIES.find((c) => ratesOf([["TXF-53", c]])[0] === 0), "a country read that withholds nothing");
   it("one country whose own rate is 0: no fund on it bears the tax, with no label, however it follows the index and with no yield typed (F-107, TXF-53)", () => {
@@ -427,8 +441,10 @@ describe("wherever a typed fund may bear dividend tax inside it that the run doe
   });
   it("the \"?\" of a fund's two ends asks which countries an added index's companies are in only on an added index", () => {
     const d = numbers.insideTaxDoubt;
-    expect(d.region.text("0.1%", "0.3%", "region")).toContain("במדד שהוספתם");
-    expect(d.region.text("0.1%", "0.3%", "part")).toContain("המניות האמריקניות");
+    for (const refused of ["above-high", "within-high"] as const) {
+      expect(d.region.text("0.1%", "0.3%", "region", refused)).toContain("במדד שהוספתם");
+      expect(d.region.text("0.1%", "0.3%", "part", refused)).toContain("המניות האמריקניות");
+    }
   });
 
   it("an Israeli fund on the S&P 500 is counted where it holds the shares, at the cautious end of two where it does not say, and on a swap at the net index's deduction on the site's reading (F-107, F-133 (a)); on an index of Israeli companies, which may hold foreign shares (ETF-44), it is not counted (TXF-57)", () => {
@@ -705,6 +721,7 @@ describe("the tax at two ends on an index the person added, said once on the ind
     { id: "custom-grid-europe", name: "MSCI Europe", added: t, region: "europe", dividendYield: y },
     { id: "custom-grid-world", name: "MSCI World", added: t, region: "world", dividendYield: y },
     { id: "custom-grid-japan", name: "Nikkei 225", added: t, region: "country", country: "jp", dividendYield: y },
+    { id: "custom-grid-france", name: "CAC 40", added: t, region: "country", country: "fr", dividendYield: y },
   ];
   /** Funds of every kind on the index: holding the shares in each country F-107 (b) has a row for, and each answer that opens a range of its own. */
   const KINDS: [string, BuyAt, CountryAnswer, Partial<Parameters<typeof fundFromDraft>[0]>][] = [
@@ -746,6 +763,10 @@ describe("the tax at two ends on an index the person added, said once on the ind
             const inside = (at.value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[copy.pair.fundInputs.insideTax];
             const ends = (inside?.labels ?? []).find((l) => "code" in l && l.code === "cautious" && l.ends !== undefined);
             expect(ends !== undefined, `${f.rec.id} at ${house}`).toBe(dividendTaxLabel(f.rec, seen) === RANGE);
+            // a figure that carries an open question, a 0 among them, is said by the fund's label: never nothing (A-11 (3))
+            if (inside?.flags?.length) expect(dividendTaxLabel(f.rec, seen), `${f.rec.id} at ${house}`).not.toBeNull();
+            // a range's ends in its sheet are the figure's, rounded as it is
+            if (ends && "ends" in ends && ends.ends) expect(inside?.value, `${f.rec.id} at ${house}`).toBe(Math.round(ends.ends.high * 100 * 1000) / 1000);
           }
         }
         // a region only where the index is one: on one country every fund that holds the shares has one figure
@@ -780,15 +801,41 @@ describe("the tax at two ends on an index the person added, said once on the ind
     const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
     const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
-    // the region's own words, whatever the two ends
-    const regionWords = numbers.insideTaxDoubt.region.text("", "", "region").slice(-60);
-    for (const kind of ["ie", "lu", "il", "us-pays"]) {
+    // the region's own words, whatever the two ends: each country at the rate F-107 (b) counts for the fund's row, and whether a refused
+    // claim leaves it more than the high end, which it does for every row but Luxembourg's, whose high end is Switzerland's 35%, above
+    // every domestic rate it claims below (TXF-53, TXF-55)
+    const refusedOf = { ie: "above-high", lu: "within-high", il: "above-high", "us-pays": "above-high" } as const;
+    const regionWords = (refused: "above-high" | "within-high") => numbers.insideTaxDoubt.region.text("", "", "region", refused).split("האזור שלהן. ")[1] ?? "";
+    expect(regionWords("above-high")).not.toBe(regionWords("within-high"));
+    for (const kind of ["ie", "lu", "il", "us-pays"] as const) {
       const f = must(allFunds(view).find((x) => x.rec.id === `custom-fund-grid-${europe.id}-${kind}`), kind);
       expect(labelsOf(view, f, b).some((l) => l.id === RANGE), kind).toBe(false);
       const [house, at] = must(priced(f)[0], `a house that prices ${kind}`);
       const inside = must((at.value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[copy.pair.fundInputs.insideTax], `${kind}'s inside tax at ${house}`);
       expect(catchesOf(inside, place).length, kind).toBeGreaterThan(0);
-      expect(sheetText(inside), kind).toContain(regionWords);
+      expect(sheetText(inside), kind).toContain(regionWords(refusedOf[kind]));
+      // never that every country accepts the fund's claim: a settled cell has none (TXF-55), and the UK withholds nothing by its own law
+      expect(sheetText(inside), kind).not.toContain("המדינות מקבלות את הבקשה");
+      // the ends as the figure rounds them, to the thousandth of a percent
+      expect(sheetText(inside), kind).toContain(fmt.pctNonZero(must(inside.value as number | null, "the figure")));
+    }
+  });
+
+  it("the card check: on France's companies, a fund whose 0 is a claim held open opens its inside tax of 0 on its sheet with that question (F-107, A-11 (3))", () => {
+    const france = must(INDICES.find((x) => x.country === "fr"), "the France index");
+    const b = withCustomEntries(bundle, fundsOn(france), [france]);
+    const view = buildInvest({ bundle: b, index: refOfCustom(france), plan: must(PLANS.small, "the small plan") });
+    const data = { rules: {}, terms: {}, dimensions: {}, today: t };
+    const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
+    const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+    for (const [kind, flag] of [["ie", "TXF-OQ29"], ["lu", "TXF-OQ29"], ["il", "TXF-OQ30"]] as const) {
+      const f = must(allFunds(view).find((x) => x.rec.id === `custom-fund-grid-${france.id}-${kind}`), kind);
+      const [house, at] = must(priced(f)[0], `a house that prices ${kind}`);
+      const inside = must((at.value.computed_from?.inputs as Record<string, SiteValue> | undefined)?.[copy.pair.fundInputs.insideTax], `${kind}'s inside tax at ${house}`);
+      expect(inside.value, kind).toBe(0);
+      expect(inside.flags, kind).toEqual([flag]);
+      expect(sheetText(inside), kind).toContain(must(flags[flag], flag).line);
     }
   });
 });

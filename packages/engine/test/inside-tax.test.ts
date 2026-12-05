@@ -10,6 +10,7 @@ import {
   heldDividendTax,
   INSIDE_TAX_ROWS,
   insideTaxEnds,
+  insideTaxEndsLabel,
   insideTaxOf,
   netDeduction,
   partsScope,
@@ -105,6 +106,18 @@ describe("F-107 the tax a fund bears on what it receives from its index", () => 
     for (const f of ["ireland", "luxembourg", "us", "israel"] as const) for (const r of ["europe", "world"] as const) expect(region(f, r).low, `${f} ${r}`).toBe(0);
     // the claim accepted at both ends, each claim's question stands on the figure: an Israeli fund on the world, the US row's and Canada's
     expect(region("israel", "world").flags).toEqual(expect.arrayContaining(["TXS-OQ24", "TXF-OQ30", "TXF-OQ29"]));
+    // a refused claim leaves the fund more than the high end where a claim held open is below a domestic rate above it (TXF-53): France's
+    // 25% and Germany's 26.375% over a US fund's 15%, Switzerland's 35% over an Irish or Israeli fund's 15% or 25%; never for a Luxembourg
+    // fund, whose high end is Switzerland's 35%, above every domestic rate it claims below (France's, Germany's)
+    const labelOf = (fund: "ireland" | "luxembourg" | "us" | "israel", r: keyof typeof REGION_COUNTRIES) => {
+      const t: InsideTax = { basis: { kind: "held", fund, ends: "both" }, parts: [{ countries: REGION_COUNTRIES[r], yield: 0.03, weight: 1 }] };
+      return insideTaxEndsLabel(t, insideTaxEnds(t, rate), rate);
+    };
+    for (const r of ["europe", "world"] as const) {
+      for (const f of ["ireland", "us", "israel"] as const) expect(labelOf(f, r), `${f} ${r}`).toMatchObject({ why: "region", refused: "above-high" });
+      expect(labelOf("luxembourg", r), r).toMatchObject({ why: "region", refused: "within-high" });
+    }
+    expect(rate("TXF-53", "ch")).toBeGreaterThan(Math.max(rate("TXF-53", "fr"), rate("TXF-53", "de")));
   });
   it("reads an added index of one country read as that country's cell: Japan at a 2% yield, Luxembourg and Irish funds 15.315% × y, a US fund 10% × y, its claim accepted", () => {
     const japan: AddedDividends = { source: "added", place: { country: "jp" }, yield: 0.02 };

@@ -4,7 +4,7 @@
 import { assertNever, isShekel, type ExposureRecord, type LegalStructure } from "@finance-tool/schema";
 import { buyWithCash, commissionBound, convertedAtMost, convertFor, corporateEventFee, currentAccountFee, custodyFee, fixedFee, navBought, orderByAmount, orderInUnits, saleCommission, saleConversion, sumRate, tradeCommission, type Commission, type ConversionPrice, type Custody, type Sum } from "../formulas/fees.ts";
 import { gapFromNet } from "../formulas/inside-tax.ts";
-import { insideTaxEnds, netReadingDearer, type InsideTax } from "../variants/inside-tax.ts";
+import { insideTaxEnds, insideTaxEndsLabel, netReadingDearer, type InsideTax } from "../variants/inside-tax.ts";
 import { DISTRIBUTION_WITHHOLDING, taxesInFeeOf, type ForeignFundCountry } from "../variants/fund-country.ts";
 import { distributionTax } from "../formulas/holding-tax.ts";
 import { annualToMonthly, closesTaxYear, contributions, cpiAt, cpiPath, fxPath, monthOfDate, taxYearOf, type Goal } from "../formulas/time.ts";
@@ -447,7 +447,9 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   let withheld = ends.low;
   if (ends.low !== ends.high) {
     if (!ends.open) throw new Error("A-11 has two ends and no rule that holds them open");
-    const open = insideTaxReading(ends.open.rule, { low: ends.low, high: ends.high, why: ends.open.why, parts: ends.open.parts });
+    const label = insideTaxEndsLabel(t, ends, (rule, figure) => book.peek.rate(rule, figure));
+    if (!label) throw new Error("A-11 has two ends and no rule that holds them open");
+    const open = insideTaxReading(ends.open.rule, label);
     const choice = ctx.readings?.[open.question];
     if (choice === undefined) throw new OpenReadingError(open);
     if (choice === null) throw new Error(`${open.question} has no reading that stops the run`);

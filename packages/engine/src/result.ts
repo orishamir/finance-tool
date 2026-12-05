@@ -239,13 +239,18 @@ export type InsideTaxWhy = "region" | CautiousWay;
 /** Why a fund's A-11 is taken at the cautious end of what the rules allow it, from what it holds (`InsideTaxWhy`). */
 export type CautiousWay = "futures" | "mixed" | "way-not-said" | "way-not-recorded" | "swap-deduction-unknown" | "country-not-said";
 
-/** A-11 at its two ends, fractions of the fund a year, why there are two, and what of the index they are on. */
-export interface InsideTaxEndsLabel {
-  low: number;
-  high: number;
-  why: InsideTaxWhy;
-  parts: InsideTaxParts;
-}
+/**
+ * Where a country refuses a claim that a region's two ends take accepted (method F-107): whether the fund may then bear more than the high
+ * end (`above-high`), some cell of the region holding the claim open below a domestic rate (TXF-53) that is above the high end's rate, or
+ * whatever the countries refuse, no more than it (`within-high`).
+ */
+export type RefusedClaim = "above-high" | "within-high";
+
+/**
+ * A-11 at its two ends, fractions of the fund a year, why there are two, and what of the index they are on: a region's (`region`) with what
+ * a refused claim does to its high end; or a fund whose holdings or country do not say what it bears (`CautiousWay`).
+ */
+export type InsideTaxEndsLabel = { low: number; high: number; parts: InsideTaxParts } & ({ why: "region"; refused: RefusedClaim } | { why: CautiousWay });
 
 /**
  * What the site does not know of a fund whose tax index is an open reading (F-04), so that it has no reading of its own to apply (D119) and

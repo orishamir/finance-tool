@@ -312,10 +312,14 @@ function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValu
       doubts.push({ ...words(numbers.gapVersionDoubt[l.gap]), ruleId: l.ruleId });
       continue;
     }
-    // A-11 at two ends (method F-107): both ends and why there are two, with the rule of the case beside them
+    // A-11 at two ends (method F-107): both ends as its figure rounds them and why there are two, with the rule of the case beside them; a
+    // region's with what a refused claim does to its high end
     if (l.ends) {
-      const why = numbers.insideTaxDoubt[l.ends.why];
-      doubts.push({ kind: why.kind, words: why.text(fmt.pctNonZero(l.ends.low * 100), fmt.pctNonZero(l.ends.high * 100), l.ends.parts), line: why.line(l.ends.parts), ruleId: l.ruleId });
+      const e = l.ends;
+      const [low, high] = [fmt.pctNonZero(insideTaxPct(e.low)), fmt.pctNonZero(insideTaxPct(e.high))];
+      const why = numbers.insideTaxDoubt[e.why];
+      const text = e.why === "region" ? numbers.insideTaxDoubt.region.text(low, high, e.parts, e.refused) : numbers.insideTaxDoubt[e.why].text(low, high, e.parts);
+      doubts.push({ kind: why.kind, words: text, line: why.line(e.parts), ruleId: l.ruleId });
       continue;
     }
     const doubt = numbers.readingDoubt[l.ruleId]?.[l.notKnown];
@@ -329,6 +333,9 @@ function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValu
 
 /** A doubt's copy (`{ kind, line, text }`) as a part's kind, words and line. */
 const words = (d: { kind: DoubtKind; line: string; text: string }): Pick<DoubtPart, "kind" | "words" | "line"> => ({ kind: d.kind, words: d.text, line: d.line });
+
+/** A-11 as its figure holds it and every page shows it: a fraction of the fund a year in percent, to the thousandth of a percent. */
+export const insideTaxPct = (fraction: number): number => Math.round(fraction * 100 * 1000) / 1000;
 
 /**
  * Whether a figure's sheet carries the tag of the site's own reading (`numbers.reading`): it does where the figure rests on a reading, except

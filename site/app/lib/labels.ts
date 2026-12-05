@@ -530,12 +530,13 @@ export function dividendTaxWhy(rec: FundRecord, index: IndexRef, rate: RateOf): 
 }
 
 /**
- * The rules F-107 (b)'s row of a fund country reads over some company countries: the row's own rule, then the rule of each cell's rate and
- * the row's rule where it settles a cell's domestic rate (TXF-55), each once.
+ * The rules F-107 (b)'s row of a fund country reads over some company countries, as the run cites them: the row's own rule, the rules the
+ * run cites for every fund of the row (TXS-41 for an Israeli fund), then the rule of each cell's rate and the row's rule where it settles a
+ * cell's domestic rate (TXF-55), each once.
  */
 export function heldRowRules(fund: FundCountry, countries: readonly CompanyCountry[]): string[] {
   const row = INSIDE_TAX_ROWS[fund];
-  return [...new Set([row.rule, ...countries.flatMap((x) => [row.cells[x].low[0], ...(row.cells[x].settledBy ? [row.cells[x].settledBy] : [])])])];
+  return [...new Set([row.rule, ...(row.cites ?? []), ...countries.flatMap((x) => [row.cells[x].low[0], ...(row.cells[x].settledBy ? [row.cells[x].settledBy] : [])])])];
 }
 
 /**
@@ -612,7 +613,9 @@ function labelIdOfCase(c: CaseWithGap, rec: FundRecord, index: IndexRef, rate: R
  * whose parts leave some of its index out, which says what is not counted while the figure's "?" says its two ends; at two ends; a swap
  * fund at its net index's deduction, its own statement or the site's reading (F-133 (a)), whose words likewise say what the net index
  * deducts outside those parts where they leave some of it out; a held fund on its whole index. A case on the whole index that bears nothing
- * at either end leaves nothing out: a US fund on US companies (TXF-56), a place whose every rate is 0 (TXF-53), a yield typed as nothing.
+ * at either end with nothing open leaves nothing out: a US fund on US companies (TXF-56), a place whose every rate is 0 (TXF-53), a yield
+ * typed as nothing; one whose 0 is a claim the rule base holds open (an Irish fund on France's companies, TXF-OQ29) is counted at that 0,
+ * which its figure flags (A-11 (3)).
  */
 function countedLabel(t: InsideTax, rate: RateOf, rec: FundRecord, gap: ComparedGap["kind"] | undefined): DividendTaxLabelId | null {
   // what the index the fund follows pays, not a tax the fund pays: a swap or futures fund's, said apart from a fund that holds the shares
@@ -629,7 +632,7 @@ function countedLabel(t: InsideTax, rate: RateOf, rec: FundRecord, gap: Compared
   if (t.years) return method === "swap" ? "tax-fund-dividend-swap-years" : synthetic ? "tax-fund-dividend-synthetic-years" : "tax-fund-dividend-years";
   if (b.kind === "held" && !coversIndex(t)) return b.fund === "us" ? "tax-fund-dividend-us-fund" : "tax-fund-dividend-part";
   const ends = insideTaxEnds(t, rate);
-  if (ends.high === 0) return null;
+  if (ends.high === 0 && ends.flags.length === 0) return null;
   if (ends.low !== ends.high) return "tax-fund-dividend-range";
   switch (b.kind) {
     case "net":

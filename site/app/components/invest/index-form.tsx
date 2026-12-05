@@ -8,11 +8,11 @@ import { invest as root } from "../../copy";
 import { placeCountries, type FundCountry } from "@finance-tool/engine";
 import { asksYield, INDEX_REGIONS, indexLacks, ONE_COUNTRIES, typedDividendTax, type BearsNothing, type IndexFacts, type IndexPlace, type IndexRegion, type OneCountry } from "../../lib/index-region";
 import { NAME_MAX } from "../../lib/custom-entries";
-import { addedIndexReach, bearsNothingIn, customIdOf, insideTaxPct, matchKnownIndex, type AddedReach, type CustomIndex } from "../../lib/invest";
+import { addedIndexReach, bearsNothingIn, customIdOf, matchKnownIndex, type AddedReach, type CustomIndex } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { fmt } from "../../lib/format";
 import { todayLocal } from "../../lib/today";
-import { entered, type SiteValue } from "../../lib/value";
+import { entered, insideTaxPct, type SiteValue } from "../../lib/value";
 import { Num } from "../provenance";
 import { isInvalid } from "./editors";
 import { Button, ChoiceChips, HeldMark, HelpMark, MixedName, NeedBar, NeedList, NumberField, Step, TextField, percentCheck, type NeedItem, type NeedState } from "../kit";
@@ -52,8 +52,9 @@ const bearsNothingOf = (data: IndexFormData | null): BearsNothing => (data ? bea
 
 /**
  * A line of the reach: its words and state as the list draws them, with what stands behind its "?" where it has one (`help`, the mark's
- * subject `about`, and the rules it rests on), and where it ends on one figure of the tax, that figure as a fund's run carries it, drawn
- * between the words before it and after it (`figure`), so its open questions show as that figure's mark.
+ * subject `about`, and the rules it rests on), held to its last word; and where it shows the tax as a fund's run carries it (one figure, or
+ * a range's high end), that figure drawn between the words before it and after it (`figure`), so its sources and open questions show as
+ * that figure's mark, named by the line's fund kind (`name`).
  */
 interface ReachLine {
   id: string;
@@ -61,7 +62,7 @@ interface ReachLine {
   state: NeedState;
   note?: string;
   help?: { about: string; text: string; rules?: readonly string[] };
-  figure?: { lead: string; value: SiteValue; tail: string };
+  figure?: { lead: string; value: SiteValue; tail: string; name: string };
 }
 
 /** The name of a kind of fund on the index, by the countries it is registered in: a US one alone, as one that pays out (F-107, TXF-50). */
@@ -73,8 +74,10 @@ export function fundKindName(funds: readonly FundCountry[]): string {
 }
 
 /**
- * A fund-country group's line in the reach, one short line: one figure, as the run carries it (`insideTaxFigure`), or a region's two ends,
- * ranked by the high end, with why behind its "?", which opens the rules the group's rows read.
+ * A fund-country group's line in the reach, one short line: one figure, as the run carries it (`insideTaxFigure`), with its sources and
+ * open questions, a 0 among them; a 0 with nothing open, whose countries' tax falls on the fund's distribution to the holder, with that
+ * behind its "?"; or a region's two ends, ranked by the high end, which is the run's figure with its "~", and why behind its "?", which opens
+ * the rules the group's rows read.
  */
 function heldLine(g: AddedReach): ReachLine {
   const w = c.reach;
@@ -84,27 +87,31 @@ function heldLine(g: AddedReach): ReachLine {
   if (g.low === g.high) {
     const lead = `${name}: `;
     const tail = ` ${w.perYear}`;
-    return { id, text: `${lead}${pct(g.low)}${tail}`, state: "done", ...(g.figure ? { figure: { lead, value: g.figure, tail } } : {}) };
+    const text = `${lead}${pct(g.low)}${tail}`;
+    if (g.figure) return { id, text, state: "done", figure: { lead, value: g.figure, tail, name } };
+    if (!g.atDistribution) throw new Error(`F-107: ${g.funds.join(", ")}'s 0 has no figure and no country whose tax falls on the distribution`);
+    return { id, text, state: "done", help: { about: name, text: w.atDistributionWhy(g.atDistribution.countries.map((x) => c.countries[x])), rules: g.atDistribution.rules } };
   }
-  const why = w.rangeWhy({ country: c.countries[g.least.country], rate: g.least.rate > 0 ? fmt.pctPrinted(g.least.rate * 100) : null }, { country: c.countries[g.most.country], rate: fmt.pctPrinted(g.most.rate * 100), cell: g.most.cell });
-  return { id, text: `${name}: ${w.range(pct(g.low), pct(g.high))}`, state: "done", help: { about: name, text: why, rules: g.rules } };
+  if (!g.refused || !g.figure) throw new Error(`F-107: ${g.funds.join(", ")}'s two ends are not a region's`);
+  const why = w.rangeWhy({ country: c.countries[g.least.country], rate: g.least.rate > 0 ? fmt.pctPrinted(g.least.rate * 100) : null }, { country: c.countries[g.most.country], rate: fmt.pctPrinted(g.most.rate * 100) }, g.refused);
+  const lead = `${name}: ${w.rangeFrom(pct(g.low))}`;
+  return { id, text: `${lead}${pct(g.high)}${w.rangeTail}`, state: "done", figure: { lead, value: g.figure, tail: w.rangeTail, name }, help: { about: name, text: why, rules: g.rules } };
 }
 
-/** A line of the reach as the list draws it: its figure with that figure's mark, or its "?" held to its last word. */
+/** A line of the reach as the list draws it: its figure with that figure's mark, and its "?" held to its last word. */
 function needOf({ help, figure, ...x }: ReachLine): NeedItem {
-  if (figure) {
-    return {
-      ...x,
-      text: (
-        <>
-          {figure.lead}
-          <Num value={figure.value} />
-          {figure.tail}
-        </>
-      ),
-    };
-  }
-  return help ? { ...x, text: <HeldMark words={x.text} mark={<HelpMark about={help.about} text={help.text} {...(help.rules ? { rules: help.rules } : {})} />} /> } : x;
+  const mark = help ? <HelpMark about={help.about} text={help.text} {...(help.rules ? { rules: help.rules } : {})} /> : null;
+  if (!figure) return mark ? { ...x, text: <HeldMark words={x.text} mark={mark} /> } : x;
+  return {
+    ...x,
+    text: (
+      <>
+        {figure.lead}
+        <Num value={figure.value} name={figure.name} />
+        {mark ? <HeldMark words={figure.tail} mark={mark} /> : figure.tail}
+      </>
+    ),
+  };
 }
 
 /** Where the tax inside the index's funds stands, in full and short. */
@@ -124,8 +131,9 @@ export function reachOf(data: Pick<IndicesBundle, "rules" | "today">, facts: Ind
   if (lacks === "yield" || lacks === "both") items.push({ id: "need-yield", text: w.needYield, state: "fill", note: w.needNote });
   const t = typedDividendTax(facts, bearsNothing);
   if (t === "israel" || t === "other-place") items.push({ id: "none", text: w.none, state: "left-out", help: { about: w.none, text: w.noneWhy[t === "israel" ? "israel" : "other"] } });
-  // a place whose every rate is 0: no fund on it bears the tax, whatever the yield (TXF-53)
-  if (t === "untaxed" && facts.region !== undefined) items.push({ id: "untaxed", text: w.untaxed, state: "done", help: { about: w.untaxed, text: w.untaxedWhy(untaxedNames(facts)), rules: ["TXF-53"] } });
+  // a place whose every rate is 0: no fund on it bears the tax, whatever the yield (TXF-53), but a US fund that does not pay out, taxed in
+  // the US on what it keeps (TXF-50)
+  if (t === "untaxed" && facts.region !== undefined) items.push({ id: "untaxed", text: w.untaxed, state: "done", help: { about: w.untaxed, text: w.untaxedWhy(untaxedNames(facts)), rules: ["TXF-53", "TXF-50"] } });
   const groups = t === "untaxed" ? [] : (addedIndexReach(data, facts) ?? []);
   items.push(...groups.map(heldLine));
   const standing: Standing = lacks !== null ? "missing" : t === "untaxed" ? "counted" : groups.length === 0 ? "notCounted" : groups.some((g) => g.low !== g.high) ? "range" : "counted";

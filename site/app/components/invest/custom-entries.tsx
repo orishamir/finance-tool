@@ -12,7 +12,7 @@ import { addedIndexCurrency, asksCountry, boughtInAt, boughtInSaid, BUY_ABROAD, 
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, dividendTaxWhy, fundLabels, rangeOfIndex, versionReadDearer, type DividendTaxLabelId, type Label, type RuleLabelId } from "../../lib/labels";
 import { type FundCountry, type InsideTaxWhy, type RateOf } from "@finance-tool/engine";
 import { indexLacks, type IndexLacks } from "../../lib/index-region";
-import { addedIndexAs, bearsNothingIn, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
+import { addedIndexAs, addedIndexGroups, bearsNothingIn, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { isoToday } from "../../lib/state";
 import { priced } from "../../lib/stretch";
@@ -279,7 +279,7 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
   // end said under it; part or none is left out. Two ends that only the added index's region opens (`rangeOfIndex`: its countries' shares
   // not known) are the index form's line for the fund's kind, said there once: done, its note saying it follows the index
   const byIndex = rec ? rangeOfIndex(rec, seen, rate) : null;
-  if (byIndex) out.push(item("dividendTax", "done", byIndexNote(byIndex)));
+  if (byIndex) out.push(item("dividendTax", "done", byIndexNote(byIndex, seen, rate)));
   else if (tax) out.push({ ...item("dividendTax", DIVIDEND_TAX_STATE[DIVIDEND_TAX_COUNTS[tax]], w.dividendTax[tax], DIVIDEND_TAX_COUNTS[tax] === "part" ? w.without.dividendTaxPart : w.without.dividendTax), ...(DIVIDEND_TAX_COUNTS[tax] === "fill" ? { short: c.statusShort.fill[tax] } : {}), ...(taxRules ? { rules: taxRules } : {}) });
   return out;
 }
@@ -369,11 +369,14 @@ export function withIndexWay(needs: readonly Need[], onEditIndex: () => void): N
 
 /**
  * The dividend tax's note where its range is the added index's: that it follows the index; behind its "?", why, the line of the index's form
- * that shows it, and the rules the fund's row reads over the index's countries.
+ * that shows it, named as the form names it, with every fund country that line stands for (`addedIndexGroups`), and the rules the fund's row
+ * reads over the index's countries.
  */
-function byIndexNote({ fund, rules }: { fund: FundCountry; rules: readonly string[] }) {
+function byIndexNote({ fund, rules }: { fund: FundCountry; rules: readonly string[] }, index: IndexRef, rate: RateOf) {
   const w = c.needs.dividendTaxByIndex;
-  return <HeldMark words={w.text} mark={<HelpMark about={c.needs.items.dividendTax} text={w.explain(fundKindName([fund]))} rules={rules} />} />;
+  const line = (index.custom ? addedIndexGroups(rate, index.custom) : null)?.find((g) => g.funds.includes(fund));
+  if (!line) throw new Error(`F-107: the range of ${fund}'s fund on ${index.id} is the index's, and its form draws no line for it`);
+  return <HeldMark words={w.text} mark={<HelpMark about={c.needs.items.dividendTax} text={w.explain(fundKindName(line.funds))} rules={rules} />} />;
 }
 
 /** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */
