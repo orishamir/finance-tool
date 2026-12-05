@@ -5,10 +5,10 @@
 // check keeps listing until the dataset is added here with the rule-base block that names its owner.
 
 export interface DatasetOwner {
-  publisher: string;
-  publisher_he: string;
+  readonly publisher: string;
+  readonly publisher_he: string;
   /** A dataset's kind comes from the portal's host (`dataset`), never from its owner. */
-  kind?: undefined;
+  readonly kind?: undefined;
 }
 
 /** The organizations data.gov.il files datasets under (the slug in a dataset's address), as the rule-base blocks name them. */

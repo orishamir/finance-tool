@@ -5,7 +5,7 @@ import { objectsIn, readData, type CheckData, type CheckProblem } from "./lib/ki
 
 export const name = "working";
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   return data.files
     .filter((f) => f.endsWith(".json"))
     .flatMap((file) =>

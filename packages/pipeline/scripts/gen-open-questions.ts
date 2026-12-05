@@ -49,7 +49,7 @@ export const ANSWERED_BY_READ: Readonly<Record<string, readonly string[]>> = {
  * `institution` or `unsettled`, which hold only a company's term (il-finance rules 5 and 6), and those folded or merged into another
  * rule, whose id stays only so that old references resolve.
  */
-export function answerableRules(blocks: ReadonlyMap<string, Pick<RuleBlock, "body">>): Set<string> {
+export function answerableRules(blocks: ReadonlyMap<string, Pick<RuleBlock, "body">>): ReadonlySet<string> {
   const out = new Set<string>();
   for (const [id, { body }] of blocks) if (!/^- Scope: (?:institution|unsettled)\b/m.test(body) && !/^- Rule: (?:Folded|Merged) on\b/m.test(body)) out.add(id);
   return out;
@@ -68,7 +68,7 @@ const RULE_ID = /\b[A-Z][A-Z0-9]*-[A-Z]?\d+[A-Z]?\b/g;
  * Each item's text by its id (`TXI OQ14`): its numbered line and the indented lines under it, as far as the next item or the end of the
  * section. A paragraph of the section that is not indented belongs to no item.
  */
-export function readItemTexts(referencesDir: string): Map<string, string> {
+export function readItemTexts(referencesDir: string): ReadonlyMap<string, string> {
   const prefixOf = readQuestionPrefixes(referencesDir);
   const out = new Map<string, string>();
   for (const [file, prefix] of prefixOf) {
@@ -97,7 +97,7 @@ const expandRanges = (text: string): string =>
  * (`DATED_NOTE`), the end of its line or where it turns to what is still open (`STILL_OPEN`). Only ids in `rules`, each once, in the
  * order the notes name them.
  */
-export function answeredBy(text: string, rules: ReadonlySet<string>): string[] {
+export function answeredBy(text: string, rules: ReadonlySet<string>): readonly string[] {
   const plain = plainText(text);
   const ids: string[] = [];
   for (const m of plain.matchAll(new RegExp(NARROWING.source, "gi"))) {

@@ -81,19 +81,19 @@ export const sameName = (s: string): string => s.replace(/[״“”„]/g, '"').
 export const DITTO = /(?<![א-ת])[בלמשוכ]?(?:אותו|אותה|האלה)(?![א-ת])/;
 
 /** The backward dittos a text holds, in order. */
-export const dittos = (text: string): string[] => text.match(new RegExp(DITTO.source, "g")) ?? [];
+export const dittos = (text: string): readonly string[] => text.match(new RegExp(DITTO.source, "g")) ?? [];
 
 /** Each phrase of `phrases` the text holds, after taking out the allowed phrases that contain one. */
-export function phrasesIn(text: string, phrases: readonly string[], allowed: readonly string[] = []): string[] {
+export function phrasesIn(text: string, phrases: readonly string[], allowed: readonly string[] = []): readonly string[] {
   const t = allowed.reduce((s, a) => s.split(a).join(" "), text);
   return phrases.filter((p) => t.includes(p));
 }
 
 interface NoteWords {
   /** The research-talk phrases and the phrases holding one that are allowed (packages/pipeline/src/leftovers/phrases.json); NOTE_TALK is added to them. */
-  talk?: { phrases: readonly string[]; allowed: readonly string[] };
+  readonly talk?: { readonly phrases: readonly string[]; readonly allowed: readonly string[] };
   /** The Hebrew titles of the rules the note's sheet already shows as chips: a note that repeats one says it twice. */
-  chipTitles?: readonly string[];
+  readonly chipTitles?: readonly string[];
 }
 
 /** The flaws a shown note carries, each with what was found. */

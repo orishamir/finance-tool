@@ -43,7 +43,7 @@ const sliderSegment = z.strictObject({ to: valueObject.optional(), step: valueOb
  * What is wrong with a stretch of a slider from `from` to `to` in steps of `step`, each fault in its own words: it must grow, its step must
  * be above zero, and its length a whole number of steps (the kit's `steppedScale` throws on any of these).
  */
-function stepFaults(from: number, to: number, step: number): string[] {
+function stepFaults(from: number, to: number, step: number): readonly string[] {
   const faults: string[] = [];
   if (!(to > from)) faults.push(`${from} to ${to} does not grow`);
   if (!(step > 0)) faults.push(`the step ${step} is not above zero`);

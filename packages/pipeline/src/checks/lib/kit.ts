@@ -9,22 +9,22 @@ import { fileURLToPath } from "node:url";
 
 /** One problem a check finds: the file it is about and what is wrong, in words that say how to fix it. */
 export interface CheckProblem {
-  file: string;
-  message: string;
+  readonly file: string;
+  readonly message: string;
 }
 
 /** What a check reads: the data folder and the files under it. */
 export interface CheckData {
-  dataDir: string;
-  files: readonly string[];
+  readonly dataDir: string;
+  readonly files: readonly string[];
   /** True when `dataDir` is the repository's own data/, the only folder the ratchet lists are judged against. */
-  whole: boolean;
+  readonly whole: boolean;
 }
 
 /** A check module: its name and its check. */
 export interface DataCheck {
-  name: string;
-  check: (data: CheckData) => CheckProblem[];
+  readonly name: string;
+  readonly check: (data: CheckData) => readonly CheckProblem[];
 }
 
 const LEFTOVERS = new URL("../../leftovers/", import.meta.url);
@@ -54,7 +54,7 @@ const RULE_GROUPS = {
   tax: [],
 } as const satisfies Record<string, readonly string[]>;
 type RuleGroup = keyof typeof RULE_GROUPS;
-const GROUP_NAMES = Object.keys(RULE_GROUPS) as RuleGroup[];
+const GROUP_NAMES = Object.keys(RULE_GROUPS) as readonly RuleGroup[];
 
 /** The group of a rule id, or of an entry that starts with one ("MF-60#fee"); null for a prefix no group holds. */
 export function ruleGroup(entry: string): RuleGroup | null {
@@ -70,7 +70,7 @@ const ruleListNames = new Set<string>();
  * The entries of the rule-keyed list `name`, from every group file together. Each entry starts with a rule id; one kept in another
  * group's file, or under a prefix no group holds, throws, so every list stays where its group's packages look for it.
  */
-export function readRuleList(name: string): string[] {
+export function readRuleList(name: string): readonly string[] {
   ruleListNames.add(name);
   return GROUP_NAMES.flatMap((group) => {
     const file = readLeftovers(`rules/${group}.json`) as Record<string, unknown> | null;
@@ -86,7 +86,7 @@ export function readRuleList(name: string): string[] {
 const SITE_RULE_LISTS = ["page-copy"];
 
 /** Lists in the group files that no loaded check reads: a misspelt name, or a check gone with its list left behind. */
-export function unreadRuleLists(): string[] {
+export function unreadRuleLists(): readonly string[] {
   return GROUP_NAMES.flatMap((group) =>
     Object.keys((readLeftovers(`rules/${group}.json`) as Record<string, unknown> | null) ?? {})
       .filter((name) => !ruleListNames.has(name) && !SITE_RULE_LISTS.includes(name))
@@ -106,8 +106,8 @@ export function staleEntries(
   data: Pick<CheckData, "whole">,
   record: (entry: string) => boolean,
   offends: (entry: string) => boolean,
-  where: (entry: string) => { file: string; list: string },
-): string[] {
+  where: (entry: string) => { readonly file: string; readonly list: string },
+): readonly string[] {
   if (!data.whole) return [];
   return entries.flatMap((entry) => {
     const { file, list } = where(entry);
@@ -118,9 +118,9 @@ export function staleEntries(
 
 /** One offender a ratchet check finds: the file it is in, what was found, and what the fix is. */
 export interface Offence {
-  file: string;
-  what: string;
-  fix: string;
+  readonly file: string;
+  readonly what: string;
+  readonly fix: string;
 }
 
 /**
@@ -128,7 +128,7 @@ export interface Offence {
  * `list`, as a problem "<entry> (<list>): <what>; <fix>", and each listed entry that is stale (staleEntries). `record` says whether an
  * entry's record is present.
  */
-export function ruleRatchet(data: CheckData, list: string, found: ReadonlyMap<string, Offence>, record: (entry: string) => boolean): CheckProblem[] {
+export function ruleRatchet(data: CheckData, list: string, found: ReadonlyMap<string, Offence>, record: (entry: string) => boolean): readonly CheckProblem[] {
   const listed = readRuleList(list);
   const out: CheckProblem[] = [...found].filter(([entry]) => !listed.includes(entry)).map(([entry, o]) => ({ file: o.file, message: `${entry} (${list}): ${o.what}; ${o.fix}` }));
   for (const message of staleEntries(listed, data, record, (entry) => found.has(entry), (entry) => ({ file: ruleListFile(entry), list }))) out.push({ file: join(data.dataDir, "rules"), message });
@@ -136,7 +136,7 @@ export function ruleRatchet(data: CheckData, list: string, found: ReadonlyMap<st
 }
 
 /** Every file under `dir`. */
-export function listFiles(dir: string): string[] {
+export function listFiles(dir: string): readonly string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -170,9 +170,9 @@ export function forgetReads(): void {
 /** One record as the site reads it: the latest snapshot of a record kept in dated files ("<id>@<date>.json"), or a file of its own. */
 interface LatestRecord {
   /** "<collection>/<record id>", the start of a leftover's key, the same for every snapshot of the record. */
-  key: string;
-  file: string;
-  record: unknown;
+  readonly key: string;
+  readonly file: string;
+  readonly record: unknown;
 }
 
 /**
@@ -180,7 +180,7 @@ interface LatestRecord {
  * dated files, and every other file as it is; a nested folder is a collection of its own. A data/cma/ period file holds many tracks:
  * each track is a record, "cma/<dataset>/<fund id>", so its key stays when the next period's file comes.
  */
-export function latestRecords(data: CheckData, collection: string): LatestRecord[] {
+export function latestRecords(data: CheckData, collection: string): readonly LatestRecord[] {
   // data/instruments keeps its records one folder down (wrappers/, securities/, exposures/), and the record id names that folder
   const depth = collection === "instruments" ? 2 : 1;
   const latest = new Map<string, string>();
@@ -212,12 +212,12 @@ export function hostOf(url: unknown): string {
 }
 
 /** A value object: an object with a value and a source (data-schema §1). */
-export function isValueObject(node: unknown): node is { value: unknown; unit?: unknown; source: unknown; notes?: unknown; rule_ids?: unknown } {
+export function isValueObject(node: unknown): node is { readonly value: unknown; readonly unit?: unknown; readonly source: unknown; readonly notes?: unknown; readonly rule_ids?: unknown } {
   return !!node && typeof node === "object" && !Array.isArray(node) && "value" in node && "source" in node;
 }
 
 /** Each object inside `node`, with its JSON pointer from `node` ("/fees/management"), in document order. */
-export function objectsIn(node: unknown, pointer = ""): { pointer: string; node: Record<string, unknown> }[] {
+export function objectsIn(node: unknown, pointer = ""): readonly { readonly pointer: string; readonly node: Record<string, unknown> }[] {
   if (Array.isArray(node)) return node.flatMap((n, i) => objectsIn(n, `${pointer}/${i}`));
   if (!node || typeof node !== "object") return [];
   return [{ pointer, node: node as Record<string, unknown> }, ...Object.entries(node).flatMap(([k, v]) => objectsIn(v, `${pointer}/${k.replace(/~/g, "~0").replace(/\//g, "~1")}`))];
@@ -225,18 +225,18 @@ export function objectsIn(node: unknown, pointer = ""): { pointer: string; node:
 
 /** A rule record as the checks read it: the fields they look at, each checked before use. */
 export interface RuleCard {
-  id: string;
-  file: string;
-  title_he?: string;
-  text_he?: string;
-  reading_he?: string;
-  scope?: string;
-  figures?: Record<string, unknown>;
-  figure_names_he?: Record<string, unknown>;
+  readonly id: string;
+  readonly file: string;
+  readonly title_he?: string;
+  readonly text_he?: string;
+  readonly reading_he?: string;
+  readonly scope?: string;
+  readonly figures?: Record<string, unknown>;
+  readonly figure_names_he?: Record<string, unknown>;
 }
 
 /** The rule records under data/rules/, by id. */
-export function ruleCards(data: CheckData): Map<string, RuleCard> {
+export function ruleCards(data: CheckData): ReadonlyMap<string, RuleCard> {
   const out = new Map<string, RuleCard>();
   for (const file of data.files) {
     if (!/^rules[\\/][^\\/]+\.json$/.test(relative(data.dataDir, file))) continue;

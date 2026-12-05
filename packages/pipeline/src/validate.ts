@@ -99,7 +99,7 @@ function runChecks(dataDir: string, files: string[]): CheckProblem[] {
 export interface ValidationContext {
   dataDir: string;
   ruleBase: RuleBaseIds;
-  formulas: Set<string>;
+  formulas: ReadonlySet<string>;
   /** Today as YYYY-MM-DD, for the date warnings; default: the system date. */
   today?: string;
   /** Receives each warning category as one line; default: console.warn. */
@@ -108,9 +108,9 @@ export interface ValidationContext {
    * Files outside data/ whose question codes are checked too (docs, the rule base, the packages' sources), and the rule base's
    * file-to-prefix table for the questions its files name in words; absent in hand-built contexts.
    */
-  citing?: { files: string[]; prefixOf: Map<string, string> };
+  citing?: { files: string[]; prefixOf: ReadonlyMap<string, string> };
   /** The number of pages of each filed PDF by its address without the `#…` part (research/library/index.jsonl); absent in hand-built contexts. */
-  filePages?: Map<string, number>;
+  filePages?: ReadonlyMap<string, number>;
 }
 
 export interface Problem {
@@ -1206,7 +1206,7 @@ export function checkFirstExitPoint(record: unknown): string[] {
  * record whose address says one page and whose `page` says another sends the reader to a page the words are not on, and a `page`
  * past the file's last page (a gazette's printed number) opens nowhere. Returns one line per such source, with its path in the record.
  */
-export function checkCitedPages(record: unknown, filePages?: Map<string, number>): string[] {
+export function checkCitedPages(record: unknown, filePages?: ReadonlyMap<string, number>): string[] {
   const out: string[] = [];
   const walk = (node: unknown, at: string): void => {
     if (Array.isArray(node)) return node.forEach((x, i) => walk(x, `${at}[${i}]`));
@@ -1236,7 +1236,7 @@ export function checkCitedPages(record: unknown, filePages?: Map<string, number>
 }
 
 /** A link that opens a PDF: by its address, or because the document library filed the document at it as a PDF (`filePages`). */
-function isPdfUrl(url: string, filePages?: Map<string, number>): boolean {
+function isPdfUrl(url: string, filePages?: ReadonlyMap<string, number>): boolean {
   if (filePages?.has(url.replace(/#.*$/, ""))) return true;
   try {
     const u = new URL(url);

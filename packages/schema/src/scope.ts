@@ -34,7 +34,7 @@ export const generalSourceKinds: ReadonlySet<string> = new Set(["law", "regulati
  * says it. Never listed in a company's section ("מה כתוב במסמכים של …"): a not-rule is not shown as a company's term; it is listed
  * on /companies under "לא נכלל ככלל". The list only shrinks as each one moves to `data/` or the open questions.
  */
-export const notRules: Readonly<Record<string, { why: string; files: readonly string[] }>> = {
+export const notRules: Readonly<Record<string, { readonly why: string; readonly files: readonly string[] }>> = {
   "IRA-28": { why: "a regulator's announcement of an event at one company (Slice)", files: ["data/dimensions/protection.json", "data/dimensions/regulator.json", "data/instruments/wrappers/ira-hishtalmut.json", "data/instruments/wrappers/ira-provident.json", "site/app/content/guide/ira-hishtalmut.tsx", "site/app/content/guide/ira-provident.tsx"] },
   "MF-61": { why: "the exchange's press release about its own indices", files: ["site/app/content/guide/limited-bond-fund.tsx"] },
   "MKT-01": { why: "a series (J.P. Morgan's past-return slide; S&P's data, not shown on the site since 2026-11-07, D82)", files: [] },
@@ -120,8 +120,8 @@ export const filingHosts: ReadonlySet<string> = new Set(["mayafiles.tase.co.il"]
 
 /** Where a company's own documents live (`data/sources/institutions.json`): its sites, and the names its filings open with. */
 export interface OwnDocumentKeys {
-  own_hosts: readonly string[];
-  filing_names?: readonly string[];
+  readonly own_hosts: readonly string[];
+  readonly filing_names?: readonly string[];
 }
 
 const hostOfUrl = (url: string): string => {
@@ -137,7 +137,7 @@ const hostOfUrl = (url: string): string => {
  * title opens with one of its filing names ("הראל, דוח שנתי …", "IBI ETF annual report …"). A regulator's announcement about the
  * company, a newspaper or a forum is not.
  */
-export function isOwnDocument(source: { url: string; title: string; title_he?: string }, company: OwnDocumentKeys): boolean {
+export function isOwnDocument(source: { readonly url: string; readonly title: string; readonly title_he?: string }, company: OwnDocumentKeys): boolean {
   const host = hostOfUrl(source.url);
   if (!host) return false;
   if (filingHosts.has(host)) return (company.filing_names ?? []).some((n) => source.title.startsWith(n) || (source.title_he ?? "").startsWith(n));
@@ -145,7 +145,7 @@ export function isOwnDocument(source: { url: string; title: string; title_he?: s
 }
 
 /** Of the companies a record names, in its order, those whose own document is among its sources. */
-export function ownDocumentCompanies(rule: { scope_institutions?: readonly { id: string }[]; sources?: readonly { url: string; title: string; title_he?: string }[] }, registry: ReadonlyMap<string, OwnDocumentKeys>): string[] {
+export function ownDocumentCompanies(rule: { readonly scope_institutions?: readonly { readonly id: string }[]; readonly sources?: readonly { readonly url: string; readonly title: string; readonly title_he?: string }[] }, registry: ReadonlyMap<string, OwnDocumentKeys>): readonly string[] {
   return (rule.scope_institutions ?? [])
     .map((c) => c.id)
     .filter((id) => {
@@ -159,6 +159,6 @@ export function ownDocumentCompanies(rule: { scope_institutions?: readonly { id:
  * whose own document it cites (`own`, from `ownDocumentCompanies`); none for a general rule or a not-rule. A record about a company
  * that cites none of its documents is never listed as that company's.
  */
-export function listedAt(rule: { id: string; scope: string }, own: readonly string[]): string[] {
+export function listedAt(rule: { readonly id: string; readonly scope: string }, own: readonly string[]): readonly string[] {
   return rule.scope === "general" || Object.hasOwn(notRules, rule.id) ? [] : [...own];
 }

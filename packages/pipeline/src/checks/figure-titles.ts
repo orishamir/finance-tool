@@ -8,7 +8,7 @@ export const name = "figure-titles";
 /** A place in a document written into its title: ", p.3", ", s.12", "table". */
 const PLACE_IN_TITLE = /, p\.\s?\d|, s\.\s?\d|\btable\b/i;
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const cards = ruleCards(data);
   const found = new Map<string, Offence>();
   for (const card of cards.values())

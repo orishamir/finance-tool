@@ -74,7 +74,7 @@ export const unitPriceUnits = {
   agorot: { code: "ILS", scale: 0.01 },
   usd: { code: "USD", scale: 1 },
   eur: { code: "EUR", scale: 1 },
-} as const satisfies Partial<Record<z.infer<typeof unit>, { code: string; scale: number }>>;
+} as const satisfies Partial<Record<z.infer<typeof unit>, { readonly code: string; readonly scale: number }>>;
 export type UnitPriceUnit = keyof typeof unitPriceUnits;
 export const isUnitPriceUnit = (u: unknown): u is UnitPriceUnit => typeof u === "string" && Object.hasOwn(unitPriceUnits, u);
 
@@ -83,7 +83,7 @@ export const isUnitPriceUnit = (u: unknown): u is UnitPriceUnit => typeof u === 
  * one place a rate may be either kind. Each run reads the unit there (F-60); the validator fails it anywhere else. A deposit record's
  * `rate_offered` is a directive 447 rate, nominal (BANK-50).
  */
-export const EFFECTIVE_RATE_PATHS: readonly { collection: string; path: string }[] = [{ collection: "parameters", path: "inputs.cash_rate" }];
+export const EFFECTIVE_RATE_PATHS: readonly { readonly collection: string; readonly path: string }[] = [{ collection: "parameters", path: "inputs.cash_rate" }];
 
 /** data-schema §2, security types for tariff lines and for a snapshot's `availability.applies_to` (`all` is every one). */
 export const instrumentClass = z.enum([

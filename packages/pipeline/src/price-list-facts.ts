@@ -10,7 +10,7 @@ const TRADE_CCY = "trade_ccy_per_trade";
 const TRADE_CCY_WORDS = /מטבע העסקה/;
 
 /** data-schema §3.6a items 1 to 4, 6 and 8, line by line. `latest`: the house's latest record, which must say a custody maximum's scope. */
-export function checkLineFacts(line: Line, latest: boolean): string[] {
+export function checkLineFacts(line: Line, latest: boolean): readonly string[] {
   const out: string[] = [];
   const at = `lines ${line.id}`;
   // 1. a bound in the trade's currency: only a trade line's minimum or maximum, its quote naming the trade's currency
@@ -64,7 +64,7 @@ export function checkLineFacts(line: Line, latest: boolean): string[] {
   return out;
 }
 
-const num = (v: { value?: unknown } | null | undefined): number | null => (typeof v?.value === "number" ? v.value : null);
+const num = (v: { readonly value?: unknown } | null | undefined): number | null => (typeof v?.value === "number" ? v.value : null);
 const sameCurrency = (a: string | undefined, b: string | undefined) => !!a && !!b && a.slice(0, 3) === b.slice(0, 3);
 
 /**
@@ -74,7 +74,7 @@ const sameCurrency = (a: string | undefined, b: string | undefined) => !!a && !!
  * `max(min, min(rate × size, max))` at the step's bottom, where the line's price grows with the size from there. Each sum compared in its
  * currency; a sum in another currency than the line's bounds is not compared.
  */
-function stepsNeverDearer(line: Line, at: string): string[] {
+function stepsNeverDearer(line: Line, at: string): readonly string[] {
   const out: string[] = [];
   const min = num(line.min);
   const max = num(line.max);
@@ -110,7 +110,7 @@ function stepsNeverDearer(line: Line, at: string): string[] {
 }
 
 /** data-schema §3.6a items 5 and 7 and §3.6's distribution agreements, on the snapshot. */
-export function checkSnapshotFacts(snap: FeesSnapshot): string[] {
+export function checkSnapshotFacts(snap: FeesSnapshot): readonly string[] {
   const out: string[] = [];
   // 7. a conversion line that converts only on a purchase leaves a sale to another line of the list, for every class it names (F-13)
   for (const l of snap.lines.filter((x) => x.base === "fx" && x.conversion_side)) {
@@ -139,7 +139,7 @@ export function checkSnapshotFacts(snap: FeesSnapshot): string[] {
 }
 
 /** data-schema §3.5: a promotion lowers a fee the record holds, in its unit, for a stated period. */
-export function checkFundPromotions(rec: Pick<FundRecord, "fees" | "promotions">): string[] {
+export function checkFundPromotions(rec: Pick<FundRecord, "fees" | "promotions">): readonly string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   for (const p of rec.promotions ?? []) {
