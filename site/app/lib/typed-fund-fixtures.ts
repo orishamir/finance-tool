@@ -2,6 +2,7 @@
 // fund those answers make (`fundFromDraft`, through `fundOfAnswers`, as the panel's save does once `parseFund` finds nothing missing), and
 // what the panel needs for a price: a fund bought on an exchange is bought in whole units and has no price without its unit price (F-109,
 // `customFundGaps`).
+import { expect } from "vitest";
 import { draftPriceUnit, fundDraftOf, fundOfAnswers, isIncomplete, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft, type FundMeasure, type FundTracking, type IndexVersion, type SavedFund } from "./custom-entries";
 import { yearsAsked, type IndexYears } from "./index-years";
 import type { CustomIndex } from "./invest";
@@ -21,7 +22,7 @@ export function draftOf(f: SavedFund | null, start: { buyAt: BuyAt | null; count
 
 /** A draft the test gives the answers its record needs on a collected index; one that lacks any is the test's own mistake. */
 export function asAnswered(d: FundDraft): FundDraft {
-  if (!fundOfAnswers(d, { id: "custom-fund-check", indexId: "index-check", on: { kind: "answers" }, today: "2026-01-01", before: null })) throw new Error(`the test's draft lacks an answer its record needs: ${JSON.stringify({ buyAt: d.buyAt, country: d.country, fixed: d.fixed, payout: d.payout, tracking: d.tracking })}`);
+  if (!fundOfAnswers(d, { id: "custom-fund-check", indexId: "index-check", on: { kind: "answers" }, today: "2026-01-01", before: null })) return expect.unreachable(`the test's draft lacks an answer its record needs: ${JSON.stringify({ buyAt: d.buyAt, country: d.country, fixed: d.fixed, payout: d.payout, tracking: d.tracking })}`);
   return d;
 }
 
@@ -29,7 +30,7 @@ export function asAnswered(d: FundDraft): FundDraft {
 export function fundFromDraft(d: FundDraft, id: string, indexId: string, today: string, before: SavedFund | null = null, years: IndexYears | null = null): CustomFund {
   // on an added index, years typed in its table's currency and a fund launched in 2000, unless the test's draft says otherwise
   const f = fundOfAnswers(years ? { ...d, yearsCurrency: d.yearsCurrency ?? years.currency, launched: d.launched === "" ? "2000" : d.launched } : d, { id, indexId, on: years ? { kind: "years", index: years } : { kind: "answers" }, today, before });
-  if (!f) throw new Error(`the test's draft makes no fund: ${JSON.stringify({ buyAt: d.buyAt, country: d.country, fixed: d.fixed, payout: d.payout, tracking: d.tracking, years: d.years })}`);
+  if (!f) return expect.unreachable(`the test's draft makes no fund: ${JSON.stringify({ buyAt: d.buyAt, country: d.country, fixed: d.fixed, payout: d.payout, tracking: d.tracking, years: d.years })}`);
   return f;
 }
 
@@ -52,6 +53,6 @@ export const yearsLagging = (index: IndexYears, lag: number): FundDraft["years"]
 export function answersOf(f: SavedFund | undefined): { tracking: FundTracking | null; indexVersion?: IndexVersion; gap?: Extract<FundMeasure, { kind: "answers" }>["gap"] } {
   if (!f) return { tracking: null };
   if (isIncomplete(f)) return { tracking: f.tracking, ...(f.indexVersion ? { indexVersion: f.indexVersion } : {}), ...(f.gap ? { gap: f.gap } : {}) };
-  if (f.measure.kind !== "answers") throw new Error(`the test's fund ${f.id} is measured by its years, not by answers`);
+  if (f.measure.kind !== "answers") return expect.unreachable(`the test's fund ${f.id} is measured by its years, not by answers`);
   return f.measure;
 }

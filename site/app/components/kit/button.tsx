@@ -1,5 +1,5 @@
 // Buttons (design-system 3.9). Role tokens only.
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactElement, ReactNode } from "react";
 import { Link } from "react-router";
 import { cx } from "./cx";
 
@@ -107,7 +107,7 @@ export function LinkButton({ to, children, className, variant = "secondary", onC
  * words ending in "↗", which the caller's words carry. Use `LinkButton` for a page of the site. It sits at the start of its column at its
  * own width, and its words wrap rather than spill where a name in them is long.
  */
-export function OutLinkButton({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+export function OutLinkButton({ href, children, className }: { href: string; children: ReactNode; className?: string }): ReactElement {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cx("inline-flex self-start items-center justify-center min-h-target px-4 py-1.5 rounded-md border border-input bg-card text-foreground text-balance hover:bg-accent", className)}>
       {children}

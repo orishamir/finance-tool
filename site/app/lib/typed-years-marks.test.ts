@@ -69,7 +69,7 @@ const viewAt = (index: IndexName, plan: keyof typeof PLANS): InvestView => {
   return v;
 };
 const runsOf = (view: InvestView): { house: string; rec: FundRecord; way: WayPrice }[] =>
-  allFunds(view).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, way]) => ("valueN" in way ? [{ house, rec: f.rec, way: way as WayPrice }] : [])));
+  allFunds(view).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, way]) => ("valueN" in way ? [{ house, rec: f.rec, way }] : [])));
 const twoEnds = (v: SiteValue) => (v.labels ?? []).some((l) => l.code === "cautious" && l.ends !== undefined);
 
 describe("a fund measured by its years against an added index's gross years, on a grid of plans (F-92 (a), F-133 (c))", () => {
@@ -112,7 +112,7 @@ describe("the card check: the yearly gap of a fund measured by its years opens o
   const data = { rules: {}, terms: {}, dimensions: {}, today: t };
   const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
   const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data, headId: "h", descId: "d" })))));
   it("the gap on the Irish fund's record lists each year's fund and index return, and its sheet opens on the figure", () => {
     const rec = must(DATA.funds.find((r) => r.id === fundId("eur", "ie")), "the Irish fund");
     const gap = must(rec.entered_tracking?.gap, "its gap");

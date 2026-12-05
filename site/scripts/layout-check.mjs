@@ -50,6 +50,8 @@
 //   grip     on the fee page's deal at 390 as a touch phone, with a fee open, a grip (kit/lift.tsx `Grip`) whose tap area is under 44 px
 //            wide or tall where a finger lands, or that covers the middle of another control within reach (2026-11-21: the grips drew
 //            20 px wide and reached 21 px).
+//   form     the indices page's add-an-index panel with a name typed, at 1440 and 390: a box, a button or a choice drawn over another,
+//            or the panel scrolling sideways (the four year fields ran over each other's ± at 1440, and past the sheet at 390).
 //   id       an id that more than one element of the page carries, at every width: an address's #id lands on the first only (a list
 //            drawn twice, beside the content and in a phone's sheet; a card listed under two companies).
 //   input    on the kit page, the kit's pieces as a hand uses them, with keys, a mouse and a finger: number fields as they are typed in,
@@ -288,6 +290,7 @@ async function linesCheck() {
     const grid = [...document.querySelectorAll("[data-case-grid]")].find((g) => g.querySelector('[data-hairline="row"]'));
     if (!grid) return;
     const copy = grid.cloneNode(true);
+    if (!(copy instanceof HTMLElement)) return;
     copy.id = "planted-lines";
     for (const el of copy.querySelectorAll("[id]")) el.id = `planted-${el.id}`;
     document.querySelector("main").append(copy);
@@ -314,64 +317,63 @@ async function linesCheck() {
 }
 
 /**
- * The grips at 390 as a touch phone (`grip` above): on the kit page, after a grip that reaches only its own width is planted there and
- * caught; then on the fee page's deal with its first fee open, so the grips of its prices and parts show. Returns what failed, each with
- * where; the planted grip's catch is a miss where it was not caught.
- */
-/**
  * form: the add-an-index panel of the indices page (`IndexPanel`, "בחירת מדד", then "מדד אחר"), with a name typed, at 1440 and 390: a box,
- * a button or a choice drawn over another, or the panel scrolling sideways, its content wider than it (2026-12-05: the four year fields
- * ran over each other's ± at 1440, and at 390 ran past the sheet, every ± off screen).
+ * a button or a choice drawn over another, or the panel scrolling sideways, its content wider than it (the four year fields running over
+ * each other's ± at 1440, and at 390 past the sheet with every ± off screen). Returns each issue with where and at what width it was seen.
  */
 async function formsCheck() {
+  const where = "the index page's add-an-index panel";
   const found = [];
-  for (const width of [1440, 390]) {
-    const phone = width < 1024;
-    const ctx = await newContext(browser, { viewport: { width, height: HEIGHT[width] }, colorScheme: "dark", ...(phone ? { hasTouch: true, isMobile: true } : {}) });
+  for (const width of /** @type {const} */ ([1440, 390])) {
+    /** @type {import("playwright").BrowserContext} */
+    const ctx = await newContext(browser, { viewport: { width, height: HEIGHT[width] }, colorScheme: "dark", ...(width < 1024 ? { hasTouch: true, isMobile: true } : {}) });
     const page = await ctx.newPage();
     await page.goto(base + "/indices/", { waitUntil: "networkidle" });
-    await page.evaluate(settled);
-    const where = "the index page's add-an-index panel";
-    const choose = page.getByRole("button", { name: /בחירת מדד/ }).first();
-    if (!(await choose.count())) {
-      found.push({ where, width, detail: "no button that chooses an index" });
-      await ctx.close();
-      continue;
-    }
-    await choose.click();
+    await page.getByRole("button", { name: /בחירת מדד/ }).first().click();
     await page.getByText("מדד אחר", { exact: true }).first().click();
-    await page.locator("dialog[open]").first().waitFor();
     await page.locator("dialog[open] input:visible").first().fill("MSCI Europe");
-    await page.waitForTimeout(300);
-    const issues = await page.evaluate(() => {
-      const d = [...document.querySelectorAll("dialog")].find((x) => x.open);
-      if (!d) return ["no panel open"];
-      const out = [];
-      const scrollers = [d, ...d.querySelectorAll("*")].filter((e) => {
-        const cs = getComputedStyle(e);
-        return (cs.overflowX === "auto" || cs.overflowX === "scroll") && e.scrollWidth > e.clientWidth + 1;
-      });
-      for (const e of scrollers) out.push(`scrolls sideways: ${e.tagName.toLowerCase()} ${e.scrollWidth} px of content in ${e.clientWidth}`);
-      const items = [...d.querySelectorAll("input, textarea, button, [role=radio]")]
-        .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; })
-        .map((e) => ({ e, r: e.getBoundingClientRect(), name: (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 30) }));
-      for (const [i, a] of items.entries())
-        for (const b of items.slice(i + 1)) {
-          if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
-          const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
-          const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-          if (w > 2 && h > 2) out.push(`"${a.name}" and "${b.name}" are drawn over each other (${Math.round(w)} × ${Math.round(h)} px)`);
-        }
-      const W = d.getBoundingClientRect();
-      for (const x of items) if (x.r.right > W.right + 1 || x.r.left < W.left - 1) out.push(`"${x.name}" runs past the panel's edge`);
-      return out;
-    });
-    for (const detail of issues) found.push({ where, width, detail });
+    await page.evaluate(settled);
+    for (const detail of await page.evaluate(formIssues)) found.push({ where, width, detail });
     await ctx.close();
   }
   return found;
 }
 
+/** In the page: what is wrong with the open panel's layout, each in words. */
+function formIssues() {
+  const d = [...document.querySelectorAll("dialog")].find((x) => x.open);
+  if (!d) return ["no panel open"];
+  const out = [];
+  for (const e of [d, ...d.querySelectorAll("*")]) {
+    const cs = getComputedStyle(e);
+    if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && e.scrollWidth > e.clientWidth + 1) out.push(`scrolls sideways: ${e.tagName.toLowerCase()} ${e.scrollWidth} px of content in ${e.clientWidth}`);
+  }
+  const items = [...d.querySelectorAll("input, textarea, button, [role=radio]")]
+    .filter((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden";
+    })
+    .map((e) => {
+      const said = (e.getAttribute("aria-label") ?? e.textContent).trim();
+      return { e, r: e.getBoundingClientRect(), name: (said === "" ? e.tagName : said).slice(0, 30) };
+    });
+  for (const [i, a] of items.entries())
+    for (const b of items.slice(i + 1)) {
+      if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (w > 2 && h > 2) out.push(`"${a.name}" and "${b.name}" are drawn over each other (${Math.round(w)} × ${Math.round(h)} px)`);
+    }
+  const panel = d.getBoundingClientRect();
+  for (const x of items) if (x.r.right > panel.right + 1 || x.r.left < panel.left - 1) out.push(`"${x.name}" runs past the panel's edge`);
+  return out;
+}
+
+/**
+ * The grips at 390 as a touch phone (`grip` above): on the kit page, after a grip that reaches only its own width is planted there and
+ * caught; then on the fee page's deal with its first fee open, so the grips of its prices and parts show. Returns what failed, each with
+ * where; the planted grip's catch is a miss where it was not caught.
+ */
 async function gripCheck() {
   const found = [];
   const open = async (path) => {

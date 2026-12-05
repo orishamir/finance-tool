@@ -208,14 +208,14 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
   // F-133: the rule of the net index's deduction, where it is known
   const netRule = dividends?.netRule ?? null;
   const keeps = country === "us" && fund.distribution !== "distributing";
-  const counted = (basis: InsideTaxBasis): InsideTaxCase => ({ kind: "counted", tax: { basis, parts, ...(netRule ? { netRule } : {}) } });
+  const counted = (basis: InsideTaxBasis): InsideTaxCase => ({ kind: "counted", tax: { basis, parts, ...(netRule !== null ? { netRule } : {}) } });
   const notCounted = (why: NotCounted): InsideTaxCase => ({ kind: "not-counted", why });
   // the rows of F-107 (b) a fund that may hold the shares may bear: its own country's, or every row its kind allows where that is not known
   const rows = country ? [country] : rowsOfOtherCountry(fund.distribution);
   // F-133 (b): years against a net index whose deduction is known, a record's years or a gap a person entered for a fund they typed (F-92
   // (a)), are the fund's whole cost beyond its fees: whatever it bore on its dividends is in them, whatever its country and way of
   // following, so nothing is counted beside them, the record's own figure neither (F-107 (a))
-  if (years.kind === "net" && netRule && parts.length > 0) {
+  if (years.kind === "net" && netRule !== null && parts.length > 0) {
     return { kind: "counted", tax: { basis: { kind: "none" }, parts, netRule, years: { shortfall: years.shortfall } } };
   }
   // F-133 (c): years or a gap against a gross index hold whatever tax the fund bore, a US fund that keeps its income's too
@@ -238,7 +238,7 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
     // rule says it, and it runs at the cautious end, up to the highest own rate of the index's countries
     case "swap": {
       if (parts.length === 0) return notCounted("synthetic");
-      if (!netRule) return cautious("swap-deduction-unknown", []);
+      if (netRule === null) return cautious("swap-deduction-unknown", []);
       const basis: InsideTaxBasis = { kind: "net", statement: fund.tracksNet ? (fund.typed ? "entered" : "fund") : "reading" };
       return counted(basis);
     }
@@ -352,7 +352,7 @@ const domesticHigh = (parts: readonly DividendPart[], rate: RateOf): number => h
 function cautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { kind: "cautious" }>, rate: RateOf): InsideTaxEnds {
   const rows = b.funds.map((fund) => ({ fund, ...heldTax(fund, t.parts, rate) }));
   if (b.why === "country-no-row") return otherCountryEnds(t, rows);
-  const deduction = t.netRule ? deductionOf(t, rate) : undefined;
+  const deduction = t.netRule !== undefined ? deductionOf(t, rate) : undefined;
   const swap = deduction ?? domesticHigh(t.parts, rate);
   const held = dearestOf(rows);
   const high = Math.max(swap, held?.tax ?? 0);
@@ -395,7 +395,7 @@ function otherCountryEnds(t: InsideTax, rows: readonly RowTax[]): InsideTaxEnds 
 }
 
 const needNet = (t: InsideTax): string => {
-  if (!t.netRule) throw new Error(`F-133: ${t.basis.kind} reads the net index's deduction, and the index has none known`);
+  if (t.netRule === undefined) throw new Error(`F-133: ${t.basis.kind} reads the net index's deduction, and the index has none known`);
   return t.netRule;
 };
 

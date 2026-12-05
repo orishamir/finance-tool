@@ -2,7 +2,7 @@
 // last four calendar years, as its provider's factsheet prints them, in the currency of that table. Every fund on it is measured against
 // those years. Beside them, what a fund on it still needs of the index. The same panel as a fund's: a dialog on a computer, a sheet on a
 // phone, whose foot holds the save and opens that list.
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { assertNever } from "@finance-tool/schema";
 import { invest as root } from "../../copy";
 import { NAME_MAX } from "../../lib/custom-entries";
@@ -22,7 +22,7 @@ export type IndexFormData = Pick<IndicesBundle, "exposures">;
 const returnCheck = percentCheck({ min: RETURN_MIN, max: PERIOD_RETURN_MAX });
 
 /** The known index a new index's typed name is, with or without a leading "מדד"; null on an edit, or a name the site does not know. */
-function knownOf(name: string, saved: CustomIndex | null, data: IndexFormData | null) {
+function knownOf(name: string, saved: CustomIndex | null, data: IndexFormData | null): ReturnType<typeof matchKnownIndex> {
   const typed = name.trim();
   if (saved || !data || typed === "") return null;
   return matchKnownIndex(data, typed) ?? matchKnownIndex(data, `${root.title.indexWord} ${typed}`);
@@ -32,7 +32,7 @@ function knownOf(name: string, saved: CustomIndex | null, data: IndexFormData | 
 const searchUrl = (name: string): string => `https://www.google.com/search?q=${encodeURIComponent(`"${name.trim()}" ${c.searchWords}`)}`;
 
 /** A heading with its "?" held to its last word. */
-const helped = (words: string, help: { about: string; text: string }) => <HeldMark words={words} mark={<HelpMark about={help.about} text={help.text} />} />;
+const helped = (words: string, help: { about: string; text: string }): ReactElement => <HeldMark words={words} mark={<HelpMark about={help.about} text={help.text} />} />;
 
 /** What the list beside the form says: the index's years, given or still to give. */
 function needsOf(missing: readonly IndexError[]): NeedItem[] {

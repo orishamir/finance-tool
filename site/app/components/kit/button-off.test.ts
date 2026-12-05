@@ -2,7 +2,6 @@
 // ink (button.tsx `OFF`). Read from the variant list in button.tsx itself, so a face added there without an off look fails here.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Button } from "./button";
@@ -21,7 +20,7 @@ describe("a Button held off looks held off, whatever its face", () => {
   for (const v of variants.filter(isVariant))
     for (const size of sizes)
       it(`${v}${size ? ` ${size}` : ""}`, () => {
-        const html = renderToStaticMarkup(createElement(Button, { variant: v, disabled: true, children: "x", ...(size ? { size } : {}) }));
+        const html = renderToStaticMarkup(Button({ variant: v, disabled: true, children: "x", ...(size ? { size } : {}) }));
         expect(html).toMatch(/disabled:opacity-50|disabled:text-muted-foreground/);
         // no hover that only an acting button should have
         expect(html).not.toMatch(/(?<![a-z:-])hover:(bg|brightness|text)/);

@@ -166,7 +166,7 @@ export type FundMeasure = { kind: "answers"; tracking: FundTracking; indexVersio
  * years are in, one currency for both; its return in each of those years; the year it was launched, before the first of them; and the gap
  * they give, made only by `measureYears`.
  */
-export interface YearsMeasure {
+interface YearsMeasure {
   kind: "years";
   against: IndexYears;
   years: readonly FundYear[];
@@ -767,7 +767,7 @@ export function fundDraftOf(f: SavedFund | null, on: { start: { buyAt: BuyAt | n
 const savedYearsCurrencyOf = (f: SavedFund): FundYearsCurrency | null => (isIncomplete(f) ? (f.yearsCurrency ?? null) : f.measure.kind === "years" ? f.measure.against.currency : null);
 
 /** The year a draft's launch answer reads as: four digits that are a calendar year (`calendarYear`); null for anything else. */
-export const launchedYear = (typed: string): CalendarYear | null => (/^\d{4}$/.test(typed.trim()) ? calendarYear(Number.parseInt(typed.trim(), 10)) : null);
+const launchedYear = (typed: string): CalendarYear | null => (/^\d{4}$/.test(typed.trim()) ? calendarYear(Number.parseInt(typed.trim(), 10)) : null);
 
 /** The year a saved fund was launched: a complete one's measured by years, an incomplete one's as given; else none. */
 const savedLaunchedOf = (f: SavedFund): CalendarYear | null => (isIncomplete(f) ? (f.launched ?? null) : f.measure.kind === "years" ? f.measure.launched : null);
@@ -1022,10 +1022,9 @@ export function parseFund(d: FundDraft, ctx: FundContext): FundParse {
   const missing = missingOf(d, ctx);
   const why = blockOf(d, ctx.on);
   if (why) return { kind: "blocked", why, missing };
-  if (missing.length > 0) return { kind: "missing", missing };
-  const fund = fundOfAnswers(d, ctx);
-  if (!fund) throw new Error("parseFund: a draft missing nothing (missingOf) makes a fund (fundOfAnswers)");
-  return { kind: "complete", fund };
+  // a draft missing nothing makes a fund (`missingOf` asks every answer `fundOfAnswers` reads); were one not to, the save stays held
+  const fund = missing.length > 0 ? null : fundOfAnswers(d, ctx);
+  return fund ? { kind: "complete", fund } : { kind: "missing", missing };
 }
 
 /**

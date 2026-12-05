@@ -43,18 +43,20 @@ function valueOf(lines: readonly string[], label: string): string | null {
 /** A percent as justETF prints it ("0.12% p.a.", "+20.05%", "-9.59%"); null where it is not one. */
 function percentOf(text: string | null): number | null {
   const m = text === null ? null : /^([+\-−]?)(\d+(?:\.\d+)?)%(?: p\.a\.)?$/.exec(text);
-  if (!m?.[2]) return null;
-  const n = Number.parseFloat(m[2]);
-  return m[1] === "-" || m[1] === "−" ? -n : n;
+  const digits = m?.[2];
+  if (digits === undefined) return null;
+  const n = Number.parseFloat(digits);
+  return m?.[1] === "-" || m?.[1] === "−" ? -n : n;
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** A date as justETF prints it ("10 January 2007"), as an ISO date; null where it is not one. */
 function dateOf(text: string | null): string | null {
   const m = text === null ? null : /^(\d{1,2}) ([A-Z][a-z]+) (\d{4})$/.exec(text);
-  const month = m?.[2] ? MONTHS.indexOf(m[2]) + 1 : 0;
-  if (!m?.[1] || !m[3] || month === 0) return null;
-  return `${m[3]}-${String(month).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  const [, day, name, year] = m ?? [];
+  const month = name === undefined ? 0 : MONTHS.indexOf(name) + 1;
+  if (day === undefined || year === undefined || month === 0) return null;
+  return `${year}-${String(month).padStart(2, "0")}-${day.padStart(2, "0")}`;
 }
 
 /** The country answers of the domiciles justETF names; any other domicile is another country. */
@@ -83,12 +85,13 @@ export function readPastedPage(text: string): PastedFund {
   const listingsAt = lines.findIndex((l) => l.startsWith("Listing\tTrade Currency"));
   const listed = listingsAt < 0 ? [] : lines.slice(listingsAt + 1).flatMap((l) => {
     const [exchange, currency] = l.split("\t");
-    const at = exchange && currency ? lineOf(exchange.trim(), currency.trim()) : null;
-    return at ? [at] : [];
+    const at = exchange !== undefined && currency !== undefined ? lineOf(exchange.trim(), currency.trim()) : null;
+    return at !== null ? [at] : [];
   });
   const returns = lines.flatMap((l) => {
     const m = /^(\d{4})\t(.+)$/.exec(l);
-    const year = m?.[1] ? calendarYear(Number.parseInt(m[1], 10)) : null;
+    const digits = m?.[1];
+    const year = digits === undefined ? null : calendarYear(Number.parseInt(digits, 10));
     const n = percentOf(m?.[2] ?? null);
     const pct = n === null ? null : returnPct(n);
     return year === null || pct === null ? [] : [{ year, pct }];
@@ -113,29 +116,28 @@ export function readPastedPage(text: string): PastedFund {
  * person added, null on a collected one), counted as one answer. A fund not paying out keeps no yield or frequency.
  */
 export function draftWithPaste(d: FundDraft, p: PastedFund, index: IndexYears | null): { draft: FundDraft; read: number } {
-  let read = 0;
-  const take = <T>(v: T | null, fallback: T): T => {
-    if (v === null) return fallback;
-    read += 1;
-    return v;
-  };
+  const take = <T>(v: T | null, fallback: T): T => (v === null ? fallback : v);
   const [only] = p.buyAt;
   const buyAt = p.buyAt.length === 1 && only ? only : null;
   const years = d.years.map((y) => ({ year: y.year, fund: p.returns.find((r) => r.year === y.year)?.pct ?? y.fund }));
   const yearsRead = index !== null && d.years.some((y) => p.returns.some((r) => r.year === y.year));
-  if (yearsRead) read += 1;
   const payout = take(p.payout, d.payout);
+  const launched = p.inception === null ? null : p.inception.slice(0, 4);
+  // the answers the page filled, the years as one; a paying-out fund's yield and frequency only where it pays out
+  const paysOut = payout === "distributing";
+  const filled = [p.name, p.ter, p.hedged, p.payout, paysOut ? p.yield : null, paysOut ? p.perYear : null, p.country, buyAt, launched, yearsRead ? years : null];
+  const read = filled.filter((x) => x !== null).length;
   const next: FundDraft = {
     ...d,
     name: take(p.name, d.name),
     fixed: take(p.ter, d.fixed),
     hedged: take(p.hedged, d.hedged),
     payout,
-    yield: payout === "distributing" ? take(p.yield, d.yield) : d.yield,
-    perYear: payout === "distributing" ? take(p.perYear, d.perYear) : d.perYear,
+    yield: paysOut ? take(p.yield, d.yield) : d.yield,
+    perYear: paysOut ? take(p.perYear, d.perYear) : d.perYear,
     country: take(p.country, d.country),
     buyAt: take(buyAt, d.buyAt),
-    launched: take(p.inception === null ? null : p.inception.slice(0, 4), d.launched),
+    launched: take(launched, d.launched),
     years,
     // the page does not say in text which currency its returns are shown in (its switch above them is not in the copied text), so years it
     // fills leave that answer to the person (method F-92 (a))

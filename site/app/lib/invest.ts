@@ -643,7 +643,7 @@ export function listReading(bundle: IndicesBundle, s: FeesSnapshot, option: Opti
  * run where there is one, and the method gap where no reading of the case exists (G-38); never the rule's id in place of a question.
  */
 export function blockedReason(e: BlockedError): { code: "rule-open"; ruleId: string; question?: string; gap?: string } {
-  return { code: "rule-open", ruleId: e.ruleId, ...(e.question ? { question: e.question } : {}), ...(e.gap ? { gap: e.gap } : {}) };
+  return { code: "rule-open", ruleId: e.ruleId, ...(e.question !== undefined ? { question: e.question } : {}), ...(e.gap !== undefined ? { gap: e.gap } : {}) };
 }
 
 function ambiguity(message: string, s: FeesSnapshot): NotComparable | null {

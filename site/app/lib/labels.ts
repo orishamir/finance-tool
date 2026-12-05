@@ -406,7 +406,7 @@ export function versionReadLabel(rec: FundRecord, rules: ScopedRules): RuleLabel
   if (!read) return null;
   const cited = read.rule_ids;
   const provider = cited.length > 0 ? cited.flatMap((id) => rules.find((r) => r.id === id)?.scope_institutions?.map((x) => x.name_he) ?? []).join(", ") || null : null;
-  if (cited.length > 0 && !provider) throw new Error(`F-92 (e): ${rec.id}'s gross reading rests on ${cited.join(", ")}, whose record names no index provider (D30)`);
+  if (cited.length > 0 && provider === null) throw new Error(`F-92 (e): ${rec.id}'s gross reading rests on ${cited.join(", ")}, whose record names no index provider (D30)`);
   return withDoc(versionReadWords(read.dividends, read.years, provider, cited), { href: sourceHref({ url: read.source.url, ...(read.page ? { page: read.page } : {}) }), title: read.source.title });
 }
 
@@ -642,7 +642,7 @@ function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: R
     return { id, rows: { funds, countries: [...new Set(c.tax.parts.map((p) => p.country))] } };
   }
   if (!id || !labelDefs[id].ofNetIndex) return id ? { id } : null;
-  if (c.kind !== "counted" || !c.tax.netRule) throw new Error(`label ${id} speaks of the net index, and the fund ${rec.id}'s case reads no net deduction rule for ${index.id}`);
+  if (c.kind !== "counted" || c.tax.netRule === undefined) throw new Error(`label ${id} speaks of the net index, and the fund ${rec.id}'s case reads no net deduction rule for ${index.id}`);
   return { id, net: { rule: c.tax.netRule, scope: partsScope(c.tax) === "part" ? "part" : "whole", statedBy: c.tax.basis.kind === "net" ? c.tax.basis.statement : null } };
 }
 

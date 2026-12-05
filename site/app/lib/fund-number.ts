@@ -4,7 +4,7 @@
 // fund bought from its manager is an Israeli tracking fund, which an ISIN of another country never is, and a Tel Aviv security number is
 // bought in Israel. A number of digits alone says nothing of where in Israel the fund is bought: an Israeli open tracking fund has one as a
 // Tel Aviv ETF does, and no rule ties the one to the other. Any number finds a collected fund it is (`collectedOf`).
-import type { FundRecord } from "@finance-tool/schema";
+import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { asksCountry as asksCountryAt, BUY_ABROAD, BUY_IN_ISRAEL, countriesAt, draftWithPlace, isCustomFund, type BuyAt, type CountryAnswer, type FundDraft } from "./custom-entries";
 import { COUNTRY_OF_LETTERS, readFundNumber, type FundNumber } from "./fund-id";
 
@@ -37,9 +37,6 @@ export function countryChoices(at: BuyAt | null, n: FundNumber): readonly Countr
   return n.country === "IL" ? open.filter((x) => x === "IL") : open.filter((x) => x !== "IL");
 }
 
-function assertNever(x: never): never {
-  throw new Error(`a fund number of no kind: ${JSON.stringify(x)}`);
-}
 
 /** The two letters an ISIN of a fund registered in this country starts with; none for another country or none chosen. */
 function lettersOf(country: CountryAnswer | null): string | null {

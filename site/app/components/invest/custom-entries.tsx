@@ -5,7 +5,7 @@
 // panel, and the fund is measured by its own years against them. Beside the questions, the fund's row as the fund list will
 // draw it once saved (fund-row.tsx), and what the calculation still needs, with what the site reads of the fund that the panel doesn't
 // already say as labels under it, since the row carries none.
-import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
@@ -669,7 +669,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
  * At the top of a fund's panel on an index the person added: the index, its four years and the currency of their table, or, in the caution
  * role, that they are missing, since the person can give them, and the way to its form.
  */
-function IndexLine({ index, editId, onEdit }: { index: CustomIndex; editId: string; onEdit: () => void }) {
+function IndexLine({ index, editId, onEdit }: { index: CustomIndex; editId: string; onEdit: () => void }): ReactElement {
   const w = c.indexLine;
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-border bg-card px-3 py-2 text-sm">
@@ -755,7 +755,7 @@ function Question({ id, text, aside, children, after }: { id: string; text: Reac
 }
 
 /** Why a fund can't be added (`FundBlock`), in words, under the question it follows from: the blocked tone, a stop and not a doubt (caution is for doubt). */
-function BlockLine({ block, kind }: { block: FundBlock | null; kind: FundBlock["kind"] }) {
+function BlockLine({ block, kind }: { block: FundBlock | null; kind: FundBlock["kind"] }): ReactElement | null {
   if (block?.kind !== kind) return null;
   return <Callout tone="blocked">{blockText(block)}</Callout>;
 }
@@ -783,7 +783,7 @@ function blockText(block: FundBlock): string {
  * fund. On a collected index, how it follows the index and its gap; on an index the person added, its return in each of the index's years.
  * One-off: the questions are this form's own; each field is a kit field.
  */
-function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, priceOn, site }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ ids: string; draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; /** Why the fund can't be added, where it can't (`blockOf`). */ block: FundBlock | null; errors: readonly EntryError[]; today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ priceOn: string | null; /** The collected funds and indices a number typed may name (`collectedOf`), and the panel's close, which the way to such a fund takes first. */ site: NumberSite }) {
+function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, priceOn, site }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ ids: string; draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; /** Why the fund can't be added, where it can't (`blockOf`). */ block: FundBlock | null; errors: readonly EntryError[]; today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ priceOn: string | null; /** The collected funds and indices a number typed may name (`collectedOf`), and the panel's close, which the way to such a fund takes first. */ site: NumberSite }): ReactElement {
   const w = c.fields;
   const read = readFundNumber(draft.number);
   // an Israeli fund has its fixed and variable fees and the trustee's; a foreign one its one yearly charge, and one whose kind is not known
@@ -955,7 +955,7 @@ const PER_YEAR_IDS = PER_YEAR.map(String);
  * prints them; a return may be below zero. Under them, where the years work out to no gap (`years-beyond`), and, once a save was held for
  * them, that each is needed. One-off: only this question types a fund's years against an index's, in kit number fields.
  */
-function YearsQuestion({ id, draft, set, index, block, held }: { id: string; draft: FundDraft; set: SetDraft; index: IndexYears | null; block: FundBlock | null; held: boolean }) {
+function YearsQuestion({ id, draft, set, index, block, held }: { id: string; draft: FundDraft; set: SetDraft; index: IndexYears | null; block: FundBlock | null; held: boolean }): ReactElement {
   const w = c.fields;
   const valueIn = (year: number) => draft.years.find((y) => y.year === year)?.fund ?? null;
   const setYear = (row: { year: FundDraft["years"][number]["year"] }, fund: number | null) => set("years", draft.years.some((y) => y.year === row.year) ? draft.years.map((y) => (y.year === row.year ? { ...y, fund } : y)) : [...draft.years, { year: row.year, fund }]);

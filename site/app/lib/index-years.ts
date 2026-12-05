@@ -40,18 +40,20 @@ const FIRST_YEAR = 1950;
 const LAST_YEAR = 2999;
 /** A calendar year from a number; null where it is not a whole year in the site's bounds. */
 export function calendarYear(n: number): CalendarYear | null {
-  // the brand is set here, after the one check that makes a year
-  return Number.isInteger(n) && n >= FIRST_YEAR && n <= LAST_YEAR ? (n as CalendarYear) : null;
+  return isCalendarYear(n) ? n : null;
 }
+/** The one check that makes a calendar year, and so its brand. */
+const isCalendarYear = (n: number): n is CalendarYear => Number.isInteger(n) && n >= FIRST_YEAR && n <= LAST_YEAR;
 
 declare const returnBrand: unique symbol;
 /** A return in one year, percent (25 is 25%), within `RETURN_MIN` and `PERIOD_RETURN_MAX`, made only by `returnPct`. */
 export type ReturnPct = number & { readonly [returnBrand]: true };
 /** A return from a number; null where it is not a finite percent within the bounds. */
 export function returnPct(n: number): ReturnPct | null {
-  // the brand is set here, after the one check that makes a return
-  return Number.isFinite(n) && n >= RETURN_MIN && n <= PERIOD_RETURN_MAX ? (n as ReturnPct) : null;
+  return isReturnPct(n) ? n : null;
 }
+/** The one check that makes a return in one year, and so its brand. */
+const isReturnPct = (n: number): n is ReturnPct => Number.isFinite(n) && n >= RETURN_MIN && n <= PERIOD_RETURN_MAX;
 
 /** The calendar years an index saved on `day` (an ISO date) is asked for: the last four completed before it, the latest first. */
 export function yearsAsked(day: string): CalendarYear[] {
@@ -110,4 +112,9 @@ export function parseIndexYears(raw: unknown): IndexYears | null {
 
 /** Whether two indices' years are the same: the same table's currency, and the same return in each of the same years. */
 export const sameIndexYears = (a: IndexYears, b: IndexYears): boolean =>
-  a.currency === b.currency && a.rows.length === b.rows.length && a.rows.every((r, i) => r.year === b.rows[i]?.year && r.gross.value === b.rows[i]?.gross.value);
+  a.currency === b.currency &&
+  a.rows.length === b.rows.length &&
+  a.rows.every((r, i) => {
+    const other = b.rows.at(i);
+    return other !== undefined && r.year === other.year && r.gross.value === other.gross.value;
+  });

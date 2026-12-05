@@ -31,15 +31,18 @@ export const COUNTRY_OF_LETTERS: Readonly<Record<string, CountryAnswer>> = { IE:
  */
 export type FundNumber = { kind: "isin"; isin: Isin; letters: string; country: CountryAnswer | null } | { kind: "tase"; number: TaseNumber } | { kind: "not-isin" } | { kind: "none" };
 
+/** The one check that makes an ISIN, and so its brand. */
+const isIsin = (t: string): t is Isin => ISIN.test(t);
+/** The one check that makes a Tel Aviv security number, and so its brand. */
+const isTaseNumber = (t: string): t is TaseNumber => TASE_NUMBER.test(t);
+
 export function readFundNumber(text: string): FundNumber {
   const t = text.trim().toUpperCase();
-  if (ISIN.test(t)) {
+  if (isIsin(t)) {
     const letters = t.slice(0, 2);
-    // the brand is set here, after the pattern that makes an ISIN
-    return { kind: "isin", isin: t as Isin, letters, country: NO_COUNTRY.has(letters) ? null : (COUNTRY_OF_LETTERS[letters] ?? "other") };
+    return { kind: "isin", isin: t, letters, country: NO_COUNTRY.has(letters) ? null : (COUNTRY_OF_LETTERS[letters] ?? "other") };
   }
-  // the brand is set here, after the pattern that makes a security number
-  if (TASE_NUMBER.test(t)) return { kind: "tase", number: t as TaseNumber };
+  if (isTaseNumber(t)) return { kind: "tase", number: t };
   return /^[A-Z]{2}/.test(t) && t.length >= 12 ? { kind: "not-isin" } : { kind: "none" };
 }
 
