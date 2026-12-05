@@ -3,7 +3,8 @@
 //   npx tsx tools/search-top3.ts            the table
 //   npx tsx tools/search-top3.ts --json     the same as JSON, to compare two runs
 import { performance } from "node:perf_hooks";
-import { searchEntries, type SearchEntry, type SearchTexts } from "../site/app/lib/search";
+import { searchEntries } from "../site/app/lib/search";
+import type { SearchEntry, SearchTexts } from "../site/app/lib/search-files";
 import { siteQuestions } from "../site/app/lib/search-claims";
 import { loader as indexLoader } from "../site/app/routes/search-index";
 import { loader as textsLoader } from "../site/app/routes/search-texts";

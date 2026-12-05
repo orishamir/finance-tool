@@ -6,7 +6,8 @@ import { buttons, search as searchCopy, searchMore, site } from "../copy";
 import { formatValue } from "../lib/format";
 import { rememberUncatalogued } from "../lib/inputs";
 import { handler } from "../lib/background";
-import { analyze, contentWords, groupHits, highlightRanges, isRuleKind, nearHits, normalize, relaxedHits, searchEntries, snippetOf, type Analysis, type SearchEntry, type SearchHit, type SearchKind, type SearchTexts } from "../lib/search";
+import { analyze, contentWords, groupHits, highlightRanges, isRuleKind, nearHits, normalize, relaxedHits, searchEntries, snippetOf, type Analysis, type SearchHit } from "../lib/search";
+import type { SearchEntry, SearchKind, SearchTexts } from "../lib/search-files";
 import { IconCopy, IconLock } from "./icons";
 import { Button, MixedName, RowArrow, TextLink, gershayim } from "./kit";
 

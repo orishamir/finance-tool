@@ -359,6 +359,11 @@ export const search = {
   guideAndCompare: "מדריך והשוואה",
   more: "הצגת כל התוצאות בקבוצה",
   clear: "ניקוי",
+  /** In place of any answer when the index of names did not load (components/search.tsx, `SearchFailed`), and its retry. */
+  failed: "החיפוש לא נטען.",
+  /** Above the answer when the second file, the texts of the rules and the terms, did not load: the names are still searched. */
+  textsFailed: "החיפוש בתוך הטקסטים של הכללים והמונחים לא נטען.",
+  retry: "לנסות שוב",
   empty: {
     title: "עוד לא באתר",
     bodyBefore: "את השם ״",

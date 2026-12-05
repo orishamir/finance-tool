@@ -1,7 +1,8 @@
 // The rules page's search against its yardstick (lib/search-claims.ts), over the real index and texts, built through the two
 // route loaders. `known` names the claims the search still misses; the list only shrinks.
 import { beforeAll, describe, expect, it } from "vitest";
-import { normalize, searchEntries, type SearchEntry, type SearchTexts } from "./search";
+import { normalize, searchEntries } from "./search";
+import type { SearchEntry, SearchTexts } from "./search-files";
 import { claims, lastClaims, reviewerClaims, unseenClaims } from "./search-claims";
 import { loader as indexLoader } from "../routes/search-index";
 import { loader as textsLoader } from "../routes/search-texts";
