@@ -789,6 +789,16 @@ describe("a fund bought abroad, not sure where, is measured as one bought in ano
     expect(onEuro[copy.kinds.heldStillInput(must(copy.currencies.EUR, "the euro's word"))]).toBeUndefined();
   });
 
+  it("at the dollar's upper bound, on its dollar line, on the reading that holds a currency still, its figure lists the currency its gain is measured against held still, its conversion following the dollar", () => {
+    const onDollar = must(Object.keys(way(unsure.id).byHouse).find((h) => pricedAt(way(unsure.id), h) && (way(unsure.id).byHouse[h] as WayPrice).currency === "USD"), "a house that prices it in dollars");
+    const fig = must(pairValueFigure({ bundle: b, index: sp, plan, fundId: unsure.id, providerId: onDollar, fxChange: bound.value as number, about: unsure.id, dollarChange: bound }), "the figure at the bound");
+    expect(fig.doubt).toContain(numbers.denominationDoubt["line-not-said"].line.text);
+    const inputs = fig.computed_from?.inputs as Record<string, SiteValue>;
+    expect(inputs[copy.kinds.dollarChangeInput]).toBe(bound);
+    expect(inputs[copy.kinds.heldTaxIndexNotSaid.input]?.value).toBe(0);
+    expect(inputs[copy.kinds.heldStillNotSaid.input]).toBeUndefined();
+  });
+
   it("as the unhedged pick, the dollar a point up runs on the cautious tax index, and the figure F-95's worth and tax share rest on carries its doubt", () => {
     const hedged = must(hedgedAt(house), "a hedged fund at the house");
     const money = (fundId: string) => must(kindMoney({ bundle: b, index: sp, plan, unhedged: { fundId, providerId: house }, hedged: { fundId: hedged.rec.id, providerId: house } }), `F-95 on ${fundId}`);

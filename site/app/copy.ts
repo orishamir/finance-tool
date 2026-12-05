@@ -78,7 +78,8 @@ const taxIndexUnknownDoubt = {
  * open; `documents`, a fund the person typed, whose class's currency the site does not know either; `line-not-said`, a fund the person typed
  * as bought abroad, not sure where, which may be bought in its index's currency or in another. The readings split only where the two
  * currencies' paths differ: on the pages, at the dollar's bounds (method F-94). By the reading taken (`DenominationCautiousLabel.taken`):
- * `line`, the currency the fund is bought in held still while the index's moves, which the words say; `index`, the index's currency's, where
+ * `line`, the currency the fund is bought in held still while the index's moves, which the words say (on the stand-in of a line not said,
+ * the currency its gain is measured against, which may be its class's, ETF-130); `index`, the index's currency's, where
  * that leaves less (a loss at a falling dollar, TXF-03), and the words say no currency held. A hedged class would split only at an A-03 of
  * its own currency, which no page runs.
  */
@@ -92,7 +93,7 @@ const denominationDoubt = {
     index: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. המספר כאן לפי שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
   },
   "line-not-said": {
-    line: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. לא אמרתם באיזה מטבע הקרן נקנית, ואולי היא נקנית במטבע אחר מזה שהמדד מחושב בו. אין נוסח רשמי שאומר אם הרווח ביחידה כזו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. המספר כאן מניח שהיא נקנית במטבע אחר, ששערו לא זז מול השקל בזמן ששער המטבע של המדד זז. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
+    line: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. לא אמרתם באיזה מטבע הקרן נקנית, ואולי היא נקנית במטבע אחר מזה שהמדד מחושב בו. אין נוסח רשמי שאומר אם הרווח ביחידה כזו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. המספר כאן מניח שהרווח נמדד מול מטבע אחר מזה של המדד, ששערו לא זז מול השקל בזמן ששער המטבע של המדד זז. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
     index: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. לא אמרתם באיזה מטבע הקרן נקנית, ואולי היא נקנית במטבע אחר מזה שהמדד מחושב בו. אין נוסח רשמי שאומר אם הרווח ביחידה כזו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. המספר כאן לפי שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
   },
 } as const satisfies Record<"law" | "documents" | "line-not-said", Record<"line" | "index", { kind: DoubtKind; line: string; text: string }>>;
@@ -5684,8 +5685,17 @@ export const invest = {
     /** F-94: the currency a fund in another currency than its index's is bought in, held still while the dollar is at its bound. */
     heldStillInput: (ccy: string) => `השינוי של ה${ccy} מול השקל בכל שנה`,
     heldStillAbout: (ccy: string) => `ה${ccy} לא זז מול השקל`,
-    /** F-94: the same, for a fund bought abroad on an exchange not said, whose currency is not known (the index's stands in for it). */
+    /**
+     * F-94: the same, for a fund bought abroad on an exchange not said, read on a line it could be on in another currency than its index's
+     * (`candidate`), whose currency the words name none of, since the person named none.
+     */
     heldStillNotSaid: { input: "השינוי של המטבע שבו הקרן נקנית מול השקל בכל שנה", about: "המטבע שבו הקרן נקנית לא זז מול השקל" },
+    /**
+     * F-94, F-65: for the same fund on the stand-in, its index's currency standing in for the one it is bought in, on the reading that holds
+     * a currency still: its conversion follows the dollar, and only the currency its gain is measured against holds still (TXF OQ34: a class
+     * that may be in another currency, ETF-130).
+     */
+    heldTaxIndexNotSaid: { input: "השינוי מול השקל של המטבע שמולו נמדד הרווח למס, בכל שנה", about: "המטבע שמולו נמדד הרווח למס לא זז מול השקל" },
   },
 
   /**

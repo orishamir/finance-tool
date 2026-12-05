@@ -113,8 +113,8 @@ export interface Fund {
    * `denominationIndex`), the run taking the one that leaves the holder less. `line`: whether the line's currency is known (`known`), or was
    * not said (`not-said`, a fund the person typed as bought abroad, not sure where), the index's currency then standing in for it as the
    * run's instrument currency. A line not said may be in the index's currency or in another, so the fund is run under the same two readings:
-   * on the line's, one that moves with the index's is measured by a currency held at A-03's default (`held`), as a line in another currency
-   * is, and a hedged class's own currency, not known, is held there too; saying less never leaves the holder more, but for the start-rate
+   * on the line's, one that moves with the index's is measured by a currency held at A-03's default (`held`), which stands for a class in
+   * another currency than the stand-in's (ETF-130, TXF OQ34), and a hedged class's own currency, not known, is held there too; saying less never leaves the holder more, but for the start-rate
    * exception F-65 states. `candidate`: such a fund
    * read on one line it could be on in another currency than its index's (the site prices it on each, F-65): run as a known line in that
    * currency, its cautious figure saying the line was not said.

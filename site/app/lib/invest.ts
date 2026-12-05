@@ -2355,17 +2355,18 @@ function a03CurrencyOf(spec: Spec, rec: FundRecord, exposure: Pick<ExposureRecor
 /**
  * The same as a figure, with what its run reads (F-65): `dollarChange` is the A-03 figure the run is at (P-02's bound), listed where the
  * dollar is the currency A-03 moves in its run (`a03CurrencyOf`; a hedged fund's run does not read it, F-04); beside it, for a fund bought in another currency than its
- * index's that moves with the index's, the currency it is bought in held still (F-94: its A-03 at 0, F-94 stating it); for one whose line was
- * not said, only where its figure is on the reading that holds that currency still.
+ * index's that moves with the index's, the currency it is bought in held still (F-94: its A-03 at 0, F-94 stating it); on the stand-in of a
+ * line not said, whose conversion follows the index's currency, the currency its gain is measured against held still, only where its figure
+ * is on the reading that holds it still.
  */
 export function pairValueFigure(a: PairValueArgs & { about: string; dollarChange?: SiteValue | null }): SiteValue | null {
   const r = pairRun(a);
   if (!r) return null;
   const extra: Record<string, SiteValue> = a.dollarChange && a03CurrencyOf(r.spec, r.rec, exposureOf(r.ctx, r.rec)) === "USD" ? { [copy.kinds.dollarChangeInput]: a.dollarChange } : {};
   const ic = r.spec.fund.indexCurrency;
-  // a line not said runs in its index's currency, so a currency it is bought in is held still only on the reading of TXF OQ34 that holds
-  // one, and only where the figure is on that reading (`DenominationCautiousLabel.taken`); a candidate line in another currency holds its
-  // own still in its run, as a known line does
+  // a line not said runs in its index's currency, so a currency is held still only on the reading of TXF OQ34 that holds one, the one its
+  // gain is measured against, and only where the figure is on that reading (`DenominationCautiousLabel.taken`); a candidate line in another
+  // currency holds its own still in its run, as a known line does
   const heldTaken = r.row.run.labels.some((l) => l.code === "cautious" && l.denomination !== undefined && l.taken === "line");
   if (a.dollarChange && ic?.moves === "index") {
     // the currency it is bought in, by name where the person said it; not said, on the stand-in or a candidate line, the words name none
@@ -2377,8 +2378,9 @@ export function pairValueFigure(a: PairValueArgs & { about: string; dollarChange
         }
         case "candidate":
           return copy.kinds.heldStillNotSaid;
+        // on the stand-in its conversion follows the index's currency, and only its tax index holds still
         case "not-said":
-          return heldTaken ? copy.kinds.heldStillNotSaid : null;
+          return heldTaken ? copy.kinds.heldTaxIndexNotSaid : null;
         default:
           return assertNever(ic.line);
       }
