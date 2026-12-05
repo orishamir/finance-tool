@@ -85,7 +85,7 @@
    "site/app/lib/side-stores.ts": 1,
    "site/app/lib/sources.ts": 3,
    "site/app/lib/stairs.ts": 1,
-   "site/app/lib/state.ts": 12,
+   "site/app/lib/state.ts": 10,
    "site/app/lib/track-browser.ts": 1
   },
   "types": {
@@ -630,7 +630,7 @@
    "site/app/lib/institutions.test.ts": 4,
    "site/app/lib/instrument-terms.test.ts": 8,
    "site/app/lib/instruments.server.ts": 7,
-   "site/app/lib/invest.test.ts": 116,
+   "site/app/lib/invest.test.ts": 115,
    "site/app/lib/invest.ts": 23,
    "site/app/lib/jsx-scan.ts": 5,
    "site/app/lib/left-out.test.ts": 1,

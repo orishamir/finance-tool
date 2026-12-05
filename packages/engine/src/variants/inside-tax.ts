@@ -34,13 +34,75 @@ export interface DividendPart {
 }
 
 /**
+ * Who publishes an index the person added, where they said one whose net version's deduction the method reads (F-133 (e)): MSCI, or S&P
+ * Dow Jones Indices. Another publisher, or none said, leaves the deduction not known: a fund's years there are charged the dearer of
+ * F-133 (d)'s reading and (b)'s at each of these (F-133 (e), `publisherReading`).
+ */
+export const INDEX_PUBLISHERS = ["msci", "sp-dji"] as const;
+export type IndexPublisher = (typeof INDEX_PUBLISHERS)[number];
+
+/**
+ * F-133 (e): what each publisher's net version deducts. `rule`, the publisher's own rule for its net deduction, which a figure resting on it
+ * cites and names the publisher by; `rates`, the rule whose figure named by each company country is that country's `τ`: MSCI's own table
+ * ("Foreign" column, TXF-59), the rule MSCI World and ACWI read too; for S&P Dow Jones Indices, each company country's own rate (TXF-53),
+ * read through its statement (ETF-126) as for the S&P 500.
+ */
+export const PUBLISHER_NET: Record<IndexPublisher, { rule: string; rates: string }> = {
+  msci: { rule: "TXF-59", rates: "TXF-59" },
+  "sp-dji": { rule: "ETF-126", rates: "TXF-53" },
+};
+
+/**
+ * F-133: what a net index deducts, where it is known: a collected index's own rule (`net_deduction_rule`), whose figure named by each
+ * company country is that country's `τ`, each part of the index one company country; the publisher an added index's form names
+ * (`PUBLISHER_NET`, (e)), its rule and the rule its rates are read from, whose parts may span a region; or, on an added index with a region,
+ * what its net version took off in the years of the fund's gap, from the index's gross return beside the net one the gap was worked out
+ * from ((f), `measured`, a fraction a year), one figure whatever the publisher, resting on no rule.
+ */
+export type NetDeduction = RatedNet | MeasuredNet;
+type RatedNet = { source: "collected"; rule: string } | { source: "publisher"; publisher: IndexPublisher; rule: string; rates: string };
+type MeasuredNet = { source: "measured"; deduction: number };
+
+/** The rule whose figures, one per company country, give a net deduction's rates (`τ`). */
+const ratesOf = (n: RatedNet): string => (n.source === "collected" ? n.rule : n.rates);
+
+/**
+ * The rule a net deduction read from rates rests on, which a cautious label holds two ends open on or a reading names; a measured one
+ * ((f)) is one figure and rests on none, so a case that asks it of one breaks an invariant.
+ */
+export function netRuleOf(n: NetDeduction): string {
+  if (n.source === "measured") throw new Error("F-133 (f): a deduction measured from the index's returns is one figure and rests on no rule");
+  return n.rule;
+}
+
+/** A publisher's net deduction (F-133 (e)). */
+const publisherNet = (publisher: IndexPublisher): NetDeduction => ({ source: "publisher", publisher, ...PUBLISHER_NET[publisher] });
+
+/**
  * What the site holds of an index's dividends: on a collected index its parts from the provider's factsheet and the rule that gives its net
- * version's deduction (`net_deduction_rule`, null where it is not known); on an index the person added, where they said its companies are
- * and the yield they typed, a fraction (D44), whose part spans that place's countries.
+ * version's deduction (`net_deduction_rule`, null where it is not known); on an index the person added, where they said its companies are,
+ * the yield they typed, a fraction (D44), whose part spans that place's countries, and who publishes it where they said MSCI or S&P Dow
+ * Jones Indices (F-133 (e)).
  */
 export type IndexDividends = CollectedDividends | AddedDividends;
 export type CollectedDividends = { source: "collected"; parts: readonly DividendPart[]; netRule: string | null };
-export type AddedDividends = { source: "added"; place: AddedPlace; yield: number };
+export type AddedDividends = { source: "added"; place: AddedPlace; yield: number; publisher?: IndexPublisher };
+
+/**
+ * F-133: the net deduction an index's years are read against, where it is known: a collected index's own rule, its figures by company
+ * country; an added index's publisher's (`PUBLISHER_NET`, (e)); null where neither is known ((d)).
+ */
+function netDeductionOf(d: IndexDividends | undefined): NetDeduction | null {
+  if (!d) return null;
+  if (d.source === "collected") return d.netRule ? { source: "collected", rule: d.netRule } : null;
+  return d.publisher ? publisherNet(d.publisher) : null;
+}
+
+/**
+ * The rule a net deduction rests on as a fund's figure cites it: its own rule, cited apart where its rates are another rule's (an S&P index
+ * the person added, F-133 (e)); none for one measured from the index's returns ((f)).
+ */
+const netCites = (n: NetDeduction): string[] => (n.source !== "measured" && ratesOf(n) !== n.rule ? [n.rule] : []);
 
 /** The parts an index's dividends give: a collected index's own; an added one's whole index over its place's countries. */
 export function dividendPartsOf(d: IndexDividends | undefined): readonly DividendPart[] {
@@ -166,34 +228,44 @@ export const INSIDE_TAX_FLAGS: readonly string[] = [
  * - `held`: it holds the shares and bears F-107 (b)'s rates where its claim is accepted, one figure (`accepted`, every fund on an index whose
  *   countries are known), or at both ends where a part is a region whose countries' shares are not known (an index the person added,
  *   `heldBasisOf`), the least and the greatest of those countries' accepted rates;
- * - `own`: the record's own figure (F-107 (a)), a fraction a year, set against its years against a net index by F-133 (b);
  * - `net`: a swap fund with no years, read as paying the net index, bears its deduction (F-133 (a)): the fund's own statement where its
  *   own document names the net index as its tracking asset (`fund`), the person's answer for a fund they typed (`entered`), else the
- *   site's reading;
+ *   site's reading; on an index the person added, its publisher's deduction, at two ends on a region (F-133 (e));
  * - `cautious`: a fund with no years against a net index whose holdings do not say what it bears (`CautiousWay`), at two ends, 0 and the
  *   most the rules allow it, ranked at the high end: the swap's side, the net index's deduction where it is known, else the highest of its
  *   countries' own rates (TXF-53); and, where it may hold the shares (`funds`, a mixed fund or one whose way is not recorded), F-107 (b)'s
  *   rate for the rows it may be, its own country's or, where that is not one (b) has a row for, every row its kind allows
  *   (`rowsOfOtherCountry`), where that is more. A fund that holds the shares of a country (b) has no row for (`country-no-row`) has no swap's side: its
  *   ends are the least and the greatest of those rows' accepted rates;
- * - `none`: 0, where its years carry what it bore (F-133 (b));
- * - `no-dividends`: 0, the index's parts paying no dividend (a yield typed as 0), so there is nothing to tax (`paysDividends`).
+ * - `none`: 0, where its years, or a gap entered, against a net index whose deduction is known carry its whole cost beyond its fees, its
+ *   tax among it (F-133 (b));
+ * - `no-dividends`: 0, the index's parts paying no dividend (a yield typed as 0), so there is nothing to tax (`paysDividends`);
+ * - `publisher-not-said`: years, or a gap entered, against the net version of an index the person added, or not sure of it, whose
+ *   publisher they did not say as MSCI or S&P Dow Jones Indices (F-133 (e)): charged the dearer of F-133 (d)'s reading, its `w` (`reading`,
+ *   the basis the fund's holdings give) and F-92 (b)'s shortfall floored at 0, and (b)'s cost at each publisher whose deduction the site
+ *   reads (`INDEX_PUBLISHERS`), each at its high end;
+ * - `us-keeps`: 0, (d)'s reading of a US fund that keeps its income, whose tax F-107 does not count (TXF-50), so that (d) charges it
+ *   `max(0, s)` alone; only ever a `publisher-not-said` reading, since without such years the fund is not counted (`NotCounted`).
  */
-export type InsideTaxBasis =
-  | { kind: "held"; fund: FundCountry; ends: "accepted" | "both" }
-  | { kind: "own"; rate: number }
-  | { kind: "net"; statement: "fund" | "entered" | "reading" }
-  | { kind: "cautious"; why: CautiousWay; funds: readonly FundCountry[] }
-  | { kind: "none" }
-  | { kind: "no-dividends" };
+export type InsideTaxBasis = HeldBasis | { kind: "net"; statement: "fund" | "entered" | "reading" } | CautiousBasis | UsKeepsBasis | { kind: "none" } | { kind: "no-dividends" } | { kind: "publisher-not-said"; reading: HeldBasis | CautiousBasis | UsKeepsBasis };
+type HeldBasis = { kind: "held"; fund: FundCountry; ends: "accepted" | "both" };
+type CautiousBasis = { kind: "cautious"; why: CautiousWay; funds: readonly FundCountry[] };
+type UsKeepsBasis = { kind: "us-keeps" };
 
-/** A-11 as the run counts it: its basis, the index parts it rests on, the index's net rule, and F-133 (b)'s years where they apply. */
+/** A case's basis as what the fund holds gives it: its own, or, an added index whose publisher is not said, (d)'s reading (F-133 (e)). */
+export const holdingsBasisOf = (t: Pick<InsideTax, "basis">): Exclude<InsideTaxBasis, { kind: "publisher-not-said" }> => (t.basis.kind === "publisher-not-said" ? t.basis.reading : t.basis);
+
+/** A-11 as the run counts it: its basis, the index parts it rests on, the index's net deduction, and F-133 (b)'s years where they apply. */
 export interface InsideTax {
   basis: InsideTaxBasis;
   parts: readonly DividendPart[];
-  /** The rule of the net index's deduction (F-133), where it is known. */
-  netRule?: string;
-  /** F-133 (b): F-92 (b)'s mean shortfall beyond the fees charged, before its floor, from years against that net index or a gap entered against it (F-92 (a)). */
+  /** What the net index deducts (F-133), where it is known. */
+  net?: NetDeduction;
+  /**
+   * F-133 (b): F-92 (b)'s mean shortfall beyond the fees charged, before its floor, from years against that net index or a gap entered
+   * against it (F-92 (a)); with them the basis is `none`, or `publisher-not-said` where the index is one the person added whose publisher
+   * they did not say (F-133 (e)).
+   */
   years?: { shortfall: number };
 }
 
@@ -225,32 +297,56 @@ export interface InsideTaxFund {
   typed: boolean;
 }
 
-/** What a fund's years, or the gap entered for a typed one, give: its mean shortfall against a net benchmark (F-92 (d) compares it), or whether it is compared on a gross one. */
+/**
+ * What a fund's years, or the gap entered for a typed one, give: its mean shortfall against a net benchmark (F-92 (d) compares it), or
+ * whether it is compared on a gross one; and, for a gap entered against the net version from returns, what that net version took off in the
+ * same years, from the index's gross return beside them (`measured`, F-133 (f), a fraction a year), which stands in place of the publisher's
+ * deduction on an added index with a region.
+ */
 export interface InsideTaxYears {
   net: { shortfall: number } | null;
   gross: boolean;
+  measured?: number;
 }
 
 /** One rule for every fund, collected or typed (method F-107): the case it is in, from what it is, its index and its years. */
 export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | undefined, years: InsideTaxYears): InsideTaxCase {
+  const c = caseOf(fund, dividends, years);
+  // F-133 (e): years against the net version of an index the person added, or not sure of it, whose publisher is not said: (d)'s reading of
+  // what the fund holds, set against (b)'s at each publisher whose deduction the site reads (`publisherNotSaidEnds`); a US fund that keeps
+  // its income, whose tax (d) does not count, is read at (d) as `max(0, s)` alone
+  if (!years.net || dividends?.source !== "added") return c;
+  if (c.kind === "counted" && (c.tax.basis.kind === "held" || c.tax.basis.kind === "cautious")) {
+    return { kind: "counted", tax: { ...c.tax, basis: { kind: "publisher-not-said", reading: c.tax.basis }, years: years.net } };
+  }
+  const parts = dividendPartsOf(dividends);
+  if (c.kind === "not-counted" && c.why === "us-keeps" && paysDividends(parts)) {
+    return { kind: "counted", tax: { basis: { kind: "publisher-not-said", reading: { kind: "us-keeps" } }, parts, years: years.net } };
+  }
+  return c;
+}
+
+/** The case F-107 and F-133 (a) to (d) give a fund (`insideTaxOf`), before (e)'s reading of an added index whose publisher is not said. */
+function caseOf(fund: InsideTaxFund, dividends: IndexDividends | undefined, years: InsideTaxYears): InsideTaxCase {
   if (fund.publishedGap) return { kind: "own-figure" };
   const country = fundCountryOf(fund.domicile);
   const parts = dividendPartsOf(dividends);
-  const netRule = dividends?.source === "collected" ? dividends.netRule : null;
+  // F-133: the net index's deduction, where it is known: on an added index with a region, what its net version took off in the years of the
+  // fund's gap where the person gave the index's gross return beside them ((f)); else a collected index's own rule, an added index's
+  // publisher's ((e))
+  const net = measuredNetOf(dividends, years) ?? netDeductionOf(dividends);
   const keeps = country === "us" && fund.distribution !== "distributing";
-  const counted = (basis: InsideTaxBasis, extra: Pick<InsideTax, "years"> = {}): InsideTaxCase => ({ kind: "counted", tax: { basis, parts, ...(netRule ? { netRule } : {}), ...extra } });
+  const counted = (basis: InsideTaxBasis): InsideTaxCase => ({ kind: "counted", tax: { basis, parts, ...(net ? { net } : {}) } });
   const notCounted = (why: NotCounted): InsideTaxCase => ({ kind: "not-counted", why });
   const heldBasis = (c: FundCountry): InsideTaxBasis => heldBasisOf(c, parts);
   // the rows of F-107 (b) a fund that may hold the shares may bear: its own country's, or every row its kind allows where that is not known
   const rows = country ? [country] : rowsOfOtherCountry(fund.distribution);
-  // F-133 (b): years against a net index whose deduction is known, whatever way the fund follows it, a record's years or a gap a person
-  // entered for a fund they typed (F-92 (a)); w is the record's own figure where it holds one (F-107 (a)), else F-107 (b)'s where the fund
-  // holds the shares, else 0 (a swap, futures or mixed fund, whose years carry what its swap or futures deduct). What the fund does not say
-  // of itself takes the w of the dearest answer it could give, as the cost `max(w, s + D)` only rises with w: a way not recorded is the
-  // shares' w (the other ways' is 0); a country (b) has no row for, the dearest row's (`yearsBasisOf`)
-  if (years.net && netRule && parts.length > 0) {
-    if (fund.withholding !== null) return counted({ kind: "own", rate: fund.withholding }, { years: years.net });
-    return counted(yearsBasisOf(fund, country, keeps, rows, heldBasis), { years: years.net });
+  // F-133 (b): years against a net index whose deduction is known, a record's years or a gap a person entered for a fund they typed (F-92
+  // (a)), are the fund's whole cost beyond its fees: whatever it bore on its dividends is in them, whatever its country and way of
+  // following, so nothing is counted beside them, the record's own figure neither (F-107 (a)). An added index's deduction is its
+  // publisher's (F-133 (e))
+  if (years.net && net && parts.length > 0) {
+    return { kind: "counted", tax: { basis: { kind: "none" }, parts, net, years: years.net } };
   }
   // F-107 (a): with no such years, the record's own figure stands for the fund
   if (fund.withholding !== null) return { kind: "own-figure" };
@@ -268,12 +364,15 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
     // the shares it may hold
     case "mixed":
       return parts.length === 0 ? notCounted("synthetic") : cautious("mixed", rows);
-    // what a swap deducts is the index's, whatever the fund's country (TXS-41, F-133 (a)); where the index's net deduction is not known (an
-    // added index), no rule says it, and it runs at the cautious end, up to the highest own rate of the index's countries
-    case "swap":
+    // what a swap deducts is the index's, whatever the fund's country (TXS-41, F-133 (a)), an added index's its publisher's (F-133 (e));
+    // where the index's net deduction is not known (an added index whose publisher is not said), no rule says it, and it runs at the
+    // cautious end, up to the highest own rate of the index's countries
+    case "swap": {
       if (parts.length === 0) return notCounted("synthetic");
-      if (!netRule) return cautious("swap-deduction-unknown", []);
-      return counted({ kind: "net", statement: fund.tracksNet ? (fund.typed ? "entered" : "fund") : "reading" });
+      if (!net) return cautious("swap-deduction-unknown", []);
+      const basis: InsideTaxBasis = { kind: "net", statement: fund.tracksNet ? (fund.typed ? "entered" : "fund") : "reading" };
+      return { kind: "counted", tax: { basis, parts, net } };
+    }
     // no rule says what dividend tax a futures price holds, whatever the fund's country
     case "futures":
       return parts.length === 0 ? notCounted("synthetic") : cautious("futures", []);
@@ -289,26 +388,22 @@ export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | und
 }
 
 /**
- * F-133 (b)'s `w` for a fund with years against a net index whose deduction is known (`insideTaxOf`), as its basis: (b)'s accepted rate for a
- * fund that holds the shares of a country it has a row for; 0 for a swap, futures or mixed fund, and for a US fund that keeps its income;
- * and where the fund does not say what it holds or where it is registered, the dearest answer it could give, at two ends (`cautious` with
- * years, `yearsCautiousEnds`): a way not recorded between 0 (a swap or futures) and the rows' dearest for the shares; the shares of a country
- * (b) has no row for between the rows' least and dearest (`rowsOfOtherCountry`).
+ * F-133 (f): on an index the person added with a region, a gap against its net version with what that version took off in the same years
+ * (`InsideTaxYears.measured`) reads that figure as the index's deduction, in place of (e)'s over the region's countries, whatever the
+ * publisher; null anywhere else, where the figure, if saved, is not read.
  */
-function yearsBasisOf(fund: InsideTaxFund, country: FundCountry | undefined, keeps: boolean, rows: readonly FundCountry[], held: (c: FundCountry) => InsideTaxBasis): InsideTaxBasis {
-  switch (fund.replication) {
-    case "physical":
-      if (keeps) return { kind: "none" };
-      return country ? held(country) : { kind: "cautious", why: "country-no-row", funds: rows };
-    case null:
-      return keeps ? { kind: "none" } : { kind: "cautious", why: "way-not-recorded", funds: rows };
-    case "swap":
-    case "futures":
-    case "mixed":
-      return { kind: "none" };
-    default:
-      return assertNever(fund.replication);
-  }
+function measuredNetOf(dividends: IndexDividends | undefined, years: InsideTaxYears): MeasuredNet | null {
+  if (!years.net || years.measured === undefined || !readsMeasuredDeduction(dividends)) return null;
+  return { source: "measured", deduction: years.measured };
+}
+
+/**
+ * F-133 (f): whether an index reads what its net version took off from its own returns, the gross beside the net, in place of the
+ * publisher's deduction: an index the person added with a region, whose dividends the site holds. The form that asks the gross return asks
+ * it on these alone (site custom-entries.ts `grossAsked`), so a gross return it no longer shows is neither checked nor saved.
+ */
+export function readsMeasuredDeduction(dividends: IndexDividends | undefined): boolean {
+  return dividends?.source === "added" && "region" in dividends.place;
 }
 
 /**
@@ -352,28 +447,43 @@ export type RateOf = (rule: string, figure: string) => number;
  */
 export const placeBearsNothing = (place: AddedPlace, rate: RateOf): boolean => placeCountries(place).every((c) => rate(DOMESTIC, c) === 0);
 
-/** A-11 at each end, the rules it rests on, the open questions its accepted rate leaves, and the net index's deduction where read. */
-export interface InsideTaxEnds {
+/** Two ends of a figure, fractions a year; the same where it is one figure. */
+export interface Ends {
   low: number;
   high: number;
+}
+
+/**
+ * A-11 at each end, the rules it rests on, the open questions its accepted rate leaves, the net index's deduction where read, and, where the
+ * fund's years against that net index carry its whole cost beyond its fees (F-133 (b)), that cost at each end, A-11 then 0.
+ */
+export interface InsideTaxEnds extends Ends {
+  /** F-133 (b)'s `max(0, s + D)` at each end of `D`: the fund's tax and gap together, the run's A-07 with A-11 at 0. */
+  gap?: Ends;
   /** The rule a cautious label on the two ends names, why there are two (`InsideTaxWhy`) and what of the index they are on; absent at one end. */
   open?: { rule: string; why: InsideTaxWhy; parts: InsideTaxParts };
   /** Rules the run cites beside the figures it reads: TXS-41 where a swap's terms decide it, or on an Israeli fund; a row's rule where it settles a domestic rate (TXF-55). */
   cites: string[];
   flags: string[];
   formulas: ("F-107" | "F-133")[];
-  /** F-133's `D`, where the case reads it. */
-  deduction?: number;
+  /** F-133's `D`, where the case reads it: at two ends on an added index's region (F-133 (e)), else one figure. */
+  deduction?: Ends;
+  /**
+   * F-133 (e), an added index whose publisher is not said (`publisher-not-said`): whether the readings compared differ, so that the figure
+   * carries the doubt of a publisher not said (`publisherNotSaid`).
+   */
+  publisherDoubt?: boolean;
 }
 
 /**
  * F-92 (d): whether a gap whose index's version was not said, read at the net version, charges more in all than the gross reading, whose
- * `w` is 0 and whose A-07 is `max(0, s)`: with F-133 (b)'s years, `w + max(0, s + D − w)` against `max(0, s)`; without them the net
- * reading's A-07 is the gross reading's, so it is dearer wherever `w` is above 0 (an index the person added, the NASDAQ-100). `withheld`
- * is the `w` the figure shows, `deduction` the case's `D` where it reads one. The run, the sheet and the checklist all ask this.
+ * `w` is 0 and whose A-07 is `max(0, s)`: with years the case charges through (`gap`, at the end the figure shows: F-133 (b)'s cost
+ * `max(0, s + D)`, or under F-133 (e) with the publisher not said `max(0, s)` beside (d)'s `w`), `w` and that cost against `max(0, s)`;
+ * without them the net reading's A-07 is the gross reading's, so it is dearer wherever `w` is above 0 (an index the person added whose
+ * deduction is not known, the NASDAQ-100). `withheld` is the `w` the figure shows. The run, the sheet and the checklist all ask this.
  */
-export function netReadingDearer(t: Pick<InsideTax, "years">, withheld: number, deduction: number | undefined): boolean {
-  if (t.years && deduction !== undefined) return withheld + gapFromNet(t.years.shortfall, deduction, withheld) > Math.max(0, t.years.shortfall) + 1e-12;
+export function netReadingDearer(t: Pick<InsideTax, "years">, withheld: number, gap: number | undefined): boolean {
+  if (t.years && gap !== undefined) return withheld + gap > Math.max(0, t.years.shortfall) + 1e-12;
   return withheld > 1e-12;
 }
 
@@ -423,20 +533,39 @@ export function refusedClaimOf(fund: FundCountry, parts: readonly DividendPart[]
 export function insideTaxEndsLabel(t: InsideTax, ends: InsideTaxEnds, peek: RateOf): InsideTaxEndsLabel | null {
   const o = ends.open;
   if (!o) return null;
+  if (o.why === "net-region") {
+    if (!ends.gap) throw new Error("F-133 (e): a net deduction's two ends are a fund's years', and this case has none");
+    return { why: o.why, parts: o.parts, low: ends.gap.low, high: ends.gap.high };
+  }
   if (o.why !== "region") return { why: o.why, parts: o.parts, low: ends.low, high: ends.high };
-  if (t.basis.kind !== "held") throw new Error(`F-107: a region's two ends are a fund's that holds the shares, and this one's basis is ${t.basis.kind}`);
-  return { why: "region", parts: o.parts, refused: refusedClaimOf(t.basis.fund, t.parts, peek), low: ends.low, high: ends.high };
+  // an added index whose publisher is not said, charged at (d)'s reading of what the fund holds (F-133 (e)), has that reading's ends
+  const b = holdingsBasisOf(t);
+  if (b.kind !== "held") throw new Error(`F-107: a region's two ends are a fund's that holds the shares, and this one's basis is ${b.kind}`);
+  return { why: "region", parts: o.parts, refused: refusedClaimOf(b.fund, t.parts, peek), low: ends.low, high: ends.high };
 }
 
-/** F-133: the net index's deduction over the parts, each part one company country at its provider's rate. */
-function deductionOf(netRule: string, parts: readonly DividendPart[], rate: RateOf): number {
-  return netDeduction(
-    parts.map((p) => {
-      const [c, ...more] = p.countries;
-      if (!c || more.length > 0) throw new Error(`F-133: a net index's part is one company country; this one names ${p.countries.length}`);
-      return { rate: rate(netRule, c), yield: p.yield, weight: p.weight };
-    }),
-  );
+/**
+ * F-133: the net index's deduction over the parts, each country at its provider's rate (`ratesOf`): one figure where every part is one
+ * company country; on an added index's region, two ends, every company in the country whose rate is least and every one in the country
+ * whose rate is greatest (F-133 (e)); measured from the index's own returns, that one figure ((f)).
+ */
+function deductionOf(t: InsideTax, rate: RateOf): Ends {
+  return deductionAt(t.parts, needNet(t), rate);
+}
+
+/**
+ * F-133's `D` over the parts at the net deduction's rates (`ratesOf`), a figure per company country, at its two ends over each part's
+ * countries. A collected index's part is one company country, as its factsheet gives it: one that names more is a broken record.
+ */
+function deductionAt(parts: readonly DividendPart[], net: NetDeduction, rate: RateOf): Ends {
+  // F-133 (f): what the net version took off, measured from the index's own returns, one figure
+  if (net.source === "measured") return { low: net.deduction, high: net.deduction };
+  if (net.source === "collected") {
+    for (const p of parts) if (p.countries.length !== 1) throw new Error(`F-133: a collected net index's part is one company country; this one names ${p.countries.length}`);
+  }
+  const rates = ratesOf(net);
+  const at = (pick: (xs: number[]) => number) => netDeduction(parts.map((p) => ({ rate: pick(p.countries.map((c) => rate(rates, c))), yield: p.yield, weight: p.weight })));
+  return { low: at((xs) => Math.min(...xs)), high: at((xs) => Math.max(...xs)) };
 }
 
 /**
@@ -448,29 +577,30 @@ const domesticHigh = (parts: readonly DividendPart[], rate: RateOf): number =>
 
 /**
  * A fund at the cautious end (F-107, `cautious`): 0, a price that holds the dividends before tax, and the most the rules allow it, the
- * greater of the swap's side (F-133's `D` where the index's net deduction is known, else the highest domestic rate) and, where it may hold
- * the shares, F-107 (b)'s rate for the dearest row it may be. The rule of its open case: the net index's, or TXF-53's, for a futures or a
- * swap fund; the dearest row's for one that may hold the shares. A fund of another country that holds the shares runs on the rows alone
- * (`otherCountryEnds`).
+ * greater of the swap's side and, where it may hold the shares, F-107 (b)'s rate for the dearest row it may be. The swap's side is F-133's
+ * `D` where the index's net deduction is known, a collected index's or the publisher's an added index's form names, at its high end on a
+ * region, citing that deduction's rule; else the highest domestic rate of the index's countries, flagged on a region for the countries not
+ * read. The rule of its open case: the net index's, or TXF-53's, for a futures or a swap fund; the dearest row's for one that may hold the
+ * shares. A fund of another country that holds the shares runs on the rows alone (`otherCountryEnds`).
  */
 function cautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { kind: "cautious" }>, rate: RateOf): InsideTaxEnds {
   const region = t.parts.some((p) => p.countries.length > 1);
   const rows = b.funds.map((fund) => ({ fund, ...heldEnds(fund, t.parts, region, rate) }));
   if (b.why === "country-no-row") return otherCountryEnds(t, rows);
-  const deduction = t.netRule ? deductionOf(t.netRule, t.parts, rate) : undefined;
-  const swap = deduction ?? domesticHigh(t.parts, rate);
+  const deduction = t.net ? deductionOf(t, rate) : undefined;
+  const swap = deduction ? deduction.high : domesticHigh(t.parts, rate);
   const held = dearestOf(rows);
   const high = Math.max(swap, held?.high ?? 0);
   const fromHeld = held !== undefined && held.high > swap;
-  const rule = held ? INSIDE_TAX_ROWS[held.fund].rule : (t.netRule ?? DOMESTIC);
+  const rule = held ? INSIDE_TAX_ROWS[held.fund].rule : t.net ? netRuleOf(t.net) : DOMESTIC;
   return {
     low: 0,
     high,
     ...(high > 0 ? { open: { rule, why: b.why, parts: partsScope(t) } } : {}),
-    cites: ["TXS-41", ...(held?.cites ?? [])],
-    flags: fromHeld ? held.flags : region ? [REGION_FLAG] : [],
+    cites: ["TXS-41", ...(t.net ? netCites(t.net) : []), ...(held?.cites ?? [])],
+    flags: fromHeld ? held.flags : region && !deduction ? [REGION_FLAG] : [],
     formulas: deduction === undefined ? ["F-107"] : held ? ["F-107", "F-133"] : ["F-133"],
-    ...(deduction === undefined ? {} : { deduction }),
+    ...(deduction ? { deduction } : {}),
   };
 }
 
@@ -500,84 +630,144 @@ function otherCountryEnds(t: InsideTax, rows: readonly RowEnds[]): InsideTaxEnds
   };
 }
 
-const needNet = (t: InsideTax): string => {
-  if (!t.netRule) throw new Error(`F-133: ${t.basis.kind} reads the net index's deduction, and the index has none known`);
-  return t.netRule;
+const needNet = (t: InsideTax): NetDeduction => {
+  if (!t.net) throw new Error(`F-133: ${t.basis.kind} reads the net index's deduction, and the index has none known`);
+  return t.net;
 };
-
-/**
- * F-133 (b)'s `w` at its ends: the fund's own counted tax beside its years, as the run reads it (`insideTaxEnds`), with the net index's
- * deduction `deduction` given rather than read, so a figure of `w` lists only the rates `w` rests on.
- */
-export function countedTaxEnds(t: InsideTax, rate: RateOf, deduction: number): Omit<InsideTaxEnds, "deduction"> {
-  const b = t.basis;
-  return t.years && b.kind === "cautious" ? sameCostAtOneEnd(yearsCautiousEnds(t, b, rate), t.years.shortfall, deduction) : insideTaxEnds({ basis: b, parts: t.parts }, rate);
-}
-
-/**
- * F-133 (b): years whose `w` is at two ends cost `max(w, s + D)` at each; where `s + D` is at least the high end, both ends cost the same, so
- * there is one figure and no doubt, split at the high end (`w` the dearest answer's, A-07 `s + D − w`), as the two ends are ranked there.
- */
-function sameCostAtOneEnd<E extends Omit<InsideTaxEnds, "deduction">>(e: E, shortfall: number, deduction: number): E {
-  if (e.low === e.high || shortfall + deduction < e.high - 1e-12) return e;
-  const { open: _open, ...one } = e;
-  return { ...one, low: e.high } as E;
-}
 
 /** A-11 at its ends for a counted case (method F-107, F-133), every rate read through `rate`. */
 export function insideTaxEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
   const b = t.basis;
-  const deduction = t.years ? deductionOf(needNet(t), t.parts, rate) : undefined;
-  const withYears = (e: Omit<InsideTaxEnds, "deduction">): InsideTaxEnds => (deduction === undefined ? e : { ...e, deduction, formulas: [...new Set([...e.formulas, "F-133" as const])] });
   switch (b.kind) {
     case "none":
-      return withYears({ low: 0, high: 0, cites: [], flags: [], formulas: [] });
+      return t.years ? yearsEnds(t, t.years.shortfall, rate) : { low: 0, high: 0, cites: [], flags: [], formulas: [] };
     case "no-dividends":
+    case "us-keeps":
       return { low: 0, high: 0, cites: [], flags: [], formulas: [] };
-    case "own":
-      return withYears({ low: b.rate, high: b.rate, cites: [], flags: [], formulas: ["F-107"] });
     case "held": {
       const e = heldEnds(b.fund, t.parts, b.ends === "both", rate);
       // the rates read are cited by their reading, with the row's rule where it settles a domestic rate; the row's rule otherwise only holds
       // a case at two ends open (its cautious label)
       const rule = INSIDE_TAX_ROWS[b.fund].rule;
       const cites = [...(INSIDE_TAX_ROWS[b.fund].cites ?? []), ...e.cites];
-      return withYears({ low: e.low, high: e.high, ...(e.low !== e.high ? { open: { rule, why: "region" as const, parts: partsScope(t) } } : {}), cites, flags: e.flags, formulas: ["F-107"] });
+      return { low: e.low, high: e.high, ...(e.low !== e.high ? { open: { rule, why: "region" as const, parts: partsScope(t) } } : {}), cites, flags: e.flags, formulas: ["F-107"] };
     }
+    // the net index's deduction, at two ends on an added index's region, its publisher's (F-133 (e)), ranked at the high end
     case "net": {
-      const d = deductionOf(needNet(t), t.parts, rate);
-      return { low: d, high: d, cites: ["TXS-41"], flags: [], formulas: ["F-133"], deduction: d };
+      const d = deductionOf(t, rate);
+      const net = needNet(t);
+      return {
+        low: d.low,
+        high: d.high,
+        ...(d.low !== d.high ? { open: { rule: netRuleOf(net), why: "swap-region" as const, parts: partsScope(t) } } : {}),
+        cites: ["TXS-41", ...netCites(net)],
+        flags: [],
+        formulas: ["F-133"],
+        deduction: d,
+      };
     }
     case "cautious":
-      return t.years && deduction !== undefined ? withYears(sameCostAtOneEnd(yearsCautiousEnds(t, b, rate), t.years.shortfall, deduction)) : cautiousEnds(t, b, rate);
+      return cautiousEnds(t, b, rate);
+    case "publisher-not-said":
+      return publisherNotSaidEnds(t, rate);
     default:
       return assertNever(b);
   }
 }
 
 /**
- * F-133 (b)'s `w` for a fund with years against a net index whose way of following is not recorded (a collected record) or that holds the
- * shares of another country (a typed fund) (`yearsBasisOf`): each row's accepted rate as a fund of that country that holds the shares bears
- * it; a way not recorded runs from 0, a swap's or a futures fund's, to the dearest row; the shares of another country from the least row
- * to the dearest. Ranked at the dearest, since the cost
- * `max(w, s + D)` only rises with `w`. Where the two ends are the same it is one figure, and where both are 0 nothing is counted beside
- * the years (a US fund that pays out, on US companies, TXF-56).
+ * F-133 (b): years against a net index whose deduction is known are the fund's whole cost beyond its fees, `max(0, s + D)` (`gap`), with
+ * nothing inside the fund beside them (A-11 0). Where `D` has two ends (an added index's region, F-133 (e)), so has the cost, ranked at the
+ * high end, its cautious label on the publisher's rule (`net-region`). An S&P index the person added reads its rates from TXF-53 through
+ * S&P's own rule, which the figure cites.
  */
-function yearsCautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { kind: "cautious" }>, rate: RateOf): Omit<InsideTaxEnds, "deduction"> {
-  const rows = b.funds.map((fund) => ({ fund, ...heldEnds(fund, t.parts, false, rate) }));
-  const dearest = dearestOf(rows);
-  if (!dearest) return { low: 0, high: 0, cites: [], flags: [], formulas: [] };
-  const low = b.why === "country-no-row" ? Math.min(...rows.map((r) => r.low)) : 0;
-  const high = dearest.high;
-  if (high === 0) return { low: 0, high: 0, cites: [], flags: [], formulas: [] };
+function yearsEnds(t: InsideTax, shortfall: number, rate: RateOf): InsideTaxEnds {
+  const deduction = deductionOf(t, rate);
+  const gap = { low: gapFromNet(shortfall, deduction.low), high: gapFromNet(shortfall, deduction.high) };
+  const net = needNet(t);
   return {
-    low,
-    high,
-    ...(low !== high ? { open: { rule: INSIDE_TAX_ROWS[dearest.fund].rule, why: b.why, parts: partsScope(t) } } : {}),
-    cites: [...new Set(rows.flatMap((r) => r.cites))],
-    flags: b.why === "country-no-row" ? [...new Set(rows.flatMap((r) => r.flags))] : dearest.flags,
-    formulas: ["F-107"],
+    low: 0,
+    high: 0,
+    gap,
+    deduction,
+    ...(gap.low !== gap.high ? { open: { rule: netRuleOf(net), why: "net-region" as const, parts: partsScope(t) } } : {}),
+    cites: netCites(net),
+    flags: [],
+    formulas: ["F-133"],
   };
+}
+
+/**
+ * F-133 (e): the case of a fund on an added index whose years are read at a publisher's deduction, as if its form named that publisher:
+ * (b)'s, its whole cost beyond its fees.
+ */
+function atPublisher(t: InsideTax, years: { shortfall: number }, publisher: IndexPublisher): InsideTax {
+  return { basis: { kind: "none" }, parts: t.parts, net: publisherNet(publisher), years };
+}
+
+/** The reading F-133 (e) charges a fund at (`publisherReading`): which, its case and that case's ends, and whether the readings compared differ. */
+export interface PublisherReading {
+  at: "reading" | IndexPublisher;
+  tax: InsideTax;
+  ends: InsideTaxEnds;
+  doubt: boolean;
+}
+
+/**
+ * F-133 (e), an added index whose publisher is not said (`publisher-not-said`): the reading its years are charged at, the dearer, each at
+ * its high end, of (d)'s, the `w` of what the fund holds beside F-92 (b)'s `max(0, s)` (`reading`, its case without the years), and (b)'s
+ * `max(0, s + D)` at each publisher whose deduction the site reads (`publisher`, its case as if its form named it); so saying less never
+ * ranks a fund better than naming either publisher would. Where they tie, (d)'s reading stands, then the first publisher. `doubt`: the
+ * readings compared differ, so the figure carries the doubt of a publisher not said (`publisherNotSaid`).
+ */
+export function publisherReading(t: InsideTax, rate: RateOf): PublisherReading {
+  const b = t.basis;
+  if (b.kind !== "publisher-not-said") throw new Error(`F-133 (e): a publisher not said is read for an added index's fund, and this case's basis is ${b.kind}`);
+  const years = t.years;
+  if (!years) throw new Error("F-133 (e): a publisher not said is set against a fund's years, and this case has none");
+  const lag = Math.max(0, years.shortfall);
+  const reading: InsideTax = { basis: b.reading, parts: t.parts };
+  const readingEnds = insideTaxEnds(reading, rate);
+  const byPublisher = INDEX_PUBLISHERS.map((at) => {
+    const tax = atPublisher(t, years, at);
+    const ends = insideTaxEnds(tax, rate);
+    if (!ends.gap) throw new Error(`F-133 (b): ${at}'s reading of a fund's years has no cost`);
+    return { at, tax, ends, cost: ends.gap.high };
+  });
+  const costs = [readingEnds.high + lag, ...byPublisher.map((p) => p.cost)];
+  const doubt = Math.max(...costs) - Math.min(...costs) > 1e-12;
+  const dearest = byPublisher.reduce<(typeof byPublisher)[number] | null>((a, p) => (p.cost > (a ? a.cost : readingEnds.high + lag) + 1e-12 ? p : a), null);
+  return dearest ? { at: dearest.at, tax: dearest.tax, ends: dearest.ends, doubt } : { at: "reading", tax: reading, ends: readingEnds, doubt };
+}
+
+/**
+ * The case whose cost a fund's years carry whole, its tax among it, A-11 0 (F-133 (b)): its own where its index's deduction is known; an
+ * added index's fund whose publisher is not said, the case of the publisher whose reading it is charged at (`publisherReading`), with
+ * whether it carries that doubt. Null where it has no such years, or is charged at (d)'s reading, its `w` apart from its gap.
+ */
+export function netYearsCase(t: InsideTax, rate: RateOf): { tax: InsideTax; publisherDoubt: boolean } | null {
+  if (!t.years) return null;
+  if (t.basis.kind === "none") return { tax: t, publisherDoubt: false };
+  if (t.basis.kind !== "publisher-not-said") throw new Error(`F-133: years are carried by a case of kind none or publisher-not-said, and this one is ${t.basis.kind}`);
+  const r = publisherReading(t, rate);
+  return r.at === "reading" ? null : { tax: r.tax, publisherDoubt: r.doubt };
+}
+
+/**
+ * F-133 (e), an added index whose publisher is not said: the ends of the reading it is charged at (`publisherReading`), as that reading's
+ * own case has them, ranked at the high end. At (d)'s, its `w` at its ends with `max(0, s)` as A-07 at both; at a publisher's, (b)'s cost at
+ * both ends of that publisher's deduction, A-11 0, its deduction the dearest publisher's reading and not any one publisher's rule: it cites
+ * every publisher's rule it compared, and its two ends on a region are held open by the countries' own rates (TXF-53), over which each
+ * publisher's ends are read. With its doubt.
+ */
+function publisherNotSaidEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
+  const r = publisherReading(t, rate);
+  if (r.at !== "reading") {
+    const cites = [...new Set([...r.ends.cites, ...INDEX_PUBLISHERS.flatMap((p) => [PUBLISHER_NET[p].rule, ...netCites(publisherNet(p))])])];
+    return { ...r.ends, cites, ...(r.ends.open ? { open: { ...r.ends.open, rule: DOMESTIC } } : {}), publisherDoubt: r.doubt };
+  }
+  const lag = Math.max(0, t.years?.shortfall ?? 0);
+  return { ...r.ends, gap: { low: lag, high: lag }, publisherDoubt: r.doubt, formulas: [...new Set([...r.ends.formulas, "F-133" as const])] };
 }
 
 /** The parts of a collected index (`us_dividends`, fractions): its US part, the whole index where the record gives no weight. */

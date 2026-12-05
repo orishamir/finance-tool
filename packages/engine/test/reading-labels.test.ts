@@ -18,14 +18,15 @@ describe("READING_LABEL_RULES", () => {
     for (const f of walk(src).filter((x) => x.endsWith(".ts"))) {
       // the code's lines only: a comment may name the call ("label("reading", …)")
       const code = readFileSync(f, "utf8").split("\n").filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line)).join("\n");
-      for (const m of code.matchAll(/\.label\("reading",\s*([^)]+)\)/g)) {
+      // the argument may itself be a call one level deep ("netRuleOf(t.net)")
+      for (const m of code.matchAll(/\.label\("reading",\s*((?:[^()]|\([^()]*\))+)\)/g)) {
         const arg = (m[1] ?? "").trim();
         const id = /^"([A-Z0-9]+-[A-Z0-9]+)"$/.exec(arg)?.[1];
         if (id) named.add(id);
         else throughValue.push(arg);
       }
     }
-    expect(throughValue).toEqual(["t.netRule"]);
+    expect(throughValue).toEqual(["netRuleOf(t.net)"]);
     expect([...named].sort()).toEqual([...READING_LABEL_RULES].sort());
   });
 

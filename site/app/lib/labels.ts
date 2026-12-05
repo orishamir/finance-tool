@@ -3,7 +3,7 @@
 // a sourced fact or an open rule; it never praises. A label shows on every row it is true of, even when every row has it
 // ; its colour is its family's (the kit's LabelChip).
 import type { FundRecord, RuleRecord } from "@finance-tool/schema";
-import { INSIDE_TAX_ROWS, VERSION_MIN_YEARS, comparedGapOf, coversIndex, dividendsOf, netReadingDearer, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type CompanyCountry, type FundCountry, type InsideTax, type InsideTaxCase, type InsideTaxEnds, type InsideTaxWhy, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
+import { INSIDE_TAX_ROWS, VERSION_MIN_YEARS, comparedGapOf, coversIndex, dividendsOf, netReadingDearer, partsScope, fundCountryOf, holdingsBasisOf, insideTaxCaseOf, insideTaxEnds, netRuleOf, netYearsCase, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type CompanyCountry, type FundCountry, type InsideTax, type InsideTaxCase, type InsideTaxEnds, type InsideTaxWhy, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
@@ -387,9 +387,10 @@ export function netRuleProvider(rules: ScopedRules, netRule: string): string | n
 }
 
 /**
- * A label that speaks of the fund's net index (`ofNetIndex`): its words for what of the index the case's parts are, naming the index
- * provider whose own rule the net deduction is (`netRuleProvider`), and for the site's reading why it reads it (`NetReadingWhy`), resting on
- * that rule (F-133) before its own rules. `net` null only for the kit's gallery, which shows the label with no index.
+ * A label that speaks of the fund's net index (`ofNetIndex`): its words for what of the index the case's parts are (`scope`), naming the
+ * index provider whose own rule the net deduction is (`netRuleProvider`), and for the site's reading why it reads it (`NetReadingWhy`),
+ * resting on that rule (F-133) before its own rules. What the net version deducts is one text whatever the rule (copy `netDeducts`), so
+ * any rule an index's record names makes the label. `net` null only for the kit's gallery, which shows the label with no index.
  */
 function netIndexLabel(id: ChipLabelId, scope: LabelScope, net: { rule: string; provider: string | null } | null, why: NetReadingWhy): RuleLabel {
   const def = labelDefs[id];
@@ -662,15 +663,16 @@ export function heldRowRules(fund: FundCountry, countries: readonly CompanyCount
 export function rangeOfIndex(rec: FundRecord, index: IndexRef, rate: RateOf): { fund: FundCountry; rules: string[] } | null {
   if (dividendTaxWhy(rec, index, rate) !== "region") return null;
   const c = dividendTaxCaseOf(rec, index);
-  if (c.kind !== "counted" || c.tax.basis.kind !== "held") throw new Error(`F-107: ${rec.id}'s two ends come from the region, and it does not hold the shares`);
-  return { fund: c.tax.basis.fund, rules: heldRowRules(c.tax.basis.fund, [...new Set(c.tax.parts.flatMap((p) => p.countries))]) };
+  const b = c.kind === "counted" ? holdingsBasisOf(c.tax) : null;
+  if (c.kind !== "counted" || b?.kind !== "held") throw new Error(`F-107: ${rec.id}'s two ends come from the region, and it does not hold the shares`);
+  return { fund: b.fund, rules: heldRowRules(b.fund, [...new Set(c.tax.parts.flatMap((p) => p.countries))]) };
 }
 
 /**
  * F-92 (d): whether a gap whose index's version nothing says, read at the net version, charges more in all than the gross reading would,
- * the run's own test for its doubt (`netReadingDearer`), at A-11's high end: with F-133 (b)'s years, A-11 and their A-07 against the
- * shortfall beyond the fees floored at 0; without them (an index the person added, the NASDAQ-100), wherever A-11 is above 0. False where
- * the version is said, or where A-11 is not counted.
+ * the run's own test for its doubt (`netReadingDearer`), at the high end: with F-133 (b)'s years, their cost against the shortfall beyond
+ * the fees floored at 0; without them (an index whose deduction is not known, the NASDAQ-100), wherever A-11 is above 0. False where the
+ * version is said, or where A-11 is not counted.
  */
 export function versionReadDearer(rec: FundRecord, index: IndexRef, rate: RateOf): boolean {
   const gap = comparedGapOf(rec);
@@ -678,7 +680,7 @@ export function versionReadDearer(rec: FundRecord, index: IndexRef, rate: RateOf
   const c = dividendTaxCaseOf(rec, index);
   if (c.kind !== "counted") return false;
   const ends = insideTaxEnds(c.tax, rate);
-  return netReadingDearer(c.tax, ends.high, ends.deduction);
+  return netReadingDearer(c.tax, ends.high, ends.gap?.high);
 }
 
 /**
@@ -720,14 +722,14 @@ function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: R
     return { id, lacks };
   }
   if (id && labelDefs[id].ofRows) {
-    const b = c.kind === "counted" ? c.tax.basis : null;
+    const b = c.kind === "counted" ? holdingsBasisOf(c.tax) : null;
     const funds = b?.kind === "held" ? [b.fund] : b?.kind === "cautious" ? b.funds : [];
     if (c.kind !== "counted" || funds.length === 0) throw new Error(`label ${id} speaks of the rows of F-107 (b), and the fund ${rec.id}'s case reads none`);
     return { id, rows: { funds, countries: [...new Set(c.tax.parts.flatMap((p) => p.countries))] } };
   }
   if (!id || !labelDefs[id].ofNetIndex) return id ? { id } : null;
-  if (c.kind !== "counted" || !c.tax.netRule) throw new Error(`label ${id} speaks of the net index, and the fund ${rec.id}'s case reads no net deduction rule for ${index.id}`);
-  return { id, net: { rule: c.tax.netRule, scope: partsScope(c.tax) === "part" ? "part" : "whole", statedBy: c.tax.basis.kind === "net" ? c.tax.basis.statement : null } };
+  if (c.kind !== "counted" || !c.tax.net) throw new Error(`label ${id} speaks of the net index, and the fund ${rec.id}'s case reads no net deduction rule for ${index.id}`);
+  return { id, net: { rule: netRuleOf(c.tax.net), scope: partsScope(c.tax) === "part" ? "part" : "whole", statedBy: c.tax.basis.kind === "net" ? c.tax.basis.statement : null } };
 }
 
 function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): DividendTaxSaid | null {
@@ -749,11 +751,13 @@ function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate:
 }
 
 /**
- * A counted case's label, the first that applies: through its years against a net index (F-133 (b)), whose deduction outside the parts
- * F-107 holds is not counted against them, which its words say where those parts leave some of the index out (`LabelScope`); a held fund
- * whose parts leave some of its index out, which says what is not counted while the figure's "?" says its two ends; at two ends; a swap
- * fund at its net index's deduction, its own statement or the site's reading (F-133 (a)), whose words likewise say what the net index
- * deducts outside those parts where they leave some of it out; a held fund on its whole index. A case on the whole index that bears nothing
+ * A counted case's label, the first that applies: through its years against a net index (F-133 (b)), or against an added index whose
+ * publisher is not said where they are charged at a publisher's reading (F-133 (e)), whose deduction outside the parts F-107 holds is not
+ * counted against them, which its words say where those parts leave some of the index out (`LabelScope`); charged at (d)'s reading
+ * instead, that reading's label; a held fund whose parts leave some of its index out, which says what is not counted while the figure's
+ * "?" says its two ends; a swap fund at its net index's deduction, its own statement or the site's reading (F-133 (a)), whose words likewise
+ * say what the net index deducts outside those parts where they leave some of it out, and whose figure's "~" says the two ends of an added
+ * index's region; at two ends; a held fund on its whole index. A case on the whole index that bears nothing
  * at either end with nothing open leaves nothing out: a US fund on US companies (TXF-56), a place whose every rate is 0 (TXF-53); and so
  * does an index that pays no dividend, which has nothing to tax (`no-dividends`, a yield typed as 0). One whose 0 is a claim the rule base
  * holds open (an Irish fund on France's companies, TXF-OQ29) is counted at that 0 on the reading that the claim is accepted, which its
@@ -762,21 +766,25 @@ function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate:
 function countedLabel(t: InsideTax, rate: RateOf): DividendTaxSaid | null {
   const b = t.basis;
   if (b.kind === "no-dividends") return null;
-  // years of a fund that holds the shares, or may, and bears nothing on them at either end on the whole index (a US fund that pays out,
-  // on US companies, TXF-56) say no tax inside it: what they add is the net reading of its gap (F-92 (d)), whose "~" says it. Any other
-  // years, a record's or a gap entered, hold what the fund bore or what its swap or futures deduct; on an index only part of which the
-  // rules read, what the net index deducts outside that part is not counted, which the fund's charges say (`fundCostLeftOut`)
-  if (t.years && (b.kind === "held" || b.kind === "cautious") && coversIndex(t) && bearsNothingSettled(insideTaxEnds(t, rate))) return null;
-  if (t.years) return "in-gap";
+  // years, a record's or a gap entered, against a net index whose deduction is known hold whatever the fund bore (F-133 (b)), and so do
+  // those against an added index whose publisher is not said where they are charged at a publisher's reading (F-133 (e)); on an index
+  // only part of which the rules read, what the net index deducts outside that part is not counted, which the fund's charges say
+  // (`fundCostLeftOut`)
+  if (netYearsCase(t, rate)) return "in-gap";
+  // charged at (d)'s reading instead: what the fund holds bears its own tax beside its gap, said as with no years
+  if (b.kind === "publisher-not-said") return countedLabel({ basis: b.reading, parts: t.parts }, rate);
+  // (d)'s reading of a US fund that keeps its income counts no tax of its own (TXF-50), as with no years
+  if (b.kind === "us-keeps") return "tax-fund-dividend-us-keeps";
   if (b.kind === "held" && !coversIndex(t)) return b.fund === "us" ? "tax-fund-dividend-us-fund" : "tax-fund-dividend-part";
   const ends = insideTaxEnds(t, rate);
   if (bearsNothingSettled(ends)) return null;
+  // a swap fund at its net index's deduction says whose deduction it is, at two ends too on an added index's region (F-133 (e)), whose
+  // figure's "~" says both
+  if (b.kind === "net") return netLabel(b.statement);
   if (ends.low !== ends.high) return "tax-fund-dividend-range";
   // one figure of 0 with a question open on it: a claim to 0 the rule base holds open, counted as accepted (A-11 (3))
   const held = ends.high === 0 ? "tax-fund-dividend-claim-open" : "tax-fund-dividend";
   switch (b.kind) {
-    case "net":
-      return netLabel(b.statement);
     case "held":
       return held;
     // at the cautious end its two ends differ where its high end is above 0, but for a fund of another country that holds the shares,
@@ -784,7 +792,6 @@ function countedLabel(t: InsideTax, rate: RateOf): DividendTaxSaid | null {
     case "cautious":
       return b.why === "country-no-row" ? held : "tax-fund-dividend-range";
     case "none":
-    case "own":
       throw new Error(`an inside tax of kind ${b.kind} is counted through its years`);
     default:
       return assertNever(b);

@@ -10,18 +10,19 @@
   ],
   "likely_to_change": "no",
   "figures": {
-    "us_withholding_in_net": {
+    "us": {
       "value": 30,
       "unit": "pct",
       "source": {
         "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
-        "title": "MSCI, \"MSCI Index Calculation Methodology\", September 2026",
+        "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
         "publisher": "MSCI",
         "strength": "primary",
-        "locator": "pp.25, 51",
-        "locator_he": "עמודים 25, 51"
+        "locator": "p.47, Appendix VI",
+        "locator_he": "עמוד 47, נספח VI",
+        "page": 47
       },
-      "checked": "2026-10-25",
+      "checked": "2026-12-05",
       "effective_from": null,
       "effective_to": null,
       "tax_year": null,
@@ -30,20 +31,21 @@
         "ETF-49"
       ],
       "state": "sourced",
-      "notes": "Appendix table, USA foreign rate 30 (domestic 30)."
+      "notes": "Appendix VI, USA, \"Foreign\" column 30 (domestic 30)."
     },
-    "israel_withholding_in_net": {
+    "il": {
       "value": 25,
       "unit": "pct",
       "source": {
         "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
-        "title": "MSCI, \"MSCI Index Calculation Methodology\", September 2026",
+        "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
         "publisher": "MSCI",
         "strength": "primary",
-        "locator": "pp.25, 51",
-        "locator_he": "עמודים 25, 51"
+        "locator": "p.47, Appendix VI",
+        "locator_he": "עמוד 47, נספח VI",
+        "page": 47
       },
-      "checked": "2026-10-25",
+      "checked": "2026-12-05",
       "effective_from": null,
       "effective_to": null,
       "tax_year": null,
@@ -52,16 +54,16 @@
         "ETF-49"
       ],
       "state": "sourced",
-      "notes": "Appendix table, Israel 25."
+      "notes": "Appendix VI, Israel, \"Foreign\" column 25."
     }
   },
-  "text_he": "MSCI מחשבת גרסה ברוטו, שמשקיעה מחדש את כל הדיבידנד, וגרסה נטו, שמנכה ממנו קודם מס. המס בגרסת הנטו הוא השיעור הגבוה ביותר שמדינת החברה גובה ממשקיע מוסדי זר, כשהוא לא נהנה מאמנת מס. מחזיק שמשלם בפועל מס נמוך יותר על הדיבידנד מקבל יותר מההנחה של גרסת הנטו. איזו גרסה קרן מסוימת עוקבת אחריה כתוב בדוח של הקרן.",
+  "text_he": "MSCI מחשבת גרסה ברוטו, שמשקיעה מחדש את כל הדיבידנד, וגרסה נטו, שמנכה ממנו קודם מס בשיעור הגבוה ביותר שמדינת החברה גובה ממשקיע מוסדי זר שלא נהנה מאמנת מס. מחזיק שמשלם בפועל מס נמוך יותר על הדיבידנד מקבל יותר מההנחה של גרסת הנטו. איזו גרסה קרן מסוימת עוקבת אחריה כתוב בדוח של הקרן. בדף המידע של המדד MSCI מציגה את תשואת הברוטו של כל שנה קלנדרית, ואת התשואות על 3, 5 ו־10 שנים כשיעור שנתי, לא כתשואה של כל התקופה.",
   "figure_names_he": {
-    "us_withholding_in_net": "מס על דיבידנד אמריקאי בגרסת הנטו",
-    "israel_withholding_in_net": "מס על דיבידנד ישראלי בגרסת הנטו"
+    "us": "ניכוי מדד הנטו של MSCI על דיבידנד אמריקני",
+    "il": "ניכוי מדד הנטו של MSCI על דיבידנד ישראלי"
   },
   "il_finance_file": "etfs-and-index-funds.md",
-  "checked": "2026-10-26",
+  "checked": "2026-12-05",
   "scope": "institution",
   "scope_institutions": [
     {
@@ -72,16 +74,28 @@
   "sources": [
     {
       "url": "https://www.msci.com/index/methodology/latest/IndexCalc",
-      "title": "MSCI, \"MSCI Index Calculation Methodology\", September 2026",
+      "title": "MSCI, \"MSCI Index Calculation Methodology\", November 2026",
       "publisher": "MSCI",
       "publisher_he": "MSCI",
       "kind": "other",
       "strength": "institution",
-      "locator": "pp.25, 33, 50-51",
-      "locator_he": "עמודים 25, 33, 50-51",
-      "page": 25,
-      "checked": "2026-10-25",
+      "locator": "pp.23-24, 47-49",
+      "locator_he": "עמודים 23 עד 24, 47-49",
+      "page": 23,
+      "checked": "2026-12-05",
       "qualifier": "(index provider's own document)"
+    },
+    {
+      "url": "https://www.msci.com/documents/10199/db217f4c-cc8c-4e21-9fac-60eb6a47faf0",
+      "title": "MSCI, \"MSCI Europe Index (USD)\" factsheet, data as of Oct 30, 2026",
+      "publisher": "MSCI",
+      "publisher_he": "MSCI",
+      "kind": "other",
+      "strength": "institution",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "checked": "2026-12-05"
     }
   ],
   "derived_from": [

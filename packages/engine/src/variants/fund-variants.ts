@@ -119,7 +119,8 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   const tracking = published ?? fromReports ?? get("tracking_difference_12m", "pct_per_year");
   const spread = get("median_spread", "pct_of_trade");
   const withholding = get("fund_level_withholding_drag", "pct_per_year");
-  // A-11 and F-133: the case of the tax on what the fund receives from its index, which sets F-133 (b)'s A-07 in place of F-92 (b)'s
+  // A-11 and F-133: the case of the tax on what the fund receives from its index, whose years set A-07 in place of F-92 (b)'s (F-133 (b),
+  // (e))
   const inside = insideTaxCaseOf(rec, { dividends, typed: typed === true, published: published !== undefined });
   const fromNet = inside.kind === "counted" && inside.tax.years !== undefined;
   const drag: NonNullable<Fund["drag"]> = {};
@@ -130,7 +131,8 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   // F-92 (d): a gap whose index's version is not said, by the fund's documents or by the person, runs at the net reading, which the run
   // says where the gross one would charge less
   if (gap && !gap.said) drag.gapVersionNotSaid = gap.kind;
-  // the record's own figure stands as A-11 where its case does not set it against its years (F-107 (a), F-133 (b))
+  // the record's own figure stands as A-11 where no case is counted (F-107 (a)); years against a net index carry the fund's tax instead
+  // (F-133 (b))
   if (withholding !== undefined && inside.kind !== "counted") drag.foreignWithholding = withholding;
   // F-121: a fee lowered for a stated period, charged at the promotion's rate in the months it covers
   const promotions = (rec.promotions ?? []).flatMap((p) => {
@@ -210,10 +212,12 @@ export function insideTaxCaseOf(rec: FundRecord, { dividends, typed, published }
   // the fund's own document names a net index, or the person said so of a fund they typed
   const tracksNet = (rec.tracking_record ? rec.tracking_record.benchmark.dividends : rec.entered_tracking?.benchmark) === "net";
   const withholding = fraction(rec.fees.fund_level_withholding_drag, "pct_per_year", `fund ${rec.id} fees.fund_level_withholding_drag`) ?? null;
+  // F-133 (f): a gap the person entered against the net version, said so, with what that version took off in the same years
+  const measured = gap?.kind === "entered" && gap.benchmark === "net" && gap.said ? enteredTrackingOf(rec)?.deduction : null;
   return insideTaxOf(
     { domicile: rec.domicile, replication: rec.replication?.method ?? null, distribution: rec.distribution_policy, withholding, publishedGap: published, tracksNet, typed },
     dividends,
-    { net: gap?.benchmark === "net" ? { shortfall: gapShortfall(gap, sumFees(rec)) } : null, gross: gap?.benchmark === "gross" },
+    { net: gap?.benchmark === "net" ? { shortfall: gapShortfall(gap, sumFees(rec)) } : null, gross: gap?.benchmark === "gross", ...(typeof measured === "number" ? { measured: measured / 100 } : {}) },
   );
 }
 
@@ -267,10 +271,14 @@ export function comparedGapOf(rec: Pick<FundRecord, "id" | "tracking_record" | "
 export function enteredTrackingOf(rec: Pick<FundRecord, "id" | "entered_tracking">): EnteredTracking | undefined {
   const e = rec.entered_tracking;
   if (!e) return undefined;
-  if (!e.gap) return { benchmark: e.benchmark, gap: null };
-  const v = e.gap.value;
-  if (e.gap.unit !== "pct_per_year" || typeof v !== "number") throw new RecordInputError(`fund ${rec.id} entered_tracking.gap: ${JSON.stringify(v)} ${e.gap.unit} is not a percent a year`);
-  return { benchmark: e.benchmark, gap: v };
+  const pctOf = (v: ValueObject | undefined, field: string): number | null => {
+    if (!v) return null;
+    if (v.unit !== "pct_per_year" || typeof v.value !== "number") throw new RecordInputError(`fund ${rec.id} entered_tracking.${field}: ${JSON.stringify(v.value)} ${v.unit} is not a percent a year`);
+    return v.value;
+  };
+  const gap = pctOf(e.gap, "gap");
+  // F-133 (f): what the net version took off in the gap's years, read only beside a gap
+  return { benchmark: e.benchmark, gap, deduction: gap === null ? null : pctOf(e.deduction, "deduction") };
 }
 
 /** F-92 (b)'s shortfall beyond the fees, before its floor, from a compared gap: over its years, or from the gap entered (`shortfallOfGap`). */

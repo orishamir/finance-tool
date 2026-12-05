@@ -11,13 +11,13 @@
 import { Fragment, type ReactNode, type Ref, type RefObject } from "react";
 import { brands, feeDeal, invest as c, site } from "../../copy";
 import { amountShown, fmt, wholeSum } from "../../lib/format";
-import { pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds, indexSeenBy, rulesRate } from "../../lib/invest";
+import { beyondFeesOf, pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds, indexSeenBy, rulesRate } from "../../lib/invest";
 import { priced } from "../../lib/stretch";
 import { assertNever, filingHosts, isOwnDocument, type FundDocument, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { monthlyBound, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
-import { computed, differenceOf, ownBy, restated, stepSentences, sumOf, type LeftOut, type SiteValue } from "../../lib/value";
+import { computed, differenceOf, insideTaxPct, ownBy, restated, stepSentences, sumOf, type LeftOut, type SiteValue } from "../../lib/value";
 import { catchesOf, CatchesSaid, ListCatchMark, Num, partsAlsoIn, repeatedCatches, ShortRow, shortRow, useCatchPlace, useProvenanceData, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
 import { hostOf } from "../../lib/source-label";
 import type { CompanyLink } from "../../lib/scope";
@@ -92,8 +92,31 @@ export function verdictOf(v: ReturnType<typeof pairVerdict>, chosen: boolean): {
 }
 
 /**
- * The fund's fees as rows under its line, as the account's are: a name, the leader, the rate. A foreign fund's "אין" and "עוד לא נאסף" in
- * place of a rate are said in a "?" beside the first of them (wording.md: a note beside what it qualifies).
+ * What the fund charges beyond its fees, as rows after them, in % a year (`beyondFeesOf`): the rows' rates, its fees' and these, add up to
+ * the yearly rate its line charges, which the line itself shows in shekels. One row for its tax and gap together where its years, or a
+ * gap entered, against the net index are its whole cost beyond its fees (F-133 (b)), from its low end to its figure where it has two ends;
+ * else a row for the tax inside the fund and one for the lag beyond the fees, each where it has a figure.
+ */
+function beyondFeeRows(rec: FundRecord, bundle: IndicesBundle) {
+  const w = c.receipt.beyondFees;
+  const b = beyondFeesOf(bundle, rec);
+  const row = (key: string, label: string, value: SiteValue, low: number | null = null) => (
+    <ReceiptLine key={key} size="sm" label={label} value={low === null ? <Num value={value} size="inline" /> : <>{w.from(fmt.pctNonZero(insideTaxPct(low)))}<Num value={value} size="inline" /></>} />
+  );
+  switch (b.kind) {
+    case "together":
+      return [row("together", w.together[b.from], b.value, b.low)];
+    case "apart":
+      return [...(b.tax ? [row("tax", w.tax, b.tax)] : []), ...(b.lag ? [row("lag", w.lag(rec.domicile === "IL"), b.lag)] : [])];
+    default:
+      return assertNever(b);
+  }
+}
+
+/**
+ * The fund's fees as rows under its line, as the account's are: a name, the leader, the rate; then what it charges beyond them
+ * (`beyondFeeRows`). A foreign fund's "אין" and "עוד לא נאסף" in place of a rate are said in a "?" beside the first of them (wording.md: a
+ * note beside what it qualifies).
  */
 function feeRows(rec: FundRecord, bundle: IndicesBundle, today: string) {
   const items = fundFeeItems(rec, { inline: true, priced: pricedVariable(rec, today), today });
@@ -120,7 +143,7 @@ function feeRows(rec: FundRecord, bundle: IndicesBundle, today: string) {
       }
       value={it.figure}
     />
-  ));
+  )).concat(beyondFeeRows(rec, bundle));
 }
 
 type Costs = NonNullable<ReturnType<typeof pairCostsKept>>;

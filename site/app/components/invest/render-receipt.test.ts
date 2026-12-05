@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { feeDeal, help, invest, numbers } from "../../copy";
 import { fmt } from "../../lib/format";
 import { fundDraftOf, fundFromDraft, isCustomFund, withCustomEntries } from "../../lib/custom-entries";
-import { asAnswered } from "../../lib/typed-fund-fixtures";
+import { asAnswered, withCent } from "../../lib/typed-fund-fixtures";
 import { companyLinks } from "../../lib/institutions.server";
 import { PairLists } from "./lists";
 import { termsLeftOut } from "./deal-account";
-import { asideLines, buildInvest, indexById, kindOf, pairCostsKept, type InvestView, allFunds } from "../../lib/invest";
+import { asideLines, buildInvest, indexById, kindOf, pairCostsKept, pairRow, refOfCustom, type CustomIndex, type InvestView, allFunds } from "../../lib/invest";
 import { receiptAmounts, receiptChain } from "../../lib/receipt";
 import { ANCHOR, PairReceipt, PairStub, addedOf, fundDocName, inflationOf, leftOf, leftOutOf, nominalOf, receiptFigures, receiptSays, taxOf } from "./receipt";
 import { catchesOf, withoutParts, type CatchPlace } from "../provenance";
@@ -22,6 +22,10 @@ import type { GroupEntry, GroupPrice } from "@finance-tool/schema";
 import { planOf } from "../../lib/receipt-fixtures";
 
 const w = invest;
+function must<T>(v: T | null | undefined, what: string): T {
+  if (v === null || v === undefined) throw new Error(`missing: ${what}`);
+  return v;
+}
 /** The figures the receipt writes, in its order, by their labels: the whole shekels a reader adds up. */
 function lines(out: string): Record<string, number> {
   const got: Record<string, number> = {};
@@ -110,6 +114,60 @@ describe("the receipt", () => {
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(raw).toContain("border-chart-by-fund");
+  });
+  it("on the ticket, after the fund's fees, what else its line charges, each row's rate as the run charges it, % a year: its tax and gap together where its years against the net index are its whole cost (F-133 (b)), else the tax inside it (A-11) and its lag (A-07)", () => {
+    /** The ticket's text and the run of a fund at the first house that prices it. */
+    const ticketOf = (b: IndicesBundle, index: NonNullable<ReturnType<typeof indexById>>, fund: string) => {
+      const v = buildInvest({ bundle: b, index, plan });
+      const f = allFunds(v).find((x) => x.rec.id === fund);
+      const house = f && Object.keys(f.byHouse).find((h) => "valueN" in (f.byHouse[h] ?? {}));
+      if (!house) throw new Error(`${fund} is priced on ${index.id}`);
+      const run = pairRow({ bundle: b, index, plan, fundId: fund, providerId: house, fxChange: 0 })?.run;
+      if (!run) throw new Error(`${fund}'s run`);
+      return { text: shown(html(createElement(PairReceipt, { view: v, bundle: b, plan, pick: { house, fund }, chosen: true, layout: "ticket" }))).replace(/[\u2066-\u2069]/g, ""), run };
+    };
+    /** What a row says after its label, up to the next row. */
+    const after = (text: string, label: string) => {
+      const at = text.indexOf(label);
+      if (at < 0) throw new Error(`no row ${label}`);
+      return text.slice(at + label.length, at + label.length + 30);
+    };
+    /** A rate of the run, a fraction a year, as the receipt writes it: % to the thousandth. */
+    const asShown = (x: number) => fmt.pctNonZero(Math.round(x * 100 * 1000) / 1000);
+    const b = w.receipt.beyondFees;
+    const sp = must(indexById(bundle, "index-sp500"), "the S&P 500");
+    // an Irish fund with years against S&P's net index: its fee, then one row of its tax and gap together, the run's A-07 with A-11 0
+    const years = ticketOf(bundle, sp, "ie00b5bmr087");
+    const rec = must(bundle.funds.find((f) => f.id === "ie00b5bmr087"), "the Irish fund");
+    const fee = rec.fees.fixed_management?.value;
+    if (typeof fee !== "number") throw new Error("the Irish fund's fixed fee is collected");
+    expect(after(years.text, w.receipt.fundFees.fixed).startsWith(fmt.pctNonZero(fee))).toBe(true);
+    expect(years.text.indexOf(b.together.years)).toBeGreaterThan(years.text.indexOf(w.receipt.fundFees.fixed));
+    expect(years.run.detail.insideTax ?? 0).toBe(0);
+    expect(after(years.text, b.together.years).startsWith(asShown(years.run.detail.trackingGap ?? 0))).toBe(true);
+    expect(years.text).not.toContain(b.tax);
+    // the S&P 500's mixed fund with no years runs at the cautious end of the tax inside it (F-107): its row, after its trustee's fee, and no
+    // row together
+    const mixed = ticketOf(bundle, sp, "1218916");
+    expect(mixed.text.indexOf(b.tax)).toBeGreaterThan(mixed.text.indexOf(w.receipt.fundFees.trustee));
+    expect(after(mixed.text, b.tax).startsWith(asShown(mixed.run.detail.insideTax ?? 0))).toBe(true);
+    expect(mixed.text).not.toContain(b.together.years);
+    // indices the person added in Europe: an Irish fund against the net version of MSCI's has one row from its low end to the run's high
+    // end; a Luxembourg one on an index whose publisher is not said, charged at (d)'s reading, a row for its tax and one for its lag
+    const t0 = bundle.today;
+    const europe = (id: string, publisher?: "msci"): CustomIndex => ({ id, name: id, added: t0, region: "europe", dividendYield: entered(2.88, "pct_per_year", t0, w.customEntries.fields.indexYield), ...(publisher ? { publisher } : {}) });
+    const [msci, unsaid] = [europe("custom-eu-msci", "msci"), europe("custom-eu-unsaid")];
+    const typed = (index: CustomIndex, country: "IE" | "LU", gap: number) =>
+      fundFromDraft(asAnswered(withCent({ ...fundDraftOf(null, { buyAt: "europe-usd", country }), buyAt: "europe-usd" as const, name: `${index.id} ${country}`, fixed: 0.12, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, indexVersion: "net" as const, gap })), `custom-fund-${index.id}-${country.toLowerCase()}`, index.id, t0);
+    const data = withCustomEntries(bundle, [typed(msci, "IE", 0.23), typed(unsaid, "LU", -0.3)], [msci, unsaid]);
+    const range = ticketOf(data, refOfCustom(msci), "custom-fund-custom-eu-msci-ie");
+    const ends = must((range.run.labels ?? []).flatMap((l) => (l.code === "cautious" && l.ends?.why === "net-region" ? [l.ends] : []))[0], "the run's two ends");
+    expect(after(range.text, b.together.entered).startsWith(`${asShown(ends.low)} עד ${asShown(range.run.detail.trackingGap ?? 0)}`)).toBe(true);
+    const apart = ticketOf(data, refOfCustom(unsaid), "custom-fund-custom-eu-unsaid-lu");
+    expect(apart.run.detail.insideTax ?? 0).toBeGreaterThan(0);
+    expect(after(apart.text, b.tax).startsWith(asShown(apart.run.detail.insideTax ?? 0))).toBe(true);
+    expect(after(apart.text, b.lag(false)).startsWith(asShown(apart.run.detail.trackingGap ?? 0))).toBe(true);
+    expect(apart.text.indexOf(b.lag(false))).toBeGreaterThan(apart.text.indexOf(b.tax));
   });
   it("under the total a line says the dollar is assumed to hold still only where the figure rests on the dollar, and the total has no mark", () => {
     const steady = `${w.pair.steadyIn(invest.currencies.USD ?? "")}.`;

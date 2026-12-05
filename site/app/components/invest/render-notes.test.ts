@@ -134,9 +134,9 @@ describe("a catch is said once, on the line it concerns, one mark per figure", (
       expect(all.filter((p, i) => all.indexOf(p) !== i)).toEqual([]);
     });
   for (const layout of ["paper", "ticket"])
-    it(`${layout}: the treaty the tax inside an Irish fund rests on is said on the fund's charges' line only, not after the receipt's title`, () => {
+    it(`${layout}: what the cost of a fund on MSCI World leaves out of its net index is said on the fund's charges' line only, not after the receipt's title`, () => {
       const fundLine = words.invest.receipt.nominal.about(words.invest.receipt.parts.fund);
-      expect(where(`world ${layout}`, "flag TXF-OQ7")).toEqual([fundLine]);
+      expect(where(`world ${layout}`, `left-out ${words.invest.pair.netPartLeftOut.text}`)).toEqual([fundLine]);
       expect((drawn[`world ${layout}`]?.marks ?? []).filter((m) => m.list)).toEqual([]);
     });
   it("the ticket: Leumi's cap on its current account is one clock, dated, on the current account's own line", () => {
@@ -211,8 +211,6 @@ describe("the account list's head is its words alone, and each row's one mark sa
     expect(rowsWith("world lists", (p) => p === "reading TXF-04").length).toBeGreaterThan(1);
   });
   it("what the receipt says of the chosen pair is no mark on the chosen row, and stays on each other row that carries it", () => {
-    // the treaty (TXF-OQ7) on Interactive Israel's row, the one other row that carries it
-    expect(where("world lists", "flag TXF-OQ7").some((a) => a.startsWith("אינטראקטיב ישראל, "))).toBe(true);
     // TXF-11's reading, which most rows carry, on each of them
     expect(rowsWith("world lists", (p) => p === "reading TXF-11").length).toBeGreaterThan(1);
     // no row is named by the chosen pair's account
@@ -253,15 +251,11 @@ describe("what the total rests on is a line under it, and what a price leaves ou
       const on = words.invest.receipt.nominal.about(words.invest.receipt.parts.account);
       expect(where(`world ${layout}`, `left-out ${words.invest.pair.abroadLeftOut.text}`)).toEqual([on]);
     });
-    it(`${layout}: what MSCI World's net index deducts outside the US, which the fund's cost leaves out, is on the fund's charges beside the treaty, one mark`, () => {
+    it(`${layout}: what MSCI World's net index deducts outside the US, which the fund's cost leaves out, is on the fund's charges, one mark`, () => {
       const fundLine = words.invest.receipt.nominal.about(words.invest.receipt.parts.fund);
       const marks = (drawn[`world ${layout}`]?.marks ?? []).filter((m) => m.about === fundLine);
       expect(marks).toHaveLength(1);
-      expect(marks[0]?.parts).toContain("flag TXF-OQ7");
       expect(marks[0]?.parts.some((p) => p.startsWith("left-out "))).toBe(true);
-      // the sheet opens with the treaty, then what the cost leaves out of the net index
-      const parts = marks[0]?.parts ?? [];
-      expect(parts.indexOf("flag TXF-OQ7")).toBeLessThan(parts.findIndex((p) => p.startsWith("left-out ")));
     });
   }
 });

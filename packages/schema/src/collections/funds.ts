@@ -252,10 +252,11 @@ export const fundRecord = z.strictObject({
    * data-schema §3.5, F-92 (a), F-133 (a), D44: what the person said of a fund they typed that a collected record's `tracking_record` says:
    * how the index it measures itself against counts dividends (`benchmark`: net, gross, or `unstated` where they were not sure), and its
    * gap to that index (`gap`, `G` in percent a year after every cost the fund bore, below zero where the fund did worse, an entered value
-   * or one computed from what they entered), absent where they gave none. Only a typed fund's record holds it; the data check refuses it in
-   * `data/`.
+   * or one computed from what they entered), absent where they gave none; and, beside a gap worked out from the index's net returns, what
+   * the net version took off in those years (`deduction`, F-133 (f), percent a year, computed from the index's gross return they entered
+   * beside the net one), absent where they gave none. Only a typed fund's record holds it; the data check refuses it in `data/`.
    */
-  entered_tracking: z.strictObject({ benchmark: z.enum(["net", "gross", "unstated"]), gap: valueObject.optional() }).optional(),
+  entered_tracking: z.strictObject({ benchmark: z.enum(["net", "gross", "unstated"]), gap: valueObject.optional(), deduction: valueObject.optional() }).optional(),
   /**
    * A-10: a distributing fund's yield, a value object in `pct_per_year`, and the payments a year the manager prints. The yield is the
    * manager's own 12-month trailing figure, read from its factsheet or page with its date; or, where the manager publishes none, the site's
