@@ -221,6 +221,14 @@ describe("a figure with its sign", () => {
     expect(fmt.signedPct(1.05, undefined, { isolate: false })).toBe("+1.05%");
     expect(fmt.signedNumber(2.5, undefined, { isolate: false })).toBe("+2.5");
   });
+  it("rounds a half away from zero on both sides: −0.25% and +0.25% to one decimal are −0.3% and +0.3%, −2.5 ₪ and +2.5 ₪ are −3 ₪ and +3 ₪", () => {
+    expect(fmt.signedPct(-0.25, { upTo: 1 }, { isolate: false })).toBe("\u22120.3%");
+    expect(fmt.signedPct(0.25, { upTo: 1 }, { isolate: false })).toBe("+0.3%");
+    expect(fmt.decimals(-0.25, { upTo: 1 }, { isolate: false })).toBe("\u200e\u22120.3");
+    expect(fmt.decimals(0.25, { upTo: 1 }, { isolate: false })).toBe("0.3");
+    expect(fmt.signedNisWhole(-2.5, { isolate: false })).toBe("\u22123 ₪");
+    expect(fmt.signedNisWhole(2.5, { isolate: false })).toBe("+3 ₪");
+  });
   it("writes up to the decimals asked for, a trailing zero dropped", () => {
     expect(fmt.unsignedPct(0, { upTo: 1 }, { isolate: false })).toBe("0%");
     expect(fmt.unsignedPct(101, { upTo: 1 }, { isolate: false })).toBe("101%");

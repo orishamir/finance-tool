@@ -50,6 +50,9 @@
 // 27. a figure lists the rules that changed it, as the engine's run or the data records them: no code types a rule's id and strength into
 //     a figure's rules (`{ id: "TXI-03", strength: … }`) or a value's `rule_ids` (`rule_ids: ["PF-06"]`), outside the files whose figures
 //     are defined by a rule the code names (run-rules.ts, track-exposure.ts, custom-entries.ts).
+// 28. a figure's text is written by `fmt` alone (guidelines/code.md, "Numbers and dates"): no `toLocaleString` in any source, and no
+//     `Math.round`, `toFixed` or other rounding inside a `display=`, `format=` or `amount=` prop. `Math.round` rounds a half toward plus
+//     infinity, so −0.25% read "−0.2%" beside "+0.3%" for +0.25%; `fmt`'s formats round both signs alike.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, relative } from "node:path";
@@ -1032,5 +1035,33 @@ describe("no code types a rule into a figure's rules (27)", () => {
     expect(typed(`rules: [{ id: "BANK-35", strength: cap.strength }]`)).toHaveLength(1);
     expect(typed(`rule_ids: ["PF-06"],`)).toHaveLength(1);
     expect(typed(`rules: [{ id: rule.id, strength: rule.strength }], rule_ids: [pf06.id]`)).toEqual([]);
+  });
+});
+
+describe("a figure's text is written by fmt (28)", () => {
+  /** Each `display=`, `format=` or `amount=` prop that rounds its figure itself, and each `toLocaleString`, with its line. */
+  const handRounded = (src: string): string[] => {
+    // the comments blanked, their lines kept, so a line number is the file's
+    const s = src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).replace(/^\s*\/\/.*$/gm, "");
+    const line = (at: number) => s.slice(0, at).split("\n").length;
+    const out = [...s.matchAll(/\.toLocale(?:String|DateString|TimeString)\(/g)].map((m) => `:${line(m.index)} toLocaleString`);
+    for (const m of s.matchAll(/\b(display|format|amount)=\{/g)) {
+      let depth = 0;
+      let end = m.index + m[0].length - 1;
+      for (; end < s.length; end++) if (s[end] === "{") depth++;
+      else if (s[end] === "}" && --depth === 0) break;
+      const prop = s.slice(m.index, end + 1);
+      if (/Math\.(?:round|floor|ceil|trunc)\(|\.toFixed\(/.test(prop)) out.push(`:${line(m.index)} ${m[1]}= rounds by itself`);
+    }
+    return out;
+  };
+  it("no source rounds a figure's text itself", () => {
+    expect(files.filter((f) => /\.tsx?$/.test(f)).flatMap((f) => handRounded(read(f)).map((x) => `${rel(f)}${x}`))).toEqual([]);
+  });
+  it("the scan sees a rounding inside a prop's nested braces and toLocaleString anywhere, and leaves fmt and rounding outside the props", () => {
+    expect(handRounded(`<Num value={v} display={(n) => fmt.signedPct(Math.round(n * 10) / 10)} />`)).toHaveLength(1);
+    expect(handRounded(`<Bars amount={(net, p) => (p ? { a: (net / 100).toFixed(1) } : String(net))} />`)).toHaveLength(1);
+    expect(handRounded(`const t = n.toLocaleString("he-IL");`)).toHaveLength(1);
+    expect(handRounded(`<Num value={v} display={(n) => fmt.signedPct(n, { upTo: 1 })} />\nconst w = Math.round(x);`)).toEqual([]);
   });
 });

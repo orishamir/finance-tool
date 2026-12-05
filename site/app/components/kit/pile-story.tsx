@@ -7,6 +7,7 @@ import { useGlidingNumbers } from "./chart-glide";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { ChartLegend, Swatch } from "./chart-parts";
 import { cx } from "./cx";
+import { fmt } from "../../lib/format";
 import { LaneLabel, Marker, useWidth } from "./marker";
 
 export interface PileSlice {
@@ -251,7 +252,7 @@ const HATCH_INK: Record<PileBarPart, string> = { own: "text-chart-pile-own", ext
 /** Text on a part: near-black on the light fills, white on the dark ones (charts.md "Stacked bar"). */
 const INK: Record<PileBarPart, string> = { own: "text-background", extra: "text-background", gain: "text-background", loss: "text-foreground", fees: "text-background", salary: "text-foreground", tax: "text-background" };
 /** The text a part's figure is measured by: whole shekels with a sign, as the page writes them. */
-const measured = (part: PileBarPart, v: number, compact: boolean) => `${part === "own" ? "" : part === "extra" || part === "gain" ? "+" : "−"}${Math.round(Math.abs(v)).toLocaleString("en-US")}${compact ? "" : " ₪"}`;
+const measured = (part: PileBarPart, v: number, compact: boolean) => `${part === "own" ? "" : part === "extra" || part === "gain" ? "+" : "−"}${compact ? fmt.decimals(Math.abs(v), 0, { isolate: false }) : fmt.nisWhole(Math.abs(v))}`;
 
 const OUT_H = 26;
 /** The room a catch's mark takes after a figure: its 14 px circle and the 4 px before it (kit CatchMark). */
