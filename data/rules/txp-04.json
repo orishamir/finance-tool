@@ -17,7 +17,7 @@
   "likely_to_change": "yes",
   "recheck_date": "2027-01-01",
   "il_finance_file": "tax-pension-gemel-lekitzba.md",
-  "checked": "2026-10-26",
+  "checked": "2026-12-05",
   "figures": {
     "insured_pct": {
       "value": 7,
@@ -31,13 +31,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXP-04"
       ],
       "state": "sourced",
-      "notes": "7% of eligible income that is insured income (s.45A(e)(1)(b)); the 1.5% and 5% sub-limits of TXP-02 also apply."
+      "notes": "7% of eligible income that is insured income (s.45A(e)(1)(b)); the 1.5% and 5% sub-limits of TXP-02 also apply. Holds until the law changes: s.45א(ה)(2)(ב)(2)(א), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "no_insured_pct": {
       "value": 5,
@@ -51,13 +51,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXP-04"
       ],
       "state": "sourced",
-      "notes": "5% of taxable income that is not insured income, or of all taxable income when there is no insured income, up to income_cap less the lower of the s.47(a)(1) amount and the insured income."
+      "notes": "5% of taxable income that is not insured income, or of all taxable income when there is no insured income, up to income_cap less the lower of the s.47(a)(1) amount and the insured income. Holds until the law changes: s.45א(ה)(2)(ב)(1), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "income_cap": {
       "value": 232800,
@@ -70,14 +70,14 @@
       },
       "checked": "2026-10-25",
       "effective_from": null,
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXP-04"
       ],
       "state": "sourced",
-      "notes": "Twice the s.47(a)(1) amount: booklet 2026 p.12 row \"45א(ה)(2)\" 19,400 a month, times 12. Frozen 2025 to 2027 (TXP-27)."
+      "notes": "Twice the s.47(a)(1) amount: booklet 2026 p.12 row \"45א(ה)(2)\" 19,400 a month, times 12. Frozen 2025 to 2027 (TXP-27). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     }
   },
   "scope": "general",
@@ -236,6 +236,19 @@
       "locator_he": "עמוד 71",
       "page": 71,
       "checked": "2026-10-25"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf",
+      "title": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "title_he": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1(1)",
+      "locator_he": "עמוד 2, סעיף 1(1)",
+      "page": 2,
+      "checked": "2026-12-05"
     }
   ],
   "see_also": [

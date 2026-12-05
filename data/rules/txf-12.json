@@ -26,13 +26,13 @@
       "checked": "2026-10-25",
       "effective_from": "1995-01-01",
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXF-12"
       ],
       "state": "sourced",
-      "notes": "Treaty cap on US withholding on US-source dividends paid to an Israeli resident (Art. 12(2)(a)). Treaty, not statute: update_rule 'fixed in law' is the nearest value in the schema list. effective_from is the treaty's general effective date (Art. 31, per the IRS text). 12.5% applies only to a corporate recipient with at least 10% of the voting stock (Art. 12(2)(b)); 30% is the no-treaty rate (see TXF-13). Requires documented foreign status (TXF-13). IRS table is rev. May 2023."
+      "notes": "Treaty cap on US withholding on US-source dividends paid to an Israeli resident (Art. 12(2)(a)). Treaty, not statute: update_rule 'fixed in law' is the nearest value in the schema list. effective_from is the treaty's general effective date (Art. 31, per the IRS text). 12.5% applies only to a corporate recipient with at least 10% of the voting stock (Art. 12(2)(b)); 30% is the no-treaty rate (see TXF-13). Requires documented foreign status (TXF-13). IRS table is rev. May 2023. Holds until the law changes: Art. 12(2)(a) of the US-Israel convention, in force indefinitely subject to six months' notice of termination (IRS text, Letter of Submittal), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-securities-foreign.md",

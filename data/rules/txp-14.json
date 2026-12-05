@@ -91,14 +91,14 @@
       },
       "checked": "2026-10-25",
       "effective_from": "2024-01-01",
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXP-14"
       ],
       "state": "sourced",
-      "notes": "Qualifying-annuity ceiling (תקרת הקצבה המזכה), NIS per month, 2024 to 2027 (8,190 in 2012; 9,120 in 2023). CPI-indexed under s.120B and frozen for 2025 to 2027; re-indexed from 1.1.2028. For 2026 the exempt amount is 57.5% x 9,430 = 5,422 NIS a month (booklet)."
+      "notes": "Qualifying-annuity ceiling (תקרת הקצבה המזכה), NIS per month, 2024 to 2027 (8,190 in 2012; 9,120 in 2023). CPI-indexed under s.120B and frozen for 2025 to 2027; re-indexed from 1.1.2028. For 2026 the exempt amount is 57.5% x 9,430 = 5,422 NIS a month (booklet). Frozen through tax year 2027 by s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)): not indexed on 1 January of 2025 to 2027, indexed again on 1.1.2028 (s.120ב(ה)(2), TXG-06)."
     },
     "exempt_amount": {
       "by_tax_year": {
@@ -130,7 +130,7 @@
     }
   },
   "il_finance_file": "tax-pension-gemel-lekitzba.md",
-  "checked": "2026-11-12",
+  "checked": "2026-12-05",
   "scope": "general",
   "sources": [
     {
@@ -227,6 +227,19 @@
       "locator_he": "עמוד 4",
       "page": 4,
       "checked": "2026-10-25"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf",
+      "title": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "title_he": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1(1)",
+      "locator_he": "עמוד 2, סעיף 1(1)",
+      "page": 2,
+      "checked": "2026-12-05"
     },
     {
       "url": "https://fs.knesset.gov.il/25/law/25_lsr_5336499.pdf",

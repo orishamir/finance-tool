@@ -12,33 +12,48 @@
     "tax-during"
   ],
   "likely_to_change": "yes",
-  "recheck_date": "2027-04-01",
+  "recheck_date": "2027-01-15",
   "figures": {
     "shortened_route_ceiling": {
       "value": 375000,
       "unit": "nis",
       "source": {
         "url": "https://www.gov.il/he/Departments/Guides/tax-return-application-guide",
-        "title": "רשות המסים, מדריך להגשת בקשה להחזר מס למי שאינו חייב בהגשת דו\"ח (updated 20.4.2026), \"נכון לשנת 2026\": \"קצבת חוץ (תוספת ד') 375,000\"; schedule ד is the ceiling the exemption regulations set for foreign income (TXG-17)",
+        "title": "רשות המסים, מדריך להגשת בקשה להחזר מס למי שאינו חייב בהגשת דו\"ח (updated 20.4.2026), \"נכון לשנת 2026\": \"קצבת חוץ (תוספת ד') 375,000\"; the guide names one of the two kinds schedule ד covers; the schedule's heading in ק\"ת 6317א is \"(הכנסת חוץ, הכנסה מקצבת חוץ)\", one amount for both (TXG-17)",
         "publisher": "רשות המסים",
         "strength": "primary"
       },
       "checked": "2026-10-31",
       "effective_from": null,
-      "effective_to": null,
-      "tax_year": 2026,
+      "effective_to": "2027-12-31",
+      "tax_year": null,
       "update_rule": "frozen 2025-2027",
       "rule_ids": [
         "TXF-21"
       ],
       "state": "sourced",
-      "notes": "Foreign income up to this ceiling on which an advance was paid by 30 April can exempt the person from filing. The 2025 guide gives 375,000 for 2025 (p.5 item 3); the refund guide gives 375,000 for schedule ד for 2026, read in the library copy of 31.10.2026. Indexation frozen 2025-2027 (TXG-06)."
+      "notes": "Foreign income up to this ceiling on which an advance was paid by 30 April can exempt the person from filing. The 2025 guide gives 375,000 for 2025 (p.5 item 3); the refund guide gives 375,000 for schedule ד for 2026, read in the library copy of 31.10.2026. Indexation frozen 2025-2027 (TXG-06). Reg. 6א of the exemption regulations (ק\"ת 6317א, 31.5.2004, p.558ה, s.6) adjusts the amounts in reg. 3 and the schedules \"על פי סעיף 120ב לפקודה כאילו היו תקרות הכנסה\". s.120ב(ה)(1) (ספר החוקים 3342, s.1(1)) overrides s.120ב(א) and (ב): no adjustment on 1 January of 2025 to 2027, adjustment again on 1.1.2028 (s.120ב(ה)(2), TXG-06). So this amount is frozen through tax year 2027. Reg. 6א still reads as in 2004 in National Insurance's consolidated copy of 23.12.2025 (mirror). The Tax Authority's guides giving the same amount for 2025 and 2026 agree."
     }
   },
   "il_finance_file": "tax-securities-foreign.md",
-  "checked": "2026-10-26",
+  "checked": "2026-12-05",
   "scope": "general",
   "sources": [
+    {
+      "url": "https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi/Documents/Rw7wUk704REbG2yxl42bdFeT2Z6A1RTn4GqifMATFc4=",
+      "title": "תקנות מס הכנסה (פטור מהגשת דין וחשבון) (תיקון), התשס\"ד-2004 (קובץ התקנות 6317א)",
+      "title_he": "תקנות מס הכנסה (פטור מהגשת דין וחשבון) (תיקון), התשס\"ד-2004 (קובץ התקנות 6317א)",
+      "publisher": "Reshumot (Ministry of Justice) – official gazette file service",
+      "publisher_he": "רשומות (משרד המשפטים)",
+      "kind": "regulation",
+      "strength": "primary",
+      "locator": "p.558ה (file page 9), s.6",
+      "locator_he": "עמוד 558ה (עמוד הקובץ 9), סעיף 6",
+      "page": 9,
+      "quote": "הסכומים הנקובים בתקנה 3 ובתוספות יתואמו על פי סעיף 120ב לפקודה כאילו היו תקרות הכנסה",
+      "checked": "2026-12-05",
+      "qualifier": "(gazette)"
+    },
     {
       "url": "https://www.gov.il/BlobFolder/generalpage/income-tax-guide-knowyourright/he/Guides_IncomeTax_da-2025.pdf",
       "title": "Tax Authority guide 2025",
@@ -62,6 +77,19 @@
       "strength": "primary",
       "quote": "קצבת חוץ (תוספת ד') 375,000",
       "checked": "2026-10-31"
+    },
+    {
+      "url": "https://fs.knesset.gov.il/25/law/25_lsr_5396578.pdf",
+      "title": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "title_he": "חוק ההתייעלות הכלכלית (תיקוני חקיקה להשגת יעדי התקציב לשנת התקציב 2025) (הקפאת עדכוני מס ומס יסף), התשפ\"ה-2024, ספר החוקים 3342",
+      "publisher": "The Knesset",
+      "publisher_he": "הכנסת",
+      "kind": "law",
+      "strength": "primary",
+      "locator": "p.2, s.1(1)",
+      "locator_he": "עמוד 2, סעיף 1(1)",
+      "page": 2,
+      "checked": "2026-12-05"
     }
   ]
 }

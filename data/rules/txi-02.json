@@ -28,13 +28,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXI-02"
       ],
       "state": "sourced",
-      "notes": "Maximum rate (\"שלא יעלה על 25%\"), interest treated as the top slice of taxable income; a lower bracket applies first where the person is entitled to one. Overridden by the fixed 15% for an asset not fully CPI-linked (TXI-03). Same rates in Tax Authority guide 2025 p.40 and p.116. Last amended 2012."
+      "notes": "Maximum rate (\"שלא יעלה על 25%\"), interest treated as the top slice of taxable income; a lower bracket applies first where the person is entitled to one. Overridden by the fixed 15% for an asset not fully CPI-linked (TXI-03). Same rates in Tax Authority guide 2025 p.40 and p.116. Last amended 2012. Holds until the law changes: s.125ג(ב), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-interest-deposits-bonds.md",

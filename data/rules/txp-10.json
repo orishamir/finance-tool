@@ -27,13 +27,13 @@
       "checked": "2026-11-07",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
-      "update_rule": "fixed in law",
+      "tax_year": null,
+      "update_rule": "fixed in regulation",
       "rule_ids": [
         "TXP-10"
       ],
       "state": "sourced",
-      "notes": "Employer deposits to the employer-contribution component up to 7.5% of the salary (capped at employer_ceiling) are work income only when the employee receives them; the part above is salary when paid to the fund (Form 106: \"סה\"כ ההפרשה שהעובד חוייב במס בגינה\"). Reg. 19's rates are quoted from the NII's consolidated copy of the regulations on btl.gov.il (open question 12 closed 2026-10-25)."
+      "notes": "Employer deposits to the employer-contribution component up to 7.5% of the salary (capped at employer_ceiling) are work income only when the employee receives them; the part above is salary when paid to the fund (Form 106: \"סה\"כ ההפרשה שהעובד חוייב במס בגינה\"). Reg. 19's rates are quoted from the NII's consolidated copy of the regulations on btl.gov.il (open question 12 closed 2026-10-25). Holds until the regulation changes: reg. 19(א)(1)(ג)(1) of the provident fund rules regulations as substituted by ק\"ת 6349 (in force 1.1.2005), with no end date or temporary provision, so it is not tied to a tax year. Later amendments traced 2026-12-05: National Insurance's consolidated copy (file of 18.8.2025, amendments listed to ק\"ת 10716, 12.7.2023; a mirror) still reads 7.5% there; of the amending gazettes, ק\"ת 6377 (2005) only adds the insurance-plan proviso to (ג)(1), and 6657, 6692, 7306, 7952 and 10716 amend other parts of reg. 19. No amendment after 18.8.2025 was found, but none was searched in the gazette itself."
     },
     "employer_ceiling": {
       "value": 34423,
@@ -73,7 +73,7 @@
       "page": 3,
       "quote": "למרכיב תגמולי המעביד - שיעור שלא יעלה על 7.5% מן המשכורת",
       "checked": "2026-11-07",
-      "qualifier": "(gazette; later amendments of reg. 19(א)(1)(ג) were not traced)"
+      "qualifier": "(gazette)"
     },
     {
       "url": "https://www.gov.il/BlobFolder/legalinfo/law_pkudat_mas_hachnasa/he/LegalInformation_kesher_%D7%A4%D7%A7%D7%95%D7%93%D7%AA%20%D7%9E%D7%A1%20%D7%94%D7%9B%D7%A0%D7%A1%D7%94%20%5B%D7%A0%D7%95%D7%A1%D7%97%20%D7%97%D7%93%D7%A9%5D%20-%20%D7%9C%D7%90%20%D7%9E%D7%A8%D7%95%D7%91%D7%93.pdf",

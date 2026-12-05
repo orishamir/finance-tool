@@ -105,7 +105,13 @@ describe("figure resolver (D10, method §13)", () => {
   });
 
   it("refuses a tax-year figure in another tax year", () => {
-    expect(() => runSecurities(etf(), { rules, runDate: "2027-02-01" })).toThrow(FigureNotUpdatedError);
+    const yearly = rules.map((r) => (r.id === "TXS-09" ? withFigure(r, "rate", 25, { tax_year: 2026 }) : r));
+    expect(() => runSecurities(etf(), { rules: yearly, runDate: "2027-02-01" })).toThrow(FigureNotUpdatedError);
+  });
+
+  it("reads a figure fixed in law, tied to no tax year, in any year", () => {
+    // TXS-09's 25% holds until s.91(ב)(1) changes: its record names no tax year (data-schema §1, tax_year)
+    expect(() => runSecurities(etf(), { rules, runDate: "2027-02-01" })).not.toThrow();
   });
 
   it("stops when a rule is missing rather than guess", () => {

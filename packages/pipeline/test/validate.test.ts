@@ -632,7 +632,9 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // ETF-130, ETF-131, ETF-135)
     // 2026-12-04 one more from the ISIN records for the typed-fund form: ISO 6166's own text, its Annex A on prefixes and Annex C on
     // the check digit, not read (ETF OQ67; ETF-133, ETF-134)
-    expect(items.length).toBe(499);
+    // 2026-12-05 one more from the 2027 validity of the rule figures: whether the National Insurance temporary provision of TXG-35 is
+    // extended for 2027 (TXG OQ19; TXG-35)
+    expect(items.length).toBe(500);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);

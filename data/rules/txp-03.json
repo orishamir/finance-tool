@@ -28,13 +28,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXP-03"
       ],
       "state": "sourced",
-      "notes": "A beneficiary member is an individual for whom at least 16% of the average wage was paid to a provident fund for annuity in the tax year; for an employee the employer's deposits count."
+      "notes": "A beneficiary member is an individual for whom at least 16% of the average wage was paid to a provident fund for annuity in the tax year; for an employee the employer's deposits count. Holds until the law changes: s.47(א)(7), with no end date, temporary provision or order power (read 2026-12-05), so it is not tied to a tax year."
     },
     "threshold": {
       "value": 26436,

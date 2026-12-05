@@ -27,13 +27,13 @@
       "checked": "2026-10-25",
       "effective_from": null,
       "effective_to": null,
-      "tax_year": 2026,
+      "tax_year": null,
       "update_rule": "fixed in law",
       "rule_ids": [
         "TXI-11"
       ],
       "state": "sourced",
-      "notes": "Makam discount held to redemption is interest on an unlinked asset, taxed and withheld at 15%. Conflict recorded in il-finance: one line in the Tax Authority guide 2025 p.39 (\"ריבית על אגרות חוב\" item 3, about unlinked traded bonds issued before 8.5.2000) says \"דמי ניכיון על מק\"מ\" are taxed at 20% at realization; il-finance reads it as legacy text that conflicts with s.125C(c) and uses 15% (open question 3 in tax-interest-deposits-bonds.md)."
+      "notes": "Makam discount held to redemption is interest on an unlinked asset, taxed and withheld at 15%. Conflict recorded in il-finance: one line in the Tax Authority guide 2025 p.39 (\"ריבית על אגרות חוב\" item 3, about unlinked traded bonds issued before 8.5.2000) says \"דמי ניכיון על מק\"מ\" are taxed at 20% at realization; il-finance reads it as legacy text that conflicts with s.125C(c) and uses 15% (open question 3 in tax-interest-deposits-bonds.md). Holds until the law or an order changes it: s.125ג(ג)(1); s.125ג(ג)(2) lets the Finance Minister change it by order in line with the CPI (TXG-32); no end date or temporary provision (read 2026-12-05), so it is not tied to a tax year."
     }
   },
   "il_finance_file": "tax-interest-deposits-bonds.md",
