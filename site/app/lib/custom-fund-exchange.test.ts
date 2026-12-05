@@ -435,7 +435,7 @@ describe("the caution of a fund whose exchange is not known is on its figure (F-
   it("what it leaves at every account carries the doubt that says so, and that an account priced on one exchange only has none", () => {
     const priced = pricedAt(wayOf(b, unsure.id));
     expect(priced.length).toBeGreaterThan(3);
-    for (const at of priced) expect([at.providerId, at.value.doubt]).toEqual([at.providerId, copy.customEntries.exchangeUnknownDoubt.text]);
+    for (const at of priced) expect([at.providerId, at.value.doubt]).toEqual([at.providerId, copy.customEntries.exchangeUnknownDoubt.least.text]);
   });
 
   it("a fund whose exchange was given carries none", () => {
@@ -446,9 +446,23 @@ describe("the caution of a fund whose exchange is not known is on its figure (F-
     const index = must(indexById(b, SP), SP);
     const at = must(pricedAt(wayOf(b, unsure.id))[0], "a priced account");
     const pc = must(pairCosts({ bundle: b, index, plan, fundId: unsure.id, providerId: at.providerId }), "the pair");
-    expect(pc.left.doubt).toBe(copy.customEntries.exchangeUnknownDoubt.text);
+    expect(pc.left.doubt).toBe(copy.customEntries.exchangeUnknownDoubt.least.text);
     const pk = must(pairCosts({ bundle: b, index, plan, fundId: known.id, providerId: at.providerId }), "the known pair");
     expect(pk.left.doubt).toBeUndefined();
+  });
+
+  it("a figure at another dollar change than the plan's, read on the line the account is priced on at the plan's, says another line can leave more or less there (F-94, F-95)", () => {
+    const index = must(indexById(b, SP), SP);
+    const at = must(pricedAt(wayOf(b, unsure.id))[0], "a priced account");
+    const bound = must(dollarBound(b, "hi"), "P-02's upper bound");
+    const pair = { bundle: b, index, plan, fundId: unsure.id, providerId: at.providerId };
+    const atBound = must(pairValueFigure({ ...pair, fxChange: bound.value as number, about: "", dollarChange: bound }), "the figure at the bound");
+    // beside it, away from A-03 = 0, the doubt of its tax index (TXF OQ34)
+    const exchangeWords = (v: SiteValue) => (v.doubtParts ?? []).filter((p) => p.ruleId === "ETF-95").map((p) => p.words);
+    expect(exchangeWords(atBound)).toEqual([copy.customEntries.exchangeUnknownDoubt.plan.text]);
+    expect(exchangeWords(must(pairCosts({ ...pair, fxChange: 1 }), "the pair a point up").left)).toEqual([copy.customEntries.exchangeUnknownDoubt.plan.text]);
+    // at the plan's own dollar change the line is the least of its lines there
+    expect(exchangeWords(must(pairValueFigure({ ...pair, fxChange: 0, about: "" }), "the figure at the plan's"))).toEqual([copy.customEntries.exchangeUnknownDoubt.least.text]);
   });
 
   it("the receipt's total and its gain, worked out from the pair's figure, carry the same doubt and open ETF-95's card", () => {
@@ -460,7 +474,7 @@ describe("the caution of a fund whose exchange is not known is on its figure (F-
     const gainOf = (v: SiteValue) => v.computed_from?.inputs[copy.receipt.gain] as SiteValue | undefined;
     const gain = must(gainOf(total), "the gain");
     for (const v of [pc.left, total, gain]) {
-      expect(v.doubt).toBe(copy.customEntries.exchangeUnknownDoubt.text);
+      expect(v.doubt).toBe(copy.customEntries.exchangeUnknownDoubt.least.text);
       expect(v.doubtRules).toEqual(["ETF-95"]);
     }
     const pk = must(pairCosts({ bundle: b, index, plan, fundId: known.id, providerId: at.providerId }), "the known pair");

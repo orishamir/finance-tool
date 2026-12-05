@@ -282,13 +282,21 @@ export function entered(value: number, unit: ValueObject["unit"], today: string,
  * exchanges, not inside a run, so it is a label of its own beside the engine's (`Label`); it makes the figure's doubt as the engine's
  * `cautious` label does (`readingDoubtOf`), and travels with the run's labels to every figure worked out from the run. Each account is
  * priced on its own such exchange, so the reading is the account's (`account`, as an engine flag's `Flag.account`): it can set one account
- * apart from another.
+ * apart from another. `chosen`: how the line the figure is read on was chosen (`LineChosen`), which its doubt's words follow.
  */
 export interface ExchangeLabel {
   code: "unknown-exchange";
   ruleId: string;
   account: true;
+  chosen: LineChosen;
 }
+
+/**
+ * F-65: how the line a figure of a fund whose exchange or currency is not known is read on was chosen: the one that leaves the least of its
+ * lines in the figure's own run (`least`), or the one the account prices it on at the plan's own A-03, read at another (`plan`: F-94's
+ * bounds, F-95's points), where another of its lines can leave more or less than it does.
+ */
+export type LineChosen = "least" | "plan";
 
 /** A label a figure on the site carries: the engine's (`Label`) or the site's own cautious reading of a fund's exchange (`ExchangeLabel`). */
 export type SiteLabel = Label | ExchangeLabel;
@@ -306,7 +314,7 @@ export type SiteLabel = Label | ExchangeLabel;
 function readingDoubtOf(labels: readonly SiteLabel[] | undefined): Pick<SiteValue, "doubt" | "doubtRules" | "doubtParts"> {
   const doubts: DoubtPart[] = [];
   for (const l of labels ?? []) {
-    if (l.code === "unknown-exchange") doubts.push({ ...words(invest.customEntries.exchangeUnknownDoubt), ruleId: l.ruleId });
+    if (l.code === "unknown-exchange") doubts.push({ ...words(invest.customEntries.exchangeUnknownDoubt[l.chosen]), ruleId: l.ruleId });
     if (l.code !== "cautious") continue;
     // a fund's gap whose index's version is not said, by its documents or by the person, read at the net version (method F-92 (d))
     if (l.version) {

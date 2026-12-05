@@ -181,7 +181,7 @@ describe("a fund the person types is priced at the collected houses under its ki
     // following, which put the tax inside it at the cautious end of two (F-107), each its own part
     const words = at.value.doubtParts?.map((d) => d.words) ?? [];
     expect(words).toHaveLength(2);
-    expect(words).toContain(invest.customEntries.exchangeUnknownDoubt.text);
+    expect(words).toContain(invest.customEntries.exchangeUnknownDoubt.least.text);
     expect(words.some((w) => w.endsWith(numbers.insideTaxDoubt["way-not-said"].text("", "", "whole").slice(-40)))).toBe(true);
   });
 

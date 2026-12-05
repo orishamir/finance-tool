@@ -17,7 +17,7 @@ import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-re
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
 import { LINE_BASE } from "./rate-words";
-import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
+import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type ExchangeLabel, type FlagIn, type LineChosen, type SiteLabel, type SiteValue, type Strength } from "./value";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
 import { joinNames, scopeCompanies } from "./scope";
@@ -488,9 +488,10 @@ const readsEachExchange = (place: Place): boolean => place.at === "any-exchange"
 interface Spec {
   /**
    * F-65: the fund was typed as bought abroad, not sure where, and this is one of the lines it could be on (`linesOf`), each house pricing it
-   * on the one that leaves the least; its figures say so as they say an exchange not known (`EXCHANGE_READING`).
+   * on the one that leaves the least at the plan's own A-03; at another, the line it is priced on there (`lineOfPair`). Its value says how
+   * the line was chosen (`LineChosen`), and its figures say so as they say an exchange not known (`exchangeReading`).
    */
-  lineNotSaid?: true;
+  lineNotSaid?: LineChosen;
   fund: Parameters<typeof providerWorkbench>[0]["fund"];
   market: { grossReturn: number; returnIn?: "instrument" | "nis"; fxChange?: number; indexFxChange?: number; principalFxChange?: number };
   currency?: { code: string; startRate: number; dollarRate?: number };
@@ -967,14 +968,18 @@ const paysOut = (spec: Spec): boolean => !!(spec.fund as { distribution?: unknow
  * the document naming it a foreign-investment fund, behind the principal currency the site's reading runs it on, D119).
  */
 const statementsOf = (row: ComparedProvider) => row.run.statements ?? [];
-/** F-65: the site's cautious reading of where a fund whose exchange is not known is bought, on ETF-95: no rule fixes where it lists. */
-const EXCHANGE_READING: ExchangeLabel = { code: "unknown-exchange", ruleId: "ETF-95", account: true };
+/**
+ * F-65: the site's cautious reading of where a fund whose exchange is not known is bought, on ETF-95: no rule fixes where it lists; `chosen`,
+ * how the line the figure is read on was chosen (`LineChosen`).
+ */
+const exchangeReading = (chosen: LineChosen): ExchangeLabel => ({ code: "unknown-exchange", ruleId: "ETF-95", account: true, chosen });
 /**
  * The run's labels, which a figure that rests on its tax carries: a cautious reading among them makes the figure's doubt (`readingDoubtOf`),
  * the site's own reading of an open tax index its sheet's tag (D119). For a fund whose exchange is not known, the site's cautious reading of
- * its exchange too (`ExchangeLabel`, F-65): the run is the one on the exchange that leaves the least, so what it leaves and its tax rest on it.
+ * its exchange too (`ExchangeLabel`, F-65): the run is the one on the line its spec says was chosen (`Spec.lineNotSaid`; a spec on either
+ * exchange alone is priced on the one that leaves the least in its own run), so what it leaves and its tax rest on it.
  */
-const labelsOf = (row: ComparedProvider, spec: Spec): SiteLabel[] => (spec.place.at === "unknown-exchange" || spec.lineNotSaid ? [...row.run.labels, EXCHANGE_READING] : row.run.labels);
+const labelsOf = (row: ComparedProvider, spec: Spec): SiteLabel[] => (spec.place.at === "unknown-exchange" || spec.lineNotSaid ? [...row.run.labels, exchangeReading(spec.lineNotSaid ?? "least")] : row.run.labels);
 /**
  * Whether a figure before the exit tax carries a run's label: every one but those on the rule of an open tax index (TXS OQ26 and TXF OQ10,
  * F-04; TXF OQ34, F-65), the site's reading or its cautious one, which only the exit tax reads, so a cost before tax wears no doubt or tag
@@ -1684,12 +1689,12 @@ function linesOf(ctx: Ctx, rec: FundRecord, fs: { spec: Spec }, option: OptionId
     const exchange = either ? null : exchanges[0];
     if (exchange === undefined || (!either && exchanges.length > 1)) throw new Error(`abroadLines names ${currency} on ${exchanges.join(", ")}: a line is on one exchange or on each`);
     if (either && currency === isoCurrency(rec.currency)) {
-      lines.push({ spec: { ...fs.spec, lineNotSaid: true }, venue: null });
+      lines.push({ spec: { ...fs.spec, lineNotSaid: "least" }, venue: null });
       continue;
     }
     const other = fundSpec(ctx, rec, { exchange, currency });
     if ("reason" in other) return { reason: other.reason };
-    lines.push({ spec: { ...other.spec, lineNotSaid: true }, venue: exchange });
+    lines.push({ spec: { ...other.spec, lineNotSaid: "least" }, venue: exchange });
   }
   const [first, ...rest] = lines;
   if (!first) throw new Error("abroadLines names no line abroad");
@@ -1979,7 +1984,9 @@ function lineOfPair(ctx: Ctx, at: Ctx, rec: FundRecord, option: OptionId, s: Fee
   if (!got || !line) return null;
   // a line on either exchange (`Place` "unknown-exchange") is read on the one its price at the plan's A-03 is on
   const listing = got.kind === "ok" ? got.listing : undefined;
-  return line.spec.place.at === "unknown-exchange" && listing && listing !== "tase" ? { spec: { ...line.spec, place: { at: "listed", listing } }, venue: listing } : line;
+  const listed = line.spec.place.at === "unknown-exchange" && listing && listing !== "tase" ? { spec: { ...line.spec, place: { at: "listed" as const, listing } }, venue: listing } : line;
+  // at an A-03 other than the plan's, that line is the plan's, not the least of its lines there, and its figures say so
+  return (ctx.assumptions.fxChange ?? 0) === (at.assumptions.fxChange ?? 0) ? listed : { ...listed, spec: { ...listed.spec, lineNotSaid: "plan" } };
 }
 
 /** `pairCosts`, kept per data and plan object: the receipt and the lists' fund parts price the same pair on the same plan, once. */

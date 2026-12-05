@@ -6,6 +6,7 @@ import type { ChangeKind, CompanyCountry, CountryTaxName, FlagForm, ForeignInves
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { IndexRegion } from "./lib/index-region";
 import type { DatedKind, DoubtKind, FlagKind, ReaderKind } from "./lib/reader-kind";
+import type { LineChosen } from "./lib/value";
 
 /**
  * F-04, D84: the tax index a Tel Aviv foreign fund's own annex states under its ruling, said as the fund's statement and not a rule: the
@@ -5245,8 +5246,17 @@ export const invest = {
     },
     /** A fee of a typed fund left empty, where its figure would stand. */
     notTyped: "לא הוזן",
-    /** The doubt of what a typed fund bought abroad leaves at an account, where its exchange and its currency are not known (F-65): the site's cautious reading the page adds as a label (invest.ts `EXCHANGE_READING`, `labelsOf`), which value.ts `readingDoubtOf` turns into this doubt; what was not entered is not known. */
-    exchangeUnknownDoubt: { kind: "not-known", line: "בפועל יכול להישאר לכם יותר בחשבון הזה.", text: "בפועל יכול להישאר לכם יותר בחשבון הזה. לא הזנתם באיזו בורסה ובאיזה מטבע הקרן נקנית, ולכן כל חשבון מחושב באפשרות שמשאירה לכם פחות אצלו: בארה״ב בדולרים, או באירופה באירו או בדולרים. חשבון שאין לו מחיר באחת מהאפשרויות מופיע בלי מחיר. אפשר לבחור בורסה ומטבע בעריכת הקרן." } satisfies { kind: DoubtKind; line: string; text: string },
+    /**
+     * The doubt of what a typed fund bought abroad leaves at an account, where its exchange and its currency are not known (F-65): the site's
+     * cautious reading the page adds as a label (invest.ts `exchangeReading`, `labelsOf`), which value.ts `readingDoubtOf` turns into this
+     * doubt, by how the line the figure is read on was chosen (`LineChosen`): the least of its lines in the figure's own run, or the one the
+     * account is priced on at the plan's own dollar change, read at another, where another line can leave more or less. What was not entered
+     * is not known.
+     */
+    exchangeUnknownDoubt: {
+      least: { kind: "not-known", line: "בפועל יכול להישאר לכם יותר בחשבון הזה.", text: "בפועל יכול להישאר לכם יותר בחשבון הזה. לא הזנתם באיזו בורסה ובאיזה מטבע הקרן נקנית, ולכן כל חשבון מחושב באפשרות שמשאירה לכם פחות אצלו: בארה״ב בדולרים, או באירופה באירו או בדולרים. חשבון שאין לו מחיר באחת מהאפשרויות מופיע בלי מחיר. אפשר לבחור בורסה ומטבע בעריכת הקרן." },
+      plan: { kind: "not-known", line: "בפועל יכול להישאר לכם יותר או פחות בחשבון הזה.", text: "בפועל יכול להישאר לכם יותר או פחות בחשבון הזה. לא הזנתם באיזו בורסה ובאיזה מטבע הקרן נקנית. לכן החשבון מחושב באפשרות שמשאירה לכם בו פחות בשינוי של הדולר שבשאר העמוד: בארה״ב בדולרים, או באירופה באירו או בדולרים. המספר הזה מחושב בשינוי אחר של הדולר, באותה אפשרות, ובשינוי הזה אפשרות אחרת יכולה להשאיר לכם יותר או פחות. אפשר לבחור בורסה ומטבע בעריכת הקרן." },
+    } satisfies Record<LineChosen, { kind: DoubtKind; line: string; text: string }>,
     enteredWord: "הזנתם",
     yearlyWord: "שנתיים",
     kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", "tase-unknown": "קרן בבורסה בתל אביב שלא ידוע אם היא ישראלית", abroad: "קרן שנקנית בחו״ל" } as Record<string, string>,
